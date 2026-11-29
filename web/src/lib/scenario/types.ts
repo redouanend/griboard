@@ -29,6 +29,10 @@ export interface Header {
   /**
    * @maxItems 20
    */
+  consts?: Const[];
+  /**
+   * @maxItems 20
+   */
   defs?: Def[];
   /**
    * @maxItems 12
@@ -57,6 +61,17 @@ export interface Var {
   init: number;
   min: number;
   max: number;
+}
+/**
+ * Named constant of the problem (a = 1, b = -3...), usable in every expression.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Const".
+ */
+export interface Const {
+  name: string;
+  value: number;
+  unit?: string | null;
 }
 /**
  * Named quantity computed from variables and earlier defs.
@@ -163,11 +178,29 @@ export interface Draw {
 export interface Text {
   color?: string | null;
   role?: string | null;
+  /**
+   * @maxItems 8
+   */
+  checks?: Check[];
   type: "text";
   id: string;
   text: string;
   at: InZone | Anchor;
   size?: "s" | "m" | "l" | "xl";
+}
+/**
+ * A number written in a text is right: `expr` (variables, defs, consts) equals `value`.
+ *
+ * tol: absolute tolerance; none: half a unit of the last decimal of `value` (0.159 ->
+ * 0.0005), exact (1e-9 relative) for an integer.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Check".
+ */
+export interface Check {
+  expr: string;
+  value: number;
+  tol?: number | null;
 }
 /**
  * Stacked top to bottom by the code inside a named zone.
@@ -198,6 +231,10 @@ export interface Anchor {
 export interface Math {
   color?: string | null;
   role?: string | null;
+  /**
+   * @maxItems 8
+   */
+  checks?: Check[];
   type: "math";
   id: string;
   tex: string;
@@ -211,6 +248,10 @@ export interface Math {
 export interface ListEl {
   color?: string | null;
   role?: string | null;
+  /**
+   * @maxItems 8
+   */
+  checks?: Check[];
   type: "list";
   id: string;
   /**
@@ -235,6 +276,10 @@ export interface ListEl {
 export interface Note {
   color?: string | null;
   role?: string | null;
+  /**
+   * @maxItems 8
+   */
+  checks?: Check[];
   type: "note";
   id: string;
   title?: string | null;
@@ -578,7 +623,7 @@ export interface Question {
   solution: [Beat, ...Beat[]];
 }
 /**
- * Number; tol is absolute (none: 1 % relative).
+ * Number; tol is absolute (none: 1 % relative); expr: how it is computed (checked).
  *
  * This interface was referenced by `Scenario`'s JSON-Schema
  * via the `definition` "NumberAnswer".
@@ -588,9 +633,10 @@ export interface NumberAnswer {
   value: number;
   tol?: number | null;
   unit?: string | null;
+  expr?: string | null;
 }
 /**
- * Expression compared symbolically (SymPy, S03b); free symbols allowed.
+ * Expression compared symbolically (SymPy); free symbols allowed.
  *
  * This interface was referenced by `Scenario`'s JSON-Schema
  * via the `definition` "ExprAnswer".

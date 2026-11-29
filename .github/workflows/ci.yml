@@ -48,6 +48,8 @@ jobs:
         run: |
           npm run gen:types
           git diff --exit-code -- src/lib/scenario/types.ts
+      - name: LaTeX calibration boxes are up to date
+        run: node scripts/measure-math.mjs --check
       - run: npm run lint
       - run: npm test
       - run: npm run build

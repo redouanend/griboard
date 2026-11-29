@@ -71,9 +71,9 @@
         {
           "say": "Ouvrons le robinet : l'eau remplit d'abord la pointe.",
           "do": [
-            {"do": "draw", "fade": true, "el": {"type": "polygon", "id": "water", "points": [[260, 700], ["260 - 16 * h", "700 - 40 * h"], ["260 + 16 * h", "700 - 40 * h"]], "fill": "#AED6F1", "fill_opacity": 0.7, "color": "#5DADE2", "role": "water", "width": 1}},
-            {"do": "draw", "fade": true, "el": {"type": "ellipse", "id": "surface", "cx": 260, "cy": "700 - 40 * h", "rx": "16 * h", "ry": "2.4 * h", "fill": "#D6EAF8", "color": "#5DADE2", "role": "water", "width": 1}},
-            {"do": "draw", "el": {"type": "text", "id": "h_val", "text": "h = {{h:1}} ft", "at": {"near": "cone_l", "side": "below"}, "color": "#2E86C1", "role": "water"}}
+            {"do": "draw", "fade": true, "el": {"type": "polygon", "id": "water", "points": [[260, 700], ["260 - 16 * h", "700 - 40 * h"], ["260 + 16 * h", "700 - 40 * h"]], "fill": "#AED6F1", "fill_opacity": 0.7, "color": "#4696CA", "role": "water", "width": 1}},
+            {"do": "draw", "fade": true, "el": {"type": "ellipse", "id": "surface", "cx": 260, "cy": "700 - 40 * h", "rx": "16 * h", "ry": "2.4 * h", "fill": "#D6EAF8", "color": "#4696CA", "role": "water", "width": 1}},
+            {"do": "draw", "el": {"type": "text", "id": "h_val", "text": "h = {{h:1}} ft", "at": {"near": "cone_l", "side": "below"}, "color": "#1A77B2", "role": "water"}}
           ]
         },
         {
@@ -94,7 +94,7 @@
         {
           "say": "La courbe s'aplatit : le haut du cône est large, il faut beaucoup d'eau pour monter d'un pied.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "fast_slow", "text": "vite… puis lent", "at": {"near": "ax", "side": "above"}, "size": "s", "color": "#E67E22"}}
+            {"do": "draw", "el": {"type": "text", "id": "fast_slow", "text": "vite… puis lent", "at": {"near": "ax", "side": "above"}, "size": "s", "color": "#B05B00"}}
           ]
         }
       ],
@@ -157,7 +157,7 @@
         },
         {
           "say": "On remplace r par deux cinquièmes de h : il ne reste que h.",
-          "do": [{"do": "draw", "el": {"type": "math", "id": "f_vol_h", "tex": "V = \\frac{4\\pi}{75}\\,h^3", "at": {"zone": "calc"}, "color": "#2E86C1"}}]
+          "do": [{"do": "draw", "el": {"type": "math", "id": "f_vol_h", "tex": "V = \\frac{4\\pi}{75}\\,h^3", "at": {"zone": "calc"}, "color": "#1A77B2"}}]
         },
         {
           "say": "Et on dérive par rapport au temps, sans oublier la dérivée de h.",
@@ -177,14 +177,14 @@
       "question": {
         "ask": "Combien vaut $\\frac{dh}{dt}$ quand $h = 5$ ft ?",
         "at": {"zone": "q"},
-        "answer": {"type": "number", "value": 0.159, "tol": 0.003, "unit": "ft/min"},
+        "answer": {"type": "number", "value": 0.159, "tol": 0.003, "unit": "ft/min", "expr": "1 / (2 * pi)"},
         "hints": [
           "Remplace dV/dt par 2 et h par 5 dans la dernière ligne.",
           "Tu dois obtenir 2 = 4π · dh/dt."
         ],
         "solution": [
           {"say": "Avec h égal à cinq, quatre pi sur vingt-cinq fois vingt-cinq, ça fait quatre pi.", "do": [{"do": "draw", "el": {"type": "math", "id": "f_sub", "tex": "2 = 4\\pi\\,\\frac{dh}{dt}", "at": {"zone": "calc"}}}]},
-          {"say": "Donc dh sur dt vaut un sur deux pi, environ zéro virgule seize pied par minute.", "do": [{"do": "draw", "el": {"type": "math", "id": "f_sol", "tex": "\\frac{dh}{dt} = \\frac{1}{2\\pi} \\approx 0{,}16 \\text{ ft/min}", "at": {"zone": "calc"}, "color": "#27AE60", "role": "result"}}]}
+          {"say": "Donc dh sur dt vaut un sur deux pi, environ zéro virgule seize pied par minute.", "do": [{"do": "draw", "el": {"type": "math", "id": "f_sol", "tex": "\\frac{dh}{dt} = \\frac{1}{2\\pi} \\approx 0{,}16 \\text{ ft/min}", "at": {"zone": "calc"}, "color": "#008343", "role": "result", "checks": [{"expr": "1 / (2 * pi)", "value": 0.16, "tol": 0.005}]}}]}
         ]
       }
     },
@@ -194,14 +194,14 @@
       "beats": [
         {
           "say": "Le résultat : un sur deux pi, environ zéro virgule seize pied par minute.",
-          "do": [{"do": "draw", "el": {"type": "math", "id": "f_result", "tex": "\\frac{dh}{dt}\\Big|_{h=5} = \\frac{1}{2\\pi} \\approx 0{,}16 \\text{ ft/min}", "at": {"zone": "q"}, "color": "#27AE60", "role": "result"}}]
+          "do": [{"do": "draw", "el": {"type": "math", "id": "f_result", "tex": "\\frac{dh}{dt}\\Big|_{h=5} = \\frac{1}{2\\pi} \\approx 0{,}16 \\text{ ft/min}", "at": {"zone": "q"}, "color": "#008343", "role": "result", "checks": [{"expr": "1 / (2 * pi)", "value": 0.16, "tol": 0.005}]}}]
         },
         {
           "say": "Revenons au moment où l'eau est à cinq pieds : c'est ce point de la courbe.",
           "do": [
             {"do": "animate", "var": "t", "to": 10.47, "dur": 3},
             {"do": "highlight", "id": "h_dot"},
-            {"do": "draw", "el": {"type": "text", "id": "rate_val", "text": "dh/dt ≈ {{dhdt:2}} ft/min", "at": {"near": "h_val", "side": "right"}, "size": "s", "color": "#27AE60", "role": "result"}}
+            {"do": "draw", "el": {"type": "text", "id": "rate_val", "text": "dh/dt ≈ {{dhdt:2}} ft/min", "at": {"near": "h_val", "side": "right"}, "size": "s", "color": "#008343", "role": "result"}}
           ]
         },
         {

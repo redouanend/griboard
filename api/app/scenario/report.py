@@ -1,0 +1,53 @@
+"""Problems and fixes reported by the validator (compact format for the model, S08)."""
+
+from dataclasses import asdict, dataclass
+
+TYPES = (
+    "schema",  # structure and context (S02)
+    "expr",  # an expression fails at some moment
+    "out_of_board",
+    "reserved",
+    "overlap",
+    "zone_overflow",
+    "contrast",  # a color is too light on the light board
+    "tex",  # a formula outside the LaTeX whitelist, or malformed
+    "calc",  # a number written in a text is not the computed value
+    "answer",  # an expected answer is inconsistent
+)
+
+
+@dataclass(frozen=True)
+class Problem:
+    type: str  # one of TYPES
+    step: str  # step id
+    beat: str  # "beats[i]", "question", "solution[i]" ("" for the step as a whole)
+    ids: tuple[str, ...]
+    msg: str
+    suggest: str = ""
+
+    @property
+    def key(self) -> tuple:
+        return (self.type, self.ids)
+
+    def to_dict(self) -> dict:
+        out = asdict(self)
+        out["ids"] = list(self.ids)
+        return {k: v for k, v in out.items() if v not in ("", [])}
+
+    def __str__(self) -> str:
+        where = f"{self.step}.{self.beat}" if self.beat else self.step
+        tail = f" -> {self.suggest}" if self.suggest else ""
+        return f"{self.type} {where} [{', '.join(self.ids)}]: {self.msg}{tail}"
+
+
+@dataclass(frozen=True)
+class Fix:
+    step: str
+    id: str
+    msg: str
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    def __str__(self) -> str:
+        return f"fixed {self.step} [{self.id}]: {self.msg}"

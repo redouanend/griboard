@@ -25,3 +25,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Les trois exemples corrigés passent sans erreur ni correction ; cas cassés couverts (zone qui déborde, étiquette sur une courbe, camion sur une valeur, bande du sous-titre, coins des miniatures et de la fiche, superposition déclarée, petite collision corrigée, grosse collision avec suggestion, expressions). 132 tests pytest, 8 Vitest.
 - Écarts : `open` (booléen) au lieu de `open_at` ; encre et collisions dans un module à part (`shapes.py`) plutôt que dans `layout.py` ; tests de géométrie un peu plus lents que prévu (≈ 10 s sur la machine de dev, polices et rejeu compris).
 
+## S03b — 29/11/2026 — Validateur, partie 2 : contenu (Claude Code)
+- Contraste WCAG sur tableau clair (#FAFAF7) et sombre (#1E232A) : couleurs trop claires assombries en OKLCH à teinte constante (correction automatique ou erreur `contrast`), versions sombres calculées et rendues dans le rapport (`dark`).
+- LaTeX : liste blanche (`tex.py`, erreurs `tex`) et nouvelle estimation des boîtes calibrée sur MathJax 3 en Node (`web/scripts/measure-math.mjs` → `api/tests/fixtures/math_boxes.json`, contrôlé en CI) : jamais plus petite, au plus 17 % plus grande sur 48 formules.
+- Calculs justes : `checks` sur les textes, `header.consts`, SymPy construit depuis l'arbre du parseur (aucun `sympify` / `parse_expr` / `eval`), erreurs `calc`. Réponses attendues contrôlées (unité, tolérance, `answer.expr`, choix), `check_answer` prêt pour S12.
+- `POST /scenario/valider`, `POST /scenario/valider-etape`, CLI `python -m app.scenario.cli valider`. Exemples mis à jour (couleurs, checks). 182 tests pytest, 8 Vitest.
+- Écarts : champs nouveaux non demandés explicitement (`header.consts` pour les « constantes déclarées », `answer.expr` déjà prévu) ; `Problem` / `Fix` déplacés dans `report.py` ; une réponse `expr` invalide est refusée dès la structure (`schema`), avant `answer`.
+

@@ -122,7 +122,8 @@ class _Ctx:
         return {v.name: v for v in self.header.vars}
 
     def names(self) -> set[str]:
-        return {v.name for v in self.header.vars} | {d.name for d in self.header.defs}
+        h = self.header
+        return {v.name for v in h.vars} | {c.name for c in h.consts} | {d.name for d in h.defs}
 
     def err(self, path: str, msg: str) -> None:
         self.issues.append(Issue(path, msg))
@@ -138,7 +139,7 @@ def _check_zone_rect(ctx: _Ctx, path: str, zone: Zone, board_index: int | None) 
 
 def _check_header(ctx: _Ctx) -> None:
     h = ctx.header
-    known: set[str] = {v.name for v in h.vars}
+    known: set[str] = {v.name for v in h.vars} | {c.name for c in h.consts}
     for i, d in enumerate(h.defs):
         for msg in ex.lexical_errors(d.expr, known):
             ctx.err(f"header.defs[{i}]{{{d.name}}}.expr", msg)
@@ -284,6 +285,8 @@ def _shape(ctx: _Ctx, path: str, el, *, top: bool, local: bool = False) -> None:
 
 
 def _element(ctx: _Ctx, path: str, el) -> None:
+    for i, c in enumerate(getattr(el, "checks", ())):
+        _exprs(ctx, f"{path}.checks[{i}].expr", c.expr)
     if el.type in TEXT_TYPES:
         _place(ctx, f"{path}.at", el.at)
         if isinstance(el, Text):
@@ -356,6 +359,8 @@ def _step(ctx: _Ctx, path: str, step: Step) -> None:
         if q.answer.type == "expr":
             for msg in ex.lexical_errors(q.answer.value, ctx.names() | _free(q.answer.value)):
                 ctx.err(f"{path}.question.answer.value", msg)
+        if q.answer.type == "number" and q.answer.expr is not None:
+            _exprs(ctx, f"{path}.question.answer.expr", q.answer.expr)
         ctx.conditional = True
         _beats(ctx, f"{path}.question.solution", q.solution)
         ctx.conditional = False

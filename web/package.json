@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "gen:types": "node scripts/gen-types.mjs"
+    "gen:types": "node scripts/gen-types.mjs",
+    "measure:math": "node scripts/measure-math.mjs"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -22,6 +23,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "json-schema-to-typescript": "^16.0.0",
+    "mathjax-full": "^3.2.1",
     "typescript": "^5",
     "vitest": "^5.1.2"
   },

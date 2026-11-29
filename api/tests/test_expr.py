@@ -89,7 +89,7 @@ def test_format_value():
 
 def test_no_python_evaluation_in_the_code():
     app = Path(__file__).parents[1] / "app"
-    pattern = re.compile(r"\beval\(|\bexec\(|\bcompile\(|new Function")
+    pattern = re.compile(r"\beval\(|\bexec\(|\bcompile\(|sympify\(|parse_expr\(|new Function")
     hits = [
         f"{path.name}:{n}"
         for path in app.rglob("*.py")

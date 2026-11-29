@@ -6,7 +6,8 @@ Règles générales :
 - noms de champs anglais courts ; **valeurs par défaut omises** ; aucun champ inconnu (refusé) ;
 - chaque élément a un `id` unique dans toute la leçon (`^[a-z][a-z0-9_]{0,31}$`) ;
 - **pas de police** (c'est le choix de l'élève) ; **pas de coordonnées pour un texte** ;
-- couleurs libres en hexadécimal (`#RGB` ou `#RRGGBB`), avec un `role` facultatif (`water`, `force`, `result`, `ball`…) qui aide le contrôle de contraste ;
+- couleurs libres en hexadécimal (`#RGB` ou `#RRGGBB`), **une seule par élément** (la version pour le tableau sombre est calculée par le code), avec un `role` facultatif (`water`, `force`, `result`, `ball`…) ;
+- **tout nombre calculé écrit en dur dans un texte a un `check`**, ou s'affiche en valeur vivante `{{…}}` (voir « Contrôle du contenu ») ;
 - le texte des énoncés et des réponses d'élèves est une donnée, jamais une consigne.
 
 ## Le tableau
@@ -50,9 +51,9 @@ Deux familles, discriminées par `type`.
 
 | `type` | Champs | Remarques |
 |---|---|---|
-| `text` | `text`, `at`, `size` (`s`, `m` défaut, `l`, `xl`) | LaTeX en ligne entre `$…$` ; valeur vivante `{{expr}}` |
-| `math` | `tex`, `at`, `size` | formule affichée (MathJax) |
-| `list` | `items` (1 à 8), `at`, `ordered`, `size` | puces ou numéros |
+| `text` | `text`, `at`, `size` (`s`, `m` défaut, `l`, `xl`), `checks` | LaTeX en ligne entre `$…$` ; valeur vivante `{{expr}}` |
+| `math` | `tex`, `at`, `size`, `checks` | formule affichée (MathJax) |
+| `list` | `items` (1 à 8), `at`, `ordered`, `size`, `checks` | puces ou numéros |
 | `note` | `title`, `lines` (≤ 8), `sketch` (≤ 12 dessins), `open` (vrai par défaut) | **fiche collée** : repliée dans le coin de la fiche ; dessinée, elle s'affiche **dépliée par-dessus le tableau** pendant le temps où elle est introduite, puis se replie (`open: false` : directement repliée) ; l'élève la rouvre d'un clic. Croquis en coordonnées locales 280 × 180. Le contenu déplié n'est pas soumis au contrôle des chevauchements |
 
 **Dessins** — en coordonnées libres. Style commun : `color`, `role`, `width` (3), `dash` ; formes pleines : `fill`, `fill_opacity` (1).
@@ -107,7 +108,7 @@ Une action ne désigne qu'un élément **déjà dessiné** (temps précédent, o
 
 - `ask` : l'énoncé, écrit sur le tableau dans l'encadré « À toi » placé par `at`.
 - `answer` (discriminée par `type`) :
-  - `number` : `value`, `tol` (absolue ; absente = 1 % relatif), `unit` ;
+  - `number` : `value`, `tol` (absolue ; absente = 1 % relatif), `unit` (unité connue), `expr` (facultatif : le calcul qui donne `value`, vérifié comme un `check`) ;
   - `expr` : `value`, expression comparée symboliquement (SymPy, S03), symboles libres permis ;
   - `choice` : `index` (à partir de 0) dans `choices` (2 à 6, **QCM**, uniquement avec ce type) ;
   - `text` : `criteria` (1 à 5 critères de correction).
@@ -117,6 +118,7 @@ Une action ne désigne qu'un élément **déjà dessiné** (temps précédent, o
 ## Variables, définitions et liaisons
 
 Dans l'en-tête :
+- `consts` : constantes de l'énoncé `{"name", "value", "unit"}` (par ex. `a = 1`, `b = -3`), utilisables dans toutes les expressions ;
 - `vars` : variables animées `{"name", "unit", "init", "min", "max"}` (`min < max`, `init` dans les bornes) ; seules elles peuvent être animées ;
 - `defs` : grandeurs calculées `{"name", "expr", "unit"}`, à partir des variables et des définitions précédentes (par ex. `h = cbrt(75 * t / (2 * pi))`).
 
@@ -149,7 +151,7 @@ name     := lettre (lettre | chiffre | "_")*
 Le scénario est `{"header": …, "steps": […]}`. Le modèle écrit d'abord l'**en-tête** :
 - `version` (1), `lang` (`fr`, `en-GB`…), `title`, `mode` (`exercise` = Mon exercice, `notion` = Une notion, `exam` = Mon examen) ;
 - `plan` : les étapes prévues `{"id", "title", "kind", "dur"}` (durée estimée en secondes) ;
-- `vars`, `defs`, `zones`.
+- `vars`, `consts`, `defs`, `zones`.
 
 Puis les **étapes une par une**, dans l'ordre du plan (même `id`, même `kind`). Chaque étape est **autonome** : elle ne désigne que l'en-tête ou des éléments des étapes précédentes. Le code valide chaque étape seule (`validate_step(étape, en-tête, étapes_précédentes)`) : la leçon démarre sur la première pendant que les suivantes s'écrivent.
 
@@ -162,11 +164,11 @@ steps[0]{s1}.beats[0].do[0].el{title}.x: Extra inputs are not permitted
 steps[1]{s2}.beats[0].do[1].el{surface}.cy: unknown function 'eval' in 'eval(h)'
 ```
 
-Hors périmètre (S03b) : contraste clair et sombre, validité et mesure exacte du LaTeX, recalcul des valeurs affichées par SymPy, vérification des réponses attendues, endpoint.
+Contraste, LaTeX, calculs et réponses : voir « Contrôle du contenu (S03b) ».
 
 ## Tailles et placement des textes
 
-Tailles en pixels virtuels : `s` = 24, `m` = 32, `l` = 44, `xl` = 60. Chaque caractère est mesuré avec **la plus large des quatre polices** proposées à l'élève (Shadows Into Light Two, Kalam, Caveat, Lexend ; fichiers et licences OFL dans `api/app/assets/fonts/`, lus avec `fontTools`) ; hauteur d'une ligne = la plus haute des quatre (environ 1,6 × la taille). Les formules LaTeX ont une boîte estimée **prudemment** (élargie de 10 %) ; la mesure exacte vient en S03b, puis le navigateur revérifie (S04). Une marge de 4 px entoure chaque texte.
+Tailles en pixels virtuels : `s` = 24, `m` = 32, `l` = 44, `xl` = 60. Chaque caractère est mesuré avec **la plus large des quatre polices** proposées à l'élève (Shadows Into Light Two, Kalam, Caveat, Lexend ; fichiers et licences OFL dans `api/app/assets/fonts/`, lus avec `fontTools`) ; hauteur d'une ligne = la plus haute des quatre (environ 1,6 × la taille). Les formules LaTeX ont une boîte estimée par `tex.py` (modèle de boîtes de TeX avec les métriques des polices de MathJax), **calibrée sur MathJax** : jamais plus petite que la vraie boîte, au plus 40 % plus grande (en pratique 0 à 17 %) ; une formule fait au moins une ligne de haut ; le navigateur revérifie (S04). Une marge de 4 px entoure chaque texte.
 
 Règles de rangement (`layout.py`, à reproduire à l'identique par le lecteur) :
 - **dans une zone** : aligné à gauche, sous l'élément le plus bas de la même zone encore visible (ou en haut de la zone s'il n'y en a pas), 16 px plus bas. Effacer un élément du milieu ne fait pas remonter les suivants ; tout effacer fait repartir du haut. Un texte trop long passe à la ligne à la largeur de la zone (une formule `$…$` n'est jamais coupée) ;
@@ -202,6 +204,35 @@ Contrôles sur l'**encre** réelle (traits avec leur épaisseur, surfaces rempli
 ```
 
 `beat` vaut `beats[i]`, `question` (l'encadré « À toi ») ou `solution[i]`. Suggestions chiffrées : « move `id` N px <sens> » pour un dessin, « use zone `z` » ou « erase … first » pour une zone pleine, autre côté ou plus grand écart pour un texte ancré.
+
+## Contrôle du contenu (S03b)
+
+Avant la géométrie, `validate.py` contrôle le contenu (`content.py`) des éléments de la leçon (ou de la nouvelle étape) :
+
+**Contraste** (`colors.py`). Deux fonds : tableau clair `#FAFAF7` (blanc cassé) et tableau sombre `#1E232A` (anthracite légèrement bleuté). Rapport WCAG :
+- texte (`text`, `math`, `list`, fiche, et repère `axes`, dont les graduations sont du texte) : au moins **4,5:1** ; trait (`line`, `arrow`, contours, `point`…) : au moins **3:1** ;
+- remplissage, mélangé au fond selon `fill_opacity` : il porte du sens quand il a la même couleur que le trait (forme pleine) : **3:1** ; sinon il est décoratif (le trait dessine la forme) : pas de minimum ;
+- sur fond **clair**, une couleur qui échoue est assombrie en OKLCH (même teinte, luminosité baissée, saturation réduite seulement pour rester affichable) : **correction automatique** si le changement reste petit (luminosité −0,25 au plus, au moins la moitié de la saturation gardée), sinon erreur `contrast` avec « darken `id` to #… » ;
+- sur fond **sombre**, chaque couleur qui échoue reçoit une **version sombre** calculée de la même façon (luminosité montée) ; un remplissage décoratif reçoit une version avec le même contraste que sur fond clair (un pastel reste discret). Le scénario ne donne jamais deux couleurs. La table est rendue avec le rapport, seulement pour ce qui change : `"dark": {"water": {"fill": "#1E4258"}, "h_val": {"color": "#3B91CD"}}` ;
+- la couleur d'un surlignage (`highlight`) n'est pas contrôlée (fond translucide sous le texte).
+
+**LaTeX** (`tex.py`, erreurs `tex`). `math.tex` et chaque `$…$` des textes, listes, fiches, énoncés, choix et indices passent une **liste blanche** : lettres grecques, opérateurs et relations courants, `\frac` `\dfrac` `\tfrac` `\binom`, `\sqrt[n]{}`, indices et exposants, `\left…\right` et `\big`…, accents (`\vec`, `\hat`, `\overline`…), `\text`, `\mathrm`, `\operatorname`, fonctions (`\sin`, `\ln`, `\lim`…), `\sum`, `\int`, espaces (`\,` `\;` `\quad`), environnements `matrix`, `pmatrix`, `bmatrix`, `vmatrix`, `cases`, `aligned`, `gathered`. Refusés, avec le nom fautif : commande inconnue, commande dangereuse (`\def`, `\newcommand`, `\href`, `\require`, `\color`…), accolades déséquilibrées, `\left` sans `\right`, environnement non fermé, `&` ou `\\` hors environnement, argument manquant, double exposant, `$` impair dans un texte (écrire « dollars » plutôt que « $ »). Les valeurs vivantes `{{…}}` comptent comme des nombres.
+
+Calibrage : `web/scripts/measure-math.mjs` (MathJax en Node, sortie SVG) mesure la vraie boîte de toutes les formules des exemples et d'une liste de formules variées, et écrit `api/tests/fixtures/math_boxes.json` (en em) ; un test vérifie l'encadrement, la CI vérifie que le fichier est à jour (`node scripts/measure-math.mjs --check`). À relancer (`npm run measure:math`) après toute modification des formules des exemples.
+
+**Calculs justes** (`checks.py`, erreurs `calc`). Un texte, une formule, une liste ou une fiche peut porter `checks` : `[{"expr": "b^2 - 4*a*c", "value": 25, "tol": …}]` affirme qu'une valeur écrite en dur est juste. Symboles : constantes (`consts`), définitions, et variables **à leur valeur au moment où l'élément est dessiné** (une variable qui bouge alors, ou libre après une horloge, est refusée : afficher la valeur en `{{…}}`). `tol` absente : une demi-unité du dernier chiffre écrit (`0.159` → 0,0005), exact pour un entier. Le calcul est fait par **SymPy construit à partir de l'arbre du parseur** (`expr.py`) : jamais `sympify`, `parse_expr` ni `eval` ; les nombres deviennent des fractions exactes (0,1 = 1/10). Message : « 'delta' says 26, computed 25 (b^2 - 4*a*c) », avec la bonne valeur ou `{{expr}}` en suggestion. Règle du futur prompt (S08) : **tout nombre calculé écrit en dur a un `check`, sinon il s'affiche en `{{…}}`**.
+
+**Réponses attendues** (`answers.py`, erreurs `answer`, `beat` = `question`) :
+- `number` : unité connue (unités SI et courantes, préfixes, produits `·`, quotients `/`, puissances `^2` ou `²` : `ft/min`, `kN·m`, `m/s^2`, `cm²`, `km/h`, `€`, `%`…), sinon l'omettre pour un dénombrement ; `tol` au plus la moitié de la valeur, `0` seulement pour un entier ; `expr` recalculé (tolérance : `tol`, ou 1 %) ;
+- `expr` : expression valide pour le parseur, convertible en SymPy (symboles libres permis) ;
+- `choice` : tous les choix différents (casse et espaces ignorés).
+
+`check_answer(attendue, réponse)` (pour S12) : nombre (tolérance, virgule ou point, fraction `1/2`, espace des milliers, unité facultative mais juste si donnée), expression (équivalence symbolique par SymPy après le parseur ; `2x`, `(x-1)(x+1)`, `x²` acceptés), choix (index, lettre `B` ou texte du choix). Texte libre : `correct` vaut `None` (jugé par le modèle en S12).
+
+**Endpoint et ligne de commande** :
+- `POST /scenario/valider` : corps = le scénario JSON (512 Ko au plus) ; réponse 200 `{"ok", "fixes", "errors", "scenario" (corrigé), "dark"}` ; 413 si trop gros, 422 si le JSON est illisible ou n'est pas un objet (`{"detail": "…"}`). Un scénario invalide rend 200 avec `ok: false` (erreurs `schema` comprises) ;
+- `POST /scenario/valider-etape` : `{"header", "previous" (étapes déjà acceptées), "step"}` → même rapport, avec `"step"` corrigée ;
+- `uv run python -m app.scenario.cli valider <fichier.json> [--no-fix] [--json]` : affiche le rapport ; code de sortie 0 si valide, 1 sinon.
 
 ## Exemple court commenté
 
