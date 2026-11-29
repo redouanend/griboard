@@ -5,8 +5,8 @@ Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers
 ## Avant S01 — Fondations
 
 - [x] Créer le dépôt GitHub privé `redouanend/griboard` (fait le 29/11/2026 ; docs de départ poussées par Claude).
-- [ ] Sur le PC Windows : Git, GitHub CLI connecté (`gh auth login`), Python 3.12 + `uv`, Node.js LTS, Docker Desktop, VS Code + Claude Code.
-- [ ] Cloner le dépôt, ouvrir le dossier dans VS Code, lancer Claude Code depuis la racine.
+- [x] Sur le PC Windows : Git, GitHub CLI connecté (`gh auth login`), Python 3.12 + `uv`, Node.js LTS, Docker Desktop, VS Code + Claude Code.
+- [x] Cloner le dépôt, ouvrir le dossier dans VS Code, lancer Claude Code depuis la racine.
 
 ## Avant S08 — Vérifications juridiques (bloquantes)
 
