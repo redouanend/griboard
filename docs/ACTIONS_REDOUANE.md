@@ -16,8 +16,8 @@ Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers
 
 ## Avant S08 — Appels à l'API Claude
 
-- [ ] Console Anthropic : un **workspace dédié** « griboard » et une clé API à lui (coûts séparés de Carrieretudes).
-- [ ] Fixer une **limite de dépense mensuelle** et une alerte (ex. 30 $ pendant la recette).
+- [x] Console Anthropic : un **workspace dédié** « griboard » et une clé API à lui (coûts séparés de Carrieretudes).
+- [x] Fixer une **limite de dépense mensuelle** et une alerte (ex. 30 $ pendant la recette).
 - [ ] Mettre la clé dans `.env` en local (jamais dans le dépôt).
 
 - [ ] Un compte **OpenRouter** avec une limite de dépense, pour la comparaison de S08 ; activer la **rétention zéro des données (ZDR)** dans les réglages de confidentialité, et refuser l'entraînement sur nos requêtes.
