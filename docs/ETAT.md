@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 30/11/2026, fin de S05c (branche `s05c-moteurs`, poussée, à vérifier et fusionner par Claude dans le chat). Prochaine session : **S06 — écran de leçon** (prompt `docs/sessions/S06.md` à écrire)._
+_Dernière mise à jour : 30/11/2026, fin de S05c (branche `s05c-moteurs` vérifiée et fusionnée dans `main`). Prochaine session : **S06 — écran de leçon** (`docs/sessions/S06.md`)._
 
 ## Fait
 - Docs de départ (S00) : `CLAUDE.md`, `docs/*`, réglages du dépôt.
