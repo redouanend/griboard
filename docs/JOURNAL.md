@@ -51,3 +51,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Nettoyage des retours S04 : mode développeur décoché par défaut, fiche sombre papier, remplissages sombres lumineux, signe moins, indice-mot LaTeX corrigé.
 - Exemples cône, pont, gradient refaits, valides sans correction. Tests : 224 pytest, 157 Vitest ; Playwright non exécuté (mémoire insuffisante).
 - Écarts : module `library.py` (le dossier `symbols/` porte les JSON) ; étiquettes de cote et de force = textes ancrés ; `near` n'accepte pas de point d'accroche ; le scénario corrigé renvoyé contient les groupes développés, plus les `use`.
+
+## S05c — 30/11/2026 — Moteurs transverses (Claude Code)
+- Six éléments calculés par le code : `table`, `tree`, `flow`, `timeline`, `crowd`, `icon_array` (`api/app/scenario/engines.py`), développés avant validation en morceaux ordinaires (textes `at.center`, groupes, flèches, `use`) ; révélation par parties (`draw.parts`, `reveal`), parties nommées pour `highlight`, `point`, `erase`, `near`.
+- Validation : données incohérentes refusées (probabilités, variations contre le signe, produit de signes, dates, effectifs) ; traits d'un même moteur non comparés entre eux.
+- Bonhomme complété (âges, sexe, poses, 10 expressions, états, 16 accessoires) ; `near` sur un point d'accroche ; titres penchés ; fiche en papier ligné.
+- Exemples `probas.json` et `histoire.json`, vitrine `/dev/moteurs` (19 cas). Tests : 272 pytest, 161 Vitest, Playwright local 6/6 sur les pages touchées.
+- Écarts : moteurs développés côté API (le lecteur ne les connaît pas) plutôt que dessinés comme un bloc ; contrôle morceau par morceau au lieu d'un bloc unique ; `reveal` limité à l'étape du dessin ; zone `title` déplacée de 6 px vers le bas.
+

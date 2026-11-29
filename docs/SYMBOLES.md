@@ -4,7 +4,7 @@
 
 Trois couches : la bibliothèque intégrée (`lib:…`), les symboles définis par le scénario (`header.symbols`) quand il en manque un, et le dessin libre. La bibliothèque grandit domaine par domaine ; les symboles que le modèle redessine souvent passent en priorité.
 
-État : ✅ fait · 🔜 S05b · ⏳ plus tard (bloc H)
+État : ✅ fait · ⏳ plus tard (bloc H)
 
 Fichiers : `api/app/scenario/symbols/genie-civil.json`, `general.json` ; aperçu : page `/dev/symboles` (points d'accroche en rouge). Format : `docs/SCENARIO.md`, « Symboles ».
 
@@ -15,7 +15,13 @@ Fichiers : `api/app/scenario/symbols/genie-civil.json`, `general.json` ; aperçu
 ✅ `ressort` (L), `amortisseur` (L), `masse` (a), `poulie` (r), `plan_incline` (L, h), `roue` (r), `levier` (L, a : position du pivot). ⏳ pendule, engrenage, vérin.
 
 ## ✅ Général (S05b)
-✅ `robinet`, `filet_eau` (L), `recipient` (w, h), `fleche_force` (L), `repere_sol`, `voiture`, `camion` (caisse = couleur principale), `soleil`, `nuage`, `personnage` (age : enfant, jeune, adulte, age ; posture : debout, marche, assis, montre ; expression : content, neutre, triste, surpris ; accessoire : aucun, canne, sac, livre, casquette ; `flip` pour le tourner).
+✅ `robinet`, `filet_eau` (L), `recipient` (w, h), `fleche_force` (L), `repere_sol`, `voiture`, `camion` (caisse = couleur principale), `soleil`, `nuage`.
+
+## ✅ Bonhomme et accessoires (S05b, complété en S05c)
+✅ `personnage` : **age** bebe, enfant, ado, jeune, adulte, age (âgé) ; **sexe** homme, femme (cheveux, robe) ; **posture** debout, marche, assis, montre, court, leve_main, porte (tient une caisse) ; **expression** (10) content, neutre, triste, surpris, en_colere, malade, pensif, parle, rit, fatigue ; **etat** aucun, sain, malade (thermomètre), lunettes, fumeur, eleve (sac à dos) ; **accessoire** (16) aucun, canne, sac, livre, casquette, couronne, casque_soldat, bicorne, chapeau, blouse (médecin), tablier, casque_chantier, toque, sacoche, epee, pancarte. `flip` pour le tourner. Points d'accroche : `feet`, `head_top`, `head`, `hand`, `hand_up`, `waist`, `sign` (centre de la pancarte), utilisables par `from` / `to` et par `near` (`"roi.feet"`).
+- **Personnages réels** : bonhomme générique + accessoire d'époque + étiquette du nom (`near: "<id>.feet"`), jamais de portrait (décision).
+- **Foules et proportions** : moteurs `crowd` et `icon_array` (`docs/SCENARIO.md`, « Moteurs »).
+- ⏳ Autres accessoires (lot suivant) : stéthoscope, mallette, drapeau, micro, cartable.
 
 ## ⏳ Électricité et électronique
 Pile, générateur, résistance, condensateur, bobine, interrupteur, lampe, diode, LED, transistor, ampèremètre, voltmètre, masse, fil et nœud, transformateur, moteur, porte logique (ET, OU, NON).

@@ -59,7 +59,7 @@ _TOP_LATER = THUMBNAIL_CORNER.bottom + 16  # 196: left-side zones start under th
 # Default zones of the first board (id -> rect). Zones are alternatives and may overlap
 # each other; what must not overlap is their content (checked by validate.py).
 DEFAULT_ZONES_FIRST: dict[str, Rect] = {
-    "title": Rect(MARGIN, MARGIN, NOTE_CORNER.x - 2 * MARGIN, 88),  # 24..1352
+    "title": Rect(MARGIN, MARGIN + 6, NOTE_CORNER.x - 2 * MARGIN, 84),  # 24..1352, y 30..114
     "left": Rect(MARGIN, _TOP, 752, BODY_BOTTOM - _TOP),
     "right": Rect(824, _TOP, 752, BODY_BOTTOM - _TOP),
     "aside": Rect(MARGIN, _TOP, 480, BODY_BOTTOM - _TOP),
@@ -70,7 +70,7 @@ DEFAULT_ZONES_FIRST: dict[str, Rect] = {
 # Default zones of every later board: same, moved away from the thumbnail corner.
 DEFAULT_ZONES_LATER: dict[str, Rect] = {
     **DEFAULT_ZONES_FIRST,
-    "title": Rect(THUMBNAIL_CORNER.right + MARGIN, MARGIN, 1008, 88),  # 344..1352
+    "title": Rect(THUMBNAIL_CORNER.right + MARGIN, MARGIN + 6, 1008, 84),  # 344..1352
     "left": Rect(MARGIN, _TOP_LATER, 752, BODY_BOTTOM - _TOP_LATER),
     "aside": Rect(MARGIN, _TOP_LATER, 480, BODY_BOTTOM - _TOP_LATER),
     "full": Rect(MARGIN, _TOP_LATER, 1552, BODY_BOTTOM - _TOP_LATER),
@@ -103,6 +103,10 @@ def default_zones(board_index: int) -> dict[str, Rect]:
 ZONE_GAP = 16  # between two stacked elements of a zone
 TEXT_PAD = 4  # around the ink of a text, a formula or a list
 ANCHOR_MAX_W = 480  # wrapping width of a text placed near an element
+# Texts of the `title` zone are written tilted (rotated about the center of their box, then
+# slanted): the validator checks the rotated box. The title zone leaves room for it.
+TITLE_TILT = -0.8  # degrees (negative: the right end goes up)
+TITLE_SLANT = -6  # degrees of skewX
 ASK_PAD = 16  # inside the "À toi" box of a question
 ASK_LABEL = "À toi"
 LIST_ITEM_GAP = 0.25  # between list items, in em

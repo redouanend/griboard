@@ -13,6 +13,7 @@ from typing import Any
 from pydantic import BaseModel, ValidationError
 
 from . import expr as ex
+from .engines import expand_engines, known_pieces
 from .layout import BOARD, Rect, default_zones, reserved_areas
 from .library import SymbolError, anchors_of, expand
 from .models import (
@@ -189,7 +190,10 @@ def _place(ctx: _Ctx, path: str, at) -> None:
         if at.zone not in ctx.zones:
             ctx.err(f"{path}.zone", f"unknown zone {at.zone!r} on this board")
     elif isinstance(at, Anchor):
-        _ref(ctx, f"{path}.near", at.near)
+        if "." in at.near:
+            ctx.err(f"{path}.near", f"unknown engine part or symbol anchor {at.near!r}")
+        else:
+            _ref(ctx, f"{path}.near", at.near)
 
 
 def _exprs(ctx: _Ctx, path: str, value: Any, extra: set[str] = frozenset()) -> None:
@@ -392,8 +396,11 @@ def _replay(header: Header, steps: list[Step]) -> _Ctx:
 # --- Public API ---------------------------------------------------------------------------
 
 
-def _expand(raw_steps: Any, symbols: Any, known: dict | None, prefix: str = "") -> None:
+def _expand(
+    raw_steps: Any, symbols: Any, known: dict | None, prefix: str = "", pieces: dict | None = None
+) -> None:
     try:
+        expand_engines(raw_steps, pieces)
         expand(raw_steps, symbols if isinstance(symbols, list) else None, known)
     except SymbolError as err:
         path = err.path if not prefix else err.path.replace("steps[0]", prefix, 1)
@@ -415,7 +422,7 @@ def validate_step(raw: Any, header: Header, previous: list[Step] = ()) -> Step:
     if isinstance(raw, dict):
         raw = copy.deepcopy(raw)
         symbols = [s.model_dump(mode="json") for s in header.symbols]
-        _expand([raw], symbols, anchors_of(previous), f"steps[{index}]")
+        _expand([raw], symbols, anchors_of(previous), f"steps[{index}]", known_pieces(previous))
     step = _parse(Step, raw, f"steps[{index}]")
     ctx = _replay(header, list(previous))
     ctx.issues.clear()  # previous steps were already accepted

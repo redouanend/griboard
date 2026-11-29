@@ -16,6 +16,7 @@ from app.scenario.validate import Report, _schema_report, validate_scenario, val
 
 MAX_BYTES = 512 * 1024  # largest scenario accepted
 EXAMPLES = Path(__file__).parents[1] / "scenario" / "exemples"
+SHOWCASES = Path(__file__).parents[1] / "scenario" / "vitrine"
 
 router = APIRouter(prefix="/scenario", tags=["scenario"])
 
@@ -111,6 +112,15 @@ async def example(name: str) -> JSONResponse:
     files = {p.stem: p for p in EXAMPLES.glob("*.json")}
     if name not in files:
         return JSONResponse({"detail": f"unknown example {name!r}"}, status_code=404)
+    return JSONResponse(json.loads(files[name].read_text(encoding="utf-8")))
+
+
+@router.get("/vitrine/{name}")
+async def showcase(name: str) -> JSONResponse:
+    """A showcase scenario of app/scenario/vitrine (dev page /dev/moteurs)."""
+    files = {p.stem: p for p in SHOWCASES.glob("*.json")}
+    if name not in files:
+        return JSONResponse({"detail": f"unknown showcase {name!r}"}, status_code=404)
     return JSONResponse(json.loads(files[name].read_text(encoding="utf-8")))
 
 

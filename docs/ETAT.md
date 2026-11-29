@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 29/11/2026, fin de S05b (branche `s05b-niveau-visuel` vérifiée et fusionnée dans `main`). Prochaine session : **S05c — moteurs transverses** (`docs/sessions/S05c.md`)._
+_Dernière mise à jour : 30/11/2026, fin de S05c (branche `s05c-moteurs`, poussée, à vérifier et fusionner par Claude dans le chat). Prochaine session : **S06 — écran de leçon** (prompt `docs/sessions/S06.md` à écrire)._
 
 ## Fait
 - Docs de départ (S00) : `CLAUDE.md`, `docs/*`, réglages du dépôt.
@@ -56,17 +56,35 @@ _Dernière mise à jour : 29/11/2026, fin de S05b (branche `s05b-niveau-visuel` 
   - Exemples refaits (ids et ordre des actions gardés) : cône (robinet, filet, eau en dégradé, cote, ligne de rappel horizontale vers la courbe, repère aligné sur le cône), pont (treillis, appuis fixe et à rouleaux, chaussée, vagues, camion de la bibliothèque, force P, formules à la main encadrées, appuis sur le tableau 2), gradient (reflet, flèche de pas, pas marqués, annotation). 0 erreur, 0 correction.
   - Tests : 224 pytest (14 nouveaux), 157 Vitest (6 nouveaux) ; Playwright : nouveau `e2e/comparaison.spec.ts` (3/3 verts, aucun écart de boîte ; planches `web/e2e/captures/comparaison-*.png`) ; la suite complète (`npm run e2e`) n'a pas été relancée (machine à court de mémoire).
 
+- **S05c — Moteurs transverses** (détails dans `docs/SCENARIO.md`, « Moteurs », et `docs/SYMBOLES.md`) :
+  - Six nouveaux éléments du format (Pydantic → JSON Schema → types TS) décrits par des données : `table` (variation, sign, grid avec Total), `tree` (probability, hierarchy, graph, network), `flow` (5 formes ISO 5807, couches ou grille, gabarits `actantiel` et `pyramide`), `timeline` (registres, périodes, événements avec symbole, durées, ruptures d'échelle), `crowd`, `icon_array` (légende automatique).
+  - `api/app/scenario/engines.py` : disposition calculée avec la mesure des textes du validateur, puis développement avant validation (comme `use`) en morceaux ordinaires `<moteur>_<suffixe>` portant `of` ; nouveau placement `at.center` (produit par le code). Le validateur ne compare pas entre eux les traits d'un même moteur, et contrôle un texte contre le seul trait des formes remplies du moteur. Le lecteur n'a rien de nouveau à dessiner.
+  - Révélation par parties : `draw.parts`, action `reveal` (même étape), `highlight` / `point` / `erase` / `near` sur `"<moteur>.<partie>"`, chemin `to_<feuille>` d'un arbre ; génération progressive : une étape suivante retrouve les morceaux par leur identifiant. 12 actions écrites par temps (contrôlé avant développement), 400 après.
+  - Données incohérentes refusées : probabilités d'un nœud de somme ≠ 1, flèche ou valeurs de f contraires au signe de f′, produit d'un tableau de signes faux, date hors de l'axe ou dans une rupture, effectifs ≠ n, identifiant local qui heurte une partie.
+  - Bonhomme : âges bébé et ado, sexe, poses court / lève la main / porte, 10 expressions, 6 états, 16 accessoires, point d'accroche `sign` ; cheveux gris de l'âgé assombris (contraste).
+  - Petits manques de S05b : `near` sur un point d'accroche (`"roi.feet"`) ; titres penchés (−0,8°, inclinaison −6°, boîte tournée contrôlée ; zone `title` à y = 30, hauteur 84) ; fiche dépliée en papier ligné (lignes bleues, marge rouge).
+  - Exemples : `probas.json` (icon array de 100, arbre construit branche par branche, tableau à double entrée avec totaux, QCM) et `histoire.json` (frise à 2 registres, 1 période, 4 événements dont 2 avec bonhomme d'époque, acteurs avec accessoires et étiquettes, schéma causes → conséquences, 2 tableaux). Les 5 exemples : 0 erreur, 0 correction ; les 2 nouveaux passent aussi étape par étape.
+  - Vitrine `/dev/moteurs` (19 cas, petits / moyens / grands), route `GET /scenario/vitrine/{nom}` ; `/dev/lecteur` propose les 5 exemples.
+  - Tests : 272 pytest (48 nouveaux, `tests/test_engines.py`), 161 Vitest ; Playwright local : `e2e/moteurs.spec.ts` (2/2) et `e2e/exemples-s05c.spec.ts` (4/4), aucun écart de boîte. Captures : `web/e2e/captures/moteurs-{variation,arbre,frise,icon-array}-{clair,sombre}.png`, `probas-*`, `histoire-*`.
+
 ## Reste de S01
 - **`docker compose up` pas vérifié** : Docker Desktop répondait « 500 Internal Server Error » à toute requête sur la machine de dev pendant la session. À vérifier par Redouane après redémarrage de Docker Desktop (http://localhost:3000 doit afficher « API : ok »). Le lancement sans Docker, lui, a été vérifié (page rendue dans Edge : « API : ok », titre « Griboard », favicon).
 
 ## Reste de S05b
-- **Lancer `npm run e2e` en entier** (32 + 3 tests) : pas relancé, la machine manquait de mémoire.
-- Encore en dessous des références (vu sur les planches) : treillis du pont terne en sombre (diagonales peu visibles) ; `20 R2 = 100 a ⇒ R2 = 5a` encore en MathJax ; pas d'annotation « moment sous le camion » ; cône sans cote h vivante (seulement « 10 ft ») et annotations « vite… / …puis lent » réduites à « vite… » ; pas de fiche papier ligné à gauche ; titre droit (pas penché).
-- Pas encore fait : point d'accroche utilisable par `near` (seulement `from` / `to`) ; étiquette intégrée à `dimension` et à la flèche de force (texte ancré à la place) ; pendule, engrenage, vérin, fondation.
+- **Lancer `npm run e2e` en entier** : toujours pas relancé (machine à mémoire limitée ; seuls les fichiers des pages touchées l'ont été).
+- Encore en dessous des références : treillis du pont terne en sombre ; `20 R2 = 100 a ⇒ R2 = 5a` encore en MathJax ; pas d'annotation « moment sous le camion » ; cône sans cote h vivante.
+- Pas encore fait : étiquette intégrée à `dimension` et à la flèche de force ; pendule, engrenage, vérin, fondation.
+
+## Reste de S05c
+- Arbres : étiquettes de branches placées par une règle simple (au-dessus / en dessous) ; un nœud à trois enfants ou plus peut demander un `gap` plus grand (le validateur le signale).
+- Graphes : sommets sur un cercle seulement (pas de disposition par forces) ; arêtes qui se croisent possibles (contrôlées par le validateur).
+- Pyramide tronquée (pas de pointe) ; frise : étiquettes d'événements au-dessus de leur point, pas de lignes de rappel vers l'axe.
+- Symboles dans les nœuds et sur la frise : case fixe (64 × 84) à l'échelle 0,7, origine en bas au centre (pensée pour le bonhomme).
+- Accessoires suivants (stéthoscope, mallette, drapeau, micro, cartable) et pictogrammes génériques : lot à fabriquer dans le chat.
 
 ## Prochaine session
 - **S06 — Écran de leçon** (prompt `docs/sessions/S06.md` à écrire par Claude, dans le chat) : pleine page, plein écran, miniatures et pile des tableaux, sous-titre karaoké, barre de réponse, mode pas à pas, bruit de feutre, téléphone en paysage.
-- Points d'accroche : le temps de la leçon (`lessonTime`, `Tracks.starts`) sert de base au karaoké ; `window.__player` pilote déjà le lecteur pour les tests ; les mouvements s'arrêtent quand le lecteur attend une réponse.
+- Points d'accroche : le temps de la leçon (`lessonTime`, `Tracks.starts`) sert de base au karaoké ; `window.__player` pilote le lecteur pour les tests ; les mouvements s'arrêtent quand le lecteur attend une réponse ; les moteurs arrivent au lecteur déjà développés (aucun travail de rendu en S06).
 
 ## Reste (voir `docs/PLAN.md`)
 - Sessions S05b, S05c, puis S06 à S35 (blocs C à L), tous dans le premier prototype.
@@ -80,6 +98,8 @@ _Dernière mise à jour : 29/11/2026, fin de S05b (branche `s05b-niveau-visuel` 
 - Cône : repère abaissé (h jusqu'à 8,5 ft, t ≤ 50 min) pour que la ligne de rappel soit horizontale ; cône plus jamais plein dans l'exemple.
 - Animation `smooth` = *smoothstep* (3p² − 2p³) : à juger à l'œil sur `/dev/lecteur`.
 - Nom de domaine (le nom est choisi : Griboard).
+- Moteurs : inclinaison des titres (−0,8°) et papier ligné à juger sur `/dev/lecteur` ; palette des registres et des groupes (bleu, orange brûlé, vert, violet ; pastels pour les remplissages).
+- Bonhomme « femme » : cheveux + robe triangulaire ; à valider (alternative : seulement les cheveux).
 
 ## Tranché après S05 (voir `docs/DECISIONS.md`)
 - Pendant une question, les mouvements s'arrêtent et reprennent après la réponse (gardé).

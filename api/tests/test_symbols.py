@@ -96,7 +96,7 @@ def test_unknown_symbol_param_or_anchor_is_a_schema_error():
                 "symbol": "lib:personnage",
                 "x": 1,
                 "y": 1,
-                "params": {"age": "bebe"},
+                "params": {"age": "centenaire"},
             },
             "choose one of",
         ),

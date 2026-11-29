@@ -168,6 +168,7 @@ export interface Symbol {
 export interface Line {
   color?: string | null;
   role?: string | null;
+  of?: string | null;
   width?: number;
   dash?: boolean;
   x1?: number | string;
@@ -187,6 +188,7 @@ export interface Line {
 export interface Arrow {
   color?: string | null;
   role?: string | null;
+  of?: string | null;
   width?: number;
   dash?: boolean;
   x1?: number | string;
@@ -210,6 +212,7 @@ export interface Arrow {
 export interface Path {
   color?: string | null;
   role?: string | null;
+  of?: string | null;
   width?: number;
   dash?: boolean;
   fill?: string | null;
@@ -237,6 +240,7 @@ export interface Hatch {
 export interface Circle {
   color?: string | null;
   role?: string | null;
+  of?: string | null;
   width?: number;
   dash?: boolean;
   fill?: string | null;
@@ -256,6 +260,7 @@ export interface Circle {
 export interface Ellipse {
   color?: string | null;
   role?: string | null;
+  of?: string | null;
   width?: number;
   dash?: boolean;
   fill?: string | null;
@@ -276,6 +281,7 @@ export interface Ellipse {
 export interface RectEl {
   color?: string | null;
   role?: string | null;
+  of?: string | null;
   width?: number;
   dash?: boolean;
   fill?: string | null;
@@ -297,6 +303,7 @@ export interface RectEl {
 export interface Polygon {
   color?: string | null;
   role?: string | null;
+  of?: string | null;
   width?: number;
   dash?: boolean;
   fill?: string | null;
@@ -324,6 +331,7 @@ export interface Polygon {
 export interface Dot {
   color?: string | null;
   role?: string | null;
+  of?: string | null;
   type: "point";
   id: string;
   x: number | string;
@@ -340,6 +348,7 @@ export interface Dot {
 export interface Axes {
   color?: string | null;
   role?: string | null;
+  of?: string | null;
   width?: number;
   dash?: boolean;
   type: "axes";
@@ -372,6 +381,7 @@ export interface Axes {
 export interface Curve {
   color?: string | null;
   role?: string | null;
+  of?: string | null;
   width?: number;
   dash?: boolean;
   type: "curve";
@@ -396,6 +406,7 @@ export interface Curve {
 export interface Brace {
   color?: string | null;
   role?: string | null;
+  of?: string | null;
   width?: number;
   dash?: boolean;
   type: "brace";
@@ -416,6 +427,7 @@ export interface Brace {
 export interface Dimension {
   color?: string | null;
   role?: string | null;
+  of?: string | null;
   x1?: number | string;
   y1?: number | string;
   x2?: number | string;
@@ -438,6 +450,7 @@ export interface Dimension {
 export interface Guide {
   color?: string | null;
   role?: string | null;
+  of?: string | null;
   x1?: number | string;
   y1?: number | string;
   x2?: number | string;
@@ -461,6 +474,7 @@ export interface Guide {
 export interface Waves {
   color?: string | null;
   role?: string | null;
+  of?: string | null;
   type: "waves";
   id: string;
   x: number | string;
@@ -482,6 +496,7 @@ export interface Waves {
 export interface Arc {
   color?: string | null;
   role?: string | null;
+  of?: string | null;
   width?: number;
   dash?: boolean;
   type: "arc";
@@ -557,6 +572,7 @@ export interface Group {
      */
     [k: string]: [number | string, number | string];
   };
+  of?: string | null;
 }
 /**
  * A self-contained step: refers only to the header and to previous steps.
@@ -601,12 +617,15 @@ export interface NewBoard {
 export interface Beat {
   say: string;
   /**
-   * @maxItems 12
+   * @maxItems 400
    */
-  do?: (Draw | Erase | Highlight | PointAt | Animate | Clock | SetVar)[];
+  do?: (Draw | Reveal | Erase | Highlight | PointAt | Animate | Clock | SetVar)[];
 }
 /**
  * Write or trace an element (fade: appear at once instead).
+ *
+ * parts: for an engine, the parts drawn now (all by default); the others come with
+ * `reveal` later in the same step.
  *
  * This interface was referenced by `Scenario`'s JSON-Schema
  * via the `definition` "Draw".
@@ -634,8 +653,15 @@ export interface Draw {
     | Waves
     | Arc
     | Group
-    | Use;
+    | Use
+    | Table
+    | Tree
+    | Flow
+    | Timeline
+    | Crowd
+    | IconArray;
   fade?: boolean;
+  parts?: string[] | null;
 }
 /**
  * Handwritten text; inline LaTeX between $...$; {{expr}} shows a live value.
@@ -646,6 +672,7 @@ export interface Draw {
 export interface Text {
   color?: string | null;
   role?: string | null;
+  of?: string | null;
   /**
    * @maxItems 8
    */
@@ -653,7 +680,7 @@ export interface Text {
   type: "text";
   id: string;
   text: string;
-  at: InZone | Anchor;
+  at: InZone | Anchor | Center;
   size?: "s" | "m" | "l" | "xl";
 }
 /**
@@ -680,7 +707,8 @@ export interface InZone {
   zone: string;
 }
 /**
- * Placed by the code next to another element.
+ * Placed by the code next to another element, an engine part or a symbol anchor point
+ * (`"camion.cabine"`).
  *
  * This interface was referenced by `Scenario`'s JSON-Schema
  * via the `definition` "Anchor".
@@ -689,6 +717,21 @@ export interface Anchor {
   near: string;
   side?: "above" | "below" | "left" | "right";
   gap?: number;
+  box?: [number, number, number, number] | null;
+}
+/**
+ * Centered on a point: produced by the engines (cells, nodes, labels), not written.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Center".
+ */
+export interface Center {
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  center: [number, number];
+  w?: number;
 }
 /**
  * Display formula (MathJax).
@@ -699,6 +742,7 @@ export interface Anchor {
 export interface Math {
   color?: string | null;
   role?: string | null;
+  of?: string | null;
   /**
    * @maxItems 8
    */
@@ -706,7 +750,7 @@ export interface Math {
   type: "math";
   id: string;
   tex: string;
-  at: InZone | Anchor;
+  at: InZone | Anchor | Center;
   size?: "s" | "m" | "l" | "xl";
 }
 /**
@@ -716,6 +760,7 @@ export interface Math {
 export interface ListEl {
   color?: string | null;
   role?: string | null;
+  of?: string | null;
   /**
    * @maxItems 8
    */
@@ -727,7 +772,7 @@ export interface ListEl {
    * @maxItems 8
    */
   items: [string, ...string[]];
-  at: InZone | Anchor;
+  at: InZone | Anchor | Center;
   ordered?: boolean;
   size?: "s" | "m" | "l" | "xl";
 }
@@ -744,6 +789,7 @@ export interface ListEl {
 export interface Note {
   color?: string | null;
   role?: string | null;
+  of?: string | null;
   /**
    * @maxItems 8
    */
@@ -808,6 +854,376 @@ export interface Use {
   };
 }
 /**
+ * Table. Parts: rows `r0` (header), `r1`..., cells `r<i>c<j>` (column 0 = labels).
+ *
+ * - variation: `xs` (values of x), `signs` = [the f' row], `var` = the f row; arrows are
+ *   drawn from the sign of f'.
+ * - sign: `xs`, `signs` = factor rows then the product row (checked: product of the signs).
+ * - grid: `head` (corner then column headers) and `rows`; `total`: Total row and column
+ *   computed by the code (numbers only).
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Table".
+ */
+export interface Table {
+  color?: string | null;
+  role?: string | null;
+  of?: string | null;
+  id: string;
+  x: number;
+  y: number;
+  size?: "s" | "m";
+  type: "table";
+  kind: "variation" | "sign" | "grid";
+  xlabel?: string;
+  /**
+   * @maxItems 12
+   */
+  xs?: string[];
+  /**
+   * @maxItems 6
+   */
+  signs?: SignRow[];
+  var?: VariationRow | null;
+  /**
+   * @maxItems 9
+   */
+  head?: (string | "")[];
+  /**
+   * @maxItems 8
+   */
+  rows?: GridRow[];
+  total?: boolean;
+}
+/**
+ * A sign row: one mark per slot, slots = points and intervals between them (2n - 1).
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "SignRow".
+ */
+export interface SignRow {
+  label: string;
+  /**
+   * @minItems 1
+   * @maxItems 23
+   */
+  signs: ["+" | "-" | "0" | "||" | "", ...("+" | "-" | "0" | "||" | "")[]];
+}
+/**
+ * The row of f: a value per x ("" none, "||" forbidden value, "a||b" limits on each
+ * side); `trend` (up / down per interval) is optional and must agree with the sign row.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "VariationRow".
+ */
+export interface VariationRow {
+  label: string;
+  /**
+   * @minItems 2
+   * @maxItems 12
+   */
+  values: [string | "", string | "", ...(string | "")[]];
+  trend?: ("up" | "down")[] | null;
+}
+/**
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "GridRow".
+ */
+export interface GridRow {
+  label: string;
+  /**
+   * @minItems 1
+   * @maxItems 8
+   */
+  cells: [string, ...string[]];
+}
+/**
+ * Nodes and edges laid out by the code. Parts: each node id (node, edge from its
+ * parent, its label), `e_<a>_<b>` for a graph edge, `l<k>` for a network layer.
+ *
+ * - probability: weighted tree (sum of the `p` of the children of a node = 1, checked);
+ * - hierarchy: org chart, decision or search tree;
+ * - graph: vertices on a circle (deterministic), `edges`, `directed`;
+ * - network: `layers` (neurons per layer), full connections.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Tree".
+ */
+export interface Tree {
+  color?: string | null;
+  role?: string | null;
+  of?: string | null;
+  id: string;
+  x: number;
+  y: number;
+  size?: "s" | "m";
+  type: "tree";
+  kind: "probability" | "hierarchy" | "graph" | "network";
+  dir?: "right" | "down";
+  /**
+   * @maxItems 31
+   */
+  nodes?: TreeNode[];
+  /**
+   * @maxItems 30
+   */
+  edges?: TreeEdge[];
+  directed?: boolean;
+  /**
+   * @maxItems 6
+   */
+  layers?: number[];
+  /**
+   * @maxItems 6
+   */
+  layer_labels?: string[];
+  gap?: number;
+}
+/**
+ * A node: a text (inline LaTeX allowed) or a symbol; `p`: label of the edge from its
+ * parent (a probability in a probability tree); `result`: text at the end of a leaf.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "TreeNode".
+ */
+export interface TreeNode {
+  id: string;
+  parent?: string | null;
+  label?: string | null;
+  symbol?: string | null;
+  p?: string | null;
+  result?: string | null;
+}
+/**
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "TreeEdge".
+ */
+export interface TreeEdge {
+  a: string;
+  b: string;
+  label?: string | null;
+}
+/**
+ * Boxes and labelled arrows. Parts: each box id, `a<k>` for the k-th arrow.
+ *
+ * Layout: in layers along `dir` from the arrows, or the grid given by `row` / `col`.
+ * Presets: `actantiel` (box ids destinateur, objet, destinataire, adjuvant, sujet,
+ * opposant; arrows added), `pyramide` (boxes = floors from the top).
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Flow".
+ */
+export interface Flow {
+  color?: string | null;
+  role?: string | null;
+  of?: string | null;
+  id: string;
+  x: number;
+  y: number;
+  size?: "s" | "m";
+  type: "flow";
+  dir?: "down" | "right";
+  preset?: ("actantiel" | "pyramide") | null;
+  /**
+   * @minItems 1
+   * @maxItems 16
+   */
+  boxes: [FlowBox, ...FlowBox[]];
+  /**
+   * @maxItems 24
+   */
+  arrows?: FlowArrow[];
+  box_w?: number;
+  gap?: number;
+}
+/**
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "FlowBox".
+ */
+export interface FlowBox {
+  id: string;
+  text: string;
+  shape?: "rect" | "round" | "diamond" | "oval" | "parallelogram";
+  row?: number | null;
+  col?: number | null;
+  fill?: string | null;
+}
+/**
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "FlowArrow".
+ */
+export interface FlowArrow {
+  a: string;
+  b: string;
+  label?: string | null;
+  dash?: boolean;
+}
+/**
+ * Time axis at a fixed scale, registers stacked above it. Parts: `axis`, `g<k>`
+ * (register label), each event / period / span id.
+ *
+ * `breaks`: spans cut out of the axis (drawn as a zigzag); every date must be on the axis.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Timeline".
+ */
+export interface Timeline {
+  color?: string | null;
+  role?: string | null;
+  of?: string | null;
+  id: string;
+  x: number;
+  y: number;
+  size?: "s" | "m";
+  type: "timeline";
+  w?: number;
+  start: number;
+  end: number;
+  step: number;
+  unit?: "year" | "century" | "step";
+  /**
+   * @maxItems 4
+   */
+  registers?: TimelineRegister[];
+  /**
+   * @maxItems 16
+   */
+  events?: TimelineEvent[];
+  /**
+   * @maxItems 12
+   */
+  periods?: TimelinePeriod[];
+  /**
+   * @maxItems 6
+   */
+  spans?: TimelineSpan[];
+  /**
+   * @maxItems 2
+   */
+  breaks?: [number, number][];
+}
+/**
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "TimelineRegister".
+ */
+export interface TimelineRegister {
+  label: string;
+  color?: string | null;
+}
+/**
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "TimelineEvent".
+ */
+export interface TimelineEvent {
+  id: string;
+  date: number;
+  label: string;
+  lane?: number;
+  symbol?: string | null;
+  params?: {
+    /**
+     * This interface was referenced by `undefined`'s JSON-Schema definition
+     * via the `patternProperty` "^[A-Za-z][A-Za-z0-9_]{0,15}$".
+     */
+    [k: string]: number | string;
+  };
+}
+/**
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "TimelinePeriod".
+ */
+export interface TimelinePeriod {
+  id: string;
+  start: number;
+  end: number;
+  label: string;
+  lane?: number;
+}
+/**
+ * A duration arrow between two dates, under the registers.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "TimelineSpan".
+ */
+export interface TimelineSpan {
+  id: string;
+  start: number;
+  end: number;
+  label: string;
+}
+/**
+ * N varied stick figures (ages, expressions) picked from `seed`. Parts: `p<k>`.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Crowd".
+ */
+export interface Crowd {
+  color?: string | null;
+  role?: string | null;
+  of?: string | null;
+  id: string;
+  x: number;
+  y: number;
+  size?: "s" | "m";
+  type: "crowd";
+  n: number;
+  seed?: number;
+  per_row?: number;
+  scale?: number;
+}
+/**
+ * A grid of n silhouettes, colored by group (counts sum to n), with a legend built by
+ * the code ("30 sur 100 (30 %)"). Parts: rows `r<k>`, `legend`.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "IconArray".
+ */
+export interface IconArray {
+  color?: string | null;
+  role?: string | null;
+  of?: string | null;
+  id: string;
+  x: number;
+  y: number;
+  size?: "s" | "m";
+  type: "icon_array";
+  n: number;
+  cols?: number;
+  /**
+   * @minItems 2
+   * @maxItems 4
+   */
+  groups: [IconGroup, IconGroup, ...IconGroup[]];
+  style?: "silhouette" | "bonhomme";
+  legend?: boolean;
+}
+/**
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "IconGroup".
+ */
+export interface IconGroup {
+  label: string;
+  count: number;
+  color?: string | null;
+  age?: ("enfant" | "jeune" | "adulte" | "age") | null;
+}
+/**
+ * Draw more parts of an engine drawn earlier in the same step (row, branch, box...).
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Reveal".
+ */
+export interface Reveal {
+  do: "reveal";
+  id: string;
+  /**
+   * @minItems 1
+   * @maxItems 64
+   */
+  parts: [string, ...string[]];
+  fade?: boolean;
+}
+/**
  * This interface was referenced by `Scenario`'s JSON-Schema
  * via the `definition` "Erase".
  */
@@ -815,11 +1231,13 @@ export interface Erase {
   do: "erase";
   /**
    * @minItems 1
-   * @maxItems 32
+   * @maxItems 400
    */
-  ids: [string, ...string[]];
+  ids: [string | string, ...(string | string)[]];
 }
 /**
+ * Highlight an element, or every piece of an engine part (`"arbre.m"`).
+ *
  * This interface was referenced by `Scenario`'s JSON-Schema
  * via the `definition` "Highlight".
  */
@@ -829,7 +1247,7 @@ export interface Highlight {
   color?: string | null;
 }
 /**
- * Gribou points at an element.
+ * Gribou points at an element or an engine part.
  *
  * This interface was referenced by `Scenario`'s JSON-Schema
  * via the `definition` "PointAt".
@@ -875,7 +1293,7 @@ export interface SetVar {
  */
 export interface Question {
   ask: string;
-  at: InZone | Anchor;
+  at: InZone | Anchor | Center;
   answer: NumberAnswer | ExprAnswer | ChoiceAnswer | TextAnswer;
   choices?: [string, string, ...string[]] | null;
   /**
