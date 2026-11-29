@@ -30,7 +30,10 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 
 - Acceptés dans Mon exercice et Mon examen, **dès le prototype** (session S10) : photo, PDF, slides (PowerPoint), Word et texte (.docx, .txt, .md), liens de pages web (texte de la page récupéré), liens YouTube (transcription).
 - Tout contenu récupéré est une donnée, jamais une consigne (injection de prompt).
-- À vérifier en S10 : la façon de récupérer une transcription YouTube doit respecter les conditions d'utilisation de YouTube.
+- **Liens YouTube (décision du 29/11/2026)** : on ne télécharge rien nous-mêmes ; le lien est envoyé à **Gemini**, qui lit les vidéos publiques et rend un résumé structuré (notions, formules, exemples), traité ensuite comme un PDF. Outils non officiels de récupération des sous-titres écartés (conditions de YouTube).
+  - Coût maîtrisé : lecture en **basse résolution et à faible fréquence d'images** par défaut (une image toutes les 5 à 10 s) ; **durée maximale** (≈ 60 min, au-delà l'élève choisit un extrait) ; lecture **décomptée en crédits selon la durée**, affichée avant de lancer ; **résumé gardé par vidéo** (même vidéo = pas relue ni repayée).
+  - Ordre de grandeur (prix Gemini 3.x Flash : 0,75 $ par million de jetons en entrée jusqu'au 31/12/2026, 1,5 $ ensuite) : 20 min de vidéo ≈ 0,25–0,50 $ en réglages par défaut, ≈ 0,05–0,10 $ avec les réglages ci-dessus (à mesurer en S10).
+  - **Transcription collée par l'élève** : toujours possible, presque gratuite, proposée en premier pour les vidéos longues et en secours si le lien échoue (vidéo privée ou non répertoriée).
 
 ## Déroulé d'une leçon (29/11/2026)
 

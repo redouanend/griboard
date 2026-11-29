@@ -25,7 +25,7 @@ Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers
 
 ## Avant S10 — Liens YouTube
 
-- [ ] Choisir avec Claude la méthode de récupération des transcriptions qui respecte les conditions de YouTube ; si c'est l'API YouTube Data : projet Google Cloud + clé.
+- [x] Méthode choisie : lien envoyé à Gemini (voir `docs/DECISIONS.md`, « Formats d'entrée ») ; utilise la clé Gemini de S11, à créer avant S10.
 
 ## Avant S11 — Voix
 
