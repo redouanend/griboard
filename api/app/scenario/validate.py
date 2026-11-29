@@ -9,6 +9,7 @@ each with a numeric suggestion.
 """
 
 import itertools
+import math
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -21,6 +22,8 @@ from .content import content
 from .layout import (
     ANCHOR_MAX_W,
     BOARD,
+    TITLE_SLANT,
+    TITLE_TILT,
     Rect,
     content_size,
     default_zones,
@@ -29,7 +32,7 @@ from .layout import (
     reserved_areas,
 )
 from .metrics import SIZES_PX, plain_width
-from .models import TEXT_TYPES, Anchor, Header, InZone, Question, Scenario, Step
+from .models import TEXT_TYPES, Anchor, Center, Header, InZone, Question, Scenario, Step
 from .report import Fix, Problem
 from .shapes import AxesMap, Ink, box_ink, drawing_ink, intersects
 from .timeline import Drawn, Timeline, header_env, replay
@@ -85,6 +88,7 @@ class _Shared:
     pairs: dict = field(default_factory=dict)  # (id(ink), id(ink)) -> bool
     areas: dict = field(default_factory=dict)  # (id(ink), area) -> bool
     relevant: dict = field(default_factory=dict)  # element id -> its variables
+    strokes: dict = field(default_factory=dict)  # id(ink) -> (ink, ink without fills)
 
     def box_ink(self, r: Rect) -> Ink:
         key = (r.x, r.y, r.w, r.h)
@@ -96,7 +100,20 @@ class _Shared:
 # --- One geometric pass ------------------------------------------------------------------------
 
 
-_NOT_EXPR = {"id", "type", "color", "role", "fill", "on", "var", "xlabel", "ylabel", "head", "d"}
+_NOT_EXPR = {
+    "id",
+    "type",
+    "color",
+    "role",
+    "fill",
+    "on",
+    "var",
+    "xlabel",
+    "ylabel",
+    "head",
+    "d",
+    "of",
+}
 
 
 def _field_strings(el) -> list[str]:
@@ -259,6 +276,10 @@ class _Pass:
             if isinstance(at, Anchor):
                 self.sizes[d.id] = self._size(d, ANCHOR_MAX_W)
                 continue
+            if isinstance(at, Center):
+                w, h = self.sizes[d.id] = self._size(d, at.w)
+                self.boxes[d.id] = Rect(at.center[0] - w / 2, at.center[1] - h / 2, w, h)
+                continue
             zone = self.zones[d.board][at.zone]
             size = self._size(d, zone.w)
             bottoms = [
@@ -300,9 +321,18 @@ class _Pass:
         d = self.drawn[el_id]
         el = d.el
         if el_id in self.boxes:
-            return self.shared.box_ink(self.boxes[el_id])
+            box = self.boxes[el_id]
+            if self.zone_of.get(el_id, (0, ""))[1] == "title":  # tilted about its center
+                rise = box.w * math.sin(math.radians(abs(TITLE_TILT))) / 2
+                slant = box.h * math.tan(math.radians(abs(TITLE_SLANT))) / 2
+                box = Rect(box.x - slant, box.y - rise, box.w + 2 * slant, box.h + 2 * rise)
+            return self.shared.box_ink(box)
         if isinstance(el, Question) or el.type in TEXT_TYPES:
             at = el.at
+            if at.box is not None:
+                return self.shared.box_ink(
+                    place_near(Rect(*at.box), at.side, at.gap, self.sizes[el_id])
+                )
             anchor = self.ink(at.near, env, step, beat)
             if anchor is None or anchor.bbox is None:
                 return None
@@ -403,6 +433,16 @@ class _Pass:
                     ia, ib = inks[a], inks[b]
                     if ia is None or ib is None:
                         continue
+                    of = getattr(self.drawn[a].el, "of", None)
+                    if of is not None and of == getattr(self.drawn[b].el, "of", None):
+                        ta, tb = self._is_text(self.drawn[a]), self._is_text(self.drawn[b])
+                        if not (ta or tb):
+                            continue  # the drawings of one engine connect by design
+                        if ta != tb:  # a text in a filled piece (box, bar): its strokes only
+                            if ta:
+                                ib = self._strokes(ib)
+                            else:
+                                ia = self._strokes(ia)
                     pk = (id(ia), id(ib))
                     key = (a, b, pk, scoped)
                     if key in done:
@@ -484,6 +524,8 @@ class _Pass:
         if not where:
             return f"make `{el_id}` smaller"
         el = self.drawn[el_id].el
+        if isinstance(getattr(el, "at", None), Center):
+            return f"give more room to the engine of `{el_id}`"
         if el_id in self.boxes:
             return f"put `{el_id}` in another zone"
         if isinstance(el, Question) or el.type in TEXT_TYPES:
@@ -525,6 +567,13 @@ class _Pass:
             fr.step,
         )
 
+    def _strokes(self, ink: Ink) -> Ink:
+        """The ink without its fills (cached: the memo of overlaps keys on ids)."""
+        got = self.shared.strokes.get(id(ink))
+        if got is None:
+            got = self.shared.strokes[id(ink)] = (ink, Ink(segs=ink.segs))
+        return got[1]
+
     @staticmethod
     def _is_text(d: Drawn) -> bool:
         return isinstance(d.el, Question) or d.el.type in TEXT_TYPES
@@ -537,6 +586,8 @@ def _candidates(p: _Pass, el_id: str):
     """Small changes to a text's placement: (new placement, description)."""
     d = p.drawn[el_id]
     at = d.el.at
+    if isinstance(at, Center):
+        return []  # laid out by an engine
     if isinstance(at, Anchor):
         tried = []
         for extra in GAP_STEPS:
@@ -549,7 +600,9 @@ def _candidates(p: _Pass, el_id: str):
                     desc.append(f"side {at.side} -> {side}")
                 if gap != at.gap:
                     desc.append(f"gap {at.gap:g} -> {gap:g}")
-                tried.append((Anchor(near=at.near, side=side, gap=gap), ", ".join(desc)))
+                tried.append(
+                    (Anchor(near=at.near, side=side, gap=gap, box=at.box), ", ".join(desc))
+                )
         return tried
     zones = p.zones[d.board]
     here = zones[at.zone]

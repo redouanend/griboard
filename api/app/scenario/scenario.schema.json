@@ -3,11 +3,19 @@
   "$defs": {
     "Anchor": {
       "additionalProperties": false,
-      "description": "Placed by the code next to another element.",
+      "description": "Placed by the code next to another element, an engine part or a symbol anchor point\n(`\"camion.cabine\"`).",
       "properties": {
         "near": {
-          "pattern": "^[a-z][a-z0-9_]{0,31}$",
-          "type": "string"
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}\\.[a-z][a-z0-9_]{0,23}$",
+              "type": "string"
+            }
+          ]
         },
         "side": {
           "default": "below",
@@ -24,6 +32,33 @@
           "maximum": 200,
           "minimum": 0,
           "type": "number"
+        },
+        "box": {
+          "anyOf": [
+            {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -89,6 +124,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
               "type": "string"
             },
             {
@@ -197,6 +244,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
               "type": "string"
             },
             {
@@ -367,6 +426,18 @@
           ],
           "default": null
         },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "width": {
           "default": 3,
           "exclusiveMinimum": 0,
@@ -492,6 +563,7 @@
                 "erase": "#/$defs/Erase",
                 "highlight": "#/$defs/Highlight",
                 "point": "#/$defs/PointAt",
+                "reveal": "#/$defs/Reveal",
                 "set": "#/$defs/SetVar"
               },
               "propertyName": "do"
@@ -499,6 +571,9 @@
             "oneOf": [
               {
                 "$ref": "#/$defs/Draw"
+              },
+              {
+                "$ref": "#/$defs/Reveal"
               },
               {
                 "$ref": "#/$defs/Erase"
@@ -520,7 +595,7 @@
               }
             ]
           },
-          "maxItems": 12,
+          "maxItems": 400,
           "type": "array"
         }
       },
@@ -550,6 +625,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
               "type": "string"
             },
             {
@@ -640,6 +727,36 @@
       "title": "Brace",
       "type": "object"
     },
+    "Center": {
+      "additionalProperties": false,
+      "description": "Centered on a point: produced by the engines (cells, nodes, labels), not written.",
+      "properties": {
+        "center": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        "w": {
+          "default": 480,
+          "exclusiveMinimum": 0,
+          "maximum": 1600,
+          "type": "number"
+        }
+      },
+      "required": [
+        "center"
+      ],
+      "title": "Center",
+      "type": "object"
+    },
     "Check": {
       "additionalProperties": false,
       "description": "A number written in a text is right: `expr` (variables, defs, consts) equals `value`.\n\ntol: absolute tolerance; none: half a unit of the last decimal of `value` (0.159 ->\n0.0005), exact (1e-9 relative) for an integer.",
@@ -711,6 +828,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
               "type": "string"
             },
             {
@@ -884,6 +1013,104 @@
       "title": "Const",
       "type": "object"
     },
+    "Crowd": {
+      "additionalProperties": false,
+      "description": "N varied stick figures (ages, expressions) picked from `seed`. Parts: `p<k>`.",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9]{0,9}$",
+          "type": "string"
+        },
+        "x": {
+          "maximum": 1600,
+          "minimum": 0,
+          "type": "number"
+        },
+        "y": {
+          "maximum": 900,
+          "minimum": 0,
+          "type": "number"
+        },
+        "size": {
+          "default": "s",
+          "enum": [
+            "s",
+            "m"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "crowd",
+          "type": "string"
+        },
+        "n": {
+          "maximum": 30,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "seed": {
+          "default": 1,
+          "type": "integer"
+        },
+        "per_row": {
+          "default": 10,
+          "maximum": 15,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "scale": {
+          "default": 0.8,
+          "maximum": 1.5,
+          "minimum": 0.4,
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y",
+        "type",
+        "n"
+      ],
+      "title": "Crowd",
+      "type": "object"
+    },
     "Curve": {
       "additionalProperties": false,
       "description": "Function graph y = fn(var) or parametric (px(var), py(var)), in an axes.",
@@ -904,6 +1131,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
               "type": "string"
             },
             {
@@ -1087,6 +1326,18 @@
           ],
           "default": null
         },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "x1": {
           "anyOf": [
             {
@@ -1222,6 +1473,18 @@
           ],
           "default": null
         },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "type": {
           "const": "point",
           "type": "string"
@@ -1286,7 +1549,7 @@
     },
     "Draw": {
       "additionalProperties": false,
-      "description": "Write or trace an element (fade: appear at once instead).",
+      "description": "Write or trace an element (fade: appear at once instead).\n\nparts: for an engine, the parts drawn now (all by default); the others come with\n`reveal` later in the same step.",
       "properties": {
         "do": {
           "const": "draw",
@@ -1300,11 +1563,14 @@
               "axes": "#/$defs/Axes",
               "brace": "#/$defs/Brace",
               "circle": "#/$defs/Circle",
+              "crowd": "#/$defs/Crowd",
               "curve": "#/$defs/Curve",
               "dimension": "#/$defs/Dimension",
               "ellipse": "#/$defs/Ellipse",
+              "flow": "#/$defs/Flow",
               "group": "#/$defs/Group",
               "guide": "#/$defs/Guide",
+              "icon_array": "#/$defs/IconArray",
               "line": "#/$defs/Line",
               "list": "#/$defs/ListEl",
               "math": "#/$defs/Math",
@@ -1313,7 +1579,10 @@
               "point": "#/$defs/Dot",
               "polygon": "#/$defs/Polygon",
               "rect": "#/$defs/RectEl",
+              "table": "#/$defs/Table",
               "text": "#/$defs/Text",
+              "timeline": "#/$defs/Timeline",
+              "tree": "#/$defs/Tree",
               "use": "#/$defs/Use",
               "waves": "#/$defs/Waves"
             },
@@ -1382,12 +1651,46 @@
             },
             {
               "$ref": "#/$defs/Use"
+            },
+            {
+              "$ref": "#/$defs/Table"
+            },
+            {
+              "$ref": "#/$defs/Tree"
+            },
+            {
+              "$ref": "#/$defs/Flow"
+            },
+            {
+              "$ref": "#/$defs/Timeline"
+            },
+            {
+              "$ref": "#/$defs/Crowd"
+            },
+            {
+              "$ref": "#/$defs/IconArray"
             }
           ]
         },
         "fade": {
           "default": false,
           "type": "boolean"
+        },
+        "parts": {
+          "anyOf": [
+            {
+              "items": {
+                "pattern": "^[a-z][a-z0-9_]{0,23}$",
+                "type": "string"
+              },
+              "maxItems": 64,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -1416,6 +1719,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
               "type": "string"
             },
             {
@@ -1556,10 +1871,18 @@
         },
         "ids": {
           "items": {
-            "pattern": "^[a-z][a-z0-9_]{0,31}$",
-            "type": "string"
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                "type": "string"
+              },
+              {
+                "pattern": "^[a-z][a-z0-9_]{0,31}\\.[a-z][a-z0-9_]{0,23}$",
+                "type": "string"
+              }
+            ]
           },
-          "maxItems": 32,
+          "maxItems": 400,
           "minItems": 1,
           "type": "array"
         }
@@ -1591,6 +1914,264 @@
         "value"
       ],
       "title": "ExprAnswer",
+      "type": "object"
+    },
+    "Flow": {
+      "additionalProperties": false,
+      "description": "Boxes and labelled arrows. Parts: each box id, `a<k>` for the k-th arrow.\n\nLayout: in layers along `dir` from the arrows, or the grid given by `row` / `col`.\nPresets: `actantiel` (box ids destinateur, objet, destinataire, adjuvant, sujet,\nopposant; arrows added), `pyramide` (boxes = floors from the top).",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9]{0,9}$",
+          "type": "string"
+        },
+        "x": {
+          "maximum": 1600,
+          "minimum": 0,
+          "type": "number"
+        },
+        "y": {
+          "maximum": 900,
+          "minimum": 0,
+          "type": "number"
+        },
+        "size": {
+          "default": "s",
+          "enum": [
+            "s",
+            "m"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "flow",
+          "type": "string"
+        },
+        "dir": {
+          "default": "down",
+          "enum": [
+            "down",
+            "right"
+          ],
+          "type": "string"
+        },
+        "preset": {
+          "anyOf": [
+            {
+              "enum": [
+                "actantiel",
+                "pyramide"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "boxes": {
+          "items": {
+            "$ref": "#/$defs/FlowBox"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "type": "array"
+        },
+        "arrows": {
+          "items": {
+            "$ref": "#/$defs/FlowArrow"
+          },
+          "maxItems": 24,
+          "type": "array"
+        },
+        "box_w": {
+          "default": 220,
+          "maximum": 600,
+          "minimum": 80,
+          "type": "number"
+        },
+        "gap": {
+          "default": 80,
+          "maximum": 300,
+          "minimum": 30,
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y",
+        "type",
+        "boxes"
+      ],
+      "title": "Flow",
+      "type": "object"
+    },
+    "FlowArrow": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "pattern": "^[a-z][a-z0-9]{0,13}$",
+          "type": "string"
+        },
+        "b": {
+          "pattern": "^[a-z][a-z0-9]{0,13}$",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "maxLength": 30,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "dash": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "title": "FlowArrow",
+      "type": "object"
+    },
+    "FlowBox": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9]{0,13}$",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "shape": {
+          "default": "round",
+          "enum": [
+            "rect",
+            "round",
+            "diamond",
+            "oval",
+            "parallelogram"
+          ],
+          "type": "string"
+        },
+        "row": {
+          "anyOf": [
+            {
+              "maximum": 7,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "col": {
+          "anyOf": [
+            {
+              "maximum": 7,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fill": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "text"
+      ],
+      "title": "FlowBox",
+      "type": "object"
+    },
+    "GridRow": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+        },
+        "cells": {
+          "items": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "label",
+        "cells"
+      ],
+      "title": "GridRow",
       "type": "object"
     },
     "Group": {
@@ -1783,6 +2364,18 @@
           },
           "maxProperties": 12,
           "type": "object"
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -1813,6 +2406,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
               "type": "string"
             },
             {
@@ -2031,14 +2636,23 @@
     },
     "Highlight": {
       "additionalProperties": false,
+      "description": "Highlight an element, or every piece of an engine part (`\"arbre.m\"`).",
       "properties": {
         "do": {
           "const": "highlight",
           "type": "string"
         },
         "id": {
-          "pattern": "^[a-z][a-z0-9_]{0,31}$",
-          "type": "string"
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}\\.[a-z][a-z0-9_]{0,23}$",
+              "type": "string"
+            }
+          ]
         },
         "color": {
           "anyOf": [
@@ -2058,6 +2672,165 @@
         "id"
       ],
       "title": "Highlight",
+      "type": "object"
+    },
+    "IconArray": {
+      "additionalProperties": false,
+      "description": "A grid of n silhouettes, colored by group (counts sum to n), with a legend built by\nthe code (\"30 sur 100 (30 %)\"). Parts: rows `r<k>`, `legend`.",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9]{0,9}$",
+          "type": "string"
+        },
+        "x": {
+          "maximum": 1600,
+          "minimum": 0,
+          "type": "number"
+        },
+        "y": {
+          "maximum": 900,
+          "minimum": 0,
+          "type": "number"
+        },
+        "size": {
+          "default": "s",
+          "enum": [
+            "s",
+            "m"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "icon_array",
+          "type": "string"
+        },
+        "n": {
+          "maximum": 100,
+          "minimum": 2,
+          "type": "integer"
+        },
+        "cols": {
+          "default": 10,
+          "maximum": 16,
+          "minimum": 2,
+          "type": "integer"
+        },
+        "groups": {
+          "items": {
+            "$ref": "#/$defs/IconGroup"
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "type": "array"
+        },
+        "style": {
+          "default": "silhouette",
+          "enum": [
+            "silhouette",
+            "bonhomme"
+          ],
+          "type": "string"
+        },
+        "legend": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y",
+        "type",
+        "n",
+        "groups"
+      ],
+      "title": "IconArray",
+      "type": "object"
+    },
+    "IconGroup": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        },
+        "count": {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "age": {
+          "anyOf": [
+            {
+              "enum": [
+                "enfant",
+                "jeune",
+                "adulte",
+                "age"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "label",
+        "count"
+      ],
+      "title": "IconGroup",
       "type": "object"
     },
     "InZone": {
@@ -2094,6 +2867,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
               "type": "string"
             },
             {
@@ -2247,6 +3032,18 @@
           ],
           "default": null
         },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "checks": {
           "items": {
             "$ref": "#/$defs/Check"
@@ -2279,6 +3076,9 @@
             },
             {
               "$ref": "#/$defs/Anchor"
+            },
+            {
+              "$ref": "#/$defs/Center"
             }
           ]
         },
@@ -2334,6 +3134,18 @@
           ],
           "default": null
         },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "checks": {
           "items": {
             "$ref": "#/$defs/Check"
@@ -2361,6 +3173,9 @@
             },
             {
               "$ref": "#/$defs/Anchor"
+            },
+            {
+              "$ref": "#/$defs/Center"
             }
           ]
         },
@@ -2426,6 +3241,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
               "type": "string"
             },
             {
@@ -2678,6 +3505,18 @@
           ],
           "default": null
         },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "width": {
           "default": 3,
           "exclusiveMinimum": 0,
@@ -2788,15 +3627,23 @@
     },
     "PointAt": {
       "additionalProperties": false,
-      "description": "Gribou points at an element.",
+      "description": "Gribou points at an element or an engine part.",
       "properties": {
         "do": {
           "const": "point",
           "type": "string"
         },
         "id": {
-          "pattern": "^[a-z][a-z0-9_]{0,31}$",
-          "type": "string"
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}\\.[a-z][a-z0-9_]{0,23}$",
+              "type": "string"
+            }
+          ]
         }
       },
       "required": [
@@ -2825,6 +3672,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
               "type": "string"
             },
             {
@@ -2970,6 +3829,9 @@
             },
             {
               "$ref": "#/$defs/Anchor"
+            },
+            {
+              "$ref": "#/$defs/Center"
             }
           ]
         },
@@ -3064,6 +3926,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
               "type": "string"
             },
             {
@@ -3201,6 +4075,40 @@
       "title": "RectEl",
       "type": "object"
     },
+    "Reveal": {
+      "additionalProperties": false,
+      "description": "Draw more parts of an engine drawn earlier in the same step (row, branch, box...).",
+      "properties": {
+        "do": {
+          "const": "reveal",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "parts": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,23}$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "minItems": 1,
+          "type": "array"
+        },
+        "fade": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "do",
+        "id",
+        "parts"
+      ],
+      "title": "Reveal",
+      "type": "object"
+    },
     "SetVar": {
       "additionalProperties": false,
       "properties": {
@@ -3222,6 +4130,38 @@
         "value"
       ],
       "title": "SetVar",
+      "type": "object"
+    },
+    "SignRow": {
+      "additionalProperties": false,
+      "description": "A sign row: one mark per slot, slots = points and intervals between them (2n - 1).",
+      "properties": {
+        "label": {
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+        },
+        "signs": {
+          "items": {
+            "enum": [
+              "+",
+              "-",
+              "0",
+              "||",
+              ""
+            ],
+            "type": "string"
+          },
+          "maxItems": 23,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "label",
+        "signs"
+      ],
+      "title": "SignRow",
       "type": "object"
     },
     "Step": {
@@ -3398,6 +4338,152 @@
       "title": "Symbol",
       "type": "object"
     },
+    "Table": {
+      "additionalProperties": false,
+      "description": "Table. Parts: rows `r0` (header), `r1`..., cells `r<i>c<j>` (column 0 = labels).\n\n- variation: `xs` (values of x), `signs` = [the f' row], `var` = the f row; arrows are\n  drawn from the sign of f'.\n- sign: `xs`, `signs` = factor rows then the product row (checked: product of the signs).\n- grid: `head` (corner then column headers) and `rows`; `total`: Total row and column\n  computed by the code (numbers only).",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9]{0,9}$",
+          "type": "string"
+        },
+        "x": {
+          "maximum": 1600,
+          "minimum": 0,
+          "type": "number"
+        },
+        "y": {
+          "maximum": 900,
+          "minimum": 0,
+          "type": "number"
+        },
+        "size": {
+          "default": "s",
+          "enum": [
+            "s",
+            "m"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "table",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "variation",
+            "sign",
+            "grid"
+          ],
+          "type": "string"
+        },
+        "xlabel": {
+          "default": "$x$",
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+        },
+        "xs": {
+          "items": {
+            "maxLength": 30,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 12,
+          "type": "array"
+        },
+        "signs": {
+          "items": {
+            "$ref": "#/$defs/SignRow"
+          },
+          "maxItems": 6,
+          "type": "array"
+        },
+        "var": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VariationRow"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "head": {
+          "items": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "const": "",
+                "type": "string"
+              }
+            ]
+          },
+          "maxItems": 9,
+          "type": "array"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/GridRow"
+          },
+          "maxItems": 8,
+          "type": "array"
+        },
+        "total": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y",
+        "type",
+        "kind"
+      ],
+      "title": "Table",
+      "type": "object"
+    },
     "Text": {
       "additionalProperties": false,
       "description": "Handwritten text; inline LaTeX between $...$; {{expr}} shows a live value.",
@@ -3418,6 +4504,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
               "type": "string"
             },
             {
@@ -3453,6 +4551,9 @@
             },
             {
               "$ref": "#/$defs/Anchor"
+            },
+            {
+              "$ref": "#/$defs/Center"
             }
           ]
         },
@@ -3499,6 +4600,549 @@
         "criteria"
       ],
       "title": "TextAnswer",
+      "type": "object"
+    },
+    "Timeline": {
+      "additionalProperties": false,
+      "description": "Time axis at a fixed scale, registers stacked above it. Parts: `axis`, `reg<k>`\n(register label), each event / period / span id.\n\n`breaks`: spans cut out of the axis (drawn as a zigzag); every date must be on the axis.",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9]{0,9}$",
+          "type": "string"
+        },
+        "x": {
+          "maximum": 1600,
+          "minimum": 0,
+          "type": "number"
+        },
+        "y": {
+          "maximum": 900,
+          "minimum": 0,
+          "type": "number"
+        },
+        "size": {
+          "default": "s",
+          "enum": [
+            "s",
+            "m"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "timeline",
+          "type": "string"
+        },
+        "w": {
+          "default": 1000,
+          "maximum": 1550,
+          "minimum": 300,
+          "type": "number"
+        },
+        "start": {
+          "type": "number"
+        },
+        "end": {
+          "type": "number"
+        },
+        "step": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "unit": {
+          "default": "year",
+          "enum": [
+            "year",
+            "century",
+            "step"
+          ],
+          "type": "string"
+        },
+        "registers": {
+          "items": {
+            "$ref": "#/$defs/TimelineRegister"
+          },
+          "maxItems": 4,
+          "type": "array"
+        },
+        "events": {
+          "items": {
+            "$ref": "#/$defs/TimelineEvent"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "periods": {
+          "items": {
+            "$ref": "#/$defs/TimelinePeriod"
+          },
+          "maxItems": 12,
+          "type": "array"
+        },
+        "spans": {
+          "items": {
+            "$ref": "#/$defs/TimelineSpan"
+          },
+          "maxItems": 6,
+          "type": "array"
+        },
+        "breaks": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "maxItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y",
+        "type",
+        "start",
+        "end",
+        "step"
+      ],
+      "title": "Timeline",
+      "type": "object"
+    },
+    "TimelineEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9]{0,13}$",
+          "type": "string"
+        },
+        "date": {
+          "type": "number"
+        },
+        "label": {
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+        },
+        "lane": {
+          "default": 0,
+          "maximum": 3,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "symbol": {
+          "anyOf": [
+            {
+              "pattern": "^(lib:)?[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "params": {
+          "maxProperties": 8,
+          "patternProperties": {
+            "^[A-Za-z][A-Za-z0-9_]{0,15}$": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "date",
+        "label"
+      ],
+      "title": "TimelineEvent",
+      "type": "object"
+    },
+    "TimelinePeriod": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9]{0,13}$",
+          "type": "string"
+        },
+        "start": {
+          "type": "number"
+        },
+        "end": {
+          "type": "number"
+        },
+        "label": {
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+        },
+        "lane": {
+          "default": 0,
+          "maximum": 3,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "start",
+        "end",
+        "label"
+      ],
+      "title": "TimelinePeriod",
+      "type": "object"
+    },
+    "TimelineRegister": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 30,
+          "minLength": 1,
+          "type": "string"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "title": "TimelineRegister",
+      "type": "object"
+    },
+    "TimelineSpan": {
+      "additionalProperties": false,
+      "description": "A duration arrow between two dates, under the registers.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9]{0,13}$",
+          "type": "string"
+        },
+        "start": {
+          "type": "number"
+        },
+        "end": {
+          "type": "number"
+        },
+        "label": {
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "start",
+        "end",
+        "label"
+      ],
+      "title": "TimelineSpan",
+      "type": "object"
+    },
+    "Tree": {
+      "additionalProperties": false,
+      "description": "Nodes and edges laid out by the code. Parts: each node id (node, edge from its\nparent, its label), `e_<a>_<b>` for a graph edge, `l<k>` for a network layer.\n\n- probability: weighted tree (sum of the `p` of the children of a node = 1, checked);\n- hierarchy: org chart, decision or search tree;\n- graph: vertices on a circle (deterministic), `edges`, `directed`;\n- network: `layers` (neurons per layer), full connections.",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9]{0,9}$",
+          "type": "string"
+        },
+        "x": {
+          "maximum": 1600,
+          "minimum": 0,
+          "type": "number"
+        },
+        "y": {
+          "maximum": 900,
+          "minimum": 0,
+          "type": "number"
+        },
+        "size": {
+          "default": "s",
+          "enum": [
+            "s",
+            "m"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "tree",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "probability",
+            "hierarchy",
+            "graph",
+            "network"
+          ],
+          "type": "string"
+        },
+        "dir": {
+          "default": "right",
+          "enum": [
+            "right",
+            "down"
+          ],
+          "type": "string"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/$defs/TreeNode"
+          },
+          "maxItems": 31,
+          "type": "array"
+        },
+        "edges": {
+          "items": {
+            "$ref": "#/$defs/TreeEdge"
+          },
+          "maxItems": 30,
+          "type": "array"
+        },
+        "directed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "layers": {
+          "items": {
+            "maximum": 8,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 6,
+          "type": "array"
+        },
+        "layer_labels": {
+          "items": {
+            "maxLength": 24,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 6,
+          "type": "array"
+        },
+        "gap": {
+          "default": 110,
+          "maximum": 400,
+          "minimum": 40,
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y",
+        "type",
+        "kind"
+      ],
+      "title": "Tree",
+      "type": "object"
+    },
+    "TreeEdge": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "pattern": "^[a-z][a-z0-9]{0,13}$",
+          "type": "string"
+        },
+        "b": {
+          "pattern": "^[a-z][a-z0-9]{0,13}$",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "maxLength": 24,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "title": "TreeEdge",
+      "type": "object"
+    },
+    "TreeNode": {
+      "additionalProperties": false,
+      "description": "A node: a text (inline LaTeX allowed) or a symbol; `p`: label of the edge from its\nparent (a probability in a probability tree); `result`: text at the end of a leaf.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9]{0,13}$",
+          "type": "string"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,13}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "label": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "symbol": {
+          "anyOf": [
+            {
+              "pattern": "^(lib:)?[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "p": {
+          "anyOf": [
+            {
+              "maxLength": 24,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "result": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "TreeNode",
       "type": "object"
     },
     "Use": {
@@ -3650,6 +5294,59 @@
       "title": "Var",
       "type": "object"
     },
+    "VariationRow": {
+      "additionalProperties": false,
+      "description": "The row of f: a value per x (\"\" none, \"||\" forbidden value, \"a||b\" limits on each\nside); `trend` (up / down per interval) is optional and must agree with the sign row.",
+      "properties": {
+        "label": {
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "const": "",
+                "type": "string"
+              }
+            ]
+          },
+          "maxItems": 12,
+          "minItems": 2,
+          "type": "array"
+        },
+        "trend": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "up",
+                  "down"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "label",
+        "values"
+      ],
+      "title": "VariationRow",
+      "type": "object"
+    },
     "Waves": {
       "additionalProperties": false,
       "description": "Rows of waves (water, river) from x to x + w, first row at y.",
@@ -3670,6 +5367,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "of": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9]{0,9}$",
               "type": "string"
             },
             {

@@ -20,6 +20,8 @@ from .expr import EXPR_MAX_LEN, EXPR_PATTERN, RESERVED
 from .layout import BOARD, Rect
 
 SCHEMA_VERSION = 1
+ACTIONS_MAX = 12  # actions written per beat
+EXPANDED_MAX = 400  # actions per beat once the engines are expanded into pieces
 PATH_PATTERN = r"^[MLHVCSQTAZmlhvcsqtaz0-9 ,.\-]+$"
 
 
@@ -67,15 +69,30 @@ class InZone(_Model):
     zone: Id
 
 
-class Anchor(_Model):
-    """Placed by the code next to another element."""
+# "<id>.<name>": a part of an engine (table row, tree node...) or an anchor point of a symbol
+PartRef = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,31}\.[a-z][a-z0-9_]{0,23}$")]
 
-    near: Id
+
+class Anchor(_Model):
+    """Placed by the code next to another element, an engine part or a symbol anchor point
+    (`"camion.cabine"`)."""
+
+    near: Id | PartRef
     side: Literal["above", "below", "left", "right"] = "below"
     gap: float = Field(16, ge=0, le=200)
+    # set by the code when `near` names an anchor point or a whole engine: the box to place
+    # next to (board coordinates), instead of the ink of `near`
+    box: tuple[float, float, float, float] | None = None
 
 
-Place = InZone | Anchor
+class Center(_Model):
+    """Centered on a point: produced by the engines (cells, nodes, labels), not written."""
+
+    center: tuple[float, float]
+    w: float = Field(480, gt=0, le=1600)  # wrapping width
+
+
+Place = InZone | Anchor | Center
 
 
 # --- Text-like elements -----------------------------------------------------------------
@@ -84,6 +101,8 @@ Place = InZone | Anchor
 class _Ink(_Model):
     color: Color | None = None
     role: Role | None = None
+    # set by the code: the engine this piece comes from (its drawings may touch each other)
+    of: Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9]{0,9}$")] | None = None
 
 
 class Check(_Model):
@@ -379,6 +398,7 @@ class Group(_Model):
     oy: float = 0
     # anchors of the symbol a `use` was expanded from, in board coordinates
     anchors: dict[str, Point] = Field(default_factory=dict, max_length=12)
+    of: Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9]{0,9}$")] | None = None
 
 
 Shape = Annotated[
@@ -458,6 +478,222 @@ class Note(_Written):
         return self
 
 
+# --- Engines: structures laid out by the code (expanded before validation) ---------------
+#
+# The scenario gives data, never inner coordinates: the code computes the layout, expands
+# the engine into pieces (texts centered in cells, groups of lines...) with ids
+# "<engine id>_<part>", and the validator checks every piece. A part is revealed with
+# `draw.parts` / `reveal`, highlighted or pointed at as "<engine id>.<part>".
+
+EngineId = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9]{0,9}$")]
+PartName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,23}$")]
+LocalId = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9]{0,13}$")]
+SymbolRef = Annotated[str, StringConstraints(pattern=r"^(lib:)?[a-z][a-z0-9_]{0,31}$")]
+Cell = _text(60)
+SignMark = Literal["+", "-", "0", "||", ""]
+
+
+class _Engine(_Ink):
+    id: EngineId
+    x: float = Field(ge=0, le=1600)  # top-left corner of the whole block
+    y: float = Field(ge=0, le=900)
+    size: Literal["s", "m"] = "s"  # size of its texts
+
+
+class SignRow(_Model):
+    """A sign row: one mark per slot, slots = points and intervals between them (2n - 1)."""
+
+    label: Cell
+    signs: list[SignMark] = Field(min_length=1, max_length=23)
+
+
+class VariationRow(_Model):
+    """The row of f: a value per x ("" none, "||" forbidden value, "a||b" limits on each
+    side); `trend` (up / down per interval) is optional and must agree with the sign row."""
+
+    label: Cell
+    values: list[_text(30) | Literal[""]] = Field(min_length=2, max_length=12)
+    trend: list[Literal["up", "down"]] | None = None
+
+
+class GridRow(_Model):
+    label: Cell
+    cells: list[Cell] = Field(min_length=1, max_length=8)
+
+
+class Table(_Engine):
+    """Table. Parts: rows `r0` (header), `r1`..., cells `r<i>c<j>` (column 0 = labels).
+
+    - variation: `xs` (values of x), `signs` = [the f' row], `var` = the f row; arrows are
+      drawn from the sign of f'.
+    - sign: `xs`, `signs` = factor rows then the product row (checked: product of the signs).
+    - grid: `head` (corner then column headers) and `rows`; `total`: Total row and column
+      computed by the code (numbers only).
+    """
+
+    type: Literal["table"]
+    kind: Literal["variation", "sign", "grid"]
+    xlabel: Cell = "$x$"
+    xs: list[_text(30)] = Field(default_factory=list, max_length=12)
+    signs: list[SignRow] = Field(default_factory=list, max_length=6)
+    var: VariationRow | None = None
+    head: list[Cell | Literal[""]] = Field(default_factory=list, max_length=9)
+    rows: list[GridRow] = Field(default_factory=list, max_length=8)
+    total: bool = False
+
+
+class TreeNode(_Model):
+    """A node: a text (inline LaTeX allowed) or a symbol; `p`: label of the edge from its
+    parent (a probability in a probability tree); `result`: text at the end of a leaf."""
+
+    id: LocalId
+    parent: LocalId | None = None
+    label: Cell | None = None
+    symbol: SymbolRef | None = None
+    p: _text(24) | None = None
+    result: _text(40) | None = None
+
+
+class TreeEdge(_Model):
+    a: LocalId
+    b: LocalId
+    label: _text(24) | None = None
+
+
+class Tree(_Engine):
+    """Nodes and edges laid out by the code. Parts: each node id (node, edge from its
+    parent, its label), `e_<a>_<b>` for a graph edge, `l<k>` for a network layer.
+
+    - probability: weighted tree (sum of the `p` of the children of a node = 1, checked);
+    - hierarchy: org chart, decision or search tree;
+    - graph: vertices on a circle (deterministic), `edges`, `directed`;
+    - network: `layers` (neurons per layer), full connections.
+    """
+
+    type: Literal["tree"]
+    kind: Literal["probability", "hierarchy", "graph", "network"]
+    dir: Literal["right", "down"] = "right"
+    nodes: list[TreeNode] = Field(default_factory=list, max_length=31)
+    edges: list[TreeEdge] = Field(default_factory=list, max_length=30)
+    directed: bool = False
+    layers: list[Annotated[int, Field(ge=1, le=8)]] = Field(default_factory=list, max_length=6)
+    layer_labels: list[_text(24)] = Field(default_factory=list, max_length=6)
+    gap: float = Field(110, ge=40, le=400)  # between two levels
+
+
+class FlowBox(_Model):
+    id: LocalId
+    text: _text(80)
+    shape: Literal["rect", "round", "diamond", "oval", "parallelogram"] = "round"
+    row: int | None = Field(None, ge=0, le=7)
+    col: int | None = Field(None, ge=0, le=7)
+    fill: Color | None = None
+
+
+class FlowArrow(_Model):
+    a: LocalId
+    b: LocalId
+    label: _text(30) | None = None  # a verb: "nomme", "contrôle", "entraîne"
+    dash: bool = False
+
+
+class Flow(_Engine):
+    """Boxes and labelled arrows. Parts: each box id, `a<k>` for the k-th arrow.
+
+    Layout: in layers along `dir` from the arrows, or the grid given by `row` / `col`.
+    Presets: `actantiel` (box ids destinateur, objet, destinataire, adjuvant, sujet,
+    opposant; arrows added), `pyramide` (boxes = floors from the top).
+    """
+
+    type: Literal["flow"]
+    dir: Literal["down", "right"] = "down"
+    preset: Literal["actantiel", "pyramide"] | None = None
+    boxes: list[FlowBox] = Field(min_length=1, max_length=16)
+    arrows: list[FlowArrow] = Field(default_factory=list, max_length=24)
+    box_w: float = Field(220, ge=80, le=600)  # wrapping width of a box text
+    gap: float = Field(80, ge=30, le=300)
+
+
+class TimelineRegister(_Model):
+    label: _text(30)
+    color: Color | None = None
+
+
+class TimelineEvent(_Model):
+    id: LocalId
+    date: float
+    label: _text(60)
+    lane: int = Field(0, ge=0, le=3)  # index in `registers`
+    symbol: SymbolRef | None = None
+    params: dict[Name, float | str] = Field(default_factory=dict, max_length=8)
+
+
+class TimelinePeriod(_Model):
+    id: LocalId
+    start: float
+    end: float
+    label: _text(60)
+    lane: int = Field(0, ge=0, le=3)  # index in `registers`
+
+
+class TimelineSpan(_Model):
+    """A duration arrow between two dates, under the registers."""
+
+    id: LocalId
+    start: float
+    end: float
+    label: _text(40)
+
+
+class Timeline(_Engine):
+    """Time axis at a fixed scale, registers stacked above it. Parts: `axis`, `reg<k>`
+    (register label), each event / period / span id.
+
+    `breaks`: spans cut out of the axis (drawn as a zigzag); every date must be on the axis.
+    """
+
+    type: Literal["timeline"]
+    w: float = Field(1000, ge=300, le=1550)  # axis length
+    start: float
+    end: float
+    step: float = Field(gt=0)  # one tick every `step`
+    unit: Literal["year", "century", "step"] = "year"
+    registers: list[TimelineRegister] = Field(default_factory=list, max_length=4)
+    events: list[TimelineEvent] = Field(default_factory=list, max_length=16)
+    periods: list[TimelinePeriod] = Field(default_factory=list, max_length=12)
+    spans: list[TimelineSpan] = Field(default_factory=list, max_length=6)
+    breaks: list[tuple[float, float]] = Field(default_factory=list, max_length=2)
+
+
+class Crowd(_Engine):
+    """N varied stick figures (ages, expressions) picked from `seed`. Parts: `p<k>`."""
+
+    type: Literal["crowd"]
+    n: int = Field(ge=1, le=30)
+    seed: int = 1
+    per_row: int = Field(10, ge=1, le=15)
+    scale: float = Field(0.8, ge=0.4, le=1.5)
+
+
+class IconGroup(_Model):
+    label: _text(40)
+    count: int = Field(ge=0, le=100)
+    color: Color | None = None
+    age: Literal["enfant", "jeune", "adulte", "age"] | None = None  # style bonhomme
+
+
+class IconArray(_Engine):
+    """A grid of n silhouettes, colored by group (counts sum to n), with a legend built by
+    the code ("30 sur 100 (30 %)"). Parts: rows `r<k>`, `legend`."""
+
+    type: Literal["icon_array"]
+    n: int = Field(ge=2, le=100)
+    cols: int = Field(10, ge=2, le=16)
+    groups: list[IconGroup] = Field(min_length=2, max_length=4)
+    style: Literal["silhouette", "bonhomme"] = "silhouette"
+    legend: bool = True
+
+
 Element = Annotated[
     Text
     | Math
@@ -479,9 +715,17 @@ Element = Annotated[
     | Waves
     | Arc
     | Group
-    | Use,
+    | Use
+    | Table
+    | Tree
+    | Flow
+    | Timeline
+    | Crowd
+    | IconArray,
     Field(discriminator="type"),
 ]
+
+ENGINE_TYPES = frozenset({"table", "tree", "flow", "timeline", "crowd", "icon_array"})
 
 TEXT_TYPES = frozenset({"text", "math", "list"})
 
@@ -490,29 +734,45 @@ TEXT_TYPES = frozenset({"text", "math", "list"})
 
 
 class Draw(_Model):
-    """Write or trace an element (fade: appear at once instead)."""
+    """Write or trace an element (fade: appear at once instead).
+
+    parts: for an engine, the parts drawn now (all by default); the others come with
+    `reveal` later in the same step.
+    """
 
     do: Literal["draw"]
     el: Element
+    fade: bool = False
+    parts: list[PartName] | None = Field(None, max_length=64)
+
+
+class Reveal(_Model):
+    """Draw more parts of an engine drawn earlier in the same step (row, branch, box...)."""
+
+    do: Literal["reveal"]
+    id: Id
+    parts: list[PartName] = Field(min_length=1, max_length=64)
     fade: bool = False
 
 
 class Erase(_Model):
     do: Literal["erase"]
-    ids: list[Id] = Field(min_length=1, max_length=32)
+    ids: list[Id | PartRef] = Field(min_length=1, max_length=EXPANDED_MAX)
 
 
 class Highlight(_Model):
+    """Highlight an element, or every piece of an engine part (`"arbre.m"`)."""
+
     do: Literal["highlight"]
-    id: Id
+    id: Id | PartRef
     color: Color | None = None
 
 
 class PointAt(_Model):
-    """Gribou points at an element."""
+    """Gribou points at an element or an engine part."""
 
     do: Literal["point"]
-    id: Id
+    id: Id | PartRef
 
 
 class Animate(_Model):
@@ -538,7 +798,8 @@ class SetVar(_Model):
 
 
 Action = Annotated[
-    Draw | Erase | Highlight | PointAt | Animate | Clock | SetVar, Field(discriminator="do")
+    Draw | Reveal | Erase | Highlight | PointAt | Animate | Clock | SetVar,
+    Field(discriminator="do"),
 ]
 
 
@@ -546,7 +807,9 @@ class Beat(_Model):
     """One spoken sentence and what happens while it is said."""
 
     say: _text(400)
-    do: list[Action] = Field(default_factory=list, max_length=12)
+    # at most ACTIONS_MAX actions are written (checked before the engines are expanded);
+    # an engine becomes one action per piece
+    do: list[Action] = Field(default_factory=list, max_length=EXPANDED_MAX)
 
 
 # --- Questions ----------------------------------------------------------------------------

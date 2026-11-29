@@ -1,5 +1,11 @@
 [
  {
+  "tex": "10\\ \\%",
+  "display": false,
+  "w": 2.083,
+  "h": 0.806
+ },
+ {
   "tex": "2 = 4\\pi\\,\\frac{dh}{dt}",
   "display": true,
   "w": 4.607,
@@ -27,6 +33,18 @@
   "tex": "M_{\\text{max}} = M(10) = 500 \\text{ kN·m}",
   "display": true,
   "w": 12.004,
+  "h": 1
+ },
+ {
+  "tex": "P(M \\cap +) = 0{,}1 \\times 0{,}9 = 0{,}09",
+  "display": false,
+  "w": 12.693,
+  "h": 1
+ },
+ {
+  "tex": "P(S \\cap +) = 0{,}9 \\times 0{,}1 = 0{,}09",
+  "display": false,
+  "w": 12.287,
   "h": 1
  },
  {
@@ -76,6 +94,12 @@
   "display": true,
   "w": 3.472,
   "h": 2.4
+ },
+ {
+  "tex": "\\dfrac{9}{18} = 50\\ \\%",
+  "display": false,
+  "w": 4.857,
+  "h": 2.05
  },
  {
   "tex": "\\eta",

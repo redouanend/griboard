@@ -47,7 +47,10 @@ Deux familles, discriminées par `type`.
 
 **Textes** — placés par le code, jamais en coordonnées. Champ `at` :
 - `{"zone": "left"}` : rangé de haut en bas dans la zone ;
-- `{"near": "f1", "side": "below", "gap": 16}` : à côté d'un élément déjà dessiné (`side` : `above`, `below` (défaut), `left`, `right` ; `gap` défaut 16).
+- `{"near": "f1", "side": "below", "gap": 16}` : à côté d'un élément déjà dessiné (`side` : `above`, `below` (défaut), `left`, `right` ; `gap` défaut 16). `near` accepte aussi un **point d'accroche** de symbole (`"camion.cabine"`, `"roi.feet"` : le texte se place à côté de ce point) et une **partie de moteur** (`"arbre.m"`, `"eff.r2"` : à côté de la boîte de la partie ; `"eff"` seul : à côté du moteur entier) ;
+- `{"center": [x, y], "w": 480}` : centré sur un point — **produit par les moteurs** (cellules, nœuds, étiquettes), le modèle ne l'écrit pas.
+
+Les textes de la zone `title` sont écrits **penchés** (rotation −0,8° autour du centre de leur boîte, inclinaison −6°) ; le validateur contrôle la boîte tournée. La zone `title` commence à y = 30 (hauteur 84) pour laisser la place à la rotation.
 
 | `type` | Champs | Remarques |
 |---|---|---|
@@ -84,6 +87,69 @@ Remplissages (S05b) : `fill2` (dégradé vertical, `fill` en haut, `fill2` en ba
 **Typographie (S05b).** Un tiret devant un nombre dans un texte devient le vrai signe moins « − » (hors `$…$` et `{{…}}`), et les valeurs vivantes négatives s'affichent avec « − ». Un indice-mot en LaTeX (`M_{max}`) est corrigé en `M_{	ext{max}}` (correction signalée) ; les égalités simples s'écrivent en texte à la main (« R1 + R2 = 100 kN »), MathJax est réservé aux fractions, racines, intégrales, sommes, matrices.
 
 `line`, `arrow`, `polygon` et `point` acceptent `on: "<id d'un repère>"` : leurs coordonnées sont alors en **unités du repère** (par ex. un point qui suit la courbe).
+
+## Moteurs (S05c)
+
+Six éléments décrits par des **données**, jamais par des coordonnées internes : le code calcule la disposition avec la mesure des textes (la même que le validateur), puis **développe** le moteur avant la validation (comme `use`) en morceaux ordinaires : textes centrés dans leur case (`at.center`), groupes de traits, flèches, `use` de symboles. Code : `api/app/scenario/engines.py`. Vitrine : page `/dev/moteurs` (données : `api/app/scenario/vitrine/moteurs.json`).
+
+- **Placement** : `x`, `y` = coin haut-gauche du bloc ; `size` des textes (`s` défaut, `m`) ; `color` (traits et textes). Identifiant du moteur : 10 caractères au plus (`^[a-z][a-z0-9]{0,9}$`) ; identifiants locaux (nœuds, boîtes, événements) : 14 au plus.
+- **Morceaux** : chaque morceau a l'identifiant `<moteur>_<suffixe>` et le champ `of` (le moteur d'origine, posé par le code). Entre morceaux d'un même moteur, les traits peuvent se toucher (structure voulue) ; un texte est contrôlé contre le trait seul des formes remplies (boîte, barre, étage) et contre tout le reste. Un identifiant local qui produit le même morceau qu'une partie réservée est refusé (« also a part name »).
+- **Parties** : chaque moteur a des parties nommées (une ligne de tableau, une branche d'arbre, une boîte…). `draw` d'un moteur dessine toutes ses parties, ou seulement `"parts": [...]` ; l'action **`{"do": "reveal", "id": "arbre", "parts": ["mp", "mn"]}`** dessine les suivantes, **dans la même étape**. Une partie demandée amène ce dont elle dépend (une cellule amène les traits de sa ligne, une flèche ses deux boîtes). `highlight`, `point` et `erase` acceptent `"<moteur>.<partie>"` (et `erase` le moteur entier) ; une étape suivante peut encore nommer une partie (retrouvée par l'identifiant de ses morceaux).
+- **12 actions écrites** au plus par temps (contrôlé avant le développement) ; après développement, un temps peut en compter jusqu'à 400.
+
+### `table` — tableaux
+Parties : lignes `r0` (en-tête), `r1`… ; cellules `r<i>c<j>` (colonne 0 = libellés).
+- `kind: "variation"` : `xs` (valeurs de x), `signs` = [la ligne de f′] avec une marque par case (2n − 1 cases : valeurs et intervalles ; `+` / `-` sur un intervalle, `0`, `||` ou `""` sur une valeur), `var` = la ligne de f : `values` (une par x ; `"||"` valeur interdite, `"a||b"` limites de part et d'autre de la double barre), `trend` facultatif (`up` / `down`). Les flèches suivent le signe de f′ ; **refusé** : une flèche qui contredit le signe, des valeurs numériques qui montent sur un intervalle où f′ < 0.
+- `kind: "sign"` : lignes des facteurs puis ligne du produit ; **refusé** : un produit faux.
+- `kind: "grid"` : `head` (coin puis en-têtes), `rows` (`label`, `cells`) ; `total: true` ajoute la ligne et la colonne « Total » calculées (nombres seulement).
+```json
+{"type": "table", "id": "tv", "kind": "variation", "x": 360, "y": 260,
+ "xs": ["$-\\infty$", "1", "$+\\infty$"],
+ "signs": [{"label": "$f'(x)$", "signs": ["", "-", "0", "+", ""]}],
+ "var": {"label": "$f(x)$", "values": ["$+\\infty$", "-2", "$+\\infty$"]}}
+```
+
+### `tree` — arbres et graphes
+Parties : chaque nœud (le nœud, la branche qui y mène, son étiquette, son résultat) ; `to_<feuille>` = le chemin depuis la racine (à surligner) ; `e<k>` = arête k d'un graphe ; `l<k>` = couche k d'un réseau.
+- `kind: "probability"` : `nodes` (`id`, `parent`, `label`, `p`, `result`) ; racine sans `label` = un point ; **refusé** : des probabilités numériques issues d'un même nœud dont la somme ≠ 1 (`0,3`, `1/4`, `$\frac{1}{4}$`, `30 %` sont lus ; une lettre `$p$` n'est pas contrôlée).
+- `kind: "hierarchy"` : organigramme, arbre de décision ou de recherche (nœuds encadrés).
+- disposition : `dir` `right` (défaut) ou `down`, `gap` entre niveaux ; feuilles dans l'ordre d'écriture, parent au milieu de ses enfants : **pas de croisement**.
+- `kind: "graph"` : sommets sur un cercle (disposition déterministe), `edges` (`a`, `b`, `label`), `directed`.
+- `kind: "network"` : `layers` (neurones par couche), `layer_labels` ; connexions complètes.
+- un nœud peut porter un **symbole** (`symbol: "lib:personnage"`), posé en bas au centre d'une case de 64 × 84.
+```json
+{"type": "tree", "id": "arbre", "kind": "probability", "x": 380, "y": 220, "nodes": [
+  {"id": "o"}, {"id": "m", "parent": "o", "label": "malade", "p": "0,1"},
+  {"id": "s", "parent": "o", "label": "sain", "p": "0,9"}]}
+```
+
+### `flow` — boîtes et flèches
+Parties : chaque boîte ; `a<k>` = flèche k. Boîtes : `text`, `shape` (`rect`, `round` défaut, `diamond` décision, `oval` début/fin, `parallelogram` entrée/sortie : formes ISO 5807), `fill`, `row` / `col` facultatifs. Flèches : `a`, `b`, `label` (un verbe : « entraîne », « nomme »), `dash`.
+- disposition : en couches suivant les flèches (`dir` `down` défaut ou `right`), ou la grille donnée si toutes les boîtes ont `row` et `col` ; l'étiquette d'une flèche se place au premier endroit libre le long de la flèche, d'un côté ou de l'autre.
+- `preset: "actantiel"` : boîtes `destinateur`, `objet`, `destinataire`, `adjuvant`, `sujet`, `opposant` (rôle écrit devant le texte), flèches ajoutées si absentes.
+- `preset: "pyramide"` : boîtes = étages du haut vers le bas (Kelsen, Maslow), chaque étage plus large du même pas (pyramide tronquée).
+```json
+{"type": "flow", "id": "causes", "dir": "right", "x": 120, "y": 200, "boxes": [
+  {"id": "crise", "text": "Crise financière"}, {"id": "rev", "text": "Révolution de 1789", "shape": "rect"}],
+ "arrows": [{"a": "crise", "b": "rev", "label": "provoque"}]}
+```
+
+### `timeline` — frise à registres
+Parties : `axis`, `reg<k>` (étiquette du registre k), chaque événement, période et durée. Axe à échelle fixe de `start` à `end`, longueur `w`, une graduation tous les `step` (`unit` : `year`, `century` → « XVIIIe s. », `step`) ; `breaks` : tranches retirées de l'axe (zigzag) ; `registers` (`label`, `color`) superposés au-dessus de l'axe ; `periods` (barres), `events` (points, avec `symbol` et `params` facultatifs), `spans` (flèches de durée sous l'axe), chacun avec `lane` (registre). Les étiquettes d'un registre se rangent en sous-lignes sans se toucher. **Refusé** : une date hors de l'axe ou dans une rupture.
+```json
+{"type": "timeline", "id": "frise", "x": 60, "y": 190, "w": 1100, "start": 1770, "end": 1820, "step": 10,
+ "registers": [{"label": "Politique"}, {"label": "Société"}],
+ "periods": [{"id": "rev", "start": 1789, "end": 1799, "label": "Révolution"}],
+ "events": [{"id": "bast", "date": 1789, "label": "Prise de la Bastille", "lane": 1}]}
+```
+
+### `crowd` et `icon_array` — foules et proportions
+- `crowd` : `n` bonshommes (≤ 30) variés (âge, expression, sexe, sens) tirés de `seed` (déterministe), `per_row`, `scale`. Parties `p<k>`.
+- `icon_array` : grille de `n` silhouettes (≤ 100, `cols` ≤ 16), colorées par groupe (`groups` : `label`, `count`, `color`, `age`), dans l'ordre des groupes ; légende automatique « plus de 60 ans : 30 sur 100 (30 %) » (`legend`). `style: "bonhomme"` (≤ 30) : des bonshommes de l'âge du groupe. **Refusé** : des effectifs dont la somme ≠ `n`. Parties : rangées `r<k>`, `legend`.
+```json
+{"type": "icon_array", "id": "foule", "x": 80, "y": 170, "n": 100,
+ "groups": [{"label": "malades", "count": 10}, {"label": "sains", "count": 90}]}
+```
 
 ## Étapes, temps et actions
 

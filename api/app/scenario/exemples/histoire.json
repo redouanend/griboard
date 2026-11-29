@@ -1,0 +1,156 @@
+{
+  "header": {
+    "version": 1,
+    "lang": "fr",
+    "title": "La Révolution française : pourquoi, et qu'est-ce qui change ?",
+    "mode": "notion",
+    "plan": [
+      {"id": "s1", "title": "Situer dans le temps", "kind": "explain", "dur": 40},
+      {"id": "s2", "title": "Les acteurs", "kind": "explain", "dur": 30},
+      {"id": "s3", "title": "Des causes aux conséquences", "kind": "explain", "dur": 40},
+      {"id": "s4", "title": "Avant, après", "kind": "explain", "dur": 35}
+    ]
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "kind": "explain",
+      "board": {"id": "b1"},
+      "beats": [
+        {
+          "say": "Commençons par une frise, de 1770 à 1820.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "title", "text": "La Révolution française", "at": {"zone": "title"}, "size": "l"}},
+            {"do": "draw", "parts": ["axis", "reg0", "reg1"], "el": {"type": "timeline", "id": "frise", "x": 60, "y": 190, "w": 1100, "start": 1770, "end": 1820, "step": 10,
+              "registers": [{"label": "Politique"}, {"label": "Société"}],
+              "periods": [{"id": "rev", "start": 1789, "end": 1799, "label": "Révolution"}],
+              "events": [
+                {"id": "louis", "date": 1774, "label": "Louis XVI roi", "symbol": "lib:personnage", "params": {"accessoire": "couronne"}},
+                {"id": "napo", "date": 1804, "label": "Napoléon empereur", "symbol": "lib:personnage", "params": {"accessoire": "bicorne"}},
+                {"id": "bast", "date": 1789, "label": "Prise de la Bastille", "lane": 1},
+                {"id": "code", "date": 1804, "label": "Code civil", "lane": 1}
+              ]}}
+          ]
+        },
+        {
+          "say": "En 1774, Louis seize devient roi : un roi absolu.",
+          "do": [{"do": "reveal", "id": "frise", "parts": ["louis"]}]
+        },
+        {
+          "say": "En 1789, le peuple de Paris prend la Bastille : la Révolution commence, elle dure dix ans.",
+          "do": [{"do": "reveal", "id": "frise", "parts": ["bast", "rev"]}]
+        },
+        {
+          "say": "En 1804, Napoléon se fait sacrer empereur, et le Code civil fixe les nouvelles règles.",
+          "do": [{"do": "reveal", "id": "frise", "parts": ["napo", "code"]}]
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "kind": "explain",
+      "board": {"id": "b2"},
+      "beats": [
+        {
+          "say": "Trois acteurs : le roi, le peuple, puis le général devenu empereur.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "title2", "text": "Les acteurs", "at": {"zone": "title"}, "size": "l"}},
+            {"do": "draw", "el": {"type": "use", "id": "roi", "symbol": "lib:personnage", "x": 360, "y": 560, "scale": 2.4, "params": {"accessoire": "couronne", "expression": "neutre"}}},
+            {"do": "draw", "el": {"type": "text", "id": "roi_nom", "text": "Louis XVI", "at": {"near": "roi.feet", "side": "below", "gap": 16}}}
+          ]
+        },
+        {
+          "say": "Le peuple, les sans-culottes, réclame du pain et des droits.",
+          "do": [
+            {"do": "draw", "el": {"type": "use", "id": "peuple", "symbol": "lib:personnage", "x": 760, "y": 560, "scale": 2.4, "params": {"accessoire": "pancarte", "expression": "en_colere", "sexe": "femme"}}},
+            {"do": "draw", "el": {"type": "text", "id": "peuple_nom", "text": "le peuple", "at": {"near": "peuple.feet", "side": "below", "gap": 16}}},
+            {"do": "draw", "el": {"type": "text", "id": "pain", "text": "Du pain !", "size": "s", "at": {"near": "peuple.sign", "side": "right", "gap": 60}}}
+          ]
+        },
+        {
+          "say": "Et Bonaparte, général puis empereur, qui garde une partie des acquis.",
+          "do": [
+            {"do": "draw", "el": {"type": "use", "id": "napoleon", "symbol": "lib:personnage", "x": 1160, "y": 560, "scale": 2.4, "params": {"accessoire": "bicorne", "posture": "montre"}}},
+            {"do": "draw", "el": {"type": "text", "id": "napo_nom", "text": "Napoléon Bonaparte", "at": {"near": "napoleon.feet", "side": "below", "gap": 16}}}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "kind": "explain",
+      "board": {"id": "b3"},
+      "beats": [
+        {
+          "say": "Pourquoi la Révolution ? Trois causes.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "title3", "text": "Des causes aux conséquences", "at": {"zone": "title"}, "size": "l"}},
+            {"do": "draw", "parts": ["crise", "inegal", "lum"], "el": {"type": "flow", "id": "causes", "dir": "right", "x": 120, "y": 200, "box_w": 220,
+              "boxes": [
+                {"id": "crise", "text": "Crise financière"},
+                {"id": "inegal", "text": "Privilèges et inégalités"},
+                {"id": "lum", "text": "Idées des Lumières"},
+                {"id": "rev", "text": "Révolution de 1789", "shape": "rect", "fill": "#F3C29B"},
+                {"id": "fin", "text": "Fin de la monarchie absolue"},
+                {"id": "ddhc", "text": "Déclaration des droits de l'homme"}
+              ],
+              "arrows": [
+                {"a": "crise", "b": "rev"},
+                {"a": "inegal", "b": "rev", "label": "révolte"},
+                {"a": "lum", "b": "rev"},
+                {"a": "rev", "b": "fin", "label": "abolit"},
+                {"a": "rev", "b": "ddhc", "label": "proclame"}
+              ]}}
+          ]
+        },
+        {
+          "say": "Elles mènent toutes à la Révolution de 1789.",
+          "do": [{"do": "reveal", "id": "causes", "parts": ["rev", "a0", "a1", "a2"]}]
+        },
+        {
+          "say": "Conséquences : la monarchie absolue tombe, et les droits de l'homme sont proclamés.",
+          "do": [{"do": "reveal", "id": "causes", "parts": ["fin", "ddhc", "a3", "a4"]}]
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "kind": "explain",
+      "board": {"id": "b4"},
+      "beats": [
+        {
+          "say": "Avant 1789, la société est faite de trois ordres très inégaux.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "title4", "text": "Avant, après", "at": {"zone": "title"}, "size": "l"}},
+            {"do": "draw", "el": {"type": "table", "id": "ordres", "kind": "grid", "x": 360, "y": 220,
+              "head": ["ordre", "part de la population", "paie l'impôt"],
+              "rows": [
+                {"label": "clergé", "cells": ["0,5 %", "non"]},
+                {"label": "noblesse", "cells": ["1,5 %", "non"]},
+                {"label": "tiers état", "cells": ["98 %", "oui"]}
+              ]}}
+          ]
+        },
+        {
+          "say": "Le tiers état, presque tout le monde, est le seul à payer l'impôt.",
+          "do": [{"do": "highlight", "id": "ordres.r3"}]
+        },
+        {
+          "say": "Après la Révolution, tout change : la nation, l'égalité, la loi.",
+          "do": [
+            {"do": "draw", "parts": ["r0", "r1"], "el": {"type": "table", "id": "change", "kind": "grid", "x": 360, "y": 470,
+              "head": ["", "avant 1789", "après 1789"],
+              "rows": [
+                {"label": "pouvoir", "cells": ["le roi, absolu", "la nation"]},
+                {"label": "société", "cells": ["trois ordres", "des citoyens égaux"]}
+              ]}}
+          ]
+        },
+        {
+          "say": "La société n'est plus faite d'ordres, mais de citoyens égaux devant la loi.",
+          "do": [{"do": "reveal", "id": "change", "parts": ["r2"]}]
+        }
+      ]
+    }
+  ]
+}

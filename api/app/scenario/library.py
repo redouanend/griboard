@@ -283,6 +283,11 @@ def expand(raw_steps: Any, symbols: list[dict] | None, known: dict[str, list] | 
 
 
 def _resolve_ends(el: dict, table: dict[str, list], path: str) -> None:
+    at = el.get("at")
+    if isinstance(at, dict) and isinstance(at.get("near"), str) and at["near"] in table:
+        x, y = table[at["near"]]  # an anchor point: placed next to that point
+        at["near"] = at["near"].partition(".")[0]
+        at["box"] = [x, y, 0, 0]
     for key, (kx, ky) in (("from", ("x1", "y1")), ("to", ("x2", "y2"))):
         ref = el.get(key)
         if isinstance(ref, str):

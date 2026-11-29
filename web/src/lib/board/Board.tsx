@@ -301,8 +301,11 @@ function TextEl({ e, lay, c, tip, shift, dev }: { e: ElState; lay: TextLayout | 
       ];
     });
   }
+  const tilt = "tilt" in lay ? lay.tilt : undefined;
+  const [cx, cy] = [box[0] + box[2] / 2, box[1] + box[3] / 2];
+  const transform = tilt ? `translate(${cx} ${cy}) rotate(${tilt[0]}) skewX(${tilt[1]}) translate(${-cx} ${-cy})` : undefined;
   return (
-    <g data-el={e.id} opacity={e.fade ? e.draw : 1}>
+    <g data-el={e.id} opacity={e.fade ? e.draw : 1} transform={transform}>
       <Highlight e={e} box={box} />
       <Rows id={e.id} rows={rows} p={e.fade ? 1 : e.draw} c={c} color={color} tip={tip && !e.fade} />
       {dev && <rect data-plan={e.id} x={box[0]} y={box[1]} width={box[2]} height={box[3]} fill="none" stroke="#9aa" strokeDasharray="3 4" strokeWidth={1} />}
@@ -369,6 +372,27 @@ function AskEl({ e, lay, c, stepId, onChoice, result, shift, dev }: { e: ElState
   );
 }
 
+/** Lined paper of an unfolded note: a rule under every text line (and on down the sheet), and
+ * a red margin. */
+function Ruled({ lay, dark }: { lay: NoteLayout; dark: boolean }) {
+  const [ux, uy, uw, uh] = lay.unfolded;
+  const first = lay.lines[0];
+  const step = (first?.lines[0]?.h ?? lay.px * 1.3);
+  let y = uy + (first ? first.y + (first.lines[0]?.h ?? step) : (lay.title ? lay.title.y + step * 2 : step * 2));
+  const rules: number[] = [];
+  while (y < uy + uh - 8) {
+    rules.push(y);
+    y += step;
+  }
+  const blue = dark ? "#7C8DA6" : "#A9C4E8";
+  return (
+    <g data-note-ruled="">
+      {rules.map((ry) => <line key={ry} x1={ux + 8} y1={ry} x2={ux + uw - 8} y2={ry} stroke={blue} strokeWidth={1} opacity={0.7} />)}
+      <line x1={ux + 16} y1={uy + 6} x2={ux + 16} y2={uy + uh - 6} stroke="#E57373" strokeWidth={1.2} opacity={0.7} />
+    </g>
+  );
+}
+
 function NoteEl({ e, el, lay, c, open, onToggle }: { e: ElState; el: Note; lay: NoteLayout; c: Ctx; open: boolean; onToggle?: (id: string) => void }) {
   const dark = c.theme === "dark";
   // the dark note stays "paper": pale desaturated yellow, dark ink
@@ -393,6 +417,7 @@ function NoteEl({ e, el, lay, c, open, onToggle }: { e: ElState; el: Note; lay: 
       <g data-note-open={el.id} transform={`rotate(-1.5 ${ux + uw / 2} ${uy + uh / 2})`} style={{ cursor: "pointer" }} onClick={() => onToggle?.(el.id)}>
         <rect x={ux + 6} y={uy + 8} width={uw} height={uh} rx={6} fill="#000" opacity={0.12} />
         <rect x={ux} y={uy} width={uw} height={uh} rx={6} fill={paper} stroke={dark ? "#B8AE84" : "#E3D38A"} />
+        <Ruled lay={lay} dark={dark} />
         <rect x={ux + uw / 2 - 40} y={uy - 10} width={80} height={22} fill={BRAND} opacity={0.35} />
         {lay.title && <Rows id={`${el.id}-t`} rows={linesRows(lay.title.lines, ux + pad, uy + lay.title.y, lay.title.px)} p={1} c={c} color={ink} tip={false} />}
         {lay.lines.map((l, i) => <Rows key={i} id={`${el.id}-l${i}`} rows={linesRows(l.lines, ux + pad, uy + l.y, lay.px)} p={1} c={c} color={ink} tip={false} />)}

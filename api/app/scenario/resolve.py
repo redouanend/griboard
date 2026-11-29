@@ -31,6 +31,8 @@ from .layout import (
     NOTE_SKETCH_H,
     NOTE_SKETCH_W,
     TEXT_PAD,
+    TITLE_SLANT,
+    TITLE_TILT,
     Rect,
     place_near,
 )
@@ -169,6 +171,8 @@ class _Resolver:
             return self.p.boxes[d.id]
         at = d.el.at
         env = self.envs.get(d.id) or header_env(self.header, {})
+        if at.box is not None:
+            return place_near(Rect(*at.box), at.side, at.gap, self.p.sizes[d.id])
         anchor = self.p.ink(at.near, env, d.step, d.beat)
         if anchor is None or anchor.bbox is None:
             w, h = self.p.sizes[d.id]
@@ -179,7 +183,9 @@ class _Resolver:
         box = self._box(d)
         out: dict[str, Any] = {"box": _rect(box)}
         at = d.el.at
-        if hasattr(at, "near"):
+        if hasattr(at, "center"):
+            out["center"] = True
+        elif hasattr(at, "near"):
             env = self.envs.get(d.id) or {}
             names = [v.name for v in self.header.vars]
             out["near"] = {
@@ -190,6 +196,8 @@ class _Resolver:
             }
         else:
             out["zone"] = at.zone
+            if at.zone == "title":
+                out["tilt"] = [TITLE_TILT, TITLE_SLANT]
         return out, box
 
     def _text(self, d) -> dict[str, Any]:
@@ -219,6 +227,8 @@ class _Resolver:
         return out
 
     def _zone_w(self, d) -> float:
+        if hasattr(d.el.at, "center"):
+            return d.el.at.w
         return self.p.zones[d.board][d.el.at.zone].w
 
     def _ask(self, d) -> dict[str, Any]:

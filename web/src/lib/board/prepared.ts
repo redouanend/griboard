@@ -22,6 +22,8 @@ interface Placed extends Base {
   px: number;
   zone?: string;
   near?: { id: string; side: string; gap: number };
+  center?: boolean; // laid out by an engine (table cell, tree node...)
+  tilt?: [number, number]; // title: rotation and slant (degrees) about the box center
 }
 
 export interface TextLayout extends Placed {

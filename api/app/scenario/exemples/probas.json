@@ -1,0 +1,143 @@
+{
+  "header": {
+    "version": 1,
+    "lang": "fr",
+    "title": "Test positif : suis-je malade ?",
+    "mode": "notion",
+    "plan": [
+      {"id": "s1", "title": "Cent personnes", "kind": "explain", "dur": 30},
+      {"id": "s2", "title": "L'arbre pondéré", "kind": "explain", "dur": 45},
+      {"id": "s3", "title": "Le tableau des effectifs", "kind": "explain", "dur": 30},
+      {"id": "s4", "title": "Parmi les positifs", "kind": "question", "dur": 40}
+    ],
+    "consts": [
+      {"name": "prev", "value": 0.1},
+      {"name": "sens", "value": 0.9},
+      {"name": "fp", "value": 0.1}
+    ]
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "kind": "explain",
+      "board": {"id": "b1"},
+      "beats": [
+        {
+          "say": "Une maladie touche une personne sur dix. On fait passer un test à cent personnes.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "title", "text": "Test positif : suis-je malade ?", "at": {"zone": "title"}, "size": "l"}},
+            {"do": "draw", "el": {"type": "icon_array", "id": "foule", "x": 80, "y": 170, "n": 100, "groups": [
+              {"label": "malades", "count": 10},
+              {"label": "sains", "count": 90}
+            ]}}
+          ]
+        },
+        {
+          "say": "Voici les dix malades, en couleur, sur la première rangée.",
+          "do": [
+            {"do": "highlight", "id": "foule.r0"},
+            {"do": "draw", "el": {"type": "text", "id": "prev_txt", "text": "Prévalence : $10\\ \\%$", "at": {"zone": "right"}}}
+          ]
+        },
+        {
+          "say": "Le test repère neuf malades sur dix, mais il se trompe aussi sur un sain sur dix.",
+          "do": [
+            {"do": "draw", "el": {"type": "list", "id": "test_txt", "items": ["malade : positif 9 fois sur 10", "sain : positif 1 fois sur 10 (faux positif)"], "at": {"zone": "right"}}}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "kind": "explain",
+      "board": {"id": "b2", "zones": [{"id": "side", "x": 1040, "y": 200, "w": 536, "h": 600}]},
+      "beats": [
+        {
+          "say": "On range tout dans un arbre. Première question : malade ou sain ?",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "title2", "text": "L'arbre pondéré", "at": {"zone": "title"}, "size": "l"}},
+            {"do": "draw", "parts": ["o", "m", "s"], "el": {"type": "tree", "id": "arbre", "kind": "probability", "x": 380, "y": 220, "nodes": [
+              {"id": "o"},
+              {"id": "m", "parent": "o", "label": "malade", "p": "0,1"},
+              {"id": "s", "parent": "o", "label": "sain", "p": "0,9"},
+              {"id": "mp", "parent": "m", "label": "positif", "p": "0,9", "result": "0,09"},
+              {"id": "mn", "parent": "m", "label": "négatif", "p": "0,1", "result": "0,01"},
+              {"id": "sp", "parent": "s", "label": "positif", "p": "0,1", "result": "0,09"},
+              {"id": "sn", "parent": "s", "label": "négatif", "p": "0,9", "result": "0,81"}
+            ]}}
+          ]
+        },
+        {
+          "say": "Chez les malades, le test est positif neuf fois sur dix.",
+          "do": [{"do": "reveal", "id": "arbre", "parts": ["mp", "mn"]}]
+        },
+        {
+          "say": "Chez les sains, il est positif une fois sur dix.",
+          "do": [{"do": "reveal", "id": "arbre", "parts": ["sp", "sn"]}]
+        },
+        {
+          "say": "On multiplie le long d'un chemin : malade puis positif, zéro virgule un fois zéro virgule neuf.",
+          "do": [
+            {"do": "highlight", "id": "arbre.to_mp"},
+            {"do": "draw", "el": {"type": "text", "id": "chemin1", "text": "$P(M \\cap +) = 0{,}1 \\times 0{,}9 = 0{,}09$", "at": {"zone": "side"}, "checks": [{"expr": "prev * sens", "value": 0.09}]}}
+          ]
+        },
+        {
+          "say": "Et sain puis positif donne aussi zéro virgule zéro neuf.",
+          "do": [
+            {"do": "highlight", "id": "arbre.to_sp", "color": "#FFB347"},
+            {"do": "draw", "el": {"type": "text", "id": "chemin2", "text": "$P(S \\cap +) = 0{,}9 \\times 0{,}1 = 0{,}09$", "at": {"zone": "side"}, "checks": [{"expr": "(1 - prev) * fp", "value": 0.09}]}}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "kind": "explain",
+      "board": {"id": "b3"},
+      "beats": [
+        {
+          "say": "Sur cent personnes, on remplit un tableau à double entrée.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "title3", "text": "Les effectifs", "at": {"zone": "title"}, "size": "l"}},
+            {"do": "draw", "parts": ["r0", "r1"], "el": {"type": "table", "id": "eff", "kind": "grid", "x": 120, "y": 240, "size": "m", "head": ["", "positif", "négatif"], "total": true, "rows": [
+              {"label": "malade", "cells": ["9", "1"]},
+              {"label": "sain", "cells": ["9", "81"]}
+            ]}}
+          ]
+        },
+        {
+          "say": "Puis les sains, et les totaux.",
+          "do": [{"do": "reveal", "id": "eff", "parts": ["r2", "r3"]}]
+        },
+        {
+          "say": "Regarde la colonne des positifs : dix-huit personnes.",
+          "do": [{"do": "highlight", "id": "eff.r3c1"}]
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "kind": "question",
+      "beats": [
+        {"say": "À toi : un test positif, est-ce presque sûrement une maladie ?", "do": []}
+      ],
+      "question": {
+        "ask": "Parmi les personnes testées positives, quelle part est vraiment malade ?",
+        "at": {"zone": "right"},
+        "answer": {"type": "choice", "index": 0},
+        "choices": ["9 sur 18, soit 50 %", "90 %", "10 %", "9 %"],
+        "hints": ["Ne garde que la colonne « positif » du tableau."],
+        "solution": [
+          {
+            "say": "Neuf malades sur dix-huit positifs : une chance sur deux seulement.",
+            "do": [
+              {"do": "highlight", "id": "eff.r1c1", "color": "#7BD389"},
+              {"do": "draw", "el": {"type": "text", "id": "conclu", "text": "$\\dfrac{9}{18} = 50\\ \\%$", "at": {"near": "eff", "side": "below", "gap": 40}, "size": "l", "checks": [{"expr": "prev * sens / (prev * sens + (1 - prev) * fp)", "value": 0.5}]}}
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

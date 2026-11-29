@@ -1,0 +1,1346 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Vitrine des moteurs",
+  "mode": "notion",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Tableau de variations (petit)",
+    "kind": "explain",
+    "dur": 5
+   },
+   {
+    "id": "s2",
+    "title": "Tableau de variations, valeur interdite (moyen)",
+    "kind": "explain",
+    "dur": 5
+   },
+   {
+    "id": "s3",
+    "title": "Tableau de signes (moyen)",
+    "kind": "explain",
+    "dur": 5
+   },
+   {
+    "id": "s4",
+    "title": "Tableau à double entrée (grand)",
+    "kind": "explain",
+    "dur": 5
+   },
+   {
+    "id": "s5",
+    "title": "Arbre pondéré (petit)",
+    "kind": "explain",
+    "dur": 5
+   },
+   {
+    "id": "s6",
+    "title": "Arbre pondéré à trois niveaux (grand)",
+    "kind": "explain",
+    "dur": 5
+   },
+   {
+    "id": "s7",
+    "title": "Organigramme (moyen)",
+    "kind": "explain",
+    "dur": 5
+   },
+   {
+    "id": "s8",
+    "title": "Graphe pondéré orienté (moyen)",
+    "kind": "explain",
+    "dur": 5
+   },
+   {
+    "id": "s9",
+    "title": "Réseau de neurones (grand)",
+    "kind": "explain",
+    "dur": 5
+   },
+   {
+    "id": "s10",
+    "title": "Causes et conséquences (petit)",
+    "kind": "explain",
+    "dur": 5
+   },
+   {
+    "id": "s11",
+    "title": "Algorithme (formes ISO 5807, grille)",
+    "kind": "explain",
+    "dur": 5
+   },
+   {
+    "id": "s12",
+    "title": "Schéma actantiel (gabarit)",
+    "kind": "explain",
+    "dur": 5
+   },
+   {
+    "id": "s13",
+    "title": "Pyramide de Maslow (gabarit)",
+    "kind": "explain",
+    "dur": 5
+   },
+   {
+    "id": "s14",
+    "title": "Frise à deux registres (moyen)",
+    "kind": "explain",
+    "dur": 5
+   },
+   {
+    "id": "s15",
+    "title": "Frise avec rupture d'échelle et durée (grand)",
+    "kind": "explain",
+    "dur": 5
+   },
+   {
+    "id": "s16",
+    "title": "Foule (petite)",
+    "kind": "explain",
+    "dur": 5
+   },
+   {
+    "id": "s17",
+    "title": "Foule (grande)",
+    "kind": "explain",
+    "dur": 5
+   },
+   {
+    "id": "s18",
+    "title": "Icon array : 3 âgés et 7 jeunes",
+    "kind": "explain",
+    "dur": 5
+   },
+   {
+    "id": "s19",
+    "title": "Icon array : 30 sur 100",
+    "kind": "explain",
+    "dur": 5
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Tableau de variations (petit).",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t1",
+        "text": "Tableau de variations (petit)",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "table",
+        "id": "tv",
+        "kind": "variation",
+        "x": 360,
+        "y": 260,
+        "size": "m",
+        "xs": [
+         "$-\\infty$",
+         "1",
+         "$+\\infty$"
+        ],
+        "signs": [
+         {
+          "label": "$f'(x)$",
+          "signs": [
+           "",
+           "-",
+           "0",
+           "+",
+           ""
+          ]
+         }
+        ],
+        "var": {
+         "label": "$f(x)$",
+         "values": [
+          "$+\\infty$",
+          "-2",
+          "$+\\infty$"
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "board": {
+    "id": "b2"
+   },
+   "beats": [
+    {
+     "say": "Tableau de variations, valeur interdite (moyen).",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t2",
+        "text": "Tableau de variations, valeur interdite (moyen)",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "table",
+        "id": "tv2",
+        "kind": "variation",
+        "x": 360,
+        "y": 260,
+        "xs": [
+         "$-\\infty$",
+         "-1",
+         "0",
+         "1",
+         "$+\\infty$"
+        ],
+        "signs": [
+         {
+          "label": "$f'(x)$",
+          "signs": [
+           "",
+           "+",
+           "0",
+           "-",
+           "||",
+           "-",
+           "0",
+           "+",
+           ""
+          ]
+         }
+        ],
+        "var": {
+         "label": "$f(x)$",
+         "values": [
+          "$-\\infty$",
+          "-2",
+          "$-\\infty$||$+\\infty$",
+          "2",
+          "$+\\infty$"
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "board": {
+    "id": "b3"
+   },
+   "beats": [
+    {
+     "say": "Tableau de signes (moyen).",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t3",
+        "text": "Tableau de signes (moyen)",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "table",
+        "id": "ts",
+        "kind": "sign",
+        "x": 360,
+        "y": 260,
+        "size": "m",
+        "xs": [
+         "$-\\infty$",
+         "-1",
+         "2",
+         "$+\\infty$"
+        ],
+        "signs": [
+         {
+          "label": "$x+1$",
+          "signs": [
+           "",
+           "-",
+           "0",
+           "+",
+           "",
+           "+",
+           ""
+          ]
+         },
+         {
+          "label": "$x-2$",
+          "signs": [
+           "",
+           "-",
+           "",
+           "-",
+           "0",
+           "+",
+           ""
+          ]
+         },
+         {
+          "label": "$(x+1)(x-2)$",
+          "signs": [
+           "",
+           "+",
+           "0",
+           "-",
+           "0",
+           "+",
+           ""
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "board": {
+    "id": "b4"
+   },
+   "beats": [
+    {
+     "say": "Tableau à double entrée (grand).",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t4",
+        "text": "Tableau à double entrée (grand)",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "table",
+        "id": "tg",
+        "kind": "grid",
+        "x": 360,
+        "y": 230,
+        "total": true,
+        "head": [
+         "",
+         "Lundi",
+         "Mardi",
+         "Mercredi",
+         "Jeudi"
+        ],
+        "rows": [
+         {
+          "label": "Bus",
+          "cells": [
+           "12",
+           "15",
+           "9",
+           "14"
+          ]
+         },
+         {
+          "label": "Vélo",
+          "cells": [
+           "5",
+           "7",
+           "8",
+           "4"
+          ]
+         },
+         {
+          "label": "À pied",
+          "cells": [
+           "20",
+           "18",
+           "22",
+           "19"
+          ]
+         },
+         {
+          "label": "Voiture",
+          "cells": [
+           "3",
+           "2",
+           "4",
+           "6"
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "board": {
+    "id": "b5"
+   },
+   "beats": [
+    {
+     "say": "Arbre pondéré (petit).",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t5",
+        "text": "Arbre pondéré (petit)",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "tree",
+        "id": "ar",
+        "kind": "probability",
+        "x": 400,
+        "y": 240,
+        "nodes": [
+         {
+          "id": "o"
+         },
+         {
+          "id": "a",
+          "parent": "o",
+          "label": "$A$",
+          "p": "0,3"
+         },
+         {
+          "id": "b",
+          "parent": "o",
+          "label": "$\\bar A$",
+          "p": "0,7"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "kind": "explain",
+   "board": {
+    "id": "b6"
+   },
+   "beats": [
+    {
+     "say": "Arbre pondéré à trois niveaux (grand).",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t6",
+        "text": "Arbre pondéré à trois niveaux (grand)",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "tree",
+        "id": "ar3",
+        "kind": "probability",
+        "x": 360,
+        "y": 210,
+        "gap": 90,
+        "nodes": [
+         {
+          "id": "o"
+         },
+         {
+          "id": "a",
+          "parent": "o",
+          "label": "$A$",
+          "p": "1/2"
+         },
+         {
+          "id": "b",
+          "parent": "o",
+          "label": "$B$",
+          "p": "1/2"
+         },
+         {
+          "id": "aa",
+          "parent": "a",
+          "label": "$R$",
+          "p": "1/3"
+         },
+         {
+          "id": "ab",
+          "parent": "a",
+          "label": "$V$",
+          "p": "2/3"
+         },
+         {
+          "id": "ba",
+          "parent": "b",
+          "label": "$R$",
+          "p": "3/4"
+         },
+         {
+          "id": "bb",
+          "parent": "b",
+          "label": "$V$",
+          "p": "1/4",
+          "result": "$\\frac{1}{8}$"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s7",
+   "kind": "explain",
+   "board": {
+    "id": "b7"
+   },
+   "beats": [
+    {
+     "say": "Organigramme (moyen).",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t7",
+        "text": "Organigramme (moyen)",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "tree",
+        "id": "org",
+        "kind": "hierarchy",
+        "dir": "down",
+        "x": 380,
+        "y": 230,
+        "nodes": [
+         {
+          "id": "p",
+          "label": "Président"
+         },
+         {
+          "id": "pm",
+          "parent": "p",
+          "label": "Premier ministre"
+         },
+         {
+          "id": "ar",
+          "parent": "p",
+          "label": "Armées"
+         },
+         {
+          "id": "m1",
+          "parent": "pm",
+          "label": "Ministres"
+         },
+         {
+          "id": "m2",
+          "parent": "pm",
+          "label": "Secrétaires d'État"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s8",
+   "kind": "explain",
+   "board": {
+    "id": "b8"
+   },
+   "beats": [
+    {
+     "say": "Graphe pondéré orienté (moyen).",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t8",
+        "text": "Graphe pondéré orienté (moyen)",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "tree",
+        "id": "gr",
+        "kind": "graph",
+        "x": 420,
+        "y": 200,
+        "directed": true,
+        "nodes": [
+         {
+          "id": "a",
+          "label": "A"
+         },
+         {
+          "id": "b",
+          "label": "B"
+         },
+         {
+          "id": "c",
+          "label": "C"
+         },
+         {
+          "id": "d",
+          "label": "D"
+         },
+         {
+          "id": "e",
+          "label": "E"
+         }
+        ],
+        "edges": [
+         {
+          "a": "a",
+          "b": "b",
+          "label": "3"
+         },
+         {
+          "a": "b",
+          "b": "c",
+          "label": "5"
+         },
+         {
+          "a": "a",
+          "b": "e",
+          "label": "2"
+         },
+         {
+          "a": "e",
+          "b": "d",
+          "label": "4"
+         },
+         {
+          "a": "d",
+          "b": "c",
+          "label": "1"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s9",
+   "kind": "explain",
+   "board": {
+    "id": "b9"
+   },
+   "beats": [
+    {
+     "say": "Réseau de neurones (grand).",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t9",
+        "text": "Réseau de neurones (grand)",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "tree",
+        "id": "nn",
+        "kind": "network",
+        "x": 420,
+        "y": 210,
+        "layers": [
+         3,
+         5,
+         5,
+         2
+        ],
+        "layer_labels": [
+         "entrée",
+         "cachée",
+         "cachée",
+         "sortie"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s10",
+   "kind": "explain",
+   "board": {
+    "id": "b10"
+   },
+   "beats": [
+    {
+     "say": "Causes et conséquences (petit).",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t10",
+        "text": "Causes et conséquences (petit)",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "flow",
+        "id": "fl",
+        "x": 420,
+        "y": 220,
+        "boxes": [
+         {
+          "id": "c",
+          "text": "Crise de 1929"
+         },
+         {
+          "id": "ch",
+          "text": "Chômage de masse"
+         },
+         {
+          "id": "d",
+          "text": "Montée des extrêmes",
+          "shape": "rect"
+         }
+        ],
+        "arrows": [
+         {
+          "a": "c",
+          "b": "ch",
+          "label": "entraîne"
+         },
+         {
+          "a": "ch",
+          "b": "d",
+          "label": "nourrit"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s11",
+   "kind": "explain",
+   "board": {
+    "id": "b11"
+   },
+   "beats": [
+    {
+     "say": "Algorithme (formes ISO 5807, grille).",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t11",
+        "text": "Algorithme (formes ISO 5807, grille)",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "flow",
+        "id": "algo",
+        "x": 120,
+        "y": 230,
+        "gap": 60,
+        "boxes": [
+         {
+          "id": "deb",
+          "text": "Début",
+          "shape": "oval",
+          "row": 0,
+          "col": 0
+         },
+         {
+          "id": "lire",
+          "text": "Lire n",
+          "shape": "parallelogram",
+          "row": 0,
+          "col": 1
+         },
+         {
+          "id": "test",
+          "text": "n pair ?",
+          "shape": "diamond",
+          "row": 0,
+          "col": 2
+         },
+         {
+          "id": "oui",
+          "text": "n ← n / 2",
+          "shape": "rect",
+          "row": 0,
+          "col": 3
+         },
+         {
+          "id": "non",
+          "text": "n ← 3n + 1",
+          "shape": "rect",
+          "row": 1,
+          "col": 2
+         }
+        ],
+        "arrows": [
+         {
+          "a": "deb",
+          "b": "lire"
+         },
+         {
+          "a": "lire",
+          "b": "test"
+         },
+         {
+          "a": "test",
+          "b": "oui",
+          "label": "oui"
+         },
+         {
+          "a": "test",
+          "b": "non",
+          "label": "non"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s12",
+   "kind": "explain",
+   "board": {
+    "id": "b12"
+   },
+   "beats": [
+    {
+     "say": "Schéma actantiel (gabarit).",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t12",
+        "text": "Schéma actantiel (gabarit)",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "flow",
+        "id": "act",
+        "preset": "actantiel",
+        "x": 300,
+        "y": 230,
+        "box_w": 200,
+        "boxes": [
+         {
+          "id": "destinateur",
+          "text": "le roi"
+         },
+         {
+          "id": "objet",
+          "text": "le Graal"
+         },
+         {
+          "id": "destinataire",
+          "text": "le royaume"
+         },
+         {
+          "id": "adjuvant",
+          "text": "Merlin"
+         },
+         {
+          "id": "sujet",
+          "text": "Perceval"
+         },
+         {
+          "id": "opposant",
+          "text": "le chevalier noir"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s13",
+   "kind": "explain",
+   "board": {
+    "id": "b13"
+   },
+   "beats": [
+    {
+     "say": "Pyramide de Maslow (gabarit).",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t13",
+        "text": "Pyramide de Maslow (gabarit)",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "flow",
+        "id": "py",
+        "preset": "pyramide",
+        "x": 380,
+        "y": 210,
+        "boxes": [
+         {
+          "id": "acc",
+          "text": "Accomplissement"
+         },
+         {
+          "id": "est",
+          "text": "Estime"
+         },
+         {
+          "id": "app",
+          "text": "Appartenance"
+         },
+         {
+          "id": "sec",
+          "text": "Sécurité"
+         },
+         {
+          "id": "phy",
+          "text": "Besoins physiologiques"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s14",
+   "kind": "explain",
+   "board": {
+    "id": "b14"
+   },
+   "beats": [
+    {
+     "say": "Frise à deux registres (moyen).",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t14",
+        "text": "Frise à deux registres (moyen)",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "timeline",
+        "id": "fr",
+        "x": 360,
+        "y": 220,
+        "w": 1000,
+        "start": 1900,
+        "end": 1950,
+        "step": 10,
+        "registers": [
+         {
+          "label": "Politique"
+         },
+         {
+          "label": "Économie"
+         }
+        ],
+        "periods": [
+         {
+          "id": "g1",
+          "start": 1914,
+          "end": 1918,
+          "label": "1re GM"
+         },
+         {
+          "id": "g2",
+          "start": 1939,
+          "end": 1945,
+          "label": "2de GM"
+         }
+        ],
+        "events": [
+         {
+          "id": "k",
+          "date": 1929,
+          "label": "Krach",
+          "lane": 1
+         },
+         {
+          "id": "v",
+          "date": 1919,
+          "label": "Versailles"
+         },
+         {
+          "id": "h",
+          "date": 1933,
+          "label": "Hitler chancelier"
+         },
+         {
+          "id": "nd",
+          "date": 1936,
+          "label": "Front populaire",
+          "lane": 1
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s15",
+   "kind": "explain",
+   "board": {
+    "id": "b15"
+   },
+   "beats": [
+    {
+     "say": "Frise avec rupture d'échelle et durée (grand).",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t15",
+        "text": "Frise avec rupture d'échelle et durée (grand)",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "timeline",
+        "id": "fr2",
+        "x": 360,
+        "y": 220,
+        "w": 1050,
+        "start": -600,
+        "end": 2000,
+        "step": 200,
+        "unit": "year",
+        "breaks": [
+         [
+          600,
+          1400
+         ]
+        ],
+        "periods": [
+         {
+          "id": "ant",
+          "start": -600,
+          "end": 476,
+          "label": "Antiquité"
+         },
+         {
+          "id": "ren",
+          "start": 1400,
+          "end": 1600,
+          "label": "Renaissance"
+         }
+        ],
+        "events": [
+         {
+          "id": "jc",
+          "date": -44,
+          "label": "Mort de César",
+          "symbol": "lib:personnage",
+          "params": {
+           "accessoire": "couronne"
+          }
+         },
+         {
+          "id": "rev",
+          "date": 1789,
+          "label": "1789"
+         }
+        ],
+        "spans": [
+         {
+          "id": "dur",
+          "start": 1400,
+          "end": 2000,
+          "label": "600 ans"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s16",
+   "kind": "explain",
+   "board": {
+    "id": "b16"
+   },
+   "beats": [
+    {
+     "say": "Foule (petite).",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t16",
+        "text": "Foule (petite)",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "crowd",
+        "id": "fo",
+        "x": 420,
+        "y": 230,
+        "n": 6,
+        "seed": 2,
+        "scale": 1.3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s17",
+   "kind": "explain",
+   "board": {
+    "id": "b17"
+   },
+   "beats": [
+    {
+     "say": "Foule (grande).",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t17",
+        "text": "Foule (grande)",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "crowd",
+        "id": "fo2",
+        "x": 380,
+        "y": 220,
+        "n": 30,
+        "seed": 7
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s18",
+   "kind": "explain",
+   "board": {
+    "id": "b18"
+   },
+   "beats": [
+    {
+     "say": "Icon array : 3 âgés et 7 jeunes.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t18",
+        "text": "Icon array : 3 âgés et 7 jeunes",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "icon_array",
+        "id": "ic",
+        "x": 420,
+        "y": 240,
+        "n": 10,
+        "style": "bonhomme",
+        "size": "m",
+        "groups": [
+         {
+          "label": "âgés",
+          "count": 3,
+          "age": "age"
+         },
+         {
+          "label": "jeunes",
+          "count": 7,
+          "age": "jeune"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s19",
+   "kind": "explain",
+   "board": {
+    "id": "b19"
+   },
+   "beats": [
+    {
+     "say": "Icon array : 30 sur 100.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t19",
+        "text": "Icon array : 30 sur 100",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "icon_array",
+        "id": "ic2",
+        "x": 420,
+        "y": 230,
+        "n": 100,
+        "groups": [
+         {
+          "label": "plus de 60 ans",
+          "count": 30
+         },
+         {
+          "label": "moins de 60 ans",
+          "count": 70
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
