@@ -20,11 +20,11 @@ _Dernière mise à jour : 29/11/2026, fin de S02 (branche `s02-schema-scenario` 
 - **`docker compose up` pas vérifié** : Docker Desktop répondait « 500 Internal Server Error » à toute requête sur la machine de dev pendant la session. À vérifier par Redouane après redémarrage de Docker Desktop (http://localhost:3000 doit afficher « API : ok »). Le lancement sans Docker, lui, a été vérifié (page rendue dans Edge : « API : ok », titre « Griboard », favicon).
 
 ## Prochaine session
-- **S03 — Validateur** (prompt `docs/sessions/S03.md` à écrire dans le chat). Points d'accroche laissés par S02 : `check.py` (`_Ctx`, `_plain_points`, `_reserved`) pour la géométrie, `expr.py` pour le parseur sûr (grammaire dans `docs/SCENARIO.md`), `layout.py` pour les rectangles réservés et les zones.
-- À trancher pour S03/S04 : où se range la fiche collée par rapport aux zones du même côté (proposé : en haut du côté choisi, le contenu des zones de ce côté passe dessous).
+- **S03 — Validateur, partie 1 (géométrie)** : `docs/sessions/S03.md`. Puis **S03b** (contraste, LaTeX, SymPy, réponses, endpoint). Points d'accroche laissés par S02 : `check.py` (`_Ctx`, `_plain_points`, `_reserved`) pour la géométrie, `expr.py` pour le parseur sûr (grammaire dans `docs/SCENARIO.md`), `layout.py` pour les rectangles réservés et les zones.
+- Tranché : fiche collée repliable dans un coin réservé en haut à droite (voir `docs/DECISIONS.md`, Bloc B).
 
 ## Reste (voir `docs/PLAN.md`)
-- Sessions S03 à S31 (blocs B à L), tous dans le premier prototype.
+- Sessions S03, S03b puis S04 à S31 (blocs B à L), tous dans le premier prototype.
 - Prévu dans le module fournisseurs, pas encore fait : limiteur par jetons par minute (S08), file à priorités et limiteur partagé Redis (bloc L) ; point d'accroche : `CallLimiter._slot()`.
 
 ## À décider

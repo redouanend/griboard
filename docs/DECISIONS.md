@@ -138,3 +138,8 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - **Tableau plein → nouveau tableau** : le modèle décide quand passer à un nouveau tableau. L'ancien **se rétracte en miniature en haut à gauche** du nouveau ; on peut masquer ou afficher les miniatures ; un clic rouvre l'ancien tableau en grand, une croix le rétracte. Plusieurs anciens tableaux **s'empilent** ; un clic sur la pile les déroule pour choisir celui à afficher. Le coin haut gauche est donc **réservé** (rien n'y est dessiné) sur tous les tableaux sauf le premier, comme la bande du sous-titre en bas.
 - **Synchronisation par phrase** : chaque étape est découpée en **temps** : une phrase dite + ce qui se dessine pendant qu'elle est dite.
 - Délais dépassés (*timeouts*) : **une seule nouvelle tentative**, ajoutée avec les vrais adaptateurs en S08 (avant le premier morceau en streaming).
+- Valeurs du format en anglais (`explain`, `exercise`…) : **gardées** (décision après S02).
+- Solution montrée (élève qui passe ou échoue deux fois) : ses éléments **restent au tableau**.
+- **Fiche collée repliable en coin** : repliée dans un coin réservé en haut à droite sur tous les tableaux, dépliée par-dessus le tableau au moment où elle est introduite puis à la demande (clic). Remplace « en haut du côté choisi ».
+- **Chevauchement non déclaré** : le code corrige lui-même les petits cas (déplacer une étiquette, un texte ancré, changer de zone) et ne renvoie au modèle que le reste, avec une suggestion chiffrée.
+- Validateur découpé en **S03** (géométrie) et **S03b** (contraste, LaTeX, SymPy, réponses, endpoint) : 32 sessions au total.
