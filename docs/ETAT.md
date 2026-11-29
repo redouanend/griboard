@@ -11,7 +11,7 @@ _Dernière mise à jour : 29/11/2026, avant S01 (docs de départ poussées sur `
 - **S01 — Fondations** : `docs/sessions/S01.md`.
 
 ## Reste (voir `docs/PLAN.md`)
-- Blocs B à G jusqu'au prototype (fin décembre 2026), puis H à L.
+- Blocs B à L (S02 à S31), tous dans le premier prototype.
 
 ## À décider
 - Nom de domaine (le nom est choisi : Griboard).

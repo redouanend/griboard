@@ -4,7 +4,7 @@ Spec produit : `docs/SPEC.md`. Décisions : `docs/DECISIONS.md`. État : `docs/E
 
 ## Règles des sessions
 
-- Avant chaque bloc : un questionnaire avec Redouane (dans le chat Claude) pour valider ce que le bloc doit faire. Les réponses vont dans `docs/DECISIONS.md` avant le premier prompt du bloc.
+- Les choix de chaque bloc se font avec Redouane dans le chat Claude, avant le prompt : le prompt et `docs/DECISIONS.md` contiennent déjà ces décisions. Claude Code ne pose pas de questions de cadrage, il exécute le prompt.
 - Une session = un prompt = moins de 150k tokens. Claude Code lit `CLAUDE.md`, `docs/ETAT.md`, puis seulement les fichiers que le prompt cite.
 - Fin de session : tests verts, branche `sNN-<nom>`, push, `docs/ETAT.md` et `docs/JOURNAL.md` à jour, résumé final au format de `CLAUDE.md`.
 - Redouane lance le prompt et colle le résumé dans le chat. Claude vérifie sur le dépôt, met à jour ce plan, puis écrit le prompt suivant.
@@ -20,7 +20,9 @@ Spec produit : `docs/SPEC.md`. Décisions : `docs/DECISIONS.md`. État : `docs/E
 
 ## Blocs et sessions
 
-### Jusqu'au prototype (fin décembre 2026, S01 à S15)
+### Premier prototype complet (S01 à S31)
+
+Le premier prototype contient **tout** le produit : rendu riche, les trois modes, comptes et paiement, fin de leçon et exports, règles et mise en ligne. Les sessions s'enchaînent sans pause (rythme visé : environ une par jour) ; la date de mise en ligne sera fixée quand le rythme sera connu.
 
 | Bloc | Session | Objectif |
 |---|---|---|
@@ -37,18 +39,13 @@ Spec produit : `docs/SPEC.md`. Décisions : `docs/DECISIONS.md`. État : `docs/E
 | E. Voix | S11 | **Comparaison des voix** : Gemini Flash TTS, Gemini Flash-Lite TTS (moins chère) et une voix open source hébergée, **test d'écoute à l'aveugle avec des étudiants** (naturel, français, termes anglais) ; une voix « robot » est éliminée d'office ; puis la retenue par étape, cache par hash, durée → vitesse du tracé ; instant de chaque mot pour le sous-titre karaoké ; voix du navigateur pour les relances ; prononciation des termes anglais |
 | F. Interaction | S12 | Choix « Guide-moi » / « Explique-moi » avant de lancer ; réponses texte, QCM (corrigé localement), micro (Web Speech en local, API en secours) ; évaluation rapide : juste / indice / étape montrée ; latence < 2 s ; plafond d'échanges par leçon |
 | | S13 | Questions de l'élève en cours de leçon (courte → réponse orale + annotation au tableau ; schéma → mini-scène insérée puis reprise) ; recentrage hors sujet ; « Explique-moi autrement » ; réécriture de la suite si l'élève part ailleurs |
-| G. Prototype | S14 | **Interface et identité visuelle**, d'après les maquettes du canevas « Griboard — accueil » : accueil retenu (titre qui change selon le mode, sélecteur des 3 modes, zone de dépôt, post-it, 3 étapes), écran « tableau prêt », leçon, Mes tableaux ; thème clair et sombre, turquoise, Gribou dans un coin et ses expressions (variantes du SVG), paramètres (police, voix), sous-titre et barre aux couleurs de la marque |
-| | S15 | Page Mon exercice de bout en bout ; coût réel par minute avec et sans voix ; **minutes réellement générées dans une leçon typique** (contre le temps passé par l'élève) ; choix entre crédits mensuels et limites semaine + jour ; part des leçons reprises de la bibliothèque ; cône et pont générés depuis un énoncé ; **petit test de charge** avec fournisseurs simulés (20 leçons en même temps) ; `docs/mesures/prototype.md` → recalage des crédits |
-
-### Après le prototype (janvier 2027 et ensuite)
-
-| Bloc | Sessions | Objectif |
-|---|---|---|
+| G. Interface et mesures | S14 | **Interface et identité visuelle**, d'après les maquettes du canevas « Griboard — accueil » : accueil retenu (titre qui change selon le mode, sélecteur des 3 modes, zone de dépôt, post-it, 3 étapes), écran « tableau prêt », leçon, Mes tableaux ; thème clair et sombre, turquoise, Gribou dans un coin et ses expressions (variantes du SVG), paramètres (police, voix), sous-titre et barre aux couleurs de la marque |
+| | S15 | Mon exercice de bout en bout (point d'étape, pas la fin du prototype) ; coût réel par minute avec et sans voix ; **minutes réellement générées dans une leçon typique** (contre le temps passé par l'élève) ; choix entre crédits mensuels et limites semaine + jour ; part des leçons reprises de la bibliothèque ; cône et pont générés depuis un énoncé ; **petit test de charge** avec fournisseurs simulés (20 leçons en même temps) ; `docs/mesures/prototype.md` → recalage des crédits |
 | H. Rendu riche | S16–S19 | Code libre en bac à sable ; graphes interactifs (maths) ; simulations (physique) ; molécules (chimie) ; code pas à pas |
 | I. Modes | S20–S22 | Une notion + bibliothèque (réutilisation à 50 %, pré-génération en batch des leçons fréquentes) ; Mon examen (PDF découpé une fois par Haiku, plan et crédits estimés affichés, génération à la demande, longueur selon la difficulté, une leçon par chapitre avec exercice) ; FR/EN + liste des termes anglais |
 | J. Comptes et paiement | S23–S26 | Compte au dernier moment (Google, e-mail, envois rattachés, effacement à 24 h) ; crédits (1 par minute sans voix, 2 avec), **limites par semaine + par jour** (structure préférée) ou crédits mensuels, réglables par configuration ; offres Pass 4,99 € / Mensuel 9,99 € / Intensif 19,99 € (Stripe), recharges, changement d'offre ; **offre gratuite hebdomadaire** (Mon examen et export MP4 réservés aux abonnés) ; suivi du budget gratuit |
 | K. Fin de leçon | S27–S28 | Quiz, cartes mémo, historique rejouable, export image/PDF ; export MP4 (dont format vertical pour TikTok) |
-| L. Règles et mise en ligne | S29–S31 | 15 ans et plus (âge déclaré), **bascule de secours testée si Gemini est coupé**, analyse d'impact RGPD (AIPD), CGU/CGV/confidentialité, mention IA, « Signaler une erreur », tests d'injection de prompt ; anti-abus (essais liés au compte, limites, recentrage du tuteur) ; **capacité** : limiteur partagé (Redis), test de charge complet avec fournisseurs simulés (objectif 100 leçons en génération, 1 000 élèves connectés), message d'attente avec place dans la file ; déploiement VPS ; **page admin** (coût par leçon, conversion des essais, élèves qui reviennent, file d'attente, erreurs 429, bascules) |
+| L. Règles et mise en ligne | S29–S31 | 15 ans et plus (âge déclaré), **bascule de secours testée si Gemini est coupé**, analyse d'impact RGPD (AIPD), CGU/CGV/confidentialité, mention IA, « Signaler une erreur », tests d'injection de prompt ; anti-abus (essais liés au compte, limites, recentrage du tuteur) ; **capacité** : limiteur partagé (Redis), test de charge complet avec fournisseurs simulés (objectif 100 leçons en génération, 1 000 élèves connectés), message d'attente avec place dans la file ; déploiement VPS ; **page admin** (coût par leçon, conversion des essais, élèves qui reviennent, file d'attente, erreurs 429, bascules) ; **recette finale** des trois modes de bout en bout, du compte au paiement et à l'export |
 
 ## Idées pour plus tard
 

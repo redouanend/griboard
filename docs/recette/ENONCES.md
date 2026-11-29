@@ -1,6 +1,6 @@
 # Jeu d'énoncés de la recette (S07, puis S08)
 
-Même jeu pour la recette à la main sur claude.ai (S07) et pour la comparaison des modèles par l'API (S08). Chaque domaine a un énoncé **simple** et un **complexe**. Brouillon, à valider au questionnaire du bloc D.
+Même jeu pour la recette à la main sur claude.ai (S07) et pour la comparaison des modèles par l'API (S08). Chaque domaine a un énoncé **simple** et un **complexe**. Brouillon, à valider dans le chat Claude avant le bloc D.
 
 | # | Domaine | Niveau | Mode | Énoncé | Ce que le tableau doit montrer |
 |---|---|---|---|---|---|
