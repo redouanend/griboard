@@ -11,7 +11,7 @@ Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers
 ## Avant S08 — Vérifications juridiques (bloquantes)
 
 - [x] **Âge minimal des fournisseurs** : les conditions de l'API Gemini exigent 18 ans et interdisent les services « susceptibles d'être utilisés par des moins de 18 ans ». **Décidé : Gemini utilisé quand même**, avec un modèle et une voix de repli testés et prêts.
-- [ ] Vérifier les règles d'Anthropic pour un service ouvert aux 15–17 ans, et celles des autres fournisseurs retenus (voix, reconnaissance vocale).
+- [x] Règles des autres fournisseurs pour les 15–17 ans : **pas vérifiées, décision de Redouane** (même choix que pour Gemini ; fournisseurs remplaçables par configuration).
 - [ ] Conditions d'Anthropic, OpenAI et Google sur l'entraînement d'un autre modèle à partir de leurs sorties (distillation) : interdit pour un modèle concurrent ; ne rien faire sans avis juridique.
 
 ## Avant S08 — Appels à l'API Claude
