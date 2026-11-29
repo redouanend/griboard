@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 29/11/2026, fin de S05 (vérifiée et fusionnée dans `main`) (branche `s05-variables-animees`, poussée, à vérifier et fusionner)._
+_Dernière mise à jour : 29/11/2026, fin de S05 (branche `s05-variables-animees` vérifiée et fusionnée dans `main`)._
 
 ## Fait
 - Docs de départ (S00) : `CLAUDE.md`, `docs/*`, réglages du dépôt.
