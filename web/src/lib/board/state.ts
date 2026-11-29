@@ -3,6 +3,7 @@ import { evaluate, type Env } from "@/lib/scenario/expr";
 import type { Draw, Header, Question, Scenario } from "@/lib/scenario/types";
 
 import { isPlayed, type Segment } from "./timing";
+import { buildTracks, isMoving, lessonTime, valuesAt, type Tracks } from "./vars";
 
 export type Element = Draw["el"];
 
@@ -23,7 +24,10 @@ export interface BoardState {
   board: number; // index of the board shown
   seg: number;
   say: string;
-  env: Env;
+  time: number; // lesson time (seconds at 1x, played segments only)
+  values: Env; // the animated variables alone
+  env: Env; // constants, variables and defs
+  moving: boolean; // a variable is changing at this instant
   els: ElState[]; // visible on the shown board, in drawing order
 }
 
@@ -55,14 +59,17 @@ export function initialValues(header: Header): Env {
   return values;
 }
 
-/** State of the board at `pos`; solutions are played only for the steps in `shown`. */
+/** State of the board at `pos`; solutions are played only for the steps in `shown`. The
+ * variables come from `tracks` (vars.ts), built from the same lesson and `shown`. */
 export function stateAt(
   scenario: Scenario,
   lesson: Segment[],
   pos: Position,
   shown: ReadonlySet<string>,
+  tracks: Tracks = buildTracks(scenario, lesson, shown),
 ): BoardState {
-  const values = initialValues(scenario.header);
+  const time = lessonTime(tracks, pos);
+  const values = valuesAt(tracks, time);
   const els = new Map<string, ElState>();
   let board = -1;
   let order = 0;
@@ -128,11 +135,8 @@ export function stateAt(
           if (e) e.hl = { color: act.color ?? null, p };
           break;
         }
-        case "set":
-          values[act.var] = act.value;
-          break;
         default:
-          break; // point (Gribou, S14), animate and clock (S05)
+          break; // point (Gribou, S14); set, animate and clock: vars.ts
       }
     }
   }
@@ -141,7 +145,10 @@ export function stateAt(
     board: Math.max(0, board),
     seg: pos.seg,
     say: seg?.say ?? "",
+    time,
+    values,
     env: headerEnv(scenario.header, values),
+    moving: isMoving(tracks, time),
     els: [...els.values()].filter((e) => e.board === board).sort((a, b) => a.order - b.order),
   };
 }

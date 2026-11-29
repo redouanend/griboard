@@ -10,7 +10,9 @@ Output (JSON), every rectangle as [x, y, w, h] in virtual pixels:
   {"boards": [{"id", "zones": {zone: rect}}],
    "els": {id: {...}}}            # texts, formulas, lists, ask boxes, notes, axes
 A text-like element: {"kind", "board", "step", "box", "px", "lines" | "items" | ...};
-"near": {"id", "side", "gap", "size"} when it is placed next to an element.
+"near": {"id", "side", "gap", "vars"} when it is placed next to an element ("vars": the
+values of the variables its box was computed with; the player moves the text by as much as
+the element's ink moves from there, S05).
 """
 
 from typing import Any
@@ -178,7 +180,14 @@ class _Resolver:
         out: dict[str, Any] = {"box": _rect(box)}
         at = d.el.at
         if hasattr(at, "near"):
-            out["near"] = {"id": at.near, "side": at.side, "gap": at.gap}
+            env = self.envs.get(d.id) or {}
+            names = [v.name for v in self.header.vars]
+            out["near"] = {
+                "id": at.near,
+                "side": at.side,
+                "gap": at.gap,
+                "vars": {n: env[n] for n in names if n in env},
+            }
         else:
             out["zone"] = at.zone
         return out, box

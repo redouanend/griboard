@@ -76,7 +76,7 @@ def test_ask_chips_stay_inside_their_box(prepared):
 def test_anchored_text_is_next_to_its_anchor(prepared):
     _, layout = prepared["cone"]
     el = layout["els"]["lbl_h"]
-    assert el["near"] == {"id": "dim_h", "side": "right", "gap": 16}
+    assert el["near"] == {"id": "dim_h", "side": "right", "gap": 16, "vars": {"t": 0}}
     assert el["box"][0] > 400
 
 
@@ -118,6 +118,12 @@ def test_prepare_endpoint_and_examples():
 
 def test_expression_fixtures_are_up_to_date():
     assert fixtures.OUT.read_text(encoding="utf-8") == fixtures.dump(), (
+        "run `uv run python -m app.scenario.fixtures`"
+    )
+
+
+def test_variable_fixtures_are_up_to_date():
+    assert fixtures.OUT_VARS.read_text(encoding="utf-8") == fixtures.dump_vars(), (
         "run `uv run python -m app.scenario.fixtures`"
     )
 

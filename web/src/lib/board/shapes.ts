@@ -94,6 +94,19 @@ function ellipseLen(rx: number, ry: number): number {
 
 export type AxesOf = (id: string) => Axes | undefined;
 
+/** Sample points of a curve's domain [a, b]. A static domain: CURVE_SAMPLES + 1 even points.
+ * A bound domain (it grows or shrinks with a variable): a fixed grid tied to the axes, plus
+ * both ends, so the part already traced keeps its points and only the end moves. */
+export function curveSamples(a: number, b: number, domain: (number | string)[], ax: Axes): number[] {
+  if (typeof domain[0] === "number" && typeof domain[1] === "number")
+    return Array.from({ length: CURVE_SAMPLES + 1 }, (_, i) => a + ((b - a) * i) / CURVE_SAMPLES);
+  const step = Math.max((ax.xr[1] - ax.xr[0]) / CURVE_SAMPLES, (b - a) / 1024);
+  const out = [a];
+  for (let k = Math.floor(a / step) + 1; k * step < b; k++) out.push(k * step);
+  out.push(b);
+  return out;
+}
+
 /** Parts of a drawing, in tracing order. Throws ExprError if a bound value fails. */
 export function shapeParts(el: Element, env: Env, axesOf: AxesOf): Part[] {
   const v = (x: number | string) => num(x, env);
@@ -193,8 +206,7 @@ export function shapeParts(el: Element, env: Env, axesOf: AxesOf): Part[] {
       if (!(b > a)) return [];
       const variable = el.var ?? "x";
       const runs: Pt[][] = [[]];
-      for (let i = 0; i <= CURVE_SAMPLES; i++) {
-        const u = a + ((b - a) * i) / CURVE_SAMPLES;
+      for (const u of curveSamples(a, b, el.domain, ax)) {
         let p: Pt | null = null;
         try {
           const local = { ...env, [variable]: u };
@@ -270,4 +282,81 @@ export function partProgress(parts: Part[], p: number, fade: boolean): number[] 
     const end = (acc / total) * strokeEnd;
     return end > start ? Math.min(1, Math.max(0, (p - start) / (end - start))) : p >= end ? 1 : 0;
   });
+}
+
+export type Bounds = [number, number, number, number]; // x0, y0, x1, y1
+
+function ptsBounds(pts: Pt[]): Bounds | null {
+  if (!pts.length) return null;
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
+/** Box of a drawing's geometry (without the stroke width), to follow it when it moves: a
+ * text placed near it moves by as much as this box moves. Null if it has no geometry. */
+export function inkBounds(el: Element, env: Env, axesOf: AxesOf): Bounds | null {
+  const v = (x: number | string) => num(x, env);
+  const on = "on" in el && el.on && el.type !== "curve" ? axesOf(el.on) : undefined;
+  const toBoard = (u: number, w: number): Pt => (on ? new AxesMap(on).map(u, w) : [u, w]);
+  switch (el.type) {
+    case "line":
+    case "arrow":
+    case "brace":
+      return ptsBounds([toBoard(v(el.x1), v(el.y1)), toBoard(v(el.x2), v(el.y2))]);
+    case "rect": {
+      const x = v(el.x), y = v(el.y); // prettier-ignore
+      return [x, y, x + v(el.w), y + v(el.h)];
+    }
+    case "circle": {
+      const r = v(el.r);
+      return [v(el.cx) - r, v(el.cy) - r, v(el.cx) + r, v(el.cy) + r];
+    }
+    case "ellipse":
+      return [v(el.cx) - v(el.rx), v(el.cy) - v(el.ry), v(el.cx) + v(el.rx), v(el.cy) + v(el.ry)];
+    case "polygon":
+      return ptsBounds(el.points.map(([x, y]) => toBoard(v(x), v(y))));
+    case "point": {
+      const [x, y] = toBoard(v(el.x), v(el.y));
+      const r = el.r ?? 5;
+      return [x - r, y - r, x + r, y + r];
+    }
+    case "axes":
+      return [el.x, el.y, el.x + el.w, el.y + el.h];
+    case "curve": {
+      const parts = shapeParts(el, env, axesOf);
+      const pts: Pt[] = [];
+      for (const p of parts)
+        for (const m of p.d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)) pts.push([Number(m[1]), Number(m[2])]);
+      return ptsBounds(pts);
+    }
+    case "group": {
+      const dx = v(el.dx ?? 0), dy = v(el.dy ?? 0), sc = v(el.scale ?? 1); // prettier-ignore
+      const rot = (v(el.rotate ?? 0) * Math.PI) / 180;
+      const ox = el.ox ?? 0, oy = el.oy ?? 0; // prettier-ignore
+      const tf = ([x, y]: Pt): Pt => {
+        const u = (x - ox) * sc;
+        const w = (y - oy) * sc;
+        return [u * Math.cos(rot) - w * Math.sin(rot) + ox + dx, u * Math.sin(rot) + w * Math.cos(rot) + oy + dy];
+      };
+      const pts: Pt[] = [];
+      for (const child of el.items) {
+        const b = inkBounds(child as Element, env, axesOf);
+        if (b) pts.push(tf([b[0], b[1]]), tf([b[2], b[1]]), tf([b[0], b[3]]), tf([b[2], b[3]]));
+      }
+      return ptsBounds(pts);
+    }
+    default:
+      return null; // path: no bound geometry to follow
+  }
+}
+
+/** Point of a box that a text placed on `side` of it keeps its distance to. */
+export function sidePoint(b: Bounds, side: string): Pt {
+  const cx = (b[0] + b[2]) / 2;
+  const cy = (b[1] + b[3]) / 2;
+  if (side === "above") return [cx, b[1]];
+  if (side === "below") return [cx, b[3]];
+  if (side === "left") return [b[0], cy];
+  return [b[2], cy];
 }

@@ -11,6 +11,11 @@ box model: TeX font metrics (widths, heights and depths of the characters), styl
 delimiters, big operators, accents and matrix-like environments. It is calibrated against
 true MathJax boxes (web/scripts/measure-math.mjs -> api/tests/fixtures/math_boxes.json):
 never smaller, at most 40 % larger.
+
+The height also covers the ink MathJax draws outside its own box (S05): an enlarged vertical
+bar (`|`, `\\|` with `\\big` ... `\\Bigg`, or stretched by `\\left` / `\\right`) is drawn
+1.5 times as tall as its box, centred on it (measured in the browser). `tex_extent(...,
+ink=False)` gives the box alone (the calibrated part).
 """
 
 import re
@@ -161,6 +166,12 @@ DELIMITERS = {
     "\\langle": _ANGLE, "\\rangle": _ANGLE, "\\lfloor": _FLOOR, "\\rfloor": _FLOOR,
     "\\lceil": _FLOOR, "\\rceil": _FLOOR, "/": _BRACKET, ".": (0, 0, 0, 0, 0),
 }  # fmt: skip
+
+# vertical bars: MathJax draws an enlarged one 1.5 times as tall as its box (same centre);
+# half-heights of its box for \big ... \Bigg (other delimiters: ink = box)
+_BARS = frozenset({"|", "\\vert", "\\lvert", "\\rvert", "\\|", "\\Vert", "\\lVert", "\\rVert"})
+_BAR_INK = 1.5
+_BAR_HALF = {1.2: 0.6, 1.8: 0.8115, 2.4: 1.0235, 3.0: 1.235}
 
 # environments: (cell style offset, column gap in em, left delimiter, right delimiter)
 ENVIRONMENTS = {
@@ -422,9 +433,10 @@ def _char_metrics(ch: str, roman: bool) -> tuple[float, float, float]:
 
 
 class _Measure:
-    def __init__(self, tex: str):
+    def __init__(self, tex: str, ink: bool = False):
         self.toks = _tokens(tex)
         self.i = 0
+        self.ink = ink  # heights of the ink drawn (enlarged bars) instead of the boxes
 
     def peek(self) -> str | None:
         while self.i < len(self.toks) and self.toks[self.i].isspace():
@@ -546,7 +558,10 @@ class _Measure:
     def fixed_delimiter(self, tok: str | None, size: float, k: float) -> _Atom:
         widths = DELIMITERS.get(tok or ".", _PAREN)
         n = _DELIM_SIZES.index(size)
-        return _Atom(widths[n] * k, (0.25 + size / 2) * k, (size / 2 - 0.25) * k)
+        half = size / 2
+        if self.ink and tok in _BARS:
+            half = max(half, _BAR_INK * _BAR_HALF[size])
+        return _Atom(widths[n] * k, (0.25 + half) * k, (half - 0.25) * k)
 
     def wrap(self, inner: _Atom, left: str | None, right: str | None, k: float) -> _Atom:
         need = 2 * max(inner.asc - 0.25 * k, inner.desc + 0.25 * k)
@@ -556,6 +571,8 @@ class _Measure:
                 continue
             dw, size = self.delimiter(d, need, k)
             w += dw
+            if self.ink and d in _BARS and size > k:
+                size *= _BAR_INK
             asc, desc = max(asc, 0.25 * k + size / 2), max(desc, size / 2 - 0.25 * k)
         return _Atom(w, asc, desc)
 
@@ -738,8 +755,14 @@ class _Measure:
 
 
 @lru_cache(maxsize=4096)
-def tex_extent(tex: str, display: bool = True) -> tuple[float, float]:
-    """Prudent (width, height) of a formula in em (one em = the font size)."""
+def tex_extent(tex: str, display: bool = True, ink: bool = True) -> tuple[float, float]:
+    """Prudent (width, height) of a formula in em (one em = the font size); with `ink`, the
+    height also covers what MathJax draws outside its box (enlarged bars)."""
     row, _ = _Measure(tex).seq(0 if display else 1, ())
     box = row.box()
-    return box.w * TEX_MARGIN, (box.asc + box.desc) * TEX_MARGIN
+    h = box.asc + box.desc
+    if ink and ("|" in tex or "vert" in tex or "Vert" in tex):
+        row, _ = _Measure(tex, ink=True).seq(0 if display else 1, ())
+        drawn = row.box()
+        h = max(h, drawn.asc + drawn.desc)
+    return box.w * TEX_MARGIN, h * TEX_MARGIN

@@ -117,9 +117,31 @@ def test_estimate_is_never_smaller_and_at_most_40_percent_larger():
     assert len(boxes) >= 40
     for box in boxes:
         tex = re.sub(r"\{\{[^{}]+?\}\}", "88.8", box["tex"])
-        w, h = tex_extent(tex, box["display"])
+        w, h = tex_extent(tex, box["display"], ink=False)
         assert box["w"] <= w <= 1.4 * box["w"], (box["tex"], w, box["w"])
         assert box["h"] <= h <= 1.4 * box["h"], (box["tex"], h, box["h"])
+        assert tex_extent(tex, box["display"]) >= (w, h)  # the ink is never less
+
+
+# Ink of enlarged bars, measured in the browser (S05): MathJax draws them 1.5 times as tall as
+# their box. (formula, ink height in em, box height in em)
+BAR_INK = [
+    (r"\big|", 1.8, 1.2),
+    (r"\Big|", 2.434, 1.623),
+    (r"\bigg|", 3.071, 2.047),
+    (r"\Bigg|", 3.706, 2.47),
+    (r"\Big\|", 2.435, 1.623),
+    (r"x\Big|_{h=5}", 2.434, 1.717),
+    (r"\left|\frac{1}{2}\right|", 3.276, 2.184),
+    (r"\frac{dh}{dt}\Big|_{h=5} = \frac{1}{2\pi} \approx 0{,}16 \text{ ft/min}", 2.434, 2.067),
+]
+
+
+@pytest.mark.parametrize(("tex", "ink", "box"), BAR_INK)
+def test_estimate_covers_the_ink_of_enlarged_bars(tex, ink, box):
+    _, h = tex_extent(tex, True)
+    assert ink <= h <= 1.4 * ink, (tex, h, ink)
+    assert tex_extent(tex, True, ink=False)[1] >= box
 
 
 @pytest.mark.parametrize(

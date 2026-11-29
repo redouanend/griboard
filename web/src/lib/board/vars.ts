@@ -1,0 +1,164 @@
+// Clock of the animated variables (docs/LECTEUR.md, "Variables animées"). The value of a
+// variable is a pure function of the lesson time: the events (`set`, `animate`, `clock`) are
+// placed on one time line (seconds at 1x since the start of the lesson, played segments only)
+// and folded up to the instant asked. Going back, restarting or changing the speed therefore
+// gives the same values as playing straight through (no real-time replay).
+//
+// Same conventions as the Python replay (timeline.py): an animation started in a beat goes on
+// when the next beat starts, until it ends or until the next `set` / `animate` / `clock` of
+// the same variable; `clock` runs towards the bound (max if rate > 0, min if rate < 0) and
+// stops there; `rate: 0` stops it where it is.
+import type { Env } from "@/lib/scenario/expr";
+import type { Header, Scenario } from "@/lib/scenario/types";
+
+import { isPlayed, type Segment } from "./timing";
+
+export type Ease = "smooth" | "linear";
+
+export type VarEvent =
+  | { t: number; var: string; kind: "set"; value: number }
+  | { t: number; var: string; kind: "animate"; to: number; dur: number; ease: Ease }
+  | { t: number; var: string; kind: "clock"; rate: number };
+
+/** What a variable does from `t0` on. */
+type Motion =
+  | { kind: "still"; v: number }
+  | { kind: "animate"; t0: number; from: number; to: number; dur: number; ease: Ease }
+  | { kind: "clock"; t0: number; from: number; rate: number; bound: number };
+
+export interface VarSpec {
+  name: string;
+  init: number;
+  min: number;
+  max: number;
+}
+
+export interface Tracks {
+  vars: VarSpec[];
+  events: VarEvent[]; // sorted by time, stable (actions of a beat keep their order)
+  starts: number[]; // start of each segment on the lesson time line (NaN: not played)
+  end: number; // end of the last played segment
+  motions: { var: string; t0: number; t1: number }[]; // when a variable moves (for checks)
+}
+
+/** Ease-in-out (smoothstep) or linear progress, p in 0..1. */
+export function ease(p: number, kind: Ease): number {
+  const x = Math.min(1, Math.max(0, p));
+  return kind === "linear" ? x : x * x * (3 - 2 * x);
+}
+
+function valueOf(m: Motion, t: number): number {
+  switch (m.kind) {
+    case "still":
+      return m.v;
+    case "animate": {
+      if (m.dur <= 0 || t >= m.t0 + m.dur) return m.to;
+      return m.from + (m.to - m.from) * ease((t - m.t0) / m.dur, m.ease);
+    }
+    case "clock": {
+      const v = m.from + m.rate * Math.max(0, t - m.t0);
+      return m.rate > 0 ? Math.min(v, m.bound) : Math.max(v, m.bound);
+    }
+  }
+}
+
+/** Time at which a motion stops changing (Infinity: never, as a still value never moves). */
+function endOf(m: Motion): number {
+  if (m.kind === "animate") return m.t0 + Math.max(0, m.dur);
+  if (m.kind === "clock") return m.t0 + Math.abs(m.bound - m.from) / Math.abs(m.rate);
+  return -Infinity;
+}
+
+function apply(m: Motion, ev: VarEvent, spec: VarSpec): Motion {
+  const now = valueOf(m, ev.t);
+  if (ev.kind === "set") return { kind: "still", v: ev.value };
+  if (ev.kind === "animate")
+    return { kind: "animate", t0: ev.t, from: now, to: ev.to, dur: ev.dur, ease: ev.ease };
+  if (ev.rate === 0) return { kind: "still", v: now };
+  const bound = ev.rate > 0 ? spec.max : spec.min;
+  return { kind: "clock", t0: ev.t, from: now, rate: ev.rate, bound };
+}
+
+export function varSpecs(header: Header): VarSpec[] {
+  return (header.vars ?? []).map((v) => ({ name: v.name, init: v.init, min: v.min, max: v.max }));
+}
+
+/** Events of one variable time line, given the lesson and the solutions shown. */
+export function buildTracks(scenario: Scenario, lesson: Segment[], shown: ReadonlySet<string>): Tracks {
+  const vars = varSpecs(scenario.header);
+  const events: VarEvent[] = [];
+  const starts: number[] = [];
+  let t = 0;
+  lesson.forEach((seg) => {
+    if (!isPlayed(seg, shown)) {
+      starts.push(NaN);
+      return;
+    }
+    starts.push(t);
+    for (const timed of seg.acts) {
+      const act = timed.act;
+      const at = t + timed.t0;
+      if (act.do === "set") events.push({ t: at, var: act.var, kind: "set", value: act.value });
+      else if (act.do === "animate")
+        events.push({ t: at, var: act.var, kind: "animate", to: act.to, dur: act.dur, ease: act.ease ?? "smooth" });
+      else if (act.do === "clock") events.push({ t: at, var: act.var, kind: "clock", rate: act.rate });
+    }
+    t += seg.dur;
+  });
+  return { vars, events, starts, end: t, motions: motionsOf(vars, events) };
+}
+
+function motionsOf(vars: VarSpec[], events: VarEvent[]): Tracks["motions"] {
+  const out: Tracks["motions"] = [];
+  const spec = new Map(vars.map((v) => [v.name, v]));
+  const cur = new Map<string, Motion>(vars.map((v) => [v.name, { kind: "still", v: v.init }]));
+  const close = (name: string, m: Motion, until: number) => {
+    if (m.kind === "still") return;
+    const t1 = Math.min(endOf(m), until);
+    if (t1 > m.t0) out.push({ var: name, t0: m.t0, t1 });
+  };
+  for (const ev of events) {
+    const s = spec.get(ev.var);
+    if (!s) continue;
+    const m = cur.get(ev.var)!;
+    close(ev.var, m, ev.t);
+    cur.set(ev.var, apply(m, ev, s));
+  }
+  for (const [name, m] of cur) close(name, m, Infinity);
+  return out.sort((a, b) => a.t0 - b.t0);
+}
+
+/** Lesson time of a position (seconds at 1x). */
+export function lessonTime(tracks: Tracks, pos: { seg: number; t: number }): number {
+  const s = tracks.starts[pos.seg];
+  return (Number.isNaN(s) || s === undefined ? 0 : s) + pos.t;
+}
+
+/** Values of the variables at lesson time `t` (an event at exactly `t` has happened). */
+export function valuesAt(tracks: Tracks, t: number): Env {
+  const cur = new Map<string, Motion>(tracks.vars.map((v) => [v.name, { kind: "still", v: v.init }]));
+  const spec = new Map(tracks.vars.map((v) => [v.name, v]));
+  for (const ev of tracks.events) {
+    if (ev.t > t) break;
+    const s = spec.get(ev.var);
+    if (s) cur.set(ev.var, apply(cur.get(ev.var)!, ev, s));
+  }
+  const out: Env = {};
+  for (const [name, m] of cur) out[name] = valueOf(m, t);
+  return out;
+}
+
+/** Is any variable moving at lesson time `t`? */
+export function isMoving(tracks: Tracks, t: number): boolean {
+  return tracks.motions.some((m) => t >= m.t0 && t < m.t1);
+}
+
+/** Instants where the browser checks the board during motions: start, middle and end of each. */
+export function probeTimes(tracks: Tracks): number[] {
+  const out = new Set<number>();
+  for (const m of tracks.motions) {
+    const t1 = Number.isFinite(m.t1) ? m.t1 : tracks.end;
+    for (const t of [m.t0, (m.t0 + t1) / 2, t1]) out.add(Math.round(t * 1000) / 1000);
+  }
+  return [...out].sort((a, b) => a - b);
+}

@@ -15,7 +15,8 @@
       {"id": "s8", "title": "Conclusion", "kind": "explain", "dur": 20}
     ],
     "vars": [
-      {"name": "a", "unit": "m", "init": 4, "min": 0, "max": 20}
+      {"name": "a", "unit": "m", "init": 4, "min": 0, "max": 20},
+      {"name": "trace", "unit": "m", "init": 0, "min": 0, "max": 20}
     ],
     "defs": [
       {"name": "R1", "expr": "5 * (20 - a)", "unit": "kN"},
@@ -173,13 +174,14 @@
           "say": "Je laisse une trace du moment sous le camion pendant qu'il roule.",
           "do": [
             {"do": "set", "var": "a", "value": 0},
-            {"do": "draw", "el": {"type": "curve", "id": "m_env", "on": "ax_m", "fn": "5 * x * (20 - x)", "domain": [0, "a"], "color": "#8E44AD", "width": 4}},
+            {"do": "set", "var": "trace", "value": 0},
+            {"do": "draw", "el": {"type": "curve", "id": "m_env", "on": "ax_m", "fn": "5 * x * (20 - x)", "domain": [0, "trace"], "color": "#8E44AD", "width": 4}},
             {"do": "draw", "el": {"type": "point", "id": "m_dot", "on": "ax_m", "x": "a", "y": "M", "color": "#8E44AD"}}
           ]
         },
         {
           "say": "Le camion avance : la courbe violette se construit, elle monte puis redescend.",
-          "do": [{"do": "clock", "var": "a", "rate": 2}]
+          "do": [{"do": "clock", "var": "a", "rate": 2}, {"do": "clock", "var": "trace", "rate": 2}]
         }
       ],
       "overlaps": [
@@ -215,6 +217,7 @@
           "say": "Le moment est maximal quand le camion est au milieu du pont : cinq cents kilonewtons mètres.",
           "do": [
             {"do": "animate", "var": "a", "to": 10, "dur": 2},
+            {"do": "animate", "var": "trace", "to": 20, "dur": 1},
             {"do": "draw", "el": {"type": "math", "id": "f_max", "tex": "M_{max} = M(10) = 500 \\text{ kN·m}", "at": {"zone": "calc"}, "color": "#008343", "role": "result", "checks": [{"expr": "5 * 10 * (20 - 10)", "value": 500}]}},
             {"do": "point", "id": "m_dot"}
           ]

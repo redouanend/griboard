@@ -2,6 +2,9 @@
 // "À toi" box is fully written, its rendered box (getBBox) must stay inside the box planned
 // by the validator. A small overflow (8 px at most) is fixed by shifting the element inside
 // its planned box; a larger one is reported, with any overlap it causes with another text.
+// A text placed near a moving element follows it: its planned box moves as much (`moves`).
+// During a motion (`motion`: a probe instant, start / middle / end of it), any overlap
+// between a text that moved and another text, not declared, is reported too (S05).
 import type { Scenario } from "@/lib/scenario/types";
 
 import type { Box, Layout } from "./prepared";
@@ -55,6 +58,8 @@ export function checkBoxes(
   scenario: Scenario,
   shifts: Record<string, [number, number]>,
   onShift?: (id: string, d: [number, number]) => void,
+  moves: Record<string, [number, number]> = {},
+  motion = false,
 ): { issues: BoxIssue[]; checked: string[] } {
   const issues: BoxIssue[] = [];
   const measured: { id: string; r: R }[] = [];
@@ -65,7 +70,10 @@ export function checkBoxes(
     if (!node) continue;
     const bb = node.getBBox();
     const s = shifts[e.id] ?? [0, 0];
-    const r0 = { x: bb.x - s[0], y: bb.y - s[1], w: bb.width, h: bb.height }; // unshifted
+    const mv = moves[e.id] ?? [0, 0];
+    // getBBox is local: unshifted, where the anchor was when the box was planned (the move
+    // is a translation of a parent group)
+    const r0 = { x: bb.x - s[0], y: bb.y - s[1], w: bb.width, h: bb.height };
     const fit = fitShift(r0, lay.box);
     const over = overflowBy(r0, lay.box);
     if (fit && Math.abs(fit[0]) <= MAX_SHIFT && Math.abs(fit[1]) <= MAX_SHIFT) {
@@ -79,10 +87,10 @@ export function checkBoxes(
           by: Math.max(Math.abs(fit[0]), Math.abs(fit[1])),
           msg: `décalé de (${fit[0].toFixed(1)}, ${fit[1].toFixed(1)}) px pour rester dans sa boîte`,
         });
-      measured.push({ id: e.id, r: { x: r0.x + fit[0], y: r0.y + fit[1], w: r0.w, h: r0.h } });
+      measured.push({ id: e.id, r: { x: r0.x + fit[0] + mv[0], y: r0.y + fit[1] + mv[1], w: r0.w, h: r0.h } });
       continue;
     }
-    const r = { x: bb.x, y: bb.y, w: bb.width, h: bb.height };
+    const r = { x: bb.x + mv[0], y: bb.y + mv[1], w: bb.width, h: bb.height };
     measured.push({ id: e.id, r });
     issues.push({
       id: e.id,
@@ -93,11 +101,17 @@ export function checkBoxes(
   }
   const ok = declared(scenario);
   const flagged = new Set(issues.filter((i) => i.kind === "overflow").map((i) => i.id));
+  if (motion)
+    for (const [id, m] of Object.entries(moves)) if (m[0] || m[1]) flagged.add(id);
+  const seen = new Set<string>();
   for (const a of measured) {
     if (!flagged.has(a.id)) continue;
     for (const b of measured) {
-      if (a.id === b.id || ok.has(`${a.id}|${b.id}`)) continue;
-      if (intersects(a.r, b.r)) issues.push({ id: a.id, kind: "overlap", by: 0, msg: `touche « ${b.id} »` });
+      if (a.id === b.id || ok.has(`${a.id}|${b.id}`) || seen.has(`${b.id}|${a.id}`)) continue;
+      if (intersects(a.r, b.r)) {
+        seen.add(`${a.id}|${b.id}`);
+        issues.push({ id: a.id, kind: "overlap", by: 0, msg: `touche « ${b.id} »${motion ? " pendant un mouvement" : ""}` });
+      }
     }
   }
   return { issues, checked: measured.map((m) => m.id) };

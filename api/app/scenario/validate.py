@@ -228,7 +228,10 @@ class _Pass:
             best, best_w = "0", -1.0
             for combo in combos:
                 try:
-                    env = header_env(self.header, dict(zip(names, combo, strict=True)))
+                    # the other variables at their initial value: the defs need them all
+                    values = {v.name: v.init for v in self.header.vars}
+                    values.update(zip(names, combo, strict=True))
+                    env = header_env(self.header, values)
                     value = ex.format_value(ex.evaluate(expr, env), n, self.lang)
                 except ex.ExprError:
                     continue

@@ -55,6 +55,36 @@ export function texToSvg(tex: string, display: boolean): MathSvg {
     ascent: -minY / 1000,
     error: html.includes("data-mjx-error") || html.includes("merror"),
   };
+  if (cache.size > 4000) cache.clear(); // live values in formulas: one entry per value shown
   cache.set(key, out);
   return out;
+}
+
+/** Convert formulas ahead of time, a few per idle period, so that the first frame showing one
+ * does not wait for MathJax (S05: no stall during a motion). */
+export function prewarm(items: { tex: string; display: boolean }[]): () => void {
+  const todo = items.filter((x) => !cache.has(`${x.display ? "D" : "I"}${x.tex}`));
+  let handle = 0;
+  const idle =
+    typeof window !== "undefined" && "requestIdleCallback" in window
+      ? (cb: () => void) => window.requestIdleCallback(cb, { timeout: 500 })
+      : (cb: () => void) => window.setTimeout(cb, 16);
+  const cancel =
+    typeof window !== "undefined" && "cancelIdleCallback" in window
+      ? (h: number) => window.cancelIdleCallback(h)
+      : (h: number) => window.clearTimeout(h);
+  const step = () => {
+    const t0 = performance.now();
+    while (todo.length && performance.now() - t0 < 8) {
+      const x = todo.shift()!;
+      try {
+        texToSvg(x.tex, x.display);
+      } catch {
+        /* shown as an error when drawn */
+      }
+    }
+    if (todo.length) handle = idle(step);
+  };
+  handle = idle(step);
+  return () => cancel(handle);
 }

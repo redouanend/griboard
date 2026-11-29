@@ -1,9 +1,11 @@
-"""Cross-check fixtures for the TypeScript port of expr.py (web/src/lib/scenario/expr.ts).
+"""Cross-check fixtures for the TypeScript ports of expr.py (web/src/lib/scenario/expr.ts) and
+of clock.py (web/src/lib/board/timing.ts + vars.ts: values of the variables in time).
 
     uv run python -m app.scenario.fixtures          # writes the fixtures
     uv run python -m app.scenario.fixtures --check  # exit code 1 if they are stale
 
-Vitest evaluates the same expressions with the port and compares (values, errors, formats).
+Vitest evaluates the same expressions with the port and compares (values, errors, formats),
+and replays the examples' variables at the same lesson times (values of the vars and defs).
 """
 
 import json
@@ -12,8 +14,13 @@ import sys
 from pathlib import Path
 
 from . import expr as ex
+from .clock import build_lesson, build_tracks, values_at
+from .models import Scenario
+from .timeline import header_env
 
 OUT = Path(__file__).parents[3] / "web" / "src" / "lib" / "scenario" / "__fixtures__" / "expr.json"
+OUT_VARS = OUT.with_name("vars.json")
+EXAMPLES = Path(__file__).parent / "exemples"
 
 _ENV = {"x": 1.5, "t": 12.0, "h": 2.25, "a": -3.0, "b": 0.0, "n": 4.0}
 
@@ -73,17 +80,50 @@ def dump() -> str:
     return json.dumps(build(), ensure_ascii=False, indent=1) + "\n"
 
 
+def _g(x: float) -> float:
+    return float(f"{x:.12g}")
+
+
+def build_vars() -> dict:
+    """Values of the variables and defs of each example at the start, a third and two thirds of
+    every played segment, without and with the solutions shown."""
+    out = {}
+    for path in sorted(EXAMPLES.glob("*.json")):
+        scenario = Scenario.model_validate(json.loads(path.read_text(encoding="utf-8")))
+        lesson = build_lesson(scenario)
+        runs = []
+        questions = sorted(s.id for s in scenario.steps if s.question is not None)
+        for shown in ([], questions):
+            tracks = build_tracks(scenario, set(shown))
+            samples = []
+            for seg, start in zip(lesson, tracks.starts, strict=True):
+                if start is None:
+                    continue
+                for f in (0.0, 1 / 3, 2 / 3):
+                    t = _g(start + seg.dur * f)
+                    env = header_env(scenario.header, values_at(tracks, t))
+                    samples.append({"t": t, "env": {k: _g(v) for k, v in sorted(env.items())}})
+            runs.append({"shown": shown, "end": _g(tracks.end), "samples": samples})
+        out[path.stem] = runs
+    return out
+
+
+def dump_vars() -> str:
+    return json.dumps(build_vars(), ensure_ascii=False, indent=1) + "\n"
+
+
 def main(argv: list[str]) -> int:
-    text = dump()
-    if "--check" in argv:
-        if not OUT.exists() or OUT.read_text(encoding="utf-8") != text:
-            print(f"{OUT} is stale: run `uv run python -m app.scenario.fixtures`")
-            return 1
-        return 0
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(text, encoding="utf-8", newline="\n")
-    print(f"wrote {OUT}")
-    return 0
+    stale = 0
+    for out, text in ((OUT, dump()), (OUT_VARS, dump_vars())):
+        if "--check" in argv:
+            if not out.exists() or out.read_text(encoding="utf-8") != text:
+                print(f"{out} is stale: run `uv run python -m app.scenario.fixtures`")
+                stale = 1
+            continue
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text, encoding="utf-8", newline="\n")
+        print(f"wrote {out}")
+    return stale
 
 
 if __name__ == "__main__":
