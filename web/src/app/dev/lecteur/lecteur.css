@@ -1,0 +1,98 @@
+/* Board fonts (OFL, licences next to the files in /fonts). */
+@font-face {
+  font-family: "Griboard Shadows";
+  src: url("/fonts/ShadowsIntoLightTwo-Regular.ttf") format("truetype");
+  font-display: block;
+}
+@font-face {
+  font-family: "Griboard Kalam";
+  src: url("/fonts/Kalam-Regular.ttf") format("truetype");
+  font-display: block;
+}
+@font-face {
+  font-family: "Griboard Caveat";
+  src: url("/fonts/Caveat-Variable.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "Griboard Lexend";
+  src: url("/fonts/Lexend-Variable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: block;
+}
+
+.lecteur {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1rem;
+  display: grid;
+  gap: 0.75rem;
+}
+.lecteur h1 {
+  margin: 0;
+  font-size: 1.4rem;
+  color: var(--accent);
+}
+.lecteur textarea {
+  width: 100%;
+  min-height: 8rem;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.8rem;
+}
+.lecteur .bar,
+.player .controls,
+.player .ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.lecteur button,
+.player button {
+  border: 1px solid var(--accent);
+  background: #fff;
+  color: var(--accent);
+  border-radius: 6px;
+  padding: 0.3rem 0.7rem;
+  cursor: pointer;
+}
+.lecteur button.primary,
+.player button[data-action="play"],
+.player button[data-action="resume"] {
+  background: var(--accent);
+  color: #fff;
+}
+.player {
+  display: grid;
+  gap: 0.5rem;
+}
+.player .board {
+  border-radius: 10px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.15);
+}
+.player .where {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.player .ok {
+  color: #2e9e5b;
+  font-weight: 600;
+}
+.player .ko {
+  color: #d2553f;
+  font-weight: 600;
+}
+.report {
+  font-size: 0.9rem;
+}
+.report .err {
+  color: #b23b2a;
+}
+.report .fix {
+  color: #5b6b6c;
+}
+.issues li.overflow,
+.issues li.overlap {
+  color: #b23b2a;
+}

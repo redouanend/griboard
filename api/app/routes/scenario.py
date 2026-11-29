@@ -1,6 +1,7 @@
 """Scenario validation endpoints (no authentication yet)."""
 
 import json
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Request
@@ -9,9 +10,11 @@ from fastapi.responses import JSONResponse
 
 from app.scenario.check import ScenarioInvalid, validate_header
 from app.scenario.check import validate_scenario as check_scenario
+from app.scenario.resolve import font_metrics, resolve_layout
 from app.scenario.validate import Report, _schema_report, validate_scenario, validate_step
 
 MAX_BYTES = 512 * 1024  # largest scenario accepted
+EXAMPLES = Path(__file__).parents[1] / "scenario" / "exemples"
 
 router = APIRouter(prefix="/scenario", tags=["scenario"])
 
@@ -81,3 +84,30 @@ async def validate_one_step(request: Request) -> JSONResponse:
     except _BadRequest as err:
         return _error(err)
     return JSONResponse(report.full())
+
+
+def _prepare(raw: dict[str, Any]) -> dict[str, Any]:
+    report = validate_scenario(raw)
+    out = report.full()
+    out["layout"] = resolve_layout(report.scenario) if report.scenario is not None else None
+    out["metrics"] = font_metrics()
+    return out
+
+
+@router.post("/preparer")
+async def prepare(request: Request) -> JSONResponse:
+    """Whole scenario -> full report, plus the resolved layout for the player (S04)."""
+    try:
+        raw = await _json_body(request)
+    except _BadRequest as err:
+        return _error(err)
+    return JSONResponse(await run_in_threadpool(_prepare, raw))
+
+
+@router.get("/exemples/{name}")
+async def example(name: str) -> JSONResponse:
+    """A reference scenario of app/scenario/exemples (dev page of the player)."""
+    files = {p.stem: p for p in EXAMPLES.glob("*.json")}
+    if name not in files:
+        return JSONResponse({"detail": f"unknown example {name!r}"}, status_code=404)
+    return JSONResponse(json.loads(files[name].read_text(encoding="utf-8")))

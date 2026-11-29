@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 29/11/2026, fin de S03b (branche `s03b-validateur-contenu` poussée, à vérifier et fusionner)._
+_Dernière mise à jour : 29/11/2026, fin de S04 (branche `s04-lecteur-rendu` poussée, à vérifier et fusionner)._
 
 ## Fait
 - Docs de départ (S00) : `CLAUDE.md`, `docs/*`, réglages du dépôt.
@@ -34,19 +34,29 @@ _Dernière mise à jour : 29/11/2026, fin de S03b (branche `s03b-validateur-cont
   - Exemples : couleurs assombries (22), `checks` et `answer.expr` ajoutés ; passent sans erreur ni correction.
   - Tests : 50 nouveaux tests pytest (182 au total), Vitest inchangé (8).
 
+- **S04 — Lecteur du tableau : rendu et tracé au feutre** (détails dans `docs/LECTEUR.md`) :
+  - API : `app/scenario/resolve.py` (mise en page résolue : boîtes, lignes coupées, puces, encadré « À toi » et pastilles, fiches repliée / dépliée, graduations des repères, calculée avec les règles du validateur, variables à leur valeur de départ + `set`) ; `POST /scenario/preparer` (rapport + scénario corrigé + `dark` + `layout` + `metrics`) et `GET /scenario/exemples/{nom}` ; `app/scenario/fixtures.py` (fixtures croisées des expressions). Bug corrigé : `min(x)` / `max(x)` à un seul argument plantaient.
+  - Web : `web/src/lib/scenario/expr.ts` (port TS du parseur, sans `eval`), `web/src/lib/board/` : `timing.ts` (rythme), `state.ts` (état à un instant), `shapes.ts` (géométrie des dessins), `math.ts` (MathJax SVG dans le navigateur), `fonts.ts` / `text.ts`, `Board.tsx` (rendu, révélation, pointe turquoise), `Player.tsx` (lecture, pause, temps ±, recommencer, vitesse, QCM, solution), `check.ts` (boîtes réelles, décalage ≤ 8 px, signalement), `qcm.ts`. Page `/dev/lecteur`. Polices copiées dans `web/public/fonts/`. `mathjax-full` passé en dépendance.
+  - Tests : 13 nouveaux pytest (195 au total) ; Vitest 126 (118 nouveaux, dont 100 cas croisés d'expressions) ; Playwright local `npm run e2e` : 25 tests (cône avec capture par étape, 3 exemples × 4 polices × 2 thèmes), aucun écart signalé ; un seul décalage automatique (`f_result` du cône, 1 px vers le haut, toutes polices).
+
 ## Reste de S01
 - **`docker compose up` pas vérifié** : Docker Desktop répondait « 500 Internal Server Error » à toute requête sur la machine de dev pendant la session. À vérifier par Redouane après redémarrage de Docker Desktop (http://localhost:3000 doit afficher « API : ok »). Le lancement sans Docker, lui, a été vérifié (page rendue dans Edge : « API : ok », titre « Griboard », favicon).
 
 ## Prochaine session
-- **S04 — Lecteur du tableau** (prompt `docs/sessions/S04.md` à écrire par Claude, dans le chat).
-- Points d'accroche pour le lecteur : `Report.full()["dark"]` (couleurs du thème sombre, par `id` d'élément), fonds `colors.LIGHT_BOARD` / `DARK_BOARD`, règles de rangement de `layout.py`, repères de `shapes.axes_ink`, conventions du rejeu (validées), MathJax 3 avec les paquets `base` + `ams` (ceux du calibrage).
+- **S05 — Variables animées** (prompt `docs/sessions/S05.md` à écrire par Claude, dans le chat).
+- Points d'accroche : `state.ts` ignore `animate` / `clock` (variables à leur valeur de départ + `set`) ; `stateAt` est une fonction pure de la position, à étendre avec les valeurs animées ; textes ancrés : `layout.els[id].near` + `size` à recalculer autour de l'encre de l'ancre quand elle bouge (la boîte donnée est celle des valeurs statiques) ; courbes à domaine lié (`[0, "t"]`) vides tant que `t` vaut 0 ; les valeurs vivantes `{{…}}` sont déjà évaluées à chaque image (`fillLive`).
 
 ## Reste (voir `docs/PLAN.md`)
 - Sessions S04 à S31 (blocs B à L), tous dans le premier prototype.
 - Prévu dans le module fournisseurs, pas encore fait : limiteur par jetons par minute (S08), file à priorités et limiteur partagé Redis (bloc L) ; point d'accroche : `CallLimiter._slot()`.
-- Le lecteur (S04) doit reproduire exactement les règles de rangement de `layout.py` et le dessin des repères de `shapes.axes_ink` (graduations, étiquettes), puis revérifier les boîtes réelles.
+- Recalage de la mesure : la formule `f_result` du cône (`\frac{dh}{dt}\Big|_{h=5} = …`) dépasse de 1 px sa boîte prévue dans le navigateur, quelle que soit la police (corrigé par décalage) ; à regarder dans `tex.py` (`\Big|` avec indice) si d'autres formules font pareil.
+ight|_{h=5} = …`) dépasse de 1 px sa boîte prévue dans le navigateur (corrigé par décalage) ; à regarder dans `tex.py` si d'autres formules avec `\left. … 
+ight|` font pareil.
+- Lecteur : pas de contrôle navigateur des dessins (même géométrie des deux côtés) ; Gribou (`point`) ignoré jusqu'en S14.
 
 ## À décider
+- Rythme sans voix : 15 caractères par seconde, 1,5 s au moins par temps, 85 % du temps pour les actions (poids dans `docs/LECTEUR.md`). À confirmer en regardant les exemples dans `/dev/lecteur`.
+- Fiche dépliée : 560 px de large en haut à droite, par-dessus le tableau, légèrement penchée ; titre en `m`, lignes en `s`. À confirmer.
 - Contraste : un remplissage n'est exigé à 3:1 que pour une forme pleine (même couleur que son trait) ; les autres sont décoratifs (pas de minimum, version sombre au même contraste). À confirmer.
 - Seuil de la correction automatique d'une couleur : luminosité OKLCH −0,25 au plus et moitié de la saturation gardée ; au-delà (jaune pâle en texte, par ex.), erreur renvoyée au modèle. À confirmer.
 - Nouveaux champs : `header.consts` (constantes de l'énoncé) et `answer.expr` (calcul d'une réponse numérique). Tolérance par défaut d'un `check` : une demi-unité du dernier chiffre écrit. À confirmer.

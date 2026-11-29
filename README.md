@@ -19,6 +19,8 @@ Trois modes : **Mon exercice** (par défaut), **Une notion**, **Mon examen**. Po
 | `docs/sessions/` | Un prompt par session (`S01.md`…) et le mode d'emploi |
 | `docs/recette/ENONCES.md` | Les 16 énoncés de test et la grille de qualité |
 | `docs/recherche/` | Rapports sur les modèles, les voix et les coûts |
+| `docs/SCENARIO.md` | Le format du scénario et le validateur |
+| `docs/LECTEUR.md` | Le lecteur du tableau (rythme, tracé, contrôle navigateur) |
 | `docs/JOURNAL.md` | Historique des sessions |
 | `docs/design/gribou.svg` | La mascotte |
 
@@ -67,7 +69,11 @@ Postgres n'est pas nécessaire pour `/health`. Pour les migrations (à partir de
 ```powershell
 cd api; uv run ruff check .; uv run pytest -q
 cd web; npm run lint; npm test; npm run build
+# en local seulement (lecteur dans Edge, API et web démarrés si besoin) :
+cd web; npm run e2e
 ```
+
+Lecteur de test : http://localhost:3000/dev/lecteur (coller un scénario ou charger un exemple).
 
 ## Licence
 

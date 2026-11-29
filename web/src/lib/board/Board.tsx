@@ -1,0 +1,501 @@
+"use client";
+// The board at one moment (a BoardState): SVG 1600 x 900, texts revealed left to right and
+// drawings traced with a turquoise felt-pen tip; then the real boxes are checked (check.ts).
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+
+import type { Env } from "@/lib/scenario/expr";
+import type { Axes, Note, Scenario } from "@/lib/scenario/types";
+
+import { checkBoxes, type BoxIssue } from "./check";
+import { texToSvg } from "./math";
+import type { AskLayout, AxesLayout, Box, ElLayout, Line, ListLayout, MathLayout, NoteLayout, Prepared, TextLayout } from "./prepared";
+import { gridParts, partProgress, shapeParts, tickParts, type Part } from "./shapes";
+import type { BoardState, ElState, Element } from "./state";
+import { BOARD_BG, BRAND, INK, baseline, layoutRuns, texLive, type BoardFont } from "./text";
+
+export type Theme = "light" | "dark";
+export const TEXT_PAD = 4;
+const SUBTITLE_Y = 828;
+
+export interface ChoiceResult {
+  index: number;
+  correct: boolean;
+}
+
+export interface BoardProps {
+  prepared: Prepared & { scenario: Scenario };
+  state: BoardState;
+  theme: Theme;
+  font: BoardFont;
+  dev?: boolean;
+  openNotes: ReadonlySet<string>;
+  onToggleNote?: (id: string) => void;
+  onChoice?: (stepId: string, index: number) => void;
+  choices?: Record<string, ChoiceResult>; // per step id
+  onIssues?: (issues: BoxIssue[], checked: string[]) => void;
+  shifts: Record<string, [number, number]>;
+  onShift?: (id: string, d: [number, number]) => void;
+}
+
+interface Ctx {
+  theme: Theme;
+  font: BoardFont;
+  env: Env;
+  lang: string;
+  dark: Prepared["dark"];
+  byId: Map<string, Element>;
+  metrics: Prepared["metrics"];
+}
+
+/** Every element by id, with group items and note sketches. */
+export function indexElements(scenario: Scenario): Map<string, Element> {
+  const out = new Map<string, Element>();
+  const add = (el: Element) => {
+    out.set(el.id, el);
+    if (el.type === "group") el.items.forEach((c) => add(c as Element));
+    if (el.type === "note") (el.sketch ?? []).forEach((c) => add(c as Element));
+  };
+  const beats = (bs: Scenario["steps"][number]["beats"]) =>
+    bs.forEach((b) => (b.do ?? []).forEach((a) => a.do === "draw" && add(a.el)));
+  for (const s of scenario.steps) {
+    beats(s.beats);
+    if (s.question) beats(s.question.solution as typeof s.beats);
+  }
+  return out;
+}
+
+function colorOf(c: Ctx, id: string, field: "color" | "fill"): string {
+  const el = c.byId.get(id) as { color?: string | null; fill?: string | null } | undefined;
+  const own = field === "fill" ? (el?.fill ?? el?.color) : el?.color;
+  if (c.theme === "dark") {
+    const d = c.dark[id];
+    const dk = field === "fill" ? (d?.fill ?? (el?.fill ? undefined : d?.color)) : d?.color;
+    return dk ?? own ?? INK.dark;
+  }
+  return own ?? INK.light;
+}
+
+// --- Drawings -------------------------------------------------------------------------------
+
+function Parts({ parts, p, fade, c, tip }: { parts: Part[]; p: number; fade: boolean; c: Ctx; tip: boolean }) {
+  const prog = partProgress(parts, p, fade);
+  const active = tip && !fade ? prog.findIndex((x, i) => x > 0 && x < 1 && parts[i].stroke && !parts[i].thin) : -1;
+  return (
+    <>
+      {parts.map((part, i) => {
+        const pp = prog[i];
+        if (pp <= 0) return null;
+        const clip = part.clip ? `url(#clip-${part.clip.join("-").replace(/\./g, "_")})` : undefined;
+        if (part.fill && !part.stroke) {
+          return (
+            <path key={i} d={part.d} transform={part.transform} clipPath={clip}
+              fill={colorOf(c, part.fill, "fill")} fillOpacity={part.fillOpacity * pp} stroke="none" />
+          );
+        }
+        const color = colorOf(c, part.stroke!, "color");
+        const traced = fade || pp >= 1 ? {} : { strokeDasharray: "1 1", strokeDashoffset: 1 - pp };
+        const tipAttr = i === active ? { "data-tip": "path", "data-p": pp } : {};
+        if (part.dash && !fade && pp < 1) {
+          // dashed and being traced: the dashes are revealed by a traced mask
+          const id = `m${i}-${Math.round(part.len)}`;
+          return (
+            <g key={i} transform={part.transform} clipPath={clip}>
+              <mask id={id} maskUnits="userSpaceOnUse" x={0} y={0} width={1600} height={900}>
+                <path d={part.d} pathLength={1} stroke="#fff" strokeWidth={part.width + 4} fill="none" {...traced} {...tipAttr} />
+              </mask>
+              <path d={part.d} stroke={color} strokeWidth={part.width} strokeDasharray="12 9" fill="none" strokeLinecap="round" mask={`url(#${id})`} />
+            </g>
+          );
+        }
+        return (
+          <path key={i} d={part.d} transform={part.transform} clipPath={clip} pathLength={1}
+            stroke={color} strokeWidth={part.width} strokeOpacity={part.thin ? 0.25 : fade ? pp : 1}
+            fill="none" strokeLinecap="round" strokeLinejoin="round"
+            {...(part.dash ? { strokeDasharray: pp >= 1 ? "12 9" : undefined, pathLength: undefined } : traced)}
+            {...tipAttr} />
+        );
+      })}
+    </>
+  );
+}
+
+function clipDefs(parts: Part[]): ReactNode[] {
+  const seen = new Set<string>();
+  const out: ReactNode[] = [];
+  for (const p of parts) {
+    if (!p.clip) continue;
+    const id = `clip-${p.clip.join("-").replace(/\./g, "_")}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const [x, y, w, h] = p.clip;
+    out.push(
+      <clipPath key={id} id={id}>
+        <rect x={x} y={y} width={w} height={h} />
+      </clipPath>,
+    );
+  }
+  return out;
+}
+
+function Label({ text, x, y, px, align, c, color }: { text: string; x: number; y: number; px: number; align: "start" | "middle" | "end"; c: Ctx; color: string }) {
+  // (x, y): anchor; y is the vertical centre of the label (as in shapes.axes_ink)
+  return (
+    <text x={x} y={baseline(y - (c.metrics.line * px) / 2, c.metrics.line * px, px, c.metrics, c.font)}
+      fontFamily={`"${c.font.family}"`} fontSize={px} fill={color} textAnchor={align} style={{ whiteSpace: "pre" }}>
+      {text}
+    </text>
+  );
+}
+
+function AxesEl({ e, el, lay, c }: { e: ElState; el: Axes; lay: AxesLayout; c: Ctx }) {
+  const xs = lay.xticks.map((t) => t.at);
+  const ys = lay.yticks.map((t) => t.at);
+  const parts = [
+    ...(el.grid ? gridParts(el, xs, ys) : []),
+    ...shapeParts(el, c.env, () => undefined),
+    ...tickParts(el, xs, ys, lay.tick),
+  ];
+  const labels = e.fade ? e.draw : Math.max(0, (e.draw - 0.75) / 0.25);
+  const color = colorOf(c, el.id, "color");
+  return (
+    <g data-el={el.id}>
+      <Parts parts={parts} p={e.fade ? e.draw : Math.min(1, e.draw / 0.75)} fade={e.fade} c={c} tip />
+      {labels > 0 && (
+        <g opacity={labels}>
+          {lay.xticks.map((t) => <Label key={`x${t.at}`} text={t.label} x={t.at} y={lay.xticks_y} px={lay.px} align="middle" c={c} color={color} />)}
+          {lay.yticks.map((t) => <Label key={`y${t.at}`} text={t.label} x={lay.yticks_x} y={t.at} px={lay.px} align="end" c={c} color={color} />)}
+          {lay.xlabel && el.xlabel && <Label text={el.xlabel} x={lay.xlabel[0]} y={lay.xlabel[1]} px={lay.px} align="end" c={c} color={color} />}
+          {lay.ylabel && el.ylabel && <Label text={el.ylabel} x={lay.ylabel[0]} y={lay.ylabel[1]} px={lay.px} align="start" c={c} color={color} />}
+        </g>
+      )}
+    </g>
+  );
+}
+
+// --- Texts ----------------------------------------------------------------------------------
+
+interface Row {
+  x: number; // start of the line on the board
+  top: number;
+  h: number;
+  px: number;
+  text: string;
+}
+
+/** Rendered rows (one per resolved line) and the left-to-right reveal of all of them. */
+function Rows({ id, rows, p, c, color, tip }: { id: string; rows: Row[]; p: number; c: Ctx; color: string; tip: boolean }) {
+  const laid = rows.map((r) => ({ ...r, ...layoutRuns(r.text, r.px, c.font, c.env, c.lang) }));
+  const total = laid.reduce((n, r) => n + Math.max(r.w, 1), 0);
+  let cursor = p * total;
+  const clipId = `reveal-${id}`;
+  const rects: ReactNode[] = [];
+  let tipAt: [number, number] | null = null;
+  laid.forEach((r, i) => {
+    const shown = Math.min(Math.max(r.w, 1), Math.max(0, cursor));
+    cursor -= Math.max(r.w, 1);
+    if (shown > 0) rects.push(<rect key={i} x={r.x - 8} y={r.top - 8} width={shown + 8} height={r.h + 16} />);
+    if (shown > 0 && shown < Math.max(r.w, 1)) tipAt = [r.x + shown, baseline(r.top, r.h, r.px, c.metrics, c.font)];
+  });
+  const revealing = p < 1;
+  return (
+    <>
+      {revealing && <clipPath id={clipId}>{rects}</clipPath>}
+      <g clipPath={revealing ? `url(#${clipId})` : undefined} data-content={id}>
+        {laid.map((r, i) => {
+          const base = baseline(r.top, r.h, r.px, c.metrics, c.font);
+          return (
+            <g key={i}>
+              {r.runs.map((run, j) =>
+                run.kind === "text" ? (
+                  <text key={j} x={r.x + run.x} y={base} fontFamily={`"${c.font.family}"`} fontSize={r.px} fill={color} style={{ whiteSpace: "pre" }}>
+                    {run.text}
+                  </text>
+                ) : (
+                  <svg key={j} x={r.x + run.x} y={base - run.svg!.ascent * r.px} width={run.w} height={run.svg!.h * r.px}
+                    viewBox={run.svg!.viewBox} overflow="visible" style={{ color }} dangerouslySetInnerHTML={{ __html: run.svg!.inner }} />
+                ),
+              )}
+            </g>
+          );
+        })}
+      </g>
+      {tip && tipAt && <circle data-tip="point" cx={tipAt[0]} cy={tipAt[1]} r={0} />}
+    </>
+  );
+}
+
+function linesRows(lines: Line[], x: number, top: number, px: number): Row[] {
+  return lines.map((l) => ({ x, top: top + l.y, h: l.h, px, text: l.text }));
+}
+
+function boxOf(lay: { box: Box }, shift?: [number, number]): Box {
+  const [x, y, w, h] = lay.box;
+  return shift ? [x + shift[0], y + shift[1], w, h] : [x, y, w, h];
+}
+
+function Highlight({ e, box }: { e: ElState; box: Box }) {
+  if (!e.hl) return null;
+  const [x, y, w, h] = box;
+  return <rect x={x} y={y + h * 0.12} width={w * e.hl.p} height={h * 0.76} rx={6} fill={e.hl.color ?? "#FFE066"} opacity={0.45} />;
+}
+
+function TextEl({ e, lay, c, tip, shift, dev }: { e: ElState; lay: TextLayout | ListLayout; c: Ctx; tip: boolean; shift?: [number, number]; dev?: boolean }) {
+  const box = boxOf(lay, shift);
+  const [x, y] = box;
+  const px = lay.px;
+  const color = colorOf(c, e.id, "color");
+  let rows: Row[];
+  if (lay.kind === "text") {
+    rows = linesRows(lay.lines, x + TEXT_PAD, y + TEXT_PAD, px);
+  } else {
+    rows = lay.items.flatMap((item) => {
+      const top = y + TEXT_PAD + item.y;
+      return [
+        { x: x + TEXT_PAD, top, h: item.lines[0]?.h ?? px, px, text: item.mark },
+        ...linesRows(item.lines, x + TEXT_PAD + lay.indent, top, px),
+      ];
+    });
+  }
+  return (
+    <g data-el={e.id} opacity={e.fade ? e.draw : 1}>
+      <Highlight e={e} box={box} />
+      <Rows id={e.id} rows={rows} p={e.fade ? 1 : e.draw} c={c} color={color} tip={tip && !e.fade} />
+      {dev && <rect data-plan={e.id} x={box[0]} y={box[1]} width={box[2]} height={box[3]} fill="none" stroke="#9aa" strokeDasharray="3 4" strokeWidth={1} />}
+    </g>
+  );
+}
+
+function MathEl({ e, el, lay, c, tip, shift, dev }: { e: ElState; el: { tex: string }; lay: MathLayout; c: Ctx; tip: boolean; shift?: [number, number]; dev?: boolean }) {
+  const box = boxOf(lay, shift);
+  const [x, y, , h] = box;
+  const svg = texToSvg(texLive(el.tex, c.env, c.lang), true);
+  const w = svg.w * lay.px;
+  const sh = svg.h * lay.px;
+  const top = y + TEXT_PAD + Math.max(0, (h - 2 * TEXT_PAD - sh) / 2);
+  const p = e.fade ? 1 : e.draw;
+  const color = colorOf(c, e.id, "color");
+  const clipId = `reveal-${e.id}`;
+  return (
+    <g data-el={e.id} opacity={e.fade ? e.draw : 1}>
+      <Highlight e={e} box={box} />
+      {p < 1 && (
+        <clipPath id={clipId}>
+          <rect x={x} y={y - 8} width={TEXT_PAD + w * p} height={h + 16} />
+        </clipPath>
+      )}
+      <g clipPath={p < 1 ? `url(#${clipId})` : undefined} data-content={e.id}>
+        <svg x={x + TEXT_PAD} y={top} width={w} height={sh} viewBox={svg.viewBox} overflow="visible" style={{ color }} dangerouslySetInnerHTML={{ __html: svg.inner }} />
+      </g>
+      {tip && !e.fade && p > 0 && p < 1 && <circle data-tip="point" cx={x + TEXT_PAD + w * p} cy={top + sh / 2} r={0} />}
+      {dev && <rect data-plan={e.id} x={box[0]} y={box[1]} width={box[2]} height={box[3]} fill="none" stroke="#9aa" strokeDasharray="3 4" strokeWidth={1} />}
+    </g>
+  );
+}
+
+function AskEl({ e, lay, c, stepId, onChoice, result, shift, dev }: { e: ElState; lay: AskLayout; c: Ctx; stepId: string; onChoice?: BoardProps["onChoice"]; result?: ChoiceResult; shift?: [number, number]; dev?: boolean }) {
+  const box = boxOf(lay, shift);
+  const [x, y, w, h] = box;
+  const dark = c.theme === "dark";
+  const color = dark ? INK.dark : INK.light;
+  const bx = x + TEXT_PAD;
+  const by = y + TEXT_PAD;
+  return (
+    <g data-el={e.id} opacity={e.draw}>
+      <rect x={bx} y={by} width={w - 2 * TEXT_PAD} height={h - 2 * TEXT_PAD} rx={14}
+        fill={dark ? "#173A3E" : "#DDF2F3"} stroke={BRAND} strokeWidth={2.5} />
+      <g data-content={e.id}>
+        <Rows id={`${e.id}-label`} rows={[{ x: x + lay.label.x, top: y + lay.label.y, h: lay.label.h, px: lay.label.px, text: lay.label.text }]} p={1} c={c} color={BRAND} tip={false} />
+        <Rows id={`${e.id}-ask`} rows={linesRows(lay.ask.lines, x + lay.ask.x, y + lay.ask.y, lay.px)} p={1} c={c} color={color} tip={false} />
+        {lay.chips.map((chip) => {
+          const picked = result?.index === chip.index;
+          const fill = picked ? (result!.correct ? "#2E9E5B" : "#D2553F") : dark ? "#22302F" : "#FFFFFF";
+          return (
+            <g key={chip.index} data-choice={chip.index} style={{ cursor: onChoice ? "pointer" : undefined }}
+              onClick={() => onChoice?.(stepId, chip.index)}>
+              <rect x={x + chip.x} y={y + chip.y} width={chip.w} height={chip.h} rx={chip.h / 2}
+                fill={fill} stroke={picked ? fill : BRAND} strokeWidth={2} />
+              <Rows id={`${e.id}-c${chip.index}`} rows={linesRows(chip.lines, x + chip.x + 12, y + chip.y, lay.px)} p={1} c={c} color={picked ? "#FFFFFF" : color} tip={false} />
+            </g>
+          );
+        })}
+      </g>
+      {dev && <rect data-plan={e.id} x={x} y={y} width={w} height={h} fill="none" stroke="#9aa" strokeDasharray="3 4" strokeWidth={1} />}
+    </g>
+  );
+}
+
+function NoteEl({ e, el, lay, c, open, onToggle }: { e: ElState; el: Note; lay: NoteLayout; c: Ctx; open: boolean; onToggle?: (id: string) => void }) {
+  const dark = c.theme === "dark";
+  const paper = dark ? "#3A3A2E" : "#FFF4C2";
+  const ink = colorOf(c, el.id, "color");
+  const [fx, fy, fw, fh] = lay.folded;
+  const folded = (
+    <g data-note={el.id} transform={`rotate(-3 ${fx + fw / 2} ${fy + fh / 2})`} style={{ cursor: "pointer" }} onClick={() => onToggle?.(el.id)} opacity={e.draw}>
+      <rect x={fx} y={fy} width={fw} height={fh} rx={4} fill={paper} stroke={dark ? "#6B6A55" : "#E3D38A"} />
+      <rect x={fx + fw / 2 - 22} y={fy - 6} width={44} height={14} fill={BRAND} opacity={0.35} />
+      <text x={fx + 12} y={fy + 46} fontFamily={`"${c.font.family}"`} fontSize={24} fill={ink}>
+        {(el.title ?? "Fiche").slice(0, 14)}
+      </text>
+    </g>
+  );
+  if (!open) return folded;
+  const [ux, uy, uw, uh] = lay.unfolded;
+  const pad = 24;
+  return (
+    <g>
+      {folded}
+      <g data-note-open={el.id} transform={`rotate(-1.5 ${ux + uw / 2} ${uy + uh / 2})`} style={{ cursor: "pointer" }} onClick={() => onToggle?.(el.id)}>
+        <rect x={ux + 6} y={uy + 8} width={uw} height={uh} rx={6} fill="#000" opacity={0.12} />
+        <rect x={ux} y={uy} width={uw} height={uh} rx={6} fill={paper} stroke={dark ? "#6B6A55" : "#E3D38A"} />
+        <rect x={ux + uw / 2 - 40} y={uy - 10} width={80} height={22} fill={BRAND} opacity={0.35} />
+        {lay.title && <Rows id={`${el.id}-t`} rows={linesRows(lay.title.lines, ux + pad, uy + lay.title.y, lay.title.px)} p={1} c={c} color={ink} tip={false} />}
+        {lay.lines.map((l, i) => <Rows key={i} id={`${el.id}-l${i}`} rows={linesRows(l.lines, ux + pad, uy + l.y, lay.px)} p={1} c={c} color={ink} tip={false} />)}
+        {lay.sketch && (
+          <g transform={`translate(${ux + lay.sketch[0]} ${uy + lay.sketch[1]})`}>
+            {(el.sketch ?? []).map((s) => {
+              let parts: Part[] = [];
+              try {
+                parts = shapeParts(s as Element, c.env, () => undefined);
+              } catch {
+                parts = [];
+              }
+              return <Parts key={s.id} parts={parts} p={1} fade c={c} tip={false} />;
+            })}
+          </g>
+        )}
+      </g>
+    </g>
+  );
+}
+
+// --- Board ----------------------------------------------------------------------------------
+
+export function Board(props: BoardProps) {
+  const { prepared, state, theme, font, dev, openNotes, shifts } = props;
+  const scenario = prepared.scenario;
+  const layout = prepared.layout!;
+  const svgRef = useRef<SVGSVGElement>(null);
+  const rootRef = useRef<SVGGElement>(null);
+  const tipRef = useRef<SVGGElement>(null);
+  const byId = useMemo(() => indexElements(scenario), [scenario]);
+  const c: Ctx = { theme, font, env: state.env, lang: scenario.header.lang, dark: prepared.dark, byId, metrics: prepared.metrics };
+  const axesOf = (id: string) => byId.get(id) as Axes | undefined;
+  const active = state.els.find((e) => e.draw > 0 && e.draw < 1 && !e.fade && !e.isAsk);
+
+  const allParts: Part[] = [];
+  const body = state.els.map((e) => {
+    const lay: ElLayout | undefined = layout.els[e.id];
+    const tip = e === active;
+    const opacity = 1 - e.erase;
+    let node: ReactNode = null;
+    if (e.isAsk) {
+      const stepId = e.id.slice(4);
+      node = lay && <AskEl e={e} lay={lay as AskLayout} c={c} stepId={stepId} onChoice={props.onChoice} result={props.choices?.[stepId]} shift={shifts[e.id]} dev={dev} />;
+    } else {
+      const el = e.el as Element;
+      if (el.type === "text" || el.type === "list") node = lay && <TextEl e={e} lay={lay as TextLayout} c={c} tip={tip} shift={shifts[e.id]} dev={dev} />;
+      else if (el.type === "math") node = lay && <MathEl e={e} el={el} lay={lay as MathLayout} c={c} tip={tip} shift={shifts[e.id]} dev={dev} />;
+      else if (el.type === "note") node = lay && <NoteEl e={e} el={el} lay={lay as NoteLayout} c={c} open={openNotes.has(el.id)} onToggle={props.onToggleNote} />;
+      else if (el.type === "axes") node = lay && <AxesEl e={e} el={el} lay={lay as AxesLayout} c={c} />;
+      else {
+        let parts: Part[] = [];
+        try {
+          parts = shapeParts(el, state.env, axesOf);
+        } catch {
+          parts = [];
+        }
+        allParts.push(...parts);
+        node = (
+          <g data-el={el.id}>
+            <Parts parts={parts} p={e.draw} fade={e.fade} c={c} tip={tip} />
+          </g>
+        );
+      }
+    }
+    // notes are drawn last (over the board)
+    return { e, node: <g key={e.id} opacity={opacity}>{node}</g>, note: (e.el as Element).type === "note" };
+  });
+
+  // Pen tip: follows the end of the text being revealed or of the stroke being traced.
+  useLayoutEffect(() => {
+    const tipEl = tipRef.current;
+    const svg = svgRef.current;
+    const root = rootRef.current;
+    if (!tipEl || !svg || !root) return;
+    const marker = svg.querySelector<SVGGraphicsElement>("[data-tip]");
+    if (!marker) {
+      tipEl.setAttribute("visibility", "hidden");
+      return;
+    }
+    let x = 0;
+    let y = 0;
+    if (marker.getAttribute("data-tip") === "point") {
+      x = Number(marker.getAttribute("cx"));
+      y = Number(marker.getAttribute("cy"));
+    } else {
+      const path = marker as SVGPathElement;
+      const p = Number(path.getAttribute("data-p"));
+      const pt = path.getPointAtLength(p * path.getTotalLength());
+      const m = path.getScreenCTM();
+      const r = root.getScreenCTM();
+      if (m && r) {
+        const sp = new DOMPoint(pt.x, pt.y).matrixTransform(m).matrixTransform(r.inverse());
+        x = sp.x;
+        y = sp.y;
+      } else {
+        x = pt.x;
+        y = pt.y;
+      }
+    }
+    tipEl.setAttribute("transform", `translate(${x} ${y})`);
+    tipEl.setAttribute("visibility", "visible");
+  });
+
+  // Real boxes of the texts, once fully written (check.ts).
+  const { onIssues, onShift } = props;
+  useLayoutEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || !onIssues) return;
+    const { issues, checked } = checkBoxes(svg, state, layout, scenario, shifts, onShift);
+    onIssues(issues, checked);
+  });
+
+  const bg = BOARD_BG[theme];
+  return (
+    <svg ref={svgRef} viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" className="board" role="img"
+      aria-label="Tableau" style={{ width: "100%", height: "auto", display: "block", background: bg }}>
+      <defs>{clipDefs(allParts)}</defs>
+      <g ref={rootRef}>
+        <rect x={0} y={0} width={1600} height={900} fill={bg} />
+        {dev && <DevZones layout={layout} board={state.board} />}
+        {body.filter((b) => !b.note).map((b) => b.node)}
+        {body.filter((b) => b.note).map((b) => b.node)}
+        <g ref={tipRef} visibility="hidden" pointerEvents="none">
+          <g transform="rotate(-35)">
+            <rect x={-5} y={-46} width={10} height={36} rx={3} fill={BRAND} opacity={0.9} />
+            <path d="M-5 -10 L0 0 L5 -10 Z" fill={BRAND} />
+          </g>
+          <circle r={3.5} fill={BRAND} />
+        </g>
+        <text x={800} y={SUBTITLE_Y + 46} textAnchor="middle" fontFamily='"Griboard Lexend", system-ui' fontSize={28}
+          fill={theme === "dark" ? "#B9C3C6" : "#4C5A5D"} data-say>
+          {state.say}
+        </text>
+      </g>
+    </svg>
+  );
+}
+
+function DevZones({ layout, board }: { layout: NonNullable<Prepared["layout"]>; board: number }) {
+  const zones = layout.boards[board]?.zones ?? {};
+  return (
+    <g opacity={0.5} pointerEvents="none">
+      <rect x={0} y={SUBTITLE_Y} width={1600} height={72} fill="#0E8C96" opacity={0.06} />
+      <rect x={1376} y={0} width={224} height={112} fill="#0E8C96" opacity={0.06} />
+      {board > 0 && <rect x={0} y={0} width={320} height={180} fill="#0E8C96" opacity={0.06} />}
+      {Object.entries(zones).map(([id, [x, y, w, h]]) => (
+        <rect key={id} x={x} y={y} width={w} height={h} fill="none" stroke="#0E8C96" strokeOpacity={0.25} strokeDasharray="2 6" />
+      ))}
+    </g>
+  );
+}
