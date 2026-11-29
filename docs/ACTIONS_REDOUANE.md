@@ -20,7 +20,7 @@ Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers
 - [x] Fixer une **limite de dépense mensuelle** et une alerte (ex. 30 $ pendant la recette).
 - [x] Mettre la clé dans `.env` en local (jamais dans le dépôt).
 
-- [ ] Un compte **OpenRouter** avec une limite de dépense, pour la comparaison de S08 ; activer la **rétention zéro des données (ZDR)** dans les réglages de confidentialité, et refuser l'entraînement sur nos requêtes.
+- [x] Un compte **OpenRouter** avec une limite de dépense, pour la comparaison de S08 ; activer la **rétention zéro des données (ZDR)** dans les réglages de confidentialité, et refuser l'entraînement sur nos requêtes.
 - [x] Noter le **palier** du compte Anthropic et ses limites : relevé le 29/11/2026 (voir `docs/DECISIONS.md`, « Requêtes simultanées et capacité »).
 
 ## Avant S10 — Liens YouTube
