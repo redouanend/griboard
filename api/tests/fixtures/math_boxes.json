@@ -24,27 +24,9 @@
   "h": 1
  },
  {
-  "tex": "M(a) = R_1\\,a = 5a\\,(20 - a)",
+  "tex": "M_{\\text{max}} = M(10) = 500 \\text{ kN·m}",
   "display": true,
-  "w": 11.642,
-  "h": 1
- },
- {
-  "tex": "M_{max} = M(10) = 500 \\text{ kN·m}",
-  "display": true,
-  "w": 12.088,
-  "h": 1
- },
- {
-  "tex": "R_1 + R_2 = 100",
-  "display": true,
-  "w": 6.447,
-  "h": 0.833
- },
- {
-  "tex": "R_1 = 5\\,(20 - a)",
-  "display": true,
-  "w": 6.726,
+  "w": 12.004,
   "h": 1
  },
  {
