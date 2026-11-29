@@ -1,0 +1,31 @@
+# Jeu d'énoncés de la recette (S07, puis S08)
+
+Même jeu pour la recette à la main sur claude.ai (S07) et pour la comparaison des modèles par l'API (S08). Chaque domaine a un énoncé **simple** et un **complexe**. Brouillon, à valider au questionnaire du bloc D.
+
+| # | Domaine | Niveau | Mode | Énoncé | Ce que le tableau doit montrer |
+|---|---|---|---|---|---|
+| 1 | Maths | simple | Mon exercice | Résoudre 3x + 5 = 20. | étapes d'isolement de x, une question de vérification |
+| 2 | Maths | complexe | Mon exercice | Un réservoir conique (hauteur 10 ft, rayon 4 ft) se remplit à 2 ft³/min. À quelle vitesse monte l'eau quand h = 5 ft ? | le cône qui se remplit, la courbe h(t) liée, le ralentissement |
+| 3 | Génie civil | simple | Mon exercice | Poutre de 6 m sur deux appuis, charge de 30 kN à 2 m de l'appui gauche : réactions d'appui ? | poutre, flèches de forces, équilibre des moments |
+| 4 | Génie civil | complexe | Mon exercice | Un camion de 100 kN traverse un pont de 20 m sur deux appuis : moment fléchissant sous le camion selon sa position, et valeur maximale ? | camion qui avance, R1/R2 qui changent, diagramme M(x) qui se construit |
+| 5 | Physique | simple | Mon exercice | Une bille tombe de 20 m sans frottement : durée de chute et vitesse à l'arrivée ? | chute animée, graphes z(t) et v(t) |
+| 6 | Physique | complexe | Mon exercice | Charge d'un condensateur (R = 1 kΩ, C = 100 µF, E = 5 V) : u_C(t), constante de temps, valeur à t = τ ? | circuit, courbe exponentielle liée au temps, τ marqué |
+| 7 | Chimie | simple | Mon exercice | Équilibrer la combustion du méthane. | molécules ou formules, comptage des atomes de chaque côté |
+| 8 | Chimie | complexe | Mon exercice | Titrage de 20 mL d'acide éthanoïque 0,1 mol/L par la soude 0,1 mol/L : allure de la courbe de pH, volume à l'équivalence, pKa ? | burette qui verse, courbe pH(V) liée, demi-équivalence |
+| 9 | IA / info | simple | Une notion | C'est quoi le gradient descent ? (L3) | bille qui descend une courbe de coût, learning rate trop grand / trop petit |
+| 10 | IA / info | complexe | Une notion | La rétropropagation sur un réseau à une couche cachée (M1) | graphe du réseau, gradients qui remontent couche par couche |
+| 11 | Littéraire | simple | Une notion | Différence entre comparaison et métaphore (lycée) | exemples annotés, schéma comparé |
+| 12 | Littéraire | complexe | Mon exercice | Commentaire de « Le Corbeau et le Renard » (La Fontaine) : la stratégie du renard | texte annoté, étapes de la manipulation, plan possible |
+| 13 | Économie | simple | Une notion | Équilibre offre / demande (L1) | deux courbes, point d'équilibre, déplacement d'une courbe |
+| 14 | Économie | complexe | Mon exercice | Effet d'une taxe unitaire sur un marché : prix, quantités, perte sèche | courbes qui se décalent, aires de surplus colorées |
+| 15 | Histoire | simple | Une notion | Les causes de la Première Guerre mondiale (lycée) | frise et carte des alliances |
+| 16 | Biologie | complexe | Une notion | La régulation de la glycémie (L1) | boucle de régulation, niveaux qui montent et descendent |
+
+## Grille de notation (par scénario)
+
+- JSON valide du premier coup (oui / non, nombre de reprises)
+- Exactitude (calculs, faits)
+- Richesse visuelle (scène vivante, variables liées, couleurs)
+- Lisibilité (rien ne se chevauche, taille des textes)
+- Pédagogie (questions au bon moment, indices utiles)
+- Note globale sur 5, défauts notés

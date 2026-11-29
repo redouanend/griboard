@@ -1,1 +1,41 @@
-# griboard
+# Griboard
+
+Un tuteur IA qui explique au tableau, à voix haute, avec des scènes animées, et qui s'arrête pour faire chercher l'élève. Mascotte : **Gribou**.
+
+Trois modes : **Mon exercice** (par défaut), **Une notion**, **Mon examen**. Pour le supérieur et les lycéens de 15 ans et plus, en français et en anglais.
+
+> **État : avant S01.** Pas encore de code : le dépôt contient les docs qui pilotent le développement. Prototype visé : fin décembre 2026.
+
+## Les docs
+
+| Fichier | Contenu |
+|---|---|
+| `CLAUDE.md` | Consignes lues par Claude Code à chaque session |
+| `docs/ETAT.md` | Où on en est, prochaine session — **toujours à jour** |
+| `docs/PLAN.md` | Blocs et sessions (S01 à S31) |
+| `docs/SPEC.md` | Spec produit : écrans, scénario, modèles, coûts, crédits, règles |
+| `docs/DECISIONS.md` | Décisions prises, bloc par bloc |
+| `docs/ACTIONS_REDOUANE.md` | Ce qui se fait à la main (comptes, clés, domaine, juridique), avec l'échéance |
+| `docs/sessions/` | Un prompt par session (`S01.md`…) et le mode d'emploi |
+| `docs/recette/ENONCES.md` | Les 16 énoncés de test et la grille de qualité |
+| `docs/recherche/` | Rapports sur les modèles, les voix et les coûts |
+| `docs/JOURNAL.md` | Historique des sessions |
+| `docs/design/gribou.svg` | La mascotte |
+
+Maquettes de l'interface : canevas Claude Design « Griboard — accueil » (https://claude.ai/artifact/KLUM7AmF4aEzgs5p1eEsS8). Logo : « Griboard — logo » (https://claude.ai/artifact/Xr1b2kfkwWBqN1TtaAJmVX).
+
+## Lancer une session
+
+Mode d'emploi complet : [`docs/sessions/README.md`](docs/sessions/README.md).
+
+## Pile technique (à partir de S01)
+
+- `api/` : FastAPI (Python 3.12, `uv`), SQLAlchemy + Postgres, Pydantic, SymPy ; fournisseurs (Claude, voix, reconnaissance vocale) derrière un module d'adaptation unique.
+- `web/` : Next.js + TypeScript, tableau en SVG animé, MathJax.
+- Docker Compose pour le développement ; Caddy sur un VPS en production ; CI GitHub Actions.
+
+Les commandes de lancement (avec et sans Docker, sous Windows PowerShell) seront ajoutées ici par S01.
+
+## Licence
+
+Code privé, tous droits réservés.

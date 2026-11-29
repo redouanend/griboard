@@ -1,0 +1,130 @@
+# Décisions
+
+Une section par bloc, remplie avec Redouane (questionnaire) **avant** le premier prompt du bloc. Les décisions produit générales sont dans `docs/SPEC.md`.
+
+## Général (29/11/2026)
+
+- Nouveau dépôt `redouanend/griboard`, séparé de Carrieretudes.
+- Moteur de tableau **réécrit de zéro** : rien n'est copié du dépôt Carrieretudes.
+- Front JS moderne : Next.js + TypeScript ; API FastAPI.
+- Sessions de moins de 150k tokens ; un questionnaire avant chaque bloc.
+- Recette du rendu sans dépense d'API d'abord : prompt du scénario mis au point à la main dans claude.ai, JSON collé dans le lecteur `/dev/lecteur` ; ensuite seulement l'API, avec une comparaison des modèles (Haiku, Sonnet, Opus).
+
+## Bloc A — Fondations (29/11/2026)
+
+- Dépôt créé vide par Redouane ; docs de départ poussées par Claude, puis session S01.
+- Front : **Next.js** (pages publiques référencées, leçons partagées).
+- Machine de dev : **Windows, PowerShell**.
+- CI **légère** : tests unitaires + build à chaque push ; e2e Playwright seulement à la demande.
+
+## Concurrence et inspiration visuelle (29/11/2026)
+
+- **ahaboard** (ahaboard.ai, lancé le 27/10/2026) fait presque le même produit : tuteur IA qui parle et dessine au tableau, modes Topic / Exam Prep / Homework, photo, voix, PDF, liens ; freemium (2 leçons gratuites), offre Plus, réduction en groupe jusqu'à 30 %. À suivre de près.
+- **Inspiration visuelle** pour l'accueil : fond crème chaud, accent jaune doux, un avatar du tuteur qui pose la question (« Qu'est-ce que tu veux apprendre ? »), trois grandes cartes de mode, un champ avec « Ajouter un fichier » et glisser-déposer, puis « Tableaux récents » avec « Continuer ». On s'en inspire (ambiance, hiérarchie), sans copier leur mise en page, leur avatar ni leurs textes.
+- **whiteboard-ai-tutor** (open source, licence MIT) : protocole de tutorat au tableau + banc d'essai de 6 LLM. À regarder avant S08 (comparaison des modèles).
+- Différences à garder : chiffres justes (équations et calculs refaits en code), scènes vivantes à variables liées, français d'abord, avec les termes techniques en anglais seulement quand le domaine les emploie ainsi (ex. IA : gradient descent, overfitting ; pas en chimie ni en droit), crédits avec ou sans voix.
+
+## Formats d'entrée (29/11/2026)
+
+- Acceptés dans Mon exercice et Mon examen, **dès le prototype** (session S10) : photo, PDF, slides (PowerPoint), Word et texte (.docx, .txt, .md), liens de pages web (texte de la page récupéré), liens YouTube (transcription).
+- Tout contenu récupéré est une donnée, jamais une consigne (injection de prompt).
+- À vérifier en S10 : la façon de récupérer une transcription YouTube doit respecter les conditions d'utilisation de YouTube.
+
+## Déroulé d'une leçon (29/11/2026)
+
+- Question de l'élève en cours de leçon : **selon la question** — courte : réponse orale + annotation au tableau (Haiku) ; demande un schéma : mini-scène insérée (Sonnet, crédits décomptés), puis reprise.
+- Arrêts en Mon exercice : **l'élève choisit** avant de lancer, « Guide-moi » (chaque étape) ou « Explique-moi » (2 à 4 étapes clés).
+- Navigation : pause, retour, vitesse et **« Passer » partout**, questions comprises (l'étape et sa réponse sont montrées).
+- Devoirs notés : **aucune limite** dans le produit ; les CGU disent que l'élève est seul responsable du respect des règles de son établissement.
+- Plus tard, avec des licences pour les écoles : option possible pour bloquer « Passer » ou les solutions sur les devoirs, réglée par l'école (à voir).
+
+## Identité visuelle (29/11/2026, en cours)
+
+- Ambiance : **tableau blanc lumineux** (fond blanc cassé #FAFAF7, feutres pastel sur le tableau).
+- Couleur signature : **turquoise** #0E8C96 (teinte claire #DDF2F3) pour les boutons, l'onglet actif, les liens, la progression. Les couleurs du tableau restent pastel et séparées de la marque.
+- Thèmes **clair et sombre**, qui suivent l'appareil par défaut.
+- Les maquettes montrées servaient à juger le thème, pas la mise en page de l'accueil (dessinée plus tard).
+- Tuteur : **mascotte feutre turquoise**, pas enfantine (traits simples, pas de joues roses), petite, dans un coin, qui ne cache jamais le tableau (repliable) ; elle sert aussi de logo. Pendant le tracé, on voit le feutre dessiner. Dessin final à soigner (graphiste possible).
+- Écriture du tableau : **au choix de l'élève dans ses paramètres** : Shadows Into Light Two (par défaut), Kalam, Caveat penchée, et une option « lisible » non manuscrite (type Lexend, accessibilité et dyslexie). Formules en MathJax. Le validateur mesure avec la police la plus large ; le navigateur revérifie avec la police choisie ; les exports utilisent la police de l'élève.
+- Couleurs des feutres : **libres**, le modèle est encouragé à être créatif et à choisir la couleur selon ce qu'il dessine (eau, camion, arbre…). Garde-fous dans le validateur : contraste minimal vérifié sur tableau clair et sur tableau sombre, version sombre calculée automatiquement si besoin. Le nuancier par objet sert d'exemples dans le prompt, pas de liste fermée.
+- **Fiche collée** : élément du tableau en forme de feuille scotchée, légèrement penchée (énoncé, rappel de formule, croquis de départ), sur le côté sans gêner le tableau.
+- **Chevauchements : tolérance zéro** quand ce n'est pas voulu. Une superposition voulue (étiquette sur une courbe, eau dans le cône) est déclarée dans le scénario. Contrôle à trois niveaux : validateur avec les vraies métriques de la police, vérification sur toute la durée des animations (un camion qui passe sur une étiquette), contrôle des boîtes réelles dans le navigateur après rendu ; captures Playwright sur les 16 énoncés de la recette.
+- Mascotte : **Gribou**, un gribouillis vivant turquoise (nom provisoire). Il ne se balade pas sur le tableau : pendant le tracé, seul le trait apparaît, avec une pointe de feutre turquoise au bout. Gribou reste petit dans un coin, repliable, réagit (juste, erreur, fin de leçon), et pointe un élément aux moments clés sans le cacher. Héros de l'accueil, des chargements et des vidéos. Dessin : **le croquis tel quel** (`docs/design/gribou.svg`), pas de graphiste. Ses expressions (content, perplexe, applaudit, pointe) seront des variantes du même SVG, faites en code.
+
+## Écran de leçon (29/11/2026)
+
+- Pendant les animations, **le tableau occupe toute la page** ; bouton **plein écran** (ordinateur, Android) ; sur iPhone, qui ne permet pas le vrai plein écran d'une page, interface masquée en paysage et site ajoutable à l'écran d'accueil.
+- Échanges : **question du tuteur et QCM écrits sur le tableau** (encadré « À toi », choix cliquables, repris dans les exports) ; **barre en bas** pour répondre librement ou poser une question (apparaît quand le tableau s'arrête ou au toucher de la bulle, cachée pendant l'animation) ; **historique** en panneau qui se déplie à la demande.
+- **Sous-titre en direct** : dans une **bande réservée en bas du tableau** (environ 8 % de la hauteur) où le scénario ne dessine jamais (règle du validateur), une ligne sur ordinateur et 2 au plus sur téléphone, en petite pilule discrète comme dans la vidéo de référence, cachée quand le tuteur ne parle pas, au-dessus de la barre quand elle est ouverte, masquable. Effet karaoké : les mots foncent au moment où la voix les dit, ceux à venir restent clairs.
+- Synchronisation mot à mot : il faut l'instant de chaque mot dans l'audio. À vérifier en S11 si la voix Gemini le fournit ; sinon, horodater une fois le fichier audio par reconnaissance vocale et le garder en cache (repli : estimation par la longueur des mots).
+- Les croquis montrés dans le chat sont des maquettes de placement, pas le niveau visé : la qualité des schémas se juge sur les deux scènes de référence (cône, pont), qui doivent être au moins aussi réussies que dans la vidéo avant de passer au bloc suivant.
+
+## Prix (29/11/2026)
+
+- **Trois offres** : Pass 2 semaines 4,99 € (40 crédits, achat unique), Mensuel 9,99 € (85 crédits), Intensif 19,99 € (190 crédits). Coût IA ≈ 40 % du prix dans le pire cas ; reste ≈ 32–36 % après URSSAF (21,2 %) et Stripe.
+- Pas d'illimité au lancement (risque de perte sur les gros utilisateurs, et « illimité » plafonné bas = pratique trompeuse) ; à réétudier avec les données réelles.
+- Calcul complet : section « Coûts et crédits » du doc Claude et de `docs/SPEC.md`.
+
+## Mon examen et longs PDF (29/11/2026)
+
+- **Génération à la demande** : le plan du cours (chapitres, estimation des crédits par leçon) est montré d'abord ; une leçon n'est créée et décomptée que quand l'élève l'ouvre.
+- **Longueur décidée par le modèle selon la difficulté** de la notion, de l'exercice ou du chapitre, de façon réaliste, sans bâcler ; l'estimation de durée et de crédits est affichée avant de lancer.
+- Longs PDF : texte extrait par le site ; pages en image seulement si schémas ou scan ; Haiku découpe le cours une fois en chapitres et notions ; chaque leçon ne reçoit que son chapitre ; limite de pages pour les PDF scannés.
+- Crédits API du plan Max de Redouane (100 $/mois) : utilisables pour les 10 minutes offertes et la recette S08 ; promotionnels, le modèle économique n'en dépend pas.
+
+## Points ouverts tranchés (29/11/2026)
+
+- Pas de test de marché avant de coder (décision de Redouane). Concurrent ahaboard : nombre de clients non public ; offre gratuite généreuse (30 min offertes, puis 2 leçons de 10 min par jour, payant illimité) → notre argument doit être la qualité, pas le prix.
+- **Génération progressive** : la leçon démarre sur la 1re étape pendant que les suivantes s'écrivent (à intégrer au format du scénario, bloc B).
+- Téléphone : site en vertical, **leçon en paysage** avec un écran « Tourne ton téléphone » au démarrage (validé). Export MP4 vertical pour TikTok (tableau au centre, sous-titre en grand).
+- **Abus** : 10 minutes offertes liées au compte Google ; e-mail vérifié, adresses jetables refusées, limite d'essais par appareil et par connexion ; plafond d'échanges par leçon (≈ 30) ; tuteur recentré sur la leçon (hors sujet → proposer une nouvelle leçon, décomptée) ; contenus inappropriés refusés et signalés.
+- **Page admin** : coût réel par leçon et par minute, conversion des essais en payants, élèves qui reviennent la semaine suivante.
+- **Fournisseurs interchangeables** : un seul emplacement dans le code par service (modèles, voix, reconnaissance vocale), réglé par configuration.
+- Disponibilité de Redouane pendant le PFE : gérée par Redouane.
+
+## Baisse des coûts (29/11/2026)
+
+- Tester des **modèles moins chers ou open source** pour le scénario et les échanges (S08), et des **voix moins chères** (S11), avec les mêmes 16 énoncés et la même grille de qualité. Un modèle bon marché n'est retenu que s'il tient la qualité ; mélange possible selon la difficulté.
+- Mesurer les **minutes réellement générées** dans une leçon typique (S15) et la part de la bibliothèque, pour recaler les crédits et éventuellement élargir l'offre gratuite.
+- Prix d'ahaboard relevés en octobre 2026 (dollars australiens) : 15,99 A$ par semaine, 82,99 A$ tous les 3 mois, 174,99 A$ par an, illimité ; gratuit : 30 min puis 2 leçons de 10 min par jour.
+- **Voix** : critère éliminatoire, pas de voix « robot ». Test d'écoute à l'aveugle en S11 ; une voix moins chère n'est retenue que si elle est jugée aussi agréable.
+- **Contenu toujours complet** : la longueur suit la difficulté ; les crédits comptent les minutes générées, jamais le temps de réflexion de l'élève. Mon exercice contient plus d'attente que Une notion et Mon examen ; le rapport réel par mode sera mesuré en S15.
+- **Offre gratuite et crédits API du plan Max (100 $/mois)**, piste à décider après S08 : essai de 10 min avec le meilleur modèle (première impression) ; ensuite une petite offre gratuite quotidienne avec un modèle moins cher, sans voix, payée par ces crédits et coupée quand le budget du mois est atteint ; offres payantes avec le meilleur modèle et la voix. La version gratuite doit rester correcte, juste moins riche.
+- Objectif : **si la baisse des coûts fonctionne (S08, S11, S15), élargir l'offre gratuite**, en gardant la marge des offres payantes.
+- **Au lancement : les offres à crédits prévues** (Pass 4,99 €, Mensuel 9,99 €, Intensif 19,99 €). Des offres limitées par jour à la place des crédits seront étudiées après les mesures de S08, S11 et S15 : elles ne sont rentables dans le pire cas que si le coût par minute baisse fortement (modèle et voix moins chers).
+- **Préférence de Redouane : crédits limités par jour** (remis à zéro chaque jour, 1 crédit par minute sans voix, 2 avec voix). La comparaison et la réduction des coûts (autres modèles, voix moins chères) commencent dès la phase de test (S07 à S15), pour choisir avant le lancement entre crédits mensuels et crédits quotidiens.
+- Contrainte des crédits quotidiens : la limite du jour doit couvrir la leçon la plus longue courante (un exercice complexe avec voix ≈ 20 crédits), sinon prévoir qu'une leçon commencée se termine en empruntant sur le lendemain.
+- **Si les crédits quotidiens passent** : (1) **réserve** — 50 % des crédits non utilisés d'un jour vont dans une réserve, plafonnée à 2 jours de crédits ou plus (à fixer avec les vrais coûts, sans jamais baisser la qualité), valable jusqu'à la fin de la période payée ; (2) **dépassement** — une leçon commencée se termine toujours, d'abord sur la réserve, puis en empruntant jusqu'à 1 jour de crédits sur le lendemain. Le total consommé sur la période ne dépasse jamais les crédits payés : la marge du pire cas ne change pas ; seule la marge de l'usage réaliste baisse un peu (≈ 5 points, à mesurer).
+- **Objectif : garder les prix 4,99 € / 9,99 € / 19,99 €** avec des crédits quotidiens (cible : 20 / 25 / 50 crédits par jour), ce qui suppose une forte baisse des coûts (≈ 0,005 € par crédit dans le pire cas). Si la baisse n'est que modérée : Pass 6,99 €, Mensuel 11,99 à 14,99 €, Intensif 24,99 €.
+- **Budget de l'offre gratuite** : les 100 $ mensuels de crédits API du plan Max servent de budget gratuit (en pratique, une réduction sur la facture Claude). Le site suit ce que coûtent les essais et l'offre gratuite ; budget atteint → **à décider plus tard**, une fois le produit fini : passer l'offre gratuite sur des modèles moins chers, et/ou la faire couvrir par les revenus des abonnements si ils le permettent (pas de pause automatique décidée). Les abonnés payants sont toujours servis. Appels Claude en direct chez Anthropic (cache des prompts, pas de frais) ; autres modèles via OpenRouter, avec « aucune conservation des données » activé.
+- **Principe de l'offre gratuite** : elle fait goûter le produit, elle ne suffit pas à un usage régulier. Un élève qui s'en sert souvent (sans abus) doit avoir besoin de payer. Retenu : **limite hebdomadaire de crédits** (pas quotidienne), consommée selon la complexité de ce que fait l'élève (mêmes règles de crédits) ; assez pour goûter de temps en temps à un exercice long, pas assez pour s'en contenter. **Réservés aux abonnés** : Mon examen et l'export MP4 ; les exercices longs restent accessibles dans la limite hebdomadaire. Voix **comprise dans le gratuit** (2 crédits par minute, donc la semaine passe plus vite). Tout ce réglage sera revu selon les coûts réels et leur baisse ; montant exact fixé une fois le produit fini.
+- **Structure préférée pour les abonnements : limite par semaine + limite par jour** (comme Claude). Quota principal par semaine, renouvelé chaque semaine ; limite du jour plus large que la part d'une journée (≈ 2×) pour permettre les grosses journées sans vider la semaine en une fois. Remplace la réserve et le dépassement des crédits quotidiens. Cible avec forte baisse des coûts : Pass 140/sem et 40/jour, Mensuel 175/sem et 50/jour, Intensif 350/sem et 100/jour (marge du pire cas 32–40 %). Avec les coûts actuels, le Mensuel ne permettrait que ≈ 18 crédits par semaine. Montants fixés après les mesures.
+- **Écarté** : gabarits de scènes calculés par le code que le modèle se contenterait de paramétrer, et cache de leçons « proches » d'une leçon déjà faite. Le dessin reste libre et chaque leçon est générée pour la demande de l'élève (la bibliothèque ne reprend que les demandes identiques).
+- **Gemini (modèles et voix) : utilisé quand même** (décision de Redouane), malgré la clause des conditions de l'API Gemini qui interdit les services « susceptibles d'être utilisés par des moins de 18 ans ». Risque connu : suspension de l'accès par Google en cas de contrôle. Parade : Gemini reste remplaçable par configuration (règle des fournisseurs interchangeables), avec une voix et un modèle de repli testés et prêts (S08, S11).
+
+## Nom (29/11/2026)
+
+- **Nom du produit : Griboard** ; **mascotte : Gribou**. Remplace le nom de travail « Tuteur au tableau ». Aucun usage existant trouvé pour « griboard » (recherche du 29/11/2026) ; proche de « gridboard » (correction automatique possible au début).
+- À faire avant de communiquer : vérifier le domaine (griboard.ai, .app, .fr, .com) et l'INPI (classes éducation et logiciel). Risque connu : le suffixe « -board » rapproche le nom d'ahaboard.
+- **Logo : piste B** du canevas Claude Design « Griboard — logo » (https://claude.ai/artifact/Xr1b2kfkwWBqN1TtaAJmVX) : « Griboard » écrit en Shadows Into Light Two (police libre, licence OFL), souligné d'un trait de feutre turquoise #0E8C96. Gribou reste la mascotte à côté.
+- **Déclinaisons** (même canevas, artboard « Declinaisons ») : logo sombre = « Griboard » couleur craie #EEEBE3 sur #14201F, trait turquoise éclairci #3FB8C2 ; **icône réseaux et favicon = carré turquoise avec Gribou au centre** (rond pour TikTok/Instagram) ; en 32 et 16 px, Gribou simplifié (tête et yeux).
+
+## Accueil et parcours (29/11/2026)
+
+- Maquettes : canevas Claude Design « Griboard — accueil » (https://claude.ai/artifact/KLUM7AmF4aEzgs5p1eEsS8). Trois pistes montrées (A tableau d'abord, B Gribou te parle, C aperçu en direct) ; **retenu : A avec le bas de B** (artboard « 1 — Accueil retenu »).
+- Accueil : fond quadrillé léger, grand titre manuscrit souligné au feutre turquoise, **qui change selon le mode** (« Un exercice qui coince ? On le refait au tableau. » / « Une notion qui reste floue ? On la dessine au tableau. » / « Un examen qui approche ? On révise au tableau. »), avec la phrase d'accroche et l'exemple du champ ; sélecteur des 3 modes ; champ avec Photo/PDF/cours, Lien ou YouTube, interrupteur Voix et coût par minute ; « Gratuit pour commencer, sans carte bancaire » ; idées en post-it ; « comment ça marche » en 3 étapes.
+- Après « Commencer » : écran **« Ton tableau est prêt »** (Gribou dans une bulle, carte cliquable avec aperçu et bouton lecture, durée, pauses, crédits estimés, étapes prêtes ou en préparation grâce à la génération progressive, choix Guide-moi / Explique-moi, « Passer sans voix »).
+- **Leçon** : tableau en pleine page, fiche de l'énoncé collée, encadré « À toi » (réponse écrite, micro, QCM, Indice, Passer), Gribou petit et repliable, sous-titre karaoké en bas, barre : lecture, progression par étapes, vitesse, sous-titres, « Explique-moi autrement », « J'ai une question » ; en haut : retour, titre, étape, « Signaler une erreur », plein écran.
+- **Mes tableaux** : « Reprendre où tu t'es arrêté », recherche, filtres (Tous, Mes exercices, Notions, Examens), cartes avec la formule clé manuscrite, mode, date, statut ou score du quiz, Revoir / Fiches / Exporter ; un examen = un tableau avec ses chapitres. Solde affiché en haut : « 84 crédits · 42 min avec voix ou 84 min sans ».
+- « Explique-moi autrement » garde ce nom : mini-scène qui réexplique l'étape en cours autrement (autre analogie, schéma, exemple chiffré, étapes plus petites), puis reprise (S13).
+
+## Requêtes simultanées et capacité (29/11/2026)
+
+- Les limites de débit des fournisseurs (requêtes, jetons d'entrée et de sortie par minute, selon le palier du compte) sont respectées **par notre serveur**, pas découvertes par des erreurs : limiteur par fournisseur dans le module d'adaptation (appels en cours + jetons par minute), délai maximal, nouvelles tentatives espacées (en suivant `retry-after`) sur 429 et 5xx.
+- **File d'attente avec priorités** : 1) échanges en direct (réponse de l'élève, indice, question), 2) génération des leçons regardées, étape suivante d'abord, 3) voix des étapes, 4) pré-génération de la bibliothèque (Batch API, hors limites temps réel).
+- **Une génération active par élève** (réglable par offre) ; plafond d'échanges par leçon (déjà prévu) ; anti-abus par compte.
+- Saturation : l'élève voit « Gribou finit un autre tableau » avec sa place et l'attente estimée ; jamais d'échec muet ; rien n'est décompté pour une leçon ratée. Si la file dépasse un seuil, **bascule vers le fournisseur de repli** (déjà exigé pour Gemini).
+- Réduction de charge : cache des voix par hash, bibliothèque réutilisée, génération progressive (l'élève regarde pendant que la suite s'écrit).
+- Serveur : FastAPI asynchrone, streaming (SSE), pool de connexions Postgres dimensionné ; **limiteur partagé (Redis) dès qu'il y a plusieurs processus** (bloc L).
+- Objectif de départ, à recaler avec les mesures : **100 leçons en génération simultanée, 1 000 élèves connectés** sur un VPS. Test de charge avec des fournisseurs simulés (latences réalistes) en S15 (petit) et au bloc L (complet).
+- Avant le lancement : monter les paliers d'API (Anthropic, Google, OpenRouter) et demander les hausses de quota nécessaires ; suivre file, attente, erreurs 429 et bascules dans la page admin.
