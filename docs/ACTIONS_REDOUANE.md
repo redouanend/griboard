@@ -30,9 +30,9 @@ Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers
 ## Avant S10 — Gemini (liens YouTube, puis voix en S11)
 
 - [x] Google Cloud : projet `griboard` créé (29/11/2026), rattaché au compte de facturation « Mon compte de facturation », séparé de Carrieretudes.
-- [ ] **Passer ce compte de facturation en compte complet** (bannière « Changer » de la console) : il est encore en **essai sans frais**, et AI Studio affiche la clé en « Essai sans frais » au lieu du niveau payant. Les crédits d'essai restants sont gardés.
+- [x] **Passer ce compte de facturation en compte complet** (fait le 29/11/2026 : clé en « Niveau 1 », payant) (bannière « Changer » de la console) : il est encore en **essai sans frais**, et AI Studio affiche la clé en « Essai sans frais » au lieu du niveau payant. Les crédits d'essai restants sont gardés.
 - [x] Clé API Gemini « griboard » créée dans AI Studio (projet `griboard`) ; budget « griboard » de 20 € par mois avec alertes à 50, 90 et 100 % (alertes seulement, aucun blocage).
-- [ ] Copier la clé Gemini (AI Studio › Clés API › icône Copier) dans `.env` : `GEMINI_API_KEY=`.
+- [x] Copier la clé Gemini (AI Studio › Clés API › icône Copier) dans `.env` : `GEMINI_API_KEY=`.
 
 ## Avant le bloc J — Comptes et paiement (S23–S26)
 
