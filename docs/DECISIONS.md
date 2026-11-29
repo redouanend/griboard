@@ -157,3 +157,4 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - **Dessins tracés au feutre** : chaque trait se trace à la vitesse de la voix ; les surfaces se remplissent après leur contour. Le champ `fade` du format reste possible pour un remplissage ou un élément qui doit apparaître en fondu (eau, zone colorée).
 - **Leçon sans voix** : durée de chaque temps calculée sur la longueur de la phrase (vitesse de lecture, réglable avec la vitesse de lecture du lecteur) ; **mode « pas à pas »** dans les réglages (chaque temps attend un clic ou « Suivant »).
 - **Bruit de feutre** discret pendant le tracé, sous la voix, désactivable dans les réglages (S06).
+- Après S04 : rythme sans voix par défaut 15 caractères par seconde, 1,5 s au moins par temps, 85 % du temps pour les actions (à revoir à l'usage) ; fiche dépliée 560 px en haut à droite, légèrement penchée ; route `/scenario/preparer` (mise en page résolue) séparée de `/scenario/valider`.

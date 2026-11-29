@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 29/11/2026, fin de S04 (branche `s04-lecteur-rendu` poussée, à vérifier et fusionner)._
+_Dernière mise à jour : 29/11/2026, fin de S04 (branche `s04-lecteur-rendu` vérifiée et fusionnée dans `main`)._
 
 ## Fait
 - Docs de départ (S00) : `CLAUDE.md`, `docs/*`, réglages du dépôt.
