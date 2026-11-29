@@ -17,7 +17,7 @@ describe("expressions (same results as Python)", () => {
         expect(() => evaluate(c.expr, fixtures.env)).toThrow(ExprError);
       } else {
         const got = evaluate(c.expr, fixtures.env);
-        expect(Math.abs(got - c.value!)).toBeLessThanOrEqual(1e-12 * Math.max(1, Math.abs(c.value!)));
+        expect(Math.abs(got - c.value!)).toBeLessThanOrEqual(1e-11 * Math.max(1, Math.abs(c.value!)));
       }
     });
   }

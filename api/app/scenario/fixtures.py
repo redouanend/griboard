@@ -50,7 +50,8 @@ def build() -> dict:
     for expr in EXPRESSIONS:
         case = {"expr": expr}
         try:
-            case["value"] = ex.evaluate(expr, _ENV)
+            # 12 significant digits: libm results differ in the last bits between systems
+            case["value"] = float(f"{ex.evaluate(expr, _ENV):.12g}")
         except ex.ExprError as err:
             case["error"] = str(err)
         cases.append(case)
