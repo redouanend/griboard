@@ -232,6 +232,7 @@ Calibrage : `web/scripts/measure-math.mjs` (MathJax en Node, sortie SVG) mesure 
 **Endpoint et ligne de commande** :
 - `POST /scenario/valider` : corps = le scénario JSON (512 Ko au plus) ; réponse 200 `{"ok", "fixes", "errors", "scenario" (corrigé), "dark"}` ; 413 si trop gros, 422 si le JSON est illisible ou n'est pas un objet (`{"detail": "…"}`). Un scénario invalide rend 200 avec `ok: false` (erreurs `schema` comprises) ;
 - `POST /scenario/valider-etape` : `{"header", "previous" (étapes déjà acceptées), "step"}` → même rapport, avec `"step"` corrigée ;
+- `POST /scenario/preparer` (S04) : même corps ; même rapport, plus `layout` (mise en page résolue pour le lecteur, `null` si la structure est invalide) et `metrics` (métriques verticales des polices) ; voir `docs/LECTEUR.md`. `GET /scenario/exemples/{nom}` rend un exemple de référence (`cone`, `pont`, `gradient`) ;
 - `uv run python -m app.scenario.cli valider <fichier.json> [--no-fix] [--json]` : affiche le rapport ; code de sortie 0 si valide, 1 sinon.
 
 ## Exemple court commenté

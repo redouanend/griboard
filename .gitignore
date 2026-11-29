@@ -38,3 +38,8 @@ Thumbs.db
 
 # Claude Code (local settings only)
 .claude/settings.local.json
+
+# Playwright (local only)
+web/e2e/.results/
+web/e2e/captures/
+web/playwright-report/

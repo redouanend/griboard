@@ -36,7 +36,8 @@ _MATH: dict[str, tuple[int, int | None, Callable[..., float]]] = {
     "exp": (1, 1, math.exp), "ln": (1, 1, math.log), "log10": (1, 1, math.log10),
     "sqrt": (1, 1, math.sqrt), "cbrt": (1, 1, math.cbrt), "abs": (1, 1, abs),
     "sign": (1, 1, _sign),
-    "min": (1, None, min), "max": (1, None, max), "clamp": (3, 3, _clamp),
+    "min": (1, None, lambda *a: min(a)), "max": (1, None, lambda *a: max(a)),
+    "clamp": (3, 3, _clamp),
     "floor": (1, 1, math.floor), "ceil": (1, 1, math.ceil), "round": (1, 1, _round),
 }  # fmt: skip
 _LOGIC = {"if": (3, 3), "and": (2, 2), "or": (2, 2), "not": (1, 1)}
