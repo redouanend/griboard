@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 29/11/2026, fin de S05b (branche `s05b-niveau-visuel`, à vérifier et fusionner)._
+_Dernière mise à jour : 29/11/2026, fin de S05b (branche `s05b-niveau-visuel` vérifiée et fusionnée dans `main`). Prochaine session : **S05c — moteurs transverses** (`docs/sessions/S05c.md`)._
 
 ## Fait
 - Docs de départ (S00) : `CLAUDE.md`, `docs/*`, réglages du dépôt.

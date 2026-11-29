@@ -16,3 +16,9 @@ Relevés par Claude sur les 31 captures Playwright de S04 (3 exemples × 4 polic
 ## Pour plus tard
 8. Shadows Into Light Two est plus fine et plus petite à l'œil que Kalam et Caveat : vérifier la lisibilité sur téléphone (S06) ; ajuster la taille par police si besoin (facteur d'échelle par police, mesuré par le validateur).
 9. Mise en page du cône : colonne des calculs étroite et zone droite peu utilisée ; à revoir quand le modèle générera (S07), pas dans le lecteur.
+
+## Restes après S05b (comparaison avec les références)
+- Pont : treillis terne en thème sombre ; une formule encore en police TeX ; annotation « moment sous le camion » absente. → S06.
+- Cône : pas de cote h vivante ; « vite… / …puis lent » réduit à « vite… ». → S06.
+- Titres penchés et fiche en papier ligné → S05c.
+- Le repère du cône a été réduit (h jusqu'à 8,5 ft, t jusqu'à 50 min) pour une ligne de rappel horizontale : le cône n'est jamais plein dans l'exemple, accepté (la référence montre aussi un remplissage partiel).

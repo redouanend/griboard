@@ -19,6 +19,7 @@ Autres docs, à lire **seulement si le prompt le demande** :
 - Ne lis jamais un gros fichier en entier : repère les titres (`Select-String -Pattern "^#"` ou `grep -n "^#"`), puis lis seulement la section utile.
 - Pour chercher dans le code : grep / glob, pas de lecture de dossiers entiers.
 - Sorties de tests courtes : `pytest -q -x --tb=short`, `npm test -- --silent`.
+- Playwright (machine à mémoire limitée) : **seulement les tests des pages touchées, un fichier à la fois** (`npx playwright test e2e/<fichier>.spec.ts`), jamais toute la suite d'un coup.
 - Si la session dépasse son périmètre, arrête-toi, note le reste dans `docs/ETAT.md` et dis-le dans le résumé.
 
 ## Stack
