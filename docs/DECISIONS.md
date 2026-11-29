@@ -149,3 +149,11 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Validateur découpé en **S03** (géométrie) et **S03b** (contraste, LaTeX, SymPy, réponses, endpoint) : 32 sessions au total.
 - Après S03 : fiche collée avec `open` (booléen) au lieu de `open_at` ; conventions du rejeu validées (encadré « À toi » effacé en fin d'étape, place d'une solution gardée même non montrée, variable libre dans sa plage après une horloge, zone qui ne remonte pas après un effacement) ; tests du validateur ≈ 10 s acceptés.
 - **Nombres écrits en dur** : chaque nombre calculé écrit dans un texte ou une formule porte un `check` vérifié par SymPy (construit depuis le parseur maison, jamais `sympify`), sinon il s'affiche en valeur vivante `{{…}}` (S03b).
+- Après S03b : validés tels quels — seules les formes pleines (même couleur que leur trait) doivent atteindre 3:1 en remplissage, les autres remplissages sont décoratifs ; correction automatique d'une couleur si la luminosité baisse de 0,25 au plus en gardant au moins la moitié de la saturation ; champs `header.consts` et `answer.expr` ; tolérance par défaut d'un `check` = une demi-unité du dernier chiffre écrit ; liste d'unités connues (une unité hors liste : omettre `unit`). Fonds : clair #FAFAF7, sombre #1E232A.
+
+## Bloc C — Lecteur du tableau (29/11/2026)
+
+- **Texte révélé au feutre** : chaque texte se découvre de gauche à droite, la pointe du feutre turquoise avance au bout ; formules MathJax révélées de la même façon.
+- **Dessins tracés au feutre** : chaque trait se trace à la vitesse de la voix ; les surfaces se remplissent après leur contour. Le champ `fade` du format reste possible pour un remplissage ou un élément qui doit apparaître en fondu (eau, zone colorée).
+- **Leçon sans voix** : durée de chaque temps calculée sur la longueur de la phrase (vitesse de lecture, réglable avec la vitesse de lecture du lecteur) ; **mode « pas à pas »** dans les réglages (chaque temps attend un clic ou « Suivant »).
+- **Bruit de feutre** discret pendant le tracé, sous la voix, désactivable dans les réglages (S06).
