@@ -129,3 +129,11 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Serveur : FastAPI asynchrone, streaming (SSE), pool de connexions Postgres dimensionné ; **limiteur partagé (Redis) dès qu'il y a plusieurs processus** (bloc L).
 - Objectif de départ, à recaler avec les mesures : **100 leçons en génération simultanée, 1 000 élèves connectés** sur un VPS. Test de charge avec des fournisseurs simulés (latences réalistes) en S15 (petit) et au bloc L (complet).
 - Avant le lancement : monter les paliers d'API (Anthropic, Google, OpenRouter) et demander les hausses de quota nécessaires ; suivre file, attente, erreurs 429 et bascules dans la page admin.
+
+## Bloc B — Format du scénario (29/11/2026)
+
+- **Placement mixte** : le texte et les formules sont rangés par le code dans des **zones nommées** (le modèle dit dans quelle zone, ou à côté de quel élément) ; les dessins (formes, courbes, schémas) sont en **coordonnées libres**. Moins de chevauchements et de jetons.
+- **Tableau virtuel en paysage partout** : 1600 × 900 (16:9), mis à l'échelle de l'écran ; mêmes rendus et mêmes exports sur ordinateur et téléphone.
+- **Tableau plein → nouveau tableau** : le modèle décide quand passer à un nouveau tableau. L'ancien **se rétracte en miniature en haut à gauche** du nouveau ; on peut masquer ou afficher les miniatures ; un clic rouvre l'ancien tableau en grand, une croix le rétracte. Plusieurs anciens tableaux **s'empilent** ; un clic sur la pile les déroule pour choisir celui à afficher. Le coin haut gauche est donc **réservé** (rien n'y est dessiné) sur tous les tableaux sauf le premier, comme la bande du sous-titre en bas.
+- **Synchronisation par phrase** : chaque étape est découpée en **temps** : une phrase dite + ce qui se dessine pendant qu'elle est dite.
+- Délais dépassés (*timeouts*) : **une seule nouvelle tentative**, ajoutée avec les vrais adaptateurs en S08 (avant le premier morceau en streaming).
