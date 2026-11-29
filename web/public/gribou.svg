@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 150" role="img" aria-label="Gribou, la mascotte">
+<path d="M70 28 C 98 24, 118 46, 116 76 C 115 106, 96 124, 68 124 C 40 124, 22 104, 24 76 C 26 48, 44 30, 70 28 Z" fill="#CBEFF1" stroke="#0E8C96" stroke-width="4" stroke-linejoin="round"/>
+<path d="M58 24 C 60 14, 66 12, 68 22 M74 22 C 78 10, 86 12, 82 26" fill="none" stroke="#0E8C96" stroke-width="3.5" stroke-linecap="round"/>
+<ellipse cx="56" cy="70" rx="11" ry="13" fill="#fff" stroke="#0E8C96" stroke-width="2"/><ellipse cx="86" cy="70" rx="11" ry="13" fill="#fff" stroke="#0E8C96" stroke-width="2"/>
+<circle cx="58" cy="73" r="5.5" fill="#1F2A2B"/><circle cx="88" cy="73" r="5.5" fill="#1F2A2B"/><circle cx="60" cy="71" r="2" fill="#fff"/><circle cx="90" cy="71" r="2" fill="#fff"/>
+<path d="M60 96 Q71 106 82 96" fill="none" stroke="#0E8C96" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M112 92 Q124 88 126 76" fill="none" stroke="#0E8C96" stroke-width="3.5" stroke-linecap="round"/>
+<g transform="rotate(25 126 70)"><rect x="122" y="48" width="9" height="26" rx="2" fill="#0A6C74"/><path d="M122 74 L131 74 L126.5 82 Z" fill="#E7E3D8"/></g>
+<path d="M50 124 L46 136 M90 124 L94 136" stroke="#0E8C96" stroke-width="4" stroke-linecap="round"/>
+</svg>

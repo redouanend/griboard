@@ -4,7 +4,7 @@ Un tuteur IA qui explique au tableau, à voix haute, avec des scènes animées, 
 
 Trois modes : **Mon exercice** (par défaut), **Une notion**, **Mon examen**. Pour le supérieur et les lycéens de 15 ans et plus, en français et en anglais.
 
-> **État : avant S01.** Pas encore de code : le dépôt contient les docs qui pilotent le développement. Premier prototype : le produit complet (S01 à S31), sessions enchaînées.
+> **État : S01 faite (squelette).** API, web, Docker Compose et CI en place ; aucune fonctionnalité produit encore. Premier prototype : le produit complet (S01 à S31), sessions enchaînées.
 
 ## Les docs
 
@@ -34,7 +34,40 @@ Mode d'emploi complet : [`docs/sessions/README.md`](docs/sessions/README.md).
 - `web/` : Next.js + TypeScript, tableau en SVG animé, MathJax.
 - Docker Compose pour le développement ; Caddy sur un VPS en production ; CI GitHub Actions.
 
-Les commandes de lancement (avec et sans Docker, sous Windows PowerShell) seront ajoutées ici par S01.
+## Lancer en local
+
+Une fois : `Copy-Item .env.example .env` (puis remplir les clés si besoin ; les fournisseurs `fake` n'en demandent pas).
+
+### Avec Docker
+
+```powershell
+docker compose up
+```
+
+Puis http://localhost:3000 : la page affiche « API : ok ». L'API répond aussi directement sur http://localhost:8000/health, Postgres sur `localhost:5432`.
+
+### Sans Docker (Windows PowerShell)
+
+Prérequis : `uv` et Node.js 24. Deux terminaux :
+
+```powershell
+# Terminal 1 : API sur http://localhost:8000
+cd api; uv sync; uv run uvicorn app.main:app --reload --port 8000
+```
+
+```powershell
+# Terminal 2 : web sur http://localhost:3000 (/api/* est redirigé vers l'API)
+cd web; npm install; npm run dev
+```
+
+Postgres n'est pas nécessaire pour `/health`. Pour les migrations (à partir des premières tables) : `docker compose up -d postgres`, puis `cd api; uv run alembic upgrade head`.
+
+### Tests
+
+```powershell
+cd api; uv run ruff check .; uv run pytest -q
+cd web; npm run lint; npm test; npm run build
+```
 
 ## Licence
 
