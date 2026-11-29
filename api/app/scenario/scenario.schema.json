@@ -1,0 +1,2706 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Anchor": {
+      "additionalProperties": false,
+      "description": "Placed by the code next to another element.",
+      "properties": {
+        "near": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "side": {
+          "default": "below",
+          "enum": [
+            "above",
+            "below",
+            "left",
+            "right"
+          ],
+          "type": "string"
+        },
+        "gap": {
+          "default": 16,
+          "maximum": 200,
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "near"
+      ],
+      "title": "Anchor",
+      "type": "object"
+    },
+    "Animate": {
+      "additionalProperties": false,
+      "properties": {
+        "do": {
+          "const": "animate",
+          "type": "string"
+        },
+        "var": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_]{0,15}$",
+          "type": "string"
+        },
+        "to": {
+          "type": "number"
+        },
+        "dur": {
+          "exclusiveMinimum": 0,
+          "maximum": 60,
+          "type": "number"
+        },
+        "ease": {
+          "default": "smooth",
+          "enum": [
+            "linear",
+            "smooth"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "do",
+        "var",
+        "to",
+        "dur"
+      ],
+      "title": "Animate",
+      "type": "object"
+    },
+    "Arrow": {
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "width": {
+          "default": 3,
+          "exclusiveMinimum": 0,
+          "maximum": 16,
+          "type": "number"
+        },
+        "dash": {
+          "default": false,
+          "type": "boolean"
+        },
+        "type": {
+          "const": "arrow",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "x1": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "y1": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "x2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "y2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "head": {
+          "default": "end",
+          "enum": [
+            "end",
+            "both"
+          ],
+          "type": "string"
+        },
+        "on": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "x1",
+        "y1",
+        "x2",
+        "y2"
+      ],
+      "title": "Arrow",
+      "type": "object"
+    },
+    "Axes": {
+      "additionalProperties": false,
+      "description": "Coordinate system: a box on the board and the data ranges it maps.",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "width": {
+          "default": 3,
+          "exclusiveMinimum": 0,
+          "maximum": 16,
+          "type": "number"
+        },
+        "dash": {
+          "default": false,
+          "type": "boolean"
+        },
+        "type": {
+          "const": "axes",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "w": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "h": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "xr": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        "yr": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        "xlabel": {
+          "anyOf": [
+            {
+              "maxLength": 24,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ylabel": {
+          "anyOf": [
+            {
+              "maxLength": 24,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ticks": {
+          "default": true,
+          "type": "boolean"
+        },
+        "grid": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "x",
+        "y",
+        "w",
+        "h",
+        "xr",
+        "yr"
+      ],
+      "title": "Axes",
+      "type": "object"
+    },
+    "Beat": {
+      "additionalProperties": false,
+      "description": "One spoken sentence and what happens while it is said.",
+      "properties": {
+        "say": {
+          "maxLength": 400,
+          "minLength": 1,
+          "type": "string"
+        },
+        "do": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "animate": "#/$defs/Animate",
+                "clock": "#/$defs/Clock",
+                "draw": "#/$defs/Draw",
+                "erase": "#/$defs/Erase",
+                "highlight": "#/$defs/Highlight",
+                "point": "#/$defs/PointAt",
+                "set": "#/$defs/SetVar"
+              },
+              "propertyName": "do"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/Draw"
+              },
+              {
+                "$ref": "#/$defs/Erase"
+              },
+              {
+                "$ref": "#/$defs/Highlight"
+              },
+              {
+                "$ref": "#/$defs/PointAt"
+              },
+              {
+                "$ref": "#/$defs/Animate"
+              },
+              {
+                "$ref": "#/$defs/Clock"
+              },
+              {
+                "$ref": "#/$defs/SetVar"
+              }
+            ]
+          },
+          "maxItems": 12,
+          "type": "array"
+        }
+      },
+      "required": [
+        "say"
+      ],
+      "title": "Beat",
+      "type": "object"
+    },
+    "Brace": {
+      "additionalProperties": false,
+      "description": "Curly brace from (x1, y1) to (x2, y2), bulging to the left of the direction.",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "width": {
+          "default": 3,
+          "exclusiveMinimum": 0,
+          "maximum": 16,
+          "type": "number"
+        },
+        "dash": {
+          "default": false,
+          "type": "boolean"
+        },
+        "type": {
+          "const": "brace",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "x1": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "y1": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "x2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "y2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "x1",
+        "y1",
+        "x2",
+        "y2"
+      ],
+      "title": "Brace",
+      "type": "object"
+    },
+    "ChoiceAnswer": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "choice",
+          "type": "string"
+        },
+        "index": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "index"
+      ],
+      "title": "ChoiceAnswer",
+      "type": "object"
+    },
+    "Circle": {
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "width": {
+          "default": 3,
+          "exclusiveMinimum": 0,
+          "maximum": 16,
+          "type": "number"
+        },
+        "dash": {
+          "default": false,
+          "type": "boolean"
+        },
+        "fill": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fill_opacity": {
+          "default": 1,
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "type": {
+          "const": "circle",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "cx": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "cy": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "r": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "cx",
+        "cy",
+        "r"
+      ],
+      "title": "Circle",
+      "type": "object"
+    },
+    "Clock": {
+      "additionalProperties": false,
+      "description": "Make a variable run at `rate` units per second until a bound (0 stops it).",
+      "properties": {
+        "do": {
+          "const": "clock",
+          "type": "string"
+        },
+        "var": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_]{0,15}$",
+          "type": "string"
+        },
+        "rate": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "do",
+        "var",
+        "rate"
+      ],
+      "title": "Clock",
+      "type": "object"
+    },
+    "Curve": {
+      "additionalProperties": false,
+      "description": "Function graph y = fn(var) or parametric (px(var), py(var)), in an axes.",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "width": {
+          "default": 3,
+          "exclusiveMinimum": 0,
+          "maximum": 16,
+          "type": "number"
+        },
+        "dash": {
+          "default": false,
+          "type": "boolean"
+        },
+        "type": {
+          "const": "curve",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "on": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "fn": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "px": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "py": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "var": {
+          "default": "x",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]{0,15}$",
+          "type": "string"
+        },
+        "domain": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+                  "type": "string"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+                  "type": "string"
+                }
+              ]
+            }
+          ],
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "on",
+        "domain"
+      ],
+      "title": "Curve",
+      "type": "object"
+    },
+    "Def": {
+      "additionalProperties": false,
+      "description": "Named quantity computed from variables and earlier defs.",
+      "properties": {
+        "name": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_]{0,15}$",
+          "type": "string"
+        },
+        "expr": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 12,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "name",
+        "expr"
+      ],
+      "title": "Def",
+      "type": "object"
+    },
+    "Dot": {
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "const": "point",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "x": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "r": {
+          "default": 5,
+          "exclusiveMinimum": 0,
+          "maximum": 40,
+          "type": "number"
+        },
+        "on": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "x",
+        "y"
+      ],
+      "title": "Dot",
+      "type": "object"
+    },
+    "Draw": {
+      "additionalProperties": false,
+      "description": "Write or trace an element (fade: appear at once instead).",
+      "properties": {
+        "do": {
+          "const": "draw",
+          "type": "string"
+        },
+        "el": {
+          "discriminator": {
+            "mapping": {
+              "arrow": "#/$defs/Arrow",
+              "axes": "#/$defs/Axes",
+              "brace": "#/$defs/Brace",
+              "circle": "#/$defs/Circle",
+              "curve": "#/$defs/Curve",
+              "ellipse": "#/$defs/Ellipse",
+              "group": "#/$defs/Group",
+              "line": "#/$defs/Line",
+              "list": "#/$defs/ListEl",
+              "math": "#/$defs/Math",
+              "note": "#/$defs/Note",
+              "path": "#/$defs/Path",
+              "point": "#/$defs/Dot",
+              "polygon": "#/$defs/Polygon",
+              "rect": "#/$defs/RectEl",
+              "text": "#/$defs/Text"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "$ref": "#/$defs/Math"
+            },
+            {
+              "$ref": "#/$defs/ListEl"
+            },
+            {
+              "$ref": "#/$defs/Note"
+            },
+            {
+              "$ref": "#/$defs/Line"
+            },
+            {
+              "$ref": "#/$defs/Arrow"
+            },
+            {
+              "$ref": "#/$defs/Path"
+            },
+            {
+              "$ref": "#/$defs/Circle"
+            },
+            {
+              "$ref": "#/$defs/Ellipse"
+            },
+            {
+              "$ref": "#/$defs/RectEl"
+            },
+            {
+              "$ref": "#/$defs/Polygon"
+            },
+            {
+              "$ref": "#/$defs/Dot"
+            },
+            {
+              "$ref": "#/$defs/Axes"
+            },
+            {
+              "$ref": "#/$defs/Curve"
+            },
+            {
+              "$ref": "#/$defs/Brace"
+            },
+            {
+              "$ref": "#/$defs/Group"
+            }
+          ]
+        },
+        "fade": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "do",
+        "el"
+      ],
+      "title": "Draw",
+      "type": "object"
+    },
+    "Ellipse": {
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "width": {
+          "default": 3,
+          "exclusiveMinimum": 0,
+          "maximum": 16,
+          "type": "number"
+        },
+        "dash": {
+          "default": false,
+          "type": "boolean"
+        },
+        "fill": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fill_opacity": {
+          "default": 1,
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "type": {
+          "const": "ellipse",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "cx": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "cy": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "rx": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "ry": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "cx",
+        "cy",
+        "rx",
+        "ry"
+      ],
+      "title": "Ellipse",
+      "type": "object"
+    },
+    "Erase": {
+      "additionalProperties": false,
+      "properties": {
+        "do": {
+          "const": "erase",
+          "type": "string"
+        },
+        "ids": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "do",
+        "ids"
+      ],
+      "title": "Erase",
+      "type": "object"
+    },
+    "ExprAnswer": {
+      "additionalProperties": false,
+      "description": "Expression compared symbolically (SymPy, S03); free symbols allowed.",
+      "properties": {
+        "type": {
+          "const": "expr",
+          "type": "string"
+        },
+        "value": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "value"
+      ],
+      "title": "ExprAnswer",
+      "type": "object"
+    },
+    "Group": {
+      "additionalProperties": false,
+      "description": "Drawings moved together: translate (dx, dy), rotate (degrees) and scale about (ox, oy).",
+      "properties": {
+        "type": {
+          "const": "group",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "arrow": "#/$defs/Arrow",
+                "axes": "#/$defs/Axes",
+                "brace": "#/$defs/Brace",
+                "circle": "#/$defs/Circle",
+                "curve": "#/$defs/Curve",
+                "ellipse": "#/$defs/Ellipse",
+                "group": "#/$defs/Group",
+                "line": "#/$defs/Line",
+                "path": "#/$defs/Path",
+                "point": "#/$defs/Dot",
+                "polygon": "#/$defs/Polygon",
+                "rect": "#/$defs/RectEl"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/Line"
+              },
+              {
+                "$ref": "#/$defs/Arrow"
+              },
+              {
+                "$ref": "#/$defs/Path"
+              },
+              {
+                "$ref": "#/$defs/Circle"
+              },
+              {
+                "$ref": "#/$defs/Ellipse"
+              },
+              {
+                "$ref": "#/$defs/RectEl"
+              },
+              {
+                "$ref": "#/$defs/Polygon"
+              },
+              {
+                "$ref": "#/$defs/Dot"
+              },
+              {
+                "$ref": "#/$defs/Axes"
+              },
+              {
+                "$ref": "#/$defs/Curve"
+              },
+              {
+                "$ref": "#/$defs/Brace"
+              },
+              {
+                "$ref": "#/$defs/Group"
+              }
+            ]
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "type": "array"
+        },
+        "dx": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ],
+          "default": 0
+        },
+        "dy": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ],
+          "default": 0
+        },
+        "rotate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ],
+          "default": 0
+        },
+        "scale": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ],
+          "default": 1
+        },
+        "ox": {
+          "default": 0,
+          "type": "number"
+        },
+        "oy": {
+          "default": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "items"
+      ],
+      "title": "Group",
+      "type": "object"
+    },
+    "Header": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1,
+          "type": "integer"
+        },
+        "lang": {
+          "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "exercise",
+            "notion",
+            "exam"
+          ],
+          "type": "string"
+        },
+        "plan": {
+          "items": {
+            "$ref": "#/$defs/PlanItem"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "type": "array"
+        },
+        "vars": {
+          "items": {
+            "$ref": "#/$defs/Var"
+          },
+          "maxItems": 12,
+          "type": "array"
+        },
+        "defs": {
+          "items": {
+            "$ref": "#/$defs/Def"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        "zones": {
+          "items": {
+            "$ref": "#/$defs/Zone"
+          },
+          "maxItems": 12,
+          "type": "array"
+        }
+      },
+      "required": [
+        "version",
+        "lang",
+        "title",
+        "mode",
+        "plan"
+      ],
+      "title": "Header",
+      "type": "object"
+    },
+    "Highlight": {
+      "additionalProperties": false,
+      "properties": {
+        "do": {
+          "const": "highlight",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "do",
+        "id"
+      ],
+      "title": "Highlight",
+      "type": "object"
+    },
+    "InZone": {
+      "additionalProperties": false,
+      "description": "Stacked top to bottom by the code inside a named zone.",
+      "properties": {
+        "zone": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "zone"
+      ],
+      "title": "InZone",
+      "type": "object"
+    },
+    "Line": {
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "width": {
+          "default": 3,
+          "exclusiveMinimum": 0,
+          "maximum": 16,
+          "type": "number"
+        },
+        "dash": {
+          "default": false,
+          "type": "boolean"
+        },
+        "type": {
+          "const": "line",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "x1": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "y1": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "x2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "y2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "on": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "x1",
+        "y1",
+        "x2",
+        "y2"
+      ],
+      "title": "Line",
+      "type": "object"
+    },
+    "ListEl": {
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "const": "list",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InZone"
+            },
+            {
+              "$ref": "#/$defs/Anchor"
+            }
+          ]
+        },
+        "ordered": {
+          "default": false,
+          "type": "boolean"
+        },
+        "size": {
+          "default": "m",
+          "enum": [
+            "s",
+            "m",
+            "l",
+            "xl"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "items",
+        "at"
+      ],
+      "title": "ListEl",
+      "type": "object"
+    },
+    "Math": {
+      "additionalProperties": false,
+      "description": "Display formula (MathJax).",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "const": "math",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "tex": {
+          "maxLength": 400,
+          "minLength": 1,
+          "type": "string"
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InZone"
+            },
+            {
+              "$ref": "#/$defs/Anchor"
+            }
+          ]
+        },
+        "size": {
+          "default": "m",
+          "enum": [
+            "s",
+            "m",
+            "l",
+            "xl"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "tex",
+        "at"
+      ],
+      "title": "Math",
+      "type": "object"
+    },
+    "NewBoard": {
+      "additionalProperties": false,
+      "description": "Open a new board at the start of the step; the previous one becomes a thumbnail.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "zones": {
+          "items": {
+            "$ref": "#/$defs/Zone"
+          },
+          "maxItems": 12,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "NewBoard",
+      "type": "object"
+    },
+    "Note": {
+      "additionalProperties": false,
+      "description": "Sticky note taped on the side, slightly tilted (placed by the code).",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "const": "note",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "lines": {
+          "items": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "type": "array"
+        },
+        "sketch": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "arrow": "#/$defs/Arrow",
+                "axes": "#/$defs/Axes",
+                "brace": "#/$defs/Brace",
+                "circle": "#/$defs/Circle",
+                "curve": "#/$defs/Curve",
+                "ellipse": "#/$defs/Ellipse",
+                "group": "#/$defs/Group",
+                "line": "#/$defs/Line",
+                "path": "#/$defs/Path",
+                "point": "#/$defs/Dot",
+                "polygon": "#/$defs/Polygon",
+                "rect": "#/$defs/RectEl"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/Line"
+              },
+              {
+                "$ref": "#/$defs/Arrow"
+              },
+              {
+                "$ref": "#/$defs/Path"
+              },
+              {
+                "$ref": "#/$defs/Circle"
+              },
+              {
+                "$ref": "#/$defs/Ellipse"
+              },
+              {
+                "$ref": "#/$defs/RectEl"
+              },
+              {
+                "$ref": "#/$defs/Polygon"
+              },
+              {
+                "$ref": "#/$defs/Dot"
+              },
+              {
+                "$ref": "#/$defs/Axes"
+              },
+              {
+                "$ref": "#/$defs/Curve"
+              },
+              {
+                "$ref": "#/$defs/Brace"
+              },
+              {
+                "$ref": "#/$defs/Group"
+              }
+            ]
+          },
+          "maxItems": 12,
+          "type": "array"
+        },
+        "side": {
+          "default": "right",
+          "enum": [
+            "left",
+            "right"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ],
+      "title": "Note",
+      "type": "object"
+    },
+    "NumberAnswer": {
+      "additionalProperties": false,
+      "description": "Number; tol is absolute (none: 1 % relative).",
+      "properties": {
+        "type": {
+          "const": "number",
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        },
+        "tol": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 16,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "type",
+        "value"
+      ],
+      "title": "NumberAnswer",
+      "type": "object"
+    },
+    "Overlap": {
+      "additionalProperties": false,
+      "description": "A wanted overlap between two elements (everything else must not overlap).",
+      "properties": {
+        "ids": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            }
+          ],
+          "type": "array"
+        },
+        "why": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "ids",
+        "why"
+      ],
+      "title": "Overlap",
+      "type": "object"
+    },
+    "Path": {
+      "additionalProperties": false,
+      "description": "SVG path data, restricted to commands and numbers.",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "width": {
+          "default": 3,
+          "exclusiveMinimum": 0,
+          "maximum": 16,
+          "type": "number"
+        },
+        "dash": {
+          "default": false,
+          "type": "boolean"
+        },
+        "fill": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fill_opacity": {
+          "default": 1,
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "type": {
+          "const": "path",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "d": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "pattern": "^[MLHVCSQTAZmlhvcsqtaz0-9 ,.\\-]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "d"
+      ],
+      "title": "Path",
+      "type": "object"
+    },
+    "PlanItem": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "explain",
+            "question"
+          ],
+          "type": "string"
+        },
+        "dur": {
+          "exclusiveMinimum": 0,
+          "maximum": 600,
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "kind",
+        "dur"
+      ],
+      "title": "PlanItem",
+      "type": "object"
+    },
+    "PointAt": {
+      "additionalProperties": false,
+      "description": "Gribou points at an element.",
+      "properties": {
+        "do": {
+          "const": "point",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "do",
+        "id"
+      ],
+      "title": "PointAt",
+      "type": "object"
+    },
+    "Polygon": {
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "width": {
+          "default": 3,
+          "exclusiveMinimum": 0,
+          "maximum": 16,
+          "type": "number"
+        },
+        "dash": {
+          "default": false,
+          "type": "boolean"
+        },
+        "fill": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fill_opacity": {
+          "default": 1,
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "type": {
+          "const": "polygon",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "points": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+                    "type": "string"
+                  }
+                ]
+              }
+            ],
+            "type": "array"
+          },
+          "maxItems": 64,
+          "minItems": 2,
+          "type": "array"
+        },
+        "closed": {
+          "default": true,
+          "type": "boolean"
+        },
+        "on": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "points"
+      ],
+      "title": "Polygon",
+      "type": "object"
+    },
+    "Question": {
+      "additionalProperties": false,
+      "properties": {
+        "ask": {
+          "maxLength": 300,
+          "minLength": 1,
+          "type": "string"
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InZone"
+            },
+            {
+              "$ref": "#/$defs/Anchor"
+            }
+          ]
+        },
+        "answer": {
+          "discriminator": {
+            "mapping": {
+              "choice": "#/$defs/ChoiceAnswer",
+              "expr": "#/$defs/ExprAnswer",
+              "number": "#/$defs/NumberAnswer",
+              "text": "#/$defs/TextAnswer"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/NumberAnswer"
+            },
+            {
+              "$ref": "#/$defs/ExprAnswer"
+            },
+            {
+              "$ref": "#/$defs/ChoiceAnswer"
+            },
+            {
+              "$ref": "#/$defs/TextAnswer"
+            }
+          ]
+        },
+        "choices": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              "maxItems": 6,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "hints": {
+          "items": {
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 1,
+          "type": "array"
+        },
+        "solution": {
+          "items": {
+            "$ref": "#/$defs/Beat"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "ask",
+        "at",
+        "answer",
+        "hints",
+        "solution"
+      ],
+      "title": "Question",
+      "type": "object"
+    },
+    "RectEl": {
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "width": {
+          "default": 3,
+          "exclusiveMinimum": 0,
+          "maximum": 16,
+          "type": "number"
+        },
+        "dash": {
+          "default": false,
+          "type": "boolean"
+        },
+        "fill": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fill_opacity": {
+          "default": 1,
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "type": {
+          "const": "rect",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "x": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "h": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "rx": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "title": "RectEl",
+      "type": "object"
+    },
+    "SetVar": {
+      "additionalProperties": false,
+      "properties": {
+        "do": {
+          "const": "set",
+          "type": "string"
+        },
+        "var": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_]{0,15}$",
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "do",
+        "var",
+        "value"
+      ],
+      "title": "SetVar",
+      "type": "object"
+    },
+    "Step": {
+      "additionalProperties": false,
+      "description": "A self-contained step: refers only to the header and to previous steps.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "explain",
+            "question"
+          ],
+          "type": "string"
+        },
+        "board": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NewBoard"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "beats": {
+          "items": {
+            "$ref": "#/$defs/Beat"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "type": "array"
+        },
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Question"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "overlaps": {
+          "items": {
+            "$ref": "#/$defs/Overlap"
+          },
+          "maxItems": 20,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "beats"
+      ],
+      "title": "Step",
+      "type": "object"
+    },
+    "Text": {
+      "additionalProperties": false,
+      "description": "Handwritten text; inline LaTeX between $...$; {{expr}} shows a live value.",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "const": "text",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 300,
+          "minLength": 1,
+          "type": "string"
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InZone"
+            },
+            {
+              "$ref": "#/$defs/Anchor"
+            }
+          ]
+        },
+        "size": {
+          "default": "m",
+          "enum": [
+            "s",
+            "m",
+            "l",
+            "xl"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "text",
+        "at"
+      ],
+      "title": "Text",
+      "type": "object"
+    },
+    "TextAnswer": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "text",
+          "type": "string"
+        },
+        "criteria": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "criteria"
+      ],
+      "title": "TextAnswer",
+      "type": "object"
+    },
+    "Var": {
+      "additionalProperties": false,
+      "description": "Animated variable.",
+      "properties": {
+        "name": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_]{0,15}$",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 12,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "init": {
+          "type": "number"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "init",
+        "min",
+        "max"
+      ],
+      "title": "Var",
+      "type": "object"
+    },
+    "Zone": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "x": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "y": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "w": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "h": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "title": "Zone",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "header": {
+      "$ref": "#/$defs/Header"
+    },
+    "steps": {
+      "items": {
+        "$ref": "#/$defs/Step"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "type": "array"
+    }
+  },
+  "required": [
+    "header",
+    "steps"
+  ],
+  "title": "Scenario",
+  "type": "object"
+}

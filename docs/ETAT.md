@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 29/11/2026, fin de S01 (branche `s01-fondations` vérifiée et fusionnée dans `main`)._
+_Dernière mise à jour : 29/11/2026, fin de S02 (branche `s02-schema-scenario` poussée, à vérifier et fusionner)._
 
 ## Fait
 - Docs de départ (S00) : `CLAUDE.md`, `docs/*`, réglages du dépôt.
@@ -10,20 +10,27 @@ _Dernière mise à jour : 29/11/2026, fin de S01 (branche `s01-fondations` véri
   - `web/` : Next.js 16 (App Router, TypeScript), page `/` avec Gribou, « Griboard » et la ligne « API : ok » (appel à `/api/health`, redirigé vers FastAPI par les rewrites de `next.config.ts`, variable `API_INTERNAL_URL`), favicon provisoire `src/app/icon.svg`, `src/lib/scenario/` réservé aux types générés, ESLint, Vitest.
   - `docker-compose.yml` (postgres 16, api, web, code monté), `.env.example`, README avec lancement avec et sans Docker.
   - CI `.github/workflows/ci.yml` : jobs `api` (ruff check + format, pytest) et `web` (lint, test, build), ignorée si seuls `docs/**` ou `*.md` changent.
+- **S02 — Schéma du scénario v1** (format expliqué dans `docs/SCENARIO.md`) :
+  - `api/app/scenario/` : `layout.py` (tableau 1600 × 900, zones réservées, zones par défaut du 1er tableau et des suivants), `expr.py` (caractères permis, fonctions, contrôle lexical des expressions et des `{{expr}}`), `models.py` (modèles Pydantic v2, unions discriminées par `type` / `do`, `extra="forbid"`), `check.py` (contrôles de contexte et chemins d'erreur lisibles ; `validate_header`, `validate_step`, `validate_scenario`), `export.py` (JSON Schema).
+  - Fichiers générés committés : `api/app/scenario/scenario.schema.json` et `web/src/lib/scenario/types.ts` (`npm run gen:types`, script `web/scripts/gen-types.mjs`) ; la CI échoue s'ils ne sont pas à jour.
+  - Exemples de référence `api/app/scenario/exemples/` : `cone.json` (7 étapes), `pont.json` (8 étapes, 2 tableaux), `gradient.json` (8 étapes).
+  - Tests : 46 nouveaux tests pytest (exemples, étapes une par une, 30 cas cassés avec leur chemin, export stable) ; Vitest vérifie les exemples contre les types générés (compilateur TypeScript en mémoire).
 
 ## Reste de S01
 - **`docker compose up` pas vérifié** : Docker Desktop répondait « 500 Internal Server Error » à toute requête sur la machine de dev pendant la session. À vérifier par Redouane après redémarrage de Docker Desktop (http://localhost:3000 doit afficher « API : ok »). Le lancement sans Docker, lui, a été vérifié (page rendue dans Edge : « API : ok », titre « Griboard », favicon).
 
 ## Prochaine session
-- **S02 — Schéma du scénario** (prompt `docs/sessions/S02.md` à écrire dans le chat). Le schéma Pydantic va dans `api/app/scenario/`, les types TypeScript générés dans `web/src/lib/scenario/`.
+- **S03 — Validateur** (prompt `docs/sessions/S03.md` à écrire dans le chat). Points d'accroche laissés par S02 : `check.py` (`_Ctx`, `_plain_points`, `_reserved`) pour la géométrie, `expr.py` pour le parseur sûr (grammaire dans `docs/SCENARIO.md`), `layout.py` pour les rectangles réservés et les zones.
+- À trancher pour S03/S04 : où se range la fiche collée par rapport aux zones du même côté (proposé : en haut du côté choisi, le contenu des zones de ce côté passe dessous).
 
 ## Reste (voir `docs/PLAN.md`)
-- Blocs B à L (S02 à S31), tous dans le premier prototype.
+- Sessions S03 à S31 (blocs B à L), tous dans le premier prototype.
 - Prévu dans le module fournisseurs, pas encore fait : limiteur par jetons par minute (S08), file à priorités et limiteur partagé Redis (bloc L) ; point d'accroche : `CallLimiter._slot()`.
 
 ## À décider
+- Valeurs `kind` en anglais (`explain` / `question`) et `mode` (`exercise`, `notion`, `exam`) au lieu de `explique` : à confirmer.
+- Éléments dessinés dans la solution d'une question : ils restent au tableau si la solution est montrée ; faut-il les effacer à la fin de la solution ?
 - Nom de domaine (le nom est choisi : Griboard).
-- Faut-il retenter aussi les dépassements de délai (*timeouts*) ? Pour l'instant seuls 429 et 5xx sont retentés, comme demandé.
 
 ## Maquettes
 - Interface : canevas « Griboard — accueil » (https://claude.ai/artifact/KLUM7AmF4aEzgs5p1eEsS8), parcours retenu en 2e rangée.
