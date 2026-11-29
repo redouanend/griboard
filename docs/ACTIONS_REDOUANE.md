@@ -34,14 +34,14 @@ Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers
 - [x] Clé API Gemini « griboard » créée dans AI Studio (projet `griboard`) ; budget « griboard » de 20 € par mois avec alertes à 50, 90 et 100 % (alertes seulement, aucun blocage).
 - [x] Copier la clé Gemini (AI Studio › Clés API › icône Copier) dans `.env` : `GEMINI_API_KEY=`.
 
-## Avant le bloc J — Comptes et paiement (S23–S26)
+## Avant le bloc J — Comptes et paiement (S27–S30)
 
 - [ ] **Connexion Google** : écran de consentement OAuth (nom, logo, liens vers CGU et confidentialité), client OAuth « Application web », adresses de redirection (local + production). Publier l'application (sinon limitée à 100 testeurs).
 - [ ] **E-mails** : un service d'envoi (ex. Resend) avec le domaine vérifié (SPF, DKIM, DMARC) pour les mails de connexion et de paiement.
 - [ ] **Stripe** : compte (ou compte de Carrieretudes si l'avenant le prévoit), mode test, produits 5 / 10 / 20 € par mois et recharges de crédits, clé et secret du webhook ; passage en live le jour J.
 - [ ] Vérifier que l'activité de la micro-entreprise couvre ce service (code APE, franchise de TVA et seuils).
 
-## Avant la mise en ligne — bloc L (S29–S31)
+## Avant la mise en ligne — bloc L (S33–S35)
 
 - [x] **Nom du produit** choisi : **Griboard** (mascotte Gribou).
 - [ ] **Nom de domaine** acheté (griboard.ai, et si possible .fr / .app en redirection).

@@ -4,7 +4,7 @@ Un tuteur IA qui explique au tableau, à voix haute, avec des scènes animées, 
 
 Trois modes : **Mon exercice** (par défaut), **Une notion**, **Mon examen**. Pour le supérieur et les lycéens de 15 ans et plus, en français et en anglais.
 
-> **État : S01 faite (squelette).** API, web, Docker Compose et CI en place ; aucune fonctionnalité produit encore. Premier prototype : le produit complet (S01 à S31), sessions enchaînées.
+> **État : S01 faite (squelette).** API, web, Docker Compose et CI en place ; aucune fonctionnalité produit encore. Premier prototype : le produit complet (S01 à S35, plus S03b, S05b, S05c), sessions enchaînées.
 
 ## Les docs
 

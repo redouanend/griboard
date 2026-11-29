@@ -47,7 +47,7 @@ _Dernière mise à jour : 29/11/2026, fin de S04 (branche `s04-lecteur-rendu` v�
 - Points d'accroche : `state.ts` ignore `animate` / `clock` (variables à leur valeur de départ + `set`) ; `stateAt` est une fonction pure de la position, à étendre avec les valeurs animées ; textes ancrés : `layout.els[id].near` + `size` à recalculer autour de l'encre de l'ancre quand elle bouge (la boîte donnée est celle des valeurs statiques) ; courbes à domaine lié (`[0, "t"]`) vides tant que `t` vaut 0 ; les valeurs vivantes `{{…}}` sont déjà évaluées à chaque image (`fillLive`).
 
 ## Reste (voir `docs/PLAN.md`)
-- Sessions S04 à S31 (blocs B à L), tous dans le premier prototype.
+- Sessions S05b, S05c, puis S06 à S35 (blocs C à L), tous dans le premier prototype.
 - Prévu dans le module fournisseurs, pas encore fait : limiteur par jetons par minute (S08), file à priorités et limiteur partagé Redis (bloc L) ; point d'accroche : `CallLimiter._slot()`.
 - Recalage de la mesure : la formule `f_result` du cône (`\frac{dh}{dt}\Big|_{h=5} = …`) dépasse de 1 px sa boîte prévue dans le navigateur, quelle que soit la police (corrigé par décalage) ; à regarder dans `tex.py` (`\Big|` avec indice) si d'autres formules font pareil.
 ight|_{h=5} = …`) dépasse de 1 px sa boîte prévue dans le navigateur (corrigé par décalage) ; à regarder dans `tex.py` si d'autres formules avec `\left. … 
