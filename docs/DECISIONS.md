@@ -129,6 +129,7 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Réduction de charge : cache des voix par hash, bibliothèque réutilisée, génération progressive (l'élève regarde pendant que la suite s'écrit).
 - Serveur : FastAPI asynchrone, streaming (SSE), pool de connexions Postgres dimensionné ; **limiteur partagé (Redis) dès qu'il y a plusieurs processus** (bloc L).
 - Objectif de départ, à recaler avec les mesures : **100 leçons en génération simultanée, 1 000 élèves connectés** sur un VPS. Test de charge avec des fournisseurs simulés (latences réalistes) en S15 (petit) et au bloc L (complet).
+- **Limites Anthropic relevées le 29/11/2026** (niveau « Start », organisation entière, par groupe de modèles) : 2 M jetons d'entrée / min, 400 k jetons de sortie / min, 4 000 requêtes / min. Avec ≈ 3 500 jetons de sortie par minute de leçon, la sortie permet ≈ 110 minutes de leçon générées par minute : assez pour l'objectif de 100 leçons en génération simultanée. Ces limites sont partagées avec Carrieretudes (même organisation) ; S08 les met en configuration et peut réserver une part au workspace griboard.
 - Avant le lancement : monter les paliers d'API (Anthropic, Google, OpenRouter) et demander les hausses de quota nécessaires ; suivre file, attente, erreurs 429 et bascules dans la page admin.
 
 ## Bloc B — Format du scénario (29/11/2026)
