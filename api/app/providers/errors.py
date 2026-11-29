@@ -1,0 +1,48 @@
+"""Provider errors, shared by every adapter.
+
+Real adapters (S08, S11) translate their SDK errors into these classes so that
+the limiter can decide what to retry without knowing the SDK.
+"""
+
+
+class ProviderError(Exception):
+    """Base class for every provider failure."""
+
+
+class UnknownProviderError(ProviderError, ValueError):
+    """The configuration names a provider that does not exist."""
+
+    def __init__(self, kind: str, name: str, known: list[str]) -> None:
+        choices = ", ".join(sorted(known))
+        super().__init__(
+            f"Unknown {kind} provider {name!r}: set {kind.upper()}_PROVIDER to one of: {choices}"
+        )
+        self.kind = kind
+        self.name = name
+
+
+class ProviderHTTPError(ProviderError):
+    """An HTTP-level error from a provider. 429 and 5xx are retried."""
+
+    def __init__(self, status: int, message: str = "", retry_after_s: float | None = None) -> None:
+        super().__init__(f"HTTP {status}" + (f": {message}" if message else ""))
+        self.status = status
+        self.retry_after_s = retry_after_s
+
+    @property
+    def retryable(self) -> bool:
+        return self.status == 429 or 500 <= self.status <= 599
+
+
+class ProviderTimeoutError(ProviderError):
+    """A call took longer than PROVIDER_TIMEOUT_S."""
+
+
+class ProviderRetriesExhaustedError(ProviderError):
+    """Every attempt failed with a retryable error; the last one is chained."""
+
+    def __init__(self, provider: str, attempts: int, last: ProviderHTTPError) -> None:
+        super().__init__(f"{provider}: gave up after {attempts} attempts (last error: {last})")
+        self.provider = provider
+        self.attempts = attempts
+        self.last = last
