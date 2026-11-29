@@ -19,12 +19,15 @@ Tableau virtuel **1600 × 900** en paysage, mis à l'échelle de l'écran. Origi
 |---|---|---|
 | Bande du sous-titre | 0, 828, 1600, 72 (8 % de la hauteur) | tous |
 | Coin des miniatures | 0, 0, 320, 180 | tous **sauf le premier** |
+| Coin de la fiche | 1376, 0, 224, 112 | tous |
+
+Le **coin de la fiche** (en haut à droite) garde les fiches collées repliées : une petite feuille penchée de 176 × 80 avec son titre, assez de place pour en empiler deux ou trois. Les zones par défaut s'arrêtent avant lui.
 
 **Zones par défaut** (marge de 24 ; le corps s'arrête à y = 804, 24 au-dessus de la bande du sous-titre) :
 
 | Zone | 1er tableau | Tableaux suivants |
 |---|---|---|
-| `title` | 24, 24, 1552, 88 | 344, 24, 1232, 88 |
+| `title` | 24, 24, 1328, 88 | 344, 24, 1008, 88 |
 | `left` | 24, 128, 752, 676 | 24, 196, 752, 608 |
 | `right` | 824, 128, 752, 676 | identique |
 | `aside` (tiers gauche) | 24, 128, 480, 676 | 24, 196, 480, 608 |
@@ -32,8 +35,8 @@ Tableau virtuel **1600 × 900** en paysage, mis à l'échelle de l'écran. Origi
 | `full` | 24, 128, 1552, 676 | 24, 196, 1552, 608 |
 
 Les zones sont des alternatives : elles peuvent se recouvrir entre elles, c'est leur **contenu** qui ne doit pas se chevaucher (contrôlé en S03). On peut ajouter ou redéfinir une zone (`{"id", "x", "y", "w", "h"}`) :
-- dans `header.zones` : vaut pour tous les tableaux, donc ne doit toucher ni la bande du sous-titre ni le coin des miniatures ;
-- dans `board.zones` d'une étape qui ouvre un tableau : vaut pour ce tableau seulement (le premier tableau peut utiliser le coin).
+- dans `header.zones` : vaut pour tous les tableaux, donc ne doit toucher ni la bande du sous-titre, ni le coin des miniatures, ni le coin de la fiche ;
+- dans `board.zones` d'une étape qui ouvre un tableau : vaut pour ce tableau seulement (le premier tableau peut utiliser le coin des miniatures, jamais celui de la fiche).
 
 **Plusieurs tableaux** : une étape peut commencer par `"board": {"id": "b2"}` ; le tableau précédent se rétracte en miniature. La première étape ouvre toujours un tableau. Un élément appartient au tableau ouvert quand il est dessiné ; on ne peut plus le désigner depuis un autre tableau.
 
@@ -50,7 +53,7 @@ Deux familles, discriminées par `type`.
 | `text` | `text`, `at`, `size` (`s`, `m` défaut, `l`, `xl`) | LaTeX en ligne entre `$…$` ; valeur vivante `{{expr}}` |
 | `math` | `tex`, `at`, `size` | formule affichée (MathJax) |
 | `list` | `items` (1 à 8), `at`, `ordered`, `size` | puces ou numéros |
-| `note` | `title`, `lines` (≤ 8), `sketch` (≤ 12 dessins), `side` (`right` défaut, `left`) | **fiche collée**, placée par le code en haut du côté choisi, légèrement penchée ; le croquis est en coordonnées locales 280 × 180 |
+| `note` | `title`, `lines` (≤ 8), `sketch` (≤ 12 dessins), `open` (vrai par défaut) | **fiche collée** : repliée dans le coin de la fiche ; dessinée, elle s'affiche **dépliée par-dessus le tableau** pendant le temps où elle est introduite, puis se replie (`open: false` : directement repliée) ; l'élève la rouvre d'un clic. Croquis en coordonnées locales 280 × 180. Le contenu déplié n'est pas soumis au contrôle des chevauchements |
 
 **Dessins** — en coordonnées libres. Style commun : `color`, `role`, `width` (3), `dash` ; formes pleines : `fill`, `fill_opacity` (1).
 
@@ -88,7 +91,7 @@ Un **temps** (`beat`) = une phrase dite (`say`, non vide) + les actions faites p
 
 Une action ne désigne qu'un élément **déjà dessiné** (temps précédent, ou action précédente du même temps), **pas effacé** et **sur le tableau courant**.
 
-**Superpositions voulues** : `overlaps: [{"ids": ["water", "cone_l"], "why": "l'eau touche la paroi"}]`, sur l'étape où la superposition apparaît. Tout le reste devra être sans chevauchement (S03), y compris pendant les animations.
+**Superpositions voulues** : `overlaps: [{"ids": ["water", "cone_l"], "why": "l'eau touche la paroi"}]`, sur l'étape où la superposition apparaît (elle vaut ensuite jusqu'à la fin). Tout le reste doit être sans chevauchement, y compris pendant les animations (voir « Contrôle géométrique »).
 
 ## Questions
 
@@ -137,7 +140,9 @@ name     := lettre (lettre | chiffre | "_")*
 
 - Noms permis : les variables, les définitions, la variable locale d'une courbe (`var`, `x` par défaut), les constantes `pi` et `e`.
 - Fonctions : `sin cos tan asin acos atan atan2 sinh cosh tanh exp ln log10 sqrt cbrt abs sign min max clamp floor ceil round`, et `if(cond, a, b)`, `and(a, b)`, `or(a, b)`, `not(a)`. Une comparaison vaut 1 (vrai) ou 0 (faux).
-- En S02 on contrôle seulement les caractères, les parenthèses et les noms ; le parseur sûr et l'évaluation arrivent en S03.
+- Parseur et évaluateur écrits à la main (`expr.py`) : l'expression est découpée en jetons, analysée en arbre puis calculée avec une table fixe de fonctions ; jamais `eval`, `exec`, `compile`, d'attribut ni d'appel hors liste. Arbres et résultats sont mis en cache par expression.
+- Erreurs claires : nom ou fonction inconnus, syntaxe (`unexpected '*'`), nombre d'arguments, division par zéro, domaine (`sqrt` ou `ln` d'un négatif, puissance fractionnaire d'un négatif), valeur infinie.
+- Valeur vivante sans décimales précisées (`{{h}}`) : au plus 2 décimales, zéros finaux retirés ; virgule décimale en français.
 
 ## Génération progressive
 
@@ -148,7 +153,7 @@ Le scénario est `{"header": …, "steps": […]}`. Le modèle écrit d'abord l'
 
 Puis les **étapes une par une**, dans l'ordre du plan (même `id`, même `kind`). Chaque étape est **autonome** : elle ne désigne que l'en-tête ou des éléments des étapes précédentes. Le code valide chaque étape seule (`validate_step(étape, en-tête, étapes_précédentes)`) : la leçon démarre sur la première pendant que les suivantes s'écrivent.
 
-## Ce que contrôle la validation (S02)
+## Ce que contrôle la validation de structure (S02)
 
 Structure (Pydantic) : types, champs inconnus, bornes, longueurs, motifs (identifiants, couleurs, expressions), question ↔ `kind`, QCM ↔ réponse `choice`. Contexte (`check.py`) : identifiants uniques, éléments, variables et zones existants, références vers le passé seulement, tableau courant, éléments effacés ou seulement dans une solution, étapes conformes au plan, zones hors des zones réservées, points en coordonnées numériques directes hors de la bande du sous-titre, du coin des miniatures et du tableau. Chaque erreur donne son chemin, avec les `id` entre accolades :
 
@@ -157,7 +162,46 @@ steps[0]{s1}.beats[0].do[0].el{title}.x: Extra inputs are not permitted
 steps[1]{s2}.beats[0].do[1].el{surface}.cy: unknown function 'eval' in 'eval(h)'
 ```
 
-Hors périmètre de S02 : chevauchements, contraste, mesure des textes, parseur d'expressions, recalcul SymPy (S03).
+Hors périmètre (S03b) : contraste clair et sombre, validité et mesure exacte du LaTeX, recalcul des valeurs affichées par SymPy, vérification des réponses attendues, endpoint.
+
+## Tailles et placement des textes
+
+Tailles en pixels virtuels : `s` = 24, `m` = 32, `l` = 44, `xl` = 60. Chaque caractère est mesuré avec **la plus large des quatre polices** proposées à l'élève (Shadows Into Light Two, Kalam, Caveat, Lexend ; fichiers et licences OFL dans `api/app/assets/fonts/`, lus avec `fontTools`) ; hauteur d'une ligne = la plus haute des quatre (environ 1,6 × la taille). Les formules LaTeX ont une boîte estimée **prudemment** (élargie de 10 %) ; la mesure exacte vient en S03b, puis le navigateur revérifie (S04). Une marge de 4 px entoure chaque texte.
+
+Règles de rangement (`layout.py`, à reproduire à l'identique par le lecteur) :
+- **dans une zone** : aligné à gauche, sous l'élément le plus bas de la même zone encore visible (ou en haut de la zone s'il n'y en a pas), 16 px plus bas. Effacer un élément du milieu ne fait pas remonter les suivants ; tout effacer fait repartir du haut. Un texte trop long passe à la ligne à la largeur de la zone (une formule `$…$` n'est jamais coupée) ;
+- **à côté d'un élément** (`near`) : centré sous ou au-dessus de sa boîte d'encre, ou centré verticalement à gauche ou à droite, à `gap` px ; il suit l'élément s'il bouge ; passage à la ligne à 480 px ;
+- **valeur vivante** `{{expr}}` : mesurée avec sa valeur la plus large sur les plages `[min, max]` des variables ;
+- **encadré « À toi »** d'une question (`ask:<étape>`) : étiquette, énoncé, puis les choix en pastilles côte à côte (« A. … »), placé par `question.at` ; il apparaît après les temps de l'étape et disparaît à la fin de l'étape ;
+- les éléments d'une **solution** gardent leur place même si la solution n'est pas montrée (une seule mise en page pour les deux parcours).
+
+Repères (`axes`) : axes en bas et à gauche du cadre, avec flèches ; graduations « rondes » (pas de 1, 2 ou 5 × 10ⁿ, environ 5 par axe) en taille `s`, sous l'axe horizontal et à gauche de l'axe vertical ; `xlabel` aligné à droite sous les graduations, `ylabel` au-dessus de la flèche verticale. Une courbe est coupée au cadre de son repère.
+
+## Contrôle géométrique (S03)
+
+`validate.py` rejoue la leçon (`timeline.py`) et contrôle **chaque instant échantillonné, tableau par tableau** :
+- un instant à la fin de chaque temps, et un juste avant chaque effacement ; les actions d'un temps se font dans l'ordre ;
+- `animate` : la variable va de sa valeur à `to` ; `clock` : elle court vers sa borne (`max` si `rate > 0`, `min` sinon) ; la durée d'un temps n'étant connue qu'une fois dit, la variable peut ensuite valoir n'importe quoi entre son départ et la borne, jusqu'au prochain `set` ou `animate` ; `rate: 0` l'arrête quelque part dans cette plage ;
+- un mouvement est échantillonné en **13 points** (début, fin et 11 intermédiaires), toutes les variables en même temps : un dessin qui bouge (camion) est contrôlé sur toute sa trajectoire.
+
+Contrôles sur l'**encre** réelle (traits avec leur épaisseur, surfaces remplies, boîtes des textes), pas sur les boîtes englobantes :
+- tout reste dans le tableau (`out_of_board`) ; rien dans les zones réservées (`reserved`) ;
+- aucun chevauchement entre éléments visibles en même temps, sauf paires déclarées dans `overlaps` (`overlap`) ; se toucher compte ;
+- zone qui déborde, en hauteur ou en largeur (`zone_overflow`) ; expression qui échoue à un instant (`expr`).
+
+**Corrections automatiques** des petits cas : un texte placé à côté d'un élément change de côté ou d'écart (+16, +32, +48 px) ; un texte de zone passe dans une autre zone assez large du tableau (la plus proche d'abord). Le code essaie d'abord les textes ancrés, garde l'essai qui laisse le moins d'erreurs, recommence, et s'arrête quand plus rien ne s'améliore (au plus 40 essais). Les dessins ne sont jamais déplacés.
+
+**Rapport** : `validate_scenario(brut)` et `validate_step(brut, en-tête, étapes_précédentes)` (génération progressive : seuls les instants et les textes de la nouvelle étape sont concernés) rendent `ok`, les **corrections faites**, les **erreurs** à renvoyer au modèle et le scénario (ou l'étape) corrigé. Les erreurs de structure (S02) sortent avec le type `schema`. Format compact, prévu pour le prompt de reprise (S08) :
+
+```json
+{"ok": false,
+ "fixes": [{"step": "s1", "id": "lbl_h", "msg": "side right -> above ('lbl_h' and 'f_deriv' overlap)"}],
+ "errors": [{"type": "overlap", "step": "s1", "beat": "beats[1]", "ids": ["cone_l", "crate"],
+             "msg": "'cone_l' and 'crate' overlap",
+             "suggest": "move `crate` 136 px right, or declare the overlap with `cone_l` if wanted"}]}
+```
+
+`beat` vaut `beats[i]`, `question` (l'encadré « À toi ») ou `solution[i]`. Suggestions chiffrées : « move `id` N px <sens> » pour un dessin, « use zone `z` » ou « erase … first » pour une zone pleine, autre côté ou plus grand écart pour un texte ancré.
 
 ## Exemple court commenté
 

@@ -5,6 +5,7 @@ references to existing elements, variables and zones, references to the past onl
 and plain coordinates outside the reserved areas.
 """
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -370,7 +371,7 @@ def _step(ctx: _Ctx, path: str, step: Step) -> None:
 
 def _free(expr: str) -> set[str]:
     """Free symbols of an expected expression (anything that is not a function call)."""
-    return {m.group(1) for m in ex.IDENT.finditer(expr) if not m.group(2)}
+    return {m.group(1) for m in re.finditer(ex.IDENT, expr) if not m.group(2)}
 
 
 def _replay(header: Header, steps: list[Step]) -> _Ctx:

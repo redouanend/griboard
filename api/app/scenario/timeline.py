@@ -1,0 +1,201 @@
+"""Replay of a scenario, step by step and beat by beat, into frames to check.
+
+A frame is a moment of the lesson: the board shown, the elements visible on it in drawing
+order, and samples of the variables (one sample when nothing moves; start, end and
+intermediate points when a variable is animated or runs on a clock). Each beat gives a frame
+before every erase and one at its end; actions of a beat run in order, motions of a beat
+are sampled over the whole beat (prudent).
+
+Conventions (shared with the player, S04):
+- `animate` moves a variable from its current value to `to`; afterwards it equals `to`;
+- `clock` runs a variable towards its bound (max if rate > 0, min if rate < 0); since beat
+  durations are only known once spoken, afterwards the variable may hold any value between
+  its start and that bound, until `set` or `animate` gives it a value again (`rate: 0`
+  stops the clock where it is: still any value of that range);
+- a question shows its "À toi" box (`ask:<step id>`) after the step's beats, then its
+  solution; the box goes away at the end of the step, the solution's elements stay;
+- the solution's elements are always replayed, so the space they take is kept even when the
+  solution is not shown (one layout for both paths).
+"""
+
+from dataclasses import dataclass, field
+
+from .expr import ExprError, evaluate
+from .models import Animate, Beat, Clock, Draw, Erase, Header, Scenario, SetVar
+
+SAMPLES = 13  # samples of a motion: start, end and 11 intermediate points
+
+
+@dataclass(frozen=True)
+class Frame:
+    step: int  # index in scenario.steps
+    beat: str  # "beats[i]", "question" or "solution[i]"
+    board: int  # board index (0 = first board)
+    visible: tuple[str, ...]  # element ids in drawing order (ask boxes: "ask:<step>")
+    envs: tuple[tuple[tuple[str, float], ...], ...]  # variable samples (vars and defs)
+
+
+@dataclass
+class Drawn:
+    """An element (or a question box) as the timeline met it."""
+
+    id: str
+    el: object  # pydantic element, or the Question for an ask box
+    step: int
+    beat: str
+    board: int
+    order: int  # global drawing order
+    before: tuple[str, ...]  # elements visible on the board when it was drawn
+
+
+@dataclass
+class ExprIssue:
+    step: int
+    beat: str
+    name: str
+    msg: str
+
+
+@dataclass
+class _Var:
+    lo: float  # current value, or range of possible values
+    hi: float
+    target: float | None = None  # motion of the current beat: from (lo..hi) to target
+    dur: float = 0.0  # duration of that motion in seconds
+
+
+@dataclass
+class Timeline:
+    frames: list[Frame] = field(default_factory=list)
+    drawn: dict[str, Drawn] = field(default_factory=dict)
+    issues: list[ExprIssue] = field(default_factory=list)
+
+
+def _env(header: Header, values: dict[str, float]) -> dict[str, float]:
+    env = dict(values)
+    for d in header.defs:
+        env[d.name] = evaluate(d.expr, env)
+    return env
+
+
+class _Replay:
+    def __init__(self, scenario: Scenario):
+        self.s = scenario
+        self.header = scenario.header
+        self.vars = {v.name: _Var(v.init, v.init) for v in self.header.vars}
+        self.bounds = {v.name: (v.min, v.max) for v in self.header.vars}
+        self.out = Timeline()
+        self.boards: list[str] = []
+        self.visible: list[str] = []
+        self.order = 0
+        self.step = 0
+        self.beat = ""
+        self.dirty = False
+
+    def run(self) -> Timeline:
+        for i, step in enumerate(self.s.steps):
+            self.step = i
+            if step.board is not None:
+                self.boards.append(step.board.id)
+                self.visible = []
+            for b, beat in enumerate(step.beats):
+                self.play(f"beats[{b}]", beat)
+            if step.question is not None:
+                ask = f"ask:{step.id}"
+                self.beat = "question"
+                self.add(ask, step.question)
+                self.frame()
+                for b, beat in enumerate(step.question.solution):
+                    self.play(f"solution[{b}]", beat)
+                self.visible.remove(ask)
+        return self.out
+
+    def add(self, el_id: str, el) -> None:
+        board = len(self.boards) - 1
+        before = tuple(self.visible)
+        self.out.drawn[el_id] = Drawn(el_id, el, self.step, self.beat, board, self.order, before)
+        self.order += 1
+        self.visible.append(el_id)
+        self.dirty = True
+
+    def play(self, label: str, beat: Beat) -> None:
+        self.beat = label
+        for act in beat.do:
+            if isinstance(act, Draw):
+                self.add(act.el.id, act.el)
+            elif isinstance(act, Erase):
+                if self.dirty:
+                    self.frame()
+                self.visible = [v for v in self.visible if v not in act.ids]
+            elif isinstance(act, SetVar):
+                self.vars[act.var] = _Var(act.value, act.value)
+            elif isinstance(act, Animate):
+                var = self.vars[act.var]
+                self.vars[act.var] = _Var(var.lo, var.hi, act.to, act.dur)
+            elif isinstance(act, Clock):
+                var = self.vars[act.var]
+                lo, hi = self.bounds[act.var]
+                if act.rate == 0:
+                    self.vars[act.var] = _Var(var.lo, var.hi)
+                else:
+                    bound = hi if act.rate > 0 else lo
+                    start = var.hi if act.rate > 0 else var.lo
+                    self.vars[act.var] = _Var(
+                        var.lo, var.hi, bound, abs(bound - start) / abs(act.rate)
+                    )
+        self.frame()
+        for name, var in self.vars.items():  # end of the beat: motions are over
+            if var.target is not None:
+                if name in self._clocked(beat):
+                    self.vars[name] = _Var(min(var.lo, var.target), max(var.hi, var.target))
+                else:
+                    self.vars[name] = _Var(var.target, var.target)
+
+    @staticmethod
+    def _clocked(beat: Beat) -> set[str]:
+        last: dict[str, str] = {}
+        for act in beat.do:
+            if isinstance(act, Animate | SetVar | Clock):
+                last[act.var] = act.do
+        return {n for n, d in last.items() if d == "clock"}
+
+    def samples(self) -> list[dict[str, float]]:
+        moving = {n: v for n, v in self.vars.items() if v.target is not None or v.lo != v.hi}
+        if not moving:
+            return [{n: v.lo for n, v in self.vars.items()}]
+        total = max([v.dur for v in moving.values()] + [1.0])
+        out = []
+        for k in range(SAMPLES):
+            tau = total * k / (SAMPLES - 1)
+            values = {}
+            for n, v in self.vars.items():
+                if v.target is not None:
+                    p = 1.0 if v.dur == 0 else min(1.0, tau / v.dur)
+                    start = v.lo + (v.hi - v.lo) * k / (SAMPLES - 1)
+                    values[n] = start + (v.target - start) * p
+                else:
+                    values[n] = v.lo + (v.hi - v.lo) * k / (SAMPLES - 1)
+            out.append(values)
+        return out
+
+    def frame(self) -> None:
+        self.dirty = False
+        envs = []
+        for values in self.samples():
+            try:
+                env = _env(self.header, values)
+            except ExprError as err:
+                self.out.issues.append(ExprIssue(self.step, self.beat, "header.defs", str(err)))
+                continue
+            envs.append(tuple(sorted(env.items())))
+        envs = tuple(dict.fromkeys(envs))  # drop repeated samples, keep order
+        if not envs:
+            return
+        self.out.frames.append(
+            Frame(self.step, self.beat, len(self.boards) - 1, tuple(self.visible), envs)
+        )
+
+
+def replay(scenario: Scenario) -> Timeline:
+    """Frames of a (structurally valid) scenario."""
+    return _Replay(scenario).run()

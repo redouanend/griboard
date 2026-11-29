@@ -18,3 +18,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Contrôles structurels avec chemins `steps[i]{id}.beats[j].do[k].el{id}.champ` ; validation étape par étape pour la génération progressive.
 - Export JSON Schema + types TS (`json-schema-to-typescript`, tuples 2020-12 convertis au vol), contrôle « à jour » en CI.
 - Trois exemples (cône, pont, gradient) et `docs/SCENARIO.md` (dont la grammaire des expressions). 62 tests pytest, 8 tests Vitest.
+
+## S03 — 29/11/2026 — Validateur, partie 1 : géométrie (Claude Code)
+- Fiche collée repliable dans le coin réservé en haut à droite (`note.open`, plus de `side`), zone `title` raccourcie ; schéma et types régénérés.
+- Parseur et évaluateur d'expressions restreints (`expr.py`), rejeu temps par temps (`timeline.py`), mesure avec les 4 polices de l'élève (`metrics.py`, `fontTools`, polices OFL committées), rangement des textes (`layout.py`), encre des dessins et collisions (`shapes.py`), contrôles, corrections automatiques et rapport (`validate.py`).
+- Les trois exemples corrigés passent sans erreur ni correction ; cas cassés couverts (zone qui déborde, étiquette sur une courbe, camion sur une valeur, bande du sous-titre, coins des miniatures et de la fiche, superposition déclarée, petite collision corrigée, grosse collision avec suggestion, expressions). 132 tests pytest, 8 Vitest.
+- Écarts : `open` (booléen) au lieu de `open_at` ; encre et collisions dans un module à part (`shapes.py`) plutôt que dans `layout.py` ; tests de géométrie un peu plus lents que prévu (≈ 10 s sur la machine de dev, polices et rejeu compris).
+

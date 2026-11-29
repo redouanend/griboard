@@ -223,7 +223,11 @@ export interface ListEl {
   size?: "s" | "m" | "l" | "xl";
 }
 /**
- * Sticky note taped on the side, slightly tilted (placed by the code).
+ * Sticky note: folded in the reserved top-right corner (small tilted sheet, its title).
+ *
+ * When drawn, it is shown unfolded over the board during that beat, then folds back into
+ * the corner (`open: false`: it appears folded at once). The student reopens it by a click.
+ * The unfolded content is drawn over the board on demand: no overlap check.
  *
  * This interface was referenced by `Scenario`'s JSON-Schema
  * via the `definition` "Note".
@@ -244,7 +248,7 @@ export interface Note {
   sketch?: (
     Line | Arrow | Path | Circle | Ellipse | RectEl | Polygon | Dot | Axes | Curve | Brace | Group
   )[];
-  side?: "left" | "right";
+  open?: boolean;
 }
 /**
  * This interface was referenced by `Scenario`'s JSON-Schema
@@ -586,7 +590,7 @@ export interface NumberAnswer {
   unit?: string | null;
 }
 /**
- * Expression compared symbolically (SymPy, S03); free symbols allowed.
+ * Expression compared symbolically (SymPy, S03b); free symbols allowed.
  *
  * This interface was referenced by `Scenario`'s JSON-Schema
  * via the `definition` "ExprAnswer".

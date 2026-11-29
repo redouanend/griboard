@@ -21,7 +21,8 @@
       {"name": "dhdt", "expr": "25 / (2 * pi * max(h, 0.5)^2)", "unit": "ft/min"}
     ],
     "zones": [
-      {"id": "calc", "x": 520, "y": 128, "w": 560, "h": 676}
+      {"id": "calc", "x": 560, "y": 128, "w": 500, "h": 676},
+      {"id": "q", "x": 1072, "y": 128, "w": 504, "h": 280}
     ]
   },
   "steps": [
@@ -59,7 +60,8 @@
         {"ids": ["rim", "cone_l"], "why": "le bord du cône rejoint ses côtés"},
         {"ids": ["rim", "cone_r"], "why": "le bord du cône rejoint ses côtés"},
         {"ids": ["cone_l", "cone_r"], "why": "les côtés se rejoignent à la pointe"},
-        {"ids": ["radius", "rim"], "why": "le rayon est tracé dans le bord"}
+        {"ids": ["radius", "rim"], "why": "le rayon est tracé dans le bord"},
+        {"ids": ["radius", "cone_r"], "why": "le rayon va jusqu'au bord du cône"}
       ]
     },
     {
@@ -77,7 +79,7 @@
         {
           "say": "À côté, je trace la hauteur d'eau en fonction du temps.",
           "do": [
-            {"do": "draw", "el": {"type": "axes", "id": "ax", "x": 1160, "y": 470, "w": 380, "h": 290, "xr": [0, 90], "yr": [0, 10], "xlabel": "t (min)", "ylabel": "h (ft)", "width": 2}},
+            {"do": "draw", "el": {"type": "axes", "id": "ax", "x": 1160, "y": 440, "w": 380, "h": 290, "xr": [0, 90], "yr": [0, 10], "xlabel": "t (min)", "ylabel": "h (ft)", "width": 2}},
             {"do": "draw", "el": {"type": "curve", "id": "h_curve", "on": "ax", "fn": "cbrt(75 * x / (2 * pi))", "domain": [0, "t"], "color": "#2E86C1", "role": "water"}},
             {"do": "draw", "el": {"type": "point", "id": "h_dot", "on": "ax", "x": "t", "y": "h", "color": "#2E86C1", "role": "water"}}
           ]
@@ -105,7 +107,10 @@
         {"ids": ["water", "radius"], "why": "cône plein : l'eau atteint le rayon"},
         {"ids": ["surface", "rim"], "why": "cône plein : la surface rejoint le bord"},
         {"ids": ["h_curve", "ax"], "why": "la courbe est dans son repère"},
-        {"ids": ["h_dot", "h_curve"], "why": "le point suit la courbe"}
+        {"ids": ["h_dot", "h_curve"], "why": "le point suit la courbe"},
+        {"ids": ["h_dot", "ax"], "why": "le point part de l'origine du repère"},
+        {"ids": ["water", "rim"], "why": "cône plein : l'eau atteint le bord"},
+        {"ids": ["surface", "radius"], "why": "cône plein : la surface atteint le rayon"}
       ]
     },
     {
@@ -171,7 +176,7 @@
       ],
       "question": {
         "ask": "Combien vaut $\\frac{dh}{dt}$ quand $h = 5$ ft ?",
-        "at": {"zone": "calc"},
+        "at": {"zone": "q"},
         "answer": {"type": "number", "value": 0.159, "tol": 0.003, "unit": "ft/min"},
         "hints": [
           "Remplace dV/dt par 2 et h par 5 dans la dernière ligne.",
@@ -189,14 +194,14 @@
       "beats": [
         {
           "say": "Le résultat : un sur deux pi, environ zéro virgule seize pied par minute.",
-          "do": [{"do": "draw", "el": {"type": "math", "id": "f_result", "tex": "\\frac{dh}{dt}\\Big|_{h=5} = \\frac{1}{2\\pi} \\approx 0{,}16 \\text{ ft/min}", "at": {"zone": "calc"}, "color": "#27AE60", "role": "result"}}]
+          "do": [{"do": "draw", "el": {"type": "math", "id": "f_result", "tex": "\\frac{dh}{dt}\\Big|_{h=5} = \\frac{1}{2\\pi} \\approx 0{,}16 \\text{ ft/min}", "at": {"zone": "q"}, "color": "#27AE60", "role": "result"}}]
         },
         {
           "say": "Revenons au moment où l'eau est à cinq pieds : c'est ce point de la courbe.",
           "do": [
             {"do": "animate", "var": "t", "to": 10.47, "dur": 3},
             {"do": "highlight", "id": "h_dot"},
-            {"do": "draw", "el": {"type": "text", "id": "rate_val", "text": "dh/dt ≈ {{dhdt:2}} ft/min", "at": {"near": "h_val", "side": "below"}, "size": "s", "color": "#27AE60", "role": "result"}}
+            {"do": "draw", "el": {"type": "text", "id": "rate_val", "text": "dh/dt ≈ {{dhdt:2}} ft/min", "at": {"near": "h_val", "side": "right"}, "size": "s", "color": "#27AE60", "role": "result"}}
           ]
         },
         {
