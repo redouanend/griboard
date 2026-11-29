@@ -54,13 +54,14 @@ _Dernière mise à jour : 29/11/2026, fin de S05b (branche `s05b-niveau-visuel`,
   - Symboles : `header.symbols` + élément `use` (développé en `group` par l'API avant validation, `anchors` gardés) ; bibliothèque `lib:` de 33 symboles (`api/app/scenario/library.py`, `api/app/scenario/symbols/*.json`, avec `params`, `if`, `repeat`, `alias`, `source`, `licence`, `priority`) dont le bonhomme paramétrable ; `GET /scenario/symboles` et page `/dev/symboles`.
   - Nettoyage : mode développeur décoché par défaut (`?dev=1`), fiche sombre « papier », remplissages sombres à teinte et saturation gardées (luminosité OKLCH 0,62–0,80), vrai signe moins (textes et valeurs vivantes), indice-mot LaTeX corrigé en `	ext{…}` (correction signalée).
   - Exemples refaits (ids et ordre des actions gardés) : cône (robinet, filet, eau en dégradé, cote, ligne de rappel horizontale vers la courbe, repère aligné sur le cône), pont (treillis, appuis fixe et à rouleaux, chaussée, vagues, camion de la bibliothèque, force P, formules à la main encadrées, appuis sur le tableau 2), gradient (reflet, flèche de pas, pas marqués, annotation). 0 erreur, 0 correction.
-  - Tests : 224 pytest (14 nouveaux), 157 Vitest (6 nouveaux) ; Playwright : nouveau `e2e/comparaison.spec.ts`, **pas exécuté** (arrêté par manque de mémoire de la machine).
+  - Tests : 224 pytest (14 nouveaux), 157 Vitest (6 nouveaux) ; Playwright : nouveau `e2e/comparaison.spec.ts` (3/3 verts, aucun écart de boîte ; planches `web/e2e/captures/comparaison-*.png`) ; la suite complète (`npm run e2e`) n'a pas été relancée (machine à court de mémoire).
 
 ## Reste de S01
 - **`docker compose up` pas vérifié** : Docker Desktop répondait « 500 Internal Server Error » à toute requête sur la machine de dev pendant la session. À vérifier par Redouane après redémarrage de Docker Desktop (http://localhost:3000 doit afficher « API : ok »). Le lancement sans Docker, lui, a été vérifié (page rendue dans Edge : « API : ok », titre « Griboard », favicon).
 
 ## Reste de S05b
-- **Lancer `npm run e2e` en entier** (dont `comparaison.spec.ts`, qui écrit `web/e2e/captures/comparaison-*.png`) : arrêté par manque de mémoire pendant la session ; les captures de comparaison n'existent pas encore.
+- **Lancer `npm run e2e` en entier** (32 + 3 tests) : pas relancé, la machine manquait de mémoire.
+- Encore en dessous des références (vu sur les planches) : treillis du pont terne en sombre (diagonales peu visibles) ; `20 R2 = 100 a ⇒ R2 = 5a` encore en MathJax ; pas d'annotation « moment sous le camion » ; cône sans cote h vivante (seulement « 10 ft ») et annotations « vite… / …puis lent » réduites à « vite… » ; pas de fiche papier ligné à gauche ; titre droit (pas penché).
 - Pas encore fait : point d'accroche utilisable par `near` (seulement `from` / `to`) ; étiquette intégrée à `dimension` et à la flèche de force (texte ancré à la place) ; pendule, engrenage, vérin, fondation.
 
 ## Prochaine session
