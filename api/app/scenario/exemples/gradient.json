@@ -37,7 +37,7 @@
           "say": "Un modèle se trompe plus ou moins selon son paramètre w. On mesure cette erreur par un coût J.",
           "do": [
             {"do": "draw", "el": {"type": "text", "id": "title", "text": "La descente de gradient", "at": {"zone": "title"}, "size": "l"}},
-            {"do": "draw", "el": {"type": "axes", "id": "ax", "x": 80, "y": 150, "w": 820, "h": 620, "xr": [-1, 7], "yr": [0, 18], "xlabel": "w", "ylabel": "J(w)", "width": 2}},
+            {"do": "draw", "el": {"type": "axes", "id": "ax", "x": 80, "y": 160, "w": 820, "h": 560, "xr": [-1, 7], "yr": [0, 18], "xlabel": "w", "ylabel": "J(w)", "width": 2}},
             {"do": "draw", "el": {"type": "curve", "id": "cost", "on": "ax", "fn": "(x - 3)^2 + 1", "domain": [-1, 7], "color": "#2874A6", "width": 4}}
           ]
         },
@@ -45,7 +45,7 @@
           "say": "Le but : trouver le w tout en bas de la vallée, là où le coût est minimal.",
           "do": [
             {"do": "draw", "el": {"type": "point", "id": "min_dot", "on": "ax", "x": 3, "y": 1, "color": "#27AE60", "role": "result"}},
-            {"do": "draw", "el": {"type": "text", "id": "min_lbl", "text": "minimum", "at": {"near": "min_dot", "side": "below"}, "size": "s", "color": "#27AE60", "role": "result"}},
+            {"do": "draw", "el": {"type": "text", "id": "min_lbl", "text": "minimum", "at": {"near": "min_dot", "side": "above", "gap": 24}, "size": "s", "color": "#27AE60", "role": "result"}},
             {"do": "draw", "fade": true, "el": {"type": "note", "id": "rule", "title": "La règle", "lines": ["$w \\leftarrow w - \\eta\\, J'(w)$", "$\\eta$ : le learning rate (taille du pas)"]}}
           ]
         }
@@ -119,8 +119,8 @@
         "at": {"zone": "side"},
         "answer": {"type": "choice", "index": 1},
         "choices": [
-          "Elle descend plus vite et se pose au fond",
-          "Elle saute d'un bord à l'autre et peut s'éloigner du fond",
+          "Elle se pose plus vite",
+          "Elle saute d'un bord à l'autre",
           "Elle ne bouge plus"
         ],
         "hints": ["Un pas trop long fait dépasser le fond de la vallée."],
@@ -174,7 +174,7 @@
       "id": "s7",
       "kind": "question",
       "beats": [
-        {"say": "À toi de faire un pas à la main.", "do": [{"do": "set", "var": "k", "value": 0}, {"do": "set", "var": "lr", "value": 0.1}]}
+        {"say": "J'efface nos observations : à toi de faire un pas à la main.", "do": [{"do": "erase", "ids": ["obs_ok", "obs_big", "obs_small", "lr_val"]}, {"do": "set", "var": "k", "value": 0}, {"do": "set", "var": "lr", "value": 0.1}]}
       ],
       "question": {
         "ask": "$J(w) = (w-3)^2 + 1$, on part de $w = 1$ avec $\\eta = 0{,}1$. Que vaut $w$ après un pas ?",
@@ -199,8 +199,7 @@
         {
           "say": "À retenir : tout se joue sur le learning rate.",
           "do": [
-            {"do": "erase", "ids": ["obs_ok", "obs_big", "obs_small"]},
-            {"do": "draw", "el": {"type": "list", "id": "recap", "items": ["trop grand : oscille ou diverge", "trop petit : très lent", "bien choisi : descend vite et se pose"], "at": {"zone": "side"}}}
+            {"do": "draw", "el": {"type": "list", "id": "recap", "items": ["trop grand : oscille ou diverge", "trop petit : très lent", "bien choisi : descend vite et se pose"], "at": {"zone": "side"}, "size": "s"}}
           ]
         },
         {

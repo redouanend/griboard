@@ -1165,7 +1165,7 @@
     },
     "ExprAnswer": {
       "additionalProperties": false,
-      "description": "Expression compared symbolically (SymPy, S03); free symbols allowed.",
+      "description": "Expression compared symbolically (SymPy, S03b); free symbols allowed.",
       "properties": {
         "type": {
           "const": "expr",
@@ -1737,7 +1737,7 @@
     },
     "Note": {
       "additionalProperties": false,
-      "description": "Sticky note taped on the side, slightly tilted (placed by the code).",
+      "description": "Sticky note: folded in the reserved top-right corner (small tilted sheet, its title).\n\nWhen drawn, it is shown unfolded over the board during that beat, then folds back into\nthe corner (`open: false`: it appears folded at once). The student reopens it by a click.\nThe unfolded content is drawn over the board on demand: no overlap check.",
       "properties": {
         "color": {
           "anyOf": [
@@ -1854,13 +1854,9 @@
           "maxItems": 12,
           "type": "array"
         },
-        "side": {
-          "default": "right",
-          "enum": [
-            "left",
-            "right"
-          ],
-          "type": "string"
+        "open": {
+          "default": true,
+          "type": "boolean"
         }
       },
       "required": [

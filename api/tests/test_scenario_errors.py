@@ -212,7 +212,7 @@ def test_curve_must_be_on_an_axes():
 def test_overlap_with_unknown_element():
     raw = ex()
     raw["steps"][0]["overlaps"].append({"ids": ["rim", "ghost"], "why": "test"})
-    assert_issue(raw, "steps[0]{s1}.overlaps[4].ids[1]", "unknown element 'ghost'")
+    assert_issue(raw, "steps[0]{s1}.overlaps[5].ids[1]", "unknown element 'ghost'")
 
 
 def test_error_message_is_readable():

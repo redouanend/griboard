@@ -27,7 +27,7 @@
     {
       "id": "s1",
       "kind": "explain",
-      "board": {"id": "b1", "zones": [{"id": "calc", "x": 400, "y": 480, "w": 720, "h": 324}]},
+      "board": {"id": "b1", "zones": [{"id": "calc", "x": 400, "y": 520, "w": 720, "h": 284}, {"id": "q", "x": 1180, "y": 128, "w": 396, "h": 280}]},
       "beats": [
         {
           "say": "Voici un pont de vingt mètres, posé sur deux appuis.",
@@ -115,10 +115,10 @@
       "kind": "question",
       "beats": [{"say": "Une question rapide."}],
       "question": {
-        "ask": "Camion au milieu du pont (a = 10 m) : combien vaut R1 ?",
-        "at": {"zone": "calc"},
+        "ask": "R1 quand a = 10 m ?",
+        "at": {"zone": "q"},
         "answer": {"type": "choice", "index": 1},
-        "choices": ["25 kN", "50 kN", "75 kN", "100 kN"],
+        "choices": ["25 kN", "50 kN", "75 kN"],
         "hints": ["Au milieu, le camion est aussi loin d'un appui que de l'autre."],
         "solution": [
           {"say": "Au milieu, les deux appuis se partagent le poids : cinquante kilonewtons chacun.", "do": [{"do": "animate", "var": "a", "to": 10, "dur": 2}, {"do": "highlight", "id": "lbl_r1"}]}
@@ -142,7 +142,7 @@
               {"type": "circle", "id": "t2_w2", "cx": 155, "cy": 350, "r": 10, "fill": "#34495E"},
               {"type": "arrow", "id": "t2_load", "x1": 120, "y1": 210, "x2": 120, "y2": 285, "color": "#C0392B", "role": "force"}
             ]}},
-            {"do": "draw", "el": {"type": "axes", "id": "ax_m", "x": 120, "y": 460, "w": 900, "h": 330, "xr": [0, 20], "yr": [0, 550], "xlabel": "x (m)", "ylabel": "M (kN·m)", "width": 2}}
+            {"do": "draw", "el": {"type": "axes", "id": "ax_m", "x": 120, "y": 430, "w": 900, "h": 290, "xr": [0, 20], "yr": [0, 550], "xlabel": "x (m)", "ylabel": "M (kN·m)", "width": 2}}
           ]
         },
         {
@@ -186,7 +186,8 @@
         {"ids": ["m_env", "ax_m"], "why": "la courbe est dans son repère"},
         {"ids": ["m_env", "m_tri"], "why": "la pointe du triangle est sur la courbe"},
         {"ids": ["m_dot", "m_env"], "why": "le point suit la courbe"},
-        {"ids": ["m_dot", "m_tri"], "why": "le point est la pointe du triangle"}
+        {"ids": ["m_dot", "m_tri"], "why": "le point est la pointe du triangle"},
+        {"ids": ["m_dot", "ax_m"], "why": "le point part de l'origine du repère"}
       ]
     },
     {

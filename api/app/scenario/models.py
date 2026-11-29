@@ -1,7 +1,7 @@
 """Lesson scenario, schema v1: the single source of truth (exported to JSON Schema and TS).
 
 Structure only. Context checks (references, zones, reserved areas) live in check.py;
-geometry, contrast, text measurement and expression parsing come in S03.
+geometry (placement, overlaps, reserved areas over time) in validate.py.
 """
 
 from typing import Annotated, Literal
@@ -261,14 +261,19 @@ Group.model_rebuild()
 
 
 class Note(_Ink):
-    """Sticky note taped on the side, slightly tilted (placed by the code)."""
+    """Sticky note: folded in the reserved top-right corner (small tilted sheet, its title).
+
+    When drawn, it is shown unfolded over the board during that beat, then folds back into
+    the corner (`open: false`: it appears folded at once). The student reopens it by a click.
+    The unfolded content is drawn over the board on demand: no overlap check.
+    """
 
     type: Literal["note"]
     id: Id
     title: _text(40) | None = None
     lines: list[_text(120)] = Field(default_factory=list, max_length=8)
     sketch: list[Shape] = Field(default_factory=list, max_length=12)
-    side: Literal["left", "right"] = "right"
+    open: bool = True
 
     @model_validator(mode="after")
     def _not_empty(self):
@@ -376,7 +381,7 @@ class NumberAnswer(_Model):
 
 
 class ExprAnswer(_Model):
-    """Expression compared symbolically (SymPy, S03); free symbols allowed."""
+    """Expression compared symbolically (SymPy, S03b); free symbols allowed."""
 
     type: Literal["expr"]
     value: Expr
