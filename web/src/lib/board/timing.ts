@@ -120,3 +120,36 @@ export function prevSegment(lesson: Segment[], i: number, shown: ReadonlySet<str
   for (let j = i - 1; j >= 0; j--) if (isPlayed(lesson[j], shown)) return j;
   return 0;
 }
+
+export interface AdvanceRules {
+  shown: ReadonlySet<string>; // steps whose solution is played
+  decided: ReadonlySet<string>; // questions answered (the lesson goes on after their box)
+  pauseAtStepEnd?: boolean;
+  overtime?: number; // a motion still running at the end of the lesson: played to its end
+}
+
+/** Position `dt` seconds (at 1x, already multiplied by the speed) after `pos`, and why it
+ * stopped if it did: a question waits, the lesson ends, or a step ends (test option). */
+export function advance(
+  lesson: Segment[],
+  pos: { seg: number; t: number },
+  dt: number,
+  rules: AdvanceRules,
+): { pos: { seg: number; t: number }; stop: "ask" | "end" | "step" | null } {
+  let i = pos.seg;
+  let t = pos.t + dt;
+  const overtime = rules.overtime ?? 0;
+  while (t >= lesson[i].dur) {
+    const cur = lesson[i];
+    if (cur.kind === "ask" && !rules.decided.has(cur.stepId)) return { pos: { seg: i, t: cur.dur }, stop: "ask" };
+    const next = nextSegment(lesson, i, rules.shown);
+    if (next < 0) {
+      if (t < cur.dur + overtime) break; // the last motion goes on
+      return { pos: { seg: i, t: cur.dur + overtime }, stop: "end" };
+    }
+    if (rules.pauseAtStepEnd && lesson[next].step !== cur.step) return { pos: { seg: i, t: cur.dur }, stop: "step" };
+    t -= cur.dur;
+    i = next;
+  }
+  return { pos: { seg: i, t }, stop: null };
+}

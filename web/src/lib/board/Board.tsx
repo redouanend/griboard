@@ -1,17 +1,17 @@
 "use client";
 // The board at one moment (a BoardState): SVG 1600 x 900, texts revealed left to right and
 // drawings traced with a turquoise felt-pen tip; then the real boxes are checked (check.ts).
-import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 
-import type { Env } from "@/lib/scenario/expr";
-import type { Axes, Note, Scenario } from "@/lib/scenario/types";
+import { fillLive, namesOf, type Env } from "@/lib/scenario/expr";
+import type { Axes, Note, Question, Scenario } from "@/lib/scenario/types";
 
 import { checkBoxes, type BoxIssue } from "./check";
-import { texToSvg } from "./math";
-import type { AskLayout, AxesLayout, Box, ElLayout, Line, ListLayout, MathLayout, NoteLayout, Prepared, TextLayout } from "./prepared";
-import { gridParts, partProgress, shapeParts, tickParts, type Part } from "./shapes";
-import type { BoardState, ElState, Element } from "./state";
-import { BOARD_BG, BRAND, INK, baseline, layoutRuns, texLive, type BoardFont } from "./text";
+import { prewarm, texToSvg } from "./math";
+import type { AskLayout, AxesLayout, Box, ElLayout, Layout, Line, ListLayout, MathLayout, NoteLayout, Prepared, TextLayout } from "./prepared";
+import { gridParts, inkBounds, partProgress, shapeParts, sidePoint, tickParts, type Part } from "./shapes";
+import { headerEnv, type BoardState, type ElState, type Element } from "./state";
+import { BOARD_BG, BRAND, INK, baseline, layoutRuns, splitRuns, texLive, type BoardFont } from "./text";
 
 export type Theme = "light" | "dark";
 export const TEXT_PAD = 4;
@@ -35,6 +35,7 @@ export interface BoardProps {
   onIssues?: (issues: BoxIssue[], checked: string[]) => void;
   shifts: Record<string, [number, number]>;
   onShift?: (id: string, d: [number, number]) => void;
+  probe?: string; // changes at each probe instant of a motion: the boxes are checked again
 }
 
 interface Ctx {
@@ -370,6 +371,199 @@ function NoteEl({ e, el, lay, c, open, onToggle }: { e: ElState; el: Note; lay: 
 
 // --- Board ----------------------------------------------------------------------------------
 
+// fields that may hold an expression (Num); strings elsewhere are texts, colors, ids...
+const BOUND = new Set(["x", "y", "x1", "y1", "x2", "y2", "w", "h", "r", "cx", "cy", "rx", "ry", "dx", "dy", "rotate", "scale", "fn", "px", "py", "points", "domain"]);
+
+interface Dep {
+  names: string[]; // names whose values a drawing depends on
+  live: string[]; // texts with {{...}}: their filled value is the signature
+}
+
+function addNames(out: Set<string>, expr: string): void {
+  try {
+    namesOf(expr).forEach((n) => out.add(n));
+  } catch {
+    /* reported by the validator */
+  }
+}
+
+/** Names and live texts an element depends on (bound fields, {{...}} values). */
+function depsOf(el: Element | Question): Dep {
+  const names = new Set<string>();
+  const live: string[] = [];
+  const walk = (x: unknown, bound: boolean): void => {
+    if (typeof x === "string") {
+      // a live value: its formatted text is the signature (not the raw values)
+      if (/\{\{[^{}]+?\}\}/.test(x)) live.push(x);
+      else if (bound) addNames(names, x);
+    } else if (Array.isArray(x)) x.forEach((y) => walk(y, bound));
+    else if (x && typeof x === "object")
+      for (const [k, v] of Object.entries(x)) walk(v, bound || BOUND.has(k));
+  };
+  walk(el, false);
+  return { names: [...names].sort(), live };
+}
+
+/** What an element looks like at these values: same signature, no re-render. */
+function signature(dep: Dep, env: Env, lang: string): string {
+  const live = dep.live.map((x) => fillLive(x, env, lang)).join("\u0001");
+  const vals = dep.names.map((n) => (n in env ? String(env[n]) : "")).join(",");
+  return `${live}|${vals}`;
+}
+
+interface NodeProps extends BodyProps {
+  move: [number, number];
+}
+
+interface BodyProps {
+  e: ElState;
+  lay: ElLayout | undefined;
+  c: Ctx; // stable between frames (the values come in `env`)
+  env: Env;
+  sig: string;
+  tip: boolean;
+  shift?: [number, number];
+  dev?: boolean;
+  open: boolean;
+  result?: ChoiceResult;
+  handlers: { current: Pick<BoardProps, "onToggleNote" | "onChoice"> };
+  axesOf: (id: string) => Axes | undefined;
+}
+
+const same2 = (a?: [number, number], b?: [number, number]) =>
+  (a?.[0] ?? 0) === (b?.[0] ?? 0) && (a?.[1] ?? 0) === (b?.[1] ?? 0);
+
+function equalBody(a: BodyProps, b: BodyProps): boolean {
+  const x = a.e;
+  const y = b.e;
+  return (
+    x.id === y.id && x.draw === y.draw && x.erase === y.erase && x.fade === y.fade &&
+    (x.hl?.p ?? -1) === (y.hl?.p ?? -1) && (x.hl?.color ?? null) === (y.hl?.color ?? null) &&
+    a.lay === b.lay && a.c === b.c && a.sig === b.sig && a.tip === b.tip && same2(a.shift, b.shift) &&
+    a.dev === b.dev && a.open === b.open && a.result === b.result
+  );
+}
+
+/** One element of the board. A text that follows a moving element is only translated (one
+ * SVG attribute); its content is re-rendered when what it shows changes (S05). */
+const ElNode = memo(
+  function ElNode({ move, ...body }: NodeProps) {
+    const moved = move[0] !== 0 || move[1] !== 0;
+    return (
+      <g opacity={1 - body.e.erase} transform={moved ? `translate(${move[0]} ${move[1]})` : undefined}>
+        <ElBody {...body} />
+      </g>
+    );
+  },
+  (a, b) => same2(a.move, b.move) && equalBody(a, b),
+);
+
+/** Content of an element, re-rendered only when what it shows changes: its progress, the
+ * values its drawing depends on, its formatted live values. */
+const ElBody = memo(function ElBody(props: BodyProps) {
+  const { e, lay, env, tip, dev, shift } = props;
+  const c = { ...props.c, env };
+  let node: ReactNode = null;
+  if (e.isAsk) {
+    const stepId = e.id.slice(4);
+    node = lay && (
+      <AskEl e={e} lay={lay as AskLayout} c={c} stepId={stepId} result={props.result} shift={shift} dev={dev}
+        onChoice={(s, i) => props.handlers.current.onChoice?.(s, i)} />
+    );
+  } else {
+    const el = e.el as Element;
+    if (el.type === "text" || el.type === "list") node = lay && <TextEl e={e} lay={lay as TextLayout} c={c} tip={tip} shift={shift} dev={dev} />;
+    else if (el.type === "math") node = lay && <MathEl e={e} el={el} lay={lay as MathLayout} c={c} tip={tip} shift={shift} dev={dev} />;
+    else if (el.type === "note")
+      node = lay && <NoteEl e={e} el={el} lay={lay as NoteLayout} c={c} open={props.open} onToggle={(id) => props.handlers.current.onToggleNote?.(id)} />;
+    else if (el.type === "axes") node = lay && <AxesEl e={e} el={el} lay={lay as AxesLayout} c={c} />;
+    else {
+      let parts: Part[] = [];
+      try {
+        parts = shapeParts(el, env, props.axesOf);
+      } catch {
+        parts = [];
+      }
+      node = (
+        <g data-el={el.id}>
+          <defs>{clipDefs(parts)}</defs>
+          <Parts parts={parts} p={e.draw} fade={e.fade} c={c} tip={tip} />
+        </g>
+      );
+    }
+  }
+  return node;
+}, equalBody);
+
+const TEXTS = new Set(["text", "math", "list"]);
+
+/** Formulas of a scenario without live values (displayed ones and inline $...$), to convert
+ * ahead of time. */
+function formulasOf(scenario: Scenario, byId: Map<string, Element>): { tex: string; display: boolean }[] {
+  const lang = scenario.header.lang;
+  const out: { tex: string; display: boolean }[] = [];
+  const inline = (x: unknown) => {
+    if (typeof x !== "string" || x.includes("{{")) return;
+    for (const r of splitRuns(x, {}, lang)) if (r.kind === "tex") out.push({ tex: r.text, display: false });
+  };
+  for (const el of byId.values()) {
+    if (el.type === "math" && !el.tex.includes("{{")) out.push({ tex: texLive(el.tex, {}, lang), display: true });
+    if (el.type === "text") inline(el.text);
+    if (el.type === "list") el.items.forEach(inline);
+  }
+  for (const s of scenario.steps)
+    if (s.question) {
+      inline(s.question.ask);
+      (s.question.choices ?? []).forEach(inline);
+    }
+  return out;
+}
+
+/** How far each text placed near an element moves to follow it: as much as the side of the
+ * element's geometry it faces moves, from the values its box was computed with (S05). */
+export function movesOf(
+  els: ElState[],
+  layout: Layout,
+  byId: Map<string, Element>,
+  header: Scenario["header"],
+  env: Env,
+  axesOf: (id: string) => Axes | undefined,
+  baseEnvs: Map<string, Env>,
+): Record<string, [number, number]> {
+  const out: Record<string, [number, number]> = {};
+  const moveOf = (id: string, depth: number): [number, number] => {
+    if (id in out) return out[id];
+    const near = (layout.els[id] as { near?: { id: string; side: string; vars?: Env } } | undefined)?.near;
+    let m: [number, number] = [0, 0];
+    const anchor = near ? byId.get(near.id) : undefined;
+    if (near?.vars && anchor && depth < 8) {
+      if (TEXTS.has(anchor.type)) m = moveOf(near.id, depth + 1);
+      else {
+        let base = baseEnvs.get(id);
+        if (!base) {
+          base = headerEnv(header, near.vars);
+          baseEnvs.set(id, base);
+        }
+        try {
+          const b0 = inkBounds(anchor, base, axesOf);
+          const b1 = inkBounds(anchor, env, axesOf);
+          if (b0 && b1) {
+            const p0 = sidePoint(b0, near.side);
+            const p1 = sidePoint(b1, near.side);
+            m = [Math.round((p1[0] - p0[0]) * 100) / 100, Math.round((p1[1] - p0[1]) * 100) / 100];
+          }
+        } catch {
+          m = [0, 0];
+        }
+      }
+    }
+    out[id] = m;
+    return m;
+  };
+  for (const e of els) if (!e.isAsk) moveOf(e.id, 0);
+  return out;
+}
+
 export function Board(props: BoardProps) {
   const { prepared, state, theme, font, dev, openNotes, shifts } = props;
   const scenario = prepared.scenario;
@@ -378,42 +572,37 @@ export function Board(props: BoardProps) {
   const rootRef = useRef<SVGGElement>(null);
   const tipRef = useRef<SVGGElement>(null);
   const byId = useMemo(() => indexElements(scenario), [scenario]);
-  const c: Ctx = { theme, font, env: state.env, lang: scenario.header.lang, dark: prepared.dark, byId, metrics: prepared.metrics };
-  const axesOf = (id: string) => byId.get(id) as Axes | undefined;
+  const deps = useMemo(() => {
+    const m = new Map<string, Dep>();
+    for (const [id, el] of byId) m.set(id, depsOf(el));
+    for (const s of scenario.steps) if (s.question) m.set(`ask:${s.id}`, depsOf(s.question));
+    return m;
+  }, [byId, scenario]);
+  const baseEnvs = useMemo(() => (scenario ? new Map<string, Env>() : new Map<string, Env>()), [scenario]);
+  const lang = scenario.header.lang;
+  const c = useMemo<Ctx>(
+    () => ({ theme, font, env: {}, lang, dark: prepared.dark, byId, metrics: prepared.metrics }),
+    [theme, font, lang, prepared.dark, byId, prepared.metrics],
+  );
+  const axesOf = useCallback((id: string) => byId.get(id) as Axes | undefined, [byId]);
+  useEffect(() => prewarm(formulasOf(scenario, byId)), [scenario, byId]);
+  const handlers = useRef<Pick<BoardProps, "onToggleNote" | "onChoice">>({});
+  useLayoutEffect(() => {
+    handlers.current = { onToggleNote: props.onToggleNote, onChoice: props.onChoice };
+  });
   const active = state.els.find((e) => e.draw > 0 && e.draw < 1 && !e.fade && !e.isAsk);
+  const moves = movesOf(state.els, layout, byId, scenario.header, state.env, axesOf, baseEnvs);
 
-  const allParts: Part[] = [];
   const body = state.els.map((e) => {
-    const lay: ElLayout | undefined = layout.els[e.id];
-    const tip = e === active;
-    const opacity = 1 - e.erase;
-    let node: ReactNode = null;
-    if (e.isAsk) {
-      const stepId = e.id.slice(4);
-      node = lay && <AskEl e={e} lay={lay as AskLayout} c={c} stepId={stepId} onChoice={props.onChoice} result={props.choices?.[stepId]} shift={shifts[e.id]} dev={dev} />;
-    } else {
-      const el = e.el as Element;
-      if (el.type === "text" || el.type === "list") node = lay && <TextEl e={e} lay={lay as TextLayout} c={c} tip={tip} shift={shifts[e.id]} dev={dev} />;
-      else if (el.type === "math") node = lay && <MathEl e={e} el={el} lay={lay as MathLayout} c={c} tip={tip} shift={shifts[e.id]} dev={dev} />;
-      else if (el.type === "note") node = lay && <NoteEl e={e} el={el} lay={lay as NoteLayout} c={c} open={openNotes.has(el.id)} onToggle={props.onToggleNote} />;
-      else if (el.type === "axes") node = lay && <AxesEl e={e} el={el} lay={lay as AxesLayout} c={c} />;
-      else {
-        let parts: Part[] = [];
-        try {
-          parts = shapeParts(el, state.env, axesOf);
-        } catch {
-          parts = [];
-        }
-        allParts.push(...parts);
-        node = (
-          <g data-el={el.id}>
-            <Parts parts={parts} p={e.draw} fade={e.fade} c={c} tip={tip} />
-          </g>
-        );
-      }
-    }
+    const dep = deps.get(e.id) ?? { names: [], live: [] };
+    const stepId = e.isAsk ? e.id.slice(4) : "";
+    const node = (
+      <ElNode key={e.id} e={e} lay={layout.els[e.id]} c={c} env={state.env} sig={signature(dep, state.env, lang)}
+        tip={e === active} shift={shifts[e.id]} move={moves[e.id] ?? [0, 0]} dev={dev} open={openNotes.has(e.id)}
+        result={e.isAsk ? props.choices?.[stepId] : undefined} handlers={handlers} axesOf={axesOf} />
+    );
     // notes are drawn last (over the board)
-    return { e, node: <g key={e.id} opacity={opacity}>{node}</g>, note: (e.el as Element).type === "note" };
+    return { node, note: (e.el as Element).type === "note" };
   });
 
   // Pen tip: follows the end of the text being revealed or of the stroke being traced.
@@ -429,14 +618,16 @@ export function Board(props: BoardProps) {
     }
     let x = 0;
     let y = 0;
-    if (marker.getAttribute("data-tip") === "point") {
-      x = Number(marker.getAttribute("cx"));
-      y = Number(marker.getAttribute("cy"));
-    } else {
-      const path = marker as SVGPathElement;
-      const p = Number(path.getAttribute("data-p"));
-      const pt = path.getPointAtLength(p * path.getTotalLength());
-      const m = path.getScreenCTM();
+    {
+      // in board coordinates (the marker may sit in a translated or transformed group)
+      let pt: DOMPoint;
+      if (marker.getAttribute("data-tip") === "point") {
+        pt = new DOMPoint(Number(marker.getAttribute("cx")), Number(marker.getAttribute("cy")));
+      } else {
+        const path = marker as SVGPathElement;
+        pt = path.getPointAtLength(Number(path.getAttribute("data-p")) * path.getTotalLength());
+      }
+      const m = marker.getScreenCTM();
       const r = root.getScreenCTM();
       if (m && r) {
         const sp = new DOMPoint(pt.x, pt.y).matrixTransform(m).matrixTransform(r.inverse());
@@ -451,12 +642,19 @@ export function Board(props: BoardProps) {
     tipEl.setAttribute("visibility", "visible");
   });
 
-  // Real boxes of the texts, once fully written (check.ts).
+  // Real boxes of the texts (check.ts): when one is fully written, and at the probe instants
+  // of a motion (start, middle, end); not at every frame.
   const { onIssues, onShift } = props;
+  const complete = state.els.filter((e) => e.draw >= 1 && e.erase === 0).length;
+  const checkKey = `${state.board}|${state.seg}|${complete}|${props.probe ?? ""}|${Object.keys(shifts).length}|${theme}|${font.key}`;
+  const lastCheck = useRef("");
+  const movesRef = useRef(moves);
   useLayoutEffect(() => {
+    movesRef.current = moves;
     const svg = svgRef.current;
-    if (!svg || !onIssues) return;
-    const { issues, checked } = checkBoxes(svg, state, layout, scenario, shifts, onShift);
+    if (!svg || !onIssues || lastCheck.current === checkKey) return;
+    lastCheck.current = checkKey;
+    const { issues, checked } = checkBoxes(svg, state, layout, scenario, shifts, onShift, movesRef.current, !!props.probe && state.moving);
     onIssues(issues, checked);
   });
 
@@ -464,7 +662,6 @@ export function Board(props: BoardProps) {
   return (
     <svg ref={svgRef} viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" className="board" role="img"
       aria-label="Tableau" style={{ width: "100%", height: "auto", display: "block", background: bg }}>
-      <defs>{clipDefs(allParts)}</defs>
       <g ref={rootRef}>
         <rect x={0} y={0} width={1600} height={900} fill={bg} />
         {dev && <DevZones layout={layout} board={state.board} />}

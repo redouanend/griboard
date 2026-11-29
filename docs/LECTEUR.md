@@ -1,4 +1,4 @@
-# Le lecteur du tableau (S04)
+# Le lecteur du tableau (S04, S05)
 
 Le lecteur joue un scénario validé dans le navigateur, tableau par tableau, temps par temps. Code : `web/src/lib/board/` ; page de test : `/dev/lecteur`.
 
@@ -21,7 +21,7 @@ Calculée avec les règles mêmes du validateur (`layout.py`, `metrics.py`, `val
   - fiche : position repliée (coin de la fiche, empilées de 14 px) et dépliée (560 px de large, en haut à droite, par-dessus le tableau), titre, lignes, place du croquis ;
   - repère : graduations (position et étiquette, mêmes pas « ronds » que `shapes.nice_ticks`) et ancres de `xlabel` / `ylabel`.
 
-Les valeurs liées sont prises aux **valeurs « statiques »** des variables : valeur de départ, changée seulement par `set` (les animations arrivent en S05). Un texte ancré reçoit la boîte calculée à côté de son élément à ces valeurs ; `near` est gardé pour que S05 le fasse suivre un élément qui bouge.
+Les valeurs liées sont prises aux **valeurs « statiques »** des variables : valeur de départ, changée seulement par `set`. Un texte ancré reçoit la boîte calculée à côté de son élément à ces valeurs ; `near` donne aussi `vars`, les valeurs des variables utilisées pour cette boîte : le lecteur s'en sert pour faire suivre au texte un élément qui bouge (voir « Variables animées »).
 
 ## Rendu
 
@@ -64,7 +64,55 @@ En mode développeur, les boîtes prévues et les zones sont dessinées en point
 
 Les dessins ne sont pas recontrôlés dans le navigateur : leur encre est calculée par la même géométrie des deux côtés (`shapes.py` / `shapes.ts`).
 
+## Variables animées (S05)
+
+### Horloge (`vars.ts`)
+
+- Toute la leçon est posée sur **un seul axe de temps** : secondes à vitesse 1, depuis le début de la leçon, en ne comptant que les temps joués (une solution non montrée ne prend pas de temps). Chaque `set`, `animate` et `clock` y a une date : début du temps + place de l'action dans le temps (`timing.ts`).
+- La valeur d'une variable à un instant est une **fonction pure** de cet instant : on replie ses événements jusqu'à l'instant demandé. Reculer d'un temps, recommencer, sauter, changer la vitesse donnent donc exactement les valeurs d'une lecture continue (rien n'est rejoué en temps réel).
+- `set` : valeur immédiate, arrête un mouvement. `animate` : de la valeur courante à `to` en `dur` s ; `smooth` = départ et arrivée en douceur (3p² − 2p³), `linear` = vitesse constante. `clock` : `rate` unités par seconde jusqu'à la borne (`max` si `rate > 0`, `min` sinon), puis arrêt ; `rate: 0` l'arrête où elle est.
+- Comme dans le rejeu Python (`timeline.py`) : un mouvement commencé dans un temps **continue** dans les temps suivants, jusqu'à sa fin ou jusqu'à la prochaine action sur la même variable. Plusieurs variables bougent en même temps, chacune à son rythme.
+- Le temps s'arrête quand le lecteur attend (encadré « À toi », pause de fin d'étape) : les mouvements reprennent où ils en étaient. À la fin de la leçon, un mouvement encore en cours est joué jusqu'au bout.
+- La vitesse (0,5× à 2×, et les vitesses de test) multiplie l'avancée du temps ; l'avancée elle-même est une fonction pure (`advance` dans `timing.ts`), testée : 60 images à 2× = un pas de 2 s.
+- Python a le même code (`api/app/scenario/clock.py` : rythme + horloge). `uv run python -m app.scenario.fixtures` écrit `web/src/lib/scenario/__fixtures__/vars.json` : valeurs des variables et des définitions des 3 exemples au début, au tiers et aux deux tiers de chaque temps, solutions montrées ou non. Vitest les rejoue à 10⁻⁹ près ; pytest vérifie que le fichier est à jour.
+
+### Liaisons recalculées à chaque image
+
+- À chaque image (`requestAnimationFrame`) : position → temps de la leçon → valeurs des variables → définitions `defs` (`headerEnv`) → géométrie des éléments liés (coordonnées, tailles, `dx`/`dy`, `rotate`, `scale`, points d'un polygone, bornes du `domain` d'une courbe). Les arbres des expressions sont en cache (`expr.ts`) : chaque expression est seulement réévaluée.
+- **Courbe dont le domaine bouge** (`[0, "t"]`) : échantillonnée sur une grille fixe liée au repère (128 pas sur la largeur du repère), plus les deux bouts ; la partie déjà tracée garde ses points, seul le bout avance. Pas de nouveau tracé au feutre : une courbe déjà tracée reste pleine.
+- **Texte ancré** (`near`) à un élément qui bouge : il se déplace d'autant que le côté de l'élément qu'il regarde (`above` : milieu du haut, `below` : milieu du bas, `left` / `right` : milieu du côté), entre les valeurs `near.vars` de sa boîte et les valeurs du moment (`inkBounds` dans `shapes.ts`, même géométrie que les dessins). Un texte ancré à un texte ancré suit le même déplacement. Le déplacement est un simple `translate` sur le groupe du texte.
+- **Valeurs vivantes** `{{expr:n}}` : le texte est recalculé et redessiné seulement quand le **nombre affiché** change (signature = texte formaté). Dans une formule, le LaTeX rempli est converti par MathJax une fois par valeur affichée (cache par chaîne, vidé au-delà de 4 000 entrées), jamais à chaque image. La largeur réservée est celle de la valeur la plus longue (validateur).
+- **Formules préchauffées** : à l'ouverture d'un scénario, les formules sans valeur vivante sont converties pendant les temps morts du navigateur (`prewarm` dans `math.ts`, 8 ms au plus par passage), pour qu'aucune image n'attende MathJax pendant un mouvement.
+
+### Performance
+
+- Pas de re-rendu React de tout le tableau : chaque élément est un composant mémorisé, redessiné seulement si ce qu'il montre change (progression du tracé, valeurs dont il dépend, nombre affiché, surlignage) ; un texte qui suit son ancre ne change que l'attribut `transform` de son groupe. Pendant que l'eau monte, seuls l'eau, la surface, la courbe, le point et la valeur affichée sont recalculés.
+- Le contrôle des boîtes (`getBBox`) ne tourne plus à chaque image : seulement quand un texte finit d'être écrit et aux instants de sonde des mouvements.
+- Mesure affichée sur `/dev/lecteur` : images par seconde, temps de calcul et de rendu par image (de l'image demandée au rendu fini), pire écart entre deux images. Mesures du 29/11/2026 (build de production, Edge, ordinateur de dev ; « ×4 » = processeur ralenti 4 fois par les outils du navigateur, pour approcher un téléphone moyen) :
+
+| Mouvement | ×1 | ×4 (4 mesures) |
+|---|---|---|
+| Cône : l'eau monte, la courbe h(t) se trace | 60 images/s, 2 à 6 ms par image | 36 à 60 images/s |
+| Pont : le camion avance, R1 et R2 changent | 60 images/s, 4 à 7 ms | 14 à 60 images/s |
+| Gradient : la bille descend | 60 images/s, 3 à 6 ms | 14 à 60 images/s |
+
+À ×1, la lecture est stable à 60 images/s. À ×4, la mesure (une fenêtre d'une demi-seconde) varie beaucoup d'une exécution à l'autre selon ce qui se trace pendant la fenêtre : la fluidité sur téléphone n'est pas encore établie ; à mesurer sur un vrai téléphone (S06).
+
+### Contrôle pendant les mouvements
+
+- Chaque mouvement a trois **instants de sonde** : début, milieu, fin (`probeTimes`). Quand la lecture franchit l'un d'eux (ou y saute), le contrôle des boîtes repasse : la boîte prévue d'un texte ancré est déplacée comme son ancre ; tout chevauchement non déclaré entre un texte qui a bougé et un autre texte est signalé (« touche … pendant un mouvement »).
+- Les dessins ne sont pas recontrôlés dans le navigateur : le validateur contrôle déjà leur encre sur toute la trajectoire (13 échantillons par mouvement).
+
+### Pilotage pour les tests
+
+La page `/dev/lecteur` expose `window.__player` : `seekTime(t)` (met en pause à l'instant `t` de la leçon), `motions()` (les mouvements : variable, début, fin), `segments()`, `play()` ; et `window.__tex` (MathJax tel que le tableau l'utilise, pour mesurer l'encre d'une formule). L'attribut `data-time` du lecteur donne le temps courant.
+
+## Mesure LaTeX : encre des barres agrandies (S05)
+
+MathJax dessine une barre verticale agrandie (`\big|` à `\Bigg|`, `\|`, ou étirée par `\left| … \right|`) **1,5 fois plus haute que sa boîte**, centrée au même endroit (mesuré dans le navigateur : `\Big|` a une boîte de 1,62 em et une encre de 2,43 em). Les autres délimiteurs n'ont pas ce défaut. `tex.py` en tient compte pour la hauteur (`tex_extent(…, ink=True)`, par défaut) ; la partie calibrée sur les boîtes MathJax (`ink=False`) est inchangée. Plus de décalage de 1 px pour `f_result` du cône.
+
 ## Tests
 
 - Vitest (`npm test`) : expressions croisées avec Python, durée d'un temps, partage de la durée entre actions, état du tableau (révélation, encadré, `set`, changement de tableau), tracé (contour puis remplissage, partage par longueur), QCM, décalage automatique.
-- Playwright, **en local seulement** (`npm run e2e`, démarre l'API et le web s'ils ne tournent pas ; utilise Edge installé, ou `PW_CHANNEL=chromium` avec `npx playwright install chromium`) : `cone.json` à 10×, une capture par étape ; puis les 3 exemples × 4 polices × 2 thèmes à 25×, joués jusqu'au bout (solutions montrées), sans écart signalé. Captures dans `web/e2e/captures/` (ignoré par git).
+- Vitest (S05, `vars.test.ts`) : `animate` (début, milieu, fin ; `smooth` et `linear` ; interrompu), `set`, `clock` avec borne, `rate` négatif et `rate: 0`, deux variables ensemble, horloge de la leçon (mouvement qui continue au temps suivant, sondes), retour en arrière déterministe, vitesse ×2, recommencer, valeur vivante formatée, arrêt à une question et en fin de leçon, valeurs croisées avec Python, courbe qui grandit, eau qui suit `h`, texte qui suit le camion.
+- Playwright, **en local seulement** (`npm run e2e`, démarre l'API et le web s'ils ne tournent pas ; utilise Edge installé, ou `PW_CHANNEL=chromium` avec `npx playwright install chromium`) : `cone.json` à 10×, une capture par étape ; puis les 3 exemples × 4 polices × 2 thèmes à 25×, joués jusqu'au bout (solutions montrées), sans écart signalé. `animation.spec.ts` (S05) : pause à trois instants d'un mouvement (eau, camion, bille, diagramme du moment), capture, valeur affichée qui change, aucun écart ; puis images par seconde à ×1 et processeur ×4. Captures dans `web/e2e/captures/` (ignoré par git).

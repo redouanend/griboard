@@ -1,11 +1,13 @@
 "use client";
 // Dev page of the player (S04): paste a scenario, validate it with the API, play it.
 // URL parameters (end-to-end test): ?exemple=cone&vitesse=10&pause=1&police=Kalam&theme=sombre
+// The end-to-end test drives the player through `window.__player` (seek to a lesson time).
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { Theme } from "@/lib/board/Board";
 import type { BoxIssue } from "@/lib/board/check";
+import type { Perf, PlayerControl } from "@/lib/board/Player";
 import { SPEEDS } from "@/lib/board/speeds";
 import type { Prepared } from "@/lib/board/prepared";
 import { DEFAULT_FONT, FONTS, clearWidths } from "@/lib/board/fonts";
@@ -34,6 +36,20 @@ export default function Lecteur() {
   const [issues, setIssues] = useState<Record<string, BoxIssue & { font: string; theme: string }>>({});
   const [run, setRun] = useState(0); // a new run restarts the player
   const [checked, setChecked] = useState<Set<string>>(new Set()); // elements measured
+  const [perf, setPerf] = useState<Perf | null>(null);
+  const control = useRef<PlayerControl | null>(null);
+  useEffect(() => {
+    (window as unknown as { __player?: unknown }).__player = {
+      seekTime: (t: number) => control.current?.seekTime(t),
+      segments: () => control.current?.segments() ?? [],
+      motions: () => control.current?.motions() ?? [],
+      play: () => control.current?.play(),
+    };
+    // calibration of the LaTeX measure (ink of a formula): MathJax as the board uses it
+    import("@/lib/board/math").then((m) => {
+      (window as unknown as { __tex?: unknown }).__tex = m.texToSvg;
+    });
+  }, []);
 
   const font = FONTS.find((f) => f.key === fontKey) ?? DEFAULT_FONT;
   const theme: Theme = themeChoice === "auto" ? (deviceDark ? "dark" : "light") : themeChoice;
@@ -175,7 +191,14 @@ export default function Lecteur() {
       {prepared && fontsReady && (
         <Player key={run} prepared={prepared} theme={theme} font={font} dev={dev}
           speeds={[...SPEEDS, TEST_SPEED]} initialSpeed={startSpeed} autoplay={params?.has("exemple") ?? false}
-          pauseAtStepEnd={pause} onIssues={onIssues} />
+          pauseAtStepEnd={pause} onIssues={onIssues} onPerf={setPerf} controlRef={control} />
+      )}
+      {prepared && (
+        <p className="perf" data-fps={perf ? perf.fps.toFixed(0) : ""}>
+          {perf
+            ? `${perf.fps.toFixed(0)} images/s · ${perf.frameMs.toFixed(1)} ms de calcul et rendu par image · pire écart ${perf.worstMs.toFixed(0)} ms`
+            : "Images par seconde : mesurées pendant la lecture"}
+        </p>
       )}
       <section className="issues" data-issues={flagged.length} data-checked={checked.size}>
         <h2>Écarts mesurés dans le navigateur ({checked.size} élément(s) mesuré(s), {flagged.length} signalé(s), {issueList.length - flagged.length} décalage(s) auto)</h2>
