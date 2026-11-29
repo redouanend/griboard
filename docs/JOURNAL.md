@@ -12,3 +12,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `docker-compose.yml`, `.env.example`, CI GitHub Actions (api + web), README de lancement.
 - Choix : `@types/node` 24 (conflit de dépendances de Vitest avec la version 20 du gabarit Next) ; Node 24 en CI et en image Docker.
 - Non vérifié : `docker compose up` (Docker Desktop en erreur 500 sur la machine). Lancement sans Docker vérifié dans Edge.
+
+## S02 — 29/11/2026 — Schéma du scénario v1 (Claude Code)
+- Format unique d'une leçon en Pydantic (`api/app/scenario/`) : en-tête (version, langue, titre, mode, plan, variables, définitions, zones) + étapes autonomes faites de temps (phrase + actions) ; textes placés par zone ou ancrage, dessins en coordonnées libres ; liaisons = valeurs géométriques écrites comme expressions, `{{expr}}` dans les textes ; questions typées (nombre, expression, QCM, texte), indices, solution.
+- Contrôles structurels avec chemins `steps[i]{id}.beats[j].do[k].el{id}.champ` ; validation étape par étape pour la génération progressive.
+- Export JSON Schema + types TS (`json-schema-to-typescript`, tuples 2020-12 convertis au vol), contrôle « à jour » en CI.
+- Trois exemples (cône, pont, gradient) et `docs/SCENARIO.md` (dont la grammaire des expressions). 62 tests pytest, 8 tests Vitest.

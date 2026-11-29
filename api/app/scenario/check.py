@@ -1,0 +1,417 @@
+"""Structural checks of a scenario, with precise error paths.
+
+Pydantic checks each object on its own; this module checks what needs context: unique ids,
+references to existing elements, variables and zones, references to the past only, zones
+and plain coordinates outside the reserved areas.
+"""
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from pydantic import BaseModel, ValidationError
+
+from . import expr as ex
+from .layout import BOARD, Rect, default_zones, reserved_areas
+from .models import (
+    TEXT_TYPES,
+    Anchor,
+    Animate,
+    Beat,
+    Clock,
+    Curve,
+    Draw,
+    Erase,
+    Group,
+    Header,
+    Highlight,
+    InZone,
+    Math,
+    Note,
+    PointAt,
+    Scenario,
+    SetVar,
+    Step,
+    Text,
+    Zone,
+)
+
+
+@dataclass(frozen=True)
+class Issue:
+    path: str
+    msg: str
+
+    def __str__(self) -> str:
+        return f"{self.path}: {self.msg}"
+
+
+class ScenarioInvalid(ValueError):
+    def __init__(self, issues: list[Issue]):
+        self.issues = issues
+        super().__init__("\n".join(str(i) for i in issues))
+
+
+# --- Pydantic errors -> readable paths -----------------------------------------------------
+
+
+def _format_loc(loc: tuple, raw: Any, prefix: str = "") -> str:
+    """Path through the raw input; union tags are dropped, ids are shown as {id}."""
+    out, node = prefix, raw
+    for i, seg in enumerate(loc):
+        last = i == len(loc) - 1
+        is_tag = isinstance(node, dict) and seg in (node.get("type"), node.get("do"))
+        if is_tag and not last:
+            continue  # discriminated union tag (may equal a field name, e.g. text.text)
+        if isinstance(seg, int) and isinstance(node, list) and seg < len(node):
+            out += f"[{seg}]"
+            node = node[seg]
+        elif isinstance(seg, str) and isinstance(node, dict) and (seg in node or last):
+            out += f".{seg}" if out else seg
+            node = node.get(seg)
+        else:
+            continue
+        if isinstance(node, dict) and isinstance(node.get("id"), str):
+            out += f"{{{node['id']}}}"
+    return out or "(root)"
+
+
+def _pydantic_issues(err: ValidationError, raw: Any, prefix: str = "") -> list[Issue]:
+    return [
+        Issue(_format_loc(e["loc"], raw, prefix), e["msg"].removeprefix("Value error, "))
+        for e in err.errors()
+    ]
+
+
+def _parse(model: type[BaseModel], raw: Any, prefix: str = "") -> BaseModel:
+    try:
+        return model.model_validate(raw)
+    except ValidationError as err:
+        raise ScenarioInvalid(_pydantic_issues(err, raw, prefix)) from None
+
+
+# --- Context walk -----------------------------------------------------------------------
+
+
+@dataclass
+class _El:
+    type: str
+    board: str
+    step: str
+    alive: bool = True
+    conditional: bool = False  # only drawn in a question's solution
+
+
+@dataclass
+class _Ctx:
+    header: Header
+    issues: list[Issue] = field(default_factory=list)
+    elements: dict[str, _El] = field(default_factory=dict)
+    boards: list[str] = field(default_factory=list)
+    zones: dict[str, Rect] = field(default_factory=dict)
+    step_index: int = 0
+    step_id: str = ""
+    conditional: bool = False
+
+    @property
+    def board(self) -> str | None:
+        return self.boards[-1] if self.boards else None
+
+    @property
+    def vars(self) -> dict:
+        return {v.name: v for v in self.header.vars}
+
+    def names(self) -> set[str]:
+        return {v.name for v in self.header.vars} | {d.name for d in self.header.defs}
+
+    def err(self, path: str, msg: str) -> None:
+        self.issues.append(Issue(path, msg))
+
+
+def _check_zone_rect(ctx: _Ctx, path: str, zone: Zone, board_index: int | None) -> None:
+    """board_index None: header zone, applies to every board."""
+    areas = reserved_areas(1) if board_index is None else reserved_areas(board_index)
+    for name, area in areas:
+        if zone.rect().intersects(area):
+            ctx.err(path, f"zone {zone.id!r} overlaps the {name}")
+
+
+def _check_header(ctx: _Ctx) -> None:
+    h = ctx.header
+    known: set[str] = {v.name for v in h.vars}
+    for i, d in enumerate(h.defs):
+        for msg in ex.lexical_errors(d.expr, known):
+            ctx.err(f"header.defs[{i}]{{{d.name}}}.expr", msg)
+        known.add(d.name)
+    for i, z in enumerate(h.zones):
+        _check_zone_rect(ctx, f"header.zones[{i}]{{{z.id}}}", z, None)
+
+
+def _open_board(ctx: _Ctx, path: str, step: Step) -> None:
+    nb = step.board
+    if nb.id in ctx.boards:
+        ctx.err(f"{path}.board", f"board id {nb.id!r} is already used")
+    index = len(ctx.boards)
+    ctx.boards.append(nb.id)
+    zones = default_zones(index)
+    zones.update({z.id: z.rect() for z in ctx.header.zones})
+    seen = set()
+    for i, z in enumerate(nb.zones):
+        zpath = f"{path}.board.zones[{i}]{{{z.id}}}"
+        if z.id in seen:
+            ctx.err(zpath, f"duplicate zone id {z.id!r}")
+        seen.add(z.id)
+        _check_zone_rect(ctx, zpath, z, index)
+        zones[z.id] = z.rect()
+    ctx.zones = zones
+
+
+def _ref(ctx: _Ctx, path: str, ref: str, *, want: str | None = None) -> None:
+    """A reference to an element drawn before, still on the board."""
+    el = ctx.elements.get(ref)
+    if el is None:
+        ctx.err(path, f"unknown element {ref!r} (not drawn before this point)")
+    elif el.conditional and not ctx.conditional:
+        ctx.err(path, f"element {ref!r} only exists in the solution of step {el.step!r}")
+    elif not el.alive:
+        ctx.err(path, f"element {ref!r} was erased")
+    elif el.board != ctx.board:
+        ctx.err(path, f"element {ref!r} is on board {el.board!r}, not on the current board")
+    elif want and el.type != want:
+        ctx.err(path, f"element {ref!r} is of type {el.type!r}, expected {want!r}")
+
+
+def _place(ctx: _Ctx, path: str, at) -> None:
+    if isinstance(at, InZone):
+        if at.zone not in ctx.zones:
+            ctx.err(f"{path}.zone", f"unknown zone {at.zone!r} on this board")
+    elif isinstance(at, Anchor):
+        _ref(ctx, f"{path}.near", at.near)
+
+
+def _exprs(ctx: _Ctx, path: str, value: Any, extra: set[str] = frozenset()) -> None:
+    if isinstance(value, str):
+        for msg in ex.lexical_errors(value, ctx.names() | extra):
+            ctx.err(path, msg)
+
+
+def _text_placeholders(ctx: _Ctx, path: str, text: str) -> None:
+    for expr, _digits in ex.placeholders(text):
+        for msg in ex.lexical_errors(expr, ctx.names()):
+            ctx.err(path, f"in a {{{{...}}}} placeholder: {msg}")
+
+
+_GEOM_FIELDS = ("x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "x", "y", "w", "h")
+
+
+def _plain_points(el) -> list[tuple[float, float]]:
+    """Board points of a top-level drawing whose coordinates are plain numbers."""
+
+    def num(*vals):
+        return all(isinstance(v, int | float) for v in vals)
+
+    t = el.type
+    if getattr(el, "on", None) is not None:
+        return []
+    if t in ("line", "arrow", "brace") and num(el.x1, el.y1, el.x2, el.y2):
+        return [(el.x1, el.y1), (el.x2, el.y2)]
+    if t in ("rect", "axes") and num(el.x, el.y, el.w, el.h):
+        return [(el.x, el.y), (el.x + el.w, el.y + el.h), (el.x + el.w, el.y), (el.x, el.y + el.h)]
+    if t == "circle" and num(el.cx, el.cy, el.r):
+        return [(el.cx - el.r, el.cy - el.r), (el.cx + el.r, el.cy + el.r)]
+    if t == "ellipse" and num(el.cx, el.cy, el.rx, el.ry):
+        return [(el.cx - el.rx, el.cy - el.ry), (el.cx + el.rx, el.cy + el.ry)]
+    if t == "point" and num(el.x, el.y):
+        return [(el.x, el.y)]
+    if t == "polygon":
+        return [(x, y) for x, y in el.points if num(x, y)]
+    return []
+
+
+def _reserved(ctx: _Ctx, path: str, el) -> None:
+    areas = reserved_areas(len(ctx.boards) - 1)
+    for x, y in _plain_points(el):
+        if not (BOARD.x <= x <= BOARD.right and BOARD.y <= y <= BOARD.bottom):
+            ctx.err(path, f"point ({x:g}, {y:g}) of {el.id!r} is outside the board")
+            return
+        for name, area in areas:
+            if area.contains_point(x, y):
+                ctx.err(path, f"point ({x:g}, {y:g}) of {el.id!r} is in the {name}")
+                return
+
+
+def _register(ctx: _Ctx, path: str, el_id: str, el_type: str) -> None:
+    if el_id in ctx.elements:
+        prev = ctx.elements[el_id]
+        ctx.err(path, f"duplicate element id {el_id!r} (first used in step {prev.step!r})")
+        return
+    ctx.elements[el_id] = _El(el_type, ctx.board, ctx.step_id, conditional=ctx.conditional)
+
+
+def _shape(ctx: _Ctx, path: str, el, *, top: bool, local: bool = False) -> None:
+    """Check a drawing; `local`: inside a note sketch (note coordinates, no axes refs)."""
+    if isinstance(el, Group):
+        _exprs(ctx, f"{path}.dx", el.dx)
+        _exprs(ctx, f"{path}.dy", el.dy)
+        _exprs(ctx, f"{path}.rotate", el.rotate)
+        _exprs(ctx, f"{path}.scale", el.scale)
+        for i, child in enumerate(el.items):
+            _shape(ctx, f"{path}.items[{i}]{{{child.id}}}", child, top=False, local=local)
+        _register(ctx, path, el.id, el.type)
+        return
+    on = getattr(el, "on", None)
+    if on is not None:
+        if local:
+            ctx.err(f"{path}.on", "a note sketch cannot refer to an axes")
+        else:
+            _ref(ctx, f"{path}.on", on, want="axes")
+    if isinstance(el, Curve):
+        local_var = {el.var}
+        for name in ("fn", "px", "py"):
+            _exprs(ctx, f"{path}.{name}", getattr(el, name), local_var)
+        for i, v in enumerate(el.domain):
+            _exprs(ctx, f"{path}.domain[{i}]", v)
+    for name in _GEOM_FIELDS:
+        if name in type(el).model_fields:
+            _exprs(ctx, f"{path}.{name}", getattr(el, name))
+    if el.type == "polygon":
+        for i, pt in enumerate(el.points):
+            for j, v in enumerate(pt):
+                _exprs(ctx, f"{path}.points[{i}][{j}]", v)
+    if top and not local:
+        _reserved(ctx, path, el)
+    _register(ctx, path, el.id, el.type)
+
+
+def _element(ctx: _Ctx, path: str, el) -> None:
+    if el.type in TEXT_TYPES:
+        _place(ctx, f"{path}.at", el.at)
+        if isinstance(el, Text):
+            _text_placeholders(ctx, f"{path}.text", el.text)
+        elif isinstance(el, Math):
+            _text_placeholders(ctx, f"{path}.tex", el.tex)
+        _register(ctx, path, el.id, el.type)
+    elif isinstance(el, Note):
+        for i, line in enumerate(el.lines):
+            _text_placeholders(ctx, f"{path}.lines[{i}]", line)
+        for i, s in enumerate(el.sketch):
+            _shape(ctx, f"{path}.sketch[{i}]{{{s.id}}}", s, top=True, local=True)
+        _register(ctx, path, el.id, el.type)
+    else:
+        _shape(ctx, path, el, top=True)
+
+
+def _var(ctx: _Ctx, path: str, name: str, value: float | None = None) -> None:
+    var = ctx.vars.get(name)
+    if var is None:
+        ctx.err(f"{path}.var", f"unknown variable {name!r} (declare it in header.vars)")
+    elif value is not None and not var.min <= value <= var.max:
+        ctx.err(path, f"value {value:g} is outside [{var.min:g}, {var.max:g}] of {name!r}")
+
+
+def _beats(ctx: _Ctx, path: str, beats: list[Beat]) -> None:
+    for b, beat in enumerate(beats):
+        bpath = f"{path}[{b}]"
+        if not beat.say.strip():
+            ctx.err(f"{bpath}.say", "a beat must say something")
+        for a, act in enumerate(beat.do):
+            apath = f"{bpath}.do[{a}]"
+            if isinstance(act, Draw):
+                _element(ctx, f"{apath}.el{{{act.el.id}}}", act.el)
+            elif isinstance(act, Erase):
+                for i, ref in enumerate(act.ids):
+                    _ref(ctx, f"{apath}.ids[{i}]", ref)
+                    if ref in ctx.elements and ctx.elements[ref].board == ctx.board:
+                        ctx.elements[ref].alive = False
+            elif isinstance(act, Highlight | PointAt):
+                _ref(ctx, f"{apath}.id", act.id)
+            elif isinstance(act, Animate):
+                _var(ctx, apath, act.var, act.to)
+            elif isinstance(act, Clock):
+                _var(ctx, apath, act.var)
+            elif isinstance(act, SetVar):
+                _var(ctx, apath, act.var, act.value)
+
+
+def _step(ctx: _Ctx, path: str, step: Step) -> None:
+    plan = ctx.header.plan
+    ctx.step_id = step.id
+    i = ctx.step_index
+    if i >= len(plan):
+        ctx.err(path, f"step {step.id!r} is not in the header plan ({len(plan)} steps)")
+    else:
+        if step.id != plan[i].id:
+            ctx.err(f"{path}.id", f"expected step {plan[i].id!r} here (plan order)")
+        if step.kind != plan[i].kind:
+            ctx.err(f"{path}.kind", f"plan says {plan[i].kind!r} for this step")
+    if step.board is not None:
+        _open_board(ctx, path, step)
+    elif not ctx.boards:
+        ctx.err(f"{path}.board", "the first step must open a board")
+        return
+    _beats(ctx, f"{path}.beats", step.beats)
+    if step.question is not None:
+        q = step.question
+        _place(ctx, f"{path}.question.at", q.at)
+        if q.answer.type == "expr":
+            for msg in ex.lexical_errors(q.answer.value, ctx.names() | _free(q.answer.value)):
+                ctx.err(f"{path}.question.answer.value", msg)
+        ctx.conditional = True
+        _beats(ctx, f"{path}.question.solution", q.solution)
+        ctx.conditional = False
+    for i, ov in enumerate(step.overlaps):
+        opath = f"{path}.overlaps[{i}]"
+        if ov.ids[0] == ov.ids[1]:
+            ctx.err(f"{opath}.ids", "an overlap needs two different elements")
+        for j, ref in enumerate(ov.ids):
+            if ref not in ctx.elements:
+                ctx.err(f"{opath}.ids[{j}]", f"unknown element {ref!r}")
+    ctx.step_index += 1
+
+
+def _free(expr: str) -> set[str]:
+    """Free symbols of an expected expression (anything that is not a function call)."""
+    return {m.group(1) for m in ex.IDENT.finditer(expr) if not m.group(2)}
+
+
+def _replay(header: Header, steps: list[Step]) -> _Ctx:
+    ctx = _Ctx(header)
+    _check_header(ctx)
+    for i, step in enumerate(steps):
+        _step(ctx, f"steps[{i}]{{{step.id}}}", step)
+    return ctx
+
+
+# --- Public API ---------------------------------------------------------------------------
+
+
+def validate_header(raw: Any) -> Header:
+    header = _parse(Header, raw, "header")
+    ctx = _Ctx(header)
+    _check_header(ctx)
+    if ctx.issues:
+        raise ScenarioInvalid(ctx.issues)
+    return header
+
+
+def validate_step(raw: Any, header: Header, previous: list[Step] = ()) -> Step:
+    """Validate one step alone, given the header and the steps already accepted."""
+    index = len(previous)
+    step = _parse(Step, raw, f"steps[{index}]")
+    ctx = _replay(header, list(previous))
+    ctx.issues.clear()  # previous steps were already accepted
+    _step(ctx, f"steps[{index}]{{{step.id}}}", step)
+    if ctx.issues:
+        raise ScenarioInvalid(ctx.issues)
+    return step
+
+
+def validate_scenario(raw: Any, *, complete: bool = True) -> Scenario:
+    """Validate a whole scenario; `complete`: every planned step must be present."""
+    scenario = _parse(Scenario, raw)
+    ctx = _replay(scenario.header, scenario.steps)
+    if complete and len(scenario.steps) < len(scenario.header.plan):
+        missing = [p.id for p in scenario.header.plan[len(scenario.steps) :]]
+        ctx.err("steps", f"missing planned steps: {', '.join(missing)}")
+    if ctx.issues:
+        raise ScenarioInvalid(ctx.issues)
+    return scenario
