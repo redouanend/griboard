@@ -35,7 +35,7 @@ Autres docs, à lire **seulement si le prompt le demande** :
 - Pas de `eval` / `exec` / `new Function` sur une expression venue d'un modèle : parseur restreint seulement.
 - Chaque fournisseur externe (modèles Claude, voix, reconnaissance vocale) passe par un seul module d'adaptation, choisi par configuration : jamais d'appel direct ailleurs dans le code. Ce module limite les appels simultanés, fixe un délai maximal et retente les erreurs 429/5xx : aucun appel ne le contourne.
 - Code et commentaires en anglais ; docs et textes de l'interface en français.
-- Une session = une branche `sNN-<nom-court>`, commit puis `git push -u origin <branche>`, **sans PR** (Redouane relit et fusionne).
+- Une session = une branche `sNN-<nom-court>`, commit puis `git push -u origin <branche>`, **sans PR** et sans fusionner : Claude (dans le chat) vérifie la branche puis la fusionne dans `main`.
 - CI légère : tests unitaires + build à chaque push. Après le push : `gh run list --branch <branche>` puis `gh run view <id> --log-failed` si rouge ; corriger et repousser jusqu'au vert, en regroupant les corrections.
 
 ## Fin de session (obligatoire)

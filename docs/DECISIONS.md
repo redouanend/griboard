@@ -7,6 +7,7 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Nouveau dépôt `redouanend/griboard`, séparé de Carrieretudes.
 - Moteur de tableau **réécrit de zéro** : rien n'est copié du dépôt Carrieretudes.
 - Front JS moderne : Next.js + TypeScript ; API FastAPI.
+- **Fusion des branches** : depuis S01, Claude (dans le chat) vérifie chaque branche de session puis la fusionne lui-même dans `main` (décision du 29/11/2026).
 - Sessions de moins de 150k tokens ; les choix de chaque bloc se font dans le chat Claude, et le prompt donné à Claude Code les contient déjà (pas de questions de cadrage dans Claude Code).
 - **Premier prototype = produit complet** (S01 à S31, décision du 29/11/2026) : Redouane enchaîne les sessions ; plus de coupure entre « prototype » et « après le prototype ».
 - Recette du rendu sans dépense d'API d'abord : prompt du scénario mis au point à la main dans claude.ai, JSON collé dans le lecteur `/dev/lecteur` ; ensuite seulement l'API, avec une comparaison des modèles (Haiku, Sonnet, Opus).

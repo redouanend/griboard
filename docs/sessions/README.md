@@ -28,7 +28,7 @@ Claude Code crée la branche, code, teste, pousse et vérifie la CI. S'il s'arr�
 
 1. Copier le **résumé final** de Claude Code dans le chat du projet Claude « Board AI ».
 2. Claude vérifie la branche sur GitHub et dit s'il faut corriger quelque chose.
-3. Relire puis fusionner la branche dans `main` (sur GitHub : « Compare & pull request » puis « Merge », ou en local `git merge`).
+3. Claude fusionne lui-même la branche dans `main` une fois vérifiée ; il te dit s'il y a un souci.
 4. Claude met à jour le plan et écrit le prompt suivant (avant un nouveau bloc, il te pose d'abord ses questions dans le chat ; le prompt contient déjà tes réponses).
 
 ## En cas de problème
