@@ -1059,7 +1059,7 @@ export interface FlowArrow {
   dash?: boolean;
 }
 /**
- * Time axis at a fixed scale, registers stacked above it. Parts: `axis`, `g<k>`
+ * Time axis at a fixed scale, registers stacked above it. Parts: `axis`, `reg<k>`
  * (register label), each event / period / span id.
  *
  * `breaks`: spans cut out of the axis (drawn as a zigzag); every date must be on the axis.
