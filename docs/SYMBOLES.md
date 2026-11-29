@@ -1,5 +1,7 @@
 # Bibliothèque de symboles, par domaine
 
+**Inventaire complet et priorisé par domaine : `docs/recherche/symboles-par-domaine.md`** (recherche du 29/11/2026 : sept couches, symboles normalisés, moteurs, bonhomme, pictogrammes, licences, feuille de route). La liste ci-dessous est un résumé ; le rapport fait foi.
+
 Trois couches : la bibliothèque intégrée (`lib:…`), les symboles définis par le scénario (`header.symbols`) quand il en manque un, et le dessin libre. La bibliothèque grandit domaine par domaine ; les symboles que le modèle redessine souvent passent en priorité.
 
 État : ✅ fait · 🔜 S05b · ⏳ plus tard (bloc H)
