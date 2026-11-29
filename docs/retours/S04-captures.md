@@ -1,6 +1,6 @@
 # Retours sur les captures de S04 (29/11/2026)
 
-Relevés par Claude sur les 31 captures Playwright de S04 (3 exemples × 4 polices × 2 thèmes). À traiter en S06 sauf mention contraire.
+Relevés par Claude sur les 31 captures Playwright de S04 (3 exemples × 4 polices × 2 thèmes). Points 1 à 3 et 5 à 7 traités en **S05b** ; 4 décidé (police ronde, formules simples à la main) ; 8 en S06 ; 9 en S07.
 
 ## Indispensable
 1. **Cadres de debug visibles** : chaque élément a un cadre pointillé et chaque zone un contour pointillé, dans les deux thèmes. Ils ne doivent apparaître qu'en mode développeur (case à cocher sur `/dev/lecteur`), jamais dans la leçon.
