@@ -286,8 +286,80 @@ def _brace_points(x1: float, y1: float, x2: float, y2: float) -> list[Pt]:
     return [(x1, y1), q1, (mx + nx * bulge, my + ny * bulge), q2, (x2, y2)]
 
 
+ROUGH = 2.0  # margin added to every stroke for the hand-drawn wobble of the player (rough.ts)
+
+
 def drawing_ink(el, val: Value, axes: Callable[[str], AxesMap], lang: str = "fr") -> Ink:
-    """Ink of a drawing in board coordinates; `val` evaluates bound values."""
+    """Ink of a drawing in board coordinates, hand-drawn margin included."""
+    ink = _drawing_ink(el, val, axes, lang)
+    if el.type not in ("group", "point"):
+        ink.segs = [(a, b, c, d, h + ROUGH) for a, b, c, d, h in ink.segs]
+    return ink
+
+
+# --- Geometry shared with web/src/lib/board/shapes.ts ---------------------------------------
+
+
+def side_normal(x1: float, y1: float, x2: float, y2: float) -> Pt:
+    """Unit normal to the left of the direction (x1, y1) -> (x2, y2) on screen."""
+    n = math.hypot(x2 - x1, y2 - y1) or 1.0
+    return (y2 - y1) / n, -(x2 - x1) / n
+
+
+def dimension_lines(x1, y1, x2, y2, offset) -> list[tuple[Pt, Pt]]:
+    """Main line (first) and extension lines of a dimension."""
+    nx, ny = side_normal(x1, y1, x2, y2)
+    a, b = (x1 + nx * offset, y1 + ny * offset), (x2 + nx * offset, y2 + ny * offset)
+    out = [(a, b)]
+    if abs(offset) >= 12:
+        sg = 1 if offset > 0 else -1
+        for px, py in ((x1, y1), (x2, y2)):
+            out.append(
+                (
+                    (px + nx * sg * 6, py + ny * sg * 6),
+                    (px + nx * (offset + sg * 8), py + ny * (offset + sg * 8)),
+                )
+            )
+    return out
+
+
+def wave_rows(x, y, w, rows, amp, length, gap) -> list[list[Pt]]:
+    step = length / 8
+    n = max(2, math.ceil(w / step))
+    out = []
+    for r in range(rows):
+        yr = y + r * gap
+        out.append(
+            [
+                (x + w * i / n, yr + amp * math.sin(2 * math.pi * (w * i / n) / length + r * 1.3))
+                for i in range(n + 1)
+            ]
+        )
+    return out
+
+
+def arc_points(cx, cy, r, start, end) -> list[Pt]:
+    n = max(8, math.ceil(abs(end - start) / 6))
+    return [
+        (
+            cx + r * math.cos(math.radians(start + (end - start) * i / n)),
+            cy + r * math.sin(math.radians(start + (end - start) * i / n)),
+        )
+        for i in range(n + 1)
+    ]
+
+
+def solid_head(x1: float, y1: float, x2: float, y2: float, width: float) -> list[Pt]:
+    """Filled triangle head of a force arrow, tip at (x2, y2)."""
+    ang = math.atan2(y2 - y1, x2 - x1)
+    size = 12 + 2 * width
+    return [(x2, y2)] + [
+        (x2 + size * math.cos(ang + da), y2 + size * math.sin(ang + da))
+        for da in (math.radians(155), math.radians(-155))
+    ]
+
+
+def _drawing_ink(el, val: Value, axes: Callable[[str], AxesMap], lang: str = "fr") -> Ink:
     t = el.type
     if t == "group":
         return _group_ink(el, val, axes, lang)
@@ -298,10 +370,35 @@ def drawing_ink(el, val: Value, axes: Callable[[str], AxesMap], lang: str = "fr"
     if t in ("line", "arrow"):
         (x1, y1), (x2, y2) = to_board(val(el.x1), val(el.y1)), to_board(val(el.x2), val(el.y2))
         ink = Ink([(x1, y1, x2, y2, half)])
-        if t == "arrow":
+        if t == "arrow" and el.style == "force":
+            ink.fills.append(solid_head(x1, y1, x2, y2, el.width))
+            if el.head == "both":
+                ink.fills.append(solid_head(x2, y2, x1, y1, el.width))
+        elif t == "arrow":
             ink.segs += _head(x1, y1, x2, y2, el.width)
             if el.head == "both":
                 ink.segs += _head(x2, y2, x1, y1, el.width)
+        return ink
+    if t == "dimension":
+        lines = dimension_lines(val(el.x1), val(el.y1), val(el.x2), val(el.y2), el.offset)
+        ink = Ink([(a[0], a[1], b[0], b[1], half) for a, b in lines])
+        (ax, ay), (bx, by) = lines[0]
+        ink.segs += _head(ax, ay, bx, by, el.width) + _head(bx, by, ax, ay, el.width)
+        return ink
+    if t == "guide":
+        return Ink([(val(el.x1), val(el.y1), val(el.x2), val(el.y2), half)])
+    if t == "waves":
+        ink = Ink()
+        for row in wave_rows(val(el.x), val(el.y), el.w, el.rows, el.amp, el.length, el.gap):
+            ink.segs += polyline(row, half)
+        return ink
+    if t == "arc":
+        pts = arc_points(val(el.cx), val(el.cy), el.r, el.start, el.end)
+        ink = Ink(polyline(pts, half))
+        if el.head in ("end", "both"):
+            ink.segs += _head(*pts[-2], *pts[-1], el.width)
+        if el.head == "both":
+            ink.segs += _head(*pts[1], *pts[0], el.width)
         return ink
     if t == "brace":
         pts = _brace_points(val(el.x1), val(el.y1), val(el.x2), val(el.y2))

@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 
 from app.scenario.check import ScenarioInvalid, validate_header
 from app.scenario.check import validate_scenario as check_scenario
+from app.scenario.library import catalogue
 from app.scenario.resolve import font_metrics, resolve_layout
 from app.scenario.validate import Report, _schema_report, validate_scenario, validate_step
 
@@ -111,3 +112,9 @@ async def example(name: str) -> JSONResponse:
     if name not in files:
         return JSONResponse({"detail": f"unknown example {name!r}"}, status_code=404)
     return JSONResponse(json.loads(files[name].read_text(encoding="utf-8")))
+
+
+@router.get("/symboles")
+async def symbols() -> JSONResponse:
+    """The built-in symbol library, drawn (dev page /dev/symboles)."""
+    return JSONResponse({"symbols": await run_in_threadpool(catalogue)})

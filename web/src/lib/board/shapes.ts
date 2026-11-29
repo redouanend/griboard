@@ -19,6 +19,12 @@ export interface Part {
   transform?: string;
   clip?: [number, number, number, number];
   thin?: boolean; // grid line
+  pts?: Pt[]; // the polyline of the stroke, for the hand-drawn wobble (rough.ts)
+  closed?: boolean;
+  dots?: boolean; // dotted (guide)
+  fill2?: string | null; // element id whose fill2 makes a vertical gradient
+  hatch?: { angle: number; gap: number; box: [number, number, number, number] };
+  solid?: boolean; // filled with the stroke color (head of a force arrow)
 }
 
 const f = (n: number) => (Math.round(n * 100) / 100).toString();
@@ -92,6 +98,65 @@ function ellipseLen(rx: number, ry: number): number {
   return Math.PI * (rx + ry) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
 }
 
+// --- Geometry shared with api/app/scenario/shapes.py ---------------------------------------
+
+/** Unit normal to the left of the direction (x1, y1) -> (x2, y2) on screen. */
+export function sideNormal(x1: number, y1: number, x2: number, y2: number): Pt {
+  const n = Math.hypot(x2 - x1, y2 - y1) || 1;
+  return [(y2 - y1) / n, -(x2 - x1) / n];
+}
+
+/** Main line (first) and extension lines of a dimension. */
+export function dimensionLines(x1: number, y1: number, x2: number, y2: number, offset: number): [Pt, Pt][] {
+  const [nx, ny] = sideNormal(x1, y1, x2, y2);
+  const out: [Pt, Pt][] = [[[x1 + nx * offset, y1 + ny * offset], [x2 + nx * offset, y2 + ny * offset]]];
+  if (Math.abs(offset) >= 12) {
+    const sg = offset > 0 ? 1 : -1;
+    for (const [px, py] of [[x1, y1], [x2, y2]] as Pt[]) {
+      out.push([[px + nx * sg * 6, py + ny * sg * 6], [px + nx * (offset + sg * 8), py + ny * (offset + sg * 8)]]);
+    }
+  }
+  return out;
+}
+
+export function waveRows(x: number, y: number, w: number, rows: number, amp: number, length: number, gap: number): Pt[][] {
+  const step = length / 8;
+  const n = Math.max(2, Math.ceil(w / step));
+  const out: Pt[][] = [];
+  for (let r = 0; r < rows; r++) {
+    const yr = y + r * gap;
+    const row: Pt[] = [];
+    for (let i = 0; i <= n; i++) {
+      const dx = (w * i) / n;
+      row.push([x + dx, yr + amp * Math.sin((2 * Math.PI * dx) / length + r * 1.3)]);
+    }
+    out.push(row);
+  }
+  return out;
+}
+
+export function arcPoints(cx: number, cy: number, r: number, start: number, end: number): Pt[] {
+  const n = Math.max(8, Math.ceil(Math.abs(end - start) / 6));
+  const out: Pt[] = [];
+  for (let i = 0; i <= n; i++) {
+    const a = ((start + ((end - start) * i) / n) * Math.PI) / 180;
+    out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+  }
+  return out;
+}
+
+/** Filled triangle head of a force arrow, tip at (x2, y2). */
+export function solidHead(x1: number, y1: number, x2: number, y2: number, width: number): Pt[] {
+  const h = head(x1, y1, x2, y2, width);
+  return [h[1], h[0], h[2]];
+}
+
+function ellipsePts(cx: number, cy: number, rx: number, ry: number): Pt[] {
+  const out: Pt[] = [];
+  for (let i = 0; i < 48; i++) out.push([cx + rx * Math.cos((i * Math.PI) / 24), cy + ry * Math.sin((i * Math.PI) / 24)]);
+  return out;
+}
+
 export type AxesOf = (id: string) => Axes | undefined;
 
 /** Sample points of a curve's domain [a, b]. A static domain: CURVE_SAMPLES + 1 even points.
@@ -122,29 +187,46 @@ export function shapeParts(el: Element, env: Env, axesOf: AxesOf): Part[] {
   });
   const on = "on" in el && el.on && el.type !== "curve" ? axesOf(el.on) : undefined;
   const toBoard = (u: number, w: number): Pt => (on ? new AxesMap(on).map(u, w) : [u, w]);
-  const filled = (d: string, len: number): Part[] => {
-    const out = [base(len, d)];
+  const filled = (d: string, len: number, pts?: Pt[]): Part[] => {
+    const out = [base(len, d, pts ? { pts, closed: true } : {})];
     if ("fill" in el && el.fill) {
       const op = "fill_opacity" in el && el.fill_opacity !== undefined ? el.fill_opacity : 1;
-      out.push(base(len, d, { stroke: null, fill: el.id, fillOpacity: op }));
+      const extra: Partial<Part> = { stroke: null, fill: el.id, fillOpacity: op };
+      if ("fill2" in el && el.fill2) extra.fill2 = el.id;
+      if ("hatch" in el && el.hatch && pts) {
+        const xs = pts.map((p) => p[0]);
+        const ys = pts.map((p) => p[1]);
+        extra.hatch = {
+          angle: el.hatch.angle ?? 45,
+          gap: el.hatch.gap ?? 10,
+          box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+        };
+      }
+      out.push(base(len, d, extra));
     }
     return out;
   };
+  const line = (pts: Pt[], extra: Partial<Part> = {}): Part => base(polyLen(pts), polyD(pts), { pts, ...extra });
 
   switch (el.type) {
     case "line":
     case "arrow": {
-      const a = toBoard(v(el.x1), v(el.y1));
-      const b = toBoard(v(el.x2), v(el.y2));
-      const out = [base(dist(a, b), polyD([a, b]))];
-      if (el.type === "arrow") {
+      const a = toBoard(v(el.x1 ?? 0), v(el.y1 ?? 0));
+      const b = toBoard(v(el.x2 ?? 0), v(el.y2 ?? 0));
+      const out = [line([a, b])];
+      if (el.type === "arrow" && el.style === "force") {
+        const w = el.width ?? 3;
+        const h1 = solidHead(a[0], a[1], b[0], b[1], w);
+        out.push(base(polyLen(h1, true), polyD(h1, true), { stroke: null, fill: el.id, solid: true }));
+        if (el.head === "both") {
+          const h2 = solidHead(b[0], b[1], a[0], a[1], w);
+          out.push(base(polyLen(h2, true), polyD(h2, true), { stroke: null, fill: el.id, solid: true }));
+        }
+      } else if (el.type === "arrow") {
         const w = el.width ?? 3;
         const h1 = head(a[0], a[1], b[0], b[1], w);
-        out.push(base(polyLen(h1), polyD(h1)));
-        if (el.head === "both") {
-          const h2 = head(b[0], b[1], a[0], a[1], w);
-          out.push(base(polyLen(h2), polyD(h2)));
-        }
+        out.push(line(h1));
+        if (el.head === "both") out.push(line(head(b[0], b[1], a[0], a[1], w)));
       }
       return out;
     }
@@ -163,21 +245,21 @@ export function shapeParts(el: Element, env: Env, axesOf: AxesOf): Part[] {
           `V${f(y + h - r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + w - r)} ${f(y + h)}H${f(x + r)}` +
           `A${f(r)} ${f(r)} 0 0 1 ${f(x)} ${f(y + h - r)}V${f(y + r)}A${f(r)} ${f(r)} 0 0 1 ${f(x + r)} ${f(y)}Z`
         : polyD([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], true); // prettier-ignore
-      return filled(d, 2 * (w + h));
+      return filled(d, 2 * (w + h), r ? undefined : [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]);
     }
     case "circle": {
       const r = v(el.r);
-      return filled(ellipseD(v(el.cx), v(el.cy), r, r), 2 * Math.PI * r);
+      return filled(ellipseD(v(el.cx), v(el.cy), r, r), 2 * Math.PI * r, ellipsePts(v(el.cx), v(el.cy), r, r));
     }
     case "ellipse": {
       const rx = v(el.rx), ry = v(el.ry); // prettier-ignore
-      return filled(ellipseD(v(el.cx), v(el.cy), rx, ry), ellipseLen(rx, ry));
+      return filled(ellipseD(v(el.cx), v(el.cy), rx, ry), ellipseLen(rx, ry), ellipsePts(v(el.cx), v(el.cy), rx, ry));
     }
     case "polygon": {
       const pts = el.points.map(([x, y]) => toBoard(v(x), v(y)));
       const closed = el.closed !== false;
-      if (!closed) return [base(polyLen(pts), polyD(pts))];
-      return filled(polyD(pts, true), polyLen(pts, true));
+      if (!closed) return [line(pts)];
+      return filled(polyD(pts, true), polyLen(pts, true), pts);
     }
     case "point": {
       const [x, y] = toBoard(v(el.x), v(el.y));
@@ -190,11 +272,9 @@ export function shapeParts(el: Element, env: Env, axesOf: AxesOf): Part[] {
       const w = el.width ?? 3;
       const x0 = el.x, y0 = el.y + el.h, x1 = el.x + el.w, y1 = el.y; // prettier-ignore
       const out: Part[] = [];
-      out.push(base(el.w, polyD([[x0, y0], [x1, y0]])));
-      out.push(base(el.h, polyD([[x0, y0], [x0, y1]])));
-      const hx = head(x0, y0, x1, y0, w);
-      const hy = head(x0, y0, x0, y1, w);
-      out.push(base(polyLen(hx), polyD(hx)), base(polyLen(hy), polyD(hy)));
+      out.push(line([[x0, y0], [x1, y0]]));
+      out.push(line([[x0, y0], [x0, y1]]));
+      out.push(line(head(x0, y0, x1, y0, w)), line(head(x0, y0, x0, y1, w)));
       return out; // ticks, grid and labels: Board (from the resolved layout)
     }
     case "curve": {
@@ -221,6 +301,35 @@ export function shapeParts(el: Element, env: Env, axesOf: AxesOf): Part[] {
       }
       const kept = runs.filter((r) => r.length > 1);
       return kept.map((r) => base(polyLen(r), polyD(r), { clip: [ax.x, ax.y, ax.w, ax.h] }));
+    }
+    case "dimension": {
+      const lines = dimensionLines(v(el.x1 ?? 0), v(el.y1 ?? 0), v(el.x2 ?? 0), v(el.y2 ?? 0), el.offset ?? 0);
+      const [a, b] = lines[0];
+      const w = el.width ?? 2;
+      return [
+        line([a, b], { width: w }),
+        line(head(a[0], a[1], b[0], b[1], w), { width: w }),
+        line(head(b[0], b[1], a[0], a[1], w), { width: w }),
+        ...lines.slice(1).map((l) => line(l, { width: w * 0.75 })),
+      ];
+    }
+    case "guide": {
+      const pts: Pt[] = [[v(el.x1 ?? 0), v(el.y1 ?? 0)], [v(el.x2 ?? 0), v(el.y2 ?? 0)]];
+      return [base(polyLen(pts), polyD(pts), { width: el.width ?? 1.5, dots: true })];
+    }
+    case "waves":
+      return waveRows(v(el.x), v(el.y), el.w, el.rows ?? 3, el.amp ?? 5, el.length ?? 36, el.gap ?? 12).map((row) =>
+        line(row, { width: el.width ?? 2.5 }),
+      );
+    case "arc": {
+      const pts = arcPoints(v(el.cx), v(el.cy), el.r, el.start, el.end);
+      const w = el.width ?? 3;
+      const out = [line(pts)];
+      const hd = el.head ?? "end";
+      const n = pts.length;
+      if (hd === "end" || hd === "both") out.push(line(head(pts[n - 2][0], pts[n - 2][1], pts[n - 1][0], pts[n - 1][1], w)));
+      if (hd === "both") out.push(line(head(pts[1][0], pts[1][1], pts[0][0], pts[0][1], w)));
+      return out;
     }
     case "group": {
       const dx = v(el.dx ?? 0), dy = v(el.dy ?? 0), rot = v(el.rotate ?? 0), sc = v(el.scale ?? 1); // prettier-ignore
@@ -302,8 +411,16 @@ export function inkBounds(el: Element, env: Env, axesOf: AxesOf): Bounds | null 
   switch (el.type) {
     case "line":
     case "arrow":
+    case "guide":
+      return ptsBounds([toBoard(v(el.x1 ?? 0), v(el.y1 ?? 0)), toBoard(v(el.x2 ?? 0), v(el.y2 ?? 0))]);
     case "brace":
       return ptsBounds([toBoard(v(el.x1), v(el.y1)), toBoard(v(el.x2), v(el.y2))]);
+    case "dimension":
+      return ptsBounds(dimensionLines(v(el.x1 ?? 0), v(el.y1 ?? 0), v(el.x2 ?? 0), v(el.y2 ?? 0), el.offset ?? 0).flat());
+    case "waves":
+      return [v(el.x), v(el.y) - (el.amp ?? 5), v(el.x) + el.w, v(el.y) + ((el.rows ?? 3) - 1) * (el.gap ?? 12) + (el.amp ?? 5)];
+    case "arc":
+      return ptsBounds(arcPoints(v(el.cx), v(el.cy), el.r, el.start, el.end));
     case "rect": {
       const x = v(el.x), y = v(el.y); // prettier-ignore
       return [x, y, x + v(el.w), y + v(el.h)];

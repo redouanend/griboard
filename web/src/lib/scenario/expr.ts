@@ -306,6 +306,7 @@ export function formatValue(value: number, digits: number | null, lang = "fr"): 
   if (text === "-0" || text === "" || (text.startsWith("-") && Number(text) === 0)) {
     text = text.replace(/^-+/, "") || "0";
   }
+  text = text.replace(/^-/, "\u2212"); // true minus sign
   return lang.startsWith("fr") ? text.replace(".", ",") : text;
 }
 

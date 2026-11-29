@@ -1,0 +1,367 @@
+{
+  "domain": "genie-civil-mecanique",
+  "symbols": [
+    {
+      "name": "appui_simple",
+      "doc": "Appui simple (fixe, articulé) : triangle sous le point d'appui, sol hachuré.",
+      "alias": {"fr": ["appui fixe", "appui articulé", "appui ponctuel"], "en": ["pin support", "hinged support"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[0, 0], [-16, 26], [16, 26]]},
+        {"type": "line", "x1": -24, "y1": 26, "x2": 24, "y2": 26},
+        {"type": "line", "x1": "-14 + 10 * i", "y1": 26, "x2": "-22 + 10 * i", "y2": 36, "width": 2, "repeat": {"var": "i", "count": 4}}
+      ],
+      "anchors": {"top": [0, 0], "bottom": [0, 36]}
+    },
+    {
+      "name": "appui_rouleaux",
+      "doc": "Appui à rouleaux (glissière) : triangle sur deux rouleaux.",
+      "alias": {"fr": ["appui mobile", "appui glissant", "glissière"], "en": ["roller support"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[0, 0], [-16, 22], [16, 22]]},
+        {"type": "circle", "cx": -8, "cy": 27, "r": 4, "width": 2},
+        {"type": "circle", "cx": 8, "cy": 27, "r": 4, "width": 2},
+        {"type": "line", "x1": -24, "y1": 32, "x2": 24, "y2": 32}
+      ],
+      "anchors": {"top": [0, 0], "bottom": [0, 32]}
+    },
+    {
+      "name": "articulation",
+      "doc": "Articulation (rotule) entre deux barres.",
+      "alias": {"fr": ["rotule", "pivot"], "en": ["hinge", "pin joint"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 6, "fill": "#FAFAF7", "main": true}
+      ],
+      "anchors": {"center": [0, 0]}
+    },
+    {
+      "name": "encastrement",
+      "doc": "Encastrement : paroi verticale hachurée à gauche du point (origine = face).",
+      "alias": {"fr": ["encastré", "appui encastré"], "en": ["fixed support", "clamped end"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": 0, "y1": -30, "x2": 0, "y2": 30},
+        {"type": "line", "x1": 0, "y1": "-28 + 11 * i", "x2": -10, "y2": "-18 + 11 * i", "width": 2, "repeat": {"var": "i", "count": 6}}
+      ],
+      "anchors": {"face": [0, 0], "top": [0, -30], "bottom": [0, 30]}
+    },
+    {
+      "name": "appui_elastique",
+      "doc": "Appui élastique : ressort vertical sous le point, posé sur le sol.",
+      "alias": {"fr": ["appui sur ressort", "appui souple"], "en": ["spring support", "elastic support"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "closed": false, "width": 2, "points": [[0, 0], [0, 6], [-9, 10], [9, 16], [-9, 22], [9, 28], [-9, 34], [0, 38], [0, 44]]},
+        {"type": "line", "x1": -18, "y1": 44, "x2": 18, "y2": 44},
+        {"type": "line", "x1": "-10 + 9 * i", "y1": 44, "x2": "-18 + 9 * i", "y2": 52, "width": 2, "repeat": {"var": "i", "count": 4}}
+      ],
+      "anchors": {"top": [0, 0], "bottom": [0, 52]}
+    },
+    {
+      "name": "charge_ponctuelle",
+      "doc": "Charge ponctuelle : flèche de force vers le bas, pointe à l'origine. Paramètre L (longueur).",
+      "alias": {"fr": ["force ponctuelle", "charge concentrée"], "en": ["point load", "concentrated load"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 60, "min": 20, "max": 300}
+      },
+      "items": [
+        {"type": "arrow", "style": "force", "width": 4, "x1": 0, "y1": "-L", "x2": 0, "y2": 0}
+      ],
+      "anchors": {"tip": [0, 0], "tail": [0, "-L"]}
+    },
+    {
+      "name": "charge_repartie",
+      "doc": "Charge répartie uniforme sur la longueur L (origine = début, sur la poutre), n flèches.",
+      "alias": {"fr": ["charge uniforme", "charge linéique"], "en": ["uniformly distributed load", "UDL"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 200, "min": 40, "max": 1200},
+        "n": {"default": 7, "min": 2, "max": 20},
+        "H": {"default": 36, "min": 16, "max": 120}
+      },
+      "items": [
+        {"type": "line", "x1": 0, "y1": "-H", "x2": "L", "y2": "-H", "width": 2.5},
+        {"type": "arrow", "width": 2, "x1": "L * i / (n - 1)", "y1": "-H", "x2": "L * i / (n - 1)", "y2": 0, "repeat": {"var": "i", "count": "n"}}
+      ],
+      "anchors": {"start": [0, 0], "end": ["L", 0], "mid_top": ["L / 2", "-H"]}
+    },
+    {
+      "name": "charge_triangulaire",
+      "doc": "Charge répartie triangulaire, nulle au début, maximale (H) à la fin de la longueur L.",
+      "alias": {"fr": ["charge linéairement variable", "charge hydrostatique"], "en": ["triangular load", "linearly varying load"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 200, "min": 40, "max": 1200},
+        "n": {"default": 7, "min": 3, "max": 20},
+        "H": {"default": 50, "min": 20, "max": 160}
+      },
+      "items": [
+        {"type": "polygon", "closed": false, "width": 2.5, "points": [[0, -6], ["L", "-H"]]},
+        {"type": "arrow", "width": 2, "x1": "L * (i + 1) / n", "y1": "-6 - (H - 6) * (i + 1) / n", "x2": "L * (i + 1) / n", "y2": 0, "repeat": {"var": "i", "count": "n"}}
+      ],
+      "anchors": {"start": [0, 0], "end": ["L", 0], "max": ["L", "-H"]}
+    },
+    {
+      "name": "moment",
+      "doc": "Moment appliqué : arc fléché autour du point (sens horaire à l'écran ; flip pour l'autre sens).",
+      "alias": {"fr": ["couple", "moment appliqué"], "en": ["applied moment", "couple"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "r": {"default": 22, "min": 10, "max": 80}
+      },
+      "items": [
+        {"type": "point", "x": 0, "y": 0, "r": 3},
+        {"type": "arc", "cx": 0, "cy": 0, "r": "r", "start": 150, "end": 400, "width": 3}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, "-r"]}
+    },
+    {
+      "name": "poutre",
+      "doc": "Poutre pleine de longueur L, origine au milieu de son bout gauche.",
+      "alias": {"fr": ["barre", "poutre"], "en": ["beam"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 300, "min": 40, "max": 1400},
+        "h": {"default": 14, "min": 6, "max": 60}
+      },
+      "items": [
+        {"type": "rect", "x": 0, "y": "-h / 2", "w": "L", "h": "h", "fill": "#C9D3D6", "main": true}
+      ],
+      "anchors": {"left": [0, 0], "right": ["L", 0], "mid": ["L / 2", 0], "left_top": [0, "-h / 2"], "right_top": ["L", "-h / 2"], "left_bottom": [0, "h / 2"], "right_bottom": ["L", "h / 2"], "mid_top": ["L / 2", "-h / 2"], "mid_bottom": ["L / 2", "h / 2"]}
+    },
+    {
+      "name": "poutre_treillis",
+      "doc": "Poutre en treillis (Warren) de longueur L et hauteur h, n panneaux ; origine = coin haut gauche.",
+      "alias": {"fr": ["treillis", "pont en treillis", "ferme"], "en": ["truss", "Warren truss"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 400, "min": 80, "max": 1400},
+        "h": {"default": 40, "min": 16, "max": 200},
+        "n": {"default": 8, "min": 2, "max": 24}
+      },
+      "items": [
+        {"type": "rect", "x": 0, "y": 0, "w": "L", "h": "h", "fill": "#A8C5BC", "fill_opacity": 0.45, "main": true, "width": 3},
+        {"type": "polygon", "closed": false, "width": 2, "points": [["L * i / n", "h"], ["L * (i + 0.5) / n", 0], ["L * (i + 1) / n", "h"]], "repeat": {"var": "i", "count": "n"}}
+      ],
+      "anchors": {"left_top": [0, 0], "right_top": ["L", 0], "left_bottom": [0, "h"], "right_bottom": ["L", "h"], "mid_top": ["L / 2", 0], "mid_bottom": ["L / 2", "h"]}
+    },
+    {
+      "name": "noeud",
+      "doc": "Nœud de treillis (articulation pleine).",
+      "alias": {"fr": ["nœud", "joint"], "en": ["truss node", "joint"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "point", "x": 0, "y": 0, "r": 5}
+      ],
+      "anchors": {"center": [0, 0]}
+    },
+    {
+      "name": "cable",
+      "doc": "Câble de portée L avec une flèche s au milieu (origine = attache gauche).",
+      "alias": {"fr": ["câble", "fil", "corde"], "en": ["cable", "rope"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "L": {"default": 300, "min": 40, "max": 1400},
+        "s": {"default": 30, "min": 0, "max": 300}
+      },
+      "items": [
+        {"type": "polygon", "closed": false, "width": 2, "points": [[0, 0], ["L / 8", "s * 0.4375"], ["L / 4", "s * 0.75"], ["3 * L / 8", "s * 0.9375"], ["L / 2", "s"], ["5 * L / 8", "s * 0.9375"], ["3 * L / 4", "s * 0.75"], ["7 * L / 8", "s * 0.4375"], ["L", 0]]}
+      ],
+      "anchors": {"left": [0, 0], "right": ["L", 0], "mid": ["L / 2", "s"]}
+    },
+    {
+      "name": "tirant",
+      "doc": "Tirant (barre tendue articulée aux deux bouts), horizontal de longueur L.",
+      "alias": {"fr": ["tirant", "barre tendue"], "en": ["tie rod", "tie"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "L": {"default": 200, "min": 30, "max": 1400}
+      },
+      "items": [
+        {"type": "line", "x1": 0, "y1": 0, "x2": "L", "y2": 0, "width": 3},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 5, "fill": "#FAFAF7", "width": 2},
+        {"type": "circle", "cx": "L", "cy": 0, "r": 5, "fill": "#FAFAF7", "width": 2}
+      ],
+      "anchors": {"left": [0, 0], "right": ["L", 0]}
+    },
+    {
+      "name": "sol",
+      "doc": "Sol hachuré de largeur L, origine au milieu de la surface.",
+      "alias": {"fr": ["sol", "terrain", "fondation"], "en": ["ground", "soil"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 160, "min": 30, "max": 1600}
+      },
+      "items": [
+        {"type": "line", "x1": "-L / 2", "y1": 0, "x2": "L / 2", "y2": 0},
+        {"type": "line", "x1": "-L / 2 + 10 + 14 * i", "y1": 0, "x2": "-L / 2 + 14 * i", "y2": 12, "width": 2, "repeat": {"var": "i", "count": "floor(L / 14)"}}
+      ],
+      "anchors": {"center": [0, 0], "left": ["-L / 2", 0], "right": ["L / 2", 0]}
+    },
+    {
+      "name": "mur",
+      "doc": "Mur (ou massif) hachuré, origine au milieu de sa face droite.",
+      "alias": {"fr": ["mur", "paroi", "massif"], "en": ["wall"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "h": {"default": 120, "min": 30, "max": 800},
+        "e": {"default": 24, "min": 8, "max": 200}
+      },
+      "items": [
+        {"type": "rect", "x": "-e", "y": "-h / 2", "w": "e", "h": "h", "fill": "#8A8F98", "hatch": {"angle": 45, "gap": 9}, "main": true}
+      ],
+      "anchors": {"face": [0, 0], "top": ["-e / 2", "-h / 2"], "bottom": ["-e / 2", "h / 2"]}
+    },
+    {
+      "name": "ressort",
+      "doc": "Ressort horizontal de longueur L (origine = bout gauche).",
+      "alias": {"fr": ["ressort"], "en": ["spring"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 100, "min": 30, "max": 600}
+      },
+      "items": [
+        {"type": "polygon", "closed": false, "width": 2.5, "points": [[0, 0], ["L * 0.15", 0], ["L * 0.2", -10], ["L * 0.3", 10], ["L * 0.4", -10], ["L * 0.5", 10], ["L * 0.6", -10], ["L * 0.7", 10], ["L * 0.8", -10], ["L * 0.85", 0], ["L", 0]]}
+      ],
+      "anchors": {"left": [0, 0], "right": ["L", 0], "top": ["L / 2", -10]}
+    },
+    {
+      "name": "amortisseur",
+      "doc": "Amortisseur horizontal de longueur L (origine = bout gauche).",
+      "alias": {"fr": ["amortisseur", "piston"], "en": ["damper", "dashpot"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "L": {"default": 100, "min": 40, "max": 600}
+      },
+      "items": [
+        {"type": "line", "x1": 0, "y1": 0, "x2": "L * 0.35", "y2": 0},
+        {"type": "polygon", "closed": false, "points": [["L * 0.65", -12], ["L * 0.3", -12], ["L * 0.3", 12], ["L * 0.65", 12]]},
+        {"type": "line", "x1": "L * 0.45", "y1": -9, "x2": "L * 0.45", "y2": 9, "width": 4},
+        {"type": "line", "x1": "L * 0.45", "y1": 0, "x2": "L", "y2": 0}
+      ],
+      "anchors": {"left": [0, 0], "right": ["L", 0]}
+    },
+    {
+      "name": "masse",
+      "doc": "Masse (bloc carré de côté a), origine au milieu de sa base.",
+      "alias": {"fr": ["masse", "bloc", "solide"], "en": ["mass", "block"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "a": {"default": 50, "min": 16, "max": 300}
+      },
+      "items": [
+        {"type": "rect", "x": "-a / 2", "y": "-a", "w": "a", "h": "a", "rx": 3, "fill": "#C9D3D6", "main": true}
+      ],
+      "anchors": {"bottom": [0, 0], "center": [0, "-a / 2"], "top": [0, "-a"], "left": ["-a / 2", "-a / 2"], "right": ["a / 2", "-a / 2"]}
+    },
+    {
+      "name": "poulie",
+      "doc": "Poulie de rayon r accrochée au-dessus (origine = axe).",
+      "alias": {"fr": ["poulie"], "en": ["pulley"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "r": {"default": 24, "min": 10, "max": 120}
+      },
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": "r", "fill": "#C9D3D6", "main": true},
+        {"type": "point", "x": 0, "y": 0, "r": 3.5},
+        {"type": "line", "x1": 0, "y1": 0, "x2": 0, "y2": "-r - 18"},
+        {"type": "line", "x1": -14, "y1": "-r - 18", "x2": 14, "y2": "-r - 18", "width": 4}
+      ],
+      "anchors": {"axle": [0, 0], "left": ["-r", 0], "right": ["r", 0], "bottom": [0, "r"], "hook": [0, "-r - 18"]}
+    },
+    {
+      "name": "plan_incline",
+      "doc": "Plan incliné : triangle de base L et hauteur h, pente montant vers la droite (origine = coin bas gauche).",
+      "alias": {"fr": ["plan incliné", "pente", "rampe"], "en": ["inclined plane", "ramp"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 240, "min": 40, "max": 1200},
+        "h": {"default": 110, "min": 10, "max": 700}
+      },
+      "items": [
+        {"type": "polygon", "points": [[0, 0], ["L", 0], ["L", "-h"]], "fill": "#E4E8EA", "main": true}
+      ],
+      "anchors": {"bottom_left": [0, 0], "bottom_right": ["L", 0], "top": ["L", "-h"], "mid_slope": ["L / 2", "-h / 2"]}
+    },
+    {
+      "name": "roue",
+      "doc": "Roue de rayon r à quatre rayons (origine = axe).",
+      "alias": {"fr": ["roue"], "en": ["wheel"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "r": {"default": 24, "min": 8, "max": 200}
+      },
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": "r"},
+        {"type": "line", "x1": "r * cos(i * pi / 4)", "y1": "r * sin(i * pi / 4)", "x2": "-r * cos(i * pi / 4)", "y2": "-r * sin(i * pi / 4)", "width": 2, "repeat": {"var": "i", "count": 4}}
+      ],
+      "anchors": {"axle": [0, 0], "bottom": [0, "r"], "top": [0, "-r"]}
+    },
+    {
+      "name": "levier",
+      "doc": "Levier : barre de longueur L posée sur un pivot triangulaire (origine = pointe du pivot).",
+      "alias": {"fr": ["levier", "balançoire", "pivot"], "en": ["lever", "fulcrum"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "L": {"default": 260, "min": 60, "max": 1200},
+        "a": {"default": 0.5, "min": 0.05, "max": 0.95}
+      },
+      "items": [
+        {"type": "rect", "x": "-L * a", "y": -8, "w": "L", "h": 8, "fill": "#C9D3D6", "main": true},
+        {"type": "polygon", "points": [[0, 0], [-16, 28], [16, 28]]},
+        {"type": "line", "x1": -28, "y1": 28, "x2": 28, "y2": 28}
+      ],
+      "anchors": {"pivot": [0, 0], "left": ["-L * a", -8], "right": ["L * (1 - a)", -8]}
+    }
+  ]
+}

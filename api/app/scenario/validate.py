@@ -64,9 +64,11 @@ class Report:
         """Everything (endpoint): the compact report, the fixed scenario or step, dark colors."""
         out = self.to_dict()
         if self.scenario is not None:
-            out["scenario"] = self.scenario.model_dump(mode="json", exclude_defaults=True)
+            out["scenario"] = self.scenario.model_dump(
+                mode="json", exclude_defaults=True, by_alias=True
+            )
         if self.step is not None:
-            out["step"] = self.step.model_dump(mode="json", exclude_defaults=True)
+            out["step"] = self.step.model_dump(mode="json", exclude_defaults=True, by_alias=True)
         out["dark"] = self.dark
         return out
 
@@ -354,7 +356,13 @@ class _Pass:
                 ),
                 issue.step,
             )
-        declared: set[frozenset] = set()
+        # a guide may touch the elements it links
+        declared: set[frozenset] = {
+            frozenset((d.el.id, link))
+            for d in self.drawn.values()
+            if getattr(d.el, "type", "") == "guide"
+            for link in d.el.links
+        }
         declared_upto = -1
         seen: set[tuple] = set()  # configurations (inks of the visible elements) already checked
         done: set[tuple] = set()  # (ids, inks, in scope) already checked in this pass

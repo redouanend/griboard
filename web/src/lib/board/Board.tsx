@@ -9,6 +9,7 @@ import type { Axes, Note, Question, Scenario } from "@/lib/scenario/types";
 import { checkBoxes, type BoxIssue } from "./check";
 import { prewarm, texToSvg } from "./math";
 import type { AskLayout, AxesLayout, Box, ElLayout, Layout, Line, ListLayout, MathLayout, NoteLayout, Prepared, TextLayout } from "./prepared";
+import { roughD, roughWidth, seedOf } from "./rough";
 import { gridParts, inkBounds, partProgress, shapeParts, sidePoint, tickParts, type Part } from "./shapes";
 import { headerEnv, type BoardState, type ElState, type Element } from "./state";
 import { BOARD_BG, BRAND, INK, baseline, layoutRuns, splitRuns, texLive, type BoardFont } from "./text";
@@ -28,6 +29,7 @@ export interface BoardProps {
   theme: Theme;
   font: BoardFont;
   dev?: boolean;
+  rough?: number; // hand-drawn intensity (0: off, 1: default)
   openNotes: ReadonlySet<string>;
   onToggleNote?: (id: string) => void;
   onChoice?: (stepId: string, index: number) => void;
@@ -46,6 +48,7 @@ interface Ctx {
   dark: Prepared["dark"];
   byId: Map<string, Element>;
   metrics: Prepared["metrics"];
+  rough: number;
 }
 
 /** Every element by id, with group items and note sketches. */
@@ -65,15 +68,54 @@ export function indexElements(scenario: Scenario): Map<string, Element> {
   return out;
 }
 
-function colorOf(c: Ctx, id: string, field: "color" | "fill"): string {
-  const el = c.byId.get(id) as { color?: string | null; fill?: string | null } | undefined;
-  const own = field === "fill" ? (el?.fill ?? el?.color) : el?.color;
+function colorOf(c: Ctx, id: string, field: "color" | "fill" | "fill2"): string {
+  const el = c.byId.get(id) as { color?: string | null; fill?: string | null; fill2?: string | null } | undefined;
+  const own = field === "fill2" ? el?.fill2 : field === "fill" ? (el?.fill ?? el?.color) : el?.color;
   if (c.theme === "dark") {
-    const d = c.dark[id];
-    const dk = field === "fill" ? (d?.fill ?? (el?.fill ? undefined : d?.color)) : d?.color;
+    const d = c.dark[id] as Record<string, string> | undefined;
+    const dk = field === "fill2" ? d?.fill2 : field === "fill" ? (d?.fill ?? (el?.fill ? undefined : d?.color)) : d?.color;
     return dk ?? own ?? INK.dark;
   }
   return own ?? INK.light;
+}
+
+const pid = (part: Part, i: number) => `${part.fill ?? part.stroke}-${i}-${Math.round(part.len)}`;
+
+/** Fill of a part: plain, vertical gradient or hatched (lines clipped to the shape). */
+function FillPart({ part, i, op, c, clip }: { part: Part; i: number; op: number; c: Ctx; clip?: string }) {
+  const fill = part.solid ? colorOf(c, part.fill!, "color") : colorOf(c, part.fill!, "fill");
+  if (part.hatch) {
+    const id = `h-${pid(part, i)}`;
+    const [x0, y0, x1, y1] = part.hatch.box;
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; // prettier-ignore
+    const half = Math.hypot(x1 - x0, y1 - y0) / 2;
+    const lines: string[] = [];
+    for (let o = -half; o <= half; o += part.hatch.gap) lines.push(`M${cx - half} ${cy + o}H${cx + half}`);
+    return (
+      <g transform={part.transform} clipPath={clip} opacity={op}>
+        <clipPath id={id}><path d={part.d} /></clipPath>
+        <g clipPath={`url(#${id})`}>
+          <path d={part.d} fill={fill} fillOpacity={0.12} stroke="none" />
+          <path d={lines.join("")} transform={`rotate(${-part.hatch.angle} ${cx} ${cy})`} stroke={fill} strokeWidth={1.6} fill="none" />
+        </g>
+      </g>
+    );
+  }
+  if (part.fill2) {
+    const id = `g-${pid(part, i)}`;
+    return (
+      <g transform={part.transform} clipPath={clip}>
+        <defs>
+          <linearGradient id={id} x1={0} y1={0} x2={0} y2={1}>
+            <stop offset="0" stopColor={fill} />
+            <stop offset="1" stopColor={colorOf(c, part.fill2, "fill2")} />
+          </linearGradient>
+        </defs>
+        <path d={part.d} fill={`url(#${id})`} fillOpacity={op} stroke="none" />
+      </g>
+    );
+  }
+  return <path d={part.d} transform={part.transform} clipPath={clip} fill={fill} fillOpacity={op} stroke="none" />;
 }
 
 // --- Drawings -------------------------------------------------------------------------------
@@ -88,31 +130,33 @@ function Parts({ parts, p, fade, c, tip }: { parts: Part[]; p: number; fade: boo
         if (pp <= 0) return null;
         const clip = part.clip ? `url(#clip-${part.clip.join("-").replace(/\./g, "_")})` : undefined;
         if (part.fill && !part.stroke) {
-          return (
-            <path key={i} d={part.d} transform={part.transform} clipPath={clip}
-              fill={colorOf(c, part.fill, "fill")} fillOpacity={part.fillOpacity * pp} stroke="none" />
-          );
+          return <FillPart key={i} part={part} i={i} op={part.fillOpacity * pp} c={c} clip={clip} />;
         }
         const color = colorOf(c, part.stroke!, "color");
+        const seed = seedOf(`${part.stroke}:${i}`);
+        const wobble = c.rough > 0 && part.pts && !part.thin;
+        const d = wobble ? roughD(part.pts!, !!part.closed, seed, c.rough) : part.d;
+        const width = wobble ? roughWidth(part.width, seed, c.rough) : part.width;
+        const pattern = part.dots ? "0.5 7" : "12 9";
         const traced = fade || pp >= 1 ? {} : { strokeDasharray: "1 1", strokeDashoffset: 1 - pp };
         const tipAttr = i === active ? { "data-tip": "path", "data-p": pp } : {};
-        if (part.dash && !fade && pp < 1) {
+        if ((part.dash || part.dots) && !fade && pp < 1) {
           // dashed and being traced: the dashes are revealed by a traced mask
           const id = `m${i}-${Math.round(part.len)}`;
           return (
             <g key={i} transform={part.transform} clipPath={clip}>
               <mask id={id} maskUnits="userSpaceOnUse" x={0} y={0} width={1600} height={900}>
-                <path d={part.d} pathLength={1} stroke="#fff" strokeWidth={part.width + 4} fill="none" {...traced} {...tipAttr} />
+                <path d={d} pathLength={1} stroke="#fff" strokeWidth={width + 4} fill="none" {...traced} {...tipAttr} />
               </mask>
-              <path d={part.d} stroke={color} strokeWidth={part.width} strokeDasharray="12 9" fill="none" strokeLinecap="round" mask={`url(#${id})`} />
+              <path d={d} stroke={color} strokeWidth={width} strokeDasharray={pattern} fill="none" strokeLinecap="round" mask={`url(#${id})`} />
             </g>
           );
         }
         return (
-          <path key={i} d={part.d} transform={part.transform} clipPath={clip} pathLength={1}
-            stroke={color} strokeWidth={part.width} strokeOpacity={part.thin ? 0.25 : fade ? pp : 1}
+          <path key={i} d={d} transform={part.transform} clipPath={clip} pathLength={1}
+            stroke={color} strokeWidth={width} strokeOpacity={part.thin ? 0.25 : part.dots ? 0.8 : fade ? pp : 1}
             fill="none" strokeLinecap="round" strokeLinejoin="round"
-            {...(part.dash ? { strokeDasharray: pp >= 1 ? "12 9" : undefined, pathLength: undefined } : traced)}
+            {...(part.dash || part.dots ? { strokeDasharray: pp >= 1 ? pattern : undefined, pathLength: undefined } : traced)}
             {...tipAttr} />
         );
       })}
@@ -327,12 +371,13 @@ function AskEl({ e, lay, c, stepId, onChoice, result, shift, dev }: { e: ElState
 
 function NoteEl({ e, el, lay, c, open, onToggle }: { e: ElState; el: Note; lay: NoteLayout; c: Ctx; open: boolean; onToggle?: (id: string) => void }) {
   const dark = c.theme === "dark";
-  const paper = dark ? "#3A3A2E" : "#FFF4C2";
-  const ink = colorOf(c, el.id, "color");
+  // the dark note stays "paper": pale desaturated yellow, dark ink
+  const paper = dark ? "#E9E2C4" : "#FFF4C2";
+  const ink = dark ? (el.color ?? INK.light) : colorOf(c, el.id, "color");
   const [fx, fy, fw, fh] = lay.folded;
   const folded = (
     <g data-note={el.id} transform={`rotate(-3 ${fx + fw / 2} ${fy + fh / 2})`} style={{ cursor: "pointer" }} onClick={() => onToggle?.(el.id)} opacity={e.draw}>
-      <rect x={fx} y={fy} width={fw} height={fh} rx={4} fill={paper} stroke={dark ? "#6B6A55" : "#E3D38A"} />
+      <rect x={fx} y={fy} width={fw} height={fh} rx={4} fill={paper} stroke={dark ? "#B8AE84" : "#E3D38A"} />
       <rect x={fx + fw / 2 - 22} y={fy - 6} width={44} height={14} fill={BRAND} opacity={0.35} />
       <text x={fx + 12} y={fy + 46} fontFamily={`"${c.font.family}"`} fontSize={24} fill={ink}>
         {(el.title ?? "Fiche").slice(0, 14)}
@@ -347,7 +392,7 @@ function NoteEl({ e, el, lay, c, open, onToggle }: { e: ElState; el: Note; lay: 
       {folded}
       <g data-note-open={el.id} transform={`rotate(-1.5 ${ux + uw / 2} ${uy + uh / 2})`} style={{ cursor: "pointer" }} onClick={() => onToggle?.(el.id)}>
         <rect x={ux + 6} y={uy + 8} width={uw} height={uh} rx={6} fill="#000" opacity={0.12} />
-        <rect x={ux} y={uy} width={uw} height={uh} rx={6} fill={paper} stroke={dark ? "#6B6A55" : "#E3D38A"} />
+        <rect x={ux} y={uy} width={uw} height={uh} rx={6} fill={paper} stroke={dark ? "#B8AE84" : "#E3D38A"} />
         <rect x={ux + uw / 2 - 40} y={uy - 10} width={80} height={22} fill={BRAND} opacity={0.35} />
         {lay.title && <Rows id={`${el.id}-t`} rows={linesRows(lay.title.lines, ux + pad, uy + lay.title.y, lay.title.px)} p={1} c={c} color={ink} tip={false} />}
         {lay.lines.map((l, i) => <Rows key={i} id={`${el.id}-l${i}`} rows={linesRows(l.lines, ux + pad, uy + l.y, lay.px)} p={1} c={c} color={ink} tip={false} />)}
@@ -360,7 +405,7 @@ function NoteEl({ e, el, lay, c, open, onToggle }: { e: ElState; el: Note; lay: 
               } catch {
                 parts = [];
               }
-              return <Parts key={s.id} parts={parts} p={1} fade c={c} tip={false} />;
+              return <Parts key={s.id} parts={parts} p={1} fade c={dark ? { ...c, theme: "light" } : c} tip={false} />;
             })}
           </g>
         )}
@@ -566,6 +611,7 @@ export function movesOf(
 
 export function Board(props: BoardProps) {
   const { prepared, state, theme, font, dev, openNotes, shifts } = props;
+  const rough = props.rough ?? 1;
   const scenario = prepared.scenario;
   const layout = prepared.layout!;
   const svgRef = useRef<SVGSVGElement>(null);
@@ -581,8 +627,8 @@ export function Board(props: BoardProps) {
   const baseEnvs = useMemo(() => (scenario ? new Map<string, Env>() : new Map<string, Env>()), [scenario]);
   const lang = scenario.header.lang;
   const c = useMemo<Ctx>(
-    () => ({ theme, font, env: {}, lang, dark: prepared.dark, byId, metrics: prepared.metrics }),
-    [theme, font, lang, prepared.dark, byId, prepared.metrics],
+    () => ({ theme, font, env: {}, lang, dark: prepared.dark, byId, metrics: prepared.metrics, rough }),
+    [theme, font, lang, prepared.dark, byId, prepared.metrics, rough],
   );
   const axesOf = useCallback((id: string) => byId.get(id) as Axes | undefined, [byId]);
   useEffect(() => prewarm(formulasOf(scenario, byId)), [scenario, byId]);
@@ -695,4 +741,27 @@ function DevZones({ layout, board }: { layout: NonNullable<Prepared["layout"]>; 
       ))}
     </g>
   );
+}
+
+/** Drawings shown whole, without a scenario (symbol catalogue). */
+export function StaticDrawing({ els, theme, rough = 1, dark = {}, font }: { els: Element[]; theme: Theme; rough?: number; dark?: Prepared["dark"]; font: BoardFont }) {
+  const byId = indexElementsOf(els);
+  const c: Ctx = { theme, font, env: {}, lang: "fr", dark, byId, metrics: {} as Prepared["metrics"], rough };
+  return (
+    <>
+      {els.map((el) => (
+        <Parts key={el.id} parts={shapeParts(el, {}, () => undefined)} p={1} fade={false} c={c} tip={false} />
+      ))}
+    </>
+  );
+}
+
+function indexElementsOf(els: Element[]): Map<string, Element> {
+  const out = new Map<string, Element>();
+  const add = (el: Element) => {
+    out.set(el.id, el);
+    if (el.type === "group") el.items.forEach((x) => add(x as Element));
+  };
+  els.forEach(add);
+  return out;
 }

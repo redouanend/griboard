@@ -62,7 +62,7 @@ for (const scene of SCENES) {
 for (const example of ["cone", "pont", "gradient"]) {
   test(`${example}: frames per second at 1x (plain, then CPU x4)`, async ({ page }) => {
     await open(page, example);
-    await page.getByLabel("Mode développeur").uncheck();
+    await page.getByLabel("Mode développeur").uncheck(); // off by default since S05b
     const motions = await page.evaluate(() => (window as unknown as { __player: Hook }).__player.motions());
     const out: string[] = [];
     for (const rate of [1, 4]) {

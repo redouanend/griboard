@@ -38,6 +38,10 @@ export interface Header {
    * @maxItems 12
    */
   zones?: Zone[];
+  /**
+   * @maxItems 12
+   */
+  symbols?: Symbol[];
 }
 /**
  * This interface was referenced by `Scenario`'s JSON-Schema
@@ -94,6 +98,465 @@ export interface Zone {
   y: number;
   w: number;
   h: number;
+}
+/**
+ * A symbol of the scenario: drawings in local coordinates (origin = its anchor point
+ * for `use`), drawn once and reused, with named anchors.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Symbol".
+ */
+export interface Symbol {
+  name: string;
+  /**
+   * @minItems 1
+   * @maxItems 32
+   */
+  items: [
+    (
+      | Line
+      | Arrow
+      | Path
+      | Circle
+      | Ellipse
+      | RectEl
+      | Polygon
+      | Dot
+      | Axes
+      | Curve
+      | Brace
+      | Dimension
+      | Guide
+      | Waves
+      | Arc
+      | Group
+    ),
+    ...(
+      | Line
+      | Arrow
+      | Path
+      | Circle
+      | Ellipse
+      | RectEl
+      | Polygon
+      | Dot
+      | Axes
+      | Curve
+      | Brace
+      | Dimension
+      | Guide
+      | Waves
+      | Arc
+      | Group
+    )[]
+  ];
+  anchors?: {
+    /**
+     * @minItems 2
+     * @maxItems 2
+     *
+     * This interface was referenced by `undefined`'s JSON-Schema definition
+     * via the `patternProperty` "^[a-z][a-z0-9_]{0,23}$".
+     */
+    [k: string]: [number, number];
+  };
+}
+/**
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Line".
+ */
+export interface Line {
+  color?: string | null;
+  role?: string | null;
+  width?: number;
+  dash?: boolean;
+  x1?: number | string;
+  y1?: number | string;
+  x2?: number | string;
+  y2?: number | string;
+  from?: string | null;
+  to?: string | null;
+  type: "line";
+  id: string;
+  on?: string | null;
+}
+/**
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Arrow".
+ */
+export interface Arrow {
+  color?: string | null;
+  role?: string | null;
+  width?: number;
+  dash?: boolean;
+  x1?: number | string;
+  y1?: number | string;
+  x2?: number | string;
+  y2?: number | string;
+  from?: string | null;
+  to?: string | null;
+  type: "arrow";
+  id: string;
+  head?: "end" | "both";
+  style?: "plain" | "force";
+  on?: string | null;
+}
+/**
+ * SVG path data, restricted to commands and numbers.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Path".
+ */
+export interface Path {
+  color?: string | null;
+  role?: string | null;
+  width?: number;
+  dash?: boolean;
+  fill?: string | null;
+  fill_opacity?: number;
+  fill2?: string | null;
+  hatch?: Hatch | null;
+  type: "path";
+  id: string;
+  d: string;
+}
+/**
+ * Hatched fill: parallel lines in the fill color (angle in degrees, gap in pixels).
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Hatch".
+ */
+export interface Hatch {
+  angle?: number;
+  gap?: number;
+}
+/**
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Circle".
+ */
+export interface Circle {
+  color?: string | null;
+  role?: string | null;
+  width?: number;
+  dash?: boolean;
+  fill?: string | null;
+  fill_opacity?: number;
+  fill2?: string | null;
+  hatch?: Hatch | null;
+  type: "circle";
+  id: string;
+  cx: number | string;
+  cy: number | string;
+  r: number | string;
+}
+/**
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Ellipse".
+ */
+export interface Ellipse {
+  color?: string | null;
+  role?: string | null;
+  width?: number;
+  dash?: boolean;
+  fill?: string | null;
+  fill_opacity?: number;
+  fill2?: string | null;
+  hatch?: Hatch | null;
+  type: "ellipse";
+  id: string;
+  cx: number | string;
+  cy: number | string;
+  rx: number | string;
+  ry: number | string;
+}
+/**
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "RectEl".
+ */
+export interface RectEl {
+  color?: string | null;
+  role?: string | null;
+  width?: number;
+  dash?: boolean;
+  fill?: string | null;
+  fill_opacity?: number;
+  fill2?: string | null;
+  hatch?: Hatch | null;
+  type: "rect";
+  id: string;
+  x: number | string;
+  y: number | string;
+  w: number | string;
+  h: number | string;
+  rx?: number;
+}
+/**
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Polygon".
+ */
+export interface Polygon {
+  color?: string | null;
+  role?: string | null;
+  width?: number;
+  dash?: boolean;
+  fill?: string | null;
+  fill_opacity?: number;
+  fill2?: string | null;
+  hatch?: Hatch | null;
+  type: "polygon";
+  id: string;
+  /**
+   * @minItems 2
+   * @maxItems 64
+   */
+  points: [
+    [number | string, number | string],
+    [number | string, number | string],
+    ...[number | string, number | string][]
+  ];
+  closed?: boolean;
+  on?: string | null;
+}
+/**
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Dot".
+ */
+export interface Dot {
+  color?: string | null;
+  role?: string | null;
+  type: "point";
+  id: string;
+  x: number | string;
+  y: number | string;
+  r?: number;
+  on?: string | null;
+}
+/**
+ * Coordinate system: a box on the board and the data ranges it maps.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Axes".
+ */
+export interface Axes {
+  color?: string | null;
+  role?: string | null;
+  width?: number;
+  dash?: boolean;
+  type: "axes";
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  xr: [number, number];
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  yr: [number, number];
+  xlabel?: string | null;
+  ylabel?: string | null;
+  ticks?: boolean;
+  grid?: boolean;
+}
+/**
+ * Function graph y = fn(var) or parametric (px(var), py(var)), in an axes.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Curve".
+ */
+export interface Curve {
+  color?: string | null;
+  role?: string | null;
+  width?: number;
+  dash?: boolean;
+  type: "curve";
+  id: string;
+  on: string;
+  fn?: string | null;
+  px?: string | null;
+  py?: string | null;
+  var?: string;
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  domain: [number | string, number | string];
+}
+/**
+ * Curly brace from (x1, y1) to (x2, y2), bulging to the left of the direction.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Brace".
+ */
+export interface Brace {
+  color?: string | null;
+  role?: string | null;
+  width?: number;
+  dash?: boolean;
+  type: "brace";
+  id: string;
+  x1: number | string;
+  y1: number | string;
+  x2: number | string;
+  y2: number | string;
+}
+/**
+ * Dimension line between two points: double arrows, offset sideways (extension lines).
+ *
+ * Its value is a text anchored to it (`near`), placed at its middle.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Dimension".
+ */
+export interface Dimension {
+  color?: string | null;
+  role?: string | null;
+  x1?: number | string;
+  y1?: number | string;
+  x2?: number | string;
+  y2?: number | string;
+  from?: string | null;
+  to?: string | null;
+  type: "dimension";
+  id: string;
+  offset?: number;
+  width?: number;
+}
+/**
+ * Thin dotted recall line (water level -> point of a graph).
+ *
+ * It may touch the elements it links (`links`) without being an overlap.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Guide".
+ */
+export interface Guide {
+  color?: string | null;
+  role?: string | null;
+  x1?: number | string;
+  y1?: number | string;
+  x2?: number | string;
+  y2?: number | string;
+  from?: string | null;
+  to?: string | null;
+  type: "guide";
+  id: string;
+  /**
+   * @maxItems 4
+   */
+  links?: string[];
+  width?: number;
+}
+/**
+ * Rows of waves (water, river) from x to x + w, first row at y.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Waves".
+ */
+export interface Waves {
+  color?: string | null;
+  role?: string | null;
+  type: "waves";
+  id: string;
+  x: number | string;
+  y: number | string;
+  w: number;
+  rows?: number;
+  amp?: number;
+  length?: number;
+  gap?: number;
+  width?: number;
+}
+/**
+ * Circular arc (moment, rotation) from angle `start` to `end` (degrees, clockwise on
+ * screen from the x axis), with arrow heads.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Arc".
+ */
+export interface Arc {
+  color?: string | null;
+  role?: string | null;
+  width?: number;
+  dash?: boolean;
+  type: "arc";
+  id: string;
+  cx: number | string;
+  cy: number | string;
+  r: number;
+  start: number;
+  end: number;
+  head?: "none" | "end" | "both";
+}
+/**
+ * Drawings moved together: translate (dx, dy), rotate (degrees) and scale about (ox, oy).
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Group".
+ */
+export interface Group {
+  type: "group";
+  id: string;
+  /**
+   * @minItems 1
+   * @maxItems 32
+   */
+  items: [
+    (
+      | Line
+      | Arrow
+      | Path
+      | Circle
+      | Ellipse
+      | RectEl
+      | Polygon
+      | Dot
+      | Axes
+      | Curve
+      | Brace
+      | Dimension
+      | Guide
+      | Waves
+      | Arc
+      | Group
+    ),
+    ...(
+      | Line
+      | Arrow
+      | Path
+      | Circle
+      | Ellipse
+      | RectEl
+      | Polygon
+      | Dot
+      | Axes
+      | Curve
+      | Brace
+      | Dimension
+      | Guide
+      | Waves
+      | Arc
+      | Group
+    )[]
+  ];
+  dx?: number | string;
+  dy?: number | string;
+  rotate?: number | string;
+  scale?: number | string;
+  ox?: number;
+  oy?: number;
+  anchors?: {
+    /**
+     * @minItems 2
+     * @maxItems 2
+     */
+    [k: string]: [number | string, number | string];
+  };
 }
 /**
  * A self-contained step: refers only to the header and to previous steps.
@@ -166,7 +629,12 @@ export interface Draw {
     | Axes
     | Curve
     | Brace
-    | Group;
+    | Dimension
+    | Guide
+    | Waves
+    | Arc
+    | Group
+    | Use;
   fade?: boolean;
 }
 /**
@@ -291,254 +759,53 @@ export interface Note {
    * @maxItems 12
    */
   sketch?: (
-    Line | Arrow | Path | Circle | Ellipse | RectEl | Polygon | Dot | Axes | Curve | Brace | Group
+    | Line
+    | Arrow
+    | Path
+    | Circle
+    | Ellipse
+    | RectEl
+    | Polygon
+    | Dot
+    | Axes
+    | Curve
+    | Brace
+    | Dimension
+    | Guide
+    | Waves
+    | Arc
+    | Group
   )[];
   open?: boolean;
 }
 /**
- * This interface was referenced by `Scenario`'s JSON-Schema
- * via the `definition` "Line".
- */
-export interface Line {
-  color?: string | null;
-  role?: string | null;
-  width?: number;
-  dash?: boolean;
-  type: "line";
-  id: string;
-  x1: number | string;
-  y1: number | string;
-  x2: number | string;
-  y2: number | string;
-  on?: string | null;
-}
-/**
- * This interface was referenced by `Scenario`'s JSON-Schema
- * via the `definition` "Arrow".
- */
-export interface Arrow {
-  color?: string | null;
-  role?: string | null;
-  width?: number;
-  dash?: boolean;
-  type: "arrow";
-  id: string;
-  x1: number | string;
-  y1: number | string;
-  x2: number | string;
-  y2: number | string;
-  head?: "end" | "both";
-  on?: string | null;
-}
-/**
- * SVG path data, restricted to commands and numbers.
+ * A symbol placed on the board: `lib:<name>` (built-in library) or a `header.symbols`
+ * name; moved to (x, y), scaled, rotated (degrees) about its origin.
+ *
+ * Expanded before validation into a group of drawings with the same id; its anchors become
+ * usable as `"<id>.<anchor>"` in `from` / `to` of lines, arrows, guides and dimensions.
  *
  * This interface was referenced by `Scenario`'s JSON-Schema
- * via the `definition` "Path".
+ * via the `definition` "Use".
  */
-export interface Path {
-  color?: string | null;
-  role?: string | null;
-  width?: number;
-  dash?: boolean;
-  fill?: string | null;
-  fill_opacity?: number;
-  type: "path";
+export interface Use {
+  type: "use";
   id: string;
-  d: string;
-}
-/**
- * This interface was referenced by `Scenario`'s JSON-Schema
- * via the `definition` "Circle".
- */
-export interface Circle {
-  color?: string | null;
-  role?: string | null;
-  width?: number;
-  dash?: boolean;
-  fill?: string | null;
-  fill_opacity?: number;
-  type: "circle";
-  id: string;
-  cx: number | string;
-  cy: number | string;
-  r: number | string;
-}
-/**
- * This interface was referenced by `Scenario`'s JSON-Schema
- * via the `definition` "Ellipse".
- */
-export interface Ellipse {
-  color?: string | null;
-  role?: string | null;
-  width?: number;
-  dash?: boolean;
-  fill?: string | null;
-  fill_opacity?: number;
-  type: "ellipse";
-  id: string;
-  cx: number | string;
-  cy: number | string;
-  rx: number | string;
-  ry: number | string;
-}
-/**
- * This interface was referenced by `Scenario`'s JSON-Schema
- * via the `definition` "RectEl".
- */
-export interface RectEl {
-  color?: string | null;
-  role?: string | null;
-  width?: number;
-  dash?: boolean;
-  fill?: string | null;
-  fill_opacity?: number;
-  type: "rect";
-  id: string;
+  symbol: string;
   x: number | string;
   y: number | string;
-  w: number | string;
-  h: number | string;
-  rx?: number;
-}
-/**
- * This interface was referenced by `Scenario`'s JSON-Schema
- * via the `definition` "Polygon".
- */
-export interface Polygon {
+  scale?: number;
+  rotate?: number;
+  flip?: boolean;
   color?: string | null;
-  role?: string | null;
-  width?: number;
-  dash?: boolean;
   fill?: string | null;
-  fill_opacity?: number;
-  type: "polygon";
-  id: string;
-  /**
-   * @minItems 2
-   * @maxItems 64
-   */
-  points: [
-    [number | string, number | string],
-    [number | string, number | string],
-    ...[number | string, number | string][]
-  ];
-  closed?: boolean;
-  on?: string | null;
-}
-/**
- * This interface was referenced by `Scenario`'s JSON-Schema
- * via the `definition` "Dot".
- */
-export interface Dot {
-  color?: string | null;
-  role?: string | null;
-  type: "point";
-  id: string;
-  x: number | string;
-  y: number | string;
-  r?: number;
-  on?: string | null;
-}
-/**
- * Coordinate system: a box on the board and the data ranges it maps.
- *
- * This interface was referenced by `Scenario`'s JSON-Schema
- * via the `definition` "Axes".
- */
-export interface Axes {
-  color?: string | null;
-  role?: string | null;
-  width?: number;
-  dash?: boolean;
-  type: "axes";
-  id: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  /**
-   * @minItems 2
-   * @maxItems 2
-   */
-  xr: [number, number];
-  /**
-   * @minItems 2
-   * @maxItems 2
-   */
-  yr: [number, number];
-  xlabel?: string | null;
-  ylabel?: string | null;
-  ticks?: boolean;
-  grid?: boolean;
-}
-/**
- * Function graph y = fn(var) or parametric (px(var), py(var)), in an axes.
- *
- * This interface was referenced by `Scenario`'s JSON-Schema
- * via the `definition` "Curve".
- */
-export interface Curve {
-  color?: string | null;
-  role?: string | null;
-  width?: number;
-  dash?: boolean;
-  type: "curve";
-  id: string;
-  on: string;
-  fn?: string | null;
-  px?: string | null;
-  py?: string | null;
-  var?: string;
-  /**
-   * @minItems 2
-   * @maxItems 2
-   */
-  domain: [number | string, number | string];
-}
-/**
- * Curly brace from (x1, y1) to (x2, y2), bulging to the left of the direction.
- *
- * This interface was referenced by `Scenario`'s JSON-Schema
- * via the `definition` "Brace".
- */
-export interface Brace {
-  color?: string | null;
-  role?: string | null;
-  width?: number;
-  dash?: boolean;
-  type: "brace";
-  id: string;
-  x1: number | string;
-  y1: number | string;
-  x2: number | string;
-  y2: number | string;
-}
-/**
- * Drawings moved together: translate (dx, dy), rotate (degrees) and scale about (ox, oy).
- *
- * This interface was referenced by `Scenario`'s JSON-Schema
- * via the `definition` "Group".
- */
-export interface Group {
-  type: "group";
-  id: string;
-  /**
-   * @minItems 1
-   * @maxItems 32
-   */
-  items: [
-    Line | Arrow | Path | Circle | Ellipse | RectEl | Polygon | Dot | Axes | Curve | Brace | Group,
-    ...(
-      Line | Arrow | Path | Circle | Ellipse | RectEl | Polygon | Dot | Axes | Curve | Brace | Group
-    )[]
-  ];
-  dx?: number | string;
-  dy?: number | string;
-  rotate?: number | string;
-  scale?: number | string;
-  ox?: number;
-  oy?: number;
+  params?: {
+    /**
+     * This interface was referenced by `undefined`'s JSON-Schema definition
+     * via the `patternProperty` "^[A-Za-z][A-Za-z0-9_]{0,15}$".
+     */
+    [k: string]: number | string;
+  };
 }
 /**
  * This interface was referenced by `Scenario`'s JSON-Schema

@@ -622,13 +622,13 @@
    "value": -12.0,
    "digits": null,
    "lang": "fr",
-   "text": "-12"
+   "text": "−12"
   },
   {
    "value": -12.0,
    "digits": null,
    "lang": "en-GB",
-   "text": "-12"
+   "text": "−12"
   },
   {
    "value": 100.0,
@@ -694,13 +694,13 @@
    "value": -1.25,
    "digits": 1,
    "lang": "fr",
-   "text": "-1,2"
+   "text": "−1,2"
   },
   {
    "value": -1.25,
    "digits": 1,
    "lang": "en-GB",
-   "text": "-1.2"
+   "text": "−1.2"
   },
   {
    "value": 9.995,
@@ -766,13 +766,13 @@
    "value": -0.6666666666666666,
    "digits": 3,
    "lang": "fr",
-   "text": "-0,667"
+   "text": "−0,667"
   },
   {
    "value": -0.6666666666666666,
    "digits": 3,
    "lang": "en-GB",
-   "text": "-0.667"
+   "text": "−0.667"
   },
   {
    "value": 1000000.0,
