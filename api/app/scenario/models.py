@@ -67,7 +67,23 @@ class _Ink(_Model):
     role: Role | None = None
 
 
-class Text(_Ink):
+class Check(_Model):
+    """A number written in a text is right: `expr` (variables, defs, consts) equals `value`.
+
+    tol: absolute tolerance; none: half a unit of the last decimal of `value` (0.159 ->
+    0.0005), exact (1e-9 relative) for an integer.
+    """
+
+    expr: Expr
+    value: float
+    tol: float | None = Field(None, ge=0)
+
+
+class _Written(_Ink):
+    checks: list[Check] = Field(default_factory=list, max_length=8)
+
+
+class Text(_Written):
     """Handwritten text; inline LaTeX between $...$; {{expr}} shows a live value."""
 
     type: Literal["text"]
@@ -77,7 +93,7 @@ class Text(_Ink):
     size: Size = "m"
 
 
-class Math(_Ink):
+class Math(_Written):
     """Display formula (MathJax)."""
 
     type: Literal["math"]
@@ -87,7 +103,7 @@ class Math(_Ink):
     size: Size = "m"
 
 
-class ListEl(_Ink):
+class ListEl(_Written):
     type: Literal["list"]
     id: Id
     items: list[_text(200)] = Field(min_length=1, max_length=8)
@@ -260,7 +276,7 @@ Shape = Annotated[
 Group.model_rebuild()
 
 
-class Note(_Ink):
+class Note(_Written):
     """Sticky note: folded in the reserved top-right corner (small tilted sheet, its title).
 
     When drawn, it is shown unfolded over the board during that beat, then folds back into
@@ -372,16 +388,17 @@ class Beat(_Model):
 
 
 class NumberAnswer(_Model):
-    """Number; tol is absolute (none: 1 % relative)."""
+    """Number; tol is absolute (none: 1 % relative); expr: how it is computed (checked)."""
 
     type: Literal["number"]
     value: float
     tol: float | None = Field(None, ge=0)
     unit: _text(16) | None = None
+    expr: Expr | None = None
 
 
 class ExprAnswer(_Model):
-    """Expression compared symbolically (SymPy, S03b); free symbols allowed."""
+    """Expression compared symbolically (SymPy); free symbols allowed."""
 
     type: Literal["expr"]
     value: Expr
@@ -493,6 +510,14 @@ class Var(_Model):
         return self
 
 
+class Const(_Model):
+    """Named constant of the problem (a = 1, b = -3...), usable in every expression."""
+
+    name: Name
+    value: float
+    unit: _text(12) | None = None
+
+
 class Def(_Model):
     """Named quantity computed from variables and earlier defs."""
 
@@ -515,6 +540,7 @@ class Header(_Model):
     mode: Literal["exercise", "notion", "exam"]
     plan: list[PlanItem] = Field(min_length=1, max_length=20)
     vars: list[Var] = Field(default_factory=list, max_length=12)
+    consts: list[Const] = Field(default_factory=list, max_length=20)
     defs: list[Def] = Field(default_factory=list, max_length=20)
     zones: list[Zone] = Field(default_factory=list, max_length=12)
 
@@ -522,8 +548,9 @@ class Header(_Model):
     def _names(self):
         _unique([p.id for p in self.plan], "plan id")
         _unique([z.id for z in self.zones], "zone id")
-        names = [v.name for v in self.vars] + [d.name for d in self.defs]
-        _unique(names, "variable or def name")
+        names = [v.name for v in self.vars] + [c.name for c in self.consts]
+        names += [d.name for d in self.defs]
+        _unique(names, "variable, const or def name")
         for name in names:
             if name in RESERVED:
                 raise ValueError(f"{name!r} is a reserved name")

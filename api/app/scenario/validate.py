@@ -10,13 +10,14 @@ each with a numeric suggestion.
 
 import itertools
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from typing import Any
 
 from . import expr as ex
 from .check import ScenarioInvalid
 from .check import validate_scenario as check_scenario
 from .check import validate_step as check_step
+from .content import content
 from .layout import (
     ANCHOR_MAX_W,
     BOARD,
@@ -29,10 +30,10 @@ from .layout import (
 )
 from .metrics import SIZES_PX, plain_width
 from .models import TEXT_TYPES, Anchor, Header, InZone, Question, Scenario, Step
+from .report import Fix, Problem
 from .shapes import AxesMap, Ink, box_ink, drawing_ink, intersects
-from .timeline import Drawn, Timeline, replay
+from .timeline import Drawn, Timeline, header_env, replay
 
-TYPES = ("schema", "expr", "out_of_board", "reserved", "overlap", "zone_overflow")
 MAX_TRIALS = 40  # trial passes allowed to the automatic fixes of one validation
 FIXABLE = ("overlap", "reserved", "out_of_board", "zone_overflow")
 GAP_STEPS = (0, 16, 32, 48)  # extra gaps tried for a text near an element
@@ -42,43 +43,6 @@ _LIVE: dict[tuple, str] = {}  # widest live texts, keyed by everything they depe
 CLEAR = 8  # clearance added to the suggested moves
 
 
-@dataclass(frozen=True)
-class Problem:
-    type: str  # one of TYPES
-    step: str  # step id
-    beat: str  # "beats[i]", "question", "solution[i]" ("" for the step as a whole)
-    ids: tuple[str, ...]
-    msg: str
-    suggest: str = ""
-
-    @property
-    def key(self) -> tuple:
-        return (self.type, self.ids)
-
-    def to_dict(self) -> dict:
-        out = asdict(self)
-        out["ids"] = list(self.ids)
-        return {k: v for k, v in out.items() if v not in ("", [])}
-
-    def __str__(self) -> str:
-        where = f"{self.step}.{self.beat}" if self.beat else self.step
-        tail = f" -> {self.suggest}" if self.suggest else ""
-        return f"{self.type} {where} [{', '.join(self.ids)}]: {self.msg}{tail}"
-
-
-@dataclass(frozen=True)
-class Fix:
-    step: str
-    id: str
-    msg: str
-
-    def to_dict(self) -> dict:
-        return asdict(self)
-
-    def __str__(self) -> str:
-        return f"fixed {self.step} [{self.id}]: {self.msg}"
-
-
 @dataclass
 class Report:
     ok: bool
@@ -86,13 +50,25 @@ class Report:
     errors: list[Problem] = field(default_factory=list)
     scenario: Scenario | None = None  # fixed scenario (validate_scenario)
     step: Step | None = None  # fixed step (validate_step)
+    dark: dict[str, dict[str, str]] = field(default_factory=dict)  # dark versions of colors
 
     def to_dict(self) -> dict:
+        """Compact report for the model (fixes and errors only)."""
         return {
             "ok": self.ok,
             "fixes": [f.to_dict() for f in self.fixes],
             "errors": [e.to_dict() for e in self.errors],
         }
+
+    def full(self) -> dict:
+        """Everything (endpoint): the compact report, the fixed scenario or step, dark colors."""
+        out = self.to_dict()
+        if self.scenario is not None:
+            out["scenario"] = self.scenario.model_dump(mode="json", exclude_defaults=True)
+        if self.step is not None:
+            out["step"] = self.step.model_dump(mode="json", exclude_defaults=True)
+        out["dark"] = self.dark
+        return out
 
 
 @dataclass
@@ -219,6 +195,7 @@ class _Pass:
         key = (
             tuple((v.name, v.min, v.max) for v in h.vars),
             tuple((d.name, d.expr) for d in h.defs),
+            tuple((c.name, c.value) for c in h.consts),
             h.lang,
             text,
             px,
@@ -250,10 +227,8 @@ class _Pass:
             combos = itertools.product(*grids) if len(names) <= 2 else zip(*grids, strict=True)
             best, best_w = "0", -1.0
             for combo in combos:
-                env = dict(zip(names, combo, strict=True))
                 try:
-                    for d in self.header.defs:
-                        env[d.name] = ex.evaluate(d.expr, env)
+                    env = header_env(self.header, dict(zip(names, combo, strict=True)))
                     value = ex.format_value(ex.evaluate(expr, env), n, self.lang)
                 except ex.ExprError:
                     continue
@@ -652,8 +627,10 @@ def validate_scenario(raw: Any, *, complete: bool = True, fix: bool = True) -> R
         scenario = check_scenario(raw, complete=complete).model_copy(deep=True)
     except ScenarioInvalid as err:
         return _schema_report(err)
-    fixes, errors = _geometry(scenario, 0, fix)
-    return Report(not errors, fixes, errors, scenario=scenario)
+    fixes, errors, dark = content(scenario, replay(scenario), 0, fix)
+    geo_fixes, geo_errors = _geometry(scenario, 0, fix)
+    fixes, errors = fixes + geo_fixes, errors + geo_errors
+    return Report(not errors, fixes, errors, scenario=scenario, dark=dark)
 
 
 def validate_step(
@@ -669,5 +646,8 @@ def validate_step(
         return _schema_report(err)
     previous = [s.model_copy(deep=True) for s in previous]
     scenario = Scenario.model_construct(header=header, steps=[*previous, step])
-    fixes, errors = _geometry(scenario, len(previous), fix)
-    return Report(not errors, fixes, errors, step=step)
+    scope = len(previous)
+    fixes, errors, dark = content(scenario, replay(scenario), scope, fix)
+    geo_fixes, geo_errors = _geometry(scenario, scope, fix)
+    fixes, errors = fixes + geo_fixes, errors + geo_errors
+    return Report(not errors, fixes, errors, step=step, dark=dark)

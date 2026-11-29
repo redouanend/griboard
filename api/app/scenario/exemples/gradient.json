@@ -44,8 +44,8 @@
         {
           "say": "Le but : trouver le w tout en bas de la vallée, là où le coût est minimal.",
           "do": [
-            {"do": "draw", "el": {"type": "point", "id": "min_dot", "on": "ax", "x": 3, "y": 1, "color": "#27AE60", "role": "result"}},
-            {"do": "draw", "el": {"type": "text", "id": "min_lbl", "text": "minimum", "at": {"near": "min_dot", "side": "above", "gap": 24}, "size": "s", "color": "#27AE60", "role": "result"}},
+            {"do": "draw", "el": {"type": "point", "id": "min_dot", "on": "ax", "x": 3, "y": 1, "color": "#14A457", "role": "result"}},
+            {"do": "draw", "el": {"type": "text", "id": "min_lbl", "text": "minimum", "at": {"near": "min_dot", "side": "above", "gap": 24}, "size": "s", "color": "#008343", "role": "result"}},
             {"do": "draw", "fade": true, "el": {"type": "note", "id": "rule", "title": "La règle", "lines": ["$w \\leftarrow w - \\eta\\, J'(w)$", "$\\eta$ : le learning rate (taille du pas)"]}}
           ]
         }
@@ -62,14 +62,14 @@
         {
           "say": "Posons une bille au départ, en w égal un.",
           "do": [
-            {"do": "draw", "el": {"type": "point", "id": "ball", "on": "ax", "x": "w", "y": "J", "r": 12, "color": "#E07A5F", "role": "ball"}}
+            {"do": "draw", "el": {"type": "point", "id": "ball", "on": "ax", "x": "w", "y": "J", "r": 12, "color": "#D87258", "role": "ball"}}
           ]
         },
         {
           "say": "La pente sous la bille, c'est la dérivée. Ici elle est négative : il faut aller vers la droite.",
           "do": [
-            {"do": "draw", "el": {"type": "line", "id": "tangent", "on": "ax", "x1": "w - 0.8", "y1": "J - 0.8 * g", "x2": "w + 0.8", "y2": "J + 0.8 * g", "dash": true, "width": 2, "color": "#E07A5F"}},
-            {"do": "draw", "el": {"type": "text", "id": "slope", "text": "pente J'(w) = {{g:1}}", "at": {"zone": "side"}, "color": "#E07A5F"}}
+            {"do": "draw", "el": {"type": "line", "id": "tangent", "on": "ax", "x1": "w - 0.8", "y1": "J - 0.8 * g", "x2": "w + 0.8", "y2": "J + 0.8 * g", "dash": true, "width": 2, "color": "#D87258"}},
+            {"do": "draw", "el": {"type": "text", "id": "slope", "text": "pente J'(w) = {{g:1}}", "at": {"zone": "side"}, "color": "#B6553B"}}
           ]
         },
         {
@@ -103,7 +103,7 @@
         {
           "say": "La bille descend, à grands pas au début, puis à petits pas : la pente s'adoucit près du fond.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "obs_ok", "text": "η = 0,1 : ça descend et ça se pose", "at": {"zone": "side"}, "size": "s", "color": "#27AE60"}}
+            {"do": "draw", "el": {"type": "text", "id": "obs_ok", "text": "η = 0,1 : ça descend et ça se pose", "at": {"zone": "side"}, "size": "s", "color": "#008343"}}
           ]
         }
       ]
@@ -165,7 +165,7 @@
         {
           "say": "… après douze pas, la bille a à peine bougé. Ça marche, mais c'est très lent.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "obs_small", "text": "η trop petit : ça rampe", "at": {"zone": "side"}, "size": "s", "color": "#B9770E"}}
+            {"do": "draw", "el": {"type": "text", "id": "obs_small", "text": "η trop petit : ça rampe", "at": {"zone": "side"}, "size": "s", "color": "#A06500"}}
           ]
         }
       ]
@@ -179,14 +179,14 @@
       "question": {
         "ask": "$J(w) = (w-3)^2 + 1$, on part de $w = 1$ avec $\\eta = 0{,}1$. Que vaut $w$ après un pas ?",
         "at": {"zone": "side"},
-        "answer": {"type": "number", "value": 1.4, "tol": 0.01},
+        "answer": {"type": "number", "value": 1.4, "tol": 0.01, "expr": "1 - 0.1 * 2 * (1 - 3)"},
         "hints": [
           "Commence par la pente : J'(w) = 2(w − 3), en w = 1.",
           "J'(1) = −4, puis w ← 1 − 0,1 × (−4)."
         ],
         "solution": [
           {"say": "La pente vaut moins quatre. Un moins zéro virgule un fois moins quatre, ça fait un virgule quatre.", "do": [
-            {"do": "draw", "el": {"type": "math", "id": "f_step", "tex": "w_1 = 1 - 0{,}1 \\times (-4) = 1{,}4", "at": {"zone": "side"}, "color": "#27AE60", "role": "result"}},
+            {"do": "draw", "el": {"type": "math", "id": "f_step", "tex": "w_1 = 1 - 0{,}1 \\times (-4) = 1{,}4", "at": {"zone": "side"}, "color": "#008343", "role": "result", "checks": [{"expr": "1 - 0.1 * (-4)", "value": 1.4}]}},
             {"do": "set", "var": "k", "value": 1}
           ]}
         ]

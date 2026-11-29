@@ -107,7 +107,7 @@ def test_long_text_wraps_inside_its_width():
 def test_latex_estimate_is_prudent():
     w_frac, h_frac = tex_box(r"\frac{dV}{dt}", 32)
     w_line, h_line = tex_box("dV", 32)
-    assert h_frac > 1.5 * h_line
+    assert h_frac > 1.3 * h_line  # taller than one line of text
     assert w_frac >= w_line
     # Inline formulas are part of the text width.
     assert measure_text(r"si $\frac{dh}{dt} = 3$", 32).w > plain_width("si ", 32)

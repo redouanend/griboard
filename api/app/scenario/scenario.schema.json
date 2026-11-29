@@ -499,6 +499,39 @@
       "title": "Brace",
       "type": "object"
     },
+    "Check": {
+      "additionalProperties": false,
+      "description": "A number written in a text is right: `expr` (variables, defs, consts) equals `value`.\n\ntol: absolute tolerance; none: half a unit of the last decimal of `value` (0.159 ->\n0.0005), exact (1e-9 relative) for an integer.",
+      "properties": {
+        "expr": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        },
+        "tol": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "expr",
+        "value"
+      ],
+      "title": "Check",
+      "type": "object"
+    },
     "ChoiceAnswer": {
       "additionalProperties": false,
       "properties": {
@@ -653,6 +686,38 @@
         "rate"
       ],
       "title": "Clock",
+      "type": "object"
+    },
+    "Const": {
+      "additionalProperties": false,
+      "description": "Named constant of the problem (a = 1, b = -3...), usable in every expression.",
+      "properties": {
+        "name": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_]{0,15}$",
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 12,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "name",
+        "value"
+      ],
+      "title": "Const",
       "type": "object"
     },
     "Curve": {
@@ -1165,7 +1230,7 @@
     },
     "ExprAnswer": {
       "additionalProperties": false,
-      "description": "Expression compared symbolically (SymPy, S03b); free symbols allowed.",
+      "description": "Expression compared symbolically (SymPy); free symbols allowed.",
       "properties": {
         "type": {
           "const": "expr",
@@ -1369,6 +1434,13 @@
             "$ref": "#/$defs/Var"
           },
           "maxItems": 12,
+          "type": "array"
+        },
+        "consts": {
+          "items": {
+            "$ref": "#/$defs/Const"
+          },
+          "maxItems": 20,
           "type": "array"
         },
         "defs": {
@@ -1590,6 +1662,13 @@
           ],
           "default": null
         },
+        "checks": {
+          "items": {
+            "$ref": "#/$defs/Check"
+          },
+          "maxItems": 8,
+          "type": "array"
+        },
         "type": {
           "const": "list",
           "type": "string"
@@ -1669,6 +1748,13 @@
             }
           ],
           "default": null
+        },
+        "checks": {
+          "items": {
+            "$ref": "#/$defs/Check"
+          },
+          "maxItems": 8,
+          "type": "array"
         },
         "type": {
           "const": "math",
@@ -1762,6 +1848,13 @@
             }
           ],
           "default": null
+        },
+        "checks": {
+          "items": {
+            "$ref": "#/$defs/Check"
+          },
+          "maxItems": 8,
+          "type": "array"
         },
         "type": {
           "const": "note",
@@ -1868,7 +1961,7 @@
     },
     "NumberAnswer": {
       "additionalProperties": false,
-      "description": "Number; tol is absolute (none: 1 % relative).",
+      "description": "Number; tol is absolute (none: 1 % relative); expr: how it is computed (checked).",
       "properties": {
         "type": {
           "const": "number",
@@ -1894,6 +1987,20 @@
             {
               "maxLength": 16,
               "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "expr": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
               "type": "string"
             },
             {
@@ -2535,6 +2642,13 @@
             }
           ],
           "default": null
+        },
+        "checks": {
+          "items": {
+            "$ref": "#/$defs/Check"
+          },
+          "maxItems": 8,
+          "type": "array"
         },
         "type": {
           "const": "text",

@@ -46,6 +46,8 @@ class Drawn:
     board: int
     order: int  # global drawing order
     before: tuple[str, ...]  # elements visible on the board when it was drawn
+    # values of the variables when it was drawn (None: moving or in a range)
+    values: dict[str, float | None] = field(default_factory=dict)
 
 
 @dataclass
@@ -71,8 +73,10 @@ class Timeline:
     issues: list[ExprIssue] = field(default_factory=list)
 
 
-def _env(header: Header, values: dict[str, float]) -> dict[str, float]:
-    env = dict(values)
+def header_env(header: Header, values: dict[str, float]) -> dict[str, float]:
+    """Variables given, plus the constants and the defs computed from them."""
+    env = {c.name: c.value for c in header.consts}
+    env.update(values)
     for d in header.defs:
         env[d.name] = evaluate(d.expr, env)
     return env
@@ -113,7 +117,12 @@ class _Replay:
     def add(self, el_id: str, el) -> None:
         board = len(self.boards) - 1
         before = tuple(self.visible)
-        self.out.drawn[el_id] = Drawn(el_id, el, self.step, self.beat, board, self.order, before)
+        values = {
+            n: v.lo if v.lo == v.hi and v.target is None else None for n, v in self.vars.items()
+        }
+        self.out.drawn[el_id] = Drawn(
+            el_id, el, self.step, self.beat, board, self.order, before, values
+        )
         self.order += 1
         self.visible.append(el_id)
         self.dirty = True
@@ -183,7 +192,7 @@ class _Replay:
         envs = []
         for values in self.samples():
             try:
-                env = _env(self.header, values)
+                env = header_env(self.header, values)
             except ExprError as err:
                 self.out.issues.append(ExprIssue(self.step, self.beat, "header.defs", str(err)))
                 continue

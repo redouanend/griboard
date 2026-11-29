@@ -1,0 +1,83 @@
+"""Scenario validation endpoints (no authentication yet)."""
+
+import json
+from typing import Any
+
+from fastapi import APIRouter, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
+
+from app.scenario.check import ScenarioInvalid, validate_header
+from app.scenario.check import validate_scenario as check_scenario
+from app.scenario.validate import Report, _schema_report, validate_scenario, validate_step
+
+MAX_BYTES = 512 * 1024  # largest scenario accepted
+
+router = APIRouter(prefix="/scenario", tags=["scenario"])
+
+
+class _BadRequest(Exception):
+    def __init__(self, status: int, detail: str):
+        self.status, self.detail = status, detail
+
+
+async def _json_body(request: Request) -> dict[str, Any]:
+    length = request.headers.get("content-length")
+    if length is not None and length.isdigit() and int(length) > MAX_BYTES:
+        raise _BadRequest(413, f"scenario larger than {MAX_BYTES // 1024} KB")
+    body = b""
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > MAX_BYTES:
+            raise _BadRequest(413, f"scenario larger than {MAX_BYTES // 1024} KB")
+    try:
+        data = json.loads(body)
+    except (UnicodeDecodeError, json.JSONDecodeError) as err:
+        raise _BadRequest(422, f"invalid JSON: {err}") from None
+    if not isinstance(data, dict):
+        raise _BadRequest(422, "the body must be a JSON object")
+    return data
+
+
+def _error(err: _BadRequest) -> JSONResponse:
+    return JSONResponse({"detail": err.detail}, status_code=err.status)
+
+
+@router.post("/valider")
+async def validate(request: Request) -> JSONResponse:
+    """Whole scenario: {"header": ..., "steps": [...]} -> full report."""
+    try:
+        raw = await _json_body(request)
+    except _BadRequest as err:
+        return _error(err)
+    report = await run_in_threadpool(validate_scenario, raw)
+    return JSONResponse(report.full())
+
+
+def _step_report(raw: dict[str, Any]) -> Report:
+    try:
+        header = validate_header(raw.get("header"))
+        previous = raw.get("previous") or []
+        if not isinstance(previous, list):
+            raise _BadRequest(422, "'previous' must be a list of steps")
+        steps = []
+        if previous:
+            steps = check_scenario(
+                {"header": raw.get("header"), "steps": previous}, complete=False
+            ).steps
+    except ScenarioInvalid as err:
+        return _schema_report(err)
+    return validate_step(raw.get("step"), header, steps)
+
+
+@router.post("/valider-etape")
+async def validate_one_step(request: Request) -> JSONResponse:
+    """One step: {"header": ..., "previous": [accepted steps], "step": ...} -> full report."""
+    try:
+        raw = await _json_body(request)
+        if "step" not in raw or "header" not in raw:
+            raise _BadRequest(422, "the body needs 'header' and 'step' (and 'previous')")
+        report = await run_in_threadpool(_step_report, raw)
+    except _BadRequest as err:
+        return _error(err)
+    return JSONResponse(report.full())

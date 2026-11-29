@@ -87,10 +87,10 @@
         {
           "say": "Les appuis répondent par deux forces vers le haut, R un et R deux.",
           "do": [
-            {"do": "draw", "el": {"type": "arrow", "id": "r1", "x1": 120, "y1": "490 + R1", "x2": 120, "y2": 490, "color": "#27AE60", "role": "force"}},
-            {"do": "draw", "el": {"type": "arrow", "id": "r2", "x1": 1320, "y1": "490 + R2", "x2": 1320, "y2": 490, "color": "#27AE60", "role": "force"}},
-            {"do": "draw", "el": {"type": "text", "id": "lbl_r1", "text": "R1 = {{R1:0}} kN", "at": {"near": "r1", "side": "right"}, "size": "s", "color": "#27AE60"}},
-            {"do": "draw", "el": {"type": "text", "id": "lbl_r2", "text": "R2 = {{R2:0}} kN", "at": {"near": "r2", "side": "left"}, "size": "s", "color": "#27AE60"}}
+            {"do": "draw", "el": {"type": "arrow", "id": "r1", "x1": 120, "y1": "490 + R1", "x2": 120, "y2": 490, "color": "#14A457", "role": "force"}},
+            {"do": "draw", "el": {"type": "arrow", "id": "r2", "x1": 1320, "y1": "490 + R2", "x2": 1320, "y2": 490, "color": "#14A457", "role": "force"}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_r1", "text": "R1 = {{R1:0}} kN", "at": {"near": "r1", "side": "right"}, "size": "s", "color": "#008343"}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_r2", "text": "R2 = {{R2:0}} kN", "at": {"near": "r2", "side": "left"}, "size": "s", "color": "#008343"}}
           ]
         },
         {
@@ -156,7 +156,7 @@
           "do": [
             {"do": "animate", "var": "a", "to": 5, "dur": 2},
             {"do": "draw", "fade": true, "el": {"type": "polygon", "id": "m_tri", "on": "ax_m", "points": [[0, 0], ["a", "M"], [20, 0]], "fill": "#FADBD8", "fill_opacity": 0.6, "color": "#E74C3C"}},
-            {"do": "draw", "el": {"type": "text", "id": "lbl_m", "text": "M = {{M:0}} kN·m", "at": {"zone": "calc"}, "color": "#E74C3C"}}
+            {"do": "draw", "el": {"type": "text", "id": "lbl_m", "text": "M = {{M:0}} kN·m", "at": {"zone": "calc"}, "color": "#D3372A"}}
           ]
         }
       ],
@@ -197,7 +197,7 @@
       "question": {
         "ask": "Valeur maximale de $M(a) = 5a(20 - a)$ ?",
         "at": {"zone": "calc"},
-        "answer": {"type": "number", "value": 500, "tol": 5, "unit": "kN·m"},
+        "answer": {"type": "number", "value": 500, "tol": 5, "unit": "kN·m", "expr": "5 * 10 * (20 - 10)"},
         "hints": [
           "Où la courbe violette est-elle la plus haute ?",
           "La parabole est symétrique : son sommet est au milieu, en a = 10 m."
@@ -215,7 +215,7 @@
           "say": "Le moment est maximal quand le camion est au milieu du pont : cinq cents kilonewtons mètres.",
           "do": [
             {"do": "animate", "var": "a", "to": 10, "dur": 2},
-            {"do": "draw", "el": {"type": "math", "id": "f_max", "tex": "M_{max} = M(10) = 500 \\text{ kN·m}", "at": {"zone": "calc"}, "color": "#27AE60", "role": "result"}},
+            {"do": "draw", "el": {"type": "math", "id": "f_max", "tex": "M_{max} = M(10) = 500 \\text{ kN·m}", "at": {"zone": "calc"}, "color": "#008343", "role": "result", "checks": [{"expr": "5 * 10 * (20 - 10)", "value": 500}]}},
             {"do": "point", "id": "m_dot"}
           ]
         }

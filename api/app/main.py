@@ -2,7 +2,10 @@
 
 from fastapi import FastAPI
 
+from app.routes.scenario import router as scenario_router
+
 app = FastAPI(title="Griboard API", version="0.1.0")
+app.include_router(scenario_router)
 
 
 @app.get("/health")
