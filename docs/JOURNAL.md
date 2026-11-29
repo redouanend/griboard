@@ -44,3 +44,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `tex.py` : encre des barres agrandies de MathJax (1,5 × leur boîte), plus de décalage de `f_result`. Bug corrigé dans `validate.py` (largeur des valeurs vivantes dépendant d'une autre variable).
 - Exemples : la bille glisse d'un pas au suivant ; la courbe enveloppe du pont a sa propre variable `trace`. Tests : 210 pytest, 151 Vitest, 32 Playwright en local.
 - Écarts : pas de mise à jour hors React des attributs SVG (éléments mémorisés à la place, suffisant à 1×) ; fluidité sur téléphone non établie (mesure ×4 très variable) ; les mouvements s'arrêtent pendant une question.
+
+## S05b — 29/11/2026 — Niveau visuel : fait main, détails, symboles (Claude Code)
+- Trait fait main déterministe (`rough.ts`) et marge de 2 px dans l'encre du validateur ; primitives `dimension`, `guide`, `waves`, `arc`, flèche de force, dégradé et hachures ; points d'accroche `from` / `to`.
+- Symboles : `header.symbols`, élément `use` développé en groupe avant validation, bibliothèque `lib:` de 33 symboles (génie civil, mécanique, général, bonhomme paramétrable), `GET /scenario/symboles`, page `/dev/symboles`.
+- Nettoyage des retours S04 : mode développeur décoché par défaut, fiche sombre papier, remplissages sombres lumineux, signe moins, indice-mot LaTeX corrigé.
+- Exemples cône, pont, gradient refaits, valides sans correction. Tests : 224 pytest, 157 Vitest ; Playwright non exécuté (mémoire insuffisante).
+- Écarts : module `library.py` (le dossier `symbols/` porte les JSON) ; étiquettes de cote et de force = textes ancrés ; `near` n'accepte pas de point d'accroche ; le scénario corrigé renvoyé contient les groupes développés, plus les `use`.

@@ -122,7 +122,7 @@ def test_drawing_in_thumbnail_corner_of_a_later_board():
     raw = ex("pont")
     dot = {"type": "point", "id": "stray", "x": 100, "y": 100}
     beat(raw, 4)["do"].append({"do": "draw", "el": dot})
-    assert_issue(raw, "steps[4]{s5}.beats[0].do[4].el{stray}", "is in the thumbnail corner")
+    assert_issue(raw, "steps[4]{s5}.beats[0].do[6].el{stray}", "is in the thumbnail corner")
 
 
 def test_drawing_outside_the_board():
@@ -134,7 +134,7 @@ def test_drawing_outside_the_board():
 def test_reference_to_an_element_of_a_previous_board():
     raw = ex("pont")
     beat(raw, 4)["do"].append({"do": "highlight", "id": "beam"})
-    assert_issue(raw, "steps[4]{s5}.beats[0].do[4].id", "is on board 'b1'")
+    assert_issue(raw, "steps[4]{s5}.beats[0].do[6].id", "is on board 'b1'")
 
 
 def test_reference_to_an_erased_element():
@@ -177,7 +177,7 @@ def test_animate_out_of_bounds_and_unknown_variable():
     raw = ex()
     beat(raw, 6, 1)["do"][0]["to"] = 500
     beat(raw, 6, 2)["do"][0]["var"] = "time"
-    assert_issue(raw, "steps[6]{s7}.beats[1].do[0]", "outside [0, 83]")
+    assert_issue(raw, "steps[6]{s7}.beats[1].do[0]", "outside [0, 50]")
     assert_issue(raw, "steps[6]{s7}.beats[2].do[0].var", "unknown variable 'time'")
 
 

@@ -30,7 +30,8 @@ export default function Lecteur() {
   const [fontKey, setFontKey] = useState(DEFAULT_FONT.key);
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>("auto");
   const [deviceDark, setDeviceDark] = useState(false);
-  const [dev, setDev] = useState(true);
+  const [dev, setDev] = useState(false);
+  const [rough, setRough] = useState(1);
   const [pause, setPause] = useState(false);
   const [fontsReady, setFontsReady] = useState(false);
   const [issues, setIssues] = useState<Record<string, BoxIssue & { font: string; theme: string }>>({});
@@ -117,6 +118,9 @@ export default function Lecteur() {
       if (th === "sombre") setThemeChoice("dark");
       if (th === "clair") setThemeChoice("light");
       if (p.get("pause") === "1") setPause(true);
+      if (p.get("dev") === "1") setDev(true);
+      const r = p.get("trait");
+      if (r !== null && !Number.isNaN(Number(r))) setRough(Number(r));
       const ex = p.get("exemple");
       if (ex) load(ex);
     });
@@ -168,6 +172,11 @@ export default function Lecteur() {
           </select>
         </label>
         <label><input type="checkbox" checked={dev} onChange={(e) => setDev(e.target.checked)} /> Mode développeur</label>
+        <label>
+          Trait fait main{" "}
+          <input type="range" min={0} max={1.5} step={0.25} value={rough} onChange={(e) => setRough(Number(e.target.value))} aria-label="Trait fait main" />{" "}
+          {rough === 0 ? "désactivé" : rough}
+        </label>
         <label><input type="checkbox" checked={pause} onChange={(e) => setPause(e.target.checked)} /> Pause à chaque fin d’étape</label>
       </div>
       <textarea value={source} onChange={(e) => setSource(e.target.value)} placeholder="Coller un scénario JSON ici" aria-label="Scénario" />
@@ -189,7 +198,7 @@ export default function Lecteur() {
         </div>
       )}
       {prepared && fontsReady && (
-        <Player key={run} prepared={prepared} theme={theme} font={font} dev={dev}
+        <Player key={run} prepared={prepared} theme={theme} font={font} dev={dev} rough={rough}
           speeds={[...SPEEDS, TEST_SPEED]} initialSpeed={startSpeed} autoplay={params?.has("exemple") ?? false}
           pauseAtStepEnd={pause} onIssues={onIssues} onPerf={setPerf} controlRef={control} />
       )}

@@ -1,0 +1,176 @@
+{
+  "domain": "general",
+  "symbols": [
+    {
+      "name": "robinet",
+      "doc": "Robinet vu de côté : bras gris, poignée rouge ; origine = sortie de l'eau (bec, vers le bas).",
+      "alias": {"fr": ["robinet", "vanne"], "en": ["faucet", "tap"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -96, "y": -40, "w": 104, "h": 16, "rx": 3, "fill": "#AEB8C4", "main": true},
+        {"type": "rect", "x": -8, "y": -40, "w": 16, "h": 36, "rx": 3, "fill": "#AEB8C4", "main": true},
+        {"type": "rect", "x": -66, "y": -54, "w": 22, "h": 14, "rx": 2, "fill": "#D9534F"}
+      ],
+      "anchors": {"out": [0, -4], "handle": [-55, -54], "back": [-96, -32]}
+    },
+    {
+      "name": "filet_eau",
+      "doc": "Filet d'eau vertical de longueur L (origine = haut).",
+      "alias": {"fr": ["filet d'eau", "jet", "écoulement"], "en": ["water stream", "flow"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 120, "min": 10, "max": 800}
+      },
+      "items": [
+        {"type": "line", "x1": 0, "y1": 0, "x2": 0, "y2": "L", "width": 3.5, "color": "#2F6FD0"}
+      ],
+      "anchors": {"top": [0, 0], "bottom": [0, "L"]}
+    },
+    {
+      "name": "recipient",
+      "doc": "Récipient (bécher) ouvert, largeur w et hauteur h ; origine = milieu du fond.",
+      "alias": {"fr": ["récipient", "bécher", "cuve", "bac"], "en": ["container", "beaker", "tank"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "w": {"default": 80, "min": 20, "max": 600},
+        "h": {"default": 90, "min": 20, "max": 600}
+      },
+      "items": [
+        {"type": "polygon", "closed": false, "points": [["-w / 2 - 6", "-h"], ["-w / 2", "-h + 4"], ["-w / 2", 0], ["w / 2", 0], ["w / 2", "-h"]]}
+      ],
+      "anchors": {"bottom": [0, 0], "top": [0, "-h"], "left_top": ["-w / 2", "-h"], "right_top": ["w / 2", "-h"], "center": [0, "-h / 2"]}
+    },
+    {
+      "name": "fleche_force",
+      "doc": "Flèche de force épaisse de longueur L vers la droite (tourner avec rotate) ; origine = point d'application.",
+      "alias": {"fr": ["force", "vecteur force", "poussée"], "en": ["force arrow", "force vector"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 80, "min": 20, "max": 600}
+      },
+      "items": [
+        {"type": "arrow", "style": "force", "width": 5, "x1": 0, "y1": 0, "x2": "L", "y2": 0}
+      ],
+      "anchors": {"tail": [0, 0], "tip": ["L", 0], "mid": ["L / 2", 0]}
+    },
+    {
+      "name": "repere_sol",
+      "doc": "Repère du sol (petit trait hachuré), origine au milieu.",
+      "alias": {"fr": ["repère du sol", "niveau du sol"], "en": ["ground mark", "datum"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -22, "y1": 0, "x2": 22, "y2": 0},
+        {"type": "line", "x1": "-12 + 10 * i", "y1": 0, "x2": "-20 + 10 * i", "y2": 9, "width": 2, "repeat": {"var": "i", "count": 4}}
+      ],
+      "anchors": {"center": [0, 0]}
+    },
+    {
+      "name": "voiture",
+      "doc": "Voiture vue de côté, vers la droite ; origine = sol, au milieu.",
+      "alias": {"fr": ["voiture", "auto"], "en": ["car"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-52, -12], [-52, -28], [-32, -30], [-18, -46], [18, -46], [32, -30], [52, -26], [52, -12]], "fill": "#6FA8DC", "main": true},
+        {"type": "polygon", "points": [[-14, -42], [-1, -42], [-1, -31], [-26, -31]], "fill": "#DCEBF5", "width": 2},
+        {"type": "polygon", "points": [[3, -42], [16, -42], [27, -31], [3, -31]], "fill": "#DCEBF5", "width": 2},
+        {"type": "circle", "cx": -30, "cy": -10, "r": 10, "fill": "#3A3F45"},
+        {"type": "circle", "cx": 30, "cy": -10, "r": 10, "fill": "#3A3F45"}
+      ],
+      "anchors": {"ground": [0, 0], "top": [0, -46], "front": [52, -20], "back": [-52, -20]}
+    },
+    {
+      "name": "camion",
+      "doc": "Camion vu de côté, vers la droite : caisse (couleur principale), cabine rouge, trois roues ; origine = sol, au milieu.",
+      "alias": {"fr": ["camion", "poids lourd"], "en": ["truck", "lorry"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -66, "y": -64, "w": 90, "h": 48, "rx": 2, "fill": "#F2C94C", "main": true},
+        {"type": "polygon", "points": [[27, -16], [27, -48], [50, -48], [66, -32], [66, -16]], "fill": "#E25A4E"},
+        {"type": "polygon", "points": [[33, -44], [48, -44], [59, -32], [33, -32]], "fill": "#DCEBF5", "width": 2},
+        {"type": "line", "x1": -66, "y1": -16, "x2": 66, "y2": -16},
+        {"type": "circle", "cx": -46, "cy": -9, "r": 9, "fill": "#3A3F45"},
+        {"type": "circle", "cx": -24, "cy": -9, "r": 9, "fill": "#3A3F45"},
+        {"type": "circle", "cx": 46, "cy": -9, "r": 9, "fill": "#3A3F45"}
+      ],
+      "anchors": {"ground": [0, 0], "top": [-21, -64], "load": [-21, -64], "front": [66, -24], "back": [-66, -40]}
+    },
+    {
+      "name": "soleil",
+      "doc": "Soleil (disque et huit rayons), origine au centre.",
+      "alias": {"fr": ["soleil", "étoile"], "en": ["sun"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 18, "fill": "#F6C744", "color": "#C98A00", "main": true},
+        {"type": "line", "x1": "25 * cos(i * pi / 4)", "y1": "25 * sin(i * pi / 4)", "x2": "36 * cos(i * pi / 4)", "y2": "36 * sin(i * pi / 4)", "color": "#C98A00", "repeat": {"var": "i", "count": 8}}
+      ],
+      "anchors": {"center": [0, 0]}
+    },
+    {
+      "name": "nuage",
+      "doc": "Nuage, origine au milieu de sa base.",
+      "alias": {"fr": ["nuage"], "en": ["cloud"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "path", "d": "M -44 0 A 14 14 0 0 1 -36 -24 A 20 20 0 0 1 -4 -38 A 18 18 0 0 1 30 -26 A 14 14 0 0 1 44 0 Z", "fill": "#FFFFFF", "main": true}
+      ],
+      "anchors": {"bottom": [0, 0], "top": [-4, -38]}
+    },
+    {
+      "name": "personnage",
+      "doc": "Bonhomme paramétrable, origine = pieds. age : enfant, jeune, adulte, age (âgé) ; posture : debout, marche, assis, montre (bras levé à droite) ; expression : content, neutre, triste, surpris ; accessoire : aucun, canne, sac, livre, casquette. flip pour le tourner vers la gauche.",
+      "alias": {"fr": ["personnage", "bonhomme", "personne", "élève", "enfant", "adulte", "personne âgée"], "en": ["person", "stick figure", "character"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "age": {"default": "adulte", "choices": ["enfant", "jeune", "adulte", "age"], "values": {"enfant": 0.62, "jeune": 0.92, "adulte": 1, "age": 0.95}},
+        "posture": {"default": "debout", "choices": ["debout", "marche", "assis", "montre"]},
+        "expression": {"default": "content", "choices": ["content", "neutre", "triste", "surpris"]},
+        "accessoire": {"default": "aucun", "choices": ["aucun", "canne", "sac", "livre", "casquette"]}
+      },
+      "items": [
+        {"type": "circle", "cx": 0, "cy": "-70 * age - 11", "r": 11, "fill": "#FAFAF7"},
+        {"type": "point", "x": -4, "y": "-70 * age - 13", "r": 1.6},
+        {"type": "point", "x": 4, "y": "-70 * age - 13", "r": 1.6},
+        {"type": "arc", "cx": 0, "cy": "-70 * age - 10", "r": 5, "start": 30, "end": 150, "head": "none", "width": 2, "if": {"expression": ["content"]}},
+        {"type": "arc", "cx": 0, "cy": "-70 * age - 2", "r": 5, "start": 230, "end": 310, "head": "none", "width": 2, "if": {"expression": ["triste"]}},
+        {"type": "line", "x1": -4, "y1": "-70 * age - 6", "x2": 4, "y2": "-70 * age - 6", "width": 2, "if": {"expression": ["neutre"]}},
+        {"type": "circle", "cx": 0, "cy": "-70 * age - 6", "r": 2.5, "width": 2, "if": {"expression": ["surpris"]}},
+        {"type": "arc", "cx": 0, "cy": "-70 * age - 11", "r": 13, "start": 200, "end": 340, "head": "none", "width": 3, "color": "#9AA0A6", "if": {"age": ["age"]}},
+        {"type": "line", "x1": 0, "y1": "-70 * age", "x2": 0, "y2": "-40 * age"},
+        {"type": "polygon", "closed": false, "points": [[-9, 0], [0, "-40 * age"], [9, 0]], "if": {"posture": ["debout", "montre"]}},
+        {"type": "polygon", "closed": false, "points": [[-16, 0], [-5, "-20 * age"], [0, "-40 * age"], [8, "-22 * age"], [15, 0]], "if": {"posture": ["marche"]}},
+        {"type": "polygon", "closed": false, "points": [[0, "-40 * age"], [18, "-40 * age"], [18, 0], [25, 0]], "if": {"posture": ["assis"]}},
+        {"type": "polygon", "closed": false, "width": 2.5, "points": [[-12, 0], [-12, "-38 * age"], [8, "-38 * age"], [8, 0]], "if": {"posture": ["assis"]}},
+        {"type": "polygon", "closed": false, "points": [[-14, "-36 * age"], [0, "-62 * age"], [14, "-36 * age"]], "if": {"posture": ["debout"]}},
+        {"type": "polygon", "closed": false, "points": [[-16, "-44 * age"], [0, "-62 * age"], [16, "-42 * age"]], "if": {"posture": ["marche"]}},
+        {"type": "polygon", "closed": false, "points": [[-6, "-40 * age"], [0, "-62 * age"], [14, "-44 * age"]], "if": {"posture": ["assis"]}},
+        {"type": "polygon", "closed": false, "points": [[-14, "-36 * age"], [0, "-62 * age"], [28, "-80 * age"]], "if": {"posture": ["montre"]}},
+        {"type": "polygon", "closed": false, "width": 3, "color": "#8A6A4A", "points": [[18, 0], [14, "-36 * age"], [9, "-39 * age"]], "if": {"accessoire": ["canne"]}},
+        {"type": "rect", "x": 9, "y": "-38 * age", "w": 14, "h": 16, "rx": 2, "fill": "#C98B5B", "width": 2, "if": {"accessoire": ["sac"]}},
+        {"type": "rect", "x": -22, "y": "-46 * age", "w": 12, "h": 16, "fill": "#6FA8DC", "width": 2, "if": {"accessoire": ["livre"]}},
+        {"type": "ellipse", "cx": 0, "cy": "-70 * age - 19", "rx": 11, "ry": 5, "fill": "#E25A4E", "width": 2, "if": {"accessoire": ["casquette"]}},
+        {"type": "line", "x1": 0, "y1": "-70 * age - 16", "x2": 18, "y2": "-70 * age - 16", "width": 3, "if": {"accessoire": ["casquette"]}}
+      ],
+      "anchors": {"feet": [0, 0], "head_top": [0, "-70 * age - 22"], "head": [0, "-70 * age - 11"], "hand": [14, "-36 * age"], "hand_up": [28, "-80 * age"], "waist": [0, "-40 * age"]}
+    }
+  ]
+}

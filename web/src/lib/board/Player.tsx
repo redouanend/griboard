@@ -22,6 +22,7 @@ export interface PlayerProps {
   theme: Theme;
   font: BoardFont;
   dev?: boolean;
+  rough?: number; // hand-drawn intensity (0: off)
   speeds?: number[]; // the dev page adds a test speed
   pauseAtStepEnd?: boolean; // the end-to-end test takes a capture at the end of each step
   initialSpeed?: number;
@@ -207,7 +208,7 @@ export function Player(props: PlayerProps) {
 
   return (
     <div className="player" data-status={status} data-seg={pos.seg} data-step={seg.stepId} data-time={state.time.toFixed(3)}>
-      <Board prepared={prepared} state={state} theme={theme} font={font} dev={dev} openNotes={openNotes}
+      <Board prepared={prepared} state={state} theme={theme} font={font} dev={dev} rough={props.rough} openNotes={openNotes}
         onToggleNote={(id) => setNoteOverride({ ...noteOverride, [id]: !openNotes.has(id) })}
         onChoice={onChoice} choices={choices} onIssues={onIssues} shifts={shifts} onShift={onShift} probe={probe} />
       <div className="controls">

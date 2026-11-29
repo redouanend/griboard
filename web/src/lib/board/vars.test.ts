@@ -225,17 +225,17 @@ describe("bound geometry", () => {
     expect(at(10)).not.toBe(at(20));
   });
 
-  it("a text placed near the truck moves with it", () => {
+  it("a text placed near the force on the truck moves with it", () => {
     const pont = load("pont");
     const byId = indexElements(pont);
     const layout = {
       boards: [],
-      els: { lbl_p: { near: { id: "truck", side: "above", gap: 16, vars: { a: 4 } } } },
+      els: { lbl_p: { near: { id: "p_arrow", side: "above", gap: 16, vars: { a: 4 } } } },
     } as unknown as Layout;
     const els = [{ id: "lbl_p", isAsk: false }] as never;
     const env = headerEnv(pont.header, { a: 9 });
     const moves = movesOf(els, layout, byId, pont.header, env, () => undefined, new Map());
-    expect(moves.lbl_p[0]).toBeCloseTo(60 * 5); // dx = 60 * a
+    expect(moves.lbl_p[0]).toBeCloseTo(60 * 5); // x = 120 + 60 * a
     expect(moves.lbl_p[1]).toBeCloseTo(0);
   });
 });

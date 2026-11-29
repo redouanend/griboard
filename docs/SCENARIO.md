@@ -70,7 +70,18 @@ Deux familles, discriminées par `type`.
 | `axes` | `x`, `y`, `w`, `h` (boîte sur le tableau), `xr`, `yr` (plages de données `[min, max]`), `xlabel`, `ylabel`, `ticks`, `grid` |
 | `curve` | `on` (un repère, obligatoire), `fn` (y = fn(var)) **ou** `px` + `py` (paramétrée), `var` (`x`), `domain` `[début, fin]` |
 | `brace` | `x1`, `y1`, `x2`, `y2` (accolade, bombée à gauche du sens de tracé) |
-| `group` | `items` (dessins), `dx`, `dy`, `rotate` (degrés), `scale`, `ox`, `oy` (centre de rotation et d'échelle) |
+| `group` | `items` (dessins), `dx`, `dy`, `rotate` (degrés), `scale`, `ox`, `oy` (centre de rotation et d'échelle) ; `anchors` rempli par l'expansion d'un `use` |
+| `dimension` (S05b) | cote : `x1`, `y1`, `x2`, `y2` (ou `from` / `to`), `offset` (décalage à gauche du sens de tracé, lignes d'attache si ≥ 12), doubles flèches ; sa valeur est un texte ancré `near` la cote |
+| `guide` (S05b) | ligne de rappel pointillée fine : `x1`… (ou `from` / `to`), `links` (ids qu'elle peut toucher sans chevauchement déclaré) |
+| `waves` (S05b) | vagues : `x`, `y` (1re rangée), `w`, `rows` (3), `amp` (5), `length` (36), `gap` (12) |
+| `arc` (S05b) | arc fléché (moment, rotation) : `cx`, `cy`, `r`, `start`, `end` (degrés, sens horaire à l'écran depuis l'axe x), `head` (`end`, `both`, `none`) |
+| `use` (S05b) | symbole : `symbol` (`lib:<nom>` ou un nom de `header.symbols`), `x`, `y`, `scale`, `rotate`, `flip` (miroir gauche-droite), `color` (traits), `fill` (remplissage principal), `params` |
+
+Remplissages (S05b) : `fill2` (dégradé vertical, `fill` en haut, `fill2` en bas) ou `hatch` (`angle`, `gap` : hachures dans la couleur de `fill`). Flèche de force : `arrow` avec `style: "force"` (pointe pleine, trait épais ; étiquette = texte ancré). Extrémités par points d'accroche : `line`, `arrow`, `dimension`, `guide` acceptent `from` / `to` = `"<id d'un use>.<point d'accroche>"`, remplacés par des coordonnées avant la validation.
+
+**Symboles (S05b).** `header.symbols` : `[{name, items (dessins en coordonnées locales, origine = point de pose), anchors {nom: [x, y]}}]`, dessinés une fois, réutilisés par `use`. La bibliothèque intégrée (`lib:…`, un fichier JSON par domaine dans `api/app/scenario/symbols/`, liste dans `docs/SYMBOLES.md`, page `/dev/symboles`) suit le même format, avec en plus `params` (`default`, `choices` ou `min` / `max`, `values` pour donner un nombre à un choix), et par dessin `if` (gardé pour certaines valeurs), `repeat` (`{var, count}`) et `main` (remplissage remplacé par `use.fill`) ; chaque symbole porte `alias` (fr, en), `source`, `licence`, `priority`. Un `use` est **développé avant la validation** en un `group` de même id (le lecteur ne voit que des groupes) ; il est validé comme un groupe.
+
+**Typographie (S05b).** Un tiret devant un nombre dans un texte devient le vrai signe moins « − » (hors `$…$` et `{{…}}`), et les valeurs vivantes négatives s'affichent avec « − ». Un indice-mot en LaTeX (`M_{max}`) est corrigé en `M_{	ext{max}}` (correction signalée) ; les égalités simples s'écrivent en texte à la main (« R1 + R2 = 100 kN »), MathJax est réservé aux fractions, racines, intégrales, sommes, matrices.
 
 `line`, `arrow`, `polygon` et `point` acceptent `on: "<id d'un repère>"` : leurs coordonnées sont alors en **unités du repère** (par ex. un point qui suit la courbe).
 

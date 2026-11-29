@@ -69,6 +69,115 @@
       "title": "Animate",
       "type": "object"
     },
+    "Arc": {
+      "additionalProperties": false,
+      "description": "Circular arc (moment, rotation) from angle `start` to `end` (degrees, clockwise on\nscreen from the x axis), with arrow heads.",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "width": {
+          "default": 3,
+          "exclusiveMinimum": 0,
+          "maximum": 16,
+          "type": "number"
+        },
+        "dash": {
+          "default": false,
+          "type": "boolean"
+        },
+        "type": {
+          "const": "arc",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "cx": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "cy": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "r": {
+          "exclusiveMinimum": 0,
+          "maximum": 600,
+          "type": "number"
+        },
+        "start": {
+          "maximum": 720,
+          "minimum": -720,
+          "type": "number"
+        },
+        "end": {
+          "maximum": 720,
+          "minimum": -720,
+          "type": "number"
+        },
+        "head": {
+          "default": "end",
+          "enum": [
+            "none",
+            "end",
+            "both"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "cx",
+        "cy",
+        "r",
+        "start",
+        "end"
+      ],
+      "title": "Arc",
+      "type": "object"
+    },
     "Arrow": {
       "additionalProperties": false,
       "properties": {
@@ -106,14 +215,6 @@
           "default": false,
           "type": "boolean"
         },
-        "type": {
-          "const": "arrow",
-          "type": "string"
-        },
-        "id": {
-          "pattern": "^[a-z][a-z0-9_]{0,31}$",
-          "type": "string"
-        },
         "x1": {
           "anyOf": [
             {
@@ -125,7 +226,8 @@
               "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
               "type": "string"
             }
-          ]
+          ],
+          "default": 0
         },
         "y1": {
           "anyOf": [
@@ -138,7 +240,8 @@
               "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
               "type": "string"
             }
-          ]
+          ],
+          "default": 0
         },
         "x2": {
           "anyOf": [
@@ -151,7 +254,8 @@
               "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
               "type": "string"
             }
-          ]
+          ],
+          "default": 0
         },
         "y2": {
           "anyOf": [
@@ -164,13 +268,54 @@
               "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
               "type": "string"
             }
-          ]
+          ],
+          "default": 0
+        },
+        "from": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}\\.[a-z][a-z0-9_]{0,23}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "to": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}\\.[a-z][a-z0-9_]{0,23}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "const": "arrow",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
         },
         "head": {
           "default": "end",
           "enum": [
             "end",
             "both"
+          ],
+          "type": "string"
+        },
+        "style": {
+          "default": "plain",
+          "enum": [
+            "plain",
+            "force"
           ],
           "type": "string"
         },
@@ -189,11 +334,7 @@
       },
       "required": [
         "type",
-        "id",
-        "x1",
-        "y1",
-        "x2",
-        "y2"
+        "id"
       ],
       "title": "Arrow",
       "type": "object"
@@ -606,6 +747,29 @@
           "minimum": 0,
           "type": "number"
         },
+        "fill2": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "hatch": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Hatch"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "type": {
           "const": "circle",
           "type": "string"
@@ -895,6 +1059,142 @@
       "title": "Def",
       "type": "object"
     },
+    "Dimension": {
+      "additionalProperties": false,
+      "description": "Dimension line between two points: double arrows, offset sideways (extension lines).\n\nIts value is a text anchored to it (`near`), placed at its middle.",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "x1": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ],
+          "default": 0
+        },
+        "y1": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ],
+          "default": 0
+        },
+        "x2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ],
+          "default": 0
+        },
+        "y2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ],
+          "default": 0
+        },
+        "from": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}\\.[a-z][a-z0-9_]{0,23}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "to": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}\\.[a-z][a-z0-9_]{0,23}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "const": "dimension",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "maximum": 300,
+          "minimum": -300,
+          "type": "number"
+        },
+        "width": {
+          "default": 2,
+          "exclusiveMinimum": 0,
+          "maximum": 8,
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ],
+      "title": "Dimension",
+      "type": "object"
+    },
     "Dot": {
       "additionalProperties": false,
       "properties": {
@@ -995,13 +1295,16 @@
         "el": {
           "discriminator": {
             "mapping": {
+              "arc": "#/$defs/Arc",
               "arrow": "#/$defs/Arrow",
               "axes": "#/$defs/Axes",
               "brace": "#/$defs/Brace",
               "circle": "#/$defs/Circle",
               "curve": "#/$defs/Curve",
+              "dimension": "#/$defs/Dimension",
               "ellipse": "#/$defs/Ellipse",
               "group": "#/$defs/Group",
+              "guide": "#/$defs/Guide",
               "line": "#/$defs/Line",
               "list": "#/$defs/ListEl",
               "math": "#/$defs/Math",
@@ -1010,7 +1313,9 @@
               "point": "#/$defs/Dot",
               "polygon": "#/$defs/Polygon",
               "rect": "#/$defs/RectEl",
-              "text": "#/$defs/Text"
+              "text": "#/$defs/Text",
+              "use": "#/$defs/Use",
+              "waves": "#/$defs/Waves"
             },
             "propertyName": "type"
           },
@@ -1061,7 +1366,22 @@
               "$ref": "#/$defs/Brace"
             },
             {
+              "$ref": "#/$defs/Dimension"
+            },
+            {
+              "$ref": "#/$defs/Guide"
+            },
+            {
+              "$ref": "#/$defs/Waves"
+            },
+            {
+              "$ref": "#/$defs/Arc"
+            },
+            {
               "$ref": "#/$defs/Group"
+            },
+            {
+              "$ref": "#/$defs/Use"
             }
           ]
         },
@@ -1131,6 +1451,29 @@
           "maximum": 1,
           "minimum": 0,
           "type": "number"
+        },
+        "fill2": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "hatch": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Hatch"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "type": {
           "const": "ellipse",
@@ -1266,18 +1609,22 @@
           "items": {
             "discriminator": {
               "mapping": {
+                "arc": "#/$defs/Arc",
                 "arrow": "#/$defs/Arrow",
                 "axes": "#/$defs/Axes",
                 "brace": "#/$defs/Brace",
                 "circle": "#/$defs/Circle",
                 "curve": "#/$defs/Curve",
+                "dimension": "#/$defs/Dimension",
                 "ellipse": "#/$defs/Ellipse",
                 "group": "#/$defs/Group",
+                "guide": "#/$defs/Guide",
                 "line": "#/$defs/Line",
                 "path": "#/$defs/Path",
                 "point": "#/$defs/Dot",
                 "polygon": "#/$defs/Polygon",
-                "rect": "#/$defs/RectEl"
+                "rect": "#/$defs/RectEl",
+                "waves": "#/$defs/Waves"
               },
               "propertyName": "type"
             },
@@ -1314,6 +1661,18 @@
               },
               {
                 "$ref": "#/$defs/Brace"
+              },
+              {
+                "$ref": "#/$defs/Dimension"
+              },
+              {
+                "$ref": "#/$defs/Guide"
+              },
+              {
+                "$ref": "#/$defs/Waves"
+              },
+              {
+                "$ref": "#/$defs/Arc"
               },
               {
                 "$ref": "#/$defs/Group"
@@ -1387,6 +1746,43 @@
         "oy": {
           "default": 0,
           "type": "number"
+        },
+        "anchors": {
+          "additionalProperties": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+                    "type": "string"
+                  }
+                ]
+              }
+            ],
+            "type": "array"
+          },
+          "maxProperties": 12,
+          "type": "object"
         }
       },
       "required": [
@@ -1395,6 +1791,164 @@
         "items"
       ],
       "title": "Group",
+      "type": "object"
+    },
+    "Guide": {
+      "additionalProperties": false,
+      "description": "Thin dotted recall line (water level -> point of a graph).\n\nIt may touch the elements it links (`links`) without being an overlap.",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "x1": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ],
+          "default": 0
+        },
+        "y1": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ],
+          "default": 0
+        },
+        "x2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ],
+          "default": 0
+        },
+        "y2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ],
+          "default": 0
+        },
+        "from": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}\\.[a-z][a-z0-9_]{0,23}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "to": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}\\.[a-z][a-z0-9_]{0,23}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "const": "guide",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "links": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "type": "string"
+          },
+          "maxItems": 4,
+          "type": "array"
+        },
+        "width": {
+          "default": 1.5,
+          "exclusiveMinimum": 0,
+          "maximum": 4,
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ],
+      "title": "Guide",
+      "type": "object"
+    },
+    "Hatch": {
+      "additionalProperties": false,
+      "description": "Hatched fill: parallel lines in the fill color (angle in degrees, gap in pixels).",
+      "properties": {
+        "angle": {
+          "default": 45,
+          "maximum": 180,
+          "minimum": -180,
+          "type": "number"
+        },
+        "gap": {
+          "default": 10,
+          "maximum": 60,
+          "minimum": 4,
+          "type": "number"
+        }
+      },
+      "title": "Hatch",
       "type": "object"
     },
     "Header": {
@@ -1453,6 +2007,13 @@
         "zones": {
           "items": {
             "$ref": "#/$defs/Zone"
+          },
+          "maxItems": 12,
+          "type": "array"
+        },
+        "symbols": {
+          "items": {
+            "$ref": "#/$defs/Symbol"
           },
           "maxItems": 12,
           "type": "array"
@@ -1551,14 +2112,6 @@
           "default": false,
           "type": "boolean"
         },
-        "type": {
-          "const": "line",
-          "type": "string"
-        },
-        "id": {
-          "pattern": "^[a-z][a-z0-9_]{0,31}$",
-          "type": "string"
-        },
         "x1": {
           "anyOf": [
             {
@@ -1570,7 +2123,8 @@
               "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
               "type": "string"
             }
-          ]
+          ],
+          "default": 0
         },
         "y1": {
           "anyOf": [
@@ -1583,7 +2137,8 @@
               "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
               "type": "string"
             }
-          ]
+          ],
+          "default": 0
         },
         "x2": {
           "anyOf": [
@@ -1596,7 +2151,8 @@
               "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
               "type": "string"
             }
-          ]
+          ],
+          "default": 0
         },
         "y2": {
           "anyOf": [
@@ -1609,7 +2165,40 @@
               "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
               "type": "string"
             }
-          ]
+          ],
+          "default": 0
+        },
+        "from": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}\\.[a-z][a-z0-9_]{0,23}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "to": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}\\.[a-z][a-z0-9_]{0,23}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "const": "line",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
         },
         "on": {
           "anyOf": [
@@ -1626,11 +2215,7 @@
       },
       "required": [
         "type",
-        "id",
-        "x1",
-        "y1",
-        "x2",
-        "y2"
+        "id"
       ],
       "title": "Line",
       "type": "object"
@@ -1890,18 +2475,22 @@
           "items": {
             "discriminator": {
               "mapping": {
+                "arc": "#/$defs/Arc",
                 "arrow": "#/$defs/Arrow",
                 "axes": "#/$defs/Axes",
                 "brace": "#/$defs/Brace",
                 "circle": "#/$defs/Circle",
                 "curve": "#/$defs/Curve",
+                "dimension": "#/$defs/Dimension",
                 "ellipse": "#/$defs/Ellipse",
                 "group": "#/$defs/Group",
+                "guide": "#/$defs/Guide",
                 "line": "#/$defs/Line",
                 "path": "#/$defs/Path",
                 "point": "#/$defs/Dot",
                 "polygon": "#/$defs/Polygon",
-                "rect": "#/$defs/RectEl"
+                "rect": "#/$defs/RectEl",
+                "waves": "#/$defs/Waves"
               },
               "propertyName": "type"
             },
@@ -1938,6 +2527,18 @@
               },
               {
                 "$ref": "#/$defs/Brace"
+              },
+              {
+                "$ref": "#/$defs/Dimension"
+              },
+              {
+                "$ref": "#/$defs/Guide"
+              },
+              {
+                "$ref": "#/$defs/Waves"
+              },
+              {
+                "$ref": "#/$defs/Arc"
               },
               {
                 "$ref": "#/$defs/Group"
@@ -2105,6 +2706,29 @@
           "minimum": 0,
           "type": "number"
         },
+        "fill2": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "hatch": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Hatch"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "type": {
           "const": "path",
           "type": "string"
@@ -2236,6 +2860,29 @@
           "maximum": 1,
           "minimum": 0,
           "type": "number"
+        },
+        "fill2": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "hatch": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Hatch"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "type": {
           "const": "polygon",
@@ -2453,6 +3100,29 @@
           "minimum": 0,
           "type": "number"
         },
+        "fill2": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "hatch": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Hatch"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "type": {
           "const": "rect",
           "type": "string"
@@ -2615,6 +3285,119 @@
       "title": "Step",
       "type": "object"
     },
+    "Symbol": {
+      "additionalProperties": false,
+      "description": "A symbol of the scenario: drawings in local coordinates (origin = its anchor point\nfor `use`), drawn once and reused, with named anchors.",
+      "properties": {
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "arc": "#/$defs/Arc",
+                "arrow": "#/$defs/Arrow",
+                "axes": "#/$defs/Axes",
+                "brace": "#/$defs/Brace",
+                "circle": "#/$defs/Circle",
+                "curve": "#/$defs/Curve",
+                "dimension": "#/$defs/Dimension",
+                "ellipse": "#/$defs/Ellipse",
+                "group": "#/$defs/Group",
+                "guide": "#/$defs/Guide",
+                "line": "#/$defs/Line",
+                "path": "#/$defs/Path",
+                "point": "#/$defs/Dot",
+                "polygon": "#/$defs/Polygon",
+                "rect": "#/$defs/RectEl",
+                "waves": "#/$defs/Waves"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/Line"
+              },
+              {
+                "$ref": "#/$defs/Arrow"
+              },
+              {
+                "$ref": "#/$defs/Path"
+              },
+              {
+                "$ref": "#/$defs/Circle"
+              },
+              {
+                "$ref": "#/$defs/Ellipse"
+              },
+              {
+                "$ref": "#/$defs/RectEl"
+              },
+              {
+                "$ref": "#/$defs/Polygon"
+              },
+              {
+                "$ref": "#/$defs/Dot"
+              },
+              {
+                "$ref": "#/$defs/Axes"
+              },
+              {
+                "$ref": "#/$defs/Curve"
+              },
+              {
+                "$ref": "#/$defs/Brace"
+              },
+              {
+                "$ref": "#/$defs/Dimension"
+              },
+              {
+                "$ref": "#/$defs/Guide"
+              },
+              {
+                "$ref": "#/$defs/Waves"
+              },
+              {
+                "$ref": "#/$defs/Arc"
+              },
+              {
+                "$ref": "#/$defs/Group"
+              }
+            ]
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "type": "array"
+        },
+        "anchors": {
+          "maxProperties": 12,
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,23}$": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "items"
+      ],
+      "title": "Symbol",
+      "type": "object"
+    },
     "Text": {
       "additionalProperties": false,
       "description": "Handwritten text; inline LaTeX between $...$; {{expr}} shows a live value.",
@@ -2718,6 +3501,115 @@
       "title": "TextAnswer",
       "type": "object"
     },
+    "Use": {
+      "additionalProperties": false,
+      "description": "A symbol placed on the board: `lib:<name>` (built-in library) or a `header.symbols`\nname; moved to (x, y), scaled, rotated (degrees) about its origin.\n\nExpanded before validation into a group of drawings with the same id; its anchors become\nusable as `\"<id>.<anchor>\"` in `from` / `to` of lines, arrows, guides and dimensions.",
+      "properties": {
+        "type": {
+          "const": "use",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "symbol": {
+          "pattern": "^(lib:)?[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "x": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "scale": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "maximum": 8,
+          "type": "number"
+        },
+        "rotate": {
+          "default": 0,
+          "maximum": 360,
+          "minimum": -360,
+          "type": "number"
+        },
+        "flip": {
+          "default": false,
+          "type": "boolean"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fill": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "params": {
+          "maxProperties": 8,
+          "patternProperties": {
+            "^[A-Za-z][A-Za-z0-9_]{0,15}$": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "symbol",
+        "x",
+        "y"
+      ],
+      "title": "Use",
+      "type": "object"
+    },
     "Var": {
       "additionalProperties": false,
       "description": "Animated variable.",
@@ -2756,6 +3648,114 @@
         "max"
       ],
       "title": "Var",
+      "type": "object"
+    },
+    "Waves": {
+      "additionalProperties": false,
+      "description": "Rows of waves (water, river) from x to x + w, first row at y.",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z_]{0,19}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "const": "waves",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "x": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "pattern": "^[0-9A-Za-z_ +\\-*/^().,<>=!]+$",
+              "type": "string"
+            }
+          ]
+        },
+        "w": {
+          "exclusiveMinimum": 0,
+          "maximum": 1600,
+          "type": "number"
+        },
+        "rows": {
+          "default": 3,
+          "maximum": 6,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "amp": {
+          "default": 5,
+          "exclusiveMinimum": 0,
+          "maximum": 30,
+          "type": "number"
+        },
+        "length": {
+          "default": 36,
+          "maximum": 200,
+          "minimum": 8,
+          "type": "number"
+        },
+        "gap": {
+          "default": 12,
+          "maximum": 60,
+          "minimum": 2,
+          "type": "number"
+        },
+        "width": {
+          "default": 2.5,
+          "exclusiveMinimum": 0,
+          "maximum": 8,
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "x",
+        "y",
+        "w"
+      ],
+      "title": "Waves",
       "type": "object"
     },
     "Zone": {

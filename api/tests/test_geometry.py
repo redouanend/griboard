@@ -137,7 +137,7 @@ def test_clock_sweeps_its_range_and_later_beats_see_every_value():
     timeline = replay(validate_scenario(ex()).scenario)
     s2 = [f for f in timeline.frames if f.step == 1]
     ts = {dict(env)["t"] for f in s2 if f.beat == "beats[3]" for env in f.envs}
-    assert min(ts) == 0 and max(ts) == 83  # after the clock: any value up to the bound
+    assert min(ts) == 0 and max(ts) == 50  # after the clock: any value up to the bound
     s3 = [f for f in timeline.frames if f.step == 2]
     assert {dict(env)["t"] for f in s3 for env in f.envs} == {10.5}  # set fixes the value
     assert any("ask:s3" in f.visible for f in s3)
@@ -195,7 +195,9 @@ def test_drawing_in_the_subtitle_band():
     el = {"type": "circle", "id": "blob", "cx": 1300, "cy": "812 + 0 * t", "r": 20}
     draw(raw, 1, el)
     e = only(validate_scenario(raw), "reserved", {"blob"})
-    assert "subtitle band" in e.msg and e.suggest == "move `blob` 14 px up"
+    assert (
+        "subtitle band" in e.msg and e.suggest == "move `blob` 16 px up"
+    )  # 2 px hand-drawn margin
 
 
 def test_text_pushed_into_the_subtitle_band_is_fixed():

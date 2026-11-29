@@ -111,6 +111,15 @@ La page `/dev/lecteur` expose `window.__player` : `seekTime(t)` (met en pause à
 
 MathJax dessine une barre verticale agrandie (`\big|` à `\Bigg|`, `\|`, ou étirée par `\left| … \right|`) **1,5 fois plus haute que sa boîte**, centrée au même endroit (mesuré dans le navigateur : `\Big|` a une boîte de 1,62 em et une encre de 2,43 em). Les autres délimiteurs n'ont pas ce défaut. `tex.py` en tient compte pour la hauteur (`tex_extent(…, ink=True)`, par défaut) ; la partie calibrée sur les boîtes MathJax (`ink=False`) est inchangée. Plus de décalage de 1 px pour `f_result` du cône.
 
+## Niveau visuel (S05b)
+
+- **Trait fait main** (`web/src/lib/board/rough.ts`) : chaque trait, contour et repère est une ligne brisée déformée de façon déterministe (graine = id de l'élément et rang du morceau : même rendu à chaque lecture) ; ondulation douce d'au plus 1,5 px (nulle aux bouts), petit dépassement (≤ 2 px) aux angles (coupure là où la direction tourne de plus de 35°), épaisseur ±12 %. Pas sur les textes ni les formules. Intensité réglable (`rough` du lecteur, curseur « Trait fait main » de `/dev/lecteur`, paramètre d'URL `trait=0`). Le validateur ajoute `ROUGH` = 2 px à l'encre de chaque trait (`shapes.py`).
+- **Remplissages** : dégradé vertical (`fill2`, `linearGradient`), hachures (`hatch` : traits découpés par la forme), pointe pleine des flèches de force ; ligne de rappel (`guide`) en pointillés ronds.
+- **Mode développeur** décoché par défaut (`?dev=1` pour l'activer) : cadres des textes, zones et coins réservés invisibles sinon.
+- **Fiche sombre** : papier jaune pâle (#E9E2C4), encre foncée, croquis aux couleurs claires.
+- **Couleurs sombres** (`colors.py`, `dark_fill`) : un remplissage décoratif garde sa teinte et sa saturation (C / L), luminosité OKLCH ramenée dans [0,62 ; 0,80] ; les traits et textes sont éclaircis jusqu'au contraste voulu, à teinte constante.
+- **Symboles** : le lecteur ne reçoit que des groupes (les `use` sont développés par l'API). Page `/dev/symboles` (`GET /scenario/symboles`).
+
 ## Tests
 
 - Vitest (`npm test`) : expressions croisées avec Python, durée d'un temps, partage de la durée entre actions, état du tableau (révélation, encadré, `set`, changement de tableau), tracé (contour puis remplissage, partage par longueur), QCM, décalage automatique.

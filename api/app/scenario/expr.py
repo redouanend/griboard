@@ -329,4 +329,6 @@ def format_value(value: float, digits: int | None, lang: str = "fr") -> str:
         text = f"{value:.{digits}f}"
     if text in ("-0", "") or (text.startswith("-") and float(text) == 0):
         text = text.lstrip("-") or "0"
+    if text.startswith("-"):
+        text = "−" + text[1:]  # true minus sign
     return text.replace(".", ",") if lang.startswith("fr") else text

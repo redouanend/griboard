@@ -6,14 +6,16 @@ Trois couches : la bibliothèque intégrée (`lib:…`), les symboles définis p
 
 État : ✅ fait · 🔜 S05b · ⏳ plus tard (bloc H)
 
-## 🔜 Génie civil et mécanique des structures (S05b)
-Appui simple (ponctuel), appui à rouleaux (glissière), articulation (rotule), encastrement, appui élastique, charge ponctuelle, charge répartie uniforme et triangulaire, moment appliqué, poutre, poutre en treillis, nœud, câble, tirant, sol hachuré, mur, fondation.
+Fichiers : `api/app/scenario/symbols/genie-civil.json`, `general.json` ; aperçu : page `/dev/symboles` (points d'accroche en rouge). Format : `docs/SCENARIO.md`, « Symboles ».
 
-## 🔜 Mécanique (S05b)
-Ressort, amortisseur, masse, poulie, plan incliné, roue, pendule, levier et pivot, engrenage, vérin.
+## ✅ Génie civil et mécanique des structures (S05b)
+✅ `appui_simple`, `appui_rouleaux`, `articulation`, `encastrement`, `appui_elastique`, `charge_ponctuelle` (L), `charge_repartie` (L, n, H), `charge_triangulaire` (L, n, H), `moment` (r), `poutre` (L, h), `poutre_treillis` (L, h, n panneaux), `noeud`, `cable` (L, flèche s), `tirant` (L), `sol` (L, hachuré), `mur` (h, e, hachuré). ⏳ fondation.
 
-## 🔜 Général (S05b)
-Robinet, filet d'eau, récipient, flèche de force, repère du sol, personnage bâton, voiture, camion, soleil, nuage.
+## ✅ Mécanique (S05b)
+✅ `ressort` (L), `amortisseur` (L), `masse` (a), `poulie` (r), `plan_incline` (L, h), `roue` (r), `levier` (L, a : position du pivot). ⏳ pendule, engrenage, vérin.
+
+## ✅ Général (S05b)
+✅ `robinet`, `filet_eau` (L), `recipient` (w, h), `fleche_force` (L), `repere_sol`, `voiture`, `camion` (caisse = couleur principale), `soleil`, `nuage`, `personnage` (age : enfant, jeune, adulte, age ; posture : debout, marche, assis, montre ; expression : content, neutre, triste, surpris ; accessoire : aucun, canne, sac, livre, casquette ; `flip` pour le tourner).
 
 ## ⏳ Électricité et électronique
 Pile, générateur, résistance, condensateur, bobine, interrupteur, lampe, diode, LED, transistor, ampèremètre, voltmètre, masse, fil et nœud, transformateur, moteur, porte logique (ET, OU, NON).

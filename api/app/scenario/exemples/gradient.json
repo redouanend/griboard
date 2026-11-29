@@ -5,57 +5,229 @@
     "title": "C'est quoi le gradient descent ?",
     "mode": "notion",
     "plan": [
-      {"id": "s1", "title": "Une courbe de coût", "kind": "explain", "dur": 30},
-      {"id": "s2", "title": "La pente indique le chemin", "kind": "explain", "dur": 35},
-      {"id": "s3", "title": "Petits pas", "kind": "explain", "dur": 30},
-      {"id": "s4", "title": "Et si on fait des pas géants ?", "kind": "question", "dur": 30},
-      {"id": "s5", "title": "Learning rate trop grand", "kind": "explain", "dur": 30},
-      {"id": "s6", "title": "Learning rate trop petit", "kind": "explain", "dur": 25},
-      {"id": "s7", "title": "Un pas à la main", "kind": "question", "dur": 60},
-      {"id": "s8", "title": "À retenir", "kind": "explain", "dur": 25}
+      {
+        "id": "s1",
+        "title": "Une courbe de coût",
+        "kind": "explain",
+        "dur": 30
+      },
+      {
+        "id": "s2",
+        "title": "La pente indique le chemin",
+        "kind": "explain",
+        "dur": 35
+      },
+      {
+        "id": "s3",
+        "title": "Petits pas",
+        "kind": "explain",
+        "dur": 30
+      },
+      {
+        "id": "s4",
+        "title": "Et si on fait des pas géants ?",
+        "kind": "question",
+        "dur": 30
+      },
+      {
+        "id": "s5",
+        "title": "Learning rate trop grand",
+        "kind": "explain",
+        "dur": 30
+      },
+      {
+        "id": "s6",
+        "title": "Learning rate trop petit",
+        "kind": "explain",
+        "dur": 25
+      },
+      {
+        "id": "s7",
+        "title": "Un pas à la main",
+        "kind": "question",
+        "dur": 60
+      },
+      {
+        "id": "s8",
+        "title": "À retenir",
+        "kind": "explain",
+        "dur": 25
+      }
     ],
     "vars": [
-      {"name": "k", "init": 0, "min": 0, "max": 12},
-      {"name": "lr", "init": 0.1, "min": 0.01, "max": 1.2}
+      {
+        "name": "k",
+        "init": 0,
+        "min": 0,
+        "max": 12
+      },
+      {
+        "name": "lr",
+        "init": 0.1,
+        "min": 0.01,
+        "max": 1.2
+      }
     ],
     "defs": [
-      {"name": "kf", "expr": "floor(k)"},
-      {"name": "s", "expr": "(k - kf)^2 * (3 - 2 * (k - kf))"},
-      {"name": "w0", "expr": "3 - 2 * (1 - 2 * lr)^kf"},
-      {"name": "w", "expr": "w0 + (3 - w0) * 2 * lr * s"},
-      {"name": "J", "expr": "(w - 3)^2 + 1"},
-      {"name": "g", "expr": "2 * (w - 3)"}
+      {
+        "name": "kf",
+        "expr": "floor(k)"
+      },
+      {
+        "name": "s",
+        "expr": "(k - kf)^2 * (3 - 2 * (k - kf))"
+      },
+      {
+        "name": "w0",
+        "expr": "3 - 2 * (1 - 2 * lr)^kf"
+      },
+      {
+        "name": "w",
+        "expr": "w0 + (3 - w0) * 2 * lr * s"
+      },
+      {
+        "name": "J",
+        "expr": "(w - 3)^2 + 1"
+      },
+      {
+        "name": "g",
+        "expr": "2 * (w - 3)"
+      }
     ],
     "zones": [
-      {"id": "side", "x": 960, "y": 128, "w": 616, "h": 676}
+      {
+        "id": "side",
+        "x": 960,
+        "y": 128,
+        "w": 616,
+        "h": 676
+      }
     ]
   },
   "steps": [
     {
       "id": "s1",
       "kind": "explain",
-      "board": {"id": "b1"},
+      "board": {
+        "id": "b1"
+      },
       "beats": [
         {
           "say": "Un modèle se trompe plus ou moins selon son paramètre w. On mesure cette erreur par un coût J.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "title", "text": "La descente de gradient", "at": {"zone": "title"}, "size": "l"}},
-            {"do": "draw", "el": {"type": "axes", "id": "ax", "x": 80, "y": 160, "w": 820, "h": 560, "xr": [-1, 7], "yr": [0, 18], "xlabel": "w", "ylabel": "J(w)", "width": 2}},
-            {"do": "draw", "el": {"type": "curve", "id": "cost", "on": "ax", "fn": "(x - 3)^2 + 1", "domain": [-1, 7], "color": "#2874A6", "width": 4}}
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title",
+                "text": "La descente de gradient",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "axes",
+                "id": "ax",
+                "x": 80,
+                "y": 160,
+                "w": 820,
+                "h": 560,
+                "xr": [
+                  -1,
+                  7
+                ],
+                "yr": [
+                  0,
+                  18
+                ],
+                "xlabel": "w",
+                "ylabel": "J(w)",
+                "width": 2
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "curve",
+                "id": "cost",
+                "on": "ax",
+                "fn": "(x - 3)^2 + 1",
+                "domain": [
+                  -1,
+                  7
+                ],
+                "color": "#2874A6",
+                "width": 4
+              }
+            }
           ]
         },
         {
           "say": "Le but : trouver le w tout en bas de la vallée, là où le coût est minimal.",
           "do": [
-            {"do": "draw", "el": {"type": "point", "id": "min_dot", "on": "ax", "x": 3, "y": 1, "color": "#14A457", "role": "result"}},
-            {"do": "draw", "el": {"type": "text", "id": "min_lbl", "text": "minimum", "at": {"near": "min_dot", "side": "above", "gap": 24}, "size": "s", "color": "#008343", "role": "result"}},
-            {"do": "draw", "fade": true, "el": {"type": "note", "id": "rule", "title": "La règle", "lines": ["$w \\leftarrow w - \\eta\\, J'(w)$", "$\\eta$ : le learning rate (taille du pas)"]}}
+            {
+              "do": "draw",
+              "el": {
+                "type": "point",
+                "id": "min_dot",
+                "on": "ax",
+                "x": 3,
+                "y": 1,
+                "color": "#14A457",
+                "role": "result"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "min_lbl",
+                "text": "minimum",
+                "at": {
+                  "near": "min_dot",
+                  "side": "above",
+                  "gap": 24
+                },
+                "size": "s",
+                "color": "#008343",
+                "role": "result"
+              }
+            },
+            {
+              "do": "draw",
+              "fade": true,
+              "el": {
+                "type": "note",
+                "id": "rule",
+                "title": "La règle",
+                "lines": [
+                  "$w \\leftarrow w - \\eta\\, J'(w)$",
+                  "$\\eta$ : le learning rate (taille du pas)"
+                ]
+              }
+            }
           ]
         }
       ],
       "overlaps": [
-        {"ids": ["cost", "ax"], "why": "la courbe est dans son repère"},
-        {"ids": ["min_dot", "cost"], "why": "le minimum est sur la courbe"}
+        {
+          "ids": [
+            "cost",
+            "ax"
+          ],
+          "why": "la courbe est dans son repère"
+        },
+        {
+          "ids": [
+            "min_dot",
+            "cost"
+          ],
+          "why": "le minimum est sur la courbe"
+        }
       ]
     },
     {
@@ -65,31 +237,208 @@
         {
           "say": "Posons une bille au départ, en w égal un.",
           "do": [
-            {"do": "draw", "el": {"type": "point", "id": "ball", "on": "ax", "x": "w", "y": "J", "r": 12, "color": "#D87258", "role": "ball"}}
+            {
+              "do": "draw",
+              "el": {
+                "type": "point",
+                "id": "ball",
+                "on": "ax",
+                "x": "w",
+                "y": "J",
+                "r": 12,
+                "color": "#D87258",
+                "role": "ball"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "id": "ball_hl",
+                "cx": "178.5 + 102.5 * w",
+                "cy": "716 - 31.111 * J",
+                "r": 4,
+                "fill": "#FFFFFF",
+                "fill_opacity": 0.9,
+                "color": "#D87258",
+                "width": 0.5
+              }
+            }
           ]
         },
         {
           "say": "La pente sous la bille, c'est la dérivée. Ici elle est négative : il faut aller vers la droite.",
           "do": [
-            {"do": "draw", "el": {"type": "line", "id": "tangent", "on": "ax", "x1": "w - 0.8", "y1": "J - 0.8 * g", "x2": "w + 0.8", "y2": "J + 0.8 * g", "dash": true, "width": 2, "color": "#D87258"}},
-            {"do": "draw", "el": {"type": "text", "id": "slope", "text": "pente J'(w) = {{g:1}}", "at": {"zone": "side"}, "color": "#B6553B"}}
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "tangent",
+                "on": "ax",
+                "x1": "w - 0.8",
+                "y1": "J - 0.8 * g",
+                "x2": "w + 0.8",
+                "y2": "J + 0.8 * g",
+                "dash": true,
+                "width": 2,
+                "color": "#D87258"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "slope",
+                "text": "pente J'(w) = {{g:1}}",
+                "at": {
+                  "zone": "side"
+                },
+                "color": "#B6553B"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "step_arrow",
+                "on": "ax",
+                "x1": "w",
+                "y1": "J",
+                "x2": "w - 0.12 * g",
+                "y2": "J - 0.12 * g * g",
+                "color": "#C0392B",
+                "width": 3
+              }
+            }
           ]
         },
         {
           "say": "On avance donc à l'opposé de la pente, d'un pas proportionnel au learning rate.",
           "do": [
-            {"do": "draw", "el": {"type": "math", "id": "f_rule", "tex": "w_{k+1} = w_k - \\eta\\, J'(w_k)", "at": {"zone": "side"}}},
-            {"do": "point", "id": "f_rule"}
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "f_rule",
+                "tex": "w_{k+1} = w_k - \\eta\\, J'(w_k)",
+                "at": {
+                  "zone": "side"
+                }
+              }
+            },
+            {
+              "do": "point",
+              "id": "f_rule"
+            }
           ]
         }
       ],
       "overlaps": [
-        {"ids": ["ball", "cost"], "why": "la bille roule sur la courbe"},
-        {"ids": ["tangent", "cost"], "why": "la tangente touche la courbe"},
-        {"ids": ["tangent", "ball"], "why": "la tangente passe par la bille"},
-        {"ids": ["tangent", "ax"], "why": "la tangente est dans le repère"},
-        {"ids": ["ball", "min_dot"], "why": "la bille finit au minimum"},
-        {"ids": ["tangent", "min_dot"], "why": "au fond, la tangente passe par le minimum"}
+        {
+          "ids": [
+            "ball",
+            "cost"
+          ],
+          "why": "la bille roule sur la courbe"
+        },
+        {
+          "ids": [
+            "tangent",
+            "cost"
+          ],
+          "why": "la tangente touche la courbe"
+        },
+        {
+          "ids": [
+            "tangent",
+            "ball"
+          ],
+          "why": "la tangente passe par la bille"
+        },
+        {
+          "ids": [
+            "tangent",
+            "ax"
+          ],
+          "why": "la tangente est dans le repère"
+        },
+        {
+          "ids": [
+            "ball",
+            "min_dot"
+          ],
+          "why": "la bille finit au minimum"
+        },
+        {
+          "ids": [
+            "tangent",
+            "min_dot"
+          ],
+          "why": "au fond, la tangente passe par le minimum"
+        },
+        {
+          "ids": [
+            "ball_hl",
+            "ball"
+          ],
+          "why": "le reflet est sur la bille"
+        },
+        {
+          "ids": [
+            "ball_hl",
+            "cost"
+          ],
+          "why": "le reflet est sur la bille"
+        },
+        {
+          "ids": [
+            "ball_hl",
+            "tangent"
+          ],
+          "why": "le reflet est sur la bille"
+        },
+        {
+          "ids": [
+            "ball_hl",
+            "min_dot"
+          ],
+          "why": "le reflet est sur la bille"
+        },
+        {
+          "ids": [
+            "step_arrow",
+            "ball"
+          ],
+          "why": "la flèche part de la bille"
+        },
+        {
+          "ids": [
+            "step_arrow",
+            "cost"
+          ],
+          "why": "la flèche part de la bille"
+        },
+        {
+          "ids": [
+            "step_arrow",
+            "tangent"
+          ],
+          "why": "la flèche part de la bille"
+        },
+        {
+          "ids": [
+            "step_arrow",
+            "ball_hl"
+          ],
+          "why": "la flèche part de la bille"
+        },
+        {
+          "ids": [
+            "step_arrow",
+            "min_dot"
+          ],
+          "why": "la flèche part de la bille"
+        }
       ]
     },
     {
@@ -99,15 +448,152 @@
         {
           "say": "Avec un learning rate de zéro virgule un, lançons douze pas.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "lr_val", "text": "η = {{lr:2}}   pas n° {{floor(k):0}}", "at": {"zone": "side"}}},
-            {"do": "clock", "var": "k", "rate": 1.5}
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lr_val",
+                "text": "η = {{lr:2}}   pas n° {{floor(k):0}}",
+                "at": {
+                  "zone": "side"
+                }
+              }
+            },
+            {
+              "do": "clock",
+              "var": "k",
+              "rate": 1.5
+            }
           ]
         },
         {
           "say": "La bille descend, à grands pas au début, puis à petits pas : la pente s'adoucit près du fond.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "obs_ok", "text": "η = 0,1 : ça descend et ça se pose", "at": {"zone": "side"}, "size": "s", "color": "#008343"}}
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "obs_ok",
+                "text": "η = 0,1 : ça descend et ça se pose",
+                "at": {
+                  "zone": "side"
+                },
+                "size": "s",
+                "color": "#008343"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "group",
+                "id": "trail",
+                "items": [
+                  {
+                    "type": "circle",
+                    "id": "pas0",
+                    "cx": 285.0,
+                    "cy": 564.4,
+                    "r": 5,
+                    "fill": "#FAFAF7",
+                    "color": "#7F8C8D",
+                    "width": 2
+                  },
+                  {
+                    "type": "circle",
+                    "id": "pas1",
+                    "cx": 326.0,
+                    "cy": 609.2,
+                    "r": 5,
+                    "fill": "#FAFAF7",
+                    "color": "#7F8C8D",
+                    "width": 2
+                  },
+                  {
+                    "type": "circle",
+                    "id": "pas2",
+                    "cx": 358.8,
+                    "cy": 637.9,
+                    "r": 5,
+                    "fill": "#FAFAF7",
+                    "color": "#7F8C8D",
+                    "width": 2
+                  },
+                  {
+                    "type": "circle",
+                    "id": "pas3",
+                    "cx": 385.0,
+                    "cy": 656.3,
+                    "r": 5,
+                    "fill": "#FAFAF7",
+                    "color": "#7F8C8D",
+                    "width": 2
+                  },
+                  {
+                    "type": "circle",
+                    "id": "pas4",
+                    "cx": 406.0,
+                    "cy": 668.0,
+                    "r": 5,
+                    "fill": "#FAFAF7",
+                    "color": "#7F8C8D",
+                    "width": 2
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "ann_desc",
+                "text": "des pas…",
+                "at": {
+                  "near": "trail",
+                  "side": "left",
+                  "gap": 12
+                },
+                "size": "s",
+                "color": "#B05B00"
+              }
+            }
           ]
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "trail",
+            "cost"
+          ],
+          "why": "les pas sont marqués sur la courbe"
+        },
+        {
+          "ids": [
+            "trail",
+            "ball"
+          ],
+          "why": "les pas sont marqués sur la courbe"
+        },
+        {
+          "ids": [
+            "trail",
+            "ball_hl"
+          ],
+          "why": "les pas sont marqués sur la courbe"
+        },
+        {
+          "ids": [
+            "trail",
+            "tangent"
+          ],
+          "why": "les pas sont marqués sur la courbe"
+        },
+        {
+          "ids": [
+            "trail",
+            "step_arrow"
+          ],
+          "why": "les pas sont marqués sur la courbe"
         }
       ]
     },
@@ -115,20 +601,50 @@
       "id": "s4",
       "kind": "question",
       "beats": [
-        {"say": "Et si on prenait un learning rate dix fois plus grand ?", "do": [{"do": "set", "var": "k", "value": 0}]}
+        {
+          "say": "Et si on prenait un learning rate dix fois plus grand ?",
+          "do": [
+            {
+              "do": "set",
+              "var": "k",
+              "value": 0
+            }
+          ]
+        }
       ],
       "question": {
         "ask": "Avec un learning rate beaucoup trop grand, que fait la bille ?",
-        "at": {"zone": "side"},
-        "answer": {"type": "choice", "index": 1},
+        "at": {
+          "zone": "side"
+        },
+        "answer": {
+          "type": "choice",
+          "index": 1
+        },
         "choices": [
           "Elle se pose plus vite",
           "Elle saute d'un bord à l'autre",
           "Elle ne bouge plus"
         ],
-        "hints": ["Un pas trop long fait dépasser le fond de la vallée."],
+        "hints": [
+          "Un pas trop long fait dépasser le fond de la vallée."
+        ],
         "solution": [
-          {"say": "Elle saute par-dessus le fond, d'un côté puis de l'autre, et peut même s'en éloigner.", "do": [{"do": "set", "var": "lr", "value": 1.02}, {"do": "clock", "var": "k", "rate": 1.5}]}
+          {
+            "say": "Elle saute par-dessus le fond, d'un côté puis de l'autre, et peut même s'en éloigner.",
+            "do": [
+              {
+                "do": "set",
+                "var": "lr",
+                "value": 1.02
+              },
+              {
+                "do": "clock",
+                "var": "k",
+                "rate": 1.5
+              }
+            ]
+          }
         ]
       }
     },
@@ -139,16 +655,44 @@
         {
           "say": "Essayons un learning rate de un virgule zéro deux.",
           "do": [
-            {"do": "set", "var": "k", "value": 0},
-            {"do": "set", "var": "lr", "value": 1.02},
-            {"do": "clock", "var": "k", "rate": 1.5}
+            {
+              "do": "set",
+              "var": "k",
+              "value": 0
+            },
+            {
+              "do": "set",
+              "var": "lr",
+              "value": 1.02
+            },
+            {
+              "do": "clock",
+              "var": "k",
+              "rate": 1.5
+            }
           ]
         },
         {
           "say": "La bille rebondit d'un bord à l'autre, et chaque saut l'éloigne un peu plus : ça diverge.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "obs_big", "text": "η trop grand : ça oscille, puis ça diverge", "at": {"zone": "side"}, "size": "s", "color": "#C0392B", "role": "warning"}},
-            {"do": "point", "id": "ball"}
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "obs_big",
+                "text": "η trop grand : ça oscille, puis ça diverge",
+                "at": {
+                  "zone": "side"
+                },
+                "size": "s",
+                "color": "#C0392B",
+                "role": "warning"
+              }
+            },
+            {
+              "do": "point",
+              "id": "ball"
+            }
           ]
         }
       ]
@@ -160,15 +704,39 @@
         {
           "say": "À l'inverse, avec zéro virgule zéro un…",
           "do": [
-            {"do": "set", "var": "k", "value": 0},
-            {"do": "set", "var": "lr", "value": 0.01},
-            {"do": "clock", "var": "k", "rate": 1.5}
+            {
+              "do": "set",
+              "var": "k",
+              "value": 0
+            },
+            {
+              "do": "set",
+              "var": "lr",
+              "value": 0.01
+            },
+            {
+              "do": "clock",
+              "var": "k",
+              "rate": 1.5
+            }
           ]
         },
         {
           "say": "… après douze pas, la bille a à peine bougé. Ça marche, mais c'est très lent.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "obs_small", "text": "η trop petit : ça rampe", "at": {"zone": "side"}, "size": "s", "color": "#A06500"}}
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "obs_small",
+                "text": "η trop petit : ça rampe",
+                "at": {
+                  "zone": "side"
+                },
+                "size": "s",
+                "color": "#A06500"
+              }
+            }
           ]
         }
       ]
@@ -177,21 +745,76 @@
       "id": "s7",
       "kind": "question",
       "beats": [
-        {"say": "J'efface nos observations : à toi de faire un pas à la main.", "do": [{"do": "erase", "ids": ["obs_ok", "obs_big", "obs_small", "lr_val"]}, {"do": "set", "var": "k", "value": 0}, {"do": "set", "var": "lr", "value": 0.1}]}
+        {
+          "say": "J'efface nos observations : à toi de faire un pas à la main.",
+          "do": [
+            {
+              "do": "erase",
+              "ids": [
+                "obs_ok",
+                "obs_big",
+                "obs_small",
+                "lr_val"
+              ]
+            },
+            {
+              "do": "set",
+              "var": "k",
+              "value": 0
+            },
+            {
+              "do": "set",
+              "var": "lr",
+              "value": 0.1
+            }
+          ]
+        }
       ],
       "question": {
         "ask": "$J(w) = (w-3)^2 + 1$, on part de $w = 1$ avec $\\eta = 0{,}1$. Que vaut $w$ après un pas ?",
-        "at": {"zone": "side"},
-        "answer": {"type": "number", "value": 1.4, "tol": 0.01, "expr": "1 - 0.1 * 2 * (1 - 3)"},
+        "at": {
+          "zone": "side"
+        },
+        "answer": {
+          "type": "number",
+          "value": 1.4,
+          "tol": 0.01,
+          "expr": "1 - 0.1 * 2 * (1 - 3)"
+        },
         "hints": [
           "Commence par la pente : J'(w) = 2(w − 3), en w = 1.",
           "J'(1) = −4, puis w ← 1 − 0,1 × (−4)."
         ],
         "solution": [
-          {"say": "La pente vaut moins quatre. Un moins zéro virgule un fois moins quatre, ça fait un virgule quatre.", "do": [
-            {"do": "draw", "el": {"type": "math", "id": "f_step", "tex": "w_1 = 1 - 0{,}1 \\times (-4) = 1{,}4", "at": {"zone": "side"}, "color": "#008343", "role": "result", "checks": [{"expr": "1 - 0.1 * (-4)", "value": 1.4}]}},
-            {"do": "set", "var": "k", "value": 1}
-          ]}
+          {
+            "say": "La pente vaut moins quatre. Un moins zéro virgule un fois moins quatre, ça fait un virgule quatre.",
+            "do": [
+              {
+                "do": "draw",
+                "el": {
+                  "type": "math",
+                  "id": "f_step",
+                  "tex": "w_1 = 1 - 0{,}1 \\times (-4) = 1{,}4",
+                  "at": {
+                    "zone": "side"
+                  },
+                  "color": "#008343",
+                  "role": "result",
+                  "checks": [
+                    {
+                      "expr": "1 - 0.1 * (-4)",
+                      "value": 1.4
+                    }
+                  ]
+                }
+              },
+              {
+                "do": "set",
+                "var": "k",
+                "value": 1
+              }
+            ]
+          }
         ]
       }
     },
@@ -202,16 +825,46 @@
         {
           "say": "À retenir : tout se joue sur le learning rate.",
           "do": [
-            {"do": "draw", "el": {"type": "list", "id": "recap", "items": ["trop grand : oscille ou diverge", "trop petit : très lent", "bien choisi : descend vite et se pose"], "at": {"zone": "side"}, "size": "s"}}
+            {
+              "do": "draw",
+              "el": {
+                "type": "list",
+                "id": "recap",
+                "items": [
+                  "trop grand : oscille ou diverge",
+                  "trop petit : très lent",
+                  "bien choisi : descend vite et se pose"
+                ],
+                "at": {
+                  "zone": "side"
+                },
+                "size": "s"
+              }
+            }
           ]
         },
         {
           "say": "Avec zéro virgule trois, la bille se pose au fond en quelques pas.",
           "do": [
-            {"do": "set", "var": "k", "value": 0},
-            {"do": "set", "var": "lr", "value": 0.3},
-            {"do": "clock", "var": "k", "rate": 1.5},
-            {"do": "highlight", "id": "min_dot"}
+            {
+              "do": "set",
+              "var": "k",
+              "value": 0
+            },
+            {
+              "do": "set",
+              "var": "lr",
+              "value": 0.3
+            },
+            {
+              "do": "clock",
+              "var": "k",
+              "rate": 1.5
+            },
+            {
+              "do": "highlight",
+              "id": "min_dot"
+            }
           ]
         }
       ]

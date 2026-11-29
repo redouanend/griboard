@@ -5,6 +5,7 @@ references to existing elements, variables and zones, references to the past onl
 and plain coordinates outside the reserved areas.
 """
 
+import copy
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -13,6 +14,7 @@ from pydantic import BaseModel, ValidationError
 
 from . import expr as ex
 from .layout import BOARD, Rect, default_zones, reserved_areas
+from .library import SymbolError, anchors_of, expand
 from .models import (
     TEXT_TYPES,
     Anchor,
@@ -390,6 +392,14 @@ def _replay(header: Header, steps: list[Step]) -> _Ctx:
 # --- Public API ---------------------------------------------------------------------------
 
 
+def _expand(raw_steps: Any, symbols: Any, known: dict | None, prefix: str = "") -> None:
+    try:
+        expand(raw_steps, symbols if isinstance(symbols, list) else None, known)
+    except SymbolError as err:
+        path = err.path if not prefix else err.path.replace("steps[0]", prefix, 1)
+        raise ScenarioInvalid([Issue(path, err.msg)]) from None
+
+
 def validate_header(raw: Any) -> Header:
     header = _parse(Header, raw, "header")
     ctx = _Ctx(header)
@@ -402,6 +412,10 @@ def validate_header(raw: Any) -> Header:
 def validate_step(raw: Any, header: Header, previous: list[Step] = ()) -> Step:
     """Validate one step alone, given the header and the steps already accepted."""
     index = len(previous)
+    if isinstance(raw, dict):
+        raw = copy.deepcopy(raw)
+        symbols = [s.model_dump(mode="json") for s in header.symbols]
+        _expand([raw], symbols, anchors_of(previous), f"steps[{index}]")
     step = _parse(Step, raw, f"steps[{index}]")
     ctx = _replay(header, list(previous))
     ctx.issues.clear()  # previous steps were already accepted
@@ -413,6 +427,10 @@ def validate_step(raw: Any, header: Header, previous: list[Step] = ()) -> Step:
 
 def validate_scenario(raw: Any, *, complete: bool = True) -> Scenario:
     """Validate a whole scenario; `complete`: every planned step must be present."""
+    if isinstance(raw, dict):
+        raw = copy.deepcopy(raw)
+        header = raw.get("header")
+        _expand(raw.get("steps"), header.get("symbols") if isinstance(header, dict) else None, None)
     scenario = _parse(Scenario, raw)
     ctx = _replay(scenario.header, scenario.steps)
     if complete and len(scenario.steps) < len(scenario.header.plan):

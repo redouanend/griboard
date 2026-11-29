@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 29/11/2026, fin de S05 (branche `s05-variables-animees` vérifiée et fusionnée dans `main`)._
+_Dernière mise à jour : 29/11/2026, fin de S05b (branche `s05b-niveau-visuel`, à vérifier et fusionner)._
 
 ## Fait
 - Docs de départ (S00) : `CLAUDE.md`, `docs/*`, réglages du dépôt.
@@ -48,8 +48,21 @@ _Dernière mise à jour : 29/11/2026, fin de S05 (branche `s05-variables-animees
   - Bug corrigé dans `validate.py` : la valeur vivante la plus large était cherchée avec les seules variables de l'expression ; une définition utilisant une autre variable échouait partout et la largeur réservée était celle de « 0 » (`lr_val` du gradient dépassait sa boîte en Lexend).
   - Tests : 15 nouveaux pytest (210 au total) ; 25 nouveaux Vitest (151) ; Playwright local : 7 nouveaux (`animation.spec.ts`), 32 au total.
 
+- **S05b — Niveau visuel** (détails dans `docs/LECTEUR.md` « Niveau visuel », `docs/SCENARIO.md` « Symboles », `docs/SYMBOLES.md`) :
+  - Trait fait main `web/src/lib/board/rough.ts` (déterministe, ≤ 1,5 px, dépassement ≤ 2 px aux angles, épaisseur ±12 %, intensité réglable, 0 = désactivé) ; marge `ROUGH` = 2 px ajoutée à l'encre par le validateur.
+  - Nouvelles primitives : `dimension`, `guide` (avec `links`), `waves`, `arc`, flèche `style: "force"`, remplissages `fill2` (dégradé) et `hatch` ; extrémités `from` / `to` par points d'accroche.
+  - Symboles : `header.symbols` + élément `use` (développé en `group` par l'API avant validation, `anchors` gardés) ; bibliothèque `lib:` de 33 symboles (`api/app/scenario/library.py`, `api/app/scenario/symbols/*.json`, avec `params`, `if`, `repeat`, `alias`, `source`, `licence`, `priority`) dont le bonhomme paramétrable ; `GET /scenario/symboles` et page `/dev/symboles`.
+  - Nettoyage : mode développeur décoché par défaut (`?dev=1`), fiche sombre « papier », remplissages sombres à teinte et saturation gardées (luminosité OKLCH 0,62–0,80), vrai signe moins (textes et valeurs vivantes), indice-mot LaTeX corrigé en `	ext{…}` (correction signalée).
+  - Exemples refaits (ids et ordre des actions gardés) : cône (robinet, filet, eau en dégradé, cote, ligne de rappel horizontale vers la courbe, repère aligné sur le cône), pont (treillis, appuis fixe et à rouleaux, chaussée, vagues, camion de la bibliothèque, force P, formules à la main encadrées, appuis sur le tableau 2), gradient (reflet, flèche de pas, pas marqués, annotation). 0 erreur, 0 correction.
+  - Tests : 224 pytest (14 nouveaux), 157 Vitest (6 nouveaux) ; Playwright : nouveau `e2e/comparaison.spec.ts` (3/3 verts, aucun écart de boîte ; planches `web/e2e/captures/comparaison-*.png`) ; la suite complète (`npm run e2e`) n'a pas été relancée (machine à court de mémoire).
+
 ## Reste de S01
 - **`docker compose up` pas vérifié** : Docker Desktop répondait « 500 Internal Server Error » à toute requête sur la machine de dev pendant la session. À vérifier par Redouane après redémarrage de Docker Desktop (http://localhost:3000 doit afficher « API : ok »). Le lancement sans Docker, lui, a été vérifié (page rendue dans Edge : « API : ok », titre « Griboard », favicon).
+
+## Reste de S05b
+- **Lancer `npm run e2e` en entier** (32 + 3 tests) : pas relancé, la machine manquait de mémoire.
+- Encore en dessous des références (vu sur les planches) : treillis du pont terne en sombre (diagonales peu visibles) ; `20 R2 = 100 a ⇒ R2 = 5a` encore en MathJax ; pas d'annotation « moment sous le camion » ; cône sans cote h vivante (seulement « 10 ft ») et annotations « vite… / …puis lent » réduites à « vite… » ; pas de fiche papier ligné à gauche ; titre droit (pas penché).
+- Pas encore fait : point d'accroche utilisable par `near` (seulement `from` / `to`) ; étiquette intégrée à `dimension` et à la flèche de force (texte ancré à la place) ; pendule, engrenage, vérin, fondation.
 
 ## Prochaine session
 - **S06 — Écran de leçon** (prompt `docs/sessions/S06.md` à écrire par Claude, dans le chat) : pleine page, plein écran, miniatures et pile des tableaux, sous-titre karaoké, barre de réponse, mode pas à pas, bruit de feutre, téléphone en paysage.
@@ -63,6 +76,8 @@ _Dernière mise à jour : 29/11/2026, fin de S05 (branche `s05-variables-animees
 - Le validateur place un texte ancré avec les valeurs « statiques » (départ + `set`) ; le lecteur le déplace ensuite avec son ancre. Si un texte est dessiné pendant qu'une variable bouge, sa boîte prévue part de ces valeurs statiques (pas de cas dans les exemples).
 
 ## À décider
+- Intensité du trait fait main (1 par défaut) et luminosité des remplissages sombres (0,62–0,80) : à juger sur `/dev/lecteur` et `/dev/symboles`.
+- Cône : repère abaissé (h jusqu'à 8,5 ft, t ≤ 50 min) pour que la ligne de rappel soit horizontale ; cône plus jamais plein dans l'exemple.
 - Animation `smooth` = *smoothstep* (3p² − 2p³) : à juger à l'œil sur `/dev/lecteur`.
 - Nom de domaine (le nom est choisi : Griboard).
 

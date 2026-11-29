@@ -168,16 +168,28 @@ def check_light(color: str, need: float, alpha: float = 1.0) -> LightCheck:
     return LightCheck(r, need, fixed, l0 - l1 <= MAX_SHIFT and kept >= MIN_CHROMA_KEPT)
 
 
+FILL_DARK_L = (0.62, 0.80)  # OKLCH lightness of a decorative fill on the dark board
+
+
+def dark_fill(color: str) -> str:
+    """Decorative fill on the dark board: same hue and saturation (chroma / lightness), a
+    medium lightness: bright pastel, never muddy."""
+    lab_l, c, h = to_oklch(parse_hex(color))
+    lo, hi = FILL_DARK_L
+    target = min(hi, max(lo, lab_l))
+    if abs(target - lab_l) < 1e-3:
+        return color.upper() if len(color) == 7 else to_hex(parse_hex(color))
+    chroma = c * target / lab_l if lab_l > 0 else c
+    return to_hex(from_oklch((target, chroma, h)))
+
+
 def dark_version(color: str, need: float | None, alpha: float = 1.0) -> str:
     """Color used on the dark board (the color itself when it already passes).
 
     `need` None: decorative fill, given the contrast it has on the light board.
     """
     if need is None:
-        target = max(1.0, ratio(color, LIGHT_BOARD, alpha))
-        if abs(ratio(color, DARK_BOARD, alpha) - target) < 0.5:
-            return color.upper() if len(color) == 7 else to_hex(parse_hex(color))
-        return _match(color, DARK_BOARD, target, alpha)
+        return dark_fill(color)
     if ratio(color, DARK_BOARD, alpha) >= need:
         return color.upper() if len(color) == 7 else to_hex(parse_hex(color))
     found = _search(color, DARK_BOARD, need + MARGIN, alpha, darker=False)

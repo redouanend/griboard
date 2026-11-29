@@ -5,50 +5,298 @@
     "title": "Un camion traverse un pont : moment fléchissant",
     "mode": "exercise",
     "plan": [
-      {"id": "s1", "title": "Le pont", "kind": "explain", "dur": 25},
-      {"id": "s2", "title": "Le camion avance", "kind": "explain", "dur": 30},
-      {"id": "s3", "title": "Réactions d'appui", "kind": "explain", "dur": 45},
-      {"id": "s4", "title": "Au milieu ?", "kind": "question", "dur": 30},
-      {"id": "s5", "title": "Moment sous le camion", "kind": "explain", "dur": 40},
-      {"id": "s6", "title": "Le diagramme se construit", "kind": "explain", "dur": 35},
-      {"id": "s7", "title": "Valeur maximale", "kind": "question", "dur": 60},
-      {"id": "s8", "title": "Conclusion", "kind": "explain", "dur": 20}
+      {
+        "id": "s1",
+        "title": "Le pont",
+        "kind": "explain",
+        "dur": 25
+      },
+      {
+        "id": "s2",
+        "title": "Le camion avance",
+        "kind": "explain",
+        "dur": 30
+      },
+      {
+        "id": "s3",
+        "title": "Réactions d'appui",
+        "kind": "explain",
+        "dur": 45
+      },
+      {
+        "id": "s4",
+        "title": "Au milieu ?",
+        "kind": "question",
+        "dur": 30
+      },
+      {
+        "id": "s5",
+        "title": "Moment sous le camion",
+        "kind": "explain",
+        "dur": 40
+      },
+      {
+        "id": "s6",
+        "title": "Le diagramme se construit",
+        "kind": "explain",
+        "dur": 35
+      },
+      {
+        "id": "s7",
+        "title": "Valeur maximale",
+        "kind": "question",
+        "dur": 60
+      },
+      {
+        "id": "s8",
+        "title": "Conclusion",
+        "kind": "explain",
+        "dur": 20
+      }
     ],
     "vars": [
-      {"name": "a", "unit": "m", "init": 4, "min": 0, "max": 20},
-      {"name": "trace", "unit": "m", "init": 0, "min": 0, "max": 20}
+      {
+        "name": "a",
+        "unit": "m",
+        "init": 4,
+        "min": 0,
+        "max": 20
+      },
+      {
+        "name": "trace",
+        "unit": "m",
+        "init": 0,
+        "min": 0,
+        "max": 20
+      }
     ],
     "defs": [
-      {"name": "R1", "expr": "5 * (20 - a)", "unit": "kN"},
-      {"name": "R2", "expr": "5 * a", "unit": "kN"},
-      {"name": "M", "expr": "R1 * a", "unit": "kN·m"}
+      {
+        "name": "R1",
+        "expr": "5 * (20 - a)",
+        "unit": "kN"
+      },
+      {
+        "name": "R2",
+        "expr": "5 * a",
+        "unit": "kN"
+      },
+      {
+        "name": "M",
+        "expr": "R1 * a",
+        "unit": "kN·m"
+      }
     ]
   },
   "steps": [
     {
       "id": "s1",
       "kind": "explain",
-      "board": {"id": "b1", "zones": [{"id": "calc", "x": 400, "y": 520, "w": 720, "h": 284}, {"id": "q", "x": 1180, "y": 128, "w": 396, "h": 280}]},
+      "board": {
+        "id": "b1",
+        "zones": [
+          {
+            "id": "calc",
+            "x": 400,
+            "y": 520,
+            "w": 720,
+            "h": 284
+          },
+          {
+            "id": "q",
+            "x": 1180,
+            "y": 128,
+            "w": 396,
+            "h": 280
+          }
+        ]
+      },
       "beats": [
         {
           "say": "Voici un pont de vingt mètres, posé sur deux appuis.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "title", "text": "Un camion de 100 kN sur un pont de 20 m", "at": {"zone": "title"}, "size": "l"}},
-            {"do": "draw", "el": {"type": "rect", "id": "beam", "x": 120, "y": 410, "w": 1200, "h": 20, "fill": "#D5DBDB", "color": "#5D6D7E"}},
-            {"do": "draw", "el": {"type": "polygon", "id": "sup_l", "points": [[120, 430], [100, 470], [140, 470]], "color": "#5D6D7E"}},
-            {"do": "draw", "el": {"type": "polygon", "id": "sup_r", "points": [[1320, 430], [1300, 470], [1340, 470]], "color": "#5D6D7E"}}
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title",
+                "text": "Un camion de 100 kN sur un pont de 20 m",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "beam",
+                "symbol": "lib:poutre_treillis",
+                "x": 120,
+                "y": 410,
+                "color": "#4F6F66",
+                "params": {
+                  "L": 1200,
+                  "h": 34,
+                  "n": 16
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "sup_l",
+                "symbol": "lib:appui_simple",
+                "x": 120,
+                "y": 444,
+                "color": "#5D6D7E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "sup_r",
+                "symbol": "lib:appui_rouleaux",
+                "x": 1320,
+                "y": 444,
+                "color": "#5D6D7E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "road_l",
+                "x1": 12,
+                "y1": 410,
+                "x2": 120,
+                "y2": 410,
+                "color": "#5D6D7E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "road_r",
+                "x1": 1320,
+                "y1": 410,
+                "x2": 1588,
+                "y2": 410,
+                "color": "#5D6D7E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "waves",
+                "id": "river_a",
+                "x": 350,
+                "y": 470,
+                "w": 270,
+                "rows": 2,
+                "amp": 4,
+                "gap": 10,
+                "color": "#4696CA",
+                "width": 2
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "waves",
+                "id": "river_b",
+                "x": 820,
+                "y": 470,
+                "w": 330,
+                "rows": 2,
+                "amp": 4,
+                "gap": 10,
+                "color": "#4696CA",
+                "width": 2
+              }
+            }
           ]
         },
         {
           "say": "Je note les données sur une fiche.",
           "do": [
-            {"do": "draw", "fade": true, "el": {"type": "note", "id": "data", "title": "Données", "lines": ["Pont : L = 20 m, deux appuis", "Camion : P = 100 kN", "a : position du camion"], "sketch": [{"type": "line", "id": "sk_beam", "x1": 20, "y1": 120, "x2": 260, "y2": 120}, {"type": "arrow", "id": "sk_load", "x1": 100, "y1": 40, "x2": 100, "y2": 112, "color": "#C0392B", "role": "force"}]}}
+            {
+              "do": "draw",
+              "fade": true,
+              "el": {
+                "type": "note",
+                "id": "data",
+                "title": "Données",
+                "lines": [
+                  "Pont : L = 20 m, deux appuis",
+                  "Camion : P = 100 kN",
+                  "a : position du camion"
+                ],
+                "sketch": [
+                  {
+                    "type": "line",
+                    "id": "sk_beam",
+                    "x1": 20,
+                    "y1": 120,
+                    "x2": 260,
+                    "y2": 120
+                  },
+                  {
+                    "type": "arrow",
+                    "id": "sk_load",
+                    "x1": 100,
+                    "y1": 40,
+                    "x2": 100,
+                    "y2": 112,
+                    "color": "#C0392B",
+                    "role": "force"
+                  }
+                ]
+              }
+            }
           ]
         }
       ],
       "overlaps": [
-        {"ids": ["sup_l", "beam"], "why": "l'appui touche la poutre"},
-        {"ids": ["sup_r", "beam"], "why": "l'appui touche la poutre"}
+        {
+          "ids": [
+            "sup_l",
+            "beam"
+          ],
+          "why": "l'appui touche la poutre"
+        },
+        {
+          "ids": [
+            "sup_r",
+            "beam"
+          ],
+          "why": "l'appui touche la poutre"
+        },
+        {
+          "ids": [
+            "road_l",
+            "beam"
+          ],
+          "why": "la chaussée continue sur le pont"
+        },
+        {
+          "ids": [
+            "road_r",
+            "beam"
+          ],
+          "why": "la chaussée continue sur le pont"
+        },
+        {
+          "ids": [
+            "road_r",
+            "sup_r"
+          ],
+          "why": "l'appui est au bout de la chaussée"
+        }
       ]
     },
     {
@@ -58,27 +306,99 @@
         {
           "say": "Un camion de cent kilonewtons arrive, à la distance a de l'appui gauche.",
           "do": [
-            {"do": "draw", "el": {"type": "group", "id": "truck", "dx": "60 * a", "items": [
-              {"type": "rect", "id": "t_body", "x": 70, "y": 340, "w": 100, "h": 50, "rx": 4, "fill": "#F5B041", "color": "#B9770E"},
-              {"type": "rect", "id": "t_cab", "x": 170, "y": 355, "w": 30, "h": 35, "rx": 4, "fill": "#F8C471", "color": "#B9770E"},
-              {"type": "circle", "id": "t_w1", "cx": 95, "cy": 400, "r": 10, "fill": "#34495E"},
-              {"type": "circle", "id": "t_w2", "cx": 155, "cy": 400, "r": 10, "fill": "#34495E"},
-              {"type": "arrow", "id": "t_load", "x1": 120, "y1": 250, "x2": 120, "y2": 335, "color": "#C0392B", "role": "force"}
-            ]}},
-            {"do": "draw", "el": {"type": "text", "id": "lbl_p", "text": "P = 100 kN", "at": {"near": "truck", "side": "above"}, "size": "s", "color": "#C0392B", "role": "force"}}
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "truck",
+                "symbol": "lib:camion",
+                "x": "141 + 60 * a",
+                "y": 410
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "p_arrow",
+                "x1": "120 + 60 * a",
+                "y1": 296,
+                "x2": "120 + 60 * a",
+                "y2": 344,
+                "style": "force",
+                "width": 4,
+                "color": "#C0392B",
+                "role": "force"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_p",
+                "text": "P = 100 kN",
+                "at": {
+                  "near": "p_arrow",
+                  "side": "above"
+                },
+                "size": "s",
+                "color": "#C0392B",
+                "role": "force"
+              }
+            }
           ]
         },
         {
           "say": "On remplace le camion par une seule force, à la position a.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "lbl_a", "text": "a = {{a:1}} m", "at": {"near": "beam", "side": "below"}}},
-            {"do": "point", "id": "t_load"}
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_a",
+                "text": "a = {{a:1}} m",
+                "at": {
+                  "near": "title",
+                  "side": "below"
+                }
+              }
+            },
+            {
+              "do": "point",
+              "id": "p_arrow"
+            }
           ]
         }
       ],
       "overlaps": [
-        {"ids": ["truck", "beam"], "why": "les roues roulent sur la poutre"},
-        {"ids": ["truck", "lbl_p"], "why": "l'étiquette suit le camion juste au-dessus de la flèche"}
+        {
+          "ids": [
+            "truck",
+            "beam"
+          ],
+          "why": "les roues roulent sur la poutre"
+        },
+        {
+          "ids": [
+            "p_arrow",
+            "truck"
+          ],
+          "why": "la force s'applique sur le camion"
+        },
+        {
+          "ids": [
+            "truck",
+            "road_l"
+          ],
+          "why": "le camion arrive par la chaussée"
+        },
+        {
+          "ids": [
+            "truck",
+            "road_r"
+          ],
+          "why": "le camion repart par la chaussée"
+        }
       ]
     },
     {
@@ -88,82 +408,370 @@
         {
           "say": "Les appuis répondent par deux forces vers le haut, R un et R deux.",
           "do": [
-            {"do": "draw", "el": {"type": "arrow", "id": "r1", "x1": 120, "y1": "490 + R1", "x2": 120, "y2": 490, "color": "#14A457", "role": "force"}},
-            {"do": "draw", "el": {"type": "arrow", "id": "r2", "x1": 1320, "y1": "490 + R2", "x2": 1320, "y2": 490, "color": "#14A457", "role": "force"}},
-            {"do": "draw", "el": {"type": "text", "id": "lbl_r1", "text": "R1 = {{R1:0}} kN", "at": {"near": "r1", "side": "right"}, "size": "s", "color": "#008343"}},
-            {"do": "draw", "el": {"type": "text", "id": "lbl_r2", "text": "R2 = {{R2:0}} kN", "at": {"near": "r2", "side": "left"}, "size": "s", "color": "#008343"}}
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "r1",
+                "x1": 120,
+                "y1": "490 + R1",
+                "x2": 120,
+                "y2": 490,
+                "color": "#14A457",
+                "role": "force"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "r2",
+                "x1": 1320,
+                "y1": "490 + R2",
+                "x2": 1320,
+                "y2": 490,
+                "color": "#14A457",
+                "role": "force"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_r1",
+                "text": "R1 = {{R1:0}} kN",
+                "at": {
+                  "near": "r1",
+                  "side": "right"
+                },
+                "size": "s",
+                "color": "#008343"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_r2",
+                "text": "R2 = {{R2:0}} kN",
+                "at": {
+                  "near": "r2",
+                  "side": "below"
+                },
+                "size": "s",
+                "color": "#008343"
+              }
+            }
           ]
         },
         {
           "say": "Équilibre vertical : leur somme vaut le poids du camion.",
-          "do": [{"do": "draw", "el": {"type": "math", "id": "f_sum", "tex": "R_1 + R_2 = 100", "at": {"zone": "calc"}}}]
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "f_sum",
+                "at": {
+                  "zone": "calc"
+                },
+                "text": "R1 + R2 = 100 kN"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "rect",
+                "id": "f_box",
+                "x": 388,
+                "y": 512,
+                "w": 744,
+                "h": 300,
+                "rx": 10,
+                "color": "#859192",
+                "width": 2
+              }
+            }
+          ]
         },
         {
           "say": "Moments autour de l'appui gauche : R deux fois vingt égale cent fois a.",
           "do": [
-            {"do": "draw", "el": {"type": "math", "id": "f_r2", "tex": "20\\,R_2 = 100\\,a \\;\\Rightarrow\\; R_2 = 5a", "at": {"zone": "calc"}}},
-            {"do": "draw", "el": {"type": "math", "id": "f_r1", "tex": "R_1 = 5\\,(20 - a)", "at": {"zone": "calc"}}}
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "f_r2",
+                "tex": "20\\,R_2 = 100\\,a \\;\\Rightarrow\\; R_2 = 5a",
+                "at": {
+                  "zone": "calc"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "f_r1",
+                "at": {
+                  "zone": "calc"
+                },
+                "text": "R1 = 5 (20 − a)"
+              }
+            }
           ]
         },
         {
           "say": "Faisons avancer le camion : R deux grandit, R un diminue.",
-          "do": [{"do": "animate", "var": "a", "to": 16, "dur": 5}]
+          "do": [
+            {
+              "do": "animate",
+              "var": "a",
+              "to": 16,
+              "dur": 5
+            }
+          ]
         }
       ]
     },
     {
       "id": "s4",
       "kind": "question",
-      "beats": [{"say": "Une question rapide."}],
+      "beats": [
+        {
+          "say": "Une question rapide."
+        }
+      ],
       "question": {
         "ask": "R1 quand a = 10 m ?",
-        "at": {"zone": "q"},
-        "answer": {"type": "choice", "index": 1},
-        "choices": ["25 kN", "50 kN", "75 kN"],
-        "hints": ["Au milieu, le camion est aussi loin d'un appui que de l'autre."],
+        "at": {
+          "zone": "q"
+        },
+        "answer": {
+          "type": "choice",
+          "index": 1
+        },
+        "choices": [
+          "25 kN",
+          "50 kN",
+          "75 kN"
+        ],
+        "hints": [
+          "Au milieu, le camion est aussi loin d'un appui que de l'autre."
+        ],
         "solution": [
-          {"say": "Au milieu, les deux appuis se partagent le poids : cinquante kilonewtons chacun.", "do": [{"do": "animate", "var": "a", "to": 10, "dur": 2}, {"do": "highlight", "id": "lbl_r1"}]}
+          {
+            "say": "Au milieu, les deux appuis se partagent le poids : cinquante kilonewtons chacun.",
+            "do": [
+              {
+                "do": "animate",
+                "var": "a",
+                "to": 10,
+                "dur": 2
+              },
+              {
+                "do": "highlight",
+                "id": "lbl_r1"
+              }
+            ]
+          }
         ]
       }
     },
     {
       "id": "s5",
       "kind": "explain",
-      "board": {"id": "b2", "zones": [{"id": "calc", "x": 1120, "y": 196, "w": 456, "h": 608}]},
+      "board": {
+        "id": "b2",
+        "zones": [
+          {
+            "id": "calc",
+            "x": 1120,
+            "y": 196,
+            "w": 456,
+            "h": 608
+          }
+        ]
+      },
       "beats": [
         {
           "say": "Nouveau tableau. Je redessine le pont, plus petit, avec le diagramme dessous.",
           "do": [
-            {"do": "set", "var": "a", "value": 0},
-            {"do": "draw", "el": {"type": "rect", "id": "beam2", "x": 120, "y": 360, "w": 900, "h": 16, "fill": "#D5DBDB", "color": "#5D6D7E"}},
-            {"do": "draw", "el": {"type": "group", "id": "truck2", "dx": "45 * a", "items": [
-              {"type": "rect", "id": "t2_body", "x": 70, "y": 290, "w": 100, "h": 50, "rx": 4, "fill": "#F5B041", "color": "#B9770E"},
-              {"type": "rect", "id": "t2_cab", "x": 170, "y": 305, "w": 30, "h": 35, "rx": 4, "fill": "#F8C471", "color": "#B9770E"},
-              {"type": "circle", "id": "t2_w1", "cx": 95, "cy": 350, "r": 10, "fill": "#34495E"},
-              {"type": "circle", "id": "t2_w2", "cx": 155, "cy": 350, "r": 10, "fill": "#34495E"},
-              {"type": "arrow", "id": "t2_load", "x1": 120, "y1": 210, "x2": 120, "y2": 285, "color": "#C0392B", "role": "force"}
-            ]}},
-            {"do": "draw", "el": {"type": "axes", "id": "ax_m", "x": 120, "y": 430, "w": 900, "h": 290, "xr": [0, 20], "yr": [0, 550], "xlabel": "x (m)", "ylabel": "M (kN·m)", "width": 2}}
+            {
+              "do": "set",
+              "var": "a",
+              "value": 0
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "beam2",
+                "symbol": "lib:poutre_treillis",
+                "x": 120,
+                "y": 344,
+                "color": "#4F6F66",
+                "params": {
+                  "L": 900,
+                  "h": 24,
+                  "n": 12
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "sup_l2",
+                "symbol": "lib:appui_simple",
+                "x": 120,
+                "y": 363,
+                "color": "#5D6D7E",
+                "scale": 0.8
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "sup_r2",
+                "symbol": "lib:appui_rouleaux",
+                "x": 1020,
+                "y": 363,
+                "color": "#5D6D7E",
+                "scale": 0.8
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "truck2",
+                "symbol": "lib:camion",
+                "x": "136.8 + 45 * a",
+                "y": 344,
+                "scale": 0.8
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "axes",
+                "id": "ax_m",
+                "x": 120,
+                "y": 455,
+                "w": 900,
+                "h": 280,
+                "xr": [
+                  0,
+                  20
+                ],
+                "yr": [
+                  0,
+                  550
+                ],
+                "xlabel": "x (m)",
+                "ylabel": "M (kN·m)",
+                "width": 2
+              }
+            }
           ]
         },
         {
           "say": "Le moment sous le camion, c'est R un fois a.",
           "do": [
-            {"do": "draw", "el": {"type": "math", "id": "f_m", "tex": "M(a) = R_1\\,a = 5a\\,(20 - a)", "at": {"zone": "calc"}}}
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "f_m",
+                "at": {
+                  "zone": "calc"
+                },
+                "text": "M(a) = R1 · a = 5a (20 − a)"
+              }
+            }
           ]
         },
         {
           "say": "Pour une position donnée, le diagramme est un triangle, avec sa pointe sous le camion.",
           "do": [
-            {"do": "animate", "var": "a", "to": 5, "dur": 2},
-            {"do": "draw", "fade": true, "el": {"type": "polygon", "id": "m_tri", "on": "ax_m", "points": [[0, 0], ["a", "M"], [20, 0]], "fill": "#FADBD8", "fill_opacity": 0.6, "color": "#E74C3C"}},
-            {"do": "draw", "el": {"type": "text", "id": "lbl_m", "text": "M = {{M:0}} kN·m", "at": {"zone": "calc"}, "color": "#D3372A"}}
+            {
+              "do": "animate",
+              "var": "a",
+              "to": 5,
+              "dur": 2
+            },
+            {
+              "do": "draw",
+              "fade": true,
+              "el": {
+                "type": "polygon",
+                "id": "m_tri",
+                "on": "ax_m",
+                "points": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    "a",
+                    "M"
+                  ],
+                  [
+                    20,
+                    0
+                  ]
+                ],
+                "fill": "#FADBD8",
+                "fill_opacity": 0.6,
+                "color": "#E74C3C"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_m",
+                "text": "M = {{M:0}} kN·m",
+                "at": {
+                  "zone": "calc"
+                },
+                "color": "#D3372A"
+              }
+            }
           ]
         }
       ],
       "overlaps": [
-        {"ids": ["truck2", "beam2"], "why": "les roues roulent sur la poutre"},
-        {"ids": ["m_tri", "ax_m"], "why": "le diagramme est dans son repère"}
+        {
+          "ids": [
+            "truck2",
+            "beam2"
+          ],
+          "why": "les roues roulent sur la poutre"
+        },
+        {
+          "ids": [
+            "m_tri",
+            "ax_m"
+          ],
+          "why": "le diagramme est dans son repère"
+        },
+        {
+          "ids": [
+            "sup_l2",
+            "beam2"
+          ],
+          "why": "l'appui porte la poutre"
+        },
+        {
+          "ids": [
+            "sup_r2",
+            "beam2"
+          ],
+          "why": "l'appui porte la poutre"
+        }
       ]
     },
     {
@@ -173,39 +781,138 @@
         {
           "say": "Je laisse une trace du moment sous le camion pendant qu'il roule.",
           "do": [
-            {"do": "set", "var": "a", "value": 0},
-            {"do": "set", "var": "trace", "value": 0},
-            {"do": "draw", "el": {"type": "curve", "id": "m_env", "on": "ax_m", "fn": "5 * x * (20 - x)", "domain": [0, "trace"], "color": "#8E44AD", "width": 4}},
-            {"do": "draw", "el": {"type": "point", "id": "m_dot", "on": "ax_m", "x": "a", "y": "M", "color": "#8E44AD"}}
+            {
+              "do": "set",
+              "var": "a",
+              "value": 0
+            },
+            {
+              "do": "set",
+              "var": "trace",
+              "value": 0
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "curve",
+                "id": "m_env",
+                "on": "ax_m",
+                "fn": "5 * x * (20 - x)",
+                "domain": [
+                  0,
+                  "trace"
+                ],
+                "color": "#8E44AD",
+                "width": 4
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "point",
+                "id": "m_dot",
+                "on": "ax_m",
+                "x": "a",
+                "y": "M",
+                "color": "#8E44AD"
+              }
+            }
           ]
         },
         {
           "say": "Le camion avance : la courbe violette se construit, elle monte puis redescend.",
-          "do": [{"do": "clock", "var": "a", "rate": 2}, {"do": "clock", "var": "trace", "rate": 2}]
+          "do": [
+            {
+              "do": "clock",
+              "var": "a",
+              "rate": 2
+            },
+            {
+              "do": "clock",
+              "var": "trace",
+              "rate": 2
+            }
+          ]
         }
       ],
       "overlaps": [
-        {"ids": ["m_env", "ax_m"], "why": "la courbe est dans son repère"},
-        {"ids": ["m_env", "m_tri"], "why": "la pointe du triangle est sur la courbe"},
-        {"ids": ["m_dot", "m_env"], "why": "le point suit la courbe"},
-        {"ids": ["m_dot", "m_tri"], "why": "le point est la pointe du triangle"},
-        {"ids": ["m_dot", "ax_m"], "why": "le point part de l'origine du repère"}
+        {
+          "ids": [
+            "m_env",
+            "ax_m"
+          ],
+          "why": "la courbe est dans son repère"
+        },
+        {
+          "ids": [
+            "m_env",
+            "m_tri"
+          ],
+          "why": "la pointe du triangle est sur la courbe"
+        },
+        {
+          "ids": [
+            "m_dot",
+            "m_env"
+          ],
+          "why": "le point suit la courbe"
+        },
+        {
+          "ids": [
+            "m_dot",
+            "m_tri"
+          ],
+          "why": "le point est la pointe du triangle"
+        },
+        {
+          "ids": [
+            "m_dot",
+            "ax_m"
+          ],
+          "why": "le point part de l'origine du repère"
+        }
       ]
     },
     {
       "id": "s7",
       "kind": "question",
-      "beats": [{"say": "À toi : quel est le plus grand moment sous le camion ?"}],
+      "beats": [
+        {
+          "say": "À toi : quel est le plus grand moment sous le camion ?"
+        }
+      ],
       "question": {
         "ask": "Valeur maximale de $M(a) = 5a(20 - a)$ ?",
-        "at": {"zone": "calc"},
-        "answer": {"type": "number", "value": 500, "tol": 5, "unit": "kN·m", "expr": "5 * 10 * (20 - 10)"},
+        "at": {
+          "zone": "calc"
+        },
+        "answer": {
+          "type": "number",
+          "value": 500,
+          "tol": 5,
+          "unit": "kN·m",
+          "expr": "5 * 10 * (20 - 10)"
+        },
         "hints": [
           "Où la courbe violette est-elle la plus haute ?",
           "La parabole est symétrique : son sommet est au milieu, en a = 10 m."
         ],
         "solution": [
-          {"say": "Le sommet est au milieu : cinq fois dix fois dix, cinq cents kilonewtons mètres.", "do": [{"do": "animate", "var": "a", "to": 10, "dur": 2}, {"do": "highlight", "id": "m_dot"}]}
+          {
+            "say": "Le sommet est au milieu : cinq fois dix fois dix, cinq cents kilonewtons mètres.",
+            "do": [
+              {
+                "do": "animate",
+                "var": "a",
+                "to": 10,
+                "dur": 2
+              },
+              {
+                "do": "highlight",
+                "id": "m_dot"
+              }
+            ]
+          }
         ]
       }
     },
@@ -216,10 +923,41 @@
         {
           "say": "Le moment est maximal quand le camion est au milieu du pont : cinq cents kilonewtons mètres.",
           "do": [
-            {"do": "animate", "var": "a", "to": 10, "dur": 2},
-            {"do": "animate", "var": "trace", "to": 20, "dur": 1},
-            {"do": "draw", "el": {"type": "math", "id": "f_max", "tex": "M_{max} = M(10) = 500 \\text{ kN·m}", "at": {"zone": "calc"}, "color": "#008343", "role": "result", "checks": [{"expr": "5 * 10 * (20 - 10)", "value": 500}]}},
-            {"do": "point", "id": "m_dot"}
+            {
+              "do": "animate",
+              "var": "a",
+              "to": 10,
+              "dur": 2
+            },
+            {
+              "do": "animate",
+              "var": "trace",
+              "to": 20,
+              "dur": 1
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "f_max",
+                "tex": "M_{\\text{max}} = M(10) = 500 \\text{ kN·m}",
+                "at": {
+                  "zone": "calc"
+                },
+                "color": "#008343",
+                "role": "result",
+                "checks": [
+                  {
+                    "expr": "5 * 10 * (20 - 10)",
+                    "value": 500
+                  }
+                ]
+              }
+            },
+            {
+              "do": "point",
+              "id": "m_dot"
+            }
           ]
         }
       ]
