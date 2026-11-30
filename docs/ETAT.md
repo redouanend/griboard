@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 30/11/2026, recette r3 notée : 16/16 valides, aucun faux calcul, **3,78/5** (`docs/recette/NOTES-r3.md`). Prompt passé en **v4** dans le chat. Prochaine étape : **S07c** (`docs/sessions/S07c.md`, finitions du lecteur) pendant que Claude réécrit les leçons sous 4 (04, 09, 10, 11, 13, 15, 16), puis **recette r4**, puis S08._
+_Dernière mise à jour : 30/11/2026, **S07c faite** (finitions du lecteur : unités collées à leur nombre, formules en police ronde MathJax-Fira, surlignage d'une formule ajusté, carte « À toi » et fiche dépliée absentes en fin de leçon, un trait ne traverse plus un texte même déclaré). **Attention : 10 et 15 redeviennent invalides** avec la nouvelle règle (voir « Reste de S07c ») : à corriger dans le chat avant la **recette r4**, puis S08._
 
 
 
@@ -54,7 +54,7 @@ _Dernière mise à jour : 30/11/2026, recette r3 notée : 16/16 valides, aucun f
   - Trait fait main `web/src/lib/board/rough.ts` (déterministe, ≤ 1,5 px, dépassement ≤ 2 px aux angles, épaisseur ±12 %, intensité réglable, 0 = désactivé) ; marge `ROUGH` = 2 px ajoutée à l'encre par le validateur.
   - Nouvelles primitives : `dimension`, `guide` (avec `links`), `waves`, `arc`, flèche `style: "force"`, remplissages `fill2` (dégradé) et `hatch` ; extrémités `from` / `to` par points d'accroche.
   - Symboles : `header.symbols` + élément `use` (développé en `group` par l'API avant validation, `anchors` gardés) ; bibliothèque `lib:` de 33 symboles (`api/app/scenario/library.py`, `api/app/scenario/symbols/*.json`, avec `params`, `if`, `repeat`, `alias`, `source`, `licence`, `priority`) dont le bonhomme paramétrable ; `GET /scenario/symboles` et page `/dev/symboles`.
-  - Nettoyage : mode développeur décoché par défaut (`?dev=1`), fiche sombre « papier », remplissages sombres à teinte et saturation gardées (luminosité OKLCH 0,62–0,80), vrai signe moins (textes et valeurs vivantes), indice-mot LaTeX corrigé en `	ext{…}` (correction signalée).
+  - Nettoyage : mode développeur décoché par défaut (`?dev=1`), fiche sombre « papier », remplissages sombres à teinte et saturation gardées (luminosité OKLCH 0,62–0,80), vrai signe moins (textes et valeurs vivantes), indice-mot LaTeX corrigé en `\text{…}` (correction signalée).
   - Exemples refaits (ids et ordre des actions gardés) : cône (robinet, filet, eau en dégradé, cote, ligne de rappel horizontale vers la courbe, repère aligné sur le cône), pont (treillis, appuis fixe et à rouleaux, chaussée, vagues, camion de la bibliothèque, force P, formules à la main encadrées, appuis sur le tableau 2), gradient (reflet, flèche de pas, pas marqués, annotation). 0 erreur, 0 correction.
   - Tests : 224 pytest (14 nouveaux), 157 Vitest (6 nouveaux) ; Playwright : nouveau `e2e/comparaison.spec.ts` (3/3 verts, aucun écart de boîte ; planches `web/e2e/captures/comparaison-*.png`) ; la suite complète (`npm run e2e`) n'a pas été relancée (machine à court de mémoire).
 
@@ -94,6 +94,16 @@ _Dernière mise à jour : 30/11/2026, recette r3 notée : 16/16 valides, aucun f
   - Recette : captures barre fermée (sauf pendant une question). Corrections automatiques des 16 scénarios : **37 avant, 33 après** ; **13/16 valides** (03, 10, 14 : voir plus haut).
   - Tests : 289 pytest (4 nouveaux), 183 Vitest (2 nouveaux) ; Playwright local : `lecon-cone` 4/4 (barre sous le tableau, ordinateur et téléphone), `lecon-exemples` 10/10, `comparaison` 3/3, `recette` 06, 07, 08, 13.
 
+- **S07c — Finitions du lecteur après la recette r3** :
+  - Coupure des lignes (`metrics.glue`, utilisée par le validateur et par la mise en page résolue que le lecteur dessine telle quelle) : une unité ou un symbole qui suit un nombre ou une valeur vivante (« 20 € », « 1,1 g/L », « 5 V », « 25 °C », « {{h}} ft ») et un groupe de milliers (« 1 000 ») ne passent plus seuls à la ligne. Unités : liste des réponses sortie dans `api/app/scenario/units.py` (partagée avec `answers.py`).
+  - Formules en **MathJax 4 + police MathJax-Fira** (ronde, sans empattements ; décision du bloc C) : `@mathjax/src` et `@mathjax/mathjax-fira-font` 4.1.3 remplacent `mathjax-full` 3 ; plages de glyphes incluses et marquées chargées (conversion synchrone) ; coupure automatique des formules en ligne désactivée. Estimation `tex.py` refaite avec les métriques Fira (relevées par `web/scripts/fira-metrics.mjs`) : tailles des délimiteurs (1,32 / 1,648 / 1,976 / 2,304 / 2,632 em), plus de débord ×1,5 des barres agrandies (avec Fira, encre = boîte) ; `math_boxes.json` remesuré : estimation entre **1,02 et 1,27** × la vraie boîte (exigé : 1 à 1,4).
+  - Surlignage d'une formule : bande à la taille du SVG réel (et non de la boîte estimée) ; texte, liste et cellule avaient déjà une bande par ligne ajustée à l'encre (S07b).
+  - Carte « À toi » de la dernière étape retirée à la fin de la leçon (`stateAt(..., ended)`), comme le rejeu du validateur. Fiche collée repliée dès la fin du temps qui la dessine (pause de fin d'étape, fin de leçon, captures) ; captures de fin d'étape prises à la fin exacte du temps (`__player.seekEnd`).
+  - Validateur : une superposition **déclarée** entre un texte et un dessin ne laisse plus un trait traverser le texte (le trait est comparé à l'emplacement des lettres : boîte sans marge ni interligne, coins coupés ; un remplissage ou un contour proche reste permis). « J(w) » posé sur sa courbe (09 r3) est maintenant refusé, avec un message qui explique pourquoi. Suggestion « or widen its engine » réservée aux textes de moteurs.
+  - Test de taille du prompt : limite relevée à **10 500 jetons** hors exemples.
+  - Recette sans captures : **avant 16/16 valides, 16 corrections automatiques ; après 14/16 valides, 16 corrections** (mêmes corrections). Les polices et la coupure n'ont rien changé ; les 2 invalides viennent de la nouvelle règle des superpositions déclarées.
+  - Tests : 298 pytest (2 nouveaux + 5 cas paramétrés de coupure), 184 Vitest (1 nouveau) ; Playwright local, un fichier à la fois : `comparaison` 3/3 (aucun écart de boîte avec Fira), `lecon-exemples` 10/10 (fin de leçon sans carte « À toi » ni fiche dépliée), `lecon-cone` 4/4, `animation` 7/7, `recette` (12) 2/2.
+
 ## Reste de S01
 - **`docker compose up` pas vérifié** : Docker Desktop répondait « 500 Internal Server Error » à toute requête sur la machine de dev pendant la session. À vérifier par Redouane après redémarrage de Docker Desktop (http://localhost:3000 doit afficher « API : ok »). Le lancement sans Docker, lui, a été vérifié (page rendue dans Edge : « API : ok », titre « Griboard », favicon).
 
@@ -128,8 +138,17 @@ _Dernière mise à jour : 30/11/2026, recette r3 notée : 16/16 valides, aucun f
 - Téléphone en paysage : la barre du haut (visible à l'arrêt) couvre toujours le haut du tableau (zone du titre), comme en S06.
 - `cli recette` réécrit `docs/recette/RAPPORT.md` sans les notes : le rapport r2 noté a été gardé tel quel (la recette r3 le remplacera).
 
+## Reste de S07c
+- **Scénarios 10 et 15 invalides** avec la règle des superpositions déclarées (à corriger dans le chat avant la recette r4, les scénarios étant hors périmètre de la session) :
+  - 10, étape 8 : `dht` (« h ») et `dglow` (halo dont le rayon va de 4 à 32) : le contour du halo traverse la lettre pendant qu'il grandit. Piste : rayon de départ ≥ 22, ou halo sans contour (`width: 0`).
+  - 15, étapes 5 et 8 : `ru_t` « Royaume-Uni » mesure 214,7 px (police la plus large) dans un cadre `ru` de 210 px ; `m_ru_t` pareil. Piste : cadre de 240 px ou texte en taille `s`.
+- Symboles absents de Fira (`\top`, `\star`, `\setminus`, `\vdots`, `\ddots`, `\triangle`, `\checkmark`) : dessinés par MathJax avec une police de secours ; boîte estimée prudente (0,6 × 0,95 em). `\top` sert à la rétropropagation (10) : à regarder sur la capture r4.
+- Poids de la page : la police Fira et ses plages (~2 Mo de JS non compressé) remplacent la police TeX de MathJax 3 ; pas mesuré finement. Piste si besoin : charger `math.ts` à la demande.
+- Le surlignage reste jusqu'à la fin de la leçon (règle du format) : deux lignes surlignées en même temps en fin de leçon (01) restent possibles. Voir « À décider ».
+- Un surlignage sur un dessin (cercle, flèche, groupe : 10, 13, 15, 16) ne dessine rien (seuls texte, liste et formule sont surlignés).
+
 ## Prochaine session
-- **Dans le chat** : régénération avec le prompt v3 des leçons notées 3,5 et moins (03, 06, 09, 10, 11, 12, 13, 15, 16) **et de la 14** (invalide depuis S07b), recette r3 (`.\scripts\recette.ps1`) et nouvelle notation. Seuil : moyenne ≥ 4/5.
+- **Dans le chat** : corriger 10 et 15 (voir « Reste de S07c »), puis **recette r4** (`.\scripts\recette.ps1`) et notation. Seuil : moyenne ≥ 4/5, aucun faux calcul.
 - Puis **S08** : vrais adaptateurs, comparaison des modèles (budget 15 $), reprise automatique avec `docs/PROMPT_REPRISE.md`.
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13).
 
@@ -153,6 +172,10 @@ _Dernière mise à jour : 30/11/2026, recette r3 notée : 16/16 valides, aucun f
 
 - S07b : la barre de réponse s'ouvre toujours à chaque pause (une croix la ferme) ; sur téléphone, réduire le tableau pour la barre lui fait perdre ≈ 25 % de sa hauteur : à juger sur un vrai appareil.
 - Réécriture du scénario par la correction automatique : la suggestion « use zone `x` » ne vérifie pas l'ordre de lecture des autres zones (seulement celle d'où vient le texte).
+
+- S07c : un surlignage reste-t-il jusqu'à la fin de la leçon (règle actuelle) ou s'efface-t-il à la fin de son étape ? (la note r3 relève deux lignes surlignées en même temps en fin de leçon, 01)
+- S07c : fiche collée repliée dès la fin du temps qui la dessine ; en mode pas à pas, elle se replie donc à l'arrêt de fin de temps (un clic la rouvre).
+- S07c : le prompt (v4) peut citer la règle « une superposition déclarée ne laisse jamais un trait traverser un texte ».
 
 ## Tranché après S05 (voir `docs/DECISIONS.md`)
 - Pendant une question, les mouvements s'arrêtent et reprennent après la réponse (gardé).
