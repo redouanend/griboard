@@ -1,6 +1,6 @@
 # Points flous du prompt relevés en écrivant les scénarios de recette (S07)
 
-Notes brutes des rédacteurs : la 1re écriture (prompt v1), la reprise 1, puis la régénération des échecs avec le prompt v2. Ce qui a été corrigé dans le prompt v2 est résumé dans `docs/DECISIONS.md` (bloc D) ; les défauts du validateur sont listés dans `docs/ETAT.md`.
+Notes brutes des rédacteurs : 1re écriture (prompt v1), reprise 1, réécriture des échecs (v2), réécriture des leçons faibles (v3). Corrections du prompt : `docs/DECISIONS.md` (bloc D) ; défauts du validateur et du lecteur : `docs/sessions/S07b.md`.
 
 ## 03-poutre (OK 1er essai)
 - Origine des symboles appui_simple/appui_rouleaux/charge_ponctuelle non donnée (seulement accroches).
@@ -161,3 +161,21 @@ Notes brutes des rédacteurs : la 1re écriture (prompt v1), la reprise 1, puis 
 - val.py n'affichait pas la nature des corrections automatiques → ajouté.
 ## 12 v2 : valide (2 validations ; encadré de s6 trop haut pour q3 → zones échangées)
 - Où se déplie une note, s'empilent-elles ? flip autour de l'origine ? pas d'animaux dans lib: ; vers longs en s.
+
+# Prompt v3, régénération des leçons faibles
+## 11 v3 : valide (2 validations ; encadré QCM 255 px en zone large, le prompt disait 192 → corrigé « 192 à 255, prévois la valeur haute »)
+- lib:soleil : couleur par défaut #C98A00 sous 3:1 → ajouté à S07b (bibliothèque).
+- flow : dir right par défaut ? ids de boîtes uniques dans la leçon ? near left/right d'un moteur centré sur quoi ? largeur minimale de case pour aligner deux flow.
+## 03 v3 : invalide après 3 validations → BUG validateur : near vers l'accroche d'un use à x lié (expression) refusé (Anchor.box floats), erreurs d'union illisibles. Contourné par Claude : near "charge" (le use entier). Ajouté à S07b.
+## 10 v3 : valide (3 validations ; id f_L majuscule refusé ; contacts arêtes/cercles ; QCM plus haut que prévu)
+- Donner l'emprise de tree network (x+30+k·max(gap,140), 44 px par neurone).
+- QCM : donner la largeur d'une pastille.
+## 16 v3 : valide dès le 1er jet (0 fix).
+## 09 v3 : valide (2 validations ; contacts courbe/repère non déclarés → dire qu'une curve touche son axes : à déclarer)
+## 15 v3 : ÉCHEC (box_w 640 > 600 masqué par « no engine drawn before » pendant 2 validations ; puis 23 chevauchements autour de la frise) → version v2 gardée (valide, notée 3,5).
+- Frise mesurée : ≈ 190 px avec une rangée, + 85 par rangée, 450–600 avec 2 registres → ajouté au prompt.
+- Bornes des champs des moteurs (box_w ≤ 600, w…) absentes de l'index → S07b (index avec bornes).
+## 06 v3 : valide (2 validations) ; 13 v3 : valide (2 validations) — calculs vérifiés : P=20 Q=40 ; P'=24 Q'=48.
+## 12 v3 : valide (3 validations ; zone vers +10 px, a9 hors tableau puis sur l'encadré)
+- Largeur réelle des textes s plus grande que 0,52 × taille selon le rédacteur (à vérifier : police la plus large) ; coupure d'un near à 480 px → ajoutée au prompt.
+- Pas d'animaux ni d'arbre dans lib: (bibliothèque, bloc H).
