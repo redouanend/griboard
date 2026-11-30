@@ -1,0 +1,403 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Rétropropagation à une couche cachée",
+  "mode": "notion",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le réseau",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s2",
+    "title": "La propagation avant",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s3",
+    "title": "Le signal d'erreur",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s4",
+    "title": "La dérivée de la sigmoïde",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s5",
+    "title": "Remonter vers la couche cachée",
+    "kind": "explain",
+    "dur": 50
+   },
+   {
+    "id": "s6",
+    "title": "Mise à jour des poids",
+    "kind": "explain",
+    "dur": 40
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Un réseau à une couche cachée transforme deux entrées en une sortie, en passant par deux neurones intermédiaires.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Rétropropagation à une couche cachée",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "tree",
+        "id": "net",
+        "kind": "network",
+        "x": 60,
+        "y": 260,
+        "layers": [
+         2,
+         2,
+         1
+        ],
+        "layer_labels": [
+         "entrée",
+         "cachée",
+         "sortie"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Les poids relient chaque couche à la suivante : ce sont les réglages que l'on va apprendre.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "notes",
+        "items": [
+         "entrée x : deux valeurs",
+         "couche cachée : poids W1 et biais b1",
+         "sortie ŷ : poids W2 et biais b2"
+        ],
+        "at": {
+         "zone": "right"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le but : trouver comment chaque poids doit changer pour réduire l'erreur.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "net.l2",
+       "color": "#FFE08A"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "D'abord la propagation avant : on calcule la sortie, couche après couche.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "notes"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "fw1",
+        "tex": "z_1 = W_1 x + b_1,\\quad a_1 = \\sigma(z_1)",
+        "at": {
+         "zone": "right"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Puis la couche de sortie, qui donne la prédiction.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "fw2",
+        "tex": "z_2 = W_2 a_1 + b_2,\\quad \\hat{y} = \\sigma(z_2)",
+        "at": {
+         "zone": "right"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Pour mesurer l'erreur, on compare la prédiction ŷ à la vraie valeur y.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "fw1",
+        "fw2"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "loss",
+        "tex": "L = \\tfrac{1}{2}\\,(\\hat{y} - y)^2",
+        "at": {
+         "zone": "right"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "La première pièce à calculer est le signal d'erreur de la sortie, delta deux.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "d2",
+        "tex": "\\delta_2 = (\\hat{y} - y)\\,\\sigma'(z_2)",
+        "at": {
+         "zone": "right"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "À toi : la dérivée de la sigmoïde ne dépend que de sa propre valeur. Laquelle choisir ?",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "loss",
+        "d2"
+       ]
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quelle est la dérivée $\\sigma'(z)$ ?",
+    "at": {
+     "zone": "right"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "σ(z)(1 − σ(z))",
+     "σ(z)²",
+     "1 − z",
+     "eˣ"
+    ],
+    "hints": [
+     "Pense à la pente de la courbe en forme de S : elle est la plus forte au centre."
+    ],
+    "solution": [
+     {
+      "say": "La dérivée vaut sigma de z, fois un moins sigma de z : elle se calcule avec la sortie seule.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "math",
+         "id": "dsig",
+         "tex": "\\sigma'(z) = \\sigma(z)\\,(1 - \\sigma(z))",
+         "at": {
+          "zone": "left"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "board": {
+    "id": "b2"
+   },
+   "beats": [
+    {
+     "say": "Le signal d'erreur remonte : chaque neurone caché reçoit sa part de l'erreur, à travers W2.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title5",
+        "text": "Remonter vers la couche cachée",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "d1",
+        "tex": "\\delta_1 = (W_2^{\\top}\\,\\delta_2)\\odot \\sigma'(z_1)",
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Les gradients se lisent alors : ils réutilisent les valeurs calculées à l'aller.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "g2",
+        "tex": "\\frac{\\partial L}{\\partial W_2} = \\delta_2\\, a_1^{\\top}",
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Et pour la première couche, on utilise l'entrée x.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "g1",
+        "tex": "\\frac{\\partial L}{\\partial W_1} = \\delta_1\\, x^{\\top}",
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Enfin, on descend chaque poids d'un petit pas, proportionnel à son gradient.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "g2",
+        "g1"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "upd",
+        "tex": "W \\leftarrow W - \\eta\\,\\frac{\\partial L}{\\partial W}",
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le pas eta s'appelle le taux d'apprentissage : trop grand, l'erreur oscille ; trop petit, l'apprentissage traîne.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "lr",
+        "items": [
+         "η : taux d'apprentissage",
+         "trop grand : l'erreur oscille",
+         "trop petit : l'apprentissage traîne"
+        ],
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Retenez la chaîne : l'aller donne la sortie, le retour donne les gradients.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "concl",
+        "text": "Avant : la sortie. Arrière : les gradients.",
+        "at": {
+         "zone": "left"
+        },
+        "size": "m"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

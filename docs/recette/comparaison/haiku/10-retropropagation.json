@@ -1,0 +1,324 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "La rétropropagation sur un réseau à une couche cachée",
+  "mode": "notion",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le réseau et la perte",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s2",
+    "title": "Le passage avant",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s3",
+    "title": "La sortie : l'erreur remonte",
+    "kind": "explain",
+    "dur": 50
+   },
+   {
+    "id": "s4",
+    "title": "La couche cachée",
+    "kind": "question",
+    "dur": 50
+   },
+   {
+    "id": "s5",
+    "title": "Synthèse",
+    "kind": "explain",
+    "dur": 30
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Un réseau transforme une entrée x en une prédiction ŷ, puis compare ŷ à la vérité y.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Rétropropagation : un réseau à une couche cachée",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "inputs",
+        "items": [
+         "Entrée x, vecteur à p composantes",
+         "Couche cachée : n neurones, poids W1 et biais b1",
+         "Sortie ŷ, un neurone, poids W2 et biais b2",
+         "Perte L, qui mesure l'erreur"
+        ],
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pour entraîner le réseau, on veut savoir comment chaque poids change la perte.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "goal",
+        "tex": "\\frac{\\partial L}{\\partial W_2}\\quad\\text{et}\\quad\\frac{\\partial L}{\\partial W_1}",
+        "at": {
+         "zone": "right"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Le passage avant calcule d'abord la couche cachée, puis la sortie.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "fwd1",
+        "tex": "z_1 = W_1 x + b_1,\\qquad a = \\sigma(z_1)",
+        "at": {
+         "zone": "right"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Ensuite le neurone de sortie, puis la perte.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "fwd2",
+        "tex": "z_2 = W_2 a + b_2,\\qquad \\hat{y} = \\sigma(z_2)",
+        "at": {
+         "zone": "right"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "fwd3",
+        "tex": "L = \\frac{1}{2}(\\hat{y} - y)^2",
+        "at": {
+         "zone": "right"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "board": {
+    "id": "b2"
+   },
+   "beats": [
+    {
+     "say": "Commençons par la sortie : la perte dépend de ŷ, qui dépend de z2.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title2",
+        "text": "Passage arrière : la sortie",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "d2",
+        "tex": "\\delta_2 = \\frac{\\partial L}{\\partial z_2} = (\\hat{y} - y)\\,\\sigma'(z_2)",
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le gradient de W2 est ce delta multiplié par l'activation a.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "g_w2",
+        "tex": "\\frac{\\partial L}{\\partial W_2} = \\delta_2\\, a",
+        "at": {
+         "zone": "left"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "gb2",
+        "tex": "\\frac{\\partial L}{\\partial b_2} = \\delta_2",
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le delta de sortie est le point de départ : il va remonter vers la couche cachée.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "d2"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "À toi : pour la couche cachée, le signal de l'erreur doit traverser W2.",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Dans $\\delta_1 = (W_2^{\\top}\\,\\delta_2) \\odot \\sigma'(z_1)$, que faut-il multiplier à $W_2^{\\top}\\delta_2$ ?",
+    "at": {
+     "zone": "right"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "σ'(z1), terme à terme",
+     "la perte L",
+     "le biais b1"
+    ],
+    "hints": [
+     "Chaque neurone caché a sa propre fonction d'activation, avec sa pente."
+    ],
+    "solution": [
+     {
+      "say": "Oui : chaque neurone caché multiplie par la pente de son activation, σ' de z1.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "math",
+         "id": "sol_d1",
+         "tex": "\\delta_1 = (W_2^{\\top}\\,\\delta_2) \\odot \\sigma'(z_1)",
+         "at": {
+          "zone": "left"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Retenez l'ordre : on calcule les deltas de l'arrière vers l'avant, puis les gradients.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "title2"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title5",
+        "text": "À retenir",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "rec1",
+        "tex": "\\delta_2 \\to \\delta_1 \\to \\frac{\\partial L}{\\partial W_1},\\ \\frac{\\partial L}{\\partial W_2}",
+        "at": {
+         "zone": "right"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Avec ces gradients, la descente modifie chaque poids d'un petit pas.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "rec2",
+        "tex": "W \\leftarrow W - \\eta\\,\\frac{\\partial L}{\\partial W}",
+        "at": {
+         "zone": "right"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

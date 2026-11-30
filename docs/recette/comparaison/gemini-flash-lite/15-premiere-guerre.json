@@ -1,0 +1,110 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Les causes de la Première Guerre mondiale",
+  "mode": "notion",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le monde en 1914",
+    "kind": "explain",
+    "dur": 40
+   }
+  ],
+  "zones": [
+   {
+    "id": "left",
+    "x": 24,
+    "y": 196,
+    "w": 752,
+    "h": 608
+   },
+   {
+    "id": "right",
+    "x": 824,
+    "y": 196,
+    "w": 752,
+    "h": 608
+   },
+   {
+    "id": "q",
+    "x": 824,
+    "y": 196,
+    "w": 752,
+    "h": 200
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "En 1914, l'Europe domine le monde. Les rivalités sont fortes, notamment pour les colonies et la puissance industrielle.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t1",
+        "text": "Les causes de la Grande Guerre",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "icon_array",
+        "id": "eur",
+        "x": 200,
+        "y": 300,
+        "n": 50,
+        "groups": [
+         {
+          "label": "Europe",
+          "count": 25,
+          "color": "#34495E"
+         },
+         {
+          "label": "Monde",
+          "count": 25,
+          "color": "#5D6D7E"
+         }
+        ],
+        "legend": false
+       }
+      }
+     ]
+    },
+    {
+     "say": "La France veut récupérer l'Alsace-Lorraine. L'Allemagne, puissance montante, veut sa 'place au soleil'.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "rivals",
+        "items": [
+         "Rivalité franco-allemande",
+         "Concurrence économique",
+         "Courses aux armements"
+        ],
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

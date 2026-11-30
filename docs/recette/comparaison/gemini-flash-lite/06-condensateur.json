@@ -1,0 +1,169 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Charge d'un condensateur",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Circuit et équation",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s2",
+    "title": "Constante de temps",
+    "kind": "explain",
+    "dur": 30
+   }
+  ],
+  "consts": [
+   {
+    "name": "R",
+    "value": 1000,
+    "unit": "Ω"
+   },
+   {
+    "name": "C",
+    "value": 0.0001,
+    "unit": "F"
+   },
+   {
+    "name": "E",
+    "value": 5,
+    "unit": "V"
+   }
+  ],
+  "defs": [
+   {
+    "name": "tau",
+    "expr": "R * C",
+    "unit": "s"
+   }
+  ],
+  "zones": [
+   {
+    "id": "calc",
+    "x": 600,
+    "y": 200,
+    "w": 900,
+    "h": 500
+   },
+   {
+    "id": "q",
+    "x": 600,
+    "y": 600,
+    "w": 900,
+    "h": 200
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Nous avons un circuit RC série : un générateur E, une résistance R et un condensateur C.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t1",
+        "text": "Circuit RC série",
+        "at": {
+         "zone": "title"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "polygon",
+        "id": "circ",
+        "points": [
+         [
+          100,
+          200
+         ],
+         [
+          400,
+          200
+         ],
+         [
+          400,
+          500
+         ],
+         [
+          100,
+          500
+         ]
+        ],
+        "color": "#34495E"
+       }
+      }
+     ]
+    },
+    {
+     "say": "La tension aux bornes du condensateur obéit à l'équation différentielle : E = R C d(u_C)/dt + u_C.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "eq1",
+        "tex": "E = RC \\frac{du_C}{dt} + u_C(t)",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "La constante de temps tau caractérise la rapidité de charge. Elle vaut R fois C.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "eq2",
+        "tex": "\\tau = R \\times C",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Avec nos valeurs, mille ohms et cent microfarads, tau vaut zéro virgule un seconde.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "eq3",
+        "tex": "\\tau = 1000 \\times 100 \\times 10^{-6} = 0{,}1 \\text{ s}",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

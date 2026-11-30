@@ -1,0 +1,687 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Résoudre une équation linéaire",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "La balance",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s2",
+    "title": "Isoler les inconnues",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s3",
+    "title": "Trouver la valeur de x",
+    "kind": "question",
+    "dur": 45
+   },
+   {
+    "id": "s4",
+    "title": "Vérification et conclusion",
+    "kind": "explain",
+    "dur": 30
+   }
+  ],
+  "consts": [
+   {
+    "name": "a",
+    "value": 3
+   },
+   {
+    "name": "b",
+    "value": 5
+   },
+   {
+    "name": "c",
+    "value": 20
+   }
+  ],
+  "zones": [
+   {
+    "id": "aside_b1",
+    "x": 24,
+    "y": 196,
+    "w": 460,
+    "h": 608
+   },
+   {
+    "id": "calc",
+    "x": 1020,
+    "y": 140,
+    "w": 550,
+    "h": 640
+   },
+   {
+    "id": "q",
+    "x": 1020,
+    "y": 480,
+    "w": 550,
+    "h": 300
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "On cherche la valeur du nombre x qui vérifie l'égalité trois x plus cinq égale vingt.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_title",
+        "text": "Équation : 3x + 5 = 20",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "note",
+        "id": "enonce_note",
+        "title": "Énoncé",
+        "lines": [
+         "Résoudre dans ℝ :",
+         "3x + 5 = 20"
+        ]
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Une équation fonctionne comme une balance en équilibre : les deux plateaux ont la même masse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "balance",
+        "items": [
+         {
+          "fill": "#C9D3D6",
+          "type": "rect",
+          "id": "balance__1",
+          "x": -220.0,
+          "y": -8.0,
+          "w": 440.0,
+          "h": 8.0
+         },
+         {
+          "type": "polygon",
+          "id": "balance__2",
+          "points": [
+           [
+            0.0,
+            0.0
+           ],
+           [
+            -16.0,
+            28.0
+           ],
+           [
+            16.0,
+            28.0
+           ]
+          ]
+         },
+         {
+          "x1": -28.0,
+          "y1": 28.0,
+          "x2": 28.0,
+          "y2": 28.0,
+          "type": "line",
+          "id": "balance__3"
+         }
+        ],
+        "dx": 720.0,
+        "dy": 450.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "pivot": [
+          720.0,
+          450.0
+         ],
+         "left": [
+          500.0,
+          442.0
+         ],
+         "right": [
+          940.0,
+          442.0
+         ]
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "sol_bal",
+        "items": [
+         {
+          "x1": -22.0,
+          "y1": 0.0,
+          "x2": 22.0,
+          "y2": 0.0,
+          "type": "line",
+          "id": "sol_bal__1"
+         },
+         {
+          "width": 2.0,
+          "x1": -12.0,
+          "y1": 0.0,
+          "x2": -20.0,
+          "y2": 9.0,
+          "type": "line",
+          "id": "sol_bal__2"
+         },
+         {
+          "width": 2.0,
+          "x1": -2.0,
+          "y1": 0.0,
+          "x2": -10.0,
+          "y2": 9.0,
+          "type": "line",
+          "id": "sol_bal__3"
+         },
+         {
+          "width": 2.0,
+          "x1": 8.0,
+          "y1": 0.0,
+          "x2": 0.0,
+          "y2": 9.0,
+          "type": "line",
+          "id": "sol_bal__4"
+         },
+         {
+          "width": 2.0,
+          "x1": 18.0,
+          "y1": 0.0,
+          "x2": 10.0,
+          "y2": 9.0,
+          "type": "line",
+          "id": "sol_bal__5"
+         }
+        ],
+        "dx": 720.0,
+        "dy": 480.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "center": [
+          720.0,
+          480.0
+         ]
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "width": 4.0,
+        "x1": 500.0,
+        "y1": 438.0,
+        "x2": 560.0,
+        "y2": 438.0,
+        "type": "line",
+        "id": "plat_g"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "width": 4.0,
+        "x1": 880.0,
+        "y1": 438.0,
+        "x2": 940.0,
+        "y2": 438.0,
+        "type": "line",
+        "id": "plat_d"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "fill": "#8E44AD",
+        "type": "rect",
+        "id": "bloc_x1",
+        "x": 505.0,
+        "y": 398.0,
+        "w": 22.0,
+        "h": 38.0
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "fill": "#8E44AD",
+        "type": "rect",
+        "id": "bloc_x2",
+        "x": 529.0,
+        "y": 398.0,
+        "w": 22.0,
+        "h": 38.0
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "fill": "#8E44AD",
+        "type": "rect",
+        "id": "bloc_x3",
+        "x": 517.0,
+        "y": 358.0,
+        "w": 22.0,
+        "h": 38.0
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#B05B00",
+        "fill": "#B05B00",
+        "type": "circle",
+        "id": "poids_5",
+        "cx": 548.0,
+        "cy": 380.0,
+        "r": 8.0
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "fill": "#34495E",
+        "type": "rect",
+        "id": "poids_20",
+        "x": 890.0,
+        "y": 388.0,
+        "w": 40.0,
+        "h": 48.0
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lbl_20",
+        "text": "20",
+        "at": {
+         "near": "poids_20",
+         "side": "above"
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "À gauche, on a trois fois la boîte x plus une masse de cinq. À droite, une masse de vingt.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "type": "text",
+        "id": "lbl_3x5",
+        "text": "3x + 5",
+        "at": {
+         "near": "bloc_x3",
+         "side": "above"
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "eq_init",
+        "tex": "3x + 5 = 20",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "plat_g",
+      "balance"
+     ],
+     "why": "le plateau repose sur le bras gauche"
+    },
+    {
+     "ids": [
+      "plat_d",
+      "balance"
+     ],
+     "why": "le plateau repose sur le bras droit"
+    },
+    {
+     "ids": [
+      "bloc_x1",
+      "plat_g"
+     ],
+     "why": "le bloc est posé sur le plateau"
+    },
+    {
+     "ids": [
+      "bloc_x2",
+      "plat_g"
+     ],
+     "why": "le bloc est posé sur le plateau"
+    },
+    {
+     "ids": [
+      "bloc_x3",
+      "bloc_x1"
+     ],
+     "why": "le bloc x3 est empilé"
+    },
+    {
+     "ids": [
+      "bloc_x3",
+      "bloc_x2"
+     ],
+     "why": "le bloc x3 est empilé"
+    },
+    {
+     "ids": [
+      "poids_20",
+      "plat_d"
+     ],
+     "why": "le poids de 20 est posé sur le plateau"
+    },
+    {
+     "ids": [
+      "balance",
+      "sol_bal"
+     ],
+     "why": "le socle de la balance est posé au sol"
+    },
+    {
+     "ids": [
+      "balance",
+      "bloc_x1"
+     ],
+     "why": "le bloc est posé au niveau de la balance"
+    },
+    {
+     "ids": [
+      "balance",
+      "bloc_x2"
+     ],
+     "why": "le bloc est posé au niveau de la balance"
+    },
+    {
+     "ids": [
+      "balance",
+      "poids_20"
+     ],
+     "why": "le poids est posé au niveau de la balance"
+    },
+    {
+     "ids": [
+      "bloc_x1",
+      "bloc_x2"
+     ],
+     "why": "les blocs sont côte à côte"
+    },
+    {
+     "ids": [
+      "bloc_x3",
+      "poids_5"
+     ],
+     "why": "le poids est à côté des blocs"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Pour garder uniquement les termes en x à gauche, on enlève cinq de chaque côté de l'égalité.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "op_minus5",
+        "tex": "- 5 \\quad \\text{des deux côtés}",
+        "at": {
+         "zone": "calc"
+        },
+        "color": "#B05B00"
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Que vaut $3x$ après avoir soustrait $5$ à chaque membre ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "number",
+     "value": 15,
+     "tol": 0,
+     "expr": "c - b"
+    },
+    "hints": [
+     "Calcule 20 moins 5.",
+     "À gauche, il ne reste que 3x."
+    ],
+    "solution": [
+     {
+      "say": "Vingt moins cinq donne quinze. Il reste donc trois x égale quinze.",
+      "do": [
+       {
+        "do": "erase",
+        "ids": [
+         "poids_5",
+         "lbl_3x5"
+        ]
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "lbl_3x",
+         "text": "3x",
+         "at": {
+          "near": "bloc_x3",
+          "side": "above"
+         },
+         "size": "s",
+         "color": "#8E44AD"
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "math",
+         "id": "eq_step1",
+         "tex": "3x = 15",
+         "at": {
+          "zone": "calc"
+         },
+         "checks": [
+          {
+           "expr": "c - b",
+           "value": 15
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Trois boîtes identiques pèsent ensemble quinze. On divise par trois de chaque côté.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "op_div3",
+        "tex": "\\div 3 \\quad \\text{des deux côtés}",
+        "at": {
+         "zone": "calc"
+        },
+        "color": "#B05B00"
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quelle est la valeur finale de $x$ ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "number",
+     "value": 5,
+     "tol": 0,
+     "expr": "(c - b) / a"
+    },
+    "hints": [
+     "Divise 15 par 3.",
+     "3 fois combien égale 15 ?"
+    ],
+    "solution": [
+     {
+      "say": "Quinze divisé par trois donne cinq. La solution de l'équation est donc cinq.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "math",
+         "id": "eq_res",
+         "tex": "x = 5",
+         "at": {
+          "zone": "calc"
+         },
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "(c - b) / a",
+           "value": 5
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Vérifions en remplaçant x par cinq dans l'expression initiale.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "op_minus5",
+        "op_div3"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "verif_title",
+        "text": "Vérification :",
+        "at": {
+         "zone": "calc"
+        },
+        "size": "m"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "verif_calc",
+        "tex": "3 \\times 5 + 5 = 15 + 5 = 20",
+        "at": {
+         "zone": "calc"
+        },
+        "checks": [
+         {
+          "expr": "a * 5 + b",
+          "value": 20
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "L'égalité est bien respectée, la solution est unique.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "sol_set",
+        "text": "Solution : S = {5}",
+        "at": {
+         "zone": "calc"
+        },
+        "color": "#008343",
+        "role": "result"
+       }
+      },
+      {
+       "do": "highlight",
+       "id": "sol_set",
+       "color": "#FFE08A"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

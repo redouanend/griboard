@@ -1,0 +1,301 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Résoudre 3x + 5 = 20",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "L'équation",
+    "kind": "explain",
+    "dur": 25
+   },
+   {
+    "id": "s2",
+    "title": "Isoler le terme en x",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s3",
+    "title": "Enlever 5 des deux côtés",
+    "kind": "explain",
+    "dur": 35
+   },
+   {
+    "id": "s4",
+    "title": "Diviser par 3",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s5",
+    "title": "Vérifier la solution",
+    "kind": "explain",
+    "dur": 30
+   }
+  ],
+  "consts": [
+   {
+    "name": "a",
+    "value": 3
+   },
+   {
+    "name": "b",
+    "value": 5
+   },
+   {
+    "name": "c",
+    "value": 20
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "On cherche le nombre x qui rend cette égalité vraie.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Résoudre une équation",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "eq1",
+        "text": "3x + 5 = 20",
+        "at": {
+         "zone": "left"
+        },
+        "size": "l"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le but : garder x seul d'un côté du signe égal.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "goal",
+        "text": "Objectif : x seul à gauche",
+        "at": {
+         "zone": "left"
+        },
+        "color": "#5D6D7E"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Pour commencer, quel est le premier nombre à enlever du côté de x ?",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Pour isoler 3x, quelle opération faut-il faire sur le 5 ?",
+    "at": {
+     "zone": "right"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "soustraire 5",
+     "ajouter 5",
+     "multiplier par 5"
+    ],
+    "hints": [
+     "Le 5 est ajouté à 3x : quelle opération annule un ajout ?"
+    ],
+    "solution": [
+     {
+      "say": "Soustraire 5 : on enlève le 5 de chaque côté pour garder l'égalité.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "sol2",
+         "text": "On soustrait 5 des deux côtés",
+         "at": {
+          "zone": "left"
+         },
+         "color": "#008343"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "On soustrait cinq à gauche, et cinq à droite aussi, pour garder l'égalité.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "l2",
+        "text": "3x + 5 - 5 = 20 - 5",
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Il reste trois x égal à quinze.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "l3",
+        "text": "3x = 15",
+        "at": {
+         "zone": "left"
+        },
+        "checks": [
+         {
+          "expr": "20 - 5",
+          "value": 15
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Il reste trois x égal à quinze. Combien vaut donc x ?",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Si 3x = 15, combien vaut x ?",
+    "at": {
+     "zone": "right"
+    },
+    "answer": {
+     "type": "number",
+     "value": 5,
+     "tol": 0,
+     "expr": "15 / 3"
+    },
+    "hints": [
+     "Trois fois quoi donne quinze ?",
+     "Divise les deux côtés par 3."
+    ],
+    "solution": [
+     {
+      "say": "Diviser 15 par 3 donne 5, donc x vaut 5.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "l4",
+         "text": "x = 5",
+         "at": {
+          "zone": "left"
+         },
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "15 / 3",
+           "value": 5
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Vérifions : on remplace x par cinq dans l'équation de départ.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "verif",
+        "text": "3 × 5 + 5 = 15 + 5 = 20",
+        "at": {
+         "zone": "left"
+        },
+        "checks": [
+         {
+          "expr": "3 * 5 + 5",
+          "value": 20
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Les deux côtés sont égaux à vingt : la solution est x égal à cinq.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "concl",
+        "text": "Donc la solution est x = 5",
+        "at": {
+         "zone": "left"
+        },
+        "size": "l",
+        "color": "#008343",
+        "role": "result"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

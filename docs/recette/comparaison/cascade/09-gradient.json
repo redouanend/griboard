@@ -1,0 +1,355 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Descente de gradient",
+  "mode": "notion",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Une vallée à descendre",
+    "kind": "explain",
+    "dur": 35
+   },
+   {
+    "id": "s2",
+    "title": "Dans quel sens ?",
+    "kind": "question",
+    "dur": 30
+   },
+   {
+    "id": "s3",
+    "title": "La règle de mise à jour",
+    "kind": "explain",
+    "dur": 50
+   },
+   {
+    "id": "s4",
+    "title": "Trop petit, trop grand",
+    "kind": "explain",
+    "dur": 30
+   }
+  ],
+  "vars": [
+   {
+    "name": "k",
+    "init": 0,
+    "min": 0,
+    "max": 6
+   }
+  ],
+  "defs": [
+   {
+    "name": "xk",
+    "expr": "2 + 3 * 0.5^k"
+   },
+   {
+    "name": "fk",
+    "expr": "(xk - 2)^2 + 1"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "La descente de gradient sert à trouver le minimum d'une fonction, sans la deviner.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Descente de gradient",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "width": 2.0,
+        "type": "axes",
+        "id": "ax",
+        "x": 600.0,
+        "y": 200.0,
+        "w": 900.0,
+        "h": 480.0,
+        "xr": [
+         -1.0,
+         6.0
+        ],
+        "yr": [
+         0.0,
+         12.0
+        ],
+        "xlabel": "x",
+        "ylabel": "f(x)"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "type": "curve",
+        "id": "fc",
+        "on": "ax",
+        "fn": "(x - 2)^2 + 1",
+        "domain": [
+         -1.0,
+         6.0
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "On part d'un point, ici à x égal à cinq, et on veut descendre vers le creux.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "role": "ball",
+        "type": "point",
+        "id": "p",
+        "x": "xk",
+        "y": "fk",
+        "on": "ax"
+       }
+      }
+     ]
+    },
+    {
+     "say": "La pente en ce point est la tangente : elle monte vers la droite.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#B05B00",
+        "x1": "xk - 0.4",
+        "y1": "fk - 2.4",
+        "x2": "xk + 0.4",
+        "y2": "fk + 2.4",
+        "type": "line",
+        "id": "tang",
+        "on": "ax"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#B05B00",
+        "checks": [
+         {
+          "expr": "2 * (5 - 2)",
+          "value": 6.0
+         }
+        ],
+        "type": "text",
+        "id": "tx1",
+        "text": "Pente en x = 5 : f'(5) = 6",
+        "at": {
+         "zone": "aside"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "ax",
+      "fc"
+     ],
+     "why": "la courbe est dans son repère"
+    },
+    {
+     "ids": [
+      "p",
+      "fc"
+     ],
+     "why": "le point est sur la courbe"
+    },
+    {
+     "ids": [
+      "tang",
+      "fc"
+     ],
+     "why": "la tangente touche la courbe au point"
+    },
+    {
+     "ids": [
+      "tang",
+      "p"
+     ],
+     "why": "la tangente passe par le point"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Pour faire baisser f, dans quel sens faut-il déplacer x ?",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Pour faire baisser f, on déplace x…",
+    "at": {
+     "zone": "aside"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "vers la gauche",
+     "vers la droite"
+    ],
+    "hints": [
+     "La pente est positive : elle monte vers la droite."
+    ],
+    "solution": [
+     {
+      "say": "Vers la gauche : quand la pente est positive, on recule pour descendre.",
+      "do": [
+       {
+        "do": "highlight",
+        "id": "tang"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "On recule donc d'un petit pas, proportionnel à la pente.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "tx1"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "upd",
+        "tex": "x_{k+1} = x_k - \\eta\\, f'(x_k)",
+        "at": {
+         "zone": "aside"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Avec un pas de zéro virgule vingt-cinq, x se rapproche de deux à chaque étape. Regarde la scène.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "tx2",
+        "text": "η = 0,25 : x s'approche de 2",
+        "at": {
+         "zone": "aside"
+        }
+       }
+      },
+      {
+       "do": "erase",
+       "ids": [
+        "tang"
+       ]
+      },
+      {
+       "do": "animate",
+       "var": "k",
+       "to": 6.0,
+       "dur": 8.0,
+       "ease": "linear"
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "p",
+      "fc"
+     ],
+     "why": "le point descend sur la courbe"
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Si le pas est trop petit, on avance lentement. S'il est trop grand, on peut dépasser et osciller.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "tx2"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "tx3",
+        "text": "Pas trop petit : lent. Trop grand : oscillation.",
+        "at": {
+         "zone": "aside"
+        },
+        "color": "#B05B00"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le point s'arrête au creux, à x égal à deux, où la pente est nulle.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "p",
+       "color": "#7BD389"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "tx4",
+        "text": "Minimum : x = 2, f = 1",
+        "at": {
+         "zone": "aside"
+        },
+        "color": "#008343",
+        "role": "result"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

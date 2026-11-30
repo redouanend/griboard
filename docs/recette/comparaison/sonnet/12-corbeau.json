@@ -1,0 +1,914 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Le Corbeau et le Renard : la stratégie du renard",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "La scène",
+    "kind": "explain",
+    "dur": 40.0
+   },
+   {
+    "id": "s2",
+    "title": "Que veut le renard ?",
+    "kind": "question",
+    "dur": 30.0
+   },
+   {
+    "id": "s3",
+    "title": "Les quatre temps de la ruse",
+    "kind": "explain",
+    "dur": 60.0
+   },
+   {
+    "id": "s4",
+    "title": "Le petit mot « si »",
+    "kind": "question",
+    "dur": 40.0
+   },
+   {
+    "id": "s5",
+    "title": "La chute et la morale",
+    "kind": "explain",
+    "dur": 45.0
+   },
+   {
+    "id": "s6",
+    "title": "Sens de la morale",
+    "kind": "question",
+    "dur": 35.0
+   },
+   {
+    "id": "s7",
+    "title": "Bilan",
+    "kind": "explain",
+    "dur": 30.0
+   }
+  ],
+  "zones": [
+   {
+    "id": "calc",
+    "x": 824.0,
+    "y": 500.0,
+    "w": 752.0,
+    "h": 300.0
+   },
+   {
+    "id": "q",
+    "x": 824.0,
+    "y": 120.0,
+    "w": 752.0,
+    "h": 370.0
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Dans cette fable de La Fontaine, un corbeau est perché sur un arbre, et un renard rôde au pied.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t1",
+        "text": "Le Corbeau et le Renard : la stratégie du renard",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "circle",
+        "id": "fol",
+        "cx": 190,
+        "cy": 410,
+        "r": 100,
+        "color": "#34495E",
+        "fill": "#C8E6C9"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "rect",
+        "id": "trk",
+        "x": 170,
+        "y": 500,
+        "w": 40,
+        "h": 251,
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "gnd",
+        "x1": 60,
+        "y1": 751,
+        "x2": 760,
+        "y2": 751,
+        "color": "#34495E"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le corbeau tient un fromage dans son bec : voilà ce que le renard convoite.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "ellipse",
+        "id": "cor",
+        "cx": 190,
+        "cy": 295,
+        "rx": 34,
+        "ry": 22,
+        "color": "#34495E",
+        "fill": "#D5D8DC"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "polygon",
+        "id": "fro",
+        "points": [
+         [
+          222,
+          290
+         ],
+         [
+          256,
+          284
+         ],
+         [
+          246,
+          306
+         ]
+        ],
+        "closed": true,
+        "color": "#B05B00",
+        "fill": "#F9E79F"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lcor",
+        "text": "Corbeau",
+        "at": {
+         "near": "cor",
+         "side": "above",
+         "gap": 8
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lfro",
+        "text": "fromage",
+        "at": {
+         "near": "fro",
+         "side": "right",
+         "gap": 16
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "En bas, le renard a faim. Comment va-t-il obtenir ce fromage sans le prendre de force ?",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "ellipse",
+        "id": "ren",
+        "cx": 560,
+        "cy": 715,
+        "rx": 70,
+        "ry": 36,
+        "color": "#34495E",
+        "fill": "#F5CBA7"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lren",
+        "text": "Renard",
+        "at": {
+         "near": "ren",
+         "side": "above",
+         "gap": 12
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "c1",
+        "text": "Le corbeau tient un fromage au bec.",
+        "at": {
+         "zone": "calc"
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "c2",
+        "text": "Le renard a faim, mais il ne peut pas monter.",
+        "at": {
+         "zone": "calc"
+        },
+        "size": "s"
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "fol",
+      "trk"
+     ],
+     "why": "le tronc touche le feuillage"
+    },
+    {
+     "ids": [
+      "trk",
+      "gnd"
+     ],
+     "why": "le tronc repose sur le sol"
+    },
+    {
+     "ids": [
+      "cor",
+      "fol"
+     ],
+     "why": "le corbeau est posé sur l'arbre"
+    },
+    {
+     "ids": [
+      "ren",
+      "gnd"
+     ],
+     "why": "le renard est posé sur le sol"
+    },
+    {
+     "ids": [
+      "fro",
+      "cor"
+     ],
+     "why": "le fromage est dans le bec"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "À toi de chercher : que veut obtenir le renard ?",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Que veut obtenir le renard ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Le fromage",
+     "Un ami",
+     "Une belle voix"
+    ],
+    "hints": [
+     "Regarde ce que tient le corbeau."
+    ],
+    "solution": [
+     {
+      "say": "Il veut le fromage, mais il ne peut pas l'atteindre : il va donc devoir ruser.",
+      "do": [
+       {
+        "do": "highlight",
+        "id": "fro"
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "sol1",
+         "text": "Son but : le fromage, obtenu par la ruse.",
+         "at": {
+          "zone": "calc"
+         },
+         "size": "s"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "board": {
+    "id": "b2"
+   },
+   "beats": [
+    {
+     "say": "Le renard ne se bat pas : il construit une stratégie en quatre temps. D'abord, il salue poliment.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t2",
+        "text": "Les quatre temps de la ruse",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "parts": [
+        "a"
+       ],
+       "el": {
+        "type": "flow",
+        "id": "strat",
+        "x": 60,
+        "y": 240,
+        "dir": "down",
+        "gap": 50,
+        "box_w": 360,
+        "boxes": [
+         {
+          "id": "a",
+          "text": "Salut et compliment"
+         },
+         {
+          "id": "b",
+          "text": "Éloge du plumage"
+         },
+         {
+          "id": "c",
+          "text": "Le mot « si »"
+         },
+         {
+          "id": "d",
+          "text": "Le corbeau chante"
+         }
+        ],
+        "arrows": [
+         {
+          "a": "a",
+          "b": "b"
+         },
+         {
+          "a": "b",
+          "b": "c"
+         },
+         {
+          "a": "c",
+          "b": "d"
+         }
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "k1",
+        "text": "« Et bonjour, Monsieur du Corbeau » : politesse",
+        "at": {
+         "zone": "calc"
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Puis il vante le plumage : « Que vous êtes joli ! ». Il flatte l'apparence du corbeau.",
+     "do": [
+      {
+       "do": "reveal",
+       "id": "strat",
+       "parts": [
+        "b",
+        "a0"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "k2",
+        "text": "« Que vous êtes joli ! » : éloge du plumage",
+        "at": {
+         "zone": "calc"
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Troisième temps : il parle de la voix, avec un petit mot bien choisi, le « si ». Qu'est-ce que ça provoque ?",
+     "do": [
+      {
+       "do": "reveal",
+       "id": "strat",
+       "parts": [
+        "c",
+        "a1"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "k3",
+        "text": "« Si votre ramage se rapporte à votre plumage »",
+        "at": {
+         "zone": "calc"
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Enfin, le corbeau, ravi, ouvre le bec pour chanter et laisse tomber sa proie.",
+     "do": [
+      {
+       "do": "reveal",
+       "id": "strat",
+       "parts": [
+        "d",
+        "a2"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "k4",
+        "text": "Le corbeau ouvre le bec : le fromage tombe.",
+        "at": {
+         "zone": "calc"
+        },
+        "size": "s"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Regardons de près le troisième temps. Pourquoi ce « si » est-il si malin ?",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "strat_c_b"
+      },
+      {
+       "do": "highlight",
+       "id": "strat_c"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Pourquoi le renard dit-il « si » ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Il pousse à prouver",
+     "Il insulte le corbeau",
+     "Il part sans rien dire"
+    ],
+    "hints": [
+     "Le renard n'affirme rien sur la voix : que reste-t-il à faire au corbeau ?"
+    ],
+    "solution": [
+     {
+      "say": "Le « si » lance un défi : le corbeau veut prouver que sa voix est belle, alors il chante.",
+      "do": [
+       {
+        "do": "highlight",
+        "id": "strat_d_b"
+       },
+       {
+        "do": "highlight",
+        "id": "strat_d"
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "sol2",
+         "text": "Le « si » est un défi que le corbeau relève.",
+         "at": {
+          "zone": "calc"
+         },
+         "size": "s"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "board": {
+    "id": "b3"
+   },
+   "beats": [
+    {
+     "say": "Je redessine la scène pour résumer. Le fromage est tombé, et le renard s'en saisit.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t3",
+        "text": "La chute et la leçon",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "circle",
+        "id": "fol3",
+        "cx": 190,
+        "cy": 410,
+        "r": 100,
+        "color": "#34495E",
+        "fill": "#C8E6C9"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "rect",
+        "id": "trk3",
+        "x": 170,
+        "y": 500,
+        "w": 40,
+        "h": 251,
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "gnd3",
+        "x1": 60,
+        "y1": 751,
+        "x2": 760,
+        "y2": 751,
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "ellipse",
+        "id": "cor3",
+        "cx": 190,
+        "cy": 295,
+        "rx": 34,
+        "ry": 22,
+        "color": "#34495E",
+        "fill": "#D5D8DC"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lcor3",
+        "text": "Corbeau",
+        "at": {
+         "near": "cor3",
+         "side": "above",
+         "gap": 8
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "La flèche montre la flatterie : elle part du renard, vise le corbeau, et c'est le fromage qui change de mains.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "ellipse",
+        "id": "ren3",
+        "cx": 560,
+        "cy": 715,
+        "rx": 70,
+        "ry": 36,
+        "color": "#34495E",
+        "fill": "#F5CBA7"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lren3",
+        "text": "Renard",
+        "at": {
+         "near": "ren3",
+         "side": "above",
+         "gap": 12
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "polygon",
+        "id": "fro3",
+        "points": [
+         [
+          476,
+          700
+         ],
+         [
+          510,
+          700
+         ],
+         [
+          493,
+          724
+         ]
+        ],
+        "closed": true,
+        "color": "#B05B00",
+        "fill": "#F9E79F"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lfro3",
+        "text": "fromage",
+        "at": {
+         "near": "fro3",
+         "side": "left",
+         "gap": 8
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "arrow",
+        "id": "arr3",
+        "x1": 480,
+        "y1": 650,
+        "x2": 252,
+        "y2": 288,
+        "color": "#B05B00"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lfl3",
+        "text": "flatterie",
+        "at": {
+         "near": "arr3",
+         "side": "right",
+         "gap": 16
+        },
+        "size": "s",
+        "color": "#B05B00"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le renard conclut par la morale de la fable : tout flatteur vit aux dépens de celui qui l'écoute.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "moral",
+        "text": "« Tout flatteur vit aux dépens de celui qui l'écoute »",
+        "at": {
+         "zone": "calc"
+        },
+        "size": "s"
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "fol3",
+      "trk3"
+     ],
+     "why": "le tronc touche le feuillage"
+    },
+    {
+     "ids": [
+      "trk3",
+      "gnd3"
+     ],
+     "why": "le tronc repose sur le sol"
+    },
+    {
+     "ids": [
+      "cor3",
+      "fol3"
+     ],
+     "why": "le corbeau est posé sur l'arbre"
+    },
+    {
+     "ids": [
+      "ren3",
+      "gnd3"
+     ],
+     "why": "le renard est posé sur le sol"
+    },
+    {
+     "ids": [
+      "fro3",
+      "ren3"
+     ],
+     "why": "le fromage est dans la gueule du renard"
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "À toi : que veut dire cette morale ?",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "moral"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Que veut dire cette morale ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Méfie-toi des flatteurs",
+     "Il faut chanter plus fort",
+     "Les renards sont gentils"
+    ],
+    "hints": [
+     "Qui a gagné quelque chose grâce aux compliments : le flatteur ou celui qui les reçoit ?"
+    ],
+    "solution": [
+     {
+      "say": "Le flatteur donne des compliments, mais c'est celui qui les écoute qui paie : ici, avec son fromage.",
+      "do": [
+       {
+        "do": "highlight",
+        "id": "arr3"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "En résumé, la stratégie du renard tient en trois gestes : flatter, défier, saisir.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "bilan",
+        "text": "Bilan : flatter, défier, saisir.",
+        "at": {
+         "zone": "calc"
+        },
+        "size": "s",
+        "color": "#008343"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "win",
+        "text": "gagné !",
+        "at": {
+         "near": "ren3",
+         "side": "right",
+         "gap": 16
+        },
+        "size": "s",
+        "color": "#008343"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Quant au corbeau, honteux et confus, il jure un peu tard qu'on ne l'y prendra plus.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "fin",
+        "text": "Corbeau : honteux et confus, mais trop tard.",
+        "at": {
+         "zone": "calc"
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "point",
+       "id": "cor3"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

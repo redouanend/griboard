@@ -1,0 +1,275 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Vitesse de montée de l'eau",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le réservoir",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s2",
+    "title": "Lien géométrique",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s3",
+    "title": "Mise en équation",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s4",
+    "title": "Calcul de la vitesse",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s5",
+    "title": "Conclusion",
+    "kind": "explain",
+    "dur": 20
+   }
+  ],
+  "consts": [
+   {
+    "name": "H",
+    "value": 10,
+    "unit": "ft"
+   },
+   {
+    "name": "R",
+    "value": 4,
+    "unit": "ft"
+   },
+   {
+    "name": "dVdt",
+    "value": 2,
+    "unit": "ft³/min"
+   }
+  ],
+  "zones": [
+   {
+    "id": "calc",
+    "x": 600,
+    "y": 150,
+    "w": 500,
+    "h": 600
+   },
+   {
+    "id": "q",
+    "x": 1000,
+    "y": 150,
+    "w": 500,
+    "h": 600
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "On a un réservoir conique de 10 pieds de haut et 4 pieds de rayon à la base.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "x1": 300.0,
+        "y1": 250.0,
+        "x2": 450.0,
+        "y2": 700.0,
+        "type": "line",
+        "id": "c1"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "x1": 615.0,
+        "y1": 250.0,
+        "x2": 450.0,
+        "y2": 700.0,
+        "type": "line",
+        "id": "c2"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "type": "ellipse",
+        "id": "rim",
+        "cx": 457.5,
+        "cy": 155.0,
+        "rx": 150.0,
+        "ry": 30.0
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "c1",
+      "c2"
+     ],
+     "why": "pointes du cône jointes"
+    },
+    {
+     "ids": [
+      "c1",
+      "rim"
+     ],
+     "why": "rebords joints"
+    },
+    {
+     "ids": [
+      "c2",
+      "rim"
+     ],
+     "why": "rebords joints"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "L'eau forme un petit cône intérieur. Par Thalès, le rayon r et la hauteur h sont liés.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "c1",
+        "c2",
+        "rim"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "thales",
+        "tex": "\\frac{r}{h} = \\frac{4}{10} \\Rightarrow r = 0{,}4 h",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Le volume est un tiers de pi r carré h. En remplaçant r, on obtient V en fonction de h.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "vol",
+        "tex": "V = \\frac{1}{3} \\pi (0{,}4 h)^2 h = \\frac{0{,}16}{3} \\pi h^3",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Dérivons par rapport au temps t, puis trouvons la vitesse quand h vaut 5 pieds.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "vol"
+       ]
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quelle est la valeur de dh/dt en ft/min quand h = 5 ft ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "number",
+     "value": 0.159,
+     "tol": 0.01,
+     "unit": "ft/min",
+     "expr": "dVdt / (0.16 * pi * 25)"
+    },
+    "hints": [
+     "La dérivée de V est 0.16 * pi * h² * dh/dt.",
+     "Remplacez V' par 2 et h par 5."
+    ],
+    "solution": [
+     {
+      "say": "En dérivant, on a V' = 0.16 * pi * h² * h'. Pour h=5, 0.16 * 25 donne 4.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "math",
+         "id": "calc_sol",
+         "tex": "2 = 4 \\pi \\frac{dh}{dt} \\Rightarrow \\frac{dh}{dt} = \\frac{1}{2\\pi}",
+         "at": {
+          "zone": "calc"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "La vitesse de montée est donc d'environ 0,16 pied par minute.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res",
+        "text": "dh/dt ≈ 0,16 ft/min",
+        "at": {
+         "zone": "calc"
+        },
+        "size": "l"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,415 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Le Corbeau et le Renard : la stratégie du renard",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "La situation",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s2",
+    "title": "Le premier mot",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s3",
+    "title": "Les trois temps",
+    "kind": "explain",
+    "dur": 45
+   },
+   {
+    "id": "s4",
+    "title": "Pourquoi la voix ?",
+    "kind": "question",
+    "dur": 45
+   },
+   {
+    "id": "s5",
+    "title": "La morale",
+    "kind": "explain",
+    "dur": 35
+   },
+   {
+    "id": "s6",
+    "title": "Le ressort de la ruse",
+    "kind": "question",
+    "dur": 40
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Nous allons commenter une fable de La Fontaine, Le Corbeau et le Renard, et chercher la stratégie du renard.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Le Corbeau et le Renard",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Au début, le corbeau est perché sur un arbre, un fromage au bec.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "situation",
+        "items": [
+         "Un corbeau tient un fromage au bec.",
+         "Un renard a faim et veut ce fromage.",
+         "Le renard ne peut pas l'attraper de force."
+        ],
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le renard n'attaque pas. Il va chercher un autre moyen pour arriver à ses fins.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "ruse",
+        "text": "Son moyen : la ruse, par les mots.",
+        "at": {
+         "zone": "left"
+        },
+        "color": "#B05B00"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Premier indice : comment le renard s'adresse-t-il au corbeau ? Repère le mot qui le tient à distance.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "vers1",
+        "text": "« Maître Corbeau, sur un arbre perché… »",
+        "at": {
+         "zone": "left"
+        },
+        "size": "s"
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quel titre le renard emploie-t-il pour appeler le corbeau ?",
+    "at": {
+     "zone": "right"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "Monsieur le Corbeau",
+     "Maître Corbeau",
+     "Mon cher ami",
+     "Ma belle"
+    ],
+    "hints": [
+     "Relis le premier vers qui s'adresse au corbeau.",
+     "Le titre est celui d'un personnage qui a de l'autorité."
+    ],
+    "solution": [
+     {
+      "say": "Maître Corbeau : ce titre flatte, il place le corbeau au-dessus de lui.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "sol2",
+         "text": "« Maître » flatte : le renard se rabaisse.",
+         "at": {
+          "zone": "left"
+         },
+         "color": "#008343"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "board": {
+    "id": "b2"
+   },
+   "beats": [
+    {
+     "say": "La stratégie se fait en trois temps. Le renard commence par flatter la personne.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title2",
+        "text": "Les trois temps de la ruse",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "temps",
+        "items": [
+         "1. Il flatte : « Hé ! bonjour, Monsieur du Corbeau ».",
+         "2. Il loue la beauté : « Que vous êtes joli ! »",
+         "3. Il loue la voix : « Dites-moi seulement un petit mot. »"
+        ],
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Il ne demande rien tout de suite. Il laisse le corbeau se croire admiré.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "attente",
+        "text": "Il ne demande rien d'abord.",
+        "at": {
+         "zone": "left"
+        },
+        "color": "#B05B00"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Pourquoi le renard passe-t-il de la beauté à la voix ? Pense à ce que le corbeau doit faire pour chanter.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "voix",
+        "text": "« Dites-moi seulement un petit mot. »",
+        "at": {
+         "zone": "left"
+        },
+        "size": "s"
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Pourquoi le renard veut-il que le corbeau chante ?",
+    "at": {
+     "zone": "right"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Pour qu'il ouvre le bec",
+     "Pour qu'il s'envole",
+     "Pour qu'il se taise",
+     "Pour qu'il parte"
+    ],
+    "hints": [
+     "Un corbeau qui chante doit d'abord ouvrir quoi ?",
+     "Regarde ce que le corbeau tient au bec."
+    ],
+    "solution": [
+     {
+      "say": "Pour chanter, le corbeau ouvre le bec, et le fromage tombe : c'est le piège.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "piege",
+         "text": "Bec ouvert = fromage à terre.",
+         "at": {
+          "zone": "left"
+         },
+         "color": "#008343"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "board": {
+    "id": "b3"
+   },
+   "beats": [
+    {
+     "say": "La Fontaine tire une leçon de cette ruse dans les derniers vers de la fable.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "morale_t",
+        "text": "La morale",
+        "at": {
+         "zone": "left"
+        },
+        "size": "l"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Il écrit que tout flatteur vit aux dépens de celui qui l'écoute.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#B05B00",
+        "type": "text",
+        "id": "morale",
+        "text": "« Tout flatteur vit aux dépens de celui qui l'écoute. »",
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le renard vit de la flatterie, et le corbeau paie avec son fromage.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "cout",
+        "text": "Le flatteur gagne, celui qui écoute paie.",
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Pour finir, résume la stratégie du renard en une expression.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "resume",
+        "text": "Repère le ressort de la fable.",
+        "at": {
+         "zone": "left"
+        },
+        "size": "s"
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quelle expression résume le mieux la stratégie du renard ?",
+    "at": {
+     "zone": "right"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "Attaquer de front",
+     "Flatter pour tromper",
+     "Fuir le corbeau",
+     "Demander de l'aide"
+    ],
+    "hints": [
+     "Relis la morale de la fable.",
+     "Le renard ne force pas, il ...."
+    ],
+    "solution": [
+     {
+      "say": "Le renard flatte pour tromper : sa ruse repose sur les mots, pas sur la force.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "text",
+         "id": "concl",
+         "text": "Conclusion : flatter pour tromper.",
+         "at": {
+          "zone": "left"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,400 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Charge d'un condensateur : u_C(t) et la constante de temps",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le circuit",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s2",
+    "title": "La tension qui monte",
+    "kind": "explain",
+    "dur": 45
+   },
+   {
+    "id": "s3",
+    "title": "La constante de temps",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s4",
+    "title": "La tension à t = τ",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s5",
+    "title": "Conclusion",
+    "kind": "explain",
+    "dur": 25
+   }
+  ],
+  "consts": [
+   {
+    "name": "R",
+    "value": 1000,
+    "unit": "Ω"
+   },
+   {
+    "name": "C",
+    "value": 0.0001,
+    "unit": "F"
+   },
+   {
+    "name": "E",
+    "value": 5,
+    "unit": "V"
+   }
+  ],
+  "vars": [
+   {
+    "name": "t",
+    "unit": "s",
+    "init": 0,
+    "min": 0,
+    "max": 0.5
+   }
+  ],
+  "defs": [
+   {
+    "name": "tau",
+    "expr": "R * C",
+    "unit": "s"
+   },
+   {
+    "name": "uc",
+    "expr": "E * (1 - exp(-t / tau))",
+    "unit": "V"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "On branche une résistance, un condensateur et une pile de cinq volts en boucle.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Charge d'un condensateur",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "polygon",
+        "id": "circ",
+        "points": [
+         [
+          900,
+          260
+         ],
+         [
+          1300,
+          260
+         ],
+         [
+          1300,
+          520
+         ],
+         [
+          900,
+          520
+         ]
+        ],
+        "closed": true,
+        "color": "#34495E"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Les valeurs de l'énoncé sont écrites à gauche : elles nous serviront tout de suite.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "data",
+        "items": [
+         "Résistance R = 1 kΩ",
+         "Condensateur C = 100 µF",
+         "Pile E = 5 V"
+        ],
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Au départ le condensateur est vide, donc sa tension est nulle. Puis elle monte, de plus en plus lentement.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "circ"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "axes",
+        "id": "ax",
+        "x": 640,
+        "y": 240,
+        "w": 880,
+        "h": 400,
+        "xr": [
+         0,
+         0.5
+        ],
+        "yr": [
+         0,
+         5.5
+        ],
+        "xlabel": "t (s)",
+        "ylabel": "u_C (V)",
+        "width": 2
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "curve",
+        "id": "curve",
+        "on": "ax",
+        "fn": "5 * (1 - exp(-x / 0.1))",
+        "domain": [
+         0,
+         "t"
+        ],
+        "color": "#2E86C1"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "point",
+        "id": "pt",
+        "on": "ax",
+        "x": "t",
+        "y": "uc",
+        "color": "#2E86C1"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le temps passe : la tension se rapproche de la pile sans jamais la dépasser.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "t",
+       "to": 0.5,
+       "dur": 8,
+       "ease": "linear"
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "pt",
+      "curve"
+     ],
+     "why": "le point suit la courbe"
+    },
+    {
+     "ids": [
+      "curve",
+      "ax"
+     ],
+     "why": "la courbe est dans son repère"
+    },
+    {
+     "ids": [
+      "pt",
+      "ax"
+     ],
+     "why": "le point part de l'origine du repère"
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Avant de tracer, calcule la constante de temps : tau égale R fois C.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "t",
+       "to": 0,
+       "dur": 1
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Combien vaut la constante de temps τ = R × C, en secondes ?",
+    "at": {
+     "zone": "right"
+    },
+    "answer": {
+     "type": "number",
+     "value": 0.1,
+     "tol": 0.001,
+     "unit": "s",
+     "expr": "R * C"
+    },
+    "hints": [
+     "Convertis d'abord : 1 kΩ vaut 1000 Ω et 100 µF vaut 0,0001 F.",
+     "Multiplie 1000 par 0,0001."
+    ],
+    "solution": [
+     {
+      "say": "Mille ohms fois cent microfarads donne une dixième de seconde.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "math",
+         "id": "f_tau",
+         "tex": "\\tau = R \\times C = 1000 \\times 100\\times10^{-6} = 0{,}1 \\text{ s}",
+         "at": {
+          "zone": "left"
+         },
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "R * C",
+           "value": 0.1
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Regardons la tension à t égal τ, c'est-à-dire après une dixième de seconde.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "t",
+       "to": 0.1,
+       "dur": 3,
+       "ease": "linear"
+      },
+      {
+       "do": "highlight",
+       "id": "pt"
+      }
+     ]
+    },
+    {
+     "say": "Elle vaut environ trois virgule seize volts : elle a atteint près de deux tiers de la pile.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_val",
+        "tex": "u_C(\\tau) = E\\,(1 - e^{-1}) \\approx 3{,}16 \\text{ V}",
+        "at": {
+         "zone": "right"
+        },
+        "color": "#008343",
+        "role": "result",
+        "checks": [
+         {
+          "expr": "E * (1 - exp(-1))",
+          "value": 3.16,
+          "tol": 0.01
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Donc la tension suit cette formule, où t est le temps et tau la constante de temps.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "f_val"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_law",
+        "tex": "u_C(t) = E\\,(1 - e^{-t/\\tau})",
+        "at": {
+         "zone": "right"
+        },
+        "color": "#1A77B2"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Plus le temps passe, plus l'exponentielle s'éteint, et la tension tend vers cinq volts.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "t",
+       "to": 0.5,
+       "dur": 6,
+       "ease": "linear"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
