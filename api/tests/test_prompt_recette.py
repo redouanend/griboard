@@ -28,6 +28,8 @@ def test_index_is_stable_and_lists_every_element_and_symbol():
         assert f"`lib:{name}`" in block
     for kind in ENGINE_TYPES | {"text", "math", "list", "note", "use", "axes", "curve", "group"}:
         assert f"- `{kind}`" in block
+    # every symbol comes with its measured extent around the origin
+    assert block.count("; emprise x ") == len(library())
     # no geometry of the symbols, and fields filled by the code are hidden
     assert '"d":' not in block and "anchors:" not in block and "of?" not in block
 
@@ -38,9 +40,10 @@ def test_prompt_is_up_to_date():
     assert cli(["index", "--check"]) == 0
 
 
-def test_prompt_size_without_examples_stays_under_8000_tokens():
+def test_prompt_size_without_examples_stays_under_9500_tokens():
+    # v2 (recette of S07): measured extents and layout rules added; the prompt is cached
     sizes = prompt.prompt_sizes(prompt.PROMPT_FILE.read_text(encoding="utf-8"))
-    assert sizes["tokens_without_examples"] < 8000
+    assert sizes["tokens_without_examples"] < 9500
     assert sizes["tokens"] > sizes["tokens_without_examples"]
 
 

@@ -5,7 +5,9 @@ and the library without hand copying (the CI checks they are up to date):
 
 - `index`: a compact signature of every element (from the Pydantic models: field names,
   `?` = optional, choices), then the built-in symbols (`lib:` names, French aliases,
-  parameters with their choices or bounds, anchor points, where the origin is). No geometry.
+  parameters with their choices or bounds, anchor points, where the origin is, and the
+  extent of the drawing around the origin at scale 1 with the default parameters, measured
+  by the validator, so the model can leave room around a symbol). No other geometry.
 - `exemples`: the annexed example scenarios, one header line then one line per beat.
 
 `uv run python -m app.scenario.cli index [--write | --check]`.
@@ -134,7 +136,59 @@ def _origin(doc: str) -> str:
     return f" ; origine {m.group(0).split(' ', 1)[1].strip()}" if m else ""
 
 
+def symbol_extents() -> dict[str, tuple[int, int, int, int]]:
+    """Ink box (x0, x1, y0, y1) of every built-in symbol around its origin, scale 1, default
+    parameters, as the validator measures it (rounded to the pixel)."""
+    from .check import validate_scenario as check_scenario
+    from .validate import _Pass, _Shared
+
+    names = sorted(library())
+    out: dict[str, tuple[int, int, int, int]] = {}
+    ox, oy = 800, 450
+    for start in range(0, len(names), 18):  # at most 20 steps per scenario
+        chunk = names[start : start + 18]
+        plan, steps = [], []
+        for i, name in enumerate(chunk):
+            do: list[dict] = [
+                {
+                    "do": "draw",
+                    "el": {"type": "use", "id": f"u{i}", "symbol": f"lib:{name}", "x": ox, "y": oy},
+                }
+            ]
+            if i:
+                do.insert(0, {"do": "erase", "ids": [f"u{i - 1}"]})
+            plan.append({"id": f"s{i + 1}", "title": name, "kind": "explain", "dur": 10})
+            step = {"id": f"s{i + 1}", "kind": "explain", "beats": [{"say": "Voici.", "do": do}]}
+            if i == 0:
+                step["board"] = {"id": "b1"}
+            steps.append(step)
+        raw = {
+            "header": {
+                "version": 1,
+                "lang": "fr",
+                "title": "Emprises",
+                "mode": "notion",
+                "plan": plan,
+            },
+            "steps": steps,
+        }
+        p = _Pass(check_scenario(raw, complete=True), 0, _Shared())
+        for i, name in enumerate(chunk):
+            d = p.drawn[f"u{i}"]
+            ink = p.ink(f"u{i}", dict(d.values or {}), d.step, d.beat)
+            b = ink.bbox if ink else None
+            if b is not None:
+                out[name] = (
+                    round(b.x - ox),
+                    round(b.x + b.w - ox),
+                    round(b.y - oy),
+                    round(b.y + b.h - oy),
+                )
+    return out
+
+
 def symbol_index() -> list[str]:
+    extents = symbol_extents()
     lines, domain = [], None
     for name, sym in sorted(library().items(), key=lambda kv: (kv[1]["domain"], kv[0])):
         if sym["domain"] != domain:
@@ -150,7 +204,11 @@ def symbol_index() -> list[str]:
             parts.append(f"— {params}")
         if anchors:
             parts.append(f"— accroches : {anchors}")
-        lines.append(" ".join(parts) + _origin(sym.get("doc", "")))
+        extent = ""
+        if name in extents:
+            x0, x1, y0, y1 = extents[name]
+            extent = f" ; emprise x {x0}..{x1}, y {y0}..{y1}"
+        lines.append(" ".join(parts) + _origin(sym.get("doc", "")) + extent)
     return lines
 
 

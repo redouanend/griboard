@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 30/11/2026, fin de S07 (fusionnée dans `main`) ; les 16 scénarios de recette sont écrits et poussés. Prochaine étape : **Redouane lance `.\scripts\recette.ps1`** et renvoie `docs/recette/RAPPORT.md` et les captures, puis notation et correction du prompt, puis **S08**._
+_Dernière mise à jour : 30/11/2026, recette de S07 : prompt v2, 16/16 scénarios valides côté géométrie (validateur complet lancé dans le chat, sans les calculs). Prochaine étape : **Redouane lance `.\scripts\recette.ps1`** (calculs et captures) et renvoie `docs/recette/RAPPORT.md` et les captures ; puis notation sur la grille, puis **S08**._
 
 ## Fait
 - Docs de départ (S00) : `CLAUDE.md`, `docs/*`, réglages du dépôt.
@@ -107,13 +107,19 @@ _Dernière mise à jour : 30/11/2026, fin de S07 (fusionnée dans `main`) ; les 
 - `npm run e2e` complet toujours pas relancé (mémoire limitée).
 
 ## Reste de S07
-- Scénarios 02 à 16 écrits dans le chat (structure OK pour les 16 ; géométrie, LaTeX et `checks` à vérifier par `recette.ps1`). Points flous du prompt relevés par les rédacteurs : `docs/recette/AMBIGUITES.md` (les plus fréquents : `id` obligatoire dans `header.symbols`, `at: {"center"}` non documenté, taille et origine des symboles et moteurs, indexation `a<k>`/`r<i>`, limites non écrites : 20 `overlaps`, 4 `links`). Bug repéré : `flow` avec `gap` < 30 disparaît avec une erreur trompeuse.
-- Énoncé n° 2 (cône) très proche de l'exemple `cone` mis en annexe du prompt (et n° 4 / n° 9 proches des exemples `pont` / `gradient`, absents du prompt) : la note de l'énoncé 2 sera flattée ; à garder en tête pendant la notation.
-- Taille en jetons **estimée** (3,2 caractères par jeton), pas comptée par le tokenizer de Claude (pas d'appel d'API) ; à mesurer en S08 avec `count_tokens`.
+- **Recette** : 1re passe 4/16 (prompt v1) ; après reprises et prompt v2, 16/16 valides côté géométrie, contraste et LaTeX. Reste à vérifier sur le PC : les calculs (`checks`, réponses), puis les captures, puis la notation (moyenne ≥ 4/5, aucun faux calcul). Notes des rédacteurs : `docs/recette/AMBIGUITES.md`.
+- Énoncé n° 2 (cône) très proche de l'exemple `cone` du prompt : sa note sera flattée.
+- Taille en jetons **estimée** (3,2 caractères par jeton) : ≈ 8 800 hors exemples pour la v2 ; à mesurer en S08 avec `count_tokens`.
+- **Défauts du validateur repérés pendant la recette** (à corriger en S08, avec la boucle de reprise) :
+  - `flow` avec `gap` < 30 : le moteur disparaît et l'erreur dit « no engine 'x' drawn before » à l'étape suivante, au lieu d'une erreur de schéma sur `gap` ;
+  - la correction « autre zone » et la suggestion `use zone left` ne regardent pas ce que la zone contient déjà (cascade de chevauchements, cas 04 et 08) ;
+  - les messages ne donnent ni la boîte d'un moteur ni la nature des corrections automatiques renvoyées au modèle : les ajouter au rapport de reprise aiderait ;
+  - `\top`, `\odot` refusés (le prompt donne `^{T}`, `\circ`) : les ajouter à la liste blanche si la calibration le permet ;
+  - index : « origine = haut) » (parenthèse en trop dans `_origin`).
 - La barre « Pose une question… » de l'écran de leçon apparaît sur les captures (en bas, dans la bande du sous-titre).
 
 ## Prochaine session
-- **Recette dans le chat du Projet** : les 16 scénarios sont dans `docs/recette/scenarios/` ; Redouane lance `.\scripts\recette.ps1` et renvoie `RAPPORT.md` et les captures (`docs/recette/README.md`) ; Claude note, corrige le prompt, 2 reprises au plus. Seuil : moyenne ≥ 4/5, ≥ 14/16 valides, aucun faux calcul.
+- **Recette dans le chat du Projet** : les 16 scénarios (v2) sont dans `docs/recette/scenarios/` ; Redouane lance `.\scripts\recette.ps1` et renvoie `RAPPORT.md` et les captures (`docs/recette/README.md`) ; Claude note, corrige le prompt, 2 reprises au plus. Seuil : moyenne ≥ 4/5, ≥ 14/16 valides, aucun faux calcul.
 - Puis **S08** : vrais adaptateurs, comparaison des modèles (budget 15 $), reprise automatique avec `docs/PROMPT_REPRISE.md`.
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13).
 

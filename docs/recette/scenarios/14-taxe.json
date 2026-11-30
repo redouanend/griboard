@@ -7,119 +7,104 @@
     "plan": [
       {
         "id": "s1",
-        "title": "Le marché",
+        "title": "Le marché sans taxe",
         "kind": "explain",
         "dur": 40
       },
       {
         "id": "s2",
-        "title": "L'équilibre sans taxe",
+        "title": "Où se croisent les courbes ?",
         "kind": "question",
         "dur": 45
       },
       {
         "id": "s3",
-        "title": "Les surplus sans taxe",
+        "title": "Les surplus",
         "kind": "explain",
-        "dur": 45
+        "dur": 50
       },
       {
         "id": "s4",
         "title": "La taxe décale l'offre",
         "kind": "explain",
-        "dur": 45
-      },
-      {
-        "id": "s5",
-        "title": "La quantité avec la taxe",
-        "kind": "question",
         "dur": 50
       },
       {
-        "id": "s6",
-        "title": "Qui paie la taxe ?",
-        "kind": "explain",
+        "id": "s5",
+        "title": "Le nouvel équilibre",
+        "kind": "question",
         "dur": 45
       },
       {
-        "id": "s7",
-        "title": "Les surplus après la taxe",
+        "id": "s6",
+        "title": "Qui gagne, qui perd ?",
         "kind": "explain",
+        "dur": 55
+      },
+      {
+        "id": "s7",
+        "title": "La perte sèche",
+        "kind": "question",
         "dur": 45
       },
       {
         "id": "s8",
-        "title": "La perte sèche",
-        "kind": "question",
-        "dur": 50
-      },
-      {
-        "id": "s9",
-        "title": "Conclusion",
+        "title": "Le bilan",
         "kind": "explain",
-        "dur": 35
+        "dur": 40
       }
     ],
     "consts": [
       {
-        "name": "a",
+        "name": "pd",
         "value": 100,
         "unit": "€"
       },
       {
-        "name": "b",
-        "value": 10,
+        "name": "ps",
+        "value": 20,
         "unit": "€"
       },
       {
-        "name": "k",
-        "value": 0.5
-      },
-      {
-        "name": "t",
-        "value": 15,
+        "name": "taxe",
+        "value": 20,
         "unit": "€"
       }
     ],
     "vars": [
       {
-        "name": "tau",
+        "name": "tx",
         "unit": "€",
         "init": 0,
         "min": 0,
-        "max": 15
+        "max": 20
       }
     ],
     "defs": [
       {
         "name": "qt",
-        "expr": "(a - b - tau) / (1 + k)"
+        "expr": "(pd - ps - tx) / 2"
       },
       {
-        "name": "pc",
-        "expr": "a - qt",
-        "unit": "€"
-      },
-      {
-        "name": "pp",
-        "expr": "pc - tau",
+        "name": "pt",
+        "expr": "pd - qt",
         "unit": "€"
       }
     ],
     "zones": [
       {
-        "id": "calc",
-        "x": 824,
+        "id": "q",
+        "x": 760,
         "y": 128,
-        "w": 752,
-        "h": 482
+        "w": 816,
+        "h": 180
       },
       {
-        "id": "q",
-        "x": 824,
-        "y": 628,
-        "w": 752,
-        "h": 176
+        "id": "calc",
+        "x": 760,
+        "y": 324,
+        "w": 816,
+        "h": 480
       }
     ]
   },
@@ -132,7 +117,7 @@
       },
       "beats": [
         {
-          "say": "On étudie une taxe sur un marché ; je choisis moi-même des droites simples pour l'offre et la demande.",
+          "say": "Je choisis un marché simple : la demande est P égale cent moins Q, l'offre P égale vingt plus Q.",
           "do": [
             {
               "do": "draw",
@@ -148,24 +133,23 @@
             },
             {
               "do": "draw",
+              "fade": true,
               "el": {
                 "type": "note",
                 "id": "data",
                 "title": "Données (choisies)",
                 "lines": [
                   "Demande : P = 100 - Q",
-                  "Offre : P = 10 + 0,5Q",
-                  "Taxe : t = 15 € par unité",
-                  "payée par le vendeur",
+                  "Offre : P = 20 + Q",
+                  "Taxe : 20 € par unité vendue",
                   "P en euros, Q en unités"
                 ]
-              },
-              "fade": true
+              }
             }
           ]
         },
         {
-          "say": "Voici la demande : plus le prix est bas, plus les acheteurs veulent de quantité.",
+          "say": "Je trace le prix en hauteur et la quantité échangée en largeur.",
           "do": [
             {
               "do": "draw",
@@ -173,34 +157,39 @@
                 "type": "axes",
                 "id": "ax",
                 "x": 110,
-                "y": 220,
-                "w": 620,
-                "h": 520,
+                "y": 190,
+                "w": 560,
+                "h": 500,
                 "xr": [
                   0,
-                  110
+                  100
                 ],
                 "yr": [
                   0,
-                  110
+                  100
                 ],
                 "xlabel": "Q (unités)",
                 "ylabel": "P (€)",
                 "width": 2
               }
-            },
+            }
+          ]
+        },
+        {
+          "say": "La demande descend : plus c'est cher, moins les acheteurs en veulent.",
+          "do": [
             {
               "do": "draw",
               "el": {
                 "type": "curve",
                 "id": "dem",
                 "on": "ax",
-                "fn": "a - x",
+                "fn": "pd - x",
                 "domain": [
                   0,
                   100
                 ],
-                "color": "#34495E"
+                "color": "#1A77B2"
               }
             },
             {
@@ -208,32 +197,32 @@
               "el": {
                 "type": "text",
                 "id": "lbl_d",
-                "text": "D",
+                "text": "Demande",
                 "at": {
                   "center": [
-                    690,
-                    700
+                    660,
+                    590
                   ]
                 },
                 "size": "s",
-                "color": "#34495E"
+                "color": "#1A77B2"
               }
             }
           ]
         },
         {
-          "say": "Et voici l'offre : plus le prix est haut, plus les vendeurs veulent vendre.",
+          "say": "L'offre monte : plus c'est cher, plus les vendeurs ont envie de vendre.",
           "do": [
             {
               "do": "draw",
               "el": {
                 "type": "curve",
-                "id": "off",
+                "id": "sup",
                 "on": "ax",
-                "fn": "b + k * x",
+                "fn": "ps + x",
                 "domain": [
                   0,
-                  110
+                  80
                 ],
                 "color": "#34495E"
               }
@@ -243,20 +232,16 @@
               "el": {
                 "type": "text",
                 "id": "lbl_o",
-                "text": "O",
+                "text": "Offre",
                 "at": {
                   "center": [
-                    755,
-                    432
+                    615,
+                    225
                   ]
                 },
                 "size": "s",
                 "color": "#34495E"
               }
-            },
-            {
-              "do": "point",
-              "id": "off"
             }
           ]
         }
@@ -267,21 +252,21 @@
             "dem",
             "ax"
           ],
-          "why": "les courbes sont dans leur repère et se croisent"
+          "why": "la demande est tracée dans son repère"
+        },
+        {
+          "ids": [
+            "sup",
+            "ax"
+          ],
+          "why": "l'offre est tracée dans son repère"
         },
         {
           "ids": [
             "dem",
-            "off"
+            "sup"
           ],
-          "why": "les courbes sont dans leur repère et se croisent"
-        },
-        {
-          "ids": [
-            "off",
-            "ax"
-          ],
-          "why": "les courbes sont dans leur repère et se croisent"
+          "why": "les deux courbes se croisent à l'équilibre"
         }
       ]
     },
@@ -290,7 +275,7 @@
       "kind": "question",
       "beats": [
         {
-          "say": "Avant la taxe, cherche le point où les deux courbes se croisent.",
+          "say": "À toi : au croisement, acheteurs et vendeurs sont d'accord. Trouve la quantité échangée.",
           "do": [
             {
               "do": "point",
@@ -300,36 +285,58 @@
         }
       ],
       "question": {
-        "ask": "Combien vaut Q* sans taxe ?",
+        "ask": "Quelle quantité $Q^*$ s'échange au croisement ?",
         "at": {
           "zone": "q"
         },
         "answer": {
           "type": "number",
-          "value": 60,
+          "value": 40,
           "tol": 0,
-          "expr": "(a - b) / (1 + k)"
+          "expr": "(pd - ps) / 2"
         },
         "hints": [
-          "À l'équilibre, le prix de la demande égale celui de l'offre : écris 100 - Q = 10 + 0,5Q.",
-          "Regroupe les Q d'un côté : tu dois trouver 1,5Q = 90."
+          "Au croisement, le prix de la demande égale le prix de l'offre.",
+          "Résous 100 - Q = 20 + Q."
         ],
         "solution": [
           {
-            "say": "Cent moins Q égale dix plus zéro virgule cinq Q, donc un virgule cinq Q vaut quatre-vingt-dix, et Q étoile vaut soixante.",
+            "say": "Au croisement, les deux prix sont égaux : cent moins Q égale vingt plus Q.",
             "do": [
               {
                 "do": "draw",
                 "el": {
                   "type": "text",
-                  "id": "sol1",
-                  "text": "100 - Q = 10 + 0,5Q donc Q* = 60",
+                  "id": "eq1",
+                  "text": "100 - Q = 20 + Q",
+                  "at": {
+                    "zone": "calc"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "say": "Donc deux Q égale quatre-vingts : Q étoile vaut quarante, et le prix soixante euros.",
+            "do": [
+              {
+                "do": "draw",
+                "el": {
+                  "type": "text",
+                  "id": "eq2",
+                  "text": "donc Q* = 40 et P* = 60 €",
                   "at": {
                     "zone": "calc"
                   },
+                  "color": "#008343",
+                  "role": "result",
                   "checks": [
                     {
-                      "expr": "(a - b) / (1 + k)",
+                      "expr": "(pd - ps) / 2",
+                      "value": 40
+                    },
+                    {
+                      "expr": "pd - (pd - ps) / 2",
                       "value": 60
                     }
                   ]
@@ -345,51 +352,28 @@
       "kind": "explain",
       "beats": [
         {
-          "say": "Sans taxe, on échange soixante unités au prix de quarante euros : c'est l'équilibre.",
+          "say": "Voici l'équilibre : quarante unités vendues à soixante euros chacune.",
           "do": [
             {
               "do": "draw",
               "el": {
                 "type": "point",
-                "id": "e0",
+                "id": "e",
                 "on": "ax",
-                "x": 60,
-                "y": 40,
-                "color": "#34495E"
-              }
-            },
-            {
-              "do": "point",
-              "id": "e0"
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "eq0",
-                "text": "Sans taxe : Q* = 60, P* = 40 €",
-                "at": {
-                  "zone": "calc"
-                },
-                "checks": [
-                  {
-                    "expr": "(a - b) / (1 + k)",
-                    "value": 60
-                  },
-                  {
-                    "expr": "a - (a - b) / (1 + k)",
-                    "value": 40
-                  }
-                ]
+                "x": 40,
+                "y": 60,
+                "color": "#008343",
+                "role": "result"
               }
             }
           ]
         },
         {
-          "say": "Le surplus des consommateurs, c'est ce qu'ils étaient prêts à payer en plus : le triangle bleu.",
+          "say": "Les acheteurs étaient prêts à payer plus : ce gain, en bleu, c'est le surplus des consommateurs.",
           "do": [
             {
               "do": "draw",
+              "fade": true,
               "el": {
                 "type": "polygon",
                 "id": "cs",
@@ -401,30 +385,321 @@
                   ],
                   [
                     0,
-                    "pc"
+                    60
                   ],
                   [
-                    "qt",
-                    "pc"
+                    40,
+                    60
                   ]
                 ],
                 "fill": "#AED6F1",
-                "fill_opacity": 0.7,
-                "color": "#2E86C1",
-                "width": 1
-              },
-              "fade": true
+                "fill_opacity": 0.75,
+                "color": "#1A77B2",
+                "width": 2
+              }
             },
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "lbl_cs",
+                "id": "lbl_sc",
                 "text": "SC",
                 "at": {
                   "center": [
-                    200,
-                    430
+                    180,
+                    323
+                  ]
+                },
+                "size": "s",
+                "color": "#1A77B2"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Les vendeurs auraient accepté moins : leur gain, en vert, c'est le surplus des producteurs.",
+          "do": [
+            {
+              "do": "draw",
+              "fade": true,
+              "el": {
+                "type": "polygon",
+                "id": "ps0",
+                "on": "ax",
+                "points": [
+                  [
+                    0,
+                    60
+                  ],
+                  [
+                    0,
+                    20
+                  ],
+                  [
+                    40,
+                    60
+                  ]
+                ],
+                "fill": "#A9DFBF",
+                "fill_opacity": 0.75,
+                "color": "#008343",
+                "width": 2
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_sp",
+                "text": "SP",
+                "at": {
+                  "center": [
+                    180,
+                    457
+                  ]
+                },
+                "size": "s",
+                "color": "#008343"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Chaque aire est un triangle : quarante fois quarante divisé par deux, huit cents euros.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "sc_val",
+                "text": "SC = 40 × 40 / 2 = 800 €",
+                "at": {
+                  "zone": "calc"
+                },
+                "color": "#1A77B2",
+                "checks": [
+                  {
+                    "expr": "(pd - ps) / 2",
+                    "value": 40
+                  },
+                  {
+                    "expr": "((pd - ps) / 2)^2 / 2",
+                    "value": 800
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "sp_val",
+                "text": "SP = 40 × 40 / 2 = 800 €",
+                "at": {
+                  "zone": "calc"
+                },
+                "color": "#008343",
+                "checks": [
+                  {
+                    "expr": "pd - (pd - ps) / 2 - ps",
+                    "value": 40
+                  },
+                  {
+                    "expr": "((pd - ps) / 2)^2 / 2",
+                    "value": 800
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Sans taxe, le marché crée donc mille six cents euros de surplus au total.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "tot0",
+                "text": "Total : 1600 €",
+                "at": {
+                  "zone": "calc"
+                },
+                "color": "#008343",
+                "role": "result",
+                "checks": [
+                  {
+                    "expr": "((pd - ps) / 2)^2",
+                    "value": 1600
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "e",
+            "dem"
+          ],
+          "why": "l'équilibre est sur la demande"
+        },
+        {
+          "ids": [
+            "e",
+            "sup"
+          ],
+          "why": "l'équilibre est sur l'offre"
+        },
+        {
+          "ids": [
+            "e",
+            "cs"
+          ],
+          "why": "l'équilibre est un sommet du surplus"
+        },
+        {
+          "ids": [
+            "e",
+            "ps0"
+          ],
+          "why": "l'équilibre est un sommet du surplus"
+        },
+        {
+          "ids": [
+            "cs",
+            "dem"
+          ],
+          "why": "la demande borde le surplus des consommateurs"
+        },
+        {
+          "ids": [
+            "cs",
+            "sup"
+          ],
+          "why": "le surplus touche l'offre à l'équilibre"
+        },
+        {
+          "ids": [
+            "cs",
+            "ax"
+          ],
+          "why": "le surplus part de l'axe des prix"
+        },
+        {
+          "ids": [
+            "cs",
+            "ps0"
+          ],
+          "why": "les deux surplus se partagent la ligne du prix"
+        },
+        {
+          "ids": [
+            "ps0",
+            "sup"
+          ],
+          "why": "l'offre borde le surplus des producteurs"
+        },
+        {
+          "ids": [
+            "ps0",
+            "dem"
+          ],
+          "why": "le surplus touche la demande à l'équilibre"
+        },
+        {
+          "ids": [
+            "ps0",
+            "ax"
+          ],
+          "why": "le surplus part de l'axe des prix"
+        },
+        {
+          "ids": [
+            "lbl_sc",
+            "cs"
+          ],
+          "why": "étiquette posée sur l'aire"
+        },
+        {
+          "ids": [
+            "lbl_sp",
+            "ps0"
+          ],
+          "why": "étiquette posée sur l'aire"
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "kind": "explain",
+      "board": {
+        "id": "b2"
+      },
+      "beats": [
+        {
+          "say": "L'État ajoute maintenant une taxe de vingt euros sur chaque unité, payée par les vendeurs.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title2",
+                "text": "La taxe décale l'offre",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "axes",
+                "id": "ax2",
+                "x": 110,
+                "y": 240,
+                "w": 560,
+                "h": 470,
+                "xr": [
+                  0,
+                  100
+                ],
+                "yr": [
+                  0,
+                  100
+                ],
+                "xlabel": "Q (unités)",
+                "ylabel": "P (€)",
+                "width": 2
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "curve",
+                "id": "dem2",
+                "on": "ax2",
+                "fn": "pd - x",
+                "domain": [
+                  0,
+                  100
+                ],
+                "color": "#1A77B2"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_d2",
+                "text": "Demande",
+                "at": {
+                  "center": [
+                    675,
+                    625
                   ]
                 },
                 "size": "s",
@@ -434,319 +709,131 @@
             {
               "do": "draw",
               "el": {
-                "type": "text",
-                "id": "cs0",
-                "text": "SC = 60 × 60 / 2 = 1800 €",
-                "at": {
-                  "zone": "calc"
-                },
-                "color": "#1A77B2",
-                "checks": [
-                  {
-                    "expr": "(a - 40) * 60 / 2",
-                    "value": 1800
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "say": "Le surplus des producteurs, c'est ce qu'ils gagnent au-dessus de leur coût : le triangle vert.",
-          "do": [
-            {
-              "do": "draw",
-              "el": {
-                "type": "polygon",
-                "id": "ps",
-                "on": "ax",
-                "points": [
-                  [
-                    0,
-                    10
-                  ],
-                  [
-                    0,
-                    "pp"
-                  ],
-                  [
-                    "qt",
-                    "pp"
-                  ]
-                ],
-                "fill": "#A9DFBF",
-                "fill_opacity": 0.7,
-                "color": "#27AE60",
-                "width": 1
-              },
-              "fade": true
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "lbl_ps",
-                "text": "SP",
-                "at": {
-                  "center": [
-                    200,
-                    600
-                  ]
-                },
-                "size": "s",
-                "color": "#008343"
-              }
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "ps0",
-                "text": "SP = 30 × 60 / 2 = 900 €",
-                "at": {
-                  "zone": "calc"
-                },
-                "color": "#008343",
-                "checks": [
-                  {
-                    "expr": "(40 - b) * 60 / 2",
-                    "value": 900
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      ],
-      "overlaps": [
-        {
-          "ids": [
-            "e0",
-            "ax"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "e0",
-            "dem"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "e0",
-            "off"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "e0",
-            "cs"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "e0",
-            "ps"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "cs",
-            "ax"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "cs",
-            "dem"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "cs",
-            "off"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "cs",
-            "ps"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "ps",
-            "ax"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "ps",
-            "dem"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "ps",
-            "off"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "lbl_cs",
-            "cs"
-          ],
-          "why": "l'étiquette est dans son aire"
-        },
-        {
-          "ids": [
-            "lbl_ps",
-            "ps"
-          ],
-          "why": "l'étiquette est dans son aire"
-        }
-      ]
-    },
-    {
-      "id": "s4",
-      "kind": "explain",
-      "beats": [
-        {
-          "say": "Maintenant, l'État prélève quinze euros sur chaque unité vendue, et c'est le vendeur qui les reverse.",
-          "do": [
-            {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "tax_txt",
-                "text": "Taxe : t = 15 € par unité",
-                "at": {
-                  "zone": "calc"
-                },
-                "color": "#B05B00"
-              }
-            }
-          ]
-        },
-        {
-          "say": "Pour vendre, il lui faut quinze euros de plus à chaque quantité : regarde la courbe d'offre monter.",
-          "do": [
-            {
-              "do": "erase",
-              "ids": [
-                "lbl_ps"
-              ]
-            },
-            {
-              "do": "draw",
-              "el": {
                 "type": "curve",
-                "id": "offt",
-                "on": "ax",
-                "fn": "b + k * x + tau",
+                "id": "sup0",
+                "on": "ax2",
+                "fn": "ps + x",
                 "domain": [
                   0,
-                  110
+                  80
                 ],
-                "color": "#B05B00",
+                "color": "#5D6D7E",
                 "dash": true
               }
             },
             {
               "do": "draw",
               "el": {
+                "type": "text",
+                "id": "lbl_o2",
+                "text": "Offre",
+                "at": {
+                  "center": [
+                    615,
+                    270
+                  ]
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Pour vendre, chaque vendeur doit maintenant demander vingt euros de plus qu'avant.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
                 "type": "point",
-                "id": "e1c",
-                "on": "ax",
-                "x": "qt",
-                "y": "pc",
-                "color": "#B05B00"
+                "id": "e0",
+                "on": "ax2",
+                "x": 40,
+                "y": 60,
+                "color": "#5D6D7E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "curve",
+                "id": "supt",
+                "on": "ax2",
+                "fn": "ps + tx + x",
+                "domain": [
+                  0,
+                  "80 - tx"
+                ],
+                "color": "#8E44AD"
               }
             },
             {
               "do": "draw",
               "el": {
                 "type": "point",
-                "id": "e1p",
-                "on": "ax",
+                "id": "e1",
+                "on": "ax2",
                 "x": "qt",
-                "y": "pp",
-                "color": "#B05B00"
+                "y": "pt",
+                "color": "#8E44AD"
               }
             },
             {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "tax_val",
+                "text": "Taxe : {{tx:0}} € par unité",
+                "at": {
+                  "zone": "calc"
+                },
+                "color": "#8E44AD"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Regarde : l'offre glisse vers le haut, et l'équilibre remonte le long de la demande.",
+          "do": [
+            {
               "do": "animate",
-              "var": "tau",
-              "to": 15,
+              "var": "tx",
+              "to": 20,
               "dur": 5
             }
           ]
         },
         {
-          "say": "La nouvelle offre est la même droite, décalée de quinze vers le haut.",
+          "say": "La flèche montre l'écart : vingt euros entre l'ancienne offre et la nouvelle.",
           "do": [
             {
               "do": "draw",
               "el": {
+                "type": "arrow",
+                "id": "shift",
+                "on": "ax2",
+                "x1": 50,
+                "y1": 70,
+                "x2": 50,
+                "y2": 90,
+                "color": "#8E44AD"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
                 "type": "text",
-                "id": "lbl_ot",
-                "text": "O + t",
+                "id": "lbl_st",
+                "text": "Offre + taxe",
                 "at": {
                   "center": [
-                    775,
-                    362
+                    280,
+                    275
                   ]
                 },
                 "size": "s",
-                "color": "#B05B00"
+                "color": "#8E44AD"
               }
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "st_txt",
-                "text": "Offre taxée : P = 25 + 0,5Q",
-                "at": {
-                  "zone": "calc"
-                },
-                "color": "#B05B00",
-                "checks": [
-                  {
-                    "expr": "b + t",
-                    "value": 25
-                  }
-                ]
-              }
-            },
-            {
-              "do": "point",
-              "id": "offt"
-            }
-          ]
-        },
-        {
-          "say": "Le croisement a glissé vers la gauche : on échange moins, et l'écart vertical entre les deux points vaut la taxe.",
-          "do": [
-            {
-              "do": "highlight",
-              "id": "e1c"
-            },
-            {
-              "do": "highlight",
-              "id": "e1p"
             }
           ]
         }
@@ -754,136 +841,108 @@
       "overlaps": [
         {
           "ids": [
-            "offt",
-            "off"
+            "dem2",
+            "ax2"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "la demande est tracée dans son repère"
         },
         {
           "ids": [
-            "offt",
-            "ax"
+            "sup0",
+            "ax2"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "l'offre est tracée dans son repère"
         },
         {
           "ids": [
-            "offt",
-            "dem"
+            "dem2",
+            "sup0"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "les deux courbes se croisent"
         },
         {
           "ids": [
-            "offt",
-            "cs"
+            "e0",
+            "dem2"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "l'ancien équilibre est sur la demande"
         },
         {
           "ids": [
-            "offt",
-            "ps"
+            "e0",
+            "sup0"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "l'ancien équilibre est sur l'ancienne offre"
         },
         {
           "ids": [
-            "offt",
-            "e1c"
+            "supt",
+            "ax2"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "la nouvelle offre est dans le repère"
         },
         {
           "ids": [
-            "offt",
-            "e1p"
+            "supt",
+            "sup0"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "au départ, la nouvelle offre est sur l'ancienne"
         },
         {
           "ids": [
-            "offt",
+            "supt",
+            "dem2"
+          ],
+          "why": "la nouvelle offre croise la demande"
+        },
+        {
+          "ids": [
+            "supt",
             "e0"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "la nouvelle offre part de l'ancien équilibre"
         },
         {
           "ids": [
-            "e1c",
-            "dem"
+            "e1",
+            "supt"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "le nouvel équilibre est sur la nouvelle offre"
         },
         {
           "ids": [
-            "e1c",
-            "off"
+            "e1",
+            "dem2"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "le nouvel équilibre glisse sur la demande"
         },
         {
           "ids": [
-            "e1c",
-            "cs"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "e1c",
-            "ps"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "e1c",
+            "e1",
             "e0"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "le nouvel équilibre part de l'ancien"
         },
         {
           "ids": [
-            "e1c",
-            "e1p"
+            "e1",
+            "sup0"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "au départ, le nouvel équilibre est sur l'ancienne offre"
         },
         {
           "ids": [
-            "e1p",
-            "off"
+            "shift",
+            "sup0"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "la flèche part de l'ancienne offre"
         },
         {
           "ids": [
-            "e1p",
-            "dem"
+            "shift",
+            "supt"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "e1p",
-            "ps"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "e1p",
-            "cs"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "e1p",
-            "e0"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "la flèche arrive sur la nouvelle offre"
         }
       ]
     },
@@ -892,53 +951,78 @@
       "kind": "question",
       "beats": [
         {
-          "say": "À toi : avec la taxe, l'acheteur est sur la demande, le vendeur sur l'offre taxée. Quelle quantité s'échange ?",
+          "say": "À toi : la nouvelle offre est P égale quarante plus Q. Quelle quantité s'échange maintenant ?",
           "do": [
             {
               "do": "point",
-              "id": "e1c"
+              "id": "e1"
             }
           ]
         }
       ],
       "question": {
-        "ask": "Quelle quantité avec la taxe ?",
+        "ask": "Avec la taxe, quelle quantité s'échange ?",
         "at": {
           "zone": "q"
         },
         "answer": {
           "type": "number",
-          "value": 50,
+          "value": 30,
           "tol": 0,
-          "expr": "(a - b - t) / (1 + k)"
+          "expr": "(pd - ps - taxe) / 2"
         },
         "hints": [
-          "Croise la demande avec l'offre taxée : 100 - Q = 25 + 0,5Q.",
-          "Tu dois obtenir 1,5Q = 75."
+          "L'offre est devenue P = 40 + Q ; la demande n'a pas bougé.",
+          "Résous 100 - Q = 40 + Q."
         ],
         "solution": [
           {
-            "say": "Cent moins Q égale vingt-cinq plus zéro virgule cinq Q, donc un virgule cinq Q vaut soixante-quinze : Q vaut cinquante.",
+            "say": "Cent moins Q égale quarante plus Q, donc Q vaut trente : on vend dix unités de moins.",
             "do": [
-              {
-                "do": "erase",
-                "ids": [
-                  "ps0"
-                ]
-              },
               {
                 "do": "draw",
                 "el": {
                   "type": "text",
-                  "id": "sol2",
-                  "text": "100 - Q = 25 + 0,5Q donc Q = 50",
+                  "id": "eq3",
+                  "text": "100 - Q = 40 + Q donc Q = 30",
                   "at": {
-                    "near": "tax_txt",
-                    "side": "above"
+                    "zone": "calc"
                   },
                   "checks": [
                     {
-                      "expr": "(a - b - t) / (1 + k)",
+                      "expr": "ps + taxe",
+                      "value": 40
+                    },
+                    {
+                      "expr": "(pd - ps - taxe) / 2",
+                      "value": 30
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "say": "L'acheteur paie soixante-dix euros, mais le vendeur ne garde que cinquante une fois la taxe versée.",
+            "do": [
+              {
+                "do": "draw",
+                "el": {
+                  "type": "text",
+                  "id": "eq4",
+                  "text": "Prix payé : 70 €, prix reçu : 50 €",
+                  "at": {
+                    "zone": "calc"
+                  },
+                  "color": "#008343",
+                  "role": "result",
+                  "checks": [
+                    {
+                      "expr": "pd - (pd - ps - taxe) / 2",
+                      "value": 70
+                    },
+                    {
+                      "expr": "pd - (pd - ps - taxe) / 2 - taxe",
                       "value": 50
                     }
                   ]
@@ -952,156 +1036,13 @@
     {
       "id": "s6",
       "kind": "explain",
-      "board": {
-        "id": "b2"
-      },
       "beats": [
         {
-          "say": "Je reprends le graphique avec la taxe : on échange cinquante unités au lieu de soixante.",
+          "say": "L'acheteur paie soixante-dix euros : son surplus, en bleu, rétrécit.",
           "do": [
             {
               "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "title2",
-                "text": "Qui paie la taxe ?",
-                "at": {
-                  "zone": "title"
-                },
-                "size": "l"
-              }
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "axes",
-                "id": "ax2",
-                "x": 110,
-                "y": 234,
-                "w": 620,
-                "h": 501,
-                "xr": [
-                  0,
-                  110
-                ],
-                "yr": [
-                  0,
-                  110
-                ],
-                "xlabel": "Q (unités)",
-                "ylabel": "P (€)",
-                "width": 2
-              }
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "curve",
-                "id": "dem2",
-                "on": "ax2",
-                "fn": "a - x",
-                "domain": [
-                  0,
-                  100
-                ],
-                "color": "#34495E"
-              }
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "curve",
-                "id": "off2",
-                "on": "ax2",
-                "fn": "b + k * x",
-                "domain": [
-                  0,
-                  110
-                ],
-                "color": "#34495E"
-              }
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "curve",
-                "id": "offt2",
-                "on": "ax2",
-                "fn": "b + k * x + tau",
-                "domain": [
-                  0,
-                  110
-                ],
-                "color": "#B05B00",
-                "dash": true
-              }
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "point",
-                "id": "e02",
-                "on": "ax2",
-                "x": 60,
-                "y": 40,
-                "color": "#34495E"
-              }
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "lbl_d2",
-                "text": "D",
-                "at": {
-                  "center": [
-                    690,
-                    697
-                  ]
-                },
-                "size": "s",
-                "color": "#34495E"
-              }
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "lbl_o2",
-                "text": "O",
-                "at": {
-                  "center": [
-                    755,
-                    438
-                  ]
-                },
-                "size": "s",
-                "color": "#34495E"
-              }
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "lbl_ot2",
-                "text": "O + t",
-                "at": {
-                  "center": [
-                    775,
-                    371
-                  ]
-                },
-                "size": "s",
-                "color": "#B05B00"
-              }
-            }
-          ]
-        },
-        {
-          "say": "Les deux surplus, plus petits, reprennent leur place.",
-          "do": [
-            {
-              "do": "draw",
+              "fade": true,
               "el": {
                 "type": "polygon",
                 "id": "cs2",
@@ -1113,22 +1054,43 @@
                   ],
                   [
                     0,
-                    "pc"
+                    70
                   ],
                   [
-                    "qt",
-                    "pc"
+                    30,
+                    70
                   ]
                 ],
                 "fill": "#AED6F1",
-                "fill_opacity": 0.7,
-                "color": "#2E86C1",
-                "width": 1
-              },
-              "fade": true
+                "fill_opacity": 0.75,
+                "color": "#1A77B2",
+                "width": 2
+              }
             },
             {
               "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_sc2",
+                "text": "SC",
+                "at": {
+                  "center": [
+                    160,
+                    330
+                  ]
+                },
+                "size": "s",
+                "color": "#1A77B2"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Le vendeur ne reçoit que cinquante euros : son surplus, en vert, rétrécit aussi.",
+          "do": [
+            {
+              "do": "draw",
+              "fade": true,
               "el": {
                 "type": "polygon",
                 "id": "ps2",
@@ -1136,385 +1098,85 @@
                 "points": [
                   [
                     0,
-                    10
+                    50
                   ],
                   [
                     0,
-                    "pp"
+                    20
                   ],
                   [
-                    "qt",
-                    "pp"
+                    30,
+                    50
                   ]
                 ],
                 "fill": "#A9DFBF",
-                "fill_opacity": 0.7,
-                "color": "#27AE60",
-                "width": 1
-              },
-              "fade": true
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "point",
-                "id": "e1c2",
-                "on": "ax2",
-                "x": "qt",
-                "y": "pc",
-                "color": "#B05B00"
-              }
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "point",
-                "id": "e1p2",
-                "on": "ax2",
-                "x": "qt",
-                "y": "pp",
-                "color": "#B05B00"
-              }
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "qt_txt",
-                "text": "Avec la taxe : Q = 50",
-                "at": {
-                  "zone": "calc"
-                },
-                "checks": [
-                  {
-                    "expr": "(a - b - t) / (1 + k)",
-                    "value": 50
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "say": "L'acheteur paie maintenant cinquante euros, soit dix de plus qu'avant.",
-          "do": [
-            {
-              "do": "point",
-              "id": "e1c2"
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "pc_txt",
-                "text": "Acheteur : paie 50 € (+10 €)",
-                "at": {
-                  "zone": "calc"
-                },
-                "color": "#1A77B2",
-                "checks": [
-                  {
-                    "expr": "a - (a - b - t) / (1 + k)",
-                    "value": 50
-                  },
-                  {
-                    "expr": "a - (a - b - t) / (1 + k) - 40",
-                    "value": 10
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "say": "Le vendeur garde cinquante moins quinze, trente-cinq euros, soit cinq de moins.",
-          "do": [
-            {
-              "do": "point",
-              "id": "e1p2"
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "pp_txt",
-                "text": "Vendeur : garde 35 € (-5 €)",
-                "at": {
-                  "zone": "calc"
-                },
+                "fill_opacity": 0.75,
                 "color": "#008343",
-                "checks": [
-                  {
-                    "expr": "a - (a - b - t) / (1 + k) - t",
-                    "value": 35
-                  },
-                  {
-                    "expr": "40 - (a - (a - b - t) / (1 + k) - t)",
-                    "value": 5
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "say": "La demande réagit moins au prix que l'offre, donc l'acheteur supporte deux tiers de la taxe.",
-          "do": [
-            {
-              "do": "highlight",
-              "id": "pc_txt"
-            }
-          ]
-        }
-      ],
-      "overlaps": [
-        {
-          "ids": [
-            "dem2",
-            "ax2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "off2",
-            "ax2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "offt2",
-            "ax2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "dem2",
-            "off2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "dem2",
-            "offt2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "e02",
-            "dem2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "e02",
-            "off2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "cs2",
-            "ax2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "cs2",
-            "dem2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "cs2",
-            "offt2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "cs2",
-            "e1c2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "ps2",
-            "ax2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "ps2",
-            "off2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "ps2",
-            "e1p2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "e1c2",
-            "dem2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "e1c2",
-            "offt2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "e1p2",
-            "off2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "offt2",
-            "ps2"
-          ],
-          "why": "l'offre taxée traverse l'aire du surplus des producteurs"
-        }
-      ]
-    },
-    {
-      "id": "s7",
-      "kind": "explain",
-      "beats": [
-        {
-          "say": "Le surplus des consommateurs a rétréci : c'est maintenant un triangle de cinquante sur cinquante.",
-          "do": [
-            {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "lbl_cs2",
-                "text": "SC",
-                "at": {
-                  "center": [
-                    200,
-                    438
-                  ]
-                },
-                "size": "s",
-                "color": "#1A77B2"
+                "width": 2
               }
             },
             {
-              "do": "highlight",
-              "id": "cs2"
-            }
-          ]
-        },
-        {
-          "say": "Celui des producteurs aussi : cinquante de base, vingt-cinq de hauteur.",
-          "do": [
-            {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "lbl_ps2",
+                "id": "lbl_sp2",
                 "text": "SP",
                 "at": {
                   "center": [
-                    222,
-                    610
+                    198,
+                    498
                   ]
                 },
                 "size": "s",
                 "color": "#008343"
               }
-            },
-            {
-              "do": "highlight",
-              "id": "ps2"
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "surp1",
-                "text": "SC = 1250 €, SP = 625 €",
-                "at": {
-                  "zone": "calc"
-                },
-                "checks": [
-                  {
-                    "expr": "(a - (a - (a - b - t) / (1 + k))) * (a - b - t) / (1 + k) / 2",
-                    "value": 1250
-                  },
-                  {
-                    "expr": "(a - (a - b - t) / (1 + k) - t - b) * (a - b - t) / (1 + k) / 2",
-                    "value": 625
-                  }
-                ]
-              }
             }
           ]
         },
         {
-          "say": "Le rectangle jaune, c'est ce que l'État encaisse : quinze euros sur cinquante unités.",
+          "say": "Entre les deux, le rectangle jaune, c'est ce que l'État encaisse : vingt euros fois trente unités.",
           "do": [
             {
               "do": "draw",
+              "fade": true,
               "el": {
                 "type": "polygon",
-                "id": "rev2",
+                "id": "rev",
                 "on": "ax2",
                 "points": [
                   [
                     0,
-                    "pp"
+                    70
                   ],
                   [
-                    "qt",
-                    "pp"
+                    30,
+                    70
                   ],
                   [
-                    "qt",
-                    "pc"
+                    30,
+                    50
                   ],
                   [
                     0,
-                    "pc"
+                    50
                   ]
                 ],
                 "fill": "#F9E79F",
                 "fill_opacity": 0.8,
-                "color": "#B7950B",
-                "width": 1
-              },
-              "fade": true
+                "color": "#B05B00",
+                "width": 2
+              }
             },
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "lbl_rev2",
-                "text": "recette",
+                "id": "lbl_rev",
+                "text": "État",
                 "at": {
                   "center": [
-                    173,
-                    542
+                    150,
+                    410
                   ]
                 },
                 "size": "s",
@@ -1525,71 +1187,23 @@
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "rev_txt",
-                "text": "Recette = 15 × 50 = 750 €",
+                "id": "rev_val",
+                "text": "Recette : 20 × 30 = 600 €",
                 "at": {
                   "zone": "calc"
                 },
                 "color": "#B05B00",
                 "checks": [
                   {
-                    "expr": "t * (a - b - t) / (1 + k)",
-                    "value": 750
+                    "expr": "(pd - ps - taxe) / 2",
+                    "value": 30
+                  },
+                  {
+                    "expr": "taxe * (pd - ps - taxe) / 2",
+                    "value": 600
                   }
                 ]
               }
-            }
-          ]
-        },
-        {
-          "say": "Et ce petit triangle rouge, personne ne le récupère : c'est la perte sèche.",
-          "do": [
-            {
-              "do": "draw",
-              "el": {
-                "type": "polygon",
-                "id": "dwl2",
-                "on": "ax2",
-                "points": [
-                  [
-                    "qt",
-                    "pc"
-                  ],
-                  [
-                    "qt",
-                    "pp"
-                  ],
-                  [
-                    60,
-                    40
-                  ]
-                ],
-                "fill": "#F5B7B1",
-                "fill_opacity": 0.85,
-                "color": "#C0392B",
-                "width": 1
-              },
-              "fade": true
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "lbl_dwl2",
-                "text": "perte sèche",
-                "at": {
-                  "center": [
-                    590,
-                    562
-                  ]
-                },
-                "size": "s",
-                "color": "#C0392B"
-              }
-            },
-            {
-              "do": "point",
-              "id": "dwl2"
             }
           ]
         }
@@ -1597,194 +1211,223 @@
       "overlaps": [
         {
           "ids": [
-            "rev2",
+            "cs2",
+            "dem2"
+          ],
+          "why": "la demande borde le surplus des consommateurs"
+        },
+        {
+          "ids": [
+            "cs2",
             "ax2"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "le surplus part de l'axe des prix"
         },
         {
           "ids": [
-            "rev2",
+            "cs2",
+            "e1"
+          ],
+          "why": "le nouvel équilibre est un sommet du surplus"
+        },
+        {
+          "ids": [
+            "cs2",
+            "supt"
+          ],
+          "why": "le surplus touche la nouvelle offre à l'équilibre"
+        },
+        {
+          "ids": [
+            "lbl_sc2",
             "cs2"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "étiquette posée sur l'aire"
         },
         {
           "ids": [
-            "rev2",
+            "ps2",
+            "sup0"
+          ],
+          "why": "l'ancienne offre borde le surplus des producteurs"
+        },
+        {
+          "ids": [
+            "ps2",
+            "supt"
+          ],
+          "why": "la nouvelle offre traverse le coin du surplus"
+        },
+        {
+          "ids": [
+            "ps2",
+            "ax2"
+          ],
+          "why": "le surplus part de l'axe des prix"
+        },
+        {
+          "ids": [
+            "lbl_sp2",
             "ps2"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "étiquette posée sur l'aire"
         },
         {
           "ids": [
-            "rev2",
-            "e1c2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "rev2",
-            "e1p2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "rev2",
-            "dem2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "rev2",
-            "off2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "rev2",
-            "offt2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "dwl2",
-            "dem2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "dwl2",
-            "off2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "dwl2",
-            "e02"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "dwl2",
-            "offt2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "dwl2",
-            "e1c2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "dwl2",
-            "e1p2"
-          ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
-        },
-        {
-          "ids": [
-            "dwl2",
+            "rev",
             "cs2"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "la recette touche le surplus des consommateurs"
         },
         {
           "ids": [
-            "dwl2",
+            "rev",
             "ps2"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "la recette touche le surplus des producteurs"
         },
         {
           "ids": [
-            "dwl2",
-            "rev2"
+            "rev",
+            "ax2"
           ],
-          "why": "les aires, courbes et points du graphique se touchent par construction"
+          "why": "la recette part de l'axe des prix"
         },
         {
           "ids": [
-            "lbl_cs2",
-            "cs2"
+            "rev",
+            "supt"
           ],
-          "why": "l'étiquette est dans son aire"
+          "why": "la nouvelle offre traverse la recette"
         },
         {
           "ids": [
-            "lbl_ps2",
-            "ps2"
+            "rev",
+            "sup0"
           ],
-          "why": "l'étiquette est dans son aire"
+          "why": "l'ancienne offre touche le coin de la recette"
         },
         {
           "ids": [
-            "lbl_rev2",
-            "rev2"
+            "rev",
+            "e1"
           ],
-          "why": "l'étiquette est dans son aire"
+          "why": "le nouvel équilibre est un coin de la recette"
+        },
+        {
+          "ids": [
+            "lbl_rev",
+            "rev"
+          ],
+          "why": "étiquette posée sur l'aire"
+        },
+        {
+          "ids": [
+            "dem2",
+            "rev"
+          ],
+          "why": "la recette touche la demande au nouvel équilibre"
+        },
+        {
+          "ids": [
+            "lbl_sp2",
+            "rev"
+          ],
+          "why": "l'étiquette du surplus est juste sous la recette"
         }
       ]
     },
     {
-      "id": "s8",
+      "id": "s7",
       "kind": "question",
       "beats": [
         {
-          "say": "À toi : ce triangle a pour côté vertical la taxe et pour côté horizontal la baisse de quantité.",
+          "say": "Et ce petit triangle rouge, plus personne ne le gagne : c'est la perte sèche.",
+          "do": [
+            {
+              "do": "draw",
+              "fade": true,
+              "el": {
+                "type": "polygon",
+                "id": "dwl",
+                "on": "ax2",
+                "points": [
+                  [
+                    30,
+                    70
+                  ],
+                  [
+                    30,
+                    50
+                  ],
+                  [
+                    40,
+                    60
+                  ]
+                ],
+                "fill": "#F5B7B1",
+                "fill_opacity": 0.85,
+                "color": "#C0392B",
+                "width": 2
+              }
+            },
+            {
+              "do": "point",
+              "id": "dwl"
+            }
+          ]
+        },
+        {
+          "say": "À toi : calcule l'aire de ce triangle rouge, la perte sèche.",
           "do": [
             {
               "do": "highlight",
-              "id": "dwl2"
+              "id": "dwl"
             }
           ]
         }
       ],
       "question": {
-        "ask": "Combien vaut la perte sèche ?",
+        "ask": "Combien vaut la perte sèche, en euros ?",
         "at": {
           "zone": "q"
         },
         "answer": {
           "type": "number",
-          "value": 75,
+          "value": 100,
           "tol": 0,
           "unit": "€",
-          "expr": "t * ((a - b) / (1 + k) - (a - b - t) / (1 + k)) / 2"
+          "expr": "taxe * ((pd - ps) / 2 - (pd - ps - taxe) / 2) / 2"
         },
         "hints": [
-          "La quantité passe de 60 à 50 : la base du triangle vaut 10.",
-          "Aire d'un triangle : base fois hauteur, divisé par deux."
+          "C'est un triangle : base fois hauteur, divisé par deux.",
+          "Sa hauteur est la taxe ; sa base va de Q = 30 à Q = 40."
         ],
         "solution": [
           {
-            "say": "Quinze fois dix, divisé par deux : soixante-quinze euros perdus.",
+            "say": "Sa hauteur, c'est la taxe, vingt euros ; sa base, les dix unités qu'on ne vend plus."
+          },
+          {
+            "say": "Vingt fois dix divisé par deux : cent euros de perte sèche.",
             "do": [
               {
                 "do": "draw",
                 "el": {
                   "type": "text",
-                  "id": "sol3",
-                  "text": "Perte sèche = 15 × 10 / 2 = 75 €",
+                  "id": "dwl_val",
+                  "text": "Perte sèche : 20 × 10 / 2 = 100 €",
                   "at": {
                     "zone": "calc"
                   },
                   "color": "#C0392B",
                   "checks": [
                     {
-                      "expr": "t * ((a - b) / (1 + k) - (a - b - t) / (1 + k)) / 2",
-                      "value": 75
+                      "expr": "(pd - ps) / 2 - (pd - ps - taxe) / 2",
+                      "value": 10
+                    },
+                    {
+                      "expr": "taxe * ((pd - ps) / 2 - (pd - ps - taxe) / 2) / 2",
+                      "value": 100
                     }
                   ]
                 }
@@ -1792,28 +1435,90 @@
             ]
           }
         ]
-      }
+      },
+      "overlaps": [
+        {
+          "ids": [
+            "dwl",
+            "rev"
+          ],
+          "why": "la perte sèche touche la recette"
+        },
+        {
+          "ids": [
+            "dwl",
+            "dem2"
+          ],
+          "why": "la demande borde la perte sèche"
+        },
+        {
+          "ids": [
+            "dwl",
+            "sup0"
+          ],
+          "why": "l'ancienne offre borde la perte sèche"
+        },
+        {
+          "ids": [
+            "dwl",
+            "e0"
+          ],
+          "why": "l'ancien équilibre est un sommet de la perte sèche"
+        },
+        {
+          "ids": [
+            "supt",
+            "dwl"
+          ],
+          "why": "la perte sèche touche la nouvelle offre à l'équilibre"
+        },
+        {
+          "ids": [
+            "e1",
+            "dwl"
+          ],
+          "why": "le nouvel équilibre est un sommet de la perte sèche"
+        },
+        {
+          "ids": [
+            "cs2",
+            "dwl"
+          ],
+          "why": "la perte sèche touche le surplus des consommateurs"
+        },
+        {
+          "ids": [
+            "ps2",
+            "dwl"
+          ],
+          "why": "la perte sèche touche le surplus des producteurs"
+        }
+      ]
     },
     {
-      "id": "s9",
+      "id": "s8",
       "kind": "explain",
       "beats": [
         {
-          "say": "Vérifions : avant la taxe, le total des surplus valait deux mille sept cents euros.",
+          "say": "Faisons le bilan : chaque surplus tombe de huit cents à quatre cent cinquante euros.",
           "do": [
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "tot0",
-                "text": "Avant : 1800 + 900 = 2700 €",
+                "id": "bil1",
+                "text": "SC = SP = 30 × 30 / 2 = 450 €",
                 "at": {
-                  "zone": "q"
+                  "zone": "calc"
                 },
                 "checks": [
                   {
-                    "expr": "1800 + 900",
-                    "value": 2700
+                    "expr": "(pd - ps - taxe) / 2",
+                    "value": 30
+                  },
+                  {
+                    "expr": "((pd - ps - taxe) / 2)^2 / 2",
+                    "value": 450
                   }
                 ]
               }
@@ -1821,21 +1526,27 @@
           ]
         },
         {
-          "say": "Après, surplus et recette font deux mille six cent vingt-cinq : il manque bien soixante-quinze euros.",
+          "say": "Avec la recette de l'État, on a mille cinq cents euros au lieu de mille six cents : il manque la perte sèche.",
           "do": [
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "tot1",
-                "text": "Après : 1250 + 625 + 750 = 2625 €",
+                "id": "bil2",
+                "text": "450 + 450 + 600 = 1500 € (avant : 1600 €)",
                 "at": {
-                  "zone": "q"
+                  "zone": "calc"
                 },
+                "color": "#008343",
+                "role": "result",
                 "checks": [
                   {
-                    "expr": "1250 + 625 + 750",
-                    "value": 2625
+                    "expr": "((pd - ps - taxe) / 2)^2 + taxe * (pd - ps - taxe) / 2",
+                    "value": 1500
+                  },
+                  {
+                    "expr": "((pd - ps) / 2)^2",
+                    "value": 1600
                   }
                 ]
               }
@@ -1843,16 +1554,15 @@
           ]
         },
         {
-          "say": "Retiens : la taxe fait monter le prix payé, baisser le prix reçu, et les échanges perdus créent la perte sèche.",
+          "say": "Retiens : la taxe fait monter le prix payé, baisser le prix reçu et la quantité, et détruit ce petit triangle.",
           "do": [
-            {
-              "do": "point",
-              "id": "dwl2"
-            },
             {
               "do": "highlight",
-              "id": "lbl_dwl2",
-              "color": "#FFE08A"
+              "id": "dwl"
+            },
+            {
+              "do": "point",
+              "id": "dwl"
             }
           ]
         }
