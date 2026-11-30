@@ -1,0 +1,908 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Charge d'un condensateur",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le circuit",
+    "kind": "explain",
+    "dur": 35
+   },
+   {
+    "id": "s2",
+    "title": "La tension monte",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s3",
+    "title": "Constante de temps",
+    "kind": "question",
+    "dur": 50
+   },
+   {
+    "id": "s4",
+    "title": "L'expression de u_C",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s5",
+    "title": "Valeur à t = τ",
+    "kind": "question",
+    "dur": 60
+   },
+   {
+    "id": "s6",
+    "title": "Synthèse",
+    "kind": "explain",
+    "dur": 40
+   }
+  ],
+  "consts": [
+   {
+    "name": "R",
+    "value": 1000,
+    "unit": "Ω"
+   },
+   {
+    "name": "C",
+    "value": 0.0001,
+    "unit": "F"
+   },
+   {
+    "name": "E",
+    "value": 5,
+    "unit": "V"
+   }
+  ],
+  "vars": [
+   {
+    "name": "t",
+    "unit": "ms",
+    "init": 0,
+    "min": 0,
+    "max": 500
+   }
+  ],
+  "defs": [
+   {
+    "name": "uc",
+    "expr": "E * (1 - exp(-t / 100))",
+    "unit": "V"
+   }
+  ],
+  "zones": [
+   {
+    "id": "calc",
+    "x": 824,
+    "y": 440,
+    "w": 752,
+    "h": 364
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Un générateur de cinq volts charge un condensateur à travers une résistance.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Charge d'un condensateur",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "wtop",
+        "x1": 120,
+        "y1": 240,
+        "x2": 620,
+        "y2": 240,
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "wbot",
+        "x1": 120,
+        "y1": 600,
+        "x2": 620,
+        "y2": 600,
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "wleft1",
+        "x1": 120,
+        "y1": 240,
+        "x2": 120,
+        "y2": 400,
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "wleft2",
+        "x1": 120,
+        "y1": 440,
+        "x2": 120,
+        "y2": 600,
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "gen1",
+        "x1": 80,
+        "y1": 400,
+        "x2": 160,
+        "y2": 400,
+        "color": "#34495E",
+        "width": 4
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "gen2",
+        "x1": 100,
+        "y1": 440,
+        "x2": 140,
+        "y2": 440,
+        "color": "#34495E",
+        "width": 4
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lbl_e",
+        "text": "E = 5 V",
+        "at": {
+         "near": "gen1",
+         "side": "left",
+         "gap": 12
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "La résistance vaut mille ohms, et le condensateur cent microfarads.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "rect",
+        "id": "res",
+        "x": 300,
+        "y": 222,
+        "w": 120,
+        "h": 36,
+        "color": "#34495E",
+        "fill": "#FAFAF7"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lbl_r",
+        "text": "R = 1 kΩ",
+        "at": {
+         "near": "res",
+         "side": "above",
+         "gap": 12
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "wright1",
+        "x1": 620,
+        "y1": 240,
+        "x2": 620,
+        "y2": 400,
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "wright2",
+        "x1": 620,
+        "y1": 440,
+        "x2": 620,
+        "y2": 600,
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "cap1",
+        "x1": 570,
+        "y1": 400,
+        "x2": 670,
+        "y2": 400,
+        "color": "#34495E",
+        "width": 5
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "cap2",
+        "x1": 570,
+        "y1": 440,
+        "x2": 670,
+        "y2": 440,
+        "color": "#34495E",
+        "width": 5
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lbl_c",
+        "text": "C = 100 µF",
+        "at": {
+         "near": "cap1",
+         "side": "right",
+         "gap": 12
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "On ferme l'interrupteur à t égal zéro : le condensateur est vide au départ.",
+     "do": [
+      {
+       "do": "draw",
+       "fade": true,
+       "el": {
+        "type": "note",
+        "id": "data",
+        "title": "Données",
+        "lines": [
+         "R = 1 kΩ, C = 100 µF, E = 5 V",
+         "À t = 0 : u_C = 0",
+         "Cherché : u_C(t), τ, u_C(τ)"
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "arrow",
+        "id": "uarr",
+        "x1": 710,
+        "y1": 440,
+        "x2": 710,
+        "y2": 400,
+        "color": "#8E44AD"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "uval",
+        "text": "u_C = {{uc:2}} V",
+        "at": {
+         "near": "wbot",
+         "side": "below",
+         "gap": 24
+        },
+        "color": "#8E44AD"
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "wtop",
+      "wleft1"
+     ],
+     "why": "fils reliés"
+    },
+    {
+     "ids": [
+      "wbot",
+      "wleft2"
+     ],
+     "why": "fils reliés"
+    },
+    {
+     "ids": [
+      "wleft1",
+      "gen1"
+     ],
+     "why": "le fil arrive au générateur"
+    },
+    {
+     "ids": [
+      "wleft2",
+      "gen2"
+     ],
+     "why": "le fil arrive au générateur"
+    },
+    {
+     "ids": [
+      "res",
+      "wtop"
+     ],
+     "why": "la résistance est sur le fil"
+    },
+    {
+     "ids": [
+      "wright1",
+      "wtop"
+     ],
+     "why": "fils reliés"
+    },
+    {
+     "ids": [
+      "wright2",
+      "wbot"
+     ],
+     "why": "fils reliés"
+    },
+    {
+     "ids": [
+      "wright1",
+      "cap1"
+     ],
+     "why": "le fil arrive à l'armature"
+    },
+    {
+     "ids": [
+      "wright2",
+      "cap2"
+     ],
+     "why": "le fil arrive à l'armature"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Je trace la tension aux bornes du condensateur en fonction du temps.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "axes",
+        "id": "ax",
+        "x": 900,
+        "y": 170,
+        "w": 620,
+        "h": 200,
+        "xr": [
+         0,
+         500
+        ],
+        "yr": [
+         0,
+         6
+        ],
+        "xlabel": "t (ms)",
+        "ylabel": "u_C (V)",
+        "width": 2
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "asym",
+        "on": "ax",
+        "x1": 0,
+        "y1": 5,
+        "x2": 500,
+        "y2": 5,
+        "dash": true,
+        "color": "#5D6D7E",
+        "width": 2
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "curve",
+        "id": "ucurve",
+        "on": "ax",
+        "fn": "5 * (1 - exp(-x / 100))",
+        "domain": [
+         0,
+         "t"
+        ],
+        "color": "#8E44AD"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Regarde : ça monte vite au début, puis ça ralentit et ça se colle à cinq volts.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "t",
+       "to": 500,
+       "dur": 8,
+       "ease": "linear"
+      },
+      {
+       "do": "point",
+       "id": "ucurve"
+      }
+     ]
+    },
+    {
+     "say": "Plus le condensateur est chargé, moins le courant passe : la montée s'essouffle.",
+     "do": [
+      {
+       "do": "point",
+       "id": "asym"
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "asym",
+      "ax"
+     ],
+     "why": "l'asymptote est dans le repère"
+    },
+    {
+     "ids": [
+      "ucurve",
+      "ax"
+     ],
+     "why": "la courbe est dans son repère"
+    },
+    {
+     "ids": [
+      "ucurve",
+      "asym"
+     ],
+     "why": "la courbe approche l'asymptote"
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "La vitesse de charge est réglée par la constante de temps, tau égale R fois C.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "ftau",
+        "text": "τ = R × C",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "À toi : calcule tau en millisecondes, attention aux unités."
+    }
+   ],
+   "question": {
+    "ask": "Combien vaut τ (en ms) ?",
+    "at": {
+     "zone": "calc"
+    },
+    "answer": {
+     "type": "number",
+     "value": 100,
+     "tol": 1,
+     "unit": "ms",
+     "expr": "R * C * 1000"
+    },
+    "hints": [
+     "Convertis : 1 kΩ = 1000 Ω et 100 µF = 0,0001 F.",
+     "1000 × 0,0001 donne des secondes."
+    ],
+    "solution": [
+     {
+      "say": "Mille fois zéro virgule zéro zéro zéro un, ça fait zéro virgule un seconde, soit cent millisecondes.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "tauv",
+         "text": "τ = 1000 × 0,0001 = 0,1 s = 100 ms",
+         "at": {
+          "zone": "calc"
+         },
+         "color": "#008343",
+         "checks": [
+          {
+           "expr": "R * C",
+           "value": 0.1
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "board": {
+    "id": "b2",
+    "zones": [
+     {
+      "id": "calc2",
+      "x": 24,
+      "y": 196,
+      "w": 752,
+      "h": 300
+     },
+     {
+      "id": "q2",
+      "x": 24,
+      "y": 510,
+      "w": 752,
+      "h": 294
+     }
+    ]
+   },
+   "beats": [
+    {
+     "say": "La solution de l'équation de charge s'écrit avec une exponentielle.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title2",
+        "text": "L'expression de u_C",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "fuc",
+        "tex": "u_C(t) = E\\left(1 - e^{-t/\\tau}\\right)",
+        "at": {
+         "zone": "calc2"
+        },
+        "color": "#8E44AD"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Vérifions : à zéro, l'exponentielle vaut un, donc u C vaut zéro ; très tard, elle tend vers zéro, donc u C tend vers E.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "verif",
+        "items": [
+         "t = 0 : u_C = 0",
+         "t très grand : u_C tend vers 5 V"
+        ],
+        "at": {
+         "zone": "calc2"
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Je remets la courbe à côté.",
+     "do": [
+      {
+       "do": "set",
+       "var": "t",
+       "value": 0
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "axes",
+        "id": "ax2",
+        "x": 900,
+        "y": 290,
+        "w": 620,
+        "h": 400,
+        "xr": [
+         0,
+         500
+        ],
+        "yr": [
+         0,
+         6
+        ],
+        "xlabel": "t (ms)",
+        "ylabel": "u_C (V)",
+        "width": 2
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "asym2",
+        "on": "ax2",
+        "x1": 0,
+        "y1": 5,
+        "x2": 500,
+        "y2": 5,
+        "dash": true,
+        "color": "#5D6D7E",
+        "width": 2
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "curve",
+        "id": "ucurve2",
+        "on": "ax2",
+        "fn": "5 * (1 - exp(-x / 100))",
+        "domain": [
+         0,
+         500
+        ],
+        "color": "#8E44AD"
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "asym2",
+      "ax2"
+     ],
+     "why": "l'asymptote est dans le repère"
+    },
+    {
+     "ids": [
+      "ucurve2",
+      "ax2"
+     ],
+     "why": "la courbe est dans son repère"
+    },
+    {
+     "ids": [
+      "ucurve2",
+      "asym2"
+     ],
+     "why": "la courbe approche l'asymptote"
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "À toi : que vaut u C quand t égale tau ? Remplace t par tau dans la formule."
+    }
+   ],
+   "question": {
+    "ask": "Combien vaut u_C à t = τ (en V) ?",
+    "at": {
+     "zone": "q2"
+    },
+    "answer": {
+     "type": "number",
+     "value": 3.16,
+     "tol": 0.05,
+     "unit": "V",
+     "expr": "E * (1 - exp(-1))"
+    },
+    "hints": [
+     "t sur tau vaut 1 : il faut e puissance moins 1.",
+     "e puissance moins 1 vaut environ 0,37."
+    ],
+    "solution": [
+     {
+      "say": "On trouve cinq fois un moins e puissance moins un, environ trois virgule seize volts : soixante-trois pour cent de E.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "math",
+         "id": "fres",
+         "tex": "u_C(\\tau) = 5\\,(1 - e^{-1}) \\approx 3{,}16 \\text{ V}",
+         "at": {
+          "zone": "calc2"
+         },
+         "color": "#008343",
+         "checks": [
+          {
+           "expr": "E * (1 - exp(-1))",
+           "value": 3.16,
+           "tol": 0.005
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Plaçons ce point sur la courbe : à cent millisecondes, on est à trois virgule seize volts.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "point",
+        "id": "ptau",
+        "on": "ax2",
+        "x": 100,
+        "y": 3.16,
+        "color": "#008343",
+        "r": 7
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "gv",
+        "on": "ax2",
+        "x1": 100,
+        "y1": 0,
+        "x2": 100,
+        "y2": 3.16,
+        "dash": true,
+        "color": "#008343",
+        "width": 2
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lptau",
+        "text": "(τ ; 3,16 V)",
+        "at": {
+         "near": "ptau",
+         "side": "right",
+         "gap": 12
+        },
+        "size": "s",
+        "color": "#008343"
+       }
+      }
+     ]
+    },
+    {
+     "say": "À retenir : au bout d'un tau, le condensateur est chargé à soixante-trois pour cent ; après cinq tau, il est presque plein.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "retenir",
+        "items": [
+         "τ = RC = 100 ms",
+         "à τ : 63 % de E",
+         "à 5τ = 500 ms : chargé"
+        ],
+        "at": {
+         "zone": "q2"
+        },
+        "color": "#008343"
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "ptau",
+      "ucurve2"
+     ],
+     "why": "le point est sur la courbe"
+    },
+    {
+     "ids": [
+      "gv",
+      "ax2"
+     ],
+     "why": "rappel jusqu'à l'axe"
+    },
+    {
+     "ids": [
+      "gv",
+      "ptau"
+     ],
+     "why": "le rappel part du point"
+    },
+    {
+     "ids": [
+      "gv",
+      "ucurve2"
+     ],
+     "why": "le rappel touche la courbe"
+    },
+    {
+     "ids": [
+      "ptau",
+      "ax2"
+     ],
+     "why": "le point est dans le repère"
+    }
+   ]
+  }
+ ]
+}

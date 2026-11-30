@@ -1,0 +1,665 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Le gradient descent",
+  "mode": "notion",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Descendre dans le brouillard",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s2",
+    "title": "La règle de mise à jour",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s3",
+    "title": "Calcule la pente",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s4",
+    "title": "Quelques itérations",
+    "kind": "explain",
+    "dur": 50
+   }
+  ],
+  "consts": [
+   {
+    "name": "eta",
+    "value": 0.3
+   }
+  ],
+  "defs": [
+   {
+    "name": "xb",
+    "expr": "0 - eta * 2 * (0 - 3)"
+   },
+   {
+    "name": "xc",
+    "expr": "xb - eta * 2 * (xb - 3)"
+   },
+   {
+    "name": "xd",
+    "expr": "xc - eta * 2 * (xc - 3)"
+   }
+  ],
+  "zones": [
+   {
+    "id": "txt",
+    "x": 24,
+    "y": 200,
+    "w": 620,
+    "h": 290
+   },
+   {
+    "id": "q",
+    "x": 24,
+    "y": 500,
+    "w": 620,
+    "h": 200
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Imagine que tu marches dans le brouillard sur une colline et que tu veux rejoindre le fond de la vallée.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Descente de gradient",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "axes",
+        "id": "ax",
+        "x": 700,
+        "y": 200,
+        "w": 800,
+        "h": 480,
+        "xr": [
+         0,
+         6
+        ],
+        "yr": [
+         0,
+         11
+        ],
+        "xlabel": "x",
+        "ylabel": "f(x)",
+        "width": 2
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "curve",
+        "id": "curve",
+        "on": "ax",
+        "fn": "(x-3)^2+1",
+        "domain": [
+         0,
+         6
+        ],
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "f_lbl",
+        "text": "f",
+        "at": {
+         "center": [
+          1420,
+          240
+         ]
+        },
+        "size": "s",
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "hiker",
+        "symbol": "lib:personnage",
+        "x": 560,
+        "y": 795,
+        "scale": 0.9,
+        "params": {
+         "posture": "marche",
+         "expression": "pensif"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Tu ne vois pas la vallée, mais tu sens la pente sous tes pieds, et tu fais un pas vers le bas.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "point",
+        "id": "p0",
+        "on": "ax",
+        "x": 0,
+        "y": 10,
+        "color": "#8E44AD"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_sens",
+        "text": "On sent la pente, on descend",
+        "at": {
+         "zone": "txt"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "En maths, on veut minimiser une fonction f, ici une simple parabole, en suivant sa pente.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "t_f",
+        "tex": "f(x) = (x-3)^2 + 1",
+        "at": {
+         "zone": "txt"
+        }
+       }
+      },
+      {
+       "do": "highlight",
+       "id": "curve"
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "curve",
+      "ax"
+     ],
+     "why": "la courbe est dans son repère"
+    },
+    {
+     "ids": [
+      "p0",
+      "curve"
+     ],
+     "why": "le point est sur la courbe"
+    },
+    {
+     "ids": [
+      "p0",
+      "ax"
+     ],
+     "why": "le point est sur l'axe vertical"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Le gradient d'une fonction pointe vers la plus forte montée ; en une dimension, c'est simplement la dérivée.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "t_sens",
+        "t_f"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_grad",
+        "text": "Gradient : sens de la montée",
+        "at": {
+         "zone": "txt"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Donc pour descendre, on part dans le sens opposé, d'un pas proportionnel à la pente.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "t_rule",
+        "tex": "x_{k+1} = x_k - \\eta\\,\\nabla f(x_k)",
+        "at": {
+         "zone": "txt"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "arrow",
+        "id": "step",
+        "on": "ax",
+        "x1": 0.1,
+        "y1": 10.6,
+        "x2": 1.8,
+        "y2": 10.6,
+        "color": "#C0392B",
+        "role": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "step_lbl",
+        "text": "pas",
+        "at": {
+         "near": "step",
+         "side": "below",
+         "gap": 16
+        },
+        "size": "s",
+        "color": "#C0392B"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Ici êta est le pas d'apprentissage, le learning rate : il règle la taille de chaque pas.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "t_rule"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "À toi : cherche la pente de la parabole au point de départ, en x égal zéro.",
+     "do": [
+      {
+       "do": "point",
+       "id": "p0"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Combien vaut f'(0), la pente en x = 0 ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "number",
+     "value": -6,
+     "tol": 0,
+     "expr": "2 * (0 - 3)"
+    },
+    "hints": [
+     "Dérive (x − 3)² + 1 : tu obtiens 2 (x − 3)."
+    ],
+    "solution": [
+     {
+      "say": "La dérivée vaut deux fois x moins trois, donc moins six en zéro : pente négative, on avance vers la droite.",
+      "do": [
+       {
+        "do": "highlight",
+        "id": "step"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "board": {
+    "id": "b2",
+    "zones": [
+     {
+      "id": "txt2",
+      "x": 24,
+      "y": 200,
+      "w": 620,
+      "h": 310
+     },
+     {
+      "id": "q2",
+      "x": 24,
+      "y": 520,
+      "w": 620,
+      "h": 284
+     }
+    ]
+   },
+   "beats": [
+    {
+     "say": "On repart de x zéro, avec un pas êta de zéro virgule trois, et on répète la règle.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title2",
+        "text": "Quelques itérations",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "axes",
+        "id": "ax2",
+        "x": 700,
+        "y": 260,
+        "w": 800,
+        "h": 440,
+        "xr": [
+         0,
+         6
+        ],
+        "yr": [
+         0,
+         11
+        ],
+        "xlabel": "x",
+        "ylabel": "f(x)",
+        "width": 2
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "curve",
+        "id": "curve2",
+        "on": "ax2",
+        "fn": "(x-3)^2+1",
+        "domain": [
+         0,
+         6
+        ],
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "point",
+        "id": "pa",
+        "on": "ax2",
+        "x": 0,
+        "y": 10,
+        "color": "#8E44AD"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "la",
+        "text": "$x_0$",
+        "at": {
+         "center": [
+          780,
+          300
+         ]
+        },
+        "size": "s",
+        "color": "#8E44AD"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "rule2",
+        "tex": "x_{k+1} = x_k - \\eta\\,f'(x_k)",
+        "at": {
+         "zone": "txt2"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Premier pas : la pente vaut moins six, donc on avance de un virgule huit et on arrive en x un.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "point",
+        "id": "pb",
+        "on": "ax2",
+        "x": "xb",
+        "y": "(xb-3)^2+1",
+        "color": "#8E44AD"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lb",
+        "text": "$x_1$",
+        "at": {
+         "center": [
+          975,
+          567
+         ]
+        },
+        "size": "s",
+        "color": "#8E44AD"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "tx1",
+        "text": "$x_1 = 1{,}8$",
+        "at": {
+         "zone": "txt2"
+        },
+        "checks": [
+         {
+          "expr": "xb",
+          "value": 1.8
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Deuxième pas, plus court : la pente n'est plus que de moins deux virgule quatre, on arrive à deux virgule cinq deux.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "point",
+        "id": "pc",
+        "on": "ax2",
+        "x": "xc",
+        "y": "(xc-3)^2+1",
+        "color": "#8E44AD"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lc",
+        "text": "$x_2$",
+        "at": {
+         "near": "pc",
+         "side": "above",
+         "gap": 16
+        },
+        "size": "s",
+        "color": "#8E44AD"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "tx2",
+        "text": "$x_2 = 2{,}52$",
+        "at": {
+         "zone": "txt2"
+        },
+        "checks": [
+         {
+          "expr": "xc",
+          "value": 2.52
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Troisième pas, encore plus court : on arrive à deux virgule huit zéro huit, tout près de trois.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "point",
+        "id": "pd",
+        "on": "ax2",
+        "x": "xd",
+        "y": "(xd-3)^2+1",
+        "color": "#8E44AD"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "ld",
+        "text": "$x_3$",
+        "at": {
+         "center": [
+          1112,
+          600
+         ]
+        },
+        "size": "s",
+        "color": "#8E44AD"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "tx3",
+        "text": "$x_3 = 2{,}808$",
+        "at": {
+         "zone": "txt2"
+        },
+        "checks": [
+         {
+          "expr": "xd",
+          "value": 2.808
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "curve2",
+      "ax2"
+     ],
+     "why": "la courbe est dans son repère"
+    },
+    {
+     "ids": [
+      "pa",
+      "curve2"
+     ],
+     "why": "le point est sur la courbe"
+    },
+    {
+     "ids": [
+      "pa",
+      "ax2"
+     ],
+     "why": "le point est sur l'axe vertical"
+    },
+    {
+     "ids": [
+      "pb",
+      "curve2"
+     ],
+     "why": "le point est sur la courbe"
+    },
+    {
+     "ids": [
+      "pc",
+      "curve2"
+     ],
+     "why": "le point est sur la courbe"
+    },
+    {
+     "ids": [
+      "pd",
+      "curve2"
+     ],
+     "why": "le point est sur la courbe"
+    }
+   ]
+  }
+ ]
+}

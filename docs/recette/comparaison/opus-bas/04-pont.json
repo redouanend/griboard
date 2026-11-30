@@ -1,0 +1,1211 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Un camion sur un pont : le moment fléchissant",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le pont et le camion",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s2",
+    "title": "Les appuis réagissent",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s3",
+    "title": "Réaction en B",
+    "kind": "question",
+    "dur": 50
+   },
+   {
+    "id": "s4",
+    "title": "Moment sous le camion",
+    "kind": "explain",
+    "dur": 45
+   },
+   {
+    "id": "s5",
+    "title": "Où est le maximum ?",
+    "kind": "question",
+    "dur": 45
+   },
+   {
+    "id": "s6",
+    "title": "Valeur maximale",
+    "kind": "question",
+    "dur": 45
+   },
+   {
+    "id": "s7",
+    "title": "Conclusion",
+    "kind": "explain",
+    "dur": 30
+   }
+  ],
+  "consts": [
+   {
+    "name": "P",
+    "value": 100,
+    "unit": "kN"
+   },
+   {
+    "name": "L",
+    "value": 20,
+    "unit": "m"
+   }
+  ],
+  "vars": [
+   {
+    "name": "a",
+    "unit": "m",
+    "init": 2,
+    "min": 2,
+    "max": 18
+   }
+  ],
+  "defs": [
+   {
+    "name": "RA",
+    "expr": "P * (L - a) / L",
+    "unit": "kN"
+   },
+   {
+    "name": "RB",
+    "expr": "P * a / L",
+    "unit": "kN"
+   },
+   {
+    "name": "M",
+    "expr": "P * a * (L - a) / L",
+    "unit": "kN·m"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1",
+    "zones": [
+     {
+      "id": "calc",
+      "x": 24,
+      "y": 520,
+      "w": 900,
+      "h": 284
+     },
+     {
+      "id": "q",
+      "x": 960,
+      "y": 520,
+      "w": 616,
+      "h": 284
+     }
+    ]
+   },
+   "beats": [
+    {
+     "say": "Voici un pont de vingt mètres, posé sur deux appuis, A à gauche et B à droite.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Un camion sur un pont",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "beam",
+        "symbol": "lib:poutre",
+        "x": 200,
+        "y": 280,
+        "params": {
+         "L": 800,
+         "h": 14
+        },
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "app_a",
+        "symbol": "lib:appui_simple",
+        "x": 200,
+        "y": 287,
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "app_b",
+        "symbol": "lib:appui_rouleaux",
+        "x": 1000,
+        "y": 287,
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "dimension",
+        "id": "dim_l",
+        "x1": 200,
+        "y1": 465,
+        "x2": 1000,
+        "y2": 465,
+        "color": "#7F8C8D"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lbl_l",
+        "text": "L = 20 m",
+        "at": {
+         "near": "dim_l",
+         "side": "right"
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Un camion de cent kilonewtons roule dessus, à une distance a de l'appui A.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "truck",
+        "symbol": "lib:camion",
+        "x": "200 + 40 * a",
+        "y": 273
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "dimension",
+        "id": "dim_a",
+        "x1": 200,
+        "y1": 190,
+        "x2": "200 + 40 * a",
+        "y2": 190,
+        "color": "#8E44AD"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lbl_a",
+        "text": "a = {{a:0}} m",
+        "at": {
+         "near": "dim_a",
+         "side": "above",
+         "gap": 12
+        },
+        "size": "s",
+        "color": "#8E44AD"
+       }
+      }
+     ]
+    },
+    {
+     "say": "On cherche le moment fléchissant juste sous le camion, selon sa position, puis sa plus grande valeur.",
+     "do": [
+      {
+       "do": "draw",
+       "fade": true,
+       "el": {
+        "type": "note",
+        "id": "data",
+        "title": "Données",
+        "lines": [
+         "Camion : P = 100 kN",
+         "Pont : L = 20 m, deux appuis",
+         "Cherché : M sous le camion, et son maximum"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "beam",
+      "app_a"
+     ],
+     "why": "le pont repose sur l'appui A"
+    },
+    {
+     "ids": [
+      "beam",
+      "app_b"
+     ],
+     "why": "le pont repose sur l'appui B"
+    },
+    {
+     "ids": [
+      "truck",
+      "beam"
+     ],
+     "why": "les roues du camion touchent le pont"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Les deux appuis poussent le pont vers le haut : ce sont les réactions R A et R B.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "arrow",
+        "id": "ra",
+        "x1": 200,
+        "y1": "340 + 1.2 * RA",
+        "x2": 200,
+        "y2": 340,
+        "style": "force",
+        "color": "#C0392B",
+        "role": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "arrow",
+        "id": "rb",
+        "x1": 1000,
+        "y1": "340 + 1.2 * RB",
+        "x2": 1000,
+        "y2": 340,
+        "style": "force",
+        "color": "#C0392B",
+        "role": "force"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Ensemble, elles portent tout le camion.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "eq_v",
+        "text": "$R_A$ + $R_B$ = 100 kN",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Regarde : quand le camion avance vers B, la flèche de B grandit et celle de A rétrécit.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "a",
+       "to": 18,
+       "dur": 6
+      },
+      {
+       "do": "point",
+       "id": "rb"
+      }
+     ]
+    },
+    {
+     "say": "L'appui le plus proche du camion porte la plus grosse part.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "a",
+       "to": 5,
+       "dur": 4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Le camion est à cinq mètres de A. À toi de trouver la réaction en B.",
+     "do": [
+      {
+       "do": "set",
+       "var": "a",
+       "value": 5
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Combien vaut $R_B$ quand a = 5 m ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "number",
+     "value": 25,
+     "tol": 0,
+     "unit": "kN",
+     "expr": "P * 5 / L"
+    },
+    "hints": [
+     "Écris l'équilibre des moments autour de A : $R_A$ n'y intervient pas.",
+     "Le bras de levier de $R_B$ est 20 m, celui du camion 5 m."
+    ],
+    "solution": [
+     {
+      "say": "Moments autour de A : R B fois vingt égale cent fois cinq, donc R B vaut vingt-cinq kilonewtons.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "sol_rb",
+         "text": "$R_B$ × 20 = 100 × 5, donc $R_B$ = 25 kN",
+         "at": {
+          "zone": "calc"
+         },
+         "color": "#008343",
+         "checks": [
+          {
+           "expr": "P * 5 / L",
+           "value": 25
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "say": "Et il reste soixante-quinze kilonewtons pour A.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "sol_ra",
+         "text": "$R_A$ = 100 − 25 = 75 kN",
+         "at": {
+          "zone": "calc"
+         },
+         "color": "#008343",
+         "checks": [
+          {
+           "expr": "P - P * 5 / L",
+           "value": 75
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "board": {
+    "id": "b2",
+    "zones": [
+     {
+      "id": "calc",
+      "x": 1110.0,
+      "y": 196.0,
+      "w": 466.0,
+      "h": 270.0
+     },
+     {
+      "id": "q",
+      "x": 1110.0,
+      "y": 480.0,
+      "w": 466.0,
+      "h": 324.0
+     }
+    ]
+   },
+   "beats": [
+    {
+     "say": "En général, R A vaut cent fois vingt moins a, divisé par vingt : les valeurs suivent le camion.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title2",
+        "text": "Le moment sous le camion",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "beam2",
+        "items": [
+         {
+          "color": "#34495E",
+          "fill": "#C9D3D6",
+          "type": "rect",
+          "id": "beam2__1",
+          "x": 0.0,
+          "y": -7.0,
+          "w": 800.0,
+          "h": 14.0
+         }
+        ],
+        "dx": 220.0,
+        "dy": 300.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "left": [
+          220.0,
+          300.0
+         ],
+         "right": [
+          1020.0,
+          300.0
+         ],
+         "mid": [
+          620.0,
+          300.0
+         ],
+         "left_top": [
+          220.0,
+          293.0
+         ],
+         "right_top": [
+          1020.0,
+          293.0
+         ],
+         "left_bottom": [
+          220.0,
+          307.0
+         ],
+         "right_bottom": [
+          1020.0,
+          307.0
+         ],
+         "mid_top": [
+          620.0,
+          293.0
+         ],
+         "mid_bottom": [
+          620.0,
+          307.0
+         ]
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "app_a2",
+        "items": [
+         {
+          "color": "#34495E",
+          "type": "polygon",
+          "id": "app_a2__1",
+          "points": [
+           [
+            0.0,
+            0.0
+           ],
+           [
+            -16.0,
+            26.0
+           ],
+           [
+            16.0,
+            26.0
+           ]
+          ]
+         },
+         {
+          "color": "#34495E",
+          "x1": -24.0,
+          "y1": 26.0,
+          "x2": 24.0,
+          "y2": 26.0,
+          "type": "line",
+          "id": "app_a2__2"
+         },
+         {
+          "color": "#34495E",
+          "width": 2.0,
+          "x1": -14.0,
+          "y1": 26.0,
+          "x2": -22.0,
+          "y2": 36.0,
+          "type": "line",
+          "id": "app_a2__3"
+         },
+         {
+          "color": "#34495E",
+          "width": 2.0,
+          "x1": -4.0,
+          "y1": 26.0,
+          "x2": -12.0,
+          "y2": 36.0,
+          "type": "line",
+          "id": "app_a2__4"
+         },
+         {
+          "color": "#34495E",
+          "width": 2.0,
+          "x1": 6.0,
+          "y1": 26.0,
+          "x2": -2.0,
+          "y2": 36.0,
+          "type": "line",
+          "id": "app_a2__5"
+         },
+         {
+          "color": "#34495E",
+          "width": 2.0,
+          "x1": 16.0,
+          "y1": 26.0,
+          "x2": 8.0,
+          "y2": 36.0,
+          "type": "line",
+          "id": "app_a2__6"
+         }
+        ],
+        "dx": 220.0,
+        "dy": 307.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "top": [
+          220.0,
+          307.0
+         ],
+         "bottom": [
+          220.0,
+          343.0
+         ]
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "app_b2",
+        "items": [
+         {
+          "color": "#34495E",
+          "type": "polygon",
+          "id": "app_b2__1",
+          "points": [
+           [
+            0.0,
+            0.0
+           ],
+           [
+            -16.0,
+            22.0
+           ],
+           [
+            16.0,
+            22.0
+           ]
+          ]
+         },
+         {
+          "color": "#34495E",
+          "width": 2.0,
+          "type": "circle",
+          "id": "app_b2__2",
+          "cx": -8.0,
+          "cy": 27.0,
+          "r": 4.0
+         },
+         {
+          "color": "#34495E",
+          "width": 2.0,
+          "type": "circle",
+          "id": "app_b2__3",
+          "cx": 8.0,
+          "cy": 27.0,
+          "r": 4.0
+         },
+         {
+          "color": "#34495E",
+          "x1": -24.0,
+          "y1": 32.0,
+          "x2": 24.0,
+          "y2": 32.0,
+          "type": "line",
+          "id": "app_b2__4"
+         }
+        ],
+        "dx": 1020.0,
+        "dy": 307.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "top": [
+          1020.0,
+          307.0
+         ],
+         "bottom": [
+          1020.0,
+          339.0
+         ]
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "truck2",
+        "items": [
+         {
+          "fill": "#F2C94C",
+          "type": "rect",
+          "id": "truck2__1",
+          "x": -66.0,
+          "y": -64.0,
+          "w": 90.0,
+          "h": 48.0,
+          "rx": 2.0
+         },
+         {
+          "fill": "#E25A4E",
+          "type": "polygon",
+          "id": "truck2__2",
+          "points": [
+           [
+            27.0,
+            -16.0
+           ],
+           [
+            27.0,
+            -48.0
+           ],
+           [
+            50.0,
+            -48.0
+           ],
+           [
+            66.0,
+            -32.0
+           ],
+           [
+            66.0,
+            -16.0
+           ]
+          ]
+         },
+         {
+          "width": 2.0,
+          "fill": "#DCEBF5",
+          "type": "polygon",
+          "id": "truck2__3",
+          "points": [
+           [
+            33.0,
+            -44.0
+           ],
+           [
+            48.0,
+            -44.0
+           ],
+           [
+            59.0,
+            -32.0
+           ],
+           [
+            33.0,
+            -32.0
+           ]
+          ]
+         },
+         {
+          "x1": -66.0,
+          "y1": -16.0,
+          "x2": 66.0,
+          "y2": -16.0,
+          "type": "line",
+          "id": "truck2__4"
+         },
+         {
+          "fill": "#3A3F45",
+          "type": "circle",
+          "id": "truck2__5",
+          "cx": -46.0,
+          "cy": -9.0,
+          "r": 9.0
+         },
+         {
+          "fill": "#3A3F45",
+          "type": "circle",
+          "id": "truck2__6",
+          "cx": -24.0,
+          "cy": -9.0,
+          "r": 9.0
+         },
+         {
+          "fill": "#3A3F45",
+          "type": "circle",
+          "id": "truck2__7",
+          "cx": 46.0,
+          "cy": -9.0,
+          "r": 9.0
+         }
+        ],
+        "dx": "220 + 40 * a",
+        "dy": 293.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "ground": [
+          "220 + 40 * a",
+          293.0
+         ],
+         "top": [
+          "(220 + 40 * a) - 21.0",
+          229.0
+         ],
+         "load": [
+          "(220 + 40 * a) - 21.0",
+          229.0
+         ],
+         "front": [
+          "(220 + 40 * a) + 66.0",
+          269.0
+         ],
+         "back": [
+          "(220 + 40 * a) - 66.0",
+          253.0
+         ]
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "role": "force",
+        "x1": 220.0,
+        "y1": "360 + 1.2 * RA",
+        "x2": 220.0,
+        "y2": 360.0,
+        "type": "arrow",
+        "id": "ra2",
+        "style": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "role": "force",
+        "x1": 1020.0,
+        "y1": "360 + 1.2 * RB",
+        "x2": 1020.0,
+        "y2": 360.0,
+        "type": "arrow",
+        "id": "rb2",
+        "style": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "type": "text",
+        "id": "lbl_ra2",
+        "text": "$R_A$ = {{RA:0}} kN",
+        "at": {
+         "near": "ra2",
+         "side": "below",
+         "gap": 8.0
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "type": "text",
+        "id": "lbl_rb2",
+        "text": "$R_B$ = {{RB:0}} kN",
+        "at": {
+         "near": "rb2",
+         "side": "below",
+         "gap": 8.0
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le moment sous le camion, c'est R A fois son bras de levier a.",
+     "do": [
+      {
+       "do": "point",
+       "id": "ra2"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "type": "math",
+        "id": "f_m",
+        "tex": "M = R_A\\,a = \\frac{P\\,a\\,(L-a)}{L}",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Ce moment dépend donc de la position a du camion sur le pont.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "a",
+       "to": 2.0,
+       "dur": 3.0
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "beam2",
+      "app_a2"
+     ],
+     "why": "le pont repose sur l'appui A"
+    },
+    {
+     "ids": [
+      "beam2",
+      "app_b2"
+     ],
+     "why": "le pont repose sur l'appui B"
+    },
+    {
+     "ids": [
+      "truck2",
+      "beam2"
+     ],
+     "why": "les roues touchent le pont"
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Le produit a fois vingt moins a : quand est-il le plus grand ?"
+    }
+   ],
+   "question": {
+    "ask": "Où M est-il le plus grand ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "vers A",
+     "milieu",
+     "vers B"
+    ],
+    "hints": [
+     "Près d'un appui, un des deux facteurs a ou L − a devient tout petit."
+    ],
+    "solution": [
+     {
+      "say": "Traçons M en fonction de a pendant que le camion traverse.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "width": 2.0,
+         "type": "axes",
+         "id": "ax",
+         "x": 220.0,
+         "y": 600.0,
+         "w": 800.0,
+         "h": 150.0,
+         "xr": [
+          0.0,
+          20.0
+         ],
+         "yr": [
+          0.0,
+          600.0
+         ],
+         "ylabel": "M (kN·m)"
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "role": "result",
+         "type": "curve",
+         "id": "m_curve",
+         "on": "ax",
+         "fn": "100 * x * (20 - x) / 20",
+         "domain": [
+          2.0,
+          "a"
+         ]
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "type": "point",
+         "id": "m_dot",
+         "x": "a",
+         "y": "M",
+         "on": "ax"
+        }
+       },
+       {
+        "do": "animate",
+        "var": "a",
+        "to": 18.0,
+        "dur": 6.0,
+        "ease": "linear"
+       }
+      ]
+     },
+     {
+      "say": "La courbe est une parabole : le sommet est au milieu, pour a égal à dix mètres.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "checks": [
+          {
+           "expr": "L / 2",
+           "value": 10.0
+          }
+         ],
+         "type": "text",
+         "id": "sol_mid",
+         "text": "maximum en a = 10 m",
+         "at": {
+          "zone": "calc"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "m_curve",
+      "ax"
+     ],
+     "why": "la courbe est dans son repère"
+    },
+    {
+     "ids": [
+      "m_dot",
+      "m_curve"
+     ],
+     "why": "le point suit la courbe"
+    },
+    {
+     "ids": [
+      "m_dot",
+      "ax"
+     ],
+     "why": "le point est dans le repère"
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Plaçons le camion au milieu du pont. À toi de calculer ce moment maximal.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "a",
+       "to": 10.0,
+       "dur": 3.0
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Combien vaut le moment maximal ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "number",
+     "value": 500.0,
+     "tol": 0.0,
+     "unit": "kN·m",
+     "expr": "P * L / 4"
+    },
+    "hints": [
+     "Remplace a par 10 dans la formule de M.",
+     "Tu dois calculer 100 × 10 × 10, divisé par 20."
+    ],
+    "solution": [
+     {
+      "say": "Cent fois dix fois dix, divisé par vingt : cinq cents kilonewtons mètres.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#008343",
+         "checks": [
+          {
+           "expr": "P * 10 * (L - 10) / L",
+           "value": 500.0
+          }
+         ],
+         "type": "text",
+         "id": "sol_max",
+         "text": "M max = 500 kN·m",
+         "at": {
+          "zone": "calc"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Au sommet de la courbe, le moment vaut P fois L sur quatre : c'est là que le pont travaille le plus.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lbl_peak",
+        "text": "sommet : P × L / 4",
+        "at": {
+         "center": [
+          620,
+          575
+         ]
+        },
+        "size": "s",
+        "color": "#008343"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Suis le moment sous le camion : il grandit, culmine au milieu, puis redescend vers B.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "m_live",
+        "text": "M sous le camion = {{M:0}} kN·m",
+        "at": {
+         "zone": "q"
+        },
+        "size": "s",
+        "color": "#8E44AD"
+       }
+      },
+      {
+       "do": "set",
+       "var": "a",
+       "value": 2
+      },
+      {
+       "do": "animate",
+       "var": "a",
+       "to": 18,
+       "dur": 8,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "say": "Pour dimensionner le pont, on retient donc le camion au milieu : cinq cents kilonewtons mètres.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "a",
+       "to": 10,
+       "dur": 3
+      },
+      {
+       "do": "point",
+       "id": "truck2"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

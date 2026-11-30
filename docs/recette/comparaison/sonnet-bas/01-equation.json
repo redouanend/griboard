@@ -1,0 +1,373 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Résoudre 3x + 5 = 20",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "La balance",
+    "kind": "explain",
+    "dur": 35
+   },
+   {
+    "id": "s2",
+    "title": "Retirer 5",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s3",
+    "title": "Partager par 3",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s4",
+    "title": "Vérification",
+    "kind": "explain",
+    "dur": 30
+   }
+  ],
+  "consts": [
+   {
+    "name": "a",
+    "value": 3
+   },
+   {
+    "name": "b",
+    "value": 5
+   },
+   {
+    "name": "c",
+    "value": 20
+   }
+  ],
+  "zones": [
+   {
+    "id": "calc",
+    "x": 24,
+    "y": 200,
+    "w": 752,
+    "h": 348
+   },
+   {
+    "id": "q",
+    "x": 824,
+    "y": 200,
+    "w": 752,
+    "h": 220
+   },
+   {
+    "id": "sol",
+    "x": 824,
+    "y": 440,
+    "w": 752,
+    "h": 360
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "On cherche le nombre x qui rend l'égalité vraie. Imagine une balance en équilibre.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Résoudre 3x + 5 = 20",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "eq",
+        "text": "3x + 5 = 20",
+        "at": {
+         "zone": "calc"
+        },
+        "size": "l",
+        "color": "#34495E"
+       }
+      }
+     ]
+    },
+    {
+     "say": "À gauche, trois paquets de x et cinq billes. À droite, vingt billes.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "rect",
+        "id": "pl",
+        "x": 120,
+        "y": 600,
+        "w": 260,
+        "h": 14,
+        "color": "#34495E",
+        "fill": "#5D6D7E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "rect",
+        "id": "pr",
+        "x": 420,
+        "y": 600,
+        "w": 260,
+        "h": 14,
+        "color": "#34495E",
+        "fill": "#5D6D7E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "tl",
+        "text": "3 paquets x + 5",
+        "at": {
+         "near": "pl",
+         "side": "above",
+         "gap": 16
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "tr",
+        "text": "20 billes",
+        "at": {
+         "near": "pr",
+         "side": "above",
+         "gap": 16
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Tout ce qu'on fait à gauche, on le fait aussi à droite pour garder l'équilibre.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "rule",
+        "text": "Même opération des deux côtés",
+        "at": {
+         "zone": "calc"
+        },
+        "size": "m",
+        "color": "#B05B00"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Pour isoler les paquets, il faut enlever les cinq billes de chaque côté.",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Que vaut 20 - 5, donc à quoi est égal 3x ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "number",
+     "value": 15,
+     "tol": 0,
+     "expr": "c - b"
+    },
+    "hints": [
+     "Retire 5 des deux côtés."
+    ],
+    "solution": [
+     {
+      "say": "Vingt moins cinq font quinze : trois x égale quinze.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "s3x",
+         "text": "3x = 15",
+         "at": {
+          "zone": "sol"
+         },
+         "size": "l",
+         "color": "#008343",
+         "checks": [
+          {
+           "expr": "c - b",
+           "value": 15
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Maintenant, trois paquets identiques pèsent quinze billes.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "eq2",
+        "text": "3x = 15",
+        "at": {
+         "zone": "calc"
+        },
+        "size": "l",
+        "color": "#34495E",
+        "checks": [
+         {
+          "expr": "c - b",
+          "value": 15
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Combien vaut x ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "number",
+     "value": 5,
+     "tol": 0,
+     "expr": "(c - b) / a"
+    },
+    "hints": [
+     "Partage 15 en 3 paquets égaux."
+    ],
+    "solution": [
+     {
+      "say": "On divise par trois des deux côtés : x vaut cinq.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "sx",
+         "text": "x = 15 ÷ 3 = 5",
+         "at": {
+          "zone": "sol"
+         },
+         "size": "l",
+         "color": "#008343",
+         "checks": [
+          {
+           "expr": "(c - b) / a",
+           "value": 5
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "board": {
+    "id": "b2"
+   },
+   "beats": [
+    {
+     "say": "Vérifions en remplaçant x par cinq dans l'équation de départ.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t2",
+        "text": "Vérification",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "v1",
+        "text": "3 × 5 + 5 = 15 + 5",
+        "at": {
+         "zone": "left"
+        },
+        "size": "l",
+        "checks": [
+         {
+          "expr": "a * 5 + b",
+          "value": 20
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Quinze plus cinq font vingt : c'est bien le membre de droite.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "v2",
+        "text": "= 20, donc x = 5",
+        "at": {
+         "zone": "left"
+        },
+        "size": "l",
+        "color": "#008343"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

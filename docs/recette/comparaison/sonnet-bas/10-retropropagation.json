@@ -1,0 +1,479 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "La rétropropagation sur un réseau à une couche cachée",
+  "mode": "notion",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le réseau et la passe avant",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s2",
+    "title": "L'erreur à la sortie",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s3",
+    "title": "Le gradient remonte",
+    "kind": "explain",
+    "dur": 45
+   },
+   {
+    "id": "s4",
+    "title": "Question de prédiction",
+    "kind": "question",
+    "dur": 30
+   },
+   {
+    "id": "s5",
+    "title": "Mise à jour et piège",
+    "kind": "explain",
+    "dur": 40
+   }
+  ],
+  "zones": [
+   {
+    "id": "calc",
+    "x": 824,
+    "y": 200,
+    "w": 752,
+    "h": 600
+   },
+   {
+    "id": "q",
+    "x": 824,
+    "y": 200,
+    "w": 752,
+    "h": 200
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Un réseau apprend en corrigeant ses erreurs. La rétropropagation dit à chaque poids de combien il doit bouger.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Rétropropagation : une couche cachée",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "tree",
+        "id": "net",
+        "kind": "network",
+        "x": 60,
+        "y": 200,
+        "layers": [
+         2,
+         3,
+         1
+        ],
+        "layer_labels": [
+         "entrée x",
+         "cachée h",
+         "sortie y"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "D'abord la passe avant : l'entrée x traverse la couche cachée, puis donne la prédiction y chapeau.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "net.l0"
+      },
+      {
+       "do": "highlight",
+       "id": "net.l1",
+       "color": "#FFE08A"
+      },
+      {
+       "do": "highlight",
+       "id": "net.l2"
+      }
+     ]
+    },
+    {
+     "say": "On calcule la couche cachée, puis la sortie, avec des poids et une fonction d'activation.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "fwd",
+        "items": [
+         "z1 = W1 x + b1",
+         "h = σ(z1)",
+         "ŷ = W2 h + b2"
+        ],
+        "at": {
+         "zone": "calc"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "board": {
+    "id": "b2"
+   },
+   "beats": [
+    {
+     "say": "On mesure l'écart avec la cible grâce à une perte. Ici, l'erreur quadratique.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t2",
+        "text": "Étape 1 : l'erreur en sortie",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "loss",
+        "tex": "L = \\frac{1}{2}(\\hat{y} - y)^2",
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Sa dérivée par rapport à la sortie est simplement l'écart entre prédiction et cible. On l'appelle delta deux.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "d2",
+        "tex": "\\delta_2 = \\frac{\\partial L}{\\partial \\hat{y}} = \\hat{y} - y",
+        "at": {
+         "zone": "left"
+        },
+        "color": "#C0392B",
+        "role": "force"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le gradient du dernier poids s'obtient en multipliant delta deux par l'activation cachée h.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "gw2",
+        "tex": "\\frac{\\partial L}{\\partial W_2} = \\delta_2\\, h^{\\top}",
+        "at": {
+         "zone": "left"
+        },
+        "color": "#008343",
+        "role": "result"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "board": {
+    "id": "b3"
+   },
+   "beats": [
+    {
+     "say": "Maintenant, on fait remonter l'erreur. C'est la règle de la chaîne, couche par couche.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t3",
+        "text": "Étape 2 : remonter la chaîne",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "d1",
+        "tex": "\\delta_1 = \\left(W_2^{\\top}\\delta_2\\right) \\odot \\sigma'(z_1)",
+        "at": {
+         "zone": "left"
+        },
+        "color": "#C0392B",
+        "role": "force"
+       }
+      }
+     ]
+    },
+    {
+     "say": "On renvoie delta deux par les poids transposés, puis on multiplie terme à terme par la dérivée de l'activation.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "d1"
+      }
+     ]
+    },
+    {
+     "say": "Une fois delta un connu, le gradient du premier poids est le même schéma, avec l'entrée x.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "gw1",
+        "tex": "\\frac{\\partial L}{\\partial W_1} = \\delta_1\\, x^{\\top}",
+        "at": {
+         "zone": "left"
+        },
+        "color": "#008343",
+        "role": "result"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Retiens le principe : chaque gradient est un delta de la couche multiplié par l'entrée de cette couche.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "rule",
+        "text": "gradient = delta × entrée de la couche",
+        "at": {
+         "zone": "left"
+        },
+        "color": "#008343",
+        "role": "result"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "board": {
+    "id": "b4"
+   },
+   "beats": [
+    {
+     "say": "Une petite question pour vérifier que tu as compris le sens de la remontée.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t4",
+        "text": "À toi de jouer",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "rec",
+        "tex": "\\delta_1 = \\left(W_2^{\\top}\\delta_2\\right) \\odot \\sigma'(z_1)",
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Si σ′(z₁) vaut 0 pour un neurone caché, que devient son gradient ?",
+    "at": {
+     "zone": "right"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Il est nul",
+     "Il explose",
+     "Il est inchangé"
+    ],
+    "hints": [
+     "Regarde le produit terme à terme avec σ′(z₁)."
+    ],
+    "solution": [
+     {
+      "say": "Il est nul : le produit par zéro annule delta un, donc ce neurone n'apprend plus. C'est le gradient qui s'évanouit.",
+      "do": [
+       {
+        "do": "highlight",
+        "id": "rec"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "board": {
+    "id": "b5"
+   },
+   "beats": [
+    {
+     "say": "Avec les gradients, on met à jour chaque poids en descendant la pente, avec un pas appelé learning rate.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t5",
+        "text": "Mise à jour et piège",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "upd",
+        "tex": "W_k \\leftarrow W_k - \\eta\\,\\frac{\\partial L}{\\partial W_k}",
+        "at": {
+         "zone": "left"
+        },
+        "color": "#008343",
+        "role": "result"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le piège fréquent : oublier la dérivée de l'activation, ou transposer mal les poids lors de la remontée.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "pieges",
+        "items": [
+         "Oublier σ′(z) dans delta",
+         "Mal transposer W2",
+         "Un η trop grand fait diverger"
+        ],
+        "at": {
+         "zone": "left"
+        },
+        "color": "#B05B00",
+        "role": "warning"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Voici la synthèse : la passe avant descend, les deltas remontent, et chaque poids bouge d'un petit pas.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "tree",
+        "id": "net2",
+        "kind": "network",
+        "x": 824,
+        "y": 220,
+        "layers": [
+         2,
+         3,
+         1
+        ],
+        "layer_labels": [
+         "x",
+         "h",
+         "ŷ"
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "fw",
+        "text": "avant : x → h → ŷ",
+        "at": {
+         "near": "net2",
+         "side": "below",
+         "gap": 24
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "bw",
+        "text": "arrière : δ2 → δ1",
+        "at": {
+         "zone": "right"
+        },
+        "size": "s",
+        "color": "#C0392B",
+        "role": "force"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

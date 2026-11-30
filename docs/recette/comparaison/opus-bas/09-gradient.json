@@ -1,0 +1,1464 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "La descente de gradient",
+  "mode": "notion",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Descendre dans le brouillard",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s2",
+    "title": "Dans quel sens aller ?",
+    "kind": "question",
+    "dur": 35
+   },
+   {
+    "id": "s3",
+    "title": "La règle de mise à jour",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s4",
+    "title": "Un exemple : J = θ²",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s5",
+    "title": "Le premier pas",
+    "kind": "question",
+    "dur": 45
+   },
+   {
+    "id": "s6",
+    "title": "La trace de l'algorithme",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s7",
+    "title": "Le piège du pas trop grand",
+    "kind": "question",
+    "dur": 45
+   },
+   {
+    "id": "s8",
+    "title": "Synthèse",
+    "kind": "explain",
+    "dur": 35
+   }
+  ],
+  "vars": [
+   {
+    "name": "th",
+    "init": 4,
+    "min": 0,
+    "max": 5
+   }
+  ],
+  "defs": [
+   {
+    "name": "g",
+    "expr": "2 * th"
+   }
+  ],
+  "zones": [
+   {
+    "id": "txt",
+    "x": 824,
+    "y": 128,
+    "w": 752,
+    "h": 400
+   },
+   {
+    "id": "q",
+    "x": 824,
+    "y": 540,
+    "w": 752,
+    "h": 264
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Imagine que tu es sur une colline dans le brouillard, et que tu veux descendre tout en bas.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "La descente de gradient",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "axes",
+        "id": "ax",
+        "x": 100,
+        "y": 180,
+        "w": 640,
+        "h": 520,
+        "xr": [
+         -5,
+         5
+        ],
+        "yr": [
+         -1,
+         25
+        ],
+        "xlabel": "θ",
+        "ylabel": "J(θ)",
+        "width": 2,
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "curve",
+        "id": "curve",
+        "on": "ax",
+        "fn": "x^2",
+        "domain": [
+         -5,
+         5
+        ],
+        "color": "#2E86C1"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lbl_j",
+        "text": "J(θ)",
+        "at": {
+         "center": [
+          220,
+          330
+         ]
+        },
+        "size": "s",
+        "color": "#1A77B2"
+       }
+      }
+     ]
+    },
+    {
+     "say": "La colline, c'est la fonction de coût J, et toi, tu es la bille posée en theta.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "circle",
+        "id": "ball",
+        "cx": "100 + (th + 5) * 64",
+        "cy": "680 - 20 * th^2 - 12",
+        "r": 12,
+        "fill": "#C0392B",
+        "color": "#C0392B",
+        "role": "ball"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "intro",
+        "text": "Brouillard : on sent juste la pente.",
+        "at": {
+         "zone": "txt"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Tu ne vois rien, mais sous tes pieds tu sens la pente : c'est la dérivée.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "tangent",
+        "on": "ax",
+        "x1": "th - 0.5",
+        "y1": "th^2 - th",
+        "x2": "th + 0.5",
+        "y2": "th^2 + th",
+        "color": "#B05B00",
+        "width": 4
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "live",
+        "text": "θ = {{th:2}}    pente J′(θ) = {{g:2}}",
+        "at": {
+         "zone": "txt"
+        },
+        "color": "#5D6D7E"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Alors tu fais un petit pas vers le bas, puis encore un, et la pente s'adoucit.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "th",
+       "to": 0.3,
+       "dur": 6
+      },
+      {
+       "do": "point",
+       "id": "ball"
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "curve",
+      "ax"
+     ],
+     "why": "la courbe est dans son repère"
+    },
+    {
+     "ids": [
+      "lbl_j",
+      "ax"
+     ],
+     "why": "le nom de la courbe est dans le repère"
+    },
+    {
+     "ids": [
+      "ball",
+      "curve"
+     ],
+     "why": "la bille est posée sur la courbe"
+    },
+    {
+     "ids": [
+      "ball",
+      "ax"
+     ],
+     "why": "la bille est dans le repère"
+    },
+    {
+     "ids": [
+      "tangent",
+      "curve"
+     ],
+     "why": "la tangente touche la courbe"
+    },
+    {
+     "ids": [
+      "tangent",
+      "ball"
+     ],
+     "why": "la tangente passe sous la bille"
+    },
+    {
+     "ids": [
+      "tangent",
+      "ax"
+     ],
+     "why": "la tangente est dans le repère"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Revenons en theta égal quatre. Ici la pente est positive : ça monte vers la droite.",
+     "do": [
+      {
+       "do": "set",
+       "var": "th",
+       "value": 4
+      },
+      {
+       "do": "point",
+       "id": "tangent"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Pente positive en θ = 4 : θ doit…",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "augmenter",
+     "diminuer",
+     "rester fixe"
+    ],
+    "hints": [
+     "Si ça monte vers la droite, où est le bas ?"
+    ],
+    "solution": [
+     {
+      "say": "Il faut diminuer theta : on va dans le sens opposé à la pente.",
+      "do": [
+       {
+        "do": "animate",
+        "var": "th",
+        "to": 3.2,
+        "dur": 2
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "sol_dir",
+         "text": "Pente > 0 : on recule, θ diminue.",
+         "at": {
+          "zone": "txt"
+         },
+         "color": "#008343",
+         "role": "result"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "D'où la règle : nouveau theta égale theta moins eta fois la pente.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "rule",
+        "tex": "\\theta \\leftarrow \\theta - \\eta\\, J'(\\theta)",
+        "at": {
+         "zone": "txt"
+        },
+        "color": "#008343",
+        "role": "result"
+       }
+      },
+      {
+       "do": "highlight",
+       "id": "rule"
+      }
+     ]
+    },
+    {
+     "say": "Le signe moins fait descendre ; eta, le learning rate, règle la longueur du pas.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "rule_list",
+        "items": [
+         "$\\eta$ : le pas (learning rate)",
+         "plusieurs variables : $\\nabla J$ remplace J′"
+        ],
+        "at": {
+         "zone": "q"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Plus la pente est forte, plus le pas est grand ; près du fond, les pas deviennent tout petits.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "th",
+       "to": 0.3,
+       "dur": 5
+      },
+      {
+       "do": "point",
+       "id": "ball"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "board": {
+    "id": "b2",
+    "zones": [
+     {
+      "id": "calc",
+      "x": 824,
+      "y": 196,
+      "w": 752,
+      "h": 340
+     },
+     {
+      "id": "q2",
+      "x": 824,
+      "y": 560,
+      "w": 752,
+      "h": 244
+     }
+    ]
+   },
+   "beats": [
+    {
+     "say": "Prenons un exemple simple : J de theta égale theta au carré, dont la dérivée vaut deux theta.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title2",
+        "text": "Exemple : J(θ) = θ²",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "axes",
+        "id": "ax2",
+        "x": 100,
+        "y": 240,
+        "w": 600,
+        "h": 450,
+        "xr": [
+         -1,
+         5
+        ],
+        "yr": [
+         -1,
+         17
+        ],
+        "xlabel": "θ",
+        "ylabel": "J(θ)",
+        "width": 2,
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "curve",
+        "id": "curve2",
+        "on": "ax2",
+        "fn": "x^2",
+        "domain": [
+         -1,
+         4.1
+        ],
+        "color": "#2E86C1"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_j",
+        "tex": "J(\\theta) = \\theta^2 \\qquad J'(\\theta) = 2\\theta",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "On part de theta zéro égal quatre, avec un pas eta de zéro virgule un.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "point",
+        "id": "p0",
+        "on": "ax2",
+        "x": 4,
+        "y": 16,
+        "r": 7,
+        "color": "#C0392B",
+        "role": "ball"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lab0",
+        "text": "$\\theta_0$",
+        "at": {
+         "center": [
+          545,
+          265
+         ]
+        },
+        "size": "s",
+        "color": "#C0392B"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "depart",
+        "text": "Départ $\\theta_0 = 4$, pas $\\eta = 0{,}1$",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "curve2",
+      "ax2"
+     ],
+     "why": "la courbe est dans son repère"
+    },
+    {
+     "ids": [
+      "p0",
+      "curve2"
+     ],
+     "why": "le point est sur la courbe"
+    },
+    {
+     "ids": [
+      "p0",
+      "ax2"
+     ],
+     "why": "le point est dans le repère"
+    },
+    {
+     "ids": [
+      "lab0",
+      "ax2"
+     ],
+     "why": "l'étiquette est dans le repère"
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "À toi : applique la règle une fois. La pente en quatre vaut deux fois quatre.",
+     "do": [
+      {
+       "do": "point",
+       "id": "p0"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Calcule $\\theta_1$.",
+    "at": {
+     "zone": "q2"
+    },
+    "answer": {
+     "type": "number",
+     "value": 3.2,
+     "tol": 0.01,
+     "expr": "4 - 0.1 * 2 * 4"
+    },
+    "hints": [
+     "La pente vaut J′(4) = 8.",
+     "Calcule 4 − 0,1 × 8."
+    ],
+    "solution": [
+     {
+      "say": "Theta un égale quatre moins zéro virgule un fois huit, soit trois virgule deux.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "sol1",
+         "text": "$\\theta_1 = 4 - 0{,}1 \\times 8 = 3{,}2$",
+         "at": {
+          "zone": "calc"
+         },
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "4 - 0.1 * 2 * 4",
+           "value": 3.2
+          }
+         ]
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "arrow",
+         "id": "a1",
+         "on": "ax2",
+         "x1": 4,
+         "y1": 16,
+         "x2": 3.2,
+         "y2": 10.24,
+         "color": "#B05B00"
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "point",
+         "id": "p1",
+         "on": "ax2",
+         "x": 3.2,
+         "y": 10.24,
+         "r": 7,
+         "color": "#C0392B",
+         "role": "ball"
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "lab1",
+         "text": "$\\theta_1$",
+         "at": {
+          "center": [
+           465,
+           409
+          ]
+         },
+         "size": "s",
+         "color": "#C0392B"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "a1",
+      "curve2"
+     ],
+     "why": "le pas relie deux points de la courbe"
+    },
+    {
+     "ids": [
+      "a1",
+      "ax2"
+     ],
+     "why": "le pas est dans le repère"
+    },
+    {
+     "ids": [
+      "a1",
+      "p0"
+     ],
+     "why": "le pas part de θ0"
+    },
+    {
+     "ids": [
+      "a1",
+      "p1"
+     ],
+     "why": "le pas arrive en θ1"
+    },
+    {
+     "ids": [
+      "p1",
+      "curve2"
+     ],
+     "why": "le point est sur la courbe"
+    },
+    {
+     "ids": [
+      "p1",
+      "ax2"
+     ],
+     "why": "le point est dans le repère"
+    },
+    {
+     "ids": [
+      "lab1",
+      "ax2"
+     ],
+     "why": "l'étiquette est dans le repère"
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "On recommence : chaque pas multiplie theta par zéro virgule huit.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#B05B00",
+        "x1": 3.2,
+        "y1": 10.24,
+        "x2": 2.56,
+        "y2": 6.5536,
+        "type": "arrow",
+        "id": "a2",
+        "on": "ax2"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "role": "ball",
+        "type": "point",
+        "id": "p2",
+        "x": 2.56,
+        "y": 6.5536,
+        "r": 7.0,
+        "on": "ax2"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "type": "text",
+        "id": "lab2",
+        "text": "$\\theta_2$",
+        "at": {
+         "center": [
+          400.0,
+          501.0
+         ]
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "checks": [
+         {
+          "expr": "3.2 * 0.8",
+          "value": 2.56
+         },
+         {
+          "expr": "2.56 * 0.8",
+          "value": 2.05,
+          "tol": 0.005
+         }
+        ],
+        "type": "text",
+        "id": "t2",
+        "text": "$\\theta_2 = 2{,}56$ puis $\\theta_3 \\approx 2{,}05$",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Puis theta trois, environ deux virgule zéro cinq : les points glissent vers le fond.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#B05B00",
+        "x1": 2.56,
+        "y1": 6.5536,
+        "x2": 2.048,
+        "y2": 4.194,
+        "type": "arrow",
+        "id": "a3",
+        "on": "ax2"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "role": "ball",
+        "type": "point",
+        "id": "p3",
+        "x": 2.048,
+        "y": 4.194,
+        "r": 7.0,
+        "on": "ax2"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "type": "text",
+        "id": "lab3",
+        "text": "$\\theta_3$",
+        "at": {
+         "center": [
+          350.0,
+          560.0
+         ]
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Regarde les flèches : elles raccourcissent, car la pente s'aplatit près du minimum.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#B05B00",
+        "type": "text",
+        "id": "shorter",
+        "text": "Les pas raccourcissent : la pente s'aplatit.",
+        "at": {
+         "zone": "q2"
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "point",
+       "id": "a3"
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "a1",
+      "a2"
+     ],
+     "why": "les pas successifs se suivent en θ1"
+    },
+    {
+     "ids": [
+      "a2",
+      "a3"
+     ],
+     "why": "les pas successifs se suivent en θ2"
+    },
+    {
+     "ids": [
+      "a2",
+      "curve2"
+     ],
+     "why": "le pas relie deux points de la courbe"
+    },
+    {
+     "ids": [
+      "a2",
+      "ax2"
+     ],
+     "why": "le pas est dans le repère"
+    },
+    {
+     "ids": [
+      "a2",
+      "p1"
+     ],
+     "why": "le pas part de θ1"
+    },
+    {
+     "ids": [
+      "a2",
+      "p2"
+     ],
+     "why": "le pas arrive en θ2"
+    },
+    {
+     "ids": [
+      "p2",
+      "curve2"
+     ],
+     "why": "le point est sur la courbe"
+    },
+    {
+     "ids": [
+      "p2",
+      "ax2"
+     ],
+     "why": "le point est dans le repère"
+    },
+    {
+     "ids": [
+      "lab2",
+      "ax2"
+     ],
+     "why": "l'étiquette est dans le repère"
+    },
+    {
+     "ids": [
+      "a3",
+      "curve2"
+     ],
+     "why": "le pas relie deux points de la courbe"
+    },
+    {
+     "ids": [
+      "a3",
+      "ax2"
+     ],
+     "why": "le pas est dans le repère"
+    },
+    {
+     "ids": [
+      "a3",
+      "p2"
+     ],
+     "why": "le pas part de θ2"
+    },
+    {
+     "ids": [
+      "a3",
+      "p3"
+     ],
+     "why": "le pas arrive en θ3"
+    },
+    {
+     "ids": [
+      "p3",
+      "curve2"
+     ],
+     "why": "le point est sur la courbe"
+    },
+    {
+     "ids": [
+      "p3",
+      "ax2"
+     ],
+     "why": "le point est dans le repère"
+    },
+    {
+     "ids": [
+      "lab3",
+      "ax2"
+     ],
+     "why": "l'étiquette est dans le repère"
+    }
+   ]
+  },
+  {
+   "id": "s7",
+   "kind": "question",
+   "board": {
+    "id": "b3",
+    "zones": [
+     {
+      "id": "q3",
+      "x": 824.0,
+      "y": 196.0,
+      "w": 752.0,
+      "h": 264.0
+     },
+     {
+      "id": "calc3",
+      "x": 824.0,
+      "y": 480.0,
+      "w": 752.0,
+      "h": 324.0
+     }
+    ]
+   },
+   "beats": [
+    {
+     "say": "Même colline, même départ, mais cette fois on prend un pas énorme : eta égal un virgule un.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title3",
+        "text": "Le piège : un pas trop grand",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "width": 2.0,
+        "type": "axes",
+        "id": "ax3",
+        "x": 100.0,
+        "y": 240.0,
+        "w": 640.0,
+        "h": 450.0,
+        "xr": [
+         -6.0,
+         6.0
+        ],
+        "yr": [
+         -1.0,
+         36.0
+        ],
+        "xlabel": "θ",
+        "ylabel": "J(θ)"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#2E86C1",
+        "type": "curve",
+        "id": "curve3",
+        "on": "ax3",
+        "fn": "x^2",
+        "domain": [
+         -6.0,
+         6.0
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "role": "ball",
+        "type": "point",
+        "id": "q0",
+        "x": 4.0,
+        "y": 16.0,
+        "r": 7.0,
+        "on": "ax3"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "type": "text",
+        "id": "labq0",
+        "text": "$\\theta_0$",
+        "at": {
+         "center": [
+          600.0,
+          420.0
+         ]
+        },
+        "size": "s"
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Avec $\\eta = 1{,}1$, que fait θ ?",
+    "at": {
+     "zone": "q3"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "il converge vers 0",
+     "il oscille, s'éloigne",
+     "il reste à 4"
+    ],
+    "hints": [
+     "Calcule θ1 = 4 − 1,1 × 8."
+    ],
+    "solution": [
+     {
+      "say": "Theta un vaut moins quatre virgule huit : on a sauté par-dessus le fond, et plus haut !",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#B05B00",
+         "x1": 4.0,
+         "y1": 16.0,
+         "x2": -4.8,
+         "y2": 23.04,
+         "type": "arrow",
+         "id": "b1a",
+         "on": "ax3"
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#C0392B",
+         "role": "ball",
+         "type": "point",
+         "id": "q1",
+         "x": -4.8,
+         "y": 23.04,
+         "r": 7.0,
+         "on": "ax3"
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#C0392B",
+         "type": "text",
+         "id": "labq1",
+         "text": "$\\theta_1$",
+         "at": {
+          "center": [
+           215.0,
+           330.0
+          ]
+         },
+         "size": "s"
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "checks": [
+          {
+           "expr": "4 - 1.1 * 2 * 4",
+           "value": -4.8
+          }
+         ],
+         "type": "text",
+         "id": "solq1",
+         "text": "$\\theta_1 = 4 - 1{,}1 \\times 8 = -4{,}8$",
+         "at": {
+          "zone": "calc3"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "say": "Puis theta deux vaut cinq virgule soixante-seize : ça oscille et ça diverge.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "color": "#B05B00",
+         "x1": -4.8,
+         "y1": 23.04,
+         "x2": 5.76,
+         "y2": 33.1776,
+         "type": "arrow",
+         "id": "b2a",
+         "on": "ax3"
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#C0392B",
+         "role": "ball",
+         "type": "point",
+         "id": "q2",
+         "x": 5.76,
+         "y": 33.1776,
+         "r": 7.0,
+         "on": "ax3"
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#C0392B",
+         "type": "text",
+         "id": "labq2",
+         "text": "$\\theta_2$",
+         "at": {
+          "center": [
+           760.0,
+           274.0
+          ]
+         },
+         "size": "s"
+        }
+       },
+       {
+        "do": "draw",
+        "el": {
+         "color": "#B05B00",
+         "checks": [
+          {
+           "expr": "-4.8 - 1.1 * 2 * (-4.8)",
+           "value": 5.76
+          }
+         ],
+         "type": "text",
+         "id": "solq2",
+         "text": "$\\theta_2 = 5{,}76$ : on s'éloigne !",
+         "at": {
+          "zone": "calc3"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "overlaps": [
+    {
+     "ids": [
+      "b1a",
+      "b2a"
+     ],
+     "why": "les pas successifs se suivent en θ1"
+    },
+    {
+     "ids": [
+      "curve3",
+      "ax3"
+     ],
+     "why": "la courbe est dans son repère"
+    },
+    {
+     "ids": [
+      "q0",
+      "curve3"
+     ],
+     "why": "le point est sur la courbe"
+    },
+    {
+     "ids": [
+      "q0",
+      "ax3"
+     ],
+     "why": "le point est dans le repère"
+    },
+    {
+     "ids": [
+      "labq0",
+      "ax3"
+     ],
+     "why": "l'étiquette est dans le repère"
+    },
+    {
+     "ids": [
+      "b1a",
+      "curve3"
+     ],
+     "why": "le pas relie deux points de la courbe"
+    },
+    {
+     "ids": [
+      "b1a",
+      "ax3"
+     ],
+     "why": "le pas est dans le repère"
+    },
+    {
+     "ids": [
+      "b1a",
+      "q0"
+     ],
+     "why": "le pas part de θ0"
+    },
+    {
+     "ids": [
+      "b1a",
+      "q1"
+     ],
+     "why": "le pas arrive en θ1"
+    },
+    {
+     "ids": [
+      "q1",
+      "curve3"
+     ],
+     "why": "le point est sur la courbe"
+    },
+    {
+     "ids": [
+      "q1",
+      "ax3"
+     ],
+     "why": "le point est dans le repère"
+    },
+    {
+     "ids": [
+      "labq1",
+      "ax3"
+     ],
+     "why": "l'étiquette est dans le repère"
+    },
+    {
+     "ids": [
+      "b2a",
+      "curve3"
+     ],
+     "why": "le pas relie deux points de la courbe"
+    },
+    {
+     "ids": [
+      "b2a",
+      "ax3"
+     ],
+     "why": "le pas est dans le repère"
+    },
+    {
+     "ids": [
+      "b2a",
+      "q1"
+     ],
+     "why": "le pas part de θ1"
+    },
+    {
+     "ids": [
+      "b2a",
+      "q2"
+     ],
+     "why": "le pas arrive en θ2"
+    },
+    {
+     "ids": [
+      "q2",
+      "curve3"
+     ],
+     "why": "le point est sur la courbe"
+    },
+    {
+     "ids": [
+      "q2",
+      "ax3"
+     ],
+     "why": "le point est dans le repère"
+    }
+   ]
+  },
+  {
+   "id": "s8",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Retiens bien ce zigzag : un pas trop grand fait diverger l'algorithme.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#B05B00",
+        "type": "text",
+        "id": "diverge",
+        "text": "ça diverge !",
+        "at": {
+         "center": [
+          420.0,
+          266.0
+         ]
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#B05B00",
+        "width": 2.0,
+        "x1": 440.0,
+        "y1": 300.0,
+        "x2": 470.0,
+        "y2": 325.0,
+        "type": "arrow",
+        "id": "div_arrow"
+       }
+      }
+     ]
+    },
+    {
+     "say": "En résumé : on suit l'opposé du gradient, avec un pas bien choisi, ni trop petit ni trop grand.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#008343",
+        "role": "result",
+        "type": "list",
+        "id": "recap",
+        "items": [
+         "$\\theta \\leftarrow \\theta - \\eta\\, J'(\\theta)$",
+         "bon $\\eta$ : on glisse vers le minimum",
+         "$\\eta$ trop grand : oscille et diverge"
+        ],
+        "at": {
+         "zone": "q3"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "diverge",
+      "ax3"
+     ],
+     "why": "l'avertissement est dans le repère"
+    },
+    {
+     "ids": [
+      "div_arrow",
+      "ax3"
+     ],
+     "why": "la flèche est dans le repère"
+    },
+    {
+     "ids": [
+      "div_arrow",
+      "b2a"
+     ],
+     "why": "la flèche montre le pas qui diverge"
+    }
+   ]
+  }
+ ]
+}

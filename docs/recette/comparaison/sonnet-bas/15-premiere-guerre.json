@@ -1,0 +1,491 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Les causes de la Première Guerre mondiale",
+  "mode": "notion",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "L'Europe en 1914",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s2",
+    "title": "Les causes profondes",
+    "kind": "explain",
+    "dur": 45
+   },
+   {
+    "id": "s3",
+    "title": "Deux blocs d'alliances",
+    "kind": "question",
+    "dur": 30
+   },
+   {
+    "id": "s4",
+    "title": "L'étincelle de Sarajevo",
+    "kind": "explain",
+    "dur": 45
+   },
+   {
+    "id": "s5",
+    "title": "L'engrenage",
+    "kind": "question",
+    "dur": 30
+   }
+  ],
+  "zones": [
+   {
+    "id": "q",
+    "x": 824,
+    "y": 560,
+    "w": 752,
+    "h": 240
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "En 1914, l'Europe est puissante, riche, mais pleine de tensions entre les grandes nations.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Les causes de la guerre de 14",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "timeline",
+        "id": "frise",
+        "x": 60,
+        "y": 300,
+        "w": 1300,
+        "start": 1870,
+        "end": 1920,
+        "step": 10,
+        "events": [
+         {
+          "id": "e71",
+          "date": 1871,
+          "label": "1871"
+         },
+         {
+          "id": "e04",
+          "date": 1904,
+          "label": "1904"
+         },
+         {
+          "id": "e07",
+          "date": 1907,
+          "label": "1907"
+         },
+         {
+          "id": "e14",
+          "date": 1914,
+          "label": "1914"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Tout commence en 1871 : l'Allemagne gagne contre la France et prend l'Alsace-Lorraine.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "frise.e71"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t71",
+        "text": "1871 : défaite française, Alsace-Lorraine perdue",
+        "at": {
+         "zone": "left"
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Puis les alliances se nouent jusqu'en 1914, quand la guerre éclate.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "frise.e14"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t14",
+        "text": "1904-1907 : alliances, 1914 : guerre",
+        "at": {
+         "zone": "left"
+        },
+        "size": "s"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "board": {
+    "id": "b2"
+   },
+   "beats": [
+    {
+     "say": "Il y a quatre causes profondes que les historiens retiennent.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title2",
+        "text": "Les causes profondes",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "flow",
+        "id": "causes",
+        "x": 120,
+        "y": 300,
+        "dir": "right",
+        "boxes": [
+         {
+          "id": "n",
+          "text": "Nationalismes"
+         },
+         {
+          "id": "c",
+          "text": "Rivalités coloniales"
+         },
+         {
+          "id": "m",
+          "text": "Course aux armements"
+         },
+         {
+          "id": "g",
+          "text": "Guerre",
+          "shape": "oval",
+          "fill": "#F5B7B1"
+         }
+        ],
+        "arrows": [
+         {
+          "a": "n",
+          "b": "g"
+         },
+         {
+          "a": "c",
+          "b": "g"
+         },
+         {
+          "a": "m",
+          "b": "g"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "D'abord le nationalisme : la revanche française et les peuples des Balkans qui veulent leur indépendance.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "causes.n"
+      }
+     ]
+    },
+    {
+     "say": "Ensuite la rivalité coloniale et économique, surtout entre l'Allemagne et le Royaume-Uni.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "causes.c"
+      }
+     ]
+    },
+    {
+     "say": "Enfin chaque pays augmente son armée : c'est la course aux armements, qui crée la peur.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "causes.m"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "board": {
+    "id": "b3"
+   },
+   "beats": [
+    {
+     "say": "Regarde les deux blocs qui s'opposent en Europe.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title3",
+        "text": "Deux blocs d'alliances",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "table",
+        "id": "blocs",
+        "kind": "grid",
+        "x": 120,
+        "y": 280,
+        "head": [
+         "",
+         "Triple Alliance",
+         "Triple Entente"
+        ],
+        "rows": [
+         {
+          "label": "Pays 1",
+          "cells": [
+           "Allemagne",
+           "France"
+          ]
+         },
+         {
+          "label": "Pays 2",
+          "cells": [
+           "Autriche-Hongrie",
+           "Royaume-Uni"
+          ]
+         },
+         {
+          "label": "Pays 3",
+          "cells": [
+           "Italie",
+           "Russie"
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quel pays appartient à la Triple Entente ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 2
+    },
+    "choices": [
+     "Italie",
+     "Allemagne",
+     "Russie",
+     "Autriche"
+    ],
+    "hints": [
+     "Cherche dans la colonne de droite du tableau."
+    ],
+    "solution": [
+     {
+      "say": "La Russie, avec la France et le Royaume-Uni.",
+      "do": [
+       {
+        "do": "highlight",
+        "id": "blocs.r3c2"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "board": {
+    "id": "b4"
+   },
+   "beats": [
+    {
+     "say": "Il manque l'étincelle : le 28 juin 1914, à Sarajevo.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title4",
+        "text": "L'étincelle de Sarajevo",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "flow",
+        "id": "engr",
+        "x": 120,
+        "y": 200,
+        "dir": "down",
+        "boxes": [
+         {
+          "id": "a",
+          "text": "Attentat de Sarajevo",
+          "shape": "round"
+         },
+         {
+          "id": "b",
+          "text": "Autriche contre Serbie",
+          "shape": "round"
+         },
+         {
+          "id": "r",
+          "text": "Russie soutient la Serbie",
+          "shape": "round"
+         },
+         {
+          "id": "d",
+          "text": "Allemagne déclare la guerre",
+          "shape": "round"
+         }
+        ],
+        "arrows": [
+         {
+          "a": "a",
+          "b": "b"
+         },
+         {
+          "a": "b",
+          "b": "r"
+         },
+         {
+          "a": "r",
+          "b": "d"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Un nationaliste serbe tue l'archiduc héritier d'Autriche-Hongrie.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "engr.a"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "tv",
+        "text": "Gavrilo Princip tue François-Ferdinand",
+        "at": {
+         "zone": "right"
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "L'Autriche attaque la Serbie, et le jeu des alliances entraîne tout le monde.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "engr.b"
+      },
+      {
+       "do": "highlight",
+       "id": "engr.d"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Dernière question pour vérifier ce que tu retiens.",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Pourquoi l'attentat devient-il une guerre mondiale ?",
+    "at": {
+     "zone": "right"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "Hasard",
+     "Alliances",
+     "Traité de paix",
+     "Crise de 1929"
+    ],
+    "hints": [
+     "Pense aux deux blocs d'alliances."
+    ],
+    "solution": [
+     {
+      "say": "Les alliances transforment un conflit local en guerre européenne.",
+      "do": [
+       {
+        "do": "highlight",
+        "id": "engr.d"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
