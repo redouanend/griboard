@@ -1,6 +1,7 @@
 # État du dépôt
 
-_Dernière mise à jour : 30/11/2026, **S07b fusionnée** ; les 16 scénarios (03 et 10 dans leur version v3, 14 repris une fois) passent le nouveau validateur (géométrie, contraste, LaTeX ; calculs à vérifier sur le PC). Prompt v3 aligné (`\top`/`\odot` acceptés, nouveaux messages de zone, zones dimensionnées d'après leurs lignes). Prochaine étape : **recette r3** (`.\scripts\recette.ps1`) puis notation ; seuil 4/5 avant **S08**._
+_Dernière mise à jour : 30/11/2026, recette r3 notée : 16/16 valides, aucun faux calcul, **3,78/5** (`docs/recette/NOTES-r3.md`). Prompt passé en **v4** dans le chat. Prochaine étape : **S07c** (`docs/sessions/S07c.md`, finitions du lecteur) pendant que Claude réécrit les leçons sous 4 (04, 09, 10, 11, 13, 15, 16), puis **recette r4**, puis S08._
+
 
 
 ## Fait
