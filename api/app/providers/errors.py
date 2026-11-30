@@ -46,3 +46,16 @@ class ProviderRetriesExhaustedError(ProviderError):
         self.provider = provider
         self.attempts = attempts
         self.last = last
+
+
+class ProviderConfigError(ProviderError):
+    """A provider cannot be used as configured (missing API key...)."""
+
+
+class ProviderRefusalError(ProviderError):
+    """The model declined to answer (safety classifier). Not retried."""
+
+    def __init__(self, provider: str, detail: str = "") -> None:
+        super().__init__(f"{provider}: the model refused" + (f" ({detail})" if detail else ""))
+        self.provider = provider
+        self.detail = detail

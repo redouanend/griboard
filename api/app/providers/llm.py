@@ -1,17 +1,21 @@
 """Text generation (LLM) interface, fake implementation and factory.
 
-Real adapters (Anthropic, OpenRouter) arrive in S08: they implement
-`LLMProvider`, register in `_FACTORIES` and are never called directly.
+Adapters (anthropic_llm, gemini_llm, openrouter_llm, simulated) implement `LLMProvider`,
+register in `_FACTORIES` and are only reached through `LimitedLLM` (the call limits).
+
+Streaming: `stream()` yields text chunks, then exactly one final `LLMResponse` (whole text,
+token counts, delays). `text_of()` keeps the text chunks only.
 """
 
+import time
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
-from functools import lru_cache
 from typing import Literal, Protocol
 
 from app.config import Settings, get_settings
 from app.providers.errors import UnknownProviderError
-from app.providers.limits import CallLimiter
+from app.providers.limits import CallLimiter, RateWindow
+from app.providers.registry import ModelSpec, Usage
 
 
 @dataclass(frozen=True)
@@ -24,16 +28,58 @@ class LLMMessage:
 class LLMRequest:
     messages: list[LLMMessage]
     system: str = ""
-    model: str | None = None  # None: the adapter's default model
+    model: str | None = None  # the provider's exact id; None: the adapter's default
     max_tokens: int = 1024
+    effort: str = ""  # Anthropic output_config.effort
+    thinking: str = ""  # Gemini thinkingLevel
+    temperature: float | None = None
+    json: bool = False  # a JSON text answer is expected
+    cache_system: bool = True  # the system prompt is a fixed prefix: cache it
+    providers: tuple[str, ...] = ()  # OpenRouter: allowed upstream providers
 
 
 @dataclass(frozen=True)
 class LLMResponse:
     text: str
     model: str
-    input_tokens: int = 0
-    output_tokens: int = 0
+    usage: Usage = field(default_factory=Usage)
+    ttft_s: float = 0.0  # delay before the first text chunk (streaming) or the answer
+    total_s: float = 0.0
+    stop_reason: str = ""
+
+    @property
+    def input_tokens(self) -> int:
+        return self.usage.prompt_tokens
+
+    @property
+    def output_tokens(self) -> int:
+        return self.usage.output_tokens
+
+
+StreamItem = str | LLMResponse
+
+
+def request_for(
+    spec: ModelSpec, system: str, messages: list[LLMMessage], *, json: bool = True
+) -> LLMRequest:
+    """The request for a registered model, with its settings."""
+    return LLMRequest(
+        messages=messages,
+        system=system,
+        model=spec.id,
+        max_tokens=spec.max_tokens,
+        effort=spec.effort,
+        thinking=spec.thinking,
+        temperature=spec.temperature,
+        json=json,
+        providers=spec.providers,
+    )
+
+
+async def text_of(stream: AsyncIterator[StreamItem]) -> AsyncIterator[str]:
+    async for item in stream:
+        if isinstance(item, str):
+            yield item
 
 
 class LLMProvider(Protocol):
@@ -41,7 +87,11 @@ class LLMProvider(Protocol):
 
     async def complete(self, request: LLMRequest) -> LLMResponse: ...
 
-    def stream(self, request: LLMRequest) -> AsyncIterator[str]: ...
+    def stream(self, request: LLMRequest) -> AsyncIterator[StreamItem]: ...
+
+
+def rough_tokens(text: str) -> int:
+    return max(1, round(len(text) / 3.2))
 
 
 @dataclass
@@ -52,18 +102,27 @@ class FakeLLM:
     name: str = "fake"
     chunks: list[str] = field(default_factory=lambda: ["Réponse ", "simulée."])
 
-    async def complete(self, request: LLMRequest) -> LLMResponse:
+    def _usage(self, request: LLMRequest, text: str) -> Usage:
         words_in = sum(len(m.content.split()) for m in request.messages)
-        return LLMResponse(
-            text=self.reply,
-            model="fake",
-            input_tokens=words_in,
-            output_tokens=len(self.reply.split()),
-        )
+        return Usage(input_tokens=words_in, output_tokens=len(text.split()))
 
-    async def stream(self, request: LLMRequest) -> AsyncIterator[str]:
+    async def complete(self, request: LLMRequest) -> LLMResponse:
+        return LLMResponse(self.reply, "fake", self._usage(request, self.reply))
+
+    async def stream(self, request: LLMRequest) -> AsyncIterator[StreamItem]:
+        start = time.monotonic()
         for chunk in self.chunks:
             yield chunk
+        text = "".join(self.chunks)
+        elapsed = time.monotonic() - start
+        yield LLMResponse(text, "fake", self._usage(request, text), 0.0, elapsed, "end_turn")
+
+
+def _measure(item: object) -> tuple[int, int] | None:
+    if isinstance(item, LLMResponse):
+        u = item.usage
+        return u.input_tokens + u.cache_write_tokens, u.output_tokens
+    return None
 
 
 class LimitedLLM:
@@ -75,31 +134,79 @@ class LimitedLLM:
         self.name = inner.name
 
     async def complete(self, request: LLMRequest) -> LLMResponse:
-        return await self.limiter.call(lambda: self.inner.complete(request))
+        return await self.limiter.call(lambda: self.inner.complete(request), _measure)
 
-    def stream(self, request: LLMRequest) -> AsyncIterator[str]:
-        return self.limiter.stream(lambda: self.inner.stream(request))
+    def stream(self, request: LLMRequest) -> AsyncIterator[StreamItem]:
+        return self.limiter.stream(lambda: self.inner.stream(request), _measure)
+
+
+def _anthropic(settings: Settings) -> LLMProvider:
+    from app.providers.anthropic_llm import AnthropicLLM
+
+    return AnthropicLLM(settings.anthropic_api_key)
+
+
+def _gemini(settings: Settings) -> LLMProvider:
+    from app.providers.gemini_llm import GeminiLLM
+
+    return GeminiLLM(settings.gemini_api_key, settings.gemini_base_url)
+
+
+def _openrouter(settings: Settings) -> LLMProvider:
+    from app.providers.openrouter_llm import OpenRouterLLM
+
+    return OpenRouterLLM(settings.openrouter_api_key, settings.openrouter_base_url)
+
+
+def _simulated(settings: Settings) -> LLMProvider:
+    from app.providers.simulated import SimulatedLLM
+
+    return SimulatedLLM()
 
 
 _FACTORIES: dict[str, Callable[[Settings], LLMProvider]] = {
     "fake": lambda settings: FakeLLM(),
+    "simule": _simulated,
+    "anthropic": _anthropic,
+    "gemini": _gemini,
+    "openrouter": _openrouter,
 }
 
 
-def build_llm(settings: Settings) -> LimitedLLM:
-    name = settings.llm_provider.strip().lower()
+def rate_window(provider: str, settings: Settings) -> RateWindow:
+    if provider == "anthropic":
+        return RateWindow(
+            settings.anthropic_rpm,
+            settings.anthropic_itpm,
+            settings.anthropic_otpm,
+            settings.anthropic_share,
+        )
+    if provider == "gemini":
+        return RateWindow(settings.gemini_rpm)
+    if provider == "openrouter":
+        return RateWindow(settings.openrouter_rpm)
+    return RateWindow()
+
+
+def build_llm(settings: Settings, provider: str | None = None) -> LimitedLLM:
+    name = (provider or settings.llm_provider).strip().lower()
     factory = _FACTORIES.get(name)
     if factory is None:
-        raise UnknownProviderError("llm", settings.llm_provider, list(_FACTORIES))
-    return LimitedLLM(factory(settings), CallLimiter.from_settings("llm", settings))
+        raise UnknownProviderError("llm", provider or settings.llm_provider, list(_FACTORIES))
+    limiter = CallLimiter.from_settings(f"llm:{name}", settings, rate_window(name, settings))
+    return LimitedLLM(factory(settings), limiter)
 
 
-@lru_cache
-def _default_llm() -> LimitedLLM:
-    return build_llm(get_settings())
+_SHARED: dict[str, LimitedLLM] = {}
 
 
-def get_llm(settings: Settings | None = None) -> LimitedLLM:
-    """The configured LLM. Without arguments, one shared instance per process
-    (so the concurrency cap is global)."""
-    return _default_llm() if settings is None else build_llm(settings)
+def get_llm(settings: Settings | None = None, provider: str | None = None) -> LimitedLLM:
+    """The LLM of `provider` (default: LLM_PROVIDER). Without settings, one shared instance
+    per provider and process (so the concurrency cap and the rate window are global)."""
+    if settings is not None:
+        return build_llm(settings, provider)
+    settings = get_settings()
+    key = (provider or settings.llm_provider).strip().lower()
+    if key not in _SHARED:
+        _SHARED[key] = build_llm(settings, key)
+    return _SHARED[key]

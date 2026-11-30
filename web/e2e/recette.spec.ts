@@ -7,7 +7,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const NUMS = (process.env.RECETTE ?? "01").split(",").map((n) => n.trim().padStart(2, "0")).filter(Boolean);
-const DIR = "e2e/captures/recette";
+// RECETTE_CAPTURES: another folder (scripts/recette.ps1 -Dossier, one folder per compared model)
+const DIR = process.env.RECETTE_CAPTURES ?? "e2e/captures/recette";
 
 type Seg = { step: string; kind: string; index: number; start: number; dur: number };
 
