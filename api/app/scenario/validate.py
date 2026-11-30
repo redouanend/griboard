@@ -599,7 +599,7 @@ class _Pass:
         el = self.drawn[el_id].el
         if isinstance(getattr(el, "at", None), Center):
             return f"give more room to the engine of `{el_id}`"
-        if el_id in self.boxes:
+        if el_id in self.zone_of:  # a text placed in a zone (not `center`, not `near`)
             d = self.drawn[el_id]
             return self._zone_suggestion(d, self.zone_of[el_id][1], self.boxes[el_id])
         if isinstance(el, Question) or el.type in TEXT_TYPES:
@@ -622,7 +622,7 @@ class _Pass:
         ]
         moves = [mv for mv in moves if self._room(mb, mv)] or moves
         px, where = min(moves)
-        if mover.id in self.boxes:
+        if mover.id in self.zone_of:  # a text placed in a zone; `center` texts have no zone
             zone_id = self.zone_of[mover.id][1]
             suggest = self._zone_suggestion(mover, zone_id, self.boxes[mover.id])
             suggest += f"; or erase `{other.id}` before"
