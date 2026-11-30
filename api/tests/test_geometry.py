@@ -186,7 +186,7 @@ def test_center_text_over_a_drawing_is_reported_not_a_crash():
     raw = ex("gradient")
     box = {"type": "rect", "id": "blk", "x": 1000, "y": 600, "w": 200, "h": 120}
     draw(raw, 0, box, 1)
-    label = {"type": "text", "id": "mid_lbl", "text": "ici", "at": {"center": [1100, 660]}}
+    label = {"type": "text", "id": "mid_lbl", "text": "ici", "at": {"center": [1100, 600]}}
     draw(raw, 0, label, 1)
     report = validate_scenario(raw, fix=False)
     e = only(report, "overlap", {"blk", "mid_lbl"})

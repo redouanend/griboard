@@ -598,7 +598,7 @@ class _Pass:
             return f"make `{el_id}` smaller"
         el = self.drawn[el_id].el
         if isinstance(getattr(el, "at", None), Center):
-            return f"give more room to the engine of `{el_id}`"
+            return f"move the center of `{el_id}` {px:.0f} px {where} (or widen its engine)"
         if el_id in self.zone_of:  # a text placed in a zone (not `center`, not `near`)
             d = self.drawn[el_id]
             return self._zone_suggestion(d, self.zone_of[el_id][1], self.boxes[el_id])
