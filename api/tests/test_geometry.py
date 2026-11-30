@@ -181,6 +181,18 @@ def test_label_on_a_curve():
     only(report, "overlap", {"cost", "on_curve"})
 
 
+def test_center_text_over_a_drawing_is_reported_not_a_crash():
+    # recette r4: a `center` text (no zone) as the element to move crashed the suggestion
+    raw = ex("gradient")
+    box = {"type": "rect", "id": "blk", "x": 1000, "y": 600, "w": 200, "h": 120}
+    draw(raw, 0, box, 1)
+    label = {"type": "text", "id": "mid_lbl", "text": "ici", "at": {"center": [1100, 600]}}
+    draw(raw, 0, label, 1)
+    report = validate_scenario(raw, fix=False)
+    e = only(report, "overlap", {"blk", "mid_lbl"})
+    assert "zone" not in e.suggest
+
+
 def test_truck_passing_over_a_value_is_seen_on_its_whole_path():
     raw = ex("pont")
     raw["steps"][0]["board"]["zones"].append({"id": "mid", "x": 700, "y": 300, "w": 200, "h": 60})
