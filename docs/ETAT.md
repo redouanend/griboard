@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 30/11/2026, fin de S06 (branche `s06-ecran-lecon` vérifiée et fusionnée dans `main`). Prochaine session : **S07 — prompt v1 et outils de recette** (`docs/sessions/S07.md`)._
+_Dernière mise à jour : 30/11/2026, fin de S07 (branche `s07-prompt-recette`, à vérifier et fusionner dans `main`). Prochaine étape : **recette du prompt dans le chat du Projet** (`docs/recette/README.md`), puis **S08**._
 
 ## Fait
 - Docs de départ (S00) : `CLAUDE.md`, `docs/*`, réglages du dépôt.
@@ -75,6 +75,15 @@ _Dernière mise à jour : 30/11/2026, fin de S06 (branche `s06-ecran-lecon` vér
   - Next : indicateur de dev désactivé (il couvrait les commandes) ; `allowedDevOrigins` lu dans `DEV_ORIGINS` (téléphone sur le Wi-Fi) ; polices du tableau dans `web/src/lib/board/fonts.css`.
   - Tests : 272 pytest ; 180 Vitest (19 nouveaux, `lesson.test.ts`) ; Playwright local, un fichier à la fois : `lecon-cone.spec.ts` 4/4, `lecon-pont.spec.ts` 2/2, `lecon-exemples.spec.ts` 10/10 (5 exemples jusqu'au bout, ordinateur clair et téléphone sombre), et pour `/dev/lecteur` (touchée) `comparaison` 3/3, `exemples-s05c` 4/4, `animation` 7/7. Captures `web/e2e/captures/lecon-*.png`.
 
+- **S07 — Prompt du scénario v1 et outils de recette** (mode d'emploi : `docs/recette/README.md`) :
+  - `docs/PROMPT_SCENARIO.md` : prompt système v1 (entrée, sortie JSON seule en génération progressive, ton et pédagogie, tableau et zones, résumé du format, règles de dessin, exactitude, erreurs fréquentes du validateur). Taille estimée (1 jeton ≈ 3,2 caractères) : **≈ 7 400 jetons sans les exemples**, ≈ 12 000 avec. Deux blocs **générés** entre balises par `uv run python -m app.scenario.cli index --write` (`api/app/scenario/prompt.py`) : signatures de tous les éléments tirées des modèles Pydantic, index des 33 symboles `lib:` (alias, paramètres, points d'accroche, origine, sans géométrie), et les exemples en annexe (`cone`, `probas`) en JSON compact, une ligne par temps. `cli index --check` dans la CI et dans pytest ; `--taille` donne la mesure.
+  - `docs/PROMPT_REPRISE.md` : gabarit de reprise (erreurs avec chemin et suggestion, ne rendre que les étapes fautives, 3 au plus, en-tête si besoin) et règles côté code pour S08.
+  - Recette : `cli recette` (`api/app/scenario/recette.py`) lit `docs/recette/scenarios/NN-*.json`, valide, compte (jetons estimés, étapes, temps, questions, variables animées, symboles, moteurs) et écrit `docs/recette/RAPPORT.md` (une ligne par énoncé, absents compris, colonnes de notes vides, détail des erreurs) ; `scripts/recette.ps1` enchaîne validation, Playwright un scénario à la fois (`web/e2e/recette.spec.ts`, 3 captures début / milieu / fin en clair dans `web/e2e/captures/recette/`) et rapport.
+  - Route `GET /scenario/recette/{NN}` (réglage `RECETTE_DIR`, monté dans docker compose) et page `/lecon/recette-NN` (`lessonSource` dans `web/src/lib/lesson/examples.ts`).
+  - Scénario d'essai `docs/recette/scenarios/01-equation.json` (3x + 5 = 20 en balance : sacs de x billes, billes qui quittent les deux plateaux, 3 questions dont la vérification) écrit avec le seul prompt : valide du premier coup avec 4 corrections automatiques, ce qui a corrigé le prompt (couleurs de texte trop claires dans la palette, hauteur de l'encadré « À toi » chiffrée, pas de `$x$` pour une lettre seule) ; maintenant 0 erreur, 0 correction.
+  - Coupure des lignes : la ponctuation haute après une espace (« x ? ») ne commence plus une ligne, « « » ne la finit plus (`metrics.glue`, utilisé par le validateur et la mise en page résolue).
+  - Tests : 285 pytest (13 nouveaux, `tests/test_prompt_recette.py`), 181 Vitest (1 nouveau) ; Playwright local : `recette.spec.ts` 2/2, `lecon-cone.spec.ts` 4/4, `comparaison.spec.ts` 3/3.
+
 ## Reste de S01
 - **`docker compose up` pas vérifié** : Docker Desktop répondait « 500 Internal Server Error » à toute requête sur la machine de dev pendant la session. À vérifier par Redouane après redémarrage de Docker Desktop (http://localhost:3000 doit afficher « API : ok »). Le lancement sans Docker, lui, a été vérifié (page rendue dans Edge : « API : ok », titre « Griboard », favicon).
 
@@ -97,9 +106,16 @@ _Dernière mise à jour : 30/11/2026, fin de S06 (branche `s06-ecran-lecon` vér
 - Signalements et historique gardés seulement dans le navigateur (pas d'envoi, pas de compte) ; questions de l'élève : réponse d'attente.
 - `npm run e2e` complet toujours pas relancé (mémoire limitée).
 
+## Reste de S07
+- Les 15 autres scénarios de la recette : écrits par Claude dans le chat (hors périmètre).
+- Énoncé n° 2 (cône) très proche de l'exemple `cone` mis en annexe du prompt (et n° 4 / n° 9 proches des exemples `pont` / `gradient`, absents du prompt) : la note de l'énoncé 2 sera flattée ; à garder en tête pendant la notation.
+- Taille en jetons **estimée** (3,2 caractères par jeton), pas comptée par le tokenizer de Claude (pas d'appel d'API) ; à mesurer en S08 avec `count_tokens`.
+- La barre « Pose une question… » de l'écran de leçon apparaît sur les captures (en bas, dans la bande du sous-titre).
+
 ## Prochaine session
-- **S07 — Recette du prompt sur claude.ai, sans API** (prompt `docs/sessions/S07.md` à écrire par Claude, dans le chat) : prompt système v1 (`docs/PROMPT_SCENARIO.md`) testé à la main sur les 16 énoncés de `docs/recette/ENONCES.md`, JSON collés dans `/dev/lecteur`, défauts notés, prompt corrigé.
-- Points d'accroche : un scénario se joue sur l'écran de leçon s'il est ajouté à `web/src/lib/lesson/examples.ts` et à `api/app/scenario/exemples/` ; `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13).
+- **Recette dans le chat du Projet** : Claude écrit les énoncés 2 à 16 avec `docs/PROMPT_SCENARIO.md` et les pousse dans `docs/recette/scenarios/` ; Redouane lance `.\scripts\recette.ps1` et renvoie `RAPPORT.md` et les captures (`docs/recette/README.md`) ; Claude note, corrige le prompt, 2 reprises au plus. Seuil : moyenne ≥ 4/5, ≥ 14/16 valides, aucun faux calcul.
+- Puis **S08** : vrais adaptateurs, comparaison des modèles (budget 15 $), reprise automatique avec `docs/PROMPT_REPRISE.md`.
+- Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13).
 
 ## Reste (voir `docs/PLAN.md`)
 - Sessions S05b, S05c, puis S06 à S35 (blocs C à L), tous dans le premier prototype.
@@ -109,6 +125,8 @@ _Dernière mise à jour : 30/11/2026, fin de S06 (branche `s06-ecran-lecon` vér
 - Le validateur place un texte ancré avec les valeurs « statiques » (départ + `set`) ; le lecteur le déplace ensuite avec son ancre. Si un texte est dessiné pendant qu'une variable bouge, sa boîte prévue part de ces valeurs statiques (pas de cas dans les exemples).
 
 ## À décider
+- Prompt v1 : exemples en annexe (`cone` + `probas`, ≈ 4 600 jetons) ; palette par rôle proposée (eau #1A77B2, inconnue #8E44AD, secondaire #5D6D7E…) ; « arrêts » `guide` = une question une étape sur deux au moins, `explique` = 2 à 4 questions.
+- Recette : quel mode d'arrêts pour les énoncés « Mon exercice » (le n° 1 a été écrit en `explique`, 3 questions).
 - Écran de leçon (S06) : volume et timbre du bruit de feutre ; taille du sous-titre (≈ 26 px sur 1600) ; durée de la rétraction (0,7 s) ; écran « Lancer la leçon » au départ ; la barre de réponse qui s'ouvre à chaque pause.
 - Intensité du trait fait main (1 par défaut) et luminosité des remplissages sombres (0,62–0,80) : à juger sur `/dev/lecteur` et `/dev/symboles`.
 - Cône : repère abaissé (h jusqu'à 8,5 ft, t ≤ 50 min) pour que la ligne de rappel soit horizontale ; cône plus jamais plein dans l'exemple.

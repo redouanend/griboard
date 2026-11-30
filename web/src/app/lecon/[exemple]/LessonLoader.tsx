@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { FONTS, clearWidths } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
+import { lessonSource } from "@/lib/lesson/examples";
 import type { Scenario } from "@/lib/scenario/types";
 
 import "@/lib/board/fonts.css";
@@ -24,7 +25,9 @@ export function LessonLoader({ name }: { name: string }) {
     (async () => {
       try {
         setParams(new URLSearchParams(window.location.search));
-        const raw = await (await fetch(`/api/scenario/exemples/${name}`)).json();
+        const src = await fetch(lessonSource(name) ?? "");
+        const raw = await src.json();
+        if (!src.ok) throw new Error(raw.detail ?? `erreur ${src.status}`);
         const res = await fetch("/api/scenario/preparer", {
           method: "POST",
           headers: { "content-type": "application/json" },

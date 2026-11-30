@@ -8,6 +8,7 @@ import { advance, buildLesson, nextSegment, type Segment } from "@/lib/board/tim
 import type { Question, Scenario } from "@/lib/scenario/types";
 
 import { expectedAnswer } from "./answer";
+import { lessonSource } from "./examples";
 import { penActive } from "./felt";
 import { keyAction } from "./keys";
 import { DEFAULT_SETTINGS, SETTINGS_KEY, loadSettings, sanitizeSettings, saveSettings } from "./settings";
@@ -226,5 +227,15 @@ describe("answer bar and felt-pen noise", () => {
     const mid = (first.t0 + first.t1) / 2;
     expect(penActive(stateAt(cone, lesson, { seg: 0, t: mid }, new Set()))).toBe(true);
     expect(penActive(stateAt(cone, lesson, { seg: 0, t: lesson[0].dur }, new Set()))).toBe(false);
+  });
+});
+
+describe("lesson source (S07)", () => {
+  it("serves the examples and the acceptance scenarios, nothing else", () => {
+    expect(lessonSource("cone")).toBe("/api/scenario/exemples/cone");
+    expect(lessonSource("recette-01")).toBe("/api/scenario/recette/01");
+    expect(lessonSource("recette-1")).toBeNull();
+    expect(lessonSource("recette-01/../x")).toBeNull();
+    expect(lessonSource("inconnu")).toBeNull();
   });
 });

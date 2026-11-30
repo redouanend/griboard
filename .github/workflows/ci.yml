@@ -30,6 +30,8 @@ jobs:
         run: |
           uv run python -m app.scenario.export
           git diff --exit-code -- app/scenario/scenario.schema.json
+      - name: Scenario prompt index is up to date
+        run: uv run python -m app.scenario.cli index --check
 
   web:
     runs-on: ubuntu-latest

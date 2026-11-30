@@ -1,9 +1,10 @@
-// Lesson screen (S06): plays one of the example scenarios, board in full page.
+// Lesson screen (S06): plays one of the example scenarios, board in full page; /lecon/recette-NN
+// plays an acceptance scenario of the prompt (S07).
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { EXAMPLES } from "@/lib/lesson/examples";
+import { EXAMPLES, lessonSource } from "@/lib/lesson/examples";
 
 import { LessonLoader } from "./LessonLoader";
 import "../lecon.css";
@@ -37,6 +38,6 @@ export default function LessonPage({ params }: { params: Params }) {
 
 async function Lesson({ params }: { params: Params }) {
   const { exemple } = await params;
-  if (!EXAMPLES.includes(exemple)) notFound();
+  if (!lessonSource(exemple)) notFound();
   return <LessonLoader name={exemple} />;
 }

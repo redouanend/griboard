@@ -1,0 +1,166 @@
+{
+  "header": {
+    "version": 1, "lang": "fr", "title": "Résoudre 3x + 5 = 20", "mode": "exercise",
+    "plan": [
+      {"id": "s1", "title": "Une balance en équilibre", "kind": "explain", "dur": 35},
+      {"id": "s2", "title": "Le premier geste", "kind": "question", "dur": 30},
+      {"id": "s3", "title": "On enlève 5 de chaque côté", "kind": "explain", "dur": 30},
+      {"id": "s4", "title": "Combien vaut x ?", "kind": "question", "dur": 40},
+      {"id": "s5", "title": "Un sac, cinq billes", "kind": "explain", "dur": 25},
+      {"id": "s6", "title": "On vérifie", "kind": "question", "dur": 30},
+      {"id": "s7", "title": "La méthode", "kind": "explain", "dur": 25}
+    ],
+    "consts": [
+      {"name": "a", "value": 3},
+      {"name": "b", "value": 5},
+      {"name": "c", "value": 20}
+    ],
+    "vars": [{"name": "k", "init": 0, "min": 0, "max": 1}],
+    "zones": [
+      {"id": "calc", "x": 824, "y": 128, "w": 752, "h": 340},
+      {"id": "q", "x": 824, "y": 476, "w": 752, "h": 328}
+    ],
+    "symbols": [
+      {"name": "sacs", "items": [
+        {"type": "path", "id": "sac1", "d": "M -70 0 L -30 0 L -36 -32 L -44 -38 L -40 -46 L -60 -46 L -56 -38 L -64 -32 Z", "color": "#8E44AD", "fill": "#E8DAEF"},
+        {"type": "path", "id": "sac2", "d": "M -20 0 L 20 0 L 14 -32 L 6 -38 L 10 -46 L -10 -46 L -6 -38 L -14 -32 Z", "color": "#8E44AD", "fill": "#E8DAEF"},
+        {"type": "path", "id": "sac3", "d": "M 30 0 L 70 0 L 64 -32 L 56 -38 L 60 -46 L 40 -46 L 44 -38 L 36 -32 Z", "color": "#8E44AD", "fill": "#E8DAEF"}
+      ], "anchors": {"top": [0, -46]}},
+      {"name": "cinq", "items": [
+        {"type": "rect", "id": "b1", "x": 0, "y": -22, "w": 22, "h": 22, "color": "#2E86C1", "fill": "#AED6F1"},
+        {"type": "rect", "id": "b2", "x": 26, "y": -22, "w": 22, "h": 22, "color": "#2E86C1", "fill": "#AED6F1"},
+        {"type": "rect", "id": "b3", "x": 52, "y": -22, "w": 22, "h": 22, "color": "#2E86C1", "fill": "#AED6F1"},
+        {"type": "rect", "id": "b4", "x": 78, "y": -22, "w": 22, "h": 22, "color": "#2E86C1", "fill": "#AED6F1"},
+        {"type": "rect", "id": "b5", "x": 104, "y": -22, "w": 22, "h": 22, "color": "#2E86C1", "fill": "#AED6F1"}
+      ]}
+    ]
+  },
+  "steps": [
+    {
+      "id": "s1", "kind": "explain", "board": {"id": "b1"},
+      "beats": [
+        {"say": "Voici l'équation à résoudre : trois x plus cinq égale vingt. On va la voir comme une balance.", "do": [
+          {"do": "draw", "el": {"type": "text", "id": "title", "text": "Résoudre 3x + 5 = 20", "at": {"zone": "title"}, "size": "l"}},
+          {"do": "draw", "el": {"type": "note", "id": "enonce", "title": "Énoncé", "lines": ["Résous l'équation 3x + 5 = 20."]}},
+          {"do": "draw", "el": {"type": "rect", "id": "fleau", "x": 100, "y": 556, "w": 620, "h": 10, "color": "#34495E", "fill": "#34495E"}},
+          {"do": "draw", "el": {"type": "polygon", "id": "pivot", "points": [[410, 566], [370, 640], [450, 640]], "color": "#34495E"}}
+        ]},
+        {"say": "À gauche, trois sacs qui contiennent chacun x billes, et cinq billes posées à côté.", "do": [
+          {"do": "draw", "el": {"type": "use", "id": "sacs", "symbol": "sacs", "x": 190, "y": 556}},
+          {"do": "draw", "el": {"type": "text", "id": "lbl_sacs", "text": "3 sacs de x", "at": {"near": "sacs", "side": "above"}, "size": "s", "color": "#8E44AD"}},
+          {"do": "draw", "el": {"type": "use", "id": "l5", "symbol": "cinq", "x": 280, "y": "556 - 140 * k"}},
+          {"do": "draw", "el": {"type": "text", "id": "lbl_l5", "text": "5 billes", "at": {"near": "l5", "side": "above"}, "size": "s", "color": "#1A77B2"}}
+        ]},
+        {"say": "À droite, vingt billes. La balance est en équilibre : les deux côtés pèsent pareil.", "do": [
+          {"do": "draw", "el": {"type": "use", "id": "r5a", "symbol": "cinq", "x": 500, "y": 556}},
+          {"do": "draw", "el": {"type": "use", "id": "r5b", "symbol": "cinq", "x": 500, "y": 524}},
+          {"do": "draw", "el": {"type": "use", "id": "r5c", "symbol": "cinq", "x": 500, "y": 492}},
+          {"do": "draw", "el": {"type": "use", "id": "r5d", "symbol": "cinq", "x": 500, "y": "460 - 140 * k"}},
+          {"do": "draw", "el": {"type": "text", "id": "lbl_r", "text": "20 billes", "at": {"near": "r5b", "side": "right"}, "size": "s", "color": "#1A77B2"}}
+        ]},
+        {"say": "Au tableau, la même chose en écriture : trois x plus cinq égale vingt.", "do": [
+          {"do": "draw", "el": {"type": "text", "id": "eq1", "text": "3x + 5 = 20", "at": {"zone": "calc"}}},
+          {"do": "point", "id": "fleau"}
+        ]}
+      ],
+      "overlaps": [
+        {"ids": ["fleau", "pivot"], "why": "le fléau repose sur le pivot"},
+        {"ids": ["fleau", "sacs"], "why": "les sacs sont posés sur la balance"},
+        {"ids": ["fleau", "l5"], "why": "les billes sont posées sur la balance"},
+        {"ids": ["fleau", "r5a"], "why": "les billes sont posées sur la balance"}
+      ]
+    },
+    {
+      "id": "s2", "kind": "question",
+      "beats": [
+        {"say": "On veut savoir ce que pèse un sac. Que fait-on d'abord, sans casser l'équilibre ?", "do": []}
+      ],
+      "question": {
+        "ask": "Quel geste garde l'équilibre ?",
+        "at": {"zone": "q"},
+        "answer": {"type": "choice", "index": 0},
+        "choices": ["Ôter 5 des deux côtés", "Ôter 5 à gauche", "Ajouter 5 à droite"],
+        "hints": ["Ce qu'on fait d'un côté, on doit le faire de l'autre."],
+        "solution": [
+          {"say": "On enlève cinq billes à gauche et cinq à droite : la balance reste droite.", "do": []}
+        ]
+      }
+    },
+    {
+      "id": "s3", "kind": "explain",
+      "beats": [
+        {"say": "On retire cinq billes de chaque côté, en même temps.", "do": [
+          {"do": "animate", "var": "k", "to": 1, "dur": 2}
+        ]},
+        {"say": "Elles quittent la balance, qui reste en équilibre.", "do": [
+          {"do": "erase", "ids": ["l5", "lbl_l5", "r5d", "lbl_r"]},
+          {"do": "draw", "el": {"type": "text", "id": "lbl_r15", "text": "15 billes", "at": {"near": "r5b", "side": "right"}, "size": "s", "color": "#1A77B2", "checks": [{"expr": "c - b", "value": 15}]}}
+        ]},
+        {"say": "En écriture, on retire cinq des deux membres de l'égalité.", "do": [
+          {"do": "draw", "el": {"type": "text", "id": "eq2", "text": "3x + 5 - 5 = 20 - 5", "at": {"zone": "calc"}}}
+        ]},
+        {"say": "Il reste trois x égale quinze : trois sacs pèsent autant que quinze billes.", "do": [
+          {"do": "draw", "el": {"type": "text", "id": "eq3", "text": "3x = 15", "at": {"zone": "calc"}, "checks": [{"expr": "c - b", "value": 15}]}},
+          {"do": "highlight", "id": "eq3"}
+        ]}
+      ]
+    },
+    {
+      "id": "s4", "kind": "question",
+      "beats": [
+        {"say": "À toi : combien de billes y a-t-il dans un seul sac ?", "do": [
+          {"do": "point", "id": "sacs"}
+        ]}
+      ],
+      "question": {
+        "ask": "Trois sacs pèsent 15 billes. Combien vaut x ?",
+        "at": {"zone": "q"},
+        "answer": {"type": "number", "value": 5, "tol": 0, "expr": "(c - b) / a"},
+        "hints": ["Partage les quinze billes en trois sacs égaux.", "Divise les deux côtés par 3."],
+        "solution": [
+          {"say": "Quinze billes partagées en trois sacs, ça fait cinq billes par sac.", "do": []}
+        ]
+      }
+    },
+    {
+      "id": "s5", "kind": "explain",
+      "beats": [
+        {"say": "On divise les deux côtés par trois : x égale quinze sur trois, donc cinq.", "do": [
+          {"do": "draw", "el": {"type": "text", "id": "eq4", "text": "$x = \\dfrac{15}{3} = 5$", "at": {"zone": "calc"}, "color": "#008343", "role": "result", "checks": [{"expr": "c - b", "value": 15}, {"expr": "(c - b) / a", "value": 5}]}}
+        ]},
+        {"say": "Chaque sac contient donc cinq billes.", "do": [
+          {"do": "erase", "ids": ["lbl_sacs"]},
+          {"do": "draw", "el": {"type": "text", "id": "lbl_x", "text": "un sac = 5 billes", "at": {"near": "sacs", "side": "above"}, "size": "s", "color": "#008343", "role": "result", "checks": [{"expr": "(c - b) / a", "value": 5}]}}
+        ]}
+      ]
+    },
+    {
+      "id": "s6", "kind": "question",
+      "beats": [
+        {"say": "Un bon réflexe : on vérifie en remplaçant x par cinq dans l'équation de départ.", "do": [
+          {"do": "highlight", "id": "eq1"}
+        ]}
+      ],
+      "question": {
+        "ask": "Combien vaut 3 × 5 + 5 ?",
+        "at": {"zone": "q"},
+        "answer": {"type": "number", "value": 20, "tol": 0, "expr": "a * (c - b) / a + b"},
+        "hints": ["Fais d'abord la multiplication, puis ajoute 5."],
+        "solution": [
+          {"say": "Trois fois cinq, quinze, plus cinq, vingt : c'est bien le membre de droite.", "do": []}
+        ]
+      }
+    },
+    {
+      "id": "s7", "kind": "explain",
+      "beats": [
+        {"say": "Trois fois cinq plus cinq donne bien vingt : la solution est juste.", "do": [
+          {"do": "draw", "el": {"type": "text", "id": "verif", "text": "3 × 5 + 5 = 20, donc x = 5 est juste", "at": {"zone": "q"}, "size": "s", "color": "#008343", "role": "result", "checks": [{"expr": "a * (c - b) / a + b", "value": 20}, {"expr": "(c - b) / a", "value": 5}]}}
+        ]},
+        {"say": "Retiens la méthode : on fait la même chose des deux côtés, jusqu'à isoler x.", "do": [
+          {"do": "draw", "el": {"type": "list", "id": "methode", "items": ["Même geste des deux côtés", "D'abord enlever, puis diviser", "Toujours vérifier"], "ordered": true, "at": {"zone": "q"}, "size": "s"}}
+        ]}
+      ]
+    }
+  ]
+}

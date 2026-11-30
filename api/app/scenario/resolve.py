@@ -36,7 +36,15 @@ from .layout import (
     Rect,
     place_near,
 )
-from .metrics import SIZES_PX, _token_height, _token_width, line_height, plain_width, tex_box
+from .metrics import (
+    SIZES_PX,
+    _token_height,
+    _token_width,
+    glue,
+    line_height,
+    plain_width,
+    tex_box,
+)
 from .models import TEXT_TYPES, Draw, Header, Question, Scenario, SetVar
 from .shapes import LABEL_GAP, LABEL_PX, TICK, AxesMap, nice_ticks
 from .timeline import header_env
@@ -78,7 +86,7 @@ def _words(text: str) -> list[str]:
         i += 1
     if cur:
         words.append("".join(cur))
-    return words
+    return glue(words)
 
 
 def wrap(text: str, px: float, max_w: float | None, live) -> list[dict[str, Any]]:

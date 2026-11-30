@@ -248,7 +248,7 @@ Contraste, LaTeX, calculs et réponses : voir « Contrôle du contenu (S03b) ».
 Tailles en pixels virtuels : `s` = 24, `m` = 32, `l` = 44, `xl` = 60. Chaque caractère est mesuré avec **la plus large des quatre polices** proposées à l'élève (Shadows Into Light Two, Kalam, Caveat, Lexend ; fichiers et licences OFL dans `api/app/assets/fonts/`, lus avec `fontTools`) ; hauteur d'une ligne = la plus haute des quatre (environ 1,6 × la taille). Les formules LaTeX ont une boîte estimée par `tex.py` (modèle de boîtes de TeX avec les métriques des polices de MathJax), **calibrée sur MathJax** : jamais plus petite que la vraie boîte, au plus 40 % plus grande (en pratique 0 à 17 %) ; une formule fait au moins une ligne de haut ; le navigateur revérifie (S04). Une marge de 4 px entoure chaque texte.
 
 Règles de rangement (`layout.py`, à reproduire à l'identique par le lecteur) :
-- **dans une zone** : aligné à gauche, sous l'élément le plus bas de la même zone encore visible (ou en haut de la zone s'il n'y en a pas), 16 px plus bas. Effacer un élément du milieu ne fait pas remonter les suivants ; tout effacer fait repartir du haut. Un texte trop long passe à la ligne à la largeur de la zone (une formule `$…$` n'est jamais coupée) ;
+- **dans une zone** : aligné à gauche, sous l'élément le plus bas de la même zone encore visible (ou en haut de la zone s'il n'y en a pas), 16 px plus bas. Effacer un élément du milieu ne fait pas remonter les suivants ; tout effacer fait repartir du haut. Un texte trop long passe à la ligne à la largeur de la zone (une formule `$…$` n'est jamais coupée ; la ponctuation haute après une espace, « ? ! : ; » », reste avec le mot qui la précède, et « « » avec le mot qui le suit — S07) ;
 - **à côté d'un élément** (`near`) : centré sous ou au-dessus de sa boîte d'encre, ou centré verticalement à gauche ou à droite, à `gap` px ; il suit l'élément s'il bouge ; passage à la ligne à 480 px ;
 - **valeur vivante** `{{expr}}` : mesurée avec sa valeur la plus large sur les plages `[min, max]` des variables ;
 - **encadré « À toi »** d'une question (`ask:<étape>`) : étiquette, énoncé, puis les choix en pastilles côte à côte (« A. … »), placé par `question.at` ; il apparaît après les temps de l'étape et disparaît à la fin de l'étape ;
@@ -311,6 +311,7 @@ Calibrage : `web/scripts/measure-math.mjs` (MathJax en Node, sortie SVG) mesure 
 - `POST /scenario/valider-etape` : `{"header", "previous" (étapes déjà acceptées), "step"}` → même rapport, avec `"step"` corrigée ;
 - `POST /scenario/preparer` (S04) : même corps ; même rapport, plus `layout` (mise en page résolue pour le lecteur, `null` si la structure est invalide) et `metrics` (métriques verticales des polices) ; voir `docs/LECTEUR.md`. `GET /scenario/exemples/{nom}` rend un exemple de référence (`cone`, `pont`, `gradient`) ;
 - `uv run python -m app.scenario.cli valider <fichier.json> [--no-fix] [--json]` : affiche le rapport ; code de sortie 0 si valide, 1 sinon.
+- S07 : `GET /scenario/recette/{NN}` rend le scénario de recette `docs/recette/scenarios/NN-*.json` (page `/lecon/recette-NN`, dossier réglable par `RECETTE_DIR`) ; `cli index [--write | --check | --taille]` régénère les blocs du prompt `docs/PROMPT_SCENARIO.md` ; `cli recette` écrit `docs/recette/RAPPORT.md` (voir `docs/recette/README.md`).
 
 ## Exemple court commenté
 

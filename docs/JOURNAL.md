@@ -66,3 +66,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Restes visuels S05b : treillis lisible en sombre, formule manuscrite, « moment sous le camion », cote h vivante, « vite… / …puis lent ».
 - Tests : 272 pytest, 180 Vitest, Playwright local (pages touchées, un fichier à la fois) 34/34.
 - Écarts : indicateur de dev de Next désactivé (il couvrait les commandes) ; bouton « Lancer la leçon » au départ (son permis seulement après un geste) ; « ⇒ » remplacé par « donc » (absent des polices manuscrites) ; annotation du moment placée sur le triangle puis effacée (le texte au-dessus du point mobile sortait du tableau) ; fluidité sur téléphone documentée mais pas mesurée.
+
+## S07 — 30/11/2026 — Prompt du scénario v1 et outils de recette (Claude Code)
+- `docs/PROMPT_SCENARIO.md` (≈ 7 400 jetons estimés sans exemples, ≈ 12 000 avec) avec index des éléments et des symboles et exemples annexés **générés** (`cli index --write`, vérifié par la CI) ; `docs/PROMPT_REPRISE.md`.
+- Recette : `cli recette` → `docs/recette/RAPPORT.md`, `scripts/recette.ps1` (validation, captures Playwright une à une, rapport), route `/scenario/recette/{NN}` et page `/lecon/recette-NN`, `docs/recette/README.md`.
+- Scénario d'essai n° 1 (balance) : valide du premier coup avec 4 corrections automatiques, qui ont fait corriger le prompt (couleurs de texte, hauteur de l'encadré « À toi », `$x$`) ; ensuite 0 erreur, 0 correction. Coupure des lignes : « x ? » n'est plus coupé avant le « ? ».
+- Tests : 285 pytest, 181 Vitest, Playwright local 9/9 (pages touchées, un fichier à la fois).
+- Écarts : jetons estimés (pas de tokenizer hors API) ; exemples annexés `cone` et `probas` (le cône est aussi l'énoncé n° 2) ; correction de la coupure des lignes ajoutée (vue sur les captures).

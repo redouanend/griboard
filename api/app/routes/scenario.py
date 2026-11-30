@@ -1,6 +1,7 @@
 """Scenario validation endpoints (no authentication yet)."""
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -8,9 +9,11 @@ from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
+from app.config import get_settings
 from app.scenario.check import ScenarioInvalid, validate_header
 from app.scenario.check import validate_scenario as check_scenario
 from app.scenario.library import catalogue
+from app.scenario.recette import SCENARIOS_DIR, scenario_files
 from app.scenario.resolve import font_metrics, resolve_layout
 from app.scenario.validate import Report, _schema_report, validate_scenario, validate_step
 
@@ -122,6 +125,26 @@ async def showcase(name: str) -> JSONResponse:
     if name not in files:
         return JSONResponse({"detail": f"unknown showcase {name!r}"}, status_code=404)
     return JSONResponse(json.loads(files[name].read_text(encoding="utf-8")))
+
+
+def recette_dir() -> Path:
+    configured = get_settings().recette_dir
+    return Path(configured) if configured else SCENARIOS_DIR
+
+
+@router.get("/recette/{num}")
+async def acceptance(num: str) -> JSONResponse:
+    """An acceptance scenario docs/recette/scenarios/NN-*.json (page /lecon/recette-NN)."""
+    if not re.fullmatch(r"\d{2}", num):
+        return JSONResponse({"detail": "the number has two digits (01 to 99)"}, status_code=404)
+    path = scenario_files(recette_dir()).get(int(num))
+    if path is None:
+        return JSONResponse({"detail": f"no acceptance scenario {num}"}, status_code=404)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as err:
+        return JSONResponse({"detail": f"{path.name}: invalid JSON: {err}"}, status_code=422)
+    return JSONResponse(data)
 
 
 @router.get("/symboles")

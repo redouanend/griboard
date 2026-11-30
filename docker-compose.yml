@@ -26,8 +26,10 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-griboard}:${POSTGRES_PASSWORD:-griboard}@postgres:5432/${POSTGRES_DB:-griboard}
       WATCHFILES_FORCE_POLLING: "true"
+      RECETTE_DIR: /docs/recette/scenarios
     volumes:
       - ./api:/app
+      - ./docs/recette:/docs/recette:ro
     ports:
       - "8000:8000"
     depends_on:

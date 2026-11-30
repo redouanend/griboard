@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     provider_backoff_base_s: float = 0.5
     provider_backoff_max_s: float = 20.0
 
+    # Acceptance scenarios served on /scenario/recette/{nn} (empty: docs/recette/scenarios of
+    # the repo; in docker compose, ./docs/recette is mounted at /docs/recette)
+    recette_dir: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:
