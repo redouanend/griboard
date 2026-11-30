@@ -197,4 +197,4 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - **Découpage du bloc D (suite)** : **S07d** (chiffre 1 lisible, surlignage par étape) avant **S08** (code de génération par API, sans dépense) puis **S08b** (comparaison payée, 15 $).
 - **Modèles comparés en S08b** : Claude (Haiku 5.5 effort bas, cascade Haiku → Sonnet avec le validateur, Sonnet 5.5, Opus 5.5 sur 4 énoncés), Gemini 3.8 Flash et 3.1 Flash-Lite, Mistral Large 4 (UE, via OpenRouter). GPT-6 Luna écarté (lent, erreurs factuelles).
 - **Notation de la comparaison** : sur les captures, dans le chat, par un correcteur indépendant avec la grille de la recette (pas de juge automatique payé).
-
+- Après S07d : chiffres des polices Shadows Into Light Two et Kalam dessinés avec Handlee et Patrick Hand (1 avec un nez) ; **une surface colorée posée sur un repère passe sous ses courbes et droites** (validé) ; courbes par morceaux : raccord lisse demandé dans le prompt.

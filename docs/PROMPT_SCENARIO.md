@@ -102,6 +102,7 @@ Tailles `s` 24 px, `m` 32 (défaut), `l` 44 (titres), `xl` 60 ; **hauteur d'un t
 - **Chaque idée clé se voit sur le dessin, pas seulement en texte** : l'opération se fait sur la scène (retirer 5 de chaque plateau, bras de levier coté sur la poutre) ; un algorithme laisse sa trace (pas successifs marqués par des points numérotés) ; un flux se dessine sur le schéma (flèches du gradient sur les liaisons, couche par couche) ; l'histoire a sa carte schématique (blocs placés selon la géographie, couleurs par camp) et sa frise.
 - **Le bon pictogramme** : une étoile est une étoile (pas `lib:soleil`), une étiquette nomme le bon objet ; un personnage historique n'a qu'un accessoire juste pour son époque, sinon aucun.
 - **Étiquettes collées à leur objet** : `near` avec `gap` ≤ 16, ou `from`/`to` sur les accroches d'un `use` (une réaction part de l'appui : `"from": "app_a.bottom"`) ; jamais une étiquette loin de ce qu'elle nomme ni au bord du tableau ; chaque courbe porte son nom (D, O, z(t)…).
+- **Une courbe qui monte puis redescend reste lisse** : pas de raccord en angle entre deux morceaux (`if()`) ; préfère une seule formule continue (somme de bosses, exponentielles).
 - **Aux bornes des variables**, la scène reste cohérente : le camion reste sur le pont à `max`, la bille sur le sol à la fin.
 - **Une annotation de texte (procédé, rôle d'un mot) est reliée au mot par un trait ou une flèche** (`line`/`arrow` de l'annotation au mot).
 - **Un même nombre s'écrit toujours avec le même arrondi** dans toute la leçon (2,02 s partout, pas 2,0 s ensuite).
