@@ -1,6 +1,6 @@
 # Points flous du prompt relevés en écrivant les scénarios de recette (S07)
 
-Notes brutes des rédacteurs, une section par scénario, puis la reprise 1. Servent à corriger `docs/PROMPT_SCENARIO.md`.
+Notes brutes des rédacteurs : la 1re écriture (prompt v1), la reprise 1, puis la régénération des échecs avec le prompt v2. Ce qui a été corrigé dans le prompt v2 est résumé dans `docs/DECISIONS.md` (bloc D) ; les défauts du validateur sont listés dans `docs/ETAT.md`.
 
 ## 03-poutre (OK 1er essai)
 - Origine des symboles appui_simple/appui_rouleaux/charge_ponctuelle non donnée (seulement accroches).
@@ -146,3 +146,18 @@ Notes brutes des rédacteurs, une section par scénario, puis la reprise 1. Serv
 - Taille réelle d'un flow right (dépasse box_w+gap) et d'une timeline (selon les voies).
 - Position de l'encadré « À toi » dans sa zone ; peut-il en sortir ?
 - Le validateur pourrait donner la boîte englobante des moteurs dans ses messages.
+
+# Prompt v2, régénération des échecs
+## 05 v2 : valide (1er jet valide avec 1 fix, puis 0 fix à la 2e validation)
+- Hauteur des lignes : la marge de 8 px du texte manquait dans la v2 → corrigé (s 46, m 59, l 78).
+- curve.fn peut-il utiliser les consts ? tol dans checks ? effacer libère-t-il la place dans une zone ? sens de rotate pour lib:fleche_force.
+## 04 v2 : valide (1er jet valide avec 1 fix ; 3 validations) — calculs vérifiés à la main : R2 = 25, M = 375, Mmax = 500 justes
+- Repères de hauteur de l'encadré valables pour une question d'une ligne → précisé.
+- check couvre-t-il tous les nombres d'un texte ? color sur un use ? animate dans une solution ? emprise d'une dimension.
+- Garder une scène d'un tableau à l'autre : il faut tout redessiner (pas de copie).
+## 14 v2 : valide (3 validations ; 6 overlaps non déclarés, puis > 20 overlaps) — calculs vérifiés : Q*=40 P*=60, SC=SP=800 ; taxe 20 → Q=30, SC=SP=450, recette 600, perte sèche 100, total 1500. Justes.
+- Limite de 20 overlaps absente du §8 → ajoutée, avec le conseil d'étiquette déportée.
+- Effacer libère-t-il la place ? (oui : rangement sous le dernier élément visible) → écrit.
+- val.py n'affichait pas la nature des corrections automatiques → ajouté.
+## 12 v2 : valide (2 validations ; encadré de s6 trop haut pour q3 → zones échangées)
+- Où se déplie une note, s'empilent-elles ? flip autour de l'origine ? pas d'animaux dans lib: ; vers longs en s.

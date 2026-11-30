@@ -1,6 +1,6 @@
-# Prompt système du scénario — v1
+# Prompt système du scénario — v2
 
-_Version 1 (S07). Lu par le modèle qui écrit les leçons (Claude dans le chat pendant la recette, l'API à partir de S08). Les blocs entre balises `<!-- … -->` sont générés par `uv run python -m app.scenario.cli index --write` (dans `api/`) : ne pas les modifier à la main. Taille : voir `cli index --taille`._
+_Version 2 (recette de S07 : emprises mesurées, règles de rangement, limites). Lu par le modèle qui écrit les leçons (Claude dans le chat pendant la recette, l'API à partir de S08). Les blocs entre balises `<!-- … -->` sont générés par `uv run python -m app.scenario.cli index --write` (dans `api/`) : ne pas les modifier à la main. Taille : voir `cli index --taille`._
 
 ---
 
@@ -47,7 +47,7 @@ Les zones peuvent se recouvrir entre elles ; c'est leur **contenu** qui ne doit 
 
 ## 5. Le format
 
-Règles : noms de champs anglais, **valeurs par défaut omises**, aucun champ inconnu ; chaque élément a un `id` unique dans la leçon (`^[a-z][a-z0-9_]{0,31}$`, moteurs : `^[a-z][a-z0-9]{0,9}$`, sans `_`) ; jamais de police ; **jamais de coordonnées pour un texte**.
+Règles : noms de champs anglais, **valeurs par défaut omises**, aucun champ inconnu ; chaque élément a un `id` unique dans la leçon (`^[a-z][a-z0-9_]{0,31}$`, moteurs : `^[a-z][a-z0-9]{0,9}$`, sans `_`) ; jamais de police ; **un texte se place par `zone` ou `near`**, des coordonnées seulement pour une étiquette posée dans ou sur un dessin (`center`).
 
 **En-tête** : `version: 1`, `lang`, `title`, `mode`, `plan` (`[{id, title, kind, dur}]`), et si besoin `consts` (`{name, value, unit?}` : données de l'énoncé), `vars` (`{name, unit?, init, min, max}` : variables animées), `defs` (`{name, expr, unit?}` : grandeurs calculées à partir des variables et des définitions précédentes), `zones`, `symbols`.
 
@@ -55,17 +55,18 @@ Règles : noms de champs anglais, **valeurs par défaut omises**, aucun champ in
 
 **Temps** : `{"say": "…", "do": [actions]}` (au plus 12 actions). Actions :
 - `{"do":"draw","el":{…},"fade":true?}` écrit ou trace ; `fade` : apparaît d'un coup (eau, aplat). Pour un moteur : `"parts": [...]` ne dessine que ces parties ;
-- `{"do":"reveal","id":"arbre","parts":["mp"]}` dessine d'autres parties d'un moteur, **dans la même étape** ;
+- `{"do":"reveal","id":"arbre","parts":["mp"]}` dessine d'autres parties d'un moteur, **dans la même étape** (pour le compléter plus tard, redessine-le avec un autre `id`) ;
 - `{"do":"erase","ids":[…]}`, `{"do":"highlight","id":"…","color":"#…"?}`, `{"do":"point","id":"…"}` (Gribou montre l'élément) ; `id` peut être `"<moteur>.<partie>"` ;
 - `{"do":"animate","var":"t","to":50,"dur":6,"ease":"linear"?}` (`dur` ≤ 60 s, `smooth` par défaut) ; `{"do":"clock","var":"t","rate":4}` fait courir `t` vers sa borne (`rate: 0` l'arrête) ; `{"do":"set","var":"t","value":0}`.
 Une action ne désigne qu'un élément **déjà dessiné, pas effacé, sur le tableau courant**.
 
 **Textes** (`text`, `math`, `list`, `note`) : placés par le code avec `at` (`place`) :
 - `{"zone":"left"}` : rangé sous le dernier élément de la zone ;
-- `{"near":"id","side":"below|above|left|right","gap":16}` : à côté d'un élément, d'une partie de moteur (`"arbre.m"`) ou d'un point d'accroche (`"roi.feet"`) ; il suit l'élément s'il bouge.
-Tailles `s` 24 px, `m` 32 (défaut), `l` 44 (titres), `xl` 60. Largeur d'un caractère ≈ 0,52 × la taille : une ligne `m` de 752 px tient ≈ 45 caractères. LaTeX en ligne `$…$` ; valeur vivante `{{expr}}` ou `{{expr:1}}` (1 décimale). `note` = **fiche collée** (énoncé, rappel de formule) : `title`, `lines` (≤ 8), `sketch` (dessins en coordonnées locales 280 × 180) ; dépliée le temps de sa phrase puis repliée dans le coin.
+- `{"near":"id","side":"below|above|left|right","gap":16}` : à côté d'un élément, d'une partie de moteur (`"arbre.m"`) ou d'un point d'accroche (`"roi.feet"`) ; il suit l'élément s'il bouge ;
+- `{"center":[x,y]}` : centre du texte en ce point (étiquette dans un récipient, sur une aire, une lettre sur une courbe) ; déclare le contact dans `overlaps`.
+Tailles `s` 24 px, `m` 32 (défaut), `l` 44 (titres), `xl` 60 ; **hauteur d'un texte d'une ligne** (marge comprise) : `s` 46 px, `m` 59, `l` 78, + 38 / 51 / 70 par ligne en plus ; 16 px entre deux éléments rangés. Largeur d'un caractère ≈ 0,52 × la taille : une ligne `m` de 752 px tient ≈ 45 caractères. Une zone de h px tient ≈ (h + 16) / 75 textes `m` d'une ligne ; une formule `math` haute (fraction) compte pour 2 lignes. **Ce qui ne tient plus est rangé ailleurs par le code et crée des chevauchements** : compte les lignes, solutions comprises, et efface avant de remplir (un élément effacé libère sa place). LaTeX en ligne `$…$` ; valeur vivante `{{expr}}` ou `{{expr:1}}` (1 décimale). `note` = **fiche collée** (énoncé, rappel de formule) : `title`, `lines` (≤ 8), `sketch` (dessins en coordonnées locales 280 × 180) ; dépliée le temps de sa phrase puis repliée dans le coin.
 
-**Dessins** : coordonnées libres. Style commun : `color`, `role` (`water`, `force`, `result`, `ball`…), `width` (3), `dash` ; formes pleines en plus : `fill`, `fill_opacity`, `fill2` (dégradé vertical), `hatch` (`{angle, gap}`). `axes` : boîte `x, y, w, h` sur le tableau et plages `xr`, `yr` ; `curve` : `on` (repère), `fn` en `x` (ou `var`), `domain`. `line`, `arrow`, `polygon`, `point` avec `on: "<repère>"` sont en unités du repère. `line`, `arrow`, `dimension`, `guide` acceptent `from` / `to` = `"<id d'un use>.<accroche>"`. `arrow` `style: "force"` = flèche de force. `dimension` = cote (sa valeur : un texte `near` la cote). `guide` = ligne de rappel pointillée (`links` : les ids qu'elle peut toucher). `arc` = arc fléché (angles en degrés, sens horaire depuis l'axe x).
+**Dessins** : coordonnées libres. Style commun : `color`, `role` (`water`, `force`, `result`, `ball`…), `width` (3), `dash` ; formes pleines en plus : `fill`, `fill_opacity`, `fill2` (dégradé vertical), `hatch` (`{angle, gap}`). `axes` : cadre `x, y, w, h` sur le tableau et plages `xr`, `yr` ; **graduations et noms débordent du cadre** : ≈ 46 px dessous (≈ 84 avec `xlabel`), ≈ 46 px au-dessus avec `ylabel`, ≈ 60 px à gauche ; garde cette marge libre (tableaux 2 et suivants : haut du cadre à y ≥ 230 ; bas du cadre ≤ 720 avec `xlabel`) ; `curve` : `on` (repère), `fn` en `x` (ou `var`), `domain`. `line`, `arrow`, `polygon`, `point` avec `on: "<repère>"` sont en unités du repère. `line`, `arrow`, `dimension`, `guide` acceptent `from` / `to` = `"<id d'un use>.<accroche>"`. `arrow` `style: "force"` = flèche de force. `dimension` = cote (sa valeur : un texte `near` la cote). `guide` = ligne de rappel pointillée, en coordonnées du tableau (pas de `on`), `links` : les ids qu'elle peut toucher (4 au plus). `arc` = arc fléché (angles en degrés, sens horaire depuis l'axe x).
 
 **Liaisons** : toute valeur géométrique peut être un nombre **ou** une expression (chaîne) des `vars`, `defs` et `consts` : `"cy": "700 - 40 * h"`, `"dx": "60 * a"`, `"domain": [0, "t"]` (la courbe se construit). Grammaire : `+ - * / ^`, comparaisons, nombres, noms ; fonctions `sin cos tan asin acos atan atan2 sinh cosh tanh exp ln log10 sqrt cbrt abs sign min max clamp floor ceil round if(c,a,b) and or not` ; constantes `pi`, `e` ; 200 caractères au plus. Rien d'autre (pas de `**`, pas de `log`).
 
@@ -75,17 +76,17 @@ Tailles `s` 24 px, `m` 32 (défaut), `l` 44 (titres), `xl` 60. Largeur d'un cara
   "answer": {"type": "number", "value": 5, "tol": 0, "expr": "(c - b) / a"},
   "hints": ["…"], "solution": [{"say": "…", "do": [ … ]}]}
 ```
-`answer` : `number` (`value`, `tol` absolue ≤ la moitié de la valeur, `0` pour un entier, `unit` connue : `m`, `s`, `m/s`, `kN`, `kN·m`, `ft/min`, `mol/L`, `%`, `€`… sinon omise ; `expr` = le calcul, vérifié) ; `expr` (`value` : expression comparée symboliquement, `x^2 - 1`) ; `choice` (`index` à partir de 0, avec `"choices": [2 à 6]` dans la question : QCM) ; `text` (`criteria` : 1 à 5 critères). L'encadré « À toi » apparaît après les temps de l'étape et disparaît à la fin de l'étape ; sa hauteur ≈ 80 px + 51 px par ligne de question (≈ 40 caractères par ligne dans 752 px) + 63 px par choix (un choix par rangée, sauf des choix de quelques lettres). Prévois sa zone en conséquence : ≈ 140 px sans choix, ≈ 320 px pour un QCM à 3 choix, ≈ 385 px à 4 ; choix de 25 caractères au plus. Les éléments dessinés dans une `solution` n'existent que si elle est montrée : **les étapes suivantes ne les désignent jamais** ; redessine le résultat dans l'étape suivante si tu en as besoin.
+`answer` : `number` (`value`, `tol` absolue ≤ la moitié de la valeur, `0` pour un entier, `unit` : unités SI et usuelles avec préfixes et `/` (`mL`, `g/L`, `V`, `Ω`, `m/s²`, `kN·m`, `ft/min`, `€/kg`, `%`…), sinon omise ; `expr` = le calcul, vérifié) ; `expr` (`value` : expression comparée symboliquement, `x^2 - 1`) ; `choice` (`index` à partir de 0, avec `"choices": [2 à 6]` dans la question : QCM) ; `text` (`criteria` : 1 à 5 critères). QCM : `"choices"` va **dans `question`**, à côté de `ask` (2 à 6 choix de 25 caractères au plus). L'encadré « À toi » apparaît après les temps de l'étape, **reste affiché pendant la solution** et disparaît à la fin de l'étape ; il est rangé en haut de sa zone. Hauteur ≈ 78 px + 51 px par ligne de question (largeur de la zone − 40 px) + 63 px par rangée de choix ; les choix sont des pastilles « A. … » **côte à côte** tant qu'ils tiennent. Repères pour une question d'une ligne (+ 51 par ligne en plus) : zone de 436 px de large : 180 sans choix, ≈ 306 à 3 choix courts, ≈ 432 à 4 ; zone de 752 px : 129 sans choix, ≈ 255 avec choix ; zone ≥ 1024 px : ≈ 192. Les éléments d'une `solution` sont joués même si elle n'est pas montrée (une seule mise en page) : **ils gardent leur place dans la zone pour la suite**, mais les étapes suivantes ne les désignent jamais (redessine le résultat si besoin). Écris la solution dans une autre zone que l'encadré. Une valeur vivante `{{…}}` visible pendant une question ne doit pas donner la réponse.
 
-**Superpositions voulues** : `"overlaps": [{"ids": ["water", "cone_l"], "why": "l'eau touche la paroi"}]` sur l'étape où elles apparaissent. Tout le reste doit être **sans contact**, y compris pendant les animations : un objet qui se déplace ne doit croiser aucun texte.
+**Superpositions voulues** : `"overlaps": [{"ids": ["water", "cone_l"], "why": "l'eau touche la paroi"}]` sur l'étape où elles apparaissent (20 au plus par étape : préfère éloigner les dessins). Les dessins d'un même `use` ou `group` peuvent se toucher entre eux. Tout le reste doit être **sans contact**, y compris pendant les animations : un objet ou une courbe qui se déplace **balaie toute la bande entre ses positions de départ et d'arrivée** ; aucun texte dans cette bande.
 
-**Symboles** : `{"type":"use","id":"roi","symbol":"lib:personnage","x":300,"y":600,"scale":1,"flip":false,"params":{"accessoire":"couronne"}}` (`x, y` = origine du symbole, voir l'index). S'il en manque un, définis-le une fois dans `header.symbols` : `{"name":"burette","items":[dessins en coordonnées locales, origine = point de pose],"anchors":{"bec":[0,120]}}`, puis `use` avec `"symbol":"burette"`.
+**Symboles** : `{"type":"use","id":"roi","symbol":"lib:personnage","x":300,"y":600,"scale":1,"flip":false,"params":{"accessoire":"couronne"}}` (`x, y` = origine du symbole, voir l'index). L'index donne l'**emprise** de chaque symbole autour de son origine à l'échelle 1 (à multiplier par `scale`). S'il en manque un, définis-le une fois dans `header.symbols` : `{"name":"burette","items":[dessins en coordonnées locales, origine = point de pose, **chacun avec un `id`**],"anchors":{"bec":[0,120]}}`, puis `use` avec `"symbol":"burette"`.
 
-**Moteurs** (le code calcule la disposition ; tu donnes des données) : `x, y` = coin haut-gauche du bloc, `size` `s` ou `m`. Parties : `table` lignes `r0` (en-tête), `r1`…, cellules `r<i>c<j>` ; `tree` chaque nœud, `to_<feuille>` (chemin à surligner), `l<k>` (couche) ; `flow` chaque boîte, `a<k>` (flèche k) ; `timeline` `axis`, chaque événement / période / durée ; `icon_array` rangées `r<k>`, `legend` ; `crowd` `p<k>`.
+**Moteurs** (le code calcule la disposition ; tu donnes des données) : `x, y` = coin haut-gauche du bloc, `size` `s` ou `m`. Parties (numérotées **à partir de 0**) : `table` lignes `r0` (en-tête), `r1`…, cellules `r<i>c<j>` ; `tree` chaque nœud, `to_<feuille>` (chemin à surligner), `l<k>` (couche) ; `flow` chaque boîte, `a<k>` (k-ième flèche de `arrows`, `a0` la première) ; `timeline` `axis`, chaque événement / période / durée ; `icon_array` rangées `r<k>`, `legend` ; `crowd` `p<k>`.
 - `table` : `variation` (`xs`, `signs` = la ligne de f′ en 2n − 1 cases, `var.values` = une valeur par x) ; `sign` (lignes des facteurs puis le produit) ; `grid` (`head` puis `rows`, `total: true` calcule les totaux).
 - `tree` : `probability` (`p` des enfants d'un nœud de somme 1 ; racine sans `label`), `hierarchy`, `graph` (`edges`, `directed`), `network` (`layers` : neurones par couche, `layer_labels`).
-- `flow` : boîtes (`shape` `round`, `rect`, `diamond` décision, `oval` début/fin, `parallelogram` entrée/sortie) et flèches étiquetées d'un verbe ; `preset` `actantiel` ou `pyramide`.
-- `timeline` : axe de `start` à `end` sur `w` px, graduation tous les `step` ; `registers`, `periods`, `events` (avec `symbol`), `spans`, `breaks`.
+- `flow` : boîtes (`shape` `round`, `rect`, `diamond` décision, `oval` début/fin, `parallelogram` entrée/sortie) et flèches étiquetées d'un verbe ; `preset` `actantiel` ou `pyramide`. Emprise : une boîte = son texte (coupé à `box_w`, défaut 220) + 40 px de large, ≈ 1 ligne + 20 px de haut (`oval` ×1,45, `diamond` ×2,1) ; **toutes les cases ont la taille de la plus grande** ; pas entre colonnes = case + `gap` (défaut 80, au moins 30) + la moitié de la plus longue étiquette de flèche ; entre rangées = case + 0,8 × `gap` (+ 54 px avec étiquettes en `dir: "down"`). Peu de texte par boîte, et compte large.
+- `timeline` : axe de `start` à `end` sur `w` px, graduation tous les `step` ; `registers`, `periods`, `events` (avec `symbol`), `spans`, `breaks` ; `lane` (événement, période) demande des `registers` ; la colonne des étiquettes de registre s'ajoute à `w`. Les étiquettes d'événements proches se gênent : espace-les ou garde-en un.
 - `crowd` (≤ 30 bonshommes variés) ; `icon_array` (≤ 100 silhouettes colorées par groupe, effectifs de somme `n`, légende automatique).
 
 ## 6. Dessiner
@@ -93,8 +94,8 @@ Tailles `s` 24 px, `m` 32 (défaut), `l` 44 (titres), `xl` 60. Largeur d'un cara
 - **Imager les mots** : ce que l'énoncé raconte se voit. Des personnes → `lib:personnage` (âge, sexe, posture, expression, état, accessoire) ; un groupe → `crowd` ; une proportion → `icon_array` ; un objet → son symbole. **Jamais d'humain dessiné à main libre.**
 - Ordre de préférence : **moteurs et symboles `lib:`**, puis **symboles du scénario** (`header.symbols`, 3 à 12 formes simples, une étiquette courte dessous si la reconnaissance est douteuse), puis dessin libre simple (cercles, lignes, rectangles, polygones).
 - **Scènes vivantes** : dès qu'une grandeur change (temps, position, volume, prix), crée une variable (`vars`), lie-lui les dessins (`defs` + liaisons) et anime-la (`animate`, `clock`) ; affiche sa valeur en `{{…}}` ; lie la courbe au même temps (`"domain": [0, "t"]`) pour qu'elle se construise avec la scène.
-- **Couleurs par rôle**, une par élément, cohérentes dans toute la leçon : structure `#34495E`, eau `#1A77B2` (remplissage `#AED6F1`), force `#C0392B`, résultat `#008343`, inconnue `#8E44AD`, mise en garde `#B05B00`, secondaire `#5D6D7E`, surlignage `#FFE08A`. Contraste sur le fond `#FAFAF7` : **4,5:1 pour un texte**, 3:1 pour un trait ; ces couleurs le respectent, une plus claire (`#2E86C1`, `#7F8C8D`) va aux traits et remplissages, pas aux textes. Le code calcule la version sombre : ne donne jamais deux couleurs.
-- **Formules** : égalités simples **écrites à la main** en texte (« 3x + 5 = 20 », « R1 + R2 = 100 kN », « donc x = 5 ») ; LaTeX (`$…$` ou `math`) seulement pour fractions, racines, intégrales, sommes, matrices, exposants, lettres grecques. Jamais de `$…$` autour d'une lettre seule ou d'un calcul simple : « x », « 3 × 5 + 5 » s'écrivent tels quels (une formule `$…$` n'est jamais coupée et renvoie la suite à la ligne). Indices-mots en `\text{}` : `M_{\text{max}}`. « ⇒ » s'écrit « donc ». Le vrai signe moins est mis par le code.
+- **Couleurs par rôle**, une par élément, cohérentes dans toute la leçon : structure `#34495E`, eau `#1A77B2` (remplissage `#AED6F1`), force `#C0392B`, résultat `#008343`, inconnue `#8E44AD`, mise en garde `#B05B00`, secondaire `#5D6D7E`, surlignage `#FFE08A`. Contraste sur le fond `#FAFAF7` : **4,5:1 pour un texte**, 3:1 pour un trait ; ces couleurs le respectent, une plus claire (`#2E86C1`, `#7F8C8D`) va aux traits et remplissages, pas aux textes. Le contraste se mesure **contre le fond du tableau**, même pour un détail posé sur un aplat : la `color` d'une forme pleine est un trait (3:1), seul `fill` peut être clair ; jamais `#FAFAF7` ni blanc pour un dessin. Procédés en lettres : `#B05B00`. Le code calcule la version sombre : ne donne jamais deux couleurs.
+- **Formules** : égalités simples **écrites à la main** en texte (« 3x + 5 = 20 », « R1 + R2 = 100 kN », « donc x = 5 ») ; LaTeX (`$…$` ou `math`) seulement pour fractions, racines, intégrales, sommes, matrices, exposants, indices (`$R_A$`, `$\mathrm{CH_4}$`), lettres grecques (`$\eta$`, même seule). Jamais de `$…$` autour d'une lettre latine seule ou d'un calcul simple : « x », « 3 × 5 + 5 » s'écrivent tels quels (une formule `$…$` n'est jamais coupée et renvoie la suite à la ligne). Indices-mots en `\text{}` : `M_{\text{max}}`. « ⇒ » s'écrit « donc ». Le vrai signe moins est mis par le code.
 - **Personnages réels** : bonhomme + accessoire d'époque + étiquette du nom (`near: "<id>.feet"`), jamais de portrait. **Symboles extrémistes** : jamais dessinés, une étiquette texte (« drapeau nazi »). Sujets sensibles traités sobrement, sans violence graphique.
 - Lisibilité : de l'air entre les éléments (≥ 24 px), textes en `m` (titres `l`), étiquettes en `s` ; une scène à gauche ou au centre et les calculs à côté ; efface ce qui ne sert plus avant de remplir une zone.
 
@@ -116,9 +117,10 @@ Tailles `s` 24 px, `m` 32 (défaut), `l` 44 (titres), `xl` 60. Largeur d'un cara
 | `reserved` / `out_of_board` | Rien sous y = 804, ni dans le coin haut gauche (tableaux 2 et suivants) ni dans le coin haut droit ; attention aux liaisons à leurs bornes `min` / `max`. |
 | `calc 'id' says 26, computed 25` | Corrige le nombre, ou affiche-le en `{{…}}`. |
 | `expr unknown name` / `domain` | Seuls les noms de `vars`, `defs`, `consts`, `pi`, `e` ; pas de `sqrt` d'un négatif sur toute la plage de la variable. |
-| `tex unknown command` | LaTeX courant seulement ; pas de `\color`, `\def` ; « dollars » plutôt que « $ ». |
+| `tex unknown command` | LaTeX courant seulement ; pas de `\color`, `\def`, `\boxed`, `\ce` (chimie : `\mathrm{H_2O}`) ; transposée `^{T}` (pas `\top`), produit terme à terme `\circ` (pas `\odot`) ; « dollars » plutôt que « $ ». |
 | `answer` | Unité connue ou omise ; `tol` ≤ la moitié de la valeur ; choix tous différents. |
 | `at most 12 actions per beat` | 12 actions au plus par temps : découpe en deux temps. |
+| trop de superpositions (> 20 par étape) | Éloigne les dessins, ou dessine une partie dans l'étape suivante ; une petite aire s'étiquette par une flèche et un texte déportés, ou par `point`. |
 
 ## 9. Index du format et de la bibliothèque
 
@@ -154,40 +156,40 @@ Tailles `s` 24 px, `m` 32 (défaut), `l` 44 (titres), `xl` 60. Largeur d'un cara
 
 ### Symboles `lib:` (paramètres : choix ou bornes (défaut))
 **general**
-- `lib:camion` (poids lourd) — accroches : ground, top, load, front, back ; origine = sol, au milieu
-- `lib:filet_eau` (filet d'eau, jet, écoulement) — L: 10–800 (120) — accroches : top, bottom ; origine = haut)
-- `lib:fleche_force` (force, vecteur force, poussée) — L: 20–600 (80) — accroches : tail, tip, mid ; origine = point d'application
-- `lib:nuage` — accroches : bottom, top ; origine au milieu de sa base
-- `lib:personnage` (adolescent, adulte, bonhomme, bébé, cuisinier, enfant, femme, homme, manifestant, médecin, ouvrier, personne, personne âgée, reine, roi, soldat, élève) — age: bebe|enfant|ado|jeune|adulte|age (adulte); sexe: homme|femme (homme); posture: debout|marche|assis|montre|court|leve_main|porte (debout); expression: content|neutre|triste|surpris|en_colere|malade|pensif|parle|rit|fatigue (content); etat: aucun|sain|malade|lunettes|fumeur|eleve (aucun); accessoire: aucun|canne|sac|livre|casquette|couronne|casque_soldat|bicorne|chapeau|blouse|tablier|casque_chantier|toque|sacoche|epee|pancarte (aucun) — accroches : feet, head_top, head, hand, hand_up, waist, sign ; origine = pieds
-- `lib:recipient` (récipient, bécher, cuve, bac) — w: 20–600 (80); h: 20–600 (90) — accroches : bottom, top, left_top, right_top, center ; origine = milieu du fond
-- `lib:repere_sol` (repère du sol, niveau du sol) — accroches : center ; origine au milieu
-- `lib:robinet` (vanne) — accroches : out, handle, back ; origine = sortie de l'eau (bec, vers le bas)
-- `lib:soleil` (étoile) — accroches : center ; origine au centre
-- `lib:voiture` (auto) — accroches : ground, top, front, back ; origine = sol, au milieu
+- `lib:camion` (poids lourd) — accroches : ground, top, load, front, back ; origine = sol, au milieu ; emprise x -70..70, y -68..4
+- `lib:filet_eau` (filet d'eau, jet, écoulement) — L: 10–800 (120) — accroches : top, bottom ; origine = haut) ; emprise x -4..4, y -4..124
+- `lib:fleche_force` (force, vecteur force, poussée) — L: 20–600 (80) — accroches : tail, tip, mid ; origine = point d'application ; emprise x -4..84, y -9..9
+- `lib:nuage` — accroches : bottom, top ; origine au milieu de sa base ; emprise x -52..55, y -53..4
+- `lib:personnage` (adolescent, adulte, bonhomme, bébé, cuisinier, enfant, femme, homme, manifestant, médecin, ouvrier, personne, personne âgée, reine, roi, soldat, élève) — age: bebe|enfant|ado|jeune|adulte|age (adulte); sexe: homme|femme (homme); posture: debout|marche|assis|montre|court|leve_main|porte (debout); expression: content|neutre|triste|surpris|en_colere|malade|pensif|parle|rit|fatigue (content); etat: aucun|sain|malade|lunettes|fumeur|eleve (aucun); accessoire: aucun|canne|sac|livre|casquette|couronne|casque_soldat|bicorne|chapeau|blouse|tablier|casque_chantier|toque|sacoche|epee|pancarte (aucun) — accroches : feet, head_top, head, hand, hand_up, waist, sign ; origine = pieds ; emprise x -18..18, y -96..4
+- `lib:recipient` (récipient, bécher, cuve, bac) — w: 20–600 (80); h: 20–600 (90) — accroches : bottom, top, left_top, right_top, center ; origine = milieu du fond ; emprise x -50..44, y -94..4
+- `lib:repere_sol` (repère du sol, niveau du sol) — accroches : center ; origine au milieu ; emprise x -26..26, y -4..12
+- `lib:robinet` (vanne) — accroches : out, handle, back ; origine = sortie de l'eau (bec, vers le bas) ; emprise x -100..12, y -58..0
+- `lib:soleil` (étoile) — accroches : center ; origine au centre ; emprise x -40..40, y -40..40
+- `lib:voiture` (auto) — accroches : ground, top, front, back ; origine = sol, au milieu ; emprise x -56..56, y -50..4
 **genie-civil-mecanique**
-- `lib:amortisseur` (piston) — L: 40–600 (100) — accroches : left, right ; origine = bout gauche)
-- `lib:appui_elastique` (appui sur ressort, appui souple) — accroches : top, bottom
-- `lib:appui_rouleaux` (appui mobile, appui glissant, glissière) — accroches : top, bottom
-- `lib:appui_simple` (appui fixe, appui articulé, appui ponctuel) — accroches : top, bottom
-- `lib:articulation` (rotule, pivot) — accroches : center
-- `lib:cable` (câble, fil, corde) — L: 40–1400 (300); s: 0–300 (30) — accroches : left, right, mid ; origine = attache gauche)
-- `lib:charge_ponctuelle` (force ponctuelle, charge concentrée) — L: 20–300 (60) — accroches : tip, tail
-- `lib:charge_repartie` (charge uniforme, charge linéique) — L: 40–1200 (200); n: 2–20 (7); H: 16–120 (36) — accroches : start, end, mid_top ; origine = début, sur la poutre), n flèches
-- `lib:charge_triangulaire` (charge linéairement variable, charge hydrostatique) — L: 40–1200 (200); n: 3–20 (7); H: 20–160 (50) — accroches : start, end, max
-- `lib:encastrement` (encastré, appui encastré) — accroches : face, top, bottom ; origine = face)
-- `lib:levier` (balançoire, pivot) — L: 60–1200 (260); a: 0.05–0.95 (0.5) — accroches : pivot, left, right ; origine = pointe du pivot)
-- `lib:masse` (bloc, solide) — a: 16–300 (50) — accroches : bottom, center, top, left, right ; origine au milieu de sa base
-- `lib:moment` (couple, moment appliqué) — r: 10–80 (22) — accroches : center, top
-- `lib:mur` (paroi, massif) — h: 30–800 (120); e: 8–200 (24) — accroches : face, top, bottom ; origine au milieu de sa face droite
-- `lib:noeud` (nœud, joint) — accroches : center
-- `lib:plan_incline` (plan incliné, pente, rampe) — L: 40–1200 (240); h: 10–700 (110) — accroches : bottom_left, bottom_right, top, mid_slope ; origine = coin bas gauche)
-- `lib:poulie` — r: 10–120 (24) — accroches : axle, left, right, bottom, hook ; origine = axe)
-- `lib:poutre` (barre) — L: 40–1400 (300); h: 6–60 (14) — accroches : left, right, mid, left_top, right_top, left_bottom, right_bottom, mid_top, mid_bottom ; origine au milieu de son bout gauche
-- `lib:poutre_treillis` (treillis, pont en treillis, ferme) — L: 80–1400 (400); h: 16–200 (40); n: 2–24 (8) — accroches : left_top, right_top, left_bottom, right_bottom, mid_top, mid_bottom ; origine = coin haut gauche
-- `lib:ressort` — L: 30–600 (100) — accroches : left, right, top ; origine = bout gauche)
-- `lib:roue` — r: 8–200 (24) — accroches : axle, bottom, top ; origine = axe)
-- `lib:sol` (terrain, fondation) — L: 30–1600 (160) — accroches : center, left, right ; origine au milieu de la surface
-- `lib:tirant` (barre tendue) — L: 30–1400 (200) — accroches : left, right
+- `lib:amortisseur` (piston) — L: 40–600 (100) — accroches : left, right ; origine = bout gauche) ; emprise x -4..104, y -16..16
+- `lib:appui_elastique` (appui sur ressort, appui souple) — accroches : top, bottom ; emprise x -22..22, y -3..55
+- `lib:appui_rouleaux` (appui mobile, appui glissant, glissière) — accroches : top, bottom ; emprise x -28..28, y -4..36
+- `lib:appui_simple` (appui fixe, appui articulé, appui ponctuel) — accroches : top, bottom ; emprise x -28..28, y -4..39
+- `lib:articulation` (rotule, pivot) — accroches : center ; emprise x -10..10, y -10..10
+- `lib:cable` (câble, fil, corde) — L: 40–1400 (300); s: 0–300 (30) — accroches : left, right, mid ; origine = attache gauche) ; emprise x -3..303, y -3..33
+- `lib:charge_ponctuelle` (force ponctuelle, charge concentrée) — L: 20–300 (60) — accroches : tip, tail ; emprise x -8..8, y -64..4
+- `lib:charge_repartie` (charge uniforme, charge linéique) — L: 40–1200 (200); n: 2–20 (7); H: 16–120 (36) — accroches : start, end, mid_top ; origine = début, sur la poutre), n flèches ; emprise x -10..210, y -39..3
+- `lib:charge_triangulaire` (charge linéairement variable, charge hydrostatique) — L: 40–1200 (200); n: 3–20 (7); H: 20–160 (50) — accroches : start, end, max ; emprise x -3..210, y -53..3
+- `lib:encastrement` (encastré, appui encastré) — accroches : face, top, bottom ; origine = face) ; emprise x -13..4, y -34..40
+- `lib:levier` (balançoire, pivot) — L: 60–1200 (260); a: 0.05–0.95 (0.5) — accroches : pivot, left, right ; origine = pointe du pivot) ; emprise x -134..134, y -12..32
+- `lib:masse` (bloc, solide) — a: 16–300 (50) — accroches : bottom, center, top, left, right ; origine au milieu de sa base ; emprise x -28..28, y -54..4
+- `lib:moment` (couple, moment appliqué) — r: 10–80 (22) — accroches : center, top ; emprise x -25..36, y -25..18
+- `lib:mur` (paroi, massif) — h: 30–800 (120); e: 8–200 (24) — accroches : face, top, bottom ; origine au milieu de sa face droite ; emprise x -6..4, y -64..64
+- `lib:noeud` (nœud, joint) — accroches : center ; emprise x -5..5, y -5..5
+- `lib:plan_incline` (plan incliné, pente, rampe) — L: 40–1200 (240); h: 10–700 (110) — accroches : bottom_left, bottom_right, top, mid_slope ; origine = coin bas gauche) ; emprise x -4..244, y -114..4
+- `lib:poulie` — r: 10–120 (24) — accroches : axle, left, right, bottom, hook ; origine = axe) ; emprise x -28..28, y -46..28
+- `lib:poutre` (barre) — L: 40–1400 (300); h: 6–60 (14) — accroches : left, right, mid, left_top, right_top, left_bottom, right_bottom, mid_top, mid_bottom ; origine au milieu de son bout gauche ; emprise x -4..304, y -10..10
+- `lib:poutre_treillis` (treillis, pont en treillis, ferme) — L: 80–1400 (400); h: 16–200 (40); n: 2–24 (8) — accroches : left_top, right_top, left_bottom, right_bottom, mid_top, mid_bottom ; origine = coin haut gauche ; emprise x -4..404, y -4..44
+- `lib:ressort` — L: 30–600 (100) — accroches : left, right, top ; origine = bout gauche) ; emprise x -3..103, y -13..13
+- `lib:roue` — r: 8–200 (24) — accroches : axle, bottom, top ; origine = axe) ; emprise x -28..28, y -28..28
+- `lib:sol` (terrain, fondation) — L: 30–1600 (160) — accroches : center, left, right ; origine au milieu de la surface ; emprise x -84..84, y -4..15
+- `lib:tirant` (barre tendue) — L: 30–1400 (200) — accroches : left, right ; emprise x -8..208, y -8..8
 <!-- index:fin -->
 
 ## 10. Exemples complets
