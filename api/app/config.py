@@ -60,6 +60,12 @@ class Settings(BaseSettings):
     # When the escalation model takes over: "reprises" (after the repairs of the first
     # model), "premiere_erreur" (at the first invalid draft) or "non" (no cascade)
     cascade_mode: str = "reprises"
+    # Generation mode (S08c): "simple" (ROLE_SCENARIO alone), "cascade" (ROLE_SCENARIO then
+    # ROLE_ESCALADE, see CASCADE_MODE) or "duo" (ROLE_ARCHITECTE plans, ROLE_EXECUTANT writes)
+    generation_mode: str = "cascade"
+    role_architecte: str = "sonnet"
+    role_executant: str = "haiku"
+    duo_strategie: str = "etapes"  # "etapes" or "bloc"
     max_reprises: int = 2
     # Concurrent lesson generations per student
     generations_per_student: int = 1

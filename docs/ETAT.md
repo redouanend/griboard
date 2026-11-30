@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 01/12/2026, **S08 et S08b faits** (comparaison notée à l'aveugle : `docs/recette/comparaison/NOTES.md`, `NOTES-2.md`). Prochaine session : **S08c** (`docs/sessions/S08c.md`, duo architecte Sonnet / exécutant Haiku), puis mesure payée du duo et notation dans le chat._
+_Dernière mise à jour : 01/12/2026, **S08, S08b et S08c faits** (duo architecte / exécutant, sans dépense). Prochaine étape : **mesure payée du duo** sur 8 énoncés par Redouane (`docs/GENERATION.md`), puis notation à l'aveugle dans le chat._
 
 
 
@@ -126,6 +126,17 @@ _Dernière mise à jour : 01/12/2026, **S08 et S08b faits** (comparaison notée 
   - Dépendances : `anthropic`, `httpx2` (client HTTP du SDK, réutilisé pour Gemini et OpenRouter), `greenlet` (SQLAlchemy asynchrone, manquait), `aiosqlite` (tests).
   - Tests : **359 pytest** (57 nouveaux : adaptateurs, file, limites, boucle, progressive, journal, budget, comparaison, route SSE, CLI) ; `comparer --simule` et `generer --simule` vérifiés de bout en bout.
 
+- **S08c — Duo architecte / exécutant (sans dépense)** (mode d'emploi : `docs/GENERATION.md`, « Mode duo ») :
+  - `api/app/generation/plan.py` : découpage du plan de scène **en flux** (`PlanSplitter` : sections `# EN-TÊTE`, `# ÉTAPE n`, `# ÉTAT FINAL`, prises quand le titre suivant commence, lignes entières seulement, blocs de code ignorés, étapes numérotées dans leur ordre d'arrivée, titre / `kind` / durée lus dans le titre) ; `plan_of()` fait un plan depuis un scénario (architecte simulé).
+  - `api/app/generation/duo.py` (`DuoGenerator`, mêmes événements SSE que S08 : `header`, `step`, `plan`, `end`) : architecte en streaming (prompt `PROMPT_SCENARIO.md` + `PROMPT_PLAN.md`), exécutant (`PROMPT_SCENARIO.md` + `PROMPT_EXECUTANT.md`), les deux prompts en cache. **Stratégie `etapes` gardée** : en-tête + étape 1 dès que la section « ÉTAPE 1 » est complète, puis un appel par étape dans la même conversation (contexte en cache) ; la dernière étape attend « ÉTAT FINAL ». Stratégie `bloc` aussi disponible. Le code tient `header.plan` (une entrée par section, ids `s<n>` imposés) et l'étend pendant que le plan arrive. Reprises côté exécutant (2, avec le plan de l'étape), puis **escalade** de l'étape à l'architecte (motif noté), puis étape retirée / arrêt comme en S08. `run()` : leçon entière + validation complète, coûts par rôle, délais (plan prêt pour l'étape 1, plan entier, 1re étape à l'écran).
+  - Registre : section `[duos.*]` (`duo` = sonnet + haiku, `duo-opus` = opus-bas + haiku), utilisable comme un modèle dans `comparer` et `generer`. Réglages `GENERATION_MODE` (`simple` | `cascade` | `duo`, défaut `cascade` = comportement de S08), `ROLE_ARCHITECTE`, `ROLE_EXECUTANT`, `DUO_STRATEGIE` ; la route `/generation/lecon` choisit le générateur selon le mode.
+  - Journal : rôles `architecte`, `executant`, `escalade` ; `comparer` garde `NN-<nom>.plan.md`, sépare le coût architecte / exécutant (`etat.json`, `RAPPORT.md`) et note les délais.
+  - Simulateur : architecte (plan tiré du scénario de recette) et exécutant (en-tête + étape n, scénario entier) reconnus par leur prompt système ; rythme simulé calé sur des échéances (les `sleep` courts de Windows, ~15 ms, faussaient la vitesse).
+  - **Mesure simulée des stratégies** (énoncés 01, 04, 09, 12 ; architecte 40 s de réflexion + 22 s de plan, exécutant 400 jetons/s) : 1re étape à l'écran **56–62 s en `etapes` contre 69–88 s en `bloc`** (13 à 25 s plus tôt) ; écriture totale plus longue en `etapes` (120–265 s contre 81–102 s) mais chaque étape arrive plus vite qu'elle ne se regarde.
+  - Prompts `PROMPT_PLAN.md` et `PROMPT_EXECUTANT.md` chargés tels quels (aucune coquille bloquante) ; test de taille (ajouts < 1 500 et < 600 jetons ; ≈ 1 170 et ≈ 400 estimés, prompt du scénario ≈ 14 000 avec ses exemples).
+  - Ping (01/12/2026) : Anthropic, Gemini, OpenRouter ok (≈ 0,00016 $). Aucun autre appel réel.
+  - Tests : **380 pytest** (21 nouveaux, `tests/test_duo.py`).
+
 ## Reste de S01
 - **`docker compose up` pas vérifié** : Docker Desktop répondait « 500 Internal Server Error » à toute requête sur la machine de dev pendant la session. À vérifier par Redouane après redémarrage de Docker Desktop (http://localhost:3000 doit afficher « API : ok »). Le lancement sans Docker, lui, a été vérifié (page rendue dans Edge : « API : ok », titre « Griboard », favicon).
 
@@ -181,8 +192,15 @@ _Dernière mise à jour : 01/12/2026, **S08 et S08b faits** (comparaison notée 
 - Le lecteur web ne consomme pas encore `/generation/lecon` (à brancher avec l'accueil et les crédits).
 - `Report.full()` (endpoint de validation) sérialise avec `exclude_defaults` : un champ mis explicitement à sa valeur par défaut (ex. `x1: 0` d'une flèche) disparaît ; la boucle de génération ne s'en sert pas (scénarios bruts gardés), à revoir si le lecteur en dépend.
 
+## Reste de S08c
+- **Mesure payée du duo** (Redouane) : `comparer --modeles duo` puis `duo-opus` sur 01, 02, 04, 06, 09, 10, 12, 15 (commandes dans `docs/GENERATION.md`) ; coût estimé **≈ 0,8 $ pour `duo` et ≈ 1,1 $ pour `duo-opus`** (≈ 1,9 $ en tout, `--budget 3` par commande pour la marge des reprises et escalades). Estimation : plan de Sonnet moyen ≈ 0,09 $ (sa réflexion domine), Haiku ≈ 0,01 $ par leçon ; Opus bas ≈ 0,13 $ par plan.
+- Le délai réel de 1er jeton d'Haiku par appel d'étape n'est pas connu (5 s supposées) : à lire dans le journal de la mesure ; si l'écart avec `bloc` est faible, `DUO_STRATEGIE=bloc` est un réglage.
+- Pas de reprise de l'escalade elle-même (un seul essai de l'architecte par étape).
+- `GENERATION_MODE` reste `cascade` par défaut : passer à `duo` après la notation.
+- À vérifier (S08, hors périmètre) : les reprises de la génération progressive de S08 (`progressive.py`, `_repair_step`) appellent `complete()` sans streaming avec `max_tokens = 32000` ; le SDK Anthropic peut refuser une requête non streamée aussi longue. Le duo n'appelle qu'en streaming.
+
 ## Prochaine session
-- **S08b** : comparaison payée (15 $) avec `cli comparer` (commandes dans `docs/GENERATION.md`), captures par `scripts/recette.ps1 -Dossier`, notation dans le chat par un correcteur indépendant.
+- **Mesure payée du duo** (Redouane, commandes ci-dessus), captures (`scripts/recette.ps1 -Dossier docs\recette\comparaison\duo`), puis **notation à l'aveugle dans le chat** (plans `NN-*.plan.md` à côté des scénarios).
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13) ; le rôle `echanges` du registre attend S12.
 
 ## Reste (voir `docs/PLAN.md`)

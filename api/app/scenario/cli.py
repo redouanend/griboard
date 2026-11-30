@@ -107,35 +107,46 @@ def _generer(args: argparse.Namespace) -> int:
     import asyncio
 
     from app.config import get_settings
-    from app.generation.compare import file_name, lesson_request
-    from app.generation.loop import Generator
+    from app.generation.compare import (
+        Target,
+        file_name,
+        lesson_request,
+        make_generator,
+        save_lesson,
+    )
+    from app.generation.duo import DuoResult
+    from app.generation.journal import MemoryJournal
     from app.providers.registry import get_registry
 
     settings = get_settings()
     registry = get_registry(settings)
     names = args.cascade.split(",") if args.cascade else list(registry.chain(args.modele))
-    chain = [registry.get(n) for n in names]
+    duo = None if args.cascade else registry.duos.get(args.modele)
+    target = Target(args.modele, [registry.get(n) for n in names], duo)
     statements = {s.num: s for s in recette.read_statements()}
     if args.enonce not in statements:
         print(f"statement {args.enonce} not found in ENONCES.md", file=sys.stderr)
         return 1
-    mode = settings.cascade_mode if len(chain) > 1 else "non"
-    generator = Generator(
-        chain,
-        llm_for=_llm_for(args.simule),
-        max_repairs=settings.max_reprises,
-        cascade_mode=mode,
+    generator = make_generator(
+        target,
+        _llm_for(args.simule),
+        MemoryJournal(),
+        None,
+        settings.max_reprises,
+        settings.cascade_mode,
     )
     result = asyncio.run(generator.run(lesson_request(statements[args.enonce])))
-    folder = args.sortie / "-".join(names)
+    folder = args.sortie / (args.modele if duo else "-".join(names))
+    name = file_name(args.enonce)
+    plan = result.plan if isinstance(result, DuoResult) else ""
+    save_lesson(folder, name, result.scenario, plan)
     if result.scenario is not None:
-        folder.mkdir(parents=True, exist_ok=True)
-        path = folder / file_name(args.enonce)
-        path.write_text(json.dumps(result.scenario, ensure_ascii=False, indent=1), encoding="utf-8")
-        print(f"scenario: {path}")
+        print(f"scenario: {folder / name}")
+    if plan:
+        print(f"plan: {folder / name.replace('.json', '.plan.md')}")
     for r in result.records:
         print(
-            f"  {r.model} {r.attempt}: {r.outcome}, in {r.input_tokens} / cache read "
+            f"  {r.role} {r.model} {r.attempt}: {r.outcome}, in {r.input_tokens} / cache read "
             f"{r.cache_read_tokens} / cache write {r.cache_write_tokens} / out "
             f"{r.output_tokens}, {r.cost_usd:.5f} $, first token {r.ttft_s:.1f} s, "
             f"total {r.total_s:.1f} s"
@@ -183,7 +194,7 @@ def _rapport(args: argparse.Namespace) -> int:
     folder: Path = args.dossier.resolve()
     registry = get_registry()
     name = folder.name
-    known = name in registry.models or name in registry.cascades
+    known = name in registry.models or name in registry.cascades or name in registry.duos
     target = targets(registry, [name])[0] if known else Target(name, [])
     text = render_model_report(folder, target, read_state(folder))
     (folder / "RAPPORT.md").write_text(text, encoding="utf-8", newline="\n")
@@ -242,12 +253,12 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--out", type=Path, default=recette.REPORT_FILE)
     gen = sub.add_parser("generer", help="generate one lesson by the API")
     gen.add_argument("--enonce", type=int, required=True)
-    gen.add_argument("--modele", default="haiku")
+    gen.add_argument("--modele", default="haiku", help="a model, a cascade or a duo")
     gen.add_argument("--cascade", default="", help="models in order, e.g. haiku,sonnet")
     gen.add_argument("--simule", action="store_true", help="simulated model, no API call")
     gen.add_argument("--sortie", type=Path, default=recette.RECETTE_DIR / "generation")
     cmp_ = sub.add_parser("comparer", help="compare models on the acceptance statements")
-    cmp_.add_argument("--modeles", required=True, help="e.g. haiku,cascade,sonnet")
+    cmp_.add_argument("--modeles", required=True, help="e.g. haiku,cascade,duo,duo-opus")
     cmp_.add_argument("--enonces", default="tous", help="e.g. 01,02,05 (default: all)")
     cmp_.add_argument("--budget", type=float, default=None, help="dollars (default: .env)")
     cmp_.add_argument("--sortie", type=Path, default=recette.RECETTE_DIR / "comparaison")

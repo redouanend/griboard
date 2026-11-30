@@ -3,7 +3,9 @@
 Events (see app/generation/progressive.py): `wait` (place in the queue), `header`, `step`,
 `plan` (a step removed), `end`. One generation at a time per student (409 otherwise).
 
-Models: the roles of .env (ROLE_SCENARIO, then ROLE_ESCALADE when CASCADE_MODE is not "non").
+Models: GENERATION_MODE of .env. "simple": ROLE_SCENARIO alone; "cascade": ROLE_SCENARIO, then
+ROLE_ESCALADE when CASCADE_MODE is not "non"; "duo" (S08c): ROLE_ARCHITECTE writes the scene
+plan, ROLE_EXECUTANT the JSON (DUO_STRATEGIE), same events.
 LLM_PROVIDER=registre calls the providers of the registry; any other value (fake, simule)
 serves every model with that provider (development without keys).
 """
@@ -17,6 +19,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.config import Settings, get_settings
+from app.generation.duo import DuoGenerator
 from app.generation.journal import CallRecord, Journal, MemoryJournal
 from app.generation.progressive import ProgressiveGenerator, sse
 from app.generation.prompts import LessonRequest
@@ -58,7 +61,8 @@ def _slots(per_student: int) -> StudentSlots:
 def chain_for(settings: Settings) -> list[ModelSpec]:
     registry = get_registry(settings)
     names = list(registry.chain(settings.role_scenario))
-    if settings.cascade_mode != "non" and settings.role_escalade not in names:
+    simple = settings.generation_mode == "simple"
+    if not simple and settings.cascade_mode != "non" and settings.role_escalade not in names:
         names.append(settings.role_escalade)
     return [registry.get(n) for n in names]
 
@@ -72,12 +76,24 @@ def journal_for(settings: Settings) -> Journal:
     return MemoryJournal()
 
 
-def generator_for(settings: Settings) -> ProgressiveGenerator:
+def generator_for(settings: Settings) -> ProgressiveGenerator | DuoGenerator:
     override = settings.llm_provider.strip().lower()
 
     def llm_for(spec: ModelSpec):
         return get_llm(provider=spec.provider if override == "registre" else override)
 
+    if settings.generation_mode == "duo":
+        registry = get_registry(settings)
+        return DuoGenerator(
+            registry.get(settings.role_architecte),
+            registry.get(settings.role_executant),
+            llm_for=llm_for,
+            journal=journal_for(settings),
+            max_repairs=settings.max_reprises,
+            strategy=settings.duo_strategie,
+        )
+    if settings.generation_mode not in ("simple", "cascade"):
+        raise ValueError(f"GENERATION_MODE: unknown mode {settings.generation_mode!r}")
     return ProgressiveGenerator(
         chain_for(settings),
         llm_for=llm_for,
