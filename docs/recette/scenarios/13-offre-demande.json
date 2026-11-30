@@ -346,7 +346,7 @@
           "say": "Si le prix baisse, on achète plus : le point glisse le long de la même courbe.",
           "do": [
             {"do": "animate", "var": "p", "to": 3, "dur": 3},
-            {"do": "draw", "el": {"type": "text", "id": "cap3", "text": "Le prix change : on glisse sur D", "at": {"near": "ax3", "side": "below", "gap": 40}, "size": "s", "color": "#B05B00"}}
+            {"do": "draw", "el": {"type": "text", "id": "cap3", "text": "Le prix change : on glisse sur D", "at": {"near": "ax3", "side": "above", "gap": 24}, "size": "s", "color": "#B05B00"}}
           ]
         },
         {

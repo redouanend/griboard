@@ -62,7 +62,7 @@
           "say": "La première phrase est une comparaison : elle rapproche deux choses avec un mot qui relie.",
           "do": [
             {"do": "draw", "el": {"type": "text", "id": "title2", "text": "Le schéma de chaque figure", "at": {"zone": "title"}, "size": "l"}},
-            {"do": "draw", "parts": ["ccpe", "cout", "ccpa", "a0", "a1"], "el": {"type": "flow", "id": "fcomp", "x": 60, "y": 230, "size": "s", "dir": "right", "box_w": 280, "gap": 70, "boxes": [{"id": "ccpe", "text": "comparé : ton sourire", "shape": "round", "col": 0}, {"id": "cout", "text": "outil : comme", "shape": "rect", "col": 1}, {"id": "ccpa", "text": "comparant : un soleil", "shape": "round", "col": 2}], "arrows": [{"a": "ccpe", "b": "cout"}, {"a": "cout", "b": "ccpa"}]}},
+            {"do": "draw", "parts": ["ccpe", "cout", "ccpa", "a0", "a1"], "el": {"type": "flow", "id": "fcomp", "x": 60, "y": 230, "size": "s", "dir": "right", "box_w": 280, "gap": 40, "boxes": [{"id": "ccpe", "text": "comparé : ton sourire", "shape": "round", "col": 0}, {"id": "cout", "text": "outil : comme", "shape": "rect", "col": 1}, {"id": "ccpa", "text": "comparant : un soleil", "shape": "round", "col": 2}], "arrows": [{"a": "ccpe", "b": "cout"}, {"a": "cout", "b": "ccpa"}]}},
             {"do": "draw", "el": {"type": "text", "id": "tag1", "text": "Comparaison", "at": {"near": "fcomp", "side": "above"}, "size": "s", "color": "#1A77B2"}}
           ]
         },
@@ -87,7 +87,7 @@
         {
           "say": "La métaphore garde le comparé et le comparant, mais elle supprime l'outil.",
           "do": [
-            {"do": "draw", "el": {"type": "flow", "id": "fmeta", "x": 60, "y": 540, "size": "s", "dir": "right", "box_w": 280, "gap": 70, "boxes": [{"id": "mcpe", "text": "comparé : ton sourire", "shape": "round", "col": 0}, {"id": "mcpa", "text": "comparant : un soleil", "shape": "round", "col": 2}], "arrows": [{"a": "mcpe", "b": "mcpa", "label": "est", "dash": true}]}},
+            {"do": "draw", "el": {"type": "flow", "id": "fmeta", "x": 60, "y": 540, "size": "s", "dir": "right", "box_w": 280, "gap": 40, "boxes": [{"id": "mcpe", "text": "comparé : ton sourire", "shape": "round", "col": 0}, {"id": "mcpa", "text": "comparant : un soleil", "shape": "round", "col": 2}], "arrows": [{"a": "mcpe", "b": "mcpa", "label": "est", "dash": true}]}},
             {"do": "draw", "el": {"type": "text", "id": "tag2", "text": "Métaphore", "at": {"near": "fmeta", "side": "above"}, "size": "s", "color": "#8E44AD"}}
           ]
         },

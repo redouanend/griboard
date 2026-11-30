@@ -687,6 +687,16 @@
           "say": "À toi : relie ce premier événement de la frise à l'une des quatre causes profondes.",
           "do": [
             {
+              "do": "erase",
+              "ids": [
+                "frise.e1882",
+                "frise.e1894",
+                "frise.e1905",
+                "frise.e1911",
+                "frise.paix"
+              ]
+            },
+            {
               "do": "point",
               "id": "frise.e1871"
             }
@@ -731,17 +741,17 @@
         "zones": [
           {
             "id": "side",
-            "x": 910,
+            "x": 1160,
             "y": 196,
-            "w": 666,
-            "h": 150
+            "w": 416,
+            "h": 200
           },
           {
             "id": "q",
-            "x": 910,
-            "y": 360,
-            "w": 666,
-            "h": 444
+            "x": 1160,
+            "y": 196,
+            "w": 416,
+            "h": 608
           }
         ]
       },
@@ -778,8 +788,8 @@
                 "y": 280,
                 "size": "s",
                 "dir": "right",
-                "box_w": 220,
-                "gap": 100,
+                "box_w": 200,
+                "gap": 40,
                 "boxes": [
                   {
                     "id": "uk",
@@ -958,6 +968,12 @@
           "say": "Fin juillet 1914, l'Autriche-Hongrie accuse la Serbie de l'attentat et l'attaque. Qui va se dresser pour la défendre ?",
           "do": [
             {
+              "do": "erase",
+              "ids": [
+                "promesse"
+              ]
+            },
+            {
               "do": "point",
               "id": "carte.rs"
             }
@@ -1003,9 +1019,9 @@
         "zones": [
           {
             "id": "dates",
-            "x": 910,
+            "x": 1160,
             "y": 196,
-            "w": 666,
+            "w": 416,
             "h": 608
           }
         ]
@@ -1049,8 +1065,8 @@
                 "y": 280,
                 "size": "s",
                 "dir": "right",
-                "box_w": 220,
-                "gap": 100,
+                "box_w": 200,
+                "gap": 40,
                 "boxes": [
                   {
                     "id": "uk",
@@ -1179,7 +1195,8 @@
                 "text": "28 juillet : guerre à la Serbie",
                 "at": {
                   "zone": "dates"
-                }
+                },
+                "size": "s"
               }
             }
           ]
@@ -1202,7 +1219,8 @@
                 "text": "30 juillet : la Russie mobilise",
                 "at": {
                   "zone": "dates"
-                }
+                },
+                "size": "s"
               }
             }
           ]
@@ -1225,7 +1243,8 @@
                 "text": "1er août : guerre à la Russie",
                 "at": {
                   "zone": "dates"
-                }
+                },
+                "size": "s"
               }
             },
             {
@@ -1236,7 +1255,8 @@
                 "text": "3 août : guerre à la France",
                 "at": {
                   "zone": "dates"
-                }
+                },
+                "size": "s"
               }
             }
           ]
@@ -1260,7 +1280,8 @@
                 "text": "4 août : Royaume-Uni en guerre",
                 "at": {
                   "zone": "dates"
-                }
+                },
+                "size": "s"
               }
             }
           ]
@@ -1278,7 +1299,8 @@
                   "zone": "dates"
                 },
                 "color": "#008343",
-                "role": "result"
+                "role": "result",
+                "size": "s"
               }
             },
             {
@@ -1402,7 +1424,7 @@
                 "type": "flow",
                 "id": "fin",
                 "x": 950,
-                "y": 210,
+                "y": 166,
                 "size": "s",
                 "dir": "down",
                 "box_w": 420,

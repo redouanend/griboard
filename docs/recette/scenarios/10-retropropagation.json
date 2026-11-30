@@ -110,7 +110,7 @@
           {"do": "draw", "el": {"type": "math", "id": "f_d2", "tex": "\\delta_2 = \\frac{\\partial L}{\\partial \\hat y} = \\hat y - y", "at": {"zone": "calc2"}}}
         ]},
         {"say": "Le gradient des poids de sortie, c'est delta deux multiplié par h, la valeur qui entrait dans ces poids.", "do": [
-          {"do": "draw", "el": {"type": "math", "id": "f_dw2", "tex": "\\frac{\\partial L}{\\partial W_2} = \\delta_2\\, h^\\top", "at": {"zone": "calc2"}, "color": "#C0392B", "role": "force"}}
+          {"do": "draw", "el": {"type": "math", "id": "f_dw2", "tex": "\\frac{\\partial L}{\\partial W_2} = \\delta_2\\, h^{T}", "at": {"zone": "calc2"}, "color": "#C0392B", "role": "force"}}
         ]}
       ]
     },
@@ -124,11 +124,11 @@
         ]},
         {"say": "Chaque neurone caché reçoit sa part, puis on multiplie par la pente de sigma en ce point : c'est delta un.", "do": [
           {"do": "draw", "el": {"type": "text", "id": "lbl_d1", "text": "$\\delta_1$", "at": {"near": "net2.l1", "side": "above", "gap": 24}, "color": "#C0392B", "role": "force"}},
-          {"do": "draw", "el": {"type": "math", "id": "f_d1", "tex": "\\delta_1 = (W_2^\\top \\delta_2) \\odot \\sigma'(z_1)", "at": {"zone": "calc2"}}},
+          {"do": "draw", "el": {"type": "math", "id": "f_d1", "tex": "\\delta_1 = (W_2^{T} \\delta_2) \\circ \\sigma'(z_1)", "at": {"zone": "calc2"}}},
           {"do": "draw", "el": {"type": "text", "id": "txt_z1", "text": "z₁ = W₁x + b₁ : l'entrée de $\\sigma$", "at": {"zone": "calc2"}, "size": "s", "color": "#5D6D7E"}}
         ]},
         {"say": "Le gradient des poids cachés suit la même recette : delta un multiplié par l'entrée x.", "do": [
-          {"do": "draw", "el": {"type": "math", "id": "f_dw1", "tex": "\\frac{\\partial L}{\\partial W_1} = \\delta_1\\, x^\\top", "at": {"zone": "calc2"}, "color": "#C0392B", "role": "force"}}
+          {"do": "draw", "el": {"type": "math", "id": "f_dw1", "tex": "\\frac{\\partial L}{\\partial W_1} = \\delta_1\\, x^{T}", "at": {"zone": "calc2"}, "color": "#C0392B", "role": "force"}}
         ]},
         {"say": "Tu vois le motif : chaque couche réutilise le delta de la couche suivante, on ne recalcule jamais rien deux fois.", "do": [
           {"do": "point", "id": "lbl_d2"},
@@ -145,7 +145,7 @@
         ]}
       ],
       "question": {
-        "ask": "Peut-on écrire juste $\\delta_1 = W_2^\\top \\delta_2$ ?",
+        "ask": "Peut-on écrire juste $\\delta_1 = W_2^{T} \\delta_2$ ?",
         "at": {"zone": "q2"},
         "answer": {"type": "choice", "index": 1},
         "choices": ["oui", "non"],

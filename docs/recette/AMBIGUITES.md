@@ -1,6 +1,6 @@
 # Points flous du prompt relevés en écrivant les scénarios de recette (S07)
 
-Notes brutes des rédacteurs, une section par scénario. Servent à corriger `docs/PROMPT_SCENARIO.md` après la recette.
+Notes brutes des rédacteurs, une section par scénario, puis la reprise 1. Servent à corriger `docs/PROMPT_SCENARIO.md`.
 
 ## 03-poutre (OK 1er essai)
 - Origine des symboles appui_simple/appui_rouleaux/charge_ponctuelle non donnée (seulement accroches).
@@ -104,3 +104,45 @@ Notes brutes des rédacteurs, une section par scénario. Servent à corriger `do
 - if() évalue-t-il les deux branches ?
 - Notation 1e-14 dans une expression non décrite.
 - Unité mL ? guide sans `on` (2e fois). Limite 200 caractères de fn gênante pour le pH exact.
+
+# Reprise 1
+## 09 : valide en 1 reprise (ax3 descendu de 14 px)
+- Les étiquettes d'un axes (ylabel, haut de l'axe y) dépassent au-dessus de la boîte y → dire « y ≥ 230 sous le coin des miniatures » ou donner la hauteur de ces étiquettes.
+## 10 : valide en 1 reprise (^\top → ^{T}, \odot → \circ)
+- Donner la liste des commandes LaTeX acceptées, ou au moins : transposée ^{T}, produit terme à terme \circ (ou ajouter \top et \odot à la liste blanche).
+## 13 : valide en 1 reprise (cap3 below → above)
+- Donner la marge sous un axes (nom de l'axe x + graduations, ~60-80 px ?) ou « bas du repère au-dessus de y ≈ 700 pour une légende dessous ».
+## 03 : valide en 1 reprise (erase f_forces en s7)
+- Règle simple : « une zone calc de h px tient ≈ N lignes m, solutions comprises ; efface les anciennes lignes avant d'en ajouter » ; dire comment se rangent les éléments d'une solution non montrée et ce qui se passe au débordement.
+## 11 : valide en 1 reprise (gap des flow 70 → 40, s2 et s3 ; s3 touché pour l'alignement, hors consigne stricte)
+- Largeur d'un flow horizontal : la boîte réelle dépasse n×box_w+(n−1)×gap → donner la formule (marges, élargissement au texte) ou l'empreinte calculée dans le rapport du validateur.
+## 08 : valide en 2 reprises (eq_note/eq_def/eq_rel/ve_sol enchaînés par near au lieu de zone eq)
+- Cause probable côté code : la correction auto a déplacé eq_reac (241 px trop large) de la zone eq vers scene, puis les textes de la zone eq le chevauchent. À vérifier : une correction « autre zone » ne devrait pas laisser un chevauchement avec la zone d'origine.
+- Prompt : donner la largeur max d'une formule math dans une zone (ou conseiller de couper une équation chimique longue).
+## 16 : valide en 2 reprises (couleur band_ax, ax plus court + zone q, boîte norm du flow déplacée col 4 → 3 ; s4 touchée par conséquence)
+- À contrôler sur capture : la boucle de régulation garde-t-elle un sens lisible après le déplacement de `norm` ?
+- Formule d'encombrement d'un flow (largeur des boîtes ≈ 12,5 px/caractère en s, oval plus large, pas entre colonnes > box_w + gap).
+- Encombrement sous un axes (graduations, xlabel) (3e fois).
+- Contraste : la `color` d'une forme pleine est contrôlée comme un trait (3:1), même pour un aplat → le dire (ou proposer `fill` seul clair + `color` foncé).
+## 04 : ÉCHEC après 2 reprises (1 err : ask:s6 QCM trop haut pour q 436×344 → auto-fix vers calc puis déborde)
+- L'encadré QCM dans une zone étroite dépasse 344 px (chips une par rangée ?) → donner la formule de hauteur de l'encadré (label + question + rangées de choix) ou une table (largeur de zone → hauteur).
+- La suggestion « use zone left » ne regarde pas ce qui occupe déjà la zone (code).
+- Encombrement de xlabel sous axes (encore).
+## 05 : ÉCHEC après 2 reprises (1 err : sol_v chevauche ax_z)
+- Le prompt ne dit pas que les éléments d'une solution gardent leur place dans l'empilement de la zone pour la suite (c'est écrit dans timeline.py : « the space they take is kept even when the solution is not shown »).
+- Encombrement d'un axes hors boîte (encore).
+## 12 : ÉCHEC après 2 reprises (1 err : ask:s4 chevauche a9 ; 8 erreurs sur 9 corrigées)
+- Hauteur réelle d'une ligne de texte en zone (taille m + écart), hauteur d'un flow (boîtes, taille, gap, défaut).
+- Un texte qui ne tient plus dans sa zone est rangé ailleurs par l'auto-fix → crée out_of_board/overlap en cascade.
+- #FAFAF7 (fond) refusé même pour un détail posé sur un aplat foncé (contraste mesuré contre le tableau, pas contre l'aplat).
+## 14 : ÉCHEC après 2 reprises (3 err sur 7 ; sol2 dans calc, lbl_ps2 entre deux droites trop proches)
+- La boîte d'un axes inclut xlabel/ylabel (marges haut/bas).
+- Hauteur réelle d'une étiquette s.
+- Rangement des éléments de solution dans une zone (semble ne pas avancer → sol1/sol2) — à vérifier côté code.
+- L'encadré « À toi » reste affiché pendant la solution → la solution doit éviter sa zone.
+- Une courbe animée balaie toute la bande entre départ et arrivée : aucune étiquette dans cette bande.
+## 15 : valide en 2 reprises (effacements avant question, cartes box_w/gap réduits, dates en s, fin remonté)
+- BUG (2e fois) : gap < 30 → « no engine 'fin' drawn before », erreur trompeuse.
+- Taille réelle d'un flow right (dépasse box_w+gap) et d'une timeline (selon les voies).
+- Position de l'encadré « À toi » dans sa zone ; peut-il en sortir ?
+- Le validateur pourrait donner la boîte englobante des moteurs dans ses messages.

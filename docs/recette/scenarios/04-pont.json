@@ -28,8 +28,8 @@
       {"name": "M", "expr": "P * a * (L - a) / L", "unit": "kN·m"}
     ],
     "zones": [
-      {"id": "calc", "x": 1140, "y": 128, "w": 436, "h": 330},
-      {"id": "q", "x": 1140, "y": 470, "w": 436, "h": 334}
+      {"id": "calc", "x": 1140, "y": 128, "w": 436, "h": 324},
+      {"id": "q", "x": 1140, "y": 460, "w": 436, "h": 344}
     ]
   },
   "steps": [
@@ -163,7 +163,7 @@
         {
           "say": "Le long du pont, le moment dessine un triangle : nul aux appuis, avec un pic sous le camion.",
           "do": [
-            {"do": "draw", "el": {"type": "axes", "id": "ax", "x": 240, "y": 610, "w": 800, "h": 180, "xr": [0, 20], "yr": [0, 550], "xlabel": "x (m)", "ylabel": "M (kN·m)", "width": 2}},
+            {"do": "draw", "el": {"type": "axes", "id": "ax", "x": 240, "y": 600, "w": 800, "h": 135, "xr": [0, 20], "yr": [0, 550], "xlabel": "x (m)", "ylabel": "M (kN·m)", "width": 2}},
             {"do": "draw", "fade": true, "el": {"type": "polygon", "id": "m_tri", "on": "ax", "points": [[0, 0], ["a", "M"], [20, 0]], "color": "#8E44AD", "fill": "#E8DAEF", "fill_opacity": 0.6}},
             {"do": "draw", "el": {"type": "point", "id": "m_dot", "on": "ax", "x": "a", "y": "M", "color": "#8E44AD"}}
           ]

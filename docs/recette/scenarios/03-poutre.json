@@ -208,6 +208,7 @@
         {
           "say": "R A vaut vingt kilonewtons. On vérifie avec les moments, mais autour de B cette fois.",
           "do": [
+            {"do": "erase", "ids": ["f_forces"]},
             {"do": "draw", "el": {"type": "text", "id": "ra_res", "text": "$R_A = 20$ kN", "at": {"zone": "calc"}, "color": "#008343", "role": "result", "checks": [{"expr": "F - F * a / L", "value": 20}]}},
             {"do": "point", "id": "app_b"}
           ]

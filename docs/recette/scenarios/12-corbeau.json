@@ -135,8 +135,8 @@
             "cx": 43,
             "cy": -76,
             "r": 3,
-            "fill": "#FAFAF7",
-            "color": "#FAFAF7",
+            "fill": "#8F8F8C",
+            "color": "#8F8F8C",
             "width": 1
           },
           {
@@ -741,14 +741,14 @@
             "x": 24,
             "y": 196,
             "w": 820,
-            "h": 340
+            "h": 416
           },
           {
             "id": "q",
             "x": 24,
-            "y": 560,
-            "w": 752,
-            "h": 240
+            "y": 664,
+            "w": 1552,
+            "h": 140
           }
         ]
       },
@@ -906,8 +906,8 @@
                 "text": "hyperbole : le Phénix, oiseau unique de légende",
                 "at": {
                   "near": "v9",
-                  "side": "right",
-                  "gap": 40
+                  "side": "below",
+                  "gap": 8
                 },
                 "size": "s",
                 "color": "#B05B00"
@@ -1005,7 +1005,7 @@
                 "type": "flow",
                 "id": "etapes",
                 "x": 120,
-                "y": 216,
+                "y": 196,
                 "size": "s",
                 "dir": "down",
                 "boxes": [
@@ -1047,7 +1047,8 @@
                     "label": "fait ouvrir le bec"
                   }
                 ],
-                "box_w": 340
+                "box_w": 340,
+                "gap": 40
               }
             }
           ]
@@ -1353,7 +1354,7 @@
             "x": 24,
             "y": 196,
             "w": 1300,
-            "h": 344
+            "h": 400
           },
           {
             "id": "q",
@@ -1365,9 +1366,9 @@
           {
             "id": "concl",
             "x": 24,
-            "y": 560,
+            "y": 620,
             "w": 1200,
-            "h": 244
+            "h": 184
           }
         ]
       },

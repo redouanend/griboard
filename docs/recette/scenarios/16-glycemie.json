@@ -42,7 +42,7 @@
     {
       "id": "s1",
       "kind": "explain",
-      "board": {"id": "b1", "zones": [{"id": "q", "x": 640, "y": 470, "w": 936, "h": 334}]},
+      "board": {"id": "b1", "zones": [{"id": "q", "x": 640, "y": 476, "w": 936, "h": 328}]},
       "beats": [
         {
           "say": "Ton sang transporte un sucre, le glucose, qui nourrit tes cellules : sa concentration dans le sang s'appelle la glycémie.",
@@ -65,8 +65,8 @@
         {
           "say": "À côté, je trace la glycémie au fil des heures de la journée, avec la zone normale en vert.",
           "do": [
-            {"do": "draw", "el": {"type": "axes", "id": "ax", "x": 640, "y": 180, "w": 880, "h": 220, "xr": [0, 8], "yr": [0, 2], "xlabel": "t (h)", "ylabel": "glycémie (g/L)", "width": 2}},
-            {"do": "draw", "fade": true, "el": {"type": "polygon", "id": "band_ax", "on": "ax", "points": [[0, 0.7], [8, 0.7], [8, 1.1], [0, 1.1]], "color": "#7BD389", "fill": "#7BD389", "fill_opacity": 0.3, "width": 1}},
+            {"do": "draw", "el": {"type": "axes", "id": "ax", "x": 640, "y": 180, "w": 880, "h": 190, "xr": [0, 8], "yr": [0, 2], "xlabel": "t (h)", "ylabel": "glycémie (g/L)", "width": 2}},
+            {"do": "draw", "fade": true, "el": {"type": "polygon", "id": "band_ax", "on": "ax", "points": [[0, 0.7], [8, 0.7], [8, 1.1], [0, 1.1]], "color": "#008343", "fill": "#7BD389", "fill_opacity": 0.3, "width": 1}},
             {"do": "draw", "el": {"type": "curve", "id": "gly_curve", "on": "ax", "fn": "0.9 + 0.55 * if(x > 1, ((x - 1) / 0.75) * exp(1 - (x - 1) / 0.75), 0) - 0.3 * if(x > 6, ((x - 6) / 0.5) * exp(1 - (x - 6) / 0.5), 0)", "domain": [0, "t"], "color": "#2E86C1"}},
             {"do": "draw", "el": {"type": "point", "id": "gly_dot", "on": "ax", "x": "t", "y": "gly", "color": "#2E86C1"}}
           ]
@@ -140,7 +140,7 @@
           "say": "Quelques heures plus tard, tu fais du sport : tes muscles consomment beaucoup de glucose.",
           "do": [
             {"do": "set", "var": "t", "value": 5},
-            {"do": "draw", "el": {"type": "arrow", "id": "eff_arr", "on": "ax", "x1": 6, "y1": 1.6, "x2": 6, "y2": 1.15, "color": "#5D6D7E", "width": 2}},
+            {"do": "draw", "el": {"type": "arrow", "id": "eff_arr", "on": "ax", "x1": 6, "y1": 1.75, "x2": 6, "y2": 1.3, "color": "#5D6D7E", "width": 2}},
             {"do": "draw", "el": {"type": "text", "id": "eff_lbl", "text": "effort", "at": {"near": "eff_arr", "side": "left"}, "size": "s", "color": "#5D6D7E"}}
           ]
         },
@@ -193,7 +193,7 @@
                 {"id": "pan1", "text": "pancréas", "row": 0, "col": 1},
                 {"id": "ins", "text": "insuline", "row": 0, "col": 2},
                 {"id": "stock", "text": "le foie stocke", "row": 0, "col": 3},
-                {"id": "norm", "text": "glycémie normale", "shape": "oval", "row": 1, "col": 4},
+                {"id": "norm", "text": "glycémie normale", "shape": "oval", "row": 1, "col": 3},
                 {"id": "basse", "text": "glycémie basse", "shape": "round", "row": 2, "col": 0},
                 {"id": "pan2", "text": "pancréas", "row": 2, "col": 1},
                 {"id": "glu", "text": "glucagon", "row": 2, "col": 2},

@@ -477,9 +477,9 @@
                 "type": "axes",
                 "id": "ax_v",
                 "x": 1090,
-                "y": 420,
+                "y": 469,
                 "w": 440,
-                "h": 170,
+                "h": 120,
                 "xr": [
                   0,
                   2.5
@@ -685,7 +685,9 @@
                 "id": "t_res",
                 "text": "durée : t ≈ 2,02 s",
                 "at": {
-                  "zone": "calc"
+                  "near": "eq_z",
+                  "side": "right",
+                  "gap": 24
                 },
                 "color": "#008343",
                 "role": "result",
@@ -736,7 +738,9 @@
                   "id": "sol_v",
                   "text": "v = 9,8 × 2,02 ≈ 19,8 m/s",
                   "at": {
-                    "zone": "calc"
+                    "near": "eq_v",
+                    "side": "right",
+                    "gap": 24
                   },
                   "color": "#008343",
                   "role": "result",

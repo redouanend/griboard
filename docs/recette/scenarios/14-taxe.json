@@ -644,6 +644,12 @@
           "say": "Pour vendre, il lui faut quinze euros de plus à chaque quantité : regarde la courbe d'offre monter.",
           "do": [
             {
+              "do": "erase",
+              "ids": [
+                "lbl_ps"
+              ]
+            },
+            {
               "do": "draw",
               "el": {
                 "type": "curve",
@@ -915,13 +921,20 @@
             "say": "Cent moins Q égale vingt-cinq plus zéro virgule cinq Q, donc un virgule cinq Q vaut soixante-quinze : Q vaut cinquante.",
             "do": [
               {
+                "do": "erase",
+                "ids": [
+                  "ps0"
+                ]
+              },
+              {
                 "do": "draw",
                 "el": {
                   "type": "text",
                   "id": "sol2",
                   "text": "100 - Q = 25 + 0,5Q donc Q = 50",
                   "at": {
-                    "zone": "calc"
+                    "near": "tax_txt",
+                    "side": "above"
                   },
                   "checks": [
                     {
@@ -964,9 +977,9 @@
                 "type": "axes",
                 "id": "ax2",
                 "x": 110,
-                "y": 220,
+                "y": 234,
                 "w": 620,
-                "h": 520,
+                "h": 501,
                 "xr": [
                   0,
                   110
@@ -1043,7 +1056,7 @@
                 "at": {
                   "center": [
                     690,
-                    700
+                    697
                   ]
                 },
                 "size": "s",
@@ -1059,7 +1072,7 @@
                 "at": {
                   "center": [
                     755,
-                    432
+                    438
                   ]
                 },
                 "size": "s",
@@ -1075,7 +1088,7 @@
                 "at": {
                   "center": [
                     775,
-                    362
+                    371
                   ]
                 },
                 "size": "s",
@@ -1373,6 +1386,13 @@
             "off2"
           ],
           "why": "les aires, courbes et points du graphique se touchent par construction"
+        },
+        {
+          "ids": [
+            "offt2",
+            "ps2"
+          ],
+          "why": "l'offre taxée traverse l'aire du surplus des producteurs"
         }
       ]
     },
@@ -1392,7 +1412,7 @@
                 "at": {
                   "center": [
                     200,
-                    430
+                    438
                   ]
                 },
                 "size": "s",
@@ -1416,8 +1436,8 @@
                 "text": "SP",
                 "at": {
                   "center": [
-                    200,
-                    600
+                    222,
+                    610
                   ]
                 },
                 "size": "s",
@@ -1493,8 +1513,8 @@
                 "text": "recette",
                 "at": {
                   "center": [
-                    250,
-                    539
+                    173,
+                    542
                   ]
                 },
                 "size": "s",
@@ -1560,7 +1580,7 @@
                 "at": {
                   "center": [
                     590,
-                    560
+                    562
                   ]
                 },
                 "size": "s",

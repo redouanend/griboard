@@ -441,7 +441,9 @@
                 "id": "eq_note",
                 "text": "réaction totale et rapide",
                 "at": {
-                  "zone": "eq"
+                  "near": "eq_reac",
+                  "side": "below",
+                  "gap": 24
                 },
                 "size": "s",
                 "color": "#5D6D7E"
@@ -459,7 +461,9 @@
                 "id": "eq_def",
                 "text": "À l'équivalence : $n_{\\text{acide}} = n_{\\text{soude}}$",
                 "at": {
-                  "zone": "eq"
+                  "near": "eq_note",
+                  "side": "below",
+                  "gap": 24
                 }
               }
             }
@@ -475,7 +479,9 @@
                 "id": "eq_rel",
                 "tex": "C_a \\times V_a = C_b \\times V_E",
                 "at": {
-                  "zone": "eq"
+                  "near": "eq_def",
+                  "side": "below",
+                  "gap": 24
                 }
               }
             },
@@ -522,7 +528,9 @@
                   "id": "ve_sol",
                   "tex": "V_E = \\frac{C_a \\times V_a}{C_b} = \\frac{0{,}1 \\times 20}{0{,}1} = 20 \\text{ mL}",
                   "at": {
-                    "zone": "eq"
+                    "near": "eq_rel",
+                    "side": "below",
+                    "gap": 24
                   },
                   "color": "#008343",
                   "role": "result",
