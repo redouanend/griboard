@@ -306,15 +306,63 @@ class _Pass:
                     d.step,
                 )
 
+    def zone_floor(self, d: Drawn, zone_id: str) -> float | None:
+        """Bottom of the lowest text still written in a zone when `d` is drawn."""
+        bottoms = [
+            self.boxes[i].bottom for i in d.before if self.zone_of.get(i) == (d.board, zone_id)
+        ]
+        return max(bottoms) if bottoms else None
+
+    def zone_box(self, d: Drawn, zone_id: str) -> Rect:
+        """Where `d` would go in a zone: under the texts still written there."""
+        zone = self.zones[d.board][zone_id]
+        return place_in_zone(zone, self.zone_floor(d, zone_id), self._size(d, zone.w))
+
+    def keeps_order(self, d: Drawn, from_zone: str, box: Rect) -> bool:
+        """A text moved out of its zone must not go above the lines written there before it
+        (the reading order of the zone)."""
+        floor = self.zone_floor(d, from_zone)
+        return floor is None or box.y >= floor - 0.5
+
+    def _drawings_at(self, d: Drawn) -> list[tuple[str, Ink]]:
+        """Inks of the elements visible when `d` is drawn (texts already placed included)."""
+        for fr in self.tl.frames:
+            if fr.step == d.step and fr.beat == d.beat and d.id in fr.visible:
+                env = dict(fr.envs[0]) if fr.envs else {}
+                out = []
+                for i in fr.visible:
+                    placed = i in self.boxes or i in self.sizes
+                    if i == d.id or (self._is_text(self.drawn[i]) and not placed):
+                        continue
+                    ink = self.ink(i, env, fr.step, fr.beat)
+                    if ink is not None and ink.bbox is not None:
+                        out.append((i, ink))
+                return out
+        return []
+
     def _zone_suggestion(self, d: Drawn, zone_id: str, box: Rect) -> str:
+        """Another zone with room under its lines, below the lines of `zone_id` written before
+        (reading order) and free of drawings (a scene, an engine), else what to do."""
+        drawings = None
         for zid, z in self.zones[d.board].items():
             if zid in (zone_id, "title"):
                 continue
-            used = [self.boxes[i].bottom for i in d.before if self.zone_of.get(i) == (d.board, zid)]
-            top = max(used) + 16 if used else z.y
-            if box.w <= z.w and top + box.h <= z.bottom:
-                return f"use zone `{zid}`"
-        return f"erase items of zone `{zone_id}` first, or open a new board"
+            there = self.zone_box(d, zid)
+            if there.w > z.w + 0.5 or there.bottom > z.bottom + 0.5:
+                continue
+            if not self.keeps_order(d, zone_id, there):
+                continue
+            if drawings is None:
+                drawings = self._drawings_at(d)
+            r = self.shared.box_ink(there)
+            if not any(ink.bbox.intersects(there) and intersects(ink, r) for _, ink in drawings):
+                return f"use zone `{zid}` (free from y={there.y:.0f})"
+        written = [i for i in d.before if self.zone_of.get(i) == (d.board, zone_id)]
+        erase = f" ({', '.join(f'`{i}`' for i in written[-4:])})" if written else ""
+        return (
+            f"erase items of zone `{zone_id}` first{erase}, use a zone below its last line, "
+            "or open a new board"
+        )
 
     # -- ink --
     def ink(self, el_id: str, env: dict[str, float], step: int, beat: str) -> Ink | None:
@@ -426,7 +474,7 @@ class _Pass:
                     key = (i, id(inks[i]), fr.board, scoped)
                     if key not in done:
                         done.add(key)
-                        self._limits(i, inks[i], areas, fr)
+                        self._limits(i, inks[i], areas, fr, inks)
                 for a, b in pairs:
                     if n and a not in moving and b not in moving:
                         continue  # both still: checked with the first sample
@@ -451,10 +499,34 @@ class _Pass:
                     if pk not in memo:
                         memo[pk] = intersects(ia, ib)
                     if memo[pk]:
-                        self._overlap(a, b, ia, ib, fr)
+                        self._overlap(a, b, ia, ib, fr, inks)
         return list(self.problems.values())
 
-    def _limits(self, el_id: str, ink: Ink | None, areas, fr) -> None:
+    def whole_box(self, el_id: str, inks: dict) -> str:
+        """Box of the engine of a piece, or of a `use`, for the model to see where it lies."""
+        el = self.drawn[el_id].el
+        of = getattr(el, "of", None)
+        if of:
+            name = of
+            members = [i for i in inks if getattr(self.drawn[i].el, "of", None) == of]
+        elif getattr(el, "type", "") in ("use", "group"):  # a `use` is expanded to a group
+            name, members = el_id, [el_id]
+        else:
+            return ""
+        boxes = [inks[i].bbox for i in members if inks[i] is not None and inks[i].bbox is not None]
+        if not boxes:
+            return ""
+        x, y = min(b.x for b in boxes), min(b.y for b in boxes)
+        r, b = max(b.right for b in boxes), max(b.bottom for b in boxes)
+        return f"`{name}` box (x={x:.0f}, y={y:.0f}, w={r - x:.0f}, h={b - y:.0f})"
+
+    def _boxes_note(self, ids: tuple[str, ...], inks: dict | None) -> str:
+        if inks is None:
+            return ""
+        notes = list(dict.fromkeys(n for n in (self.whole_box(i, inks) for i in ids) if n))
+        return f"; {'; '.join(notes)}" if notes else ""
+
+    def _limits(self, el_id: str, ink: Ink | None, areas, fr, inks: dict | None = None) -> None:
         if ink is None or ink.bbox is None:
             return
         b = ink.bbox
@@ -477,7 +549,8 @@ class _Pass:
                     self.step_id(fr.step),
                     fr.beat,
                     (el_id,),
-                    f"{el_id!r} goes {px:.0f} px outside the board",
+                    f"{el_id!r} goes {px:.0f} px outside the board"
+                    + self._boxes_note((el_id,), inks),
                     self._move(el_id, px + CLEAR, where),
                 ),
                 fr.step,
@@ -503,7 +576,7 @@ class _Pass:
                         self.step_id(fr.step),
                         fr.beat,
                         (el_id,),
-                        f"{el_id!r} is in the {name}",
+                        f"{el_id!r} is in the {name}" + self._boxes_note((el_id,), inks),
                         self._move(el_id, px + CLEAR, where),
                     ),
                     fr.step,
@@ -527,12 +600,13 @@ class _Pass:
         if isinstance(getattr(el, "at", None), Center):
             return f"give more room to the engine of `{el_id}`"
         if el_id in self.boxes:
-            return f"put `{el_id}` in another zone"
+            d = self.drawn[el_id]
+            return self._zone_suggestion(d, self.zone_of[el_id][1], self.boxes[el_id])
         if isinstance(el, Question) or el.type in TEXT_TYPES:
             return f"place `{el_id}` on another side of `{el.at.near}`, or increase gap"
         return f"move `{el_id}` {px:.0f} px {where}"
 
-    def _overlap(self, a: str, b: str, ia: Ink, ib: Ink, fr) -> None:
+    def _overlap(self, a: str, b: str, ia: Ink, ib: Ink, fr, inks: dict | None = None) -> None:
         da, db = self.drawn[a], self.drawn[b]
         # The element to move: the text if only one is a text, else the one drawn last.
         texts = [d for d in (da, db) if self._is_text(d)]
@@ -549,7 +623,9 @@ class _Pass:
         moves = [mv for mv in moves if self._room(mb, mv)] or moves
         px, where = min(moves)
         if mover.id in self.boxes:
-            suggest = f"put `{mover.id}` in another zone, or erase `{other.id}` before"
+            zone_id = self.zone_of[mover.id][1]
+            suggest = self._zone_suggestion(mover, zone_id, self.boxes[mover.id])
+            suggest += f"; or erase `{other.id}` before"
         else:
             suggest = self._move(mover.id, px + CLEAR, where)
             if not self._is_text(mover):
@@ -561,7 +637,7 @@ class _Pass:
                 self.step_id(fr.step),
                 fr.beat,
                 ids,
-                f"{ids[0]!r} and {ids[1]!r} overlap",
+                f"{ids[0]!r} and {ids[1]!r} overlap" + self._boxes_note(ids, inks),
                 suggest,
             ),
             fr.step,
@@ -597,9 +673,9 @@ def _candidates(p: _Pass, el_id: str):
                 gap = min(at.gap + extra, 200)
                 desc = []
                 if side != at.side:
-                    desc.append(f"side {at.side} -> {side}")
+                    desc.append(f"at.side: {at.side} -> {side}")
                 if gap != at.gap:
-                    desc.append(f"gap {at.gap:g} -> {gap:g}")
+                    desc.append(f"at.gap: {at.gap:g} -> {gap:g}")
                 tried.append(
                     (Anchor(near=at.near, side=side, gap=gap, box=at.box), ", ".join(desc))
                 )
@@ -612,8 +688,10 @@ def _candidates(p: _Pass, el_id: str):
 
     width = p.boxes[el_id].w if el_id in p.boxes else 0.0
     others = [zid for zid in zones if zid not in (at.zone, "title") and zones[zid].w >= width]
+    # never above the lines written before it in its zone: the reading order stays
+    others = [zid for zid in others if p.keeps_order(d, at.zone, p.zone_box(d, zid))]
     others.sort(key=lambda z: dist(zones[z]))
-    return [(InZone(zone=zid), f"zone {at.zone} -> {zid}") for zid in others]
+    return [(InZone(zone=zid), f"at.zone: {at.zone} -> {zid}") for zid in others]
 
 
 def _movable(p: _Pass, problem: Problem) -> list[str]:
@@ -672,8 +750,13 @@ def _geometry(scenario: Scenario, scope: int, fix: bool) -> tuple[list[Fix], lis
         _, problem, el_id, place, desc = best
         d = base.drawn[el_id]
         d.el.at = place
-        fixes.append(Fix(scenario.steps[d.step].id, el_id, f"{desc} ({problem.msg})"))
-        problems = _Pass(scenario, scope, shared).check()
+        after = _Pass(scenario, scope, shared)
+        problems = after.check()
+        box = after.boxes.get(el_id)
+        now = (
+            f", now at (x={box.x:.0f}, y={box.y:.0f}, w={box.w:.0f}, h={box.h:.0f})" if box else ""
+        )
+        fixes.append(Fix(scenario.steps[d.step].id, el_id, f"{desc}{now} (was: {problem.msg})"))
     return fixes, problems
 
 

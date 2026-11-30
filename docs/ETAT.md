@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 30/11/2026, recette r2 notée : 16/16 valides, aucun faux calcul, **note moyenne 3,8/5** (seuil 4). Prompt passé en **v3** dans le chat. Prochaine étape : **S07b** (`docs/sessions/S07b.md`, corrections du lecteur et du validateur), puis régénération des leçons faibles dans le chat et recette r3, puis **S08**._
+_Dernière mise à jour : 30/11/2026, **S07b faite** (corrections du lecteur et du validateur après la recette r2 : 3,8/5). Les scénarios 03, 10 et 14 ne passent plus : leur correction automatique cassait l'ordre de lecture (défaut n° 2 du correcteur), l'erreur revient maintenant au modèle. Prochaine étape : régénération des leçons faibles dans le chat (dont 03, 10, 14) et recette r3, puis **S08**._
 
 ## Fait
 - Docs de départ (S00) : `CLAUDE.md`, `docs/*`, réglages du dépôt.
@@ -84,6 +84,14 @@ _Dernière mise à jour : 30/11/2026, recette r2 notée : 16/16 valides, aucun f
   - Coupure des lignes : la ponctuation haute après une espace (« x ? ») ne commence plus une ligne, « « » ne la finit plus (`metrics.glue`, utilisé par le validateur et la mise en page résolue).
   - Tests : 285 pytest (13 nouveaux, `tests/test_prompt_recette.py`), 181 Vitest (1 nouveau) ; Playwright local : `recette.spec.ts` 2/2, `lecon-cone.spec.ts` 4/4, `comparaison.spec.ts` 3/3.
 
+- **S07b — Corrections après la recette** :
+  - Écran de leçon : rien ne recouvre plus le corps du tableau. Barre de réponse ouverte → le tableau se réduit (16:9, en haut, centré) et la barre passe **sous** lui (téléphone : au-dessus des commandes) ; hauteur de la barre mesurée (`--bar-h`). Sous-titre toujours dans sa bande (828–900), **caché pendant une pause**. Hors question, une croix ferme la barre jusqu'à la reprise. `window.__player.speed()` pour les tests.
+  - Tableau : cercles lisses à toute taille (le trait fait main rééchantillonnait tous les 12 px : 8 côtés pour un rayon de 15) ; LaTeX dans `xlabel` / `ylabel` (rendu comme une ligne de texte, mesuré pareil par le validateur, liste blanche contrôlée) ; titre d'une fiche repliée réduit (jusqu'à 19 px) ou coupé au mot avec « … » (`fitTitle`) ; surlignage d'un texte ou d'une liste ligne par ligne, calé sur les lignes écrites.
+  - Validateur : une correction « autre zone » ne place jamais un texte au-dessus des lignes écrites avant lui dans sa zone ; sinon l'erreur revient avec une suggestion (« use zone `x` (free from y=…) » seulement si la zone est libre de tout dessin, sinon effacer les éléments nommés, une zone sous la dernière ligne ou un nouveau tableau). Erreur de schéma d'un moteur rapportée sur son champ (`…el.gap: Input should be greater than or equal to 30`) au lieu de « no engine 'x' drawn before » (`EngineInvalid`, toutes les erreurs du moteur). Messages : boîte d'un moteur ou d'un `use` (`` `pont` box (x=…, y=…, w=…, h=…) ``) dans les chevauchements et débordements ; chaque correction dit `champ: avant -> après`, la nouvelle boîte et le problème d'origine (`was: …`).
+  - LaTeX : `\top` et `\odot` acceptés (calibrés avec MathJax, `math_boxes.json`). Index du prompt : parenthèse en trop de `_origin` corrigée (`origine = haut`), régénéré.
+  - Recette : captures barre fermée (sauf pendant une question). Corrections automatiques des 16 scénarios : **37 avant, 33 après** ; **13/16 valides** (03, 10, 14 : voir plus haut).
+  - Tests : 289 pytest (4 nouveaux), 183 Vitest (2 nouveaux) ; Playwright local : `lecon-cone` 4/4 (barre sous le tableau, ordinateur et téléphone), `lecon-exemples` 10/10, `comparaison` 3/3, `recette` 06, 07, 08, 13.
+
 ## Reste de S01
 - **`docker compose up` pas vérifié** : Docker Desktop répondait « 500 Internal Server Error » à toute requête sur la machine de dev pendant la session. À vérifier par Redouane après redémarrage de Docker Desktop (http://localhost:3000 doit afficher « API : ok »). Le lancement sans Docker, lui, a été vérifié (page rendue dans Edge : « API : ok », titre « Griboard », favicon).
 
@@ -102,7 +110,6 @@ _Dernière mise à jour : 30/11/2026, recette r2 notée : 16/16 valides, aucun f
 ## Reste de S06
 - **Fluidité sur un vrai téléphone** : à mesurer par Redouane (marche à suivre dans `docs/LECTEUR.md`). En mode dev sur le PC : 54 à 60 images/s à 1×, 11 à 24 images/s avec le processeur ralenti 4× (mesure instable en mode dev : un passage du cône à 28 images/s, vert deux fois ensuite).
 - Plein écran non testé automatiquement (le navigateur de test le refuse sans geste réel) ; écran « Tourne ton téléphone » testé par la taille d'écran, pas sur un vrai téléphone.
-- Barre de réponse ouverte pendant une pause : elle couvre le bas du tableau (bande du sous-titre et un peu au-dessus) et le sous-titre remonte au-dessus ; à juger à l'œil.
 - Signalements et historique gardés seulement dans le navigateur (pas d'envoi, pas de compte) ; questions de l'élève : réponse d'attente.
 - `npm run e2e` complet toujours pas relancé (mémoire limitée).
 
@@ -110,17 +117,17 @@ _Dernière mise à jour : 30/11/2026, recette r2 notée : 16/16 valides, aucun f
 - **Recette** : 1re passe 4/16 (prompt v1) ; après reprises et prompt v2, 16/16 valides côté géométrie, contraste et LaTeX. Reste à vérifier sur le PC : les calculs (`checks`, réponses), puis les captures, puis la notation (moyenne ≥ 4/5, aucun faux calcul). Notes des rédacteurs : `docs/recette/AMBIGUITES.md`.
 - Énoncé n° 2 (cône) très proche de l'exemple `cone` du prompt : sa note sera flattée.
 - Taille en jetons **estimée** (3,2 caractères par jeton) : ≈ 8 800 hors exemples pour la v2 ; à mesurer en S08 avec `count_tokens`.
-- **Défauts du validateur repérés pendant la recette** (à corriger en S08, avec la boucle de reprise) :
-  - `flow` avec `gap` < 30 : le moteur disparaît et l'erreur dit « no engine 'x' drawn before » à l'étape suivante, au lieu d'une erreur de schéma sur `gap` ;
-  - la correction « autre zone » et la suggestion `use zone left` ne regardent pas ce que la zone contient déjà (cascade de chevauchements, cas 04 et 08) ;
-  - les messages ne donnent ni la boîte d'un moteur ni la nature des corrections automatiques renvoyées au modèle : les ajouter au rapport de reprise aiderait ;
-  - `\top`, `\odot` refusés (le prompt donne `^{T}`, `\circ`) : les ajouter à la liste blanche si la calibration le permet ;
-  - index : « origine = haut) » (parenthèse en trop dans `_origin`).
-- La barre « Pose une question… » de l'écran de leçon apparaît sur les captures (en bas, dans la bande du sous-titre).
+- Défauts du validateur et du lecteur relevés pendant la recette : **corrigés en S07b**.
+- Pas traités (notés) : polices mélangées manuscrite / MathJax sur une ligne (unités « kN », « mL »), listes imbriquées, largeur inégale des boutons de choix ; trou laissé par un encadré de question effacé (le rangement ne tasse pas une zone).
+
+## Reste de S07b
+- **Scénarios 03, 10, 14 invalides** avec le validateur S07b : la correction qui les rendait valides plaçait un texte au-dessus des lignes précédentes (vérification au-dessus du calcul en 03, ∂L/∂W₁ en 10, bilan au-dessus des prémisses en 14). À régénérer dans le chat (14 n'était pas dans la liste des leçons faibles).
+- Le prompt (v3, chat) peut maintenant autoriser `\top` et `\odot` (sa ligne « transposée `^{T}` (pas `\top`) » est devenue trop stricte) et citer les nouveaux messages (boîte d'un moteur, `free from y=…`).
+- Téléphone en paysage : la barre du haut (visible à l'arrêt) couvre toujours le haut du tableau (zone du titre), comme en S06.
+- `cli recette` réécrit `docs/recette/RAPPORT.md` sans les notes : le rapport r2 noté a été gardé tel quel (la recette r3 le remplacera).
 
 ## Prochaine session
-- **S07b** (`docs/sessions/S07b.md`) : barre et sous-titre qui ne recouvrent plus le tableau, cercles lisses, LaTeX des étiquettes d'axes, fiche repliée, surlignage ; validateur : ordre de lecture des corrections automatiques, erreurs de moteur claires, rapport de reprise détaillé.
-- Puis, dans le chat : régénération avec le prompt v3 des leçons notées 3,5 et moins (03, 06, 09, 10, 11, 12, 13, 15, 16), recette r3 (`.\scripts\recette.ps1`) et nouvelle notation. Seuil : moyenne ≥ 4/5.
+- **Dans le chat** : régénération avec le prompt v3 des leçons notées 3,5 et moins (03, 06, 09, 10, 11, 12, 13, 15, 16) **et de la 14** (invalide depuis S07b), recette r3 (`.\scripts\recette.ps1`) et nouvelle notation. Seuil : moyenne ≥ 4/5.
 - Puis **S08** : vrais adaptateurs, comparaison des modèles (budget 15 $), reprise automatique avec `docs/PROMPT_REPRISE.md`.
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13).
 
@@ -141,6 +148,9 @@ _Dernière mise à jour : 30/11/2026, recette r2 notée : 16/16 valides, aucun f
 - Nom de domaine (le nom est choisi : Griboard).
 - Moteurs : inclinaison des titres (−0,8°) et papier ligné à juger sur `/dev/lecteur` ; palette des registres et des groupes (bleu, orange brûlé, vert, violet ; pastels pour les remplissages).
 - Bonhomme « femme » : cheveux + robe triangulaire ; à valider (alternative : seulement les cheveux).
+
+- S07b : la barre de réponse s'ouvre toujours à chaque pause (une croix la ferme) ; sur téléphone, réduire le tableau pour la barre lui fait perdre ≈ 25 % de sa hauteur : à juger sur un vrai appareil.
+- Réécriture du scénario par la correction automatique : la suggestion « use zone `x` » ne vérifie pas l'ordre de lecture des autres zones (seulement celle d'où vient le texte).
 
 ## Tranché après S05 (voir `docs/DECISIONS.md`)
 - Pendant une question, les mouvements s'arrêtent et reprennent après la réponse (gardé).

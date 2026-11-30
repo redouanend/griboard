@@ -67,7 +67,7 @@ def _colors(scenario, timeline: Timeline, scope: int, fix: bool):
                         if fix and check.fixable:
                             setattr(el, name, check.fixed)
                             fixes.append(
-                                Fix(step, el.id, f"{name} {color} -> {check.fixed} ({msg})")
+                                Fix(step, el.id, f"{name}: {color} -> {check.fixed} ({msg})")
                             )
                             color = check.fixed
                         else:
@@ -105,6 +105,8 @@ def _texts(el) -> list[tuple[str, str, bool]]:
     if t == "note":
         out = [(f"lines[{i}]", s, False) for i, s in enumerate(el.lines)]
         return out + ([("title", el.title, False)] if el.title else [])
+    if t == "axes":
+        return [(k, getattr(el, k), False) for k in ("xlabel", "ylabel") if getattr(el, k)]
     return []
 
 

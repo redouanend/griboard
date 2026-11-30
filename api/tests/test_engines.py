@@ -316,3 +316,19 @@ def test_title_is_tilted_and_its_rotated_box_is_checked():
     report = validate_scenario(load("exemples/probas.json"))
     lay = resolve_layout(report.scenario)["els"]["title"]
     assert lay["tilt"][0] < 0 and lay["tilt"][1] < 0
+
+
+# --- S07b: engine errors are never lost ---------------------------------------------------
+
+
+def test_flow_gap_below_its_bound_is_reported_at_the_field():
+    el = case("algo")
+    el["gap"] = 20
+    first, second = el["boxes"][0]["id"], el["boxes"][1]["id"]
+    raw = scenario([draw(el, parts=[first])], [{"do": "reveal", "id": "algo", "parts": [second]}])
+    report = validate_scenario(raw, fix=False)
+    msgs = [str(e) for e in report.errors]
+    # the error is on the field, not "no engine 'algo' drawn before" at the next use
+    assert msgs == [
+        "schema  []: steps[0].beats[0].do[0].el.gap: Input should be greater than or equal to 30"
+    ], msgs

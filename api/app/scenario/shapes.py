@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 from .expr import ExprError, format_value
 from .layout import Rect
-from .metrics import SIZES_PX, line_height, plain_width
+from .metrics import SIZES_PX, line_height, measure_text, plain_width
 
 Pt = tuple[float, float]
 # x1, y1, x2, y2, half stroke width
@@ -218,8 +218,14 @@ class AxesMap:
 
 
 def _label_box(text: str, x: float, y: float, align: str) -> list[Pt]:
-    """Box of an axes label: (x, y) is its anchor (align: 'center', 'right' or 'left')."""
-    w, h = plain_width(text, LABEL_PX), line_height(LABEL_PX)
+    """Box of an axes label: (x, y) is its anchor (align: 'center', 'right' or 'left').
+
+    Inline $...$ formulas are rendered as in a text line (the player's axes labels too)."""
+    if "$" in text:
+        tb = measure_text(text, LABEL_PX)
+        w, h = tb.w, max(tb.h, line_height(LABEL_PX))
+    else:
+        w, h = plain_width(text, LABEL_PX), line_height(LABEL_PX)
     left = {"center": x - w / 2, "right": x - w, "left": x}[align]
     return rect_poly(Rect(left, y - h / 2, w, h))
 

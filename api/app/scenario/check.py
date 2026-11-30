@@ -403,8 +403,10 @@ def _expand(
         expand_engines(raw_steps, pieces)
         expand(raw_steps, symbols if isinstance(symbols, list) else None, known)
     except SymbolError as err:
-        path = err.path if not prefix else err.path.replace("steps[0]", prefix, 1)
-        raise ScenarioInvalid([Issue(path, err.msg)]) from None
+        issues = getattr(err, "issues", None) or [(err.path, err.msg)]
+        raise ScenarioInvalid(
+            [Issue(p if not prefix else p.replace("steps[0]", prefix, 1), m) for p, m in issues]
+        ) from None
 
 
 def validate_header(raw: Any) -> Header:

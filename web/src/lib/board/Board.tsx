@@ -12,7 +12,7 @@ import type { AskLayout, AxesLayout, Box, ElLayout, Layout, Line, ListLayout, Ma
 import { roughD, roughWidth, seedOf } from "./rough";
 import { gridParts, inkBounds, partProgress, shapeParts, sidePoint, tickParts, type Part } from "./shapes";
 import { headerEnv, type BoardState, type ElState, type Element } from "./state";
-import { BOARD_BG, BRAND, INK, baseline, layoutRuns, splitRuns, texLive, type BoardFont } from "./text";
+import { BOARD_BG, BRAND, INK, baseline, fitTitle, layoutRuns, splitRuns, texLive, type BoardFont } from "./text";
 
 export type Theme = "light" | "dark";
 export const TEXT_PAD = 4;
@@ -185,8 +185,29 @@ function clipDefs(parts: Part[]): ReactNode[] {
 
 function Label({ text, x, y, px, align, c, color }: { text: string; x: number; y: number; px: number; align: "start" | "middle" | "end"; c: Ctx; color: string }) {
   // (x, y): anchor; y is the vertical centre of the label (as in shapes.axes_ink)
+  const h = c.metrics.line * px;
+  if (text.includes("$")) {
+    // inline formulas ("$u_C$ (V)"): the same runs as a text line
+    const { runs, w } = layoutRuns(text, px, c.font, c.env, c.lang);
+    const left = align === "start" ? x : align === "end" ? x - w : x - w / 2;
+    const base = baseline(y - h / 2, h, px, c.metrics, c.font);
+    return (
+      <g data-label={text}>
+        {runs.map((run, j) =>
+          run.kind === "text" ? (
+            <text key={j} x={left + run.x} y={base} fontFamily={`"${c.font.family}"`} fontSize={px} fill={color} style={{ whiteSpace: "pre" }}>
+              {run.text}
+            </text>
+          ) : (
+            <svg key={j} x={left + run.x} y={base - run.svg!.ascent * px} width={run.w} height={run.svg!.h * px}
+              viewBox={run.svg!.viewBox} overflow="visible" style={{ color }} dangerouslySetInnerHTML={{ __html: run.svg!.inner }} />
+          ),
+        )}
+      </g>
+    );
+  }
   return (
-    <text x={x} y={baseline(y - (c.metrics.line * px) / 2, c.metrics.line * px, px, c.metrics, c.font)}
+    <text x={x} y={baseline(y - h / 2, h, px, c.metrics, c.font)}
       fontFamily={`"${c.font.family}"`} fontSize={px} fill={color} textAnchor={align} style={{ whiteSpace: "pre" }}>
       {text}
     </text>
@@ -285,6 +306,37 @@ function Highlight({ e, box }: { e: ElState; box: Box }) {
   return <rect x={x} y={y + h * 0.12} width={w * e.hl.p} height={h * 0.76} rx={6} fill={e.hl.color ?? "#FFE066"} opacity={0.45} />;
 }
 
+/** Highlight of a text or a list: one band per written line (a list mark and the first line
+ * of its item make one band), swept left to right and line after line. */
+function LinesHighlight({ e, rows, c }: { e: ElState; rows: Row[]; c: Ctx }) {
+  if (!e.hl) return null;
+  const bands: { x0: number; x1: number; top: number; h: number }[] = [];
+  for (const r of rows) {
+    const w = layoutRuns(r.text, r.px, c.font, c.env, c.lang).w;
+    const same = bands.find((b) => Math.abs(b.top - r.top) < 0.5);
+    if (same) {
+      same.x0 = Math.min(same.x0, r.x);
+      same.x1 = Math.max(same.x1, r.x + w);
+    } else bands.push({ x0: r.x, x1: r.x + w, top: r.top, h: r.h });
+  }
+  const pad = 6;
+  const total = bands.reduce((n, b) => n + b.x1 - b.x0 + 2 * pad, 0);
+  let left = e.hl.p * total;
+  return (
+    <g data-highlight={e.id}>
+      {bands.map((b, i) => {
+        const full = b.x1 - b.x0 + 2 * pad;
+        const shown = Math.max(0, Math.min(full, left));
+        left -= full;
+        return shown > 0 ? (
+          <rect key={i} x={b.x0 - pad} y={b.top + b.h * 0.12} width={shown} height={b.h * 0.76} rx={6}
+            fill={e.hl!.color ?? "#FFE066"} opacity={0.45} />
+        ) : null;
+      })}
+    </g>
+  );
+}
+
 function TextEl({ e, lay, c, tip, shift, dev }: { e: ElState; lay: TextLayout | ListLayout; c: Ctx; tip: boolean; shift?: [number, number]; dev?: boolean }) {
   const box = boxOf(lay, shift);
   const [x, y] = box;
@@ -307,7 +359,7 @@ function TextEl({ e, lay, c, tip, shift, dev }: { e: ElState; lay: TextLayout | 
   const transform = tilt ? `translate(${cx} ${cy}) rotate(${tilt[0]}) skewX(${tilt[1]}) translate(${-cx} ${-cy})` : undefined;
   return (
     <g data-el={e.id} opacity={e.fade ? e.draw : 1} transform={transform}>
-      <Highlight e={e} box={box} />
+      <LinesHighlight e={e} rows={rows} c={c} />
       <Rows id={e.id} rows={rows} p={e.fade ? 1 : e.draw} c={c} color={color} tip={tip && !e.fade} />
       {dev && <rect data-plan={e.id} x={box[0]} y={box[1]} width={box[2]} height={box[3]} fill="none" stroke="#9aa" strokeDasharray="3 4" strokeWidth={1} />}
     </g>
@@ -400,12 +452,14 @@ function NoteEl({ e, el, lay, c, open, onToggle }: { e: ElState; el: Note; lay: 
   const paper = dark ? "#E9E2C4" : "#FFF4C2";
   const ink = dark ? (el.color ?? INK.light) : colorOf(c, el.id, "color");
   const [fx, fy, fw, fh] = lay.folded;
+  // the whole title or, if too long, a smaller one or one cut after a word ("Demi-équivalen" before)
+  const title = fitTitle(el.title ?? "Fiche", fw - 24, 24, 19, c.font);
   const folded = (
     <g data-note={el.id} transform={`rotate(-3 ${fx + fw / 2} ${fy + fh / 2})`} style={{ cursor: "pointer" }} onClick={() => onToggle?.(el.id)} opacity={e.draw}>
       <rect x={fx} y={fy} width={fw} height={fh} rx={4} fill={paper} stroke={dark ? "#B8AE84" : "#E3D38A"} />
       <rect x={fx + fw / 2 - 22} y={fy - 6} width={44} height={14} fill={BRAND} opacity={0.35} />
-      <text x={fx + 12} y={fy + 46} fontFamily={`"${c.font.family}"`} fontSize={24} fill={ink}>
-        {(el.title ?? "Fiche").slice(0, 14)}
+      <text x={fx + 12} y={fy + 46} fontFamily={`"${c.font.family}"`} fontSize={title.px} fill={ink} data-note-title={title.text}>
+        {title.text}
       </text>
     </g>
   );
@@ -581,6 +635,7 @@ function formulasOf(scenario: Scenario, byId: Map<string, Element>): { tex: stri
     if (el.type === "math" && !el.tex.includes("{{")) out.push({ tex: texLive(el.tex, {}, lang), display: true });
     if (el.type === "text") inline(el.text);
     if (el.type === "list") el.items.forEach(inline);
+    if (el.type === "axes") [el.xlabel, el.ylabel].forEach(inline);
   }
   for (const s of scenario.steps)
     if (s.question) {

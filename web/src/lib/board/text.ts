@@ -59,3 +59,27 @@ export function baseline(top: number, h: number, px: number, metrics: Metrics, f
   const m = metrics.fonts[font.key] ?? { ascent: 0.9, descent: 0.25 };
   return top + h / 2 + ((m.ascent - m.descent) / 2) * px;
 }
+
+/** Title of a folded note fitted to `maxW`: the same size if it fits, a smaller one (down to
+ * `minPx`) if that is enough, else cut after the last whole word that fits, with "…". */
+export function fitTitle(title: string, maxW: number, px: number, minPx: number, font: BoardFont): { text: string; px: number } {
+  const text = title.replace(/\$/g, "").trim();
+  const w = textWidth(text, px, font);
+  if (w <= maxW) return { text, px };
+  if ((px * maxW) / w >= minPx) return { text, px: Math.floor(((px * maxW) / w) * 10) / 10 };
+  const words = text.split(/\s+/);
+  let cut = "";
+  for (const word of words) {
+    const next = cut ? `${cut} ${word}` : word;
+    if (textWidth(`${next}…`, minPx, font) > maxW) break;
+    cut = next;
+  }
+  if (!cut) {
+    // a single long word: cut inside it
+    for (const ch of text) {
+      if (textWidth(`${cut}${ch}…`, minPx, font) > maxW) break;
+      cut += ch;
+    }
+  }
+  return { text: `${cut.replace(/[\s,;:.–-]+$/, "")}…`, px: minPx };
+}

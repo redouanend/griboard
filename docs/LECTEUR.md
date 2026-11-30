@@ -132,7 +132,7 @@ Page `/lecon/<exemple>` (`cone`, `pont`, `gradient`, `probas`, `histoire`) : `we
 
 ### Mise en page
 - Barre du haut fine : retour, titre, « Étape n sur N · titre de l'étape » (titre pris dans `header.plan`), Historique, « Signaler une erreur » (petit formulaire ; gardé dans le navigateur, clé `griboard.signalements`, 50 derniers, pas d'envoi), plein écran.
-- Tableau au centre, à la taille maximale en gardant 16:9 (requêtes de conteneur CSS). Ce qui flotte sur le tableau (sous-titre, pile, barre de réponse) est placé en pourcentage du tableau.
+- Tableau au centre, à la taille maximale en gardant 16:9 (requêtes de conteneur CSS). Ce qui flotte sur le tableau (sous-titre, pile) est placé en pourcentage du tableau. **Rien ne recouvre le corps du tableau** (y < 828) : quand la barre de réponse est ouverte, le tableau se réduit (16:9, aligné en haut, centré) et la barre se place **sous** lui (S07b ; sur téléphone, au-dessus des commandes).
 - Barre de commandes : temps précédent, lecture / pause (« Suivant » en pas à pas, « Recommencer » à la fin), temps suivant, **Passer**, progression par étapes (un segment par étape, largeur au prorata de la durée de ses temps ; clic = début de l'étape), vitesse 0,5× à 2×, sous-titres, « Explique-moi autrement » et « J'ai une question » désactivés (« Bientôt », S13), réglages.
 - **Passer** : pendant une question, montre la solution ; ailleurs, va à l'étape suivante (en s'arrêtant d'abord sur l'encadré « À toi » de l'étape en cours s'il n'est pas décidé).
 - Gros bouton « Lancer la leçon » au départ (le navigateur ne permet le son du feutre qu'après un geste de l'élève).
@@ -142,10 +142,10 @@ Page `/lecon/<exemple>` (`cone`, `pont`, `gradient`, `probas`, `histoire`) : `we
 ### Sous-titre karaoké (`words.ts`, `Subtitle.tsx`)
 - Interface `WordTiming { word, start, end }` (secondes depuis le début du temps, à vitesse 1) ; `Segment.words` facultatif, **rempli par la voix en S11** (`wordTimingsOf` le préfère) ; sans lui, `estimateWordTimings` : les mots se partagent 90 % de la durée du temps au prorata de leur longueur (+ 1), avec une petite pause après une virgule (+ 2) ou un point (+ 4) ; une ponctuation isolée (« : », « ? ») colle au mot d'avant.
 - Pilule Lexend dans la bande du bas (≈ 26 px sur le tableau de 1600, 13 px au moins), **une ligne sur ordinateur, deux au plus sur téléphone**. Une phrase trop longue est coupée en morceaux de largeur équilibrée (mesurée avec la police, pas de dernier morceau d'un seul mot) ; le morceau affiché suit le mot dit. Mots dits foncés, mots à venir clairs (contraste ≥ 4,5:1 sur la pilule, clair et sombre).
-- Cachée quand le tuteur ne parle pas (0,8 s après le dernier mot, encadré « À toi », fin), masquable (bouton CC, touche S), remontée au-dessus de la barre de réponse quand elle est ouverte.
+- Toujours dans sa bande réservée (828–900), jamais par-dessus le dessin. Cachée quand le tuteur ne parle pas (0,8 s après le dernier mot, pause, encadré « À toi », fin), masquable (bouton CC, touche S).
 
 ### Barre de réponse et historique
-- Visible quand le tableau s'arrête (pause, question, fin, pas à pas) ou au toucher de la bulle 💬 (qui met en pause), cachée pendant la lecture.
+- Visible quand le tableau s'arrête (pause, question, fin, pas à pas) ou au toucher de la bulle 💬 (qui met en pause), cachée pendant la lecture. Hors question, une croix la ferme jusqu'à la reprise de la lecture (le tableau reprend toute sa taille).
 - Pendant une question : réponse libre (pas encore évaluée : « Réponse attendue : … » s'affiche ; S12), Indice (les `hints` un par un), micro désactivé (S12), « Voir la solution », « Continuer » ; un choix de QCM se clique sur le tableau (« Juste ! » / « Pas tout à fait. »). Hors question : « Pose une question… » → réponse d'attente (S13).
 - Historique (panneau à droite) : phrases déjà dites (solutions montrées comprises), réponses et questions de l'élève, indices.
 

@@ -1,5 +1,6 @@
 "use client";
-// Karaoke subtitle in the band reserved at the bottom of the board: a small pill, one line on
+// Karaoke subtitle in the band reserved at the bottom of the board (never over the drawing,
+// hidden during a pause): a small pill, one line on
 // a computer, two at most on a phone; the words already said are dark, the next ones light.
 // Long sentences are cut into chunks that fit the pill; the chunk shown follows the voice.
 import { memo, useMemo } from "react";
@@ -24,10 +25,9 @@ interface Props {
   t: number; // seconds from the start of the beat, at 1x
   frameWidth: number;
   lines: 1 | 2;
-  raised?: boolean; // the answer bar is open: the pill sits above it
 }
 
-function SubtitleView({ seg, t, frameWidth, lines, raised }: Props) {
+function SubtitleView({ seg, t, frameWidth, lines }: Props) {
   const words = useMemo(() => wordTimingsOf(seg), [seg]);
   const px = subtitlePx(frameWidth);
   const starts = useMemo(() => {
@@ -40,7 +40,7 @@ function SubtitleView({ seg, t, frameWidth, lines, raised }: Props) {
   const from = starts[k];
   const to = k + 1 < starts.length ? starts[k + 1] : words.length;
   return (
-    <div className="subtitle" data-raised={raised ? "1" : "0"} data-lines={lines} aria-live="off"
+    <div className="subtitle" data-lines={lines} aria-live="off"
       style={{ fontSize: `${px}px` }} data-testid="subtitle" data-said={said} data-words={words.length}>
       <span className="pill">
         {words.slice(from, to).map((w, i) => (

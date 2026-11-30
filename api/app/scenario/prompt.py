@@ -133,7 +133,13 @@ def _param(name: str, p: dict) -> str:
 
 def _origin(doc: str) -> str:
     m = re.search(r"origine\s*(?:=|au|à)\s*([^;.]+)", doc or "")
-    return f" ; origine {m.group(0).split(' ', 1)[1].strip()}" if m else ""
+    if not m:
+        return ""
+    text = m.group(0).split(" ", 1)[1].strip()
+    # "(origine = haut)" in a doc: the closing parenthesis is not part of the origin
+    while text.endswith(")") and text.count(")") > text.count("("):
+        text = text[:-1].rstrip()
+    return f" ; origine {text}"
 
 
 def symbol_extents() -> dict[str, tuple[int, int, int, int]]:
