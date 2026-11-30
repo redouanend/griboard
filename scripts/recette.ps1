@@ -2,7 +2,8 @@
 #   .\scripts\recette.ps1                 # every docs/recette/scenarios/NN-*.json
 #   .\scripts\recette.ps1 -Numeros 1,5    # only some statements
 #   .\scripts\recette.ps1 -SansCaptures   # validation and report only
-# 1. validates the scenarios (quick summary), 2. takes 3 captures per scenario with Playwright,
+# 1. validates the scenarios (quick summary), 2. takes 3 captures per scenario with Playwright
+# (answer bar closed, except during a question, as the student sees it),
 # one scenario at a time (limited memory), 3. writes docs/recette/RAPPORT.md.
 param(
     [int[]]$Numeros = @(),

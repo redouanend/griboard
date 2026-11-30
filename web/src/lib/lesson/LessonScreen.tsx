@@ -3,7 +3,7 @@
 // control bar, the karaoke subtitle, the answer bar and its history, the stack of previous
 // boards, the felt-pen noise, the settings panel and the "Tourne ton téléphone" screen.
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 
 import { Board, type Theme } from "@/lib/board/Board";
 import { DEFAULT_FONT, FONTS } from "@/lib/board/fonts";
@@ -87,12 +87,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScree
   }, [loaded, testSpeed, settings.speed, setSpeed]);
   useEffect(() => {
     (window as unknown as { __player?: unknown }).__player = {
+      speed: (v: number) => setSpeed(v), // tests only
       seekTime: (t: number) => control.current?.seekTime(t),
       segments: () => control.current?.segments() ?? [],
       motions: () => control.current?.motions() ?? [],
       play: () => control.current?.play(),
     };
-  }, []);
+  }, [setSpeed]);
   const [started, setStarted] = useState(false);
 
   // Felt-pen noise.
@@ -172,9 +173,25 @@ export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScree
   const [answered, setAnswered] = useState<Record<string, string>>({});
   const [hints, setHints] = useState<Record<string, number>>({});
   const stopped = status !== "playing";
-  const barShown = (stopped && started) || barOpen;
   const step = scenario.steps[seg.step];
   const question = p.waiting ? step.question ?? null : null;
+  // The bar opens at each pause; outside a question it can be closed until the board plays again.
+  const [barClosed, setBarClosed] = useState(false);
+  const [wasStopped, setWasStopped] = useState(stopped);
+  if (wasStopped !== stopped) {
+    setWasStopped(stopped);
+    if (!stopped) setBarClosed(false);
+  }
+  const barShown = started && (barOpen || (stopped && (!barClosed || !!question)));
+  // The board shrinks (16:9, top, centred) so that the open bar sits under it, never over it.
+  const [barEl, setBarEl] = useState<HTMLDivElement | null>(null);
+  const [barH, setBarH] = useState(0);
+  useEffect(() => {
+    if (!barEl) return;
+    const ro = new ResizeObserver(() => setBarH(barEl.offsetHeight));
+    ro.observe(barEl);
+    return () => ro.disconnect();
+  }, [barEl]);
 
   const send = () => {
     const text = draft.trim();
@@ -278,7 +295,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScree
   const result = p.choices[seg.stepId];
   // the stack follows the board one render late (reducer): only boards with a snapshot
   const pastBoards = stackBoards(stack).filter((b) => snapshots.has(b));
-  const subtitleOn = settings.subtitles && started && !p.waiting && !p.ended && !!seg.say;
+  // the tutor does not speak during a pause: no subtitle then
+  const subtitleOn = settings.subtitles && started && !stopped && !p.waiting && !p.ended && !!seg.say;
 
   return (
     <div ref={rootRef} className="lesson" data-theme={theme} data-compact={compact ? "1" : "0"}
@@ -306,7 +324,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScree
         )}
       </header>
 
-      <main className="lesson-stage">
+      <main className="lesson-stage" data-bar={barShown ? "1" : "0"}
+        style={{ "--bar-h": `${barShown ? barH : 0}px` } as CSSProperties}>
         <div ref={frameRef} className="lesson-frame" data-board={state.board} data-status={status} data-seg={pos.seg}
           data-step={seg.stepId} data-time={state.time.toFixed(3)}
           data-stack={stack.opened !== null ? "opened" : stack.unrolled ? "unrolled" : "rolled"}>
@@ -363,7 +382,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScree
           )}
 
           {subtitleOn && (
-            <Subtitle seg={seg} t={pos.t} frameWidth={frameW} lines={compact ? 2 : 1} raised={barShown || (compact && !chromeHidden)} />
+            <Subtitle seg={seg} t={pos.t} frameWidth={frameW} lines={compact ? 2 : 1} />
           )}
 
           {!started && (
@@ -376,41 +395,45 @@ export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScree
               aria-label="Répondre ou poser une question" title="Répondre ou poser une question">💬</button>
           )}
 
-          {barShown && (
-            <div className="answer-bar" data-testid="answer-bar">
-              {question && result && (
-                <span className={result.correct ? "ok" : "ko"} role="status">{result.correct ? "Juste !" : "Pas tout à fait."}</span>
-              )}
-              {question && answered[step.id] !== undefined ? (
-                <span className="expected" role="status">
-                  Réponse attendue : <strong>{expectedAnswer(question)}</strong>
-                  <span className="muted"> (la correction de ta réponse arrive bientôt)</span>
-                </span>
-              ) : (
-                <>
-                  <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()}
-                    placeholder={question ? (question.choices ? "Clique un choix au tableau, ou écris ta réponse…" : "Ta réponse…") : "Pose une question…"}
-                    aria-label={question ? "Ta réponse" : "Ta question"} />
-                  <button className="icon-btn" disabled title="Bientôt" aria-label="Micro (bientôt)">🎤</button>
-                  <button className="text-btn primary" onClick={send} disabled={!draft.trim()}>Envoyer</button>
-                </>
-              )}
-              {question && (
-                <>
-                  <button className="text-btn" onClick={hint} disabled={(hints[step.id] ?? 0) >= question.hints.length}>Indice</button>
-                  <button className="text-btn" data-action="solution" onClick={() => decide(true)}>Voir la solution</button>
-                  <button className="text-btn primary" data-action="continue" onClick={() => decide(false)}>Continuer</button>
-                </>
-              )}
-              {!question && barOpen && (
-                <button className="text-btn" onClick={() => { setBarOpen(false); p.setPlaying(true); }}>Reprendre</button>
-              )}
-              {question && (hints[step.id] ?? 0) > 0 && (
-                <span className="hint" role="status">{question.hints[(hints[step.id] ?? 1) - 1]}</span>
-              )}
-            </div>
-          )}
         </div>
+        {barShown && (
+          <div ref={setBarEl} className="answer-bar" data-testid="answer-bar">
+            {question && result && (
+              <span className={result.correct ? "ok" : "ko"} role="status">{result.correct ? "Juste !" : "Pas tout à fait."}</span>
+            )}
+            {question && answered[step.id] !== undefined ? (
+              <span className="expected" role="status">
+                Réponse attendue : <strong>{expectedAnswer(question)}</strong>
+                <span className="muted"> (la correction de ta réponse arrive bientôt)</span>
+              </span>
+            ) : (
+              <>
+                <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()}
+                  placeholder={question ? (question.choices ? "Clique un choix au tableau, ou écris ta réponse…" : "Ta réponse…") : "Pose une question…"}
+                  aria-label={question ? "Ta réponse" : "Ta question"} />
+                <button className="icon-btn" disabled title="Bientôt" aria-label="Micro (bientôt)">🎤</button>
+                <button className="text-btn primary" onClick={send} disabled={!draft.trim()}>Envoyer</button>
+              </>
+            )}
+            {question && (
+              <>
+                <button className="text-btn" onClick={hint} disabled={(hints[step.id] ?? 0) >= question.hints.length}>Indice</button>
+                <button className="text-btn" data-action="solution" onClick={() => decide(true)}>Voir la solution</button>
+                <button className="text-btn primary" data-action="continue" onClick={() => decide(false)}>Continuer</button>
+              </>
+            )}
+            {!question && barOpen && (
+              <button className="text-btn" onClick={() => { setBarOpen(false); p.setPlaying(true); }}>Reprendre</button>
+            )}
+            {!question && !barOpen && (
+              <button className="icon-btn" data-action="close-bar" onClick={() => setBarClosed(true)}
+                aria-label="Fermer la barre" title="Fermer la barre">×</button>
+            )}
+            {question && (hints[step.id] ?? 0) > 0 && (
+              <span className="hint" role="status">{question.hints[(hints[step.id] ?? 1) - 1]}</span>
+            )}
+          </div>
+        )}
       </main>
 
       <footer className="lesson-controls" aria-label="Commandes">

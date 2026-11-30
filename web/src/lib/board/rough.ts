@@ -87,7 +87,9 @@ export function roughD(pts: Pt[], closed: boolean, seed: number, intensity: numb
     const phase = rand() * Math.PI * 2;
     const phase2 = rand() * Math.PI * 2;
     const k = (2 * Math.PI) / WAVE;
-    const samples = Math.max(2, Math.ceil(total / 12));
+    // one sample every 12 px, but never fewer than the vertices of the run: a small circle
+    // (48 vertices) stays round instead of becoming a polygon of 7 or 8 sides
+    const samples = Math.max(2, Math.ceil(total / 12), run.length - 1);
     const pointAt = (s: number): { p: Pt; t: Pt } => {
       let j = 1;
       while (j < lens.length - 1 && lens[j] < s) j++;

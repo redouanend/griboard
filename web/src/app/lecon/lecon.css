@@ -200,11 +200,19 @@
 
 /* Stage and board */
 .lesson-stage {
+  --bar-h: 0px;
+  --bar-gap: 8px; /* space above and below the answer bar */
+  --bar-base: 0px; /* what lies under the bar (the controls on a phone) */
   position: relative;
   min-height: 0;
   container-type: size;
   display: grid;
   place-items: center;
+}
+/* Open answer bar: the board shrinks (16:9, top, centred) and the bar sits under it */
+.lesson-stage[data-bar="1"] {
+  padding-bottom: calc(var(--bar-h) + 2 * var(--bar-gap) + var(--bar-base));
+  align-items: start;
 }
 .lesson-frame {
   position: relative;
@@ -226,10 +234,6 @@
   justify-content: center;
   pointer-events: none;
   z-index: 2;
-  transition: bottom 0.2s ease;
-}
-.subtitle[data-raised="1"] {
-  bottom: 15%;
 }
 .subtitle .pill {
   max-width: 78%;
@@ -454,7 +458,7 @@
 .answer-bar {
   position: absolute;
   left: 50%;
-  bottom: 1.5%;
+  bottom: calc(var(--bar-gap) + var(--bar-base));
   transform: translateX(-50%);
   width: min(94%, 980px);
   z-index: 3;
@@ -691,8 +695,11 @@
 .lesson[data-compact="1"] .bubble {
   bottom: 14%;
 }
+.lesson[data-compact="1"] .lesson-stage {
+  --bar-gap: 4px;
+  --bar-base: calc(36px + env(safe-area-inset-bottom));
+}
 .lesson[data-compact="1"] .answer-bar {
-  bottom: 14%;
   font-size: 13px;
 }
 .lesson[data-compact="1"] .panel {

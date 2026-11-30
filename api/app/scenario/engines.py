@@ -1415,12 +1415,24 @@ BUILDERS = {
 }
 
 
-def build(raw: dict, path: str) -> Built | None:
-    """The pieces of a raw engine; None if it does not match its schema (reported later)."""
+class EngineInvalid(SymbolError):
+    """An engine that does not match its schema: every issue, at its field (`gap`, ...)."""
+
+    def __init__(self, path: str, err: ValidationError):
+        self.issues = []
+        for e in err.errors():
+            loc = "".join(f"[{p}]" if isinstance(p, int) else f".{p}" for p in e["loc"])
+            self.issues.append((f"{path}{loc}", e["msg"].removeprefix("Value error, ")))
+        super().__init__(*self.issues[0])
+
+
+def build(raw: dict, path: str) -> Built:
+    """The pieces of a raw engine; EngineInvalid if it does not match its schema (reported
+    here, at the engine, rather than lost: a later reveal would only say "no engine")."""
     try:
         model = TypeAdapter(_MODELS[raw["type"]]).validate_python(raw)
-    except ValidationError:
-        return None
+    except ValidationError as err:
+        raise EngineInvalid(path, err) from None
     return BUILDERS[raw["type"]](model, path)
 
 
@@ -1568,9 +1580,6 @@ def _expand_beat(reg: _Engines, actions: list, path: str, si: int) -> list:
         el = act.get("el")
         if do == "draw" and isinstance(el, dict) and el.get("type") in ENGINE_TYPES and "id" in el:
             built = build(el, f"{ap}.el")
-            if built is None:
-                out.append(act)  # schema error: reported by the parse
-                continue
             if el["id"] in reg.built:
                 raise SymbolError(f"{ap}.el.id", f"engine {el['id']!r} is already drawn")
             reg.built[el["id"]] = built

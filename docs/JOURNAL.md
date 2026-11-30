@@ -73,3 +73,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Scénario d'essai n° 1 (balance) : valide du premier coup avec 4 corrections automatiques, qui ont fait corriger le prompt (couleurs de texte, hauteur de l'encadré « À toi », `$x$`) ; ensuite 0 erreur, 0 correction. Coupure des lignes : « x ? » n'est plus coupé avant le « ? ».
 - Tests : 285 pytest, 181 Vitest, Playwright local 9/9 (pages touchées, un fichier à la fois).
 - Écarts : jetons estimés (pas de tokenizer hors API) ; exemples annexés `cone` et `probas` (le cône est aussi l'énoncé n° 2) ; correction de la coupure des lignes ajoutée (vue sur les captures).
+
+## S07b — 30/11/2026 — Corrections après la recette : lecteur et validateur (Claude Code)
+- Écran de leçon : barre de réponse sous le tableau, qui se réduit (16:9, en haut, centré) ; sous-titre toujours dans sa bande, caché en pause ; croix pour fermer la barre hors question ; captures de recette barre fermée.
+- Tableau : cercles lisses (rééchantillonnage du trait fait main) ; LaTeX dans les étiquettes d'axes (rendu et mesure) ; titre de fiche repliée réduit ou coupé au mot ; surlignage ligne par ligne.
+- Validateur : corrections « autre zone » qui gardent l'ordre de lecture, suggestion de zone qui regarde les dessins, erreurs de schéma des moteurs sur leur champ, boîte d'un moteur ou d'un `use` dans les messages, corrections décrites `champ: avant -> après` avec la nouvelle boîte ; `\top`, `\odot` acceptés ; `_origin` corrigé, index régénéré.
+- Recette : 37 → 33 corrections automatiques ; 13/16 valides (03, 10, 14 tombent : leur correction cassait l'ordre de lecture, défaut relevé par le correcteur).
+- Tests : 289 pytest, 183 Vitest, Playwright local (pages touchées, un fichier à la fois) 22/22.
+- Écarts : critère « 16 scénarios restent valides » non tenu, volontairement (décision du chat sur l'ordre de lecture) ; rapport de recette r2 noté conservé (la commande l'écrase sans les notes).

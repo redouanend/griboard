@@ -164,7 +164,8 @@ def test_text_that_leaves_its_zone_moves_to_a_free_zone():
     report = validate_scenario(raw)
     assert report.ok, "\n".join(map(str, report.errors))
     (fix,) = [f for f in report.fixes if f.id == "remark"]
-    assert fix.msg.startswith("zone tiny -> ") and fix.step == "s8"
+    assert fix.msg.startswith("at.zone: tiny -> ") and fix.step == "s8"
+    assert "now at (x=" in fix.msg and "(was: " in fix.msg
 
 
 def test_label_on_a_curve():
@@ -241,7 +242,7 @@ def test_small_collision_is_fixed_and_reported():
     report = validate_scenario(raw)
     assert report.ok, "\n".join(map(str, report.errors))
     (fix,) = report.fixes
-    assert fix.id == "lbl_h" and fix.step == "s1" and "side right -> " in fix.msg
+    assert fix.id == "lbl_h" and fix.step == "s1" and "at.side: right -> " in fix.msg
     assert report.scenario.steps[0].beats[1].do[1].el.at.side != "right"
 
 
@@ -290,3 +291,82 @@ def test_short_example_of_the_doc_passes_the_geometry():
     block = doc.split("## Exemple court commenté")[1].split("```json")[1].split("```")[0]
     report = validate_scenario(json.loads(block))
     assert report.ok and report.fixes == []
+
+
+# --- S07b: reading order of the automatic fixes, suggestions, boxes in the messages ----------
+
+
+def _one_step(actions: list, zones: list) -> dict:
+    return {
+        "header": {
+            "version": 1,
+            "lang": "fr",
+            "title": "Test",
+            "mode": "notion",
+            "plan": [{"id": "s1", "title": "t", "kind": "explain", "dur": 10}],
+        },
+        "steps": [
+            {
+                "id": "s1",
+                "kind": "explain",
+                "board": {"id": "b1", "zones": zones},
+                "beats": [{"say": "Voici.", "do": actions}],
+            }
+        ],
+    }
+
+
+def _line(i: int, zone: str = "calc") -> dict:
+    return {
+        "do": "draw",
+        "el": {"type": "text", "id": f"l{i}", "text": f"Ligne {i}", "at": {"zone": zone}},
+    }
+
+
+def test_a_fix_never_moves_a_text_above_the_lines_written_before_it():
+    zones = [
+        {"id": "calc", "x": 40, "y": 140, "w": 500, "h": 200},
+        {"id": "high", "x": 600, "y": 140, "w": 500, "h": 640},  # nearest, but starts too high
+        {"id": "low", "x": 600, "y": 420, "w": 500, "h": 360},
+    ]
+    raw = _one_step([_line(i) for i in range(1, 6)], zones)
+    report = validate_scenario(raw)
+    assert report.ok, "\n".join(map(str, report.errors))
+    moved = {f.id: f.msg for f in report.fixes}
+    assert moved and all("-> low" in m for m in moved.values()), moved
+    # without a zone below the previous lines, the error goes back with a suggestion
+    raw = _one_step([_line(i) for i in range(1, 6)], zones[:2])
+    report = validate_scenario(raw)
+    e = errors(report, "zone_overflow")[0]
+    assert "erase items of zone `calc` first" in e.suggest and "new board" in e.suggest
+
+
+def test_zone_suggestion_skips_a_zone_taken_by_the_scene():
+    zones = [
+        {"id": "calc", "x": 40, "y": 140, "w": 500, "h": 120},
+        {"id": "busy", "x": 600, "y": 300, "w": 500, "h": 200},
+        {"id": "free", "x": 600, "y": 560, "w": 500, "h": 200},
+    ]
+    scene = {"do": "draw", "el": {"type": "circle", "id": "sun", "cx": 700, "cy": 330, "r": 60}}
+    raw = _one_step([scene, *[_line(i) for i in range(1, 5)]], zones)
+    e = errors(validate_scenario(raw, fix=False), "zone_overflow")[0]
+    assert e.suggest.startswith("use zone `free`"), e.suggest
+
+
+def test_overlap_with_a_use_gives_its_box():
+    raw = _one_step(
+        [
+            {
+                "do": "draw",
+                "el": {"type": "use", "id": "u", "symbol": "lib:soleil", "x": 300, "y": 330},
+            },
+            {
+                "do": "draw",
+                "el": {"type": "line", "id": "ln", "x1": 100, "y1": 330, "x2": 500, "y2": 330},
+            },
+        ],
+        [],
+    )
+    report = validate_scenario(raw, fix=False)
+    msgs = [e.msg for e in errors(report, "overlap")]
+    assert any("`u` box (x=" in m for m in msgs), [str(e) for e in report.errors]

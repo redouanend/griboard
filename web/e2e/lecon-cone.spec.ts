@@ -18,6 +18,32 @@ async function seekMidSentence(page: Page, i: number) {
   }, i);
 }
 
+async function setSpeed(page: Page, v: number) {
+  await page.evaluate((x) => (window as unknown as { __player: { speed: (v: number) => void } }).__player.speed(x), v);
+}
+
+/** The open answer bar lies under the board (16:9, top, centred): nothing covers the drawing. */
+async function expectBarUnderBoard(page: Page) {
+  const bar = page.getByTestId("answer-bar");
+  await expect(bar).toBeVisible();
+  await expect.poll(async () => {
+    const f = (await frame(page).boundingBox())!;
+    const b = (await bar.boundingBox())!;
+    return b.y - (f.y + f.height);
+  }).toBeGreaterThanOrEqual(0);
+  const f = (await frame(page).boundingBox())!;
+  expect(Math.abs(f.width / f.height - 16 / 9)).toBeLessThan(0.01);
+  const stage = (await page.locator(".lesson-stage").boundingBox())!;
+  expect(Math.abs(f.y - stage.y)).toBeLessThan(2); // aligned at the top
+  expect(Math.abs(f.x + f.width / 2 - (stage.x + stage.width / 2))).toBeLessThan(2); // centred
+  // the bottom of the drawing (just above the subtitle band) is not covered by anything
+  const y = f.y + f.height * (820 / 900);
+  for (const x of [0.1, 0.5, 0.9].map((k) => f.x + f.width * k)) {
+    const inBoard = await page.evaluate(([px, py]) => !!document.elementFromPoint(px, py)?.closest(".lesson-frame svg.board"), [x, y]);
+    expect(inBoard).toBe(true);
+  }
+}
+
 /** Play to the end, showing every solution (a choice is clicked first). */
 async function playToEnd(page: Page) {
   for (let guard = 0; guard < 60; guard++) {
@@ -42,35 +68,52 @@ test.describe("computer", () => {
     await page.locator('[data-action="start"]').click();
     await expect(frame(page)).toHaveAttribute("data-status", "playing");
     await seekMidSentence(page, 1);
+    await setSpeed(page, 0.5);
+    await page.locator('[data-action="play"]').click();
     const sub = page.getByTestId("subtitle");
     await expect(sub).toBeVisible();
     const said = Number(await sub.getAttribute("data-said"));
     expect(said).toBeGreaterThan(0);
     expect(said).toBeLessThan(Number(await sub.getAttribute("data-words")));
-    // one line on a computer, inside the band at the bottom of the board
+    // one line on a computer, inside the band reserved at the bottom of the board (828-900 of 900)
     const pill = (await sub.locator(".pill").boundingBox())!;
     expect(pill.height).toBeLessThan(box.height * 0.08);
+    expect(pill.y).toBeGreaterThanOrEqual(box.y + box.height * (828 / 900) - 1);
     expect(pill.y + pill.height).toBeLessThanOrEqual(box.y + box.height + 1);
     await expect(sub.locator(".w.said").first()).toBeVisible();
-    await expect(page.getByTestId("answer-bar")).toBeVisible(); // the board stopped
     await frame(page).screenshot({ path: "e2e/captures/lecon-cone-karaoke.png" });
-    await page.screenshot({ path: "e2e/captures/lecon-cone-ordinateur.png" });
 
-    // shortcuts: S (subtitles), arrows (beats), space (play / pause)
+    // shortcuts: S (subtitles)
     await page.mouse.click(5, 300); // the page margin, beside the board
     await page.keyboard.press("s");
     await expect(sub).toHaveCount(0);
     await page.keyboard.press("s");
     await expect(page.getByTestId("subtitle")).toBeVisible();
+
+    // a pause: no subtitle (the tutor does not speak), the bar opens under the board, which shrinks
+    await page.keyboard.press(" ");
+    await expect(frame(page)).toHaveAttribute("data-status", "paused");
+    await expect(page.getByTestId("subtitle")).toHaveCount(0);
+    await expectBarUnderBoard(page);
+    await page.screenshot({ path: "e2e/captures/lecon-cone-ordinateur.png" });
+    // closed: the board takes its full size again
+    await page.locator('[data-action="close-bar"]').click();
+    await expect(page.getByTestId("answer-bar")).toHaveCount(0);
+    await expect.poll(async () => (await frame(page).boundingBox())!.height).toBeCloseTo(box.height, 0);
+
+    // arrows (beats), space (play / pause)
+    const at = Number(await frame(page).getAttribute("data-seg"));
     await page.keyboard.press("ArrowRight");
-    await expect(frame(page)).toHaveAttribute("data-seg", "2");
+    await expect(frame(page)).toHaveAttribute("data-seg", String(at + 1));
     await page.keyboard.press("ArrowLeft");
-    await expect(frame(page)).toHaveAttribute("data-seg", "1");
+    await expect(frame(page)).toHaveAttribute("data-seg", String(at));
+    await setSpeed(page, 10);
     await page.keyboard.press(" ");
     await expect(frame(page)).toHaveAttribute("data-status", "playing");
     await expect(page.getByTestId("answer-bar")).toHaveCount(0); // hidden while the board plays
     await page.keyboard.press(" ");
     await expect(frame(page)).toHaveAttribute("data-status", "paused");
+    await expect(page.getByTestId("answer-bar")).toBeVisible(); // open again at the next pause
 
     // the coming soon buttons are there, disabled
     await expect(page.getByRole("button", { name: /Explique-moi autrement/ })).toBeDisabled();
@@ -79,6 +122,7 @@ test.describe("computer", () => {
     // a question: free answer, expected answer shown, history
     await page.locator('[data-action="play"]').click();
     await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 60_000 });
+    await expectBarUnderBoard(page); // during a question too
     await page.getByLabel("Ta réponse").fill("plus lentement");
     await page.getByRole("button", { name: "Envoyer" }).click();
     await expect(page.getByTestId("answer-bar")).toContainText("Réponse attendue");
@@ -120,6 +164,8 @@ test.describe("computer", () => {
     await expect(page.locator(".lesson")).toHaveAttribute("data-theme", "dark");
     await page.locator('[data-action="start"]').click();
     await seekMidSentence(page, 3);
+    await setSpeed(page, 0.5);
+    await page.locator('[data-action="play"]').click();
     await expect(page.getByTestId("subtitle")).toBeVisible();
     await page.screenshot({ path: "e2e/captures/lecon-cone-sombre.png" });
   });
@@ -146,6 +192,14 @@ test.describe("phone in landscape", () => {
     await frame(page).tap({ position: { x: 400, y: 200 } });
     await expect(root).toHaveAttribute("data-chrome", "shown");
     await page.screenshot({ path: "e2e/captures/lecon-cone-telephone-barres.png" });
+    // a pause: the bar sits under the board, above the controls
+    await page.locator('[data-action="play"]').tap();
+    await expect(frame(page)).toHaveAttribute("data-status", "paused");
+    await expectBarUnderBoard(page);
+    const bar = (await page.getByTestId("answer-bar").boundingBox())!;
+    const controls = (await page.locator(".lesson-controls").boundingBox())!;
+    expect(bar.y + bar.height).toBeLessThanOrEqual(controls.y + 1);
+    await page.screenshot({ path: "e2e/captures/lecon-cone-telephone-pause.png" });
   });
 });
 

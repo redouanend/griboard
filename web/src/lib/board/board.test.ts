@@ -9,6 +9,7 @@ import { fitShift, overflowBy } from "./check";
 import { checkChoice } from "./qcm";
 import { partProgress, shapeParts, type Part } from "./shapes";
 import { stateAt } from "./state";
+import { FONTS, fitTitle } from "./text";
 import {
   ACTIVE,
   MIN_BEAT,
@@ -163,5 +164,19 @@ describe("browser check of the boxes", () => {
     expect(fitShift({ x: 100, y: 25, w: 50, h: 20 }, [100, 0, 60, 40])).toEqual([0, -5]);
     expect(fitShift({ x: 100, y: 0, w: 70, h: 20 }, [100, 0, 60, 40])).toBeNull();
     expect(overflowBy({ x: 100, y: 0, w: 70, h: 20 }, [100, 0, 60, 40])).toBe(10);
+  });
+});
+
+describe("folded note title", () => {
+  // without a canvas, textWidth counts half an em per character
+  const font = FONTS[0];
+  it("keeps a short title, shrinks a slightly long one, cuts a long one after a word", () => {
+    expect(fitTitle("Formules", 152, 24, 19, font)).toEqual({ text: "Formules", px: 24 });
+    const shrunk = fitTitle("Demi-équivalence", 152, 24, 19, font);
+    expect(shrunk.text).toBe("Demi-équivalence");
+    expect(shrunk.px).toBeGreaterThanOrEqual(19);
+    expect(shrunk.px).toBeLessThan(24);
+    expect(fitTitle("Données (choisies)", 152, 24, 19, font)).toEqual({ text: "Données…", px: 19 });
+    expect(fitTitle("Anticonstitutionnellement", 152, 24, 19, font).text).toMatch(/^Anticonstitut.*…$/);
   });
 });

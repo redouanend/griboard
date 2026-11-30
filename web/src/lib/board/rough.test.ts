@@ -35,6 +35,19 @@ describe("hand-drawn stroke", () => {
     expect(roughD(circle, true, 1, 1).match(/M/g)!.length).toBe(1);
   });
 
+  it("keeps a small circle round (no polygon of 7 or 8 sides)", () => {
+    for (const r of [6, 15, 30, 200]) {
+      const circle: Pt[] = Array.from({ length: 48 }, (_, i) => [Math.cos((i * Math.PI) / 24) * r, Math.sin((i * Math.PI) / 24) * r]);
+      const pts = [...roughD(circle, true, 3, 1).matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+      expect(pts.length).toBeGreaterThanOrEqual(48);
+      // the chord between two samples stays close to the circle (a polygon's sag would not)
+      for (let i = 1; i < pts.length; i++) {
+        const mx = (pts[i][0] + pts[i - 1][0]) / 2, my = (pts[i][1] + pts[i - 1][1]) / 2; // prettier-ignore
+        expect(Math.abs(Math.hypot(mx, my) - r)).toBeLessThan(2.2); // wobble (1.5) + overshoot, no sag
+      }
+    }
+  });
+
   it("intensity 0 is the plain polyline, width varies a little", () => {
     expect(roughD(line, false, 7, 0)).toBe("M0 0L400 50");
     expect(roughWidth(3, 7, 0)).toBe(3);

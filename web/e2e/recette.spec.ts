@@ -1,7 +1,8 @@
 // Acceptance run of the prompt (S07): plays /lecon/recette-NN (docs/recette/scenarios/NN-*.json)
 // and takes 3 captures of the board in the light theme: end of the first step (debut), end of
 // the middle step (milieu), end of the lesson with every solution shown (fin), in
-// e2e/captures/recette/recette-NN-<moment>.png. Scenarios: RECETTE="01,05" (default "01").
+// e2e/captures/recette/recette-NN-<moment>.png, answer bar closed except during a question (as the
+// student sees it: the bar sits under the shrunk board). Scenarios: RECETTE="01,05" (default "01").
 // Run by scripts/recette.ps1 one scenario at a time.
 import { expect, test, type Page } from "@playwright/test";
 
@@ -24,7 +25,16 @@ async function seekEndOfStep(page: Page, segs: Seg[], stepId: string) {
     (window as unknown as { __player: { seekTime: (t: number) => void } }).__player.seekTime(t);
   }, last.start + last.dur - 0.05);
   await expect(frame(page)).toHaveAttribute("data-step", stepId);
+  await closeBar(page);
   await page.waitForTimeout(800); // MathJax and the last strokes
+}
+
+/** Outside a question, the captures are taken with the answer bar closed (full-size board). */
+async function closeBar(page: Page) {
+  if ((await frame(page).getAttribute("data-status")) === "waiting") return;
+  const close = page.locator('[data-action="close-bar"]');
+  if (await close.count()) await close.click();
+  await expect(page.getByTestId("answer-bar")).toHaveCount(0);
 }
 
 async function playToEnd(page: Page) {
@@ -61,6 +71,7 @@ for (const num of NUMS) {
     await page.evaluate(() => (window as unknown as { __player: { play: () => void } }).__player.play());
     await playToEnd(page);
     await expect(frame(page)).toHaveAttribute("data-status", "ended");
+    await closeBar(page);
     await page.waitForTimeout(800);
     await frame(page).screenshot({ path: `${DIR}/recette-${num}-fin.png` });
   });

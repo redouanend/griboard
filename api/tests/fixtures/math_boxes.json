@@ -54,6 +54,12 @@
   "h": 2.061
  },
  {
+  "tex": "W^\\top x",
+  "display": false,
+  "w": 2.308,
+  "h": 0.857
+ },
+ {
   "tex": "\\Delta",
   "display": false,
   "w": 0.833,
@@ -88,6 +94,12 @@
   "display": true,
   "w": 3.472,
   "h": 2.4
+ },
+ {
+  "tex": "\\delta \\odot \\sigma'(z)",
+  "display": true,
+  "w": 3.758,
+  "h": 1.059
  },
  {
   "tex": "\\dfrac{9}{18} = 50\\ \\%",
