@@ -8,54 +8,47 @@ Colonnes de notation (sur 5) à remplir par Claude : **Ex.** exactitude, **Ri.**
 
 | N° | Énoncé | État | Corr. | Err. | Jetons | Étapes | Temps | Quest. | Var. animées | Symboles | Moteurs | Captures | Rep. | Ex. | Ri. | Li. | Pé. | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Résoudre 3x + 5 = 20. | valide | 0 | 0 | 902 | 5 | 9 | 2 | — | — | — | — | | | | | | |
-| 2 | Un réservoir conique (hauteur 10 ft, rayon 4 ft… | valide | 1 | 0 | 1714 | 5 | 10 | 2 | — | — | — | — | | | | | | |
+| 1 | Résoudre 3x + 5 = 20. | valide | 0 | 0 | 902 | 5 | 9 | 2 | — | — | — | [debut](../../../../web/e2e/captures/haiku/recette-01-debut.png) [milieu](../../../../web/e2e/captures/haiku/recette-01-milieu.png) [fin](../../../../web/e2e/captures/haiku/recette-01-fin.png) | | | | | | |
+| 2 | Un réservoir conique (hauteur 10 ft, rayon 4 ft… | valide | 1 | 0 | 1714 | 5 | 10 | 2 | — | — | — | [debut](../../../../web/e2e/captures/haiku/recette-02-debut.png) [milieu](../../../../web/e2e/captures/haiku/recette-02-milieu.png) [fin](../../../../web/e2e/captures/haiku/recette-02-fin.png) | | | | | | |
 | 3 | Poutre de 6 m sur deux appuis, charge de 30 kN… | absent | | | | | | | | | | | | | | | | |
-| 4 | Un camion de 100 kN traverse un pont de 20 m su… | valide | 1 | 0 | 1528 | 5 | 11 | 1 | a | appui_simple, charge_ponctuelle, poutre | — | — | | | | | | |
+| 4 | Un camion de 100 kN traverse un pont de 20 m su… | valide | 1 | 0 | 1528 | 5 | 11 | 1 | a | appui_simple, charge_ponctuelle, poutre | — | [debut](../../../../web/e2e/captures/haiku/recette-04-debut.png) [milieu](../../../../web/e2e/captures/haiku/recette-04-milieu.png) [fin](../../../../web/e2e/captures/haiku/recette-04-fin.png) | | | | | | |
 | 5 | Une bille tombe de 20 m sans frottement : durée… | absent | | | | | | | | | | | | | | | | |
-| 6 | Charge d'un condensateur (R = 1 kΩ, C = 100 µF,… | valide | 0 | 0 | 1782 | 5 | 13 | 1 | t | — | — | — | | | | | | |
+| 6 | Charge d'un condensateur (R = 1 kΩ, C = 100 µF,… | valide | 0 | 0 | 1782 | 5 | 13 | 1 | t | — | — | [debut](../../../../web/e2e/captures/haiku/recette-06-debut.png) [milieu](../../../../web/e2e/captures/haiku/recette-06-milieu.png) [fin](../../../../web/e2e/captures/haiku/recette-06-fin.png) | | | | | | |
 | 7 | Équilibrer la combustion du méthane. | absent | | | | | | | | | | | | | | | | |
 | 8 | Titrage de 20 mL d'acide éthanoïque 0,1 mol/L p… | absent | | | | | | | | | | | | | | | | |
 | 9 | C'est quoi le gradient descent ? (L3) | absent | | | | | | | | | | | | | | | | |
-| 10 | La rétropropagation sur un réseau à une couche… | valide | 0 | 0 | 1278 | 5 | 10 | 1 | — | — | — | — | | | | | | |
+| 10 | La rétropropagation sur un réseau à une couche… | valide | 0 | 0 | 1278 | 5 | 10 | 1 | — | — | — | [debut](../../../../web/e2e/captures/haiku/recette-10-debut.png) [milieu](../../../../web/e2e/captures/haiku/recette-10-milieu.png) [fin](../../../../web/e2e/captures/haiku/recette-10-fin.png) | | | | | | |
 | 11 | Différence entre comparaison et métaphore (lycé… | absent | | | | | | | | | | | | | | | | |
-| 12 | Commentaire de « Le Corbeau et le Renard » (La… | valide | 0 | 0 | 1435 | 7 | 10 | 3 | — | — | — | — | | | | | | |
+| 12 | Commentaire de « Le Corbeau et le Renard » (La… | valide | 0 | 0 | 1435 | 7 | 10 | 3 | — | — | — | [debut](../../../../web/e2e/captures/haiku/recette-12-debut.png) [milieu](../../../../web/e2e/captures/haiku/recette-12-milieu.png) [fin](../../../../web/e2e/captures/haiku/recette-12-fin.png) | | | | | | |
 | 13 | Équilibre offre / demande (L1) | absent | | | | | | | | | | | | | | | | |
 | 14 | Effet d'une taxe unitaire sur un marché : prix,… | absent | | | | | | | | | | | | | | | | |
-| 15 | Les causes de la Première Guerre mondiale (lycé… | valide | 0 | 0 | 1559 | 6 | 10 | 1 | — | — | — | — | | | | | | |
+| 15 | Les causes de la Première Guerre mondiale (lycé… | valide | 0 | 0 | 1559 | 6 | 10 | 1 | — | — | — | [debut](../../../../web/e2e/captures/haiku/recette-15-debut.png) [milieu](../../../../web/e2e/captures/haiku/recette-15-milieu.png) [fin](../../../../web/e2e/captures/haiku/recette-15-fin.png) | | | | | | |
 | 16 | La régulation de la glycémie (L1) | absent | | | | | | | | | | | | | | | | |
 
 ## Détail
 
 ### 01 — `01-equation.json` : valide
 Aucune erreur, aucune correction.
-Captures manquantes : debut, milieu, fin.
 
 ### 02 — `02-cone.json` : valide
 **Corrections automatiques (1)**
 - fixed s1 [lbl_r]: at.gap: 16 -> 32 (was: 'rim' and 'lbl_r' overlap)
-Captures manquantes : debut, milieu, fin.
 
 ### 04 — `04-pont.json` : valide
 **Corrections automatiques (1)**
 - fixed s7 [concl]: at.zone: calc -> q, now at (x=824, y=600, w=706, h=148) (was: 'concl' overflows zone 'calc' (82 px too low))
-Captures manquantes : debut, milieu, fin.
 
 ### 06 — `06-condensateur.json` : valide
 Aucune erreur, aucune correction.
-Captures manquantes : debut, milieu, fin.
 
 ### 10 — `10-retropropagation.json` : valide
 Aucune erreur, aucune correction.
-Captures manquantes : debut, milieu, fin.
 
 ### 12 — `12-corbeau.json` : valide
 Aucune erreur, aucune correction.
-Captures manquantes : debut, milieu, fin.
 
 ### 15 — `15-premiere-guerre.json` : valide
 Aucune erreur, aucune correction.
-Captures manquantes : debut, milieu, fin.
 
 ## Génération — haiku
 

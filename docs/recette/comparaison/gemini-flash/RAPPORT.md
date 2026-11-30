@@ -8,10 +8,10 @@ Colonnes de notation (sur 5) à remplir par Claude : **Ex.** exactitude, **Ri.**
 
 | N° | Énoncé | État | Corr. | Err. | Jetons | Étapes | Temps | Quest. | Var. animées | Symboles | Moteurs | Captures | Rep. | Ex. | Ri. | Li. | Pé. | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Résoudre 3x + 5 = 20. | valide | 1 | 0 | 2093 | 4 | 7 | 2 | — | — | — | — | | | | | | |
+| 1 | Résoudre 3x + 5 = 20. | valide | 1 | 0 | 2093 | 4 | 7 | 2 | — | — | — | [debut](../../../../web/e2e/captures/gemini-flash/recette-01-debut.png) [milieu](../../../../web/e2e/captures/gemini-flash/recette-01-milieu.png) [fin](../../../../web/e2e/captures/gemini-flash/recette-01-fin.png) | | | | | | |
 | 2 | Un réservoir conique (hauteur 10 ft, rayon 4 ft… | absent | | | | | | | | | | | | | | | | |
 | 3 | Poutre de 6 m sur deux appuis, charge de 30 kN… | absent | | | | | | | | | | | | | | | | |
-| 4 | Un camion de 100 kN traverse un pont de 20 m su… | valide | 2 | 0 | 4220 | 6 | 12 | 2 | x | — | — | — | | | | | | |
+| 4 | Un camion de 100 kN traverse un pont de 20 m su… | valide | 2 | 0 | 4220 | 6 | 12 | 2 | x | — | — | [debut](../../../../web/e2e/captures/gemini-flash/recette-04-debut.png) [milieu](../../../../web/e2e/captures/gemini-flash/recette-04-milieu.png) [fin](../../../../web/e2e/captures/gemini-flash/recette-04-fin.png) | | | | | | |
 | 5 | Une bille tombe de 20 m sans frottement : durée… | absent | | | | | | | | | | | | | | | | |
 | 6 | Charge d'un condensateur (R = 1 kΩ, C = 100 µF,… | absent | | | | | | | | | | | | | | | | |
 | 7 | Équilibrer la combustion du méthane. | absent | | | | | | | | | | | | | | | | |
@@ -30,13 +30,11 @@ Colonnes de notation (sur 5) à remplir par Claude : **Ex.** exactitude, **Ri.**
 ### 01 — `01-equation.json` : valide
 **Corrections automatiques (1)**
 - fixed s3 [eq_res]: at.zone: calc -> q, now at (x=1020, y=676, w=84, h=59) (was: 'ask:s3' and 'eq_res' overlap)
-Captures manquantes : debut, milieu, fin.
 
 ### 04 — `04-pont.json` : valide
 **Corrections automatiques (2)**
 - fixed s3 [ask:s3]: at.zone: q -> calc, now at (x=860, y=384, w=664, h=369) (was: 'ask:s3' overflows zone 'q' (149 px too low))
 - fixed s4 [txt_xsec]: at.side: below -> left (was: 'troncon' and 'txt_xsec' overlap; `troncon` box (x=96, y=268, w=287, h=23))
-Captures manquantes : debut, milieu, fin.
 
 ## Génération — gemini-flash
 

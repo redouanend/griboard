@@ -8,7 +8,7 @@ Colonnes de notation (sur 5) à remplir par Claude : **Ex.** exactitude, **Ri.**
 
 | N° | Énoncé | État | Corr. | Err. | Jetons | Étapes | Temps | Quest. | Var. animées | Symboles | Moteurs | Captures | Rep. | Ex. | Ri. | Li. | Pé. | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Résoudre 3x + 5 = 20. | valide | 2 | 0 | 1328 | 6 | 9 | 3 | — | — | — | — | | | | | | |
+| 1 | Résoudre 3x + 5 = 20. | valide | 2 | 0 | 1328 | 6 | 9 | 3 | — | — | — | [debut](../../../../web/e2e/captures/mistral-large/recette-01-debut.png) [milieu](../../../../web/e2e/captures/mistral-large/recette-01-milieu.png) [fin](../../../../web/e2e/captures/mistral-large/recette-01-fin.png) | | | | | | |
 | 2 | Un réservoir conique (hauteur 10 ft, rayon 4 ft… | absent | | | | | | | | | | | | | | | | |
 | 3 | Poutre de 6 m sur deux appuis, charge de 30 kN… | absent | | | | | | | | | | | | | | | | |
 | 4 | Un camion de 100 kN traverse un pont de 20 m su… | absent | | | | | | | | | | | | | | | | |
@@ -31,7 +31,6 @@ Colonnes de notation (sur 5) à remplir par Claude : **Ex.** exactitude, **Ri.**
 **Corrections automatiques (2)**
 - fixed s2 [ask:s2]: at.zone: q -> left, now at (x=24, y=323, w=684, h=432) (was: 'ask:s2' overflows zone 'q' (188 px too low))
 - fixed s5 [ask:s5]: at.zone: q -> left, now at (x=24, y=323, w=731, h=255) (was: 'ask:s5' overflows zone 'q' (11 px too low))
-Captures manquantes : debut, milieu, fin.
 
 ## Génération — mistral-large
 
@@ -40,7 +39,7 @@ Modèles : mistral-large (`mistralai/mistral-large-4-0`).
 | # | Fichier | Issue | 1er jet valide | Reprises | Escalade | Retirées / arrêt | $ | min | $ / min | 1re étape (s) | Total (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 01-equation.json | valide | oui | 0 | non | – | 0.0302 | 1.26 | 0.0241 | 243.2 | 252.0 |
-| 2 | 02-cone.json | echec | non | 0 | non | – | 0.0000 | 0.00 | – | 0.0 | 240.0 |
+| 2 | 02-cone.json | echec | non | 0 | non | – | 0.0000 | 0.00 | – | 0.0 | 240.1 |
 | 4 | 04-pont.json | echec | non | 0 | non | – | 0.0000 | 0.00 | – | 0.0 | 240.0 |
 | 6 | 06-condensateur.json | echec | non | 1 | non | – | 0.0568 | 0.00 | – | 107.5 | 445.2 |
 | 9 | 09-gradient.json | echec | non | 0 | non | – | 0.0000 | 0.00 | – | 0.0 | 240.0 |

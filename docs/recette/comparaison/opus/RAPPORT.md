@@ -2,14 +2,14 @@
 
 _Généré le 30/11/2026 par `uv run python -m app.scenario.cli recette` (scénarios : `docs/recette/comparaison/opus`, captures : `web/e2e/captures/opus`)._
 
-**0 scénario(s) sur 16**, **0 valide(s)** (0 erreur après les corrections automatiques). Jetons estimés : 1 jeton ≈ 3,2 caractères du JSON compact. Seuil pour S08 : note moyenne ≥ 4/5, au moins 14/16 valides après 2 reprises au plus, aucun faux calcul.
+**1 scénario(s) sur 16**, **1 valide(s)** (0 erreur après les corrections automatiques). Jetons estimés : 1 jeton ≈ 3,2 caractères du JSON compact. Seuil pour S08 : note moyenne ≥ 4/5, au moins 14/16 valides après 2 reprises au plus, aucun faux calcul.
 
 Colonnes de notation (sur 5) à remplir par Claude : **Ex.** exactitude, **Ri.** richesse visuelle, **Li.** lisibilité, **Pé.** pédagogie, **Note** globale ; **Rep.** nombre de reprises.
 
 | N° | Énoncé | État | Corr. | Err. | Jetons | Étapes | Temps | Quest. | Var. animées | Symboles | Moteurs | Captures | Rep. | Ex. | Ri. | Li. | Pé. | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | Résoudre 3x + 5 = 20. | absent | | | | | | | | | | | | | | | | |
-| 2 | Un réservoir conique (hauteur 10 ft, rayon 4 ft… | absent | | | | | | | | | | | | | | | | |
+| 2 | Un réservoir conique (hauteur 10 ft, rayon 4 ft… | valide | 1 | 0 | 3381 | 8 | 18 | 3 | t | robinet | — | [debut](../../../../web/e2e/captures/opus/recette-02-debut.png) [milieu](../../../../web/e2e/captures/opus/recette-02-milieu.png) [fin](../../../../web/e2e/captures/opus/recette-02-fin.png) | | | | | | |
 | 3 | Poutre de 6 m sur deux appuis, charge de 30 kN… | absent | | | | | | | | | | | | | | | | |
 | 4 | Un camion de 100 kN traverse un pont de 20 m su… | absent | | | | | | | | | | | | | | | | |
 | 5 | Une bille tombe de 20 m sans frottement : durée… | absent | | | | | | | | | | | | | | | | |
@@ -27,13 +27,17 @@ Colonnes de notation (sur 5) à remplir par Claude : **Ex.** exactitude, **Ri.**
 
 ## Détail
 
+### 02 — `02-cone.json` : valide
+**Corrections automatiques (1)**
+- fixed s5 [ask:s5]: at.zone: q -> calc, now at (x=560, y=225, w=487, h=231) (was: 'ask:s5' overflows zone 'q' (51 px too low))
+
 ## Génération — opus
 
 Modèles : opus (`claude-opus-5-5`).
 
 | # | Fichier | Issue | 1er jet valide | Reprises | Escalade | Retirées / arrêt | $ | min | $ / min | 1re étape (s) | Total (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 2 | 02-cone.json | echec | non | 0 | non | – | 0.0000 | 0.00 | – | 0.0 | 244.2 |
+| 2 | 02-cone.json | valide | oui | 0 | non | – | 0.1496 | 2.03 | 0.0736 | 146.8 | 181.6 |
 | 6 | 06-condensateur.json | echec | non | 0 | non | – | 0.0000 | 0.00 | – | 0.0 | 240.0 |
 | 10 | 10-retropropagation.json | echec | non | 0 | non | – | 0.0000 | 0.00 | – | 0.0 | 240.0 |
 | 15 | 15-premiere-guerre.json | echec | non | 0 | non | – | 0.0000 | 0.00 | – | 0.0 | 240.0 |
