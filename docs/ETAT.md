@@ -113,7 +113,7 @@ _Dernière mise à jour : 30/11/2026, fin de S07 (branche `s07-prompt-recette`, 
 - La barre « Pose une question… » de l'écran de leçon apparaît sur les captures (en bas, dans la bande du sous-titre).
 
 ## Prochaine session
-- **Recette dans le chat du Projet** : Claude écrit les énoncés 2 à 16 avec `docs/PROMPT_SCENARIO.md` et les pousse dans `docs/recette/scenarios/` ; Redouane lance `.\scriptsecette.ps1` et renvoie `RAPPORT.md` et les captures (`docs/recette/README.md`) ; Claude note, corrige le prompt, 2 reprises au plus. Seuil : moyenne ≥ 4/5, ≥ 14/16 valides, aucun faux calcul.
+- **Recette dans le chat du Projet** : Claude écrit les énoncés 2 à 16 avec `docs/PROMPT_SCENARIO.md` et les pousse dans `docs/recette/scenarios/` ; Redouane lance `.\scripts\recette.ps1` et renvoie `RAPPORT.md` et les captures (`docs/recette/README.md`) ; Claude note, corrige le prompt, 2 reprises au plus. Seuil : moyenne ≥ 4/5, ≥ 14/16 valides, aucun faux calcul.
 - Puis **S08** : vrais adaptateurs, comparaison des modèles (budget 15 $), reprise automatique avec `docs/PROMPT_REPRISE.md`.
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13).
 
