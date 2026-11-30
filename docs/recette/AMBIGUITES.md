@@ -1,6 +1,6 @@
 # Points flous du prompt relevés en écrivant les scénarios de recette (S07)
 
-Notes brutes des rédacteurs : 1re écriture (prompt v1), reprise 1, réécriture des échecs (v2), réécriture des leçons faibles (v3). Corrections du prompt : `docs/DECISIONS.md` (bloc D) ; défauts du validateur et du lecteur : `docs/sessions/S07b.md`.
+Notes brutes des rédacteurs : 1re écriture (prompt v1), reprise 1, réécriture des échecs (v2), leçons faibles (v3), puis (v4). Corrections du prompt : `docs/DECISIONS.md` (bloc D) ; défauts du validateur et du lecteur : `docs/sessions/S07b.md`, `S07c.md`.
 
 ## 03-poutre (OK 1er essai)
 - Origine des symboles appui_simple/appui_rouleaux/charge_ponctuelle non donnée (seulement accroches).
@@ -179,3 +179,19 @@ Notes brutes des rédacteurs : 1re écriture (prompt v1), reprise 1, réécritur
 ## 12 v3 : valide (3 validations ; zone vers +10 px, a9 hors tableau puis sur l'encadré)
 - Largeur réelle des textes s plus grande que 0,52 × taille selon le rédacteur (à vérifier : police la plus large) ; coupure d'un near à 480 px → ajoutée au prompt.
 - Pas d'animaux ni d'arbre dans lib: (bibliothèque, bloc H).
+
+# Prompt v4, réécriture des leçons sous 4 (r4)
+## 11 v4 : valide (2 validations ; hauteur d'un table sous-estimée de moitié)
+- lib:soleil a l'alias « étoile » dans l'index alors que le prompt dit « pas lib:soleil » → retirer l'alias (bibliothèque) ou créer lib:etoile.
+- Pas d'accroche sur les mots d'un texte (souligner, relier une annotation à un mot) → fonctionnalité à prévoir (« mot accrochable » ou action souligner).
+- Hauteur d'un table à documenter (ligne ≈ ?).
+## 16 v4 : BUG validateur (plantage KeyError zone_of sur un texte `center` à déplacer, régression de S07b) → corrigé par Claude (branche fix-validateur-center + test) ; reprise lancée avec la vraie liste d'erreurs.
+- BUG moteur flow : en grille 2×2 (row/col, dir right), les étiquettes des flèches verticales touchent les boîtes du même flow (cell_h ne compte pas les étiquettes en dir right).
+## 04 v4 : valide (2 validations) — R1 = 100 − 5a, Mmax = PL/4 = 500 : justes.
+- color sur un use : permis ? ; bornes d'une variable qui déplace un symbole = demi-longueur du symbole (conseil).
+## 13 v4 : valide (2 validations) — p=5 Q=50 ; p'=6 Q'=65 : justes. lib:soleil corrigé à chaque usage (S07b n'a pas changé sa couleur ? à vérifier).
+## 15 v4 : valide (2 validations) — flow avec seulement col empile en colonne (il faut row: 0) ; timeline sans jours/mois ; center plus large que 0,52 × taille.
+## 10 v4 : valide dès le 1er jet — réseau dessiné à la main faute de parties nommées des neurones du moteur network ; pas de couleur « gradient ».
+## 16 v4 : valide après 1 reprise (gap des flow agrandis, étiquettes raccourcies, zone de texte au-dessus des flow)
+- À mettre dans le prompt (après S07c, limite 10 500) : « gap ≥ largeur de la plus longue étiquette de flèche + 30 » ; rangée de boîtes s sur 2 lignes avec oval ≈ 150 px ; flow avec seulement col → il faut aussi row.
+## 09 v4 : valide (2 validations, 1 fix) — w1 = 0,6 (w0 = 0, η = 0,1) ; η = 1 → 0 ↔ 6 oscille ; η = 1,1 diverge : justes.

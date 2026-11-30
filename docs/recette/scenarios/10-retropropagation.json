@@ -7,56 +7,56 @@
     "plan": [
       {
         "id": "s1",
-        "title": "Le réseau et son erreur",
+        "title": "Le réseau et la passe avant",
         "kind": "explain",
-        "dur": 35
+        "dur": 50
       },
       {
         "id": "s2",
-        "title": "La passe avant",
+        "title": "Le gradient remonte",
         "kind": "explain",
-        "dur": 45
+        "dur": 50
       },
       {
         "id": "s3",
-        "title": "Par où commencer ?",
+        "title": "Dans quel ordre ?",
         "kind": "question",
         "dur": 30
       },
       {
         "id": "s4",
-        "title": "Le gradient à la sortie",
+        "title": "Les formules",
         "kind": "explain",
-        "dur": 50
+        "dur": 70
       },
       {
         "id": "s5",
-        "title": "Le gradient de la couche cachée",
-        "kind": "explain",
-        "dur": 55
-      },
-      {
-        "id": "s6",
         "title": "Un exemple chiffré",
-        "kind": "question",
+        "kind": "explain",
         "dur": 60
       },
       {
-        "id": "s7",
-        "title": "Le piège de la dérivée nulle",
+        "id": "s6",
+        "title": "À toi : le gradient de w₁",
         "kind": "question",
         "dur": 45
       },
       {
+        "id": "s7",
+        "title": "Le piège : le neurone éteint",
+        "kind": "question",
+        "dur": 50
+      },
+      {
         "id": "s8",
-        "title": "Ce qu'il faut retenir",
+        "title": "En résumé",
         "kind": "explain",
-        "dur": 35
+        "dur": 45
       }
     ],
     "consts": [
       {
-        "name": "x0",
+        "name": "xin",
         "value": 2
       },
       {
@@ -68,20 +68,34 @@
         "value": 3
       },
       {
-        "name": "y0",
+        "name": "cible",
         "value": 1
       },
       {
-        "name": "w1n",
+        "name": "wneg",
         "value": -0.5
+      },
+      {
+        "name": "eta",
+        "value": 0.01
       }
     ],
     "vars": [
       {
-        "name": "p",
-        "init": 0.1,
-        "min": 0,
-        "max": 1
+        "name": "w",
+        "init": 0.5,
+        "min": -0.5,
+        "max": 0.5
+      }
+    ],
+    "defs": [
+      {
+        "name": "za",
+        "expr": "w * xin"
+      },
+      {
+        "name": "ha",
+        "expr": "max(za, 0)"
       }
     ]
   },
@@ -94,30 +108,30 @@
         "zones": [
           {
             "id": "calc1",
-            "x": 824,
-            "y": 128,
-            "w": 752,
-            "h": 320
+            "x": 1000,
+            "y": 140,
+            "w": 576,
+            "h": 260
           },
           {
             "id": "q1",
-            "x": 824,
-            "y": 464,
-            "w": 752,
-            "h": 340
+            "x": 1000,
+            "y": 420,
+            "w": 576,
+            "h": 384
           }
         ]
       },
       "beats": [
         {
-          "say": "Voici un petit réseau de neurones : deux entrées, une couche cachée de trois neurones, puis une sortie.",
+          "say": "Voici un réseau à une couche cachée ; à gauche, ses deux entrées.",
           "do": [
             {
               "do": "draw",
               "el": {
                 "type": "text",
                 "id": "title",
-                "text": "Rétropropagation : une couche cachée",
+                "text": "La rétropropagation",
                 "at": {
                   "zone": "title"
                 },
@@ -127,99 +141,62 @@
             {
               "do": "draw",
               "el": {
-                "type": "tree",
-                "id": "net",
-                "kind": "network",
-                "x": 60,
-                "y": 170,
-                "layers": [
-                  2,
-                  3,
-                  1
-                ],
-                "layer_labels": [
-                  "entrée x",
-                  "couche cachée h",
-                  "sortie ŷ"
-                ],
+                "type": "circle",
+                "id": "x1c",
+                "cx": 150.0,
+                "cy": 285.0,
+                "r": 33,
                 "color": "#34495E"
-              }
-            }
-          ]
-        },
-        {
-          "say": "Je colle les notations dans le coin : les poids W un et W deux, et l'activation sigma.",
-          "do": [
-            {
-              "do": "draw",
-              "el": {
-                "type": "note",
-                "id": "notes",
-                "title": "Notations",
-                "lines": [
-                  "x : entrée, y : valeur cible",
-                  "$W_1, b_1$ : poids de la couche cachée",
-                  "$W_2, b_2$ : poids de la sortie",
-                  "$\\sigma$ : activation (sigmoïde, ReLU…)"
-                ]
-              },
-              "fade": true
-            }
-          ]
-        },
-        {
-          "say": "Le réseau se trompe à la sortie. La vraie question : quels poids accuser, et de combien les corriger ?",
-          "do": [
-            {
-              "do": "highlight",
-              "id": "net.l2"
-            },
-            {
-              "do": "point",
-              "id": "net.l2"
-            }
-          ]
-        },
-        {
-          "say": "La rétropropagation y répond en faisant remonter l'erreur, de la sortie vers l'entrée, couche par couche.",
-          "do": [
-            {
-              "do": "point",
-              "id": "net.l0"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "s2",
-      "kind": "explain",
-      "beats": [
-        {
-          "say": "D'abord la passe avant : l'entrée traverse le réseau de gauche à droite, et on garde chaque résultat.",
-          "do": [
-            {
-              "do": "draw",
-              "el": {
-                "type": "arrow",
-                "id": "fwd",
-                "x1": 80,
-                "y1": 730,
-                "x2": 700,
-                "y2": 730,
-                "color": "#5D6D7E"
               }
             },
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "fwd_lbl",
-                "text": "passe avant",
+                "id": "x1t",
+                "text": "$x_1$",
                 "at": {
-                  "near": "fwd",
-                  "side": "below",
-                  "gap": 8
+                  "center": [
+                    150.0,
+                    285.0
+                  ]
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "id": "x2c",
+                "cx": 150.0,
+                "cy": 549.0,
+                "r": 33,
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "x2t",
+                "text": "$x_2$",
+                "at": {
+                  "center": [
+                    150.0,
+                    549.0
+                  ]
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_in",
+                "text": "entrées",
+                "at": {
+                  "near": "x2c",
+                  "side": "below"
                 },
                 "size": "s",
                 "color": "#5D6D7E"
@@ -228,53 +205,623 @@
           ]
         },
         {
-          "say": "La couche cachée calcule z un à partir de x, puis applique l'activation sigma pour obtenir h.",
+          "say": "Au milieu, trois neurones cachés, reliés aux entrées par la matrice de poids W un.",
           "do": [
             {
               "do": "draw",
               "el": {
-                "type": "math",
-                "id": "f_z1",
-                "tex": "z_1 = W_1 x + b_1, \\quad h = \\sigma(z_1)",
+                "type": "circle",
+                "id": "h1c",
+                "cx": 414.0,
+                "cy": 175.0,
+                "r": 33,
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "h1t",
+                "text": "$h_1$",
                 "at": {
-                  "zone": "calc1"
+                  "center": [
+                    414.0,
+                    175.0
+                  ]
                 }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "id": "h2c",
+                "cx": 414.0,
+                "cy": 417.0,
+                "r": 33,
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "h2t",
+                "text": "$h_2$",
+                "at": {
+                  "center": [
+                    414.0,
+                    417.0
+                  ]
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "id": "h3c",
+                "cx": 414.0,
+                "cy": 659.0,
+                "r": 33,
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "h3t",
+                "text": "$h_3$",
+                "at": {
+                  "center": [
+                    414.0,
+                    659.0
+                  ]
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "group",
+                "id": "w1",
+                "items": [
+                  {
+                    "type": "line",
+                    "id": "w1_0",
+                    "x1": 187.8,
+                    "y1": 269.2,
+                    "x2": 376.2,
+                    "y2": 190.8,
+                    "color": "#7F8C8D",
+                    "width": 2
+                  },
+                  {
+                    "type": "line",
+                    "id": "w1_1",
+                    "x1": 186.7,
+                    "y1": 303.3,
+                    "x2": 377.3,
+                    "y2": 398.7,
+                    "color": "#7F8C8D",
+                    "width": 2
+                  },
+                  {
+                    "type": "line",
+                    "id": "w1_2",
+                    "x1": 173.6,
+                    "y1": 318.5,
+                    "x2": 390.4,
+                    "y2": 625.5,
+                    "color": "#7F8C8D",
+                    "width": 2
+                  },
+                  {
+                    "type": "line",
+                    "id": "w1_3",
+                    "x1": 173.6,
+                    "y1": 515.5,
+                    "x2": 390.4,
+                    "y2": 208.5,
+                    "color": "#7F8C8D",
+                    "width": 2
+                  },
+                  {
+                    "type": "line",
+                    "id": "w1_4",
+                    "x1": 186.7,
+                    "y1": 530.7,
+                    "x2": 377.3,
+                    "y2": 435.3,
+                    "color": "#7F8C8D",
+                    "width": 2
+                  },
+                  {
+                    "type": "line",
+                    "id": "w1_5",
+                    "x1": 187.8,
+                    "y1": 564.8,
+                    "x2": 376.2,
+                    "y2": 643.2,
+                    "color": "#7F8C8D",
+                    "width": 2
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lab_w1",
+                "text": "$W_1$",
+                "at": {
+                  "near": "w1",
+                  "side": "below"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_hid",
+                "text": "couche cachée",
+                "at": {
+                  "near": "h3c",
+                  "side": "below"
+                },
+                "size": "s",
+                "color": "#5D6D7E"
               }
             }
           ]
         },
         {
-          "say": "La sortie combine les neurones cachés avec les poids W deux : c'est la prédiction y chapeau.",
+          "say": "À droite, la sortie, reliée aux neurones cachés par la matrice W deux.",
           "do": [
             {
               "do": "draw",
               "el": {
-                "type": "math",
-                "id": "f_y",
-                "tex": "\\hat{y} = W_2 h + b_2",
+                "type": "circle",
+                "id": "yc",
+                "cx": 678.0,
+                "cy": 417.0,
+                "r": 33,
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "yt",
+                "text": "$\\hat y$",
                 "at": {
-                  "zone": "calc1"
+                  "center": [
+                    678.0,
+                    417.0
+                  ]
                 }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "group",
+                "id": "w2",
+                "items": [
+                  {
+                    "type": "line",
+                    "id": "w2_0",
+                    "x1": 444.2,
+                    "y1": 202.7,
+                    "x2": 647.8,
+                    "y2": 389.3,
+                    "color": "#7F8C8D",
+                    "width": 2
+                  },
+                  {
+                    "type": "line",
+                    "id": "w2_1",
+                    "x1": 455.0,
+                    "y1": 417.0,
+                    "x2": 637.0,
+                    "y2": 417.0,
+                    "color": "#7F8C8D",
+                    "width": 2
+                  },
+                  {
+                    "type": "line",
+                    "id": "w2_2",
+                    "x1": 444.2,
+                    "y1": 631.3,
+                    "x2": 647.8,
+                    "y2": 444.7,
+                    "color": "#7F8C8D",
+                    "width": 2
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lab_w2",
+                "text": "$W_2$",
+                "at": {
+                  "near": "w2",
+                  "side": "below"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_out",
+                "text": "sortie",
+                "at": {
+                  "near": "yc",
+                  "side": "below"
+                },
+                "size": "s",
+                "color": "#5D6D7E"
               }
             }
           ]
         },
         {
-          "say": "Enfin, la perte L mesure l'erreur : la moitié du carré de l'écart entre prédiction et cible.",
+          "say": "La sortie est comparée à la cible y : leur écart donne la perte L.",
           "do": [
             {
               "do": "draw",
               "el": {
-                "type": "math",
-                "id": "f_loss",
-                "tex": "L = \\frac{1}{2}(\\hat{y} - y)^2",
+                "type": "line",
+                "id": "lossl",
+                "x1": 719.0,
+                "y1": 417.0,
+                "x2": 802.0,
+                "y2": 417.0,
+                "color": "#7F8C8D",
+                "width": 2
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "rect",
+                "id": "lossb",
+                "x": 810.0,
+                "y": 384.0,
+                "w": 88.0,
+                "h": 66.0,
+                "rx": 8,
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "losst",
+                "text": "L",
+                "at": {
+                  "center": [
+                    854.0,
+                    417.0
+                  ]
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_tgt",
+                "text": "cible y",
+                "at": {
+                  "near": "lossb",
+                  "side": "below"
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Dans la passe avant, le signal circule de gauche à droite, des entrées jusqu'à la perte.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "fwd",
+                "text": "passe avant : x → h → ŷ → L",
                 "at": {
                   "zone": "calc1"
                 },
-                "color": "#B05B00"
+                "color": "#5D6D7E"
+              }
+            },
+            {
+              "do": "highlight",
+              "id": "w1"
+            },
+            {
+              "do": "highlight",
+              "id": "w2"
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "x1c",
+            "x1t"
+          ],
+          "why": "le nom du neurone est dans son cercle"
+        },
+        {
+          "ids": [
+            "x2c",
+            "x2t"
+          ],
+          "why": "le nom du neurone est dans son cercle"
+        },
+        {
+          "ids": [
+            "h1c",
+            "h1t"
+          ],
+          "why": "le nom du neurone est dans son cercle"
+        },
+        {
+          "ids": [
+            "h2c",
+            "h2t"
+          ],
+          "why": "le nom du neurone est dans son cercle"
+        },
+        {
+          "ids": [
+            "h3c",
+            "h3t"
+          ],
+          "why": "le nom du neurone est dans son cercle"
+        },
+        {
+          "ids": [
+            "yc",
+            "yt"
+          ],
+          "why": "le nom du neurone est dans son cercle"
+        },
+        {
+          "ids": [
+            "lossb",
+            "losst"
+          ],
+          "why": "le nom de la perte est dans sa boîte"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Pour apprendre, il faut savoir comment chaque poids fait varier la perte : c'est son gradient.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "goal",
+                "tex": "\\frac{\\partial L}{\\partial W_1}\\quad\\text{et}\\quad\\frac{\\partial L}{\\partial W_2}",
+                "at": {
+                  "zone": "calc1"
+                }
               }
             }
           ]
+        },
+        {
+          "say": "Le calcul part de la perte : on regarde d'abord l'erreur commise par la sortie.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "g0",
+                "x1": 798.0,
+                "y1": 417.0,
+                "x2": 723.0,
+                "y2": 417.0,
+                "color": "#C0392B",
+                "width": 3
+              }
+            },
+            {
+              "do": "highlight",
+              "id": "yc"
+            }
+          ]
+        },
+        {
+          "say": "Puis l'erreur remonte les liaisons de W deux : on obtient le gradient de ces poids.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "group",
+                "id": "g2",
+                "items": [
+                  {
+                    "type": "arrow",
+                    "id": "g2_0",
+                    "x1": 636.4,
+                    "y1": 378.9,
+                    "x2": 462.1,
+                    "y2": 219.1,
+                    "color": "#C0392B",
+                    "width": 3
+                  },
+                  {
+                    "type": "arrow",
+                    "id": "g2_1",
+                    "x1": 621.6,
+                    "y1": 417.0,
+                    "x2": 479.2,
+                    "y2": 417.0,
+                    "color": "#C0392B",
+                    "width": 3
+                  },
+                  {
+                    "type": "arrow",
+                    "id": "g2_2",
+                    "x1": 636.4,
+                    "y1": 455.1,
+                    "x2": 462.1,
+                    "y2": 614.9,
+                    "color": "#C0392B",
+                    "width": 3
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Chaque neurone caché reçoit sa part d'erreur, multipliée par la pente de son activation.",
+          "do": [
+            {
+              "do": "highlight",
+              "id": "h1c"
+            },
+            {
+              "do": "highlight",
+              "id": "h2c"
+            },
+            {
+              "do": "highlight",
+              "id": "h3c"
+            }
+          ]
+        },
+        {
+          "say": "Enfin l'erreur remonte jusqu'aux poids W un : c'est la passe arrière, de droite à gauche.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "group",
+                "id": "g1",
+                "items": [
+                  {
+                    "type": "arrow",
+                    "id": "g1_0",
+                    "x1": 361.9,
+                    "y1": 196.7,
+                    "x2": 210.2,
+                    "y2": 259.9,
+                    "color": "#C0392B",
+                    "width": 3
+                  },
+                  {
+                    "type": "arrow",
+                    "id": "g1_1",
+                    "x1": 363.6,
+                    "y1": 391.8,
+                    "x2": 208.3,
+                    "y2": 314.2,
+                    "color": "#C0392B",
+                    "width": 3
+                  },
+                  {
+                    "type": "arrow",
+                    "id": "g1_2",
+                    "x1": 381.5,
+                    "y1": 612.9,
+                    "x2": 187.6,
+                    "y2": 338.3,
+                    "color": "#C0392B",
+                    "width": 3
+                  },
+                  {
+                    "type": "arrow",
+                    "id": "g1_3",
+                    "x1": 381.5,
+                    "y1": 221.1,
+                    "x2": 187.6,
+                    "y2": 495.7,
+                    "color": "#C0392B",
+                    "width": 3
+                  },
+                  {
+                    "type": "arrow",
+                    "id": "g1_4",
+                    "x1": 363.6,
+                    "y1": 442.2,
+                    "x2": 208.3,
+                    "y2": 519.8,
+                    "color": "#C0392B",
+                    "width": 3
+                  },
+                  {
+                    "type": "arrow",
+                    "id": "g1_5",
+                    "x1": 361.9,
+                    "y1": 637.3,
+                    "x2": 210.2,
+                    "y2": 574.1,
+                    "color": "#C0392B",
+                    "width": 3
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "bwd",
+                "text": "passe arrière : L → ŷ → h → x",
+                "at": {
+                  "zone": "calc1"
+                },
+                "color": "#C0392B"
+              }
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "g0",
+            "lossl"
+          ],
+          "why": "le gradient remonte le long de la liaison"
+        },
+        {
+          "ids": [
+            "g2",
+            "w2"
+          ],
+          "why": "les gradients remontent le long des liaisons"
+        },
+        {
+          "ids": [
+            "g1",
+            "w1"
+          ],
+          "why": "les gradients remontent le long des liaisons"
         }
       ]
     },
@@ -283,34 +830,37 @@
       "kind": "question",
       "beats": [
         {
-          "say": "Avant de dériver, une prédiction : pour calculer tous les gradients, on commence par quelle couche ?",
-          "do": []
+          "say": "À toi : avant de calculer quoi que ce soit, une question sur l'ordre des calculs."
         }
       ],
       "question": {
-        "ask": "Par quelle couche commencer le calcul ?",
+        "ask": "Pour obtenir le gradient de $W_1$, que faut-il connaître d'abord ?",
         "at": {
           "zone": "q1"
         },
+        "choices": [
+          "l'erreur de la sortie",
+          "seulement l'entrée x",
+          "rien de plus"
+        ],
         "answer": {
           "type": "choice",
-          "index": 1
+          "index": 0
         },
-        "choices": [
-          "l'entrée",
-          "la sortie",
-          "toutes à la fois"
-        ],
         "hints": [
-          "Où connaît-on directement l'erreur commise par le réseau ?"
+          "Suis les flèches rouges : d'où part le calcul ?"
         ],
         "solution": [
           {
-            "say": "Par la sortie : c'est là qu'on connaît l'erreur, et chaque couche a besoin du gradient de la suivante.",
+            "say": "L'erreur de la sortie : le gradient de W un se construit avec celui qui revient de la sortie.",
             "do": [
               {
-                "do": "point",
-                "id": "f_loss"
+                "do": "highlight",
+                "id": "g0"
+              },
+              {
+                "do": "highlight",
+                "id": "g1"
               }
             ]
           }
@@ -324,24 +874,31 @@
         "id": "b2",
         "zones": [
           {
-            "id": "calc2",
-            "x": 824,
+            "id": "fwdz",
+            "x": 576,
             "y": 196,
-            "w": 752,
+            "w": 480,
+            "h": 608
+          },
+          {
+            "id": "bwdz",
+            "x": 1080,
+            "y": 196,
+            "w": 496,
             "h": 608
           }
         ]
       },
       "beats": [
         {
-          "say": "Maintenant on remonte le réseau. On part de la sortie, là où l'erreur est connue.",
+          "say": "Écrivons tout cela, en gardant le réseau sous les yeux.",
           "do": [
             {
               "do": "draw",
               "el": {
                 "type": "text",
                 "id": "title2",
-                "text": "La passe arrière",
+                "text": "Les formules",
                 "at": {
                   "zone": "title"
                 },
@@ -351,211 +908,684 @@
             {
               "do": "draw",
               "el": {
-                "type": "tree",
-                "id": "net2",
-                "kind": "network",
-                "x": 60,
-                "y": 240,
-                "layers": [
-                  2,
-                  3,
-                  1
-                ],
-                "layer_labels": [
-                  "entrée x",
-                  "couche cachée h",
-                  "sortie ŷ"
-                ],
+                "type": "circle",
+                "id": "bx1c",
+                "cx": 50.0,
+                "cy": 370.0,
+                "r": 21,
                 "color": "#34495E"
-              }
-            },
-            {
-              "do": "highlight",
-              "id": "net2.l2"
-            }
-          ]
-        },
-        {
-          "say": "À la sortie, la dérivée de la perte par rapport à y chapeau est simplement l'écart : on l'appelle delta deux.",
-          "do": [
-            {
-              "do": "draw",
-              "el": {
-                "type": "math",
-                "id": "d2",
-                "tex": "\\delta_2 = \\frac{\\partial L}{\\partial \\hat{y}} = \\hat{y} - y",
-                "at": {
-                  "zone": "calc2"
-                },
-                "color": "#C0392B"
-              }
-            }
-          ]
-        },
-        {
-          "say": "Le gradient des poids de sortie vaut delta deux fois h transposé : h, c'est l'entrée de cette couche.",
-          "do": [
-            {
-              "do": "draw",
-              "el": {
-                "type": "math",
-                "id": "gw2",
-                "tex": "\\frac{\\partial L}{\\partial W_2} = \\delta_2\\, h^{T}",
-                "at": {
-                  "zone": "calc2"
-                },
-                "color": "#008343"
-              }
-            }
-          ]
-        },
-        {
-          "say": "Puis le signal d'erreur remonte, de la sortie jusqu'à la couche cachée.",
-          "do": [
-            {
-              "do": "draw",
-              "el": {
-                "type": "arrow",
-                "id": "back",
-                "x1": 700,
-                "y1": 730,
-                "x2": "700 - 620 * p",
-                "y2": 730,
-                "color": "#C0392B",
-                "width": 4,
-                "role": "force"
               }
             },
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "back_lbl",
-                "text": "gradient de l'erreur",
+                "id": "bx1t",
+                "text": "$x_1$",
                 "at": {
-                  "near": "back",
-                  "side": "below",
-                  "gap": 8
+                  "center": [
+                    50.0,
+                    370.0
+                  ]
                 },
-                "size": "s",
+                "size": "s"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "id": "bx2c",
+                "cx": 50.0,
+                "cy": 538.0,
+                "r": 21,
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "bx2t",
+                "text": "$x_2$",
+                "at": {
+                  "center": [
+                    50.0,
+                    538.0
+                  ]
+                },
+                "size": "s"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "id": "bh1c",
+                "cx": 218.0,
+                "cy": 300.0,
+                "r": 21,
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "bh1t",
+                "text": "$h_1$",
+                "at": {
+                  "center": [
+                    218.0,
+                    300.0
+                  ]
+                },
+                "size": "s"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "id": "bh2c",
+                "cx": 218.0,
+                "cy": 454.0,
+                "r": 21,
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "bh2t",
+                "text": "$h_2$",
+                "at": {
+                  "center": [
+                    218.0,
+                    454.0
+                  ]
+                },
+                "size": "s"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "id": "bh3c",
+                "cx": 218.0,
+                "cy": 608.0,
+                "r": 21,
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "bh3t",
+                "text": "$h_3$",
+                "at": {
+                  "center": [
+                    218.0,
+                    608.0
+                  ]
+                },
+                "size": "s"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Je redessine les liaisons, la sortie et la perte.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "group",
+                "id": "bw1",
+                "items": [
+                  {
+                    "type": "line",
+                    "id": "bw1_0",
+                    "x1": 82.3,
+                    "y1": 356.5,
+                    "x2": 185.7,
+                    "y2": 313.5,
+                    "color": "#7F8C8D",
+                    "width": 2
+                  },
+                  {
+                    "type": "line",
+                    "id": "bw1_1",
+                    "x1": 81.3,
+                    "y1": 385.7,
+                    "x2": 186.7,
+                    "y2": 438.3,
+                    "color": "#7F8C8D",
+                    "width": 2
+                  },
+                  {
+                    "type": "line",
+                    "id": "bw1_2",
+                    "x1": 70.2,
+                    "y1": 398.6,
+                    "x2": 197.8,
+                    "y2": 579.4,
+                    "color": "#7F8C8D",
+                    "width": 2
+                  },
+                  {
+                    "type": "line",
+                    "id": "bw1_3",
+                    "x1": 70.2,
+                    "y1": 509.4,
+                    "x2": 197.8,
+                    "y2": 328.6,
+                    "color": "#7F8C8D",
+                    "width": 2
+                  },
+                  {
+                    "type": "line",
+                    "id": "bw1_4",
+                    "x1": 81.3,
+                    "y1": 522.3,
+                    "x2": 186.7,
+                    "y2": 469.7,
+                    "color": "#7F8C8D",
+                    "width": 2
+                  },
+                  {
+                    "type": "line",
+                    "id": "bw1_5",
+                    "x1": 82.3,
+                    "y1": 551.5,
+                    "x2": 185.7,
+                    "y2": 594.5,
+                    "color": "#7F8C8D",
+                    "width": 2
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "id": "byc",
+                "cx": 386.0,
+                "cy": 454.0,
+                "r": 21,
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "byt",
+                "text": "$\\hat y$",
+                "at": {
+                  "center": [
+                    386.0,
+                    454.0
+                  ]
+                },
+                "size": "s"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "group",
+                "id": "bw2",
+                "items": [
+                  {
+                    "type": "line",
+                    "id": "bw2_0",
+                    "x1": 243.8,
+                    "y1": 323.7,
+                    "x2": 360.2,
+                    "y2": 430.3,
+                    "color": "#7F8C8D",
+                    "width": 2
+                  },
+                  {
+                    "type": "line",
+                    "id": "bw2_1",
+                    "x1": 253.0,
+                    "y1": 454.0,
+                    "x2": 351.0,
+                    "y2": 454.0,
+                    "color": "#7F8C8D",
+                    "width": 2
+                  },
+                  {
+                    "type": "line",
+                    "id": "bw2_2",
+                    "x1": 243.8,
+                    "y1": 584.3,
+                    "x2": 360.2,
+                    "y2": 477.7,
+                    "color": "#7F8C8D",
+                    "width": 2
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "blossl",
+                "x1": 421.0,
+                "y1": 454.0,
+                "x2": 462.0,
+                "y2": 454.0,
+                "color": "#7F8C8D",
+                "width": 2
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "rect",
+                "id": "blossb",
+                "x": 470.0,
+                "y": 433.0,
+                "w": 56.0,
+                "h": 42.0,
+                "rx": 8,
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "blosst",
+                "text": "L",
+                "at": {
+                  "center": [
+                    498.0,
+                    454.0
+                  ]
+                },
+                "size": "s"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Passe avant : une combinaison linéaire, puis l'activation sigma, puis la sortie.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "hfwd",
+                "text": "Passe avant",
+                "at": {
+                  "zone": "fwdz"
+                },
+                "color": "#5D6D7E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "f_z",
+                "tex": "z = W_1 x + b_1",
+                "at": {
+                  "zone": "fwdz"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "f_h",
+                "tex": "h = \\sigma(z)",
+                "at": {
+                  "zone": "fwdz"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "f_y",
+                "tex": "\\hat y = W_2 h + b_2",
+                "at": {
+                  "zone": "fwdz"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "La perte mesure l'écart à la cible ; ici, c'est l'erreur quadratique.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "f_l",
+                "tex": "L = \\frac{1}{2}\\,\\lVert \\hat y - y \\rVert^2",
+                "at": {
+                  "zone": "fwdz"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "Passe arrière : on part de l'erreur de sortie, delta deux, qui donne le gradient de W deux.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "hbwd",
+                "text": "Passe arrière",
+                "at": {
+                  "zone": "bwdz"
+                },
                 "color": "#C0392B"
               }
             },
             {
-              "do": "animate",
-              "var": "p",
-              "to": 0.5,
-              "dur": 3
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "f_d2",
+                "tex": "\\delta_2 = \\hat y - y",
+                "at": {
+                  "zone": "bwdz"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "f_gw2",
+                "tex": "\\frac{\\partial L}{\\partial W_2} = \\delta_2\\, h^{\\top}",
+                "at": {
+                  "zone": "bwdz"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "bg0",
+                "x1": 458.0,
+                "y1": 454.0,
+                "x2": 425.0,
+                "y2": 454.0,
+                "color": "#C0392B",
+                "width": 3
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "group",
+                "id": "bg2",
+                "items": [
+                  {
+                    "type": "arrow",
+                    "id": "bg2_0",
+                    "x1": 353.0,
+                    "y1": 423.7,
+                    "x2": 255.2,
+                    "y2": 334.1,
+                    "color": "#C0392B",
+                    "width": 3
+                  },
+                  {
+                    "type": "arrow",
+                    "id": "bg2_1",
+                    "x1": 341.2,
+                    "y1": 454.0,
+                    "x2": 268.4,
+                    "y2": 454.0,
+                    "color": "#C0392B",
+                    "width": 3
+                  },
+                  {
+                    "type": "arrow",
+                    "id": "bg2_2",
+                    "x1": 353.0,
+                    "y1": 484.3,
+                    "x2": 255.2,
+                    "y2": 573.9,
+                    "color": "#C0392B",
+                    "width": 3
+                  }
+                ]
+              }
             }
           ]
+        },
+        {
+          "say": "Pour la couche cachée, delta deux repasse par W deux transposée, puis on multiplie par sigma prime de z.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "f_d1",
+                "tex": "\\delta_1 = (W_2^{\\top}\\delta_2) \\odot \\sigma'(z)",
+                "at": {
+                  "zone": "bwdz"
+                }
+              }
+            },
+            {
+              "do": "highlight",
+              "id": "bh1c"
+            },
+            {
+              "do": "highlight",
+              "id": "bh2c"
+            },
+            {
+              "do": "highlight",
+              "id": "bh3c"
+            }
+          ]
+        },
+        {
+          "say": "Et le gradient de W un a la même forme : delta un fois l'entrée transposée.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "f_gw1",
+                "tex": "\\frac{\\partial L}{\\partial W_1} = \\delta_1\\, x^{\\top}",
+                "at": {
+                  "zone": "bwdz"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "group",
+                "id": "bg1",
+                "items": [
+                  {
+                    "type": "arrow",
+                    "id": "bg1_0",
+                    "x1": 176.6,
+                    "y1": 317.2,
+                    "x2": 96.5,
+                    "y2": 350.6,
+                    "color": "#C0392B",
+                    "width": 3
+                  },
+                  {
+                    "type": "arrow",
+                    "id": "bg1_1",
+                    "x1": 177.9,
+                    "y1": 434.0,
+                    "x2": 95.1,
+                    "y2": 392.5,
+                    "color": "#C0392B",
+                    "width": 3
+                  },
+                  {
+                    "type": "arrow",
+                    "id": "bg1_2",
+                    "x1": 192.2,
+                    "y1": 571.4,
+                    "x2": 79.1,
+                    "y2": 411.2,
+                    "color": "#C0392B",
+                    "width": 3
+                  },
+                  {
+                    "type": "arrow",
+                    "id": "bg1_3",
+                    "x1": 192.2,
+                    "y1": 336.6,
+                    "x2": 79.1,
+                    "y2": 496.8,
+                    "color": "#C0392B",
+                    "width": 3
+                  },
+                  {
+                    "type": "arrow",
+                    "id": "bg1_4",
+                    "x1": 177.9,
+                    "y1": 474.0,
+                    "x2": 95.1,
+                    "y2": 515.5,
+                    "color": "#C0392B",
+                    "width": 3
+                  },
+                  {
+                    "type": "arrow",
+                    "id": "bg1_5",
+                    "x1": 176.6,
+                    "y1": 590.8,
+                    "x2": 96.5,
+                    "y2": 557.4,
+                    "color": "#C0392B",
+                    "width": 3
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "bx1c",
+            "bx1t"
+          ],
+          "why": "le nom du neurone est dans son cercle"
+        },
+        {
+          "ids": [
+            "bx2c",
+            "bx2t"
+          ],
+          "why": "le nom du neurone est dans son cercle"
+        },
+        {
+          "ids": [
+            "bh1c",
+            "bh1t"
+          ],
+          "why": "le nom du neurone est dans son cercle"
+        },
+        {
+          "ids": [
+            "bh2c",
+            "bh2t"
+          ],
+          "why": "le nom du neurone est dans son cercle"
+        },
+        {
+          "ids": [
+            "bh3c",
+            "bh3t"
+          ],
+          "why": "le nom du neurone est dans son cercle"
+        },
+        {
+          "ids": [
+            "byc",
+            "byt"
+          ],
+          "why": "le nom du neurone est dans son cercle"
+        },
+        {
+          "ids": [
+            "blossb",
+            "blosst"
+          ],
+          "why": "le nom de la perte est dans sa boîte"
+        },
+        {
+          "ids": [
+            "bg0",
+            "blossl"
+          ],
+          "why": "le gradient remonte le long de la liaison"
+        },
+        {
+          "ids": [
+            "bg2",
+            "bw2"
+          ],
+          "why": "les gradients remontent le long des liaisons"
+        },
+        {
+          "ids": [
+            "bg1",
+            "bw1"
+          ],
+          "why": "les gradients remontent le long des liaisons"
         }
       ]
     },
     {
       "id": "s5",
       "kind": "explain",
-      "beats": [
-        {
-          "say": "Pour la couche cachée, on renvoie delta deux en arrière, à travers les poids W deux transposés.",
-          "do": [
-            {
-              "do": "highlight",
-              "id": "net2.l1"
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "math",
-                "id": "d1",
-                "tex": "\\delta_1 = (W_2^{T}\\,\\delta_2) \\circ \\sigma'(z_1)",
-                "at": {
-                  "zone": "calc2"
-                },
-                "color": "#C0392B"
-              }
-            }
-          ]
-        },
-        {
-          "say": "Puis on multiplie terme à terme par sigma prime de z un : la pente de l'activation, calculée à l'aller.",
-          "do": [
-            {
-              "do": "point",
-              "id": "d1"
-            }
-          ]
-        },
-        {
-          "say": "Même recette qu'à la sortie : delta un fois x transposé donne le gradient des poids W un.",
-          "do": [
-            {
-              "do": "draw",
-              "el": {
-                "type": "math",
-                "id": "gw1",
-                "tex": "\\frac{\\partial L}{\\partial W_1} = \\delta_1\\, x^{T}",
-                "at": {
-                  "zone": "calc2"
-                },
-                "color": "#008343"
-              }
-            },
-            {
-              "do": "animate",
-              "var": "p",
-              "to": 1,
-              "dur": 3
-            },
-            {
-              "do": "highlight",
-              "id": "net2.l0"
-            }
-          ]
-        },
-        {
-          "say": "Chaque couche réutilise le delta de la suivante : on ne recalcule jamais tout depuis le début.",
-          "do": [
-            {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "recipe",
-                "text": "gradient = $\\delta$ de la couche × son entrée",
-                "at": {
-                  "zone": "calc2"
-                },
-                "color": "#008343"
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "s6",
-      "kind": "question",
       "board": {
         "id": "b3",
         "zones": [
           {
             "id": "calc3",
-            "x": 824,
-            "y": 196,
-            "w": 752,
-            "h": 460
+            "x": 24,
+            "y": 520,
+            "w": 736,
+            "h": 284
           },
           {
             "id": "q3",
-            "x": 824,
-            "y": 672,
-            "w": 752,
-            "h": 132
+            "x": 800,
+            "y": 520,
+            "w": 776,
+            "h": 284
           }
         ]
       },
       "beats": [
         {
-          "say": "Passons aux nombres, avec un neurone par couche et l'activation ReLU.",
+          "say": "Calculons à la main sur un réseau minuscule : un neurone par couche, avec une ReLU.",
           "do": [
             {
               "do": "draw",
@@ -573,24 +1603,23 @@
               "do": "draw",
               "el": {
                 "type": "circle",
-                "id": "nx3",
-                "cx": 120,
-                "cy": 380,
-                "r": 44,
-                "color": "#34495E",
-                "fill": "#EBF5FB"
+                "id": "cxc",
+                "cx": 160,
+                "cy": 330,
+                "r": 38,
+                "color": "#34495E"
               }
             },
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "lnx3",
+                "id": "cxt",
                 "text": "x",
                 "at": {
                   "center": [
-                    120,
-                    380
+                    160,
+                    330
                   ]
                 }
               }
@@ -599,24 +1628,23 @@
               "do": "draw",
               "el": {
                 "type": "circle",
-                "id": "nh3",
-                "cx": 380,
-                "cy": 380,
-                "r": 44,
-                "color": "#34495E",
-                "fill": "#EBF5FB"
+                "id": "chc",
+                "cx": 600,
+                "cy": 330,
+                "r": 38,
+                "color": "#34495E"
               }
             },
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "lnh3",
+                "id": "cht",
                 "text": "h",
                 "at": {
                   "center": [
-                    380,
-                    380
+                    600,
+                    330
                   ]
                 }
               }
@@ -625,54 +1653,81 @@
               "do": "draw",
               "el": {
                 "type": "circle",
-                "id": "ny3",
-                "cx": 640,
-                "cy": 380,
-                "r": 44,
-                "color": "#34495E",
-                "fill": "#EBF5FB"
+                "id": "cyc",
+                "cx": 1040,
+                "cy": 330,
+                "r": 38,
+                "color": "#34495E"
               }
             },
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "lny3",
-                "text": "$\\hat{y}$",
+                "id": "cyt",
+                "text": "ŷ",
                 "at": {
                   "center": [
-                    640,
-                    380
+                    1040,
+                    330
                   ]
                 }
               }
-            }
-          ]
-        },
-        {
-          "say": "Les poids valent zéro virgule cinq puis trois ; l'entrée vaut deux et la cible vaut un.",
-          "do": [
+            },
             {
               "do": "draw",
               "el": {
                 "type": "line",
-                "id": "e13",
-                "x1": 180,
-                "y1": 380,
-                "x2": 320,
-                "y2": 380,
-                "color": "#34495E"
+                "id": "ce1",
+                "x1": 206,
+                "y1": 330,
+                "x2": 554,
+                "y2": 330,
+                "color": "#7F8C8D",
+                "width": 2
               }
             },
             {
               "do": "draw",
               "el": {
                 "type": "line",
-                "id": "e23",
-                "x1": 440,
-                "y1": 380,
-                "x2": 580,
-                "y2": 380,
+                "id": "ce2",
+                "x1": 646,
+                "y1": 330,
+                "x2": 994,
+                "y2": 330,
+                "color": "#7F8C8D",
+                "width": 2
+              }
+            }
+          ]
+        },
+        {
+          "say": "Les poids valent zéro virgule cinq et trois ; l'entrée vaut deux et la cible un.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "ce3",
+                "x1": 1086,
+                "y1": 330,
+                "x2": 1282,
+                "y2": 330,
+                "color": "#7F8C8D",
+                "width": 2
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "rect",
+                "id": "clossb",
+                "x": 1290,
+                "y": 295,
+                "w": 120,
+                "h": 70,
+                "rx": 8,
                 "color": "#34495E"
               }
             },
@@ -680,43 +1735,50 @@
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "we13",
+                "id": "closst",
+                "text": "L",
+                "at": {
+                  "center": [
+                    1350,
+                    330
+                  ]
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "cw1",
                 "text": "$w_1 = 0{,}5$",
                 "at": {
-                  "near": "e13",
+                  "near": "ce1",
                   "side": "above",
                   "gap": 12
-                },
-                "size": "s"
+                }
               }
             },
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "we23",
+                "id": "cw2",
                 "text": "$w_2 = 3$",
                 "at": {
-                  "near": "e23",
+                  "near": "ce2",
                   "side": "above",
                   "gap": 12
-                },
-                "size": "s"
+                }
               }
-            }
-          ]
-        },
-        {
-          "say": "La passe avant donne z égal à un, h égal à un, et une prédiction de trois.",
-          "do": [
+            },
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "vx3",
+                "id": "cxv",
                 "text": "x = 2",
                 "at": {
-                  "near": "nx3",
+                  "near": "cxc",
                   "side": "below",
                   "gap": 12
                 },
@@ -727,69 +1789,12 @@
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "vh3",
-                "text": "z = 1, h = 1",
+                "id": "ctg",
+                "text": "cible y = 1",
                 "at": {
-                  "near": "nh3",
+                  "near": "clossb",
                   "side": "below",
                   "gap": 12
-                },
-                "size": "s",
-                "checks": [
-                  {
-                    "expr": "w1 * x0",
-                    "value": 1
-                  },
-                  {
-                    "expr": "max(w1 * x0, 0)",
-                    "value": 1
-                  }
-                ]
-              }
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "vy3",
-                "text": "$\\hat{y} = 3$",
-                "at": {
-                  "near": "ny3",
-                  "side": "below",
-                  "gap": 12
-                },
-                "size": "s",
-                "checks": [
-                  {
-                    "expr": "w2 * max(w1 * x0, 0)",
-                    "value": 3
-                  }
-                ]
-              }
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "vt3",
-                "text": "y = 1",
-                "at": {
-                  "near": "ny3",
-                  "side": "right",
-                  "gap": 16
-                },
-                "size": "s",
-                "color": "#8E44AD"
-              }
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "relu",
-                "text": "ReLU(z) = max(0, z) ; ReLU′(z) = 1 si z > 0",
-                "at": {
-                  "zone": "calc3"
                 },
                 "size": "s",
                 "color": "#5D6D7E"
@@ -798,22 +1803,28 @@
           ]
         },
         {
-          "say": "La perte vaut donc deux. Les gradients remontent maintenant de la sortie vers l'entrée.",
+          "say": "Passe avant : z vaut un, la ReLU le laisse passer, et la sortie vaut trois.",
           "do": [
             {
               "do": "draw",
               "el": {
-                "type": "math",
-                "id": "loss3",
-                "tex": "L = \\frac{1}{2}(\\hat{y} - y)^2 = 2",
+                "type": "text",
+                "id": "chv",
+                "text": "z = 1, h = 1",
                 "at": {
-                  "zone": "calc3"
+                  "near": "chc",
+                  "side": "below",
+                  "gap": 12
                 },
-                "color": "#B05B00",
+                "size": "s",
                 "checks": [
                   {
-                    "expr": "0.5 * (w2 * max(w1 * x0, 0) - y0)^2",
-                    "value": 2
+                    "expr": "w1 * xin",
+                    "value": 1
+                  },
+                  {
+                    "expr": "max(w1 * xin, 0)",
+                    "value": 1
                   }
                 ]
               }
@@ -821,87 +1832,221 @@
             {
               "do": "draw",
               "el": {
-                "type": "arrow",
-                "id": "ba3",
-                "x1": 630,
-                "y1": 530,
-                "x2": 410,
-                "y2": 530,
-                "color": "#C0392B",
-                "width": 4,
-                "role": "force"
-              }
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "arrow",
-                "id": "bb3",
-                "x1": 370,
-                "y1": 530,
-                "x2": 130,
-                "y2": 530,
-                "color": "#C0392B",
-                "width": 4,
-                "role": "force"
+                "type": "text",
+                "id": "crelu",
+                "text": "σ = ReLU",
+                "at": {
+                  "near": "chv",
+                  "side": "below",
+                  "gap": 12
+                },
+                "size": "s",
+                "color": "#5D6D7E"
               }
             },
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "lba3",
-                "text": "$\\delta_2$",
+                "id": "cyv",
+                "text": "ŷ = 3",
                 "at": {
-                  "near": "ba3",
+                  "near": "cyc",
                   "side": "below",
-                  "gap": 8
+                  "gap": 12
                 },
-                "color": "#C0392B"
-              }
-            },
-            {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "lbb3",
-                "text": "$\\delta_1$",
-                "at": {
-                  "near": "bb3",
-                  "side": "below",
-                  "gap": 8
-                },
-                "color": "#C0392B"
+                "size": "s",
+                "checks": [
+                  {
+                    "expr": "w2 * max(w1 * xin, 0)",
+                    "value": 3
+                  }
+                ]
               }
             }
           ]
         },
         {
-          "say": "À toi : avec les formules de la passe arrière, calcule la dérivée de L par rapport à w un.",
-          "do": []
+          "say": "La perte vaut un demi de trois moins un, au carré : deux.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "clv",
+                "text": "L = 2",
+                "at": {
+                  "near": "ctg",
+                  "side": "below",
+                  "gap": 12
+                },
+                "size": "s",
+                "checks": [
+                  {
+                    "expr": "0.5 * (w2 * max(w1 * xin, 0) - cible)^2",
+                    "value": 2
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Passe arrière : l'erreur de sortie, delta deux, vaut trois moins un, soit deux.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "cg3",
+                "x1": 1282,
+                "y1": 354,
+                "x2": 1090,
+                "y2": 354,
+                "color": "#C0392B",
+                "width": 3
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "cd2",
+                "text": "$\\delta_2 = \\hat y - y = 2$",
+                "at": {
+                  "near": "cyc",
+                  "side": "above",
+                  "gap": 12
+                },
+                "color": "#C0392B",
+                "checks": [
+                  {
+                    "expr": "(w2 * max(w1 * xin, 0) - cible)",
+                    "value": 2
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Le gradient de w deux, c'est delta deux fois h : deux fois un, donc deux.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "cg2",
+                "x1": 990,
+                "y1": 354,
+                "x2": 650,
+                "y2": 354,
+                "color": "#C0392B",
+                "width": 3
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "cgw2",
+                "text": "$\\frac{\\partial L}{\\partial w_2} = \\delta_2\\, h = 2$",
+                "at": {
+                  "near": "cg2",
+                  "side": "below",
+                  "gap": 12
+                },
+                "color": "#C0392B",
+                "checks": [
+                  {
+                    "expr": "(w2 * max(w1 * xin, 0) - cible) * max(w1 * xin, 0)",
+                    "value": 2
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Delta deux repasse par w deux, et la ReLU laisse passer car z est positif : delta un vaut six.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "cf_d1",
+                "tex": "\\delta_1 = w_2\\,\\delta_2\\,\\sigma'(z) = 3 \\times 2 \\times 1",
+                "at": {
+                  "zone": "calc3"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "cd1",
+                "text": "$\\delta_1 = 6$",
+                "at": {
+                  "near": "chc",
+                  "side": "above",
+                  "gap": 12
+                },
+                "color": "#C0392B",
+                "checks": [
+                  {
+                    "expr": "w2 * (w2 * max(w1 * xin, 0) - cible) * if(w1 * xin > 0, 1, 0)",
+                    "value": 6
+                  }
+                ]
+              }
+            }
+          ]
         }
       ],
       "overlaps": [
         {
           "ids": [
-            "lnx3",
-            "nx3"
+            "cxc",
+            "cxt"
           ],
-          "why": "le nom du neurone est écrit dans son cercle"
+          "why": "le nom du neurone est dans son cercle"
         },
         {
           "ids": [
-            "lnh3",
-            "nh3"
+            "chc",
+            "cht"
           ],
-          "why": "le nom du neurone est écrit dans son cercle"
+          "why": "le nom du neurone est dans son cercle"
         },
         {
           "ids": [
-            "lny3",
-            "ny3"
+            "cyc",
+            "cyt"
           ],
-          "why": "le nom du neurone est écrit dans son cercle"
+          "why": "le nom du neurone est dans son cercle"
+        },
+        {
+          "ids": [
+            "clossb",
+            "closst"
+          ],
+          "why": "le nom de la perte est dans sa boîte"
+        }
+      ]
+    },
+    {
+      "id": "s6",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "À toi : avec delta un et l'entrée, calcule le gradient du poids w un.",
+          "do": [
+            {
+              "do": "point",
+              "id": "cd1"
+            }
+          ]
         }
       ],
       "question": {
@@ -913,75 +2058,44 @@
           "type": "number",
           "value": 12,
           "tol": 0,
-          "expr": "w2 * (w2 * max(w1 * x0, 0) - y0) * x0"
+          "expr": "w2 * (w2 * max(w1 * xin, 0) - cible) * if(w1 * xin > 0, 1, 0) * xin"
         },
         "hints": [
-          "Commence par delta deux, l'écart entre la prédiction et la cible.",
-          "Puis delta un vaut w deux fois delta deux fois ReLU prime de z ; il reste à multiplier par x."
+          "Même forme qu'à la sortie : le delta de la couche fois ce qui entre dans la liaison.",
+          "Multiplie delta un par l'entrée x."
         ],
         "solution": [
           {
-            "say": "Delta deux, c'est l'écart : trois moins un, donc deux.",
+            "say": "Delta un fois x : six fois deux, soit douze.",
             "do": [
               {
                 "do": "draw",
                 "el": {
-                  "type": "math",
-                  "id": "s_d2",
-                  "tex": "\\delta_2 = \\hat{y} - y = 2",
-                  "at": {
-                    "zone": "calc3"
-                  },
+                  "type": "arrow",
+                  "id": "cg1",
+                  "x1": 550,
+                  "y1": 354,
+                  "x2": 210,
+                  "y2": 354,
                   "color": "#C0392B",
-                  "checks": [
-                    {
-                      "expr": "w2 * max(w1 * x0, 0) - y0",
-                      "value": 2
-                    }
-                  ]
+                  "width": 3
                 }
-              }
-            ]
-          },
-          {
-            "say": "Delta un : trois fois deux fois un, car z est positif, ce qui fait six.",
-            "do": [
+              },
               {
                 "do": "draw",
                 "el": {
-                  "type": "math",
-                  "id": "s_d1",
-                  "tex": "\\delta_1 = w_2\\,\\delta_2\\,\\mathrm{ReLU}'(z) = 6",
+                  "type": "text",
+                  "id": "cgw1",
+                  "text": "$\\frac{\\partial L}{\\partial w_1} = \\delta_1\\, x = 12$",
                   "at": {
-                    "zone": "calc3"
-                  },
-                  "color": "#C0392B",
-                  "checks": [
-                    {
-                      "expr": "w2 * (w2 * max(w1 * x0, 0) - y0)",
-                      "value": 6
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "say": "On multiplie par l'entrée x, égale à deux : le gradient de w un vaut douze.",
-            "do": [
-              {
-                "do": "draw",
-                "el": {
-                  "type": "math",
-                  "id": "s_g",
-                  "tex": "\\frac{\\partial L}{\\partial w_1} = \\delta_1\\, x = 12",
-                  "at": {
-                    "zone": "calc3"
+                    "near": "cg1",
+                    "side": "below",
+                    "gap": 12
                   },
                   "color": "#008343",
                   "checks": [
                     {
-                      "expr": "w2 * (w2 * max(w1 * x0, 0) - y0) * x0",
+                      "expr": "w2 * (w2 * max(w1 * xin, 0) - cible) * if(w1 * xin > 0, 1, 0) * xin",
                       "value": 12
                     }
                   ]
@@ -1000,30 +2114,30 @@
         "zones": [
           {
             "id": "calc4",
-            "x": 824,
-            "y": 196,
-            "w": 752,
-            "h": 340
+            "x": 24,
+            "y": 520,
+            "w": 736,
+            "h": 284
           },
           {
             "id": "q4",
-            "x": 824,
-            "y": 548,
-            "w": 752,
-            "h": 256
+            "x": 800,
+            "y": 520,
+            "w": 776,
+            "h": 284
           }
         ]
       },
       "beats": [
         {
-          "say": "Même réseau, mais cette fois le premier poids vaut moins zéro virgule cinq.",
+          "say": "Reprenons le même réseau, et faisons maintenant varier le poids w un.",
           "do": [
             {
               "do": "draw",
               "el": {
                 "type": "text",
                 "id": "title4",
-                "text": "Le piège de la dérivée nulle",
+                "text": "Le piège : le neurone éteint",
                 "at": {
                   "zone": "title"
                 },
@@ -1034,24 +2148,23 @@
               "do": "draw",
               "el": {
                 "type": "circle",
-                "id": "nx4",
-                "cx": 120,
-                "cy": 380,
-                "r": 44,
-                "color": "#34495E",
-                "fill": "#EBF5FB"
+                "id": "dxc",
+                "cx": 160,
+                "cy": 330,
+                "r": 38,
+                "color": "#34495E"
               }
             },
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "lnx4",
+                "id": "dxt",
                 "text": "x",
                 "at": {
                   "center": [
-                    120,
-                    380
+                    160,
+                    330
                   ]
                 }
               }
@@ -1060,24 +2173,23 @@
               "do": "draw",
               "el": {
                 "type": "circle",
-                "id": "nh4",
-                "cx": 380,
-                "cy": 380,
-                "r": 44,
-                "color": "#34495E",
-                "fill": "#EBF5FB"
+                "id": "dhc",
+                "cx": 600,
+                "cy": 330,
+                "r": 38,
+                "color": "#34495E"
               }
             },
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "lnh4",
+                "id": "dht",
                 "text": "h",
                 "at": {
                   "center": [
-                    380,
-                    380
+                    600,
+                    330
                   ]
                 }
               }
@@ -1086,54 +2198,96 @@
               "do": "draw",
               "el": {
                 "type": "circle",
-                "id": "ny4",
-                "cx": 640,
-                "cy": 380,
-                "r": 44,
-                "color": "#34495E",
-                "fill": "#EBF5FB"
+                "id": "dyc",
+                "cx": 1040,
+                "cy": 330,
+                "r": 38,
+                "color": "#34495E"
               }
             },
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "lny4",
-                "text": "$\\hat{y}$",
+                "id": "dyt",
+                "text": "ŷ",
                 "at": {
                   "center": [
-                    640,
-                    380
+                    1040,
+                    330
                   ]
                 }
               }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "de1",
+                "x1": 206,
+                "y1": 330,
+                "x2": 554,
+                "y2": 330,
+                "color": "#7F8C8D",
+                "width": 2
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "de2",
+                "x1": 646,
+                "y1": 330,
+                "x2": 994,
+                "y2": 330,
+                "color": "#7F8C8D",
+                "width": 2
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "de3",
+                "x1": 1086,
+                "y1": 330,
+                "x2": 1282,
+                "y2": 330,
+                "color": "#7F8C8D",
+                "width": 2
+              }
             }
           ]
         },
         {
-          "say": "Les autres données ne changent pas : w deux vaut trois, x vaut deux, la cible vaut un.",
+          "say": "Le neurone caché est allumé : il laisse passer le signal.",
           "do": [
             {
               "do": "draw",
               "el": {
-                "type": "line",
-                "id": "e14",
-                "x1": 180,
-                "y1": 380,
-                "x2": 320,
-                "y2": 380,
-                "color": "#34495E"
-              }
+                "type": "circle",
+                "id": "dglow",
+                "cx": 600,
+                "cy": 330,
+                "r": "4 + 28 * ha",
+                "color": "#B05B00",
+                "fill": "#FFE08A",
+                "fill_opacity": 0.8,
+                "width": 2
+              },
+              "fade": true
             },
             {
               "do": "draw",
               "el": {
-                "type": "line",
-                "id": "e24",
-                "x1": 440,
-                "y1": 380,
-                "x2": 580,
-                "y2": 380,
+                "type": "rect",
+                "id": "dlossb",
+                "x": 1290,
+                "y": 295,
+                "w": 120,
+                "h": 70,
+                "rx": 8,
                 "color": "#34495E"
               }
             },
@@ -1141,43 +2295,50 @@
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "we14",
-                "text": "$w_1 = -0{,}5$",
+                "id": "dlosst",
+                "text": "L",
                 "at": {
-                  "near": "e14",
+                  "center": [
+                    1350,
+                    330
+                  ]
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "dw1",
+                "text": "w₁ = {{w:1}}",
+                "at": {
+                  "near": "de1",
                   "side": "above",
                   "gap": 12
-                },
-                "size": "s"
+                }
               }
             },
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "we24",
+                "id": "dw2",
                 "text": "$w_2 = 3$",
                 "at": {
-                  "near": "e24",
+                  "near": "de2",
                   "side": "above",
                   "gap": 12
-                },
-                "size": "s"
+                }
               }
-            }
-          ]
-        },
-        {
-          "say": "Maintenant z devient négatif, donc ReLU renvoie zéro, et la prédiction tombe à zéro.",
-          "do": [
+            },
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "vx4",
+                "id": "dxv",
                 "text": "x = 2",
                 "at": {
-                  "near": "nx4",
+                  "near": "dxc",
                   "side": "below",
                   "gap": 12
                 },
@@ -1188,112 +2349,75 @@
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "vh4",
-                "text": "z = −1, h = 0",
+                "id": "dhv",
+                "text": "z = {{za:1}}, h = {{ha:1}}",
                 "at": {
-                  "near": "nh4",
+                  "near": "dhc",
                   "side": "below",
                   "gap": 12
                 },
-                "size": "s",
-                "checks": [
-                  {
-                    "expr": "w1n * x0",
-                    "value": -1
-                  },
-                  {
-                    "expr": "max(w1n * x0, 0)",
-                    "value": 0
-                  }
-                ]
+                "size": "s"
               }
             },
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "vy4",
-                "text": "$\\hat{y} = 0$",
+                "id": "dyv",
+                "text": "ŷ = {{w2 * ha:1}}",
                 "at": {
-                  "near": "ny4",
+                  "near": "dyc",
                   "side": "below",
                   "gap": 12
                 },
-                "size": "s",
-                "checks": [
-                  {
-                    "expr": "w2 * max(w1n * x0, 0)",
-                    "value": 0
-                  }
-                ]
+                "size": "s"
               }
             },
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "vt4",
-                "text": "y = 1",
+                "id": "dlv",
+                "text": "L = {{0.5 * (w2 * ha - cible)^2:1}}",
                 "at": {
-                  "near": "ny4",
-                  "side": "right",
-                  "gap": 16
+                  "near": "dlossb",
+                  "side": "below",
+                  "gap": 12
                 },
-                "size": "s",
-                "color": "#8E44AD"
+                "size": "s"
               }
             }
           ]
         },
         {
-          "say": "Piège fréquent : oublier le facteur sigma prime dans delta un. Regarde ce qu'il vaut ici.",
+          "say": "Faisons passer w un de zéro virgule cinq à moins zéro virgule cinq.",
           "do": [
             {
-              "do": "draw",
-              "el": {
-                "type": "text",
-                "id": "trap",
-                "text": "Piège : ne pas oublier le facteur $\\sigma'(z_1)$",
-                "at": {
-                  "zone": "calc4"
-                },
-                "color": "#B05B00"
-              }
+              "do": "animate",
+              "var": "w",
+              "to": -0.5,
+              "dur": 5
             }
           ]
-        }
-      ],
-      "overlaps": [
-        {
-          "ids": [
-            "lnx4",
-            "nx4"
-          ],
-          "why": "le nom du neurone est écrit dans son cercle"
         },
         {
-          "ids": [
-            "lnh4",
-            "nh4"
-          ],
-          "why": "le nom du neurone est écrit dans son cercle"
-        },
-        {
-          "ids": [
-            "lny4",
-            "ny4"
-          ],
-          "why": "le nom du neurone est écrit dans son cercle"
+          "say": "Regarde : z devient négatif, la ReLU renvoie zéro, et le neurone caché s'éteint.",
+          "do": [
+            {
+              "do": "point",
+              "id": "dhc"
+            },
+            {
+              "do": "highlight",
+              "id": "dhv"
+            }
+          ]
         }
       ],
       "question": {
-        "ask": "Avec $w_1 = -0{,}5$, combien vaut $\\frac{\\partial L}{\\partial w_1}$ ?",
+        "ask": "Avec $w_1 = -0{,}5$, que vaut $\\frac{\\partial L}{\\partial w_1}$ ?",
         "at": {
           "zone": "q4"
-        },
-        "answer": {
-          "type": "choice",
-          "index": 2
         },
         "choices": [
           "12",
@@ -1301,75 +2425,95 @@
           "0",
           "6"
         ],
+        "answer": {
+          "type": "choice",
+          "index": 2
+        },
         "hints": [
-          "Que vaut la pente de ReLU quand z est négatif ?"
+          "Regarde la pente de la ReLU quand z est négatif."
         ],
         "solution": [
           {
-            "say": "Delta deux vaut zéro moins un, soit moins un : l'erreur existe bien à la sortie.",
-            "do": [
-              {
-                "do": "draw",
-                "el": {
-                  "type": "math",
-                  "id": "s4_d2",
-                  "tex": "\\delta_2 = \\hat{y} - y = -1",
-                  "at": {
-                    "zone": "calc4"
-                  },
-                  "color": "#C0392B",
-                  "checks": [
-                    {
-                      "expr": "w2 * max(w1n * x0, 0) - y0",
-                      "value": -1
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "say": "Mais ReLU prime de moins un vaut zéro : delta un est nul, et le gradient de w un aussi.",
-            "do": [
-              {
-                "do": "draw",
-                "el": {
-                  "type": "math",
-                  "id": "s4_d1",
-                  "tex": "\\delta_1 = w_2\\,\\delta_2\\,\\mathrm{ReLU}'(-1) = 0",
-                  "at": {
-                    "zone": "calc4"
-                  },
-                  "color": "#C0392B",
-                  "checks": [
-                    {
-                      "expr": "w2 * (w2 * max(w1n * x0, 0) - y0) * if(w1n * x0 > 0, 1, 0)",
-                      "value": 0
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "say": "Le neurone caché ne laisse plus passer l'erreur : ses poids n'apprennent plus. On parle de neurone mort.",
+            "say": "Zéro : la pente de la ReLU est nulle pour z négatif, donc delta un s'annule et w un ne bouge plus.",
             "do": [
               {
                 "do": "draw",
                 "el": {
                   "type": "text",
-                  "id": "s4_dead",
-                  "text": "Neurone mort : $W_1$ ne bouge plus",
+                  "id": "dsol",
+                  "text": "$\\sigma'(z) = 0$ donc $\\frac{\\partial L}{\\partial w_1} = 0$",
                   "at": {
                     "zone": "calc4"
                   },
-                  "color": "#008343"
+                  "color": "#008343",
+                  "checks": [
+                    {
+                      "expr": "w2 * (w2 * max(wneg * xin, 0) - cible) * if(wneg * xin > 0, 1, 0) * xin",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "do": "draw",
+                "el": {
+                  "type": "text",
+                  "id": "dwarn",
+                  "text": "neurone mort : plus aucun gradient ne passe",
+                  "at": {
+                    "zone": "calc4"
+                  },
+                  "color": "#B05B00"
                 }
               }
             ]
           }
         ]
-      }
+      },
+      "overlaps": [
+        {
+          "ids": [
+            "dxc",
+            "dxt"
+          ],
+          "why": "le nom du neurone est dans son cercle"
+        },
+        {
+          "ids": [
+            "dhc",
+            "dht"
+          ],
+          "why": "le nom du neurone est dans son cercle"
+        },
+        {
+          "ids": [
+            "dyc",
+            "dyt"
+          ],
+          "why": "le nom du neurone est dans son cercle"
+        },
+        {
+          "ids": [
+            "dlossb",
+            "dlosst"
+          ],
+          "why": "le nom de la perte est dans sa boîte"
+        },
+        {
+          "ids": [
+            "dglow",
+            "dhc"
+          ],
+          "why": "le neurone allumé remplit son cercle"
+        },
+        {
+          "ids": [
+            "dglow",
+            "dht"
+          ],
+          "why": "le nom du neurone est sur sa lueur"
+        }
+      ]
     },
     {
       "id": "s8",
@@ -1378,24 +2522,31 @@
         "id": "b5",
         "zones": [
           {
-            "id": "calc5",
-            "x": 824,
-            "y": 196,
-            "w": 752,
-            "h": 608
+            "id": "sum1",
+            "x": 24,
+            "y": 520,
+            "w": 736,
+            "h": 284
+          },
+          {
+            "id": "sum2",
+            "x": 800,
+            "y": 520,
+            "w": 776,
+            "h": 284
           }
         ]
       },
       "beats": [
         {
-          "say": "Récapitulons sur le réseau : les gradients remontent de la sortie vers l'entrée.",
+          "say": "Récapitulons sur notre exemple, avec w un égal à zéro virgule cinq.",
           "do": [
             {
               "do": "draw",
               "el": {
                 "type": "text",
                 "id": "title5",
-                "text": "Ce qu'il faut retenir",
+                "text": "En résumé",
                 "at": {
                   "zone": "title"
                 },
@@ -1405,127 +2556,482 @@
             {
               "do": "draw",
               "el": {
-                "type": "tree",
-                "id": "net3",
-                "kind": "network",
-                "x": 60,
-                "y": 240,
-                "layers": [
-                  2,
-                  3,
-                  1
-                ],
-                "layer_labels": [
-                  "entrée x",
-                  "couche cachée h",
-                  "sortie ŷ"
-                ],
+                "type": "circle",
+                "id": "exc",
+                "cx": 160,
+                "cy": 330,
+                "r": 38,
                 "color": "#34495E"
               }
             },
             {
               "do": "draw",
               "el": {
-                "type": "arrow",
-                "id": "back5",
-                "x1": 700,
-                "y1": 730,
-                "x2": 80,
-                "y2": 730,
-                "color": "#C0392B",
-                "width": 4,
-                "role": "force"
-              }
-            },
-            {
-              "do": "draw",
-              "el": {
                 "type": "text",
-                "id": "back5_lbl",
-                "text": "gradients, couche par couche",
+                "id": "ext",
+                "text": "x",
                 "at": {
-                  "near": "back5",
-                  "side": "below",
-                  "gap": 8
-                },
-                "size": "s",
-                "color": "#C0392B"
-              }
-            }
-          ]
-        },
-        {
-          "say": "À chaque couche, le gradient des poids, c'est le delta de la couche fois son entrée.",
-          "do": [
-            {
-              "do": "draw",
-              "el": {
-                "type": "list",
-                "id": "recap",
-                "items": [
-                  "passe avant : on garde z et h",
-                  "passe arrière : $\\delta$ de la sortie à l'entrée",
-                  "gradient = $\\delta$ × entrée de la couche"
-                ],
-                "at": {
-                  "zone": "calc5"
+                  "center": [
+                    160,
+                    330
+                  ]
                 }
               }
-            }
-          ]
-        },
-        {
-          "say": "Ensuite, chaque poids fait un petit pas contre son gradient, avec le learning rate eta.",
-          "do": [
+            },
             {
               "do": "draw",
               "el": {
-                "type": "math",
-                "id": "upd",
-                "tex": "W \\leftarrow W - \\eta\\,\\frac{\\partial L}{\\partial W}",
-                "at": {
-                  "zone": "calc5"
-                },
-                "color": "#008343"
+                "type": "circle",
+                "id": "ehc",
+                "cx": 600,
+                "cy": 330,
+                "r": 38,
+                "color": "#34495E"
               }
             },
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "eta",
-                "text": "$\\eta$ : learning rate (taux d'apprentissage)",
+                "id": "eht",
+                "text": "h",
                 "at": {
-                  "zone": "calc5"
+                  "center": [
+                    600,
+                    330
+                  ]
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "id": "eyc",
+                "cx": 1040,
+                "cy": 330,
+                "r": 38,
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "eyt",
+                "text": "ŷ",
+                "at": {
+                  "center": [
+                    1040,
+                    330
+                  ]
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "ee1",
+                "x1": 206,
+                "y1": 330,
+                "x2": 554,
+                "y2": 330,
+                "color": "#7F8C8D",
+                "width": 2
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "ee2",
+                "x1": 646,
+                "y1": 330,
+                "x2": 994,
+                "y2": 330,
+                "color": "#7F8C8D",
+                "width": 2
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "ee3",
+                "x1": 1086,
+                "y1": 330,
+                "x2": 1282,
+                "y2": 330,
+                "color": "#7F8C8D",
+                "width": 2
+              }
+            }
+          ]
+        },
+        {
+          "say": "Passe avant : z et h valent un, la sortie trois, et la perte deux.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "rect",
+                "id": "elossb",
+                "x": 1290,
+                "y": 295,
+                "w": 120,
+                "h": 70,
+                "rx": 8,
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "elosst",
+                "text": "L",
+                "at": {
+                  "center": [
+                    1350,
+                    330
+                  ]
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "ew1",
+                "text": "$w_1 = 0{,}5$",
+                "at": {
+                  "near": "ee1",
+                  "side": "above",
+                  "gap": 12
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "ew2",
+                "text": "$w_2 = 3$",
+                "at": {
+                  "near": "ee2",
+                  "side": "above",
+                  "gap": 12
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "exv",
+                "text": "x = 2",
+                "at": {
+                  "near": "exc",
+                  "side": "below",
+                  "gap": 12
+                },
+                "size": "s"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "ehv",
+                "text": "z = 1, h = 1",
+                "at": {
+                  "near": "ehc",
+                  "side": "below",
+                  "gap": 12
+                },
+                "size": "s",
+                "checks": [
+                  {
+                    "expr": "w1 * xin",
+                    "value": 1
+                  },
+                  {
+                    "expr": "max(w1 * xin, 0)",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "eyv",
+                "text": "ŷ = 3",
+                "at": {
+                  "near": "eyc",
+                  "side": "below",
+                  "gap": 12
+                },
+                "size": "s",
+                "checks": [
+                  {
+                    "expr": "w2 * max(w1 * xin, 0)",
+                    "value": 3
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "etg",
+                "text": "cible y = 1",
+                "at": {
+                  "near": "elossb",
+                  "side": "below",
+                  "gap": 12
                 },
                 "size": "s",
                 "color": "#5D6D7E"
               }
-            }
-          ]
-        },
-        {
-          "say": "Dernier conseil : avec la sigmoïde, sa pente reste petite, et le gradient s'affaiblit de couche en couche.",
-          "do": [
+            },
             {
               "do": "draw",
               "el": {
                 "type": "text",
-                "id": "vanish",
-                "text": "Sigmoïde : $\\sigma' \\le 0{,}25$, le gradient s'affaiblit à chaque couche",
+                "id": "elv",
+                "text": "L = 2",
                 "at": {
-                  "zone": "calc5"
+                  "near": "etg",
+                  "side": "below",
+                  "gap": 12
                 },
-                "color": "#B05B00",
+                "size": "s",
                 "checks": [
                   {
-                    "expr": "1 / 4",
-                    "value": 0.25
+                    "expr": "0.5 * (w2 * max(w1 * xin, 0) - cible)^2",
+                    "value": 2
                   }
                 ]
               }
             }
           ]
+        },
+        {
+          "say": "Passe arrière : les gradients remontent couche par couche, de la perte jusqu'à w un.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "eg3",
+                "x1": 1282,
+                "y1": 354,
+                "x2": 1090,
+                "y2": 354,
+                "color": "#C0392B",
+                "width": 3
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "ed2",
+                "text": "$\\delta_2 = 2$",
+                "at": {
+                  "near": "eyc",
+                  "side": "above",
+                  "gap": 12
+                },
+                "color": "#C0392B",
+                "checks": [
+                  {
+                    "expr": "(w2 * max(w1 * xin, 0) - cible)",
+                    "value": 2
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "eg2",
+                "x1": 990,
+                "y1": 354,
+                "x2": 650,
+                "y2": 354,
+                "color": "#C0392B",
+                "width": 3
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "egw2",
+                "text": "$\\frac{\\partial L}{\\partial w_2} = 2$",
+                "at": {
+                  "near": "eg2",
+                  "side": "below",
+                  "gap": 12
+                },
+                "color": "#C0392B",
+                "checks": [
+                  {
+                    "expr": "(w2 * max(w1 * xin, 0) - cible) * max(w1 * xin, 0)",
+                    "value": 2
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "ed1",
+                "text": "$\\delta_1 = 6$",
+                "at": {
+                  "near": "ehc",
+                  "side": "above",
+                  "gap": 12
+                },
+                "color": "#C0392B",
+                "checks": [
+                  {
+                    "expr": "w2 * (w2 * max(w1 * xin, 0) - cible) * if(w1 * xin > 0, 1, 0)",
+                    "value": 6
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "eg1",
+                "x1": 550,
+                "y1": 354,
+                "x2": 210,
+                "y2": 354,
+                "color": "#C0392B",
+                "width": 3
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "egw1",
+                "text": "$\\frac{\\partial L}{\\partial w_1} = 12$",
+                "at": {
+                  "near": "eg1",
+                  "side": "below",
+                  "gap": 12
+                },
+                "color": "#008343",
+                "checks": [
+                  {
+                    "expr": "w2 * (w2 * max(w1 * xin, 0) - cible) * if(w1 * xin > 0, 1, 0) * xin",
+                    "value": 12
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Avec ces gradients, on corrige chaque poids d'un petit pas, dans le sens qui fait baisser la perte.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "eupd",
+                "tex": "w \\leftarrow w - \\eta\\,\\frac{\\partial L}{\\partial w}",
+                "at": {
+                  "zone": "sum1"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "eeta",
+                "text": "avec $\\eta = 0{,}01$ : $w_1$ devient 0,38 et $w_2$ devient 2,98",
+                "at": {
+                  "zone": "sum1"
+                },
+                "size": "s",
+                "color": "#008343",
+                "checks": [
+                  {
+                    "expr": "w1 - eta * w2 * (w2 * max(w1 * xin, 0) - cible) * if(w1 * xin > 0, 1, 0) * xin",
+                    "value": 0.38
+                  },
+                  {
+                    "expr": "w2 - eta * (w2 * max(w1 * xin, 0) - cible) * max(w1 * xin, 0)",
+                    "value": 2.98
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Retiens : on calcule à reculons, et chaque couche réutilise l'erreur de la couche suivante.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "list",
+                "id": "erec",
+                "items": [
+                  "on calcule de la sortie vers l'entrée",
+                  "chaque δ réutilise celui d'après",
+                  "ReLU éteinte : gradient nul"
+                ],
+                "at": {
+                  "zone": "sum2"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "exc",
+            "ext"
+          ],
+          "why": "le nom du neurone est dans son cercle"
+        },
+        {
+          "ids": [
+            "ehc",
+            "eht"
+          ],
+          "why": "le nom du neurone est dans son cercle"
+        },
+        {
+          "ids": [
+            "eyc",
+            "eyt"
+          ],
+          "why": "le nom du neurone est dans son cercle"
+        },
+        {
+          "ids": [
+            "elossb",
+            "elosst"
+          ],
+          "why": "le nom de la perte est dans sa boîte"
         }
       ]
     }
