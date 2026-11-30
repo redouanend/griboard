@@ -11,14 +11,15 @@ import type { Perf, PlayerControl } from "@/lib/board/Player";
 import { SPEEDS } from "@/lib/board/speeds";
 import type { Prepared } from "@/lib/board/prepared";
 import { DEFAULT_FONT, FONTS, clearWidths } from "@/lib/board/fonts";
+import { EXAMPLES } from "@/lib/lesson/examples";
 import type { Scenario } from "@/lib/scenario/types";
 
+import "@/lib/board/fonts.css";
 import "./lecteur.css";
 
 // MathJax runs in the browser only (no server rendering of the board).
 const Player = dynamic(() => import("@/lib/board/Player").then((m) => m.Player), { ssr: false });
 
-const EXAMPLES = ["cone", "pont", "gradient", "probas", "histoire"];
 const TEST_SPEED = 10;
 type ThemeChoice = "auto" | Theme;
 

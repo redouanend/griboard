@@ -461,12 +461,57 @@
                 "id": "fast_slow",
                 "text": "vite…",
                 "at": {
-                  "near": "ax",
-                  "side": "above",
-                  "gap": 8
+                  "center": [
+                    1260,
+                    640
+                  ]
                 },
                 "size": "s",
                 "color": "#B05B00"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "slow_lbl",
+                "text": "…puis lent",
+                "at": {
+                  "center": [
+                    1405,
+                    440
+                  ]
+                },
+                "size": "s",
+                "color": "#B05B00"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "dimension",
+                "id": "dim_hw",
+                "x1": 56,
+                "y1": 700,
+                "x2": 56,
+                "y2": "700 - 40 * h",
+                "color": "#1A77B2",
+                "role": "water"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_hw",
+                "text": "h",
+                "at": {
+                  "near": "dim_hw",
+                  "side": "left"
+                },
+                "size": "s",
+                "color": "#1A77B2",
+                "role": "water"
               }
             }
           ]

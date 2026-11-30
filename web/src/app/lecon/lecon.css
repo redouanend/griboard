@@ -1,0 +1,720 @@
+/* Lesson screen (S06): the board fills the page, 16:9 kept; bars above and below. */
+.lesson {
+  --bg: #e9ece8;
+  --fg: #1f2a2b;
+  --muted: #56666a;
+  --chrome: rgba(255, 255, 255, 0.94);
+  --line: rgba(31, 42, 43, 0.14);
+  --hover: rgba(14, 140, 150, 0.1);
+  --accent: #0e8c96;
+  --accent-ink: #ffffff;
+  --track: rgba(31, 42, 43, 0.14);
+  --pill: rgba(255, 255, 255, 0.93);
+  --word-said: #15212a;
+  --word-next: #6b7a80; /* 4.6:1 on the pill */
+  --ok: #1d7a3a;
+  --ko: #b3261e;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+.lesson[data-theme="dark"] {
+  --bg: #12161b;
+  --fg: #e6ecee;
+  --muted: #a3b0b4;
+  --chrome: rgba(30, 35, 42, 0.95);
+  --line: rgba(230, 236, 238, 0.16);
+  --hover: rgba(86, 196, 204, 0.14);
+  --accent: #2fb3bd;
+  --accent-ink: #0b1a1c;
+  --track: rgba(230, 236, 238, 0.18);
+  --pill: rgba(16, 20, 25, 0.9);
+  --word-said: #f3f6f7;
+  --word-next: #93a1a6; /* 6.6:1 on the pill */
+  --ok: #6fd28d;
+  --ko: #ff8a80;
+}
+.lesson-loading {
+  padding: 2rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* Bars */
+.lesson-top,
+.lesson-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: var(--chrome);
+  border-color: var(--line);
+  border-style: solid;
+  border-width: 0;
+  z-index: 5;
+  transition: opacity 0.25s ease;
+  min-width: 0;
+}
+.lesson-top {
+  border-bottom-width: 1px;
+  min-height: 44px;
+}
+.lesson-controls {
+  border-top-width: 1px;
+  min-height: 52px;
+}
+.lesson-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.lesson-step {
+  font-size: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.spacer {
+  flex: 1;
+}
+.icon-btn,
+.text-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.icon-btn {
+  font-size: 18px;
+  padding: 0 6px;
+}
+.icon-btn:hover:not(:disabled),
+.text-btn:hover:not(:disabled) {
+  background: var(--hover);
+}
+.icon-btn:disabled,
+.text-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.icon-btn[aria-pressed="false"] {
+  opacity: 0.55;
+}
+.text-btn.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.text-btn.small {
+  height: 28px;
+  font-size: 13px;
+}
+.icon-btn.play {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+}
+.lesson :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.soon {
+  display: inline-flex;
+}
+.speed {
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  padding: 0 4px;
+}
+.speed option {
+  color: #1f2a2b;
+}
+
+/* Progress by steps */
+.progress {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+  min-width: 90px;
+}
+.progress-step {
+  flex-basis: 0;
+  min-width: 10px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+.progress-step .track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--track);
+  overflow: hidden;
+}
+.progress-step .fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--accent);
+}
+.progress-step[data-state="current"] .track {
+  height: 10px;
+}
+
+/* Stage and board */
+.lesson-stage {
+  position: relative;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.lesson-frame {
+  position: relative;
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.12);
+}
+.lesson-frame > svg.board {
+  display: block;
+}
+
+/* Karaoke subtitle (band reserved at the bottom: 8 % of the board) */
+.subtitle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1.5%;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+  transition: bottom 0.2s ease;
+}
+.subtitle[data-raised="1"] {
+  bottom: 15%;
+}
+.subtitle .pill {
+  max-width: 78%;
+  padding: 0.22em 0.85em 0.28em;
+  border-radius: 999px;
+  background: var(--pill);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  font-family: "Griboard Lexend", system-ui, sans-serif;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.subtitle[data-lines="2"] .pill {
+  white-space: normal;
+  border-radius: 0.9em;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.subtitle .w {
+  color: var(--word-next);
+  transition: color 0.12s linear;
+}
+.subtitle .w.said {
+  color: var(--word-said);
+}
+
+/* Stack of previous boards (top-left corner, reserved by the validator) */
+.stack {
+  position: absolute;
+  left: 0.75%;
+  top: 1.33%;
+  width: 18%;
+  z-index: 3;
+}
+.stack-top {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.thumb {
+  position: relative;
+  display: block;
+  border-radius: 4px;
+  overflow: hidden;
+  outline: 1px solid var(--line);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+.stack-shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: var(--chrome);
+  outline: 1px solid var(--line);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+.stack-count {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.stack-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 8px;
+  background: var(--chrome);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  animation: unroll 0.2s ease-out;
+}
+.thumb-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.thumb-label {
+  display: block;
+  font-size: 12px;
+  padding: 2px 2px 0;
+  color: var(--muted);
+}
+.stack-hide {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--chrome);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+.stack-tab {
+  position: absolute;
+  left: 0.75%;
+  top: 1.33%;
+  z-index: 3;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--chrome);
+  color: inherit;
+  font-size: 12px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+.board-shrink {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  z-index: 3;
+  pointer-events: none;
+  animation: shrink 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.board-opened {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  transform-origin: 0 0;
+  animation: grow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.close-btn {
+  position: absolute;
+  top: 2%;
+  right: 16%; /* left of the note corner */
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--chrome);
+  color: inherit;
+  font-size: 22px;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+@keyframes shrink {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translate(0.75%, 1.33%) scale(0.18);
+  }
+}
+@keyframes grow {
+  from {
+    transform: translate(0.75%, 1.33%) scale(0.18);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes unroll {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* Start, bubble, answer bar */
+.start-btn {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 26px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+.bubble {
+  position: absolute;
+  right: 1.2%;
+  bottom: 1.6%;
+  z-index: 3;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--chrome);
+  font-size: 18px;
+  cursor: pointer;
+  opacity: 0.8;
+}
+.bubble:hover {
+  opacity: 1;
+}
+.answer-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5%;
+  transform: translateX(-50%);
+  width: min(94%, 980px);
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  font-size: 15px;
+}
+.answer-bar input {
+  flex: 1;
+  min-width: 140px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 0 10px;
+}
+.answer-bar .expected {
+  flex: 1;
+}
+.answer-bar .ok {
+  color: var(--ok);
+  font-weight: 700;
+}
+.answer-bar .ko {
+  color: var(--ko);
+  font-weight: 700;
+}
+.answer-bar .hint {
+  flex-basis: 100%;
+  font-size: 14px;
+  color: var(--muted);
+  padding: 0 4px;
+}
+.muted {
+  color: var(--muted);
+}
+
+/* Panels */
+.panel {
+  position: fixed;
+  right: 12px;
+  top: 52px;
+  width: min(380px, calc(100vw - 24px));
+  max-height: calc(100dvh - 120px);
+  overflow: auto;
+  z-index: 10;
+  padding: 10px 14px 14px;
+  border-radius: 12px;
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 15px;
+}
+.panel.settings {
+  top: auto;
+  bottom: 64px;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.panel h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.panel label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.panel select,
+.panel textarea {
+  font: inherit;
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+}
+.panel select option {
+  color: #1f2a2b;
+}
+.history ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.history li {
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--hover);
+  line-height: 1.4;
+}
+.history li.eleve {
+  align-self: flex-end;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.fps {
+  position: fixed;
+  left: 8px;
+  bottom: 60px;
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font: 12px ui-monospace, monospace;
+  z-index: 9;
+}
+
+/* "Tourne ton téléphone" */
+.rotate {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  background: var(--bg);
+  color: var(--fg);
+}
+.rotate-title {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 18px 0 0;
+}
+.rotate p {
+  margin: 0;
+  max-width: 280px;
+}
+.rotate-phone {
+  width: 46px;
+  height: 80px;
+  border: 3px solid var(--accent);
+  border-radius: 9px;
+  position: relative;
+  animation: turn 2.6s ease-in-out infinite;
+}
+.rotate-phone span {
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  width: 10px;
+  height: 3px;
+  margin-left: -5px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+@keyframes turn {
+  0%,
+  25% {
+    transform: rotate(0deg);
+  }
+  55%,
+  85% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+/* Phone in landscape: bars over the board, icons only, hidden while the board plays */
+.lesson[data-compact="1"] {
+  grid-template-rows: minmax(0, 1fr);
+}
+.lesson[data-compact="1"] .lesson-stage {
+  grid-row: 1;
+}
+.lesson[data-compact="1"] .lesson-top,
+.lesson[data-compact="1"] .lesson-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  min-height: 0;
+  padding: 2px 6px;
+}
+.lesson[data-compact="1"] .lesson-top {
+  top: 0;
+  padding-top: calc(2px + env(safe-area-inset-top));
+}
+.lesson[data-compact="1"] .lesson-controls {
+  bottom: 0;
+  padding-bottom: calc(2px + env(safe-area-inset-bottom));
+}
+.lesson[data-compact="1"] .label,
+.lesson[data-compact="1"] .lesson-title {
+  display: none;
+}
+.lesson[data-compact="1"] .icon-btn,
+.lesson[data-compact="1"] .text-btn {
+  height: 32px;
+  min-width: 32px;
+  font-size: 15px;
+}
+.lesson[data-compact="1"] .icon-btn.play {
+  width: 34px;
+  height: 34px;
+}
+.lesson[data-compact="1"] .soon {
+  display: none;
+}
+.lesson[data-compact="1"][data-chrome="hidden"] .lesson-top,
+.lesson[data-compact="1"][data-chrome="hidden"] .lesson-controls {
+  opacity: 0;
+  pointer-events: none;
+}
+.lesson[data-compact="1"] .bubble {
+  bottom: 14%;
+}
+.lesson[data-compact="1"] .answer-bar {
+  bottom: 14%;
+  font-size: 13px;
+}
+.lesson[data-compact="1"] .panel {
+  top: 8px;
+  bottom: auto;
+  max-height: calc(100dvh - 16px);
+}
+
+/* Reduced motion: no shrinking or turning animations */
+@media (prefers-reduced-motion: reduce) {
+  .board-shrink,
+  .board-opened,
+  .stack-list {
+    animation-duration: 1ms;
+  }
+  .rotate-phone {
+    animation: none;
+    transform: rotate(-90deg);
+  }
+  .lesson *,
+  .lesson-top,
+  .lesson-controls {
+    transition: none !important;
+  }
+}

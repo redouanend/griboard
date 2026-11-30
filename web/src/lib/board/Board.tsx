@@ -38,6 +38,7 @@ export interface BoardProps {
   shifts: Record<string, [number, number]>;
   onShift?: (id: string, d: [number, number]) => void;
   probe?: string; // changes at each probe instant of a motion: the boxes are checked again
+  subtitle?: boolean; // plain sentence in the subtitle band (dev page; the lesson screen has its own)
 }
 
 interface Ctx {
@@ -745,10 +746,10 @@ export function Board(props: BoardProps) {
           </g>
           <circle r={3.5} fill={BRAND} />
         </g>
-        <text x={800} y={SUBTITLE_Y + 46} textAnchor="middle" fontFamily='"Griboard Lexend", system-ui' fontSize={28}
+        {props.subtitle && <text x={800} y={SUBTITLE_Y + 46} textAnchor="middle" fontFamily='"Griboard Lexend", system-ui' fontSize={28}
           fill={theme === "dark" ? "#B9C3C6" : "#4C5A5D"} data-say>
           {state.say}
-        </text>
+        </text>}
       </g>
     </svg>
   );
