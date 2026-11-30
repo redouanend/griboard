@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 30/11/2026, fin de S06 (branche `s06-ecran-lecon`, poussée, à vérifier et fusionner dans `main`). Prochaine session : **S07 — recette du prompt sur claude.ai** (prompt `docs/sessions/S07.md` à écrire dans le chat)._
+_Dernière mise à jour : 30/11/2026, fin de S06 (branche `s06-ecran-lecon` vérifiée et fusionnée dans `main`). Prochaine session : **S07 — prompt v1 et outils de recette** (`docs/sessions/S07.md`)._
 
 ## Fait
 - Docs de départ (S00) : `CLAUDE.md`, `docs/*`, réglages du dépôt.

@@ -179,3 +179,10 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Après S05 : pendant une question, les mouvements s'arrêtent et reprennent après la réponse (l'élève n'est pas distrait) ; lissage `smooth` = smoothstep, à juger à l'œil ; fluidité sur vrai téléphone à mesurer en S06 (si besoin : mises à jour SVG directes hors React).
 - Après S05b : format des symboles fixé (`api/app/scenario/symbols/*.json`, `library.py`, `use`, `header.symbols`), 33 symboles ; cône jamais plein dans l'exemple accepté ; intensité du trait fait main (1 par défaut) et luminosité des remplissages sombres à juger à l'œil ; **Playwright : seulement les pages touchées, un fichier à la fois** (mémoire limitée), règle ajoutée à `CLAUDE.md`.
 - Après S05c : palette des registres et groupes (bleu, orange brûlé, vert, violet, remplissages pastel) gardée ; **bonhomme « femme » : seulement les cheveux par défaut**, vêtement (robe, pantalon) en paramètre facultatif, pour éviter un stéréotype ; titres penchés (−0,8°) et fiche en papier ligné à juger à l'œil ; pyramide tronquée acceptée.
+
+## Bloc D — Génération (30/11/2026)
+
+- **Recette sans API, jouée par Claude dans le chat du Projet** : Claude écrit les 16 scénarios en suivant uniquement `docs/PROMPT_SCENARIO.md` et les pousse dans `docs/recette/scenarios/` ; Redouane lance la recette sur son PC (validation, captures, rapport) et renvoie rapport et captures ; Claude note et corrige le prompt.
+- **Seuil pour passer à l'API (S08)** : note moyenne ≥ 4/5, au moins 14/16 valides après 2 reprises au plus, aucun faux calcul.
+- **Budget de la comparaison des modèles (S08) : 15 $** — présélection sur 8 énoncés, les 16 seulement pour les finalistes.
+- Après S06 : bouton « Lancer la leçon » au départ (le son demande un geste) ; « ⇒ » écrit « donc » (absent des polices manuscrites) ; à juger à l'œil : volume et timbre du bruit de feutre, taille du sous-titre, rétraction 0,7 s, barre de réponse qui s'ouvre à chaque pause ; **fluidité sur vrai téléphone à mesurer par Redouane** (`/lecon/cone?fps=1`, marche à suivre dans `docs/LECTEUR.md`).
