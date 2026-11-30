@@ -1,6 +1,7 @@
 # État du dépôt
 
-_Dernière mise à jour : 30/11/2026, après **S08** (génération par API : adaptateurs, reprises, cascade, génération progressive, journal des coûts, file à priorités, CLI `generer` / `comparer`, sans dépense ; clés vérifiées). Prochaine session : **S08b** (comparaison payée des modèles, 15 $, mode d'emploi : `docs/GENERATION.md`)._
+_Dernière mise à jour : 01/12/2026, **S08 et S08b faits** (comparaison notée à l'aveugle : `docs/recette/comparaison/NOTES.md`, `NOTES-2.md`). Prochaine session : **S08c** (`docs/sessions/S08c.md`, duo architecte Sonnet / exécutant Haiku), puis mesure payée du duo et notation dans le chat._
+
 
 
 
