@@ -22,6 +22,7 @@ from .content import content
 from .layout import (
     ANCHOR_MAX_W,
     BOARD,
+    TEXT_PAD,
     TITLE_SLANT,
     TITLE_TILT,
     Rect,
@@ -97,6 +98,30 @@ class _Shared:
         return self.boxes[key]
 
 
+_LETTERS: dict[int, tuple[Ink, Ink]] = {}
+
+
+def _letters(ink: Ink) -> Ink:
+    """Where the letters of a text are, inside its box: without the padding, without the
+    space above and below the glyphs, corners cut (an octagon). A declared overlap lets a
+    drawing's stroke pass near a text (a label in a circle), never through its letters."""
+    got = _LETTERS.get(id(ink))
+    if got is not None and got[0] is ink:
+        return got[1]
+    b = ink.bbox
+    x0, x1 = b.x + TEXT_PAD, b.right - TEXT_PAD
+    inner_h = max(0.0, b.h - 2 * TEXT_PAD)
+    y0, y1 = b.y + TEXT_PAD + 0.18 * inner_h, b.bottom - TEXT_PAD - 0.18 * inner_h
+    c = 0.3 * min(x1 - x0, y1 - y0)
+    poly = [(x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c), (x1 - c, y1), (x0 + c, y1),
+            (x0, y1 - c), (x0, y0 + c)]  # fmt: skip
+    out = Ink(fills=[poly])
+    if len(_LETTERS) > 4096:
+        _LETTERS.clear()
+    _LETTERS[id(ink)] = (ink, out)
+    return out
+
+
 # --- One geometric pass ------------------------------------------------------------------------
 
 
@@ -149,6 +174,7 @@ class _Pass:
         self.header: Header = scenario.header
         self.lang = self.header.lang
         self.scope = scope  # report only problems of steps >= scope
+        self.declared_now: set[frozenset] = set()  # overlaps declared so far (geometry pass)
         self.tl: Timeline = replay(scenario)
         self.drawn = self.tl.drawn
         self.problems: dict[tuple, Problem] = {}
@@ -435,12 +461,16 @@ class _Pass:
                 issue.step,
             )
         # a guide may touch the elements it links
-        declared: set[frozenset] = {
+        guided: set[frozenset] = {
             frozenset((d.el.id, link))
             for d in self.drawn.values()
             if getattr(d.el, "type", "") == "guide"
             for link in d.el.links
         }
+        # declared overlaps (`step.overlaps`); a text keeps clear of the other's strokes even
+        # then: it may lie on a fill, never be crossed by a line (S07c, "J(w)" on its curve)
+        declared: set[frozenset] = set()
+        self.declared_now = declared
         declared_upto = -1
         seen: set[tuple] = set()  # configurations (inks of the visible elements) already checked
         done: set[tuple] = set()  # (ids, inks, in scope) already checked in this pass
@@ -456,7 +486,8 @@ class _Pass:
             pairs = [
                 (a, b)
                 for a, b in itertools.combinations(ids, 2)
-                if frozenset((a, b)) not in declared
+                if frozenset((a, b)) not in guided
+                and (frozenset((a, b)) not in declared or self._one_text(a, b))
             ]
             configs = []
             for env_t in fr.envs:
@@ -482,7 +513,12 @@ class _Pass:
                     if ia is None or ib is None:
                         continue
                     of = getattr(self.drawn[a].el, "of", None)
-                    if of is not None and of == getattr(self.drawn[b].el, "of", None):
+                    if frozenset((a, b)) in declared:  # a text and a drawing: the drawing's
+                        if self._is_text(self.drawn[a]):  # strokes against the letters
+                            ia, ib = _letters(ia), self._strokes(ib)
+                        else:
+                            ia, ib = self._strokes(ia), _letters(ib)
+                    elif of is not None and of == getattr(self.drawn[b].el, "of", None):
                         ta, tb = self._is_text(self.drawn[a]), self._is_text(self.drawn[b])
                         if not (ta or tb):
                             continue  # the drawings of one engine connect by design
@@ -598,7 +634,8 @@ class _Pass:
             return f"make `{el_id}` smaller"
         el = self.drawn[el_id].el
         if isinstance(getattr(el, "at", None), Center):
-            return f"move the center of `{el_id}` {px:.0f} px {where} (or widen its engine)"
+            hint = " (or widen its engine)" if getattr(el, "of", None) else ""
+            return f"move the center of `{el_id}` {px:.0f} px {where}{hint}"
         if el_id in self.zone_of:  # a text placed in a zone (not `center`, not `near`)
             d = self.drawn[el_id]
             return self._zone_suggestion(d, self.zone_of[el_id][1], self.boxes[el_id])
@@ -637,7 +674,14 @@ class _Pass:
                 self.step_id(fr.step),
                 fr.beat,
                 ids,
-                f"{ids[0]!r} and {ids[1]!r} overlap" + self._boxes_note(ids, inks),
+                f"{ids[0]!r} and {ids[1]!r} overlap"
+                + self._boxes_note(ids, inks)
+                + (
+                    " (declared, but a line crosses the text: a declared overlap lets a text"
+                    " lie on a fill, never on a stroke)"
+                    if frozenset(ids) in self.declared_now
+                    else ""
+                ),
                 suggest,
             ),
             fr.step,
@@ -649,6 +693,9 @@ class _Pass:
         if got is None:
             got = self.shared.strokes[id(ink)] = (ink, Ink(segs=ink.segs))
         return got[1]
+
+    def _one_text(self, a: str, b: str) -> bool:
+        return self._is_text(self.drawn[a]) != self._is_text(self.drawn[b])
 
     @staticmethod
     def _is_text(d: Drawn) -> bool:

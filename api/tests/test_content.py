@@ -123,17 +123,18 @@ def test_estimate_is_never_smaller_and_at_most_40_percent_larger():
         assert tex_extent(tex, box["display"]) >= (w, h)  # the ink is never less
 
 
-# Ink of enlarged bars, measured in the browser (S05): MathJax draws them 1.5 times as tall as
-# their box. (formula, ink height in em, box height in em)
+# Enlarged bars (S05, then MathJax-Fira in S07c): with the TeX font MathJax drew them 1.5 times
+# as tall as their box; with MathJax-Fira their ink is their box (SVG paths read in Node).
+# (formula, ink height in em, box height in em)
 BAR_INK = [
-    (r"\big|", 1.8, 1.2),
-    (r"\Big|", 2.434, 1.623),
-    (r"\bigg|", 3.071, 2.047),
-    (r"\Bigg|", 3.706, 2.47),
-    (r"\Big\|", 2.435, 1.623),
-    (r"x\Big|_{h=5}", 2.434, 1.717),
-    (r"\left|\frac{1}{2}\right|", 3.276, 2.184),
-    (r"\frac{dh}{dt}\Big|_{h=5} = \frac{1}{2\pi} \approx 0{,}16 \text{ ft/min}", 2.434, 2.067),
+    (r"\big|", 1.319, 1.319),
+    (r"\Big|", 1.647, 1.647),
+    (r"\bigg|", 2.303, 2.303),
+    (r"\Bigg|", 2.631, 2.631),
+    (r"\Big\|", 1.647, 1.647),
+    (r"x\Big|_{h=5}", 1.691, 1.691),
+    (r"\left|\frac{1}{2}\right|", 2.303, 2.303),
+    (r"\frac{dh}{dt}\Big|_{h=5} = \frac{1}{2\pi} \approx 0{,}16 \text{ ft/min}", 2.197, 2.197),
 ]
 
 

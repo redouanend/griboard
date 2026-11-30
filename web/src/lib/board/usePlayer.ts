@@ -20,6 +20,8 @@ export interface Perf {
 export interface PlayerControl {
   /** Pause at lesson time `time` (seconds at 1x, played segments only). */
   seekTime: (time: number) => void;
+  /** Pause at the exact end of segment `seg` (seekTime(start + dur) lands on the next one). */
+  seekEnd: (seg: number) => void;
   segments: () => { step: string; kind: string; index: number; start: number; dur: number }[];
   motions: () => { var: string; t0: number; t1: number }[];
   play: () => void;
@@ -121,7 +123,7 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
     return () => cancelAnimationFrame(raf);
   }, [playing, waiting, ended, stepPause, beatPause, speed, lesson, shown, decided, pauseAtStepEnd, stepMode, overtime, onPerf]);
 
-  const state = useMemo(() => stateAt(scenario, lesson, pos, shown, tracks), [scenario, lesson, pos, shown, tracks]);
+  const state = useMemo(() => stateAt(scenario, lesson, pos, shown, tracks, ended), [scenario, lesson, pos, shown, tracks, ended]);
   // the browser check runs again at each probe instant of a motion (start, middle, end)
   const probes = useMemo(() => probeTimes(tracks), [tracks]);
   const probe = useMemo(() => {
@@ -151,23 +153,33 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
     if (!controlRef) return;
     controlRef.current = {
       seekTime,
+      seekEnd: (seg: number) => {
+        halted.current = true;
+        setPlaying(false);
+        setEnded(false);
+        setStepPause(false);
+        setBeatPause(false);
+        jump({ seg, t: lesson[seg].dur });
+      },
       segments: () =>
         lesson.map((sg, j) => ({ step: sg.stepId, kind: sg.kind, index: sg.index, start: tracks.starts[j], dur: sg.dur })),
       motions: () => tracks.motions,
       play: () => setPlaying(true),
     };
-  }, [controlRef, lesson, tracks, seekTime]);
+  }, [controlRef, lesson, tracks, seekTime, jump]);
 
-  // Sticky notes: unfolded while the beat that draws them is played (open: true), or on click.
+  // Sticky notes: unfolded while the beat that draws them is played (open: true), or on click;
+  // folded again once that beat is over (a pause at the end of the step, the end of the lesson),
+  // so that the unfolded sheet never stays over the drawing the validator placed under it.
   const openNotes = useMemo(() => {
     const out = new Set<string>();
     for (const e of state.els) {
       if (e.isAsk || (e.el as { type?: string }).type !== "note") continue;
-      const auto = e.seg === pos.seg && (e.el as { open?: boolean }).open !== false && !ended;
+      const auto = e.seg === pos.seg && pos.t < seg.dur && (e.el as { open?: boolean }).open !== false && !ended;
       if (noteOverride[e.id] ?? auto) out.add(e.id);
     }
     return out;
-  }, [state, pos.seg, noteOverride, ended]);
+  }, [state, pos.seg, pos.t, seg.dur, noteOverride, ended]);
   const toggleNote = useCallback(
     (id: string) => setNoteOverride((o) => ({ ...o, [id]: !openNotes.has(id) })),
     [openNotes],

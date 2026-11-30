@@ -300,10 +300,15 @@ function boxOf(lay: { box: Box }, shift?: [number, number]): Box {
   return shift ? [x + shift[0], y + shift[1], w, h] : [x, y, w, h];
 }
 
-function Highlight({ e, box }: { e: ElState; box: Box }) {
+/** Highlight of a formula: one band fitted to the ink MathJax drew (not to the estimated box,
+ * which is up to 40 % wider), swept left to right. */
+function InkHighlight({ e, x, y, w, h }: { e: ElState; x: number; y: number; w: number; h: number }) {
   if (!e.hl) return null;
-  const [x, y, w, h] = box;
-  return <rect x={x} y={y + h * 0.12} width={w * e.hl.p} height={h * 0.76} rx={6} fill={e.hl.color ?? "#FFE066"} opacity={0.45} />;
+  const pad = 6;
+  return (
+    <rect data-highlight={e.id} x={x - pad} y={y - pad / 2} width={(w + 2 * pad) * e.hl.p} height={h + pad} rx={6}
+      fill={e.hl.color ?? "#FFE066"} opacity={0.45} />
+  );
 }
 
 /** Highlight of a text or a list: one band per written line (a list mark and the first line
@@ -378,7 +383,7 @@ function MathEl({ e, el, lay, c, tip, shift, dev }: { e: ElState; el: { tex: str
   const clipId = `reveal-${e.id}`;
   return (
     <g data-el={e.id} opacity={e.fade ? e.draw : 1}>
-      <Highlight e={e} box={box} />
+      <InkHighlight e={e} x={x + TEXT_PAD} y={top} w={w} h={sh} />
       {p < 1 && (
         <clipPath id={clipId}>
           <rect x={x} y={y - 8} width={TEXT_PAD + w * p} height={h + 16} />

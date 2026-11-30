@@ -9,11 +9,18 @@ async function playToEnd(page: Page) {
   await page.locator('[data-action="start"]').click();
   for (let guard = 0; guard < 60; guard++) {
     await expect(frame).toHaveAttribute("data-status", /ended|waiting/, { timeout: 120_000 });
-    if ((await frame.getAttribute("data-status")) === "ended") return;
+    if ((await frame.getAttribute("data-status")) === "ended") return expectCleanEnd(page);
     const choice = page.locator("[data-choice]").first();
     if (await choice.count()) await choice.click();
     await page.locator('[data-action="solution"]').click();
   }
+}
+
+/** End of the lesson (S07c): no "À toi" box left (the last step is over, as the validator
+ * replays it) and every sticky note folded. */
+async function expectCleanEnd(page: Page) {
+  await expect(page.locator('[data-el^="ask:"]')).toHaveCount(0);
+  await expect(page.locator("[data-note-open]")).toHaveCount(0);
 }
 
 for (const example of EXAMPLES) {

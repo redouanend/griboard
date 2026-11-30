@@ -81,3 +81,13 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Recette : 37 → 33 corrections automatiques ; 13/16 valides (03, 10, 14 tombent : leur correction cassait l'ordre de lecture, défaut relevé par le correcteur).
 - Tests : 289 pytest, 183 Vitest, Playwright local (pages touchées, un fichier à la fois) 22/22.
 - Écarts : critère « 16 scénarios restent valides » non tenu, volontairement (décision du chat sur l'ordre de lecture) ; rapport de recette r2 noté conservé (la commande l'écrase sans les notes).
+
+## S07c — 30/11/2026 — Finitions du lecteur après la recette r3 (Claude Code)
+- Coupure des lignes : une unité, un symbole ou un groupe de milliers ne quitte plus son nombre (ni une valeur vivante) ; une seule règle (`metrics.glue`) pour le validateur et le lecteur, liste d'unités sortie dans `units.py`.
+- Formules : MathJax 4 et police ronde MathJax-Fira (décision du bloc C) à la place de MathJax 3 / TeX ; estimation `tex.py` refaite avec les métriques Fira, délimiteurs aux tailles Fira, plus de débord des barres ; calibrage 1,02 à 1,27.
+- Lecteur : surlignage d'une formule ajusté à son SVG ; carte « À toi » retirée en fin de leçon ; fiche repliée dès la fin du temps qui la dessine (captures prises à la fin exacte du temps, `seekEnd`).
+- Validateur : une superposition déclarée ne laisse plus un trait traverser un texte (cas « J(w) » de la 09 r3).
+- Prompt : test de taille à 10 500 jetons.
+- Recette sans captures : 16 corrections avant et après ; 16/16 valides avant, 14/16 après (10 et 15 : défauts réels jusque-là masqués par une déclaration).
+- Tests : 298 pytest, 184 Vitest ; Playwright local 26/26 (comparaison, lecon-exemples, lecon-cone, animation, recette 12) ; CI verte.
+- Écarts : critère « 16 scénarios restent valides » non tenu (10 et 15, à corriger dans le chat, scénarios hors périmètre) ; un surlignage reste jusqu'à la fin de la leçon (règle du format inchangée, mise à décider).

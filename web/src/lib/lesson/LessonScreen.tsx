@@ -89,6 +89,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScree
     (window as unknown as { __player?: unknown }).__player = {
       speed: (v: number) => setSpeed(v), // tests only
       seekTime: (t: number) => control.current?.seekTime(t),
+      seekEnd: (i: number) => control.current?.seekEnd(i),
       segments: () => control.current?.segments() ?? [],
       motions: () => control.current?.motions() ?? [],
       play: () => control.current?.play(),
