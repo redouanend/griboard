@@ -148,6 +148,9 @@ _Dernière mise à jour : 30/11/2026, **S07c fusionnée** (MathJax 4 + Fira, mot
 - Le surlignage reste jusqu'à la fin de la leçon (règle du format) : deux lignes surlignées en même temps en fin de leçon (01) restent possibles. Voir « À décider ».
 - Un surlignage sur un dessin (cercle, flèche, groupe : 10, 13, 15, 16) ne dessine rien (seuls texte, liste et formule sont surlignés).
 
+## À faire plus tard (décidé)
+- Surlignage effacé à la fin de son étape (lecteur, validateur, prompt) : à glisser dans une session qui touche le lecteur.
+
 ## Prochaine session
 - **Dans le chat** : corriger 10 et 15 (voir « Reste de S07c »), puis **recette r4** (`.\scripts\recette.ps1`) et notation. Seuil : moyenne ≥ 4/5, aucun faux calcul.
 - Puis **S08** : vrais adaptateurs, comparaison des modèles (budget 15 $), reprise automatique avec `docs/PROMPT_REPRISE.md`.
