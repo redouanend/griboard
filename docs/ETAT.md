@@ -1,6 +1,7 @@
 # État du dépôt
 
-_Dernière mise à jour : 30/11/2026, **S07c fusionnée** (MathJax 4 + Fira, mots orphelins, surlignage, encadré et fiche rangés, trait qui traverse un texte refusé) ; 10 et 15 corrigés dans le chat, **16/16 valides** ; prompt v4 complété (texte jamais traversé par un trait, `gap` des `flow`). Prochaine étape : **recette r4** puis notation ; seuil 4/5 avant **S08**._
+_Dernière mise à jour : 30/11/2026, **recette r4 : 4,00/5**, 16/16 valides, aucun faux calcul : seuil atteint (`docs/recette/NOTES-r4.md`). Prochaines sessions : **S07d** (`docs/sessions/S07d.md`, chiffre 1 et surlignage), puis **S08** (`docs/sessions/S08.md`, génération par API sans dépense), puis **S08b** (comparaison payée)._
+
 
 
 
@@ -148,12 +149,10 @@ _Dernière mise à jour : 30/11/2026, **S07c fusionnée** (MathJax 4 + Fira, mot
 - Le surlignage reste jusqu'à la fin de la leçon (règle du format) : deux lignes surlignées en même temps en fin de leçon (01) restent possibles. Voir « À décider ».
 - Un surlignage sur un dessin (cercle, flèche, groupe : 10, 13, 15, 16) ne dessine rien (seuls texte, liste et formule sont surlignés).
 
-## À faire plus tard (décidé)
-- Surlignage effacé à la fin de son étape (lecteur, validateur, prompt) : à glisser dans une session qui touche le lecteur.
-
 ## Prochaine session
-- **Dans le chat** : corriger 10 et 15 (voir « Reste de S07c »), puis **recette r4** (`.\scripts\recette.ps1`) et notation. Seuil : moyenne ≥ 4/5, aucun faux calcul.
-- Puis **S08** : vrais adaptateurs, comparaison des modèles (budget 15 $), reprise automatique avec `docs/PROMPT_REPRISE.md`.
+- **S07d** (`docs/sessions/S07d.md`) : chiffre « 1 » distinct de « l » dans l'écriture manuscrite, surlignage effacé à la fin de son étape, petits défauts de rendu.
+- Puis **S08** (`docs/sessions/S08.md`) : adaptateurs, reprise, cascade, génération progressive, journal, file, CLI `generer`/`comparer`, sans dépense.
+- Puis **S08b** : comparaison payée des modèles (15 $), captures notées dans le chat.
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13).
 
 ## Reste (voir `docs/PLAN.md`)
