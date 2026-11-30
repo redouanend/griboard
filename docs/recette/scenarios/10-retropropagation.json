@@ -5,235 +5,1528 @@
     "title": "La rétropropagation sur un réseau à une couche cachée",
     "mode": "notion",
     "plan": [
-      {"id": "s1", "title": "Le réseau", "kind": "explain", "dur": 45},
-      {"id": "s2", "title": "L'erreur à la sortie", "kind": "explain", "dur": 35},
-      {"id": "s3", "title": "Par où commencer ?", "kind": "question", "dur": 30},
-      {"id": "s4", "title": "Le gradient de la sortie", "kind": "explain", "dur": 40},
-      {"id": "s5", "title": "On remonte d'une couche", "kind": "explain", "dur": 55},
-      {"id": "s6", "title": "Le piège de σ′", "kind": "question", "dur": 30},
-      {"id": "s7", "title": "Un exemple chiffré", "kind": "explain", "dur": 55},
-      {"id": "s8", "title": "À toi de calculer", "kind": "question", "dur": 60},
-      {"id": "s9", "title": "Conclusion", "kind": "explain", "dur": 35}
+      {
+        "id": "s1",
+        "title": "Le réseau et son erreur",
+        "kind": "explain",
+        "dur": 35
+      },
+      {
+        "id": "s2",
+        "title": "La passe avant",
+        "kind": "explain",
+        "dur": 45
+      },
+      {
+        "id": "s3",
+        "title": "Par où commencer ?",
+        "kind": "question",
+        "dur": 30
+      },
+      {
+        "id": "s4",
+        "title": "Le gradient à la sortie",
+        "kind": "explain",
+        "dur": 50
+      },
+      {
+        "id": "s5",
+        "title": "Le gradient de la couche cachée",
+        "kind": "explain",
+        "dur": 55
+      },
+      {
+        "id": "s6",
+        "title": "Un exemple chiffré",
+        "kind": "question",
+        "dur": 60
+      },
+      {
+        "id": "s7",
+        "title": "Le piège de la dérivée nulle",
+        "kind": "question",
+        "dur": 45
+      },
+      {
+        "id": "s8",
+        "title": "Ce qu'il faut retenir",
+        "kind": "explain",
+        "dur": 35
+      }
     ],
     "consts": [
-      {"name": "x0", "value": 2},
-      {"name": "y0", "value": 1},
-      {"name": "w1", "value": 0},
-      {"name": "w2", "value": 3},
-      {"name": "eta", "value": 0.1}
+      {
+        "name": "x0",
+        "value": 2
+      },
+      {
+        "name": "w1",
+        "value": 0.5
+      },
+      {
+        "name": "w2",
+        "value": 3
+      },
+      {
+        "name": "y0",
+        "value": 1
+      },
+      {
+        "name": "w1n",
+        "value": -0.5
+      }
     ],
-    "defs": [
-      {"name": "hh", "expr": "1 / (1 + exp(-w1 * x0))"},
-      {"name": "yh", "expr": "w2 * hh"},
-      {"name": "d2", "expr": "yh - y0"},
-      {"name": "d1", "expr": "w2 * d2 * hh * (1 - hh)"}
+    "vars": [
+      {
+        "name": "p",
+        "init": 0.1,
+        "min": 0,
+        "max": 1
+      }
     ]
   },
   "steps": [
     {
       "id": "s1",
       "kind": "explain",
-      "board": {"id": "b1", "zones": [
-        {"id": "calc1", "x": 824, "y": 128, "w": 752, "h": 330},
-        {"id": "q1", "x": 824, "y": 474, "w": 752, "h": 330}
-      ]},
+      "board": {
+        "id": "b1",
+        "zones": [
+          {
+            "id": "calc1",
+            "x": 824,
+            "y": 128,
+            "w": 752,
+            "h": 320
+          },
+          {
+            "id": "q1",
+            "x": 824,
+            "y": 464,
+            "w": 752,
+            "h": 340
+          }
+        ]
+      },
       "beats": [
-        {"say": "Voici un petit réseau de neurones. Les données entrent à gauche, dans la couche d'entrée : ici, deux nombres.", "do": [
-          {"do": "draw", "el": {"type": "text", "id": "title", "text": "La rétropropagation", "at": {"zone": "title"}, "size": "l"}},
-          {"do": "draw", "parts": ["l0"], "el": {"type": "tree", "id": "net", "kind": "network", "x": 80, "y": 220, "dir": "right", "layers": [2, 3, 1], "layer_labels": ["entrée", "cachée", "sortie"]}}
-        ]},
-        {"say": "Elles passent dans une couche cachée de trois neurones, qui pondère, ajoute un biais puis applique la fonction sigma.", "do": [
-          {"do": "reveal", "id": "net", "parts": ["l1"]},
-          {"do": "draw", "el": {"type": "math", "id": "f_h", "tex": "h = \\sigma(W_1 x + b_1)", "at": {"near": "net", "side": "below", "gap": 32}}}
-        ]},
-        {"say": "Enfin, le neurone de sortie combine ces trois valeurs pour donner la prédiction, qu'on appelle y chapeau.", "do": [
-          {"do": "reveal", "id": "net", "parts": ["l2"]},
-          {"do": "draw", "el": {"type": "math", "id": "f_y", "tex": "\\hat y = W_2 h + b_2", "at": {"near": "f_h", "side": "below", "gap": 16}}}
-        ]},
-        {"say": "C'est la propagation avant : on calcule tout de gauche à droite, une couche après l'autre.", "do": [
-          {"do": "draw", "el": {"type": "text", "id": "txt_fwd", "text": "propagation avant →", "at": {"near": "net", "side": "above", "gap": 16}, "size": "s", "color": "#5D6D7E"}},
-          {"do": "point", "id": "net"}
-        ]}
+        {
+          "say": "Voici un petit réseau de neurones : deux entrées, une couche cachée de trois neurones, puis une sortie.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title",
+                "text": "Rétropropagation : une couche cachée",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "tree",
+                "id": "net",
+                "kind": "network",
+                "x": 60,
+                "y": 170,
+                "layers": [
+                  2,
+                  3,
+                  1
+                ],
+                "layer_labels": [
+                  "entrée x",
+                  "couche cachée h",
+                  "sortie ŷ"
+                ],
+                "color": "#34495E"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Je colle les notations dans le coin : les poids W un et W deux, et l'activation sigma.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "note",
+                "id": "notes",
+                "title": "Notations",
+                "lines": [
+                  "x : entrée, y : valeur cible",
+                  "$W_1, b_1$ : poids de la couche cachée",
+                  "$W_2, b_2$ : poids de la sortie",
+                  "$\\sigma$ : activation (sigmoïde, ReLU…)"
+                ]
+              },
+              "fade": true
+            }
+          ]
+        },
+        {
+          "say": "Le réseau se trompe à la sortie. La vraie question : quels poids accuser, et de combien les corriger ?",
+          "do": [
+            {
+              "do": "highlight",
+              "id": "net.l2"
+            },
+            {
+              "do": "point",
+              "id": "net.l2"
+            }
+          ]
+        },
+        {
+          "say": "La rétropropagation y répond en faisant remonter l'erreur, de la sortie vers l'entrée, couche par couche.",
+          "do": [
+            {
+              "do": "point",
+              "id": "net.l0"
+            }
+          ]
+        }
       ]
     },
     {
       "id": "s2",
       "kind": "explain",
       "beats": [
-        {"say": "On compare la prédiction à la bonne réponse y avec une perte : la moitié de l'écart au carré.", "do": [
-          {"do": "highlight", "id": "net.l2"},
-          {"do": "draw", "el": {"type": "math", "id": "f_loss", "tex": "L = \\frac{1}{2}\\,(\\hat y - y)^2", "at": {"zone": "calc1"}}}
-        ]},
-        {"say": "Pour apprendre, il faut savoir comment la perte change quand on bouge chaque poids : ce sont les gradients.", "do": [
-          {"do": "draw", "el": {"type": "text", "id": "txt_goal", "text": "On veut $\\frac{\\partial L}{\\partial W_1}$ et $\\frac{\\partial L}{\\partial W_2}$", "at": {"zone": "calc1"}, "color": "#8E44AD", "role": "unknown"}}
-        ]},
-        {"say": "Ensuite, on corrige chaque poids d'un petit pas, à l'opposé du gradient, réglé par le learning rate éta.", "do": [
-          {"do": "draw", "el": {"type": "math", "id": "f_upd", "tex": "W \\leftarrow W - \\eta\\,\\frac{\\partial L}{\\partial W}", "at": {"zone": "calc1"}}}
-        ]}
+        {
+          "say": "D'abord la passe avant : l'entrée traverse le réseau de gauche à droite, et on garde chaque résultat.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "fwd",
+                "x1": 80,
+                "y1": 730,
+                "x2": 700,
+                "y2": 730,
+                "color": "#5D6D7E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "fwd_lbl",
+                "text": "passe avant",
+                "at": {
+                  "near": "fwd",
+                  "side": "below",
+                  "gap": 8
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            }
+          ]
+        },
+        {
+          "say": "La couche cachée calcule z un à partir de x, puis applique l'activation sigma pour obtenir h.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "f_z1",
+                "tex": "z_1 = W_1 x + b_1, \\quad h = \\sigma(z_1)",
+                "at": {
+                  "zone": "calc1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "La sortie combine les neurones cachés avec les poids W deux : c'est la prédiction y chapeau.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "f_y",
+                "tex": "\\hat{y} = W_2 h + b_2",
+                "at": {
+                  "zone": "calc1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "Enfin, la perte L mesure l'erreur : la moitié du carré de l'écart entre prédiction et cible.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "f_loss",
+                "tex": "L = \\frac{1}{2}(\\hat{y} - y)^2",
+                "at": {
+                  "zone": "calc1"
+                },
+                "color": "#B05B00"
+              }
+            }
+          ]
+        }
       ]
     },
     {
       "id": "s3",
       "kind": "question",
       "beats": [
-        {"say": "Petite question avant de calculer : par quel bout du réseau est-ce qu'on commence ?", "do": []}
+        {
+          "say": "Avant de dériver, une prédiction : pour calculer tous les gradients, on commence par quelle couche ?",
+          "do": []
+        }
       ],
       "question": {
-        "ask": "Quel gradient calcule-t-on en premier ?",
-        "at": {"zone": "q1"},
-        "answer": {"type": "choice", "index": 0},
-        "choices": ["celui de W₂ (sortie)", "celui de W₁ (cachée)", "les deux à la fois"],
-        "hints": ["Lequel des deux poids agit directement sur la perte L ?"],
+        "ask": "Par quelle couche commencer le calcul ?",
+        "at": {
+          "zone": "q1"
+        },
+        "answer": {
+          "type": "choice",
+          "index": 1
+        },
+        "choices": [
+          "l'entrée",
+          "la sortie",
+          "toutes à la fois"
+        ],
+        "hints": [
+          "Où connaît-on directement l'erreur commise par le réseau ?"
+        ],
         "solution": [
-          {"say": "Celui de W deux : il touche directement la sortie. Celui de W un en dépend, donc on part de la fin.", "do": [
-            {"do": "highlight", "id": "net.l2"}
-          ]}
+          {
+            "say": "Par la sortie : c'est là qu'on connaît l'erreur, et chaque couche a besoin du gradient de la suivante.",
+            "do": [
+              {
+                "do": "point",
+                "id": "f_loss"
+              }
+            ]
+          }
         ]
       }
     },
     {
       "id": "s4",
       "kind": "explain",
-      "board": {"id": "b2", "zones": [
-        {"id": "calc2", "x": 824, "y": 196, "w": 752, "h": 388},
-        {"id": "q2", "x": 824, "y": 600, "w": 752, "h": 204}
-      ]},
+      "board": {
+        "id": "b2",
+        "zones": [
+          {
+            "id": "calc2",
+            "x": 824,
+            "y": 196,
+            "w": 752,
+            "h": 608
+          }
+        ]
+      },
       "beats": [
-        {"say": "On reprend le même réseau, mais cette fois on part de l'erreur, tout à droite, et on va vers la gauche.", "do": [
-          {"do": "draw", "el": {"type": "text", "id": "title2", "text": "On remonte les gradients", "at": {"zone": "title"}, "size": "l"}},
-          {"do": "draw", "el": {"type": "tree", "id": "net2", "kind": "network", "x": 60, "y": 260, "dir": "right", "layers": [2, 3, 1], "layer_labels": ["entrée", "cachée", "sortie"]}},
-          {"do": "draw", "el": {"type": "text", "id": "lbl_l", "text": "L", "at": {"near": "net2.l2", "side": "right", "gap": 24}, "color": "#C0392B", "role": "force"}}
-        ]},
-        {"say": "Premier pas : la dérivée de la perte par rapport à la sortie. On l'appelle delta deux, l'erreur de sortie.", "do": [
-          {"do": "highlight", "id": "net2.l2"},
-          {"do": "draw", "el": {"type": "text", "id": "lbl_d2", "text": "$\\delta_2$", "at": {"near": "net2.l2", "side": "above", "gap": 24}, "color": "#C0392B", "role": "force"}},
-          {"do": "draw", "el": {"type": "math", "id": "f_d2", "tex": "\\delta_2 = \\frac{\\partial L}{\\partial \\hat y} = \\hat y - y", "at": {"zone": "calc2"}}}
-        ]},
-        {"say": "Le gradient des poids de sortie, c'est delta deux multiplié par h, la valeur qui entrait dans ces poids.", "do": [
-          {"do": "draw", "el": {"type": "math", "id": "f_dw2", "tex": "\\frac{\\partial L}{\\partial W_2} = \\delta_2\\, h^{T}", "at": {"zone": "calc2"}, "color": "#C0392B", "role": "force"}}
-        ]}
+        {
+          "say": "Maintenant on remonte le réseau. On part de la sortie, là où l'erreur est connue.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title2",
+                "text": "La passe arrière",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "tree",
+                "id": "net2",
+                "kind": "network",
+                "x": 60,
+                "y": 240,
+                "layers": [
+                  2,
+                  3,
+                  1
+                ],
+                "layer_labels": [
+                  "entrée x",
+                  "couche cachée h",
+                  "sortie ŷ"
+                ],
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "highlight",
+              "id": "net2.l2"
+            }
+          ]
+        },
+        {
+          "say": "À la sortie, la dérivée de la perte par rapport à y chapeau est simplement l'écart : on l'appelle delta deux.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "d2",
+                "tex": "\\delta_2 = \\frac{\\partial L}{\\partial \\hat{y}} = \\hat{y} - y",
+                "at": {
+                  "zone": "calc2"
+                },
+                "color": "#C0392B"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Le gradient des poids de sortie vaut delta deux fois h transposé : h, c'est l'entrée de cette couche.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "gw2",
+                "tex": "\\frac{\\partial L}{\\partial W_2} = \\delta_2\\, h^{T}",
+                "at": {
+                  "zone": "calc2"
+                },
+                "color": "#008343"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Puis le signal d'erreur remonte, de la sortie jusqu'à la couche cachée.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "back",
+                "x1": 700,
+                "y1": 730,
+                "x2": "700 - 620 * p",
+                "y2": 730,
+                "color": "#C0392B",
+                "width": 4,
+                "role": "force"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "back_lbl",
+                "text": "gradient de l'erreur",
+                "at": {
+                  "near": "back",
+                  "side": "below",
+                  "gap": 8
+                },
+                "size": "s",
+                "color": "#C0392B"
+              }
+            },
+            {
+              "do": "animate",
+              "var": "p",
+              "to": 0.5,
+              "dur": 3
+            }
+          ]
+        }
       ]
     },
     {
       "id": "s5",
       "kind": "explain",
       "beats": [
-        {"say": "On recule d'une couche : l'erreur de sortie repart vers chaque neurone caché, par les mêmes poids W deux.", "do": [
-          {"do": "highlight", "id": "net2.l1"},
-          {"do": "draw", "el": {"type": "text", "id": "txt_back", "text": "← rétropropagation", "at": {"near": "net2", "side": "below", "gap": 24}, "color": "#C0392B", "role": "force"}}
-        ]},
-        {"say": "Chaque neurone caché reçoit sa part, puis on multiplie par la pente de sigma en ce point : c'est delta un.", "do": [
-          {"do": "draw", "el": {"type": "text", "id": "lbl_d1", "text": "$\\delta_1$", "at": {"near": "net2.l1", "side": "above", "gap": 24}, "color": "#C0392B", "role": "force"}},
-          {"do": "draw", "el": {"type": "math", "id": "f_d1", "tex": "\\delta_1 = (W_2^{T} \\delta_2) \\circ \\sigma'(z_1)", "at": {"zone": "calc2"}}},
-          {"do": "draw", "el": {"type": "text", "id": "txt_z1", "text": "z₁ = W₁x + b₁ : l'entrée de $\\sigma$", "at": {"zone": "calc2"}, "size": "s", "color": "#5D6D7E"}}
-        ]},
-        {"say": "Le gradient des poids cachés suit la même recette : delta un multiplié par l'entrée x.", "do": [
-          {"do": "draw", "el": {"type": "math", "id": "f_dw1", "tex": "\\frac{\\partial L}{\\partial W_1} = \\delta_1\\, x^{T}", "at": {"zone": "calc2"}, "color": "#C0392B", "role": "force"}}
-        ]},
-        {"say": "Tu vois le motif : chaque couche réutilise le delta de la couche suivante, on ne recalcule jamais rien deux fois.", "do": [
-          {"do": "point", "id": "lbl_d2"},
-          {"do": "point", "id": "lbl_d1"}
-        ]}
+        {
+          "say": "Pour la couche cachée, on renvoie delta deux en arrière, à travers les poids W deux transposés.",
+          "do": [
+            {
+              "do": "highlight",
+              "id": "net2.l1"
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "d1",
+                "tex": "\\delta_1 = (W_2^{T}\\,\\delta_2) \\circ \\sigma'(z_1)",
+                "at": {
+                  "zone": "calc2"
+                },
+                "color": "#C0392B"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Puis on multiplie terme à terme par sigma prime de z un : la pente de l'activation, calculée à l'aller.",
+          "do": [
+            {
+              "do": "point",
+              "id": "d1"
+            }
+          ]
+        },
+        {
+          "say": "Même recette qu'à la sortie : delta un fois x transposé donne le gradient des poids W un.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "gw1",
+                "tex": "\\frac{\\partial L}{\\partial W_1} = \\delta_1\\, x^{T}",
+                "at": {
+                  "zone": "calc2"
+                },
+                "color": "#008343"
+              }
+            },
+            {
+              "do": "animate",
+              "var": "p",
+              "to": 1,
+              "dur": 3
+            },
+            {
+              "do": "highlight",
+              "id": "net2.l0"
+            }
+          ]
+        },
+        {
+          "say": "Chaque couche réutilise le delta de la suivante : on ne recalcule jamais tout depuis le début.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "recipe",
+                "text": "gradient = $\\delta$ de la couche × son entrée",
+                "at": {
+                  "zone": "calc2"
+                },
+                "color": "#008343"
+              }
+            }
+          ]
+        }
       ]
     },
     {
       "id": "s6",
       "kind": "question",
+      "board": {
+        "id": "b3",
+        "zones": [
+          {
+            "id": "calc3",
+            "x": 824,
+            "y": 196,
+            "w": 752,
+            "h": 460
+          },
+          {
+            "id": "q3",
+            "x": 824,
+            "y": 672,
+            "w": 752,
+            "h": 132
+          }
+        ]
+      },
       "beats": [
-        {"say": "Voici un piège très fréquent. Regarde bien la formule de delta un avant de répondre.", "do": [
-          {"do": "highlight", "id": "f_d1"}
-        ]}
+        {
+          "say": "Passons aux nombres, avec un neurone par couche et l'activation ReLU.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title3",
+                "text": "Un exemple chiffré",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "id": "nx3",
+                "cx": 120,
+                "cy": 380,
+                "r": 44,
+                "color": "#34495E",
+                "fill": "#EBF5FB"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lnx3",
+                "text": "x",
+                "at": {
+                  "center": [
+                    120,
+                    380
+                  ]
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "id": "nh3",
+                "cx": 380,
+                "cy": 380,
+                "r": 44,
+                "color": "#34495E",
+                "fill": "#EBF5FB"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lnh3",
+                "text": "h",
+                "at": {
+                  "center": [
+                    380,
+                    380
+                  ]
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "id": "ny3",
+                "cx": 640,
+                "cy": 380,
+                "r": 44,
+                "color": "#34495E",
+                "fill": "#EBF5FB"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lny3",
+                "text": "$\\hat{y}$",
+                "at": {
+                  "center": [
+                    640,
+                    380
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "Les poids valent zéro virgule cinq puis trois ; l'entrée vaut deux et la cible vaut un.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "e13",
+                "x1": 180,
+                "y1": 380,
+                "x2": 320,
+                "y2": 380,
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "e23",
+                "x1": 440,
+                "y1": 380,
+                "x2": 580,
+                "y2": 380,
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "we13",
+                "text": "$w_1 = 0{,}5$",
+                "at": {
+                  "near": "e13",
+                  "side": "above",
+                  "gap": 12
+                },
+                "size": "s"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "we23",
+                "text": "$w_2 = 3$",
+                "at": {
+                  "near": "e23",
+                  "side": "above",
+                  "gap": 12
+                },
+                "size": "s"
+              }
+            }
+          ]
+        },
+        {
+          "say": "La passe avant donne z égal à un, h égal à un, et une prédiction de trois.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "vx3",
+                "text": "x = 2",
+                "at": {
+                  "near": "nx3",
+                  "side": "below",
+                  "gap": 12
+                },
+                "size": "s"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "vh3",
+                "text": "z = 1, h = 1",
+                "at": {
+                  "near": "nh3",
+                  "side": "below",
+                  "gap": 12
+                },
+                "size": "s",
+                "checks": [
+                  {
+                    "expr": "w1 * x0",
+                    "value": 1
+                  },
+                  {
+                    "expr": "max(w1 * x0, 0)",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "vy3",
+                "text": "$\\hat{y} = 3$",
+                "at": {
+                  "near": "ny3",
+                  "side": "below",
+                  "gap": 12
+                },
+                "size": "s",
+                "checks": [
+                  {
+                    "expr": "w2 * max(w1 * x0, 0)",
+                    "value": 3
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "vt3",
+                "text": "y = 1",
+                "at": {
+                  "near": "ny3",
+                  "side": "right",
+                  "gap": 16
+                },
+                "size": "s",
+                "color": "#8E44AD"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "relu",
+                "text": "ReLU(z) = max(0, z) ; ReLU′(z) = 1 si z > 0",
+                "at": {
+                  "zone": "calc3"
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            }
+          ]
+        },
+        {
+          "say": "La perte vaut donc deux. Les gradients remontent maintenant de la sortie vers l'entrée.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "loss3",
+                "tex": "L = \\frac{1}{2}(\\hat{y} - y)^2 = 2",
+                "at": {
+                  "zone": "calc3"
+                },
+                "color": "#B05B00",
+                "checks": [
+                  {
+                    "expr": "0.5 * (w2 * max(w1 * x0, 0) - y0)^2",
+                    "value": 2
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "ba3",
+                "x1": 630,
+                "y1": 530,
+                "x2": 410,
+                "y2": 530,
+                "color": "#C0392B",
+                "width": 4,
+                "role": "force"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "bb3",
+                "x1": 370,
+                "y1": 530,
+                "x2": 130,
+                "y2": 530,
+                "color": "#C0392B",
+                "width": 4,
+                "role": "force"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lba3",
+                "text": "$\\delta_2$",
+                "at": {
+                  "near": "ba3",
+                  "side": "below",
+                  "gap": 8
+                },
+                "color": "#C0392B"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbb3",
+                "text": "$\\delta_1$",
+                "at": {
+                  "near": "bb3",
+                  "side": "below",
+                  "gap": 8
+                },
+                "color": "#C0392B"
+              }
+            }
+          ]
+        },
+        {
+          "say": "À toi : avec les formules de la passe arrière, calcule la dérivée de L par rapport à w un.",
+          "do": []
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "lnx3",
+            "nx3"
+          ],
+          "why": "le nom du neurone est écrit dans son cercle"
+        },
+        {
+          "ids": [
+            "lnh3",
+            "nh3"
+          ],
+          "why": "le nom du neurone est écrit dans son cercle"
+        },
+        {
+          "ids": [
+            "lny3",
+            "ny3"
+          ],
+          "why": "le nom du neurone est écrit dans son cercle"
+        }
       ],
       "question": {
-        "ask": "Peut-on écrire juste $\\delta_1 = W_2^{T} \\delta_2$ ?",
-        "at": {"zone": "q2"},
-        "answer": {"type": "choice", "index": 1},
-        "choices": ["oui", "non"],
-        "hints": ["Quelle fonction se trouve entre z₁ et h ?"],
+        "ask": "Combien vaut $\\frac{\\partial L}{\\partial w_1}$ ?",
+        "at": {
+          "zone": "q3"
+        },
+        "answer": {
+          "type": "number",
+          "value": 12,
+          "tol": 0,
+          "expr": "w2 * (w2 * max(w1 * x0, 0) - y0) * x0"
+        },
+        "hints": [
+          "Commence par delta deux, l'écart entre la prédiction et la cible.",
+          "Puis delta un vaut w deux fois delta deux fois ReLU prime de z ; il reste à multiplier par x."
+        ],
         "solution": [
-          {"say": "Non : il faut multiplier par sigma prime de z un. L'oublier, c'est ignorer l'activation, et le gradient devient faux.", "do": [
-            {"do": "highlight", "id": "txt_z1"}
-          ]}
+          {
+            "say": "Delta deux, c'est l'écart : trois moins un, donc deux.",
+            "do": [
+              {
+                "do": "draw",
+                "el": {
+                  "type": "math",
+                  "id": "s_d2",
+                  "tex": "\\delta_2 = \\hat{y} - y = 2",
+                  "at": {
+                    "zone": "calc3"
+                  },
+                  "color": "#C0392B",
+                  "checks": [
+                    {
+                      "expr": "w2 * max(w1 * x0, 0) - y0",
+                      "value": 2
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "say": "Delta un : trois fois deux fois un, car z est positif, ce qui fait six.",
+            "do": [
+              {
+                "do": "draw",
+                "el": {
+                  "type": "math",
+                  "id": "s_d1",
+                  "tex": "\\delta_1 = w_2\\,\\delta_2\\,\\mathrm{ReLU}'(z) = 6",
+                  "at": {
+                    "zone": "calc3"
+                  },
+                  "color": "#C0392B",
+                  "checks": [
+                    {
+                      "expr": "w2 * (w2 * max(w1 * x0, 0) - y0)",
+                      "value": 6
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "say": "On multiplie par l'entrée x, égale à deux : le gradient de w un vaut douze.",
+            "do": [
+              {
+                "do": "draw",
+                "el": {
+                  "type": "math",
+                  "id": "s_g",
+                  "tex": "\\frac{\\partial L}{\\partial w_1} = \\delta_1\\, x = 12",
+                  "at": {
+                    "zone": "calc3"
+                  },
+                  "color": "#008343",
+                  "checks": [
+                    {
+                      "expr": "w2 * (w2 * max(w1 * x0, 0) - y0) * x0",
+                      "value": 12
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         ]
       }
     },
     {
       "id": "s7",
-      "kind": "explain",
-      "board": {"id": "b3", "zones": [
-        {"id": "calc3", "x": 24, "y": 420, "w": 900, "h": 384},
-        {"id": "q3", "x": 960, "y": 420, "w": 616, "h": 384}
-      ]},
-      "beats": [
-        {"say": "Faisons-le avec des nombres, sur un réseau minuscule : un seul neurone caché et un seul poids par couche.", "do": [
-          {"do": "draw", "el": {"type": "text", "id": "title3", "text": "Un exemple chiffré", "at": {"zone": "title"}, "size": "l"}},
-          {"do": "draw", "fade": true, "el": {"type": "note", "id": "donnees", "title": "Données", "lines": ["Entrée x = 2, cible y = 1", "Poids w₁ = 0 et w₂ = 3", "h = σ(w₁x) et ŷ = w₂h", "σ(0) = 0,5 et σ′(0) = 0,25", "Learning rate η = 0,1"], "checks": [{"expr": "hh", "value": 0.5}, {"expr": "hh * (1 - hh)", "value": 0.25}]}}
-        ]},
-        {"say": "La chaîne de calcul va de x à h, puis à y chapeau, puis à la perte.", "do": [
-          {"do": "draw", "el": {"type": "flow", "id": "chain", "x": 120, "y": 260, "dir": "right", "box_w": 160, "gap": 200, "boxes": [
-            {"id": "bx", "text": "x = 2", "shape": "parallelogram"},
-            {"id": "bh", "text": "h", "shape": "round"},
-            {"id": "by", "text": "ŷ", "shape": "round"},
-            {"id": "bl", "text": "L", "shape": "oval"}
-          ], "arrows": [
-            {"a": "bx", "b": "bh", "label": "active"},
-            {"a": "bh", "b": "by", "label": "pondère"},
-            {"a": "by", "b": "bl", "label": "compare"}
-          ]}}
-        ]},
-        {"say": "Propagation avant : h vaut zéro virgule cinq, y chapeau un virgule cinq, et la perte zéro virgule cent vingt-cinq.", "do": [
-          {"do": "draw", "el": {"type": "text", "id": "v_h", "text": "h = 0,5", "at": {"near": "chain.bh", "side": "below", "gap": 16}, "size": "s", "checks": [{"expr": "hh", "value": 0.5}]}},
-          {"do": "draw", "el": {"type": "text", "id": "v_y", "text": "ŷ = 1,5", "at": {"near": "chain.by", "side": "below", "gap": 16}, "size": "s", "checks": [{"expr": "yh", "value": 1.5}]}},
-          {"do": "draw", "el": {"type": "text", "id": "v_l", "text": "L = 0,125", "at": {"near": "chain.bl", "side": "below", "gap": 16}, "size": "s", "checks": [{"expr": "0.5 * d2^2", "value": 0.125}]}}
-        ]},
-        {"say": "Maintenant on remonte : delta deux vaut y chapeau moins y, soit zéro virgule cinq.", "do": [
-          {"do": "draw", "el": {"type": "math", "id": "f3_d2", "tex": "\\delta_2 = \\hat y - y = 1{,}5 - 1 = 0{,}5", "at": {"zone": "calc3"}, "checks": [{"expr": "d2", "value": 0.5}]}},
-          {"do": "draw", "el": {"type": "text", "id": "g_y", "text": "$\\delta_2 = 0{,}5$", "at": {"near": "chain.by", "side": "above", "gap": 16}, "size": "s", "color": "#C0392B", "role": "force", "checks": [{"expr": "d2", "value": 0.5}]}}
-        ]},
-        {"say": "Donc le gradient de w deux vaut delta deux fois h, c'est-à-dire zéro virgule vingt-cinq.", "do": [
-          {"do": "draw", "el": {"type": "math", "id": "f3_dw2", "tex": "\\frac{\\partial L}{\\partial w_2} = \\delta_2\\, h = 0{,}5 \\times 0{,}5 = 0{,}25", "at": {"zone": "calc3"}, "color": "#C0392B", "role": "force", "checks": [{"expr": "d2 * hh", "value": 0.25}]}}
-        ]}
-      ]
-    },
-    {
-      "id": "s8",
       "kind": "question",
+      "board": {
+        "id": "b4",
+        "zones": [
+          {
+            "id": "calc4",
+            "x": 824,
+            "y": 196,
+            "w": 752,
+            "h": 340
+          },
+          {
+            "id": "q4",
+            "x": 824,
+            "y": 548,
+            "w": 752,
+            "h": 256
+          }
+        ]
+      },
       "beats": [
-        {"say": "À toi : remonte encore d'un cran et calcule le gradient du poids w un, avec ce qui est au tableau.", "do": [
-          {"do": "point", "id": "chain.bh"}
-        ]}
+        {
+          "say": "Même réseau, mais cette fois le premier poids vaut moins zéro virgule cinq.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title4",
+                "text": "Le piège de la dérivée nulle",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "id": "nx4",
+                "cx": 120,
+                "cy": 380,
+                "r": 44,
+                "color": "#34495E",
+                "fill": "#EBF5FB"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lnx4",
+                "text": "x",
+                "at": {
+                  "center": [
+                    120,
+                    380
+                  ]
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "id": "nh4",
+                "cx": 380,
+                "cy": 380,
+                "r": 44,
+                "color": "#34495E",
+                "fill": "#EBF5FB"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lnh4",
+                "text": "h",
+                "at": {
+                  "center": [
+                    380,
+                    380
+                  ]
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "id": "ny4",
+                "cx": 640,
+                "cy": 380,
+                "r": 44,
+                "color": "#34495E",
+                "fill": "#EBF5FB"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lny4",
+                "text": "$\\hat{y}$",
+                "at": {
+                  "center": [
+                    640,
+                    380
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "Les autres données ne changent pas : w deux vaut trois, x vaut deux, la cible vaut un.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "e14",
+                "x1": 180,
+                "y1": 380,
+                "x2": 320,
+                "y2": 380,
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "e24",
+                "x1": 440,
+                "y1": 380,
+                "x2": 580,
+                "y2": 380,
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "we14",
+                "text": "$w_1 = -0{,}5$",
+                "at": {
+                  "near": "e14",
+                  "side": "above",
+                  "gap": 12
+                },
+                "size": "s"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "we24",
+                "text": "$w_2 = 3$",
+                "at": {
+                  "near": "e24",
+                  "side": "above",
+                  "gap": 12
+                },
+                "size": "s"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Maintenant z devient négatif, donc ReLU renvoie zéro, et la prédiction tombe à zéro.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "vx4",
+                "text": "x = 2",
+                "at": {
+                  "near": "nx4",
+                  "side": "below",
+                  "gap": 12
+                },
+                "size": "s"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "vh4",
+                "text": "z = −1, h = 0",
+                "at": {
+                  "near": "nh4",
+                  "side": "below",
+                  "gap": 12
+                },
+                "size": "s",
+                "checks": [
+                  {
+                    "expr": "w1n * x0",
+                    "value": -1
+                  },
+                  {
+                    "expr": "max(w1n * x0, 0)",
+                    "value": 0
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "vy4",
+                "text": "$\\hat{y} = 0$",
+                "at": {
+                  "near": "ny4",
+                  "side": "below",
+                  "gap": 12
+                },
+                "size": "s",
+                "checks": [
+                  {
+                    "expr": "w2 * max(w1n * x0, 0)",
+                    "value": 0
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "vt4",
+                "text": "y = 1",
+                "at": {
+                  "near": "ny4",
+                  "side": "right",
+                  "gap": 16
+                },
+                "size": "s",
+                "color": "#8E44AD"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Piège fréquent : oublier le facteur sigma prime dans delta un. Regarde ce qu'il vaut ici.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "trap",
+                "text": "Piège : ne pas oublier le facteur $\\sigma'(z_1)$",
+                "at": {
+                  "zone": "calc4"
+                },
+                "color": "#B05B00"
+              }
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "lnx4",
+            "nx4"
+          ],
+          "why": "le nom du neurone est écrit dans son cercle"
+        },
+        {
+          "ids": [
+            "lnh4",
+            "nh4"
+          ],
+          "why": "le nom du neurone est écrit dans son cercle"
+        },
+        {
+          "ids": [
+            "lny4",
+            "ny4"
+          ],
+          "why": "le nom du neurone est écrit dans son cercle"
+        }
       ],
       "question": {
-        "ask": "Combien vaut $\\frac{\\partial L}{\\partial w_1}$ ?",
-        "at": {"zone": "q3"},
-        "answer": {"type": "number", "value": 0.75, "tol": 0.01, "expr": "d1 * x0"},
-        "hints": ["Calcule d'abord δ₁ = w₂ · δ₂ · σ′(0).", "Puis multiplie δ₁ par l'entrée x = 2."],
+        "ask": "Avec $w_1 = -0{,}5$, combien vaut $\\frac{\\partial L}{\\partial w_1}$ ?",
+        "at": {
+          "zone": "q4"
+        },
+        "answer": {
+          "type": "choice",
+          "index": 2
+        },
+        "choices": [
+          "12",
+          "−12",
+          "0",
+          "6"
+        ],
+        "hints": [
+          "Que vaut la pente de ReLU quand z est négatif ?"
+        ],
         "solution": [
-          {"say": "D'abord delta un : w deux fois delta deux fois sigma prime, soit trois fois zéro virgule cinq fois zéro virgule vingt-cinq.", "do": [
-            {"do": "draw", "el": {"type": "math", "id": "s_d1", "tex": "\\delta_1 = w_2\\, \\delta_2\\, \\sigma'(0) = 3 \\times 0{,}5 \\times 0{,}25 = 0{,}375", "at": {"zone": "calc3"}, "checks": [{"expr": "d1", "value": 0.375}]}}
-          ]},
-          {"say": "Puis on multiplie par l'entrée x, qui vaut deux : le gradient vaut zéro virgule soixante-quinze.", "do": [
-            {"do": "draw", "el": {"type": "math", "id": "s_dw1", "tex": "\\frac{\\partial L}{\\partial w_1} = \\delta_1\\, x = 0{,}375 \\times 2 = 0{,}75", "at": {"zone": "calc3"}, "color": "#008343", "role": "result", "checks": [{"expr": "d1 * x0", "value": 0.75}]}}
-          ]}
+          {
+            "say": "Delta deux vaut zéro moins un, soit moins un : l'erreur existe bien à la sortie.",
+            "do": [
+              {
+                "do": "draw",
+                "el": {
+                  "type": "math",
+                  "id": "s4_d2",
+                  "tex": "\\delta_2 = \\hat{y} - y = -1",
+                  "at": {
+                    "zone": "calc4"
+                  },
+                  "color": "#C0392B",
+                  "checks": [
+                    {
+                      "expr": "w2 * max(w1n * x0, 0) - y0",
+                      "value": -1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "say": "Mais ReLU prime de moins un vaut zéro : delta un est nul, et le gradient de w un aussi.",
+            "do": [
+              {
+                "do": "draw",
+                "el": {
+                  "type": "math",
+                  "id": "s4_d1",
+                  "tex": "\\delta_1 = w_2\\,\\delta_2\\,\\mathrm{ReLU}'(-1) = 0",
+                  "at": {
+                    "zone": "calc4"
+                  },
+                  "color": "#C0392B",
+                  "checks": [
+                    {
+                      "expr": "w2 * (w2 * max(w1n * x0, 0) - y0) * if(w1n * x0 > 0, 1, 0)",
+                      "value": 0
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "say": "Le neurone caché ne laisse plus passer l'erreur : ses poids n'apprennent plus. On parle de neurone mort.",
+            "do": [
+              {
+                "do": "draw",
+                "el": {
+                  "type": "text",
+                  "id": "s4_dead",
+                  "text": "Neurone mort : $W_1$ ne bouge plus",
+                  "at": {
+                    "zone": "calc4"
+                  },
+                  "color": "#008343"
+                }
+              }
+            ]
+          }
         ]
       }
     },
     {
-      "id": "s9",
+      "id": "s8",
       "kind": "explain",
+      "board": {
+        "id": "b5",
+        "zones": [
+          {
+            "id": "calc5",
+            "x": 824,
+            "y": 196,
+            "w": 752,
+            "h": 608
+          }
+        ]
+      },
       "beats": [
-        {"say": "Retenons le résultat : le gradient de w un vaut zéro virgule soixante-quinze, et il arrive en dernier.", "do": [
-          {"do": "draw", "el": {"type": "text", "id": "g_h", "text": "$\\delta_1 = 0{,}375$", "at": {"near": "chain.bh", "side": "above", "gap": 16}, "size": "s", "color": "#C0392B", "role": "force", "checks": [{"expr": "d1", "value": 0.375}]}},
-          {"do": "draw", "el": {"type": "math", "id": "r_dw1", "tex": "\\frac{\\partial L}{\\partial w_1} = 0{,}75", "at": {"zone": "q3"}, "color": "#008343", "role": "result", "checks": [{"expr": "d1 * x0", "value": 0.75}]}}
-        ]},
-        {"say": "Avec un learning rate de zéro virgule un, w un passe de zéro à moins zéro virgule zéro soixante-quinze.", "do": [
-          {"do": "draw", "el": {"type": "math", "id": "r_upd", "tex": "w_1 \\leftarrow 0 - 0{,}1 \\times 0{,}75 = -0{,}075", "at": {"zone": "q3"}, "checks": [{"expr": "w1 - eta * d1 * x0", "value": -0.075}]}}
-        ]},
-        {"say": "La rétropropagation, c'est un aller pour calculer la sortie, puis un retour qui fait remonter les erreurs couche par couche.", "do": [
-          {"do": "highlight", "id": "g_y"},
-          {"do": "highlight", "id": "g_h"},
-          {"do": "point", "id": "chain"}
-        ]}
+        {
+          "say": "Récapitulons sur le réseau : les gradients remontent de la sortie vers l'entrée.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title5",
+                "text": "Ce qu'il faut retenir",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "tree",
+                "id": "net3",
+                "kind": "network",
+                "x": 60,
+                "y": 240,
+                "layers": [
+                  2,
+                  3,
+                  1
+                ],
+                "layer_labels": [
+                  "entrée x",
+                  "couche cachée h",
+                  "sortie ŷ"
+                ],
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "back5",
+                "x1": 700,
+                "y1": 730,
+                "x2": 80,
+                "y2": 730,
+                "color": "#C0392B",
+                "width": 4,
+                "role": "force"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "back5_lbl",
+                "text": "gradients, couche par couche",
+                "at": {
+                  "near": "back5",
+                  "side": "below",
+                  "gap": 8
+                },
+                "size": "s",
+                "color": "#C0392B"
+              }
+            }
+          ]
+        },
+        {
+          "say": "À chaque couche, le gradient des poids, c'est le delta de la couche fois son entrée.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "list",
+                "id": "recap",
+                "items": [
+                  "passe avant : on garde z et h",
+                  "passe arrière : $\\delta$ de la sortie à l'entrée",
+                  "gradient = $\\delta$ × entrée de la couche"
+                ],
+                "at": {
+                  "zone": "calc5"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "Ensuite, chaque poids fait un petit pas contre son gradient, avec le learning rate eta.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "upd",
+                "tex": "W \\leftarrow W - \\eta\\,\\frac{\\partial L}{\\partial W}",
+                "at": {
+                  "zone": "calc5"
+                },
+                "color": "#008343"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "eta",
+                "text": "$\\eta$ : learning rate (taux d'apprentissage)",
+                "at": {
+                  "zone": "calc5"
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Dernier conseil : avec la sigmoïde, sa pente reste petite, et le gradient s'affaiblit de couche en couche.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "vanish",
+                "text": "Sigmoïde : $\\sigma' \\le 0{,}25$, le gradient s'affaiblit à chaque couche",
+                "at": {
+                  "zone": "calc5"
+                },
+                "color": "#B05B00",
+                "checks": [
+                  {
+                    "expr": "1 / 4",
+                    "value": 0.25
+                  }
+                ]
+              }
+            }
+          ]
+        }
       ]
     }
   ]

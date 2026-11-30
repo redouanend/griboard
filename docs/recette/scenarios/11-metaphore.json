@@ -5,15 +5,29 @@
     "title": "Comparaison ou métaphore ?",
     "mode": "notion",
     "plan": [
-      {"id": "s1", "title": "Deux façons de dire", "kind": "explain", "dur": 35},
-      {"id": "s2", "title": "La comparaison", "kind": "explain", "dur": 40},
+      {"id": "s1", "title": "Un homme et un lion", "kind": "explain", "dur": 35},
+      {"id": "s2", "title": "La comparaison", "kind": "explain", "dur": 45},
       {"id": "s3", "title": "La métaphore", "kind": "explain", "dur": 40},
-      {"id": "s4", "title": "Comparaison ou métaphore ?", "kind": "question", "dur": 30},
-      {"id": "s5", "title": "Exemples annotés", "kind": "explain", "dur": 55},
-      {"id": "s6", "title": "Le piège du « comme »", "kind": "explain", "dur": 35},
-      {"id": "s7", "title": "Repère le piège", "kind": "question", "dur": 30},
-      {"id": "s8", "title": "À toi de transformer", "kind": "question", "dur": 40},
-      {"id": "s9", "title": "À retenir", "kind": "explain", "dur": 30}
+      {"id": "s4", "title": "Des yeux comme des étoiles ?", "kind": "question", "dur": 40},
+      {"id": "s5", "title": "Le piège du « comme »", "kind": "explain", "dur": 40},
+      {"id": "s6", "title": "Un autre outil", "kind": "question", "dur": 35},
+      {"id": "s7", "title": "À retenir", "kind": "explain", "dur": 30}
+    ],
+    "symbols": [
+      {
+        "name": "lion",
+        "items": [
+          {"type": "ellipse", "id": "corps", "cx": 25, "cy": -40, "rx": 50, "ry": 24, "color": "#B05B00", "fill": "#FAD7A0"},
+          {"type": "line", "id": "patte1", "x1": -5, "y1": -22, "x2": -5, "y2": 0, "color": "#B05B00"},
+          {"type": "line", "id": "patte2", "x1": 55, "y1": -22, "x2": 55, "y2": 0, "color": "#B05B00"},
+          {"type": "path", "id": "queue", "d": "M 74 -45 Q 98 -60 92 -84", "color": "#B05B00"},
+          {"type": "circle", "id": "criniere", "cx": -40, "cy": -70, "r": 34, "color": "#B05B00", "fill": "#E59866"},
+          {"type": "circle", "id": "tete", "cx": -40, "cy": -70, "r": 20, "color": "#B05B00", "fill": "#FAD7A0"},
+          {"type": "point", "id": "oeil1", "x": -47, "y": -74, "r": 3, "color": "#34495E"},
+          {"type": "point", "id": "oeil2", "x": -33, "y": -74, "r": 3, "color": "#34495E"}
+        ],
+        "anchors": {"feet": [0, 0], "head": [-40, -70]}
+      }
     ]
   },
   "steps": [
@@ -23,32 +37,39 @@
       "board": {"id": "b1"},
       "beats": [
         {
-          "say": "Imagine que tu veuilles dire à Léa que son sourire illumine tout, comme le soleil du matin.",
+          "say": "Regarde ce tableau : un homme d'un côté, un lion de l'autre. Qu'est-ce qui pourrait bien les rapprocher ?",
           "do": [
             {"do": "draw", "el": {"type": "text", "id": "title", "text": "Comparaison ou métaphore ?", "at": {"zone": "title"}, "size": "l"}},
-            {"do": "draw", "el": {"type": "use", "id": "lea", "symbol": "lib:personnage", "x": 260, "y": 700, "params": {"age": "ado", "sexe": "femme", "expression": "rit"}}},
-            {"do": "draw", "el": {"type": "text", "id": "lea_lbl", "text": "Léa", "at": {"near": "lea.feet", "side": "below"}, "size": "s"}},
-            {"do": "draw", "el": {"type": "use", "id": "sun", "symbol": "lib:soleil", "x": 620, "y": 270}}
+            {"do": "draw", "el": {"type": "use", "id": "homme", "symbol": "lib:personnage", "x": 150, "y": 640, "scale": 2.5}},
+            {"do": "draw", "el": {"type": "use", "id": "lion", "symbol": "lion", "x": 540, "y": 640, "scale": 1.6}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_homme", "text": "un homme", "at": {"near": "homme.feet", "side": "below", "gap": 12}, "size": "s", "color": "#34495E"}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_lion", "text": "un lion", "at": {"near": "lion", "side": "below", "gap": 12}, "size": "s", "color": "#34495E"}}
           ]
         },
         {
-          "say": "Tu peux le dire comme ça : ton sourire est comme un soleil.",
+          "say": "Un point commun saute aux yeux : le courage. Le lion est le symbole du courage.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "p1", "text": "« Ton sourire est comme un soleil. »", "at": {"zone": "right"}}}
+            {"do": "draw", "el": {"type": "arrow", "id": "lien", "x1": 220, "y1": 520, "x2": 400, "y2": 520, "head": "both", "color": "#5D6D7E"}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_courage", "text": "le courage", "at": {"near": "lien", "side": "above", "gap": 12}, "size": "s", "color": "#B05B00"}}
           ]
         },
         {
-          "say": "Ou bien, plus directement : ton sourire est un soleil.",
+          "say": "Pour dire que cet homme est courageux, je peux écrire une première phrase avec le mot comme.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "p2", "text": "« Ton sourire est un soleil. »", "at": {"zone": "right"}}}
+            {"do": "draw", "el": {"type": "text", "id": "ex1", "text": "« Il est courageux comme un lion. »", "at": {"zone": "right"}}}
           ]
         },
         {
-          "say": "Même image, même idée, mais regarde bien : dans la deuxième phrase, le petit mot comme a disparu.",
+          "say": "Ou je peux aller plus vite, et dire tout simplement que cet homme est un lion.",
           "do": [
-            {"do": "highlight", "id": "p1"},
-            {"do": "draw", "el": {"type": "text", "id": "diff", "text": "Un seul mot change : « comme ».", "at": {"zone": "right"}, "color": "#B05B00"}},
-            {"do": "point", "id": "diff"}
+            {"do": "draw", "el": {"type": "text", "id": "ex2", "text": "« Il est un lion. »", "at": {"zone": "right"}}}
+          ]
+        },
+        {
+          "say": "C'est la même image dans les deux phrases, mais pas la même construction. C'est toute la différence.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "ex_bilan", "text": "Même image, deux constructions", "at": {"zone": "right"}, "color": "#5D6D7E"}},
+            {"do": "point", "id": "ex1"}
           ]
         }
       ]
@@ -56,26 +77,40 @@
     {
       "id": "s2",
       "kind": "explain",
-      "board": {"id": "b2", "zones": [{"id": "q", "x": 1080, "y": 230, "w": 496, "h": 400}]},
+      "board": {"id": "b2", "zones": [{"id": "bil", "x": 300, "y": 724, "w": 1276, "h": 80}]},
       "beats": [
         {
-          "say": "La première phrase est une comparaison : elle rapproche deux choses avec un mot qui relie.",
+          "say": "Commençons par la comparaison. Je découpe la phrase en quatre morceaux, comme des pièces de puzzle.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "title2", "text": "Le schéma de chaque figure", "at": {"zone": "title"}, "size": "l"}},
-            {"do": "draw", "parts": ["ccpe", "cout", "ccpa", "a0", "a1"], "el": {"type": "flow", "id": "fcomp", "x": 60, "y": 230, "size": "s", "dir": "right", "box_w": 280, "gap": 40, "boxes": [{"id": "ccpe", "text": "comparé : ton sourire", "shape": "round", "col": 0}, {"id": "cout", "text": "outil : comme", "shape": "rect", "col": 1}, {"id": "ccpa", "text": "comparant : un soleil", "shape": "round", "col": 2}], "arrows": [{"a": "ccpe", "b": "cout"}, {"a": "cout", "b": "ccpa"}]}},
-            {"do": "draw", "el": {"type": "text", "id": "tag1", "text": "Comparaison", "at": {"near": "fcomp", "side": "above"}, "size": "s", "color": "#1A77B2"}}
+            {"do": "draw", "el": {"type": "text", "id": "title2", "text": "Deux constructions comparées", "at": {"zone": "title"}, "size": "l"}},
+            {"do": "draw", "el": {"type": "flow", "id": "cmp", "x": 300, "y": 300, "dir": "right", "boxes": [
+              {"id": "ca", "text": "il"},
+              {"id": "cb", "text": "courageux"},
+              {"id": "cc", "text": "comme"},
+              {"id": "cd", "text": "un lion"}
+            ], "arrows": [{"a": "ca", "b": "cb"}, {"a": "cb", "b": "cc"}, {"a": "cc", "b": "cd"}]}},
+            {"do": "draw", "el": {"type": "text", "id": "ex_c", "text": "« Il est courageux comme un lion. »", "at": {"near": "cmp", "side": "above"}}},
+            {"do": "draw", "el": {"type": "text", "id": "row_c", "text": "Comparaison", "at": {"near": "cmp", "side": "left"}, "color": "#B05B00"}}
           ]
         },
         {
-          "say": "Ce dont on parle, c'est le comparé ; l'image, c'est le comparant ; et le mot qui les relie, c'est l'outil.",
+          "say": "Ce dont on parle, c'est le comparé : il. Ce à quoi on le compare, c'est le comparant : le lion.",
           "do": [
-            {"do": "highlight", "id": "fcomp.cout"}
+            {"do": "draw", "el": {"type": "text", "id": "lc_a", "text": "comparé", "at": {"near": "cmp.ca", "side": "below", "gap": 12}, "size": "s", "color": "#34495E"}},
+            {"do": "draw", "el": {"type": "text", "id": "lc_d", "text": "comparant", "at": {"near": "cmp.cd", "side": "below", "gap": 12}, "size": "s", "color": "#34495E"}}
           ]
         },
         {
-          "say": "L'outil peut être comme, tel, pareil à, ou un verbe comme ressembler ou sembler.",
+          "say": "Le petit mot comme, c'est l'outil de comparaison : il annonce clairement qu'on est en train de comparer.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "outils", "text": "Outils : comme, tel, pareil à, ressembler à…", "at": {"near": "fcomp", "side": "below", "gap": 32}}}
+            {"do": "highlight", "id": "cmp.cc"},
+            {"do": "draw", "el": {"type": "text", "id": "lc_c", "text": "outil", "at": {"near": "cmp.cc", "side": "below", "gap": 12}, "size": "s", "color": "#B05B00"}}
+          ]
+        },
+        {
+          "say": "Et courageux, c'est le point commun, ce qui relie l'homme au lion. On peut parfois le sous-entendre.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "lc_b", "text": "point commun", "at": {"near": "cmp.cb", "side": "below", "gap": 12}, "size": "s", "color": "#34495E"}}
           ]
         }
       ]
@@ -85,24 +120,34 @@
       "kind": "explain",
       "beats": [
         {
-          "say": "La métaphore garde le comparé et le comparant, mais elle supprime l'outil.",
+          "say": "Maintenant, la métaphore. Je fais le même découpage juste en dessous, pour bien comparer les deux schémas.",
           "do": [
-            {"do": "draw", "el": {"type": "flow", "id": "fmeta", "x": 60, "y": 540, "size": "s", "dir": "right", "box_w": 280, "gap": 40, "boxes": [{"id": "mcpe", "text": "comparé : ton sourire", "shape": "round", "col": 0}, {"id": "mcpa", "text": "comparant : un soleil", "shape": "round", "col": 2}], "arrows": [{"a": "mcpe", "b": "mcpa", "label": "est", "dash": true}]}},
-            {"do": "draw", "el": {"type": "text", "id": "tag2", "text": "Métaphore", "at": {"near": "fmeta", "side": "above"}, "size": "s", "color": "#8E44AD"}}
+            {"do": "draw", "el": {"type": "flow", "id": "met", "x": 300, "y": 560, "dir": "right", "boxes": [
+              {"id": "ma", "text": "il"},
+              {"id": "mb", "text": "un lion"}
+            ], "arrows": [{"a": "ma", "b": "mb", "label": "est"}]}},
+            {"do": "draw", "el": {"type": "text", "id": "ex_m", "text": "« Il est un lion. »", "at": {"near": "met", "side": "above"}}},
+            {"do": "draw", "el": {"type": "text", "id": "row_m", "text": "Métaphore", "at": {"near": "met", "side": "left"}, "color": "#B05B00"}}
           ]
         },
         {
-          "say": "Elle ne dit plus que ça ressemble à un soleil : elle dit que c'est un soleil.",
+          "say": "On retrouve le comparé, il, et le comparant, le lion. Ces deux pièces-là sont toujours présentes.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "def_meta", "text": "Pas d'outil : on dit « c'est », pas « c'est comme ».", "at": {"near": "fmeta", "side": "below", "gap": 32}, "color": "#8E44AD"}},
-            {"do": "point", "id": "fmeta.a0"}
+            {"do": "draw", "el": {"type": "text", "id": "lm_a", "text": "comparé", "at": {"near": "met.ma", "side": "below", "gap": 12}, "size": "s", "color": "#34495E"}},
+            {"do": "draw", "el": {"type": "text", "id": "lm_b", "text": "comparant", "at": {"near": "met.mb", "side": "below", "gap": 12}, "size": "s", "color": "#34495E"}}
           ]
         },
         {
-          "say": "Compare les deux schémas : la case de l'outil, au milieu, a disparu.",
+          "say": "Mais il n'y a plus d'outil, ni de point commun : on affirme directement que l'homme est un lion.",
           "do": [
-            {"do": "highlight", "id": "fcomp.cout"},
-            {"do": "point", "id": "fmeta.a0"}
+            {"do": "draw", "el": {"type": "text", "id": "manque", "text": "pas d'outil, pas de point commun", "at": {"near": "met", "side": "right", "gap": 24}, "color": "#B05B00"}},
+            {"do": "point", "id": "cmp.cc"}
+          ]
+        },
+        {
+          "say": "La métaphore fusionne les deux images : c'est plus fort, et c'est au lecteur de deviner le point commun.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "bilan2", "text": "Métaphore : les deux images fusionnent, sans outil.", "at": {"zone": "bil"}, "color": "#008343", "role": "result"}}
           ]
         }
       ]
@@ -110,182 +155,136 @@
     {
       "id": "s4",
       "kind": "question",
+      "board": {"id": "b3", "zones": [
+        {"id": "phr", "x": 824, "y": 196, "w": 752, "h": 80},
+        {"id": "q", "x": 824, "y": 300, "w": 752, "h": 300},
+        {"id": "sol", "x": 824, "y": 620, "w": 752, "h": 184}
+      ]},
       "beats": [
-        {"say": "À toi : regarde bien s'il y a un outil dans cette phrase.", "do": []}
+        {
+          "say": "À toi de jouer. Un poète écrit cette phrase en regardant une jeune femme.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "title3", "text": "À toi de trancher", "at": {"zone": "title"}, "size": "l"}},
+            {"do": "draw", "el": {"type": "use", "id": "femme", "symbol": "lib:personnage", "x": 220, "y": 740, "scale": 2.6, "params": {"sexe": "femme"}}},
+            {"do": "draw", "el": {"type": "use", "id": "et1", "symbol": "lib:soleil", "x": 430, "y": 420, "scale": 0.9}},
+            {"do": "draw", "el": {"type": "use", "id": "et2", "symbol": "lib:soleil", "x": 580, "y": 420, "scale": 0.9}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_et", "text": "des étoiles", "at": {"center": [505, 500]}, "size": "s", "color": "#34495E"}}
+          ]
+        },
+        {
+          "say": "Ses yeux brillent tellement qu'il les voit comme des étoiles. Lis bien sa phrase, mot par mot.",
+          "do": [
+            {"do": "draw", "el": {"type": "arrow", "id": "regard", "x1": 285, "y1": 520, "x2": 380, "y2": 470, "color": "#5D6D7E"}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_yeux", "text": "ses yeux", "at": {"near": "regard", "side": "below", "gap": 8}, "size": "s", "color": "#34495E"}},
+            {"do": "draw", "el": {"type": "text", "id": "phrase", "text": "« Ses yeux sont des étoiles. »", "at": {"zone": "phr"}}}
+          ]
+        }
       ],
       "question": {
-        "ask": "« Cet homme est un roc. » C'est…",
+        "ask": "« Ses yeux sont des étoiles » : c'est…",
         "at": {"zone": "q"},
-        "answer": {"type": "choice", "index": 1},
         "choices": ["une comparaison", "une métaphore"],
-        "hints": ["Cherche un mot comme « comme », « tel » ou « pareil à » entre l'homme et le roc."],
+        "answer": {"type": "choice", "index": 1},
+        "hints": ["Cherche un outil de comparaison dans la phrase : comme, tel, pareil à…"],
         "solution": [
-          {"say": "C'est une métaphore : l'homme est directement assimilé à un roc, sans aucun outil de comparaison.", "do": [{"do": "point", "id": "fmeta"}]}
+          {
+            "say": "Aucun outil dans la phrase : les yeux sont directement des étoiles. C'est donc une métaphore.",
+            "do": [
+              {"do": "highlight", "id": "phrase"},
+              {"do": "draw", "el": {"type": "text", "id": "sol1", "text": "Pas d'outil : c'est une métaphore.", "at": {"zone": "sol"}, "color": "#008343", "role": "result"}}
+            ]
+          }
         ]
       }
     },
     {
       "id": "s5",
       "kind": "explain",
-      "board": {"id": "b3", "zones": [{"id": "side", "x": 1040, "y": 210, "w": 520, "h": 240}]},
+      "board": {"id": "b4", "zones": [
+        {"id": "txt", "x": 560, "y": 196, "w": 1016, "h": 240},
+        {"id": "q", "x": 560, "y": 446, "w": 1016, "h": 270},
+        {"id": "sol", "x": 560, "y": 726, "w": 1016, "h": 78}
+      ]},
       "beats": [
         {
-          "say": "Prenons un lac très calme, où la montagne se reflète parfaitement.",
+          "say": "Attention au piège. Il pleut, alors ce garçon reste chez lui. Écoute bien cette phrase avec comme.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "title3", "text": "Exemples annotés", "at": {"zone": "title"}, "size": "l"}},
-            {"do": "draw", "el": {"type": "polygon", "id": "mount", "points": [[1170, 612], [1260, 480], [1350, 612]], "color": "#34495E", "fill": "#D5DBDB"}},
-            {"do": "draw", "fade": true, "el": {"type": "ellipse", "id": "lake", "cx": 1300, "cy": 680, "rx": 220, "ry": 60, "color": "#2E86C1", "fill": "#AED6F1", "role": "water"}},
-            {"do": "draw", "fade": true, "el": {"type": "polygon", "id": "reflet", "points": [[1200, 650], [1260, 720], [1320, 650]], "color": "#2E86C1", "fill": "#D6EAF8", "width": 2, "role": "water"}}
+            {"do": "draw", "el": {"type": "text", "id": "title4", "text": "Le piège du « comme »", "at": {"zone": "title"}, "size": "l"}},
+            {"do": "draw", "el": {"type": "use", "id": "nuage", "symbol": "lib:nuage", "x": 200, "y": 330, "scale": 2}},
+            {"do": "draw", "el": {"type": "line", "id": "pluie1", "x1": 150, "y1": 360, "x2": 140, "y2": 430, "color": "#2E86C1", "dash": true, "role": "water"}},
+            {"do": "draw", "el": {"type": "line", "id": "pluie2", "x1": 200, "y1": 360, "x2": 190, "y2": 430, "color": "#2E86C1", "dash": true, "role": "water"}},
+            {"do": "draw", "el": {"type": "line", "id": "pluie3", "x1": 250, "y1": 360, "x2": 240, "y2": 430, "color": "#2E86C1", "dash": true, "role": "water"}},
+            {"do": "draw", "el": {"type": "use", "id": "garcon", "symbol": "lib:personnage", "x": 380, "y": 720, "scale": 2.5, "params": {"age": "ado", "expression": "pensif"}}},
+            {"do": "draw", "el": {"type": "text", "id": "p1", "text": "« Comme il pleut, je reste chez moi. »", "at": {"zone": "txt"}}}
           ]
         },
         {
-          "say": "Première phrase : le lac brille comme un miroir. On va repérer chaque pièce.",
+          "say": "Ici, comme veut dire parce que : c'est une cause. Il n'y a aucune image, donc aucune comparaison.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "ex1_tag", "text": "comparaison :", "at": {"center": [180, 300]}, "size": "s", "color": "#1A77B2"}},
-            {"do": "draw", "el": {"type": "text", "id": "w1", "text": "Le lac", "at": {"center": [420, 300]}}},
-            {"do": "draw", "el": {"type": "text", "id": "w2", "text": "brille", "at": {"near": "w1", "side": "right", "gap": 40}}},
-            {"do": "draw", "el": {"type": "text", "id": "w3", "text": "comme", "at": {"near": "w2", "side": "right", "gap": 40}}},
-            {"do": "draw", "el": {"type": "text", "id": "w4", "text": "un miroir.", "at": {"near": "w3", "side": "right", "gap": 40}}}
+            {"do": "draw", "el": {"type": "text", "id": "p2", "text": "« comme » = « parce que » : une cause, pas une image", "at": {"zone": "txt"}, "color": "#B05B00"}}
           ]
         },
         {
-          "say": "Le lac, c'est ce dont on parle, le comparé ; le miroir, c'est l'image, le comparant.",
+          "say": "Et l'inverse existe aussi : une comparaison peut se passer de comme, avec tel, pareil à ou ressembler à.",
           "do": [
-            {"do": "highlight", "id": "w1"},
-            {"do": "draw", "el": {"type": "text", "id": "l1", "text": "comparé", "at": {"near": "w1", "side": "below"}, "size": "s", "color": "#34495E"}},
-            {"do": "highlight", "id": "w4", "color": "#AED6F1"},
-            {"do": "draw", "el": {"type": "text", "id": "l4", "text": "comparant", "at": {"near": "w4", "side": "below"}, "size": "s", "color": "#1A77B2"}}
-          ]
-        },
-        {
-          "say": "Comme, c'est l'outil ; et brille dit ce que le lac et le miroir ont en commun.",
-          "do": [
-            {"do": "draw", "el": {"type": "text", "id": "l3", "text": "outil", "at": {"near": "w3", "side": "below"}, "size": "s", "color": "#B05B00"}},
-            {"do": "draw", "el": {"type": "text", "id": "l2", "text": "point commun", "at": {"near": "w2", "side": "below"}, "size": "s", "color": "#5D6D7E"}}
-          ]
-        },
-        {
-          "say": "Deuxième phrase : le lac est un miroir. Le comparé et le comparant sont toujours là.",
-          "do": [
-            {"do": "draw", "el": {"type": "text", "id": "ex2_tag", "text": "métaphore :", "at": {"center": [180, 540]}, "size": "s", "color": "#8E44AD"}},
-            {"do": "draw", "el": {"type": "text", "id": "v1", "text": "Le lac", "at": {"center": [420, 540]}}},
-            {"do": "draw", "el": {"type": "text", "id": "v2", "text": "est", "at": {"near": "v1", "side": "right", "gap": 60}}},
-            {"do": "draw", "el": {"type": "text", "id": "v3", "text": "un miroir.", "at": {"near": "v2", "side": "right", "gap": 60}}},
-            {"do": "draw", "el": {"type": "text", "id": "k1", "text": "comparé", "at": {"near": "v1", "side": "below"}, "size": "s", "color": "#34495E"}},
-            {"do": "draw", "el": {"type": "text", "id": "k3", "text": "comparant", "at": {"near": "v3", "side": "below"}, "size": "s", "color": "#1A77B2"}}
-          ]
-        },
-        {
-          "say": "Mais il n'y a plus d'outil, et brille a disparu : c'est au lecteur de deviner le point commun.",
-          "do": [
-            {"do": "draw", "el": {"type": "text", "id": "k2", "text": "pas d'outil", "at": {"near": "v2", "side": "below"}, "size": "s", "color": "#B05B00"}},
-            {"do": "draw", "el": {"type": "text", "id": "side_txt", "text": "La métaphore efface l'outil, et souvent le point commun.", "at": {"zone": "side"}, "color": "#8E44AD"}}
+            {"do": "draw", "el": {"type": "text", "id": "p3", "text": "Outils sans « comme » : tel, pareil à, ressembler à", "at": {"zone": "txt"}}}
           ]
         }
-      ],
-      "overlaps": [
-        {"ids": ["reflet", "lake"], "why": "le reflet de la montagne est dans l'eau du lac"}
       ]
     },
     {
       "id": "s6",
-      "kind": "explain",
-      "board": {"id": "b4", "zones": [{"id": "ex", "x": 24, "y": 196, "w": 752, "h": 264}, {"id": "q", "x": 24, "y": 484, "w": 752, "h": 320}]},
+      "kind": "question",
       "beats": [
         {
-          "say": "Attention au piège : le mot comme ne fait pas toujours une comparaison.",
+          "say": "Petit test sur ce piège. Voici une phrase sans le mot comme : de quoi s'agit-il ?",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "title4", "text": "Le piège du « comme »", "at": {"zone": "title"}, "size": "l"}},
-            {"do": "draw", "el": {"type": "text", "id": "t1", "text": "« Comme il pleut, je reste. »", "at": {"zone": "ex"}}},
-            {"do": "draw", "el": {"type": "use", "id": "cloud", "symbol": "lib:nuage", "x": 1250, "y": 360}}
-          ]
-        },
-        {
-          "say": "Ici, comme veut dire parce que : il n'y a aucune image, donc aucune comparaison.",
-          "do": [
-            {"do": "draw", "el": {"type": "text", "id": "t2", "text": "comme = parce que : pas d'image", "at": {"zone": "ex"}, "size": "s", "color": "#B05B00"}}
-          ]
-        },
-        {
-          "say": "Autre piège : une métaphore n'a pas toujours le verbe être, comme dans le miroir du lac.",
-          "do": [
-            {"do": "draw", "el": {"type": "text", "id": "t3", "text": "« Le miroir du lac »", "at": {"zone": "ex"}}},
-            {"do": "draw", "el": {"type": "text", "id": "t4", "text": "métaphore, même sans le verbe être", "at": {"zone": "ex"}, "size": "s", "color": "#8E44AD"}}
+            {"do": "point", "id": "p3"}
           ]
         }
-      ]
+      ],
+      "question": {
+        "ask": "« La mer brille tel un miroir » : c'est…",
+        "at": {"zone": "q"},
+        "choices": ["une comparaison", "une métaphore", "ni l'une ni l'autre"],
+        "answer": {"type": "choice", "index": 0},
+        "hints": ["Le mot « tel » joue ici le même rôle que « comme »."],
+        "solution": [
+          {
+            "say": "Tel est un outil de comparaison, comme comme. La mer et le miroir sont comparés : c'est une comparaison.",
+            "do": [
+              {"do": "highlight", "id": "p3"},
+              {"do": "draw", "el": {"type": "text", "id": "sol2", "text": "« tel » est un outil : c'est une comparaison.", "at": {"zone": "sol"}, "color": "#008343", "role": "result"}}
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "s7",
-      "kind": "question",
-      "beats": [
-        {"say": "À toi : y a-t-il une image dans cette phrase ?", "do": []}
-      ],
-      "question": {
-        "ask": "« Il travaille comme serveur. »",
-        "at": {"zone": "q"},
-        "answer": {"type": "choice", "index": 2},
-        "choices": ["une comparaison", "une métaphore", "ni l'une ni l'autre"],
-        "hints": ["Remplace « comme » par « en tant que » : la phrase garde-t-elle son sens ?"],
-        "solution": [
-          {
-            "say": "Ni l'une ni l'autre : ici comme veut dire en tant que, il est vraiment serveur, ce n'est pas une image.",
-            "do": [
-              {"do": "draw", "el": {"type": "use", "id": "serveur", "symbol": "lib:personnage", "x": 1250, "y": 720, "params": {"posture": "porte", "accessoire": "tablier"}}},
-              {"do": "draw", "el": {"type": "text", "id": "serv_lbl", "text": "comme = en tant que", "at": {"near": "serveur.feet", "side": "below"}, "size": "s", "color": "#B05B00"}}
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "s8",
-      "kind": "question",
-      "board": {"id": "b5", "zones": [{"id": "q", "x": 24, "y": 196, "w": 752, "h": 210}, {"id": "sol", "x": 24, "y": 440, "w": 752, "h": 300}]},
-      "beats": [
-        {
-          "say": "Dernier défi : on va faire le chemin inverse, d'une métaphore vers une comparaison.",
-          "do": [
-            {"do": "draw", "el": {"type": "text", "id": "title5", "text": "À toi de transformer", "at": {"zone": "title"}, "size": "l"}}
-          ]
-        }
-      ],
-      "question": {
-        "ask": "Transforme en comparaison : « Ses yeux sont des étoiles. »",
-        "at": {"zone": "q"},
-        "answer": {"type": "text", "criteria": ["contient un outil de comparaison (comme, tel, pareil à, ressembler à…)", "garde le comparé « ses yeux » et le comparant « des étoiles »"]},
-        "hints": ["Ajoute un outil entre les yeux et les étoiles : comme, tels, pareils à…", "Tu peux aussi ajouter le point commun : qu'ont des yeux et des étoiles en commun ?"],
-        "solution": [
-          {
-            "say": "Par exemple : ses yeux brillent comme des étoiles. On a ajouté l'outil, et même le point commun.",
-            "do": [
-              {"do": "draw", "el": {"type": "text", "id": "sol_txt", "text": "« Ses yeux brillent comme des étoiles. »", "at": {"zone": "sol"}, "color": "#008343", "role": "result"}}
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "s9",
       "kind": "explain",
+      "board": {"id": "b5", "zones": [{"id": "bilan", "x": 560, "y": 196, "w": 1016, "h": 608}]},
       "beats": [
         {
-          "say": "Pour retenir, on range tout dans un tableau : les deux figures ont un comparé et un comparant.",
+          "say": "Retenons l'essentiel avec notre homme et notre lion. La comparaison garde les quatre pièces, outil compris.",
           "do": [
-            {"do": "draw", "parts": ["r0", "r1", "r2"], "el": {"type": "table", "id": "recap", "kind": "grid", "x": 860, "y": 230, "size": "m", "head": ["", "comparaison", "métaphore"], "rows": [{"label": "comparé", "cells": ["oui", "oui"]}, {"label": "comparant", "cells": ["oui", "oui"]}, {"label": "outil", "cells": ["oui : comme…", "non"]}]}}
+            {"do": "draw", "el": {"type": "text", "id": "title5", "text": "À retenir", "at": {"zone": "title"}, "size": "l"}},
+            {"do": "draw", "el": {"type": "use", "id": "homme2", "symbol": "lib:personnage", "x": 130, "y": 640, "scale": 2.2}},
+            {"do": "draw", "el": {"type": "use", "id": "lion2", "symbol": "lion", "x": 390, "y": 640, "scale": 1.5}},
+            {"do": "draw", "el": {"type": "text", "id": "r1", "text": "Comparaison : comparé + outil + comparant", "at": {"zone": "bilan"}}}
           ]
         },
         {
-          "say": "La seule différence, c'est l'outil : présent dans la comparaison, absent dans la métaphore.",
+          "say": "La métaphore, elle, ne garde que le comparé et le comparant, collés l'un à l'autre, sans outil.",
           "do": [
-            {"do": "reveal", "id": "recap", "parts": ["r3"]},
-            {"do": "highlight", "id": "recap.r3"}
+            {"do": "draw", "el": {"type": "text", "id": "r2", "text": "Métaphore : comparé + comparant, sans outil", "at": {"zone": "bilan"}}}
           ]
         },
         {
-          "say": "La comparaison dit que ça ressemble ; la métaphore, plus forte, dit que c'est la même chose.",
+          "say": "Ton réflexe face à une image : cherche l'outil. S'il y en a un, c'est une comparaison ; sinon, une métaphore.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "final", "text": "ressemble à… ou est ?", "at": {"near": "recap", "side": "below", "gap": 40}, "color": "#008343", "role": "result"}}
+            {"do": "draw", "el": {"type": "text", "id": "r3", "text": "Le test : cherche l'outil (comme, tel, pareil à…)", "at": {"zone": "bilan"}, "color": "#008343", "role": "result"}},
+            {"do": "highlight", "id": "r3"}
           ]
         }
       ]
