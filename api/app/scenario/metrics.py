@@ -14,6 +14,7 @@ from pathlib import Path
 from fontTools.ttLib import TTFont
 
 from .tex import tex_extent
+from .units import unit_known
 
 FONTS_DIR = Path(__file__).parents[1] / "assets" / "fonts"
 FONT_FILES = (
@@ -111,11 +112,26 @@ GLUE_AFTER = ("?", "!", ":", ";", "»")
 GLUE_BEFORE = ("«",)
 
 
+_THOUSANDS = r"\d{3}(?:[.,]\d+)?[.,;:)]?"  # "1 000", "12 500,5"
+_TRAILING = ".,;:!?)»"
+
+
+def _is_unit_after_number(prev: str, word: str) -> bool:
+    """`word` is a unit, a symbol or a thousands group after the number or live value `prev`."""
+    if not (prev[-1:].isdigit() or prev.endswith("}}")):  # a number or a live value
+        return False
+    if re.fullmatch(_THOUSANDS, word):
+        return True
+    core = word.rstrip(_TRAILING)
+    return bool(core) and len(core) <= 8 and unit_known(core)
+
+
 def glue(words: list[str]) -> list[str]:
-    """Words of a line break: high punctuation never starts a line, "«" never ends one."""
+    """Words of a line break: high punctuation never starts a line, "«" never ends one, a
+    unit or symbol never leaves its number ("20 €", "1,1 g/L", "5 V", "1 000")."""
     out: list[str] = []
     for w in words:
-        if out and (w in GLUE_AFTER or out[-1] in GLUE_BEFORE):
+        if out and (w in GLUE_AFTER or out[-1] in GLUE_BEFORE or _is_unit_after_number(out[-1], w)):
             out[-1] += " " + w
         else:
             out.append(w)

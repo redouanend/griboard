@@ -189,3 +189,35 @@ def test_high_punctuation_never_starts_a_line():
     lines = wrap(text, px, full - 5, lambda s: s)
     assert len(lines) == 2 and lines[1]["text"] == "x ?"
     assert glue(["«", "a", "»", "b", ":"]) == ["« a »", "b :"]
+
+
+@pytest.mark.parametrize(
+    ("text", "kept"),
+    [
+        ("Le prix monte à 20 €", "20 €"),
+        ("La glycémie vaut 1,1 g/L", "1,1 g/L"),
+        ("La pile fournit 5 V.", "5 V."),
+        ("Le budget atteint 1 000 €", "1 000 €"),
+        ("Il fait 25 °C dehors", "25 °C"),
+    ],
+)
+def test_unit_never_leaves_its_number(text, kept):
+    """Validator (measure_text) and player lines (resolve.wrap) break the same way."""
+    from app.scenario.metrics import SIZES_PX, glue, measure_text
+    from app.scenario.resolve import wrap
+
+    px = SIZES_PX["m"]
+    words = glue(text.split())
+    assert kept in words
+    # narrow enough that a free break would leave the unit alone on the last line
+    head = text[: text.index(kept) + len(kept.split()[0])]
+    max_w = measure_text(head, px, 4000).w + 2
+    lines = wrap(text, px, max_w, lambda s: s)
+    assert any(kept in line["text"] for line in lines)
+    assert measure_text(text, px, max_w).lines == len(lines)
+
+
+def test_glue_leaves_ordinary_words_after_a_year():
+    from app.scenario.metrics import glue
+
+    assert glue("En 1914 la guerre".split()) == ["En", "1914", "la", "guerre"]

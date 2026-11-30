@@ -28,89 +28,97 @@ _TOKEN = r"\\[A-Za-z]+|\\.|[{}^_&]|\s+|."
 # --- Font metrics (em): width, height, depth -------------------------------------------------
 
 _IT_LOWER = dict(zip("abcdefghijklmnopqrstuvwxyz", (
-    .529, .429, .433, .52, .466, .49, .477, .576, .345, .412, .521, .298, .878, .6, .485, .503,
-    .446, .451, .469, .361, .572, .485, .716, .572, .49, .465), strict=True))  # fmt: skip
+    0.569, 0.579, 0.472, 0.587, 0.517, 0.552, 0.58, 0.581, 0.319, 0.319, 0.545, 0.288, 0.848,
+    0.58, 0.578, 0.579, 0.576, 0.409, 0.491, 0.355, 0.576, 0.514, 0.728, 0.543, 0.544,
+    0.476), strict=True))  # fmt: skip
 _IT_UPPER = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", (
-    .75, .759, .715, .828, .738, .643, .786, .831, .44, .555, .849, .681, .97, .803, .763, .642,
-    .791, .759, .613, .584, .683, .583, .944, .828, .581, .683), strict=True))  # fmt: skip
+    0.567, 0.602, 0.579, 0.639, 0.529, 0.521, 0.625, 0.674, 0.292, 0.3, 0.626, 0.492, 0.772,
+    0.677, 0.686, 0.576, 0.683, 0.599, 0.539, 0.562, 0.656, 0.604, 0.855, 0.567, 0.6,
+    0.532), strict=True))  # fmt: skip
 _RM_LOWER = dict(zip("abcdefghijklmnopqrstuvwxyz", (
-    .5, .556, .444, .556, .444, .306, .5, .556, .278, .306, .528, .278, .833, .556, .5, .556,
-    .528, .392, .394, .389, .556, .528, .722, .528, .528, .444), strict=True))  # fmt: skip
+    0.544, 0.594, 0.478, 0.598, 0.545, 0.395, 0.52, 0.586, 0.282, 0.28, 0.512, 0.293, 0.857,
+    0.586, 0.584, 0.594, 0.598, 0.386, 0.467, 0.361, 0.582, 0.492, 0.717, 0.485, 0.492,
+    0.437), strict=True))  # fmt: skip
 _RM_UPPER = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", (
-    .75, .708, .722, .764, .681, .653, .785, .75, .361, .514, .778, .625, .917, .75, .778, .681,
-    .778, .736, .556, .722, .75, .75, 1.028, .75, .75, .611), strict=True))  # fmt: skip
+    0.573, 0.608, 0.56, 0.644, 0.535, 0.491, 0.631, 0.68, 0.295, 0.305, 0.589, 0.498, 0.778,
+    0.683, 0.692, 0.581, 0.691, 0.605, 0.545, 0.517, 0.662, 0.556, 0.826, 0.54, 0.55,
+    0.522), strict=True))  # fmt: skip
 
 _ASCENDERS = set("bdfhklt")
 _DESCENDERS = set("gjpqy")
 
 # name -> (width, height, depth); all ordinary symbols
 _GREEK = {
-    "alpha": (.64, .431, 0), "beta": (.566, .705, .194), "gamma": (.518, .431, .216),
-    "delta": (.444, .717, 0), "epsilon": (.466, .431, 0), "varepsilon": (.466, .431, 0),
-    "zeta": (.438, .705, .194), "eta": (.497, .431, .216), "theta": (.469, .705, 0),
-    "vartheta": (.592, .705, 0), "iota": (.356, .431, 0), "kappa": (.576, .431, 0),
-    "lambda": (.583, .694, 0), "mu": (.603, .431, .216), "nu": (.494, .431, 0),
-    "xi": (.438, .704, .194), "pi": (.57, .431, 0), "varpi": (.828, .431, 0),
-    "rho": (.517, .431, .216), "varrho": (.517, .431, .216), "sigma": (.571, .431, 0),
-    "varsigma": (.474, .431, .194), "tau": (.437, .431, 0), "upsilon": (.54, .431, 0),
-    "phi": (.596, .694, .205), "varphi": (.654, .431, .194), "chi": (.626, .431, .204),
-    "psi": (.651, .694, .205), "omega": (.622, .431, 0),
-    "Gamma": (.625, .68, 0), "Delta": (.833, .716, 0), "Theta": (.778, .705, 0),
-    "Lambda": (.694, .716, 0), "Xi": (.667, .677, 0), "Pi": (.75, .68, 0),
-    "Sigma": (.722, .683, 0), "Upsilon": (.778, .705, 0), "Phi": (.722, .683, 0),
-    "Psi": (.778, .683, 0), "Omega": (.722, .704, 0),
+    "alpha": (0.593, 0.539, 0.013), "beta": (0.599, 0.75, 0.216),
+    "gamma": (0.503, 0.538, 0.216), "delta": (0.574, 0.75, 0.012),
+    "epsilon": (0.476, 0.539, 0.012), "varepsilon": (0.483, 0.539, 0.012),
+    "zeta": (0.477, 0.739, 0.216), "eta": (0.586, 0.539, 0.216), "theta": (0.573, 0.75, 0.012),
+    "vartheta": (0.553, 0.75, 0.012), "iota": (0.271, 0.527, 0.011),
+    "kappa": (0.537, 0.539, 0.011), "lambda": (0.489, 0.752, 0.012),
+    "mu": (0.582, 0.527, 0.213), "nu": (0.503, 0.538, 0), "xi": (0.501, 0.75, 0.216),
+    "pi": (0.6, 0.527, 0.011), "varpi": (0.726, 0.527, 0.012), "rho": (0.577, 0.539, 0.216),
+    "varrho": (0.576, 0.539, 0.214), "sigma": (0.589, 0.533, 0.012),
+    "varsigma": (0.475, 0.539, 0.216), "tau": (0.48, 0.527, 0.011),
+    "upsilon": (0.564, 0.527, 0.012), "phi": (0.621, 0.748, 0.213),
+    "varphi": (0.726, 0.539, 0.216), "chi": (0.47, 0.538, 0.211), "psi": (0.757, 0.527, 0.216),
+    "omega": (0.77, 0.527, 0.012), "Gamma": (0.508, 0.689, 0), "Delta": (0.583, 0.689, 0),
+    "Theta": (0.692, 0.701, 0.012), "Lambda": (0.573, 0.689, 0), "Xi": (0.511, 0.689, 0),
+    "Pi": (0.675, 0.689, 0), "Sigma": (0.503, 0.689, 0), "Upsilon": (0.55, 0.689, 0),
+    "Phi": (0.81, 0.689, 0), "Psi": (0.694, 0.689, 0), "Omega": (0.692, 0.701, 0),
 }  # fmt: skip
 _ORD = {
-    "infty": (1.0, .442, 0), "partial": (.566, .715, 0), "nabla": (.833, .683, 0),
-    "ell": (.417, .705, 0), "hbar": (.54, .695, 0), "emptyset": (.5, .75, .05),
-    "varnothing": (.5, .75, .05), "forall": (.556, .694, 0), "exists": (.556, .694, 0),
-    "angle": (.722, .69, 0), "triangle": (.889, .716, 0), "circ": (.5, .444, 0),
-    "prime": (.3, .75, 0), "ldots": (1.172, .12, 0), "cdots": (1.172, .31, 0),
-    "dots": (1.172, .12, 0), "vdots": (.278, .9, .03), "ddots": (1.282, .9, .03),
-    "neg": (.667, .356, 0), "%": (.833, .75, .056), "$": (.5, .75, .056), "&": (.778, .716, .022),
-    "#": (.833, .694, .194), "_": (.5, 0, .1), "{": (.5, .75, .25), "}": (.5, .75, .25),
-    "lbrace": (.5, .75, .25), "rbrace": (.5, .75, .25), "|": (.5, .75, .25), "Vert": (.5, .75, .25),
-    "vert": (.278, .75, .25), "backslash": (.5, .75, .25), "langle": (.389, .75, .25),
-    "rangle": (.389, .75, .25), "lfloor": (.444, .75, .25), "rfloor": (.444, .75, .25),
-    "lceil": (.444, .75, .25), "rceil": (.444, .75, .25), "checkmark": (.833, .706, .034),
-    "degree": (.4, .715, 0), "top": (.778, .668, 0),
+    "infty": (0.895, 0.487, 0), "partial": (0.504, 0.7, 0.012), "nabla": (0.611, 0.689, 0),
+    "ell": (0.454, 0.75, 0.012), "hbar": (0.581, 0.748, 0), "emptyset": (0.9, 0.716, 0.016),
+    "varnothing": (0.9, 0.716, 0.016), "forall": (0.552, 0.706, 0), "exists": (0.577, 0.69, 0),
+    "angle": (0.692, 0.547, 0), "triangle": (0.6, 0.75, 0.2), "circ": (0.3, 0.37, 0),
+    "prime": (0.375, 0.463, 0), "ldots": (0.738, 0.127, 0.012), "cdots": (0.738, 0.349, 0),
+    "dots": (0.738, 0.127, 0.012), "vdots": (0.6, 0.75, 0.2), "ddots": (0.6, 0.75, 0.2),
+    "neg": (0.5, 0.361, 0), "%": (0.826, 0.711, 0.031), "$": (0.531, 0.824, 0.155),
+    "&": (0.729, 0.701, 0.012), "#": (0.518, 0.669, 0), "_": (0.52, -0.063, 0.142),
+    "{": (0.322, 0.736, 0.236), "}": (0.322, 0.736, 0.236), "lbrace": (0.322, 0.736, 0.236),
+    "rbrace": (0.322, 0.736, 0.236), "|": (0.577, 0.716, 0.216), "Vert": (0.577, 0.716, 0.216),
+    "vert": (0.403, 0.746, 0.186), "backslash": (0.52, 0.737, 0.174),
+    "langle": (0.336, 0.73, 0.23), "rangle": (0.336, 0.73, 0.23),
+    "lfloor": (0.322, 0.716, 0.216), "rfloor": (0.322, 0.716, 0.216),
+    "lceil": (0.322, 0.716, 0.216), "rceil": (0.322, 0.716, 0.216),
+    "checkmark": (0.6, 0.75, 0.2), "degree": (0.4, 0.715, 0), "top": (0.6, 0.75, 0.2),
 }  # fmt: skip
 _BIN = {
-    "pm": (.778, .666, .083), "mp": (.778, .5, .166), "times": (.778, .491, 0),
-    "cdot": (.278, .31, 0), "div": (.778, .5, 0), "ast": (.5, .465, 0), "star": (.5, .486, 0),
-    "bullet": (.5, .444, 0), "cup": (.667, .598, 0), "cap": (.667, .598, 0),
-    "setminus": (.5, .75, .25), "wedge": (.667, .598, 0), "land": (.667, .598, 0),
-    "vee": (.667, .598, 0), "lor": (.667, .598, 0), "oplus": (.778, .583, .083),
-    "otimes": (.778, .583, .083), "odot": (.778, .583, .083),
+    "pm": (0.5, 0.538, 0), "mp": (0.5, 0.538, 0), "times": (0.5, 0.46, 0),
+    "cdot": (0.26, 0.35, 0), "div": (0.5, 0.532, 0), "ast": (0.511, 0.47, 0),
+    "star": (0.6, 0.75, 0.2), "bullet": (0.26, 0.35, 0), "cup": (0.576, 0.546, 0),
+    "cap": (0.576, 0.546, 0), "setminus": (0.6, 0.75, 0.2), "wedge": (0.592, 0.546, 0),
+    "land": (0.592, 0.546, 0), "vee": (0.592, 0.546, 0), "lor": (0.592, 0.546, 0),
+    "oplus": (0.6, 0.535, 0), "otimes": (0.6, 0.535, 0), "odot": (0.6, 0.535, 0),
 }  # fmt: skip
 _REL = {
-    "leq": (.778, .636, .136), "le": (.778, .636, .136), "geq": (.778, .636, .136),
-    "ge": (.778, .636, .136), "neq": (.778, .716, .215), "ne": (.778, .716, .215),
-    "approx": (.778, .483, 0), "equiv": (.778, .464, 0), "sim": (.778, .367, 0),
-    "simeq": (.778, .464, 0), "cong": (.778, .589, 0), "propto": (.778, .442, 0),
-    "to": (1.0, .511, .011), "rightarrow": (1.0, .511, .011), "leftarrow": (1.0, .511, .011),
-    "Rightarrow": (1.0, .525, .024), "Leftarrow": (1.0, .525, .024),
-    "Leftrightarrow": (1.0, .525, .024), "leftrightarrow": (1.0, .511, .011),
-    "longrightarrow": (1.6, .511, .011), "longleftarrow": (1.6, .511, .011),
-    "Longrightarrow": (1.6, .525, .024), "Longleftrightarrow": (1.6, .525, .024),
-    "iff": (2.2, .525, .024), "implies": (2.2, .525, .024), "mapsto": (1.0, .511, .011),
-    "in": (.667, .54, .04), "notin": (.667, .716, .215), "ni": (.667, .54, .04),
-    "subset": (.778, .54, .04), "subseteq": (.778, .636, .136), "supset": (.778, .54, .04),
-    "supseteq": (.778, .636, .136), "perp": (.778, .694, 0), "parallel": (.5, .75, .25),
-    "mid": (.278, .75, .25), "ll": (1.0, .568, .067), "gg": (1.0, .568, .067),
-    "leqslant": (.778, .636, .136), "geqslant": (.778, .636, .136),
+    "leq": (0.5, 0.581, 0), "le": (0.5, 0.581, 0), "geq": (0.5, 0.581, 0),
+    "ge": (0.5, 0.581, 0), "neq": (0.5, 0.546, 0), "ne": (0.5, 0.546, 0),
+    "approx": (0.5, 0.446, 0), "equiv": (0.5, 0.494, 0), "sim": (0.5, 0.35, 0),
+    "simeq": (0.5, 0.446, 0), "cong": (0.5, 0.542, 0), "propto": (0.698, 0.487, 0),
+    "to": (1.04, 0.492, 0), "rightarrow": (1.04, 0.492, 0), "leftarrow": (1.04, 0.492, 0),
+    "Rightarrow": (1.04, 0.548, 0), "Leftarrow": (1.04, 0.548, 0),
+    "Leftrightarrow": (1.12, 0.548, 0), "leftrightarrow": (1.12, 0.492, 0),
+    "longrightarrow": (1.64, 0.492, 0), "longleftarrow": (1.64, 0.492, 0),
+    "Longrightarrow": (1.64, 0.548, 0), "Longleftrightarrow": (1.76, 0.548, 0),
+    "iff": (2.316, 0.548, 0), "implies": (2.196, 0.548, 0), "mapsto": (1.04, 0.492, 0),
+    "in": (0.656, 0.536, 0), "notin": (0.656, 0.642, 0.082), "ni": (0.656, 0.536, 0),
+    "subset": (0.652, 0.536, 0), "subseteq": (0.652, 0.618, 0.058), "supset": (0.652, 0.536, 0),
+    "supseteq": (0.652, 0.618, 0.058), "perp": (0.719, 0.62, 0),
+    "parallel": (0.617, 0.746, 0.186), "mid": (0.403, 0.746, 0.186), "ll": (0.8, 0.498, 0),
+    "gg": (0.8, 0.498, 0), "leqslant": (0.5, 0.581, 0.015), "geqslant": (0.5, 0.581, 0.015),
 }  # fmt: skip
 # big operators: text (w, h, d), display (w, h, d), limits above/below in display style
 _BIG = {
-    "sum": ((1.056, 0.75, 0.25), (1.444, 1.0, 0.5), True),
-    "prod": ((0.944, 0.75, 0.25), (1.278, 1.0, 0.5), True),
-    "coprod": ((0.944, 0.75, 0.25), (1.278, 1.0, 0.5), True),
-    "bigcup": ((0.833, 0.75, 0.25), (1.111, 1.0, 0.5), True),
-    "bigcap": ((0.833, 0.75, 0.25), (1.111, 1.0, 0.5), True),
-    "int": ((0.556, 0.805, 0.306), (0.944, 1.36, 0.862), False),
-    "oint": ((0.556, 0.805, 0.306), (0.944, 1.36, 0.862), False),
-    "iint": ((1.0, 0.805, 0.306), (1.5, 1.36, 0.862), False),
-    "iiint": ((1.4, 0.805, 0.306), (2.0, 1.36, 0.862), False),
+    "sum": ((0.685, 0.681, 0.181), (1.28, 1.014, 0.514), True),
+    "prod": ((0.736, 0.681, 0.181), (1.403, 1.014, 0.514), True),
+    "coprod": ((0.736, 0.681, 0.181), (1.403, 1.014, 0.514), True),
+    "bigcup": ((0.6, 0.725, 0.225), (0.6, 0.725, 0.225), True),
+    "bigcap": ((0.6, 0.725, 0.225), (0.6, 0.725, 0.225), True),
+    "int": ((0.701, 0.775, 0.275), (1.18, 1.287, 0.787), False),
+    "oint": ((0.701, 0.775, 0.275), (1.18, 1.287, 0.787), False),
+    "iint": ((0.981, 0.775, 0.275), (1.64, 1.287, 0.787), False),
+    "iiint": ((1.261, 0.775, 0.275), (2.1, 1.287, 0.787), False),
 }
 _NAMED_OPS = frozenset({
     "sin", "cos", "tan", "cot", "sec", "csc", "arcsin", "arccos", "arctan", "sinh", "cosh",
@@ -147,31 +155,31 @@ _CALLIGRAPHIC = frozenset({"mathcal", "mathbb", "mathfrak", "mathscr"})
 _STYLES = {"displaystyle": 0, "textstyle": 1, "scriptstyle": 2, "scriptscriptstyle": 3}
 _FRACS = frozenset({"frac", "dfrac", "tfrac", "cfrac", "binom", "dbinom", "tbinom"})
 _STACKS = frozenset({"overset", "underset", "stackrel"})
-_BIG_DELIMS = {"big": 1.2, "Big": 1.8, "bigg": 2.4, "Bigg": 3.0}
+_BIG_DELIMS = {"big": 1.32, "Big": 1.648, "bigg": 2.304, "Bigg": 2.632}
 _BIG_DELIMS.update({f"{k}{s}": v for k, v in list(_BIG_DELIMS.items()) for s in "lrm"})
 
-# delimiters: widths at the sizes 1.0 (normal), 1.2, 1.8, 2.4, 3.0 em (then extensible)
-_DELIM_SIZES = (1.0, 1.2, 1.8, 2.4, 3.0)
-_PAREN = (0.389, 0.458, 0.597, 0.736, 0.792)
-_BRACKET = (0.278, 0.417, 0.472, 0.528, 0.583)
-_BRACE = (0.5, 0.583, 0.667, 0.75, 0.806)
-_BAR = (0.278, 0.333, 0.333, 0.333, 0.333)
-_DBAR = (0.5, 0.556, 0.556, 0.556, 0.556)
-_ANGLE = (0.389, 0.472, 0.472, 0.528, 0.611)
-_FLOOR = (0.444, 0.472, 0.528, 0.583, 0.639)
+# delimiters (MathJax-Fira): widths at the sizes 1.0 (normal), 1.32, 1.648, 1.976, 2.304,
+# 2.632 em (then extensible); big, Big, bigg, Bigg are the 2nd, 3rd, 5th and 6th sizes
+_DELIM_SIZES = (1.0, 1.32, 1.648, 1.976, 2.304, 2.632)
+_PAREN = (0.324, 0.342, 0.36, 0.379, 0.397, 0.415)
+_BRACKET = (0.322, 0.335, 0.348, 0.362, 0.375, 0.388)
+_BRACE = (0.322, 0.345, 0.368, 0.391, 0.414, 0.438)
+_BAR = (0.403, 0.409, 0.416, 0.423, 0.43, 0.437)
+_DBAR = (0.577, 0.589, 0.602, 0.615, 0.627, 0.64)
+_ANGLE = (0.336, 0.365, 0.389, 0.413, 0.436, 0.46)
+_FLOOR = (0.322, 0.335, 0.348, 0.362, 0.375, 0.388)
 DELIMITERS = {
     "(": _PAREN, ")": _PAREN, "[": _BRACKET, "]": _BRACKET, "\\{": _BRACE, "\\}": _BRACE,
     "\\lbrace": _BRACE, "\\rbrace": _BRACE, "|": _BAR, "\\vert": _BAR, "\\lvert": _BAR,
     "\\rvert": _BAR, "\\|": _DBAR, "\\Vert": _DBAR, "\\lVert": _DBAR, "\\rVert": _DBAR,
     "\\langle": _ANGLE, "\\rangle": _ANGLE, "\\lfloor": _FLOOR, "\\rfloor": _FLOOR,
-    "\\lceil": _FLOOR, "\\rceil": _FLOOR, "/": _BRACKET, ".": (0, 0, 0, 0, 0),
+    "\\lceil": _FLOOR, "\\rceil": _FLOOR, "/": _BRACKET, ".": (0, 0, 0, 0, 0, 0),
 }  # fmt: skip
 
-# vertical bars: MathJax draws an enlarged one 1.5 times as tall as its box (same centre);
-# half-heights of its box for \big ... \Bigg (other delimiters: ink = box)
+# vertical bars: with the TeX font MathJax drew an enlarged bar 1.5 times as tall as its box;
+# with MathJax-Fira the ink of every delimiter is its box (measured on the SVG paths, S07c)
 _BARS = frozenset({"|", "\\vert", "\\lvert", "\\rvert", "\\|", "\\Vert", "\\lVert", "\\rVert"})
-_BAR_INK = 1.5
-_BAR_HALF = {1.2: 0.6, 1.8: 0.8115, 2.4: 1.0235, 3.0: 1.235}
+_BAR_INK = 1.0
 
 # environments: (cell style offset, column gap in em, left delimiter, right delimiter)
 ENVIRONMENTS = {
@@ -404,32 +412,35 @@ class _Row:
 
 
 def _char_metrics(ch: str, roman: bool) -> tuple[float, float, float]:
+    """(width, height, depth) of a character in MathJax-Fira (em)."""
     if ch.isdigit():
-        return 0.5, 0.666, 0.022
+        return 0.56, 0.701, 0.022
     if ch in _IT_LOWER:
         w = _RM_LOWER[ch] if roman else _IT_LOWER[ch]
-        h = 0.694 if ch in _ASCENDERS else (0.661 if ch in "ij" else 0.431)
-        d = 0.194 if ch in _DESCENDERS or (ch == "f" and not roman) else 0
+        h = 0.75 if ch in _ASCENDERS else (0.78 if ch in "ij" else 0.539)
+        d = 0.216 if ch in _DESCENDERS or (ch == "f" and not roman) else 0.012
         return w, h, d
     if ch in _IT_UPPER:
-        return (_RM_UPPER[ch] if roman else _IT_UPPER[ch]), 0.683, (0.194 if ch == "Q" else 0)
+        d = {"Q": 0.103, "J": 0.138}.get(ch, 0.012)
+        return (_RM_UPPER[ch] if roman else _IT_UPPER[ch]), 0.701, d
     if ch == " ":
         return 0.333, 0, 0
     if ch in ",;":
-        return 0.278, 0.43 if ch == ";" else 0.106, 0.194
+        return 0.24, 0.495 if ch == ";" else 0.127, 0.166
     if ch in ".:":
-        return 0.278, 0.43 if ch == ":" else 0.106, 0
+        return 0.24, 0.495 if ch == ":" else 0.127, 0.012
     if ch in "()[]/|":
-        return (0.389 if ch in "()" else 0.278 if ch in "[]|" else 0.5), 0.75, 0.25
+        w = 0.324 if ch in "()" else 0.322 if ch in "[]" else 0.403 if ch == "|" else 0.52
+        return w, 0.746, 0.245
     if ch == "'":
-        return 0.275, 0.75, 0
+        return 0.348, 0.69, 0
     if ch in "+-*":
-        return 0.778, 0.583, 0.082
+        return 0.511, 0.47, 0
     if ch in "=<>":
-        return 0.778, 0.54, 0.04
+        return 0.5, 0.498, 0
     if ch in "!?":
-        return 0.472, 0.716, 0
-    return 0.6, 0.72, 0.1  # accented letters, symbols: prudent
+        return 0.459, 0.701, 0.012
+    return 0.6, 0.75, 0.2  # accented letters, symbols, glyphs Fira lacks (fallback box)
 
 
 class _Measure:
@@ -560,7 +571,7 @@ class _Measure:
         n = _DELIM_SIZES.index(size)
         half = size / 2
         if self.ink and tok in _BARS:
-            half = max(half, _BAR_INK * _BAR_HALF[size])
+            half *= _BAR_INK
         return _Atom(widths[n] * k, (0.25 + half) * k, (half - 0.25) * k)
 
     def wrap(self, inner: _Atom, left: str | None, right: str | None, k: float) -> _Atom:

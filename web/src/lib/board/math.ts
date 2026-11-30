@@ -1,14 +1,51 @@
-// MathJax 3 (npm package, no network), SVG output, packages base + ams: the same setup as the
-// calibration script (scripts/measure-math.mjs). Formulas come from the validated scenario
-// (LaTeX white list checked by the API); the SVG is produced by MathJax, not by the model.
-import "./mathjax-version";
-import { mathjax } from "mathjax-full/js/mathjax.js";
-import { TeX } from "mathjax-full/js/input/tex.js";
-import { SVG } from "mathjax-full/js/output/svg.js";
-import { liteAdaptor } from "mathjax-full/js/adaptors/liteAdaptor.js";
-import { RegisterHTMLHandler } from "mathjax-full/js/handlers/html.js";
-import "mathjax-full/js/input/tex/base/BaseConfiguration.js";
-import "mathjax-full/js/input/tex/ams/AmsConfiguration.js";
+// MathJax 4 (npm package, no network), SVG output, packages base + ams, rounded sans-serif
+// math font MathJax-Fira (decision of block C: formulas match the handwriting). The same setup
+// as the calibration script (scripts/measure-math.mjs). Formulas come from the validated
+// scenario (LaTeX white list checked by the API); the SVG is produced by MathJax, not by the
+// model.
+import { mathjax } from "@mathjax/src/js/mathjax.js";
+import { TeX } from "@mathjax/src/js/input/tex.js";
+import { SVG } from "@mathjax/src/js/output/svg.js";
+import { liteAdaptor } from "@mathjax/src/js/adaptors/liteAdaptor.js";
+import { RegisterHTMLHandler } from "@mathjax/src/js/handlers/html.js";
+import "@mathjax/src/js/input/tex/base/BaseConfiguration.js";
+import "@mathjax/src/js/input/tex/ams/AmsConfiguration.js";
+import { MathJaxFiraFont } from "@mathjax/mathjax-fira-font/js/svg.js";
+// Every glyph range the white list can reach is bundled (no Cyrillic, no phonetics), so that a
+// conversion never waits for a file: MathJax 4 loads them on demand otherwise.
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/accents.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/accents-other.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/arrows.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/calligraphic.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/double-struck.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/fraktur.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/greek.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/latin.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/latin-b.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/latin-bi.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/latin-i.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/latin-m.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/math-other.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/monospace.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/sans-serif.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/script.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/shapes.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/stretchy.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/symbols.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/symbols-other.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/up-int.js";
+import "@mathjax/mathjax-fira-font/js/svg/dynamic/variants.js";
+
+/** Mark the bundled glyph ranges as loaded on this font instance (MathJax 4 would otherwise
+ * fetch them and ask for a retry, which a synchronous convert cannot do). */
+function preloadFont(font: unknown): void {
+  const files = (MathJaxFiraFont as unknown as { dynamicFiles: Record<string, { promise: unknown; setup: (f: unknown) => void }> }).dynamicFiles;
+  for (const d of Object.values(files)) {
+    if (d.promise) continue;
+    d.promise = Promise.resolve();
+    d.setup(font);
+  }
+}
 
 export interface MathSvg {
   inner: string; // content of the <svg> (paths, in thousandths of an em)
@@ -28,9 +65,11 @@ function setup(): Doc {
   if (!doc) {
     adaptor = liteAdaptor();
     RegisterHTMLHandler(adaptor);
+    const output = new SVG({ fontCache: "none", fontData: MathJaxFiraFont, linebreaks: { inline: false } });
+    preloadFont(output.font);
     doc = mathjax.document("", {
       InputJax: new TeX({ packages: ["base", "ams"] }),
-      OutputJax: new SVG({ fontCache: "none" }),
+      OutputJax: output,
     });
   }
   return doc;
