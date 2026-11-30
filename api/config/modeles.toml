@@ -103,6 +103,11 @@ architecte = "sonnet"
 executant = "haiku"
 strategie = "etapes"
 
+[duos.duo-bas]
+architecte = "sonnet-bas"
+executant = "haiku"
+strategie = "etapes"
+
 [duos.duo-opus]
 architecte = "opus-bas"
 executant = "haiku"
