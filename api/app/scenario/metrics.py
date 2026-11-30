@@ -106,6 +106,22 @@ def _token_height(word: str, px: float) -> float:
     return max([line_height(px), *tex])
 
 
+# French high punctuation after a space ("x ?") and opening quote ("« mot") stay with their word
+GLUE_AFTER = ("?", "!", ":", ";", "»")
+GLUE_BEFORE = ("«",)
+
+
+def glue(words: list[str]) -> list[str]:
+    """Words of a line break: high punctuation never starts a line, "«" never ends one."""
+    out: list[str] = []
+    for w in words:
+        if out and (w in GLUE_AFTER or out[-1] in GLUE_BEFORE):
+            out[-1] += " " + w
+        else:
+            out.append(w)
+    return out
+
+
 def _words(text: str) -> list[str]:
     """Words split at spaces; an inline formula $...$ is never split."""
     words, cur, in_tex = [], [], False
@@ -120,7 +136,7 @@ def _words(text: str) -> list[str]:
             cur.append(ch)
     if cur:
         words.append("".join(cur))
-    return words
+    return glue(words)
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,246 @@
+"""Generated parts of the scenario system prompt (docs/PROMPT_SCENARIO.md).
+
+Two blocks are written by the code between markers, so that the prompt follows the format
+and the library without hand copying (the CI checks they are up to date):
+
+- `index`: a compact signature of every element (from the Pydantic models: field names,
+  `?` = optional, choices), then the built-in symbols (`lib:` names, French aliases,
+  parameters with their choices or bounds, anchor points, where the origin is). No geometry.
+- `exemples`: the annexed example scenarios, one header line then one line per beat.
+
+`uv run python -m app.scenario.cli index [--write | --check]`.
+"""
+
+import json
+import math
+import re
+import types
+import typing
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel
+
+from . import models
+from .library import library
+
+REPO = Path(__file__).resolve().parents[3]
+PROMPT_FILE = REPO / "docs" / "PROMPT_SCENARIO.md"
+EXAMPLES_DIR = Path(__file__).parent / "exemples"
+# the annexed examples: an animated exercise and an engines + QCM notion
+PROMPT_EXAMPLES = ("cone", "probas")
+
+# fields filled by the code (never written), and the common fields given once in the prompt
+_HIDDEN = {"type", "of", "anchors", "box"}
+_COMMON = {"color", "role", "width", "dash", "fill", "fill_opacity", "fill2", "hatch"}
+# models shown by a short name defined in the prompt
+_SHORT = {"Check": "check", "InZone": "place", "Anchor": "place", "Center": "place"}
+# chars per token, for the estimates (French text and JSON on the Claude tokenizer: 3 to 3.5)
+CHARS_PER_TOKEN = 3.2
+
+
+def estimate_tokens(text: str) -> int:
+    return math.ceil(len(text) / CHARS_PER_TOKEN)
+
+
+# --- Signatures of the elements ---------------------------------------------------------
+
+
+def _strip(tp: Any) -> Any:
+    while typing.get_origin(tp) is typing.Annotated:
+        tp = typing.get_args(tp)[0]
+    return tp
+
+
+def _is_model(tp: Any) -> bool:
+    tp = _strip(tp)
+    return isinstance(tp, type) and issubclass(tp, BaseModel)
+
+
+def _type(tp: Any, depth: int) -> str:
+    tp = _strip(tp)
+    origin = typing.get_origin(tp)
+    if origin is typing.Literal:
+        vals = [str(a) if a != "" else '""' for a in typing.get_args(tp)]
+        return (" / " if any("|" in v for v in vals) else "|").join(vals)
+    if origin in (typing.Union, types.UnionType):
+        args = [a for a in typing.get_args(tp) if a is not type(None)]
+        if len(args) > 3 and all(_is_model(a) for a in args):
+            return "dessin"
+        names = [_type(a, depth) for a in args]
+        if set(names) == {"n", "str"}:
+            return "n|expr"
+        if "PartRef" in names or set(names) == {"str"}:
+            return "str"
+        return "|".join(dict.fromkeys(names))
+    if origin in (list, tuple):
+        args = [a for a in typing.get_args(tp) if a is not Ellipsis]
+        inner = (
+            ", ".join(_type(a, depth) for a in args) if origin is tuple else _type(args[0], depth)
+        )
+        return f"[{inner}]" if origin is tuple else f"[{inner}…]"
+    if origin is dict:
+        return "{nom: valeur}"
+    if _is_model(tp):
+        if tp.__name__ in _SHORT:
+            return _SHORT[tp.__name__]
+        return _fields(tp, depth + 1) if depth < 2 else tp.__name__
+    if tp in (float, int):
+        return "n" if tp is float else "int"
+    if tp is bool:
+        return "bool"
+    if tp is str:
+        return "str"
+    if isinstance(tp, typing.ForwardRef) or isinstance(tp, str):
+        return "dessin"
+    return getattr(tp, "__name__", str(tp))
+
+
+def _fields(model: type[BaseModel], depth: int = 0) -> str:
+    out = []
+    for name, field in model.model_fields.items():
+        if name in _HIDDEN or (depth == 0 and (name in _COMMON or name == "id")):
+            continue
+        opt = "" if field.is_required() else "?"
+        out.append(f"{field.alias or name}{opt}: {_type(field.annotation, depth)}")
+    return "{" + ", ".join(out) + "}"
+
+
+def _element_models() -> list[type[BaseModel]]:
+    union = _strip(models.Element)
+    return [m for m in typing.get_args(union) if m.__name__ not in ("Group",)] + [models.Group]
+
+
+def element_index() -> list[str]:
+    lines = []
+    for model in _element_models():
+        kind = typing.get_args(model.model_fields["type"].annotation)[0]
+        tag = " (forme pleine)" if issubclass(model, models._Filled) else ""
+        lines.append(f"- `{kind}`{tag} {_fields(model)}")
+    return lines
+
+
+# --- Built-in symbols -------------------------------------------------------------------
+
+
+def _param(name: str, p: dict) -> str:
+    if "choices" in p:
+        return f"{name}: {'|'.join(map(str, p['choices']))} ({p['default']})"
+    return f"{name}: {p['min']}–{p['max']} ({p['default']})"
+
+
+def _origin(doc: str) -> str:
+    m = re.search(r"origine\s*(?:=|au|à)\s*([^;.]+)", doc or "")
+    return f" ; origine {m.group(0).split(' ', 1)[1].strip()}" if m else ""
+
+
+def symbol_index() -> list[str]:
+    lines, domain = [], None
+    for name, sym in sorted(library().items(), key=lambda kv: (kv[1]["domain"], kv[0])):
+        if sym["domain"] != domain:
+            domain = sym["domain"]
+            lines.append(f"**{domain}**")
+        alias = ", ".join(a for a in sym.get("alias", {}).get("fr", []) if a != name)
+        params = "; ".join(_param(k, v) for k, v in sym.get("params", {}).items())
+        anchors = ", ".join(sym.get("anchors", {}))
+        parts = [f"- `lib:{name}`"]
+        if alias:
+            parts.append(f"({alias})")
+        if params:
+            parts.append(f"— {params}")
+        if anchors:
+            parts.append(f"— accroches : {anchors}")
+        lines.append(" ".join(parts) + _origin(sym.get("doc", "")))
+    return lines
+
+
+def index_block() -> str:
+    return "\n".join(
+        [
+            "### Éléments (`?` = facultatif, `n|expr` = nombre ou expression liée)",
+            *element_index(),
+            "",
+            "### Symboles `lib:` (paramètres : choix ou bornes (défaut))",
+            *symbol_index(),
+        ]
+    )
+
+
+# --- Annexed examples -------------------------------------------------------------------
+
+
+def _one(obj: Any) -> str:
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+
+
+def compact_scenario(raw: dict) -> str:
+    """Header on one line, then each step with one line per beat (and per solution beat)."""
+    out = ['{"header":' + _one(raw["header"]) + ',"steps":[']
+    for i, step in enumerate(raw["steps"]):
+        head = {k: v for k, v in step.items() if k not in ("beats", "question", "overlaps")}
+        out.append(_one(head)[:-1] + ',"beats":[')
+        out.extend(
+            _one(b) + ("," if j < len(step["beats"]) - 1 else "")
+            for j, b in enumerate(step["beats"])
+        )
+        tail = "]"
+        if "question" in step:
+            q = {k: v for k, v in step["question"].items() if k != "solution"}
+            sol = step["question"].get("solution", [])
+            out.append(tail + ',"question":' + _one(q)[:-1] + ',"solution":[')
+            out.extend(_one(b) + ("," if j < len(sol) - 1 else "") for j, b in enumerate(sol))
+            tail = "]}"
+        if "overlaps" in step:
+            tail += ',"overlaps":' + _one(step["overlaps"])
+        out.append(tail + "}" + ("," if i < len(raw["steps"]) - 1 else ""))
+    out.append("]}")
+    return "\n".join(out)
+
+
+def examples_block() -> str:
+    parts = []
+    for name in PROMPT_EXAMPLES:
+        raw = json.loads((EXAMPLES_DIR / f"{name}.json").read_text(encoding="utf-8"))
+        parts += [
+            f"### Exemple « {raw['header']['title']} »",
+            "```json",
+            compact_scenario(raw),
+            "```",
+            "",
+        ]
+    return "\n".join(parts).rstrip()
+
+
+# --- Markers in the prompt --------------------------------------------------------------
+
+BLOCKS = {"index": index_block, "exemples": examples_block}
+
+
+def _marker(name: str) -> tuple[str, str]:
+    return (
+        f"<!-- {name}:debut (généré : python -m app.scenario.cli index --write) -->",
+        f"<!-- {name}:fin -->",
+    )
+
+
+def render(text: str) -> str:
+    """The prompt with every generated block rewritten between its markers."""
+    for name, build in BLOCKS.items():
+        start, end = _marker(name)
+        i, j = text.find(start), text.find(end)
+        if i < 0 or j < i:
+            raise ValueError(f"markers of block {name!r} not found in the prompt")
+        text = text[: i + len(start)] + "\n" + build() + "\n" + text[j:]
+    return text
+
+
+def prompt_sizes(text: str) -> dict[str, int]:
+    """Estimated tokens: whole prompt, and without the annexed examples."""
+    start, end = _marker("exemples")
+    i, j = text.find(start), text.find(end)
+    without = text[:i] + text[j + len(end) :] if 0 <= i < j else text
+    return {
+        "chars": len(text),
+        "tokens": estimate_tokens(text),
+        "tokens_without_examples": estimate_tokens(without),
+    }
