@@ -1,0 +1,898 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Résoudre 3x + 5 = 20",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Une balance en équilibre",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s2",
+    "title": "Que retirer ?",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s3",
+    "title": "On retire 5 des deux côtés",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s4",
+    "title": "Combien vaut x ?",
+    "kind": "question",
+    "dur": 50
+   },
+   {
+    "id": "s5",
+    "title": "On vérifie",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s6",
+    "title": "Synthèse",
+    "kind": "explain",
+    "dur": 30
+   }
+  ],
+  "zones": [
+   {
+    "id": "calc",
+    "x": 840,
+    "y": 128,
+    "w": 736,
+    "h": 396
+   },
+   {
+    "id": "q",
+    "x": 840,
+    "y": 540,
+    "w": 736,
+    "h": 264
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Une équation, c'est comme une balance en équilibre : les deux côtés pèsent pareil.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Résoudre 3x + 5 = 20",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "bal",
+        "items": [
+         {
+          "color": "#34495E",
+          "x1": 60.0,
+          "y1": 600.0,
+          "x2": 740.0,
+          "y2": 600.0,
+          "type": "line",
+          "id": "beam"
+         },
+         {
+          "color": "#34495E",
+          "fill": "#D5D8DC",
+          "type": "polygon",
+          "id": "pivot",
+          "points": [
+           [
+            400.0,
+            600.0
+           ],
+           [
+            360.0,
+            680.0
+           ],
+           [
+            440.0,
+            680.0
+           ]
+          ]
+         },
+         {
+          "color": "#34495E",
+          "fill": "#D5D8DC",
+          "type": "rect",
+          "id": "lplate",
+          "x": 70.0,
+          "y": 586.0,
+          "w": 300.0,
+          "h": 14.0
+         },
+         {
+          "color": "#34495E",
+          "fill": "#D5D8DC",
+          "type": "rect",
+          "id": "rplate",
+          "x": 430.0,
+          "y": 586.0,
+          "w": 300.0,
+          "h": 14.0
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "À gauche, trois boîtes mystère qui pèsent chacune x, plus un poids de cinq.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "fill": "#E8DAEF",
+        "type": "rect",
+        "id": "bx1",
+        "x": 80.0,
+        "y": 512.0,
+        "w": 64.0,
+        "h": 64.0
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "fill": "#E8DAEF",
+        "type": "rect",
+        "id": "bx2",
+        "x": 154.0,
+        "y": 512.0,
+        "w": 64.0,
+        "h": 64.0
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "fill": "#E8DAEF",
+        "type": "rect",
+        "id": "bx3",
+        "x": 228.0,
+        "y": 512.0,
+        "w": 64.0,
+        "h": 64.0
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "type": "text",
+        "id": "lx1",
+        "text": "x",
+        "at": {
+         "center": [
+          112.0,
+          544.0
+         ]
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "type": "text",
+        "id": "lx2",
+        "text": "x",
+        "at": {
+         "center": [
+          186.0,
+          544.0
+         ]
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "type": "text",
+        "id": "lx3",
+        "text": "x",
+        "at": {
+         "center": [
+          260.0,
+          544.0
+         ]
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "fill": "#F5CBA7",
+        "type": "circle",
+        "id": "bag5",
+        "cx": 334.0,
+        "cy": 541.0,
+        "r": 30.0
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "l5",
+        "text": "5",
+        "at": {
+         "center": [
+          334.0,
+          541.0
+         ]
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "À droite, un poids de vingt. Et la balance reste bien droite.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#34495E",
+        "fill": "#F5CBA7",
+        "type": "rect",
+        "id": "w20",
+        "x": 530.0,
+        "y": 496.0,
+        "w": 100.0,
+        "h": 80.0
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "l20",
+        "text": "20",
+        "at": {
+         "center": [
+          580.0,
+          536.0
+         ]
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "eqlbl",
+        "text": "3x + 5 = 20",
+        "at": {
+         "center": [
+          400.0,
+          740.0
+         ]
+        },
+        "size": "l"
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "lx1",
+      "bx1"
+     ],
+     "why": "étiquette dans la boîte"
+    },
+    {
+     "ids": [
+      "lx2",
+      "bx2"
+     ],
+     "why": "étiquette dans la boîte"
+    },
+    {
+     "ids": [
+      "lx3",
+      "bx3"
+     ],
+     "why": "étiquette dans la boîte"
+    },
+    {
+     "ids": [
+      "l5",
+      "bag5"
+     ],
+     "why": "étiquette sur le poids"
+    },
+    {
+     "ids": [
+      "l20",
+      "w20"
+     ],
+     "why": "étiquette sur le poids"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Pour trouver x, on veut laisser les boîtes toutes seules sur leur plateau.",
+     "do": [
+      {
+       "do": "point",
+       "id": "bag5"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Que retirer des deux plateaux pour isoler les boîtes ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "5",
+     "3",
+     "20"
+    ],
+    "hints": [
+     "Qu'est-ce qui gêne à côté des boîtes, à gauche ?"
+    ],
+    "solution": [
+     {
+      "say": "On retire le poids de cinq, mais des deux côtés pour garder l'équilibre.",
+      "do": [
+       {
+        "do": "highlight",
+        "id": "bag5"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "On enlève cinq à gauche, et cinq aussi à droite.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "c1",
+        "text": "On retire 5 de chaque côté :",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "c2",
+        "text": "3x + 5 - 5 = 20 - 5",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "À gauche il ne reste que les trois boîtes, à droite il reste quinze.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "bag5",
+        "l5",
+        "w20",
+        "l20",
+        "eqlbl"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "rect",
+        "id": "w15",
+        "x": 530,
+        "y": 496,
+        "w": 100,
+        "h": 80,
+        "color": "#34495E",
+        "fill": "#F5CBA7"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "l15",
+        "text": "15",
+        "at": {
+         "center": [
+          580,
+          536
+         ]
+        },
+        "size": "s",
+        "checks": [
+         {
+          "expr": "20 - 5",
+          "value": 15
+         }
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "eqlbl2",
+        "text": "3x = 15",
+        "at": {
+         "center": [
+          400,
+          740
+         ]
+        },
+        "size": "l",
+        "checks": [
+         {
+          "expr": "20 - 5",
+          "value": 15
+         }
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "c3",
+        "text": "3x = 15",
+        "at": {
+         "zone": "calc"
+        },
+        "color": "#8E44AD",
+        "checks": [
+         {
+          "expr": "20 - 5",
+          "value": 15
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "l15",
+      "w15"
+     ],
+     "why": "étiquette sur le poids"
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Trois boîtes pèsent quinze au total. À toi de trouver le poids d'une seule boîte.",
+     "do": [
+      {
+       "do": "point",
+       "id": "w15"
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Combien vaut x ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "number",
+     "value": 5,
+     "tol": 0,
+     "expr": "(20 - 5) / 3"
+    },
+    "hints": [
+     "Partage les quinze en trois parts égales.",
+     "Divise les deux côtés par 3."
+    ],
+    "solution": [
+     {
+      "say": "On divise les deux côtés par trois : x vaut cinq.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "c4",
+         "text": "x = 15 ÷ 3 = 5",
+         "at": {
+          "zone": "calc"
+         },
+         "color": "#008343",
+         "checks": [
+          {
+           "expr": "15 / 3",
+           "value": 5
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "On vérifie toujours : on remplace x par cinq dans l'équation de départ.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "c5",
+        "text": "3 × 5 + 5 = 20, ça marche !",
+        "at": {
+         "zone": "calc"
+        },
+        "color": "#008343",
+        "checks": [
+         {
+          "expr": "3 * 5 + 5",
+          "value": 20
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Trois fois cinq, quinze, plus cinq, vingt : la balance est bien équilibrée.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "c5"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "kind": "explain",
+   "board": {
+    "id": "b2"
+   },
+   "beats": [
+    {
+     "say": "En résumé : chaque boîte pèse cinq, et les deux plateaux pèsent quinze.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t2",
+        "text": "Synthèse",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "bal2",
+        "items": [
+         {
+          "type": "line",
+          "id": "beam2",
+          "x1": 60,
+          "y1": 600,
+          "x2": 740,
+          "y2": 600,
+          "color": "#34495E"
+         },
+         {
+          "type": "polygon",
+          "id": "pivot2",
+          "points": [
+           [
+            400,
+            600
+           ],
+           [
+            360,
+            680
+           ],
+           [
+            440,
+            680
+           ]
+          ],
+          "color": "#34495E",
+          "fill": "#D5D8DC"
+         },
+         {
+          "type": "rect",
+          "id": "lplate2",
+          "x": 70,
+          "y": 586,
+          "w": 300,
+          "h": 14,
+          "color": "#34495E",
+          "fill": "#D5D8DC"
+         },
+         {
+          "type": "rect",
+          "id": "rplate2",
+          "x": 430,
+          "y": 586,
+          "w": 300,
+          "h": 14,
+          "color": "#34495E",
+          "fill": "#D5D8DC"
+         }
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "rect",
+        "id": "cb1",
+        "x": 100,
+        "y": 512,
+        "w": 64,
+        "h": 64,
+        "color": "#008343",
+        "fill": "#D5F5E3"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "rect",
+        "id": "cb2",
+        "x": 188,
+        "y": 512,
+        "w": 64,
+        "h": 64,
+        "color": "#008343",
+        "fill": "#D5F5E3"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "rect",
+        "id": "cb3",
+        "x": 276,
+        "y": 512,
+        "w": 64,
+        "h": 64,
+        "color": "#008343",
+        "fill": "#D5F5E3"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "cl1",
+        "text": "5",
+        "at": {
+         "center": [
+          132,
+          544
+         ]
+        },
+        "size": "s",
+        "color": "#008343"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "cl2",
+        "text": "5",
+        "at": {
+         "center": [
+          220,
+          544
+         ]
+        },
+        "size": "s",
+        "color": "#008343"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "cl3",
+        "text": "5",
+        "at": {
+         "center": [
+          308,
+          544
+         ]
+        },
+        "size": "s",
+        "color": "#008343"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "rect",
+        "id": "cw15",
+        "x": 530,
+        "y": 496,
+        "w": 100,
+        "h": 80,
+        "color": "#34495E",
+        "fill": "#F5CBA7"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "cl15",
+        "text": "15",
+        "at": {
+         "center": [
+          580,
+          536
+         ]
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "La méthode : on fait la même opération des deux côtés, d'abord moins cinq, puis divisé par trois.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "meth",
+        "items": [
+         "3x + 5 = 20",
+         "on retire 5 : 3x = 15",
+         "on divise par 3 : x = 5"
+        ],
+        "at": {
+         "zone": "right"
+        },
+        "checks": [
+         {
+          "expr": "20 - 5",
+          "value": 15
+         },
+         {
+          "expr": "15 / 3",
+          "value": 5
+         }
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "res",
+        "text": "Solution : x = 5",
+        "at": {
+         "zone": "right"
+        },
+        "size": "l",
+        "color": "#008343",
+        "checks": [
+         {
+          "expr": "(20 - 5) / 3",
+          "value": 5
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "cl1",
+      "cb1"
+     ],
+     "why": "étiquette dans la boîte"
+    },
+    {
+     "ids": [
+      "cl2",
+      "cb2"
+     ],
+     "why": "étiquette dans la boîte"
+    },
+    {
+     "ids": [
+      "cl3",
+      "cb3"
+     ],
+     "why": "étiquette dans la boîte"
+    },
+    {
+     "ids": [
+      "cl15",
+      "cw15"
+     ],
+     "why": "étiquette sur le poids"
+    }
+   ]
+  }
+ ]
+}

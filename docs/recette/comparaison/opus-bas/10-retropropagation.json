@@ -1,0 +1,347 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "La rétropropagation sur un réseau à une couche cachée",
+  "mode": "notion",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le réseau",
+    "kind": "explain",
+    "dur": 40
+   }
+  ],
+  "zones": [
+   {
+    "id": "q",
+    "x": 824,
+    "y": 480,
+    "w": 752,
+    "h": 324
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Imagine un petit réseau : deux entrées, trois neurones cachés et une seule sortie.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Rétropropagation : une couche cachée",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "net_l0",
+        "items": [
+         {
+          "width": 2.5,
+          "fill": "#A9C8F0",
+          "fill_opacity": 0.35,
+          "type": "circle",
+          "id": "net_l0__0",
+          "cx": 110.0,
+          "cy": 254.0,
+          "r": 14.0
+         },
+         {
+          "width": 2.5,
+          "fill": "#A9C8F0",
+          "fill_opacity": 0.35,
+          "type": "circle",
+          "id": "net_l0__1",
+          "cx": 110.0,
+          "cy": 298.0,
+          "r": 14.0
+         }
+        ],
+        "of": "net"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "net",
+        "type": "text",
+        "id": "net_l0_t",
+        "text": "entrée x",
+        "at": {
+         "center": [
+          110.0,
+          385.5
+         ],
+         "w": 160.0
+        },
+        "size": "m"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "net_l1_w0",
+        "items": [
+         {
+          "width": 1.5,
+          "x1": 127.78,
+          "y1": 251.21,
+          "x2": 232.22,
+          "y2": 234.79,
+          "type": "line",
+          "id": "net_l1_w0__0"
+         },
+         {
+          "width": 1.5,
+          "x1": 127.78,
+          "y1": 256.79,
+          "x2": 232.22,
+          "y2": 273.21,
+          "type": "line",
+          "id": "net_l1_w0__1"
+         },
+         {
+          "width": 1.5,
+          "x1": 126.28,
+          "y1": 261.68,
+          "x2": 233.72,
+          "y2": 312.32,
+          "type": "line",
+          "id": "net_l1_w0__2"
+         },
+         {
+          "width": 1.5,
+          "x1": 126.28,
+          "y1": 290.32,
+          "x2": 233.72,
+          "y2": 239.68,
+          "type": "line",
+          "id": "net_l1_w0__3"
+         },
+         {
+          "width": 1.5,
+          "x1": 127.78,
+          "y1": 295.21,
+          "x2": 232.22,
+          "y2": 278.79,
+          "type": "line",
+          "id": "net_l1_w0__4"
+         },
+         {
+          "width": 1.5,
+          "x1": 127.78,
+          "y1": 300.79,
+          "x2": 232.22,
+          "y2": 317.21,
+          "type": "line",
+          "id": "net_l1_w0__5"
+         }
+        ],
+        "of": "net"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "net_l1",
+        "items": [
+         {
+          "width": 2.5,
+          "fill": "#F3C29B",
+          "fill_opacity": 0.35,
+          "type": "circle",
+          "id": "net_l1__0",
+          "cx": 250.0,
+          "cy": 232.0,
+          "r": 14.0
+         },
+         {
+          "width": 2.5,
+          "fill": "#F3C29B",
+          "fill_opacity": 0.35,
+          "type": "circle",
+          "id": "net_l1__1",
+          "cx": 250.0,
+          "cy": 276.0,
+          "r": 14.0
+         },
+         {
+          "width": 2.5,
+          "fill": "#F3C29B",
+          "fill_opacity": 0.35,
+          "type": "circle",
+          "id": "net_l1__2",
+          "cx": 250.0,
+          "cy": 320.0,
+          "r": 14.0
+         }
+        ],
+        "of": "net"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "net",
+        "type": "text",
+        "id": "net_l1_t",
+        "text": "cachée h",
+        "at": {
+         "center": [
+          266.0,
+          385.5
+         ],
+         "w": 160.0
+        },
+        "size": "m"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "net_l2_w0",
+        "items": [
+         {
+          "width": 1.5,
+          "x1": 267.17,
+          "y1": 237.4,
+          "x2": 372.83,
+          "y2": 270.6,
+          "type": "line",
+          "id": "net_l2_w0__0"
+         },
+         {
+          "width": 1.5,
+          "x1": 268.0,
+          "y1": 276.0,
+          "x2": 372.0,
+          "y2": 276.0,
+          "type": "line",
+          "id": "net_l2_w0__1"
+         },
+         {
+          "width": 1.5,
+          "x1": 267.17,
+          "y1": 314.6,
+          "x2": 372.83,
+          "y2": 281.4,
+          "type": "line",
+          "id": "net_l2_w0__2"
+         }
+        ],
+        "of": "net"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "net_l2",
+        "items": [
+         {
+          "width": 2.5,
+          "fill": "#A8DDB9",
+          "fill_opacity": 0.35,
+          "type": "circle",
+          "id": "net_l2__0",
+          "cx": 390.0,
+          "cy": 276.0,
+          "r": 14.0
+         }
+        ],
+        "of": "net"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "net",
+        "type": "text",
+        "id": "net_l2_t",
+        "text": "sortie",
+        "at": {
+         "center": [
+          406.0,
+          385.5
+         ],
+         "w": 160.0
+        },
+        "size": "m"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Chaque flèche porte un poids : c'est ce qu'on veut apprendre pour que la sortie colle à la cible.",
+     "do": [
+      {
+       "do": "point",
+       "id": "net_l0"
+      },
+      {
+       "do": "point",
+       "id": "net_l0_t"
+      },
+      {
+       "do": "point",
+       "id": "net_l1_w0"
+      },
+      {
+       "do": "point",
+       "id": "net_l1"
+      },
+      {
+       "do": "point",
+       "id": "net_l1_t"
+      },
+      {
+       "do": "point",
+       "id": "net_l2_w0"
+      },
+      {
+       "do": "point",
+       "id": "net_l2"
+      },
+      {
+       "do": "point",
+       "id": "net_l2_t"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "note",
+        "id": "notes",
+        "title": "Notations",
+        "lines": [
+         "x : entrée, y : cible",
+         "$W_1, b_1$ : poids vers la couche cachée",
+         "$W_2, b_2$ : poids vers la sortie",
+         "$\\sigma$ : sigmoïde"
+        ]
+       },
+       "fade": true
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
