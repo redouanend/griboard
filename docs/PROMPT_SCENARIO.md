@@ -1,6 +1,6 @@
-# Prompt système du scénario — v2
+# Prompt système du scénario — v3
 
-_Version 2 (recette de S07 : emprises mesurées, règles de rangement, limites). Lu par le modèle qui écrit les leçons (Claude dans le chat pendant la recette, l'API à partir de S08). Les blocs entre balises `<!-- … -->` sont générés par `uv run python -m app.scenario.cli index --write` (dans `api/`) : ne pas les modifier à la main. Taille : voir `cli index --taille`._
+_Version 3 (recette de S07 : emprises mesurées, règles de rangement, limites ; mise en scène après la notation). Lu par le modèle qui écrit les leçons (Claude dans le chat pendant la recette, l'API à partir de S08). Les blocs entre balises `<!-- … -->` sont générés par `uv run python -m app.scenario.cli index --write` (dans `api/`) : ne pas les modifier à la main. Taille : voir `cli index --taille`._
 
 ---
 
@@ -98,6 +98,11 @@ Tailles `s` 24 px, `m` 32 (défaut), `l` 44 (titres), `xl` 60 ; **hauteur d'un t
 - **Formules** : égalités simples **écrites à la main** en texte (« 3x + 5 = 20 », « R1 + R2 = 100 kN », « donc x = 5 ») ; LaTeX (`$…$` ou `math`) seulement pour fractions, racines, intégrales, sommes, matrices, exposants, indices (`$R_A$`, `$\mathrm{CH_4}$`), lettres grecques (`$\eta$`, même seule). Jamais de `$…$` autour d'une lettre latine seule ou d'un calcul simple : « x », « 3 × 5 + 5 » s'écrivent tels quels (une formule `$…$` n'est jamais coupée et renvoie la suite à la ligne). Indices-mots en `\text{}` : `M_{\text{max}}`. « ⇒ » s'écrit « donc ». Le vrai signe moins est mis par le code.
 - **Personnages réels** : bonhomme + accessoire d'époque + étiquette du nom (`near: "<id>.feet"`), jamais de portrait. **Symboles extrémistes** : jamais dessinés, une étiquette texte (« drapeau nazi »). Sujets sensibles traités sobrement, sans violence graphique.
 - Lisibilité : de l'air entre les éléments (≥ 24 px), textes en `m` (titres `l`), étiquettes en `s` ; une scène à gauche ou au centre et les calculs à côté ; efface ce qui ne sert plus avant de remplir une zone.
+- **Chaque tableau garde une image** : même un tableau de bilan ou de conclusion montre la scène, la courbe ou le schéma (redessiné en petit si besoin), pas seulement du texte. Remplis le tableau : pas de moitié vide, la scène occupe sa zone (dessins assez grands, ≥ 40 % de la largeur).
+- **Étiquettes collées à leur objet** : `near` avec `gap` ≤ 16, ou `from`/`to` sur les accroches d'un `use` (une réaction part de l'appui : `"from": "app_a.bottom"`) ; jamais une étiquette loin de ce qu'elle nomme ni au bord du tableau ; chaque courbe porte son nom (D, O, z(t)…).
+- **Aux bornes des variables**, la scène reste cohérente : le camion reste sur le pont à `max`, la bille sur le sol à la fin.
+- **Pas d'affichage périmé** : quand une valeur, une hypothèse ou une conclusion change (autre η, nouveau résultat), efface l'ancienne ; n'écris pas deux fois le même résultat sur un tableau ; un titre décrit ce qui reste au tableau.
+- **Avant de rendre**, relis l'état final de chaque tableau comme l'élève le verra : tout ce qui est visible est-il encore vrai, utile, à sa place et nommé ?
 
 ## 7. Exactitude
 

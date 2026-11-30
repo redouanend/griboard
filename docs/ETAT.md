@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 30/11/2026, recette de S07 : prompt v2, 16/16 scénarios valides côté géométrie (validateur complet lancé dans le chat, sans les calculs). Prochaine étape : **Redouane lance `.\scripts\recette.ps1`** (calculs et captures) et renvoie `docs/recette/RAPPORT.md` et les captures ; puis notation sur la grille, puis **S08**._
+_Dernière mise à jour : 30/11/2026, recette r2 notée : 16/16 valides, aucun faux calcul, **note moyenne 3,8/5** (seuil 4). Prompt passé en **v3** dans le chat. Prochaine étape : **S07b** (`docs/sessions/S07b.md`, corrections du lecteur et du validateur), puis régénération des leçons faibles dans le chat et recette r3, puis **S08**._
 
 ## Fait
 - Docs de départ (S00) : `CLAUDE.md`, `docs/*`, réglages du dépôt.
@@ -119,7 +119,8 @@ _Dernière mise à jour : 30/11/2026, recette de S07 : prompt v2, 16/16 scénari
 - La barre « Pose une question… » de l'écran de leçon apparaît sur les captures (en bas, dans la bande du sous-titre).
 
 ## Prochaine session
-- **Recette dans le chat du Projet** : les 16 scénarios (v2) sont dans `docs/recette/scenarios/` ; Redouane lance `.\scripts\recette.ps1` et renvoie `RAPPORT.md` et les captures (`docs/recette/README.md`) ; Claude note, corrige le prompt, 2 reprises au plus. Seuil : moyenne ≥ 4/5, ≥ 14/16 valides, aucun faux calcul.
+- **S07b** (`docs/sessions/S07b.md`) : barre et sous-titre qui ne recouvrent plus le tableau, cercles lisses, LaTeX des étiquettes d'axes, fiche repliée, surlignage ; validateur : ordre de lecture des corrections automatiques, erreurs de moteur claires, rapport de reprise détaillé.
+- Puis, dans le chat : régénération avec le prompt v3 des leçons notées 3,5 et moins (03, 06, 09, 10, 11, 12, 13, 15, 16), recette r3 (`.\scripts\recette.ps1`) et nouvelle notation. Seuil : moyenne ≥ 4/5.
 - Puis **S08** : vrais adaptateurs, comparaison des modèles (budget 15 $), reprise automatique avec `docs/PROMPT_REPRISE.md`.
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13).
 
