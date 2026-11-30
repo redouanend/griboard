@@ -1,0 +1,281 @@
+{
+  "header": {
+    "version": 1,
+    "lang": "fr",
+    "title": "Le cône qui se remplit : à quelle vitesse monte l'eau ?",
+    "mode": "exercise",
+    "plan": [
+      {"id": "s1", "title": "Le réservoir", "kind": "explain", "dur": 30},
+      {"id": "s2", "title": "L'eau monte", "kind": "explain", "dur": 45},
+      {"id": "s3", "title": "Vite ou lent ?", "kind": "question", "dur": 30},
+      {"id": "s4", "title": "Le rayon de l'eau", "kind": "explain", "dur": 30},
+      {"id": "s5", "title": "Le volume en fonction de h", "kind": "question", "dur": 50},
+      {"id": "s6", "title": "On dérive", "kind": "explain", "dur": 35},
+      {"id": "s7", "title": "À toi de calculer", "kind": "question", "dur": 60},
+      {"id": "s8", "title": "Conclusion", "kind": "explain", "dur": 35}
+    ],
+    "consts": [
+      {"name": "H", "value": 10, "unit": "ft"},
+      {"name": "R", "value": 4, "unit": "ft"},
+      {"name": "Q", "value": 2, "unit": "ft³/min"}
+    ],
+    "vars": [
+      {"name": "t", "unit": "min", "init": 0, "min": 0, "max": 80}
+    ],
+    "defs": [
+      {"name": "h", "expr": "cbrt(3 * Q * H^2 * t / (pi * R^2))", "unit": "ft"},
+      {"name": "dhdt", "expr": "Q * H^2 / (pi * R^2 * max(h, 0.5)^2)", "unit": "ft/min"}
+    ],
+    "zones": [
+      {"id": "calc", "x": 1120, "y": 128, "w": 456, "h": 676},
+      {"id": "q", "x": 580, "y": 128, "w": 520, "h": 190}
+    ]
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "kind": "explain",
+      "board": {"id": "b1"},
+      "beats": [
+        {
+          "say": "Voici un réservoir en forme de cône, la pointe en bas, et on va le remplir d'eau.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "title", "text": "Le cône qui se remplit", "at": {"zone": "title"}, "size": "l"}},
+            {"do": "draw", "el": {"type": "ellipse", "id": "rim", "cx": 300, "cy": 360, "rx": 152, "ry": 22, "color": "#34495E"}},
+            {"do": "draw", "el": {"type": "line", "id": "cone_l", "x1": 148, "y1": 360, "x2": 300, "y2": 740, "color": "#34495E"}},
+            {"do": "draw", "el": {"type": "line", "id": "cone_r", "x1": 452, "y1": 360, "x2": 300, "y2": 740, "color": "#34495E"}}
+          ]
+        },
+        {
+          "say": "Le cône fait dix pieds de haut, et son bord circulaire a un rayon de quatre pieds.",
+          "do": [
+            {"do": "draw", "el": {"type": "dimension", "id": "dim_h", "x1": 110, "y1": 360, "x2": 110, "y2": 740, "color": "#7F8C8D"}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_h", "text": "10 ft", "at": {"near": "dim_h", "side": "left"}, "size": "s"}},
+            {"do": "draw", "el": {"type": "line", "id": "radius", "x1": 300, "y1": 360, "x2": 452, "y2": 360, "dash": true, "width": 2, "color": "#7F8C8D"}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_r", "text": "4 ft", "at": {"near": "radius", "side": "above", "gap": 40}, "size": "s"}}
+          ]
+        },
+        {
+          "say": "Le robinet verse deux pieds cubes par minute, et on cherche la vitesse de montée quand l'eau atteint cinq pieds.",
+          "do": [
+            {"do": "draw", "el": {"type": "use", "id": "tap", "symbol": "lib:robinet", "x": 300, "y": 250}},
+            {"do": "draw", "el": {"type": "text", "id": "rate_lbl", "text": "2 ft³/min", "at": {"near": "tap", "side": "right"}, "size": "s", "color": "#1A77B2", "role": "water"}},
+            {"do": "draw", "fade": true, "el": {"type": "note", "id": "data", "title": "Données", "lines": ["Cône : hauteur 10 ft, rayon 4 ft", "Débit : 2 ft³/min", "Cherché : $\\frac{dh}{dt}$ quand h = 5 ft"]}}
+          ]
+        }
+      ],
+      "overlaps": [
+        {"ids": ["rim", "cone_l"], "why": "le bord du cône rejoint ses côtés"},
+        {"ids": ["rim", "cone_r"], "why": "le bord du cône rejoint ses côtés"},
+        {"ids": ["cone_l", "cone_r"], "why": "les côtés se rejoignent à la pointe"},
+        {"ids": ["radius", "rim"], "why": "le rayon est tracé dans le bord"},
+        {"ids": ["radius", "cone_r"], "why": "le rayon va jusqu'à la paroi"}
+      ]
+    },
+    {
+      "id": "s2",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "J'ouvre le robinet : l'eau tombe tout au fond et commence par remplir la pointe du cône.",
+          "do": [
+            {"do": "draw", "fade": true, "el": {"type": "polygon", "id": "water", "points": [[300, 740], ["300 - 15.2 * h", "740 - 38 * h"], ["300 + 15.2 * h", "740 - 38 * h"]], "fill": "#AED6F1", "fill_opacity": 0.85, "fill2": "#3E8ED0", "color": "#2E86C1", "role": "water", "width": 1}},
+            {"do": "draw", "fade": true, "el": {"type": "ellipse", "id": "surface", "cx": 300, "cy": "740 - 38 * h", "rx": "15.2 * h", "ry": "2.2 * h", "fill": "#D6EAF8", "color": "#2E86C1", "role": "water", "width": 1}},
+            {"do": "draw", "el": {"type": "line", "id": "stream", "from": "tap.out", "x2": 300, "y2": "740 - 38 * h", "color": "#2E86C1", "role": "water", "width": 3}},
+            {"do": "draw", "el": {"type": "text", "id": "h_val", "text": "h = {{h:1}} ft", "at": {"near": "cone_l", "side": "below"}, "color": "#1A77B2", "role": "water"}},
+            {"do": "draw", "el": {"type": "text", "id": "t_val", "text": "t = {{t:0}} min", "at": {"near": "h_val", "side": "right", "gap": 24}, "color": "#5D6D7E"}}
+          ]
+        },
+        {
+          "say": "À droite, je trace la hauteur de l'eau en fonction du temps, à la même échelle que le cône.",
+          "do": [
+            {"do": "draw", "el": {"type": "axes", "id": "ax", "x": 640, "y": 360, "w": 420, "h": 380, "xr": [0, 90], "yr": [0, 10], "xlabel": "t (min)", "ylabel": "h (ft)", "width": 2}},
+            {"do": "draw", "el": {"type": "curve", "id": "h_curve", "on": "ax", "fn": "cbrt(3 * Q * H^2 * x / (pi * R^2))", "domain": [0, "t"], "color": "#2E86C1", "role": "water"}},
+            {"do": "draw", "el": {"type": "point", "id": "h_dot", "on": "ax", "x": "t", "y": "h", "color": "#2E86C1", "role": "water"}},
+            {"do": "draw", "el": {"type": "guide", "id": "level", "x1": "310 + 15.2 * h", "y1": "740 - 38 * h", "x2": "640 + 420 * t / 90", "y2": "740 - 38 * h", "color": "#7F8C8D", "links": ["h_dot", "ax", "h_curve", "cone_r"]}}
+          ]
+        },
+        {
+          "say": "Laisse couler et regarde la courbe : au début elle grimpe vite, puis elle se couche peu à peu.",
+          "do": [
+            {"do": "clock", "var": "t", "rate": 4},
+            {"do": "point", "id": "h_curve"}
+          ]
+        },
+        {
+          "say": "Le niveau ralentit, car en haut le cône est large : il faut bien plus d'eau pour monter d'un pied.",
+          "do": [
+            {"do": "erase", "ids": ["level"]},
+            {"do": "draw", "el": {"type": "text", "id": "fast_lbl", "text": "vite au début", "at": {"center": [800, 690]}, "size": "s", "color": "#B05B00"}},
+            {"do": "draw", "el": {"type": "text", "id": "slow_lbl", "text": "puis de plus en plus lent", "at": {"center": [930, 560]}, "size": "s", "color": "#B05B00"}}
+          ]
+        }
+      ],
+      "overlaps": [
+        {"ids": ["water", "cone_l"], "why": "l'eau touche la paroi du cône"},
+        {"ids": ["water", "cone_r"], "why": "l'eau touche la paroi du cône"},
+        {"ids": ["surface", "water"], "why": "la surface est le haut de l'eau"},
+        {"ids": ["surface", "cone_l"], "why": "la surface touche la paroi"},
+        {"ids": ["surface", "cone_r"], "why": "la surface touche la paroi"},
+        {"ids": ["surface", "rim"], "why": "cône presque plein : la surface rejoint le bord"},
+        {"ids": ["surface", "radius"], "why": "cône presque plein : la surface atteint le rayon"},
+        {"ids": ["water", "rim"], "why": "cône presque plein : l'eau atteint le bord"},
+        {"ids": ["stream", "water"], "why": "le filet d'eau tombe dans l'eau"},
+        {"ids": ["stream", "surface"], "why": "le filet d'eau traverse la surface"},
+        {"ids": ["stream", "rim"], "why": "le filet d'eau entre par le haut du cône"},
+        {"ids": ["stream", "radius"], "why": "le filet d'eau part du centre, comme le rayon"},
+        {"ids": ["stream", "cone_l"], "why": "au départ, le filet d'eau atteint la pointe"},
+        {"ids": ["stream", "cone_r"], "why": "au départ, le filet d'eau atteint la pointe"},
+        {"ids": ["stream", "tap"], "why": "le filet d'eau sort du robinet"},
+        {"ids": ["h_curve", "ax"], "why": "la courbe est dans son repère"},
+        {"ids": ["h_dot", "h_curve"], "why": "le point suit la courbe"},
+        {"ids": ["h_dot", "ax"], "why": "le point part de l'origine du repère"}
+      ]
+    },
+    {
+      "id": "s3",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "Je remets l'eau à cinq pieds, la hauteur de l'énoncé. Petite question avant de calculer.",
+          "do": [
+            {"do": "set", "var": "t", "value": 10.472}
+          ]
+        }
+      ],
+      "question": {
+        "ask": "La montée de l'eau…",
+        "at": {"zone": "calc"},
+        "answer": {"type": "choice", "index": 1},
+        "choices": ["accélère", "ralentit", "reste constante"],
+        "hints": ["Compare la pente de la courbe au début et à la fin du remplissage."],
+        "solution": [
+          {
+            "say": "Elle ralentit : la pente de la courbe baisse, car chaque pied de hauteur demande de plus en plus d'eau.",
+            "do": [{"do": "highlight", "id": "slow_lbl"}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Pour calculer, il nous faut le rayon de la surface de l'eau : appelons-le r.",
+          "do": [
+            {"do": "draw", "el": {"type": "line", "id": "r_line", "x1": 300, "y1": "740 - 38 * h", "x2": "300 + 15.2 * h", "y2": "740 - 38 * h", "dash": true, "width": 2, "color": "#8E44AD"}},
+            {"do": "draw", "el": {"type": "text", "id": "r_lbl", "text": "r", "at": {"near": "r_line", "side": "above", "gap": 20}, "size": "s", "color": "#8E44AD"}}
+          ]
+        },
+        {
+          "say": "Le petit cône d'eau a la même forme que le grand : r sur h vaut quatre sur dix.",
+          "do": [
+            {"do": "highlight", "id": "water"},
+            {"do": "draw", "el": {"type": "math", "id": "f_ratio", "tex": "\\frac{r}{h} = \\frac{4}{10} \\text{, donc } r = \\frac{2}{5}\\,h", "at": {"zone": "calc"}, "checks": [{"expr": "R / H", "value": 0.4}]}}
+          ]
+        }
+      ],
+      "overlaps": [
+        {"ids": ["r_line", "surface"], "why": "le rayon est tracé sur la surface de l'eau"},
+        {"ids": ["r_line", "water"], "why": "le rayon est le haut du cône d'eau"},
+        {"ids": ["r_line", "stream"], "why": "le rayon part du centre, où tombe le filet"},
+        {"ids": ["r_line", "cone_r"], "why": "le rayon va jusqu'à la paroi"}
+      ]
+    },
+    {
+      "id": "s5",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "Le volume d'un cône vaut un tiers de pi r carré h. À toi d'y remplacer r.",
+          "do": [
+            {"do": "draw", "el": {"type": "math", "id": "f_vol", "tex": "V = \\frac{1}{3}\\pi r^2 h", "at": {"zone": "calc"}}}
+          ]
+        }
+      ],
+      "question": {
+        "ask": "Écris V en fonction de h seul.",
+        "at": {"zone": "q"},
+        "answer": {"type": "expr", "value": "4 * pi * h^3 / 75"},
+        "hints": ["Remplace r par deux cinquièmes de h dans la formule.", "Le carré porte aussi sur deux cinquièmes : quatre vingt-cinquièmes."],
+        "solution": [
+          {"say": "r carré vaut quatre vingt-cinquièmes de h carré, donc V vaut quatre pi sur soixante-quinze fois h au cube."}
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "On obtient V égal à quatre pi sur soixante-quinze fois h au cube : il ne reste plus que h.",
+          "do": [
+            {"do": "draw", "el": {"type": "math", "id": "f_vol_h", "tex": "V = \\frac{4\\pi}{75}\\,h^3", "at": {"zone": "calc"}, "color": "#1A77B2", "role": "water", "checks": [{"expr": "75 * (R / H)^2 / 3", "value": 4}]}}
+          ]
+        },
+        {
+          "say": "On dérive par rapport au temps ; comme h dépend du temps, on multiplie par dh sur dt.",
+          "do": [
+            {"do": "draw", "el": {"type": "math", "id": "f_deriv", "tex": "\\frac{dV}{dt} = \\frac{4\\pi}{25}\\,h^2\\,\\frac{dh}{dt}", "at": {"zone": "calc"}, "checks": [{"expr": "25 * (R / H)^2", "value": 4}]}},
+            {"do": "highlight", "id": "f_deriv"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s7",
+      "kind": "question",
+      "beats": [
+        {"say": "À toi : dV sur dt, c'est le débit, deux. Calcule dh sur dt quand h vaut cinq pieds."}
+      ],
+      "question": {
+        "ask": "Que vaut $\\frac{dh}{dt}$ à h = 5 ft ?",
+        "at": {"zone": "q"},
+        "answer": {"type": "number", "value": 0.159, "tol": 0.003, "unit": "ft/min", "expr": "Q * H^2 / (pi * R^2 * 25)"},
+        "hints": ["Remplace dV/dt par 2 et h par 5 dans la dernière ligne.", "Quatre pi sur vingt-cinq, fois vingt-cinq : il reste quatre pi."],
+        "solution": [
+          {
+            "say": "Avec h égal à cinq, le coefficient devient quatre pi, donc deux égale quatre pi fois dh sur dt.",
+            "do": [
+              {"do": "draw", "el": {"type": "math", "id": "f_sub", "tex": "2 = 4\\pi\\,\\frac{dh}{dt}", "at": {"zone": "calc"}, "checks": [{"expr": "25 * (R / H)^2", "value": 4}]}}
+            ]
+          },
+          {
+            "say": "Donc dh sur dt vaut un sur deux pi, environ zéro virgule seize pied par minute.",
+            "do": [
+              {"do": "draw", "el": {"type": "math", "id": "f_sol", "tex": "\\frac{dh}{dt} = \\frac{1}{2\\pi} \\approx 0{,}16 \\text{ ft/min}", "at": {"zone": "calc"}, "color": "#008343", "role": "result", "checks": [{"expr": "Q / (4 * pi)", "value": 0.16, "tol": 0.005}]}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s8",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Résultat : quand l'eau est à cinq pieds, elle monte d'environ zéro virgule seize pied par minute.",
+          "do": [
+            {"do": "erase", "ids": ["r_line", "r_lbl"]},
+            {"do": "draw", "el": {"type": "math", "id": "f_result", "tex": "\\frac{dh}{dt}\\Big|_{h=5} = \\frac{1}{2\\pi} \\approx 0{,}16 \\text{ ft/min}", "at": {"zone": "q"}, "color": "#008343", "role": "result", "checks": [{"expr": "Q * H^2 / (pi * R^2 * 25)", "value": 0.16, "tol": 0.005}]}},
+            {"do": "highlight", "id": "h_dot"}
+          ]
+        },
+        {
+          "say": "Ce nombre, c'est la pente de la courbe en ce point ; je l'affiche en direct juste en dessous.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "rate_val", "text": "vitesse : {{dhdt:2}} ft/min", "at": {"zone": "q"}, "size": "s", "color": "#008343", "role": "result"}},
+            {"do": "point", "id": "h_dot"}
+          ]
+        },
+        {
+          "say": "Je laisse couler jusqu'en haut : la vitesse fond, c'est le ralentissement que la courbe montrait.",
+          "do": [
+            {"do": "animate", "var": "t", "to": 80, "dur": 8, "ease": "linear"}
+          ]
+        }
+      ]
+    }
+  ]
+}

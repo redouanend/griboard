@@ -1,0 +1,349 @@
+{
+  "header": {
+    "version": 1,
+    "lang": "fr",
+    "title": "La régulation de la glycémie",
+    "mode": "notion",
+    "plan": [
+      {"id": "s1", "title": "Le sucre dans le sang", "kind": "explain", "dur": 35},
+      {"id": "s2", "title": "Après un repas : l'insuline", "kind": "explain", "dur": 40},
+      {"id": "s3", "title": "Et ensuite ?", "kind": "question", "dur": 30},
+      {"id": "s4", "title": "Pendant un effort : le glucagon", "kind": "explain", "dur": 45},
+      {"id": "s5", "title": "La boucle de régulation", "kind": "explain", "dur": 60},
+      {"id": "s6", "title": "Au réveil", "kind": "question", "dur": 30},
+      {"id": "s7", "title": "Le piège : glucagon ou glycogène", "kind": "explain", "dur": 45},
+      {"id": "s8", "title": "Combien de sucre dans le sang ?", "kind": "question", "dur": 40}
+    ],
+    "consts": [
+      {"name": "gn", "value": 1, "unit": "g/L"},
+      {"name": "vs", "value": 5, "unit": "L"}
+    ],
+    "vars": [
+      {"name": "t", "unit": "h", "init": 0, "min": 0, "max": 8}
+    ],
+    "defs": [
+      {"name": "repas", "expr": "if(t > 1, ((t - 1) / 0.75) * exp(1 - (t - 1) / 0.75), 0)"},
+      {"name": "effort", "expr": "if(t > 6, ((t - 6) / 0.5) * exp(1 - (t - 6) / 0.5), 0)"},
+      {"name": "gly", "expr": "0.9 + 0.55 * repas - 0.3 * effort", "unit": "g/L"},
+      {"name": "ins", "expr": "max(gly - 0.95, 0)"},
+      {"name": "glu", "expr": "max(0.85 - gly, 0)"}
+    ],
+    "symbols": [
+      {
+        "name": "foie",
+        "items": [
+          {"type": "polygon", "id": "lobe", "points": [[-120, -50], [90, -80], [130, -40], [40, 40], [-100, 30]], "color": "#8E5A3C", "fill": "#E8B9A0"}
+        ],
+        "anchors": {"top": [0, -70], "bottom": [0, 40]}
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "kind": "explain",
+      "board": {"id": "b1", "zones": [{"id": "q", "x": 640, "y": 470, "w": 936, "h": 334}]},
+      "beats": [
+        {
+          "say": "Ton sang transporte un sucre, le glucose, qui nourrit tes cellules : sa concentration dans le sang s'appelle la glycémie.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "title", "text": "La régulation de la glycémie", "at": {"zone": "title"}, "size": "l"}},
+            {"do": "draw", "el": {"type": "rect", "id": "tube", "x": 80, "y": 200, "w": 80, "h": 500, "rx": 12, "color": "#34495E"}},
+            {"do": "draw", "fade": true, "el": {"type": "rect", "id": "fill", "x": 84, "y": "700 - 250 * gly", "w": 72, "h": "250 * gly", "color": "#2E86C1", "fill": "#AED6F1", "width": 1}},
+            {"do": "draw", "el": {"type": "text", "id": "val", "text": "{{gly:2}} g/L", "at": {"near": "tube", "side": "above"}, "color": "#1A77B2"}},
+            {"do": "draw", "el": {"type": "text", "id": "tube_lbl", "text": "glycémie", "at": {"near": "tube", "side": "below"}, "size": "s", "color": "#5D6D7E"}}
+          ]
+        },
+        {
+          "say": "À jeun, chez une personne en bonne santé, elle reste dans une zone étroite, entre zéro virgule sept et un virgule un gramme par litre.",
+          "do": [
+            {"do": "draw", "fade": true, "el": {"type": "rect", "id": "band", "x": 172, "y": 425, "w": 14, "h": 100, "color": "#008343", "fill": "#7BD389", "fill_opacity": 0.6, "width": 2}},
+            {"do": "draw", "el": {"type": "text", "id": "band_lbl", "text": "normale", "at": {"near": "band", "side": "right"}, "size": "s", "color": "#008343"}},
+            {"do": "draw", "fade": true, "el": {"type": "note", "id": "repere", "title": "Repère", "lines": ["Glycémie à jeun normale :", "entre 0,7 et 1,1 g/L"]}}
+          ]
+        },
+        {
+          "say": "À côté, je trace la glycémie au fil des heures de la journée, avec la zone normale en vert.",
+          "do": [
+            {"do": "draw", "el": {"type": "axes", "id": "ax", "x": 640, "y": 180, "w": 880, "h": 220, "xr": [0, 8], "yr": [0, 2], "xlabel": "t (h)", "ylabel": "glycémie (g/L)", "width": 2}},
+            {"do": "draw", "fade": true, "el": {"type": "polygon", "id": "band_ax", "on": "ax", "points": [[0, 0.7], [8, 0.7], [8, 1.1], [0, 1.1]], "color": "#7BD389", "fill": "#7BD389", "fill_opacity": 0.3, "width": 1}},
+            {"do": "draw", "el": {"type": "curve", "id": "gly_curve", "on": "ax", "fn": "0.9 + 0.55 * if(x > 1, ((x - 1) / 0.75) * exp(1 - (x - 1) / 0.75), 0) - 0.3 * if(x > 6, ((x - 6) / 0.5) * exp(1 - (x - 6) / 0.5), 0)", "domain": [0, "t"], "color": "#2E86C1"}},
+            {"do": "draw", "el": {"type": "point", "id": "gly_dot", "on": "ax", "x": "t", "y": "gly", "color": "#2E86C1"}}
+          ]
+        }
+      ],
+      "overlaps": [
+        {"ids": ["fill", "tube"], "why": "le sang remplit la jauge jusqu'au fond"},
+        {"ids": ["band_ax", "ax"], "why": "la zone normale s'étend d'un bord à l'autre du repère"},
+        {"ids": ["gly_curve", "ax"], "why": "la courbe est dans son repère"},
+        {"ids": ["gly_curve", "band_ax"], "why": "la courbe traverse la zone normale"},
+        {"ids": ["gly_dot", "gly_curve"], "why": "le point suit la courbe"},
+        {"ids": ["gly_dot", "ax"], "why": "le point part de l'axe vertical"},
+        {"ids": ["gly_dot", "band_ax"], "why": "le point passe dans la zone normale"}
+      ]
+    },
+    {
+      "id": "s2",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Tu prends un repas : le glucose des aliments passe de l'intestin vers le sang.",
+          "do": [
+            {"do": "draw", "el": {"type": "arrow", "id": "meal_arr", "on": "ax", "x1": 1, "y1": 1.9, "x2": 1, "y2": 1.6, "color": "#5D6D7E", "width": 2}},
+            {"do": "draw", "el": {"type": "text", "id": "meal_lbl", "text": "repas", "at": {"near": "meal_arr", "side": "left"}, "size": "s", "color": "#5D6D7E"}}
+          ]
+        },
+        {
+          "say": "Regarde la jauge et la courbe : la glycémie monte vite et sort de la zone normale.",
+          "do": [
+            {"do": "animate", "var": "t", "to": 1.75, "dur": 5},
+            {"do": "point", "id": "fill"}
+          ]
+        },
+        {
+          "say": "Le pancréas détecte cette hausse et libère une hormone, l'insuline : sa barre monte avec la glycémie.",
+          "do": [
+            {"do": "draw", "fade": true, "el": {"type": "rect", "id": "ins_bar", "x": 340, "y": "700 - 360 * ins", "w": 50, "h": "360 * ins", "color": "#008343", "fill": "#7BD389", "width": 2}},
+            {"do": "draw", "el": {"type": "text", "id": "ins_lbl", "text": "insuline", "at": {"near": "ins_bar", "side": "below"}, "size": "s", "color": "#008343"}}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "Avec toute cette insuline dans le sang, à ton avis, que va faire la glycémie maintenant ?",
+          "do": [{"do": "point", "id": "ins_bar"}]
+        }
+      ],
+      "question": {
+        "ask": "Juste après le pic, la glycémie…",
+        "at": {"zone": "q"},
+        "answer": {"type": "choice", "index": 1},
+        "choices": ["continue de monter", "redescend vers la normale", "reste au plus haut"],
+        "hints": ["L'insuline fait entrer le glucose dans le foie et les muscles."],
+        "solution": [
+          {
+            "say": "Elle redescend : le foie et les muscles stockent le glucose, et la barre d'insuline baisse avec elle.",
+            "do": [{"do": "animate", "var": "t", "to": 5, "dur": 6}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Quelques heures plus tard, tu fais du sport : tes muscles consomment beaucoup de glucose.",
+          "do": [
+            {"do": "set", "var": "t", "value": 5},
+            {"do": "draw", "el": {"type": "arrow", "id": "eff_arr", "on": "ax", "x1": 6, "y1": 1.6, "x2": 6, "y2": 1.15, "color": "#5D6D7E", "width": 2}},
+            {"do": "draw", "el": {"type": "text", "id": "eff_lbl", "text": "effort", "at": {"near": "eff_arr", "side": "left"}, "size": "s", "color": "#5D6D7E"}}
+          ]
+        },
+        {
+          "say": "La glycémie descend, cette fois sous la zone normale : il faut réagir dans l'autre sens.",
+          "do": [
+            {"do": "animate", "var": "t", "to": 6.5, "dur": 5},
+            {"do": "point", "id": "gly_dot"}
+          ]
+        },
+        {
+          "say": "Le pancréas libère alors une autre hormone, le glucagon, qui pousse le foie à relâcher du glucose.",
+          "do": [
+            {"do": "draw", "fade": true, "el": {"type": "rect", "id": "glu_bar", "x": 480, "y": "700 - 600 * glu", "w": 50, "h": "600 * glu", "color": "#8E44AD", "fill": "#D7BDE2", "width": 2}},
+            {"do": "draw", "el": {"type": "text", "id": "glu_lbl", "text": "glucagon", "at": {"near": "glu_bar", "side": "below"}, "size": "s", "color": "#8E44AD"}}
+          ]
+        },
+        {
+          "say": "Et la glycémie remonte vers la zone normale : deux hormones opposées la maintiennent autour d'un gramme par litre.",
+          "do": [
+            {"do": "animate", "var": "t", "to": 8, "dur": 5},
+            {"do": "highlight", "id": "band_ax"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "kind": "explain",
+      "board": {"id": "b2", "zones": [{"id": "def", "x": 60, "y": 712, "w": 1300, "h": 92}]},
+      "beats": [
+        {
+          "say": "Résumons sur un schéma : le corps corrige tout écart de la glycémie, un peu comme un thermostat.",
+          "do": [
+            {"do": "set", "var": "t", "value": 1.75},
+            {"do": "draw", "el": {"type": "text", "id": "title2", "text": "La boucle de régulation", "at": {"zone": "title"}, "size": "l"}},
+            {"do": "draw", "el": {"type": "rect", "id": "tube2", "x": 1420, "y": 300, "w": 60, "h": 400, "rx": 10, "color": "#34495E"}},
+            {"do": "draw", "fade": true, "el": {"type": "rect", "id": "fill2", "x": 1424, "y": "700 - 200 * gly", "w": 52, "h": "200 * gly", "color": "#2E86C1", "fill": "#AED6F1", "width": 1}},
+            {"do": "draw", "fade": true, "el": {"type": "rect", "id": "band2", "x": 1490, "y": 480, "w": 12, "h": 80, "color": "#008343", "fill": "#7BD389", "fill_opacity": 0.6, "width": 2}},
+            {"do": "draw", "el": {"type": "text", "id": "val2", "text": "{{gly:2}} g/L", "at": {"near": "tube2", "side": "above"}, "color": "#1A77B2"}},
+            {"do": "draw", "el": {"type": "text", "id": "tube2_lbl", "text": "glycémie", "at": {"near": "tube2", "side": "below"}, "size": "s", "color": "#5D6D7E"}}
+          ]
+        },
+        {
+          "say": "Voici la boucle : un écart, un capteur, le pancréas, une hormone, puis une correction faite par le foie.",
+          "do": [
+            {"do": "draw", "el": {"type": "flow", "id": "boucle", "x": 60, "y": 210, "size": "s", "dir": "right", "box_w": 170, "gap": 100,
+              "boxes": [
+                {"id": "haute", "text": "glycémie haute", "shape": "round", "row": 0, "col": 0},
+                {"id": "pan1", "text": "pancréas", "row": 0, "col": 1},
+                {"id": "ins", "text": "insuline", "row": 0, "col": 2},
+                {"id": "stock", "text": "le foie stocke", "row": 0, "col": 3},
+                {"id": "norm", "text": "glycémie normale", "shape": "oval", "row": 1, "col": 4},
+                {"id": "basse", "text": "glycémie basse", "shape": "round", "row": 2, "col": 0},
+                {"id": "pan2", "text": "pancréas", "row": 2, "col": 1},
+                {"id": "glu", "text": "glucagon", "row": 2, "col": 2},
+                {"id": "lib", "text": "le foie libère", "row": 2, "col": 3}
+              ],
+              "arrows": [
+                {"a": "haute", "b": "pan1", "label": "alerte"},
+                {"a": "pan1", "b": "ins", "label": "sécrète"},
+                {"a": "ins", "b": "stock", "label": "agit"},
+                {"a": "stock", "b": "norm", "label": "baisse"},
+                {"a": "basse", "b": "pan2", "label": "alerte"},
+                {"a": "pan2", "b": "glu", "label": "sécrète"},
+                {"a": "glu", "b": "lib", "label": "agit"},
+                {"a": "lib", "b": "norm", "label": "remonte"}
+              ]}}
+          ]
+        },
+        {
+          "say": "Trop de sucre : l'insuline fait stocker le glucose par le foie, et la glycémie redescend vers la normale.",
+          "do": [
+            {"do": "highlight", "id": "boucle.haute"},
+            {"do": "highlight", "id": "boucle.ins"},
+            {"do": "animate", "var": "t", "to": 4.5, "dur": 6}
+          ]
+        },
+        {
+          "say": "Si elle tombe trop bas, par exemple pendant un effort, le pancréas change d'hormone.",
+          "do": [
+            {"do": "animate", "var": "t", "to": 6.5, "dur": 4},
+            {"do": "highlight", "id": "boucle.basse"}
+          ]
+        },
+        {
+          "say": "Le glucagon fait libérer le glucose stocké dans le foie, et la glycémie remonte vers la normale.",
+          "do": [
+            {"do": "highlight", "id": "boucle.glu"},
+            {"do": "animate", "var": "t", "to": 8, "dur": 5}
+          ]
+        },
+        {
+          "say": "C'est une rétroaction négative : la réponse s'oppose toujours à l'écart et ramène la glycémie vers sa valeur normale.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "defn", "text": "Rétroaction négative : la réponse s'oppose à l'écart", "at": {"zone": "def"}, "color": "#008343", "role": "result"}},
+            {"do": "point", "id": "boucle.norm"}
+          ]
+        }
+      ],
+      "overlaps": [
+        {"ids": ["fill2", "tube2"], "why": "le sang remplit la jauge jusqu'au fond"}
+      ]
+    },
+    {
+      "id": "s6",
+      "kind": "question",
+      "board": {"id": "b3", "zones": [{"id": "q3", "x": 680, "y": 220, "w": 880, "h": 400}]},
+      "beats": [
+        {
+          "say": "Imagine : tu te réveilles après une nuit entière sans rien manger, et ta glycémie a un peu baissé.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "title3", "text": "Au réveil", "at": {"zone": "title"}, "size": "l"}},
+            {"do": "draw", "el": {"type": "use", "id": "dormeur", "symbol": "lib:personnage", "x": 260, "y": 680, "scale": 1.2, "params": {"age": "jeune", "expression": "fatigue"}}},
+            {"do": "draw", "el": {"type": "use", "id": "matin", "symbol": "lib:soleil", "x": 480, "y": 300}},
+            {"do": "draw", "el": {"type": "text", "id": "jeun_lbl", "text": "à jeun depuis la veille", "at": {"near": "dormeur.feet", "side": "below"}, "size": "s", "color": "#5D6D7E"}}
+          ]
+        }
+      ],
+      "question": {
+        "ask": "Au réveil, après une nuit sans manger, quelle hormone le pancréas libère-t-il surtout ?",
+        "at": {"zone": "q3"},
+        "answer": {"type": "choice", "index": 1},
+        "choices": ["l'insuline", "le glucagon", "aucune hormone"],
+        "hints": ["Quelle hormone fait remonter la glycémie quand elle baisse ?"],
+        "solution": [
+          {
+            "say": "Le glucagon : il fait libérer le glucose stocké dans le foie, pour garder la glycémie dans sa zone.",
+            "do": [{"do": "point", "id": "dormeur"}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s7",
+      "kind": "explain",
+      "board": {"id": "b4"},
+      "beats": [
+        {
+          "say": "Attention à un piège classique : trois mots qui se ressemblent beaucoup mais ne désignent pas la même chose.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "title4", "text": "Le piège : glucagon ou glycogène ?", "at": {"zone": "title"}, "size": "l"}},
+            {"do": "draw", "el": {"type": "list", "id": "mots", "items": ["Insuline : fait baisser la glycémie", "Glucagon : la fait monter", "Glycogène : la réserve de glucose"], "at": {"zone": "left"}}}
+          ]
+        },
+        {
+          "say": "Le glucagon est une hormone, le glycogène est la réserve de glucose stockée dans le foie : ne les confonds pas.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "piege", "text": "Glucagon (hormone) ≠ glycogène (réserve)", "at": {"zone": "left"}, "color": "#B05B00"}},
+            {"do": "highlight", "id": "piege"}
+          ]
+        },
+        {
+          "say": "L'insuline fait ranger le glucose du sang dans le foie sous forme de glycogène, le glucagon fait l'inverse.",
+          "do": [
+            {"do": "draw", "fade": true, "el": {"type": "circle", "id": "glc", "cx": 1200, "cy": 260, "r": 30, "color": "#2E86C1", "fill": "#AED6F1"}},
+            {"do": "draw", "el": {"type": "text", "id": "glc_lbl", "text": "glucose du sang", "at": {"near": "glc", "side": "right"}, "size": "s", "color": "#1A77B2"}},
+            {"do": "draw", "el": {"type": "use", "id": "foie1", "symbol": "foie", "x": 1200, "y": 520}},
+            {"do": "draw", "el": {"type": "text", "id": "foie_lbl", "text": "foie", "at": {"near": "foie1", "side": "below"}, "size": "s", "color": "#5D6D7E"}},
+            {"do": "draw", "el": {"type": "text", "id": "glyco_lbl", "text": "réserve : glycogène", "at": {"near": "foie_lbl", "side": "below", "gap": 24}, "size": "s", "color": "#5D6D7E"}},
+            {"do": "draw", "el": {"type": "arrow", "id": "arr_in", "x1": 1170, "y1": 300, "x2": 1150, "y2": 430, "color": "#008343"}},
+            {"do": "draw", "el": {"type": "text", "id": "arr_in_lbl", "text": "insuline", "at": {"near": "arr_in", "side": "left"}, "size": "s", "color": "#008343"}},
+            {"do": "draw", "el": {"type": "arrow", "id": "arr_out", "x1": 1250, "y1": 420, "x2": 1230, "y2": 300, "color": "#8E44AD"}},
+            {"do": "draw", "el": {"type": "text", "id": "arr_out_lbl", "text": "glucagon", "at": {"near": "arr_out", "side": "right"}, "size": "s", "color": "#8E44AD"}}
+          ]
+        },
+        {
+          "say": "Et retiens : l'insuline est la seule hormone qui fait baisser la glycémie ; quand elle manque, c'est le diabète.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "diab", "text": "Pas assez d'insuline : diabète", "at": {"zone": "left"}, "color": "#B05B00"}}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s8",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "Dernière question : un petit calcul pour sentir combien de sucre circule vraiment dans ton sang.",
+          "do": [
+            {"do": "erase", "ids": ["glc", "glc_lbl", "foie1", "foie_lbl", "glyco_lbl", "arr_in", "arr_in_lbl", "arr_out", "arr_out_lbl"]}
+          ]
+        }
+      ],
+      "question": {
+        "ask": "Tu as environ 5 L de sang, à 1 g/L de glucose. Combien de grammes de glucose y a-t-il dans ton sang ?",
+        "at": {"zone": "right"},
+        "answer": {"type": "number", "value": 5, "tol": 0, "expr": "gn * vs"},
+        "hints": ["Une concentration en g/L multipliée par un volume en L donne une masse en grammes."],
+        "solution": [
+          {
+            "say": "Un gramme par litre fois cinq litres, ça fait cinq grammes de glucose.",
+            "do": [
+              {"do": "draw", "el": {"type": "text", "id": "calc_res", "text": "1 g/L × 5 L = 5 g", "at": {"zone": "left"}, "color": "#008343", "role": "result", "checks": [{"expr": "gn * vs", "value": 5}]}}
+            ]
+          },
+          {
+            "say": "Cinq grammes, à peine une cuillère à café de sucre : c'est pour ça que le corps régule si finement.",
+            "do": [{"do": "highlight", "id": "calc_res"}]
+          }
+        ]
+      }
+    }
+  ]
+}

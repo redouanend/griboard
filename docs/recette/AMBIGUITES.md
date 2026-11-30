@@ -1,0 +1,106 @@
+# Points flous du prompt relevés en écrivant les scénarios de recette (S07)
+
+Notes brutes des rédacteurs, une section par scénario. Servent à corriger `docs/PROMPT_SCENARIO.md` après la recette.
+
+## 03-poutre (OK 1er essai)
+- Origine des symboles appui_simple/appui_rouleaux/charge_ponctuelle non donnée (seulement accroches).
+- Arc anti-horaire : start > end ? non documenté.
+- Éléments d'une solution montrée : occupent-ils la place de la zone ? Comment un check est relié au bon nombre quand un texte en contient plusieurs.
+- color permis sur use ?
+- Indices (R_A) : LaTeX ou non ?
+## 05-chute (OK 2e essai ; erreur : choices hors de question)
+- Exemple section 5 sans `choices` dans `question` : rendre explicite.
+- Placement {"center":[x,y]} non documenté.
+- Hauteurs de ligne text/math, espacement, place des graduations/labels d'axes non données → risque zone_overflow.
+- check attendu pour une donnée recopiée (9,8) ? pour les nombres des hints ?
+- Liste complète des unités (m/s² ?).
+## 11-metaphore (OK 1er essai)
+- at {"center":[x,y]} absent de l'index des formes de place.
+- Largeur réelle d'un texte / taille d'un bloc flow ou table inconnues → brace sous un mot, étiquettes autour d'un moteur placées à l'aveugle.
+- Indexation a<k> (flow) et r<i> (table) : 0 ou 1 ?
+- Pas de moyen documenté d'annoter un mot dans une phrase (attendu « exemples annotés »).
+## 09-gradient (OK 1er essai)
+- Contradiction : « LaTeX pour lettres grecques » vs « jamais $…$ autour d'une lettre seule ».
+- at center non documenté (encore).
+- Textes dans un repère : chevauchement avec axes (boîte ou traits) ? place des xlabel/ylabel.
+- {{expr}} : expression quelconque (floor(k)) ou seulement un nom ?
+- Vérif des liaisons : bornes produit de plusieurs variables ou une par une ?
+- check : quel nombre lu dans un texte qui en contient plusieurs ; virgule décimale française comprise ?
+- Oscillation via formule continue juste aux k entiers (à juger visuellement).
+## 02-cone (OK 1er essai)
+- Biais connu : l'énoncé 2 est l'exemple complet du prompt → ne teste pas la créativité.
+- Réponse expr : peut-on utiliser le nom d'une def animée (h) comme variable symbolique ? comparaison ?
+- at center non documenté (encore).
+- Texte dans un repère axes : chevauchement à déclarer ?
+- Solution montrée dans la même zone que l'étape suivante : empilement ?
+- Encombrement de lib:robinet, place des ylabel non donnés.
+- clock rate : unités par seconde ?
+## 07-methane (OK 2e essai ; erreur : id obligatoire dans header.symbols et group, non dit)
+- Indices chimiques : LaTeX \mathrm{CH_4} ? (prompt réserve LaTeX aux exposants…)
+- Étiquette dans/sur un dessin : at center contredit « jamais de coordonnées pour un texte ».
+- table sans checks : vérifier les comptages des cellules ?
+- total false par défaut ? hauteur d'une ligne de table en taille m (~56 px supposé).
+- Chevauchements internes à un symbole/group exemptés ?
+- Encadré QCM 3 choix ≈ 320 px : difficile à placer → donner sa hauteur.
+## 04-pont (OK 1er essai)
+- Origine et taille réelle des symboles (appuis, camion) absentes de l'index.
+- at zone réutilise-t-il la place des éléments effacés ? encadré « À toi » vs zone d'une solution.
+- solution avec animate : état de la variable à l'étape suivante incertain (dépend si montrée).
+- Avertir : une étiquette {{…}} visible peut donner la réponse d'une question.
+- Cote/flèche de longueur nulle aux bornes acceptée ?
+## 06-condensateur (OK 1er essai)
+- Pas de lib: électricité (résistance, condensateur, pile, interrupteur) → main libre. (Prévu : 1er lot de pictos électricité.)
+- guide n'accepte pas `on` (unités du repère) → conversion à la main.
+- Unités acceptées dans answer : V, Ω, F, ms, mA ?
+- LaTeX : indices u_C, lettre grecque seule ; xlabel/ylabel, hints, lignes de note ?
+- clock qui tourne au changement de tableau : effet ?
+- Doublon : solutions montrées + redessin obligatoire à l'étape suivante → la zone calc se remplit.
+## 10-retropropagation (OK 1er essai)
+- Emprise des moteurs tree network / flow (largeur, hauteur, layer_labels, sens de gap) non donnée → pas de flèches libres entre couches.
+- Parties désignables des neurones de network (au-delà de l<k>) ?
+- defs dépendant des seules consts : permis ? (validateur OK)
+- Position de l'encadré « À toi » dans sa zone ; règle « quelques lettres sur une rangée » floue.
+- LaTeX accepté dans les boîtes flow et dans choices ?
+## 14-taxe (OK 2e essai ; erreur : >20 overlaps par étape, limite non écrite) — calculs vérifiés à la main : justes
+- Limite de 20 overlaps/étape non documentée ; prévoir une déclaration groupée (graphes d'éco).
+- curve.fn avec variable animée : permis ? (validateur OK)
+- at center non documenté (encore).
+- Polygone d'aire nulle à tau=0 : règle de contact ?
+- Rangement de calc quand une solution n'est pas montrée.
+- Un check par nombre quand un texte en a plusieurs ?
+## 15-premiere-guerre (OK 4e essai)
+- lane exige registers : non dit ; emplacement des étiquettes (dessus/dessous de l'axe).
+- w de timeline ne compte pas la colonne des étiquettes de registre (débordement) → bug ou doc ?
+- Hauteurs des moteurs (timeline, flow, registres) et de lib:personnage non données.
+- use compte-t-il comme « dernier élément de la zone » pour {"zone":…} ?
+- reveal limité à la même étape → redessiner tout un moteur ; prévoir de compléter un moteur d'une étape antérieure.
+- at center non documenté (encore). Pas de paramètre de sens (flip) pour un personnage.
+- À vérifier : collision Agadir/Sarajevo (~71 px), libellés de flèches dans 100 px.
+## 16-glycemie (OK 2e essai ; erreur : id obligatoire dans header.symbols items — 2e fois)
+- a<k> de flow : 0 ou 1 ? (2e fois) → pas de reveal sur les flèches.
+- flow : gap entre rangées ? hauteur des boîtes ? étiquettes de flèche dans un petit écart ?
+- xlabel/ylabel et graduations : emprise (encore).
+- animate dans solution : effet sur la suite (2e fois). Deux animate dans un même temps ?
+- « À toi » et solution dans la même zone (encore).
+- Unité g acceptée ? Couleurs par rôle pour deux grandeurs opposées non physiques.
+- À vérifier : emprise du flow, bonhomme scale 1.2 à côté du soleil (b3).
+## 12-corbeau (OK au 8e lancement, > 5 essais du brief)
+- a<k> de flow commence à 0 (confirmé par le validateur) → l'écrire.
+- id obligatoire dans header.symbols (3e fois) → l'écrire + l'exemple.
+- BUG validateur : gap de flow < 30 fait disparaître le moteur, erreur trompeuse « no engine 'etapes' drawn before » à l'étape suivante → message clair sur gap.
+- Une boîte oval agrandit toutes les rangées (×1,45), étiquettes de flèche ajoutent de la hauteur → donner une règle de hauteur (≈ N px par boîte).
+- Lettres : pas de couleur pour les procédés (pris #B05B00, mise en garde) ; pas de symboles d'animaux dans lib:.
+## 13-offre-demande (OK 3e essai ; erreur : guide max 4 links, non écrit)
+- Calculs vérifiés : 10-P = P-2 → P=6, Q=4 ; 12-P=P-2 → P=7, Q=5. Justes.
+- at center vs « jamais de coordonnées pour un texte » (contradiction, encore).
+- Limite 4 links par guide non écrite.
+- Hauteur de lib:personnage à scale 1 (encore).
+- axes : graduations/labels dans les chevauchements ? courbe dans son repère à déclarer ? guide avec links doit-il aussi déclarer ?
+- solution : éléments restent-ils, effaçables ?
+- Deux animate dans un même temps : enchaînés ou simultanés ? (2e fois)
+- Unité €/kg ? Disposition des choix courts (hauteur de l'encadré).
+## 08-titrage (OK 2e essai ; erreur : id obligatoire dans symbols — 4e fois)
+- fn avec defs dépendant d'une variable ? paramétrage px/py avec var non expliqué.
+- if() évalue-t-il les deux branches ?
+- Notation 1e-14 dans une expression non décrite.
+- Unité mL ? guide sans `on` (2e fois). Limite 200 caractères de fn gênante pour le pH exact.

@@ -1,0 +1,853 @@
+{
+  "header": {
+    "version": 1,
+    "lang": "fr",
+    "title": "Chute libre : durée de chute et vitesse à l'arrivée",
+    "mode": "exercise",
+    "plan": [
+      {
+        "id": "s1",
+        "title": "La bille et la tour",
+        "kind": "explain",
+        "dur": 30
+      },
+      {
+        "id": "s2",
+        "title": "La chute",
+        "kind": "explain",
+        "dur": 40
+      },
+      {
+        "id": "s3",
+        "title": "Plus vite ou moins vite ?",
+        "kind": "question",
+        "dur": 30
+      },
+      {
+        "id": "s4",
+        "title": "Les équations du mouvement",
+        "kind": "explain",
+        "dur": 50
+      },
+      {
+        "id": "s5",
+        "title": "La durée de la chute",
+        "kind": "question",
+        "dur": 60
+      },
+      {
+        "id": "s6",
+        "title": "La vitesse à l'arrivée",
+        "kind": "question",
+        "dur": 50
+      },
+      {
+        "id": "s7",
+        "title": "Conclusion",
+        "kind": "explain",
+        "dur": 35
+      }
+    ],
+    "consts": [
+      {
+        "name": "H",
+        "value": 20,
+        "unit": "m"
+      },
+      {
+        "name": "g",
+        "value": 9.8,
+        "unit": "m/s²"
+      }
+    ],
+    "vars": [
+      {
+        "name": "t",
+        "unit": "s",
+        "init": 0,
+        "min": 0,
+        "max": 2.02
+      }
+    ],
+    "defs": [
+      {
+        "name": "z",
+        "expr": "max(0, H - g * t^2 / 2)",
+        "unit": "m"
+      },
+      {
+        "name": "v",
+        "expr": "g * t",
+        "unit": "m/s"
+      }
+    ],
+    "zones": [
+      {
+        "id": "calc",
+        "x": 490,
+        "y": 128,
+        "w": 540,
+        "h": 472
+      },
+      {
+        "id": "q",
+        "x": 490,
+        "y": 616,
+        "w": 540,
+        "h": 188
+      },
+      {
+        "id": "live",
+        "x": 1060,
+        "y": 650,
+        "w": 516,
+        "h": 154
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "kind": "explain",
+      "board": {
+        "id": "b1"
+      },
+      "beats": [
+        {
+          "say": "Une bille est lâchée du haut d'une tour de vingt mètres, sans vitesse au départ.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title",
+                "text": "Chute libre d'une bille",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "fade": true,
+              "el": {
+                "type": "rect",
+                "id": "tower",
+                "x": 40,
+                "y": 200,
+                "w": 140,
+                "h": 520,
+                "color": "#34495E",
+                "fill": "#D6DBDF",
+                "fill_opacity": 0.8
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "ground",
+                "symbol": "lib:sol",
+                "x": 210,
+                "y": 720,
+                "params": {
+                  "L": 400
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "fade": true,
+              "el": {
+                "type": "circle",
+                "id": "ball",
+                "cx": 230,
+                "cy": "706 - 26 * z",
+                "r": 14,
+                "color": "#34495E",
+                "fill": "#5D6D7E",
+                "role": "ball"
+              }
+            }
+          ]
+        },
+        {
+          "say": "On néglige les frottements de l'air : seule la pesanteur agit sur la bille.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "dimension",
+                "id": "dim_h",
+                "x1": 350,
+                "y1": 200,
+                "x2": 350,
+                "y2": 720,
+                "color": "#7F8C8D"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_h",
+                "text": "H = 20 m",
+                "at": {
+                  "near": "dim_h",
+                  "side": "right"
+                },
+                "size": "s"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Je colle les données ici : on cherche la durée de la chute et la vitesse à l'arrivée.",
+          "do": [
+            {
+              "do": "draw",
+              "fade": true,
+              "el": {
+                "type": "note",
+                "id": "data",
+                "title": "Données",
+                "lines": [
+                  "Hauteur de chute : H = 20 m",
+                  "Lâchée sans vitesse, sans frottement",
+                  "On prend g = 9,8 m/s²",
+                  "Cherché : durée de chute, vitesse au sol"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "tower",
+            "ground"
+          ],
+          "why": "la tour est posée sur le sol"
+        },
+        {
+          "ids": [
+            "dim_h",
+            "ground"
+          ],
+          "why": "la cote descend jusqu'au sol"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "À droite, je trace l'altitude z de la bille en fonction du temps.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "axes",
+                "id": "ax_z",
+                "x": 1090,
+                "y": 160,
+                "w": 440,
+                "h": 170,
+                "xr": [
+                  0,
+                  2.5
+                ],
+                "yr": [
+                  0,
+                  22
+                ],
+                "xlabel": "t (s)",
+                "ylabel": "z (m)",
+                "width": 2
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "curve",
+                "id": "z_curve",
+                "on": "ax_z",
+                "fn": "H - g * x^2 / 2",
+                "domain": [
+                  0,
+                  "t"
+                ],
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "point",
+                "id": "z_dot",
+                "on": "ax_z",
+                "x": "t",
+                "y": "z",
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "z_live",
+                "text": "t = {{t:2}} s   z = {{z:1}} m",
+                "at": {
+                  "zone": "live"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "Lâchons-la : regarde, elle descend doucement au début, puis de plus en plus vite.",
+          "do": [
+            {
+              "do": "animate",
+              "var": "t",
+              "to": 2.02,
+              "dur": 6,
+              "ease": "linear"
+            },
+            {
+              "do": "point",
+              "id": "ball"
+            }
+          ]
+        },
+        {
+          "say": "La courbe est un morceau de parabole : elle plonge de plus en plus fort vers la fin.",
+          "do": [
+            {
+              "do": "highlight",
+              "id": "z_curve"
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "z_curve",
+            "ax_z"
+          ],
+          "why": "la courbe est dans son repère"
+        },
+        {
+          "ids": [
+            "z_dot",
+            "z_curve"
+          ],
+          "why": "le point suit la courbe"
+        },
+        {
+          "ids": [
+            "z_dot",
+            "ax_z"
+          ],
+          "why": "le point part de l'axe et finit sur l'axe du temps"
+        },
+        {
+          "ids": [
+            "ball",
+            "ground"
+          ],
+          "why": "la bille touche le sol à l'arrivée"
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "Petite prédiction avant de calculer, en regardant bien la courbe."
+        }
+      ],
+      "question": {
+        "ask": "Pendant sa chute, la bille…",
+        "at": {
+          "zone": "calc"
+        },
+        "answer": {
+          "type": "choice",
+          "index": 0
+        },
+        "hints": [
+          "Regarde la pente de la courbe z(t) : elle devient plus raide ou plus plate ?"
+        ],
+        "solution": [
+          {
+            "say": "Elle accélère : la courbe devient de plus en plus raide, la bille parcourt de plus en plus de mètres chaque seconde.",
+            "do": [
+              {
+                "do": "highlight",
+                "id": "z_curve"
+              }
+            ]
+          }
+        ],
+        "choices": [
+          "accélère",
+          "garde la même vitesse",
+          "ralentit"
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Sans frottement, l'accélération de la bille vaut g, environ neuf virgule huit mètres par seconde carrée, vers le bas.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "g_arrow",
+                "x1": 272,
+                "y1": 240,
+                "x2": 272,
+                "y2": 320,
+                "style": "force",
+                "color": "#C0392B",
+                "role": "force"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "g_lbl",
+                "text": "g",
+                "at": {
+                  "near": "g_arrow",
+                  "side": "right"
+                },
+                "size": "s",
+                "color": "#C0392B",
+                "role": "force"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "eq_a",
+                "text": "a = g = 9,8 m/s²",
+                "at": {
+                  "zone": "calc"
+                },
+                "checks": [
+                  {
+                    "expr": "g",
+                    "value": 9.8
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "La vitesse part de zéro et gagne neuf virgule huit mètres par seconde à chaque seconde.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "eq_v",
+                "text": "v = g × t",
+                "at": {
+                  "zone": "calc"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "axes",
+                "id": "ax_v",
+                "x": 1090,
+                "y": 420,
+                "w": 440,
+                "h": 170,
+                "xr": [
+                  0,
+                  2.5
+                ],
+                "yr": [
+                  0,
+                  22
+                ],
+                "xlabel": "t (s)",
+                "ylabel": "v (m/s)",
+                "width": 2
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "curve",
+                "id": "v_curve",
+                "on": "ax_v",
+                "fn": "g * x",
+                "domain": [
+                  0,
+                  "t"
+                ],
+                "color": "#C0392B"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "point",
+                "id": "v_dot",
+                "on": "ax_v",
+                "x": "t",
+                "y": "v",
+                "color": "#C0392B"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "v_live",
+                "text": "v = {{v:1}} m/s",
+                "at": {
+                  "zone": "live"
+                },
+                "color": "#C0392B"
+              }
+            }
+          ]
+        },
+        {
+          "say": "L'altitude, elle, baisse comme le carré du temps : z égale H moins un demi g t carré.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "eq_z",
+                "tex": "z = H - \\frac{1}{2}\\,g\\,t^2",
+                "at": {
+                  "zone": "calc"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "Rejouons la chute : la vitesse grimpe en ligne droite pendant que la courbe de z plonge.",
+          "do": [
+            {
+              "do": "set",
+              "var": "t",
+              "value": 0
+            },
+            {
+              "do": "animate",
+              "var": "t",
+              "to": 2.02,
+              "dur": 6,
+              "ease": "linear"
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "v_curve",
+            "ax_v"
+          ],
+          "why": "la courbe est dans son repère"
+        },
+        {
+          "ids": [
+            "v_dot",
+            "v_curve"
+          ],
+          "why": "le point suit la courbe"
+        },
+        {
+          "ids": [
+            "v_dot",
+            "ax_v"
+          ],
+          "why": "le point part de l'origine du repère"
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "À toi : la bille touche le sol quand z vaut zéro. Trouve la durée de la chute.",
+          "do": [
+            {
+              "do": "highlight",
+              "id": "eq_z"
+            }
+          ]
+        }
+      ],
+      "question": {
+        "ask": "Combien de temps dure la chute ?",
+        "at": {
+          "zone": "q"
+        },
+        "answer": {
+          "type": "number",
+          "value": 2.02,
+          "tol": 0.05,
+          "unit": "s",
+          "expr": "sqrt(2 * H / g)"
+        },
+        "hints": [
+          "Écris 0 = 20 − ½ × 9,8 × t² et isole t².",
+          "Tu dois trouver t² = 40 / 9,8, environ 4,08."
+        ],
+        "solution": [
+          {
+            "say": "On pose z égal à zéro : t carré vaut deux H sur g, soit quarante sur neuf virgule huit.",
+            "do": [
+              {
+                "do": "draw",
+                "el": {
+                  "type": "math",
+                  "id": "sol_t1",
+                  "tex": "t^2 = \\frac{2H}{g} = \\frac{40}{9{,}8}",
+                  "at": {
+                    "zone": "calc"
+                  },
+                  "checks": [
+                    {
+                      "expr": "2 * H",
+                      "value": 40
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "say": "Donc t est la racine de quatre virgule zéro huit, environ deux secondes.",
+            "do": [
+              {
+                "do": "draw",
+                "el": {
+                  "type": "math",
+                  "id": "sol_t2",
+                  "tex": "t = \\sqrt{\\frac{2H}{g}} \\approx 2{,}0 \\text{ s}",
+                  "at": {
+                    "zone": "calc"
+                  },
+                  "color": "#008343",
+                  "role": "result",
+                  "checks": [
+                    {
+                      "expr": "sqrt(2 * H / g)",
+                      "value": 2.0,
+                      "tol": 0.05
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "La chute dure environ deux virgule zéro deux secondes : je l'écris au tableau.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "t_res",
+                "text": "durée : t ≈ 2,02 s",
+                "at": {
+                  "zone": "calc"
+                },
+                "color": "#008343",
+                "role": "result",
+                "checks": [
+                  {
+                    "expr": "sqrt(2 * H / g)",
+                    "value": 2.02,
+                    "tol": 0.005
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "À toi : avec cette durée, calcule la vitesse de la bille quand elle touche le sol.",
+          "do": [
+            {
+              "do": "highlight",
+              "id": "eq_v"
+            }
+          ]
+        }
+      ],
+      "question": {
+        "ask": "Quelle est la vitesse de la bille au sol ?",
+        "at": {
+          "zone": "q"
+        },
+        "answer": {
+          "type": "number",
+          "value": 19.8,
+          "tol": 0.3,
+          "unit": "m/s",
+          "expr": "sqrt(2 * g * H)"
+        },
+        "hints": [
+          "Utilise v = g × t avec la durée qu'on vient de trouver."
+        ],
+        "solution": [
+          {
+            "say": "v égale neuf virgule huit fois deux virgule zéro deux, soit environ dix-neuf virgule huit mètres par seconde.",
+            "do": [
+              {
+                "do": "draw",
+                "el": {
+                  "type": "text",
+                  "id": "sol_v",
+                  "text": "v = 9,8 × 2,02 ≈ 19,8 m/s",
+                  "at": {
+                    "zone": "calc"
+                  },
+                  "color": "#008343",
+                  "role": "result",
+                  "checks": [
+                    {
+                      "expr": "sqrt(2 * H / g)",
+                      "value": 2.02,
+                      "tol": 0.005
+                    },
+                    {
+                      "expr": "g * sqrt(2 * H / g)",
+                      "value": 19.8,
+                      "tol": 0.05
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s7",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Bilan : la chute dure environ deux secondes et la bille arrive à près de vingt mètres par seconde.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "res_t",
+                "text": "t ≈ 2,0 s",
+                "at": {
+                  "zone": "q"
+                },
+                "color": "#008343",
+                "role": "result",
+                "checks": [
+                  {
+                    "expr": "sqrt(2 * H / g)",
+                    "value": 2.0,
+                    "tol": 0.05
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "res_v",
+                "text": "v ≈ 19,8 m/s ≈ 71 km/h",
+                "at": {
+                  "zone": "q"
+                },
+                "color": "#008343",
+                "role": "result",
+                "checks": [
+                  {
+                    "expr": "sqrt(2 * g * H)",
+                    "value": 19.8,
+                    "tol": 0.05
+                  },
+                  {
+                    "expr": "3.6 * sqrt(2 * g * H)",
+                    "value": 71,
+                    "tol": 0.5
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Rejouons la chute : au bout de deux secondes la bille touche le sol, et sa vitesse est alors maximale.",
+          "do": [
+            {
+              "do": "set",
+              "var": "t",
+              "value": 0
+            },
+            {
+              "do": "animate",
+              "var": "t",
+              "to": 2.02,
+              "dur": 6,
+              "ease": "linear"
+            },
+            {
+              "do": "point",
+              "id": "v_dot"
+            }
+          ]
+        },
+        {
+          "say": "Plus de soixante-dix kilomètres à l'heure en tombant de vingt mètres : la pesanteur accélère vraiment fort !",
+          "do": [
+            {
+              "do": "highlight",
+              "id": "ball"
+            },
+            {
+              "do": "highlight",
+              "id": "res_v"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

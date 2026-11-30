@@ -1,0 +1,1488 @@
+{
+  "header": {
+    "version": 1,
+    "lang": "fr",
+    "title": "Les causes de la Première Guerre mondiale",
+    "mode": "notion",
+    "plan": [
+      {
+        "id": "s1",
+        "title": "Sarajevo, 28 juin 1914",
+        "kind": "explain",
+        "dur": 40
+      },
+      {
+        "id": "s2",
+        "title": "Causes profondes et déclencheur",
+        "kind": "explain",
+        "dur": 50
+      },
+      {
+        "id": "s3",
+        "title": "Quarante ans de tensions",
+        "kind": "explain",
+        "dur": 55
+      },
+      {
+        "id": "s4",
+        "title": "Une cause derrière 1871",
+        "kind": "question",
+        "dur": 30
+      },
+      {
+        "id": "s5",
+        "title": "Deux blocs d'alliances",
+        "kind": "explain",
+        "dur": 50
+      },
+      {
+        "id": "s6",
+        "title": "Qui défend la Serbie ?",
+        "kind": "question",
+        "dur": 30
+      },
+      {
+        "id": "s7",
+        "title": "L'engrenage de l'été 1914",
+        "kind": "explain",
+        "dur": 60
+      },
+      {
+        "id": "s8",
+        "title": "Le piège",
+        "kind": "question",
+        "dur": 35
+      },
+      {
+        "id": "s9",
+        "title": "Conclusion",
+        "kind": "explain",
+        "dur": 35
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "kind": "explain",
+      "board": {
+        "id": "b1"
+      },
+      "beats": [
+        {
+          "say": "Le 28 juin 1914, à Sarajevo, un jeune nationaliste serbe de Bosnie assassine l'héritier du trône d'Autriche-Hongrie.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title",
+                "text": "Les causes de la Première Guerre mondiale",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lieu",
+                "text": "Sarajevo, 28 juin 1914",
+                "at": {
+                  "zone": "left"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "archiduc",
+                "symbol": "lib:personnage",
+                "x": 220,
+                "y": 560,
+                "params": {
+                  "age": "adulte",
+                  "expression": "neutre",
+                  "accessoire": "bicorne"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_archiduc",
+                "text": "François-Ferdinand",
+                "at": {
+                  "near": "archiduc.feet",
+                  "side": "below"
+                },
+                "size": "s"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "princip",
+                "symbol": "lib:personnage",
+                "x": 560,
+                "y": 560,
+                "flip": true,
+                "params": {
+                  "age": "jeune",
+                  "expression": "en_colere",
+                  "accessoire": "casquette"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_princip",
+                "text": "Gavrilo Princip",
+                "at": {
+                  "near": "princip.feet",
+                  "side": "below"
+                },
+                "size": "s"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Un mois plus tard, presque toute l'Europe est en guerre. Comment un seul attentat a-t-il pu suffire ?",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "un_mois",
+                "text": "1 attentat, 1 mois : guerre en Europe",
+                "at": {
+                  "zone": "right"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "interro",
+                "text": "?",
+                "at": {
+                  "zone": "right"
+                },
+                "size": "xl",
+                "color": "#8E44AD"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Imagine l'Europe comme une poudrière : l'attentat n'est que l'étincelle qui la fait exploser.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "rect",
+                "id": "baril",
+                "x": 1060,
+                "y": 500,
+                "w": 180,
+                "h": 220,
+                "rx": 30,
+                "color": "#34495E",
+                "fill": "#EDBB99",
+                "fill_opacity": 0.6
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "cercle1",
+                "x1": 1060,
+                "y1": 560,
+                "x2": 1240,
+                "y2": 560,
+                "color": "#34495E",
+                "width": 2
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "cercle2",
+                "x1": 1060,
+                "y1": 660,
+                "x2": 1240,
+                "y2": 660,
+                "color": "#34495E",
+                "width": 2
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_baril",
+                "text": "poudrière",
+                "at": {
+                  "near": "baril",
+                  "side": "below"
+                },
+                "size": "s"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "meche",
+                "x1": 1150,
+                "y1": 500,
+                "x2": 1300,
+                "y2": 462,
+                "color": "#5D6D7E",
+                "width": 2,
+                "dash": true
+              }
+            },
+            {
+              "do": "draw",
+              "fade": true,
+              "el": {
+                "type": "polygon",
+                "id": "etincelle",
+                "points": [
+                  [
+                    1310,
+                    438
+                  ],
+                  [
+                    1315.9,
+                    451.9
+                  ],
+                  [
+                    1330.9,
+                    453.2
+                  ],
+                  [
+                    1319.5,
+                    463.1
+                  ],
+                  [
+                    1322.9,
+                    477.8
+                  ],
+                  [
+                    1310,
+                    470
+                  ],
+                  [
+                    1297.1,
+                    477.8
+                  ],
+                  [
+                    1300.5,
+                    463.1
+                  ],
+                  [
+                    1289.1,
+                    453.2
+                  ],
+                  [
+                    1304.1,
+                    451.9
+                  ]
+                ],
+                "color": "#B05B00",
+                "fill": "#F9E79F"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_etincelle",
+                "text": "étincelle",
+                "at": {
+                  "near": "etincelle",
+                  "side": "right"
+                },
+                "size": "s",
+                "color": "#B05B00"
+              }
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "cercle1",
+            "baril"
+          ],
+          "why": "le cercle de fer est posé sur le baril"
+        },
+        {
+          "ids": [
+            "cercle2",
+            "baril"
+          ],
+          "why": "le cercle de fer est posé sur le baril"
+        },
+        {
+          "ids": [
+            "meche",
+            "baril"
+          ],
+          "why": "la mèche sort du baril"
+        },
+        {
+          "ids": [
+            "meche",
+            "etincelle"
+          ],
+          "why": "l'étincelle allume le bout de la mèche"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "kind": "explain",
+      "board": {
+        "id": "b2"
+      },
+      "beats": [
+        {
+          "say": "Les historiens distinguent deux sortes de causes : les causes profondes, très anciennes, et le déclencheur, qui fait tout éclater.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title2",
+                "text": "Causes profondes et déclencheur",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "def_prof",
+                "text": "Causes profondes : des tensions anciennes",
+                "at": {
+                  "zone": "left"
+                },
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "def_decl",
+                "text": "Déclencheur : l'attentat de Sarajevo",
+                "at": {
+                  "zone": "left"
+                },
+                "color": "#B05B00"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Il y a quatre grandes causes profondes. D'abord les nationalismes : chaque peuple veut son État ou se croit supérieur.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "c_titre",
+                "text": "Les 4 causes profondes",
+                "at": {
+                  "zone": "right"
+                },
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "c1",
+                "text": "1. Les nationalismes",
+                "at": {
+                  "zone": "right"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "Ensuite, les grandes puissances se disputent les colonies et les marchés du monde entier.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "c2",
+                "text": "2. Rivalités coloniales et économiques",
+                "at": {
+                  "zone": "right"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "Puis la course aux armements : chaque pays agrandit son armée et sa flotte, par peur des voisins.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "c3",
+                "text": "3. La course aux armements",
+                "at": {
+                  "zone": "right"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "soldat1",
+                "symbol": "lib:personnage",
+                "x": 230,
+                "y": 760,
+                "params": {
+                  "accessoire": "casque_soldat",
+                  "expression": "neutre"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "soldat2",
+                "symbol": "lib:personnage",
+                "x": 540,
+                "y": 760,
+                "flip": true,
+                "params": {
+                  "accessoire": "casque_soldat",
+                  "expression": "neutre"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "Enfin, les alliances : une dispute entre deux pays peut entraîner tous leurs alliés dans la guerre.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "c4",
+                "text": "4. Le système d'alliances",
+                "at": {
+                  "zone": "right"
+                }
+              }
+            },
+            {
+              "do": "highlight",
+              "id": "c4"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "kind": "explain",
+      "board": {
+        "id": "b3",
+        "zones": [
+          {
+            "id": "q",
+            "x": 424,
+            "y": 430,
+            "w": 752,
+            "h": 374
+          }
+        ]
+      },
+      "beats": [
+        {
+          "say": "Remontons à 1870 sur une frise, pour voir ces tensions grandir pendant plus de quarante ans.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title3",
+                "text": "Quarante ans de tensions",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "parts": [
+                "axis"
+              ],
+              "el": {
+                "type": "timeline",
+                "id": "frise",
+                "x": 80,
+                "y": 230,
+                "w": 1300,
+                "size": "s",
+                "start": 1865,
+                "end": 1920,
+                "step": 5,
+                "unit": "year",
+                "events": [
+                  {
+                    "id": "e1871",
+                    "date": 1871,
+                    "label": "Alsace-Moselle annexée"
+                  },
+                  {
+                    "id": "e1882",
+                    "date": 1882,
+                    "label": "Triple Alliance"
+                  },
+                  {
+                    "id": "e1894",
+                    "date": 1894,
+                    "label": "Alliance franco-russe"
+                  },
+                  {
+                    "id": "e1905",
+                    "date": 1905,
+                    "label": "Tanger"
+                  },
+                  {
+                    "id": "e1907",
+                    "date": 1907,
+                    "label": "Triple Entente"
+                  },
+                  {
+                    "id": "e1911",
+                    "date": 1911,
+                    "label": "Agadir"
+                  },
+                  {
+                    "id": "e1914",
+                    "date": 1914,
+                    "label": "Sarajevo"
+                  }
+                ],
+                "periods": [
+                  {
+                    "id": "paix",
+                    "start": 1871,
+                    "end": 1914,
+                    "label": "la « paix armée »"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "En 1871, la France vaincue perd l'Alsace et la Moselle, annexées par le nouvel Empire allemand.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "frise",
+              "parts": [
+                "e1871"
+              ]
+            }
+          ]
+        },
+        {
+          "say": "En 1882, l'Allemagne s'allie à l'Autriche-Hongrie et à l'Italie : c'est la Triple Alliance.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "frise",
+              "parts": [
+                "e1882"
+              ]
+            }
+          ]
+        },
+        {
+          "say": "En face, la France s'allie à la Russie, puis se rapproche du Royaume-Uni : c'est la Triple Entente, en 1907.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "frise",
+              "parts": [
+                "e1894",
+                "e1907"
+              ]
+            }
+          ]
+        },
+        {
+          "say": "Au Maroc, en 1905 puis en 1911, Français et Allemands se disputent une colonie : deux crises frôlent la guerre.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "frise",
+              "parts": [
+                "e1905",
+                "e1911"
+              ]
+            }
+          ]
+        },
+        {
+          "say": "Ces années de méfiance et d'armement, on les appelle la paix armée, jusqu'à l'étincelle de Sarajevo.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "frise",
+              "parts": [
+                "paix",
+                "e1914"
+              ]
+            },
+            {
+              "do": "highlight",
+              "id": "frise.e1914",
+              "color": "#FFE08A"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "À toi : relie ce premier événement de la frise à l'une des quatre causes profondes.",
+          "do": [
+            {
+              "do": "point",
+              "id": "frise.e1871"
+            }
+          ]
+        }
+      ],
+      "question": {
+        "ask": "La perte de l'Alsace-Moselle en 1871 nourrit surtout…",
+        "at": {
+          "zone": "q"
+        },
+        "answer": {
+          "type": "choice",
+          "index": 1
+        },
+        "choices": [
+          "la rivalité coloniale",
+          "le nationalisme",
+          "la course aux armements"
+        ],
+        "hints": [
+          "Pense à ce que ressentent les Français : ils veulent récupérer des provinces qu'ils jugent françaises."
+        ],
+        "solution": [
+          {
+            "say": "C'est le nationalisme : beaucoup de Français rêvent de revanche et de reprendre l'Alsace-Moselle.",
+            "do": [
+              {
+                "do": "highlight",
+                "id": "frise.e1871"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "kind": "explain",
+      "board": {
+        "id": "b4",
+        "zones": [
+          {
+            "id": "side",
+            "x": 910,
+            "y": 196,
+            "w": 666,
+            "h": 150
+          },
+          {
+            "id": "q",
+            "x": 910,
+            "y": 360,
+            "w": 666,
+            "h": 444
+          }
+        ]
+      },
+      "beats": [
+        {
+          "say": "Voici l'Europe de 1914 en carte simplifiée : chaque boîte est un pays, rangé dans son camp.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title4",
+                "text": "Deux blocs d'alliances",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "parts": [
+                "uk",
+                "fr",
+                "ru",
+                "it",
+                "de",
+                "ah"
+              ],
+              "el": {
+                "type": "flow",
+                "id": "carte",
+                "x": 24,
+                "y": 280,
+                "size": "s",
+                "dir": "right",
+                "box_w": 220,
+                "gap": 100,
+                "boxes": [
+                  {
+                    "id": "uk",
+                    "text": "Royaume-Uni",
+                    "row": 0,
+                    "col": 0,
+                    "fill": "#D6EAF8"
+                  },
+                  {
+                    "id": "fr",
+                    "text": "France",
+                    "row": 1,
+                    "col": 0,
+                    "fill": "#D6EAF8"
+                  },
+                  {
+                    "id": "ru",
+                    "text": "Russie",
+                    "row": 2,
+                    "col": 0,
+                    "fill": "#D6EAF8"
+                  },
+                  {
+                    "id": "be",
+                    "text": "Belgique (neutre)",
+                    "row": 0,
+                    "col": 1,
+                    "fill": "#EAEDED"
+                  },
+                  {
+                    "id": "rs",
+                    "text": "Serbie",
+                    "row": 2,
+                    "col": 1,
+                    "fill": "#EAEDED"
+                  },
+                  {
+                    "id": "it",
+                    "text": "Italie",
+                    "row": 0,
+                    "col": 2,
+                    "fill": "#FADBD8"
+                  },
+                  {
+                    "id": "de",
+                    "text": "Allemagne",
+                    "row": 1,
+                    "col": 2,
+                    "fill": "#FADBD8"
+                  },
+                  {
+                    "id": "ah",
+                    "text": "Autriche-Hongrie",
+                    "row": 2,
+                    "col": 2,
+                    "fill": "#FADBD8"
+                  }
+                ],
+                "arrows": [
+                  {
+                    "a": "uk",
+                    "b": "fr",
+                    "label": "s'entend avec"
+                  },
+                  {
+                    "a": "fr",
+                    "b": "ru",
+                    "label": "s'allie à"
+                  },
+                  {
+                    "a": "it",
+                    "b": "de",
+                    "label": "s'allie à",
+                    "dash": true
+                  },
+                  {
+                    "a": "de",
+                    "b": "ah",
+                    "label": "soutient"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "À gauche, la Triple Entente : le Royaume-Uni s'entend avec la France, elle-même alliée de la Russie.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "carte",
+              "parts": [
+                "a0",
+                "a1"
+              ]
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_entente",
+                "text": "Triple Entente",
+                "at": {
+                  "near": "carte.uk",
+                  "side": "above"
+                },
+                "size": "s",
+                "color": "#1A77B2"
+              }
+            }
+          ]
+        },
+        {
+          "say": "À droite, la Triple Alliance : l'Allemagne soutient l'Autriche-Hongrie, et l'Italie est un allié peu sûr.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "carte",
+              "parts": [
+                "a2",
+                "a3"
+              ]
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_alliance",
+                "text": "Triple Alliance",
+                "at": {
+                  "near": "carte.it",
+                  "side": "above"
+                },
+                "size": "s",
+                "color": "#C0392B"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Entre les deux blocs, deux petits pays : la Serbie, dans les Balkans, et la Belgique, qui est neutre.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "carte",
+              "parts": [
+                "rs",
+                "be"
+              ]
+            }
+          ]
+        },
+        {
+          "say": "Une alliance, c'est une promesse : si ton allié est attaqué, tu entres en guerre à ses côtés.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "promesse",
+                "text": "Allié attaqué : on entre en guerre avec lui",
+                "at": {
+                  "zone": "side"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s6",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "Fin juillet 1914, l'Autriche-Hongrie accuse la Serbie de l'attentat et l'attaque. Qui va se dresser pour la défendre ?",
+          "do": [
+            {
+              "do": "point",
+              "id": "carte.rs"
+            }
+          ]
+        }
+      ],
+      "question": {
+        "ask": "L'Autriche-Hongrie attaque la Serbie. Qui vient la défendre ?",
+        "at": {
+          "zone": "q"
+        },
+        "answer": {
+          "type": "choice",
+          "index": 1
+        },
+        "choices": [
+          "la France",
+          "la Russie",
+          "le Royaume-Uni",
+          "l'Italie"
+        ],
+        "hints": [
+          "Cherche le grand pays slave qui se présente comme le protecteur des Serbes."
+        ],
+        "solution": [
+          {
+            "say": "C'est la Russie : elle protège la Serbie, peuple slave comme elle, et mobilise son armée.",
+            "do": [
+              {
+                "do": "highlight",
+                "id": "carte.ru"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s7",
+      "kind": "explain",
+      "board": {
+        "id": "b5",
+        "zones": [
+          {
+            "id": "dates",
+            "x": 910,
+            "y": 196,
+            "w": 666,
+            "h": 608
+          }
+        ]
+      },
+      "beats": [
+        {
+          "say": "Voici l'engrenage : chaque déclaration de guerre en entraîne une autre, à cause des alliances.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title5",
+                "text": "L'engrenage de l'été 1914",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "parts": [
+                "uk",
+                "fr",
+                "ru",
+                "be",
+                "rs",
+                "it",
+                "de",
+                "ah",
+                "a0",
+                "a1",
+                "a2",
+                "a3"
+              ],
+              "el": {
+                "type": "flow",
+                "id": "carte2",
+                "x": 24,
+                "y": 280,
+                "size": "s",
+                "dir": "right",
+                "box_w": 220,
+                "gap": 100,
+                "boxes": [
+                  {
+                    "id": "uk",
+                    "text": "Royaume-Uni",
+                    "row": 0,
+                    "col": 0,
+                    "fill": "#D6EAF8"
+                  },
+                  {
+                    "id": "fr",
+                    "text": "France",
+                    "row": 1,
+                    "col": 0,
+                    "fill": "#D6EAF8"
+                  },
+                  {
+                    "id": "ru",
+                    "text": "Russie",
+                    "row": 2,
+                    "col": 0,
+                    "fill": "#D6EAF8"
+                  },
+                  {
+                    "id": "be",
+                    "text": "Belgique (neutre)",
+                    "row": 0,
+                    "col": 1,
+                    "fill": "#EAEDED"
+                  },
+                  {
+                    "id": "rs",
+                    "text": "Serbie",
+                    "row": 2,
+                    "col": 1,
+                    "fill": "#EAEDED"
+                  },
+                  {
+                    "id": "it",
+                    "text": "Italie",
+                    "row": 0,
+                    "col": 2,
+                    "fill": "#FADBD8"
+                  },
+                  {
+                    "id": "de",
+                    "text": "Allemagne",
+                    "row": 1,
+                    "col": 2,
+                    "fill": "#FADBD8"
+                  },
+                  {
+                    "id": "ah",
+                    "text": "Autriche-Hongrie",
+                    "row": 2,
+                    "col": 2,
+                    "fill": "#FADBD8"
+                  }
+                ],
+                "arrows": [
+                  {
+                    "a": "uk",
+                    "b": "fr",
+                    "label": "s'entend avec"
+                  },
+                  {
+                    "a": "fr",
+                    "b": "ru",
+                    "label": "s'allie à"
+                  },
+                  {
+                    "a": "it",
+                    "b": "de",
+                    "label": "s'allie à",
+                    "dash": true
+                  },
+                  {
+                    "a": "de",
+                    "b": "ah",
+                    "label": "soutient"
+                  },
+                  {
+                    "a": "ah",
+                    "b": "rs",
+                    "label": "attaque"
+                  },
+                  {
+                    "a": "ru",
+                    "b": "rs",
+                    "label": "protège"
+                  },
+                  {
+                    "a": "de",
+                    "b": "fr",
+                    "label": "déclare la guerre"
+                  },
+                  {
+                    "a": "de",
+                    "b": "be",
+                    "label": "envahit"
+                  },
+                  {
+                    "a": "uk",
+                    "b": "be",
+                    "label": "protège"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Le 28 juillet, l'Autriche-Hongrie déclare la guerre à la Serbie.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "carte2",
+              "parts": [
+                "a4"
+              ]
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "d1",
+                "text": "28 juillet : guerre à la Serbie",
+                "at": {
+                  "zone": "dates"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "Le 30 juillet, la Russie mobilise toute son armée pour défendre la Serbie.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "carte2",
+              "parts": [
+                "a5"
+              ]
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "d2",
+                "text": "30 juillet : la Russie mobilise",
+                "at": {
+                  "zone": "dates"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "Alors l'Allemagne déclare la guerre à la Russie le premier août, puis à la France, son alliée, le 3 août.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "carte2",
+              "parts": [
+                "a6"
+              ]
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "d3",
+                "text": "1er août : guerre à la Russie",
+                "at": {
+                  "zone": "dates"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "d4",
+                "text": "3 août : guerre à la France",
+                "at": {
+                  "zone": "dates"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "Le 4 août, l'Allemagne envahit la Belgique neutre pour attaquer la France : le Royaume-Uni entre en guerre.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "carte2",
+              "parts": [
+                "a7",
+                "a8"
+              ]
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "d5",
+                "text": "4 août : Royaume-Uni en guerre",
+                "at": {
+                  "zone": "dates"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "En une semaine, une crise locale est devenue une guerre européenne. L'Italie, elle, reste neutre pour l'instant.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "d6",
+                "text": "Une semaine : guerre européenne",
+                "at": {
+                  "zone": "dates"
+                },
+                "color": "#008343",
+                "role": "result"
+              }
+            },
+            {
+              "do": "point",
+              "id": "carte2.it"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s8",
+      "kind": "question",
+      "board": {
+        "id": "b6"
+      },
+      "beats": [
+        {
+          "say": "Dernière question, sur un piège très fréquent dans les copies.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title6",
+                "text": "Le piège",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "eleve",
+                "symbol": "lib:personnage",
+                "x": 400,
+                "y": 760,
+                "params": {
+                  "age": "ado",
+                  "posture": "assis",
+                  "expression": "pensif",
+                  "accessoire": "livre"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "question": {
+        "ask": "Quelle phrase est juste ?",
+        "at": {
+          "zone": "right"
+        },
+        "answer": {
+          "type": "choice",
+          "index": 1
+        },
+        "choices": [
+          "Sarajevo : seule cause",
+          "Sarajevo : le déclencheur",
+          "L'Italie combat dès 1914"
+        ],
+        "hints": [
+          "Repense à la poudrière et à l'étincelle du début."
+        ],
+        "solution": [
+          {
+            "say": "Sarajevo n'est que le déclencheur : sans les tensions et les alliances, l'attentat serait resté une crise locale.",
+            "do": [
+              {
+                "do": "draw",
+                "el": {
+                  "type": "text",
+                  "id": "sol_decl",
+                  "text": "Sarajevo = le déclencheur",
+                  "at": {
+                    "zone": "left"
+                  },
+                  "color": "#008343",
+                  "role": "result"
+                }
+              }
+            ]
+          },
+          {
+            "say": "Et l'Italie reste neutre en 1914 ; elle rejoint même l'Entente en 1915.",
+            "do": [
+              {
+                "do": "draw",
+                "el": {
+                  "type": "text",
+                  "id": "sol_it",
+                  "text": "Italie : neutre, puis Entente en 1915",
+                  "at": {
+                    "zone": "left"
+                  },
+                  "color": "#B05B00"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s9",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Résumons : quatre causes profondes ont préparé la guerre pendant des dizaines d'années.",
+          "do": [
+            {
+              "do": "draw",
+              "parts": [
+                "c"
+              ],
+              "el": {
+                "type": "flow",
+                "id": "fin",
+                "x": 950,
+                "y": 210,
+                "size": "s",
+                "dir": "down",
+                "box_w": 420,
+                "gap": 30,
+                "boxes": [
+                  {
+                    "id": "c",
+                    "text": "4 causes profondes",
+                    "shape": "round"
+                  },
+                  {
+                    "id": "d",
+                    "text": "Sarajevo : le déclencheur",
+                    "shape": "round"
+                  },
+                  {
+                    "id": "g",
+                    "text": "L'engrenage des alliances",
+                    "shape": "round"
+                  },
+                  {
+                    "id": "w",
+                    "text": "Guerre européenne, août 1914",
+                    "shape": "oval"
+                  }
+                ],
+                "arrows": [
+                  {
+                    "a": "c",
+                    "b": "d",
+                    "label": "préparent"
+                  },
+                  {
+                    "a": "d",
+                    "b": "g",
+                    "label": "déclenche"
+                  },
+                  {
+                    "a": "g",
+                    "b": "w",
+                    "label": "entraîne"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "L'attentat de Sarajevo n'a été que l'étincelle qui a mis le feu aux poudres.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "fin",
+              "parts": [
+                "a0",
+                "d"
+              ]
+            }
+          ]
+        },
+        {
+          "say": "Puis les alliances ont transformé une crise locale en guerre européenne, dès le mois d'août 1914.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "fin",
+              "parts": [
+                "a1",
+                "g",
+                "a2",
+                "w"
+              ]
+            },
+            {
+              "do": "highlight",
+              "id": "fin.w"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

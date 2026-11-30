@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 30/11/2026, fin de S07 (branche `s07-prompt-recette`, à vérifier et fusionner dans `main`). Prochaine étape : **recette du prompt dans le chat du Projet** (`docs/recette/README.md`), puis **S08**._
+_Dernière mise à jour : 30/11/2026, fin de S07 (fusionnée dans `main`) ; les 16 scénarios de recette sont écrits et poussés. Prochaine étape : **Redouane lance `.\scripts\recette.ps1`** et renvoie `docs/recette/RAPPORT.md` et les captures, puis notation et correction du prompt, puis **S08**._
 
 ## Fait
 - Docs de départ (S00) : `CLAUDE.md`, `docs/*`, réglages du dépôt.
@@ -107,13 +107,13 @@ _Dernière mise à jour : 30/11/2026, fin de S07 (branche `s07-prompt-recette`, 
 - `npm run e2e` complet toujours pas relancé (mémoire limitée).
 
 ## Reste de S07
-- Les 15 autres scénarios de la recette : écrits par Claude dans le chat (hors périmètre).
+- Scénarios 02 à 16 écrits dans le chat (structure OK pour les 16 ; géométrie, LaTeX et `checks` à vérifier par `recette.ps1`). Points flous du prompt relevés par les rédacteurs : `docs/recette/AMBIGUITES.md` (les plus fréquents : `id` obligatoire dans `header.symbols`, `at: {"center"}` non documenté, taille et origine des symboles et moteurs, indexation `a<k>`/`r<i>`, limites non écrites : 20 `overlaps`, 4 `links`). Bug repéré : `flow` avec `gap` < 30 disparaît avec une erreur trompeuse.
 - Énoncé n° 2 (cône) très proche de l'exemple `cone` mis en annexe du prompt (et n° 4 / n° 9 proches des exemples `pont` / `gradient`, absents du prompt) : la note de l'énoncé 2 sera flattée ; à garder en tête pendant la notation.
 - Taille en jetons **estimée** (3,2 caractères par jeton), pas comptée par le tokenizer de Claude (pas d'appel d'API) ; à mesurer en S08 avec `count_tokens`.
 - La barre « Pose une question… » de l'écran de leçon apparaît sur les captures (en bas, dans la bande du sous-titre).
 
 ## Prochaine session
-- **Recette dans le chat du Projet** : Claude écrit les énoncés 2 à 16 avec `docs/PROMPT_SCENARIO.md` et les pousse dans `docs/recette/scenarios/` ; Redouane lance `.\scripts\recette.ps1` et renvoie `RAPPORT.md` et les captures (`docs/recette/README.md`) ; Claude note, corrige le prompt, 2 reprises au plus. Seuil : moyenne ≥ 4/5, ≥ 14/16 valides, aucun faux calcul.
+- **Recette dans le chat du Projet** : les 16 scénarios sont dans `docs/recette/scenarios/` ; Redouane lance `.\scripts\recette.ps1` et renvoie `RAPPORT.md` et les captures (`docs/recette/README.md`) ; Claude note, corrige le prompt, 2 reprises au plus. Seuil : moyenne ≥ 4/5, ≥ 14/16 valides, aucun faux calcul.
 - Puis **S08** : vrais adaptateurs, comparaison des modèles (budget 15 $), reprise automatique avec `docs/PROMPT_REPRISE.md`.
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13).
 

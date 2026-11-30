@@ -1,0 +1,258 @@
+{
+  "header": {
+    "version": 1,
+    "lang": "fr",
+    "title": "Poutre sur deux appuis : les réactions",
+    "mode": "exercise",
+    "plan": [
+      {"id": "s1", "title": "La poutre et sa charge", "kind": "explain", "dur": 40},
+      {"id": "s2", "title": "Quel appui porte le plus ?", "kind": "question", "dur": 30},
+      {"id": "s3", "title": "Les réactions d'appui", "kind": "explain", "dur": 40},
+      {"id": "s4", "title": "L'équilibre des moments", "kind": "explain", "dur": 50},
+      {"id": "s5", "title": "À toi : R_B", "kind": "question", "dur": 45},
+      {"id": "s6", "title": "À toi : R_A", "kind": "question", "dur": 40},
+      {"id": "s7", "title": "Vérification en B", "kind": "question", "dur": 45},
+      {"id": "s8", "title": "Conclusion", "kind": "explain", "dur": 35}
+    ],
+    "consts": [
+      {"name": "L", "value": 6, "unit": "m"},
+      {"name": "F", "value": 30, "unit": "kN"},
+      {"name": "a", "value": 2, "unit": "m"}
+    ],
+    "zones": [
+      {"id": "calc", "x": 824, "y": 130, "w": 752, "h": 460},
+      {"id": "q", "x": 824, "y": 610, "w": 752, "h": 194}
+    ]
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "kind": "explain",
+      "board": {"id": "b1"},
+      "beats": [
+        {
+          "say": "Voici une poutre de six mètres, posée sur deux appuis : A à gauche, B à droite.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "title", "text": "Poutre sur deux appuis : les réactions", "at": {"zone": "title"}, "size": "l"}},
+            {"do": "draw", "el": {"type": "use", "id": "beam", "symbol": "lib:poutre", "x": 100, "y": 420, "params": {"L": 600, "h": 14}, "color": "#34495E"}},
+            {"do": "draw", "el": {"type": "use", "id": "app_a", "symbol": "lib:appui_simple", "x": 100, "y": 427, "color": "#34495E"}},
+            {"do": "draw", "el": {"type": "use", "id": "app_b", "symbol": "lib:appui_rouleaux", "x": 700, "y": 427, "color": "#34495E"}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_a", "text": "A", "at": {"near": "app_a", "side": "left"}}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_b", "text": "B", "at": {"near": "app_b", "side": "right"}}}
+          ]
+        },
+        {
+          "say": "On pose dessus une charge de trente kilonewtons, à deux mètres de l'appui A.",
+          "do": [
+            {"do": "draw", "el": {"type": "arrow", "id": "load", "x1": 300, "y1": 290, "x2": 300, "y2": 411, "style": "force", "color": "#C0392B", "role": "force"}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_f", "text": "F = 30 kN", "at": {"near": "load", "side": "right"}, "size": "s", "color": "#C0392B", "role": "force"}},
+            {"do": "draw", "el": {"type": "dimension", "id": "dim_a", "x1": 100, "y1": 220, "x2": 300, "y2": 220, "color": "#7F8C8D"}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_dim_a", "text": "2 m", "at": {"near": "dim_a", "side": "above"}, "size": "s"}},
+            {"do": "draw", "el": {"type": "dimension", "id": "dim_b", "x1": 300, "y1": 220, "x2": 700, "y2": 220, "color": "#7F8C8D"}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_dim_b", "text": "4 m", "at": {"near": "dim_b", "side": "above"}, "size": "s", "checks": [{"expr": "L - a", "value": 4}]}},
+            {"do": "draw", "el": {"type": "dimension", "id": "dim_l", "x1": 100, "y1": 650, "x2": 700, "y2": 650, "color": "#7F8C8D"}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_dim_l", "text": "6 m", "at": {"near": "dim_l", "side": "below"}, "size": "s"}}
+          ]
+        },
+        {
+          "say": "Je colle les données ici : on cherche les deux forces que les appuis exercent sur la poutre.",
+          "do": [
+            {"do": "draw", "fade": true, "el": {"type": "note", "id": "data", "title": "Données", "lines": ["Poutre AB : 6 m, deux appuis", "Charge F = 30 kN à 2 m de A", "Cherché : réactions $R_A$ et $R_B$"]}}
+          ]
+        }
+      ],
+      "overlaps": [
+        {"ids": ["beam", "app_a"], "why": "la poutre repose sur l'appui A"},
+        {"ids": ["beam", "app_b"], "why": "la poutre repose sur l'appui B"},
+        {"ids": ["load", "beam"], "why": "la charge s'applique sur la poutre"},
+        {"ids": ["dim_a", "dim_b"], "why": "les deux cotes se suivent au point de la charge"}
+      ]
+    },
+    {
+      "id": "s2",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "Avant tout calcul, devine : quel appui doit pousser le plus fort vers le haut ?",
+          "do": [{"do": "point", "id": "load"}]
+        }
+      ],
+      "question": {
+        "ask": "Quel appui porte la plus grande part de la charge ?",
+        "at": {"zone": "calc"},
+        "answer": {"type": "choice", "index": 0},
+        "choices": ["l'appui A", "l'appui B", "les deux autant"],
+        "hints": ["Regarde de quel appui la charge est la plus proche."],
+        "solution": [
+          {
+            "say": "L'appui A : la charge est plus près de lui, c'est lui qui en porte la plus grosse part.",
+            "do": [{"do": "highlight", "id": "app_a"}]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Chaque appui pousse la poutre vers le haut : ce sont les réactions, R A et R B.",
+          "do": [
+            {"do": "draw", "el": {"type": "arrow", "id": "ra", "x1": 100, "y1": 600, "x2": 100, "y2": 505, "style": "force", "color": "#8E44AD"}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_ra", "text": "$R_A$", "at": {"near": "ra", "side": "left"}, "size": "s", "color": "#8E44AD"}},
+            {"do": "draw", "el": {"type": "arrow", "id": "rb", "x1": 700, "y1": 600, "x2": 700, "y2": 505, "style": "force", "color": "#8E44AD"}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_rb", "text": "$R_B$", "at": {"near": "rb", "side": "right"}, "size": "s", "color": "#8E44AD"}}
+          ]
+        },
+        {
+          "say": "La poutre ne bouge pas : les forces vers le haut compensent exactement la charge vers le bas.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "f_forces", "text": "Forces : $R_A + R_B = 30$ kN", "at": {"zone": "calc"}}}
+          ]
+        },
+        {
+          "say": "Mais une seule équation pour deux inconnues, ça ne suffit pas : il nous en faut une deuxième.",
+          "do": [{"do": "highlight", "id": "f_forces"}]
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Deuxième idée : la poutre ne tourne pas non plus. On regarde ce qui la ferait tourner autour de A.",
+          "do": [
+            {"do": "point", "id": "app_a"},
+            {"do": "draw", "el": {"type": "arc", "id": "arc_f", "cx": 100, "cy": 420, "r": 70, "start": -45, "end": 45, "head": "end", "color": "#C0392B", "role": "force"}}
+          ]
+        },
+        {
+          "say": "La charge fait tourner la poutre dans le sens des aiguilles d'une montre, avec un bras de levier de deux mètres.",
+          "do": [{"do": "highlight", "id": "dim_a"}, {"do": "point", "id": "load"}]
+        },
+        {
+          "say": "R B fait tourner dans l'autre sens, avec un bras de levier de six mètres.",
+          "do": [{"do": "highlight", "id": "dim_l"}, {"do": "point", "id": "rb"}]
+        },
+        {
+          "say": "Et R A passe par A : son bras de levier est nul, il disparaît de l'équation. C'est tout l'intérêt !",
+          "do": [
+            {"do": "point", "id": "ra"},
+            {"do": "draw", "el": {"type": "text", "id": "f_moments", "text": "Moments en A : $R_B \\times 6 = 30 \\times 2$", "at": {"zone": "calc"}}}
+          ]
+        }
+      ],
+      "overlaps": [
+        {"ids": ["arc_f", "beam"], "why": "la flèche de rotation entoure le point A de la poutre"}
+      ]
+    },
+    {
+      "id": "s5",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "À toi : avec cette égalité des moments, calcule la réaction de l'appui B.",
+          "do": [{"do": "highlight", "id": "f_moments"}]
+        }
+      ],
+      "question": {
+        "ask": "Combien vaut $R_B$ ?",
+        "at": {"zone": "q"},
+        "answer": {"type": "number", "value": 10, "tol": 0, "unit": "kN", "expr": "F * a / L"},
+        "hints": ["Calcule d'abord le côté droit : 30 fois 2.", "Divise ensuite les deux côtés de l'égalité par 6."],
+        "solution": [
+          {
+            "say": "Trente fois deux, soixante ; soixante divisé par six : R B vaut dix kilonewtons.",
+            "do": [
+              {"do": "draw", "el": {"type": "text", "id": "sol_rb", "text": "$R_B = \\dfrac{60}{6} = 10$ kN", "at": {"zone": "calc"}, "checks": [{"expr": "F * a", "value": 60}, {"expr": "F * a / L", "value": 10}]}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "R B vaut dix kilonewtons : je l'écris en vert, c'est notre premier résultat.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "rb_res", "text": "$R_B = 10$ kN", "at": {"zone": "calc"}, "color": "#008343", "role": "result", "checks": [{"expr": "F * a / L", "value": 10}]}}
+          ]
+        },
+        {
+          "say": "À toi : retrouve maintenant R A, grâce à la première équation, celle des forces.",
+          "do": [{"do": "highlight", "id": "f_forces"}]
+        }
+      ],
+      "question": {
+        "ask": "Combien vaut $R_A$ ?",
+        "at": {"zone": "q"},
+        "answer": {"type": "number", "value": 20, "tol": 0, "unit": "kN", "expr": "F - F * a / L"},
+        "hints": ["Dans l'équation des forces, remplace R_B par sa valeur."],
+        "solution": [
+          {
+            "say": "Trente moins dix : R A vaut vingt kilonewtons.",
+            "do": [
+              {"do": "draw", "el": {"type": "text", "id": "sol_ra", "text": "$R_A = 30 - 10 = 20$ kN", "at": {"zone": "calc"}, "checks": [{"expr": "F * a / L", "value": 10}, {"expr": "F - F * a / L", "value": 20}]}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s7",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "R A vaut vingt kilonewtons. On vérifie avec les moments, mais autour de B cette fois.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "ra_res", "text": "$R_A = 20$ kN", "at": {"zone": "calc"}, "color": "#008343", "role": "result", "checks": [{"expr": "F - F * a / L", "value": 20}]}},
+            {"do": "point", "id": "app_b"}
+          ]
+        },
+        {
+          "say": "Autour de B, la charge a un bras de levier de quatre mètres, et R A de six mètres.",
+          "do": [{"do": "highlight", "id": "dim_b"}, {"do": "point", "id": "ra"}]
+        }
+      ],
+      "question": {
+        "ask": "Combien vaut le moment de $R_A$ autour de B, en kN·m ?",
+        "at": {"zone": "q"},
+        "answer": {"type": "number", "value": 120, "tol": 0, "unit": "kN·m", "expr": "(F - F * a / L) * L"},
+        "hints": ["Multiplie R_A par sa distance à B.", "Compare ensuite avec le moment de la charge autour de B, à 4 m."],
+        "solution": [
+          {
+            "say": "Vingt fois six, cent vingt ; trente fois quatre, cent vingt aussi : les moments s'équilibrent, c'est juste !",
+            "do": [
+              {"do": "draw", "el": {"type": "text", "id": "sol_verif", "text": "En B : 20 × 6 = 30 × 4 = 120 kN·m", "at": {"zone": "calc"}, "checks": [{"expr": "F - F * a / L", "value": 20}, {"expr": "L - a", "value": 4}, {"expr": "(F - F * a / L) * L", "value": 120}, {"expr": "F * (L - a)", "value": 120}]}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s8",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Les deux réactions : vingt kilonewtons en A, dix en B, et leur somme fait bien trente.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "ra_val", "text": "20 kN", "at": {"near": "ra", "side": "right"}, "size": "s", "color": "#008343", "role": "result", "checks": [{"expr": "F - F * a / L", "value": 20}]}},
+            {"do": "draw", "el": {"type": "text", "id": "rb_val", "text": "10 kN", "at": {"near": "rb", "side": "left"}, "size": "s", "color": "#008343", "role": "result", "checks": [{"expr": "F * a / L", "value": 10}]}},
+            {"do": "highlight", "id": "ra_res"},
+            {"do": "highlight", "id": "rb_res"}
+          ]
+        },
+        {
+          "say": "La charge est deux fois plus près de A que de B : A porte deux fois plus, comme tu l'avais deviné.",
+          "do": [
+            {"do": "point", "id": "load"},
+            {"do": "draw", "el": {"type": "text", "id": "f_concl", "text": "Plus la charge est près d'un appui, plus il la porte.", "at": {"zone": "q"}, "color": "#008343", "role": "result"}}
+          ]
+        }
+      ]
+    }
+  ]
+}

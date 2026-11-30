@@ -1,0 +1,1574 @@
+{
+  "header": {
+    "version": 1,
+    "lang": "fr",
+    "title": "Équilibrer la combustion du méthane",
+    "mode": "exercise",
+    "plan": [
+      {
+        "id": "s1",
+        "title": "La réaction",
+        "kind": "explain",
+        "dur": 40
+      },
+      {
+        "id": "s2",
+        "title": "Compter les atomes",
+        "kind": "explain",
+        "dur": 50
+      },
+      {
+        "id": "s3",
+        "title": "Combien d'eau ?",
+        "kind": "question",
+        "dur": 40
+      },
+      {
+        "id": "s4",
+        "title": "Deux molécules d'eau",
+        "kind": "explain",
+        "dur": 45
+      },
+      {
+        "id": "s5",
+        "title": "Combien de dioxygène ?",
+        "kind": "question",
+        "dur": 40
+      },
+      {
+        "id": "s6",
+        "title": "L'équation équilibrée",
+        "kind": "explain",
+        "dur": 50
+      },
+      {
+        "id": "s7",
+        "title": "Le piège des indices",
+        "kind": "question",
+        "dur": 35
+      },
+      {
+        "id": "s8",
+        "title": "Conclusion",
+        "kind": "explain",
+        "dur": 35
+      }
+    ],
+    "zones": [
+      {
+        "id": "q",
+        "x": 1000,
+        "y": 520,
+        "w": 576,
+        "h": 240
+      }
+    ],
+    "symbols": [
+      {
+        "name": "ch4",
+        "items": [
+          {
+            "type": "line",
+            "x1": 0,
+            "y1": 0,
+            "x2": 0,
+            "y2": -62,
+            "color": "#5D6D7E",
+            "width": 6,
+            "id": "ch4_0"
+          },
+          {
+            "type": "line",
+            "x1": 0,
+            "y1": 0,
+            "x2": 0,
+            "y2": 62,
+            "color": "#5D6D7E",
+            "width": 6,
+            "id": "ch4_1"
+          },
+          {
+            "type": "line",
+            "x1": 0,
+            "y1": 0,
+            "x2": -62,
+            "y2": 0,
+            "color": "#5D6D7E",
+            "width": 6,
+            "id": "ch4_2"
+          },
+          {
+            "type": "line",
+            "x1": 0,
+            "y1": 0,
+            "x2": 62,
+            "y2": 0,
+            "color": "#5D6D7E",
+            "width": 6,
+            "id": "ch4_3"
+          },
+          {
+            "type": "circle",
+            "cx": 0,
+            "cy": 0,
+            "r": 30,
+            "fill": "#34495E",
+            "color": "#34495E",
+            "width": 3,
+            "id": "ch4_4"
+          },
+          {
+            "type": "circle",
+            "cx": 0,
+            "cy": -62,
+            "r": 18,
+            "fill": "#FFFFFF",
+            "color": "#34495E",
+            "width": 3,
+            "id": "ch4_5"
+          },
+          {
+            "type": "circle",
+            "cx": 0,
+            "cy": 62,
+            "r": 18,
+            "fill": "#FFFFFF",
+            "color": "#34495E",
+            "width": 3,
+            "id": "ch4_6"
+          },
+          {
+            "type": "circle",
+            "cx": -62,
+            "cy": 0,
+            "r": 18,
+            "fill": "#FFFFFF",
+            "color": "#34495E",
+            "width": 3,
+            "id": "ch4_7"
+          },
+          {
+            "type": "circle",
+            "cx": 62,
+            "cy": 0,
+            "r": 18,
+            "fill": "#FFFFFF",
+            "color": "#34495E",
+            "width": 3,
+            "id": "ch4_8"
+          }
+        ],
+        "anchors": {
+          "bottom": [
+            0,
+            82
+          ]
+        }
+      },
+      {
+        "name": "o2",
+        "items": [
+          {
+            "type": "circle",
+            "cx": -24,
+            "cy": 0,
+            "r": 28,
+            "fill": "#E6705F",
+            "color": "#C0392B",
+            "width": 3,
+            "id": "o2_0"
+          },
+          {
+            "type": "circle",
+            "cx": 24,
+            "cy": 0,
+            "r": 28,
+            "fill": "#E6705F",
+            "color": "#C0392B",
+            "width": 3,
+            "id": "o2_1"
+          }
+        ],
+        "anchors": {
+          "bottom": [
+            0,
+            30
+          ]
+        }
+      },
+      {
+        "name": "co2",
+        "items": [
+          {
+            "type": "circle",
+            "cx": -54,
+            "cy": 0,
+            "r": 28,
+            "fill": "#E6705F",
+            "color": "#C0392B",
+            "width": 3,
+            "id": "co2_0"
+          },
+          {
+            "type": "circle",
+            "cx": 54,
+            "cy": 0,
+            "r": 28,
+            "fill": "#E6705F",
+            "color": "#C0392B",
+            "width": 3,
+            "id": "co2_1"
+          },
+          {
+            "type": "circle",
+            "cx": 0,
+            "cy": 0,
+            "r": 28,
+            "fill": "#34495E",
+            "color": "#34495E",
+            "width": 3,
+            "id": "co2_2"
+          }
+        ],
+        "anchors": {
+          "bottom": [
+            0,
+            30
+          ]
+        }
+      },
+      {
+        "name": "h2o",
+        "items": [
+          {
+            "type": "circle",
+            "cx": -36,
+            "cy": 26,
+            "r": 18,
+            "fill": "#FFFFFF",
+            "color": "#34495E",
+            "width": 3,
+            "id": "h2o_0"
+          },
+          {
+            "type": "circle",
+            "cx": 36,
+            "cy": 26,
+            "r": 18,
+            "fill": "#FFFFFF",
+            "color": "#34495E",
+            "width": 3,
+            "id": "h2o_1"
+          },
+          {
+            "type": "circle",
+            "cx": 0,
+            "cy": 0,
+            "r": 28,
+            "fill": "#E6705F",
+            "color": "#C0392B",
+            "width": 3,
+            "id": "h2o_2"
+          }
+        ],
+        "anchors": {
+          "bottom": [
+            0,
+            46
+          ]
+        }
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "kind": "explain",
+      "board": {
+        "id": "b1",
+        "zones": [
+          {
+            "id": "eq",
+            "x": 24,
+            "y": 128,
+            "w": 1552,
+            "h": 84
+          }
+        ]
+      },
+      "beats": [
+        {
+          "say": "Quand le méthane, le gaz de la cuisinière, brûle, il réagit avec le dioxygène de l'air.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title",
+                "text": "Combustion du méthane",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "fade": true,
+              "el": {
+                "type": "note",
+                "id": "enonce",
+                "title": "Énoncé",
+                "lines": [
+                  "Équilibrer la combustion du méthane.",
+                  "Réactifs : méthane et dioxygène",
+                  "Produits : dioxyde de carbone et eau"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Il se forme du dioxyde de carbone et de l'eau. Voici l'équation, pas encore équilibrée.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "eq1",
+                "tex": "\\mathrm{CH_4} + \\mathrm{O_2} \\longrightarrow \\mathrm{CO_2} + \\mathrm{H_2O}",
+                "at": {
+                  "zone": "eq"
+                },
+                "size": "l"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Je dessine chaque atome : le carbone en gris foncé, l'hydrogène en blanc, l'oxygène en rouge.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "cx": 1400,
+                "cy": 280,
+                "r": 14,
+                "fill": "#34495E",
+                "color": "#34495E",
+                "width": 3,
+                "id": "alegc"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "alegtc",
+                "text": "carbone",
+                "at": {
+                  "near": "alegc",
+                  "side": "right",
+                  "gap": 12
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "cx": 1400,
+                "cy": 340,
+                "r": 14,
+                "fill": "#FFFFFF",
+                "color": "#34495E",
+                "width": 3,
+                "id": "alegh"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "alegth",
+                "text": "hydrogène",
+                "at": {
+                  "near": "alegh",
+                  "side": "right",
+                  "gap": 12
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "cx": 1400,
+                "cy": 400,
+                "r": 14,
+                "fill": "#E6705F",
+                "color": "#C0392B",
+                "width": 3,
+                "id": "alego"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "alegto",
+                "text": "oxygène",
+                "at": {
+                  "near": "alego",
+                  "side": "right",
+                  "gap": 12
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            }
+          ]
+        },
+        {
+          "say": "À gauche, un méthane et un dioxygène ; à droite, un dioxyde de carbone et une molécule d'eau.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "m_ch4",
+                "symbol": "ch4",
+                "x": 160,
+                "y": 350
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "l_ch4",
+                "text": "méthane",
+                "at": {
+                  "near": "m_ch4.bottom",
+                  "side": "below",
+                  "gap": 12
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "group",
+                "id": "p1",
+                "items": [
+                  {
+                    "type": "line",
+                    "id": "p1_h",
+                    "x1": 300,
+                    "y1": 350,
+                    "x2": 340,
+                    "y2": 350,
+                    "color": "#34495E",
+                    "width": 4
+                  },
+                  {
+                    "type": "line",
+                    "id": "p1_v",
+                    "x1": 320,
+                    "y1": 330,
+                    "x2": 320,
+                    "y2": 370,
+                    "color": "#34495E",
+                    "width": 4
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "m_o2",
+                "symbol": "o2",
+                "x": 480,
+                "y": 350
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "l_o2",
+                "text": "dioxygène",
+                "at": {
+                  "near": "m_o2.bottom",
+                  "side": "below",
+                  "gap": 12
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "fl1",
+                "x1": 600,
+                "y1": 350,
+                "x2": 740,
+                "y2": 350,
+                "color": "#34495E",
+                "width": 4
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "m_co2",
+                "symbol": "co2",
+                "x": 880,
+                "y": 350
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "l_co2",
+                "text": "dioxyde de carbone",
+                "at": {
+                  "near": "m_co2.bottom",
+                  "side": "below",
+                  "gap": 12
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "group",
+                "id": "p2",
+                "items": [
+                  {
+                    "type": "line",
+                    "id": "p2_h",
+                    "x1": 1020,
+                    "y1": 350,
+                    "x2": 1060,
+                    "y2": 350,
+                    "color": "#34495E",
+                    "width": 4
+                  },
+                  {
+                    "type": "line",
+                    "id": "p2_v",
+                    "x1": 1040,
+                    "y1": 330,
+                    "x2": 1040,
+                    "y2": 370,
+                    "color": "#34495E",
+                    "width": 4
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "m_h2o",
+                "symbol": "h2o",
+                "x": 1170,
+                "y": 350
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "l_h2o",
+                "text": "eau",
+                "at": {
+                  "near": "m_h2o.bottom",
+                  "side": "below",
+                  "gap": 12
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Comptons les atomes de chaque sorte, à gauche puis à droite de la flèche.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "table",
+                "id": "count1",
+                "kind": "grid",
+                "x": 120,
+                "y": 520,
+                "head": [
+                  "",
+                  "à gauche",
+                  "à droite"
+                ],
+                "rows": [
+                  {
+                    "label": "C",
+                    "cells": [
+                      "1",
+                      "1"
+                    ]
+                  },
+                  {
+                    "label": "H",
+                    "cells": [
+                      "4",
+                      "2"
+                    ]
+                  },
+                  {
+                    "label": "O",
+                    "cells": [
+                      "2",
+                      "3"
+                    ]
+                  }
+                ]
+              },
+              "parts": [
+                "r0"
+              ]
+            }
+          ]
+        },
+        {
+          "say": "Le carbone : un dans le méthane, un dans le dioxyde de carbone. Pour lui, c'est bon.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "count1",
+              "parts": [
+                "r1"
+              ]
+            },
+            {
+              "do": "point",
+              "id": "m_ch4"
+            }
+          ]
+        },
+        {
+          "say": "L'hydrogène : quatre atomes dans le méthane, mais seulement deux dans la molécule d'eau.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "count1",
+              "parts": [
+                "r2"
+              ]
+            },
+            {
+              "do": "highlight",
+              "id": "count1.r2"
+            }
+          ]
+        },
+        {
+          "say": "L'oxygène : deux à gauche, et trois à droite, deux dans le dioxyde de carbone et un dans l'eau.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "count1",
+              "parts": [
+                "r3"
+              ]
+            },
+            {
+              "do": "point",
+              "id": "m_co2"
+            }
+          ]
+        },
+        {
+          "say": "Les comptes ne tombent pas juste : des atomes apparaîtraient ou disparaîtraient, et c'est impossible.",
+          "do": [
+            {
+              "do": "highlight",
+              "id": "count1.r3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "On ne modifie jamais une molécule : on change seulement leur nombre, avec un coefficient devant la formule.",
+          "do": [
+            {
+              "do": "point",
+              "id": "m_h2o"
+            }
+          ]
+        }
+      ],
+      "question": {
+        "ask": "Quel nombre mettre devant $\\mathrm{H_2O}$ pour équilibrer H ?",
+        "at": {
+          "zone": "q"
+        },
+        "answer": {
+          "type": "number",
+          "value": 2,
+          "tol": 0,
+          "expr": "4 / 2"
+        },
+        "hints": [
+          "À gauche, il y a 4 atomes d'hydrogène.",
+          "Chaque molécule d'eau apporte 2 atomes d'hydrogène."
+        ],
+        "solution": [
+          {
+            "say": "Il faut deux molécules d'eau : deux fois deux, ça fait bien quatre atomes d'hydrogène.",
+            "do": [
+              {
+                "do": "highlight",
+                "id": "m_h2o"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "kind": "explain",
+      "board": {
+        "id": "b2",
+        "zones": [
+          {
+            "id": "eq2",
+            "x": 24,
+            "y": 196,
+            "w": 1552,
+            "h": 70
+          }
+        ]
+      },
+      "beats": [
+        {
+          "say": "Nouveau tableau : j'écris un deux devant l'eau dans l'équation.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title2",
+                "text": "Deux molécules d'eau",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "eq2",
+                "tex": "\\mathrm{CH_4} + \\mathrm{O_2} \\longrightarrow \\mathrm{CO_2} + 2\\,\\mathrm{H_2O}",
+                "at": {
+                  "zone": "eq2"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "cx": 1400,
+                "cy": 300,
+                "r": 14,
+                "fill": "#34495E",
+                "color": "#34495E",
+                "width": 3,
+                "id": "blegc"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "blegtc",
+                "text": "carbone",
+                "at": {
+                  "near": "blegc",
+                  "side": "right",
+                  "gap": 12
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "cx": 1400,
+                "cy": 360,
+                "r": 14,
+                "fill": "#FFFFFF",
+                "color": "#34495E",
+                "width": 3,
+                "id": "blegh"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "blegth",
+                "text": "hydrogène",
+                "at": {
+                  "near": "blegh",
+                  "side": "right",
+                  "gap": 12
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "cx": 1400,
+                "cy": 420,
+                "r": 14,
+                "fill": "#E6705F",
+                "color": "#C0392B",
+                "width": 3,
+                "id": "blego"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "blegto",
+                "text": "oxygène",
+                "at": {
+                  "near": "blego",
+                  "side": "right",
+                  "gap": 12
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Il y a maintenant deux molécules d'eau à droite de la flèche.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "n_ch4",
+                "symbol": "ch4",
+                "x": 160,
+                "y": 370
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "group",
+                "id": "p3",
+                "items": [
+                  {
+                    "type": "line",
+                    "id": "p3_h",
+                    "x1": 300,
+                    "y1": 370,
+                    "x2": 340,
+                    "y2": 370,
+                    "color": "#34495E",
+                    "width": 4
+                  },
+                  {
+                    "type": "line",
+                    "id": "p3_v",
+                    "x1": 320,
+                    "y1": 350,
+                    "x2": 320,
+                    "y2": 390,
+                    "color": "#34495E",
+                    "width": 4
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "n_o2",
+                "symbol": "o2",
+                "x": 480,
+                "y": 370
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "fl2",
+                "x1": 600,
+                "y1": 370,
+                "x2": 740,
+                "y2": 370,
+                "color": "#34495E",
+                "width": 4
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "n_co2",
+                "symbol": "co2",
+                "x": 880,
+                "y": 370
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "group",
+                "id": "p4",
+                "items": [
+                  {
+                    "type": "line",
+                    "id": "p4_h",
+                    "x1": 1020,
+                    "y1": 370,
+                    "x2": 1060,
+                    "y2": 370,
+                    "color": "#34495E",
+                    "width": 4
+                  },
+                  {
+                    "type": "line",
+                    "id": "p4_v",
+                    "x1": 1040,
+                    "y1": 350,
+                    "x2": 1040,
+                    "y2": 390,
+                    "color": "#34495E",
+                    "width": 4
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "n_h2oa",
+                "symbol": "h2o",
+                "x": 1170,
+                "y": 320
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "n_h2ob",
+                "symbol": "h2o",
+                "x": 1170,
+                "y": 425
+              }
+            }
+          ]
+        },
+        {
+          "say": "Recomptons. Carbone : un et un. Hydrogène : quatre et quatre, l'hydrogène est équilibré.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "table",
+                "id": "count2",
+                "kind": "grid",
+                "x": 120,
+                "y": 520,
+                "head": [
+                  "",
+                  "à gauche",
+                  "à droite"
+                ],
+                "rows": [
+                  {
+                    "label": "C",
+                    "cells": [
+                      "1",
+                      "1"
+                    ]
+                  },
+                  {
+                    "label": "H",
+                    "cells": [
+                      "4",
+                      "4"
+                    ]
+                  },
+                  {
+                    "label": "O",
+                    "cells": [
+                      "2",
+                      "4"
+                    ]
+                  }
+                ]
+              },
+              "parts": [
+                "r0",
+                "r1",
+                "r2"
+              ]
+            }
+          ]
+        },
+        {
+          "say": "Mais l'oxygène a changé : deux à gauche, et à droite deux plus deux, soit quatre.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "count2",
+              "parts": [
+                "r3"
+              ]
+            },
+            {
+              "do": "highlight",
+              "id": "count2.r3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "Il ne reste qu'à corriger l'oxygène, et une seule molécule peut encore changer à gauche.",
+          "do": [
+            {
+              "do": "point",
+              "id": "n_o2"
+            }
+          ]
+        }
+      ],
+      "question": {
+        "ask": "Quel nombre mettre devant $\\mathrm{O_2}$ ?",
+        "at": {
+          "zone": "q"
+        },
+        "answer": {
+          "type": "number",
+          "value": 2,
+          "tol": 0,
+          "expr": "4 / 2"
+        },
+        "hints": [
+          "À droite, il y a maintenant 4 atomes d'oxygène.",
+          "Chaque molécule de dioxygène apporte 2 atomes d'oxygène."
+        ],
+        "solution": [
+          {
+            "say": "Deux molécules de dioxygène apportent quatre atomes d'oxygène, autant qu'à droite.",
+            "do": [
+              {
+                "do": "highlight",
+                "id": "n_o2"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "kind": "explain",
+      "board": {
+        "id": "b3",
+        "zones": [
+          {
+            "id": "eq3",
+            "x": 24,
+            "y": 196,
+            "w": 1552,
+            "h": 70
+          },
+          {
+            "id": "q3",
+            "x": 24,
+            "y": 476,
+            "w": 1260,
+            "h": 324
+          }
+        ]
+      },
+      "beats": [
+        {
+          "say": "Dernier tableau : un deux devant le dioxygène, et l'équation est complète.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title3",
+                "text": "L'équation équilibrée",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "eq3",
+                "tex": "\\mathrm{CH_4} + 2\\,\\mathrm{O_2} \\longrightarrow \\mathrm{CO_2} + 2\\,\\mathrm{H_2O}",
+                "at": {
+                  "zone": "eq3"
+                },
+                "size": "l",
+                "color": "#008343",
+                "role": "result"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "cx": 1400,
+                "cy": 290,
+                "r": 14,
+                "fill": "#34495E",
+                "color": "#34495E",
+                "width": 3,
+                "id": "clegc"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "clegtc",
+                "text": "carbone",
+                "at": {
+                  "near": "clegc",
+                  "side": "right",
+                  "gap": 12
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "cx": 1400,
+                "cy": 350,
+                "r": 14,
+                "fill": "#FFFFFF",
+                "color": "#34495E",
+                "width": 3,
+                "id": "clegh"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "clegth",
+                "text": "hydrogène",
+                "at": {
+                  "near": "clegh",
+                  "side": "right",
+                  "gap": 12
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "circle",
+                "cx": 1400,
+                "cy": 410,
+                "r": 14,
+                "fill": "#E6705F",
+                "color": "#C0392B",
+                "width": 3,
+                "id": "clego"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "clegto",
+                "text": "oxygène",
+                "at": {
+                  "near": "clego",
+                  "side": "right",
+                  "gap": 12
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Un méthane et deux dioxygènes donnent un dioxyde de carbone et deux molécules d'eau.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "k_ch4",
+                "symbol": "ch4",
+                "x": 160,
+                "y": 355
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "group",
+                "id": "p5",
+                "items": [
+                  {
+                    "type": "line",
+                    "id": "p5_h",
+                    "x1": 300,
+                    "y1": 355,
+                    "x2": 340,
+                    "y2": 355,
+                    "color": "#34495E",
+                    "width": 4
+                  },
+                  {
+                    "type": "line",
+                    "id": "p5_v",
+                    "x1": 320,
+                    "y1": 335,
+                    "x2": 320,
+                    "y2": 375,
+                    "color": "#34495E",
+                    "width": 4
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "k_o2a",
+                "symbol": "o2",
+                "x": 480,
+                "y": 305
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "k_o2b",
+                "symbol": "o2",
+                "x": 480,
+                "y": 405
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "fl3",
+                "x1": 600,
+                "y1": 355,
+                "x2": 740,
+                "y2": 355,
+                "color": "#34495E",
+                "width": 4
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "k_co2",
+                "symbol": "co2",
+                "x": 880,
+                "y": 355
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "group",
+                "id": "p6",
+                "items": [
+                  {
+                    "type": "line",
+                    "id": "p6_h",
+                    "x1": 1020,
+                    "y1": 355,
+                    "x2": 1060,
+                    "y2": 355,
+                    "color": "#34495E",
+                    "width": 4
+                  },
+                  {
+                    "type": "line",
+                    "id": "p6_v",
+                    "x1": 1040,
+                    "y1": 335,
+                    "x2": 1040,
+                    "y2": 375,
+                    "color": "#34495E",
+                    "width": 4
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "k_h2oa",
+                "symbol": "h2o",
+                "x": 1170,
+                "y": 300
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "k_h2ob",
+                "symbol": "h2o",
+                "x": 1170,
+                "y": 405
+              }
+            }
+          ]
+        },
+        {
+          "say": "On recompte une dernière fois : un carbone, quatre hydrogènes et quatre oxygènes de chaque côté.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "table",
+                "id": "count3",
+                "kind": "grid",
+                "x": 120,
+                "y": 480,
+                "head": [
+                  "",
+                  "à gauche",
+                  "à droite"
+                ],
+                "rows": [
+                  {
+                    "label": "C",
+                    "cells": [
+                      "1",
+                      "1"
+                    ]
+                  },
+                  {
+                    "label": "H",
+                    "cells": [
+                      "4",
+                      "4"
+                    ]
+                  },
+                  {
+                    "label": "O",
+                    "cells": [
+                      "4",
+                      "4"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Chaque ligne tombe juste : aucun atome ne se perd, aucun n'est créé pendant la combustion.",
+          "do": [
+            {
+              "do": "highlight",
+              "id": "count3.r1",
+              "color": "#7BD389"
+            },
+            {
+              "do": "highlight",
+              "id": "count3.r2",
+              "color": "#7BD389"
+            },
+            {
+              "do": "highlight",
+              "id": "count3.r3",
+              "color": "#7BD389"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s7",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "Une dernière question, sur un piège très fréquent quand on équilibre une équation.",
+          "do": [
+            {
+              "do": "erase",
+              "ids": [
+                "count3"
+              ]
+            }
+          ]
+        }
+      ],
+      "question": {
+        "ask": "Pourquoi ne pas écrire $\\mathrm{H_4O_2}$ au lieu de $2\\,\\mathrm{H_2O}$ ?",
+        "at": {
+          "zone": "q3"
+        },
+        "answer": {
+          "type": "choice",
+          "index": 0
+        },
+        "choices": [
+          "ça change la molécule",
+          "c'est trop long à écrire",
+          "ce serait pareil"
+        ],
+        "hints": [
+          "Les petits chiffres en bas disent combien d'atomes sont liés dans une seule molécule."
+        ],
+        "solution": [
+          {
+            "say": "Changer un indice fabrique une autre molécule, qui n'est plus de l'eau : on change seulement le nombre devant.",
+            "do": [
+              {
+                "do": "point",
+                "id": "k_h2oa"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s8",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Voilà l'équation équilibrée : un méthane plus deux dioxygènes donnent un dioxyde de carbone plus deux eaux.",
+          "do": [
+            {
+              "do": "highlight",
+              "id": "eq3"
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "bilan",
+                "text": "Bilan : 1 C, 4 H et 4 O de chaque côté",
+                "at": {
+                  "zone": "q3"
+                },
+                "color": "#008343",
+                "role": "result",
+                "checks": [
+                  {
+                    "expr": "2 * 2",
+                    "value": 4
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Retiens la méthode : compter chaque atome des deux côtés, puis ajuster les nombres devant, jamais les indices.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "methode",
+                "text": "Méthode : compter, puis ajuster les coefficients, jamais les indices",
+                "at": {
+                  "zone": "q3"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "Pour un seul méthane, il faut deux dioxygènes : c'est pour ça qu'une flamme a besoin de beaucoup d'air.",
+          "do": [
+            {
+              "do": "point",
+              "id": "k_o2b"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

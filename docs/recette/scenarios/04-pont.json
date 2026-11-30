@@ -1,0 +1,309 @@
+{
+  "header": {
+    "version": 1,
+    "lang": "fr",
+    "title": "Un camion sur un pont : moment fléchissant",
+    "mode": "exercise",
+    "plan": [
+      {"id": "s1", "title": "Le pont et le camion", "kind": "explain", "dur": 35},
+      {"id": "s2", "title": "Les réactions des appuis", "kind": "explain", "dur": 55},
+      {"id": "s3", "title": "R1 à cinq mètres", "kind": "question", "dur": 40},
+      {"id": "s4", "title": "Le moment sous le camion", "kind": "explain", "dur": 50},
+      {"id": "s5", "title": "M à cinq mètres", "kind": "question", "dur": 45},
+      {"id": "s6", "title": "Où est le maximum ?", "kind": "question", "dur": 30},
+      {"id": "s7", "title": "Le camion traverse", "kind": "explain", "dur": 40},
+      {"id": "s8", "title": "Le moment maximal", "kind": "question", "dur": 45},
+      {"id": "s9", "title": "Conclusion", "kind": "explain", "dur": 30}
+    ],
+    "consts": [
+      {"name": "P", "value": 100, "unit": "kN"},
+      {"name": "L", "value": 20, "unit": "m"}
+    ],
+    "vars": [
+      {"name": "a", "unit": "m", "init": 4, "min": 0, "max": 20}
+    ],
+    "defs": [
+      {"name": "R1", "expr": "P * (L - a) / L", "unit": "kN"},
+      {"name": "R2", "expr": "P * a / L", "unit": "kN"},
+      {"name": "M", "expr": "P * a * (L - a) / L", "unit": "kN·m"}
+    ],
+    "zones": [
+      {"id": "calc", "x": 1140, "y": 128, "w": 436, "h": 330},
+      {"id": "q", "x": 1140, "y": 470, "w": 436, "h": 334}
+    ]
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "kind": "explain",
+      "board": {"id": "b1"},
+      "beats": [
+        {
+          "say": "Voici un pont de vingt mètres posé sur deux appuis, un à chaque bout.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "title", "text": "Un camion sur un pont : moment fléchissant", "at": {"zone": "title"}, "size": "l"}},
+            {"do": "draw", "el": {"type": "use", "id": "beam", "symbol": "lib:poutre", "x": 240, "y": 330, "params": {"L": 800, "h": 14}, "color": "#34495E"}},
+            {"do": "draw", "el": {"type": "use", "id": "sup_a", "symbol": "lib:appui_simple", "x": 240, "y": 337, "color": "#34495E"}},
+            {"do": "draw", "el": {"type": "use", "id": "sup_b", "symbol": "lib:appui_rouleaux", "x": 1040, "y": 337, "color": "#34495E"}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_a", "text": "A", "at": {"near": "sup_a", "side": "left"}, "size": "s"}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_b", "text": "B", "at": {"near": "sup_b", "side": "right"}, "size": "s"}}
+          ]
+        },
+        {
+          "say": "Un camion de cent kilonewtons le traverse ; on le résume par une seule force, placée en son milieu.",
+          "do": [
+            {"do": "draw", "el": {"type": "use", "id": "truck", "symbol": "lib:camion", "x": "240 + 40 * a", "y": 323, "scale": 0.8}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_p", "text": "100 kN", "at": {"near": "truck", "side": "above"}, "size": "s", "color": "#C0392B", "role": "force"}}
+          ]
+        },
+        {
+          "say": "On repère le camion par sa distance a à l'appui A, mesurée en mètres.",
+          "do": [
+            {"do": "draw", "el": {"type": "dimension", "id": "dim_a", "x1": 240, "y1": 512, "x2": "240 + 40 * a", "y2": 512, "color": "#7F8C8D"}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_dim", "text": "a = {{a:1}} m", "at": {"near": "dim_a", "side": "below", "gap": 8}, "size": "s", "color": "#5D6D7E"}}
+          ]
+        },
+        {
+          "say": "Je colle les données ici : on cherche le moment sous le camion, puis sa plus grande valeur.",
+          "do": [
+            {"do": "draw", "fade": true, "el": {"type": "note", "id": "data", "title": "Données", "lines": ["Camion : P = 100 kN", "Pont : L = 20 m, deux appuis", "Cherché : M sous le camion selon a", "puis M maximal"]}}
+          ]
+        }
+      ],
+      "overlaps": [
+        {"ids": ["beam", "sup_a"], "why": "la poutre repose sur l'appui A"},
+        {"ids": ["beam", "sup_b"], "why": "la poutre repose sur l'appui B"},
+        {"ids": ["truck", "beam"], "why": "les roues du camion roulent sur le pont"}
+      ]
+    },
+    {
+      "id": "s2",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Les appuis retiennent le pont en le poussant vers le haut : ce sont les réactions R1 et R2.",
+          "do": [
+            {"do": "draw", "el": {"type": "arrow", "id": "r1", "x1": 240, "y1": "398 + 0.8 * R1", "x2": 240, "y2": 392, "style": "force", "color": "#C0392B", "role": "force"}},
+            {"do": "draw", "el": {"type": "arrow", "id": "r2", "x1": 1040, "y1": "398 + 0.8 * R2", "x2": 1040, "y2": 392, "style": "force", "color": "#C0392B", "role": "force"}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_r1", "text": "R1 = {{R1:0}} kN", "at": {"near": "r1", "side": "right"}, "size": "s", "color": "#C0392B", "role": "force"}},
+            {"do": "draw", "el": {"type": "text", "id": "lbl_r2", "text": "R2 = {{R2:0}} kN", "at": {"near": "r2", "side": "left"}, "size": "s", "color": "#C0392B", "role": "force"}}
+          ]
+        },
+        {
+          "say": "Fais avancer le camion : R1 diminue, R2 grandit, l'appui le plus proche porte le plus.",
+          "do": [
+            {"do": "animate", "var": "a", "to": 16, "dur": 5},
+            {"do": "point", "id": "r2"}
+          ]
+        },
+        {
+          "say": "Équilibre vertical : les deux réactions ensemble valent le poids du camion.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "eq_v", "text": "R1 + R2 = 100 kN", "at": {"zone": "calc"}}}
+          ]
+        },
+        {
+          "say": "Moments autour de A : R2 fois vingt mètres équilibre cent kilonewtons fois a.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "eq_m", "text": "20 × R2 = 100 × a", "at": {"zone": "calc"}}}
+          ]
+        },
+        {
+          "say": "Donc R2 vaut cinq a, et R1 vaut cent moins cinq a, en kilonewtons.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "eq_r", "text": "R2 = 5a et R1 = 100 - 5a", "at": {"zone": "calc"}, "checks": [{"expr": "P / L", "value": 5}]}},
+            {"do": "highlight", "id": "eq_r"}
+          ]
+        }
+      ],
+      "overlaps": [
+        {"ids": ["r1", "sup_a"], "why": "la réaction s'applique sous l'appui A"},
+        {"ids": ["r2", "sup_b"], "why": "la réaction s'applique sous l'appui B"}
+      ]
+    },
+    {
+      "id": "s3",
+      "kind": "question",
+      "beats": [
+        {"say": "À toi : imagine le camion à cinq mètres de l'appui A. Combien vaut alors R1 ?", "do": []}
+      ],
+      "question": {
+        "ask": "Camion à 5 m de A : combien vaut R1 ?",
+        "at": {"zone": "q"},
+        "answer": {"type": "number", "value": 75, "tol": 0, "unit": "kN", "expr": "P * (L - 5) / L"},
+        "hints": ["Utilise la dernière ligne : R1 = 100 - 5a.", "Remplace a par 5 : cinq fois cinq, ça fait vingt-cinq."],
+        "solution": [
+          {
+            "say": "R1 vaut cent moins vingt-cinq, soit soixante-quinze kilonewtons : regarde l'étiquette sous l'appui A.",
+            "do": [
+              {"do": "animate", "var": "a", "to": 5, "dur": 3},
+              {"do": "highlight", "id": "lbl_r1"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Pour le moment fléchissant, on coupe le pont juste sous le camion et on regarde la partie gauche.",
+          "do": [
+            {"do": "animate", "var": "a", "to": 14, "dur": 3},
+            {"do": "point", "id": "truck"}
+          ]
+        },
+        {
+          "say": "À gauche, seule R1 agit, à la distance a : le moment vaut R1 fois a.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "m_form", "text": "M = R1 × a = 5a(20 - a)", "at": {"zone": "calc"}, "color": "#8E44AD", "checks": [{"expr": "P / L", "value": 5}]}}
+          ]
+        },
+        {
+          "say": "Le long du pont, le moment dessine un triangle : nul aux appuis, avec un pic sous le camion.",
+          "do": [
+            {"do": "draw", "el": {"type": "axes", "id": "ax", "x": 240, "y": 610, "w": 800, "h": 180, "xr": [0, 20], "yr": [0, 550], "xlabel": "x (m)", "ylabel": "M (kN·m)", "width": 2}},
+            {"do": "draw", "fade": true, "el": {"type": "polygon", "id": "m_tri", "on": "ax", "points": [[0, 0], ["a", "M"], [20, 0]], "color": "#8E44AD", "fill": "#E8DAEF", "fill_opacity": 0.6}},
+            {"do": "draw", "el": {"type": "point", "id": "m_dot", "on": "ax", "x": "a", "y": "M", "color": "#8E44AD"}}
+          ]
+        },
+        {
+          "say": "Recule un peu le camion : le pic le suit et sa hauteur change.",
+          "do": [
+            {"do": "draw", "el": {"type": "text", "id": "m_live", "text": "Sous le camion : {{M:0}} kN·m", "at": {"zone": "calc"}, "size": "s", "color": "#8E44AD"}},
+            {"do": "animate", "var": "a", "to": 12, "dur": 3},
+            {"do": "animate", "var": "a", "to": 14, "dur": 3}
+          ]
+        }
+      ],
+      "overlaps": [
+        {"ids": ["m_tri", "ax"], "why": "le diagramme est posé sur l'axe du repère"},
+        {"ids": ["m_dot", "m_tri"], "why": "le point marque le sommet du triangle"},
+        {"ids": ["m_dot", "ax"], "why": "le point est dans son repère"}
+      ]
+    },
+    {
+      "id": "s5",
+      "kind": "question",
+      "beats": [
+        {"say": "À toi : avec la formule, calcule le moment sous le camion quand il est à cinq mètres de A.", "do": []}
+      ],
+      "question": {
+        "ask": "Camion à 5 m de A : combien vaut M ?",
+        "at": {"zone": "q"},
+        "answer": {"type": "number", "value": 375, "tol": 0, "unit": "kN·m", "expr": "P * 5 * (L - 5) / L"},
+        "hints": ["Remplace a par 5 dans 5a(20 - a).", "Ou bien : R1 vaut 75 kN, multiplie par 5 m."],
+        "solution": [
+          {
+            "say": "Cinq fois cinq fois quinze : trois cent soixante-quinze kilonewtons-mètres, l'étiquette le confirme.",
+            "do": [
+              {"do": "animate", "var": "a", "to": 5, "dur": 3},
+              {"do": "highlight", "id": "m_live"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "Je ramène le camion à l'entrée du pont. Avant de le lâcher, une prédiction.",
+          "do": [
+            {"do": "animate", "var": "a", "to": 0, "dur": 3}
+          ]
+        }
+      ],
+      "question": {
+        "ask": "Où M est-il maximal ?",
+        "at": {"zone": "q"},
+        "answer": {"type": "choice", "index": 0},
+        "choices": ["camion au milieu", "camion près d'un appui", "partout pareil"],
+        "hints": ["Compare 5a(20 - a) pour a = 2, a = 10 et a = 18."],
+        "solution": [
+          {"say": "Au milieu : a et vingt moins a sont alors égaux, et c'est là que leur produit est le plus grand.", "do": []}
+        ]
+      }
+    },
+    {
+      "id": "s7",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Vérifions : pendant que le camion roule, je trace le moment sous lui à chaque position.",
+          "do": [
+            {"do": "erase", "ids": ["m_live"]},
+            {"do": "draw", "el": {"type": "curve", "id": "m_curve", "on": "ax", "fn": "5 * x * (20 - x)", "domain": [0, "a"], "color": "#008343", "role": "result"}}
+          ]
+        },
+        {
+          "say": "Regarde le sommet du triangle : il glisse le long de la courbe verte.",
+          "do": [
+            {"do": "animate", "var": "a", "to": 20, "dur": 10, "ease": "linear"}
+          ]
+        },
+        {
+          "say": "C'est une parabole : nulle aux deux appuis, et la plus haute au milieu du pont.",
+          "do": [
+            {"do": "point", "id": "m_curve"}
+          ]
+        }
+      ],
+      "overlaps": [
+        {"ids": ["m_curve", "ax"], "why": "la courbe est dans son repère"},
+        {"ids": ["m_curve", "m_tri"], "why": "le sommet du triangle est sur la courbe"},
+        {"ids": ["m_curve", "m_dot"], "why": "le point suit la courbe"}
+      ]
+    },
+    {
+      "id": "s8",
+      "kind": "question",
+      "beats": [
+        {"say": "Dernier calcul pour toi : combien vaut le moment quand le camion est au milieu ?", "do": []}
+      ],
+      "question": {
+        "ask": "Combien vaut le moment maximal ?",
+        "at": {"zone": "q"},
+        "answer": {"type": "number", "value": 500, "tol": 0, "unit": "kN·m", "expr": "P * L / 4"},
+        "hints": ["Le maximum est au milieu du pont : a = 10 m.", "Remplace a par 10 dans 5a(20 - a)."],
+        "solution": [
+          {
+            "say": "Au milieu, a vaut dix : cinq fois dix fois dix, soit cinq cents kilonewtons-mètres.",
+            "do": [
+              {"do": "animate", "var": "a", "to": 10, "dur": 4},
+              {"do": "draw", "el": {"type": "text", "id": "m_max_sol", "text": "5 × 10 × 10 = 500 kN·m", "at": {"zone": "calc"}, "color": "#008343", "role": "result", "checks": [{"expr": "P / L * 10 * (L - 10)", "value": 500}]}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s9",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Le camion au milieu donne le plus grand moment : cent fois vingt sur quatre, cinq cents kilonewtons-mètres.",
+          "do": [
+            {"do": "animate", "var": "a", "to": 10, "dur": 3},
+            {"do": "draw", "el": {"type": "math", "id": "m_max", "tex": "M_{\\text{max}} = \\frac{PL}{4} = 500\\ \\text{kN}\\cdot\\text{m}", "at": {"zone": "q"}, "color": "#008343", "role": "result", "checks": [{"expr": "P * L / 4", "value": 500}]}}
+          ]
+        },
+        {
+          "say": "Regarde : le pic du triangle touche le sommet de la parabole, juste sous le camion.",
+          "do": [
+            {"do": "highlight", "id": "m_dot"},
+            {"do": "point", "id": "truck"}
+          ]
+        },
+        {
+          "say": "C'est la position la plus dangereuse : on dimensionne donc la poutre du pont pour ce moment-là.",
+          "do": [
+            {"do": "highlight", "id": "m_max"}
+          ]
+        }
+      ]
+    }
+  ]
+}

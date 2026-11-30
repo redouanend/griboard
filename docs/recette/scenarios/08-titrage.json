@@ -1,0 +1,1519 @@
+{
+  "header": {
+    "version": 1,
+    "lang": "fr",
+    "title": "Titrage de l'acide éthanoïque par la soude",
+    "mode": "exercise",
+    "plan": [
+      {
+        "id": "s1",
+        "title": "Le montage",
+        "kind": "explain",
+        "dur": 30
+      },
+      {
+        "id": "s2",
+        "title": "La réaction de dosage",
+        "kind": "explain",
+        "dur": 40
+      },
+      {
+        "id": "s3",
+        "title": "Le volume à l'équivalence",
+        "kind": "question",
+        "dur": 50
+      },
+      {
+        "id": "s4",
+        "title": "La courbe se construit",
+        "kind": "explain",
+        "dur": 50
+      },
+      {
+        "id": "s5",
+        "title": "Près de 20 mL ?",
+        "kind": "question",
+        "dur": 30
+      },
+      {
+        "id": "s6",
+        "title": "Le saut de pH",
+        "kind": "explain",
+        "dur": 45
+      },
+      {
+        "id": "s7",
+        "title": "La demi-équivalence",
+        "kind": "explain",
+        "dur": 40
+      },
+      {
+        "id": "s8",
+        "title": "Lire le pKa",
+        "kind": "question",
+        "dur": 40
+      },
+      {
+        "id": "s9",
+        "title": "Conclusion",
+        "kind": "explain",
+        "dur": 40
+      }
+    ],
+    "consts": [
+      {
+        "name": "ca",
+        "value": 0.1,
+        "unit": "mol/L"
+      },
+      {
+        "name": "cb",
+        "value": 0.1,
+        "unit": "mol/L"
+      },
+      {
+        "name": "va",
+        "value": 20,
+        "unit": "mL"
+      },
+      {
+        "name": "ka",
+        "value": 1.738e-05
+      },
+      {
+        "name": "kw",
+        "value": 1e-14
+      }
+    ],
+    "vars": [
+      {
+        "name": "V",
+        "unit": "mL",
+        "init": 0,
+        "min": 0,
+        "max": 30
+      }
+    ],
+    "defs": [
+      {
+        "name": "na",
+        "expr": "cb * V / (va + V)",
+        "unit": "mol/L"
+      },
+      {
+        "name": "dd",
+        "expr": "(ca * va - cb * V) / (va + V)",
+        "unit": "mol/L"
+      },
+      {
+        "name": "hac",
+        "expr": "max((sqrt((ka + na)^2 + 4 * ka * dd) - ka - na) / 2, kw)",
+        "unit": "mol/L"
+      },
+      {
+        "name": "ohb",
+        "expr": "max((sqrt((kw + ka * dd)^2 + 4 * ka * kw * na) - kw - ka * dd) / (2 * ka), kw)",
+        "unit": "mol/L"
+      },
+      {
+        "name": "ph",
+        "expr": "if(V < 10, -log10(hac), 14 + log10(ohb))"
+      }
+    ],
+    "symbols": [
+      {
+        "name": "burette",
+        "items": [
+          {
+            "type": "rect",
+            "id": "tube",
+            "x": -14,
+            "y": 0,
+            "w": 28,
+            "h": 360,
+            "color": "#34495E",
+            "width": 2
+          },
+          {
+            "type": "path",
+            "id": "grad",
+            "d": "M -14 40 H -4 M -14 90 H -4 M -14 140 H -4 M -14 190 H -4 M -14 240 H -4 M -14 290 H -4 M -14 340 H -4",
+            "color": "#5D6D7E",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "id": "cock",
+            "x": -5,
+            "y": 360,
+            "w": 10,
+            "h": 20,
+            "color": "#34495E",
+            "width": 2,
+            "fill": "#D5D8DC"
+          },
+          {
+            "type": "line",
+            "id": "handle",
+            "x1": -12,
+            "y1": 370,
+            "x2": 12,
+            "y2": 370,
+            "color": "#34495E",
+            "width": 3
+          },
+          {
+            "type": "polygon",
+            "id": "tip",
+            "points": [
+              [
+                -5,
+                380
+              ],
+              [
+                5,
+                380
+              ],
+              [
+                2,
+                420
+              ],
+              [
+                -2,
+                420
+              ]
+            ],
+            "color": "#34495E",
+            "width": 2
+          }
+        ],
+        "anchors": {
+          "bec": [
+            0,
+            420
+          ],
+          "top": [
+            0,
+            0
+          ]
+        }
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "kind": "explain",
+      "board": {
+        "id": "b1",
+        "zones": [
+          {
+            "id": "eq",
+            "x": 824,
+            "y": 128,
+            "w": 752,
+            "h": 412
+          },
+          {
+            "id": "q1",
+            "x": 824,
+            "y": 564,
+            "w": 752,
+            "h": 240
+          }
+        ]
+      },
+      "beats": [
+        {
+          "say": "Dans ce bécher, on a vingt millilitres d'acide éthanoïque, à zéro virgule un mole par litre.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title",
+                "text": "Titrage de l'acide éthanoïque par la soude",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "bk1",
+                "symbol": "lib:recipient",
+                "x": 200,
+                "y": 760,
+                "params": {
+                  "w": 200,
+                  "h": 140
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "fade": true,
+              "el": {
+                "type": "rect",
+                "id": "sol1",
+                "x": 106,
+                "y": 726,
+                "w": 188,
+                "h": 32,
+                "fill": "#AED6F1",
+                "fill_opacity": 0.85,
+                "color": "#4696CA",
+                "role": "water",
+                "width": 1
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_bk",
+                "text": "acide éthanoïque : 20 mL à 0,1 mol/L",
+                "at": {
+                  "near": "bk1",
+                  "side": "right"
+                },
+                "size": "s"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Au-dessus, la burette contient la soude, à la même concentration : zéro virgule un mole par litre.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "bur1",
+                "symbol": "burette",
+                "x": 200,
+                "y": 150
+              }
+            },
+            {
+              "do": "draw",
+              "fade": true,
+              "el": {
+                "type": "rect",
+                "id": "liq1",
+                "x": 188,
+                "y": 190,
+                "w": 24,
+                "h": 320,
+                "fill": "#AED6F1",
+                "fill_opacity": 0.85,
+                "color": "#4696CA",
+                "role": "water",
+                "width": 1
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_bur",
+                "text": "soude : 0,1 mol/L",
+                "at": {
+                  "near": "bur1",
+                  "side": "right"
+                },
+                "size": "s"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Une sonde de pH-mètre plonge dans le bécher. Je colle les données ici, avec ce qu'on cherche.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "probe1",
+                "x1": 280,
+                "y1": 590,
+                "x2": 280,
+                "y2": 745,
+                "color": "#5D6D7E",
+                "width": 5
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_probe",
+                "text": "pH-mètre",
+                "at": {
+                  "near": "probe1",
+                  "side": "above",
+                  "gap": 24
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            },
+            {
+              "do": "draw",
+              "fade": true,
+              "el": {
+                "type": "note",
+                "id": "data",
+                "title": "Données",
+                "lines": [
+                  "Bécher : 20 mL d'acide éthanoïque",
+                  "$C_a = 0{,}1$ mol/L",
+                  "Burette : soude, $C_b = 0{,}1$ mol/L",
+                  "Cherché : allure de la courbe,",
+                  "volume à l'équivalence, $\\mathrm{p}K_a$"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "sol1",
+            "bk1"
+          ],
+          "why": "la solution remplit le fond du bécher"
+        },
+        {
+          "ids": [
+            "liq1",
+            "bur1"
+          ],
+          "why": "la soude est dans le tube de la burette"
+        },
+        {
+          "ids": [
+            "probe1",
+            "bk1"
+          ],
+          "why": "la sonde plonge dans le bécher"
+        },
+        {
+          "ids": [
+            "probe1",
+            "sol1"
+          ],
+          "why": "la sonde trempe dans la solution"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "La soude apporte des ions hydroxyde, qui réagissent avec l'acide éthanoïque du bécher.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "eq_reac",
+                "tex": "\\mathrm{CH_3COOH + HO^- \\longrightarrow CH_3COO^- + H_2O}",
+                "at": {
+                  "zone": "eq"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "Cette réaction est totale et rapide : chaque goutte versée consomme un peu d'acide.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "eq_note",
+                "text": "réaction totale et rapide",
+                "at": {
+                  "zone": "eq"
+                },
+                "size": "s",
+                "color": "#5D6D7E"
+              }
+            }
+          ]
+        },
+        {
+          "say": "À l'équivalence, on a versé exactement autant d'ions hydroxyde qu'il y avait d'acide au départ.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "eq_def",
+                "text": "À l'équivalence : $n_{\\text{acide}} = n_{\\text{soude}}$",
+                "at": {
+                  "zone": "eq"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "Une quantité de matière, c'est une concentration fois un volume : on obtient cette égalité.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "math",
+                "id": "eq_rel",
+                "tex": "C_a \\times V_a = C_b \\times V_E",
+                "at": {
+                  "zone": "eq"
+                }
+              }
+            },
+            {
+              "do": "highlight",
+              "id": "eq_rel"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "À toi : avec cette égalité, calcule le volume de soude qu'il faut verser pour atteindre l'équivalence.",
+          "do": []
+        }
+      ],
+      "question": {
+        "ask": "Quel volume $V_E$ faut-il verser pour atteindre l'équivalence (en mL) ?",
+        "at": {
+          "zone": "q1"
+        },
+        "answer": {
+          "type": "number",
+          "value": 20,
+          "tol": 0,
+          "expr": "ca * va / cb"
+        },
+        "hints": [
+          "Isole V E dans l'égalité : divise les deux côtés par C b.",
+          "Les deux concentrations sont égales : compare les volumes."
+        ],
+        "solution": [
+          {
+            "say": "On isole V E : C a fois V a, divisé par C b, ça fait vingt millilitres.",
+            "do": [
+              {
+                "do": "draw",
+                "el": {
+                  "type": "math",
+                  "id": "ve_sol",
+                  "tex": "V_E = \\frac{C_a \\times V_a}{C_b} = \\frac{0{,}1 \\times 20}{0{,}1} = 20 \\text{ mL}",
+                  "at": {
+                    "zone": "eq"
+                  },
+                  "color": "#008343",
+                  "role": "result",
+                  "checks": [
+                    {
+                      "expr": "ca * va / cb",
+                      "value": 20
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "kind": "explain",
+      "board": {
+        "id": "b2",
+        "zones": [
+          {
+            "id": "calc",
+            "x": 1010,
+            "y": 196,
+            "w": 566,
+            "h": 260
+          },
+          {
+            "id": "q",
+            "x": 1010,
+            "y": 480,
+            "w": 566,
+            "h": 324
+          }
+        ]
+      },
+      "beats": [
+        {
+          "say": "Passons à la mesure : je redessine le montage, avec la burette remplie jusqu'au zéro.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title2",
+                "text": "La courbe de titrage",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "bur",
+                "symbol": "burette",
+                "x": 150,
+                "y": 200
+              }
+            },
+            {
+              "do": "draw",
+              "fade": true,
+              "el": {
+                "type": "rect",
+                "id": "liq",
+                "x": 138,
+                "y": "240 + 10 * V",
+                "w": 24,
+                "h": "320 - 10 * V",
+                "fill": "#AED6F1",
+                "fill_opacity": 0.85,
+                "color": "#4696CA",
+                "role": "water",
+                "width": 1
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "bk",
+                "symbol": "lib:recipient",
+                "x": 150,
+                "y": 780,
+                "params": {
+                  "w": 180,
+                  "h": 130
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "fade": true,
+              "el": {
+                "type": "rect",
+                "id": "sol",
+                "x": 66,
+                "y": "776 - 1.6 * (20 + V)",
+                "w": 168,
+                "h": "1.6 * (20 + V)",
+                "fill": "#AED6F1",
+                "fill_opacity": 0.85,
+                "color": "#4696CA",
+                "role": "water",
+                "width": 1
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "probe",
+                "x1": 215,
+                "y1": 600,
+                "x2": 215,
+                "y2": 765,
+                "color": "#5D6D7E",
+                "width": 5
+              }
+            }
+          ]
+        },
+        {
+          "say": "À côté, je trace le pH mesuré en fonction du volume de soude versé.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "axes",
+                "id": "ax",
+                "x": 430,
+                "y": 230,
+                "w": 540,
+                "h": 490,
+                "xr": [
+                  0,
+                  30
+                ],
+                "yr": [
+                  0,
+                  14
+                ],
+                "xlabel": "V (mL)",
+                "ylabel": "pH",
+                "width": 2
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "curve",
+                "id": "c_a",
+                "on": "ax",
+                "fn": "-log10((sqrt((ka + cb * x / (va + x))^2 + 4 * ka * (ca * va - cb * x) / (va + x)) - ka - cb * x / (va + x)) / 2)",
+                "domain": [
+                  0,
+                  "min(V, 10)"
+                ],
+                "color": "#2E86C1"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "curve",
+                "id": "c_b",
+                "on": "ax",
+                "fn": "14 + log10((sqrt((kw + ka * (ca * va - cb * x) / (va + x))^2 + 4 * ka * kw * cb * x / (va + x)) - kw - ka * (ca * va - cb * x) / (va + x)) / (2 * ka))",
+                "domain": [
+                  10,
+                  "max(V, 10)"
+                ],
+                "color": "#2E86C1"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "point",
+                "id": "pt",
+                "on": "ax",
+                "x": "V",
+                "y": "ph",
+                "color": "#2E86C1"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "v_val",
+                "text": "V = {{V:1}} mL",
+                "at": {
+                  "zone": "calc"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "ph_val",
+                "text": "pH = {{ph:1}}",
+                "at": {
+                  "zone": "calc"
+                },
+                "color": "#1A77B2"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Avant la première goutte, le pH vaut environ deux virgule neuf : l'acide éthanoïque est un acide faible.",
+          "do": [
+            {
+              "do": "point",
+              "id": "pt"
+            },
+            {
+              "do": "highlight",
+              "id": "ph_val"
+            }
+          ]
+        },
+        {
+          "say": "J'ouvre le robinet de la burette : la soude coule, et le pH monte d'abord doucement.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "stream",
+                "from": "bur.bec",
+                "x2": 150,
+                "y2": "776 - 1.6 * (20 + V)",
+                "color": "#2F6FD0",
+                "width": 3
+              }
+            },
+            {
+              "do": "animate",
+              "var": "V",
+              "to": 12,
+              "dur": 8,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "say": "Entre quelques millilitres et quinze, la courbe est presque plate : le pH bouge à peine.",
+          "do": [
+            {
+              "do": "animate",
+              "var": "V",
+              "to": 15,
+              "dur": 3,
+              "ease": "linear"
+            },
+            {
+              "do": "point",
+              "id": "c_a"
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "liq",
+            "bur"
+          ],
+          "why": "la soude est dans le tube de la burette"
+        },
+        {
+          "ids": [
+            "sol",
+            "bk"
+          ],
+          "why": "la solution remplit le fond du bécher"
+        },
+        {
+          "ids": [
+            "probe",
+            "bk"
+          ],
+          "why": "la sonde plonge dans le bécher"
+        },
+        {
+          "ids": [
+            "probe",
+            "sol"
+          ],
+          "why": "la sonde trempe dans la solution"
+        },
+        {
+          "ids": [
+            "stream",
+            "bur"
+          ],
+          "why": "le filet sort du bec de la burette"
+        },
+        {
+          "ids": [
+            "stream",
+            "sol"
+          ],
+          "why": "le filet tombe dans la solution"
+        },
+        {
+          "ids": [
+            "stream",
+            "bk"
+          ],
+          "why": "le filet entre par le haut du bécher"
+        },
+        {
+          "ids": [
+            "c_a",
+            "ax"
+          ],
+          "why": "la courbe est dans son repère"
+        },
+        {
+          "ids": [
+            "c_b",
+            "ax"
+          ],
+          "why": "la courbe est dans son repère"
+        },
+        {
+          "ids": [
+            "c_a",
+            "c_b"
+          ],
+          "why": "les deux morceaux de la courbe se raccordent à 10 mL"
+        },
+        {
+          "ids": [
+            "pt",
+            "c_a"
+          ],
+          "why": "le point suit la courbe"
+        },
+        {
+          "ids": [
+            "pt",
+            "c_b"
+          ],
+          "why": "le point suit la courbe"
+        },
+        {
+          "ids": [
+            "pt",
+            "ax"
+          ],
+          "why": "le point part de l'axe du pH"
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "On approche des vingt millilitres. Je m'arrête juste avant : à ton avis, que va faire le pH ?",
+          "do": [
+            {
+              "do": "animate",
+              "var": "V",
+              "to": 17,
+              "dur": 3,
+              "ease": "linear"
+            }
+          ]
+        }
+      ],
+      "question": {
+        "ask": "Près de 20 mL, le pH va…",
+        "at": {
+          "zone": "q"
+        },
+        "answer": {
+          "type": "choice",
+          "index": 1
+        },
+        "choices": [
+          "monter tout doucement",
+          "faire un saut brusque",
+          "redescendre"
+        ],
+        "hints": [
+          "Près de l'équivalence, il ne reste presque plus d'acide pour consommer la soude versée."
+        ],
+        "solution": [
+          {
+            "say": "Il fait un saut : dès que l'acide est épuisé, chaque goutte de soude rend la solution nettement basique.",
+            "do": [
+              {
+                "do": "point",
+                "id": "pt"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Continuons à verser jusqu'à trente millilitres. Regarde bien la courbe autour de vingt.",
+          "do": [
+            {
+              "do": "animate",
+              "var": "V",
+              "to": 30,
+              "dur": 12,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "say": "Le pH a bondi d'un coup autour de vingt millilitres : c'est le saut de pH, à l'équivalence.",
+          "do": [
+            {
+              "do": "erase",
+              "ids": [
+                "stream"
+              ]
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "line_e",
+                "on": "ax",
+                "x1": "ca * va / cb",
+                "y1": 0,
+                "x2": "ca * va / cb",
+                "y2": "7 - log10(ka) / 2 + log10(ca * va / (va + ca * va / cb)) / 2",
+                "dash": true,
+                "width": 2,
+                "color": "#7F8C8D"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "point",
+                "id": "pt_e",
+                "on": "ax",
+                "x": "ca * va / cb",
+                "y": "7 - log10(ka) / 2 + log10(ca * va / (va + ca * va / cb)) / 2",
+                "color": "#008343",
+                "role": "result"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_e",
+                "text": "E",
+                "at": {
+                  "near": "pt_e",
+                  "side": "right",
+                  "gap": 24
+                },
+                "size": "s",
+                "color": "#008343",
+                "role": "result"
+              }
+            }
+          ]
+        },
+        {
+          "say": "On retrouve bien le volume calculé tout à l'heure : V E égale vingt millilitres.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "ve_txt",
+                "text": "$V_E = 20$ mL",
+                "at": {
+                  "zone": "calc"
+                },
+                "color": "#008343",
+                "role": "result",
+                "checks": [
+                  {
+                    "expr": "ca * va / cb",
+                    "value": 20
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Au point E, le pH vaut environ huit virgule sept : la solution est basique, à cause des ions éthanoate.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "phe_txt",
+                "text": "$\\text{pH}_E \\approx 8{,}7$ : basique",
+                "at": {
+                  "zone": "calc"
+                },
+                "checks": [
+                  {
+                    "expr": "7 - log10(ka) / 2 + log10(ca * va / (va + ca * va / cb)) / 2",
+                    "value": 8.7,
+                    "tol": 0.05
+                  }
+                ]
+              }
+            },
+            {
+              "do": "point",
+              "id": "pt_e"
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "line_e",
+            "ax"
+          ],
+          "why": "la ligne de rappel part de l'axe des volumes"
+        },
+        {
+          "ids": [
+            "line_e",
+            "c_b"
+          ],
+          "why": "la ligne de rappel monte jusqu'à la courbe"
+        },
+        {
+          "ids": [
+            "line_e",
+            "pt_e"
+          ],
+          "why": "la ligne de rappel s'arrête au point E"
+        },
+        {
+          "ids": [
+            "pt_e",
+            "c_b"
+          ],
+          "why": "le point E est sur la courbe"
+        }
+      ]
+    },
+    {
+      "id": "s7",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Il reste le pKa. Regarde la moitié du volume équivalent : dix millilitres de soude versés.",
+          "do": [
+            {
+              "do": "erase",
+              "ids": [
+                "v_val",
+                "ph_val",
+                "ve_txt",
+                "phe_txt"
+              ]
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "line_h",
+                "on": "ax",
+                "x1": "ca * va / cb / 2",
+                "y1": 0,
+                "x2": "ca * va / cb / 2",
+                "y2": "-log10(ka)",
+                "dash": true,
+                "width": 2,
+                "color": "#7F8C8D"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "point",
+                "id": "pt_h",
+                "on": "ax",
+                "x": "ca * va / cb / 2",
+                "y": "-log10(ka)",
+                "color": "#8E44AD"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_h",
+                "text": "demi-équivalence",
+                "at": {
+                  "near": "pt_h",
+                  "side": "above",
+                  "gap": 40
+                },
+                "size": "s",
+                "color": "#8E44AD"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "half_txt",
+                "text": "$V = \\dfrac{V_E}{2} = 10$ mL",
+                "at": {
+                  "zone": "calc"
+                },
+                "checks": [
+                  {
+                    "expr": "ca * va / cb / 2",
+                    "value": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "À ce moment, la moitié de l'acide a réagi : il y a autant d'acide que d'ions éthanoate.",
+          "do": [
+            {
+              "do": "draw",
+              "fade": true,
+              "el": {
+                "type": "note",
+                "id": "half_note",
+                "title": "Demi-équivalence",
+                "lines": [
+                  "la moitié de l'acide a réagi",
+                  "$[\\mathrm{CH_3COOH}] = [\\mathrm{CH_3COO^-}]$",
+                  "donc $\\text{pH} = \\mathrm{p}K_a$"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Dans ce cas, le pH est égal au pKa du couple : il suffit de le lire sur la courbe.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "line_h2",
+                "on": "ax",
+                "x1": 0,
+                "y1": "-log10(ka)",
+                "x2": "ca * va / cb / 2",
+                "y2": "-log10(ka)",
+                "dash": true,
+                "width": 2,
+                "color": "#7F8C8D"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "rule_txt",
+                "text": "ici : $\\text{pH} = \\mathrm{p}K_a$",
+                "at": {
+                  "zone": "calc"
+                },
+                "color": "#8E44AD"
+              }
+            },
+            {
+              "do": "highlight",
+              "id": "pt_h"
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "line_h",
+            "ax"
+          ],
+          "why": "la ligne de rappel part de l'axe des volumes"
+        },
+        {
+          "ids": [
+            "line_h",
+            "c_a"
+          ],
+          "why": "la ligne de rappel monte jusqu'à la courbe"
+        },
+        {
+          "ids": [
+            "line_h",
+            "c_b"
+          ],
+          "why": "la ligne de rappel monte jusqu'à la courbe"
+        },
+        {
+          "ids": [
+            "line_h",
+            "pt_h"
+          ],
+          "why": "la ligne de rappel s'arrête au point"
+        },
+        {
+          "ids": [
+            "pt_h",
+            "c_a"
+          ],
+          "why": "le point est sur la courbe"
+        },
+        {
+          "ids": [
+            "pt_h",
+            "c_b"
+          ],
+          "why": "le point est sur la courbe"
+        },
+        {
+          "ids": [
+            "line_h2",
+            "ax"
+          ],
+          "why": "la ligne de rappel va jusqu'à l'axe du pH"
+        },
+        {
+          "ids": [
+            "line_h2",
+            "c_a"
+          ],
+          "why": "la ligne de rappel part de la courbe"
+        },
+        {
+          "ids": [
+            "line_h2",
+            "c_b"
+          ],
+          "why": "la ligne de rappel part de la courbe"
+        },
+        {
+          "ids": [
+            "line_h2",
+            "pt_h"
+          ],
+          "why": "la ligne de rappel part du point"
+        },
+        {
+          "ids": [
+            "line_h2",
+            "line_h"
+          ],
+          "why": "les deux lignes de rappel se croisent au point"
+        }
+      ]
+    },
+    {
+      "id": "s8",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "À toi : suis la ligne pointillée jusqu'à l'axe du pH, et donne le pKa du couple.",
+          "do": [
+            {
+              "do": "point",
+              "id": "line_h2"
+            }
+          ]
+        }
+      ],
+      "question": {
+        "ask": "Que vaut le $\\mathrm{p}K_a$ du couple de l'acide éthanoïque ?",
+        "at": {
+          "zone": "q"
+        },
+        "answer": {
+          "type": "number",
+          "value": 4.76,
+          "tol": 0.2,
+          "expr": "-log10(ka)"
+        },
+        "hints": [
+          "C'est le pH du point de demi-équivalence, lu sur l'axe vertical.",
+          "Le point est un peu en dessous de la graduation 5."
+        ],
+        "solution": [
+          {
+            "say": "On lit un pH d'environ quatre virgule huit à la demi-équivalence : le pKa vaut donc quatre virgule huit.",
+            "do": [
+              {
+                "do": "draw",
+                "el": {
+                  "type": "text",
+                  "id": "pka_txt",
+                  "text": "donc $\\mathrm{p}K_a \\approx 4{,}8$",
+                  "at": {
+                    "zone": "calc"
+                  },
+                  "color": "#008343",
+                  "role": "result",
+                  "checks": [
+                    {
+                      "expr": "-log10(ka)",
+                      "value": 4.8,
+                      "tol": 0.05
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s9",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Résumons : le pH monte doucement, fait un saut à l'équivalence, puis se stabilise vers douze.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "list",
+                "id": "summary",
+                "items": [
+                  "saut de pH au point E",
+                  "$V_E = 20$ mL",
+                  "$\\mathrm{p}K_a \\approx 4{,}8$ : pH à V = 10 mL"
+                ],
+                "at": {
+                  "zone": "q"
+                },
+                "color": "#008343",
+                "role": "result",
+                "checks": [
+                  {
+                    "expr": "ca * va / cb",
+                    "value": 20
+                  },
+                  {
+                    "expr": "-log10(ka)",
+                    "value": 4.8,
+                    "tol": 0.05
+                  },
+                  {
+                    "expr": "ca * va / cb / 2",
+                    "value": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Le saut donne le volume à l'équivalence, et la demi-équivalence donne le pKa du couple.",
+          "do": [
+            {
+              "do": "highlight",
+              "id": "pt_e"
+            },
+            {
+              "do": "highlight",
+              "id": "pt_h"
+            }
+          ]
+        },
+        {
+          "say": "Rejouons le dosage : chaque millilitre versé par la burette ajoute un morceau à la courbe.",
+          "do": [
+            {
+              "do": "set",
+              "var": "V",
+              "value": 0
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "stream2",
+                "from": "bur.bec",
+                "x2": 150,
+                "y2": "776 - 1.6 * (20 + V)",
+                "color": "#2F6FD0",
+                "width": 3
+              }
+            },
+            {
+              "do": "animate",
+              "var": "V",
+              "to": 30,
+              "dur": 10,
+              "ease": "linear"
+            }
+          ]
+        },
+        {
+          "say": "Tu sais maintenant lire une courbe de titrage : le saut et la demi-équivalence disent presque tout.",
+          "do": [
+            {
+              "do": "erase",
+              "ids": [
+                "stream2"
+              ]
+            },
+            {
+              "do": "point",
+              "id": "c_b"
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "stream2",
+            "bur"
+          ],
+          "why": "le filet sort du bec de la burette"
+        },
+        {
+          "ids": [
+            "stream2",
+            "sol"
+          ],
+          "why": "le filet tombe dans la solution"
+        },
+        {
+          "ids": [
+            "stream2",
+            "bk"
+          ],
+          "why": "le filet entre par le haut du bécher"
+        },
+        {
+          "ids": [
+            "pt",
+            "pt_e"
+          ],
+          "why": "le point mobile repasse par le point E"
+        },
+        {
+          "ids": [
+            "pt",
+            "line_e"
+          ],
+          "why": "le point mobile croise la ligne de rappel de E"
+        },
+        {
+          "ids": [
+            "pt",
+            "pt_h"
+          ],
+          "why": "le point mobile repasse par la demi-équivalence"
+        },
+        {
+          "ids": [
+            "pt",
+            "line_h"
+          ],
+          "why": "le point mobile croise la ligne de rappel"
+        },
+        {
+          "ids": [
+            "pt",
+            "line_h2"
+          ],
+          "why": "le point mobile croise la ligne de rappel"
+        }
+      ]
+    }
+  ]
+}

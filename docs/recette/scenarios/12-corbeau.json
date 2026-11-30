@@ -1,0 +1,1524 @@
+{
+  "header": {
+    "version": 1,
+    "lang": "fr",
+    "title": "Le Corbeau et le Renard : la stratégie du renard",
+    "mode": "exercise",
+    "plan": [
+      {
+        "id": "s1",
+        "title": "La scène",
+        "kind": "explain",
+        "dur": 40
+      },
+      {
+        "id": "s2",
+        "title": "Que veut le renard ?",
+        "kind": "question",
+        "dur": 30
+      },
+      {
+        "id": "s3",
+        "title": "Le discours annoté",
+        "kind": "explain",
+        "dur": 55
+      },
+      {
+        "id": "s4",
+        "title": "Pourquoi la voix ?",
+        "kind": "question",
+        "dur": 50
+      },
+      {
+        "id": "s5",
+        "title": "Les étapes de la manipulation",
+        "kind": "explain",
+        "dur": 55
+      },
+      {
+        "id": "s6",
+        "title": "La morale",
+        "kind": "question",
+        "dur": 45
+      },
+      {
+        "id": "s7",
+        "title": "Un plan possible",
+        "kind": "question",
+        "dur": 50
+      },
+      {
+        "id": "s8",
+        "title": "Conclusion",
+        "kind": "explain",
+        "dur": 40
+      }
+    ],
+    "vars": [
+      {
+        "name": "f",
+        "init": 0,
+        "min": 0,
+        "max": 1
+      }
+    ],
+    "symbols": [
+      {
+        "name": "corbeau",
+        "items": [
+          {
+            "type": "polygon",
+            "id": "c0",
+            "points": [
+              [
+                -40,
+                -44
+              ],
+              [
+                -80,
+                -30
+              ],
+              [
+                -40,
+                -28
+              ]
+            ],
+            "fill": "#2C3E50",
+            "color": "#34495E",
+            "width": 2
+          },
+          {
+            "type": "ellipse",
+            "id": "c1",
+            "cx": 0,
+            "cy": -40,
+            "rx": 45,
+            "ry": 26,
+            "fill": "#2C3E50",
+            "color": "#34495E",
+            "width": 2
+          },
+          {
+            "type": "circle",
+            "id": "c2",
+            "cx": 38,
+            "cy": -72,
+            "r": 18,
+            "fill": "#2C3E50",
+            "color": "#34495E",
+            "width": 2
+          },
+          {
+            "type": "polygon",
+            "id": "c3",
+            "points": [
+              [
+                54,
+                -76
+              ],
+              [
+                80,
+                -70
+              ],
+              [
+                54,
+                -64
+              ]
+            ],
+            "fill": "#5D6D7E",
+            "color": "#34495E",
+            "width": 2
+          },
+          {
+            "type": "circle",
+            "id": "c4",
+            "cx": 43,
+            "cy": -76,
+            "r": 3,
+            "fill": "#FAFAF7",
+            "color": "#FAFAF7",
+            "width": 1
+          },
+          {
+            "type": "line",
+            "id": "c5",
+            "x1": -8,
+            "y1": -15,
+            "x2": -8,
+            "y2": 0,
+            "color": "#34495E",
+            "width": 3
+          },
+          {
+            "type": "line",
+            "id": "c6",
+            "x1": 8,
+            "y1": -15,
+            "x2": 8,
+            "y2": 0,
+            "color": "#34495E",
+            "width": 3
+          }
+        ],
+        "anchors": {
+          "beak": [
+            80,
+            -70
+          ],
+          "feet": [
+            0,
+            0
+          ],
+          "head_top": [
+            38,
+            -90
+          ]
+        }
+      },
+      {
+        "name": "renard",
+        "items": [
+          {
+            "type": "polygon",
+            "id": "r0",
+            "points": [
+              [
+                60,
+                -55
+              ],
+              [
+                130,
+                -80
+              ],
+              [
+                140,
+                -60
+              ],
+              [
+                65,
+                -40
+              ]
+            ],
+            "fill": "#E67E22",
+            "color": "#A04000",
+            "width": 2
+          },
+          {
+            "type": "line",
+            "id": "r1",
+            "x1": -40,
+            "y1": -26,
+            "x2": -40,
+            "y2": 0,
+            "color": "#A04000",
+            "width": 4
+          },
+          {
+            "type": "line",
+            "id": "r2",
+            "x1": -20,
+            "y1": -26,
+            "x2": -20,
+            "y2": 0,
+            "color": "#A04000",
+            "width": 4
+          },
+          {
+            "type": "line",
+            "id": "r3",
+            "x1": 30,
+            "y1": -26,
+            "x2": 30,
+            "y2": 0,
+            "color": "#A04000",
+            "width": 4
+          },
+          {
+            "type": "line",
+            "id": "r4",
+            "x1": 50,
+            "y1": -26,
+            "x2": 50,
+            "y2": 0,
+            "color": "#A04000",
+            "width": 4
+          },
+          {
+            "type": "ellipse",
+            "id": "r5",
+            "cx": 0,
+            "cy": -50,
+            "rx": 70,
+            "ry": 28,
+            "fill": "#E67E22",
+            "color": "#A04000",
+            "width": 2
+          },
+          {
+            "type": "circle",
+            "id": "r6",
+            "cx": -70,
+            "cy": -90,
+            "r": 26,
+            "fill": "#E67E22",
+            "color": "#A04000",
+            "width": 2
+          },
+          {
+            "type": "polygon",
+            "id": "r7",
+            "points": [
+              [
+                -80,
+                -110
+              ],
+              [
+                -74,
+                -135
+              ],
+              [
+                -62,
+                -112
+              ]
+            ],
+            "fill": "#E67E22",
+            "color": "#A04000",
+            "width": 2
+          },
+          {
+            "type": "polygon",
+            "id": "r8",
+            "points": [
+              [
+                -62,
+                -110
+              ],
+              [
+                -52,
+                -132
+              ],
+              [
+                -46,
+                -106
+              ]
+            ],
+            "fill": "#E67E22",
+            "color": "#A04000",
+            "width": 2
+          },
+          {
+            "type": "polygon",
+            "id": "r9",
+            "points": [
+              [
+                -90,
+                -96
+              ],
+              [
+                -125,
+                -100
+              ],
+              [
+                -92,
+                -80
+              ]
+            ],
+            "fill": "#E67E22",
+            "color": "#A04000",
+            "width": 2
+          },
+          {
+            "type": "circle",
+            "id": "r10",
+            "cx": -78,
+            "cy": -96,
+            "r": 3,
+            "fill": "#34495E",
+            "color": "#34495E",
+            "width": 1
+          }
+        ],
+        "anchors": {
+          "mouth": [
+            -125,
+            -100
+          ],
+          "feet": [
+            0,
+            0
+          ],
+          "head_top": [
+            -70,
+            -135
+          ]
+        }
+      },
+      {
+        "name": "fromage",
+        "items": [
+          {
+            "type": "polygon",
+            "id": "q0",
+            "points": [
+              [
+                -22,
+                12
+              ],
+              [
+                22,
+                12
+              ],
+              [
+                22,
+                -12
+              ]
+            ],
+            "fill": "#F4D03F",
+            "color": "#9A7D0A",
+            "width": 2
+          }
+        ],
+        "anchors": {
+          "center": [
+            0,
+            0
+          ]
+        }
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "kind": "explain",
+      "board": {
+        "id": "b1",
+        "zones": [
+          {
+            "id": "info",
+            "x": 824,
+            "y": 128,
+            "w": 752,
+            "h": 270
+          },
+          {
+            "id": "q",
+            "x": 824,
+            "y": 420,
+            "w": 752,
+            "h": 380
+          }
+        ]
+      },
+      "beats": [
+        {
+          "say": "Aujourd'hui, on commente une fable de La Fontaine, Le Corbeau et le Renard, en suivant la ruse du renard.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title",
+                "text": "Le Corbeau et le Renard : la stratégie du renard",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "fade": true,
+              "el": {
+                "type": "note",
+                "id": "enonce",
+                "title": "Énoncé",
+                "lines": [
+                  "Commentaire : Le Corbeau et le Renard",
+                  "La Fontaine, Fables, livre I, fable 2 (1668)",
+                  "Axe : la stratégie du renard"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Voici la scène : un corbeau est perché sur une branche, avec un beau fromage dans le bec.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "ground",
+                "x1": 24,
+                "y1": 780,
+                "x2": 776,
+                "y2": 780,
+                "color": "#5D6D7E",
+                "width": 3
+              }
+            },
+            {
+              "do": "draw",
+              "fade": true,
+              "el": {
+                "type": "rect",
+                "id": "trunk",
+                "x": 190,
+                "y": 380,
+                "w": 40,
+                "h": 400,
+                "fill": "#A9793F",
+                "color": "#6E4B1F",
+                "width": 2
+              }
+            },
+            {
+              "do": "draw",
+              "fade": true,
+              "el": {
+                "type": "ellipse",
+                "id": "foliage",
+                "cx": 210,
+                "cy": 290,
+                "rx": 170,
+                "ry": 110,
+                "fill": "#A9DFBF",
+                "color": "#1E8449",
+                "width": 3
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "branch",
+                "x1": 220,
+                "y1": 440,
+                "x2": 470,
+                "y2": 430,
+                "color": "#6E4B1F",
+                "width": 8
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "crow",
+                "symbol": "corbeau",
+                "x": 420,
+                "y": 432
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "cheese",
+                "symbol": "fromage",
+                "x": 512,
+                "y": 372
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_crow",
+                "text": "Maître Corbeau",
+                "at": {
+                  "near": "branch",
+                  "side": "below",
+                  "gap": 16
+                },
+                "size": "s"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_cheese",
+                "text": "le fromage",
+                "at": {
+                  "near": "cheese",
+                  "side": "right",
+                  "gap": 16
+                },
+                "size": "s",
+                "color": "#9A7D0A"
+              }
+            }
+          ]
+        },
+        {
+          "say": "En bas arrive un renard. Il lève la tête vers le corbeau et commence à lui parler.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "fox",
+                "symbol": "renard",
+                "x": 640,
+                "y": 780,
+                "scale": 0.9
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "lbl_fox",
+                "text": "Maître Renard",
+                "at": {
+                  "near": "fox",
+                  "side": "above",
+                  "gap": 16
+                },
+                "size": "s",
+                "color": "#A04000"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Lisons les quatre premiers vers : ils posent la situation en très peu de mots.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "v1",
+                "text": "Maître Corbeau, sur un arbre perché,",
+                "at": {
+                  "zone": "info"
+                },
+                "size": "s"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "v2",
+                "text": "Tenait en son bec un fromage.",
+                "at": {
+                  "zone": "info"
+                },
+                "size": "s"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "v3",
+                "text": "Maître Renard, par l'odeur alléché,",
+                "at": {
+                  "zone": "info"
+                },
+                "size": "s"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "v4",
+                "text": "Lui tint à peu près ce langage :",
+                "at": {
+                  "zone": "info"
+                },
+                "size": "s"
+              }
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "trunk",
+            "ground"
+          ],
+          "why": "le tronc sort du sol"
+        },
+        {
+          "ids": [
+            "trunk",
+            "foliage"
+          ],
+          "why": "le feuillage couvre le haut du tronc"
+        },
+        {
+          "ids": [
+            "branch",
+            "trunk"
+          ],
+          "why": "la branche part du tronc"
+        },
+        {
+          "ids": [
+            "crow",
+            "branch"
+          ],
+          "why": "le corbeau est posé sur la branche"
+        },
+        {
+          "ids": [
+            "cheese",
+            "crow"
+          ],
+          "why": "le fromage est dans le bec"
+        },
+        {
+          "ids": [
+            "fox",
+            "ground"
+          ],
+          "why": "le renard se tient sur le sol"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "Le renard va parler de beauté et de chant. Mais au fond, qu'est-ce qu'il veut vraiment ?",
+          "do": [
+            {
+              "do": "point",
+              "id": "fox"
+            }
+          ]
+        }
+      ],
+      "question": {
+        "ask": "Que veut vraiment le renard ?",
+        "at": {
+          "zone": "q"
+        },
+        "answer": {
+          "type": "choice",
+          "index": 0
+        },
+        "choices": [
+          "le fromage du corbeau",
+          "devenir son ami",
+          "l'entendre chanter"
+        ],
+        "hints": [
+          "Relis le troisième vers : qu'est-ce qui attire le renard ?"
+        ],
+        "solution": [
+          {
+            "say": "Le fromage ! Il est « par l'odeur alléché » : tout son discours ne sert qu'à l'obtenir.",
+            "do": [
+              {
+                "do": "highlight",
+                "id": "v3"
+              },
+              {
+                "do": "highlight",
+                "id": "cheese"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "kind": "explain",
+      "board": {
+        "id": "b2",
+        "zones": [
+          {
+            "id": "texte",
+            "x": 24,
+            "y": 196,
+            "w": 820,
+            "h": 340
+          },
+          {
+            "id": "q",
+            "x": 24,
+            "y": 560,
+            "w": 752,
+            "h": 240
+          }
+        ]
+      },
+      "beats": [
+        {
+          "say": "Voici le discours du renard. Il commence par un salut poli et un titre noble : Monsieur du Corbeau.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title2",
+                "text": "Le discours du renard (v. 5 à 9)",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "v5",
+                "text": "« Hé ! bonjour, Monsieur du Corbeau.",
+                "at": {
+                  "zone": "texte"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "a5",
+                "text": "« Monsieur du » : un titre noble, il flatte d'emblée",
+                "at": {
+                  "near": "v5",
+                  "side": "right",
+                  "gap": 40
+                },
+                "size": "s",
+                "color": "#B05B00"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Puis il s'extasie sur sa beauté, avec deux exclamations construites de la même façon.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "v6",
+                "text": "Que vous êtes joli ! que vous me semblez beau !",
+                "at": {
+                  "zone": "texte"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "a6",
+                "text": "exclamations répétées : éloge du physique",
+                "at": {
+                  "near": "v6",
+                  "side": "right",
+                  "gap": 40
+                },
+                "size": "s",
+                "color": "#B05B00"
+              }
+            }
+          ]
+        },
+        {
+          "say": "« Sans mentir », dit-il : c'est ironique, car il ment justement. Et il passe des plumes au chant.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "v7",
+                "text": "Sans mentir, si votre ramage",
+                "at": {
+                  "zone": "texte"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "a7",
+                "text": "« sans mentir » : ironie, il ment",
+                "at": {
+                  "near": "v7",
+                  "side": "right",
+                  "gap": 40
+                },
+                "size": "s",
+                "color": "#B05B00"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "v8",
+                "text": "Se rapporte à votre plumage,",
+                "at": {
+                  "zone": "texte"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "a8",
+                "text": "rime ramage (le chant) / plumage (les plumes)",
+                "at": {
+                  "near": "v8",
+                  "side": "right",
+                  "gap": 40
+                },
+                "size": "s",
+                "color": "#B05B00"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Enfin, une hyperbole : le corbeau serait le Phénix, l'oiseau unique et merveilleux de la légende.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "v9",
+                "text": "Vous êtes le Phénix des hôtes de ces bois. »",
+                "at": {
+                  "zone": "texte"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "a9",
+                "text": "hyperbole : le Phénix, oiseau unique de légende",
+                "at": {
+                  "near": "v9",
+                  "side": "right",
+                  "gap": 40
+                },
+                "size": "s",
+                "color": "#B05B00"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "kind": "question",
+      "beats": [
+        {
+          "say": "Regarde les vers sept et huit : le renard ne parle plus des plumes, mais de la voix.",
+          "do": [
+            {
+              "do": "highlight",
+              "id": "v7"
+            },
+            {
+              "do": "highlight",
+              "id": "v8"
+            }
+          ]
+        }
+      ],
+      "question": {
+        "ask": "Pourquoi le renard parle-t-il de la voix (le « ramage ») du corbeau ?",
+        "at": {
+          "zone": "q"
+        },
+        "answer": {
+          "type": "text",
+          "criteria": [
+            "il veut que le corbeau chante",
+            "pour chanter, le corbeau doit ouvrir le bec",
+            "le bec ouvert, le fromage tombe"
+          ]
+        },
+        "hints": [
+          "Pour chanter, que doit faire le corbeau avec son bec ?",
+          "Et qu'est-ce qu'il tient dans ce bec ?"
+        ],
+        "solution": [
+          {
+            "say": "Pour prouver sa belle voix, le corbeau doit chanter, donc ouvrir le bec : le fromage tombe. Voilà le piège.",
+            "do": [
+              {
+                "do": "point",
+                "id": "a8"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "kind": "explain",
+      "board": {
+        "id": "b3",
+        "zones": [
+          {
+            "id": "cit",
+            "x": 824,
+            "y": 196,
+            "w": 752,
+            "h": 80
+          }
+        ]
+      },
+      "beats": [
+        {
+          "say": "Mettons la ruse en étapes. D'abord, il salue et anoblit le corbeau pour capter son attention.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title3",
+                "text": "Les étapes de la manipulation",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "parts": [
+                "f1"
+              ],
+              "el": {
+                "type": "flow",
+                "id": "etapes",
+                "x": 120,
+                "y": 216,
+                "size": "s",
+                "dir": "down",
+                "boxes": [
+                  {
+                    "id": "f1",
+                    "text": "1. Saluer et anoblir",
+                    "shape": "round"
+                  },
+                  {
+                    "id": "f2",
+                    "text": "2. Flatter la beauté",
+                    "shape": "round"
+                  },
+                  {
+                    "id": "f3",
+                    "text": "3. Viser la voix",
+                    "shape": "round"
+                  },
+                  {
+                    "id": "f4",
+                    "text": "4. Prendre le fromage",
+                    "shape": "round"
+                  }
+                ],
+                "arrows": [
+                  {
+                    "a": "f1",
+                    "b": "f2",
+                    "label": "rassure"
+                  },
+                  {
+                    "a": "f2",
+                    "b": "f3",
+                    "label": "aveugle"
+                  },
+                  {
+                    "a": "f3",
+                    "b": "f4",
+                    "label": "fait ouvrir le bec"
+                  }
+                ],
+                "box_w": 340
+              }
+            }
+          ]
+        },
+        {
+          "say": "Ensuite, il le couvre de compliments sur sa beauté : le corbeau, flatté, baisse sa garde.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "etapes",
+              "parts": [
+                "a0",
+                "f2"
+              ]
+            }
+          ]
+        },
+        {
+          "say": "Puis il vise la voix : pour prouver qu'il chante bien, le corbeau n'a plus qu'à chanter.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "etapes",
+              "parts": [
+                "a1",
+                "f3"
+              ]
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "ground3",
+                "x1": 824,
+                "y1": 780,
+                "x2": 1576,
+                "y2": 780,
+                "color": "#5D6D7E",
+                "width": 3
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "branch3",
+                "x1": 860,
+                "y1": 380,
+                "x2": 1050,
+                "y2": 380,
+                "color": "#6E4B1F",
+                "width": 8
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "crow3",
+                "symbol": "corbeau",
+                "x": 990,
+                "y": 380
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "cheese3",
+                "symbol": "fromage",
+                "x": 1082,
+                "y": "322 + 318 * f"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "fox3",
+                "symbol": "renard",
+                "x": 1200,
+                "y": 780,
+                "scale": 0.9
+              }
+            }
+          ]
+        },
+        {
+          "say": "Et le corbeau, fier de sa voix, ouvre un large bec : le fromage tombe.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "cit3",
+                "text": "« Il ouvre un large bec, laisse tomber sa proie. »",
+                "at": {
+                  "zone": "cit"
+                },
+                "size": "s"
+              }
+            },
+            {
+              "do": "animate",
+              "var": "f",
+              "to": 1,
+              "dur": 2
+            }
+          ]
+        },
+        {
+          "say": "Le renard n'a plus qu'à ramasser le fromage : la flatterie a fait tout le travail.",
+          "do": [
+            {
+              "do": "reveal",
+              "id": "etapes",
+              "parts": [
+                "a2",
+                "f4"
+              ]
+            },
+            {
+              "do": "highlight",
+              "id": "etapes.f4"
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "crow3",
+            "branch3"
+          ],
+          "why": "le corbeau est posé sur la branche"
+        },
+        {
+          "ids": [
+            "cheese3",
+            "crow3"
+          ],
+          "why": "au départ, le fromage est dans le bec"
+        },
+        {
+          "ids": [
+            "fox3",
+            "ground3"
+          ],
+          "why": "le renard se tient sur le sol"
+        }
+      ]
+    },
+    {
+      "id": "s6",
+      "kind": "question",
+      "board": {
+        "id": "b4",
+        "zones": [
+          {
+            "id": "texte",
+            "x": 24,
+            "y": 196,
+            "w": 900,
+            "h": 608
+          },
+          {
+            "id": "q",
+            "x": 960,
+            "y": 196,
+            "w": 616,
+            "h": 450
+          }
+        ]
+      },
+      "beats": [
+        {
+          "say": "Le renard attrape le fromage. Et surprise : c'est lui qui fait la leçon au corbeau.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title4",
+                "text": "La morale (v. 13 à 16)",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "v13",
+                "text": "Le Renard s'en saisit, et dit : « Mon bon Monsieur,",
+                "at": {
+                  "zone": "texte"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "v14",
+                "text": "Apprenez que tout flatteur",
+                "at": {
+                  "zone": "texte"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "v15",
+                "text": "Vit aux dépens de celui qui l'écoute :",
+                "at": {
+                  "zone": "texte"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "C'est la morale de la fable, écrite au présent de vérité générale : elle vaut pour tout le monde.",
+          "do": [
+            {
+              "do": "highlight",
+              "id": "v15"
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "a15",
+                "text": "présent de vérité générale : la morale",
+                "at": {
+                  "zone": "texte"
+                },
+                "size": "s",
+                "color": "#B05B00"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Et il ajoute, moqueur, un dernier vers. Que veut-il dire, à ton avis ?",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "v16",
+                "text": "Cette leçon vaut bien un fromage, sans doute. »",
+                "at": {
+                  "zone": "texte"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "question": {
+        "ask": "« Cette leçon vaut bien un fromage » : que veut dire le renard ?",
+        "at": {
+          "zone": "q"
+        },
+        "answer": {
+          "type": "choice",
+          "index": 0
+        },
+        "choices": [
+          "Le fromage paie la leçon",
+          "Il rendra le fromage",
+          "Le fromage était mauvais"
+        ],
+        "hints": [
+          "Le renard parle comme un professeur qui se fait payer son cours."
+        ],
+        "solution": [
+          {
+            "say": "Il se moque : sa leçon de prudence se paie, et le prix, c'est le fromage. Le flatteur devient professeur.",
+            "do": [
+              {
+                "do": "highlight",
+                "id": "v16"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s7",
+      "kind": "question",
+      "board": {
+        "id": "b5",
+        "zones": [
+          {
+            "id": "plan",
+            "x": 24,
+            "y": 196,
+            "w": 1300,
+            "h": 344
+          },
+          {
+            "id": "q",
+            "x": 24,
+            "y": 560,
+            "w": 1000,
+            "h": 240
+          },
+          {
+            "id": "concl",
+            "x": 24,
+            "y": 560,
+            "w": 1200,
+            "h": 244
+          }
+        ]
+      },
+      "beats": [
+        {
+          "say": "Pour le commentaire, on range tout ça dans un plan. La première partie montre une flatterie bien construite.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title5",
+                "text": "Un plan possible",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "list",
+                "id": "plan1",
+                "items": [
+                  "I. Une flatterie bien construite",
+                  "a) titre noble, exclamations, hyperbole (v. 5 à 9)",
+                  "b) le piège caché : faire chanter le corbeau"
+                ],
+                "at": {
+                  "zone": "plan"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "question": {
+        "ask": "Propose un titre pour la partie II, sur la fin de la fable.",
+        "at": {
+          "zone": "q"
+        },
+        "answer": {
+          "type": "text",
+          "criteria": [
+            "parle de la leçon ou de la morale",
+            "montre que le renard gagne aux dépens du corbeau",
+            "évoque l'ironie ou la moquerie du renard"
+          ]
+        },
+        "hints": [
+          "Qui gagne, qui perd à la fin ? Et qui donne la morale ?"
+        ],
+        "solution": [
+          {
+            "say": "Par exemple : une leçon ironique et cruelle, donnée par le trompeur lui-même.",
+            "do": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "s8",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Deuxième partie : une leçon ironique, où le flatteur prend le fromage et fait la morale à sa victime.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "list",
+                "id": "plan2",
+                "items": [
+                  "II. Une leçon ironique et cruelle",
+                  "a) le flatteur prend le fromage et fait la morale",
+                  "b) le corbeau, « honteux et confus », trop tard"
+                ],
+                "at": {
+                  "zone": "plan"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "say": "Au fond, toute la fable montre que des mots bien choisis suffisent à faire tomber un fromage.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "concl1",
+                "text": "Le renard gagne par les mots : la flatterie est une arme.",
+                "at": {
+                  "zone": "concl"
+                },
+                "color": "#008343",
+                "role": "result"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "fox5",
+                "symbol": "renard",
+                "x": 1420,
+                "y": 780,
+                "scale": 0.9
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "cheese5",
+                "symbol": "fromage",
+                "x": 1296,
+                "y": 692
+              }
+            }
+          ]
+        },
+        {
+          "say": "Et le corbeau jure qu'on ne l'y prendra plus : mais un peu tard, comme le dit La Fontaine.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "v18",
+                "text": "« Jura, mais un peu tard, qu'on ne l'y prendrait plus. »",
+                "at": {
+                  "zone": "concl"
+                },
+                "size": "s"
+              }
+            }
+          ]
+        }
+      ],
+      "overlaps": [
+        {
+          "ids": [
+            "cheese5",
+            "fox5"
+          ],
+          "why": "le renard tient le fromage dans sa gueule"
+        }
+      ]
+    }
+  ]
+}
