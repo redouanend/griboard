@@ -110,6 +110,45 @@ describe("board state", () => {
     expect(ended.els.length).toBe(waiting.els.length - 1);
   });
 
+  it("draws a filled area of a plot under the plot's lines and curves", () => {
+    const pont = structuredClone(load("pont"));
+    const beat = pont.steps.flatMap((s) => s.beats).find((b) => b.do?.some((a) => a.do === "draw" && a.el.id === "m_tri"))!;
+    const k = beat.do!.findIndex((a) => a.do === "draw" && a.el.id === "m_tri");
+    beat.do!.splice(k, 0, { do: "draw", el: { type: "line", id: "zz", on: "ax_m", x1: 0, y1: 0, x2: 1, y2: 1 } });
+    const lesson2 = buildLesson(pont);
+    const shown = new Set(pont.steps.map((s) => s.id));
+    const i = lesson2.findIndex((s) => s.acts.some((a) => a.act.do === "draw" && a.act.el.id === "m_tri"));
+    const ids = stateAt(pont, lesson2, { seg: i, t: lesson2[i].dur }, shown).els.map((e) => e.id);
+    expect(ids.indexOf("m_tri")).toBeGreaterThan(ids.indexOf("ax_m")); // above its axes
+    expect(ids.indexOf("m_tri")).toBeLessThan(ids.indexOf("zz")); // under a line drawn before it
+  });
+
+  it("keeps a highlight band until the end of its step, not into the next one", () => {
+    const shown = new Set(cone.steps.map((s) => s.id)); // solutions played too
+    const i = lesson.findIndex((s) => s.acts.some((a) => a.act.do === "highlight"));
+    const id = (lesson[i].acts.find((a) => a.act.do === "highlight")!.act as { id: string }).id;
+    const step = lesson[i].step;
+    const last = lesson.map((s) => s.step).lastIndexOf(step);
+    const band = (seg: number, t: number, ended = false) =>
+      stateAt(cone, lesson, { seg, t }, shown, buildTracks(cone, lesson, shown), ended).els.find(
+        (e) => e.id === id,
+      )?.hl;
+    expect(band(i, lesson[i].dur)).not.toBeNull();
+    expect(band(last, lesson[last].dur)).not.toBeNull(); // still there in the end-of-step pause
+    if (last + 1 < lesson.length) expect(band(last + 1, 0)).toBeNull(); // next step: gone
+    const final = lesson.length - 1; // the lesson's last band goes away when it ends
+    const lastHl = lesson.findLastIndex((s) => s.acts.some((a) => a.act.do === "highlight"));
+    if (lesson[lastHl].step === lesson[final].step) {
+      const lastId = (lesson[lastHl].acts.findLast((a) => a.act.do === "highlight")!.act as { id: string }).id;
+      const at = (ended: boolean) =>
+        stateAt(cone, lesson, { seg: final, t: lesson[final].dur }, shown, undefined, ended).els.find(
+          (e) => e.id === lastId,
+        )?.hl;
+      expect(at(false)).not.toBeNull();
+      expect(at(true)).toBeNull();
+    }
+  });
+
   it("applies `set` to the variables, from their initial values", () => {
     const s3 = lesson.findIndex((s) => s.acts.some((a) => a.act.do === "set"));
     const set = lesson[s3].acts.find((a) => a.act.do === "set")!.act as { var: string; value: number };
@@ -150,6 +189,18 @@ describe("drawings", () => {
     const ax = { type: "axes" as const, id: "ax", x: 100, y: 100, w: 200, h: 100, xr: [0, 10] as [number, number], yr: [0, 5] as [number, number] };
     const pt = shapeParts({ type: "point", id: "p", x: 5, y: 5, on: "ax" }, {}, () => ax);
     expect(pt[0].d.startsWith("M205 100")).toBe(true);
+  });
+
+  it("draws a dashed line or a line on a plot straight (no wobble), a sketch line hand-drawn", () => {
+    const ax = { type: "axes" as const, id: "ax", x: 100, y: 100, w: 200, h: 100, xr: [0, 10] as [number, number], yr: [0, 5] as [number, number] };
+    const get = () => ax;
+    const tangent = shapeParts({ type: "line", id: "t", on: "ax", x1: 0, y1: 0, x2: 10, y2: 5 }, {}, get);
+    const dashed = shapeParts({ type: "line", id: "d", x1: 0, y1: 0, x2: 10, y2: 0, dash: true }, {}, get);
+    const sketch = shapeParts({ type: "line", id: "s", x1: 0, y1: 0, x2: 10, y2: 0 }, {}, get);
+    expect(tangent[0].pts).toBeUndefined();
+    expect(dashed[0].pts).toBeUndefined();
+    expect(dashed[0].dash).toBe(true);
+    expect(sketch[0].pts).toBeDefined();
   });
 });
 

@@ -161,7 +161,7 @@ Un **temps** (`beat`) = une phrase dite (`say`, non vide) + les actions faites p
 |---|---|---|
 | `draw` | `el`, `fade` | écrit ou trace l'élément ; `fade: true` le fait apparaître d'un coup |
 | `erase` | `ids` | efface |
-| `highlight` | `id`, `color` | surligne |
+| `highlight` | `id`, `color` | surligne jusqu'à la fin de l'étape (question et solution comprises) |
 | `point` | `id` | Gribou pointe l'élément |
 | `animate` | `var`, `to`, `dur` (s, ≤ 60), `ease` (`smooth`, `linear`) | fait varier une variable jusqu'à `to` |
 | `clock` | `var`, `rate` (unités/s, 0 = arrêt) | fait courir une variable jusqu'à sa borne |

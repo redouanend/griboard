@@ -4,7 +4,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 
-import { FONTS, clearWidths } from "@/lib/board/fonts";
+import { clearWidths, loadFonts } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import { lessonSource } from "@/lib/lesson/examples";
 import type { Scenario } from "@/lib/scenario/types";
@@ -35,7 +35,7 @@ export function LessonLoader({ name }: { name: string }) {
         });
         const body = await res.json();
         if (!res.ok || !body.scenario || !body.layout) throw new Error(body.detail ?? `erreur ${res.status}`);
-        await Promise.all(FONTS.map((f) => document.fonts.load(`32px "${f.family}"`)));
+        await loadFonts();
         clearWidths();
         if (live) setPrepared(body);
       } catch (e) {

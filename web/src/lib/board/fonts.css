@@ -9,6 +9,22 @@
   src: url("/fonts/Kalam-Regular.ttf") format("truetype");
   font-display: block;
 }
+/* Digits whose "1" has a nose (Shadows and Kalam draw it like "l"): same family, digits only.
+   Faces of one family are tried last-declared first, so these come after the main face.
+   The validator measures the same glyphs (api/app/scenario/metrics.py, DIGIT_FONT_FILES). */
+@font-face {
+  font-family: "Griboard Shadows";
+  src: url("/fonts/Handlee-Regular.ttf") format("truetype");
+  unicode-range: U+0030-0039;
+  size-adjust: 90%;
+  font-display: block;
+}
+@font-face {
+  font-family: "Griboard Kalam";
+  src: url("/fonts/PatrickHand-Digits.ttf") format("truetype");
+  unicode-range: U+0030-0039;
+  font-display: block;
+}
 @font-face {
   font-family: "Griboard Caveat";
   src: url("/fonts/Caveat-Variable.ttf") format("truetype");

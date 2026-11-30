@@ -2,7 +2,8 @@
 
 The student picks the board font (Shadows Into Light Two, Kalam, Caveat, Lexend): every
 character is measured with the widest of the four (glyph advances read with fontTools), so
-a text that fits here fits in any of them. The browser re-checks with the chosen font (S04).
+a text that fits here fits in any of them (digits also with the digit fonts that replace an
+ambiguous "1"). The browser re-checks with the chosen font (S04).
 LaTeX boxes come from tex.py (a TeX-like estimate calibrated against MathJax, never smaller).
 """
 
@@ -23,6 +24,14 @@ FONT_FILES = (
     "Caveat-Variable.ttf",
     "Lexend-Variable.ttf",
 )
+# Digits drawn with another handwriting font where the board font's "1" looks like "l"
+# (web/src/lib/board/fonts.css: same family, unicode-range limited to 0-9, size-adjust).
+# (file, scale): Handlee for Shadows Into Light Two at 90 %, Patrick Hand for Kalam.
+DIGITS = range(0x30, 0x3A)
+DIGIT_FONT_FILES = (
+    ("Handlee-Regular.ttf", 0.9),
+    ("PatrickHand-Digits.ttf", 1.0),
+)
 
 # Font size in virtual pixels for each text size of the format (board: 1600 x 900).
 SIZES_PX = {"s": 24, "m": 32, "l": 44, "xl": 60}
@@ -40,16 +49,20 @@ class _Fonts:
 def _fonts() -> _Fonts:
     widths: dict[int, float] = {}
     line = 0.0
-    for name in FONT_FILES:
+    faces = [(name, 1.0, None) for name in FONT_FILES]
+    faces += [(name, scale, DIGITS) for name, scale in DIGIT_FONT_FILES]
+    for name, scale, only in faces:
         font = TTFont(FONTS_DIR / name, lazy=True)
         upem = font["head"].unitsPerEm
         hmtx = font["hmtx"]
         for cp, glyph in font.getBestCmap().items():
-            w = hmtx[glyph][0] / upem
+            if only is not None and cp not in only:
+                continue
+            w = hmtx[glyph][0] / upem * scale
             if w > widths.get(cp, 0):
                 widths[cp] = w
         hhea = font["hhea"]
-        line = max(line, (hhea.ascent - hhea.descent) / upem)
+        line = max(line, (hhea.ascent - hhea.descent) / upem * scale)
         font.close()
     return _Fonts(widths, line)
 

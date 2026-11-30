@@ -15,13 +15,15 @@ Conventions (shared with the player, S04):
 - a question shows its "À toi" box (`ask:<step id>`) after the step's beats, then its
   solution; the box goes away at the end of the step, the solution's elements stay;
 - the solution's elements are always replayed, so the space they take is kept even when the
-  solution is not shown (one layout for both paths).
+  solution is not shown (one layout for both paths);
+- a highlight band lasts until the end of its step (question and solution included), or
+  until its element is erased: the next step starts without it.
 """
 
 from dataclasses import dataclass, field
 
 from .expr import ExprError, evaluate
-from .models import Animate, Beat, Clock, Draw, Erase, Header, Scenario, SetVar
+from .models import Animate, Beat, Clock, Draw, Erase, Header, Highlight, Scenario, SetVar
 
 SAMPLES = 13  # samples of a motion: start, end and 11 intermediate points
 
@@ -33,6 +35,7 @@ class Frame:
     board: int  # board index (0 = first board)
     visible: tuple[str, ...]  # element ids in drawing order (ask boxes: "ask:<step>")
     envs: tuple[tuple[tuple[str, float], ...], ...]  # variable samples (vars and defs)
+    highlights: tuple[str, ...] = ()  # highlighted ids ("<engine>.<part>" for a part)
 
 
 @dataclass
@@ -91,6 +94,7 @@ class _Replay:
         self.out = Timeline()
         self.boards: list[str] = []
         self.visible: list[str] = []
+        self.highlights: list[str] = []
         self.order = 0
         self.step = 0
         self.beat = ""
@@ -112,6 +116,7 @@ class _Replay:
                 for b, beat in enumerate(step.question.solution):
                     self.play(f"solution[{b}]", beat)
                 self.visible.remove(ask)
+            self.highlights = []  # a band goes away at the end of its step
         return self.out
 
     def add(self, el_id: str, el) -> None:
@@ -136,6 +141,14 @@ class _Replay:
                 if self.dirty:
                     self.frame()
                 self.visible = [v for v in self.visible if v not in act.ids]
+                gone = set(act.ids)
+                self.highlights = [
+                    h for h in self.highlights if h not in gone and h.split(".")[0] not in gone
+                ]
+            elif isinstance(act, Highlight):
+                if act.id not in self.highlights:
+                    self.highlights.append(act.id)
+                    self.dirty = True
             elif isinstance(act, SetVar):
                 self.vars[act.var] = _Var(act.value, act.value)
             elif isinstance(act, Animate):
@@ -201,7 +214,14 @@ class _Replay:
         if not envs:
             return
         self.out.frames.append(
-            Frame(self.step, self.beat, len(self.boards) - 1, tuple(self.visible), envs)
+            Frame(
+                self.step,
+                self.beat,
+                len(self.boards) - 1,
+                tuple(self.visible),
+                envs,
+                tuple(self.highlights),
+            )
         )
 
 

@@ -56,7 +56,7 @@ Règles : noms de champs anglais, **valeurs par défaut omises**, aucun champ in
 **Temps** : `{"say": "…", "do": [actions]}` (au plus 12 actions). Actions :
 - `{"do":"draw","el":{…},"fade":true?}` écrit ou trace ; `fade` : apparaît d'un coup (eau, aplat). Pour un moteur : `"parts": [...]` ne dessine que ces parties ;
 - `{"do":"reveal","id":"arbre","parts":["mp"]}` dessine d'autres parties d'un moteur, **dans la même étape** (pour le compléter plus tard, redessine-le avec un autre `id`) ;
-- `{"do":"erase","ids":[…]}`, `{"do":"highlight","id":"…","color":"#…"?}`, `{"do":"point","id":"…"}` (Gribou montre l'élément) ; `id` peut être `"<moteur>.<partie>"` ;
+- `{"do":"erase","ids":[…]}`, `{"do":"highlight","id":"…","color":"#…"?}` (bande sous l'élément, effacée à la fin de l'étape), `{"do":"point","id":"…"}` (Gribou montre l'élément) ; `id` peut être `"<moteur>.<partie>"` ;
 - `{"do":"animate","var":"t","to":50,"dur":6,"ease":"linear"?}` (`dur` ≤ 60 s, `smooth` par défaut) ; `{"do":"clock","var":"t","rate":4}` fait courir `t` vers sa borne (`rate: 0` l'arrête) ; `{"do":"set","var":"t","value":0}`.
 Une action ne désigne qu'un élément **déjà dessiné, pas effacé, sur le tableau courant**.
 

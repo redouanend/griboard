@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 30/11/2026, **recette r4 : 4,00/5**, 16/16 valides, aucun faux calcul : seuil atteint (`docs/recette/NOTES-r4.md`). Prochaines sessions : **S07d** (`docs/sessions/S07d.md`, chiffre 1 et surlignage), puis **S08** (`docs/sessions/S08.md`, génération par API sans dépense), puis **S08b** (comparaison payée)._
+_Dernière mise à jour : 30/11/2026, après **S07d** (chiffre 1 lisible, surlignage par étape, petits défauts de rendu). Recette r4 : **4,00/5**, 16/16 valides, aucun faux calcul : seuil atteint (`docs/recette/NOTES-r4.md`). Prochaine session : **S08** (`docs/sessions/S08.md`, génération par API sans dépense), puis **S08b** (comparaison payée)._
 
 
 
@@ -106,6 +106,13 @@ _Dernière mise à jour : 30/11/2026, **recette r4 : 4,00/5**, 16/16 valides, au
   - Recette sans captures : **avant 16/16 valides, 16 corrections automatiques ; après 14/16 valides, 16 corrections** (mêmes corrections). Les polices et la coupure n'ont rien changé ; les 2 invalides viennent de la nouvelle règle des superpositions déclarées.
   - Tests : 298 pytest (2 nouveaux + 5 cas paramétrés de coupure), 184 Vitest (1 nouveau) ; Playwright local, un fichier à la fois : `comparaison` 3/3 (aucun écart de boîte avec Fira), `lecon-exemples` 10/10 (fin de leçon sans carte « À toi » ni fiche dépliée), `lecon-cone` 4/4, `animation` 7/7, `recette` (12) 2/2.
 
+- **S07d — Chiffre « 1 » lisible et surlignage par étape** :
+  - Chiffres : le « 1 » de Shadows Into Light Two et de Kalam se lisait « l ». Leurs chiffres sont maintenant dessinés avec **Handlee** (à 90 %, trait fin comme Shadows) et **Patrick Hand** (même graisse que Kalam, réduite aux chiffres : 12 Ko), polices OFL dont le 1 a un nez ; seconde `@font-face` de même famille limitée à `U+0030-0039` (`fonts.css`), chargée par `loadFonts()`. Caveat (1 avec nez) et Lexend inchangées. Le validateur mesure aussi ces glyphes (`DIGIT_FONT_FILES`, `metrics.py`) : tous plus étroits que la largeur maximale déjà retenue, la mesure ne change pas.
+  - **Surlignage effacé à la fin de son étape** (question et solution comprises) : lecteur (`endStep` de `state.ts`, au passage à l'étape suivante ou en fin de leçon, jamais au milieu d'un mouvement), rejeu du validateur (`Frame.highlights` de `timeline.py`, bande retirée aussi quand son élément est effacé), phrase du § 5 de `PROMPT_SCENARIO.md` et tableau des actions de `SCENARIO.md` (index inchangé).
+  - Rendu : une `line` en pointillés ou posée sur un repère (tangente de 06, asymptotes) est tracée droite, sans tremblé ; un aplat sur un repère (`polygon` avec `on` et `fill`) passe sous les droites et courbes de ce repère (segment d'« Offre + taxe » qui transparaissait à travers le rectangle État, 14). Cassure de la courbe de glycémie (16) : pas un défaut du lecteur (échantillonnage correct), la fonction du scénario a un angle en t = 4,5 (voir « Reste de S07d »).
+  - Recette sans captures : **16/16 valides, 16 corrections automatiques avant et après** (rapports identiques).
+  - Tests : 302 pytest (4 nouveaux), 187 Vitest (3 nouveaux) ; Playwright local, un fichier à la fois : `chiffres` 1/1 (nouveau, capture `e2e/captures/chiffres.png`), `lecon-cone` 4/4, `lecteur` 25/25, `moteurs` 2/2, `recette` (06, 14) 3/3.
+
 ## Reste de S01
 - **`docker compose up` pas vérifié** : Docker Desktop répondait « 500 Internal Server Error » à toute requête sur la machine de dev pendant la session. À vérifier par Redouane après redémarrage de Docker Desktop (http://localhost:3000 doit afficher « API : ok »). Le lancement sans Docker, lui, a été vérifié (page rendue dans Edge : « API : ok », titre « Griboard », favicon).
 
@@ -146,12 +153,15 @@ _Dernière mise à jour : 30/11/2026, **recette r4 : 4,00/5**, 16/16 valides, au
   - 15, étapes 5 et 8 : `ru_t` « Royaume-Uni » mesure 214,7 px (police la plus large) dans un cadre `ru` de 210 px ; `m_ru_t` pareil. Piste : cadre de 240 px ou texte en taille `s`.
 - Symboles absents de Fira (`\top`, `\star`, `\setminus`, `\vdots`, `\ddots`, `\triangle`, `\checkmark`) : dessinés par MathJax avec une police de secours ; boîte estimée prudente (0,6 × 0,95 em). `\top` sert à la rétropropagation (10) : à regarder sur la capture r4.
 - Poids de la page : la police Fira et ses plages (~2 Mo de JS non compressé) remplacent la police TeX de MathJax 3 ; pas mesuré finement. Piste si besoin : charger `math.ts` à la demande.
-- Le surlignage reste jusqu'à la fin de la leçon (règle du format) : deux lignes surlignées en même temps en fin de leçon (01) restent possibles. Voir « À décider ».
 - Un surlignage sur un dessin (cercle, flèche, groupe : 10, 13, 15, 16) ne dessine rien (seuls texte, liste et formule sont surlignés).
 
+## Reste de S07d
+- **Courbe à angle vif (16)** : `max(t − 4.5, 0)·exp(…)` fait sauter la pente de −0,06 à −1,08 en t = 4,5 ; c'est le contenu. Piste pour le prompt (S08 ou recette suivante) : une courbe physiologique se raccorde en douceur (pas de `max(x − a, 0)` au démarrage d'une bosse, ou une forme `u²·exp(…)` dont la pente part de 0).
+- Handlee a un nom réservé (RFN) : le fichier est servi **tel quel** (non réduit) ; Patrick Hand (sans RFN) est réduite aux chiffres.
+- Au choix si besoin : Caveat garde ses chiffres (1 avec nez) ; Lexend aussi.
+
 ## Prochaine session
-- **S07d** (`docs/sessions/S07d.md`) : chiffre « 1 » distinct de « l » dans l'écriture manuscrite, surlignage effacé à la fin de son étape, petits défauts de rendu.
-- Puis **S08** (`docs/sessions/S08.md`) : adaptateurs, reprise, cascade, génération progressive, journal, file, CLI `generer`/`comparer`, sans dépense.
+- **S08** (`docs/sessions/S08.md`) : adaptateurs, reprise, cascade, génération progressive, journal, file, CLI `generer`/`comparer`, sans dépense.
 - Puis **S08b** : comparaison payée des modèles (15 $), captures notées dans le chat.
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13).
 
@@ -176,9 +186,9 @@ _Dernière mise à jour : 30/11/2026, **recette r4 : 4,00/5**, 16/16 valides, au
 - S07b : la barre de réponse s'ouvre toujours à chaque pause (une croix la ferme) ; sur téléphone, réduire le tableau pour la barre lui fait perdre ≈ 25 % de sa hauteur : à juger sur un vrai appareil.
 - Réécriture du scénario par la correction automatique : la suggestion « use zone `x` » ne vérifie pas l'ordre de lecture des autres zones (seulement celle d'où vient le texte).
 
-- S07c : un surlignage reste-t-il jusqu'à la fin de la leçon (règle actuelle) ou s'efface-t-il à la fin de son étape ? (la note r3 relève deux lignes surlignées en même temps en fin de leçon, 01)
 - S07c : fiche collée repliée dès la fin du temps qui la dessine ; en mode pas à pas, elle se replie donc à l'arrêt de fin de temps (un clic la rouvre).
 - S07c : le prompt (v4) peut citer la règle « une superposition déclarée ne laisse jamais un trait traverser un texte ».
+- S07d : chiffres de Shadows en Handlee et de Kalam en Patrick Hand (capture `web/e2e/captures/chiffres.png`) : à juger à l'œil ; aplats d'un repère toujours sous ses courbes (règle proposée, sans exception dans les 16 scénarios).
 
 ## Tranché après S05 (voir `docs/DECISIONS.md`)
 - Pendant une question, les mouvements s'arrêtent et reprennent après la réponse (gardé).
