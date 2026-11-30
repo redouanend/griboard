@@ -99,3 +99,15 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Recette sans captures : 16/16 valides, 16 corrections avant et après.
 - Tests : 302 pytest, 187 Vitest ; Playwright local 35/35 (chiffres, lecon-cone, lecteur, moteurs, recette 06 et 14).
 - Écarts : cassure de 16 non corrigée (contenu, hors périmètre).
+
+## S08 — 30/11/2026 — Génération par API, sans dépense (Claude Code)
+- Adaptateurs réels derrière `CallLimiter` : Anthropic (SDK officiel, cache du prompt système, effort), Gemini (REST, niveau de réflexion), OpenRouter (Mistral Large 4, aucune conservation des données) ; une nouvelle tentative sur délai dépassé avant le 1er morceau ; fournisseur simulé.
+- Registre des modèles en configuration (`api/config/modeles.toml`, prix datés et sourcés sur les pages officielles du 30/11/2026), rôles dans `.env`.
+- File à priorités avec place dans la file, limites par minute avec part réservée (Anthropic × 0,5), une génération par élève.
+- Boucle : premier jet, validation, reprises ciblées (2 au plus), cascade, étape retirée ou arrêt propre ; génération progressive en SSE (`POST /generation/lecon`).
+- Journal des appels (table `llm_calls`, migration 0001 ; JSONL en CLI), coût par leçon et par minute.
+- CLI `generer`, `comparer` (garde-fou de budget, reprise), `rapport`, `ping` ; `recette.ps1 -Dossier`.
+- Ping des clés : Anthropic, Gemini, OpenRouter ok (< 0,0002 $ au total).
+- Tests : 359 pytest (57 nouveaux).
+- Écarts : Gemini et OpenRouter appelés en REST (httpx2, le client du SDK Anthropic) plutôt qu'avec leurs SDK ; Gemini 3.8 Flash en réflexion LOW (MINIMAL refusé par ce modèle) ; `greenlet` ajouté (SQLAlchemy asynchrone n'avait jamais été importé) ; scénarios enregistrés au format brut (la version corrigée sérialisée ne se revalide pas toujours).
+

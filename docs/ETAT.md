@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 30/11/2026, après **S07d** (chiffre 1 lisible, surlignage par étape, petits défauts de rendu). Recette r4 : **4,00/5**, 16/16 valides, aucun faux calcul : seuil atteint (`docs/recette/NOTES-r4.md`). Prochaine session : **S08** (`docs/sessions/S08.md`, génération par API sans dépense), puis **S08b** (comparaison payée)._
+_Dernière mise à jour : 30/11/2026, après **S08** (génération par API : adaptateurs, reprises, cascade, génération progressive, journal des coûts, file à priorités, CLI `generer` / `comparer`, sans dépense ; clés vérifiées). Prochaine session : **S08b** (comparaison payée des modèles, 15 $, mode d'emploi : `docs/GENERATION.md`)._
 
 
 
@@ -113,6 +113,18 @@ _Dernière mise à jour : 30/11/2026, après **S07d** (chiffre 1 lisible, surlig
   - Recette sans captures : **16/16 valides, 16 corrections automatiques avant et après** (rapports identiques).
   - Tests : 302 pytest (4 nouveaux), 187 Vitest (3 nouveaux) ; Playwright local, un fichier à la fois : `chiffres` 1/1 (nouveau, capture `e2e/captures/chiffres.png`), `lecon-cone` 4/4, `lecteur` 25/25, `moteurs` 2/2, `recette` (06, 14) 3/3.
 
+- **S08 — Génération par API (sans dépense)** (mode d'emploi : `docs/GENERATION.md`) :
+  - Adaptateurs dans `api/app/providers/`, tous derrière `CallLimiter` : **Anthropic** (SDK officiel `anthropic` 2.14, prompt système en cache, 2e point de cache sur le dernier tour du modèle pendant les reprises, `output_config.effort`, refus → erreur), **Gemini** (REST `streamGenerateContent?alt=sse`, `thinkingConfig.thinkingLevel`, parties « pensée » ignorées), **OpenRouter** (Mistral Large 4 `mistralai/mistral-large-4-0`, `provider.data_collection = deny`, `zdr = true`, fournisseur Mistral seul ; route UE par `OPENROUTER_BASE_URL`, offre Business), **simulé** (`--simule`, `LLM_PROVIDER=simule`). Chaque réponse rend texte, jetons (entrée, cache lu, cache écrit, sortie, réflexion), délai avant le 1er jeton, durée. **Une seule nouvelle tentative** sur délai dépassé avant le 1er morceau (`LLM_FIRST_CHUNK_TIMEOUT_S`) ; 429/5xx comme avant.
+  - **Registre des modèles** `api/config/modeles.toml` : haiku (`claude-haiku-5-5`, effort bas), sonnet, opus, gemini-flash (`gemini-3.8-flash`, LOW : MINIMAL refusé par ce modèle), gemini-flash-lite (`gemini-3.1-flash-lite`, MINIMAL), mistral-large ; prix relevés le 30/11/2026 sur les pages officielles (source dans le fichier) ; cascade `cascade` = haiku → sonnet. Rôles `ROLE_SCENARIO`, `ROLE_ESCALADE`, `ROLE_ECHANGES`, `CASCADE_MODE` (`reprises` | `premiere_erreur` | `non`), `MAX_REPRISES`.
+  - **Limiteur** (`limits.py`) : file à priorités (`PriorityGate` : échanges > leçon regardée > voix > bibliothèque, place dans la file signalée), fenêtre par minute (requêtes, jetons d'entrée et de sortie ; Anthropic 4 000 / 2 M / 400 k × `ANTHROPIC_SHARE` = 0,5), estimation réservée puis remplacée par l'usage réel. Une génération active par élève (`GENERATIONS_PER_STUDENT`, 409 sinon).
+  - **Boucle** `api/app/generation/` : premier jet → extraction du JSON → validation complète → reprises ciblées (gabarit de `PROMPT_REPRISE.md`, étapes fautives ou en-tête, fusion par `id`) → cascade (motif noté) → étape retirée si rien n'en dépend, sinon arrêt propre à l'étape précédente (« partielle »). Les scénarios enregistrés restent au format écrit par le modèle (les corrections sont refaites à chaque validation) ; la version corrigée n'est renvoyée que dans la conversation de reprise.
+  - **Génération progressive** : `POST /generation/lecon` (SSE : `wait`, `header`, `step`, `plan`, `end`) ; chaque étape validée seule dès qu'elle est complète, reprise d'une seule étape pendant que la suite s'écrit.
+  - **Journal des appels** : table `llm_calls` (migration Alembic `0001`), un enregistrement par appel (leçon, rôle, modèle, essai, jetons, coût, délais, issue, motif d'escalade) ; en CLI, `journal.jsonl`. Coût par leçon et par minute (durée estimée sans voix).
+  - **CLI** : `generer`, `comparer` (un dossier par modèle `NN-<nom>.json`, `etat.json`, `RAPPORT.md`, `SYNTHESE.md` ; garde-fou de budget avant chaque appel ; reprise sans refaire), `rapport --dossier`, `ping`. `scripts/recette.ps1 -Dossier <dossier>` : l'API sert ce dossier, captures dans `web/e2e/captures/<nom>` (`RECETTE_CAPTURES`).
+  - **Ping des clés (30/11/2026)** : Anthropic ok (0,000004 $), Gemini ok (0,000003 $), OpenRouter ok (0,000126 $). Aucun autre appel réel.
+  - Dépendances : `anthropic`, `httpx2` (client HTTP du SDK, réutilisé pour Gemini et OpenRouter), `greenlet` (SQLAlchemy asynchrone, manquait), `aiosqlite` (tests).
+  - Tests : **359 pytest** (57 nouveaux : adaptateurs, file, limites, boucle, progressive, journal, budget, comparaison, route SSE, CLI) ; `comparer --simule` et `generer --simule` vérifiés de bout en bout.
+
 ## Reste de S01
 - **`docker compose up` pas vérifié** : Docker Desktop répondait « 500 Internal Server Error » à toute requête sur la machine de dev pendant la session. À vérifier par Redouane après redémarrage de Docker Desktop (http://localhost:3000 doit afficher « API : ok »). Le lancement sans Docker, lui, a été vérifié (page rendue dans Edge : « API : ok », titre « Griboard », favicon).
 
@@ -160,14 +172,21 @@ _Dernière mise à jour : 30/11/2026, après **S07d** (chiffre 1 lisible, surlig
 - Handlee a un nom réservé (RFN) : le fichier est servi **tel quel** (non réduit) ; Patrick Hand (sans RFN) est réduite aux chiffres.
 - Au choix si besoin : Caveat garde ses chiffres (1 avec nez) ; Lexend aussi.
 
+## Reste de S08
+- Pas de reprise de l'en-tête seul en génération progressive (un en-tête invalide fait passer au modèle suivant) ; une reprise d'étape qui renverrait l'en-tête est ignorée (l'en-tête est déjà montré).
+- Taille du prompt en vrais jetons (`count_tokens`) toujours pas mesurée (appel non autorisé en S08) : à lire dans le journal de S08b (`cache_write_tokens` du premier appel).
+- Jetons de réflexion d'Anthropic comptés dans la sortie (l'API ne les sépare pas) ; Gemini et OpenRouter les séparent.
+- Mistral sur OpenRouter : pas de prix de cache publié, cache compté au prix d'entrée (prudent). Route UE seulement avec l'offre Business d'OpenRouter.
+- Le lecteur web ne consomme pas encore `/generation/lecon` (à brancher avec l'accueil et les crédits).
+- `Report.full()` (endpoint de validation) sérialise avec `exclude_defaults` : un champ mis explicitement à sa valeur par défaut (ex. `x1: 0` d'une flèche) disparaît ; la boucle de génération ne s'en sert pas (scénarios bruts gardés), à revoir si le lecteur en dépend.
+
 ## Prochaine session
-- **S08** (`docs/sessions/S08.md`) : adaptateurs, reprise, cascade, génération progressive, journal, file, CLI `generer`/`comparer`, sans dépense.
-- Puis **S08b** : comparaison payée des modèles (15 $), captures notées dans le chat.
-- Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13).
+- **S08b** : comparaison payée (15 $) avec `cli comparer` (commandes dans `docs/GENERATION.md`), captures par `scripts/recette.ps1 -Dossier`, notation dans le chat par un correcteur indépendant.
+- Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13) ; le rôle `echanges` du registre attend S12.
 
 ## Reste (voir `docs/PLAN.md`)
 - Sessions S05b, S05c, puis S06 à S35 (blocs C à L), tous dans le premier prototype.
-- Prévu dans le module fournisseurs, pas encore fait : limiteur par jetons par minute (S08), file à priorités et limiteur partagé Redis (bloc L) ; point d'accroche : `CallLimiter._slot()`.
+- Prévu dans le module fournisseurs, pas encore fait : limiteur partagé Redis (bloc L) ; point d'accroche : `CallLimiter._slot()` (file à priorités et limites par minute faites en S08, par processus).
 - **Fluidité sur téléphone** à mesurer sur un vrai appareil (voir « Reste de S06 ») ; si elle manque : mettre à jour directement les attributs SVG des dessins liés (sans React) et mesurer sur toute la durée d'un mouvement plutôt que sur une demi-seconde.
 - Lecteur : pas de contrôle navigateur des dessins (même géométrie des deux côtés ; le validateur contrôle leur trajectoire) ; Gribou (`point`) ignoré jusqu'en S14.
 - Le validateur place un texte ancré avec les valeurs « statiques » (départ + `set`) ; le lecteur le déplace ensuite avec son ancre. Si un texte est dessiné pendant qu'une variable bouge, sa boîte prévue part de ces valeurs statiques (pas de cas dans les exemples).
@@ -189,6 +208,9 @@ _Dernière mise à jour : 30/11/2026, après **S07d** (chiffre 1 lisible, surlig
 - S07c : fiche collée repliée dès la fin du temps qui la dessine ; en mode pas à pas, elle se replie donc à l'arrêt de fin de temps (un clic la rouvre).
 - S07c : le prompt (v4) peut citer la règle « une superposition déclarée ne laisse jamais un trait traverser un texte ».
 - S07d : chiffres de Shadows en Handlee et de Kalam en Patrick Hand (capture `web/e2e/captures/chiffres.png`) : à juger à l'œil ; aplats d'un repère toujours sous ses courbes (règle proposée, sans exception dans les 16 scénarios).
+
+- **S08b** : énoncés de la présélection (proposé : 01, 02, 04, 06, 09, 10, 12, 15 ; Opus sur 02, 06, 10, 15). Estimation (prompt ≈ 14 000 jetons en cache, sortie moyenne de la recette ≈ 5 000 jetons + 30 % de reprises, réflexion non comptée) : haiku 0,03 $, cascade ≈ 0,20 $ (25 % d'escalades), sonnet 0,57 $, opus (4 énoncés) 0,60 $, gemini-flash 0,21 $, gemini-flash-lite 0,08 $, mistral-large 0,19 $ : ≈ 1,9 $ ; prévoir 2 à 3 × pour la réflexion et le tokenizer Claude (≈ 4 à 6 $), puis les 16 énoncés pour les finalistes dans le reste des 15 $.
+- Mode de cascade par défaut : `reprises` (Haiku a ses 2 reprises avant Sonnet) ou `premiere_erreur` (plus rapide pour l'élève, plus cher) : à trancher avec les chiffres de S08b.
 
 ## Tranché après S05 (voir `docs/DECISIONS.md`)
 - Pendant une question, les mouvements s'arrêtent et reprennent après la réponse (gardé).
