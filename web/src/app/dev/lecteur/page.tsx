@@ -10,7 +10,7 @@ import type { BoxIssue } from "@/lib/board/check";
 import type { Perf, PlayerControl } from "@/lib/board/Player";
 import { SPEEDS } from "@/lib/board/speeds";
 import type { Prepared } from "@/lib/board/prepared";
-import { DEFAULT_FONT, FONTS, clearWidths } from "@/lib/board/fonts";
+import { DEFAULT_FONT, FONTS, clearWidths, loadFonts } from "@/lib/board/fonts";
 import { EXAMPLES } from "@/lib/lesson/examples";
 import type { Scenario } from "@/lib/scenario/types";
 
@@ -62,7 +62,7 @@ export default function Lecteur() {
     const update = () => setDeviceDark(mq.matches);
     update();
     mq.addEventListener("change", update);
-    Promise.all(FONTS.map((f) => document.fonts.load(`32px "${f.family}"`))).then(() => {
+    loadFonts().then(() => {
       clearWidths();
       setFontsReady(true);
     });

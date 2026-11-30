@@ -59,10 +59,28 @@ export function initialValues(header: Header): Env {
   return values;
 }
 
+/** End of a step (validator's replay too): the "À toi" box goes away, and so do the
+ * highlight bands (a band draws the eye to the moment, not to the rest of the lesson). */
+function endStep(els: Map<string, ElState>): void {
+  for (const e of els.values()) {
+    if (e.isAsk) els.delete(e.id);
+    else e.hl = null;
+  }
+}
+
+/** Drawing order of an element: a filled area on a plot (polygon `on` an axes) goes just above
+ * its axes, under the lines and curves of the plot, so they never show through its
+ * translucent fill (areas of a graph, 14 in the r4 review); areas keep their own order. */
+function underCurves(el: Element, els: Map<string, ElState>, order: number): number {
+  if (el.type !== "polygon" || !el.on || !el.fill) return order;
+  const ax = els.get(el.on);
+  return ax ? ax.order + (order + 1) / 1e6 : order;
+}
+
 /** State of the board at `pos`; solutions are played only for the steps in `shown`. The
  * variables come from `tracks` (vars.ts), built from the same lesson and `shown`. `ended`: the
- * lesson is over, so its last step is too (its "À toi" box goes away, as in the validator's
- * replay). */
+ * lesson is over, so its last step is too (its "À toi" box and its bands go away, as in the
+ * validator's replay). */
 export function stateAt(
   scenario: Scenario,
   lesson: Segment[],
@@ -81,8 +99,8 @@ export function stateAt(
     const seg = lesson[i];
     if (!isPlayed(seg, shown)) continue;
     if (seg.step !== lastStep) {
-      // end of the previous step: its "À toi" box goes away
-      for (const e of els.values()) if (e.isAsk) els.delete(e.id);
+      // end of the previous step: its "À toi" box and its highlight bands go away
+      endStep(els);
       lastStep = seg.step;
       if (scenario.steps[seg.step].board) {
         board++;
@@ -100,7 +118,7 @@ export function stateAt(
             el: act.el,
             isAsk: false,
             board,
-            order: order++,
+            order: underCurves(act.el, els, order++),
             seg: i,
             draw: p,
             fade: !!act.fade,
@@ -143,7 +161,7 @@ export function stateAt(
       }
     }
   }
-  if (ended) for (const e of els.values()) if (e.isAsk) els.delete(e.id);
+  if (ended) endStep(els);
   const seg = lesson[pos.seg];
   return {
     board: Math.max(0, board),

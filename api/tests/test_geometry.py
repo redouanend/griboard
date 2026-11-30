@@ -97,6 +97,23 @@ def test_text_is_measured_with_the_widest_font():
     assert SIZES_PX == {"s": 24, "m": 32, "l": 44, "xl": 60}
 
 
+def test_digits_are_measured_with_the_digit_fonts_too():
+    """The board draws digits with Handlee (90 %) or Patrick Hand where the font's 1 looks
+    like l: their glyphs must never be wider than what the validator measured."""
+    from fontTools.ttLib import TTFont
+
+    from app.scenario.metrics import DIGIT_FONT_FILES, FONTS_DIR
+
+    widths = _fonts().widths
+    for name, scale in DIGIT_FONT_FILES:
+        font = TTFont(FONTS_DIR / name, lazy=True)
+        cmap, hmtx, upem = font.getBestCmap(), font["hmtx"], font["head"].unitsPerEm
+        for ch in "0123456789":
+            assert widths[ord(ch)] >= hmtx[cmap[ord(ch)]][0] / upem * scale - 1e-9
+        font.close()
+    assert widths[ord("0")] >= 0.644 * 0.9  # Handlee's 0, the widest of its digits
+
+
 def test_long_text_wraps_inside_its_width():
     one = measure_text("une phrase assez longue pour passer à la ligne", 32)
     wrapped = measure_text("une phrase assez longue pour passer à la ligne", 32, 300)
@@ -142,6 +159,33 @@ def test_clock_sweeps_its_range_and_later_beats_see_every_value():
     assert {dict(env)["t"] for f in s3 for env in f.envs} == {10.5}  # set fixes the value
     assert any("ask:s3" in f.visible for f in s3)
     assert not any("ask:s3" in f.visible for f in timeline.frames if f.step == 3)
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_highlight_band_ends_with_its_step(name):
+    scenario = validate_scenario(ex(name)).scenario
+    timeline = replay(scenario)
+    seen = 0
+    for f in timeline.frames:
+        step = scenario.steps[f.step]
+        beats = list(step.beats) + (list(step.question.solution) if step.question else [])
+        own = {a.id for b in beats for a in b.do if a.do == "highlight"}
+        assert set(f.highlights) <= own, (f.step, f.beat, f.highlights)  # none left from before
+        seen += bool(f.highlights)
+    assert seen  # the examples do highlight
+    # erasing the element (or its engine) removes its band at once
+    raw = ex(name)
+    beats = [
+        (i, b)
+        for i, s in enumerate(raw["steps"])
+        for b in s["beats"] + s.get("question", {}).get("solution", [])
+    ]
+    step, hl_beat, hl = next(
+        (i, b, a["id"]) for i, b in beats for a in b.get("do", []) if a["do"] == "highlight"
+    )
+    hl_beat["do"].append({"do": "erase", "ids": [hl.split(".")[0]]})
+    frames = [f for f in replay(validate_scenario(raw).scenario).frames if f.step == step]
+    assert any(hl in f.highlights for f in frames) and hl not in frames[-1].highlights
 
 
 # --- Broken cases ---------------------------------------------------------------------------------

@@ -213,7 +213,10 @@ export function shapeParts(el: Element, env: Env, axesOf: AxesOf): Part[] {
     case "arrow": {
       const a = toBoard(v(el.x1 ?? 0), v(el.y1 ?? 0));
       const b = toBoard(v(el.x2 ?? 0), v(el.y2 ?? 0));
-      const out = [line([a, b])];
+      // a dashed line, or a line on a plot (tangent, asymptote), is drawn ruler-straight: no
+      // hand-drawn wobble (no `pts`), it is a mathematical object, not a sketch
+      const straight = el.type === "line" && (!!el.dash || !!el.on);
+      const out = [straight ? base(polyLen([a, b]), polyD([a, b])) : line([a, b])];
       if (el.type === "arrow" && el.style === "force") {
         const w = el.width ?? 3;
         const h1 = solidHead(a[0], a[1], b[0], b[1], w);

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { Theme } from "@/lib/board/Board";
 import type { BoxIssue } from "@/lib/board/check";
-import { DEFAULT_FONT, FONTS } from "@/lib/board/fonts";
+import { DEFAULT_FONT, FONTS, loadFonts } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import { stateAt } from "@/lib/board/state";
 import { buildLesson } from "@/lib/board/timing";
@@ -40,7 +40,7 @@ export default function Moteurs() {
       const police = p.get("police");
       if (police && FONTS.some((f) => f.key === police)) setFontKey(police);
     });
-    Promise.all(FONTS.map((f) => document.fonts.load(`32px "${f.family}"`))).then(() => setFontsReady(true));
+    loadFonts().then(() => setFontsReady(true));
     (async () => {
       const raw = await (await fetch("/api/scenario/vitrine/moteurs")).json();
       const res = await fetch("/api/scenario/preparer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(raw) });

@@ -91,3 +91,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Recette sans captures : 16 corrections avant et après ; 16/16 valides avant, 14/16 après (10 et 15 : défauts réels jusque-là masqués par une déclaration).
 - Tests : 298 pytest, 184 Vitest ; Playwright local 26/26 (comparaison, lecon-exemples, lecon-cone, animation, recette 12) ; CI verte.
 - Écarts : critère « 16 scénarios restent valides » non tenu (10 et 15, à corriger dans le chat, scénarios hors périmètre) ; un surlignage reste jusqu'à la fin de la leçon (règle du format inchangée, mise à décider).
+
+## S07d — 30/11/2026 — Chiffre « 1 » lisible et surlignage par étape (Claude Code)
+- Chiffres : « 1 » de Shadows et de Kalam confondu avec « l » (défaut le plus fréquent de r4). Chiffres dessinés avec Handlee (90 %) pour Shadows et Patrick Hand (réduite aux chiffres) pour Kalam, par une `@font-face` de même famille limitée à 0-9 ; le validateur mesure ces glyphes aussi (`DIGIT_FONT_FILES`), sans changement de mesure.
+- Surlignage effacé à la fin de son étape : lecteur (`state.ts`), rejeu du validateur (`Frame.highlights`), prompt § 5 et `SCENARIO.md`.
+- Rendu : droite en pointillés ou sur un repère tracée droite ; aplat d'un repère sous ses courbes. Cassure de la courbe 16 : vient de la fonction du scénario (noté pour le prompt).
+- Recette sans captures : 16/16 valides, 16 corrections avant et après.
+- Tests : 302 pytest, 187 Vitest ; Playwright local 35/35 (chiffres, lecon-cone, lecteur, moteurs, recette 06 et 14).
+- Écarts : cassure de 16 non corrigée (contenu, hors périmètre).

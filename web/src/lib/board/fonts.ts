@@ -13,6 +13,12 @@ export const FONTS: BoardFont[] = [
 ];
 export const DEFAULT_FONT = FONTS[0];
 
+/** Loads every board font, digit faces included (a face limited by unicode-range is only
+ *  fetched when the sample text has one of its characters). */
+export function loadFonts(): Promise<unknown> {
+  return Promise.all(FONTS.map((f) => document.fonts.load(`32px "${f.family}"`, "Aa 0123456789")));
+}
+
 export const BRAND = "#0E8C96"; // turquoise of the felt pen tip
 export const INK = { light: "#27323A", dark: "#E6ECEE" }; // default ink (no color given)
 export const BOARD_BG = { light: "#FAFAF7", dark: "#1E232A" };
