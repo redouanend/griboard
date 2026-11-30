@@ -93,3 +93,17 @@ source = "https://openrouter.ai/mistralai/mistral-large-4-0"
 # A cascade: the first model writes, the validator judges, the next one takes over on failure.
 [cascades.cascade]
 models = ["haiku", "sonnet"]
+
+# A duo (S08c): the architect writes the scene plan (docs/PROMPT_PLAN.md), the executor writes
+# the JSON (docs/PROMPT_EXECUTANT.md). strategie: "etapes" (one executor call per plan step,
+# the first step does not wait for the whole plan) or "bloc" (one call after the whole plan).
+# Usable as a model name in `cli comparer` / `cli generer`.
+[duos.duo]
+architecte = "sonnet"
+executant = "haiku"
+strategie = "etapes"
+
+[duos.duo-opus]
+architecte = "opus-bas"
+executant = "haiku"
+strategie = "etapes"

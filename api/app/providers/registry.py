@@ -85,9 +85,20 @@ def cost(spec: ModelSpec, usage: Usage) -> float:
 
 
 @dataclass(frozen=True)
+class DuoSpec:
+    """Duo mode (S08c): the architect plans, the executor writes the JSON."""
+
+    name: str
+    architect: str
+    executor: str
+    strategy: str = "etapes"  # "etapes" (one executor call per step) or "bloc"
+
+
+@dataclass(frozen=True)
 class Registry:
     models: dict[str, ModelSpec]
     cascades: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    duos: dict[str, DuoSpec] = field(default_factory=dict)
 
     def get(self, name: str) -> ModelSpec:
         try:
@@ -97,9 +108,12 @@ class Registry:
             raise KeyError(f"unknown model {name!r} (known: {known})") from None
 
     def chain(self, name: str) -> tuple[str, ...]:
-        """The models tried in order for `name`: a cascade, or one model."""
+        """The models tried in order for `name`: a cascade, or one model (a duo: architect
+        then executor)."""
         if name in self.cascades:
             return self.cascades[name]
+        if name in self.duos:
+            return (self.duos[name].architect, self.duos[name].executor)
         self.get(name)
         return (name,)
 
@@ -140,7 +154,16 @@ def parse(data: dict) -> Registry:
             if m not in models:
                 raise ValueError(f"cascade {name!r}: unknown model {m!r}")
         cascades[name] = chain
-    return Registry(models, cascades)
+    duos = {}
+    for name, raw in data.get("duos", {}).items():
+        for role in ("architecte", "executant"):
+            if raw[role] not in models:
+                raise ValueError(f"duo {name!r}: unknown model {raw[role]!r}")
+        strategy = raw.get("strategie", "etapes")
+        if strategy not in ("etapes", "bloc"):
+            raise ValueError(f"duo {name!r}: unknown strategy {strategy!r}")
+        duos[name] = DuoSpec(name, raw["architecte"], raw["executant"], strategy)
+    return Registry(models, cascades, duos)
 
 
 def load(path: Path | None = None) -> Registry:

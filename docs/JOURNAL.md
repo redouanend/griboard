@@ -111,3 +111,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Tests : 359 pytest (57 nouveaux).
 - Écarts : Gemini et OpenRouter appelés en REST (httpx2, le client du SDK Anthropic) plutôt qu'avec leurs SDK ; Gemini 3.8 Flash en réflexion LOW (MINIMAL refusé par ce modèle) ; `greenlet` ajouté (SQLAlchemy asynchrone n'avait jamais été importé) ; scénarios enregistrés au format brut (la version corrigée sérialisée ne se revalide pas toujours).
 
+## S08c — 01/12/2026 — Duo architecte / exécutant, sans dépense (Claude Code)
+- Mode `duo` : l'architecte (Sonnet moyen ; Opus bas pour `duo-opus`) écrit le plan de scène en streaming, découpé au fil de l'eau ; l'exécutant (Haiku bas) écrit le JSON. Stratégie `etapes` gardée (en-tête + étape 1 dès la section « ÉTAPE 1 », puis un appel par étape en cache) ; `bloc` disponible.
+- Reprises côté exécutant avec le plan de l'étape, escalade de l'étape à l'architecte, puis retrait / arrêt comme en S08 ; `header.plan` tenu par le code.
+- Registre `[duos.*]`, réglages `GENERATION_MODE`, `ROLE_ARCHITECTE`, `ROLE_EXECUTANT`, `DUO_STRATEGIE` ; route et CLI (`generer`, `comparer`) ; plan gardé en `NN-<nom>.plan.md` ; coûts et délais séparés par rôle.
+- Mesure simulée : 1re étape 13 à 25 s plus tôt en `etapes` qu'en `bloc`.
+- Ping ok (≈ 0,00016 $). Tests : 380 pytest (21 nouveaux).
+- Écarts : `re.compile` interdit par la garde anti-`eval` (motifs en chaînes) ; rythme du simulateur corrigé (granularité des `sleep` sous Windows) ; aucune modification des prompts.

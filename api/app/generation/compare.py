@@ -8,6 +8,10 @@ in `<out>/<slug>/etat.json`, every call in `<out>/journal.jsonl`. Then a RAPPORT
 Budget guard: an estimate before each call, a clean stop before the budget is exceeded
 (`BudgetExceeded`), the real cost read back from the journal. An interrupted comparison
 resumes without redoing what is in `etat.json`.
+
+Duo mode (S08c): a duo of the registry (`duo`, `duo-opus`) is compared like a model; its scene
+plan is kept next to the scenario (`NN-<nom>.plan.md`), its costs are split between the
+architect and the executor, and the plan delays are noted.
 """
 
 import json
@@ -18,10 +22,11 @@ from pathlib import Path
 from typing import Any
 
 from app.generation.budget import Budget, BudgetExceeded
+from app.generation.duo import DuoGenerator, DuoResult
 from app.generation.journal import JsonlJournal
 from app.generation.loop import GenerationResult, Generator, LLMFor
 from app.generation.prompts import LessonRequest
-from app.providers.registry import ModelSpec, Registry
+from app.providers.registry import DuoSpec, ModelSpec, Registry
 from app.scenario import recette
 
 MODES = {"mon exercice": "exercise", "une notion": "notion", "mon examen": "exam"}
@@ -49,12 +54,19 @@ class LessonFigures:
     first_step_s: float
     total_s: float
     model: str
+    # duo mode (absent from the etat.json of earlier runs)
+    architect_cost_usd: float = 0.0
+    executor_cost_usd: float = 0.0
+    plan_first_step_s: float = 0.0  # section « ÉTAPE 1 » of the plan complete
+    plan_s: float = 0.0  # whole plan received
+    escalations: list[str] = field(default_factory=list)
 
 
 @dataclass
 class Target:
     name: str
     chain: list[ModelSpec]
+    duo: DuoSpec | None = None
 
     @property
     def slug(self) -> str:
@@ -62,7 +74,9 @@ class Target:
 
 
 def targets(registry: Registry, names: list[str]) -> list[Target]:
-    return [Target(n, [registry.get(m) for m in registry.chain(n)]) for n in names]
+    return [
+        Target(n, [registry.get(m) for m in registry.chain(n)], registry.duos.get(n)) for n in names
+    ]
 
 
 def lesson_request(statement: recette.Statement) -> LessonRequest:
@@ -80,6 +94,7 @@ def file_name(num: int) -> str:
 
 def figures(num: int, file: str, result: GenerationResult) -> LessonFigures:
     usage = result.usage
+    duo = result if isinstance(result, DuoResult) else None
     return LessonFigures(
         num=num,
         file=file,
@@ -99,6 +114,11 @@ def figures(num: int, file: str, result: GenerationResult) -> LessonFigures:
         first_step_s=result.first_step_s,
         total_s=result.total_s,
         model=result.model,
+        architect_cost_usd=round(duo.architect_cost_usd, 6) if duo else 0.0,
+        executor_cost_usd=round(duo.executor_cost_usd, 6) if duo else 0.0,
+        plan_first_step_s=duo.plan_first_step_s if duo else 0.0,
+        plan_s=duo.plan_s if duo else 0.0,
+        escalations=list(duo.escalations) if duo else [],
     )
 
 
@@ -208,6 +228,12 @@ def render_model_report(folder: Path, target: Target, state: dict[int, LessonFig
     rows = recette.run(folder, captures)
     text = recette.render_report(rows, folder, captures, out)
     chain = " → ".join(f"{m.name} (`{m.id}`)" for m in target.chain)
+    if target.duo is not None:
+        a, e = target.chain
+        chain = (
+            f"architecte {a.name} (`{a.id}`, effort {a.effort or '–'}), exécutant {e.name} "
+            f"(`{e.id}`, effort {e.effort or '–'}), stratégie `{target.duo.strategy}`"
+        )
     lines = [
         "",
         f"## Génération — {target.name}",
@@ -229,6 +255,21 @@ def render_model_report(folder: Path, target: Target, state: dict[int, LessonFig
             f"| {f.repairs} | {esc} | {cut or '–'} | {f.cost_usd:.4f} | {f.minutes:.2f} "
             f"| {per_min} | {f.first_step_s:.1f} | {f.total_s:.1f} |"
         )
+    if target.duo is not None:
+        lines += [
+            "",
+            "Duo : coût par rôle et délais du plan (le plan est gardé dans `NN-<nom>.plan.md`).",
+            "",
+            "| # | $ architecte (plan + escalades) | $ exécutant | Plan : étape 1 prête (s) "
+            "| Plan entier (s) | 1re étape à l'écran (s) | Escalades |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        for f in sorted(state.values(), key=lambda f: f.num):
+            esc = "<br>".join(f.escalations) or "–"
+            lines.append(
+                f"| {f.num} | {f.architect_cost_usd:.4f} | {f.executor_cost_usd:.4f} "
+                f"| {f.plan_first_step_s:.1f} | {f.plan_s:.1f} | {f.first_step_s:.1f} | {esc} |"
+            )
     return text.rstrip() + "\n" + "\n".join(lines) + "\n"
 
 
@@ -251,12 +292,46 @@ def write_reports(
     return summaries
 
 
-def save_lesson(folder: Path, name: str, scenario: dict | None) -> None:
+def save_lesson(folder: Path, name: str, scenario: dict | None, plan: str = "") -> None:
     folder.mkdir(parents=True, exist_ok=True)
+    if plan:
+        (folder / name.replace(".json", ".plan.md")).write_text(
+            plan, encoding="utf-8", newline="\n"
+        )
     if scenario is not None:
         (folder / name).write_text(
             json.dumps(scenario, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n"
         )
+
+
+def make_generator(
+    target: Target,
+    llm_for: LLMFor,
+    journal: Any,
+    budget: Budget | None,
+    max_repairs: int,
+    cascade_mode: str,
+) -> Generator | DuoGenerator:
+    if target.duo is not None:
+        architect, executor = target.chain
+        return DuoGenerator(
+            architect,
+            executor,
+            llm_for=llm_for,
+            journal=journal,
+            max_repairs=max_repairs,
+            strategy=target.duo.strategy,
+            budget=budget,
+        )
+    mode = cascade_mode if len(target.chain) > 1 else "non"
+    return Generator(
+        target.chain,
+        llm_for=llm_for,
+        journal=journal,
+        max_repairs=max_repairs,
+        cascade_mode=mode,
+        budget=budget,
+    )
 
 
 async def compare(
@@ -288,20 +363,15 @@ async def compare(
                 if num not in statements:
                     say(f"{target.name} {num:02d}: énoncé absent de ENONCES.md")
                     continue
-                mode = cascade_mode if len(target.chain) > 1 else "non"
-                generator = Generator(
-                    target.chain,
-                    llm_for=llm_for,
-                    journal=journal,
-                    max_repairs=max_repairs,
-                    cascade_mode=mode,
-                    budget=budget,
+                generator = make_generator(
+                    target, llm_for, journal, budget, max_repairs, cascade_mode
                 )
                 name = file_name(num)
                 result = await generator.run(
                     lesson_request(statements[num]), lesson=f"{target.slug}-{num:02d}"
                 )
-                save_lesson(folder, name, result.scenario)
+                plan = result.plan if isinstance(result, DuoResult) else ""
+                save_lesson(folder, name, result.scenario, plan)
                 state[num] = figures(num, name, result)
                 write_state(folder, state)
                 say(

@@ -4,12 +4,16 @@
   (docs/recette/scenarios/NN-*.json, matched on the statement text), or the `cone` example;
   token counts are estimated (3.2 chars per token, system prompt written to the cache on the
   first call then read), latencies are optional (`ttft_s`, `tokens_per_s`).
+  Duo mode (S08c), told apart by the system prompt: the architect answers a scene plan made
+  from that scenario (`plan_of`), the executor the header + step 1, then the step asked for
+  (or the whole scenario for the `bloc` strategy); an escalation gets the step asked for.
 - `ScriptedLLM` returns scripted replies in order (tests: invalid draft, repair, ...).
 """
 
 import asyncio
 import hashlib
 import json
+import re
 import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
@@ -52,10 +56,14 @@ class _Paced:
         if self.ttft_s:
             await asyncio.sleep(self.ttft_s)
         ttft = time.monotonic() - start
-        for i in range(0, len(text), CHUNK):
+        due = time.monotonic()  # paced on deadlines: sleeps shorter than the clock tick
+        for i in range(0, len(text), CHUNK):  # (~15 ms on Windows) do not add up
             chunk = text[i : i + CHUNK]
             if self.tokens_per_s and i:
-                await asyncio.sleep(rough_tokens(chunk) / self.tokens_per_s)
+                due += rough_tokens(chunk) / self.tokens_per_s
+                delay = due - time.monotonic()
+                if delay > 0:
+                    await asyncio.sleep(delay)
             yield chunk
         yield LLMResponse(
             text,
@@ -83,20 +91,68 @@ def _recette_scenarios() -> tuple[tuple[str, Path], ...]:
     return tuple((s.text, files[s.num]) for s in recette.read_statements() if s.num in files)
 
 
+ARCHITECT_MARK = "Ton rôle ici : l'architecte"  # docs/PROMPT_PLAN.md
+EXECUTOR_MARK = "Mode exécutant"  # docs/PROMPT_EXECUTANT.md
+
+
+def _numbered(text: str) -> dict:
+    """The scenario with steps `s1`, `s2`… (the duo imposes these ids)."""
+    raw = json.loads(text)
+    ids = {s.get("id"): f"s{n}" for n, s in enumerate(raw.get("steps", []), 1)}
+    for s in raw.get("steps", []):
+        s["id"] = ids[s["id"]]
+    for p in raw.get("header", {}).get("plan", []):
+        p["id"] = ids.get(p.get("id"), p.get("id"))
+    return raw
+
+
+def _step(raw: dict, num: int, header: bool = False) -> str:
+    steps = raw["steps"][num - 1 : num]
+    out = {"header": raw["header"], "steps": steps} if header else {"steps": steps}
+    return json.dumps(out, ensure_ascii=False)
+
+
 @dataclass
 class SimulatedLLM(_Paced):
     name: str = "simule"
 
-    def reply_for(self, request: LLMRequest) -> str:
-        first = request.messages[0].content if request.messages else ""
-        if len(request.messages) > 1:
-            return json.dumps({"steps": []})  # a repair: the simulated drafts are valid
+    @staticmethod
+    def scenario_text(first: str) -> str:
         for statement, path in _recette_scenarios():
             if statement and statement in first:
                 return path.read_text(encoding="utf-8")
         from app.scenario.prompt import EXAMPLES_DIR
 
         return (EXAMPLES_DIR / "cone.json").read_text(encoding="utf-8")
+
+    def reply_for(self, request: LLMRequest) -> str:
+        first = request.messages[0].content if request.messages else ""
+        last = request.messages[-1].content if request.messages else ""
+        system = request.system or ""
+        if ARCHITECT_MARK in system or EXECUTOR_MARK in system:
+            return self._duo(system, first, last, len(request.messages))
+        if len(request.messages) > 1:
+            return json.dumps({"steps": []})  # a repair: the simulated drafts are valid
+        return self.scenario_text(first)
+
+    def _duo(self, system: str, first: str, last: str, count: int) -> str:
+        from app.generation.plan import plan_of
+
+        raw = _numbered(self.scenario_text(first))
+        if ARCHITECT_MARK in system:
+            if count == 1:
+                return plan_of(raw)
+            m = re.search(r"l'étape `s(\d+)`", last)  # an escalation
+            return _step(raw, int(m.group(1)) if m else 1, header="avec l'en-tête" in last)
+        if "Écris le scénario entier" in last:
+            return json.dumps(raw, ensure_ascii=False)
+        if "Écris maintenant l'en-tête" in last:
+            return _step(raw, 1, header=True)
+        m = re.search(r"Écris l'étape (\d+)", last)
+        if m:
+            return _step(raw, int(m.group(1)))
+        m = re.search(r"refusé ces étapes : s(\d+)", last)  # a repair: the same step
+        return _step(raw, int(m.group(1)) if m else 1)
 
     async def complete(self, request: LLMRequest) -> LLMResponse:
         return await self._complete(request, self.reply_for(request))
