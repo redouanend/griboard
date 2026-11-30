@@ -248,6 +248,33 @@ def test_declared_overlap_is_accepted():
     assert e.step == "s2" and "declare the overlap" in e.suggest
 
 
+def _declared(raw: dict, drawing: dict, text: str, center: list[float]) -> list:
+    """Draw `drawing` and a text centred on it in step 1, the overlap declared."""
+    draw(raw, 0, drawing)
+    draw(raw, 0, {"type": "text", "id": "t_on", "text": text, "at": {"center": center}})
+    raw["steps"][0].setdefault("overlaps", []).append(
+        {"ids": [drawing["id"], "t_on"], "why": "wanted"}
+    )
+    report = validate_scenario(raw, fix=False)
+    return [e for e in errors(report, "overlap") if set(e.ids) == {drawing["id"], "t_on"}]
+
+
+def test_declared_overlap_never_lets_a_line_cross_a_text():
+    """S07c: "J(w)" was declared on its curve, which crossed it; only a fill may lie under it."""
+    line = {"type": "line", "id": "l_on", "x1": 700, "y1": 820, "x2": 1000, "y2": 820, "width": 3}
+    (e,) = _declared(ex(), line, "J(w)", [850, 820])
+    assert "a line crosses the text" in e.msg and "move the center of `t_on`" in e.suggest
+    assert "engine" not in e.suggest
+
+
+def test_declared_overlap_lets_a_text_sit_in_a_shape():
+    circle = {"type": "circle", "id": "c_on", "cx": 850, "cy": 800, "r": 34, "width": 2}
+    assert _declared(ex(), circle, "x1", [850, 800]) == []
+    filled = {"type": "rect", "id": "r_on", "x": 700, "y": 780, "w": 300, "h": 60,
+              "fill": "#AED6F1", "color": "#1A77B2"}  # fmt: skip
+    assert _declared(ex(), filled, "Royaume", [850, 810]) == []
+
+
 def test_small_collision_is_fixed_and_reported():
     raw = ex()
     beat(raw, 0, 1)["do"][1]["el"]["text"] = "10 ft de haut"  # now runs into the calc column

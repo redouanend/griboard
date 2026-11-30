@@ -43,6 +43,7 @@ export default function Lecteur() {
   useEffect(() => {
     (window as unknown as { __player?: unknown }).__player = {
       seekTime: (t: number) => control.current?.seekTime(t),
+      seekEnd: (i: number) => control.current?.seekEnd(i),
       segments: () => control.current?.segments() ?? [],
       motions: () => control.current?.motions() ?? [],
       play: () => control.current?.play(),

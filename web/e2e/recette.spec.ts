@@ -19,11 +19,14 @@ async function segments(page: Page): Promise<Seg[]> {
 
 /** Pause at the end of step `stepId` (its last beat, or its "À toi" box). */
 async function seekEndOfStep(page: Page, segs: Seg[], stepId: string) {
-  const own = segs.filter((s) => s.step === stepId && s.kind !== "solution" && Number.isFinite(s.start));
+  const own = segs
+    .map((s, i) => ({ ...s, i }))
+    .filter((s) => s.step === stepId && s.kind !== "solution" && Number.isFinite(s.start));
   const last = own[own.length - 1];
-  await page.evaluate((t) => {
-    (window as unknown as { __player: { seekTime: (t: number) => void } }).__player.seekTime(t);
-  }, last.start + last.dur - 0.05);
+  // the exact end of the beat: a sticky note drawn by it is folded again (S07c)
+  await page.evaluate((i) => {
+    (window as unknown as { __player: { seekEnd: (i: number) => void } }).__player.seekEnd(i);
+  }, last.i);
   await expect(frame(page)).toHaveAttribute("data-step", stepId);
   await closeBar(page);
   await page.waitForTimeout(800); // MathJax and the last strokes

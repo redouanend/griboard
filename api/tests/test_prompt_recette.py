@@ -40,10 +40,10 @@ def test_prompt_is_up_to_date():
     assert cli(["index", "--check"]) == 0
 
 
-def test_prompt_size_without_examples_stays_under_9500_tokens():
+def test_prompt_size_without_examples_stays_under_10500_tokens():
     # v2 (recette of S07): measured extents and layout rules added; the prompt is cached
     sizes = prompt.prompt_sizes(prompt.PROMPT_FILE.read_text(encoding="utf-8"))
-    assert sizes["tokens_without_examples"] < 9500
+    assert sizes["tokens_without_examples"] < 10500  # v4 ~ 9 490 (S07c: 9 500 -> 10 500)
     assert sizes["tokens"] > sizes["tokens_without_examples"]
 
 

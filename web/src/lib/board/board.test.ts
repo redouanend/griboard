@@ -9,6 +9,7 @@ import { fitShift, overflowBy } from "./check";
 import { checkChoice } from "./qcm";
 import { partProgress, shapeParts, type Part } from "./shapes";
 import { stateAt } from "./state";
+import { buildTracks } from "./vars";
 import { FONTS, fitTitle } from "./text";
 import {
   ACTIVE,
@@ -95,6 +96,18 @@ describe("board state", () => {
     const after = nextSegment(lesson, ask, new Set());
     const later = stateAt(cone, lesson, { seg: after, t: 0 }, new Set());
     expect(later.els.some((e) => e.isAsk)).toBe(false);
+  });
+
+  it("removes the 'À toi' box of the last step once the lesson has ended", () => {
+    const last = lesson.map((s) => s.kind).lastIndexOf("ask");
+    const stepId = lesson[last].stepId;
+    const end = { seg: last, t: lesson[last].dur };
+    const waiting = stateAt(cone, lesson, end, new Set());
+    expect(waiting.els.some((e) => e.id === `ask:${stepId}`)).toBe(true);
+    const tracks = buildTracks(cone, lesson, new Set());
+    const ended = stateAt(cone, lesson, end, new Set(), tracks, true);
+    expect(ended.els.some((e) => e.isAsk)).toBe(false);
+    expect(ended.els.length).toBe(waiting.els.length - 1);
   });
 
   it("applies `set` to the variables, from their initial values", () => {

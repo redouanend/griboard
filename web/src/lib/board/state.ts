@@ -60,13 +60,16 @@ export function initialValues(header: Header): Env {
 }
 
 /** State of the board at `pos`; solutions are played only for the steps in `shown`. The
- * variables come from `tracks` (vars.ts), built from the same lesson and `shown`. */
+ * variables come from `tracks` (vars.ts), built from the same lesson and `shown`. `ended`: the
+ * lesson is over, so its last step is too (its "À toi" box goes away, as in the validator's
+ * replay). */
 export function stateAt(
   scenario: Scenario,
   lesson: Segment[],
   pos: Position,
   shown: ReadonlySet<string>,
   tracks: Tracks = buildTracks(scenario, lesson, shown),
+  ended = false,
 ): BoardState {
   const time = lessonTime(tracks, pos);
   const values = valuesAt(tracks, time);
@@ -140,6 +143,7 @@ export function stateAt(
       }
     }
   }
+  if (ended) for (const e of els.values()) if (e.isAsk) els.delete(e.id);
   const seg = lesson[pos.seg];
   return {
     board: Math.max(0, board),
