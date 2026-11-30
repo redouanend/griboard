@@ -39,26 +39,6 @@
   "total_s": 187.39,
   "model": "sonnet"
  },
- "04": {
-  "num": 4,
-  "file": "04-pont.json",
-  "status": "echec",
-  "valid_first_draft": false,
-  "repairs": 0,
-  "escalated": false,
-  "escalation_reason": "",
-  "removed_steps": [],
-  "stopped_after": "",
-  "cost_usd": 0.0,
-  "minutes": 0.0,
-  "input_tokens": 0,
-  "cache_read_tokens": 0,
-  "cache_write_tokens": 0,
-  "output_tokens": 0,
-  "first_step_s": 0.0,
-  "total_s": 240.032,
-  "model": ""
- },
  "06": {
   "num": 6,
   "file": "06-condensateur.json",
@@ -78,26 +58,6 @@
   "first_step_s": 118.562,
   "total_s": 144.953,
   "model": "sonnet"
- },
- "09": {
-  "num": 9,
-  "file": "09-gradient.json",
-  "status": "echec",
-  "valid_first_draft": false,
-  "repairs": 0,
-  "escalated": false,
-  "escalation_reason": "",
-  "removed_steps": [],
-  "stopped_after": "",
-  "cost_usd": 0.0,
-  "minutes": 0.0,
-  "input_tokens": 0,
-  "cache_read_tokens": 0,
-  "cache_write_tokens": 0,
-  "output_tokens": 0,
-  "first_step_s": 0.0,
-  "total_s": 240.031,
-  "model": ""
  },
  "10": {
   "num": 10,
