@@ -643,7 +643,7 @@
                 "id": "load_lbl_bis",
                 "text": "30 kN",
                 "at": {
-                  "near": "charge.tail",
+                  "near": "charge",
                   "side": "above",
                   "gap": 8
                 },
@@ -820,7 +820,7 @@
         },
         {
           "ids": [
-            "load_bis",
+            "charge",
             "beam_bis"
           ],
           "why": "la charge s'applique sur la poutre"
@@ -1109,10 +1109,6 @@
               "var": "a",
               "to": 2,
               "dur": 4
-            },
-            {
-              "do": "highlight",
-              "id": "ra_sol"
             }
           ]
         }

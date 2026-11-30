@@ -5,70 +5,293 @@
     "title": "Équilibre offre / demande",
     "mode": "notion",
     "plan": [
-      {"id": "s1", "title": "Le marché des fraises", "kind": "explain", "dur": 40},
-      {"id": "s2", "title": "Les deux courbes", "kind": "explain", "dur": 50},
-      {"id": "s3", "title": "Prix trop haut ?", "kind": "question", "dur": 30},
-      {"id": "s4", "title": "Le point d'équilibre", "kind": "explain", "dur": 45},
-      {"id": "s5", "title": "La demande se déplace", "kind": "explain", "dur": 45},
-      {"id": "s6", "title": "Le nouveau prix", "kind": "question", "dur": 50},
-      {"id": "s7", "title": "Le nouvel équilibre", "kind": "explain", "dur": 35},
-      {"id": "s8", "title": "Le piège : glisser ou se déplacer", "kind": "explain", "dur": 50},
-      {"id": "s9", "title": "À toi de jouer", "kind": "question", "dur": 35}
+      {
+        "id": "s1",
+        "title": "La demande",
+        "kind": "explain",
+        "dur": 35
+      },
+      {
+        "id": "s2",
+        "title": "L'offre",
+        "kind": "explain",
+        "dur": 30
+      },
+      {
+        "id": "s3",
+        "title": "Un prix trop haut",
+        "kind": "question",
+        "dur": 30
+      },
+      {
+        "id": "s4",
+        "title": "Le prix s'ajuste",
+        "kind": "explain",
+        "dur": 50
+      },
+      {
+        "id": "s5",
+        "title": "Les revenus augmentent",
+        "kind": "question",
+        "dur": 30
+      },
+      {
+        "id": "s6",
+        "title": "Le nouvel équilibre",
+        "kind": "explain",
+        "dur": 45
+      },
+      {
+        "id": "s7",
+        "title": "Le piège",
+        "kind": "explain",
+        "dur": 35
+      },
+      {
+        "id": "s8",
+        "title": "Glisser ou se déplacer ?",
+        "kind": "question",
+        "dur": 30
+      }
     ],
     "consts": [
-      {"name": "qmax", "value": 10, "unit": "t"},
-      {"name": "pmin", "value": 2, "unit": "€/kg"},
-      {"name": "hausse", "value": 2, "unit": "t"}
+      {
+        "name": "a",
+        "value": 120
+      },
+      {
+        "name": "b",
+        "value": 4
+      },
+      {
+        "name": "c",
+        "value": 2
+      },
+      {
+        "name": "s",
+        "value": 24
+      }
     ],
     "vars": [
-      {"name": "p", "unit": "€/kg", "init": 8, "min": 3, "max": 8.5},
-      {"name": "d", "unit": "t", "init": 0, "min": 0, "max": 2}
+      {
+        "name": "p",
+        "unit": "€",
+        "init": 28,
+        "min": 0,
+        "max": 30
+      },
+      {
+        "name": "d",
+        "init": 0,
+        "min": 0,
+        "max": 24
+      }
     ],
     "defs": [
-      {"name": "qd", "expr": "qmax - p", "unit": "t"},
-      {"name": "qo", "expr": "p - pmin", "unit": "t"},
-      {"name": "pe", "expr": "(qmax + d + pmin) / 2", "unit": "€/kg"},
-      {"name": "qe", "expr": "pe - pmin", "unit": "t"}
+      {
+        "name": "qd",
+        "expr": "a - b * p"
+      },
+      {
+        "name": "qo",
+        "expr": "c * p"
+      },
+      {
+        "name": "pe",
+        "expr": "(a + d) / (b + c)",
+        "unit": "€"
+      },
+      {
+        "name": "qe",
+        "expr": "c * pe"
+      }
     ]
   },
   "steps": [
     {
       "id": "s1",
       "kind": "explain",
-      "board": {"id": "b1", "zones": [{"id": "q1", "x": 24, "y": 200, "w": 752, "h": 330}]},
+      "board": {
+        "id": "b1",
+        "zones": [
+          {
+            "id": "q",
+            "x": 24,
+            "y": 370,
+            "w": 480,
+            "h": 434
+          }
+        ]
+      },
       "beats": [
         {
-          "say": "Imagine le marché des fraises : d'un côté les acheteurs, de l'autre les producteurs.",
+          "say": "Sur un marché, des acheteurs et des vendeurs se rencontrent autour d'un prix.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "title", "text": "Équilibre offre / demande", "at": {"zone": "title"}, "size": "l"}},
-            {"do": "draw", "el": {"type": "use", "id": "acheteur", "symbol": "lib:personnage", "x": 190, "y": 770, "scale": 0.8, "params": {"sexe": "femme", "accessoire": "sac", "expression": "pensif"}}},
-            {"do": "draw", "el": {"type": "use", "id": "vendeur", "symbol": "lib:personnage", "x": 580, "y": 770, "scale": 0.8, "flip": true, "params": {"accessoire": "tablier", "posture": "montre"}}}
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title",
+                "text": "Équilibre offre / demande",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "ach",
+                "symbol": "lib:personnage",
+                "x": 130,
+                "y": 290,
+                "scale": 1.3,
+                "params": {
+                  "sexe": "femme",
+                  "accessoire": "sac"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "ach_l",
+                "text": "acheteurs",
+                "at": {
+                  "near": "ach.feet",
+                  "side": "below",
+                  "gap": 8
+                },
+                "size": "s"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "use",
+                "id": "ven",
+                "symbol": "lib:personnage",
+                "x": 390,
+                "y": 290,
+                "scale": 1.3,
+                "flip": true,
+                "params": {
+                  "accessoire": "tablier",
+                  "posture": "montre"
+                }
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "ven_l",
+                "text": "vendeurs",
+                "at": {
+                  "near": "ven.feet",
+                  "side": "below",
+                  "gap": 8
+                },
+                "size": "s"
+              }
+            }
           ]
         },
         {
-          "say": "Le prix du kilo est affiché ici : pour l'instant, il vaut huit euros.",
+          "say": "Je trace un repère : la quantité échangée en bas, le prix à gauche.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "prix_txt", "text": "Prix : {{p:1}} €/kg", "at": {"zone": "left"}, "color": "#B05B00"}}
+            {
+              "do": "draw",
+              "el": {
+                "type": "axes",
+                "id": "ax",
+                "x": 640,
+                "y": 180,
+                "w": 880,
+                "h": 520,
+                "xr": [
+                  0,
+                  120
+                ],
+                "yr": [
+                  0,
+                  40
+                ],
+                "xlabel": "Q (quantité)",
+                "ylabel": "P (prix en €)",
+                "width": 2,
+                "color": "#34495E"
+              }
+            }
           ]
         },
         {
-          "say": "À huit euros, les acheteurs veulent peu de fraises, mais les producteurs en proposent beaucoup.",
+          "say": "Plus le prix baisse, plus les acheteurs veulent acheter : la courbe de demande descend.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "qd_txt", "text": "acheteurs : {{qd:1}} t", "at": {"near": "acheteur.head_top", "side": "above", "gap": 16}, "size": "s", "color": "#1A77B2"}},
-            {"do": "draw", "el": {"type": "text", "id": "qo_txt", "text": "producteurs : {{qo:1}} t", "at": {"near": "vendeur.head_top", "side": "above", "gap": 16}, "size": "s", "color": "#C0392B"}}
+            {
+              "do": "draw",
+              "el": {
+                "type": "curve",
+                "id": "cd",
+                "on": "ax",
+                "fn": "30 - x / 4",
+                "domain": [
+                  0,
+                  120
+                ],
+                "color": "#2E86C1"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "cd_l",
+                "text": "D",
+                "at": {
+                  "center": [
+                    1400,
+                    605
+                  ]
+                },
+                "size": "s",
+                "color": "#1A77B2"
+              }
+            },
+            {
+              "do": "point",
+              "id": "ach"
+            }
           ]
         },
         {
-          "say": "Faisons baisser le prix : les acheteurs en veulent plus, les producteurs en proposent moins.",
+          "say": "Je le note ici : prix en baisse, achats en hausse.",
           "do": [
-            {"do": "animate", "var": "p", "to": 3, "dur": 5}
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "t_dem",
+                "text": "Demande : prix ↓, achats ↑",
+                "at": {
+                  "zone": "q"
+                },
+                "color": "#1A77B2"
+              }
+            }
           ]
-        },
+        }
+      ],
+      "overlaps": [
         {
-          "say": "Les deux quantités vont en sens contraire quand le prix bouge : c'est tout le jeu du marché.",
-          "do": [
-            {"do": "animate", "var": "p", "to": 8, "dur": 4}
-          ]
+          "ids": [
+            "cd",
+            "ax"
+          ],
+          "why": "la courbe part de l'axe des prix et touche l'axe des quantités"
         }
       ]
     },
@@ -77,57 +300,96 @@
       "kind": "explain",
       "beats": [
         {
-          "say": "Mettons ça sur un graphique : la quantité en abscisse, le prix en ordonnée.",
+          "say": "Pour les vendeurs, c'est l'inverse : plus le prix monte, plus ils veulent vendre.",
           "do": [
-            {"do": "draw", "el": {"type": "axes", "id": "ax", "x": 900, "y": 170, "w": 600, "h": 520, "xr": [0, 10], "yr": [0, 10], "xlabel": "Q (t)", "ylabel": "P (€/kg)", "color": "#34495E", "width": 2}}
+            {
+              "do": "point",
+              "id": "ven"
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "curve",
+                "id": "co",
+                "on": "ax",
+                "fn": "x / 2",
+                "domain": [
+                  0,
+                  80
+                ],
+                "color": "#C0392B"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "co_l",
+                "text": "O",
+                "at": {
+                  "center": [
+                    1165,
+                    290
+                  ]
+                },
+                "size": "s",
+                "color": "#C0392B"
+              }
+            }
           ]
         },
         {
-          "say": "La demande descend : plus c'est cher, moins les acheteurs en veulent.",
+          "say": "La courbe d'offre monte. Je l'écris sous la demande.",
           "do": [
-            {"do": "draw", "el": {"type": "curve", "id": "dem", "on": "ax", "fn": "qmax - x", "domain": [1, 9], "color": "#1A77B2"}},
-            {"do": "draw", "el": {"type": "text", "id": "lbl_d", "text": "D", "at": {"center": [1475, 625]}, "color": "#1A77B2"}},
-            {"do": "draw", "el": {"type": "point", "id": "pd", "on": "ax", "x": "qd", "y": "p", "color": "#1A77B2"}}
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "t_off",
+                "text": "Offre : prix ↑, ventes ↑",
+                "at": {
+                  "zone": "q"
+                },
+                "color": "#C0392B"
+              }
+            }
           ]
         },
         {
-          "say": "L'offre monte : plus c'est cher, plus les producteurs ont envie de vendre.",
+          "say": "Voici les deux règles de ce marché, en nombres, sur une fiche.",
           "do": [
-            {"do": "draw", "el": {"type": "curve", "id": "off", "on": "ax", "fn": "pmin + x", "domain": [0.5, 7.5], "color": "#C0392B"}},
-            {"do": "draw", "el": {"type": "text", "id": "lbl_o", "text": "O", "at": {"center": [1385, 200]}, "color": "#C0392B"}},
-            {"do": "draw", "el": {"type": "point", "id": "po", "on": "ax", "x": "qo", "y": "p", "color": "#C0392B"}}
-          ]
-        },
-        {
-          "say": "Cette ligne orange, c'est le prix du moment : regarde les deux points bouger quand il change.",
-          "do": [
-            {"do": "draw", "el": {"type": "line", "id": "pl", "on": "ax", "x1": 0, "y1": "p", "x2": 10, "y2": "p", "color": "#B05B00", "width": 2, "dash": true}},
-            {"do": "animate", "var": "p", "to": 4, "dur": 4}
-          ]
-        },
-        {
-          "say": "Je colle les deux formules sur une fiche, avec les unités.",
-          "do": [
-            {"do": "draw", "fade": true, "el": {"type": "note", "id": "fiche", "title": "Les deux courbes", "lines": ["Demande : Q = 10 - P", "Offre : Q = P - 2", "Q en tonnes, P en €/kg"]}}
+            {
+              "do": "draw",
+              "el": {
+                "type": "note",
+                "id": "fiche",
+                "title": "Notre marché",
+                "lines": [
+                  "Demande : $Q_d = 120 - 4P$",
+                  "Offre : $Q_o = 2P$",
+                  "P en euros"
+                ]
+              },
+              "fade": true
+            }
           ]
         }
       ],
       "overlaps": [
-        {"ids": ["dem", "ax"], "why": "la courbe est dans son repère"},
-        {"ids": ["off", "ax"], "why": "la courbe est dans son repère"},
-        {"ids": ["dem", "off"], "why": "les courbes se croisent au point d'équilibre"},
-        {"ids": ["pd", "dem"], "why": "le point suit la demande"},
-        {"ids": ["pd", "ax"], "why": "le point est dans le repère"},
-        {"ids": ["po", "off"], "why": "le point suit l'offre"},
-        {"ids": ["po", "ax"], "why": "le point est dans le repère"},
-        {"ids": ["pd", "po"], "why": "à six euros les deux points se rejoignent"},
-        {"ids": ["pd", "off"], "why": "à six euros le point de demande est sur l'offre"},
-        {"ids": ["po", "dem"], "why": "à six euros le point d'offre est sur la demande"},
-        {"ids": ["pl", "ax"], "why": "la ligne de prix part de l'axe des prix"},
-        {"ids": ["pl", "dem"], "why": "la ligne de prix coupe la demande"},
-        {"ids": ["pl", "off"], "why": "la ligne de prix coupe l'offre"},
-        {"ids": ["pl", "pd"], "why": "le point est sur la ligne de prix"},
-        {"ids": ["pl", "po"], "why": "le point est sur la ligne de prix"}
+        {
+          "ids": [
+            "co",
+            "ax"
+          ],
+          "why": "la courbe d'offre part de l'origine du repère"
+        },
+        {
+          "ids": [
+            "co",
+            "cd"
+          ],
+          "why": "les deux courbes se croisent au point d'équilibre"
+        }
       ]
     },
     {
@@ -135,33 +397,84 @@
       "kind": "question",
       "beats": [
         {
-          "say": "On revient à huit euros le kilo. Regarde bien l'écart entre les deux points.",
+          "say": "Supposons que les vendeurs affichent vingt-huit euros. Je trace ce prix.",
           "do": [
-            {"do": "animate", "var": "p", "to": 8, "dur": 2},
-            {"do": "draw", "el": {"type": "line", "id": "gap", "on": "ax", "x1": "qo", "y1": "p", "x2": "qd", "y2": "p", "color": "#B05B00", "width": 6}}
+            {
+              "do": "erase",
+              "ids": [
+                "t_dem",
+                "t_off"
+              ]
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "pl",
+                "on": "ax",
+                "x1": 0,
+                "y1": "p",
+                "x2": 120,
+                "y2": "p",
+                "dash": true,
+                "width": 2,
+                "color": "#5D6D7E"
+              }
+            }
           ]
         }
       ],
       "question": {
-        "ask": "À 8 €/kg, le prix va…",
-        "at": {"zone": "q1"},
-        "answer": {"type": "choice", "index": 0},
-        "choices": ["baisser", "monter", "rester à 8 €/kg"],
-        "hints": ["Compare ce que les producteurs offrent et ce que les acheteurs demandent."],
+        "ask": "À 28 €, sur ce marché, il y a…",
+        "at": {
+          "zone": "q"
+        },
+        "answer": {
+          "type": "choice",
+          "index": 0
+        },
+        "choices": [
+          "trop d'offre",
+          "trop de demande",
+          "l'équilibre"
+        ],
+        "hints": [
+          "Sur la ligne pointillée, compare où elle coupe D et où elle coupe O."
+        ],
         "solution": [
           {
-            "say": "Il va baisser : on offre six tonnes mais on n'en demande que deux, des fraises restent invendues.",
-            "do": [{"do": "highlight", "id": "gap"}]
+            "say": "Trop d'offre : les vendeurs proposent bien plus que ce que les acheteurs veulent, il reste des invendus.",
+            "do": [
+              {
+                "do": "highlight",
+                "id": "pl"
+              }
+            ]
           }
         ]
       },
       "overlaps": [
-        {"ids": ["gap", "pl"], "why": "l'écart est tracé sur la ligne de prix"},
-        {"ids": ["gap", "pd"], "why": "l'écart part du point de demande"},
-        {"ids": ["gap", "po"], "why": "l'écart va jusqu'au point d'offre"},
-        {"ids": ["gap", "ax"], "why": "l'écart est dans le repère"},
-        {"ids": ["gap", "dem"], "why": "l'écart touche la demande"},
-        {"ids": ["gap", "off"], "why": "l'écart touche l'offre"}
+        {
+          "ids": [
+            "pl",
+            "ax"
+          ],
+          "why": "la ligne de prix part de l'axe des prix"
+        },
+        {
+          "ids": [
+            "pl",
+            "cd"
+          ],
+          "why": "la ligne de prix coupe la demande"
+        },
+        {
+          "ids": [
+            "pl",
+            "co"
+          ],
+          "why": "la ligne de prix coupe l'offre"
+        }
       ]
     },
     {
@@ -169,236 +482,883 @@
       "kind": "explain",
       "beats": [
         {
-          "say": "Avec des fraises invendues, les producteurs baissent le prix, jusqu'à ce que l'écart disparaisse.",
+          "say": "À vingt-huit euros, les vendeurs proposent cinquante-six unités, les acheteurs n'en veulent que huit.",
           "do": [
-            {"do": "animate", "var": "p", "to": 6, "dur": 4}
+            {
+              "do": "draw",
+              "el": {
+                "type": "line",
+                "id": "gap",
+                "on": "ax",
+                "x1": "qd",
+                "y1": "p",
+                "x2": "qo",
+                "y2": "p",
+                "width": 6,
+                "color": "#B05B00"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "point",
+                "id": "pd",
+                "on": "ax",
+                "x": "qd",
+                "y": "p",
+                "color": "#2E86C1"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "point",
+                "id": "po",
+                "on": "ax",
+                "x": "qo",
+                "y": "p",
+                "color": "#C0392B"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "v_p",
+                "text": "prix : {{p:0}} €",
+                "at": {
+                  "zone": "q"
+                },
+                "size": "s"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "v_q",
+                "text": "demande {{qd:0}} · offre {{qo:0}}",
+                "at": {
+                  "zone": "q"
+                },
+                "size": "s"
+              }
+            }
           ]
         },
         {
-          "say": "À six euros, on demande quatre tonnes et on en offre quatre : c'est le point d'équilibre.",
+          "say": "Les invendus poussent les vendeurs à baisser leur prix, et l'écart orange se réduit.",
           "do": [
-            {"do": "erase", "ids": ["gap", "pl", "pd", "po"]},
-            {"do": "draw", "el": {"type": "point", "id": "eq", "on": "ax", "x": 4, "y": 6, "r": 8, "color": "#008343", "role": "result"}},
-            {"do": "draw", "el": {"type": "guide", "id": "gh", "x1": 900, "y1": 378, "x2": 1140, "y2": 378, "color": "#7F8C8D", "links": ["ax", "eq", "dem", "off"]}},
-            {"do": "draw", "el": {"type": "guide", "id": "gv", "x1": 1140, "y1": 378, "x2": 1140, "y2": 690, "color": "#7F8C8D", "links": ["ax", "eq", "dem", "gh"]}},
-            {"do": "draw", "el": {"type": "text", "id": "lbl_e", "text": "E : 4 t à 6 €/kg", "at": {"near": "eq", "side": "right", "gap": 40}, "size": "s", "color": "#008343", "role": "result", "checks": [{"expr": "(qmax - pmin) / 2", "value": 4}, {"expr": "(qmax + pmin) / 2", "value": 6}]}}
+            {
+              "do": "animate",
+              "var": "p",
+              "to": 12,
+              "dur": 6
+            }
           ]
         },
         {
-          "say": "L'équilibre, c'est le prix où la quantité demandée est égale à la quantité offerte.",
+          "say": "Mais à douze euros, c'est la pénurie : les acheteurs en veulent trop, alors le prix remonte.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "def_eq", "text": "Équilibre : demandé = offert", "at": {"zone": "left"}}}
+            {
+              "do": "animate",
+              "var": "p",
+              "to": 20,
+              "dur": 5
+            }
           ]
         },
         {
-          "say": "On le retrouve par le calcul : dix moins P est égal à P moins deux.",
+          "say": "À vingt euros, demande et offre valent quarante : plus d'écart, c'est le point d'équilibre E.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "calc_eq", "text": "10 - P = P - 2", "at": {"zone": "left"}}}
+            {
+              "do": "erase",
+              "ids": [
+                "gap",
+                "pd",
+                "po"
+              ]
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "point",
+                "id": "pe1",
+                "on": "ax",
+                "x": 40,
+                "y": 20,
+                "r": 8,
+                "color": "#008343",
+                "role": "result"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "pe1_l",
+                "text": "E",
+                "at": {
+                  "near": "pe1",
+                  "side": "below",
+                  "gap": 12
+                },
+                "size": "s",
+                "color": "#008343",
+                "role": "result"
+              }
+            }
           ]
         },
         {
-          "say": "Donc deux P vaut douze : le prix est six euros, et la quantité quatre tonnes.",
+          "say": "Définition : à l'équilibre, la quantité demandée égale la quantité offerte.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "res_eq", "text": "donc P = 6 €/kg et Q = 4 t", "at": {"zone": "left"}, "color": "#008343", "role": "result", "checks": [{"expr": "(qmax + pmin) / 2", "value": 6}, {"expr": "qmax - (qmax + pmin) / 2", "value": 4}]}},
-            {"do": "highlight", "id": "eq"}
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "def",
+                "text": "Équilibre : $Q_d = Q_o$",
+                "at": {
+                  "zone": "q"
+                },
+                "color": "#008343",
+                "role": "result"
+              }
+            }
+          ]
+        },
+        {
+          "say": "En nombres : cent vingt moins quatre P égale deux P, donc P vaut vingt euros et Q quarante.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "calc1",
+                "text": "120 − 4P = 2P donc P = 20 €",
+                "at": {
+                  "zone": "q"
+                },
+                "checks": [
+                  {
+                    "expr": "a / (b + c)",
+                    "value": 20
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "calc2",
+                "text": "Q = 2 × 20 = 40",
+                "at": {
+                  "zone": "q"
+                },
+                "checks": [
+                  {
+                    "expr": "c * a / (b + c)",
+                    "value": 40
+                  }
+                ]
+              }
+            }
           ]
         }
       ],
       "overlaps": [
-        {"ids": ["eq", "dem"], "why": "l'équilibre est sur la demande"},
-        {"ids": ["eq", "off"], "why": "l'équilibre est sur l'offre"},
-        {"ids": ["eq", "ax"], "why": "l'équilibre est dans le repère"},
-        {"ids": ["gv", "off"], "why": "la ligne de rappel part de l'équilibre, sur l'offre"}
+        {
+          "ids": [
+            "gap",
+            "pl"
+          ],
+          "why": "l'écart est posé sur la ligne de prix"
+        },
+        {
+          "ids": [
+            "pd",
+            "cd"
+          ],
+          "why": "le point suit la demande"
+        },
+        {
+          "ids": [
+            "po",
+            "co"
+          ],
+          "why": "le point suit l'offre"
+        },
+        {
+          "ids": [
+            "pd",
+            "pl"
+          ],
+          "why": "le point est sur la ligne de prix"
+        },
+        {
+          "ids": [
+            "po",
+            "pl"
+          ],
+          "why": "le point est sur la ligne de prix"
+        },
+        {
+          "ids": [
+            "gap",
+            "pd"
+          ],
+          "why": "l'écart va d'un point à l'autre"
+        },
+        {
+          "ids": [
+            "gap",
+            "po"
+          ],
+          "why": "l'écart va d'un point à l'autre"
+        },
+        {
+          "ids": [
+            "gap",
+            "cd"
+          ],
+          "why": "l'écart touche la demande"
+        },
+        {
+          "ids": [
+            "gap",
+            "co"
+          ],
+          "why": "l'écart touche l'offre"
+        },
+        {
+          "ids": [
+            "pd",
+            "po"
+          ],
+          "why": "les points se rejoignent à l'équilibre"
+        },
+        {
+          "ids": [
+            "po",
+            "cd"
+          ],
+          "why": "les points se croisent sur les courbes à l'équilibre"
+        },
+        {
+          "ids": [
+            "pd",
+            "co"
+          ],
+          "why": "les points se croisent sur les courbes à l'équilibre"
+        },
+        {
+          "ids": [
+            "pe1",
+            "cd"
+          ],
+          "why": "E est sur la demande"
+        },
+        {
+          "ids": [
+            "pe1",
+            "co"
+          ],
+          "why": "E est sur l'offre"
+        },
+        {
+          "ids": [
+            "pe1",
+            "pl"
+          ],
+          "why": "E est sur la ligne de prix à 20 €"
+        }
       ]
     },
     {
       "id": "s5",
-      "kind": "explain",
-      "board": {"id": "b2", "zones": [{"id": "q2", "x": 24, "y": 440, "w": 752, "h": 190}, {"id": "calc2", "x": 24, "y": 650, "w": 752, "h": 150}]},
+      "kind": "question",
+      "board": {
+        "id": "b2",
+        "zones": [
+          {
+            "id": "q2",
+            "x": 24,
+            "y": 196,
+            "w": 480,
+            "h": 330
+          },
+          {
+            "id": "sol2",
+            "x": 24,
+            "y": 540,
+            "w": 480,
+            "h": 264
+          }
+        ]
+      },
       "beats": [
         {
-          "say": "Que se passe-t-il si quelque chose d'autre que le prix change ? Je reprends le graphique.",
+          "say": "On repart de notre marché à l'équilibre, en E.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "title2", "text": "Et si la demande augmente ?", "at": {"zone": "title"}, "size": "l"}},
-            {"do": "draw", "el": {"type": "axes", "id": "ax2", "x": 900, "y": 170, "w": 600, "h": 520, "xr": [0, 12], "yr": [0, 10], "xlabel": "Q (t)", "ylabel": "P (€/kg)", "color": "#34495E", "width": 2}},
-            {"do": "draw", "el": {"type": "curve", "id": "dold", "on": "ax2", "fn": "qmax - x", "domain": [1, 9], "color": "#5D6D7E", "dash": true}},
-            {"do": "draw", "el": {"type": "curve", "id": "off2", "on": "ax2", "fn": "pmin + x", "domain": [0.5, 7.5], "color": "#C0392B"}},
-            {"do": "draw", "el": {"type": "text", "id": "lbl_o2", "text": "O", "at": {"center": [1300, 200]}, "color": "#C0392B"}},
-            {"do": "draw", "el": {"type": "point", "id": "eold", "on": "ax2", "x": 4, "y": 6, "color": "#5D6D7E"}}
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "title2",
+                "text": "Quand la demande se déplace",
+                "at": {
+                  "zone": "title"
+                },
+                "size": "l"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "axes",
+                "id": "ax2",
+                "x": 640,
+                "y": 240,
+                "w": 880,
+                "h": 480,
+                "xr": [
+                  0,
+                  150
+                ],
+                "yr": [
+                  0,
+                  40
+                ],
+                "xlabel": "Q (quantité)",
+                "ylabel": "P (prix en €)",
+                "width": 2,
+                "color": "#34495E"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "curve",
+                "id": "cd2",
+                "on": "ax2",
+                "fn": "30 - x / 4",
+                "domain": [
+                  0,
+                  120
+                ],
+                "color": "#2E86C1",
+                "dash": true
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "cd2_l",
+                "text": "D",
+                "at": {
+                  "center": [
+                    690,
+                    425
+                  ]
+                },
+                "size": "s",
+                "color": "#1A77B2"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "curve",
+                "id": "co2",
+                "on": "ax2",
+                "fn": "x / 2",
+                "domain": [
+                  0,
+                  80
+                ],
+                "color": "#C0392B"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "co2_l",
+                "text": "O",
+                "at": {
+                  "center": [
+                    1120,
+                    290
+                  ]
+                },
+                "size": "s",
+                "color": "#C0392B"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "point",
+                "id": "pe2",
+                "on": "ax2",
+                "x": 40,
+                "y": 20,
+                "r": 8,
+                "color": "#008343",
+                "role": "result"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "pe2_l",
+                "text": "E",
+                "at": {
+                  "near": "pe2",
+                  "side": "below",
+                  "gap": 12
+                },
+                "size": "s",
+                "color": "#008343",
+                "role": "result"
+              }
+            }
           ]
         },
         {
-          "say": "Voici la demande d'avant, en gris, et l'offre, qui ne change pas.",
+          "say": "Les revenus des acheteurs augmentent : à chaque prix, ils veulent vingt-quatre unités de plus.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "eq_dold", "text": "D : Q = 10 - P", "at": {"zone": "left"}, "color": "#5D6D7E"}},
-            {"do": "draw", "el": {"type": "text", "id": "eq_off2", "text": "O : Q = P - 2", "at": {"zone": "left"}, "color": "#C0392B"}}
-          ]
-        },
-        {
-          "say": "Les revenus augmentent : à chaque prix, les acheteurs veulent deux tonnes de plus.",
-          "do": [
-            {"do": "draw", "el": {"type": "curve", "id": "dnew", "on": "ax2", "fn": "qmax + d - x", "domain": ["1 + d", "9 + d"], "color": "#1A77B2"}},
-            {"do": "animate", "var": "d", "to": 2, "dur": 4}
-          ]
-        },
-        {
-          "say": "Toute la courbe glisse vers la droite : c'est la nouvelle demande, D prime.",
-          "do": [
-            {"do": "draw", "el": {"type": "arrow", "id": "shift", "x1": 1160, "y1": 430, "x2": 1240, "y2": 430, "color": "#1A77B2", "width": 3}},
-            {"do": "draw", "el": {"type": "text", "id": "eq_dnew", "text": "D′ : Q = 12 - P", "at": {"zone": "left"}, "color": "#1A77B2", "checks": [{"expr": "qmax + hausse", "value": 12}]}}
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "rev",
+                "text": "Revenus ↑ : +24 unités à chaque prix",
+                "at": {
+                  "zone": "sol2"
+                },
+                "color": "#8E44AD"
+              }
+            }
           ]
         }
       ],
+      "question": {
+        "ask": "Le prix d'équilibre va…",
+        "at": {
+          "zone": "q2"
+        },
+        "answer": {
+          "type": "choice",
+          "index": 0
+        },
+        "choices": [
+          "monter",
+          "baisser",
+          "rester à 20 €"
+        ],
+        "hints": [
+          "À 20 €, les acheteurs veulent maintenant plus que ce que les vendeurs offrent."
+        ],
+        "solution": [
+          {
+            "say": "Il monte : à vingt euros il y a maintenant pénurie, et la pénurie fait grimper le prix.",
+            "do": [
+              {
+                "do": "point",
+                "id": "pe2"
+              }
+            ]
+          }
+        ]
+      },
       "overlaps": [
-        {"ids": ["dold", "ax2"], "why": "la courbe est dans son repère"},
-        {"ids": ["off2", "ax2"], "why": "la courbe est dans son repère"},
-        {"ids": ["dold", "off2"], "why": "les courbes se croisent à l'ancien équilibre"},
-        {"ids": ["eold", "ax2"], "why": "le point est dans le repère"},
-        {"ids": ["eold", "dold"], "why": "l'ancien équilibre est sur l'ancienne demande"},
-        {"ids": ["eold", "off2"], "why": "l'ancien équilibre est sur l'offre"},
-        {"ids": ["dnew", "ax2"], "why": "la courbe est dans son repère"},
-        {"ids": ["dnew", "dold"], "why": "au départ la nouvelle demande part de l'ancienne"},
-        {"ids": ["dnew", "off2"], "why": "la nouvelle demande coupe l'offre"},
-        {"ids": ["dnew", "eold"], "why": "au départ la nouvelle demande passe par l'ancien équilibre"},
-        {"ids": ["shift", "ax2"], "why": "la flèche du déplacement est dans le repère"}
+        {
+          "ids": [
+            "cd2",
+            "ax2"
+          ],
+          "why": "la courbe part de l'axe des prix et touche l'axe des quantités"
+        },
+        {
+          "ids": [
+            "co2",
+            "ax2"
+          ],
+          "why": "la courbe d'offre part de l'origine"
+        },
+        {
+          "ids": [
+            "co2",
+            "cd2"
+          ],
+          "why": "les courbes se croisent en E"
+        },
+        {
+          "ids": [
+            "pe2",
+            "cd2"
+          ],
+          "why": "E est sur la demande"
+        },
+        {
+          "ids": [
+            "pe2",
+            "co2"
+          ],
+          "why": "E est sur l'offre"
+        }
       ]
     },
     {
       "id": "s6",
-      "kind": "question",
+      "kind": "explain",
       "beats": [
         {
-          "say": "À toi : avec la nouvelle demande et la même offre, calcule le nouveau prix d'équilibre."
+          "say": "Regarde : toute la courbe de demande glisse vers la droite.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "curve",
+                "id": "cdn",
+                "on": "ax2",
+                "fn": "30 + d / 4 - x / 4",
+                "domain": [
+                  0,
+                  "120 + d"
+                ],
+                "color": "#8E44AD"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "point",
+                "id": "pen",
+                "on": "ax2",
+                "x": "qe",
+                "y": "pe",
+                "r": 8,
+                "color": "#8E44AD"
+              }
+            },
+            {
+              "do": "animate",
+              "var": "d",
+              "to": 24,
+              "dur": 5
+            }
+          ]
+        },
+        {
+          "say": "C'est la nouvelle demande, D prime, décalée de vingt-quatre unités à chaque prix.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "cdn_l",
+                "text": "D'",
+                "at": {
+                  "center": [
+                    1360,
+                    610
+                  ]
+                },
+                "size": "s",
+                "color": "#8E44AD"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "shift",
+                "on": "ax2",
+                "x1": 107,
+                "y1": 4,
+                "x2": 125,
+                "y2": 4,
+                "color": "#8E44AD"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Le nouvel équilibre, E prime, est plus haut et plus à droite.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "pen_l",
+                "text": "E'",
+                "at": {
+                  "near": "pen",
+                  "side": "above",
+                  "gap": 14
+                },
+                "size": "s",
+                "color": "#8E44AD"
+              }
+            },
+            {
+              "do": "highlight",
+              "id": "pen"
+            }
+          ]
+        },
+        {
+          "say": "Calcul : cent quarante-quatre moins quatre P égale deux P, donc P vaut vingt-quatre euros.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "calc3",
+                "text": "144 − 4P = 2P donc P = 24 €",
+                "at": {
+                  "zone": "q2"
+                },
+                "checks": [
+                  {
+                    "expr": "(a + s) / (b + c)",
+                    "value": 24
+                  },
+                  {
+                    "expr": "a + s",
+                    "value": 144
+                  }
+                ]
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "calc4",
+                "text": "Q = 2 × 24 = 48",
+                "at": {
+                  "zone": "q2"
+                },
+                "checks": [
+                  {
+                    "expr": "c * (a + s) / (b + c)",
+                    "value": 48
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Bilan : quand la demande augmente, le prix et la quantité d'équilibre montent tous les deux.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "bilan",
+                "text": "Demande ↑ : prix ↑ et quantité ↑",
+                "at": {
+                  "zone": "sol2"
+                },
+                "color": "#008343",
+                "role": "result"
+              }
+            }
+          ]
         }
       ],
-      "question": {
-        "ask": "Avec D′, quel est le nouveau prix d'équilibre en €/kg ?",
-        "at": {"zone": "q2"},
-        "answer": {"type": "number", "value": 7, "tol": 0, "expr": "(qmax + hausse + pmin) / 2"},
-        "hints": ["Écris que la quantité demandée égale la quantité offerte : 12 - P = P - 2.", "Regroupe les P d'un côté et les nombres de l'autre."],
-        "solution": [
-          {
-            "say": "Douze moins P égale P moins deux, donc deux P vaut quatorze.",
-            "do": [
-              {"do": "draw", "el": {"type": "text", "id": "sol1", "text": "12 - P = P - 2, donc 2P = 14", "at": {"zone": "calc2"}, "checks": [{"expr": "qmax + hausse + pmin", "value": 14}]}}
-            ]
-          },
-          {
-            "say": "Le nouveau prix est sept euros le kilo, et on échange cinq tonnes.",
-            "do": [
-              {"do": "draw", "el": {"type": "text", "id": "sol2", "text": "donc P = 7 €/kg et Q = 5 t", "at": {"zone": "calc2"}, "color": "#008343", "role": "result", "checks": [{"expr": "(qmax + hausse + pmin) / 2", "value": 7}, {"expr": "(qmax + hausse - pmin) / 2", "value": 5}]}}
-            ]
-          }
-        ]
-      }
+      "overlaps": [
+        {
+          "ids": [
+            "cdn",
+            "cd2"
+          ],
+          "why": "la nouvelle demande part de l'ancienne"
+        },
+        {
+          "ids": [
+            "cdn",
+            "ax2"
+          ],
+          "why": "la courbe part de l'axe des prix"
+        },
+        {
+          "ids": [
+            "cdn",
+            "co2"
+          ],
+          "why": "la nouvelle demande coupe l'offre"
+        },
+        {
+          "ids": [
+            "cdn",
+            "pe2"
+          ],
+          "why": "au départ la nouvelle demande passe par E"
+        },
+        {
+          "ids": [
+            "pen",
+            "pe2"
+          ],
+          "why": "le nouvel équilibre part de E"
+        },
+        {
+          "ids": [
+            "pen",
+            "cdn"
+          ],
+          "why": "E' est sur la nouvelle demande"
+        },
+        {
+          "ids": [
+            "pen",
+            "co2"
+          ],
+          "why": "E' est sur l'offre"
+        },
+        {
+          "ids": [
+            "pen",
+            "cd2"
+          ],
+          "why": "au départ E' est sur l'ancienne demande"
+        }
+      ]
     },
     {
       "id": "s7",
       "kind": "explain",
       "beats": [
         {
-          "say": "Le nouvel équilibre est ici : sept euros et cinq tonnes, plus haut et plus à droite.",
+          "say": "Attention au piège : si seul le prix change, la courbe ne bouge pas, on glisse dessus.",
           "do": [
-            {"do": "erase", "ids": ["shift"]},
-            {"do": "draw", "el": {"type": "point", "id": "eq2", "on": "ax2", "x": "qe", "y": "pe", "r": 8, "color": "#008343", "role": "result"}},
-            {"do": "draw", "el": {"type": "text", "id": "eq2_txt", "text": "E′ : {{qe:1}} t à {{pe:1}} €/kg", "at": {"zone": "left"}, "color": "#008343", "role": "result"}}
+            {
+              "do": "erase",
+              "ids": [
+                "rev",
+                "bilan"
+              ]
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "arrow",
+                "id": "glide",
+                "on": "ax2",
+                "x1": 62,
+                "y1": 22.5,
+                "x2": 82,
+                "y2": 17.5,
+                "color": "#B05B00"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "glide_l",
+                "text": "on glisse",
+                "at": {
+                  "near": "glide",
+                  "side": "above",
+                  "gap": 8
+                },
+                "size": "s",
+                "color": "#B05B00"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "pg1",
+                "text": "Le prix change : on glisse sur la courbe",
+                "at": {
+                  "zone": "sol2"
+                },
+                "color": "#B05B00"
+              }
+            }
           ]
         },
         {
-          "say": "Revenons à la demande d'avant : regarde le point d'équilibre redescendre le long de l'offre.",
+          "say": "Une autre cause, comme le revenu ou les goûts, déplace toute la courbe.",
           "do": [
-            {"do": "animate", "var": "d", "to": 0, "dur": 3}
-          ]
-        },
-        {
-          "say": "Puis la demande augmente de nouveau : le prix et la quantité d'équilibre montent tous les deux.",
-          "do": [
-            {"do": "animate", "var": "d", "to": 2, "dur": 3},
-            {"do": "draw", "el": {"type": "text", "id": "bilan2", "text": "Demande en hausse : P et Q montent", "at": {"zone": "left"}}}
+            {
+              "do": "point",
+              "id": "shift"
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "pg2",
+                "text": "Revenu, goûts… : la courbe se déplace",
+                "at": {
+                  "zone": "sol2"
+                },
+                "color": "#8E44AD"
+              }
+            }
           ]
         }
-      ],
-      "overlaps": [
-        {"ids": ["eq2", "ax2"], "why": "le point est dans le repère"},
-        {"ids": ["eq2", "dnew"], "why": "le nouvel équilibre est sur la nouvelle demande"},
-        {"ids": ["eq2", "off2"], "why": "le nouvel équilibre glisse sur l'offre"},
-        {"ids": ["eq2", "eold"], "why": "sans hausse, le nouvel équilibre revient sur l'ancien"},
-        {"ids": ["eq2", "dold"], "why": "sans hausse, le nouvel équilibre est sur l'ancienne demande"}
       ]
     },
     {
       "id": "s8",
-      "kind": "explain",
-      "board": {"id": "b3"},
-      "beats": [
-        {
-          "say": "Attention au piège le plus fréquent : changer le prix ne déplace pas la courbe de demande.",
-          "do": [
-            {"do": "set", "var": "p", "value": 6},
-            {"do": "set", "var": "d", "value": 0},
-            {"do": "draw", "el": {"type": "text", "id": "title3", "text": "Le piège : glisser ou se déplacer", "at": {"zone": "title"}, "size": "l"}},
-            {"do": "draw", "el": {"type": "axes", "id": "ax3", "x": 100, "y": 260, "w": 520, "h": 400, "xr": [0, 10], "yr": [0, 10], "xlabel": "Q (t)", "ylabel": "P (€/kg)", "color": "#34495E", "width": 2}},
-            {"do": "draw", "el": {"type": "curve", "id": "dem3", "on": "ax3", "fn": "qmax - x", "domain": [1, 9], "color": "#1A77B2"}},
-            {"do": "draw", "el": {"type": "point", "id": "pt3", "on": "ax3", "x": "qd", "y": "p", "color": "#B05B00"}}
-          ]
-        },
-        {
-          "say": "Si le prix baisse, on achète plus : le point glisse le long de la même courbe.",
-          "do": [
-            {"do": "animate", "var": "p", "to": 3, "dur": 3},
-            {"do": "draw", "el": {"type": "text", "id": "cap3", "text": "Le prix change : on glisse sur D", "at": {"near": "ax3", "side": "above", "gap": 24}, "size": "s", "color": "#B05B00"}}
-          ]
-        },
-        {
-          "say": "Si autre chose change, comme les revenus ou les goûts, c'est toute la courbe qui se déplace.",
-          "do": [
-            {"do": "draw", "el": {"type": "axes", "id": "ax4", "x": 900, "y": 260, "w": 520, "h": 400, "xr": [0, 12], "yr": [0, 10], "xlabel": "Q (t)", "ylabel": "P (€/kg)", "color": "#34495E", "width": 2}},
-            {"do": "draw", "el": {"type": "curve", "id": "dold4", "on": "ax4", "fn": "qmax - x", "domain": [1, 9], "color": "#5D6D7E", "dash": true}},
-            {"do": "draw", "el": {"type": "curve", "id": "dnew4", "on": "ax4", "fn": "qmax + d - x", "domain": ["1 + d", "9 + d"], "color": "#1A77B2"}},
-            {"do": "animate", "var": "d", "to": 2, "dur": 3},
-            {"do": "draw", "el": {"type": "text", "id": "cap4", "text": "Autre chose change : D se déplace", "at": {"near": "ax4", "side": "below", "gap": 40}, "size": "s", "color": "#1A77B2"}}
-          ]
-        },
-        {
-          "say": "Retiens : la demande, c'est toute la courbe ; la quantité demandée, c'est seulement un point dessus.",
-          "do": [
-            {"do": "highlight", "id": "dem3"},
-            {"do": "point", "id": "pt3"}
-          ]
-        }
-      ],
-      "overlaps": [
-        {"ids": ["dem3", "ax3"], "why": "la courbe est dans son repère"},
-        {"ids": ["pt3", "dem3"], "why": "le point glisse sur la demande"},
-        {"ids": ["pt3", "ax3"], "why": "le point est dans le repère"},
-        {"ids": ["dold4", "ax4"], "why": "la courbe est dans son repère"},
-        {"ids": ["dnew4", "ax4"], "why": "la courbe est dans son repère"},
-        {"ids": ["dnew4", "dold4"], "why": "au départ la nouvelle demande part de l'ancienne"}
-      ]
-    },
-    {
-      "id": "s9",
       "kind": "question",
-      "board": {"id": "b4"},
       "beats": [
         {
-          "say": "Récapitulons ce qu'on a vu, avant une dernière petite question.",
+          "say": "Dernière question pour vérifier que tu as évité le piège.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "title4", "text": "À toi de jouer", "at": {"zone": "title"}, "size": "l"}},
-            {"do": "draw", "el": {"type": "list", "id": "recap", "items": ["Équilibre : quantité demandée = offerte", "Prix trop haut : excédent, le prix baisse", "Demande en hausse : P et Q montent", "Prix qui change : on glisse sur la courbe"], "at": {"zone": "left"}}}
+            {
+              "do": "erase",
+              "ids": [
+                "calc3",
+                "calc4"
+              ]
+            }
           ]
         }
       ],
       "question": {
-        "ask": "Le prix des fraises baisse. Pour la demande, on…",
-        "at": {"zone": "right"},
-        "answer": {"type": "choice", "index": 0},
-        "choices": ["glisse le long de D", "décale D à droite", "décale D à gauche"],
-        "hints": ["Qu'est-ce qui a changé : le prix lui-même, ou autre chose que le prix ?"],
+        "ask": "Le café baisse de prix : sa courbe de demande…",
+        "at": {
+          "zone": "q2"
+        },
+        "answer": {
+          "type": "choice",
+          "index": 1
+        },
+        "choices": [
+          "se déplace à droite",
+          "ne bouge pas"
+        ],
+        "hints": [
+          "Ce qui change ici, c'est seulement le prix du café lui-même."
+        ],
         "solution": [
           {
-            "say": "On glisse le long de la même courbe : seul le prix a changé, la demande elle-même ne bouge pas.",
-            "do": [{"do": "highlight", "id": "recap"}]
+            "say": "Elle ne bouge pas : seul le prix change, donc on glisse le long de la courbe vers plus d'achats.",
+            "do": [
+              {
+                "do": "highlight",
+                "id": "pg1"
+              },
+              {
+                "do": "point",
+                "id": "glide"
+              }
+            ]
           }
         ]
       }
