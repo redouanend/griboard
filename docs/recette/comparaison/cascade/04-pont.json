@@ -1,0 +1,469 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Moment fléchissant sous un camion",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le pont et le camion",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s2",
+    "title": "Les réactions d'appui",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s3",
+    "title": "Où le moment est-il le plus grand ?",
+    "kind": "question",
+    "dur": 30
+   },
+   {
+    "id": "s4",
+    "title": "Le moment sous le camion",
+    "kind": "explain",
+    "dur": 45
+   },
+   {
+    "id": "s5",
+    "title": "Le moment maximal",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s6",
+    "title": "Conclusion",
+    "kind": "explain",
+    "dur": 30
+   }
+  ],
+  "consts": [
+   {
+    "name": "P",
+    "value": 100,
+    "unit": "kN"
+   },
+   {
+    "name": "L",
+    "value": 20,
+    "unit": "m"
+   }
+  ],
+  "vars": [
+   {
+    "name": "x",
+    "unit": "m",
+    "init": 5,
+    "min": 0,
+    "max": 20
+   }
+  ],
+  "defs": [
+   {
+    "name": "RA",
+    "expr": "P*(L-x)/L",
+    "unit": "kN"
+   },
+   {
+    "name": "M",
+    "expr": "P*x*(L-x)/L",
+    "unit": "kN·m"
+   }
+  ],
+  "zones": [
+   {
+    "id": "calc",
+    "x": 940,
+    "y": 128,
+    "w": 636,
+    "h": 676
+   },
+   {
+    "id": "q",
+    "x": 100,
+    "y": 580,
+    "w": 800,
+    "h": 220
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Un pont de vingt mètres repose sur deux appuis. Un camion de cent kilonewtons roule dessus.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Moment fléchissant sous un camion",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "deck",
+        "symbol": "lib:poutre",
+        "x": 100,
+        "y": 420,
+        "params": {
+         "L": 800
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "ap_a",
+        "symbol": "lib:appui_simple",
+        "x": 100,
+        "y": 430
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "ap_b",
+        "symbol": "lib:appui_simple",
+        "x": 900,
+        "y": 430
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "truck",
+        "symbol": "lib:camion",
+        "x": "100 + 40 * x",
+        "y": 410
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le camion est à cinq mètres de l'appui gauche.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "dimension",
+        "id": "dim_x",
+        "x1": 100,
+        "y1": 500,
+        "x2": "100 + 40 * x",
+        "y2": 500,
+        "color": "#7F8C8D"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lbl_x",
+        "text": "x = {{x:1}} m",
+        "at": {
+         "near": "dim_x",
+         "side": "below",
+         "gap": 8
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le moment fléchissant mesure la tendance de la poutre à se courber à un endroit donné.",
+     "do": [
+      {
+       "do": "draw",
+       "fade": true,
+       "el": {
+        "type": "note",
+        "id": "data",
+        "title": "Données",
+        "lines": [
+         "Pont : L = 20 m, deux appuis simples",
+         "Camion : P = 100 kN",
+         "Cherché : M sous le camion"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "truck",
+      "deck"
+     ],
+     "why": "le camion roule sur la poutre"
+    },
+    {
+     "ids": [
+      "ap_a",
+      "deck"
+     ],
+     "why": "l'appui touche la poutre"
+    },
+    {
+     "ids": [
+      "ap_b",
+      "deck"
+     ],
+     "why": "l'appui touche la poutre"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Les appuis portent le camion : la réaction de gauche vaut P fois la distance à droite, divisée par L.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_ra",
+        "tex": "R_A = P\\,\\dfrac{L - x}{L}",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Avec le camion à cinq mètres, la réaction de gauche vaut soixante-quinze kilonewtons.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "ra_val",
+        "text": "R_A = {{RA:0}} kN",
+        "at": {
+         "zone": "calc"
+        },
+        "color": "#008343",
+        "role": "result"
+       }
+      },
+      {
+       "do": "point",
+       "id": "ap_a"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Avant de calculer, une prédiction : où le moment est-il le plus grand ?",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Sous le camion, le moment fléchissant est maximal…",
+    "at": {
+     "zone": "calc"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "au milieu de la portée",
+     "près d'un appui",
+     "à une extrémité"
+    ],
+    "hints": [
+     "Pense au bras de levier : le camion a le plus de longueur pour se courber au milieu."
+    ],
+    "solution": [
+     {
+      "say": "Au milieu : la poutre se courbe le plus là où le camion est le plus loin des appuis.",
+      "do": [
+       {
+        "do": "highlight",
+        "id": "deck"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Le moment sous le camion, c'est la réaction de gauche multipliée par la distance x.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_m",
+        "tex": "M = R_A\\,x = P\\,\\dfrac{x\\,(L - x)}{L}",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Quand le camion avance, le moment change : je le fais rouler vers le milieu.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "m_val",
+        "text": "M = {{M:0}} kN·m",
+        "at": {
+         "zone": "calc"
+        },
+        "color": "#8E44AD",
+        "role": "result"
+       }
+      },
+      {
+       "do": "animate",
+       "var": "x",
+       "to": 15,
+       "dur": 6,
+       "ease": "linear"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "À toi : calcule le moment quand le camion est exactement au milieu du pont.",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Quel est le moment maximal sous le camion, en kN·m ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "number",
+     "value": 500,
+     "tol": 0,
+     "unit": "kN·m",
+     "expr": "P*L/4"
+    },
+    "hints": [
+     "Au milieu, x vaut L sur deux : remplace x par 10 m dans la formule.",
+     "Tu dois obtenir P fois L divisé par 4."
+    ],
+    "solution": [
+     {
+      "say": "Avec x égal à dix mètres, on a cent fois dix fois dix sur vingt : cinq cents kilonewtons mètres.",
+      "do": [
+       {
+        "do": "animate",
+        "var": "x",
+        "to": 10,
+        "dur": 3,
+        "ease": "linear"
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "math",
+         "id": "f_sol",
+         "tex": "M_{\\max} = \\dfrac{P\\,L}{4} = \\dfrac{100 \\times 20}{4} = 500 \\text{ kN·m}",
+         "at": {
+          "zone": "calc"
+         },
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "P*L/4",
+           "value": 500
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Le moment est maximal au milieu, et il vaut P fois L sur quatre.",
+     "do": [
+      {
+       "do": "point",
+       "id": "truck"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "concl",
+        "text": "Maximum au milieu : M = P·L/4 = 500 kN·m",
+        "at": {
+         "zone": "calc"
+        },
+        "color": "#008343",
+        "role": "result"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Plus on s'éloigne du milieu, plus le moment diminue, jusqu'à zéro aux appuis.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "x",
+       "to": 2,
+       "dur": 5,
+       "ease": "linear"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

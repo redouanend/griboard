@@ -1,0 +1,152 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Résoudre une équation du premier degré",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "step1",
+    "title": "Isoler le terme en x",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "step2",
+    "title": "Trouver la valeur de x",
+    "kind": "question",
+    "dur": 40
+   }
+  ],
+  "consts": [
+   {
+    "name": "a",
+    "value": 3
+   },
+   {
+    "name": "b",
+    "value": 5
+   },
+   {
+    "name": "c",
+    "value": 20
+   }
+  ],
+  "zones": [
+   {
+    "id": "calc",
+    "x": 400,
+    "y": 200,
+    "w": 800,
+    "h": 500
+   },
+   {
+    "id": "q",
+    "x": 400,
+    "y": 500,
+    "w": 800,
+    "h": 300
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "step1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Nous voulons résoudre l'équation trois x plus cinq égale vingt. D'abord, isolons le terme en x.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "eq1",
+        "tex": "3x + 5 = 20",
+        "at": {
+         "zone": "calc"
+        },
+        "size": "l"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Retirons cinq des deux côtés pour laisser le trois x seul.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "eq2",
+        "tex": "3x = 20 - 5",
+        "at": {
+         "zone": "calc"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "eq3",
+        "tex": "3x = 15",
+        "at": {
+         "zone": "calc"
+        },
+        "size": "l"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "step2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Maintenant que nous avons trois x égale quinze, comment trouver x ?",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Combien vaut x ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "number",
+     "value": 5,
+     "expr": "(c - b) / a"
+    },
+    "hints": [
+     "Divise quinze par trois."
+    ],
+    "solution": [
+     {
+      "say": "Il suffit de diviser quinze par trois, on obtient cinq.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "math",
+         "id": "sol",
+         "tex": "x = 5",
+         "at": {
+          "zone": "calc"
+         },
+         "size": "l"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

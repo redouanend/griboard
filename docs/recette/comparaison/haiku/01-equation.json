@@ -1,0 +1,285 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Résoudre 3x + 5 = 20",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "L'équation",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s2",
+    "title": "Isoler 3x",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s3",
+    "title": "Trouver x",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s4",
+    "title": "Vérifier",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s5",
+    "title": "Conclusion",
+    "kind": "explain",
+    "dur": 20
+   }
+  ],
+  "consts": [
+   {
+    "name": "a",
+    "value": 3
+   },
+   {
+    "name": "b",
+    "value": 5
+   },
+   {
+    "name": "c",
+    "value": 20
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "On cherche le nombre x qui rend cette égalité vraie.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Résoudre 3x + 5 = 20",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "eq0",
+        "text": "3x + 5 = 20",
+        "at": {
+         "zone": "left"
+        },
+        "size": "l"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le but : garder x seul d'un côté, en faisant la même chose des deux côtés.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "rule",
+        "text": "Ce qu'on fait à gauche, on le fait à droite.",
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Première étape : le 5 gêne. On le retire des deux côtés.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "step1",
+        "text": "On retire 5 des deux côtés.",
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "À toi : combien vaut 3x après ce retrait ?",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Combien vaut $3x$ ?",
+    "at": {
+     "zone": "right"
+    },
+    "answer": {
+     "type": "number",
+     "value": 15,
+     "tol": 0,
+     "expr": "c - b"
+    },
+    "hints": [
+     "Retire 5 de 20 : que reste-t-il ?"
+    ],
+    "solution": [
+     {
+      "say": "Vingt moins cinq fait quinze : donc 3x vaut quinze.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "math",
+         "id": "sol1",
+         "tex": "3x = 20 - 5 = 15",
+         "at": {
+          "zone": "left"
+         },
+         "checks": [
+          {
+           "expr": "c - b",
+           "value": 15
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Dernière étape : 3x vaut quinze, donc x vaut quinze divisé par trois.",
+     "do": []
+    },
+    {
+     "say": "À toi : quelle est la valeur de x ?",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Combien vaut $x$ ?",
+    "at": {
+     "zone": "right"
+    },
+    "answer": {
+     "type": "number",
+     "value": 5,
+     "tol": 0,
+     "expr": "(c - b) / a"
+    },
+    "hints": [
+     "Divise 15 par le nombre qui accompagne x."
+    ],
+    "solution": [
+     {
+      "say": "Quinze divisé par trois fait cinq : x vaut cinq.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "math",
+         "id": "sol2",
+         "tex": "x = \\frac{15}{3} = 5",
+         "at": {
+          "zone": "left"
+         },
+         "checks": [
+          {
+           "expr": "(c - b) / a",
+           "value": 5
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Vérifions : on remplace x par cinq dans le membre de gauche.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "verif",
+        "tex": "3 \\times 5 + 5 = 15 + 5 = 20",
+        "at": {
+         "zone": "left"
+        },
+        "checks": [
+         {
+          "expr": "3 * 5 + 5",
+          "value": 20
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "On retrouve vingt, comme à droite de l'égalité : la solution est juste.",
+     "do": []
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "La solution de l'équation est donc x égale à cinq.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "concl",
+        "text": "Solution : x = 5",
+        "at": {
+         "zone": "left"
+        },
+        "size": "l",
+        "color": "#008343",
+        "role": "result"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

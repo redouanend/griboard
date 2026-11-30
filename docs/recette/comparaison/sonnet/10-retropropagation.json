@@ -1,0 +1,545 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "La rétropropagation sur un réseau à une couche cachée",
+  "mode": "notion",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le réseau et la passe avant",
+    "kind": "explain",
+    "dur": 50
+   },
+   {
+    "id": "s2",
+    "title": "La règle de la chaîne",
+    "kind": "explain",
+    "dur": 35
+   },
+   {
+    "id": "s3",
+    "title": "Dans quel sens ?",
+    "kind": "question",
+    "dur": 30
+   },
+   {
+    "id": "s4",
+    "title": "Les gradients couche par couche",
+    "kind": "explain",
+    "dur": 60
+   },
+   {
+    "id": "s5",
+    "title": "À toi de calculer",
+    "kind": "question",
+    "dur": 45
+   },
+   {
+    "id": "s6",
+    "title": "Synthèse",
+    "kind": "explain",
+    "dur": 40
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Un réseau apprend en corrigeant ses poids. La rétropropagation dit quelle part de l'erreur revient à chaque poids.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "La rétropropagation",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "tree",
+        "id": "net",
+        "kind": "network",
+        "x": 60,
+        "y": 180,
+        "size": "m",
+        "layers": [
+         2,
+         3,
+         1
+        ],
+        "layer_labels": [
+         "entrée",
+         "cachée",
+         "sortie"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "D'abord la passe avant : une combinaison linéaire de l'entrée, puis une activation sigma.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_z1",
+        "tex": "z_1 = W_1 x + b_1",
+        "at": {
+         "zone": "right"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_h",
+        "tex": "h = \\sigma(z_1)",
+        "at": {
+         "zone": "right"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Ensuite la sortie est une nouvelle combinaison linéaire de la couche cachée.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_y",
+        "tex": "\\hat y = W_2 h + b_2",
+        "at": {
+         "zone": "right"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "On mesure l'erreur avec une perte quadratique, qu'on veut diminuer.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_l",
+        "tex": "L = \\frac{1}{2}(\\hat y - y)^2",
+        "at": {
+         "zone": "right"
+        },
+        "color": "#C0392B",
+        "role": "force"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Pour un poids de la première couche, l'erreur passe par la sortie, puis par la couche cachée.",
+     "do": [
+      {
+       "do": "point",
+       "id": "net"
+      }
+     ]
+    },
+    {
+     "say": "C'est la règle de la chaîne : on multiplie les dérivées le long du chemin.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_chain",
+        "tex": "\\frac{\\partial L}{\\partial W_1} = \\frac{\\partial L}{\\partial \\hat y}\\,\\frac{\\partial \\hat y}{\\partial h}\\,\\frac{\\partial h}{\\partial z_1}\\,\\frac{\\partial z_1}{\\partial W_1}",
+        "at": {
+         "zone": "right"
+        },
+        "size": "m"
+       }
+      },
+      {
+       "do": "highlight",
+       "id": "f_chain",
+       "color": "#FFE08A"
+      }
+     ]
+    },
+    {
+     "say": "Les premiers facteurs sont déjà calculés pour la couche d'après : on les réutilise, c'est tout l'intérêt.",
+     "do": []
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Petite question avant de continuer.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "f_z1",
+        "f_h",
+        "f_y",
+        "f_l",
+        "f_chain"
+       ]
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Dans quel sens calcule-t-on les gradients ?",
+    "at": {
+     "zone": "right"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Sortie vers entrée",
+     "Entrée vers sortie",
+     "Au hasard"
+    ],
+    "hints": [
+     "Le calcul de la couche cachée a besoin de l'erreur de la couche de sortie."
+    ],
+    "solution": [
+     {
+      "say": "De la sortie vers l'entrée : l'erreur de sortie est connue en premier, puis elle revient en arrière.",
+      "do": [
+       {
+        "do": "highlight",
+        "id": "net"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "board": {
+    "id": "b2"
+   },
+   "beats": [
+    {
+     "say": "Reprenons le réseau, et faisons revenir l'erreur en arrière, de la sortie vers l'entrée.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title2",
+        "text": "Les gradients, couche par couche",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "tree",
+        "id": "net2",
+        "kind": "network",
+        "x": 60,
+        "y": 220,
+        "size": "m",
+        "layers": [
+         2,
+         3,
+         1
+        ],
+        "layer_labels": [
+         "entrée",
+         "cachée",
+         "sortie"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "À la sortie, l'erreur delta deux est simplement la prédiction moins la cible.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "g_d2",
+        "tex": "\\delta_2 = \\hat y - y",
+        "at": {
+         "zone": "right"
+        },
+        "color": "#C0392B",
+        "role": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "arrow",
+        "id": "ar_out",
+        "x1": 700,
+        "y1": 740,
+        "x2": 430,
+        "y2": 740,
+        "style": "force",
+        "color": "#C0392B",
+        "role": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lb_d2",
+        "text": "δ2",
+        "at": {
+         "near": "ar_out",
+         "side": "below",
+         "gap": 4
+        },
+        "size": "s",
+        "color": "#C0392B",
+        "role": "force"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le gradient du poids de sortie vaut delta deux fois la couche cachée.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "g_w2",
+        "tex": "\\frac{\\partial L}{\\partial W_2} = \\delta_2\\, h^{T}",
+        "at": {
+         "zone": "right"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "On rétropropage : delta un, c'est delta deux renvoyé par les poids, fois la dérivée de l'activation.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "g_d1",
+        "tex": "\\delta_1 = (W_2^{T}\\delta_2)\\odot \\sigma'(z_1)",
+        "at": {
+         "zone": "right"
+        },
+        "color": "#C0392B",
+        "role": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "arrow",
+        "id": "ar_hid",
+        "x1": 410,
+        "y1": 740,
+        "x2": 100,
+        "y2": 740,
+        "style": "force",
+        "color": "#C0392B",
+        "role": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lb_d1",
+        "text": "δ1",
+        "at": {
+         "near": "ar_hid",
+         "side": "below",
+         "gap": 4
+        },
+        "size": "s",
+        "color": "#C0392B",
+        "role": "force"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Enfin le gradient du premier poids vaut delta un fois l'entrée.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "g_w1",
+        "tex": "\\frac{\\partial L}{\\partial W_1} = \\delta_1\\, x^{T}",
+        "at": {
+         "zone": "right"
+        }
+       }
+      },
+      {
+       "do": "highlight",
+       "id": "g_w1",
+       "color": "#FFE08A"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "À toi : un calcul rapide avec un seul neurone caché.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "g_d2",
+        "g_w2",
+        "g_d1",
+        "g_w1"
+       ]
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Avec $\\hat y = 0{,}8$, $y = 1$ et $h = 0{,}5$, que vaut $\\frac{\\partial L}{\\partial W_2}$ ?",
+    "at": {
+     "zone": "right"
+    },
+    "answer": {
+     "type": "number",
+     "value": -0.1,
+     "tol": 0.04,
+     "expr": "(0.8 - 1) * 0.5"
+    },
+    "hints": [
+     "Calcule d'abord delta deux : prédiction moins cible.",
+     "Multiplie delta deux par h."
+    ],
+    "solution": [
+     {
+      "say": "Delta deux vaut moins zéro virgule deux, fois zéro virgule cinq : moins zéro virgule un.",
+      "do": [
+       {
+        "do": "highlight",
+        "id": "lb_d2"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Sur le schéma : l'erreur naît à la sortie, remonte par delta deux, puis par delta un.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "ar_out"
+      },
+      {
+       "do": "highlight",
+       "id": "ar_hid"
+      }
+     ]
+    },
+    {
+     "say": "Une fois les gradients connus, on met à jour chaque poids avec un pas eta.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "upd",
+        "tex": "W \\leftarrow W - \\eta\\,\\frac{\\partial L}{\\partial W}",
+        "at": {
+         "zone": "right"
+        },
+        "color": "#008343",
+        "role": "result"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le piège fréquent : oublier de garder les valeurs de la passe avant, car la passe arrière en a besoin.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "recap",
+        "items": [
+         "Passe avant : garder z et h",
+         "Passe arrière : réutiliser les delta",
+         "Mise à jour de tous les poids"
+        ],
+        "at": {
+         "zone": "right"
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "warn",
+        "text": "Piège : ne pas stocker z et h",
+        "at": {
+         "zone": "right"
+        },
+        "size": "s",
+        "color": "#B05B00"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

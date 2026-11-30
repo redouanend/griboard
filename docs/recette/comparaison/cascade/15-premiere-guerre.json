@@ -1,0 +1,216 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Les causes de la Première Guerre mondiale",
+  "mode": "notion",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Une poudrière",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s2",
+    "title": "Causes profondes et causes immédiates",
+    "kind": "explain",
+    "dur": 45
+   },
+   {
+    "id": "s3",
+    "title": "Quelle cause est structurelle ?",
+    "kind": "question",
+    "dur": 30
+   },
+   {
+    "id": "s4",
+    "title": "Un piège fréquent",
+    "kind": "explain",
+    "dur": 30
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Avant 1914, l'Europe ressemble à une poudrière : il suffit d'une étincelle pour que tout explose.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Les causes de la Première Guerre mondiale",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Quatre grands phénomènes ont préparé le terrain, bien avant l'été 1914.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "fond",
+        "items": [
+         "Militarisme : des armées très puissantes",
+         "Alliances : des blocs qui se soutiennent",
+         "Impérialisme : la rivalité pour les colonies",
+         "Nationalisme : la fierté et la méfiance entre peuples"
+        ],
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Il faut distinguer les causes profondes, qui s'installent sur des années, et les causes immédiates, qui déclenchent la guerre.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "immed",
+        "items": [
+         "Causes profondes : le contexte, les tensions durables",
+         "Causes immédiates : l'événement qui met le feu aux poudres"
+        ],
+        "at": {
+         "zone": "right"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "L'étincelle, c'est l'assassinat de l'archiduc François-Ferdinand à Sarajevo, le 28 juin 1914.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "spark",
+        "text": "Sarajevo, 28 juin 1914 : l'étincelle",
+        "at": {
+         "zone": "right"
+        },
+        "color": "#B05B00"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "board": {
+    "id": "b2"
+   },
+   "beats": [
+    {
+     "say": "À toi : parmi ces éléments, lequel est une cause profonde et non un déclencheur ?",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Quelle est une cause profonde de la guerre ?",
+    "at": {
+     "zone": "left"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "L'attentat de Sarajevo",
+     "Les alliances entre États",
+     "L'ultimatum à la Serbie",
+     "La mobilisation russe"
+    ],
+    "hints": [
+     "Cherche l'élément qui existait déjà avant juin 1914."
+    ],
+    "solution": [
+     {
+      "say": "Les alliances existaient depuis des années : elles ont transformé une crise locale en guerre européenne.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "alli",
+         "text": "Alliances : des blocs qui se soutiennent",
+         "at": {
+          "zone": "right"
+         },
+         "color": "#B05B00"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Attention au piège : une cause n'est pas un coupable. La guerre résulte d'un enchaînement de décisions.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "trap",
+        "text": "Une cause n'est pas un coupable : c'est un enchaînement.",
+        "at": {
+         "zone": "left"
+        },
+        "color": "#B05B00"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Retiens donc : causes profondes, causes immédiates, et décisions qui ont rendu la crise incontrôlable.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "concl",
+        "text": "Profondes + immédiates + décisions = guerre",
+        "at": {
+         "zone": "left"
+        },
+        "size": "l"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

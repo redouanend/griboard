@@ -1,0 +1,417 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Les causes de la Première Guerre mondiale",
+  "mode": "notion",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Une poudrière",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s2",
+    "title": "Les alliances",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s3",
+    "title": "Nationalismes et impérialisme",
+    "kind": "explain",
+    "dur": 45
+   },
+   {
+    "id": "s4",
+    "title": "L'étincelle de Sarajevo",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s5",
+    "title": "À toi",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s6",
+    "title": "Synthèse",
+    "kind": "explain",
+    "dur": 30
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "En juillet 1914, l'Europe ressemble à une poudrière : une étincelle suffit à tout faire exploser.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Les causes de la Première Guerre mondiale",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "rect",
+        "id": "keg",
+        "x": 860,
+        "y": 300,
+        "w": 200,
+        "h": 260,
+        "fill": "#EAECEE",
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "keg_lbl",
+        "text": "Europe, 1914",
+        "at": {
+         "near": "keg",
+         "side": "below",
+         "gap": 16
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "circle",
+        "id": "spark",
+        "cx": 1140,
+        "cy": 240,
+        "r": 14,
+        "fill": "#B05B00",
+        "color": "#B05B00"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pour comprendre, il faut quatre grandes causes, que nous allons voir une à une.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "causes",
+        "items": [
+         "Les alliances",
+         "Les nationalismes",
+         "L'impérialisme",
+         "L'étincelle"
+        ],
+        "ordered": true,
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "board": {
+    "id": "b2"
+   },
+   "beats": [
+    {
+     "say": "D'abord, les alliances : l'Europe se range en deux blocs.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title2",
+        "text": "Les alliances",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "ent",
+        "items": [
+         "Entente : France, Royaume-Uni, Russie"
+        ],
+        "at": {
+         "zone": "left"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "tri",
+        "items": [
+         "Triplice : Allemagne, Autriche-Hongrie, Italie"
+        ],
+        "at": {
+         "zone": "right"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Une alliance promet de porter secours : une attaque contre un pays entraîne toute l'alliance.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "note",
+        "id": "rule",
+        "title": "Règle des alliances",
+        "lines": [
+         "Une attaque contre l'un est une attaque contre tous"
+        ],
+        "open": true
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "board": {
+    "id": "b3"
+   },
+   "beats": [
+    {
+     "say": "Ensuite, les nationalismes : la France veut reprendre l'Alsace-Lorraine, perdue en 1871.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title3",
+        "text": "Nationalismes et impérialisme",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "nat",
+        "items": [
+         "Nationalismes : revanche française après 1871, rivalité franco-allemande",
+         "Impérialisme : course aux colonies, tensions au Maroc",
+         "Militarisme : course aux armements, notamment navale"
+        ],
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Retiens le mot clé : chaque puissance veut prouver sa force, ce qui rend la paix fragile.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "note",
+        "id": "keep",
+        "title": "À retenir",
+        "lines": [
+         "Rivalités entre puissances",
+         "Course aux armements"
+        ],
+        "open": true
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "board": {
+    "id": "b4"
+   },
+   "beats": [
+    {
+     "say": "Le 28 juin 1914, à Sarajevo, l'héritier autrichien est tué par un nationaliste serbe.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title4",
+        "text": "L'étincelle de Sarajevo",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "chain",
+        "items": [
+         "28 juin 1914 : l'archiduc François-Ferdinand est assassiné",
+         "Juillet : l'Autriche-Hongrie déclare la guerre à la Serbie",
+         "Les alliances entraînent les grandes puissances",
+         "Août : la guerre s'étend à toute l'Europe"
+        ],
+        "ordered": true,
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Une crise locale devient une guerre générale, à cause des alliances.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "concl4",
+        "text": "Crise locale + alliances = guerre générale",
+        "at": {
+         "zone": "right"
+        },
+        "size": "m",
+        "color": "#B05B00"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "kind": "question",
+   "board": {
+    "id": "b5"
+   },
+   "beats": [
+    {
+     "say": "À toi : quel est le rôle principal des alliances dans la crise de 1914 ?"
+    }
+   ],
+   "question": {
+    "ask": "Quel est le rôle principal des alliances en 1914 ?",
+    "at": {
+     "zone": "left"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Étendre une crise locale",
+     "Garantir la paix",
+     "Éviter les rivalités"
+    ],
+    "hints": [
+     "Pense à ce qui s'est passé après l'attentat de Sarajevo."
+    ],
+    "solution": [
+     {
+      "say": "Les alliances ont étendu une crise locale à toute l'Europe : c'est leur effet principal.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "sol5",
+         "text": "Réponse : étendre une crise locale",
+         "at": {
+          "zone": "scene"
+         },
+         "size": "m",
+         "color": "#008343",
+         "role": "result"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "kind": "explain",
+   "board": {
+    "id": "b6"
+   },
+   "beats": [
+    {
+     "say": "Pour finir, les quatre causes s'enchaînent : elles ont rendu la guerre presque inévitable.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title6",
+        "text": "Synthèse",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "syn",
+        "items": [
+         "Alliances : une crise se propage",
+         "Nationalismes : rivalités et revanche",
+         "Impérialisme : tensions coloniales",
+         "Étincelle : l'attentat de Sarajevo"
+        ],
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

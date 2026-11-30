@@ -1,0 +1,682 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Les causes de la Première Guerre mondiale",
+  "mode": "notion",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "L'Europe de 1871 à 1914",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s2",
+    "title": "Les causes profondes",
+    "kind": "explain",
+    "dur": 50
+   },
+   {
+    "id": "s3",
+    "title": "Les deux blocs",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s4",
+    "title": "L'étincelle de Sarajevo",
+    "kind": "explain",
+    "dur": 45
+   },
+   {
+    "id": "s6",
+    "title": "Piège : une seule cause ?",
+    "kind": "question",
+    "dur": 40
+   }
+  ],
+  "zones": [
+   {
+    "id": "low",
+    "x": 24,
+    "y": 480,
+    "w": 1552,
+    "h": 320
+   },
+   {
+    "id": "q",
+    "x": 24,
+    "y": 590,
+    "w": 1552,
+    "h": 210
+   },
+   {
+    "id": "q2",
+    "x": 900,
+    "y": 240,
+    "w": 676,
+    "h": 300
+   },
+   {
+    "id": "concl",
+    "x": 900,
+    "y": 600,
+    "w": 676,
+    "h": 200
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Remontons le temps : de 1871 à 1914, l'Europe vit en paix, mais une paix pleine de méfiance.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Les causes de la guerre de 14",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "timeline",
+        "id": "frise",
+        "x": 100,
+        "y": 230,
+        "w": 1300,
+        "start": 1870,
+        "end": 1920,
+        "step": 10,
+        "unit": "year",
+        "events": [
+         {
+          "id": "e1871",
+          "date": 1871,
+          "label": "1871"
+         },
+         {
+          "id": "e1914",
+          "date": 1914,
+          "label": "1914"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "En 1871, l'Allemagne est unifiée et prend l'Alsace-Lorraine à la France : une blessure durable.",
+     "do": [
+      {
+       "do": "point",
+       "id": "frise.e1871"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t1871",
+        "text": "1871 : l'Allemagne annexe l'Alsace-Lorraine",
+        "at": {
+         "zone": "low"
+        },
+        "color": "#B05B00"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pendant quarante ans, chaque grande puissance se prépare à une guerre qu'elle espère éviter.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "paix",
+        "text": "1871 à 1914 : la paix armée",
+        "at": {
+         "zone": "low"
+        },
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "point",
+       "id": "frise.e1914"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "board": {
+    "id": "b2"
+   },
+   "beats": [
+    {
+     "say": "Les historiens distinguent plusieurs causes profondes, qui s'additionnent et mènent à la guerre.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title2",
+        "text": "Les causes profondes",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "flow",
+        "id": "causes",
+        "x": 60,
+        "y": 230,
+        "size": "s",
+        "box_w": 240,
+        "gap": 100,
+        "boxes": [
+         {
+          "id": "n",
+          "text": "Nationalismes",
+          "shape": "round",
+          "row": 0,
+          "col": 0
+         },
+         {
+          "id": "i",
+          "text": "Impérialisme",
+          "shape": "round",
+          "row": 1,
+          "col": 0
+         },
+         {
+          "id": "m",
+          "text": "Course aux armements",
+          "shape": "round",
+          "row": 2,
+          "col": 0
+         },
+         {
+          "id": "g",
+          "text": "Guerre",
+          "shape": "oval",
+          "row": 1,
+          "col": 1,
+          "fill": "#F5B7B1"
+         }
+        ],
+        "arrows": [
+         {
+          "a": "n",
+          "b": "g"
+         },
+         {
+          "a": "i",
+          "b": "g"
+         },
+         {
+          "a": "m",
+          "b": "g"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le nationalisme, c'est l'orgueil de sa nation, et en France le désir de revanche après 1871.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "causes.n"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "tn",
+        "text": "Orgueil national, désir de revanche",
+        "at": {
+         "zone": "right"
+        },
+        "color": "#34495E"
+       }
+      }
+     ]
+    },
+    {
+     "say": "L'impérialisme, c'est la rivalité pour les colonies, par exemple entre la France et l'Allemagne au Maroc.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "causes.i"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "ti",
+        "text": "Rivalités coloniales, par exemple au Maroc",
+        "at": {
+         "zone": "right"
+        },
+        "color": "#34495E"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Enfin, chaque pays renforce son armée et sa flotte, ce qui nourrit la peur de l'autre.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "causes.m"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "tm",
+        "text": "Armées et flottes plus grandes, peur de l'autre",
+        "at": {
+         "zone": "right"
+        },
+        "color": "#34495E"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "board": {
+    "id": "b3"
+   },
+   "beats": [
+    {
+     "say": "Avant 1914, l'Europe se range en deux camps, chacun lié par des alliances. Regarde ce schéma.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title3",
+        "text": "Deux blocs en Europe",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "parts": [
+        "o",
+        "e",
+        "a",
+        "e1",
+        "e2",
+        "a1",
+        "a2",
+        "a3"
+       ],
+       "el": {
+        "type": "tree",
+        "id": "blocs",
+        "kind": "hierarchy",
+        "x": 60,
+        "y": 210,
+        "size": "s",
+        "dir": "down",
+        "gap": 40,
+        "nodes": [
+         {
+          "id": "o",
+          "label": "Europe 1914"
+         },
+         {
+          "id": "e",
+          "parent": "o",
+          "label": "Triple Entente"
+         },
+         {
+          "id": "a",
+          "parent": "o",
+          "label": "Triple Alliance"
+         },
+         {
+          "id": "e1",
+          "parent": "e",
+          "label": "France"
+         },
+         {
+          "id": "e2",
+          "parent": "e",
+          "label": "Royaume-Uni"
+         },
+         {
+          "id": "e3",
+          "parent": "e",
+          "label": "Russie"
+         },
+         {
+          "id": "a1",
+          "parent": "a",
+          "label": "Allemagne"
+         },
+         {
+          "id": "a2",
+          "parent": "a",
+          "label": "Autriche-Hongrie"
+         },
+         {
+          "id": "a3",
+          "parent": "a",
+          "label": "Italie"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quel pays manque dans la Triple Entente ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 2
+    },
+    "choices": [
+     "Allemagne",
+     "Italie",
+     "Russie",
+     "Serbie"
+    ],
+    "hints": [
+     "C'est le grand empire de l'est, allié de la France."
+    ],
+    "solution": [
+     {
+      "say": "C'est la Russie : elle forme la Triple Entente avec la France et le Royaume-Uni.",
+      "do": [
+       {
+        "do": "reveal",
+        "id": "blocs",
+        "parts": [
+         "e3"
+        ]
+       },
+       {
+        "do": "highlight",
+        "id": "blocs.e3"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "board": {
+    "id": "b4"
+   },
+   "beats": [
+    {
+     "say": "Le 28 juin 1914, à Sarajevo, l'archiduc François-Ferdinand, héritier d'Autriche-Hongrie, est assassiné.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title4",
+        "text": "Sarajevo, 28 juin 1914",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "archi",
+        "symbol": "lib:personnage",
+        "x": 300,
+        "y": 600,
+        "scale": 3,
+        "params": {
+         "accessoire": "chapeau",
+         "expression": "surpris"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lab",
+        "text": "l'archiduc",
+        "at": {
+         "near": "archi.feet",
+         "side": "below",
+         "gap": 8
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le tireur est un nationaliste serbe. L'Autriche accuse la Serbie et lui déclare la guerre un mois plus tard.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "faits",
+        "items": [
+         "Assassin : un nationaliste serbe",
+         "28 juillet : l'Autriche déclare la guerre à la Serbie"
+        ],
+        "at": {
+         "zone": "right"
+        },
+        "size": "m"
+       }
+      }
+     ]
+    },
+    {
+     "say": "C'est l'étincelle : elle met le feu à une poudrière déjà prête.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "spark",
+        "text": "Étincelle, mais pas cause profonde",
+        "at": {
+         "zone": "right"
+        },
+        "color": "#B05B00"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "kind": "question",
+   "board": {
+    "id": "b6"
+   },
+   "beats": [
+    {
+     "say": "Voici la synthèse : quatre causes profondes et une étincelle mènent ensemble à la guerre.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title6",
+        "text": "Piège fréquent",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "flow",
+        "id": "synth",
+        "x": 40,
+        "y": 240,
+        "size": "s",
+        "box_w": 180,
+        "gap": 60,
+        "boxes": [
+         {
+          "id": "n",
+          "text": "Nationalismes",
+          "shape": "round",
+          "row": 0,
+          "col": 0
+         },
+         {
+          "id": "i",
+          "text": "Impérialisme",
+          "shape": "round",
+          "row": 1,
+          "col": 0
+         },
+         {
+          "id": "m",
+          "text": "Course aux armements",
+          "shape": "round",
+          "row": 2,
+          "col": 0
+         },
+         {
+          "id": "al",
+          "text": "Alliances",
+          "shape": "round",
+          "row": 3,
+          "col": 0
+         },
+         {
+          "id": "g",
+          "text": "Guerre",
+          "shape": "oval",
+          "row": 1,
+          "col": 1,
+          "fill": "#F5B7B1"
+         },
+         {
+          "id": "sp",
+          "text": "Sarajevo",
+          "shape": "round",
+          "row": 1,
+          "col": 2,
+          "fill": "#FFE08A"
+         }
+        ],
+        "arrows": [
+         {
+          "a": "n",
+          "b": "g"
+         },
+         {
+          "a": "i",
+          "b": "g"
+         },
+         {
+          "a": "m",
+          "b": "g"
+         },
+         {
+          "a": "al",
+          "b": "g"
+         },
+         {
+          "a": "sp",
+          "b": "g"
+         }
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "rappel",
+        "text": "Causes profondes + étincelle = guerre",
+        "at": {
+         "zone": "concl"
+        },
+        "color": "#008343"
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Sarajevo est-il la cause profonde de la guerre ?",
+    "at": {
+     "zone": "q2"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "Oui",
+     "Non, un déclencheur"
+    ],
+    "hints": [
+     "Sans les tensions préalables, l'attentat n'aurait pas suffi."
+    ],
+    "solution": [
+     {
+      "say": "Non : c'est le déclencheur, car les causes profondes existaient déjà avant l'attentat.",
+      "do": [
+       {
+        "do": "highlight",
+        "id": "synth.sp"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

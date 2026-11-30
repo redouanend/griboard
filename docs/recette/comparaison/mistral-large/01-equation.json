@@ -1,0 +1,365 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Résoudre 3x + 5 = 20",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "L'équation",
+    "kind": "explain",
+    "dur": 20
+   },
+   {
+    "id": "s2",
+    "title": "Isoler le terme en x",
+    "kind": "question",
+    "dur": 30
+   },
+   {
+    "id": "s3",
+    "title": "Soustraire 5",
+    "kind": "explain",
+    "dur": 25
+   },
+   {
+    "id": "s4",
+    "title": "Calculer x",
+    "kind": "question",
+    "dur": 30
+   },
+   {
+    "id": "s5",
+    "title": "Vérification",
+    "kind": "question",
+    "dur": 30
+   },
+   {
+    "id": "s6",
+    "title": "Conclusion",
+    "kind": "explain",
+    "dur": 20
+   }
+  ],
+  "consts": [
+   {
+    "name": "a",
+    "value": 3
+   },
+   {
+    "name": "b",
+    "value": 5
+   },
+   {
+    "name": "c",
+    "value": 20
+   }
+  ],
+  "zones": [
+   {
+    "id": "calc",
+    "x": 824,
+    "y": 128,
+    "w": 752,
+    "h": 420
+   },
+   {
+    "id": "q",
+    "x": 824,
+    "y": 560,
+    "w": 752,
+    "h": 244
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Voici l'équation du premier degré que nous allons résoudre maintenant en isolant l'inconnue x pas à pas.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t1",
+        "text": "Résoudre 3x + 5 = 20",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "eq0",
+        "text": "3x + 5 = 20",
+        "at": {
+         "zone": "left"
+        },
+        "size": "xl"
+       }
+      }
+     ]
+    },
+    {
+     "say": "L'inconnue x représente le nombre recherché qui rend cette égalité vraie, il faut donc l'isoler.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "goal",
+        "text": "Objectif : trouver x",
+        "at": {
+         "zone": "left"
+        },
+        "size": "m",
+        "color": "#8E44AD"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Pour commencer, nous voulons nous débarrasser du plus cinq à gauche. Quelle opération choisis-tu ?"
+    }
+   ],
+   "question": {
+    "ask": "Que faut-il faire en premier pour isoler 3x ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "Ajouter 5 partout",
+     "Soustraire 5 partout",
+     "Diviser par 3 partout",
+     "Multiplier par 3 partout"
+    ],
+    "hints": [
+     "On veut éliminer le +5 qui est à gauche.",
+     "Pense à l'opération inverse de l'addition."
+    ],
+    "solution": [
+     {
+      "say": "Exact, il faut soustraire cinq des deux côtés pour conserver l'égalité entre les deux membres.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "step1",
+         "text": "3x + 5 - 5 = 20 - 5",
+         "at": {
+          "zone": "calc"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Les cinq s'annulent complètement à gauche, et à droite vingt moins cinq fait bien quinze.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "step2",
+        "text": "3x = 15",
+        "at": {
+         "zone": "calc"
+        },
+        "color": "#008343"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Il ne reste plus que trois fois x égal quinze, on a bien isolé le terme en x.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "step2"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Maintenant que nous avons trois x égal quinze, peux-tu calculer la valeur exacte de x ?"
+    }
+   ],
+   "question": {
+    "ask": "Quelle est la valeur de $x$ ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "number",
+     "value": 5,
+     "tol": 0,
+     "expr": "(c - b) / a"
+    },
+    "hints": [
+     "Divise les deux côtés de 3x = 15 par 3.",
+     "15 divisé par 3, ça fait combien ?"
+    ],
+    "solution": [
+     {
+      "say": "On divise les deux membres par trois : x égale quinze sur trois, ce qui donne cinq.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "math",
+         "id": "step3",
+         "tex": "x = \\frac{15}{3} = 5",
+         "at": {
+          "zone": "calc"
+         },
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "(c - b) / a",
+           "value": 5
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Vérifions que cette solution convient bien en remplaçant x par sa valeur dans l'équation de départ."
+    }
+   ],
+   "question": {
+    "ask": "Calcule $3 \\times 5 + 5$ : est-ce égal à 20 ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Oui, cela fait 20",
+     "Non, cela fait 15",
+     "Non, cela fait 25"
+    ],
+    "hints": [
+     "Fais le calcul étape par étape : d'abord la multiplication."
+    ],
+    "solution": [
+     {
+      "say": "Trois fois cinq fait quinze, et quinze plus cinq fait bien vingt, donc c'est vérifié.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "verif",
+         "text": "3 × 5 + 5 = 15 + 5 = 20",
+         "at": {
+          "zone": "calc"
+         },
+         "color": "#008343",
+         "checks": [
+          {
+           "expr": "a * 5 + b",
+           "value": 20
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Cette équation du premier degré admet donc une unique solution, à savoir x égale cinq.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "goal"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "sol",
+        "text": "x = 5",
+        "at": {
+         "zone": "left"
+        },
+        "size": "l",
+        "color": "#008343",
+        "role": "result"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Nous avons d'abord soustrait cinq puis divisé par trois, et la vérification confirme ce résultat.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "concl",
+        "text": "Solution : x = 5",
+        "at": {
+         "zone": "left"
+        },
+        "size": "m",
+        "color": "#008343"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,590 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "La stratégie du Renard : une analyse rhétorique",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Situation initiale : la capture",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s2",
+    "title": "L'approche : une flatterie calculée",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s3",
+    "title": "L'éloge du plumage",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s4",
+    "title": "Le piège de la voix",
+    "kind": "question",
+    "dur": 30
+   },
+   {
+    "id": "s5",
+    "title": "L'échange final",
+    "kind": "explain",
+    "dur": 20
+   }
+  ],
+  "zones": [
+   {
+    "id": "left",
+    "x": 24,
+    "y": 196,
+    "w": 752,
+    "h": 608
+   },
+   {
+    "id": "right",
+    "x": 824,
+    "y": 196,
+    "w": 752,
+    "h": 608
+   },
+   {
+    "id": "q",
+    "x": 1072,
+    "y": 120,
+    "w": 504,
+    "h": 180
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "La Fontaine met en scène un face-à-face : le Corbeau a le butin, le Renard a la ruse.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "La stratégie du Renard",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "corbeau",
+        "items": [
+         {
+          "fill": "#FAFAF7",
+          "type": "circle",
+          "id": "corbeau__1",
+          "cx": 0.0,
+          "cy": -81.0,
+          "r": 11.0
+         },
+         {
+          "type": "point",
+          "id": "corbeau__2",
+          "x": -4.0,
+          "y": -83.0,
+          "r": 1.6
+         },
+         {
+          "type": "point",
+          "id": "corbeau__3",
+          "x": 4.0,
+          "y": -83.0,
+          "r": 1.6
+         },
+         {
+          "width": 2.0,
+          "x1": -4.0,
+          "y1": -76.0,
+          "x2": 4.0,
+          "y2": -76.0,
+          "type": "line",
+          "id": "corbeau__4"
+         },
+         {
+          "x1": 0.0,
+          "y1": -70.0,
+          "x2": 0.0,
+          "y2": -40.0,
+          "type": "line",
+          "id": "corbeau__5"
+         },
+         {
+          "type": "polygon",
+          "id": "corbeau__6",
+          "points": [
+           [
+            0.0,
+            -40.0
+           ],
+           [
+            18.0,
+            -40.0
+           ],
+           [
+            18.0,
+            0.0
+           ],
+           [
+            25.0,
+            0.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "width": 2.5,
+          "type": "polygon",
+          "id": "corbeau__7",
+          "points": [
+           [
+            -12.0,
+            0.0
+           ],
+           [
+            -12.0,
+            -38.0
+           ],
+           [
+            8.0,
+            -38.0
+           ],
+           [
+            8.0,
+            0.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "type": "polygon",
+          "id": "corbeau__8",
+          "points": [
+           [
+            -6.0,
+            -40.0
+           ],
+           [
+            0.0,
+            -62.0
+           ],
+           [
+            14.0,
+            -44.0
+           ]
+          ],
+          "closed": false
+         }
+        ],
+        "dx": 200.0,
+        "dy": 500.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "feet": [
+          200.0,
+          500.0
+         ],
+         "head_top": [
+          200.0,
+          408.0
+         ],
+         "head": [
+          200.0,
+          419.0
+         ],
+         "hand": [
+          214.0,
+          464.0
+         ],
+         "hand_up": [
+          228.0,
+          420.0
+         ],
+         "waist": [
+          200.0,
+          460.0
+         ],
+         "sign": [
+          216.0,
+          391.0
+         ]
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "renard",
+        "items": [
+         {
+          "fill": "#FAFAF7",
+          "type": "circle",
+          "id": "renard__1",
+          "cx": 0.0,
+          "cy": -81.0,
+          "r": 11.0
+         },
+         {
+          "type": "point",
+          "id": "renard__2",
+          "x": -4.0,
+          "y": -83.0,
+          "r": 1.6
+         },
+         {
+          "type": "point",
+          "id": "renard__3",
+          "x": 4.0,
+          "y": -83.0,
+          "r": 1.6
+         },
+         {
+          "width": 2.0,
+          "type": "arc",
+          "id": "renard__4",
+          "cx": 0.0,
+          "cy": -80.0,
+          "r": 5.0,
+          "start": 30.0,
+          "end": 150.0,
+          "head": "none"
+         },
+         {
+          "x1": 0.0,
+          "y1": -70.0,
+          "x2": 0.0,
+          "y2": -40.0,
+          "type": "line",
+          "id": "renard__5"
+         },
+         {
+          "type": "polygon",
+          "id": "renard__6",
+          "points": [
+           [
+            -9.0,
+            0.0
+           ],
+           [
+            0.0,
+            -40.0
+           ],
+           [
+            9.0,
+            0.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "type": "polygon",
+          "id": "renard__7",
+          "points": [
+           [
+            -14.0,
+            -36.0
+           ],
+           [
+            0.0,
+            -62.0
+           ],
+           [
+            14.0,
+            -36.0
+           ]
+          ],
+          "closed": false
+         }
+        ],
+        "dx": 600.0,
+        "dy": 500.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "feet": [
+          600.0,
+          500.0
+         ],
+         "head_top": [
+          600.0,
+          408.0
+         ],
+         "head": [
+          600.0,
+          419.0
+         ],
+         "hand": [
+          614.0,
+          464.0
+         ],
+         "hand_up": [
+          628.0,
+          420.0
+         ],
+         "waist": [
+          600.0,
+          460.0
+         ],
+         "sign": [
+          616.0,
+          391.0
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le Corbeau tient un fromage : c'est l'objet convoité, source de la tension narrative.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#B05B00",
+        "fill": "#F1C40F",
+        "type": "circle",
+        "id": "fromage",
+        "cx": 153.0,
+        "cy": 420.0,
+        "r": 20.0
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le Renard, lui, est en mouvement. Sa stratégie repose sur un levier psychologique : l'orgueil.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "strat",
+        "text": "Levier : l'orgueil du Corbeau",
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "board": {
+    "id": "b2"
+   },
+   "beats": [
+    {
+     "say": "Le Renard commence par une éloge démesurée. C'est l'étape de la séduction.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "etape1",
+        "text": "1. Séduction : l'éloge",
+        "at": {
+         "zone": "left"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "citation1",
+        "text": "« Que vous êtes joli ! que vous me semblez beau ! »",
+        "at": {
+         "near": "etape1",
+         "side": "below"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Il utilise le superlatif. Il cherche à placer le Corbeau dans une position de supériorité.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "analyse1",
+        "text": "But : mettre le Corbeau en confiance par la flatterie",
+        "at": {
+         "near": "citation1",
+         "side": "below"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "board": {
+    "id": "b3"
+   },
+   "beats": [
+    {
+     "say": "Il pousse le compliment jusqu'à l'absurde. Il parle de « Phénix des hôtes de ces bois ».",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "etape2",
+        "text": "2. Amplification : le mythe",
+        "at": {
+         "zone": "left"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "citation2",
+        "text": "« Phénix des hôtes de ces bois »",
+        "at": {
+         "near": "etape2",
+         "side": "below"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "La comparaison au Phénix, oiseau immortel, est une hyperbole qui flatte la vanité de l'oiseau.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "analyse2",
+        "text": "L'animal est poussé à se croire unique",
+        "at": {
+         "near": "citation2",
+         "side": "below"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Maintenant, réfléchis à l'action ultime. Pourquoi insister sur la voix du Corbeau ?",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Quelle est l'intention cachée du Renard quand il demande à entendre chanter le Corbeau ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 2
+    },
+    "choices": [
+     "Divertissement",
+     "Véritable amour",
+     "Faire lâcher sa proie"
+    ],
+    "hints": [
+     "Le Corbeau doit ouvrir le bec pour chanter."
+    ],
+    "solution": [
+     {
+      "say": "En ouvrant le bec pour chanter, le Corbeau laisse inévitablement tomber son fromage.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "sol_txt",
+         "text": "L'action physique de chanter entraîne la perte de la proie.",
+         "at": {
+          "zone": "right"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "board": {
+    "id": "b5"
+   },
+   "beats": [
+    {
+     "say": "La stratégie est parfaite. Le Renard n'a même pas eu besoin de voler le fromage.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "conclu",
+        "text": "Conclusion : Le langage est une arme redoutable.",
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Il a manipulé le Corbeau en transformant sa vanité en vulnérabilité.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "conclu2",
+        "text": "La flatterie nourrit le flatteur aux dépens de l'orgueilleux.",
+        "at": {
+         "near": "conclu",
+         "side": "below"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

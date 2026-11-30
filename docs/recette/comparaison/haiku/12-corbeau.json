@@ -1,0 +1,362 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Le Corbeau et le Renard : la stratégie du renard",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "La scène",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s2",
+    "title": "Quelle arme ?",
+    "kind": "question",
+    "dur": 30
+   },
+   {
+    "id": "s3",
+    "title": "Les procédés de flatterie",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s4",
+    "title": "Relever les mots flatteurs",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s5",
+    "title": "Le piège se referme",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s6",
+    "title": "Quelle leçon ?",
+    "kind": "question",
+    "dur": 30
+   },
+   {
+    "id": "s7",
+    "title": "Conclusion",
+    "kind": "explain",
+    "dur": 25
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Dans cette fable, un corbeau est perché sur un arbre, un fromage dans le bec.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Le Corbeau et le Renard",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "fade": true,
+       "el": {
+        "type": "note",
+        "id": "fable",
+        "title": "Le texte",
+        "lines": [
+         "Maître Corbeau, sur un arbre perché,",
+         "Tenait en son bec un fromage.",
+         "Maître Renard, par l'odeur alléché,",
+         "Lui tint à peu près ce langage."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le renard, lui, veut ce fromage, mais il ne grimpe pas à l'arbre.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "idees",
+        "items": [
+         "Le renard ne force pas le corbeau",
+         "Il veut obtenir le fromage par la parole"
+        ],
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Alors, avec quelle arme le renard va-t-il attaquer ?",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Quelle est l'arme principale du renard ?",
+    "at": {
+     "zone": "right"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "La force",
+     "La flatterie",
+     "La menace"
+    ],
+    "hints": [
+     "Relis la fin du vers : il ne touche jamais au corbeau."
+    ],
+    "solution": [
+     {
+      "say": "C'est la flatterie : le renard parle pour séduire, sans rien brusquer.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "sol2",
+         "text": "Arme du renard : la flatterie.",
+         "at": {
+          "zone": "left"
+         },
+         "color": "#008343"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Le renard multiplie les compliments, et ils visent la beauté du corbeau.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "procedes",
+        "items": [
+         "Des compliments directs sur le corbeau",
+         "Un ton admiratif, presque amoureux",
+         "Une question qui appelle un chant"
+        ],
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Une question comme « Que vous êtes joli ! » oblige le corbeau à répondre, donc à s'exprimer.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "ques",
+        "text": "Le renard fait parler sa proie pour la distraire.",
+        "at": {
+         "zone": "left"
+        },
+        "color": "#B05B00"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "À toi : relève dans le texte un mot ou une expression qui montre la flatterie.",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Cite un mot ou une expression flatteuse du renard.",
+    "at": {
+     "zone": "right"
+    },
+    "answer": {
+     "type": "text",
+     "criteria": [
+      "Cite un mot ou une expression du texte qui loue le corbeau, par exemple « beau », « joli » ou « Maître Corbeau ».",
+      "Explique en une phrase pourquoi ce mot flatte."
+     ]
+    },
+    "hints": [
+     "Cherche les mots qui parlent du corbeau, ou du son de sa voix."
+    ],
+    "solution": [
+     {
+      "say": "Par exemple « beau » ou « joli » : le renard loue le corbeau pour l'amadouer.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "sol4",
+         "text": "Exemple : « Que vous êtes joli ! »",
+         "at": {
+          "zone": "left"
+         },
+         "color": "#008343"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Le corbeau est flatté, il ouvre le bec pour chanter.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "chant",
+        "text": "Le corbeau chante : le bec s'ouvre.",
+        "at": {
+         "zone": "right"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le fromage tombe, et le renard l'emporte. La flatterie a gagné.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "chute",
+        "text": "Le fromage tombe : le renard gagne.",
+        "at": {
+         "zone": "right"
+        },
+        "color": "#B05B00"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Quelle leçon la fable veut-elle nous donner ?",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Quelle est la leçon morale de la fable ?",
+    "at": {
+     "zone": "right"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "Il faut savoir chanter",
+     "Méfie-toi des flatteurs",
+     "Le renard est bon"
+    ],
+    "hints": [
+     "Pense à ce qui a coûté le fromage au corbeau."
+    ],
+    "solution": [
+     {
+      "say": "La fable met en garde : celui qui flatte cherche souvent un profit.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "lecon",
+         "text": "Leçon : méfie-toi des flatteurs.",
+         "at": {
+          "zone": "left"
+         },
+         "color": "#008343"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "kind": "explain",
+   "board": {
+    "id": "b2"
+   },
+   "beats": [
+    {
+     "say": "Retenons la stratégie du renard : flatter pour faire baisser la garde de l'autre.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#008343",
+        "type": "text",
+        "id": "concl",
+        "text": "Stratégie du renard : flatter pour faire baisser la garde.",
+        "at": {
+         "zone": "full"
+        },
+        "size": "l"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

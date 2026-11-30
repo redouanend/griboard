@@ -1,0 +1,1380 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Pont sur deux appuis : moment fléchissant maximal",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Modélisation du pont",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s2",
+    "title": "Réactions d'appui",
+    "kind": "explain",
+    "dur": 35
+   },
+   {
+    "id": "s3",
+    "title": "Position du camion",
+    "kind": "question",
+    "dur": 35
+   },
+   {
+    "id": "s4",
+    "title": "Expression du moment",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s5",
+    "title": "Moment fléchissant maximal",
+    "kind": "question",
+    "dur": 45
+   },
+   {
+    "id": "s6",
+    "title": "Synthèse et vérification",
+    "kind": "explain",
+    "dur": 30
+   }
+  ],
+  "consts": [
+   {
+    "name": "L",
+    "value": 20,
+    "unit": "m"
+   },
+   {
+    "name": "P",
+    "value": 100,
+    "unit": "kN"
+   }
+  ],
+  "vars": [
+   {
+    "name": "x",
+    "unit": "m",
+    "init": 6,
+    "min": 0,
+    "max": 20
+   }
+  ],
+  "defs": [
+   {
+    "name": "ra",
+    "expr": "P * (1 - x / L)",
+    "unit": "kN"
+   },
+   {
+    "name": "rb",
+    "expr": "P * x / L",
+    "unit": "kN"
+   },
+   {
+    "name": "mx",
+    "expr": "P * x * (1 - x / L)",
+    "unit": "kN·m"
+   }
+  ],
+  "zones": [
+   {
+    "id": "calc",
+    "x": 860,
+    "y": 140,
+    "w": 700,
+    "h": 660
+   },
+   {
+    "id": "q",
+    "x": 860,
+    "y": 140,
+    "w": 700,
+    "h": 220
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Un pont de vingt mètres repose sur deux appuis simples en A et B.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_main",
+        "text": "Pont sur deux appuis simples",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "poutre",
+        "items": [
+         {
+          "fill": "#C9D3D6",
+          "type": "rect",
+          "id": "poutre__1",
+          "x": 0.0,
+          "y": -8.0,
+          "w": 600.0,
+          "h": 16.0
+         }
+        ],
+        "dx": 120.0,
+        "dy": 380.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "left": [
+          120.0,
+          380.0
+         ],
+         "right": [
+          720.0,
+          380.0
+         ],
+         "mid": [
+          420.0,
+          380.0
+         ],
+         "left_top": [
+          120.0,
+          372.0
+         ],
+         "right_top": [
+          720.0,
+          372.0
+         ],
+         "left_bottom": [
+          120.0,
+          388.0
+         ],
+         "right_bottom": [
+          720.0,
+          388.0
+         ],
+         "mid_top": [
+          420.0,
+          372.0
+         ],
+         "mid_bottom": [
+          420.0,
+          388.0
+         ]
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "app_a",
+        "items": [
+         {
+          "type": "polygon",
+          "id": "app_a__1",
+          "points": [
+           [
+            0.0,
+            0.0
+           ],
+           [
+            -16.0,
+            26.0
+           ],
+           [
+            16.0,
+            26.0
+           ]
+          ]
+         },
+         {
+          "x1": -24.0,
+          "y1": 26.0,
+          "x2": 24.0,
+          "y2": 26.0,
+          "type": "line",
+          "id": "app_a__2"
+         },
+         {
+          "width": 2.0,
+          "x1": -14.0,
+          "y1": 26.0,
+          "x2": -22.0,
+          "y2": 36.0,
+          "type": "line",
+          "id": "app_a__3"
+         },
+         {
+          "width": 2.0,
+          "x1": -4.0,
+          "y1": 26.0,
+          "x2": -12.0,
+          "y2": 36.0,
+          "type": "line",
+          "id": "app_a__4"
+         },
+         {
+          "width": 2.0,
+          "x1": 6.0,
+          "y1": 26.0,
+          "x2": -2.0,
+          "y2": 36.0,
+          "type": "line",
+          "id": "app_a__5"
+         },
+         {
+          "width": 2.0,
+          "x1": 16.0,
+          "y1": 26.0,
+          "x2": 8.0,
+          "y2": 36.0,
+          "type": "line",
+          "id": "app_a__6"
+         }
+        ],
+        "dx": 120.0,
+        "dy": 388.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "top": [
+          120.0,
+          388.0
+         ],
+         "bottom": [
+          120.0,
+          424.0
+         ]
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "app_b",
+        "items": [
+         {
+          "type": "polygon",
+          "id": "app_b__1",
+          "points": [
+           [
+            0.0,
+            0.0
+           ],
+           [
+            -16.0,
+            22.0
+           ],
+           [
+            16.0,
+            22.0
+           ]
+          ]
+         },
+         {
+          "width": 2.0,
+          "type": "circle",
+          "id": "app_b__2",
+          "cx": -8.0,
+          "cy": 27.0,
+          "r": 4.0
+         },
+         {
+          "width": 2.0,
+          "type": "circle",
+          "id": "app_b__3",
+          "cx": 8.0,
+          "cy": 27.0,
+          "r": 4.0
+         },
+         {
+          "x1": -24.0,
+          "y1": 32.0,
+          "x2": 24.0,
+          "y2": 32.0,
+          "type": "line",
+          "id": "app_b__4"
+         }
+        ],
+        "dx": 720.0,
+        "dy": 388.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "top": [
+          720.0,
+          388.0
+         ],
+         "bottom": [
+          720.0,
+          420.0
+         ]
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lbl_a",
+        "text": "A",
+        "at": {
+         "near": "app_a",
+         "side": "left",
+         "gap": 16.0
+        },
+        "size": "m"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lbl_b",
+        "text": "B",
+        "at": {
+         "near": "app_b",
+         "side": "right",
+         "gap": 16.0
+        },
+        "size": "m"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#7F8C8D",
+        "x1": 120.0,
+        "y1": 460.0,
+        "x2": 720.0,
+        "y2": 460.0,
+        "type": "dimension",
+        "id": "dim_l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lbl_l",
+        "text": "L = 20 m",
+        "at": {
+         "near": "dim_l",
+         "side": "below"
+        },
+        "size": "m"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Un camion de cent kilonewtons traverse la travée à une distance x de l'appui A.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "camion",
+        "items": [
+         {
+          "fill": "#F2C94C",
+          "type": "rect",
+          "id": "camion__1",
+          "x": -66.0,
+          "y": -64.0,
+          "w": 90.0,
+          "h": 48.0,
+          "rx": 2.0
+         },
+         {
+          "fill": "#E25A4E",
+          "type": "polygon",
+          "id": "camion__2",
+          "points": [
+           [
+            27.0,
+            -16.0
+           ],
+           [
+            27.0,
+            -48.0
+           ],
+           [
+            50.0,
+            -48.0
+           ],
+           [
+            66.0,
+            -32.0
+           ],
+           [
+            66.0,
+            -16.0
+           ]
+          ]
+         },
+         {
+          "width": 2.0,
+          "fill": "#DCEBF5",
+          "type": "polygon",
+          "id": "camion__3",
+          "points": [
+           [
+            33.0,
+            -44.0
+           ],
+           [
+            48.0,
+            -44.0
+           ],
+           [
+            59.0,
+            -32.0
+           ],
+           [
+            33.0,
+            -32.0
+           ]
+          ]
+         },
+         {
+          "x1": -66.0,
+          "y1": -16.0,
+          "x2": 66.0,
+          "y2": -16.0,
+          "type": "line",
+          "id": "camion__4"
+         },
+         {
+          "fill": "#3A3F45",
+          "type": "circle",
+          "id": "camion__5",
+          "cx": -46.0,
+          "cy": -9.0,
+          "r": 9.0
+         },
+         {
+          "fill": "#3A3F45",
+          "type": "circle",
+          "id": "camion__6",
+          "cx": -24.0,
+          "cy": -9.0,
+          "r": 9.0
+         },
+         {
+          "fill": "#3A3F45",
+          "type": "circle",
+          "id": "camion__7",
+          "cx": 46.0,
+          "cy": -9.0,
+          "r": 9.0
+         }
+        ],
+        "dx": "120 + 30 * x",
+        "dy": 372.0,
+        "rotate": 0.0,
+        "scale": 0.85,
+        "anchors": {
+         "ground": [
+          "120 + 30 * x",
+          372.0
+         ],
+         "top": [
+          "(120 + 30 * x) - 17.85",
+          317.6
+         ],
+         "load": [
+          "(120 + 30 * x) - 17.85",
+          317.6
+         ],
+         "front": [
+          "(120 + 30 * x) + 56.1",
+          351.6
+         ],
+         "back": [
+          "(120 + 30 * x) - 56.1",
+          338.0
+         ]
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "x1": "120 + 30 * x",
+        "y1": 270.0,
+        "x2": "120 + 30 * x",
+        "y2": 368.0,
+        "type": "arrow",
+        "id": "f_poids",
+        "style": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "type": "text",
+        "id": "lbl_p",
+        "text": "P = 100 kN",
+        "at": {
+         "near": "f_poids",
+         "side": "right",
+         "gap": 64.0,
+         "box": null
+        },
+        "size": "m"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "x1": 120.0,
+        "y1": 240.0,
+        "x2": "120 + 30 * x",
+        "y2": 240.0,
+        "type": "dimension",
+        "id": "dim_x"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "type": "text",
+        "id": "lbl_x",
+        "text": "x",
+        "at": {
+         "near": "dim_x",
+         "side": "above"
+        },
+        "size": "m"
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "camion",
+      "poutre"
+     ],
+     "why": "le camion roule sur la poutre"
+    },
+    {
+     "ids": [
+      "f_poids",
+      "camion"
+     ],
+     "why": "la force s'applique sur le camion"
+    },
+    {
+     "ids": [
+      "poutre",
+      "app_a"
+     ],
+     "why": "la poutre repose sur l'appui A"
+    },
+    {
+     "ids": [
+      "poutre",
+      "app_b"
+     ],
+     "why": "la poutre repose sur l'appui B"
+    },
+    {
+     "ids": [
+      "poutre",
+      "f_poids"
+     ],
+     "why": "la force de charge s'applique sur la poutre"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Isolons le pont : les deux appuis exercent des forces verticales RA et RB vers le haut.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "x1": 120.0,
+        "y1": 460.0,
+        "x2": 120.0,
+        "y2": 395.0,
+        "type": "arrow",
+        "id": "f_ra",
+        "style": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "x1": 720.0,
+        "y1": 460.0,
+        "x2": 720.0,
+        "y2": 395.0,
+        "type": "arrow",
+        "id": "f_rb",
+        "style": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "type": "text",
+        "id": "txt_ra",
+        "text": "$R_A$",
+        "at": {
+         "near": "f_ra",
+         "side": "below",
+         "gap": 16.0,
+         "box": null
+        },
+        "size": "m"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "type": "text",
+        "id": "txt_rb",
+        "text": "$R_B$",
+        "at": {
+         "near": "f_rb",
+         "side": "below",
+         "gap": 16.0,
+         "box": null
+        },
+        "size": "m"
+       }
+      }
+     ]
+    },
+    {
+     "say": "L'équilibre des moments au point B donne la part de charge portée par l'appui gauche.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "eq_momb",
+        "text": "Équilibre des moments en B :",
+        "at": {
+         "zone": "calc"
+        },
+        "size": "m"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_momb",
+        "tex": "R_A \\cdot L - P \\cdot (L - x) = 0",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "type": "math",
+        "id": "f_ra_expr",
+        "tex": "R_A = P \\left(1 - \\frac{x}{L}\\right)",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "app_a",
+      "f_ra"
+     ],
+     "why": "la réaction d'appui s'applique sur l'appui A"
+    },
+    {
+     "ids": [
+      "app_b",
+      "f_rb"
+     ],
+     "why": "la réaction d'appui s'applique sur l'appui B"
+    },
+    {
+     "ids": [
+      "dim_l",
+      "f_ra"
+     ],
+     "why": "la cote de portée traverse la ligne d'action de la réaction"
+    },
+    {
+     "ids": [
+      "dim_l",
+      "f_rb"
+     ],
+     "why": "la cote de portée traverse la ligne d'action de la réaction"
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Faisons avancer le camion : où la poutre est-elle a priori le plus sollicitée en flexion ?"
+    }
+   ],
+   "question": {
+    "ask": "D'après ton intuition, pour quelle position $x$ le moment est-il maximal ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "choice",
+     "index": 1
+    },
+    "choices": [
+     "Tout près de l'appui A",
+     "Au milieu du pont (x = 10 m)",
+     "Juste avant l'appui B"
+    ],
+    "hints": [
+     "Pense à la symétrie du problème et à la déformation d'une règle appuyée aux deux bouts."
+    ],
+    "solution": [
+     {
+      "say": "Au milieu du pont : par symétrie, la flèche et la flexion y atteignent leur maximum.",
+      "do": [
+       {
+        "do": "animate",
+        "var": "x",
+        "to": 10,
+        "dur": 2
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "board": {
+    "id": "b2",
+    "zones": [
+     {
+      "id": "scene_b2",
+      "x": 24.0,
+      "y": 196.0,
+      "w": 750.0,
+      "h": 604.0
+     },
+     {
+      "id": "calc_b2",
+      "x": 810.0,
+      "y": 196.0,
+      "w": 760.0,
+      "h": 604.0
+     }
+    ]
+   },
+   "beats": [
+    {
+     "say": "Pour trouver le moment fléchissant sous la roue, coupons la poutre juste sous le camion.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t2",
+        "text": "Coupe à l'abscisse x",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "troncon",
+        "items": [
+         {
+          "fill": "#C9D3D6",
+          "type": "rect",
+          "id": "troncon__1",
+          "x": 0.0,
+          "y": -8.0,
+          "w": 280.0,
+          "h": 16.0
+         }
+        ],
+        "dx": 100.0,
+        "dy": 280.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "left": [
+          100.0,
+          280.0
+         ],
+         "right": [
+          380.0,
+          280.0
+         ],
+         "mid": [
+          240.0,
+          280.0
+         ],
+         "left_top": [
+          100.0,
+          272.0
+         ],
+         "right_top": [
+          380.0,
+          272.0
+         ],
+         "left_bottom": [
+          100.0,
+          288.0
+         ],
+         "right_bottom": [
+          380.0,
+          288.0
+         ],
+         "mid_top": [
+          240.0,
+          272.0
+         ],
+         "mid_bottom": [
+          240.0,
+          288.0
+         ]
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "app_coupe",
+        "items": [
+         {
+          "type": "polygon",
+          "id": "app_coupe__1",
+          "points": [
+           [
+            0.0,
+            0.0
+           ],
+           [
+            -16.0,
+            26.0
+           ],
+           [
+            16.0,
+            26.0
+           ]
+          ]
+         },
+         {
+          "x1": -24.0,
+          "y1": 26.0,
+          "x2": 24.0,
+          "y2": 26.0,
+          "type": "line",
+          "id": "app_coupe__2"
+         },
+         {
+          "width": 2.0,
+          "x1": -14.0,
+          "y1": 26.0,
+          "x2": -22.0,
+          "y2": 36.0,
+          "type": "line",
+          "id": "app_coupe__3"
+         },
+         {
+          "width": 2.0,
+          "x1": -4.0,
+          "y1": 26.0,
+          "x2": -12.0,
+          "y2": 36.0,
+          "type": "line",
+          "id": "app_coupe__4"
+         },
+         {
+          "width": 2.0,
+          "x1": 6.0,
+          "y1": 26.0,
+          "x2": -2.0,
+          "y2": 36.0,
+          "type": "line",
+          "id": "app_coupe__5"
+         },
+         {
+          "width": 2.0,
+          "x1": 16.0,
+          "y1": 26.0,
+          "x2": 8.0,
+          "y2": 36.0,
+          "type": "line",
+          "id": "app_coupe__6"
+         }
+        ],
+        "dx": 100.0,
+        "dy": 288.0,
+        "rotate": 0.0,
+        "scale": 1.0,
+        "anchors": {
+         "top": [
+          100.0,
+          288.0
+         ],
+         "bottom": [
+          100.0,
+          324.0
+         ]
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "x1": 100.0,
+        "y1": 360.0,
+        "x2": 100.0,
+        "y2": 295.0,
+        "type": "arrow",
+        "id": "f_ra_coupe",
+        "style": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "type": "text",
+        "id": "txt_ra2",
+        "text": "$R_A$",
+        "at": {
+         "near": "f_ra_coupe",
+         "side": "left",
+         "gap": 24.0
+        },
+        "size": "m"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#008343",
+        "type": "arc",
+        "id": "arc_m",
+        "cx": 380.0,
+        "cy": 288.0,
+        "r": 36.0,
+        "start": -70.0,
+        "end": 120.0,
+        "head": "end"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#008343",
+        "type": "text",
+        "id": "lbl_mf",
+        "text": "$M(x)$",
+        "at": {
+         "near": "arc_m",
+         "side": "right"
+        },
+        "size": "m"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "x1": 100.0,
+        "y1": 230.0,
+        "x2": 380.0,
+        "y2": 230.0,
+        "type": "dimension",
+        "id": "dim_sec"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#8E44AD",
+        "type": "text",
+        "id": "txt_xsec",
+        "text": "x",
+        "at": {
+         "near": "dim_sec",
+         "side": "below"
+        },
+        "size": "m"
+       }
+      }
+     ]
+    },
+    {
+     "say": "À gauche de la coupure, seule la réaction RA crée un moment autour de la section.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "txt_eq_coupe",
+        "text": "Moment fléchissant sous la charge :",
+        "at": {
+         "zone": "calc_b2"
+        },
+        "size": "m"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_m_def",
+        "tex": "M(x) = R_A \\cdot x",
+        "at": {
+         "zone": "calc_b2"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#008343",
+        "type": "math",
+        "id": "f_m_sub",
+        "tex": "M(x) = P \\left(1 - \\frac{x}{L}\\right) x = P\\,x - \\frac{P}{L}\\,x^2",
+        "at": {
+         "zone": "calc_b2"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "C'est une parabole tournée vers le bas : traçons-la sur la longueur du pont.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "width": 2.0,
+        "type": "axes",
+        "id": "ax_m",
+        "x": 100.0,
+        "y": 480.0,
+        "w": 580.0,
+        "h": 240.0,
+        "xr": [
+         0.0,
+         20.0
+        ],
+        "yr": [
+         0.0,
+         550.0
+        ],
+        "xlabel": "x (m)",
+        "ylabel": "M (kN·m)"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#008343",
+        "width": 3.0,
+        "type": "curve",
+        "id": "c_m",
+        "on": "ax_m",
+        "fn": "100 * x * (1 - x / 20)",
+        "domain": [
+         0.0,
+         20.0
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "troncon",
+      "app_coupe"
+     ],
+     "why": "le tronçon repose sur l'appui"
+    },
+    {
+     "ids": [
+      "app_coupe",
+      "f_ra_coupe"
+     ],
+     "why": "la force s'applique sous l'appui"
+    },
+    {
+     "ids": [
+      "ax_m",
+      "c_m"
+     ],
+     "why": "la courbe du moment est tracée dans son repère"
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Trouvons maintenant la valeur maximale du moment en calculant sa valeur pour x = 10 m."
+    }
+   ],
+   "question": {
+    "ask": "Combien vaut le moment fléchissant maximal en kilonewtons-mètres ?",
+    "at": {
+     "zone": "calc_b2"
+    },
+    "answer": {
+     "type": "number",
+     "value": 500,
+     "tol": 0,
+     "unit": "kN·m",
+     "expr": "P * L / 4"
+    },
+    "hints": [
+     "Calcule la valeur du sommet : M = P · x · (1 - x / L) avec x = 10 m.",
+     "Cela revient à 100 × 10 × 0,5."
+    ],
+    "solution": [
+     {
+      "say": "Cent fois dix fois zéro virgule cinq donne exactement cinq cents kilonewtons-mètres.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "math",
+         "id": "f_calc_max",
+         "tex": "M_{\\text{max}} = 100 \\times 10 \\times \\left(1 - \\frac{10}{20}\\right) = 500 \\text{ kN}\\cdot\\text{m}",
+         "at": {
+          "zone": "calc_b2"
+         },
+         "color": "#008343",
+         "checks": [
+          {
+           "expr": "100 * 10 * 0.5",
+           "value": 500
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "kind": "explain",
+   "board": {
+    "id": "b3",
+    "zones": [
+     {
+      "id": "synth_scene",
+      "x": 24.0,
+      "y": 196.0,
+      "w": 756.0,
+      "h": 604.0
+     },
+     {
+      "id": "synth_calc",
+      "x": 820.0,
+      "y": 196.0,
+      "w": 740.0,
+      "h": 604.0
+     }
+    ]
+   },
+   "beats": [
+    {
+     "say": "En résumé, le moment sous la charge suit la formule classique P fois L sur quatre.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t3",
+        "text": "Synthèse : dimensionnement de la poutre",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "note",
+        "id": "resume",
+        "title": "Formule clé",
+        "lines": [
+         "Charge P au milieu d'une travée L :",
+         "$R_A = R_B = \\frac{P}{2} = 50\\text{ kN}$",
+         "$M_{\\text{max}} = \\frac{P\\,L}{4} = 500\\text{ kN}\\cdot\\text{m}$"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Sur la courbe du moment, le sommet à cinq cents kilonewtons-mètres apparaît clairement au centre.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "width": 2.0,
+        "type": "axes",
+        "id": "ax_fin",
+        "x": 100.0,
+        "y": 260.0,
+        "w": 620.0,
+        "h": 360.0,
+        "xr": [
+         0.0,
+         20.0
+        ],
+        "yr": [
+         0.0,
+         600.0
+        ],
+        "xlabel": "x (m)",
+        "ylabel": "M (kN·m)"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#008343",
+        "width": 3.0,
+        "type": "curve",
+        "id": "curv_fin",
+        "on": "ax_fin",
+        "fn": "100 * x * (1 - x / 20)",
+        "domain": [
+         0.0,
+         20.0
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "type": "point",
+        "id": "pt_sommet",
+        "x": 10.0,
+        "y": 500.0,
+        "r": 6.0,
+        "on": "ax_fin"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "color": "#C0392B",
+        "type": "text",
+        "id": "txt_sommet",
+        "text": "Sommet : (10 m ; 500 kN·m)",
+        "at": {
+         "near": "pt_sommet",
+         "side": "above"
+        },
+        "size": "m"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Ce moment maximal servira directement à vérifier la résistance de l'acier ou du béton.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#1A77B2",
+        "type": "math",
+        "id": "f_conclu",
+        "tex": "\\sigma_{\\text{max}} = \\frac{M_{\\text{max}}}{I/v} \\le f_{yd}",
+        "at": {
+         "zone": "synth_calc"
+        }
+       }
+      },
+      {
+       "do": "highlight",
+       "id": "pt_sommet"
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "ax_fin",
+      "curv_fin"
+     ],
+     "why": "la courbe du moment est tracée dans son repère"
+    },
+    {
+     "ids": [
+      "curv_fin",
+      "pt_sommet"
+     ],
+     "why": "le point sommet est situé sur la courbe"
+    }
+   ]
+  }
+ ]
+}

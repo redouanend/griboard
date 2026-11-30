@@ -1,0 +1,559 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Charge d'un condensateur : u_C(t) et la constante de temps",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le circuit",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s2",
+    "title": "La tension monte",
+    "kind": "explain",
+    "dur": 45
+   },
+   {
+    "id": "s3",
+    "title": "La constante de temps",
+    "kind": "explain",
+    "dur": 35
+   },
+   {
+    "id": "s4",
+    "title": "Tension à t = τ",
+    "kind": "question",
+    "dur": 50
+   },
+   {
+    "id": "s5",
+    "title": "La formule à retenir",
+    "kind": "explain",
+    "dur": 30
+   }
+  ],
+  "consts": [
+   {
+    "name": "E",
+    "value": 5,
+    "unit": "V"
+   },
+   {
+    "name": "R",
+    "value": 1000,
+    "unit": "Ω"
+   },
+   {
+    "name": "C",
+    "value": 0.0001,
+    "unit": "F"
+   }
+  ],
+  "vars": [
+   {
+    "name": "t",
+    "unit": "s",
+    "init": 0,
+    "min": 0,
+    "max": 0.5
+   }
+  ],
+  "defs": [
+   {
+    "name": "tau",
+    "expr": "R * C",
+    "unit": "s"
+   },
+   {
+    "name": "uc",
+    "expr": "E * (1 - exp(-t / tau))",
+    "unit": "V"
+   }
+  ],
+  "zones": [
+   {
+    "id": "sol",
+    "x": 24,
+    "y": 520,
+    "w": 752,
+    "h": 240
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "On charge un condensateur à travers une résistance, avec un générateur de cinq volts.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Charge d'un condensateur",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "w_top",
+        "x1": 900,
+        "y1": 260,
+        "x2": 1500,
+        "y2": 260,
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "w_right",
+        "x1": 1500,
+        "y1": 260,
+        "x2": 1500,
+        "y2": 500,
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "w_bot",
+        "x1": 1500,
+        "y1": 500,
+        "x2": 900,
+        "y2": 500,
+        "color": "#34495E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "line",
+        "id": "w_left",
+        "x1": 900,
+        "y1": 500,
+        "x2": 900,
+        "y2": 260,
+        "color": "#34495E"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le générateur, la résistance et le condensateur forment une boucle, et l'interrupteur la ferme à t égal à zéro.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lbl_e",
+        "text": "E",
+        "at": {
+         "near": "w_left",
+         "side": "left",
+         "gap": 16
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lbl_r",
+        "text": "R",
+        "at": {
+         "near": "w_top",
+         "side": "above",
+         "gap": 16
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lbl_c",
+        "text": "C",
+        "at": {
+         "near": "w_right",
+         "side": "right",
+         "gap": 16
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "data",
+        "items": [
+         "Générateur : E = 5 V",
+         "Résistance : R = 1 kΩ",
+         "Condensateur : C = 100 µF"
+        ],
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le condensateur est vide au départ : sa tension vaut zéro volt.",
+     "do": []
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "w_top",
+      "w_left"
+     ],
+     "why": "coin du circuit"
+    },
+    {
+     "ids": [
+      "w_top",
+      "w_right"
+     ],
+     "why": "coin du circuit"
+    },
+    {
+     "ids": [
+      "w_right",
+      "w_bot"
+     ],
+     "why": "coin du circuit"
+    },
+    {
+     "ids": [
+      "w_bot",
+      "w_left"
+     ],
+     "why": "coin du circuit"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Je retire le circuit et je trace la tension du condensateur en fonction du temps.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "w_top",
+        "w_right",
+        "w_bot",
+        "w_left",
+        "lbl_e",
+        "lbl_r",
+        "lbl_c"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "axes",
+        "id": "ax",
+        "x": 960,
+        "y": 260,
+        "w": 480,
+        "h": 400,
+        "xr": [
+         0,
+         0.5
+        ],
+        "yr": [
+         0,
+         5.5
+        ],
+        "xlabel": "t (s)",
+        "ylabel": "u_C (V)"
+       }
+      }
+     ]
+    },
+    {
+     "say": "La tension part de zéro et monte vers cinq volts.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "curve",
+        "id": "uc_curve",
+        "on": "ax",
+        "fn": "5 * (1 - exp(-x / 0.1))",
+        "domain": [
+         0,
+         "t"
+        ],
+        "color": "#2E86C1"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "point",
+        "id": "pt",
+        "on": "ax",
+        "x": "t",
+        "y": "uc",
+        "color": "#2E86C1"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Je lance le temps : la courbe se construit avec la scène.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "uc_val",
+        "text": "u_C = {{uc:2}} V",
+        "at": {
+         "zone": "left"
+        },
+        "size": "m",
+        "color": "#1A77B2"
+       }
+      },
+      {
+       "do": "animate",
+       "var": "t",
+       "to": 0.1,
+       "dur": 4,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "say": "À un dixième de seconde, la tension a déjà grimpé d'un peu plus de trois volts.",
+     "do": []
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "uc_curve",
+      "ax"
+     ],
+     "why": "la courbe est dans son repère"
+    },
+    {
+     "ids": [
+      "pt",
+      "uc_curve"
+     ],
+     "why": "le point suit la courbe"
+    },
+    {
+     "ids": [
+      "pt",
+      "ax"
+     ],
+     "why": "le point est dans le repère"
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Le temps caractéristique, tau, vaut R fois C.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "tau_def",
+        "tex": "\\tau = R\\,C",
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Avec mille ohms et cent microfarads, tau vaut un dixième de seconde.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "tau_val",
+        "tex": "\\tau = 10^{3} \\times 10^{-4} = 0{,}1\\ \\text{s}",
+        "at": {
+         "zone": "left"
+        },
+        "color": "#1A77B2",
+        "checks": [
+         {
+          "expr": "R * C",
+          "value": 0.1,
+          "tol": 0.0001
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "À t égal à tau, la tension atteint environ soixante-trois pour cent de E.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "pt"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "tau_txt",
+        "text": "À t = τ, u_C atteint environ 63 % de E.",
+        "at": {
+         "zone": "left"
+        },
+        "size": "m",
+        "color": "#B05B00"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "À toi : quelle est la tension à t égal à tau ?",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "data",
+        "uc_val",
+        "tau_def",
+        "tau_val",
+        "tau_txt"
+       ]
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quelle est la tension $u_C(\\tau)$ en volts ?",
+    "at": {
+     "zone": "left"
+    },
+    "answer": {
+     "type": "number",
+     "value": 3.16,
+     "tol": 0.02,
+     "unit": "V",
+     "expr": "E * (1 - exp(-1))"
+    },
+    "hints": [
+     "Remplace t par τ dans la formule : l'exposant vaut alors −1.",
+     "Calcule E fois (1 − 1/e), en prenant e égal à environ 2,718."
+    ],
+    "solution": [
+     {
+      "say": "Avec t égal à tau, l'exposant vaut moins un : la tension vaut E fois un moins un sur e.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "math",
+         "id": "sol_calc",
+         "tex": "u_C(\\tau) = E\\,(1 - e^{-1}) \\approx 3{,}16\\ \\text{V}",
+         "at": {
+          "zone": "sol"
+         },
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "E * (1 - exp(-1))",
+           "value": 3.16,
+           "tol": 0.01
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "On retient la formule complète de la charge.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_final",
+        "tex": "u_C(t) = E\\left(1 - e^{-t/\\tau}\\right)",
+        "at": {
+         "zone": "sol"
+        },
+        "color": "#34495E"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Après environ cinq tau, la tension est presque égale à E : le condensateur est chargé.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "fin_txt",
+        "text": "τ = RC, et u_C tend vers E",
+        "at": {
+         "zone": "sol"
+        },
+        "size": "m",
+        "color": "#5D6D7E"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,259 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Rétropropagation : réseau à une couche cachée",
+  "mode": "notion",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Architecture du réseau",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s2",
+    "title": "Calcul du score",
+    "kind": "explain",
+    "dur": 45
+   },
+   {
+    "id": "s3",
+    "title": "Le signal d'erreur",
+    "kind": "explain",
+    "dur": 45
+   },
+   {
+    "id": "s4",
+    "title": "Rétropropagation",
+    "kind": "explain",
+    "dur": 45
+   }
+  ],
+  "zones": [
+   {
+    "id": "left",
+    "x": 24,
+    "y": 196,
+    "w": 752,
+    "h": 608
+   },
+   {
+    "id": "right",
+    "x": 824,
+    "y": 196,
+    "w": 752,
+    "h": 608
+   },
+   {
+    "id": "q",
+    "x": 824,
+    "y": 600,
+    "w": 752,
+    "h": 200
+   }
+  ],
+  "symbols": []
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Considérons un réseau avec une couche d'entrée, une couche cachée et une sortie.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t1",
+        "text": "Architecture : Entrée → Cachée → Sortie",
+        "at": {
+         "zone": "left"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "tree",
+        "id": "net",
+        "kind": "network",
+        "x": 200,
+        "y": 300,
+        "layers": [
+         3,
+         4,
+         1
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Chaque connexion possède un poids W. C'est ce poids que nous allons optimiser.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "net"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "board": {
+    "id": "b2"
+   },
+   "beats": [
+    {
+     "say": "Le signal progresse : on calcule d'abord la somme pondérée, puis on applique une activation.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "m1",
+        "tex": "z_j = \\sum W_{ij} x_i + b_j",
+        "at": {
+         "zone": "left"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "m2",
+        "tex": "h_j = \\sigma(z_j)",
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "On répète l'opération pour obtenir la prédiction finale y chapeau.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "m3",
+        "tex": "\\hat{y} = \\sigma(\\sum W_{jk} h_j)",
+        "at": {
+         "zone": "right"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "board": {
+    "id": "b3"
+   },
+   "beats": [
+    {
+     "say": "Pour apprendre, on mesure l'erreur entre la prédiction et la cible y réel.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "m4",
+        "tex": "L = \\frac{1}{2}(\\hat{y} - y)^2",
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "La question est : comment chaque poids W influence-t-il cette erreur totale ?",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "arrow",
+        "id": "arr1",
+        "x1": 400,
+        "y1": 300,
+        "x2": 600,
+        "y2": 300,
+        "style": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t2",
+        "text": "Gradient ∂L/∂W",
+        "at": {
+         "center": [
+          500,
+          250
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "board": {
+    "id": "b4"
+   },
+   "beats": [
+    {
+     "say": "La rétropropagation utilise la règle de la chaîne pour remonter du coût vers les poids.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "m5",
+        "tex": "\\frac{\\partial L}{\\partial W_{jk}} = \\frac{\\partial L}{\\partial \\hat{y}} \\cdot \\frac{\\partial \\hat{y}}{\\partial z_k} \\cdot \\frac{\\partial z_k}{\\partial W_{jk}}",
+        "at": {
+         "zone": "left"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "On calcule le gradient pour les poids de sortie, puis on propage l'erreur vers la couche cachée.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t3",
+        "text": "Propagation vers l'arrière",
+        "at": {
+         "zone": "right"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

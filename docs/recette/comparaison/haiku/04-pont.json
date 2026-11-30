@@ -1,0 +1,466 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Camion sur un pont : moment fléchissant maximal",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le pont et le camion",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s2",
+    "title": "Le moment sous le camion",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s3",
+    "title": "Calcul pour a = 5 m",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s4",
+    "title": "Le moment qui varie",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s7",
+    "title": "Conclusion",
+    "kind": "explain",
+    "dur": 20
+   }
+  ],
+  "consts": [
+   {
+    "name": "P",
+    "value": 100,
+    "unit": "kN"
+   },
+   {
+    "name": "L",
+    "value": 20,
+    "unit": "m"
+   }
+  ],
+  "vars": [
+   {
+    "name": "a",
+    "unit": "m",
+    "init": 5,
+    "min": 0,
+    "max": 20
+   }
+  ],
+  "defs": [
+   {
+    "name": "M",
+    "expr": "P * a * (L - a) / L",
+    "unit": "kN·m"
+   }
+  ],
+  "zones": [
+   {
+    "id": "calc",
+    "x": 824,
+    "y": 128,
+    "w": 752,
+    "h": 440
+   },
+   {
+    "id": "q",
+    "x": 824,
+    "y": 600,
+    "w": 752,
+    "h": 200
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Un pont de vingt mètres repose sur deux appuis, et un camion de cent kilonewtons roule dessus.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Camion sur un pont",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "beam",
+        "symbol": "lib:poutre",
+        "x": 40,
+        "y": 340,
+        "params": {
+         "L": 600
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "sup_a",
+        "symbol": "lib:appui_simple",
+        "x": 40,
+        "y": 350
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "sup_b",
+        "symbol": "lib:appui_simple",
+        "x": 640,
+        "y": 350
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le camion est une charge ponctuelle : je la place à la position a, mesurée depuis l'appui gauche.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "load",
+        "symbol": "lib:charge_ponctuelle",
+        "x": "40 + 30 * a",
+        "y": 330
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lbl_p",
+        "text": "100 kN",
+        "at": {
+         "near": "load",
+         "side": "above",
+         "gap": 8
+        },
+        "size": "s",
+        "color": "#C0392B"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Ici, le pont mesure vingt mètres, et le camion pèse cent kilonewtons.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "data",
+        "text": "Pont : 20 m, camion : 100 kN",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "load",
+      "beam"
+     ],
+     "why": "la charge pose sur la poutre"
+    },
+    {
+     "ids": [
+      "sup_a",
+      "beam"
+     ],
+     "why": "l'appui touche la poutre"
+    },
+    {
+     "ids": [
+      "sup_b",
+      "beam"
+     ],
+     "why": "l'appui touche la poutre"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Le moment fléchissant se calcule avec la distance a entre l'appui gauche et le camion.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "dimension",
+        "id": "dim_a",
+        "x1": 40,
+        "y1": 440,
+        "x2": "40 + 30 * a",
+        "y2": 440,
+        "color": "#7F8C8D"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lbl_a",
+        "text": "a",
+        "at": {
+         "near": "dim_a",
+         "side": "above",
+         "gap": 8
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "La formule du moment sous la charge est P fois a fois L moins a, le tout divisé par L.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f_m",
+        "tex": "M = \\frac{P\\,a\\,(L-a)}{L}",
+        "at": {
+         "zone": "calc"
+        },
+        "size": "l"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Pour a égal à cinq mètres, la valeur s'affiche et se met à jour avec la position.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "m_live",
+        "text": "a = {{a:1}} m, donc M = {{M:0}} kN·m",
+        "at": {
+         "zone": "calc"
+        },
+        "color": "#008343",
+        "role": "result"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "À toi : le camion est à cinq mètres de l'appui gauche. Calcule le moment.",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Quel est le moment sous le camion pour a = 5 m, en kN·m ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "number",
+     "value": 375,
+     "tol": 0.5,
+     "unit": "kN·m",
+     "expr": "P * 5 * (L - 5) / L"
+    },
+    "hints": [
+     "Remplace a par 5 dans la formule P a (L − a) / L.",
+     "Calcule 100 fois 5 fois 15, puis divise par 20."
+    ],
+    "solution": [
+     {
+      "say": "Cent fois cinq fois quinze, divisé par vingt : trois cent soixante-quinze kilonewtons-mètres.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "math",
+         "id": "sol3",
+         "tex": "M = \\frac{100 \\times 5 \\times 15}{20} = 375\\ \\text{kN·m}",
+         "at": {
+          "zone": "calc"
+         },
+         "color": "#008343",
+         "role": "result"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Quand le camion avance, le moment change. On trace M en fonction de a.",
+     "do": [
+      {
+       "do": "erase",
+       "ids": [
+        "m_live"
+       ]
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "axes",
+        "id": "ax",
+        "x": 60,
+        "y": 500,
+        "w": 680,
+        "h": 170,
+        "xr": [
+         0,
+         20
+        ],
+        "yr": [
+         0,
+         550
+        ],
+        "xlabel": "a (m)",
+        "ylabel": "M (kN·m)",
+        "width": 2
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "curve",
+        "id": "mcurve",
+        "on": "ax",
+        "fn": "5 * x * (20 - x)",
+        "domain": [
+         0,
+         "a"
+        ],
+        "color": "#2E86C1"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "point",
+        "id": "dot",
+        "on": "ax",
+        "x": "a",
+        "y": "M",
+        "color": "#C0392B"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Je fais avancer le camion vers le milieu du pont.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "a",
+       "to": 10,
+       "dur": 6,
+       "ease": "linear"
+      }
+     ]
+    },
+    {
+     "say": "Le moment monte puis atteint son sommet au milieu du pont.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "dot"
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "dot",
+      "mcurve"
+     ],
+     "why": "le point suit la courbe"
+    },
+    {
+     "ids": [
+      "dot",
+      "ax"
+     ],
+     "why": "le point est dans le repère"
+    },
+    {
+     "ids": [
+      "mcurve",
+      "ax"
+     ],
+     "why": "la courbe est dans son repère"
+    }
+   ]
+  },
+  {
+   "id": "s7",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Le moment maximal sous le camion vaut cinq cents kilonewtons-mètres, au milieu du pont.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "concl",
+        "text": "Maximum : M = 500 kN·m, à a = 10 m",
+        "at": {
+         "zone": "calc"
+        },
+        "color": "#008343",
+        "role": "result",
+        "size": "l"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,947 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "title": "Camion sur un pont : moment fléchissant sous la charge",
+  "mode": "exercise",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Le pont et le camion",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s2",
+    "title": "Les réactions d'appui",
+    "kind": "explain",
+    "dur": 40
+   },
+   {
+    "id": "s3",
+    "title": "À toi : la réaction en A",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s4",
+    "title": "Le moment sous le camion",
+    "kind": "explain",
+    "dur": 50
+   },
+   {
+    "id": "s5",
+    "title": "Où est le maximum ?",
+    "kind": "explain",
+    "dur": 30
+   },
+   {
+    "id": "s6",
+    "title": "À toi : la valeur maximale",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s7",
+    "title": "Synthèse",
+    "kind": "explain",
+    "dur": 30
+   }
+  ],
+  "vars": [
+   {
+    "name": "x",
+    "unit": "m",
+    "init": 5,
+    "min": 0,
+    "max": 20
+   }
+  ],
+  "zones": [
+   {
+    "id": "calc",
+    "x": 24,
+    "y": 490,
+    "w": 760,
+    "h": 314
+   },
+   {
+    "id": "q",
+    "x": 824,
+    "y": 490,
+    "w": 752,
+    "h": 140
+   },
+   {
+    "id": "sol",
+    "x": 824,
+    "y": 640,
+    "w": 752,
+    "h": 164
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "board": {
+    "id": "b1"
+   },
+   "beats": [
+    {
+     "say": "Un camion de cent kilonewtons traverse un pont de vingt mètres, posé sur deux appuis.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title",
+        "text": "Camion sur un pont",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "beam",
+        "symbol": "lib:poutre",
+        "x": 200,
+        "y": 260,
+        "params": {
+         "L": 700,
+         "h": 14
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "app_a",
+        "symbol": "lib:appui_simple",
+        "x": 200,
+        "y": 267
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "app_b",
+        "symbol": "lib:appui_rouleaux",
+        "x": 900,
+        "y": 267
+       }
+      }
+     ]
+    },
+    {
+     "say": "J'appelle A l'appui de gauche et B celui de droite.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lab_a",
+        "text": "A",
+        "at": {
+         "near": "app_a",
+         "side": "below",
+         "gap": 8
+        },
+        "size": "s"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "lab_b",
+        "text": "B",
+        "at": {
+         "near": "app_b",
+         "side": "below",
+         "gap": 8
+        },
+        "size": "s"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Vingt mètres séparent les appuis : c'est la portée du pont.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "dimension",
+        "id": "dim_l",
+        "x1": 200,
+        "y1": 385,
+        "x2": 900,
+        "y2": 385,
+        "color": "#5D6D7E"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "dim_lbl",
+        "text": "20 m",
+        "at": {
+         "near": "dim_l",
+         "side": "below",
+         "gap": 16
+        }
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le camion roule dessus. Je note les données sur une fiche.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "truck",
+        "symbol": "lib:camion",
+        "x": "200 + 35 * x",
+        "y": 253,
+        "scale": 0.6
+       }
+      },
+      {
+       "do": "draw",
+       "fade": true,
+       "el": {
+        "type": "note",
+        "id": "data",
+        "title": "Données",
+        "lines": [
+         "Camion : 100 kN",
+         "Pont : 20 m, deux appuis",
+         "Cherché : M sous le camion, selon sa position x, puis son maximum"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "truck",
+      "beam"
+     ],
+     "why": "le camion roule sur la poutre"
+    },
+    {
+     "ids": [
+      "beam",
+      "app_a"
+     ],
+     "why": "la poutre repose sur l'appui"
+    },
+    {
+     "ids": [
+      "beam",
+      "app_b"
+     ],
+     "why": "la poutre repose sur l'appui"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Appelons x la distance entre l'appui A et le camion. Regarde-le avancer.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "xval",
+        "text": "x = {{x:1}} m",
+        "at": {
+         "zone": "calc"
+        },
+        "color": "#8E44AD",
+        "role": "unknown"
+       }
+      },
+      {
+       "do": "point",
+       "id": "truck"
+      },
+      {
+       "do": "animate",
+       "var": "x",
+       "to": 15,
+       "dur": 5
+      }
+     ]
+    },
+    {
+     "say": "Chaque appui porte une part de la charge : plus le camion est près de A, plus A en porte.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "ra_f",
+        "text": "RA = 100 × (20 - x) / 20",
+        "at": {
+         "zone": "calc"
+        },
+        "color": "#C0392B",
+        "role": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "rb_f",
+        "text": "RB = 100 × x / 20",
+        "at": {
+         "zone": "calc"
+        },
+        "color": "#C0392B",
+        "role": "force"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Quand x grandit, RA diminue et RB augmente, mais leur somme reste égale à la charge.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "sum_f",
+        "text": "RA + RB = 100 kN",
+        "at": {
+         "zone": "calc"
+        }
+       }
+      },
+      {
+       "do": "point",
+       "id": "app_a"
+      },
+      {
+       "do": "point",
+       "id": "app_b"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "À toi de jouer : replaçons le camion à cinq mètres de A.",
+     "do": [
+      {
+       "do": "set",
+       "var": "x",
+       "value": 5
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Camion à x = 5 m : combien vaut RA ?",
+    "at": {
+     "zone": "q"
+    },
+    "answer": {
+     "type": "number",
+     "value": 75,
+     "tol": 0,
+     "unit": "kN",
+     "expr": "100 * (20 - 5) / 20"
+    },
+    "hints": [
+     "Remplace x par 5 dans la formule de RA.",
+     "Calcule 100 fois 15, puis divise par 20."
+    ],
+    "solution": [
+     {
+      "say": "On remplace x par cinq : cent fois quinze sur vingt.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "sol_a",
+         "text": "RA = 100 × (20 - 5) / 20",
+         "at": {
+          "zone": "sol"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "say": "Cela fait soixante-quinze kilonewtons : A porte les trois quarts de la charge.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "sol_b",
+         "text": "RA = 75 kN",
+         "at": {
+          "zone": "sol"
+         },
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "100 * (20 - 5) / 20",
+           "value": 75
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "kind": "explain",
+   "board": {
+    "id": "b2",
+    "zones": [
+     {
+      "id": "q2",
+      "x": 824,
+      "y": 560,
+      "w": 752,
+      "h": 140
+     },
+     {
+      "id": "sol2",
+      "x": 824,
+      "y": 710,
+      "w": 752,
+      "h": 94
+     }
+    ]
+   },
+   "beats": [
+    {
+     "say": "Le moment fléchissant sous le camion, c'est la réaction en A multipliée par la distance x.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title2",
+        "text": "Moment sous le camion",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "f_m1",
+        "text": "M = RA × x",
+        "at": {
+         "zone": "right"
+        },
+        "color": "#8E44AD",
+        "role": "unknown"
+       }
+      }
+     ]
+    },
+    {
+     "say": "On remplace RA par sa formule, et cent sur vingt donne cinq.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "f_m2",
+        "text": "M = 100 × (20 - x) / 20 × x",
+        "at": {
+         "zone": "right"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "f_m3",
+        "text": "M = 5 × x × (20 - x)",
+        "at": {
+         "zone": "right"
+        },
+        "color": "#8E44AD",
+        "role": "unknown",
+        "checks": [
+         {
+          "expr": "100 / 20",
+          "value": 5
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Traçons M en fonction de x : le point suivra le camion.",
+     "do": [
+      {
+       "do": "set",
+       "var": "x",
+       "value": 0.2
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "axes",
+        "id": "ax",
+        "x": 120,
+        "y": 260,
+        "w": 620,
+        "h": 400,
+        "xr": [
+         0,
+         20
+        ],
+        "yr": [
+         0,
+         600
+        ],
+        "xlabel": "x (m)",
+        "ylabel": "M (kN·m)",
+        "width": 2
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "curve",
+        "id": "mcurve",
+        "on": "ax",
+        "fn": "5 * x * (20 - x)",
+        "domain": [
+         0,
+         "x"
+        ],
+        "color": "#8E44AD",
+        "role": "unknown"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "point",
+        "id": "mdot",
+        "on": "ax",
+        "x": "x",
+        "y": "5 * x * (20 - x)",
+        "color": "#8E44AD",
+        "role": "unknown"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "mlab",
+        "text": "M(x)",
+        "at": {
+         "center": [
+          230,
+          300
+         ]
+        },
+        "size": "s",
+        "color": "#8E44AD",
+        "role": "unknown"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le camion avance : M monte, atteint un sommet, puis redescend jusqu'à zéro en B. C'est une parabole.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "x",
+       "to": 20,
+       "dur": 8,
+       "ease": "linear"
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "mcurve",
+      "ax"
+     ],
+     "why": "la courbe est dans son repère"
+    },
+    {
+     "ids": [
+      "mdot",
+      "mcurve"
+     ],
+     "why": "le point suit la courbe"
+    },
+    {
+     "ids": [
+      "mdot",
+      "ax"
+     ],
+     "why": "le point part de l'origine du repère"
+    },
+    {
+     "ids": [
+      "mlab",
+      "ax"
+     ],
+     "why": "étiquette dans le repère"
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Ramenons le camion : le sommet de la courbe est au milieu du pont, à dix mètres de A.",
+     "do": [
+      {
+       "do": "animate",
+       "var": "x",
+       "to": 10,
+       "dur": 3
+      },
+      {
+       "do": "highlight",
+       "id": "mdot"
+      }
+     ]
+    },
+    {
+     "say": "C'est logique par symétrie : le produit x fois vingt moins x s'annule en zéro et en vingt.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "f_s1",
+        "text": "M = 0 en x = 0 et en x = 20",
+        "at": {
+         "zone": "right"
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "f_s2",
+        "text": "Maximum au milieu : x = 10 m",
+        "at": {
+         "zone": "right"
+        },
+        "color": "#008343",
+        "role": "result"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Il reste à calculer la valeur de ce maximum.",
+     "do": []
+    }
+   ],
+   "question": {
+    "ask": "Combien vaut M quand x = 10 m ?",
+    "at": {
+     "zone": "q2"
+    },
+    "answer": {
+     "type": "number",
+     "value": 500,
+     "tol": 0,
+     "unit": "kN·m",
+     "expr": "5 * 10 * (20 - 10)"
+    },
+    "hints": [
+     "Utilise M = 5 × x × (20 - x) avec x = 10."
+    ],
+    "solution": [
+     {
+      "say": "Cinq fois dix fois dix : cinq cents kilonewtons-mètres.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "sol_m",
+         "text": "M = 5 × 10 × 10 = 500 kN·m",
+         "at": {
+          "zone": "sol2"
+         },
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "5 * 10 * (20 - 10)",
+           "value": 500
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "kind": "explain",
+   "board": {
+    "id": "b3",
+    "zones": [
+     {
+      "id": "res",
+      "x": 24,
+      "y": 620,
+      "w": 1552,
+      "h": 184
+     }
+    ]
+   },
+   "beats": [
+    {
+     "say": "Voici la scène finale : le camion de cent kilonewtons au milieu du pont, là où le moment est maximal.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "title3",
+        "text": "Synthèse",
+        "at": {
+         "zone": "title"
+        },
+        "size": "l"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "beam2",
+        "symbol": "lib:poutre",
+        "x": 250,
+        "y": 360,
+        "params": {
+         "L": 900,
+         "h": 14
+        }
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "sup_a2",
+        "symbol": "lib:appui_simple",
+        "x": 250,
+        "y": 367
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "sup_b2",
+        "symbol": "lib:appui_rouleaux",
+        "x": 1150,
+        "y": 367
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "use",
+        "id": "truck2",
+        "symbol": "lib:camion",
+        "x": 700,
+        "y": 353
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "p_lbl",
+        "text": "P = 100 kN",
+        "at": {
+         "near": "truck2",
+         "side": "above",
+         "gap": 16
+        },
+        "color": "#C0392B",
+        "role": "force"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Par symétrie, chaque appui reprend la moitié : cinquante kilonewtons.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "arrow",
+        "id": "ra_arr",
+        "x1": 250,
+        "y1": 520,
+        "x2": 250,
+        "y2": 418,
+        "style": "force",
+        "color": "#C0392B",
+        "role": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "arrow",
+        "id": "rb_arr",
+        "x1": 1150,
+        "y1": 520,
+        "x2": 1150,
+        "y2": 418,
+        "style": "force",
+        "color": "#C0392B",
+        "role": "force"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "ra_lbl",
+        "text": "RA = 50 kN",
+        "at": {
+         "near": "ra_arr",
+         "side": "right",
+         "gap": 16
+        },
+        "color": "#C0392B",
+        "role": "force",
+        "checks": [
+         {
+          "expr": "100 / 2",
+          "value": 50
+         }
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "rb_lbl",
+        "text": "RB = 50 kN",
+        "at": {
+         "near": "rb_arr",
+         "side": "right",
+         "gap": 16
+        },
+        "color": "#C0392B",
+        "role": "force"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Le moment sous le camion vaut 5 fois x fois vingt moins x, et il est maximal à dix mètres : cinq cents kilonewtons-mètres.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "mmax",
+        "text": "M max = 500 kN·m, camion à x = 10 m",
+        "at": {
+         "zone": "res"
+        },
+        "size": "l",
+        "color": "#008343",
+        "role": "result",
+        "checks": [
+         {
+          "expr": "100 * 20 / 4",
+          "value": 500
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "overlaps": [
+    {
+     "ids": [
+      "truck2",
+      "beam2"
+     ],
+     "why": "le camion roule sur la poutre"
+    },
+    {
+     "ids": [
+      "beam2",
+      "sup_a2"
+     ],
+     "why": "la poutre repose sur l'appui"
+    },
+    {
+     "ids": [
+      "beam2",
+      "sup_b2"
+     ],
+     "why": "la poutre repose sur l'appui"
+    }
+   ]
+  }
+ ]
+}
