@@ -14,6 +14,7 @@ import { buildLesson } from "@/lib/board/timing";
 import { buildTracks } from "@/lib/board/vars";
 import type { Scenario } from "@/lib/scenario/types";
 
+import "@/lib/board/fonts.css";
 import "../lecteur/lecteur.css"; // board fonts
 
 // MathJax runs in the browser only.

@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 30/11/2026, fin de S05c (branche `s05c-moteurs` vérifiée et fusionnée dans `main`). Prochaine session : **S06 — écran de leçon** (`docs/sessions/S06.md`)._
+_Dernière mise à jour : 30/11/2026, fin de S06 (branche `s06-ecran-lecon`, poussée, à vérifier et fusionner dans `main`). Prochaine session : **S07 — recette du prompt sur claude.ai** (prompt `docs/sessions/S07.md` à écrire dans le chat)._
 
 ## Fait
 - Docs de départ (S00) : `CLAUDE.md`, `docs/*`, réglages du dépôt.
@@ -67,12 +67,20 @@ _Dernière mise à jour : 30/11/2026, fin de S05c (branche `s05c-moteurs` vérif
   - Vitrine `/dev/moteurs` (19 cas, petits / moyens / grands), route `GET /scenario/vitrine/{nom}` ; `/dev/lecteur` propose les 5 exemples.
   - Tests : 272 pytest (48 nouveaux, `tests/test_engines.py`), 161 Vitest ; Playwright local : `e2e/moteurs.spec.ts` (2/2) et `e2e/exemples-s05c.spec.ts` (4/4), aucun écart de boîte. Captures : `web/e2e/captures/moteurs-{variation,arbre,frise,icon-array}-{clair,sombre}.png`, `probas-*`, `histoire-*`.
 
+- **S06 — Écran de leçon** (détails dans `docs/LECTEUR.md`, « Écran de leçon (S06) ») :
+  - Page `/lecon/[exemple]` (les 5 exemples) : barre du haut fine (retour, titre, « Étape n sur N · titre », Historique, « Signaler une erreur » gardé dans le navigateur, plein écran), tableau en 16:9 à la taille maximale, barre de commandes (temps précédent / suivant, lecture, Passer, progression par étapes cliquable, vitesse 0,5×–2×, sous-titres, « Explique-moi autrement » et « J'ai une question » désactivés « Bientôt », réglages).
+  - Logique de lecture sortie de `Player.tsx` dans `web/src/lib/board/usePlayer.ts` (partagée avec `/dev/lecteur`) ; `advance` sait s'arrêter à chaque temps (pas à pas) ; un saut arrête la boucle d'images tout de suite.
+  - `web/src/lib/lesson/` : sous-titre karaoké (`words.ts`, `Subtitle.tsx`, interface `WordTiming` / `Segment.words` pour la voix de S11, estimation par longueur des mots et ponctuation, lignes équilibrées, une ligne sur ordinateur et deux sur téléphone), barre de réponse (réponse libre → réponse attendue + Continuer, indices, solution) et historique, pile des anciens tableaux (`stack.ts` : rétraction animée, pile, dérouler, rouvrir, croix, masquer), raccourcis (`keys.ts`), réglages `localStorage` (`settings.ts`), bruit de feutre Web Audio (`felt.ts`), écran « Tourne ton téléphone », téléphone en paysage (barres en icônes, masquées pendant la lecture, rappelées au toucher), `prefers-reduced-motion`, compteur `?fps=1`.
+  - Restes visuels de S05b : treillis du pont lisible en sombre (remplissage allégé du symbole), formule `20 R2 = 100 a, donc R2 = 5a` écrite à la main, annotation « moment sous le camion », cote h vivante sur le cône, « vite… » et « …puis lent » sur la courbe. Exemples valides sans correction ; fixtures `vars.json` régénérées.
+  - Next : indicateur de dev désactivé (il couvrait les commandes) ; `allowedDevOrigins` lu dans `DEV_ORIGINS` (téléphone sur le Wi-Fi) ; polices du tableau dans `web/src/lib/board/fonts.css`.
+  - Tests : 272 pytest ; 180 Vitest (19 nouveaux, `lesson.test.ts`) ; Playwright local, un fichier à la fois : `lecon-cone.spec.ts` 4/4, `lecon-pont.spec.ts` 2/2, `lecon-exemples.spec.ts` 10/10 (5 exemples jusqu'au bout, ordinateur clair et téléphone sombre), et pour `/dev/lecteur` (touchée) `comparaison` 3/3, `exemples-s05c` 4/4, `animation` 7/7. Captures `web/e2e/captures/lecon-*.png`.
+
 ## Reste de S01
 - **`docker compose up` pas vérifié** : Docker Desktop répondait « 500 Internal Server Error » à toute requête sur la machine de dev pendant la session. À vérifier par Redouane après redémarrage de Docker Desktop (http://localhost:3000 doit afficher « API : ok »). Le lancement sans Docker, lui, a été vérifié (page rendue dans Edge : « API : ok », titre « Griboard », favicon).
 
 ## Reste de S05b
 - **Lancer `npm run e2e` en entier** : toujours pas relancé (machine à mémoire limitée ; seuls les fichiers des pages touchées l'ont été).
-- Encore en dessous des références : treillis du pont terne en sombre ; `20 R2 = 100 a ⇒ R2 = 5a` encore en MathJax ; pas d'annotation « moment sous le camion » ; cône sans cote h vivante.
+- Restes visuels traités en S06 (treillis, formule manuscrite, « moment sous le camion », cote h vivante, « vite… / …puis lent ») ; `M_max` du pont reste en MathJax (indice-mot).
 - Pas encore fait : étiquette intégrée à `dimension` et à la flèche de force ; pendule, engrenage, vérin, fondation.
 
 ## Reste de S05c
@@ -82,18 +90,26 @@ _Dernière mise à jour : 30/11/2026, fin de S05c (branche `s05c-moteurs` vérif
 - Symboles dans les nœuds et sur la frise : case fixe (64 × 84) à l'échelle 0,7, origine en bas au centre (pensée pour le bonhomme).
 - Accessoires suivants (stéthoscope, mallette, drapeau, micro, cartable) et pictogrammes génériques : lot à fabriquer dans le chat.
 
+## Reste de S06
+- **Fluidité sur un vrai téléphone** : à mesurer par Redouane (marche à suivre dans `docs/LECTEUR.md`). En mode dev sur le PC : 54 à 60 images/s à 1×, 11 à 24 images/s avec le processeur ralenti 4× (mesure instable en mode dev : un passage du cône à 28 images/s, vert deux fois ensuite).
+- Plein écran non testé automatiquement (le navigateur de test le refuse sans geste réel) ; écran « Tourne ton téléphone » testé par la taille d'écran, pas sur un vrai téléphone.
+- Barre de réponse ouverte pendant une pause : elle couvre le bas du tableau (bande du sous-titre et un peu au-dessus) et le sous-titre remonte au-dessus ; à juger à l'œil.
+- Signalements et historique gardés seulement dans le navigateur (pas d'envoi, pas de compte) ; questions de l'élève : réponse d'attente.
+- `npm run e2e` complet toujours pas relancé (mémoire limitée).
+
 ## Prochaine session
-- **S06 — Écran de leçon** (prompt `docs/sessions/S06.md` à écrire par Claude, dans le chat) : pleine page, plein écran, miniatures et pile des tableaux, sous-titre karaoké, barre de réponse, mode pas à pas, bruit de feutre, téléphone en paysage.
-- Points d'accroche : le temps de la leçon (`lessonTime`, `Tracks.starts`) sert de base au karaoké ; `window.__player` pilote le lecteur pour les tests ; les mouvements s'arrêtent quand le lecteur attend une réponse ; les moteurs arrivent au lecteur déjà développés (aucun travail de rendu en S06).
+- **S07 — Recette du prompt sur claude.ai, sans API** (prompt `docs/sessions/S07.md` à écrire par Claude, dans le chat) : prompt système v1 (`docs/PROMPT_SCENARIO.md`) testé à la main sur les 16 énoncés de `docs/recette/ENONCES.md`, JSON collés dans `/dev/lecteur`, défauts notés, prompt corrigé.
+- Points d'accroche : un scénario se joue sur l'écran de leçon s'il est ajouté à `web/src/lib/lesson/examples.ts` et à `api/app/scenario/exemples/` ; `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13).
 
 ## Reste (voir `docs/PLAN.md`)
 - Sessions S05b, S05c, puis S06 à S35 (blocs C à L), tous dans le premier prototype.
 - Prévu dans le module fournisseurs, pas encore fait : limiteur par jetons par minute (S08), file à priorités et limiteur partagé Redis (bloc L) ; point d'accroche : `CallLimiter._slot()`.
-- **Fluidité sur téléphone** à mesurer sur un vrai appareil (S06) ; si elle manque : mettre à jour directement les attributs SVG des dessins liés (sans React) et mesurer sur toute la durée d'un mouvement plutôt que sur une demi-seconde.
+- **Fluidité sur téléphone** à mesurer sur un vrai appareil (voir « Reste de S06 ») ; si elle manque : mettre à jour directement les attributs SVG des dessins liés (sans React) et mesurer sur toute la durée d'un mouvement plutôt que sur une demi-seconde.
 - Lecteur : pas de contrôle navigateur des dessins (même géométrie des deux côtés ; le validateur contrôle leur trajectoire) ; Gribou (`point`) ignoré jusqu'en S14.
 - Le validateur place un texte ancré avec les valeurs « statiques » (départ + `set`) ; le lecteur le déplace ensuite avec son ancre. Si un texte est dessiné pendant qu'une variable bouge, sa boîte prévue part de ces valeurs statiques (pas de cas dans les exemples).
 
 ## À décider
+- Écran de leçon (S06) : volume et timbre du bruit de feutre ; taille du sous-titre (≈ 26 px sur 1600) ; durée de la rétraction (0,7 s) ; écran « Lancer la leçon » au départ ; la barre de réponse qui s'ouvre à chaque pause.
 - Intensité du trait fait main (1 par défaut) et luminosité des remplissages sombres (0,62–0,80) : à juger sur `/dev/lecteur` et `/dev/symboles`.
 - Cône : repère abaissé (h jusqu'à 8,5 ft, t ≤ 50 min) pour que la ligne de rappel soit horizontale ; cône plus jamais plein dans l'exemple.
 - Animation `smooth` = *smoothstep* (3p² − 2p³) : à juger à l'œil sur `/dev/lecteur`.

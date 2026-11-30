@@ -1,26 +1,4 @@
-/* Board fonts (OFL, licences next to the files in /fonts). */
-@font-face {
-  font-family: "Griboard Shadows";
-  src: url("/fonts/ShadowsIntoLightTwo-Regular.ttf") format("truetype");
-  font-display: block;
-}
-@font-face {
-  font-family: "Griboard Kalam";
-  src: url("/fonts/Kalam-Regular.ttf") format("truetype");
-  font-display: block;
-}
-@font-face {
-  font-family: "Griboard Caveat";
-  src: url("/fonts/Caveat-Variable.ttf") format("truetype");
-  font-weight: 400 700;
-  font-display: block;
-}
-@font-face {
-  font-family: "Griboard Lexend";
-  src: url("/fonts/Lexend-Variable.ttf") format("truetype");
-  font-weight: 100 900;
-  font-display: block;
-}
+/* Dev player page (fonts: src/lib/board/fonts.css). */
 
 .lecteur {
   max-width: 1280px;

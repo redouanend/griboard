@@ -1,0 +1,265 @@
+"use client";
+// Playing logic of a prepared scenario, shared by the dev player and the lesson screen:
+// clock (requestAnimationFrame), position, questions, solutions, sticky notes, step mode.
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+
+import type { Scenario } from "@/lib/scenario/types";
+
+import type { ChoiceResult } from "./Board";
+import { checkChoice } from "./qcm";
+import { stateAt, type Position } from "./state";
+import { advance, buildLesson, nextSegment, prevSegment, READING_CPS } from "./timing";
+import { buildTracks, lessonTime, probeTimes } from "./vars";
+
+export interface Perf {
+  fps: number;
+  frameMs: number; // mean time to compute and render a frame (ms)
+  worstMs: number; // longest interval between two frames (ms)
+}
+
+export interface PlayerControl {
+  /** Pause at lesson time `time` (seconds at 1x, played segments only). */
+  seekTime: (time: number) => void;
+  segments: () => { step: string; kind: string; index: number; start: number; dur: number }[];
+  motions: () => { var: string; t0: number; t1: number }[];
+  play: () => void;
+}
+
+export interface PlayerOptions {
+  autoplay?: boolean;
+  initialSpeed?: number;
+  pauseAtStepEnd?: boolean; // the end-to-end test takes a capture at the end of each step
+  stepMode?: boolean; // each beat waits for "Suivant" (step-by-step setting)
+  onPerf?: (perf: Perf) => void;
+  controlRef?: { current: PlayerControl | null };
+}
+
+export type PlayerStatus = "ended" | "waiting" | "step-end" | "beat-end" | "playing" | "paused";
+
+export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
+  const { pauseAtStepEnd, stepMode, onPerf, controlRef } = opts;
+  const lesson = useMemo(() => buildLesson(scenario, READING_CPS), [scenario]);
+  const [pos, setPos] = useState<Position>({ seg: 0, t: 0 });
+  const [playing, setPlaying] = useState(!!opts.autoplay);
+  const [speed, setSpeed] = useState(opts.initialSpeed ?? 1);
+  const [shown, setShown] = useState<Set<string>>(new Set());
+  const [decided, setDecided] = useState<Set<string>>(new Set());
+  const [choices, setChoices] = useState<Record<string, ChoiceResult>>({});
+  const [noteOverride, setNoteOverride] = useState<Record<string, boolean>>({});
+  const [shifts, setShifts] = useState<Record<string, [number, number]>>({});
+  const [ended, setEnded] = useState(false);
+  const [stepPause, setStepPause] = useState(false);
+  const [beatPause, setBeatPause] = useState(false);
+
+  const tracks = useMemo(() => buildTracks(scenario, lesson, shown), [scenario, lesson, shown]);
+  // a motion still running at the end of the lesson is played to its end
+  const overtime = useMemo(() => {
+    const ends = tracks.motions.map((m) => m.t1).filter(Number.isFinite);
+    return Math.max(0, ...ends.map((t) => t - tracks.end));
+  }, [tracks]);
+  const seg = lesson[pos.seg];
+  const waiting = seg.kind === "ask" && pos.t >= seg.dur && !decided.has(seg.stepId);
+
+  // Clock: requestAnimationFrame while playing.
+  const posRef = useRef(pos);
+  const frameStart = useRef(0);
+  const jumps = useRef(0); // a jump (seek, previous / next beat) cancels a frame in flight
+  // a seek pauses at once: a frame already scheduled must not move the time before the effect
+  // that stops the loop runs (passive effects run after the paint)
+  const halted = useRef(false);
+  const jump = useCallback((p: Position) => {
+    jumps.current++;
+    posRef.current = p;
+    setPos(p);
+  }, []);
+
+  const perf = useRef({ n: 0, work: 0, worst: 0, since: 0 });
+  useLayoutEffect(() => {
+    posRef.current = pos;
+    if (frameStart.current) {
+      perf.current.work += performance.now() - frameStart.current;
+      frameStart.current = 0;
+    }
+  });
+  useEffect(() => {
+    if (!playing || waiting || ended || stepPause || beatPause) return;
+    let raf = 0;
+    let last = performance.now();
+    perf.current = { n: 0, work: 0, worst: 0, since: last };
+    let gen = jumps.current;
+    halted.current = false;
+    const tick = (now: number) => {
+      if (halted.current) return;
+      if (gen !== jumps.current) {
+        // the position was just set by a jump: start again from there next frame
+        gen = jumps.current;
+        last = now;
+        raf = requestAnimationFrame(tick);
+        return;
+      }
+      const dt = ((now - last) / 1000) * speed;
+      const pf = perf.current;
+      pf.n++;
+      pf.worst = Math.max(pf.worst, now - last);
+      if (now - pf.since >= 500 && pf.n > 1) {
+        onPerf?.({ fps: (pf.n * 1000) / (now - pf.since), frameMs: pf.work / pf.n, worstMs: pf.worst });
+        perf.current = { n: 0, work: 0, worst: 0, since: now };
+      }
+      last = now;
+      frameStart.current = performance.now();
+      const rules = { shown, decided, pauseAtStepEnd, pauseAtBeatEnd: stepMode, overtime };
+      const { pos: next, stop } = advance(lesson, posRef.current, dt, rules);
+      setPos(next);
+      if (stop === "end") {
+        setEnded(true);
+        setPlaying(false);
+      } else if (stop === "step") setStepPause(true);
+      else if (stop === "beat") setBeatPause(true);
+      else if (stop !== "ask") raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, waiting, ended, stepPause, beatPause, speed, lesson, shown, decided, pauseAtStepEnd, stepMode, overtime, onPerf]);
+
+  const state = useMemo(() => stateAt(scenario, lesson, pos, shown, tracks), [scenario, lesson, pos, shown, tracks]);
+  // the browser check runs again at each probe instant of a motion (start, middle, end)
+  const probes = useMemo(() => probeTimes(tracks), [tracks]);
+  const probe = useMemo(() => {
+    const time = lessonTime(tracks, pos);
+    let k = -1;
+    for (let j = 0; j < probes.length && probes[j] <= time + 1e-9; j++) k = j;
+    return k < 0 ? "" : `p${k}`;
+  }, [tracks, pos, probes]);
+
+  const seekTime = useCallback(
+    (time: number) => {
+      let i = 0;
+      for (let j = 0; j < lesson.length; j++) {
+        const st = tracks.starts[j];
+        if (!Number.isNaN(st) && st <= time) i = j;
+      }
+      halted.current = true;
+      setPlaying(false);
+      setEnded(false);
+      setStepPause(false);
+      setBeatPause(false);
+      jump({ seg: i, t: Math.max(0, time - tracks.starts[i]) });
+    },
+    [lesson, tracks, jump],
+  );
+  useEffect(() => {
+    if (!controlRef) return;
+    controlRef.current = {
+      seekTime,
+      segments: () =>
+        lesson.map((sg, j) => ({ step: sg.stepId, kind: sg.kind, index: sg.index, start: tracks.starts[j], dur: sg.dur })),
+      motions: () => tracks.motions,
+      play: () => setPlaying(true),
+    };
+  }, [controlRef, lesson, tracks, seekTime]);
+
+  // Sticky notes: unfolded while the beat that draws them is played (open: true), or on click.
+  const openNotes = useMemo(() => {
+    const out = new Set<string>();
+    for (const e of state.els) {
+      if (e.isAsk || (e.el as { type?: string }).type !== "note") continue;
+      const auto = e.seg === pos.seg && (e.el as { open?: boolean }).open !== false && !ended;
+      if (noteOverride[e.id] ?? auto) out.add(e.id);
+    }
+    return out;
+  }, [state, pos.seg, noteOverride, ended]);
+  const toggleNote = useCallback(
+    (id: string) => setNoteOverride((o) => ({ ...o, [id]: !openNotes.has(id) })),
+    [openNotes],
+  );
+
+  const goTo = useCallback(
+    (s: number) => {
+      jump({ seg: s, t: 0 });
+      setEnded(false);
+      setStepPause(false);
+      setBeatPause(false);
+      setNoteOverride({});
+    },
+    [jump],
+  );
+
+  const restart = () => {
+    setShown(new Set());
+    setDecided(new Set());
+    setChoices({});
+    goTo(0);
+    setPlaying(true);
+  };
+  const next = () => {
+    const n = nextSegment(lesson, pos.seg, shown);
+    if (n < 0) jump({ seg: pos.seg, t: seg.dur });
+    else goTo(n);
+  };
+  const prev = () => goTo(pos.t > 0.5 ? pos.seg : prevSegment(lesson, pos.seg, shown));
+  /** Go on after a pause at the end of a beat or a step. */
+  const resume = () => {
+    setStepPause(false);
+    setBeatPause(false);
+    next();
+    setPlaying(true);
+  };
+  const decide = (stepId: string, withSolution: boolean) => {
+    const shownNext = withSolution ? new Set(shown).add(stepId) : shown;
+    if (withSolution) setShown(shownNext);
+    setDecided(new Set(decided).add(stepId));
+    const n = nextSegment(lesson, pos.seg, shownNext);
+    if (n < 0) {
+      setEnded(true);
+      setPlaying(false);
+    } else goTo(n);
+  };
+  /** "Passer": a question waiting shows its solution; elsewhere, go to the next step. */
+  const skip = () => {
+    if (waiting) return decide(seg.stepId, true);
+    let n = nextSegment(lesson, pos.seg, shown);
+    while (n >= 0 && lesson[n].step === seg.step) n = nextSegment(lesson, n, shown);
+    if (n < 0) {
+      jump({ seg: pos.seg, t: seg.dur });
+      return;
+    }
+    // the question box of the current step is left undecided: jump to its box first
+    const ask = lesson.findIndex((s, j) => j > pos.seg && j < n && s.kind === "ask" && !decided.has(s.stepId));
+    goTo(ask >= 0 ? ask : n);
+  };
+  /** Jump to the first segment of step `s` (progress bar). */
+  const goToStep = (s: number) => {
+    const j = lesson.findIndex((sg) => sg.step === s);
+    if (j >= 0) goTo(j);
+  };
+  const onChoice = (stepId: string, index: number) => {
+    const step = scenario.steps.find((s) => s.id === stepId);
+    if (!step?.question || !waiting || seg.stepId !== stepId) return;
+    setChoices({ ...choices, [stepId]: { index, correct: checkChoice(step.question, index) === true } });
+  };
+  const onShift = useCallback((id: string, d: [number, number]) => setShifts((s) => ({ ...s, [id]: d })), []);
+  const status: PlayerStatus = ended
+    ? "ended"
+    : waiting
+      ? "waiting"
+      : stepPause
+        ? "step-end"
+        : beatPause
+          ? "beat-end"
+          : playing
+            ? "playing"
+            : "paused";
+  const togglePlay = () => {
+    if (ended) restart();
+    else if (stepPause || beatPause) resume();
+    else setPlaying(!playing);
+  };
+
+  return {
+    lesson, tracks, pos, seg, state, probe, speed, setSpeed, playing, setPlaying, togglePlay,
+    waiting, ended, stepPause, beatPause, status, shown, decided, choices, openNotes, toggleNote,
+    shifts, onShift, restart, next, prev, resume, decide, skip, goTo, goToStep, onChoice, seekTime,
+  };
+}
+
+export type PlayerApi = ReturnType<typeof usePlayer>;

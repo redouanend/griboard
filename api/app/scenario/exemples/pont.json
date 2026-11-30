@@ -500,12 +500,12 @@
             {
               "do": "draw",
               "el": {
-                "type": "math",
+                "type": "text",
                 "id": "f_r2",
-                "tex": "20\\,R_2 = 100\\,a \\;\\Rightarrow\\; R_2 = 5a",
                 "at": {
                   "zone": "calc"
-                }
+                },
+                "text": "20 R2 = 100 a, donc R2 = 5a"
               }
             },
             {
@@ -732,6 +732,20 @@
               "do": "draw",
               "el": {
                 "type": "text",
+                "id": "lbl_under",
+                "text": "moment sous le camion",
+                "at": {
+                  "near": "m_tri",
+                  "side": "above"
+                },
+                "size": "s",
+                "color": "#7D3C98"
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
                 "id": "lbl_m",
                 "text": "M = {{M:0}} kN·m",
                 "at": {
@@ -781,6 +795,12 @@
         {
           "say": "Je laisse une trace du moment sous le camion pendant qu'il roule.",
           "do": [
+            {
+              "do": "erase",
+              "ids": [
+                "lbl_under"
+              ]
+            },
             {
               "do": "set",
               "var": "a",

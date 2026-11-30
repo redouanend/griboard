@@ -1,0 +1,64 @@
+// Settings of the student, kept in the browser (localStorage), read with care: a missing,
+// unreadable or out-of-range value falls back to its default.
+import { FONTS, DEFAULT_FONT } from "@/lib/board/fonts";
+import { SPEEDS } from "@/lib/board/speeds";
+
+export type ThemeSetting = "auto" | "light" | "dark";
+
+export interface Settings {
+  font: string; // key of FONTS
+  speed: number; // one of SPEEDS
+  subtitles: boolean;
+  stepMode: boolean; // each beat waits for "Suivant"
+  sound: boolean; // felt-pen noise while drawing
+  rough: number; // hand-drawn intensity, 0..1.5
+  theme: ThemeSetting;
+  thumbnails: boolean; // previous boards shown in the corner
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  font: DEFAULT_FONT.key,
+  speed: 1,
+  subtitles: true,
+  stepMode: false,
+  sound: true,
+  rough: 1,
+  theme: "auto",
+  thumbnails: true,
+};
+
+export const SETTINGS_KEY = "griboard.reglages";
+
+/** Keep only the valid fields of `raw` over the defaults. */
+export function sanitizeSettings(raw: unknown): Settings {
+  const out = { ...DEFAULT_SETTINGS };
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.font === "string" && FONTS.some((f) => f.key === r.font)) out.font = r.font;
+  if (typeof r.speed === "number" && SPEEDS.includes(r.speed)) out.speed = r.speed;
+  for (const k of ["subtitles", "stepMode", "sound", "thumbnails"] as const) {
+    if (typeof r[k] === "boolean") out[k] = r[k] as boolean;
+  }
+  if (typeof r.rough === "number" && Number.isFinite(r.rough) && r.rough >= 0 && r.rough <= 1.5) out.rough = r.rough;
+  if (r.theme === "auto" || r.theme === "light" || r.theme === "dark") out.theme = r.theme;
+  return out;
+}
+
+type Store = Pick<Storage, "getItem" | "setItem">;
+
+export function loadSettings(store: Store | null | undefined): Settings {
+  try {
+    const text = store?.getItem(SETTINGS_KEY);
+    return sanitizeSettings(text ? JSON.parse(text) : null);
+  } catch {
+    return { ...DEFAULT_SETTINGS }; // storage refused (private mode) or unreadable JSON
+  }
+}
+
+export function saveSettings(store: Store | null | undefined, s: Settings): void {
+  try {
+    store?.setItem(SETTINGS_KEY, JSON.stringify(s));
+  } catch {
+    // storage full or refused: the settings only last for this visit
+  }
+}

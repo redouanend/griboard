@@ -165,7 +165,7 @@
         "n": {"default": 8, "min": 2, "max": 24}
       },
       "items": [
-        {"type": "rect", "x": 0, "y": 0, "w": "L", "h": "h", "fill": "#A8C5BC", "fill_opacity": 0.45, "main": true, "width": 3},
+        {"type": "rect", "x": 0, "y": 0, "w": "L", "h": "h", "fill": "#A8C5BC", "fill_opacity": 0.2, "main": true, "width": 3},
         {"type": "polygon", "closed": false, "width": 2, "points": [["L * i / n", "h"], ["L * (i + 0.5) / n", 0], ["L * (i + 1) / n", "h"]], "repeat": {"var": "i", "count": "n"}}
       ],
       "anchors": {"left_top": [0, 0], "right_top": ["L", 0], "left_bottom": [0, "h"], "right_bottom": ["L", "h"], "mid_top": ["L / 2", 0], "mid_bottom": ["L / 2", "h"]}

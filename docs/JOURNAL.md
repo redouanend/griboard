@@ -59,3 +59,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Exemples `probas.json` et `histoire.json`, vitrine `/dev/moteurs` (19 cas). Tests : 272 pytest, 161 Vitest, Playwright local 6/6 sur les pages touchées.
 - Écarts : moteurs développés côté API (le lecteur ne les connaît pas) plutôt que dessinés comme un bloc ; contrôle morceau par morceau au lieu d'un bloc unique ; `reveal` limité à l'étape du dessin ; zone `title` déplacée de 6 px vers le bas.
 
+## S06 — 30/11/2026 — Écran de leçon (Claude Code)
+- Page `/lecon/[exemple]` : tableau en pleine page (16:9), barres fines, commandes (Passer, progression par étapes, vitesse, sous-titres, réglages ; « Explique-moi autrement » et « J'ai une question » désactivés), plein écran, raccourcis clavier, pas à pas.
+- Sous-titre karaoké avec interface `WordTiming` pour la voix (S11), barre de réponse (réponse attendue en attendant S12) et historique, pile des anciens tableaux (rétraction, dérouler, rouvrir, croix, masquer), bruit de feutre synthétisé, réglages gardés dans le navigateur, téléphone en paysage et écran « Tourne ton téléphone », mouvement réduit.
+- Logique de lecture partagée (`usePlayer.ts`) ; un saut arrête la boucle d'images immédiatement (test d'images/s instable corrigé).
+- Restes visuels S05b : treillis lisible en sombre, formule manuscrite, « moment sous le camion », cote h vivante, « vite… / …puis lent ».
+- Tests : 272 pytest, 180 Vitest, Playwright local (pages touchées, un fichier à la fois) 34/34.
+- Écarts : indicateur de dev de Next désactivé (il couvrait les commandes) ; bouton « Lancer la leçon » au départ (son permis seulement après un geste) ; « ⇒ » remplacé par « donc » (absent des polices manuscrites) ; annotation du moment placée sur le triangle puis effacée (le texte au-dessus du point mobile sortait du tableau) ; fluidité sur téléphone documentée mais pas mesurée.

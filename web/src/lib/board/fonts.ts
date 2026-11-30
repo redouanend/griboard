@@ -2,7 +2,7 @@
 export interface BoardFont {
   key: string; // key of Metrics.fonts (font file name)
   label: string;
-  family: string; // CSS family (web/src/app/dev/lecteur/fonts.css)
+  family: string; // CSS family (web/src/lib/board/fonts.css)
 }
 
 export const FONTS: BoardFont[] = [

@@ -1,5 +1,6 @@
 // Rhythm of a lesson without voice (docs/LECTEUR.md): a beat lasts as long as its sentence
 // takes to read, and its actions share that time in order, each by its weight.
+import type { WordTiming } from "@/lib/lesson/words";
 import type { Beat, Draw, Scenario } from "@/lib/scenario/types";
 
 export type Action = NonNullable<Beat["do"]>[number];
@@ -78,6 +79,7 @@ export interface Segment {
   say: string;
   dur: number; // at 1x
   acts: Timed[];
+  words?: WordTiming[]; // timing of each word of `say`, given by the voice (S11); else estimated
 }
 
 /** Every beat of the lesson in playing order; solutions follow their question's box. */
@@ -125,17 +127,19 @@ export interface AdvanceRules {
   shown: ReadonlySet<string>; // steps whose solution is played
   decided: ReadonlySet<string>; // questions answered (the lesson goes on after their box)
   pauseAtStepEnd?: boolean;
+  pauseAtBeatEnd?: boolean; // step-by-step mode: every beat waits for "Suivant"
   overtime?: number; // a motion still running at the end of the lesson: played to its end
 }
 
 /** Position `dt` seconds (at 1x, already multiplied by the speed) after `pos`, and why it
- * stopped if it did: a question waits, the lesson ends, or a step ends (test option). */
+ * stopped if it did: a question waits, the lesson ends, a step ends (test option) or a beat
+ * ends (step-by-step mode; the ask box itself does not wait twice). */
 export function advance(
   lesson: Segment[],
   pos: { seg: number; t: number },
   dt: number,
   rules: AdvanceRules,
-): { pos: { seg: number; t: number }; stop: "ask" | "end" | "step" | null } {
+): { pos: { seg: number; t: number }; stop: "ask" | "end" | "step" | "beat" | null } {
   let i = pos.seg;
   let t = pos.t + dt;
   const overtime = rules.overtime ?? 0;
@@ -148,6 +152,7 @@ export function advance(
       return { pos: { seg: i, t: cur.dur + overtime }, stop: "end" };
     }
     if (rules.pauseAtStepEnd && lesson[next].step !== cur.step) return { pos: { seg: i, t: cur.dur }, stop: "step" };
+    if (rules.pauseAtBeatEnd && cur.kind !== "ask") return { pos: { seg: i, t: cur.dur }, stop: "beat" };
     t -= cur.dur;
     i = next;
   }

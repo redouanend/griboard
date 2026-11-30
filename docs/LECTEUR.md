@@ -1,6 +1,6 @@
-# Le lecteur du tableau (S04, S05)
+# Le lecteur du tableau (S04, S05, S06)
 
-Le lecteur joue un scénario validé dans le navigateur, tableau par tableau, temps par temps. Code : `web/src/lib/board/` ; page de test : `/dev/lecteur`.
+Le lecteur joue un scénario validé dans le navigateur, tableau par tableau, temps par temps. Code : `web/src/lib/board/` ; page de test : `/dev/lecteur` ; écran de leçon (S06) : `/lecon/<exemple>`, code `web/src/lib/lesson/` (voir « Écran de leçon » en fin de fichier).
 
 ## Chemin d'un scénario
 
@@ -49,7 +49,7 @@ Constantes réglables en tête de `web/src/lib/board/timing.ts` (`READING_CPS`, 
 ## Étapes, questions, tableaux, fiches
 
 - Une étape `question` : après ses temps, l'encadré « À toi » apparaît en fondu ; le lecteur attend. Un choix de QCM cliqué est corrigé localement (vert juste, rouge faux). « Montrer la solution » joue les temps de `solution` ; « Continuer » passe à l'étape suivante sans eux. L'encadré disparaît à la fin de l'étape ; les éléments d'une solution montrée restent.
-- Une étape qui ouvre un tableau : le lecteur passe au tableau suivant (miniatures et pile : S06).
+- Une étape qui ouvre un tableau : le lecteur passe au tableau suivant ; sur l’écran de leçon, l’ancien se rétracte en miniature (voir « Pile des anciens tableaux »).
 - Fiche collée : repliée dans le coin de la fiche ; dépliée automatiquement pendant le temps qui la dessine (si `open` est vrai), puis repliée ; un clic la déplie ou la replie.
 - Contrôles : lecture / pause, temps précédent / suivant, recommencer, vitesse ; option « pause à chaque fin d'étape » (captures).
 
@@ -125,3 +125,66 @@ MathJax dessine une barre verticale agrandie (`\big|` à `\Bigg|`, `\|`, ou éti
 - Vitest (`npm test`) : expressions croisées avec Python, durée d'un temps, partage de la durée entre actions, état du tableau (révélation, encadré, `set`, changement de tableau), tracé (contour puis remplissage, partage par longueur), QCM, décalage automatique.
 - Vitest (S05, `vars.test.ts`) : `animate` (début, milieu, fin ; `smooth` et `linear` ; interrompu), `set`, `clock` avec borne, `rate` négatif et `rate: 0`, deux variables ensemble, horloge de la leçon (mouvement qui continue au temps suivant, sondes), retour en arrière déterministe, vitesse ×2, recommencer, valeur vivante formatée, arrêt à une question et en fin de leçon, valeurs croisées avec Python, courbe qui grandit, eau qui suit `h`, texte qui suit le camion.
 - Playwright, **en local seulement** (`npm run e2e`, démarre l'API et le web s'ils ne tournent pas ; utilise Edge installé, ou `PW_CHANNEL=chromium` avec `npx playwright install chromium`) : `cone.json` à 10×, une capture par étape ; puis les 3 exemples × 4 polices × 2 thèmes à 25×, joués jusqu'au bout (solutions montrées), sans écart signalé. `animation.spec.ts` (S05) : pause à trois instants d'un mouvement (eau, camion, bille, diagramme du moment), capture, valeur affichée qui change, aucun écart ; puis images par seconde à ×1 et processeur ×4. Captures dans `web/e2e/captures/` (ignoré par git).
+
+## Écran de leçon (S06)
+
+Page `/lecon/<exemple>` (`cone`, `pont`, `gradient`, `probas`, `histoire`) : `web/src/app/lecon/[exemple]/` (route, chargement de l'exemple, `/scenario/preparer`, polices) et `web/src/lib/lesson/` (écran). La logique de lecture (horloge, questions, solutions, fiches, pas à pas) est dans `web/src/lib/board/usePlayer.ts`, partagée avec `/dev/lecteur`.
+
+### Mise en page
+- Barre du haut fine : retour, titre, « Étape n sur N · titre de l'étape » (titre pris dans `header.plan`), Historique, « Signaler une erreur » (petit formulaire ; gardé dans le navigateur, clé `griboard.signalements`, 50 derniers, pas d'envoi), plein écran.
+- Tableau au centre, à la taille maximale en gardant 16:9 (requêtes de conteneur CSS). Ce qui flotte sur le tableau (sous-titre, pile, barre de réponse) est placé en pourcentage du tableau.
+- Barre de commandes : temps précédent, lecture / pause (« Suivant » en pas à pas, « Recommencer » à la fin), temps suivant, **Passer**, progression par étapes (un segment par étape, largeur au prorata de la durée de ses temps ; clic = début de l'étape), vitesse 0,5× à 2×, sous-titres, « Explique-moi autrement » et « J'ai une question » désactivés (« Bientôt », S13), réglages.
+- **Passer** : pendant une question, montre la solution ; ailleurs, va à l'étape suivante (en s'arrêtant d'abord sur l'encadré « À toi » de l'étape en cours s'il n'est pas décidé).
+- Gros bouton « Lancer la leçon » au départ (le navigateur ne permet le son du feutre qu'après un geste de l'élève).
+- **Téléphone en paysage** (hauteur ≤ 500 px) : barres par-dessus le tableau, icônes seules, masquées pendant la lecture, rappelées au toucher pendant 3 s. **Portrait** (largeur ≤ 600 px, ou écran tactile ≤ 1024 px) : écran « Tourne ton téléphone » (téléphone qui pivote), la leçon se met en pause ; il disparaît dès que l'écran est en paysage. iPhone : pas de vrai plein écran pour une page ; méta-données `apple-mobile-web-app-capable` pour l'ajout à l'écran d'accueil.
+- L'indicateur du mode dev de Next (en bas à gauche) cachait les commandes : désactivé (`devIndicators: false`), les erreurs restent affichées.
+
+### Sous-titre karaoké (`words.ts`, `Subtitle.tsx`)
+- Interface `WordTiming { word, start, end }` (secondes depuis le début du temps, à vitesse 1) ; `Segment.words` facultatif, **rempli par la voix en S11** (`wordTimingsOf` le préfère) ; sans lui, `estimateWordTimings` : les mots se partagent 90 % de la durée du temps au prorata de leur longueur (+ 1), avec une petite pause après une virgule (+ 2) ou un point (+ 4) ; une ponctuation isolée (« : », « ? ») colle au mot d'avant.
+- Pilule Lexend dans la bande du bas (≈ 26 px sur le tableau de 1600, 13 px au moins), **une ligne sur ordinateur, deux au plus sur téléphone**. Une phrase trop longue est coupée en morceaux de largeur équilibrée (mesurée avec la police, pas de dernier morceau d'un seul mot) ; le morceau affiché suit le mot dit. Mots dits foncés, mots à venir clairs (contraste ≥ 4,5:1 sur la pilule, clair et sombre).
+- Cachée quand le tuteur ne parle pas (0,8 s après le dernier mot, encadré « À toi », fin), masquable (bouton CC, touche S), remontée au-dessus de la barre de réponse quand elle est ouverte.
+
+### Barre de réponse et historique
+- Visible quand le tableau s'arrête (pause, question, fin, pas à pas) ou au toucher de la bulle 💬 (qui met en pause), cachée pendant la lecture.
+- Pendant une question : réponse libre (pas encore évaluée : « Réponse attendue : … » s'affiche ; S12), Indice (les `hints` un par un), micro désactivé (S12), « Voir la solution », « Continuer » ; un choix de QCM se clique sur le tableau (« Juste ! » / « Pas tout à fait. »). Hors question : « Pose une question… » → réponse d'attente (S13).
+- Historique (panneau à droite) : phrases déjà dites (solutions montrées comprises), réponses et questions de l'élève, indices.
+
+### Pile des anciens tableaux (`stack.ts`)
+- Quand la leçon passe au tableau suivant, l'ancien (dans son état final, sans encadré « À toi ») **se rétracte** en 0,7 s vers le coin haut gauche (288 × 162 dans le coin réservé de 320 × 180). Un saut (retour, Passer, progression) ne joue pas l'animation.
+- Plusieurs anciens tableaux s'empilent (le plus récent dessus, deux ombres décalées, pastille du nombre ; `histoire` en a 3 à la fin). Un clic déroule la pile (« Tableau 1 », « Tableau 2 »…), un clic sur une miniature **rouvre** ce tableau en grand par-dessus (la lecture se met en pause), la **croix** le rétracte (la lecture reprend si elle tournait). Une petite croix sur la pile masque les miniatures (réglage « Miniatures »), un onglet les rappelle.
+- État pur (`stackReducer`) : tableau affiché, pile déroulée, tableau rouvert, miniatures masquées, tableau en train de se rétracter.
+
+### Pas à pas, raccourcis
+- **Pas à pas** (réglage) : `advance` s'arrête à la fin de chaque temps (`pauseAtBeatEnd`, arrêt `"beat"`) ; « Suivant » ou la barre d'espace passe au temps suivant. L'encadré « À toi » n'attend pas deux fois.
+- Raccourcis (`keys.ts`) : espace (lecture / pause, ou Suivant), ← / → (temps précédent / suivant), F (plein écran), S (sous-titres) ; rien pendant la saisie (champ, liste, zone éditable) ni avec Ctrl / Alt / Cmd. Un bouton qui a le focus garde le comportement normal de l'espace (il se clique).
+
+### Bruit de feutre (`felt.ts`)
+- Bruit blanc de 2 s en boucle (généré, aucun fichier ni réseau), passe-bande 2,6 kHz (Q 0,7) puis passe-bas 5,2 kHz, volume 0,035 avec une légère ondulation (5,5 Hz), fondu de 30 ms. Il sonne seulement pendant qu'un texte s'écrit ou qu'un trait se trace (`penActive`), lecture en cours ; désactivable (réglage « Bruit du feutre »).
+
+### Réglages (`settings.ts`)
+- Police du tableau, vitesse, thème (appareil / clair / sombre), sous-titres, pas à pas, bruit du feutre, miniatures, trait fait main (0 à 1,5). Gardés dans `localStorage` (`griboard.reglages`), relus avec précaution : valeur absente, illisible ou hors liste → valeur par défaut ; stockage refusé → réglages pour la visite seulement.
+
+### Accessibilité
+- Boutons à icône avec `aria-label` et infobulle ; focus visible (contour turquoise de 3 px) ; `aria-expanded` / `aria-pressed` sur les panneaux et bascules ; sous-titres contrastés.
+- `prefers-reduced-motion` : tracés 2,5 fois plus rapides (même rythme de la leçon), pas d'animation de rétraction, de pile ni de téléphone qui pivote, pas de transitions.
+
+### Restes visuels de S05b traités
+- Pont : remplissage du treillis allégé (`fill_opacity` 0,2 au lieu de 0,45 dans `lib:poutre_treillis`) : les diagonales se voient en sombre ; « 20 R2 = 100 a, donc R2 = 5a » écrit à la main (les polices manuscrites n'ont pas la flèche ⇒) ; annotation « moment sous le camion » au-dessus du triangle du moment (effacée quand l'enveloppe se trace).
+- Cône : **cote h vivante** à gauche du cône (elle suit l'eau) ; « vite… » sous le début raide de la courbe, « …puis lent » sous sa partie plate (placement `at.center`).
+
+### Mesurer la fluidité sur un téléphone
+Le téléphone et le PC sur le même Wi-Fi :
+1. Adresse IP du PC : `ipconfig` dans PowerShell, ligne « Adresse IPv4 » de la carte Wi-Fi (par ex. `192.168.1.20`).
+2. API : `cd api ; uv run uvicorn app.main:app --port 8000` (elle reste sur le PC : le site la joint par `localhost`).
+3. Site, au choix :
+   - **build de production (mesure fiable)** : `cd web ; npm run build ; npm run start -- -H 0.0.0.0` ;
+   - mode dev : `cd web ; $env:DEV_ORIGINS = "192.168.1.20" ; npm run dev -- -H 0.0.0.0` (sans `DEV_ORIGINS`, Next refuse les ressources de dev demandées depuis une autre adresse ; le mode dev est nettement plus lent).
+4. Windows demande d'autoriser Node.js sur le réseau privé : accepter.
+5. Sur le téléphone, en paysage : `http://192.168.1.20:3000/lecon/cone?fps=1` (compteur d'images par seconde en bas à gauche pendant la lecture). Regarder l'eau qui monte (cône), le camion (pont) et la bille (gradient).
+
+Si la fluidité manque à l'œil, la session suivante passera aux mises à jour SVG directes (sans React) des dessins liés.
+
+### Tests
+- Vitest (`web/src/lib/lesson/lesson.test.ts`, 19 tests) : horodatage des mots, découpage du sous-titre, mots dits à un instant, `wordTimings` de la voix prioritaires ; tableau de chaque temps, dernier temps d'un tableau, pile (rétraction, saut, dérouler, rouvrir, croix, masquer) ; pas à pas ; raccourcis ; réglages (aller-retour, valeurs invalides, stockage qui refuse) ; réponse attendue ; bruit de feutre seulement pendant un tracé.
+- Playwright local, un fichier à la fois : `e2e/lecon-cone.spec.ts` (ordinateur 1280 × 720 : pleine page 16:9, karaoké, raccourcis, question, historique, pas à pas, réglage gardé, Passer, jusqu'à la fin ; sombre ; téléphone paysage 844 × 390 ; portrait 390 × 844), `e2e/lecon-pont.spec.ts` (changement de tableau, pile, rouvrir, croix, masquer), `e2e/lecon-exemples.spec.ts` (les 5 exemples jusqu'au bout, ordinateur clair et téléphone sombre). Captures `web/e2e/captures/lecon-*.png`.
+- `usePlayer` : un saut (`seekTime`) arrête la boucle d'images immédiatement (une image déjà demandée ne fait plus avancer le temps avant que l'effet React n'arrête la boucle) ; corrige un test d'images/s instable sous processeur ralenti.

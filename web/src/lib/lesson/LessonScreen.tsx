@@ -1,0 +1,541 @@
+"use client";
+// The lesson screen (S06): the board fills the page (16:9 kept), with a thin top bar, the
+// control bar, the karaoke subtitle, the answer bar and its history, the stack of previous
+// boards, the felt-pen noise, the settings panel and the "Tourne ton téléphone" screen.
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+
+import { Board, type Theme } from "@/lib/board/Board";
+import { DEFAULT_FONT, FONTS } from "@/lib/board/fonts";
+import type { Prepared } from "@/lib/board/prepared";
+import { SPEEDS } from "@/lib/board/speeds";
+import { stateAt, type BoardState } from "@/lib/board/state";
+import { usePlayer, type Perf, type PlayerControl } from "@/lib/board/usePlayer";
+import type { Scenario } from "@/lib/scenario/types";
+
+import { expectedAnswer } from "./answer";
+import { FeltSound, penActive } from "./felt";
+import { keyAction } from "./keys";
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from "./settings";
+import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
+import { Subtitle } from "./Subtitle";
+
+export interface LessonScreenProps {
+  name: string; // example name (URL)
+  prepared: Prepared & { scenario: Scenario };
+  testSpeed?: number; // ?vitesse= (tests only, not saved)
+  showFps?: boolean; // ?fps=1
+}
+
+interface LogEntry {
+  seg: number;
+  who: "eleve" | "tuteur";
+  text: string;
+}
+
+const REPORTS_KEY = "griboard.signalements";
+const CHROME_HIDE_MS = 3000; // phone in landscape: bars hidden again after a touch
+
+function useMedia(query: string): boolean {
+  const [match, setMatch] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const update = () => setMatch(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, [query]);
+  return match;
+}
+
+export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScreenProps) {
+  const scenario = prepared.scenario;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+
+  // Settings, kept in the browser.
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    Promise.resolve(loadSettings(window.localStorage)).then((s) => {
+      setSettings(s);
+      setLoaded(true);
+    });
+  }, []);
+  const set = useCallback(<K extends keyof Settings>(k: K, v: Settings[K]) => {
+    setSettings((s) => {
+      const out = { ...s, [k]: v };
+      saveSettings(window.localStorage, out);
+      return out;
+    });
+  }, []);
+
+  const deviceDark = useMedia("(prefers-color-scheme: dark)");
+  const reduced = useMedia("(prefers-reduced-motion: reduce)");
+  const compact = useMedia("(max-height: 500px)"); // phone in landscape
+  const portrait = useMedia("(orientation: portrait) and (max-width: 600px), (orientation: portrait) and (pointer: coarse) and (max-width: 1024px)");
+  const theme: Theme = settings.theme === "auto" ? (deviceDark ? "dark" : "light") : settings.theme;
+  const font = FONTS.find((f) => f.key === settings.font) ?? DEFAULT_FONT;
+
+  // Player.
+  const control = useRef<PlayerControl | null>(null);
+  const [perf, setPerf] = useState<Perf | null>(null);
+  const p = usePlayer(scenario, { stepMode: settings.stepMode, onPerf: showFps ? setPerf : undefined, controlRef: control });
+  const { seg, pos, state, status, lesson, setSpeed, setPlaying } = p;
+  useEffect(() => {
+    if (loaded) setSpeed(testSpeed ?? settings.speed);
+  }, [loaded, testSpeed, settings.speed, setSpeed]);
+  useEffect(() => {
+    (window as unknown as { __player?: unknown }).__player = {
+      seekTime: (t: number) => control.current?.seekTime(t),
+      segments: () => control.current?.segments() ?? [],
+      motions: () => control.current?.motions() ?? [],
+      play: () => control.current?.play(),
+    };
+  }, []);
+  const [started, setStarted] = useState(false);
+
+  // Felt-pen noise.
+  const felt = useRef<FeltSound | null>(null);
+  const unlockSound = () => {
+    if (!settings.sound) return;
+    felt.current ??= new FeltSound();
+    felt.current.unlock();
+  };
+  const drawing = status === "playing" && penActive(state);
+  useEffect(() => {
+    felt.current?.set(settings.sound && drawing);
+  }, [drawing, settings.sound]);
+  useEffect(() => () => felt.current?.close(), []);
+
+  // Previous boards: stack of thumbnails.
+  const boards = useMemo(() => boardOfSegments(scenario, lesson), [scenario, lesson]);
+  const [stack, dispatch] = useReducer(stackReducer, initialStack(0));
+  useEffect(() => dispatch({ type: "board", board: state.board }), [state.board]);
+  const snapshots = useMemo(() => {
+    const out = new Map<number, BoardState>();
+    for (let b = 0; b < state.board; b++) {
+      const i = lastSegmentOfBoard(boards, lesson, p.shown, b, pos.seg);
+      if (i < 0) continue;
+      const st = stateAt(scenario, lesson, { seg: i, t: lesson[i].dur }, p.shown, p.tracks);
+      out.set(b, { ...st, els: st.els.filter((e) => !e.isAsk) });
+    }
+    return out;
+  }, [state.board, boards, lesson, p.shown, p.tracks, scenario, pos.seg]);
+  const wasPlaying = useRef(false);
+  const openBoard = (b: number) => {
+    wasPlaying.current = status === "playing";
+    if (wasPlaying.current) p.setPlaying(false);
+    dispatch({ type: "open", board: b });
+  };
+  const closeBoard = () => {
+    dispatch({ type: "close" });
+    if (wasPlaying.current) p.setPlaying(true);
+    wasPlaying.current = false;
+  };
+
+  // Reduced motion: strokes and texts are traced faster (same lesson timing).
+  const shownState = useMemo<BoardState>(() => {
+    if (!reduced) return state;
+    return { ...state, els: state.els.map((e) => (e.draw > 0 && e.draw < 1 && !e.isAsk ? { ...e, draw: Math.min(1, e.draw * 2.5) } : e)) };
+  }, [state, reduced]);
+
+  // Frame size (subtitle lines are cut to its width).
+  const [frameW, setFrameW] = useState(1280);
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setFrameW(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Full screen.
+  // the screen is rendered in the browser only (no server rendering): document is there
+  const [fsOk] = useState(() => !!document.fullscreenEnabled);
+  const [fs, setFs] = useState(false);
+  useEffect(() => {
+    const update = () => setFs(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", update);
+    return () => document.removeEventListener("fullscreenchange", update);
+  }, []);
+  const toggleFullscreen = useCallback(() => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void rootRef.current?.requestFullscreen?.().catch(() => undefined);
+  }, []);
+
+  // Panels and answer bar.
+  const [panel, setPanel] = useState<"" | "settings" | "report" | "history">("");
+  const [barOpen, setBarOpen] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [log, setLog] = useState<LogEntry[]>([]);
+  const [answered, setAnswered] = useState<Record<string, string>>({});
+  const [hints, setHints] = useState<Record<string, number>>({});
+  const stopped = status !== "playing";
+  const barShown = (stopped && started) || barOpen;
+  const step = scenario.steps[seg.step];
+  const question = p.waiting ? step.question ?? null : null;
+
+  const send = () => {
+    const text = draft.trim();
+    if (!text) return;
+    setDraft("");
+    if (question) {
+      setAnswered((a) => ({ ...a, [step.id]: text }));
+      setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
+    } else {
+      setLog((l) => [
+        ...l,
+        { seg: pos.seg, who: "eleve", text },
+        { seg: pos.seg, who: "tuteur", text: "Bientôt, je pourrai répondre à tes questions. Pour l'instant, continue la leçon." },
+      ]);
+    }
+  };
+  const hint = () => {
+    if (!question) return;
+    const k = hints[step.id] ?? 0;
+    if (k >= question.hints.length) return;
+    setHints((h) => ({ ...h, [step.id]: k + 1 }));
+    setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: `Indice : ${question.hints[k]}` }]);
+  };
+  const decide = (withSolution: boolean) => {
+    setBarOpen(false);
+    p.decide(step.id, withSolution);
+    p.setPlaying(true);
+  };
+
+  // Phone in landscape: bars hidden while the board plays, shown again on a touch.
+  const [touches, setTouches] = useState(0);
+  const [awake, setAwake] = useState(false);
+  useEffect(() => {
+    if (!touches) return;
+    const id = window.setTimeout(() => setAwake(false), CHROME_HIDE_MS);
+    return () => window.clearTimeout(id);
+  }, [touches]);
+  const chromeHidden = compact && status === "playing" && !barOpen && !panel && !awake;
+
+  // The lesson waits while the phone is held upright.
+  useEffect(() => {
+    if (portrait) setPlaying(false);
+  }, [portrait, setPlaying]);
+
+  const play = () => {
+    unlockSound();
+    setStarted(true);
+    setBarOpen(false);
+    p.togglePlay();
+  };
+
+  // Keyboard shortcuts.
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  const onKey = (e: KeyboardEvent) => {
+    const a = keyAction(e);
+    if (!a) return;
+    if (a === "toggle" && (e.target as HTMLElement | null)?.tagName === "BUTTON") return; // the button clicks itself
+    e.preventDefault();
+    if (a === "toggle") play();
+    else if (a === "prev") p.prev();
+    else if (a === "next") p.next();
+    else if (a === "fullscreen") toggleFullscreen();
+    else if (a === "subtitles") set("subtitles", !settings.subtitles);
+  };
+  useEffect(() => {
+    keyRef.current = onKey;
+  });
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => keyRef.current(e);
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, []);
+
+  // Progress by steps (weight: duration of the beats of each step, solutions left out).
+  const progress = useMemo(() => {
+    const total = scenario.steps.map(() => 0);
+    lesson.forEach((sg) => {
+      if (sg.kind === "beat") total[sg.step] += sg.dur;
+    });
+    return total;
+  }, [scenario, lesson]);
+  let done = 0;
+  for (let j = 0; j < pos.seg; j++) if (lesson[j].step === seg.step && lesson[j].kind === "beat") done += lesson[j].dur;
+  if (seg.kind === "beat") done += Math.min(pos.t, seg.dur);
+  const stepShare = progress[seg.step] > 0 ? Math.min(1, done / progress[seg.step]) : 1;
+  const planOf = (id: string) => scenario.header.plan.find((x) => x.id === id);
+
+  // History: sentences said so far and the student's messages.
+  const history = useMemo(() => {
+    const out: { key: string; who: "tuteur" | "eleve"; text: string }[] = [];
+    for (let j = 0; j <= pos.seg; j++) {
+      const sg = lesson[j];
+      if (sg.say && (sg.kind !== "solution" || p.shown.has(sg.stepId))) out.push({ key: `s${j}`, who: "tuteur", text: sg.say });
+      log.forEach((l, k) => {
+        if (l.seg === j) out.push({ key: `l${k}`, who: l.who, text: l.text });
+      });
+    }
+    return out;
+  }, [lesson, pos.seg, log, p.shown]);
+
+  const result = p.choices[seg.stepId];
+  // the stack follows the board one render late (reducer): only boards with a snapshot
+  const pastBoards = stackBoards(stack).filter((b) => snapshots.has(b));
+  const subtitleOn = settings.subtitles && started && !p.waiting && !p.ended && !!seg.say;
+
+  return (
+    <div ref={rootRef} className="lesson" data-theme={theme} data-compact={compact ? "1" : "0"}
+      data-chrome={chromeHidden ? "hidden" : "shown"} data-reduced={reduced ? "1" : "0"}
+      onPointerDown={() => {
+        if (!compact) return;
+        setAwake(true);
+        setTouches((n) => n + 1);
+      }}>
+      <header className="lesson-top" aria-label="Barre du haut">
+        <Link className="icon-btn" href="/" aria-label="Retour à l'accueil" title="Retour">←</Link>
+        <h1 className="lesson-title">{scenario.header.title}</h1>
+        <span className="lesson-step" data-testid="step-label">
+          Étape {seg.step + 1} sur {scenario.steps.length}
+          <span className="label"> · {planOf(step.id)?.title ?? step.id}</span>
+        </span>
+        <span className="spacer" />
+        <button className="text-btn" onClick={() => setPanel(panel === "history" ? "" : "history")} aria-label="Historique"
+          aria-expanded={panel === "history"} title="Historique">🕘<span className="label"> Historique</span></button>
+        <button className="text-btn" onClick={() => setPanel(panel === "report" ? "" : "report")} aria-label="Signaler une erreur"
+          aria-expanded={panel === "report"} title="Signaler une erreur">⚑<span className="label"> Signaler une erreur</span></button>
+        {fsOk && (
+          <button className="icon-btn" onClick={toggleFullscreen} aria-label={fs ? "Quitter le plein écran" : "Plein écran"}
+            title="Plein écran (F)" aria-pressed={fs}>⛶</button>
+        )}
+      </header>
+
+      <main className="lesson-stage">
+        <div ref={frameRef} className="lesson-frame" data-board={state.board} data-status={status} data-seg={pos.seg}
+          data-step={seg.stepId} data-time={state.time.toFixed(3)}
+          data-stack={stack.opened !== null ? "opened" : stack.unrolled ? "unrolled" : "rolled"}>
+          <Board prepared={prepared} state={shownState} theme={theme} font={font} rough={settings.rough}
+            openNotes={p.openNotes} onToggleNote={p.toggleNote} onChoice={p.onChoice} choices={p.choices}
+            shifts={p.shifts} onShift={p.onShift} probe={p.probe} />
+
+          {/* the old board shrinks into the corner */}
+          {stack.shrinking !== null && snapshots.has(stack.shrinking) && (
+            <div className="board-shrink" onAnimationEnd={() => dispatch({ type: "shrunk" })} aria-hidden="true">
+              <Board prepared={prepared} state={snapshots.get(stack.shrinking)!} theme={theme} font={font} rough={settings.rough}
+                openNotes={new Set()} shifts={p.shifts} />
+            </div>
+          )}
+
+          {pastBoards.length > 0 && stack.shrinking === null && settings.thumbnails && (
+            <div className="stack" data-count={pastBoards.length}>
+              {!stack.unrolled ? (
+                <button className="stack-top" onClick={() => dispatch({ type: "toggle" })}
+                  aria-label={`Anciens tableaux (${pastBoards.length}) : dérouler`} aria-expanded={false}>
+                  {pastBoards.slice(1, 3).map((b, k) => <span key={b} className="stack-shadow" style={{ transform: `translate(${(k + 1) * 5}px, ${(k + 1) * 5}px)` }} />)}
+                  <span className="thumb"><Board prepared={prepared} state={snapshots.get(pastBoards[0])!} theme={theme} font={font}
+                    rough={settings.rough} openNotes={new Set()} shifts={p.shifts} /></span>
+                  {pastBoards.length > 1 && <span className="stack-count">{pastBoards.length}</span>}
+                </button>
+              ) : (
+                <div className="stack-list" role="list" aria-label="Anciens tableaux">
+                  {pastBoards.map((b) => (
+                    <button key={b} role="listitem" className="thumb-btn" data-thumb={b} onClick={() => openBoard(b)}
+                      aria-label={`Rouvrir le tableau ${b + 1}`}>
+                      <span className="thumb"><Board prepared={prepared} state={snapshots.get(b)!} theme={theme} font={font}
+                        rough={settings.rough} openNotes={new Set()} shifts={p.shifts} /></span>
+                      <span className="thumb-label">Tableau {b + 1}</span>
+                    </button>
+                  ))}
+                  <button className="text-btn small" onClick={() => dispatch({ type: "toggle" })} aria-label="Enrouler la pile">Enrouler</button>
+                </div>
+              )}
+              <button className="stack-hide" onClick={() => set("thumbnails", false)} aria-label="Masquer les miniatures" title="Masquer les miniatures">×</button>
+            </div>
+          )}
+          {pastBoards.length > 0 && !settings.thumbnails && (
+            <button className="stack-tab" onClick={() => set("thumbnails", true)} aria-label="Afficher les miniatures">
+              ▸ {pastBoards.length} tableau{pastBoards.length > 1 ? "x" : ""}
+            </button>
+          )}
+
+          {stack.opened !== null && snapshots.has(stack.opened) && (
+            <div className="board-opened" role="dialog" aria-label={`Tableau ${stack.opened + 1}`}>
+              <Board prepared={prepared} state={snapshots.get(stack.opened)!} theme={theme} font={font} rough={settings.rough}
+                openNotes={new Set()} shifts={p.shifts} />
+              <button className="close-btn" onClick={closeBoard} aria-label="Rétracter le tableau" title="Rétracter">×</button>
+            </div>
+          )}
+
+          {subtitleOn && (
+            <Subtitle seg={seg} t={pos.t} frameWidth={frameW} lines={compact ? 2 : 1} raised={barShown || (compact && !chromeHidden)} />
+          )}
+
+          {!started && (
+            <button className="start-btn" onClick={play} data-action="start" aria-label="Lancer la leçon">
+              ▶<span>Lancer la leçon</span>
+            </button>
+          )}
+          {started && status === "playing" && !barOpen && (
+            <button className="bubble" onClick={() => { p.setPlaying(false); setBarOpen(true); }}
+              aria-label="Répondre ou poser une question" title="Répondre ou poser une question">💬</button>
+          )}
+
+          {barShown && (
+            <div className="answer-bar" data-testid="answer-bar">
+              {question && result && (
+                <span className={result.correct ? "ok" : "ko"} role="status">{result.correct ? "Juste !" : "Pas tout à fait."}</span>
+              )}
+              {question && answered[step.id] !== undefined ? (
+                <span className="expected" role="status">
+                  Réponse attendue : <strong>{expectedAnswer(question)}</strong>
+                  <span className="muted"> (la correction de ta réponse arrive bientôt)</span>
+                </span>
+              ) : (
+                <>
+                  <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()}
+                    placeholder={question ? (question.choices ? "Clique un choix au tableau, ou écris ta réponse…" : "Ta réponse…") : "Pose une question…"}
+                    aria-label={question ? "Ta réponse" : "Ta question"} />
+                  <button className="icon-btn" disabled title="Bientôt" aria-label="Micro (bientôt)">🎤</button>
+                  <button className="text-btn primary" onClick={send} disabled={!draft.trim()}>Envoyer</button>
+                </>
+              )}
+              {question && (
+                <>
+                  <button className="text-btn" onClick={hint} disabled={(hints[step.id] ?? 0) >= question.hints.length}>Indice</button>
+                  <button className="text-btn" data-action="solution" onClick={() => decide(true)}>Voir la solution</button>
+                  <button className="text-btn primary" data-action="continue" onClick={() => decide(false)}>Continuer</button>
+                </>
+              )}
+              {!question && barOpen && (
+                <button className="text-btn" onClick={() => { setBarOpen(false); p.setPlaying(true); }}>Reprendre</button>
+              )}
+              {question && (hints[step.id] ?? 0) > 0 && (
+                <span className="hint" role="status">{question.hints[(hints[step.id] ?? 1) - 1]}</span>
+              )}
+            </div>
+          )}
+        </div>
+      </main>
+
+      <footer className="lesson-controls" aria-label="Commandes">
+        <button className="icon-btn" onClick={p.prev} aria-label="Temps précédent" title="Temps précédent (←)">⏮</button>
+        {status === "beat-end" ? (
+          <button className="icon-btn play" data-action="resume" onClick={() => { unlockSound(); p.resume(); }} aria-label="Suivant" title="Suivant (espace)">⏭</button>
+        ) : (
+          <button className="icon-btn play" data-action="play" onClick={play}
+            aria-label={status === "playing" ? "Pause" : status === "ended" ? "Recommencer" : "Lecture"} title="Lecture / pause (espace)">
+            {status === "playing" ? "⏸" : status === "ended" ? "↻" : "▶"}
+          </button>
+        )}
+        <button className="icon-btn" onClick={p.next} aria-label="Temps suivant" title="Temps suivant (→)">⏭</button>
+        <button className="text-btn" data-action="skip" onClick={() => { setStarted(true); p.skip(); }} aria-label="Passer" title="Passer">
+          ⤼<span className="label"> Passer</span>
+        </button>
+        <nav className="progress" aria-label="Étapes">
+          {scenario.steps.map((s, i) => (
+            <button key={s.id} className="progress-step" data-state={i < seg.step ? "done" : i === seg.step ? "current" : "todo"}
+              style={{ flexGrow: Math.max(1, progress[i]) }} onClick={() => { setStarted(true); p.goToStep(i); }}
+              aria-label={`Étape ${i + 1} : ${planOf(s.id)?.title ?? s.id}`} title={planOf(s.id)?.title ?? s.id}
+              aria-current={i === seg.step ? "step" : undefined}>
+              <span className="track"><span className="fill" style={{ width: `${i < seg.step ? 100 : i === seg.step ? stepShare * 100 : 0}%` }} /></span>
+            </button>
+          ))}
+        </nav>
+        <select className="speed" value={p.speed} onChange={(e) => { const v = Number(e.target.value); setSpeed(v); if (SPEEDS.includes(v)) set("speed", v); }}
+          aria-label="Vitesse" title="Vitesse">
+          {[...new Set([...SPEEDS, p.speed])].sort((a, b) => a - b).map((s) => <option key={s} value={s}>{s.toString().replace(".", ",")}×</option>)}
+        </select>
+        <button className="icon-btn" onClick={() => set("subtitles", !settings.subtitles)} aria-pressed={settings.subtitles}
+          aria-label="Sous-titres" title="Sous-titres (S)">CC</button>
+        <span className="soon" title="Bientôt">
+          <button className="text-btn" disabled aria-label="Explique-moi autrement (bientôt)">↺<span className="label"> Explique-moi autrement</span></button>
+        </span>
+        <span className="soon" title="Bientôt">
+          <button className="text-btn" disabled aria-label="J'ai une question (bientôt)">?<span className="label"> J&apos;ai une question</span></button>
+        </span>
+        <button className="icon-btn" onClick={() => setPanel(panel === "settings" ? "" : "settings")} aria-label="Réglages"
+          aria-expanded={panel === "settings"} title="Réglages">⚙</button>
+      </footer>
+
+      {panel === "settings" && <SettingsPanel settings={settings} set={set} onClose={() => setPanel("")} />}
+      {panel === "report" && <ReportPanel name={name} stepId={step.id} time={state.time} onClose={() => setPanel("")} />}
+      {panel === "history" && (
+        <aside className="panel history" aria-label="Historique">
+          <div className="panel-head"><h2>Historique</h2><button className="icon-btn" onClick={() => setPanel("")} aria-label="Fermer">×</button></div>
+          <ol>
+            {history.map((h) => <li key={h.key} className={h.who}>{h.text}</li>)}
+          </ol>
+        </aside>
+      )}
+
+      {showFps && <p className="fps" data-fps={perf ? perf.fps.toFixed(0) : ""}>{perf ? `${perf.fps.toFixed(0)} images/s · ${perf.frameMs.toFixed(1)} ms` : "images/s : pendant la lecture"}</p>}
+
+      {portrait && (
+        <div className="rotate" role="alertdialog" aria-label="Tourne ton téléphone">
+          <div className="rotate-phone" aria-hidden="true"><span /></div>
+          <p className="rotate-title">Tourne ton téléphone</p>
+          <p>La leçon se joue en paysage, pour voir tout le tableau.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SettingsPanel({ settings, set, onClose }: { settings: Settings; set: <K extends keyof Settings>(k: K, v: Settings[K]) => void; onClose: () => void }) {
+  return (
+    <aside className="panel settings" aria-label="Réglages">
+      <div className="panel-head"><h2>Réglages</h2><button className="icon-btn" onClick={onClose} aria-label="Fermer">×</button></div>
+      <label>Police du tableau
+        <select value={settings.font} onChange={(e) => set("font", e.target.value)}>
+          {FONTS.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
+        </select>
+      </label>
+      <label>Vitesse
+        <select value={settings.speed} onChange={(e) => set("speed", Number(e.target.value))}>
+          {SPEEDS.map((s) => <option key={s} value={s}>{s.toString().replace(".", ",")}×</option>)}
+        </select>
+      </label>
+      <label>Thème
+        <select value={settings.theme} onChange={(e) => set("theme", e.target.value as Settings["theme"])}>
+          <option value="auto">Comme l&apos;appareil</option>
+          <option value="light">Clair</option>
+          <option value="dark">Sombre</option>
+        </select>
+      </label>
+      <label className="check"><input type="checkbox" checked={settings.subtitles} onChange={(e) => set("subtitles", e.target.checked)} /> Sous-titres</label>
+      <label className="check"><input type="checkbox" checked={settings.stepMode} onChange={(e) => set("stepMode", e.target.checked)} /> Pas à pas (chaque phrase attend « Suivant »)</label>
+      <label className="check"><input type="checkbox" checked={settings.sound} onChange={(e) => set("sound", e.target.checked)} /> Bruit du feutre</label>
+      <label className="check"><input type="checkbox" checked={settings.thumbnails} onChange={(e) => set("thumbnails", e.target.checked)} /> Miniatures des anciens tableaux</label>
+      <label>Trait fait main : {settings.rough === 0 ? "désactivé" : settings.rough.toString().replace(".", ",")}
+        <input type="range" min={0} max={1.5} step={0.25} value={settings.rough} onChange={(e) => set("rough", Number(e.target.value))} />
+      </label>
+    </aside>
+  );
+}
+
+function ReportPanel({ name, stepId, time, onClose }: { name: string; stepId: string; time: number; onClose: () => void }) {
+  const [text, setText] = useState("");
+  const [sent, setSent] = useState(false);
+  const submit = () => {
+    try {
+      const old = JSON.parse(window.localStorage.getItem(REPORTS_KEY) ?? "[]");
+      const list = Array.isArray(old) ? old : [];
+      list.push({ lecon: name, etape: stepId, temps: Number(time.toFixed(1)), texte: text.trim(), date: new Date().toISOString() });
+      window.localStorage.setItem(REPORTS_KEY, JSON.stringify(list.slice(-50)));
+    } catch {
+      // storage refused: nothing kept
+    }
+    setSent(true);
+  };
+  return (
+    <aside className="panel report" aria-label="Signaler une erreur">
+      <div className="panel-head"><h2>Signaler une erreur</h2><button className="icon-btn" onClick={onClose} aria-label="Fermer">×</button></div>
+      {sent ? (
+        <p role="status">Merci ! Ton signalement est gardé sur cet appareil ; l&apos;envoi arrive bientôt.</p>
+      ) : (
+        <>
+          <p className="muted">Étape {stepId}, à {time.toFixed(0)} s. Qu&apos;est-ce qui ne va pas ?</p>
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} aria-label="Description de l'erreur"
+            placeholder="Un calcul faux, un dessin qui déborde, une phrase pas claire…" />
+          <button className="text-btn primary" onClick={submit} disabled={!text.trim()}>Envoyer</button>
+        </>
+      )}
+    </aside>
+  );
+}
