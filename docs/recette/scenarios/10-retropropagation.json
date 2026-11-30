@@ -2270,7 +2270,7 @@
                 "id": "dglow",
                 "cx": 600,
                 "cy": 330,
-                "r": "4 + 28 * ha",
+                "r": "30 + 6 * ha",
                 "color": "#B05B00",
                 "fill": "#FFE08A",
                 "fill_opacity": 0.8,

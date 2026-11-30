@@ -1,6 +1,7 @@
 # État du dépôt
 
-_Dernière mise à jour : 30/11/2026, **S07c faite** (finitions du lecteur : unités collées à leur nombre, formules en police ronde MathJax-Fira, surlignage d'une formule ajusté, carte « À toi » et fiche dépliée absentes en fin de leçon, un trait ne traverse plus un texte même déclaré). **Attention : 10 et 15 redeviennent invalides** avec la nouvelle règle (voir « Reste de S07c ») : à corriger dans le chat avant la **recette r4**, puis S08._
+_Dernière mise à jour : 30/11/2026, **S07c fusionnée** (MathJax 4 + Fira, mots orphelins, surlignage, encadré et fiche rangés, trait qui traverse un texte refusé) ; 10 et 15 corrigés dans le chat, **16/16 valides** ; prompt v4 complété (texte jamais traversé par un trait, `gap` des `flow`). Prochaine étape : **recette r4** puis notation ; seuil 4/5 avant **S08**._
+
 
 
 
