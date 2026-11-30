@@ -1,0 +1,115 @@
+"""Journal of the model calls: one record per call (first draft, repair, escalation).
+
+Sinks: `MemoryJournal` (tests), `JsonlJournal` (CLI runs: one JSON line per call, read back
+to resume a comparison) and `DbJournal` (table `llm_calls`, migration 0001).
+"""
+
+import json
+from dataclasses import asdict, dataclass, field, fields
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Protocol
+
+from sqlalchemy import DateTime, Float, Integer, String
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db import Base
+
+
+@dataclass
+class CallRecord:
+    lesson: str
+    role: str  # "scenario" or "escalade"
+    model: str  # short name in the registry
+    model_id: str
+    attempt: str  # "premier_jet", "reprise_1", "s3:reprise_1"...
+    input_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+    output_tokens: int = 0
+    thinking_tokens: int = 0
+    cost_usd: float = 0.0
+    ttft_s: float = 0.0
+    total_s: float = 0.0
+    outcome: str = ""  # "valide", "invalide", "illisible", "erreur"
+    fixes: int = 0
+    errors: int = 0
+    error_types: str = ""  # "overlap,calc"
+    escalation_reason: str = ""
+    created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
+class Journal(Protocol):
+    async def add(self, record: CallRecord) -> None: ...
+
+
+@dataclass
+class MemoryJournal:
+    records: list[CallRecord] = field(default_factory=list)
+
+    async def add(self, record: CallRecord) -> None:
+        self.records.append(record)
+
+
+class JsonlJournal:
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.records = self.read(path)
+
+    @staticmethod
+    def read(path: Path) -> list[CallRecord]:
+        if not path.exists():
+            return []
+        names = {f.name for f in fields(CallRecord)}
+        out = []
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                raw = json.loads(line)
+                out.append(CallRecord(**{k: v for k, v in raw.items() if k in names}))
+        return out
+
+    async def add(self, record: CallRecord) -> None:
+        self.records.append(record)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.path.open("a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(asdict(record), ensure_ascii=False) + "\n")
+
+
+class LlmCall(Base):
+    __tablename__ = "llm_calls"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    lesson: Mapped[str] = mapped_column(String(64), index=True)
+    role: Mapped[str] = mapped_column(String(16))
+    model: Mapped[str] = mapped_column(String(48))
+    model_id: Mapped[str] = mapped_column(String(96))
+    attempt: Mapped[str] = mapped_column(String(48))
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cache_read_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cache_write_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    thinking_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    ttft_s: Mapped[float] = mapped_column(Float, default=0.0)
+    total_s: Mapped[float] = mapped_column(Float, default=0.0)
+    outcome: Mapped[str] = mapped_column(String(16))
+    fixes: Mapped[int] = mapped_column(Integer, default=0)
+    errors: Mapped[int] = mapped_column(Integer, default=0)
+    error_types: Mapped[str] = mapped_column(String(200), default="")
+    escalation_reason: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class DbJournal:
+    def __init__(self, sessionmaker: async_sessionmaker[AsyncSession]) -> None:
+        self.sessionmaker = sessionmaker
+
+    async def add(self, record: CallRecord) -> None:
+        values = asdict(record)
+        values["created_at"] = datetime.fromisoformat(values["created_at"])
+        values["error_types"] = values["error_types"][:200]
+        values["escalation_reason"] = values["escalation_reason"][:300]
+        async with self.sessionmaker() as session:
+            session.add(LlmCall(**values))
+            await session.commit()

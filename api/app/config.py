@@ -34,6 +34,37 @@ class Settings(BaseSettings):
     provider_max_retries: int = 3
     provider_backoff_base_s: float = 0.5
     provider_backoff_max_s: float = 20.0
+    # Wait for the first streamed chunk (a model may think before writing); then the
+    # per-chunk limit is provider_timeout_s. One retry on a timeout before the first chunk.
+    llm_first_chunk_timeout_s: float = 120.0
+
+    # Rate limits per minute, respected by our server (0: no limit). Anthropic: organisation
+    # limits read on 29/11/2026 (shared with Carrieretudes); `*_share` is the part reserved
+    # for Griboard (0 to 1).
+    anthropic_rpm: int = 4000
+    anthropic_itpm: int = 2_000_000
+    anthropic_otpm: int = 400_000
+    anthropic_share: float = 0.5
+    gemini_rpm: int = 0
+    openrouter_rpm: int = 0
+
+    # Endpoints (OpenRouter EU route: https://eu.openrouter.ai/api/v1, Business plan)
+    gemini_base_url: str = "https://generativelanguage.googleapis.com"
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+
+    # Model registry (empty: api/config/modeles.toml) and roles, by short name
+    models_file: str = ""
+    role_scenario: str = "haiku"
+    role_escalade: str = "sonnet"
+    role_echanges: str = "haiku"
+    # When the escalation model takes over: "reprises" (after the repairs of the first
+    # model), "premiere_erreur" (at the first invalid draft) or "non" (no cascade)
+    cascade_mode: str = "reprises"
+    max_reprises: int = 2
+    # Concurrent lesson generations per student
+    generations_per_student: int = 1
+    # Default budget of `cli comparer`, in dollars
+    comparison_budget_usd: float = 15.0
 
     # Acceptance scenarios served on /scenario/recette/{nn} (empty: docs/recette/scenarios of
     # the repo; in docker compose, ./docs/recette is mounted at /docs/recette)

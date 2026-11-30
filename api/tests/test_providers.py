@@ -17,7 +17,14 @@ from app.providers import (
     get_tts,
 )
 from app.providers.limits import CallLimiter
-from app.providers.llm import FakeLLM, LimitedLLM, LLMMessage, LLMRequest, LLMResponse
+from app.providers.llm import (
+    FakeLLM,
+    LimitedLLM,
+    LLMMessage,
+    LLMRequest,
+    LLMResponse,
+    text_of,
+)
 from app.providers.stt import FakeSTT, STTRequest
 from app.providers.tts import FakeTTS, TTSRequest
 
@@ -30,6 +37,7 @@ def make_settings(**overrides: Any) -> Settings:
         "tts_provider": "fake",
         "stt_provider": "fake",
         "provider_timeout_s": 1.0,
+        "llm_first_chunk_timeout_s": 1.0,
         "provider_max_retries": 3,
         "provider_backoff_base_s": 0.001,
         "provider_backoff_max_s": 0.01,
@@ -70,7 +78,7 @@ async def test_fake_providers_answer_without_network() -> None:
     settings = make_settings()
     response = await get_llm(settings).complete(REQUEST)
     assert response.text
-    chunks = [c async for c in get_llm(settings).stream(REQUEST)]
+    chunks = [c async for c in text_of(get_llm(settings).stream(REQUEST))]
     assert "".join(chunks)
     speech = await get_tts(settings).synthesize(TTSRequest(text="un deux trois"))
     assert [w.word for w in speech.words] == ["un", "deux", "trois"]
@@ -205,11 +213,15 @@ async def test_client_errors_are_not_retried() -> None:
     assert inner.calls == 1
 
 
-async def test_timeout_raises_provider_timeout() -> None:
+async def test_timeout_is_retried_once_then_raises() -> None:
     class SlowLLM(FakeLLM):
+        calls = 0
+
         async def complete(self, request: LLMRequest) -> LLMResponse:
+            SlowLLM.calls += 1
             await asyncio.sleep(1)
             return await super().complete(request)
 
     with pytest.raises(ProviderTimeoutError):
-        await limited(SlowLLM(), provider_timeout_s=0.01).complete(REQUEST)
+        await limited(SlowLLM(), llm_first_chunk_timeout_s=0.01).complete(REQUEST)
+    assert SlowLLM.calls == 2

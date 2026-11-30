@@ -9,6 +9,15 @@
 - `uv run python -m app.scenario.cli recette [--dir D] [--captures C] [--out RAPPORT.md]`:
   validates docs/recette/scenarios/NN-*.json and writes docs/recette/RAPPORT.md (exit 0 even
   when scenarios are invalid: the report says so; 1 only if the report cannot be written).
+- `uv run python -m app.scenario.cli generer --enonce NN --modele haiku [--cascade haiku,sonnet]
+  [--simule] [--sortie D]`: one lesson by the API (S08); prints tokens, cost, delays, repairs.
+- `uv run python -m app.scenario.cli comparer --modeles haiku,cascade,sonnet --enonces 01,02
+  --budget 15 --sortie docs/recette/comparaison [--simule]`: the model comparison (S08b),
+  resumable, stopped before the budget is exceeded.
+- `uv run python -m app.scenario.cli rapport --dossier D`: RAPPORT.md of one compared model
+  (validation, captures of web/e2e/captures/<folder name>, generation figures).
+- `uv run python -m app.scenario.cli ping [--fournisseur anthropic|gemini|openrouter|tous]`:
+  checks the API keys with a few tokens.
 """
 
 import argparse
@@ -80,7 +89,141 @@ def _recette(args: argparse.Namespace) -> int:
     return 0
 
 
+def _nums(text: str) -> list[int]:
+    if text in ("", "tous"):
+        return list(range(1, 17))
+    return [int(n) for n in text.split(",") if n.strip()]
+
+
+def _llm_for(simulated: bool):
+    from app.providers.llm import get_llm
+
+    if simulated:
+        return lambda spec: get_llm(provider="simule")
+    return lambda spec: get_llm(provider=spec.provider)
+
+
+def _generer(args: argparse.Namespace) -> int:
+    import asyncio
+
+    from app.config import get_settings
+    from app.generation.compare import file_name, lesson_request
+    from app.generation.loop import Generator
+    from app.providers.registry import get_registry
+
+    settings = get_settings()
+    registry = get_registry(settings)
+    names = args.cascade.split(",") if args.cascade else list(registry.chain(args.modele))
+    chain = [registry.get(n) for n in names]
+    statements = {s.num: s for s in recette.read_statements()}
+    if args.enonce not in statements:
+        print(f"statement {args.enonce} not found in ENONCES.md", file=sys.stderr)
+        return 1
+    mode = settings.cascade_mode if len(chain) > 1 else "non"
+    generator = Generator(
+        chain,
+        llm_for=_llm_for(args.simule),
+        max_repairs=settings.max_reprises,
+        cascade_mode=mode,
+    )
+    result = asyncio.run(generator.run(lesson_request(statements[args.enonce])))
+    folder = args.sortie / "-".join(names)
+    if result.scenario is not None:
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / file_name(args.enonce)
+        path.write_text(json.dumps(result.scenario, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"scenario: {path}")
+    for r in result.records:
+        print(
+            f"  {r.model} {r.attempt}: {r.outcome}, in {r.input_tokens} / cache read "
+            f"{r.cache_read_tokens} / cache write {r.cache_write_tokens} / out "
+            f"{r.output_tokens}, {r.cost_usd:.5f} $, first token {r.ttft_s:.1f} s, "
+            f"total {r.total_s:.1f} s"
+        )
+    print(
+        f"{result.status}: {result.repairs} repair(s), escalated: {result.escalated}"
+        f"{' (' + result.escalation_reason + ')' if result.escalated else ''}, "
+        f"{result.cost_usd:.5f} $, {result.minutes:.2f} min of lesson, "
+        f"{result.cost_per_minute:.5f} $/min, first step after {result.first_step_s:.1f} s, "
+        f"total {result.total_s:.1f} s"
+    )
+    for e in result.report_errors if not result.ok else []:
+        print(f"  error: {e}")
+    return 0 if result.ok else 1
+
+
+def _comparer(args: argparse.Namespace) -> int:
+    import asyncio
+
+    from app.config import get_settings
+    from app.generation.compare import compare
+    from app.providers.registry import get_registry
+
+    settings = get_settings()
+    summaries, complete = asyncio.run(
+        compare(
+            get_registry(settings),
+            [n.strip() for n in args.modeles.split(",") if n.strip()],
+            _nums(args.enonces),
+            args.sortie,
+            budget_usd=args.budget if args.budget is not None else settings.comparison_budget_usd,
+            llm_for=_llm_for(args.simule),
+            max_repairs=settings.max_reprises,
+            cascade_mode=settings.cascade_mode if settings.cascade_mode != "non" else "reprises",
+        )
+    )
+    print(f"summary: {args.sortie / 'SYNTHESE.md'}" + ("" if complete else " (stopped)"))
+    return 0 if complete else 2
+
+
+def _rapport(args: argparse.Namespace) -> int:
+    from app.generation.compare import Target, read_state, render_model_report, targets
+    from app.providers.registry import get_registry
+
+    folder: Path = args.dossier.resolve()
+    registry = get_registry()
+    name = folder.name
+    known = name in registry.models or name in registry.cascades
+    target = targets(registry, [name])[0] if known else Target(name, [])
+    text = render_model_report(folder, target, read_state(folder))
+    (folder / "RAPPORT.md").write_text(text, encoding="utf-8", newline="\n")
+    print(f"report: {folder / 'RAPPORT.md'}")
+    return 0
+
+
+PING_MODELS = {"anthropic": "haiku", "gemini": "gemini-flash-lite", "openrouter": "mistral-large"}
+
+
+def _ping(args: argparse.Namespace) -> int:
+    import asyncio
+
+    from app.providers.llm import LLMMessage, get_llm, request_for
+    from app.providers.registry import cost, get_registry
+
+    registry = get_registry()
+    wanted = list(PING_MODELS) if args.fournisseur == "tous" else [args.fournisseur]
+    failed = 0
+    for provider in wanted:
+        spec = registry.get(PING_MODELS[provider])
+        request = request_for(spec, "", [LLMMessage("user", "Réponds seulement : ok")], json=False)
+        request = type(request)(**{**request.__dict__, "max_tokens": 64, "cache_system": False})
+        try:
+            response = asyncio.run(get_llm(provider=provider).complete(request))
+        except Exception as err:  # noqa: BLE001
+            failed += 1
+            print(f"{provider} ({spec.id}): ERROR {type(err).__name__}: {err}")
+            continue
+        print(
+            f"{provider} ({spec.id}): ok, answer {response.text.strip()[:40]!r}, "
+            f"{response.usage.prompt_tokens} in / {response.usage.output_tokens} out, "
+            f"{cost(spec, response.usage):.6f} $, {response.total_s:.1f} s"
+        )
+    return 1 if failed else 0
+
+
 def main(argv: list[str] | None = None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # French messages on the Windows console
     parser = argparse.ArgumentParser(prog="python -m app.scenario.cli")
     sub = parser.add_subparsers(dest="command", required=True)
     check = sub.add_parser("valider", help="validate a scenario JSON file")
@@ -97,8 +240,35 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--dir", type=Path, default=recette.SCENARIOS_DIR)
     run.add_argument("--captures", type=Path, default=recette.CAPTURES_DIR)
     run.add_argument("--out", type=Path, default=recette.REPORT_FILE)
+    gen = sub.add_parser("generer", help="generate one lesson by the API")
+    gen.add_argument("--enonce", type=int, required=True)
+    gen.add_argument("--modele", default="haiku")
+    gen.add_argument("--cascade", default="", help="models in order, e.g. haiku,sonnet")
+    gen.add_argument("--simule", action="store_true", help="simulated model, no API call")
+    gen.add_argument("--sortie", type=Path, default=recette.RECETTE_DIR / "generation")
+    cmp_ = sub.add_parser("comparer", help="compare models on the acceptance statements")
+    cmp_.add_argument("--modeles", required=True, help="e.g. haiku,cascade,sonnet")
+    cmp_.add_argument("--enonces", default="tous", help="e.g. 01,02,05 (default: all)")
+    cmp_.add_argument("--budget", type=float, default=None, help="dollars (default: .env)")
+    cmp_.add_argument("--sortie", type=Path, default=recette.RECETTE_DIR / "comparaison")
+    cmp_.add_argument("--simule", action="store_true", help="simulated models, no API call")
+    rap = sub.add_parser("rapport", help="report of one compared model (with its captures)")
+    rap.add_argument("--dossier", type=Path, required=True)
+    ping = sub.add_parser("ping", help="check the API keys with a few tokens")
+    ping.add_argument(
+        "--fournisseur", default="tous", choices=["anthropic", "gemini", "openrouter", "tous"]
+    )
     args = parser.parse_args(argv)
-    return {"valider": _valider, "index": _index, "recette": _recette}[args.command](args)
+    commands = {
+        "valider": _valider,
+        "index": _index,
+        "recette": _recette,
+        "generer": _generer,
+        "comparer": _comparer,
+        "ping": _ping,
+        "rapport": _rapport,
+    }
+    return commands[args.command](args)
 
 
 if __name__ == "__main__":
