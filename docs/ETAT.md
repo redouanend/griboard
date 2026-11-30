@@ -1,6 +1,7 @@
 # État du dépôt
 
-_Dernière mise à jour : 30/11/2026, **S07b faite** (corrections du lecteur et du validateur après la recette r2 : 3,8/5). Les scénarios 03, 10 et 14 ne passent plus : leur correction automatique cassait l'ordre de lecture (défaut n° 2 du correcteur), l'erreur revient maintenant au modèle. Prochaine étape : régénération des leçons faibles dans le chat (dont 03, 10, 14) et recette r3, puis **S08**._
+_Dernière mise à jour : 30/11/2026, **S07b fusionnée** ; les 16 scénarios (03 et 10 dans leur version v3, 14 repris une fois) passent le nouveau validateur (géométrie, contraste, LaTeX ; calculs à vérifier sur le PC). Prompt v3 aligné (`\top`/`\odot` acceptés, nouveaux messages de zone, zones dimensionnées d'après leurs lignes). Prochaine étape : **recette r3** (`.\scripts\recette.ps1`) puis notation ; seuil 4/5 avant **S08**._
+
 
 ## Fait
 - Docs de départ (S00) : `CLAUDE.md`, `docs/*`, réglages du dépôt.
