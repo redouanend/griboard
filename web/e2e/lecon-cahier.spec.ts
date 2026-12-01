@@ -169,3 +169,65 @@ test("a figure generated late: its place is reserved, then it fades in", async (
   await expect(page.locator(".lesson-frame [data-el='h_curve']")).toHaveCount(1);
   await expect(page.locator(".lesson-frame .figure-arrive").first()).toBeAttached();
 });
+
+type Cam = { step: string; beat: string; view: number[]; block?: string; figures?: string[]; overview?: number[] };
+type Seg = { step: string; kind: string; index: number; start: number; dur: number };
+const label = (s: Seg) => (s.kind === "ask" ? "question" : s.kind === "solution" ? `solution[${s.index}]` : `beats[${s.index}]`);
+
+/** Boxes (screen px) of the block written and of the drawings of each figure, and the visible
+ * part of the board above the subtitle band. */
+async function framed(page: Page, block: string | undefined, figures: string[]) {
+  return page.evaluate(({ block, figures }) => {
+    const svg = document.querySelector(".lesson-frame svg.board")!;
+    const r = svg.getBoundingClientRect();
+    const view = { left: r.left, right: r.right, top: r.top, bottom: r.top + (r.height * 828) / 900 };
+    const union = (els: Element[]) => {
+      const rs = els.map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0 || b.height > 0);
+      if (!rs.length) return null;
+      return { left: Math.min(...rs.map((b) => b.left)), right: Math.max(...rs.map((b) => b.right)),
+        top: Math.min(...rs.map((b) => b.top)), bottom: Math.max(...rs.map((b) => b.bottom)) };
+    };
+    const boxes: Record<string, ReturnType<typeof union>> = {};
+    if (block) boxes[block] = union([...svg.querySelectorAll(`[data-el="${block}"], [data-in="${block}"]`)]); // a figure: its drawings
+    for (const f of figures) boxes[f] = union([...svg.querySelectorAll(`[data-in="${f}"]`)]);
+    return { view, boxes };
+  }, { block, figures });
+}
+
+test("each beat: the block written and the figures it is about are in the camera's view", async ({ page }) => {
+  test.setTimeout(180_000);
+  await open(page);
+  await page.locator('[data-action="start"]').click();
+  const cams: Cam[] = await page.evaluate(() => (window as unknown as { __cahier: { camera: () => Cam[] } }).__cahier.camera());
+  const segs: Seg[] = await page.evaluate(() => (window as unknown as { __player: { segments: () => Seg[] } }).__player.segments());
+  const by = new Map(cams.map((c) => [`${c.step}|${c.beat}`, c]));
+  let checked = 0;
+  for (const s of segs) {
+    const cam = by.get(`${s.step}|${label(s)}`);
+    if (!cam || Number.isNaN(s.start) || s.start === null || (!cam.block && !cam.figures)) continue;
+    // its actions are done, before the pause at its end (where the camera moves on)
+    await page.evaluate((t) => (window as unknown as { __player: { seekTime: (t: number) => void } }).__player.seekTime(t), s.start + 0.84 * s.dur);
+    await page.waitForTimeout(1500); // the camera move and the glides end
+    const { view, boxes } = await framed(page, cam.block, cam.figures ?? []);
+    for (const [id, b] of Object.entries(boxes)) {
+      expect(b, `${s.step} ${label(s)}: ${id} drawn`).not.toBeNull();
+      const where = `${s.step} ${label(s)}: ${id} ${JSON.stringify(b)} in ${JSON.stringify(view)}`;
+      expect(b!.left, where).toBeGreaterThanOrEqual(view.left - 2);
+      expect(b!.right, where).toBeLessThanOrEqual(view.right + 2);
+      expect(b!.top, where).toBeGreaterThanOrEqual(view.top - 2);
+      expect(b!.bottom, where).toBeLessThanOrEqual(view.bottom + 2);
+    }
+    checked++;
+    if (s.step === "s2" && s.kind === "beat" && s.index === 2) await page.screenshot({ path: "e2e/captures/suit-animation.png" });
+    if (s.step === "s7" && s.kind === "beat" && s.index === 1) await page.screenshot({ path: "e2e/captures/suit-conclusion.png" });
+    if (s.step === "s1" && s.kind === "beat" && s.index === 0) await page.screenshot({ path: "e2e/captures/suit-debut.png" });
+  }
+  expect(checked).toBeGreaterThan(15);
+  // the step back at the end of a section
+  const end = segs.find((s) => by.get(`${s.step}|${label(s)}`)?.overview)!;
+  await page.evaluate((t) => (window as unknown as { __player: { seekTime: (t: number) => void } }).__player.seekTime(t), end.start + end.dur - 0.05);
+  await page.waitForTimeout(1500);
+  const vb = ((await board(page).getAttribute("viewBox")) ?? "").split(" ").map(Number);
+  expect(vb[2]).toBeGreaterThan(1600); // zoomed out
+  await page.screenshot({ path: "e2e/captures/suit-fin-section.png" });
+});

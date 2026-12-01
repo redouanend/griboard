@@ -16,6 +16,7 @@ from app.scenario.layout import (
     SECTION_GAP,
     TEXT_COL,
     Rect,
+    shows,
 )
 from app.scenario.metrics import tex_box
 from app.scenario.recette import SCENARIOS_DIR
@@ -369,11 +370,15 @@ def test_cone_cahier_layout_for_the_player():
     assert els["ask:s3"]["block"] == "text"
     first = cahier["camera"][0]
     assert first["focus"] == [24, els["t_cone"]["box"][1], 1552, 560]  # the text and its figure
-    lowest = max(e["box"][1] + e["box"][3] for e in els.values() if "box" in e)
+    lowest = max(
+        e.get("final", e["box"])[1] + e.get("final", e["box"])[3]
+        for e in els.values()
+        if "box" in e
+    )
     assert cahier["height"] == pytest.approx(lowest + MARGIN, abs=0.01)
     for cam in cahier["camera"]:
         focus, view = Rect(*cam["focus"]), Rect(*cam["view"])
-        assert view.y <= focus.y and focus.bottom <= view.bottom - 72  # above the subtitle
+        assert shows(view, focus)  # whole, above the subtitle (S08f: zoomed out if needed)
 
 
 def test_prepare_route_returns_the_cahier():
@@ -409,19 +414,14 @@ def test_doc_example_is_valid_without_fixes():
 def test_cone_cahier_camera_never_goes_back_up_for_a_short_line():
     report = validate_scenario(load("cone-cahier"))
     cams = resolve_layout(report.scenario)["cahier"]["camera"]
-    full = [c for c in cams if not c.get("zoom")]
+    full = [c for c in cams if c["view"][2] == 1600]  # zoom 1 (S08f: zoomed out views aside)
     ys = [c["view"][1] for c in full]
-    assert ys == sorted(ys)  # the camera only goes down (zooms aside)
+    assert ys == sorted(ys)  # at zoom 1, the camera only goes down
     by = {(c["step"], c["beat"]): c for c in cams}
-    # the clock runs and the curve is pointed at: zoom on the graph alone
-    zoom = by[("s2", "beats[2]")]
-    assert zoom["zoom"] and zoom["focus"] == out_box(report, "graphe")
-    v = Rect(*zoom["view"])
-    assert v.w < 1600 and v.w / v.h == pytest.approx(16 / 9, rel=1e-4)
-    f = Rect(*zoom["focus"])
-    assert v.x <= f.x and f.right <= v.right and v.y <= f.y and f.bottom <= v.bottom
-    # back from the zoom: the view of before
-    assert by[("s2", "beats[3]")]["view"] == by[("s2", "beats[1]")]["view"]
+    # the clock runs and the curve is pointed at: the cone and the graph together (S08f)
+    both = by[("s2", "beats[2]")]
+    v = Rect(*both["view"])
+    assert not both.get("zoom") and v.w > 1600 and v.w / v.h == pytest.approx(16 / 9, rel=1e-4)
     # a section is written while the water is pointed at: the camera follows the writing
     assert by[("s4", "beats[0]")]["focus"][1] > 1000
 

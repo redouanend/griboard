@@ -8,8 +8,11 @@ import { describe, expect, it } from "vitest";
 import { clearResume, loadResume, parseDelay, planStates, saveResume } from "@/lib/lesson/cahier";
 import type { Scenario } from "@/lib/scenario/types";
 
-import { beatLabel, cameraTargets, mixView, moveDuration, renderRange, scrollView } from "./camera";
-import type { Cahier } from "./prepared";
+import {
+  beatLabel, cameraAt, cameraShots, cameraTargets, figureGlides, figureShifts, LEAD, leadsInto, mixView, moveDuration, placeOf, renderRange,
+  scrollView, STEP_BACK,
+} from "./camera";
+import type { Box, Cahier, Layout } from "./prepared";
 import { stateAt } from "./state";
 import { advance, beatWeights, buildLesson, splitBeat, type Action } from "./timing";
 
@@ -121,6 +124,54 @@ describe("camera", () => {
     expect(y0).toBeLessThanOrEqual(100);
     expect(y1).toBeGreaterThanOrEqual(2800);
     expect(renderRange([0, 1010, 1600, 900])).toEqual(renderRange([0, 1000, 1600, 900])); // steps
+  });
+});
+
+describe("livelier camera and figures that follow (S08f)", () => {
+  const scenario = load("cone-cahier");
+  const lesson = buildLesson(scenario);
+  const v = (y: number): Box => [0, y, 1600, 900];
+  const at = (step: string, beat: string) => lesson.findIndex((s) => s.stepId === step && beatLabel(s) === beat);
+  const i1 = at("s1", "beats[1]");
+  const i2 = at("s1", "beats[2]");
+  const cahier = {
+    height: 3000, columns: { text: [24, 920], figures: [976, 600], full: [24, 1552] }, blocks: [],
+    camera: [
+      { step: "s1", beat: "beats[0]", focus: v(0), view: v(0) },
+      { step: "s1", beat: "beats[1]", focus: v(0), view: v(100) },
+      { step: "s1", beat: "beats[2]", focus: v(0), view: v(200), overview: [-89, 0, 1778, 1000] },
+    ],
+  } as unknown as Cahier;
+  const shots = cameraShots(lesson, cahier);
+
+  it("moves to the next beat in the pause at the end of this one, after its actions", () => {
+    const d = lesson[i1 - 1].dur;
+    expect(leadsInto(lesson, i1 - 1)).toBe(true);
+    expect(cameraAt(lesson, shots, i1 - 1, 0.5 * d)).toEqual(v(0));
+    expect(cameraAt(lesson, shots, i1 - 1, d - LEAD / 2)).toEqual(v(100));
+    expect(cameraAt(lesson, shots, i1 - 1, 0.84 * d)).toEqual(v(0)); // never before its actions end
+    expect(placeOf(lesson, shots, i1 - 1, d)).toBe(i1);
+  });
+
+  it("steps back over the section at the end of its last beat, then the next section", () => {
+    const d = lesson[i2].dur;
+    expect(cameraAt(lesson, shots, i2, 0.5 * d)).toEqual(v(200));
+    expect(cameraAt(lesson, shots, i2, d - STEP_BACK / 2)).toEqual([-89, 0, 1778, 1000]);
+    expect(placeOf(lesson, shots, i2, d)).toBe(i2); // no early move after a step back
+    expect(leadsInto(lesson, at("s3", "question"))).toBe(false); // a question waits for the student
+  });
+
+  it("glides a figure from the beat that brings it down, never before", () => {
+    const layout = {
+      boards: [], els: {
+        cone: { kind: "figure", box: [976, 118, 600, 560], large: false, with: null,
+          glides: [{ step: "s1", beat: "beats[2]", y: 900 }], final: [976, 900, 600, 560] },
+      },
+    } as unknown as Layout;
+    const g = figureGlides(lesson, layout);
+    expect(figureShifts(g, i1)).toEqual({});
+    expect(figureShifts(g, i2)).toEqual({ cone: 782 });
+    expect(figureShifts(g, lesson.length - 1)).toEqual({ cone: 782 });
   });
 });
 

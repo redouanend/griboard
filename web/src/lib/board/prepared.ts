@@ -76,6 +76,9 @@ export interface FigureLayout extends Base {
   box: Box; // on the notebook; its drawings keep the local frame (translated by box x, y)
   large: boolean;
   with: string | null;
+  /** S08f: it glides down next to the text in progress (never up); `final`: its last place. */
+  glides?: { step: string; beat: string; y: number }[];
+  final?: Box;
 }
 
 export type ElLayout =
@@ -92,8 +95,11 @@ export interface CameraBeat {
   step: string;
   beat: string; // "beats[n]", "question", "solution[n]"
   focus: Box;
-  view: Box; // 1600 x 900, or smaller (zoom on a figure)
+  view: Box; // 1600 x 900, smaller (zoom on a figure) or larger (a text with its figures)
   zoom?: boolean;
+  overview?: Box; // S08f: last beat of a section, the step back over it shown at its end
+  block?: string; // S08f: the block written at this beat (the last one)
+  figures?: string[]; // S08f: the figures this beat is about (they are in the view)
 }
 
 export interface Block {

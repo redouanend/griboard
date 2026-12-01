@@ -134,3 +134,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `/lecon/cone-cahier` jouable ; `recette.spec.ts` capture aussi le cahier en pleine hauteur.
 - Tests : 439 pytest (7 nouveaux), 201 Vitest (12 nouveaux), Playwright : `lecon-cahier` 7/7, `lecon-cone` 4/4, `lecon-pont` 2/2, `lecon-exemples` 12/12, `lecteur` 25/25, recette cahier vérifiée sur une copie de `cone-cahier`.
 - Écarts : plan sorti du tableau vers la barre du haut (sur le tableau, il couvrait le texte en cours) ; plan et reprise en cahier seulement ; génération progressive pas encore branchée au lecteur (retards simulés par l'URL).
+
+## S08f — 01/12/2026 — Caméra vivante et figure qui suit (Claude Code)
+- API : rangement du cahier temps par temps ; une figure concernée par un temps (dessin dedans, animation de ses variables, pointée ou surlignée, texte `with`, valeur `{{…}}`) glisse vers le bas à côté du bloc écrit, seulement si nécessaire, jamais vers le haut, empilée, jamais sur une autre ; sortie `glides` / `final`, blocs à la place finale, hauteur à jour (`follow.py`, `CahierFlow.glide`).
+- Caméra : vue d'ensemble d'un texte avec ses figures (dézoom ≥ 0,7, le texte d'abord), zoom avant ≤ 1,4 sur une figure seule, recul `overview` à la fin de chaque section ; vue gardée si elle montre tout.
+- Lecteur : mouvement et glissements du temps suivant dans la pause de fin du temps en cours (dates inchangées), recul de 1,5 s en fin de section, mouvements 0,6–1,2 s, glissement en une transition CSS.
+- Tests : 457 pytest (18 nouveaux), 204 Vitest (3 nouveaux), Playwright `lecon-cahier` 8/8 (chaque temps : bloc et figures dans la vue), `lecon-cone` 4/4, `lecon-exemples` 12/12 ; captures `suit-*.png` regardées.
+- Écarts : une figure ne glisse que si elle-même ne tient pas avec le bloc (critère par figure : deux figures empilées ne tiennent jamais dans une vue, le critère global les faisait bouger à chaque temps) ; le mouvement « avant la phrase » est pris dans la pause de fin du temps précédent pour garder les dates ; `block` et `figures` ajoutés aux entrées caméra pour le test ; anciens serveurs de dev (API et Next) arrêtés avec l'accord de Redouane.

@@ -4,13 +4,16 @@
 // scroll back up (wheel, finger, scroll bar) and come back to the live view ("Suivez-moi").
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import type { Box, Cahier } from "./prepared";
-import type { Segment } from "./timing";
+import type { Box, Cahier, FigureLayout, Layout } from "./prepared";
+import { ACTIVE, type Segment } from "./timing";
 
 export const VIEW_W = 1600;
 export const VIEW_H = 900;
-const MIN_MOVE = 0.55; // seconds, shortest camera move
-const MAX_MOVE = 1.4; // longest one (a long way back up)
+const MIN_MOVE = 0.6; // seconds, shortest camera move
+const MAX_MOVE = 1.2; // longest one (a long way back up)
+export const LEAD = 0.6; // s at 1x: the move to the next beat (and its figures' glide) comes first
+export const STEP_BACK = 1.5; // s at 1x: the step back over a section at its end
+export const GLIDE_S = 0.6; // duration of a figure's glide (seconds)
 const PX_PER_S = 1400; // move speed between the two (virtual px per second)
 const BAND = 450; // drawn region steps (virtual px): the rendered range changes rarely
 
@@ -19,16 +22,87 @@ export function beatLabel(seg: Pick<Segment, "kind" | "index">): string {
   return seg.kind === "ask" ? "question" : seg.kind === "solution" ? `solution[${seg.index}]` : `beats[${seg.index}]`;
 }
 
+/** Index of each beat label ("step|beat") in the lesson. */
+function segIndex(lesson: Segment[]): Map<string, number> {
+  return new Map(lesson.map((seg, i) => [`${seg.stepId}|${beatLabel(seg)}`, i]));
+}
+
+export interface Shot {
+  view: Box; // view of the beat
+  overview?: Box; // the step back at the end of a section (S08f)
+}
+
 /** View of each segment: the API's view of its beat, or the previous one (a beat that touches
  * nothing keeps the view); the first view before anything is written is the top. */
-export function cameraTargets(lesson: Segment[], cahier: Cahier): Box[] {
-  const by = new Map(cahier.camera.map((c) => [`${c.step}|${c.beat}`, c.view]));
+export function cameraShots(lesson: Segment[], cahier: Cahier): Shot[] {
+  const by = new Map(cahier.camera.map((c) => [`${c.step}|${c.beat}`, c]));
   let cur: Box = [0, 0, VIEW_W, VIEW_H];
   return lesson.map((seg) => {
-    const v = by.get(`${seg.stepId}|${beatLabel(seg)}`);
-    if (v) cur = v;
-    return cur;
+    const c = by.get(`${seg.stepId}|${beatLabel(seg)}`);
+    if (c) cur = c.view;
+    return c?.overview ? { view: cur, overview: c.overview } : { view: cur };
   });
+}
+
+export function cameraTargets(lesson: Segment[], cahier: Cahier): Box[] {
+  return cameraShots(lesson, cahier).map((s) => s.view);
+}
+
+/** The next segment follows this one without a stop (same step, same kind, not a question):
+ * its camera move and its figures' glides start in the short pause at the end of this one. */
+export function leadsInto(lesson: Segment[], i: number): boolean {
+  const a = lesson[i];
+  const b = lesson[i + 1];
+  return !!b && a.kind !== "ask" && b.kind === a.kind && b.step === a.step;
+}
+
+/** Start of the tail of a segment (lesson seconds): after its actions, `w` before its end. */
+const tail = (seg: Segment, w: number) => Math.max(ACTIVE * seg.dur, seg.dur - w);
+
+/** Which segment's place the notebook shows at (seg, t): this one, or the next one in the
+ * pause at its end (S08f: the move comes before the sentence; the dates do not change). */
+export function placeOf(lesson: Segment[], shots: Shot[], seg: number, t: number): number {
+  if (!lesson[seg] || shots[seg]?.overview) return seg;
+  return leadsInto(lesson, seg) && t >= tail(lesson[seg], LEAD) ? seg + 1 : seg;
+}
+
+/** Camera target at (seg, t): the view of the beat, the step back over the section at the end
+ * of its last beat, or the next beat's view in the pause before it. */
+export function cameraAt(lesson: Segment[], shots: Shot[], seg: number, t: number): Box {
+  const shot = shots[seg];
+  if (!shot) return [0, 0, VIEW_W, VIEW_H];
+  if (shot.overview && t >= tail(lesson[seg], STEP_BACK)) return shot.overview;
+  return shots[placeOf(lesson, shots, seg, t)].view;
+}
+
+/** Glides of the figures (S08f): for each figure that moves, its first y and, by segment, the
+ * y it has from then on. */
+export type Glides = Map<string, { y0: number; at: [number, number][] }>;
+
+export function figureGlides(lesson: Segment[], layout: Layout): Glides {
+  const idx = segIndex(lesson);
+  const out: Glides = new Map();
+  for (const [id, el] of Object.entries(layout.els)) {
+    const f = el as FigureLayout;
+    if (f.kind !== "figure" || !f.glides?.length) continue;
+    const at = f.glides
+      .map((g) => [idx.get(`${g.step}|${g.beat}`) ?? -1, g.y] as [number, number])
+      .filter(([i]) => i >= 0)
+      .sort((a, b) => a[0] - b[0]);
+    out.set(id, { y0: f.box[1], at });
+  }
+  return out;
+}
+
+/** How far down each figure has glided at segment `place` (figure id -> dy). */
+export function figureShifts(glides: Glides, place: number): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [id, g] of glides) {
+    let y = g.y0;
+    for (const [i, gy] of g.at) if (i <= place) y = gy;
+    if (y !== g.y0) out[id] = y - g.y0;
+  }
+  return out;
 }
 
 /** A full-width view at scroll position y, kept inside the notebook. */

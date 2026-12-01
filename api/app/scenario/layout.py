@@ -196,6 +196,9 @@ SECTION_SIZE = "l"
 # Camera: a 1600 x 900 view; the last written line stays above the subtitle band.
 VIEW_H = BOARD_H
 VIEW_BOTTOM_ROOM = SUBTITLE_BAND.h + MARGIN  # 96
+# Highest span a written block and its figures may take to share one view (S08f): beyond, the
+# figures glide down next to the block.
+FOLLOW_ROOM = VIEW_H - VIEW_BOTTOM_ROOM - MARGIN  # 780
 
 
 class CahierFlow:
@@ -206,6 +209,8 @@ class CahierFlow:
         self.fig_y = float(MARGIN)  # next free y of the figures column
         self.last_text: Rect | None = None  # last block of the text column
         self.started = False
+        self.placed: dict[str, Rect] = {}  # figure or note -> where it is now (S08f: it glides)
+        self.large: set[str] = set()
 
     @property
     def bottom(self) -> float:
@@ -229,27 +234,80 @@ class CahierFlow:
         self.started = True
         return box
 
-    def figure(self, w: float, h: float, large: bool, with_box: Rect | None) -> Rect:
+    def figure(self, w: float, h: float, large: bool, with_box: Rect | None, fid: str = "") -> Rect:
         if large:
             box = Rect(FULL_COL[0], max(self.text_y, self.fig_y), w, h)
             self.text_y = self.fig_y = box.bottom + BLOCK_GAP
             self.last_text = None
+            self.large.add(fid)
         else:
             top = with_box if with_box is not None else self.last_text
+            # under the lowest figure of the column (one that glided down included)
             y = max(self.fig_y, top.y if top is not None else self.fig_y)
             box = Rect(FIGURE_COL[0], y, w, h)
             self.fig_y = box.bottom + BLOCK_GAP
         self.started = True
+        if fid:
+            self.placed[fid] = box
         return box
 
-    def note(self, h: float) -> Rect:
+    def note(self, h: float, nid: str = "") -> Rect:
         """A sticky note in cahier: a small figure of the figures column (S08e), top-aligned
         with the text being written."""
-        return self.figure(NOTE_COL_W, h, False, None)
+        return self.figure(NOTE_COL_W, h, False, None, nid)
+
+    def glide(self, ids: list[str], anchor: Rect) -> dict[str, Rect]:
+        """Figures a beat is about (S08f), in drawing order, next to the block written at that
+        beat (`anchor`). A figure glides down only when it is higher than the block and the two
+        would not fit one camera view; it never goes up. Those that glide are stacked in the
+        column from the top of the block, in drawing order (a large figure goes under the
+        block); they never land on another figure (one that stays goes first). Returns the new
+        boxes of the figures that moved."""
+        need = [
+            i
+            for i in ids
+            if i in self.placed
+            and self.placed[i].y < anchor.y - 0.5
+            and max(anchor.bottom, self.placed[i].bottom) - self.placed[i].y > FOLLOW_ROOM
+        ]
+        if not need:
+            return {}
+        others = [b for j, b in self.placed.items() if j not in need]
+        moved: dict[str, Rect] = {}
+        y = anchor.y
+        for i in [i for i in need if i not in self.large] + [i for i in need if i in self.large]:
+            b = self.placed[i]
+            if i in self.large:  # under the block and what the column holds next to it
+                y = max(
+                    [anchor.bottom + BLOCK_GAP]
+                    + [o.bottom + BLOCK_GAP for o in others if o.bottom > anchor.y]
+                )
+            ny = _free_y(max(b.y, y), b.h, others)
+            nb = moved[i] = self.placed[i] = Rect(b.x, ny, b.w, b.h)
+            others.append(nb)
+            y = nb.bottom + BLOCK_GAP
+            if i in self.large:
+                self.text_y = max(self.text_y, nb.bottom + BLOCK_GAP)
+            self.fig_y = max(self.fig_y, nb.bottom + BLOCK_GAP)
+        return moved
+
+
+def _free_y(y: float, h: float, others: list[Rect]) -> float:
+    """First y >= `y` where a block of height h overlaps none of `others` (vertically: they
+    all share the figures column, or the whole width)."""
+    moved = True
+    while moved:
+        moved = False
+        for o in others:
+            if y < o.bottom + BLOCK_GAP and y + h + BLOCK_GAP > o.y:
+                y, moved = o.bottom + BLOCK_GAP, True
+    return y
 
 
 NOTE_COL_W = 560.0  # width of a sticky note laid out in the figures column
-VIEW_ZOOM_MAX = 1.3  # closest zoom on a figure (S08e)
+VIEW_ZOOM_MAX = 1.4  # closest zoom on a figure (S08e: 1.3; S08f: livelier)
+VIEW_ZOOM_OUT = 0.7  # farthest zoom out: a text with its figures, the end of a section (S08f)
+SECTION_ZOOM = 0.9  # the step back at the end of a section is at least this far
 VIEW_ZOOM_MIN = 1.05  # below this, a zoom is not worth the move
 
 
@@ -288,3 +346,56 @@ def zoom_view(fig: Rect) -> Rect | None:
     x = min(max(0.0, fig.x + fig.w / 2 - w / 2), CAHIER_W - w)
     y = max(0.0, fig.y + fig.h / 2 - room_h / s / 2)
     return Rect(x, y, w, h)
+
+
+def shows(view: Rect, focus: Rect) -> bool:
+    """The focus is whole in a view of any zoom, above the subtitle band (which keeps its size
+    on screen) and not against the top edge."""
+    s = CAHIER_W / view.w
+    return (
+        focus.x >= view.x - 0.5
+        and focus.right <= view.right + 0.5
+        and focus.y >= view.y + MARGIN / 2 / s - 0.5
+        and focus.bottom <= view.bottom - SUBTITLE_BAND.h / s + 0.5
+    )
+
+
+def _scaled(s: float, cy: float, keep: Rect | None = None) -> Rect:
+    """A 16:9 view at zoom s (< 1: zoomed out), centred on the width of the notebook, the
+    middle of its room above the subtitle band at cy; `keep` stays whole in it."""
+    w, h = CAHIER_W / s, VIEW_H / s
+    room = (VIEW_H - SUBTITLE_BAND.h) / s
+    y = max(0.0, cy - room / 2)  # nothing to show above the notebook
+    if keep is not None:  # whole, above the band
+        y = min(max(y, keep.bottom + MARGIN / s - room), keep.y - MARGIN / s)
+    return Rect(CAHIER_W / 2 - w / 2, y, w, h)
+
+
+def fit_zoom(focus: Rect) -> float:
+    """Zoom at which a focus fits a view whole, with margins, above the subtitle band."""
+    room = VIEW_H - SUBTITLE_BAND.h - MARGIN
+    return min(CAHIER_W / (focus.w + 2 * MARGIN), room / (focus.h + 2 * MARGIN))
+
+
+def overview_view(focus: Rect, written: Rect, prev: Rect | None = None) -> Rect:
+    """A text block with the figures it talks about (S08f): the view that shows them all,
+    zoomed out if needed down to VIEW_ZOOM_OUT; beyond, the written block first. A view that
+    already shows everything is kept; a focus that fits the screen gets a full-width view."""
+    if prev is not None and CAHIER_W / prev.w >= VIEW_ZOOM_OUT - 1e-6 and shows(prev, focus):
+        return prev
+    s = fit_zoom(focus)
+    if s >= 1:
+        return camera_view(focus)
+    keep = focus if s >= VIEW_ZOOM_OUT else written
+    return _scaled(max(VIEW_ZOOM_OUT, s), focus.y + focus.h / 2, keep)
+
+
+def section_view(content: Rect) -> Rect:
+    """The step back at the end of a section (S08f): the whole section, zoomed out between
+    SECTION_ZOOM and VIEW_ZOOM_OUT; a taller section shows its end."""
+    s = min(SECTION_ZOOM, max(VIEW_ZOOM_OUT, fit_zoom(content)))
+    room = (VIEW_H - SUBTITLE_BAND.h) / s
+    cy = content.y + content.h / 2
+    if content.h + 2 * MARGIN / s > room:  # too tall: its end, above the band
+        cy = content.bottom + MARGIN / s - room / 2
+    return _scaled(s, cy)
