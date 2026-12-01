@@ -5,6 +5,8 @@ import json
 import re
 from typing import Any
 
+from app.generation.repair import repair_json
+
 _FENCE = r"^\s*```[a-zA-Z]*\s*\n?|\n?\s*```\s*$"
 
 
@@ -30,15 +32,32 @@ def extract_json(text: str) -> dict[str, Any]:
     return value
 
 
+def extract_json_fixed(text: str) -> tuple[dict[str, Any], list[str]]:
+    """`extract_json`, then (S08o) the small repairs of `repair.repair_json` on an answer that
+    is almost valid JSON: (object, what was repaired). Raises the first ExtractError if the
+    repair does not give a JSON object at once."""
+    try:
+        return extract_json(text), []
+    except ExtractError as err:
+        stripped = re.sub(_FENCE, "", text.strip())
+        start = stripped.find("{")
+        repaired = repair_json(stripped[start:]) if start >= 0 else None
+        if repaired is None or not isinstance(repaired[0], dict):
+            raise err from None
+        return repaired
+
+
 class StreamSplitter:
     """Feeds on the streamed text of `{"header": {...}, "steps": [{...}, ...]}` and returns
     the complete parts as they close: ("header", dict) then ("step", dict) for each step.
 
     Strings and escapes are tracked, so braces inside texts never count. A part that does not
-    parse is returned as ("bad", text) and the split goes on.
+    parse is repaired when `repair` is set and `repair_json` can (S08o: ("repaired",
+    (kind, what)) comes just before it), else returned as ("bad", text); the split goes on.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, repair: bool = False) -> None:
+        self.repair = repair  # S08o: au fil only
         self.depth = 0
         self.in_string = False
         self.escape = False
@@ -87,7 +106,11 @@ class StreamSplitter:
                     try:
                         out.append((self._kind, json.loads(part)))
                     except json.JSONDecodeError:
-                        out.append(("bad", part))
+                        fixed = repair_json(part) if self.repair else None
+                        if fixed is not None and isinstance(fixed[0], dict):
+                            out += [("repaired", (self._kind, fixed[1])), (self._kind, fixed[0])]
+                        else:
+                            out.append(("bad", part))
                     self._start = None
                 self.depth -= 1
         return out

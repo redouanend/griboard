@@ -260,6 +260,12 @@ class _Resolver:
                     "with": el.with_,
                     **self._glides(d.id),
                 }
+                if el.shift != (0.0, 0.0):  # S08o: the local origin moved in the figure
+                    box = self.p.figures[d.id]
+                    els[d.id]["origin"] = [
+                        round(box.x + el.shift[0], 2),
+                        round(box.y + el.shift[1], 2),
+                    ]
             if d.id in self.p.fig_of and d.id in els:
                 els[d.id]["in"] = self.p.fig_of[d.id]
             if d.id in self.p.tl.sections and d.id in els:

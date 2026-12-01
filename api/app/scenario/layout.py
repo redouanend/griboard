@@ -207,6 +207,9 @@ FIGURE_MAX_H = 560.0  # a figure fits the screen with a line of text and the sub
 # S08l: drawings too large for the largest figure are all reduced by one factor (`fit`, set by
 # the code, at least FIGURE_FIT_MIN): the local frame grows, the figure is shown at most this big.
 FIGURE_FIT_MIN = 0.7
+# S08o: plain points of a drawing may start this far left of / above the local frame (the
+# geometry then moves the origin of the frame, `shift`, if the figure can hold them)
+FIGURE_SHIFT_MAX = 200.0
 FIGURE_ITEMS_MAX = 40
 BLOCK_GAP = ZONE_GAP  # between two blocks of a column
 SECTION_GAP = 32  # above a section title (below: BLOCK_GAP)

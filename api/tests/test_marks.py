@@ -159,7 +159,6 @@ def test_a_mark_on_an_engine_part_surrounds_all_its_pieces():
             mark("underline", "c1", text="x"),
             "`text` picks a piece of a text or a list, not of a circle",
         ),
-        (mark("mark", "f_x", text="x"), "not of a math"),
     ],
 )
 def test_clear_refusals(act, match):

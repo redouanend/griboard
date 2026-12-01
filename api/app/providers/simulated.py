@@ -141,6 +141,37 @@ def mini_step(sid: str) -> dict:
     }
 
 
+PAD_SAY = "Prenons un instant pour relire ce qui est au tableau et voir d'où vient chaque ligne."
+
+
+def _long_enough(raw: dict) -> dict:
+    """S08o: a lesson « au fil » is refused under the shortest plan and a step of the plan under
+    3 beats (solution included): the simulated lesson is padded with spoken beats and
+    `explain` steps at the end, so that `--simule` runs stay valid."""
+    from app.generation.prompts import MIN_BEATS, MIN_PLAN
+
+    header, steps = raw["header"], raw["steps"]
+    for s in steps:
+        _pad(s)
+    need = MIN_PLAN.get(header.get("mode"), MIN_PLAN["exercise"])
+    for k in range(1, need - len(header["plan"]) + 1):
+        sid = f"suite{k}"
+        title = "Pour aller plus loin"
+        header["plan"].append({"id": sid, "title": title, "kind": "explain", "dur": 40})
+        steps.append({"id": sid, "kind": "explain", "beats": [{"say": PAD_SAY}] * MIN_BEATS})
+    return raw
+
+
+def _pad(step: dict) -> dict:
+    """A step padded with spoken beats up to MIN_BEATS, its solution included."""
+    from app.generation.prompts import MIN_BEATS
+
+    solution = (step.get("question") or {}).get("solution") or []
+    missing = MIN_BEATS - len(step["beats"]) - len(solution)
+    step["beats"] = step["beats"] + [{"say": PAD_SAY} for _ in range(max(missing, 0))]
+    return step
+
+
 @dataclass
 class SimulatedLLM(_Paced):
     name: str = "simule"
@@ -176,7 +207,7 @@ class SimulatedLLM(_Paced):
         """Lesson « au fil » (S08k): header + step 1, then the step asked for (as an
         `explain` in the « exposé » mode), a mini-step for a question; a repair gets the same
         step again."""
-        raw = json.loads(self.scenario_text(first, cahier=cahier))
+        raw = _long_enough(json.loads(self.scenario_text(first, cahier=cahier)))
         if count == 1:
             return json.dumps(
                 {"header": raw["header"], "steps": raw["steps"][:1]}, ensure_ascii=False
@@ -193,7 +224,7 @@ class SimulatedLLM(_Paced):
         step = next((s for s in raw["steps"] if s["id"] == sid), raw["steps"][-1])
         if "Mode : exposé" in last and step.get("kind") == "question":
             step = {k: v for k, v in step.items() if k != "question"} | {"kind": "explain"}
-        return json.dumps({"step": step}, ensure_ascii=False)
+        return json.dumps({"step": _pad(step)}, ensure_ascii=False)
 
     def _duo(self, system: str, first: str, last: str, count: int) -> str:
         from app.generation.plan import plan_of

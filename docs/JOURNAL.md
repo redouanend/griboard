@@ -227,3 +227,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Caméra : dézoom au plus 0,85 (suite de S08n, 02-cone).
 - Corrections automatiques de format : non faites, faute des messages réels (à décider après la mini-mesure).
 - Tests : 659 pytest, Playwright `recette` 1/1 (leçon simulée au fil), `lecon-cahier` 15/15, `zones` 1/1. Aucun serveur préexistant sur 8000 / 3000. Mini-mesure non lancée (commandes dans `docs/ETAT.md`).
+
+## S08o — Derniers réglages de Haiku au fil — 01/12/2026
+- Depuis `main` à jour (S08m et S08n fusionnées), d'après la mini-mesure `comparaison-v5-fil2` (journal avec le texte des erreurs).
+- Escalade `sonnet-bas` par défaut ; `max_tokens` 8 000 par étape, 12 000 pour le début.
+- Corrections automatiques : `text` retiré d'une mise en valeur sur une formule ; JSON presque valide réparé à la main (au fil) ; figures qui grandissent de tous les côtés (origine déplacée `shift` / `origin`, lue par le lecteur) et par leurs étiquettes ; points d'un dessin un peu négatifs et morceaux de moteurs laissés à la géométrie.
+- Longueur : plan minimal 7 / 6 étapes (une reprise de l'en-tête), étape de moins de 3 temps reprise ; simulateur complété pour rester valide (18/18 en `--simule`).
+- Tests : 692 pytest, 255 Vitest, Playwright `lecon-cahier` 15/15, `zones` 1/1, `origine` 1/1. Aucun serveur préexistant sur 8000 / 3000. Mesure de contrôle non lancée (commandes dans `docs/ETAT.md`).

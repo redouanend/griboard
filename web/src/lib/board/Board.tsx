@@ -1017,12 +1017,14 @@ export function Board(props: BoardProps) {
     const fig = (el as { in?: string | null }).in;
     if (fig && !e.isAsk && !TEXT_TYPES.has(el.type)) {
       // a drawing of a figure keeps the figure's local frame
-      const box = (layout.els[fig] as FigureLayout | undefined)?.box;
+      const figLay = layout.els[fig] as FigureLayout | undefined;
+      const box = figLay?.box;
       if (box) {
+        const [ox, oy] = figLay.origin ?? box; // S08o: the local origin moved in the figure
         return {
           node: (
             <g key={e.id} data-in={fig} style={cahier ? glideStyle(box, figureMoves[fig], props.reduced) : undefined}>
-              <g transform={`translate(${box[0]} ${box[1]})`} className={waited.has(fig) ? "figure-arrive" : undefined}>
+              <g transform={`translate(${ox} ${oy})`} className={waited.has(fig) ? "figure-arrive" : undefined}>
                 {node}
               </g>
             </g>
@@ -1053,12 +1055,14 @@ export function Board(props: BoardProps) {
       const tight = !(ml.spans && (lay?.kind === "text" || lay?.kind === "list"));
       const shape = <MarkShape key={m.key} m={m} pieces={pieces} theme={theme} opacity={1 - target.erase} tight={tight} />;
       const fig = ml.in;
-      const box = fig ? (layout.els[fig] as FigureLayout | undefined)?.box : undefined;
+      const figLay = fig ? (layout.els[fig] as FigureLayout | undefined) : undefined;
+      const box = figLay?.box;
       if (!fig || !box) return shape;
       const textual = lay?.kind === "text" || lay?.kind === "list" || lay?.kind === "math";
+      const [ox, oy] = figLay.origin ?? box;
       return (
         <g key={m.key} data-in={fig} style={cahier ? glideStyle(box, figureMoves[fig], props.reduced) : undefined}>
-          {textual ? shape : <g transform={`translate(${box[0]} ${box[1]})`}>{shape}</g>}
+          {textual ? shape : <g transform={`translate(${ox} ${oy})`}>{shape}</g>}
         </g>
       );
     });

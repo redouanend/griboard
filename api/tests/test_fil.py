@@ -20,11 +20,15 @@ from app.generation.forced import (
     schema_cost,
 )
 from app.generation.prompts import LessonRequest, system_prompt
-from app.providers.simulated import ScriptedLLM, SimulatedLLM
+from app.providers.simulated import ScriptedLLM, SimulatedLLM, _long_enough
 from app.scenario.prompt import EXAMPLES_DIR
-from tests.test_generation import HAIKU, RAW, REQUEST, SONNET, dumps, limited
+from tests.test_generation import HAIKU, REQUEST, SONNET, dumps, limited
+from tests.test_generation import RAW as _RAW
 
-RESERVOIR = json.loads((EXAMPLES_DIR / "reservoir.json").read_text(encoding="utf-8"))
+# S08o: au fil, a plan of at least 7 steps and steps of at least 3 beats (padded)
+RAW = _long_enough(copy.deepcopy(_RAW))
+
+RESERVOIR = _long_enough(json.loads((EXAMPLES_DIR / "reservoir.json").read_text(encoding="utf-8")))
 CAHIER_REQ = LessonRequest(
     "Un réservoir conique se remplit d'eau.", "exercise", "terminale", "explique"
 )
@@ -237,7 +241,7 @@ async def test_plan_update_from_the_model() -> None:
     header = RAW["header"]
     step1, step2 = RAW["steps"][0], RAW["steps"][1]
     new_plan = copy.deepcopy(header["plan"][:2]) + [
-        {"id": "s9", "title": "Bilan", "kind": "explain", "dur": 30}
+        {"id": f"s9{k}", "title": "Bilan", "kind": "explain", "dur": 30} for k in range(5)
     ]
     replies = [
         dumps({"header": header, "steps": [step1]}),
@@ -249,7 +253,9 @@ async def test_plan_update_from_the_model() -> None:
     session = FilSession(REQUEST)
     _ = [e async for e in g.start(session)]
     out = await g.next_step(session, "s1", [])
-    assert [p["id"] for p in out["plan"]] == ["s1", "s2", "s9"]
+    assert [p["id"] for p in out["plan"]] == ["s1", "s2", "s90", "s91", "s92", "s93", "s94"]
+    # S08o: a plan shorter than the shortest plan is refused
+    assert "at least 7" in g._with_plan(session, new_plan[:6], "s2")[1]
     # a plan that changes a step already written is refused (repair asked)
     bad = copy.deepcopy(new_plan)
     bad[0]["id"] = "s0"

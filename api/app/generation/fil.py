@@ -34,16 +34,20 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
-from app.generation.extract import ExtractError, StreamSplitter, extract_json
+from app.generation.extract import ExtractError, StreamSplitter, extract_json_fixed
 from app.generation.forced import answer_schema, decode
 from app.generation.journal import CallRecord, Journal, MemoryJournal, error_messages
 from app.generation.loop import LLMFor, _llm_for_real, compact
 from app.generation.prompts import (
     LessonRequest,
     fil_ask_message,
+    fil_header_repair_message,
     fil_next_message,
     fil_repair_message,
     fil_start_message,
+    plan_count,
+    plan_need,
+    short_step_error,
     system_prompt,
 )
 from app.providers.errors import ProviderError
@@ -52,12 +56,21 @@ from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for
 from app.providers.registry import ModelSpec, Usage, cost
 from app.scenario.check import ScenarioInvalid, validate_header
 from app.scenario.models import Header, PlanItem, Step
-from app.scenario.report import Problem
+from app.scenario.report import Fix, Problem
 from app.scenario.validate import validate_step
 
 FilMode = Literal["interactif", "expose"]
 EventKind = Literal["reponse", "ne_sais_pas", "indice", "solution", "question"]
 MINI_DUR = 20.0  # plan duration of a mini-step (s)
+# S08o: output cap of one call (thinking included), below the model's own `max_tokens`: a
+# step answer is far shorter, and a long escalation costs and waits less
+STEP_MAX_TOKENS = 8000
+START_MAX_TOKENS = 12000  # header (whole plan) + step 1
+
+
+def _json_fixes(step: str, repaired: list[str]) -> list[Fix]:
+    """The JSON repairs of an answer as fixes (S08o): logged, never sent back to the model."""
+    return [Fix(step, "", f"JSON: {what}") for what in repaired]
 
 
 def _dump(model: Any) -> dict[str, Any]:
@@ -200,10 +213,17 @@ class FilGenerator:
         self.records.append(record)
         await self.journal.add(record)
 
-    def _request(self, spec: ModelSpec, messages: list[LLMMessage], forced: bool = True):
+    def _request(
+        self,
+        spec: ModelSpec,
+        messages: list[LLMMessage],
+        forced: bool = True,
+        cap: int = STEP_MAX_TOKENS,
+    ):
         """The request; with the forced format of the model (not for the start: the header is
-        not in the forced schema, the validator checks it)."""
+        not in the forced schema, the validator checks it); `max_tokens` at most `cap`."""
         req = request_for(spec, self.system, messages)
+        req = replace(req, max_tokens=min(req.max_tokens, cap))
         if spec.forced and forced:
             req = replace(req, schema=answer_schema())
         return req
@@ -211,16 +231,17 @@ class FilGenerator:
     # --- one step: validation, repairs, fallback model ---------------------------------------
 
     @staticmethod
-    def _parse(text: str, forced: bool) -> tuple[Any, list[dict] | None]:
-        answer = extract_json(text)
+    def _parse(text: str, forced: bool) -> tuple[Any, list[dict] | None, list[str]]:
+        """(step, plan, JSON repairs): an almost valid JSON is repaired by the code (S08o)."""
+        answer, repaired = extract_json_fixed(text)
         if forced:
             answer = decode(answer)
         if isinstance(answer, dict) and isinstance(answer.get("steps"), list) and answer["steps"]:
-            return answer["steps"][0], answer.get("plan")
+            return answer["steps"][0], answer.get("plan"), repaired
         if isinstance(answer, dict) and "step" in answer:
-            return answer["step"], answer.get("plan")
+            return answer["step"], answer.get("plan"), repaired
         if isinstance(answer, dict) and "beats" in answer:
-            return answer, None
+            return answer, None, repaired
         raise ExtractError("no step in the answer")
 
     def _with_plan(self, session: FilSession, plan: Any, expect: str) -> tuple[Header, str]:
@@ -237,6 +258,11 @@ class FilGenerator:
             return session.header, "the plan changes steps already written"
         if len(items) <= len(done) or items[len(done)].id != expect:
             return session.header, f"the plan must go on with step {expect!r}"
+        need = plan_need(session.header)
+        if plan_count(items) < need:  # S08o: never shorter than the shortest plan
+            return session.header, (
+                f"the plan has {plan_count(items)} steps: at least {need} (mini-steps excepted)"
+            )
         if session.mode == "expose":
             items = [p if p.id in done else p.model_copy(update={"kind": "explain"}) for p in items]
         return session.header.model_copy(update={"plan": items}), ""
@@ -248,9 +274,11 @@ class FilGenerator:
         expect: str,
         label: str,
         first: tuple[Any, list | None, Any] | None = None,
+        first_repaired: list[str] = (),
     ) -> tuple[Step, Header, str]:
         """The step `expect` (validated), the header to use with it, the answer text.
-        `first`: an answer already read (start: from the stream)."""
+        `first`: an answer already read (start: from the stream), `first_repaired`: the JSON
+        repairs it needed (S08o)."""
         last_errors: list[Problem] = []
         first_errors: list[Problem] = []  # errors of the answer already in `messages` (start)
         for spec in [self.spec, self.fallback] if self.fallback else [self.spec]:
@@ -269,8 +297,10 @@ class FilGenerator:
                 if spec is not self.spec and attempt == 0:
                     name = f"{expect}:escalade"
                 response = None
+                repaired: list[str] = []
                 if first is not None and spec is self.spec and attempt == 0:
                     raw, plan, response = first
+                    repaired = list(first_repaired)
                     text = response.text if response else compact({"step": raw})
                 else:
                     try:
@@ -282,7 +312,7 @@ class FilGenerator:
                         break
                     text = response.text
                     try:
-                        raw, plan = self._parse(text, spec.forced)
+                        raw, plan, repaired = self._parse(text, spec.forced)
                     except (ExtractError, ValueError) as err:
                         last_errors = [Problem("schema", expect, "", (), f"unreadable: {err}")]
                         await self._log(
@@ -303,6 +333,11 @@ class FilGenerator:
                     ]
                 else:
                     report = validate_step(raw, header, session.steps)
+                    report.fixes[:0] = _json_fixes(expect, repaired)
+                    short = short_step_error(report.step) if report.ok else ""
+                    if short:  # S08o: a step of the plan with fewer than 3 beats is repaired
+                        report.errors.append(Problem("length", expect, "", (), short))
+                        report.ok = False
                     if report.ok:
                         await self._log(
                             session, spec, name, expect, response, "valide", fixes=len(report.fixes)
@@ -330,9 +365,10 @@ class FilGenerator:
         on_wait = lambda position: parts.put_nowait(("wait", position))  # noqa: E731
 
         async def produce() -> None:
-            splitter = StreamSplitter()
+            splitter = StreamSplitter(repair=True)  # S08o: an almost valid JSON part repaired
             try:
-                async for item in llm.stream(self._request(self.spec, [user], forced=False)):
+                req = self._request(self.spec, [user], forced=False, cap=START_MAX_TOKENS)
+                async for item in llm.stream(req):
                     if isinstance(item, LLMResponse):
                         await parts.put(("final", item))
                     else:
@@ -349,6 +385,8 @@ class FilGenerator:
         final: LLMResponse | None = None
         reason = ""
         early = False  # S08k2: step 1 read and valid, the rest of the stream read in background
+        short: Header | None = None  # S08o: a valid header whose plan is too short
+        repaired: dict[str, list[str]] = {}  # S08o: part kind -> JSON repairs (stream)
         try:
             while True:
                 kind, value = await parts.get()
@@ -360,19 +398,25 @@ class FilGenerator:
                     final = value
                 elif kind == "error":
                     reason = f"{self.spec.name}: erreur du fournisseur ({value})"
-                elif kind == "header" and session.header is None:
+                elif kind == "repaired":
+                    repaired.setdefault(value[0], value[1])
+                elif kind == "header" and session.header is None and short is None:
                     try:
-                        session.header = validate_header(value)
+                        header = validate_header(value)
                     except ScenarioInvalid as err:
                         reason = f"{self.spec.name}: en-tête invalide ({len(err.issues)} erreur(s))"
                         continue
+                    if plan_count(header.plan) < plan_need(header):
+                        short = header  # the stream is read to its end, then one repair
+                        continue
+                    session.header = header
                     session.kinds = {p.id: p.kind for p in session.header.plan}
                     session.set_mode(session.mode)
                     yield {"type": "header", "header": _dump(session.header)}
                 elif kind in ("step", "bad") and raw_step is None and session.header is not None:
                     raw_step = value if kind == "step" else {}
                     if kind == "step" and await self._early(
-                        session, user, raw_step, producer, parts
+                        session, user, raw_step, producer, parts, repaired.get("step", [])
                     ):
                         early = True
                         break
@@ -396,6 +440,15 @@ class FilGenerator:
                 "first_step_s": round(time.monotonic() - t0, 3),
             }
             return
+        label = "debut"
+        if short is not None and session.header is None:
+            raw_step, final, reason = await self._repair_header(session, user, short, final)
+            label = "debut:entete"
+            if session.header is not None:
+                yield {"type": "header", "header": _dump(session.header)}
+            else:
+                yield {"type": "end", "status": "echec", "lesson": session.id, "reason": reason}
+                return
         if session.header is None:
             await self._log(session, self.spec, "debut", "", final, "invalide", reason=reason)
             yield {
@@ -414,7 +467,12 @@ class FilGenerator:
         retry = [user, LLMMessage("assistant", start_text)]
         try:
             step, header, _ = await self._write(
-                session, retry, expect, "debut", first=(raw_step, None, final)
+                session,
+                retry,
+                expect,
+                label,
+                first=(raw_step, None, final),
+                first_repaired=repaired.get("step", []) if label == "debut" else [],
             )
         except FilError as err:
             yield {"type": "end", "status": "echec", "lesson": session.id, "reason": str(err)}
@@ -434,6 +492,48 @@ class FilGenerator:
             "first_step_s": round(time.monotonic() - t0, 3),
         }
 
+    async def _repair_header(
+        self, session: FilSession, user: LLMMessage, short: Header, final: LLMResponse | None
+    ) -> tuple[Any, LLMResponse | None, str]:
+        """S08o: the plan of the start answer is too short: one call asks for the header again
+        (with step 1). Sets `session.header` when the new plan is long enough; returns step 1
+        as read (or None), the response, and the reason of a failure."""
+        problem = Problem("length", "", "", (), fil_header_repair_message(short).split("\n")[0])
+        await self._log(session, self.spec, "debut", "", final, "invalide", [problem])
+        answer = final.text if final and final.text else compact({"header": _dump(short)})
+        convo = [
+            user,
+            LLMMessage("assistant", answer),
+            LLMMessage("user", fil_header_repair_message(short)),
+        ]
+        name = "debut:reprise_entete"
+        try:
+            with call_context(priority=self.priority):
+                response = await self.llm_for(self.spec).complete(
+                    self._request(self.spec, convo, forced=False, cap=START_MAX_TOKENS)
+                )
+        except ProviderError as err:
+            await self._log(session, self.spec, name, "", None, "erreur", reason=str(err))
+            return None, None, f"{self.spec.name}: erreur du fournisseur ({err})"
+        try:
+            data, _ = extract_json_fixed(response.text)
+            header = validate_header(data["header"])
+        except (ExtractError, ValueError, KeyError, TypeError, ScenarioInvalid) as err:
+            problem = Problem("schema", "", "", (), f"unreadable header: {err}"[:300])
+            await self._log(session, self.spec, name, "", response, "invalide", [problem])
+            return None, None, f"{self.spec.name}: en-tête illisible après la reprise"
+        if plan_count(header.plan) < plan_need(header):
+            msg = f"plan of {plan_count(header.plan)} steps (at least {plan_need(header)})"
+            problem = Problem("length", "", "", (), msg)
+            await self._log(session, self.spec, name, "", response, "invalide", [problem])
+            return None, None, f"{self.spec.name}: plan trop court après la reprise ({msg})"
+        session.header = header
+        session.kinds = {p.id: p.kind for p in header.plan}
+        session.set_mode(session.mode)
+        steps = data.get("steps") if isinstance(data, dict) else None
+        raw_step = steps[0] if isinstance(steps, list) and steps else None
+        return raw_step, response, ""
+
     async def _early(
         self,
         session: FilSession,
@@ -441,6 +541,7 @@ class FilGenerator:
         raw_step: Any,
         producer: asyncio.Task,
         parts: asyncio.Queue,
+        json_repairs: list[str] = (),
     ) -> bool:
         """Step 1 read from the stream: when it is valid, it is kept at once (the student does
         not wait for the end of the stream) and the usage is logged once the stream ends, in
@@ -450,7 +551,7 @@ class FilGenerator:
         if not isinstance(raw_step, dict) or raw_step.get("id") != expect:
             return False
         report = validate_step(raw_step, session.header, [])
-        if not report.ok:
+        if not report.ok or short_step_error(report.step):
             return False
         step = report.step
         session.steps.append(step)
@@ -460,7 +561,7 @@ class FilGenerator:
                 "assistant", compact({"header": _dump(session.header), "steps": [_dump(step)]})
             ),
         ]
-        fixes = len(report.fixes)
+        fixes = len(report.fixes) + len(_json_fixes(expect, json_repairs))
 
         async def finish() -> None:
             final: LLMResponse | None = None

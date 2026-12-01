@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 01/12/2026, **S08m faite** (Haiku au fil : escalade sans préremplissage, format forcé désactivé, texte des erreurs au journal, rappel de longueur, recette au fil sans trous, dézoom au plus 0,85). Prochaine étape : **mini-mesure par Redouane** (commandes dans « Prochaine session »)._
+_Dernière mise à jour : 01/12/2026, **S08o faite** (derniers réglages de Haiku au fil : escalade `sonnet-bas` et `max_tokens` par appel, trois corrections automatiques de format, plan minimal et étapes d'au moins 3 temps). Prochaine étape : **mesure de contrôle par Redouane** (commandes dans « Prochaine session »)._
 
 
 
@@ -246,6 +246,23 @@ _Dernière mise à jour : 01/12/2026, **S08m faite** (Haiku au fil : escalade sa
   - **Recette au fil sans trous** : `comparer --fil` enregistre `sans_solution` dans `fil.json` ; `/scenario/recette/NN` ajoute `fil.sans_solution` quand le dossier a un `fil.json` (anciens `fil.json` : la 1re question, comme l'élève simulé) ; `recette.spec.ts` clique « Continuer » à ces questions. Vérifié sur une leçon simulée : cahier 4 224 → 3 923 px.
   - **Caméra** (suite de S08n) : dézoom au plus **0,85** (`VIEW_ZOOM_OUT`, 0,7 avant) ; au-delà, le bloc écrit d'abord et `look` (aller-retour vers la figure, existant). Recul de fin de section entre 0,9 et 0,85.
   - Tests : **659 pytest** (`tests/test_haiku_fil.py` 13, caméra +1), Playwright `recette` (01 simulée au fil) 1/1, `lecon-cahier` 15/15, `zones` 1/1 ; Vitest non relancé (aucun fichier `web/src` touché).
+- **S08o (01/12/2026) — Derniers réglages de Haiku au fil** (d'après la mini-mesure `comparaison-v5-fil2` : 8 leçons valides sur 9, 0,01 $ sans escalade, 0,07 à 0,14 $ avec)
+  - **Escalade moins chère** : `ROLE_ESCALADE=sonnet-bas` par défaut (`config.py`, `.env.example`) ; `max_tokens` de chaque appel plafonné (`fil.py`) : **8 000** pour une étape (reprises, escalade), **12 000** pour l'en-tête + l'étape 1.
+  - **Corrections automatiques** (dans `fixes`, jamais renvoyées au modèle) :
+    1. `circle` / `underline` / `mark` avec `text` sur une formule `math` → `text` retiré (`check._mark`, nouveau `_Ctx.fixes` remonté par `validate_step` / `validate_scenario`) ; `box` avec `text` et `text` sur un dessin restent refusés ;
+    2. **JSON presque valide** (virgule manquante, virgule avant `}` / `]`, fermants manquants) : `app/generation/repair.py` écrit à la main (pas d'`eval`), utilisé au fil seulement (`extract_json_fixed`, `StreamSplitter(repair=True)`) ; sinon reprise normale ;
+    3. **Hors figure** : cause trouvée — seuls les débordements à droite / en bas faisaient grandir une figure, et jamais par une étiquette. Désormais tous les côtés : à gauche / en haut, le repère local grandit et son **origine est déplacée** (`Figure.shift`, posé par le code comme `fit`, caché au prompt ; `origin` dans la mise en page ; `Board.tsx` translate dessins et marques par `origin`) ; une étiquette encore dehors après les essais de côté fait grandir la figure (2e phase de `_geometry`) ; `check.py` tolère des points jusqu'à 200 px avant le repère (`FIGURE_SHIFT_MAX`) et laisse les morceaux de moteurs à la géométrie. Couverts : repère `axes` (graduations, noms), frise `timeline` (x = −11), étiquette `lbl_eq` (175 px), flèches d'un `flow` un peu trop haut. Toujours refusé : ce qui dépasse même réduit à 0,7 (ex. `chaine_a3` à y = 946, il faudrait 0,59).
+  - **Longueur** : le message de début demande au moins **7 étapes** (exercice, examen) ou **6** (notion) ; un plan plus court → **une** reprise de l'en-tête (`_repair_header`), puis échec ; un plan changé plus court est refusé ; une étape du plan de **moins de 3 temps** (solution comprise, mini-étapes exclues) est refusée et reprise (type d'erreur `length`). `MIN_PLAN`, `short_step_error`, `beat_count` dans `prompts.py`.
+  - Élève simulé : leçons simulées complétées jusqu'aux minimums (`simulated._long_enough`), pour que `--simule` reste valide ; rejoué au fil sur les 18 énoncés : **18/18 valides**.
+  - Docs : `PROMPT_SUITE.md` (reprise de l'en-tête, étape trop courte, corrections), `SCENARIO.md` (origine déplacée), `LECTEUR.md`.
+  - Tests : **692 pytest** (`tests/test_s08o.py` 35, avec les vrais messages du journal), **255 Vitest**, Playwright `lecon-cahier` 15/15, `zones` 1/1, nouveau `origine` 1/1 (échoue sans le changement du lecteur ; capture `web/e2e/captures/origine/repere-decale.png`).
+
+## Reste de S08o
+- La mesure de contrôle (appels payants, ≈ 0,3 à 0,6 $) : commandes dans « Prochaine session ».
+- `test_duo.py::test_etapes_shows_the_first_step_sooner_than_bloc` échoue sur cette machine, déjà sur `main` (chronométrage simulé) : à regarder si la CI le montre.
+- Simulateur : la 1re réponse à une question de l'élève (`q1`) est refusée une fois (l'expression régulière du simulateur ne trouve pas `q1` dans « **mini-étape** `q1` ») ; sans effet hors simulation.
+- Non couverts par les corrections : `near` / `side` / `gap` sur un texte qui n'est pas ancré (« Extra inputs are not permitted », 5 fois dans le journal), morceau de texte absent (« is not in the text »), `text` sur une partie de moteur : à décider d'après la mesure de contrôle.
+
 ## Reste de S08m
 - La mini-mesure (appels payants, ≈ 0,3 à 0,5 $) : commandes dans « Prochaine session ».
 - Corrections automatiques de format (champ inconnu retiré, liste blanche) : **à décider d'après les messages réels** de la mini-mesure (section « Erreurs les plus fréquentes » de `SYNTHESE-FIL.md`) ; rien d'ajouté sans eux.
@@ -386,13 +403,13 @@ _Dernière mise à jour : 01/12/2026, **S08m faite** (Haiku au fil : escalade sa
 - `test_duo.py::test_etapes_shows_the_first_step_sooner_than_bloc` (chronométrage simulé) échoue par moments sur la machine de dev, aussi sur `main` (intermittent) ; à rendre plus tolérant si la CI le voit.
 
 ## Prochaine session
-- **Mini-mesure par Redouane** (≈ 0,3 à 0,5 $ : Haiku au fil, sans format forcé, énoncés 04, 05, 09, 11, 13, 14, 15, 17 ; escalade vers `ROLE_ESCALADE` du `.env`), en PowerShell depuis la racine du dépôt :
-  1. `git fetch` ; `git switch -c comparaison-v5-fil2 origin/main` (après la fusion de S08m ; sinon depuis `origin/s08m-haiku-fil`)
-  2. `cd api` ; `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 04,05,09,11,13,14,15,17 --budget 0.5 --sortie ..\docs\recette\comparaison-v5-fil2` ; `cd ..`
-  3. captures (aucune API sur le port 8000 avant) : `.\scripts\recette.ps1 -Dossier docs\recette\comparaison-v5-fil2\haiku-fil-sans-format`
-  4. `Compress-Archive -Path web\e2e\captures\haiku-fil-sans-format -DestinationPath captures-v5-fil2.zip -Force`
-  5. `git add docs/recette/comparaison-v5-fil2` ; `git commit -m "Mini-mesure v5 au fil : Haiku sans format forcé"` ; `git push -u origin comparaison-v5-fil2`
-- Puis, dans le chat : validité (escalades réussies ?), durée voix, « Erreurs les plus fréquentes » → corrections automatiques de format à ajouter (liste blanche) et retouches du prompt ; caméra à 0,85 sur les captures.
+- **Mesure de contrôle par Redouane** (≈ 0,3 à 0,6 $ : Haiku au fil sur les 18 énoncés, escalade `sonnet-bas`), en PowerShell depuis la racine du dépôt (aucune API sur le port 8000 avant les captures) :
+  1. `git fetch` ; `git switch -c comparaison-v5-fil3 origin/main` (après la fusion de S08o)
+  2. `cd api` ; `uv run python -m app.scenario.cli comparer --fil --modeles haiku --budget 0.6 --sortie ..\docs\recette\comparaison-v5-fil3` ; `cd ..`
+  3. `.\scripts\recette.ps1 -Dossier docs\recette\comparaison-v5-fil3\haiku-fil-sans-format`
+  4. `Compress-Archive -Path web\e2e\captures\haiku-fil-sans-format -DestinationPath captures-v5-fil3.zip -Force`
+  5. `git add docs/recette/comparaison-v5-fil3` ; `git commit -m "Mesure de contrôle v5 au fil : Haiku après S08o"` ; `git push -u origin comparaison-v5-fil3`
+- Puis, dans le chat : validité, coût par leçon (escalades), attentes, durée voix (plans de 7 étapes ?), « Erreurs les plus fréquentes » restantes, corrections notées (`fixes`) ; captures (figures à origine déplacée).
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13) ; `cahier.blocks` et `data-block-bar` attendent les actions sur un élément (S13).
 
 ## Reste (voir `docs/PLAN.md`)

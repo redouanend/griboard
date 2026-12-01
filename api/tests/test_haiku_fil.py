@@ -17,10 +17,14 @@ from app.providers.anthropic_llm import AnthropicLLM
 from app.providers.errors import ProviderHTTPError, ProviderPrefillError
 from app.providers.llm import LLMRequest, request_for
 from app.providers.registry import get_registry
-from app.providers.simulated import ScriptedLLM, SimulatedLLM
+from app.providers.simulated import ScriptedLLM, SimulatedLLM, _long_enough
 from app.scenario.recette import with_fil
 from app.scenario.report import Problem
-from tests.test_generation import HAIKU, RAW, REQUEST, SONNET, dumps, limited
+from tests.test_generation import HAIKU, REQUEST, SONNET, dumps, limited
+from tests.test_generation import RAW as _RAW
+
+# S08o: au fil, a plan of at least 7 steps and steps of at least 3 beats (padded)
+RAW = _long_enough(copy.deepcopy(_RAW))
 
 
 class _NoPrefill(ScriptedLLM):

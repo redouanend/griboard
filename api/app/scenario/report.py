@@ -14,6 +14,7 @@ TYPES = (
     "tex",  # a formula outside the LaTeX whitelist, or malformed
     "calc",  # a number written in a text is not the computed value
     "answer",  # an expected answer is inconsistent
+    "length",  # au fil (S08o): a plan or a step too short
 )
 
 
