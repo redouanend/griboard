@@ -55,7 +55,7 @@ Le modèle n'écrit jamais de dessin directement : il écrit un **scénario** JS
 | Lire la photo / le PDF d'un exercice | Claude Sonnet (vision) | énoncé exact, formules comprises |
 | Lire les cours PDF de Mon examen | Claude Sonnet + prompt caching | documents longs relus sans les repayer |
 | Cadrer la demande | Claude Haiku | rapide, peu cher |
-| Écrire le scénario | Claude Haiku visé, Claude Sonnet en secours (choix après la mesure S08g) | le format cahier doit suffire à Haiku ; Sonnet en effort moyen reste la référence de qualité |
+| Écrire le scénario | Claude Haiku visé, Claude Sonnet en secours (choix après la mesure S08h) | le format cahier doit suffire à Haiku ; Sonnet en effort moyen reste la référence de qualité |
 | Échanges pendant la leçon | Claude Haiku | 1 à 2 s par tour |
 | « Explique-moi autrement » | Claude Sonnet | autre angle |
 | Recalculer les réponses chiffrées | code (SymPy) | ne se trompe pas |
@@ -69,7 +69,7 @@ FR et EN dès le lancement ; changement possible en cours de leçon. En françai
 
 ## Coûts et crédits
 
-> **En révision (bloc D2, 01/12/2026).** Objectif : la même offre qu'ahaboard (≈ 8 h par semaine, usage raisonnable) **moins chère qu'eux** (12,99 €/sem., 68,99 €/trim., 145,99 €/an). Montants et forme (heures par semaine ou crédits) fixés après la mesure de Haiku en cahier (S08g) et le test des voix (S11). Repères du 01/12/2026 : génération ≈ 0,003 $/min visée avec Haiku (≈ 0,03 $/min avec Sonnet) ; voix Gemini ≈ 0,011 $/min si elle parle 40 % du temps, ≈ 0,02 $/min à 75–80 % comme ahaboard. Un élève qui utilise 100 % de son temps à 9,99 € reste rentable avec Haiku et une voix bon marché (≈ +1,90 € sans TVA, ≈ +0,55 € avec TVA), pas avec la voix Gemini. La suite de cette section est l'ancienne proposition (29/11/2026).
+> **En révision (bloc D2, 01/12/2026).** Objectif : la même offre qu'ahaboard (≈ 8 h par semaine, usage raisonnable) **moins chère qu'eux** (12,99 €/sem., 68,99 €/trim., 145,99 €/an). Montants et forme (heures par semaine ou crédits) fixés après la mesure de Haiku en cahier (S08h) et le test des voix (S11). Repères du 01/12/2026 : génération ≈ 0,003 $/min visée avec Haiku (≈ 0,03 $/min avec Sonnet) ; voix Gemini ≈ 0,011 $/min si elle parle 40 % du temps, ≈ 0,02 $/min à 75–80 % comme ahaboard. Un élève qui utilise 100 % de son temps à 9,99 € reste rentable avec Haiku et une voix bon marché (≈ +1,90 € sans TVA, ≈ +0,55 € avec TVA), pas avec la voix Gemini. La suite de cette section est l'ancienne proposition (29/11/2026).
 
 **À mesurer en S15.** Leviers : Haiku pour les échanges, voix du navigateur pour les relances, réutilisation d'une leçon déjà faite (surtout Une notion ; Mon exercice si énoncé identique ; jamais Mon examen).
 
