@@ -64,3 +64,10 @@ Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers
 - [ ] Vérifier (avec un avocat ou un expert-comptable) qu'on peut lancer ce produit **dans la micro-entreprise Carrieretudes**, avec un **avenant à l'accord de cofondateurs, signé par Emilie et Lo**, qui dit qu'ils n'ont aucune part ni promesse sur ce produit. Objectif : ne pas créer de nouvelle structure.
 - [ ] Demander au médiateur de la consommation de Carrieretudes si son adhésion peut couvrir ce deuxième site (souvent possible pour la même entreprise) ; sinon, en prendre un.
 - [ ] Vérifier que le chiffre d'affaires des deux produits réunis reste sous le plafond de la micro-entreprise.
+
+## Avant S11 — Voix (échantillons, 2 $ au plus)
+
+- [ ] Google Cloud, projet `griboard` : activer l'API **Cloud Text-to-Speech** ; créer une clé API restreinte à cette API ; la mettre dans `.env` (`GOOGLE_TTS_API_KEY=`).
+- [ ] **Speechify** : compte API, clé dans `.env` (`SPEECHIFY_API_KEY=`), limite de dépense si possible.
+- [ ] **Inworld** : compte API, clé dans `.env` (`INWORLD_API_KEY=`), limite de dépense si possible.
+- [ ] Vérifier pour chacun la politique de données (pas d'entraînement sur nos textes) et l'âge minimal des conditions (décision déjà prise : on teste quand même, fournisseurs remplaçables).
