@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 01/12/2026, **S08f2 faite** : caméra « comme un prof » (figures fixes, la caméra va les voir puis revient au texte ; glissement ou rangée côte à côte seulement pour une évolution simultanée ; un temps d'avance ; « Suivez-moi » seulement après un geste). Prochaines étapes : **prompt v5** (mode cahier) dans le chat, puis **S08g** (style du cahier et mise en valeur), puis **S08h** (branchement et mesure de Haiku)._
+_Dernière mise à jour : 01/12/2026, **S08g faite** : style du cahier (papier clair toujours, Caveat par défaut, encre foncée, gras) et mise en valeur au feutre (`circle`, `underline`, `mark`, `box`, `tick`). Prochaines étapes : **prompt v5** (mode cahier) dans le chat, puis **S08h** (branchement et mesure de Haiku)._
 
 
 
@@ -170,6 +170,20 @@ _Dernière mise à jour : 01/12/2026, **S08f2 faite** : caméra « comme un prof
   - Cause probable de l'écran vide et du « Suivez-moi » de la vidéo : non reproduite ici (la caméra est sur le premier bloc dès le départ, test ajouté) ; seul chemin trouvé sans vrai geste : un `pointerup` au doigt perdu (bouton de départ qui disparaît), maintenant sans effet.
   - Tests : **465 pytest** (`tests/test_follow.py` réécrit : 26 tests), **206 Vitest** (déplacement réduit, `look` ×2), Playwright `lecon-cahier` 9/9 (chaque temps : figure regardée ou bloc + figures qui évoluent **entiers** dans la vue, pas de « Suivez-moi » ; départ), `lecon-exemples` 12/12, `lecon-cone` 4/4. Captures `web/e2e/captures/prof-depart`, `prof-robinet`, `prof-regarde`, `prof-conclusion.png` regardées.
 
+- **S08g — Style du cahier et mise en valeur** (format : `docs/SCENARIO.md`, « Gras et mises en valeur » ; lecteur : `docs/LECTEUR.md`, « Style du cahier et mises en valeur ») :
+  - API : `bold` sur `text`, `list`, `section` (titres en gras par défaut), `**…**` dans un texte ; mesure du gras (graisse 700 de Caveat et Lexend, gras simulé +4 % pour Shadows et Kalam, `metrics.BOLD_FAKE`) ; lignes résolues où chaque mot ferme son gras.
+  - Actions `circle`, `underline`, `mark`, `box`, `tick` (`models.Mark`, `marks.py`) : élément, `moteur.partie` (pièces réunies, champ `pieces` posé par le code) ou morceau de texte / d'item (`text`, `nth`) ; refus clairs (cible inconnue ou effacée, morceau introuvable, `nth` trop grand, morceau qui coupe une formule ou une valeur, `box` sur un dessin ou avec `text`, `text` sur un dessin) ; erreur `mark` si elle sort de sa figure ou de sa colonne (12 px de tolérance), jamais comptée comme chevauchement. Sortie `layout.marks` (pièces par ligne, `spans`, `in`). Poids : 0,6 / 0,5 / 0,6 / 0,7 / 0,3. La caméra et `follow` traitent une mise en valeur comme `highlight`. Index du prompt : `circle|underline|mark|box|tick {id, text?, nth?, color?}`, `bold?`.
+  - Lecteur : tableau toujours #FAFAF7 en leçon (réglage « Tableau sombre »), interface selon l'appareil ; Caveat par défaut (ancien défaut migré, `SETTINGS_VERSION` 2) ; encre #2B2B2B ; gras 700 ou simulé étiré (`textLength`) ; `marks.ts` : ellipse qui ne se referme pas, soulignement penché, fluo sous le texte, encadré, coche, tracés à la vitesse de la voix, gardés jusqu'à l'effacement de la cible ; morceaux remesurés avec la police choisie.
+  - Caméra (suite de S08f) : 60 px gardés au-dessus du bloc écrit quand il tient avec eux (`VIEW_TOP_ROOM`), comptés dans le zoom d'une vue d'ensemble ; la règle « animation texte + figures = vue d'ensemble » ne change pas.
+  - `cone-cahier` : gras (« conique », « Cherché »), dh/dt entouré, « elle diminue » au fluo, r/h souligné, ✓ après la solution, résultat encadré ; valide sans correction.
+  - Tests : **491 pytest** (26 nouveaux, `tests/test_marks.py`), **218 Vitest** (12 nouveaux, `marks.test.ts`), Playwright `lecon-cahier` 10/10, `lecon-cone` 4/4, `lecon-exemples` 12/12, `lecteur` 25/25. Captures `web/e2e/captures/style-entoure`, `style-fluo`, `style-encadre`, `cahier-plein.png` regardées.
+
+## Reste de S08g
+- Les mises en valeur sont dessinées seulement quand leur cible est dans la zone rendue (vue ± un écran) : normal en lecture, mais une capture pleine hauteur ne les montre que si l'élève est passé par là.
+- Le navigateur remesure les morceaux de texte avec la police choisie mais ne signale pas d'écart avec la boîte de l'API (`check.ts` ne compare que les textes).
+- Coche au bout d'une ligne de la colonne : si la ligne fait presque toute la largeur, la coche sort de la colonne (erreur `mark`, pas de correction automatique).
+- Une mise en valeur sur un dessin qui bouge ensuite (animation) reste où elle a été tracée.
+
 ## Reste de S08f2
 - `look` jamais déclenché sur `cone-cahier` (tout tient à 0,7) : à juger sur des leçons générées avec le prompt v5 ; si le temps d'avant est court (< 4 s), la figure n'est montrée que brièvement.
 - La première place d'une figure qui a bougé reste vide (section 2 de `cone-cahier` : la place du cône et du graphe), comme en S08f.
@@ -260,7 +274,7 @@ _Dernière mise à jour : 01/12/2026, **S08f2 faite** : caméra « comme un prof
 
 ## Prochaine session
 - **Prompt v5** (mode cahier), dans le chat, à partir de `cone-cahier` et de la section « Mode cahier » (fiches dans la colonne figures, `in` seulement en cahier ; la figure qui suit et la caméra ne demandent rien au modèle).
-- **S08g** : style du cahier et mise en valeur (papier clair, Caveat et gras, `circle`, `underline`, `mark`, `box`, `tick`).
+- (S08g faite.) Le prompt v5 peut citer le gras (`**…**`, titres déjà en gras) et les mises en valeur (section « Gras et mises en valeur » de `docs/SCENARIO.md`).
 - Puis **S08h** : branchement du lecteur sur le flux de génération et mesure de Haiku avec le prompt v5.
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13) ; `cahier.blocks` et `data-block-bar` attendent les actions sur un élément (S13) ; `ready` / `pendingFigures` attendent le branchement de `/generation/lecon`.
 
@@ -272,6 +286,7 @@ _Dernière mise à jour : 01/12/2026, **S08f2 faite** : caméra « comme un prof
 - Le validateur place un texte ancré avec les valeurs « statiques » (départ + `set`) ; le lecteur le déplace ensuite avec son ancre. Si un texte est dessiné pendant qu'une variable bouge, sa boîte prévue part de ces valeurs statiques (pas de cas dans les exemples).
 
 ## À décider
+- **Style S08g, à juger à l'œil** sur `/lecon/cone-cahier` : encre **#2B2B2B** (`INK.light`) ; feutre des mises en valeur **#D2553F**, **3,2 px** (`MARK_INK`, `MARK_WIDTH`) ; ellipse 10 × 6 px autour de la cible ; fluo **#FFE14D** à **0,55** (`FLUO`) ; gras simulé de Shadows et Kalam (contour 3,5 %) ; Caveat par défaut.
 - **Caméra S08f, à juger à l'œil** sur `/lecon/cone-cahier` : zoom avant au plus **1,4** (`VIEW_ZOOM_MAX`), dézoom au plus **0,7** (`VIEW_ZOOM_OUT`), recul de fin de section **0,9 à 0,7** pendant **1,5 s** (`SECTION_ZOOM`, `STEP_BACK`), anticipation **0,6 s** (`LEAD`), glissement **0,6 s** (`GLIDE_S`).
 - Prompt v1 : exemples en annexe (`cone` + `probas`, ≈ 4 600 jetons) ; palette par rôle proposée (eau #1A77B2, inconnue #8E44AD, secondaire #5D6D7E…) ; « arrêts » `guide` = une question une étape sur deux au moins, `explique` = 2 à 4 questions.
 - Recette : quel mode d'arrêts pour les énoncés « Mon exercice » (le n° 1 a été écrit en `explique`, 3 questions).

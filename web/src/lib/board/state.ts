@@ -1,6 +1,6 @@
 // What the board shows at a moment of the lesson: a pure function of the position.
 import { evaluate, type Env } from "@/lib/scenario/expr";
-import type { Draw, Header, Question, Scenario } from "@/lib/scenario/types";
+import type { Draw, Header, Mark, Question, Scenario } from "@/lib/scenario/types";
 
 import { isPlayed, type Segment } from "./timing";
 import { buildTracks, isMoving, lessonTime, valuesAt, type Tracks } from "./vars";
@@ -21,6 +21,21 @@ export interface ElState {
   strike: number; // 0..1: struck through so far (cahier)
 }
 
+/** A felt-pen mark (S08g): traced while its sentence is said, it stays until its target goes. */
+export interface MarkState {
+  key: string; // markKey(act): its entry in layout.marks
+  act: Mark;
+  target: string; // the element it is on (the first piece of an engine part)
+  p: number; // 0..1: traced so far
+}
+
+/** Key of a mark in the resolved layout (api/app/scenario/marks.py, mark_key). */
+export function markKey(act: Mark): string {
+  return `${act.do}|${act.id}|${act.text ?? ""}|${act.nth ?? 1}`;
+}
+
+export const MARK_KINDS = new Set(["circle", "underline", "mark", "box", "tick"]);
+
 export interface BoardState {
   board: number; // index of the board shown
   seg: number;
@@ -30,6 +45,7 @@ export interface BoardState {
   env: Env; // constants, variables and defs
   moving: boolean; // a variable is changing at this instant
   els: ElState[]; // visible on the shown board, in drawing order
+  marks: MarkState[]; // on the elements shown, in tracing order
 }
 
 export interface Position {
@@ -97,6 +113,7 @@ export function stateAt(
   let order = 0;
   let lastStep = -1;
   const sections = new Map<string, number>(); // step id -> sections written so far
+  const marks = new Map<string, MarkState>();
   for (let i = 0; i <= pos.seg && i < lesson.length; i++) {
     const seg = lesson[i];
     if (!isPlayed(seg, shown)) continue;
@@ -191,6 +208,16 @@ export function stateAt(
           if (e) e.hl = { color: act.color ?? null, p };
           break;
         }
+        case "circle":
+        case "underline":
+        case "mark":
+        case "box":
+        case "tick": {
+          const key = markKey(act);
+          marks.delete(key); // traced again: on top
+          marks.set(key, { key, act, target: act.pieces?.[0] ?? act.id, p });
+          break;
+        }
         default:
           break; // point (Gribou, S14); set, animate and clock: vars.ts
       }
@@ -207,5 +234,7 @@ export function stateAt(
     env: headerEnv(scenario.header, values),
     moving: isMoving(tracks, time),
     els: [...els.values()].filter((e) => e.board === board).sort((a, b) => a.order - b.order),
+    // a mark goes with its target (erased, or its figure erased)
+    marks: [...marks.values()].filter((m) => els.get(m.target)?.board === board),
   };
 }

@@ -12,7 +12,8 @@ export interface Settings {
   stepMode: boolean; // each beat waits for "Suivant"
   sound: boolean; // felt-pen noise while drawing
   rough: number; // hand-drawn intensity, 0..1.5
-  theme: ThemeSetting;
+  theme: ThemeSetting; // the interface (the board stays light paper, S08g)
+  darkBoard: boolean; // "Tableau sombre": a dark board (the contrast checks of dark mode)
   thumbnails: boolean; // previous boards shown in the corner
 }
 
@@ -24,10 +25,13 @@ export const DEFAULT_SETTINGS: Settings = {
   sound: true,
   rough: 1,
   theme: "auto",
+  darkBoard: false,
   thumbnails: true,
 };
 
 export const SETTINGS_KEY = "griboard.reglages";
+export const SETTINGS_VERSION = 2; // S08g: Caveat by default, light board
+const OLD_DEFAULT_FONT = "ShadowsIntoLightTwo";
 
 /** Keep only the valid fields of `raw` over the defaults. */
 export function sanitizeSettings(raw: unknown): Settings {
@@ -35,8 +39,10 @@ export function sanitizeSettings(raw: unknown): Settings {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
   const r = raw as Record<string, unknown>;
   if (typeof r.font === "string" && FONTS.some((f) => f.key === r.font)) out.font = r.font;
+  // S08g: Caveat became the default; a font kept from before (the old default) follows it
+  if (r.v !== SETTINGS_VERSION && r.font === OLD_DEFAULT_FONT) out.font = DEFAULT_FONT.key;
   if (typeof r.speed === "number" && SPEEDS.includes(r.speed)) out.speed = r.speed;
-  for (const k of ["subtitles", "stepMode", "sound", "thumbnails"] as const) {
+  for (const k of ["subtitles", "stepMode", "sound", "thumbnails", "darkBoard"] as const) {
     if (typeof r[k] === "boolean") out[k] = r[k] as boolean;
   }
   if (typeof r.rough === "number" && Number.isFinite(r.rough) && r.rough >= 0 && r.rough <= 1.5) out.rough = r.rough;
@@ -57,7 +63,7 @@ export function loadSettings(store: Store | null | undefined): Settings {
 
 export function saveSettings(store: Store | null | undefined, s: Settings): void {
   try {
-    store?.setItem(SETTINGS_KEY, JSON.stringify(s));
+    store?.setItem(SETTINGS_KEY, JSON.stringify({ ...s, v: SETTINGS_VERSION }));
   } catch {
     // storage full or refused: the settings only last for this visit
   }

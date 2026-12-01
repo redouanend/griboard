@@ -131,13 +131,15 @@ class _Written(_Ink):
 
 
 class Text(_Written):
-    """Handwritten text; inline LaTeX between $...$; {{expr}} shows a live value."""
+    """Handwritten text; inline LaTeX between $...$; {{expr}} shows a live value; **...** writes
+    a few words in bold; `bold` writes the whole text in bold."""
 
     type: Literal["text"]
     id: Id
     text: _text(300)
     at: Place | None = None  # none: next block of the text column (cahier)
     size: Size = "m"
+    bold: bool = False
 
 
 class Math(_Written):
@@ -157,6 +159,7 @@ class ListEl(_Written):
     at: Place | None = None  # none: next block of the text column (cahier)
     ordered: bool = False
     size: Size = "m"
+    bold: bool = False
 
 
 # --- Drawings (free coordinates) -----------------------------------------------------
@@ -875,6 +878,7 @@ class Section(_Model):
 
     do: Literal["section"]
     title: _text(80)
+    bold: bool = True
 
 
 class Strike(_Model):
@@ -884,8 +888,40 @@ class Strike(_Model):
     ids: list[Id] = Field(min_length=1, max_length=12)
 
 
+MARK_KINDS = ("circle", "underline", "mark", "box", "tick")
+
+
+class Mark(_Model):
+    """Felt-pen emphasis traced while the sentence is said, that stays on the board (until the
+    target is erased), like on a teacher's copy (S08g):
+    circle (hand-drawn ellipse), underline, mark (fluo highlighter under the target), box
+    (frame around a block of text), tick (a check mark at the end of the line).
+
+    id: an element or an engine part ("<engine>.<part>"); text: a piece of a text or a list
+    item (its `nth` occurrence, 1 by default) instead of the whole element (not for box).
+    """
+
+    do: Literal["circle", "underline", "mark", "box", "tick"]
+    id: Id | PartRef
+    text: _text(120) | None = None
+    nth: int = Field(1, ge=1, le=20)
+    color: Color | None = None
+    # set by the code: the pieces of an engine part ("<engine>.<part>")
+    pieces: list[Id] | None = Field(None, max_length=EXPANDED_MAX)
+
+
 Action = Annotated[
-    Draw | Reveal | Erase | Highlight | PointAt | Animate | Clock | SetVar | Section | Strike,
+    Draw
+    | Reveal
+    | Erase
+    | Highlight
+    | PointAt
+    | Animate
+    | Clock
+    | SetVar
+    | Section
+    | Strike
+    | Mark,
     Field(discriminator="do"),
 ]
 

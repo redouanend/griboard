@@ -29,7 +29,7 @@
           "say": "On a un réservoir en forme de cône, pointe en bas, qu'on remplit d'eau.",
           "do": [
             {"do": "section", "title": "1. Le réservoir"},
-            {"do": "draw", "el": {"type": "text", "id": "t_cone", "text": "Un réservoir conique, pointe en bas, se remplit d'eau."}},
+            {"do": "draw", "el": {"type": "text", "id": "t_cone", "text": "Un réservoir **conique**, pointe en bas, se remplit d'eau."}},
             {"do": "draw", "el": {"type": "figure", "id": "cone", "w": 600, "h": 560, "with": "t_cone", "items": [
               {"type": "ellipse", "id": "rim", "cx": 260, "cy": 140, "rx": 160, "ry": 24, "color": "#34495E"},
               {"type": "line", "id": "cone_l", "x1": 100, "y1": 140, "x2": 260, "y2": 540, "color": "#34495E"},
@@ -52,7 +52,8 @@
           "do": [
             {"do": "draw", "el": {"type": "use", "id": "tap", "in": "cone", "symbol": "lib:robinet", "x": 260, "y": 66}},
             {"do": "draw", "el": {"type": "text", "id": "rate_lbl", "in": "cone", "text": "2 ft³/min", "at": {"near": "tap", "side": "left"}, "size": "s", "color": "#1A77B2"}},
-            {"do": "draw", "el": {"type": "text", "id": "t_goal", "text": "Débit : 2 ft³/min. Cherché : $\\frac{dh}{dt}$ quand $h = 5$ ft."}}
+            {"do": "draw", "el": {"type": "text", "id": "t_goal", "text": "Débit : 2 ft³/min. **Cherché** : $\\frac{dh}{dt}$ quand $h = 5$ ft."}},
+            {"do": "circle", "id": "t_goal", "text": "$\\frac{dh}{dt}$"}
           ]
         }
       ],
@@ -149,7 +150,8 @@
             "do": [
               {"do": "highlight", "id": "h_curve"},
               {"do": "strike", "ids": ["t_guess"]},
-              {"do": "draw", "el": {"type": "text", "id": "t_slower", "text": "Non : elle diminue, la courbe s'aplatit."}}
+              {"do": "draw", "el": {"type": "text", "id": "t_slower", "text": "Non : elle diminue, la courbe s'aplatit."}},
+              {"do": "mark", "id": "t_slower", "text": "elle diminue"}
             ]
           }
         ]
@@ -170,7 +172,8 @@
           "say": "La surface de l'eau et le bord du cône forment des triangles semblables : r sur h égale quatre sur dix.",
           "do": [
             {"do": "erase", "ids": ["fast_slow"]},
-            {"do": "draw", "el": {"type": "math", "id": "f_ratio", "tex": "\\frac{r}{h} = \\frac{4}{10} \\;\\Rightarrow\\; r = \\frac{2}{5}h"}}
+            {"do": "draw", "el": {"type": "math", "id": "f_ratio", "tex": "\\frac{r}{h} = \\frac{4}{10} \\;\\Rightarrow\\; r = \\frac{2}{5}h"}},
+            {"do": "underline", "id": "f_ratio"}
           ]
         }
       ]
@@ -218,7 +221,8 @@
           },
           {
             "say": "Donc dh sur dt vaut un sur deux pi, environ zéro virgule seize pied par minute.",
-            "do": [{"do": "draw", "el": {"type": "math", "id": "f_sol", "tex": "\\frac{dh}{dt} = \\frac{1}{2\\pi} \\approx 0{,}16 \\text{ ft/min}", "color": "#008343", "role": "result", "checks": [{"expr": "1 / (2 * pi)", "value": 0.16, "tol": 0.005}]}}]
+            "do": [{"do": "draw", "el": {"type": "math", "id": "f_sol", "tex": "\\frac{dh}{dt} = \\frac{1}{2\\pi} \\approx 0{,}16 \\text{ ft/min}", "color": "#008343", "role": "result", "checks": [{"expr": "1 / (2 * pi)", "value": 0.16, "tol": 0.005}]}},
+              {"do": "tick", "id": "f_sol"}]
           }
         ]
       }
@@ -231,7 +235,8 @@
           "say": "Le résultat : un sur deux pi, environ zéro virgule seize pied par minute.",
           "do": [
             {"do": "section", "title": "5. Conclusion"},
-            {"do": "draw", "el": {"type": "math", "id": "f_result", "tex": "\\frac{dh}{dt}\\Big|_{h=5} = \\frac{1}{2\\pi} \\approx 0{,}16 \\text{ ft/min}", "color": "#008343", "role": "result", "checks": [{"expr": "1 / (2 * pi)", "value": 0.16, "tol": 0.005}]}}
+            {"do": "draw", "el": {"type": "math", "id": "f_result", "tex": "\\frac{dh}{dt}\\Big|_{h=5} = \\frac{1}{2\\pi} \\approx 0{,}16 \\text{ ft/min}", "color": "#008343", "role": "result", "checks": [{"expr": "1 / (2 * pi)", "value": 0.16, "tol": 0.005}]}},
+            {"do": "box", "id": "f_result"}
           ]
         },
         {

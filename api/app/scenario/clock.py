@@ -15,7 +15,19 @@ Rules (docs/LECTEUR.md):
 import re
 from dataclasses import dataclass, field
 
-from .models import Animate, Beat, Clock, Draw, Erase, Highlight, Scenario, Section, SetVar, Strike
+from .models import (
+    Animate,
+    Beat,
+    Clock,
+    Draw,
+    Erase,
+    Highlight,
+    Mark,
+    Scenario,
+    Section,
+    SetVar,
+    Strike,
+)
 
 READING_CPS = 15.0
 MIN_BEAT = 1.5
@@ -64,7 +76,13 @@ def action_weight(act) -> float:
         return max(1.0, _js_len(act.title) / 24)
     if isinstance(act, Strike):
         return 0.5
+    if isinstance(act, Mark):  # felt-pen emphasis (S08g): a quick gesture, a tick quicker
+        return MARK_WEIGHTS[act.do]
     return 0.0  # point, animate, clock, set
+
+
+# Weights of the felt-pen marks (web/src/lib/board/timing.ts, markWeights)
+MARK_WEIGHTS = {"circle": 0.6, "underline": 0.5, "mark": 0.6, "box": 0.7, "tick": 0.3}
 
 
 def _figure_of(act) -> str | None:

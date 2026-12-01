@@ -79,6 +79,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay }: Less
   const compact = useMedia("(max-height: 500px)"); // phone in landscape
   const portrait = useMedia("(orientation: portrait) and (max-width: 600px), (orientation: portrait) and (pointer: coarse) and (max-width: 1024px)");
   const theme: Theme = settings.theme === "auto" ? (deviceDark ? "dark" : "light") : settings.theme;
+  // the board stays light paper whatever the device (S08g), unless "Tableau sombre"
+  const boardTheme: Theme = settings.darkBoard ? "dark" : "light";
   const font = FONTS.find((f) => f.key === settings.font) ?? DEFAULT_FONT;
 
   // Player.
@@ -443,7 +445,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay }: Less
           onPointerUp={cahier ? () => { drag.current = null; } : undefined}
           onPointerCancel={cahier ? () => { drag.current = null; } : undefined}
           style={cahier ? { touchAction: "none" } : undefined}>
-          <Board prepared={prepared} state={shownState} theme={theme} font={font} rough={settings.rough}
+          <Board prepared={prepared} state={shownState} theme={boardTheme} font={font} rough={settings.rough}
             openNotes={p.openNotes} onToggleNote={p.toggleNote} onChoice={p.onChoice} choices={p.choices}
             shifts={p.shifts} onShift={p.onShift} probe={p.probe} camera={cahier ? camera : undefined}
             pendingFigures={pendingFigures} figureMoves={cahier ? moves : undefined} reduced={reduced} />
@@ -466,7 +468,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay }: Less
           {/* the old board shrinks into the corner */}
           {stack.shrinking !== null && snapshots.has(stack.shrinking) && (
             <div className="board-shrink" onAnimationEnd={() => dispatch({ type: "shrunk" })} aria-hidden="true">
-              <Board prepared={prepared} state={snapshots.get(stack.shrinking)!} theme={theme} font={font} rough={settings.rough}
+              <Board prepared={prepared} state={snapshots.get(stack.shrinking)!} theme={boardTheme} font={font} rough={settings.rough}
                 openNotes={new Set()} shifts={p.shifts} />
             </div>
           )}
@@ -477,7 +479,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay }: Less
                 <button className="stack-top" onClick={() => dispatch({ type: "toggle" })}
                   aria-label={`Anciens tableaux (${pastBoards.length}) : dérouler`} aria-expanded={false}>
                   {pastBoards.slice(1, 3).map((b, k) => <span key={b} className="stack-shadow" style={{ transform: `translate(${(k + 1) * 5}px, ${(k + 1) * 5}px)` }} />)}
-                  <span className="thumb"><Board prepared={prepared} state={snapshots.get(pastBoards[0])!} theme={theme} font={font}
+                  <span className="thumb"><Board prepared={prepared} state={snapshots.get(pastBoards[0])!} theme={boardTheme} font={font}
                     rough={settings.rough} openNotes={new Set()} shifts={p.shifts} /></span>
                   {pastBoards.length > 1 && <span className="stack-count">{pastBoards.length}</span>}
                 </button>
@@ -486,7 +488,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay }: Less
                   {pastBoards.map((b) => (
                     <button key={b} role="listitem" className="thumb-btn" data-thumb={b} onClick={() => openBoard(b)}
                       aria-label={`Rouvrir le tableau ${b + 1}`}>
-                      <span className="thumb"><Board prepared={prepared} state={snapshots.get(b)!} theme={theme} font={font}
+                      <span className="thumb"><Board prepared={prepared} state={snapshots.get(b)!} theme={boardTheme} font={font}
                         rough={settings.rough} openNotes={new Set()} shifts={p.shifts} /></span>
                       <span className="thumb-label">Tableau {b + 1}</span>
                     </button>
@@ -505,7 +507,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay }: Less
 
           {stack.opened !== null && snapshots.has(stack.opened) && (
             <div className="board-opened" role="dialog" aria-label={`Tableau ${stack.opened + 1}`}>
-              <Board prepared={prepared} state={snapshots.get(stack.opened)!} theme={theme} font={font} rough={settings.rough}
+              <Board prepared={prepared} state={snapshots.get(stack.opened)!} theme={boardTheme} font={font} rough={settings.rough}
                 openNotes={new Set()} shifts={p.shifts} />
               <button className="close-btn" onClick={closeBoard} aria-label="Rétracter le tableau" title="Rétracter">×</button>
             </div>
@@ -642,7 +644,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay }: Less
 
       {fullNotebook && cahier && (
         <div className="cahier-full" data-testid="cahier-full">
-          <Board prepared={prepared} state={shownState} theme={theme} font={font} rough={settings.rough}
+          <Board prepared={prepared} state={shownState} theme={boardTheme} font={font} rough={settings.rough}
             openNotes={new Set()} shifts={p.shifts} />
         </div>
       )}
@@ -705,6 +707,7 @@ function SettingsPanel({ settings, set, onClose }: { settings: Settings; set: <K
           <option value="dark">Sombre</option>
         </select>
       </label>
+      <label className="check"><input type="checkbox" checked={settings.darkBoard} onChange={(e) => set("darkBoard", e.target.checked)} /> Tableau sombre</label>
       <label className="check"><input type="checkbox" checked={settings.subtitles} onChange={(e) => set("subtitles", e.target.checked)} /> Sous-titres</label>
       <label className="check"><input type="checkbox" checked={settings.stepMode} onChange={(e) => set("stepMode", e.target.checked)} /> Pas à pas (chaque phrase attend « Suivant »)</label>
       <label className="check"><input type="checkbox" checked={settings.sound} onChange={(e) => set("sound", e.target.checked)} /> Bruit du feutre</label>

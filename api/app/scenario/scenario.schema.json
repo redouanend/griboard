@@ -594,15 +594,20 @@
             "discriminator": {
               "mapping": {
                 "animate": "#/$defs/Animate",
+                "box": "#/$defs/Mark",
+                "circle": "#/$defs/Mark",
                 "clock": "#/$defs/Clock",
                 "draw": "#/$defs/Draw",
                 "erase": "#/$defs/Erase",
                 "highlight": "#/$defs/Highlight",
+                "mark": "#/$defs/Mark",
                 "point": "#/$defs/PointAt",
                 "reveal": "#/$defs/Reveal",
                 "section": "#/$defs/Section",
                 "set": "#/$defs/SetVar",
-                "strike": "#/$defs/Strike"
+                "strike": "#/$defs/Strike",
+                "tick": "#/$defs/Mark",
+                "underline": "#/$defs/Mark"
               },
               "propertyName": "do"
             },
@@ -636,6 +641,9 @@
               },
               {
                 "$ref": "#/$defs/Strike"
+              },
+              {
+                "$ref": "#/$defs/Mark"
               }
             ]
           },
@@ -3476,6 +3484,10 @@
             "xl"
           ],
           "type": "string"
+        },
+        "bold": {
+          "default": false,
+          "type": "boolean"
         }
       },
       "required": [
@@ -3484,6 +3496,87 @@
         "items"
       ],
       "title": "ListEl",
+      "type": "object"
+    },
+    "Mark": {
+      "additionalProperties": false,
+      "description": "Felt-pen emphasis traced while the sentence is said, that stays on the board (until the\ntarget is erased), like on a teacher's copy (S08g):\ncircle (hand-drawn ellipse), underline, mark (fluo highlighter under the target), box\n(frame around a block of text), tick (a check mark at the end of the line).\n\nid: an element or an engine part (\"<engine>.<part>\"); text: a piece of a text or a list\nitem (its `nth` occurrence, 1 by default) instead of the whole element (not for box).",
+      "properties": {
+        "do": {
+          "enum": [
+            "circle",
+            "underline",
+            "mark",
+            "box",
+            "tick"
+          ],
+          "type": "string"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}\\.[a-z][a-z0-9_]{0,23}$",
+              "type": "string"
+            }
+          ]
+        },
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "nth": {
+          "default": 1,
+          "maximum": 20,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "pieces": {
+          "anyOf": [
+            {
+              "items": {
+                "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                "type": "string"
+              },
+              "maxItems": 400,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "do",
+        "id"
+      ],
+      "title": "Mark",
       "type": "object"
     },
     "Math": {
@@ -4567,6 +4660,10 @@
           "maxLength": 80,
           "minLength": 1,
           "type": "string"
+        },
+        "bold": {
+          "default": true,
+          "type": "boolean"
         }
       },
       "required": [
@@ -4990,7 +5087,7 @@
     },
     "Text": {
       "additionalProperties": false,
-      "description": "Handwritten text; inline LaTeX between $...$; {{expr}} shows a live value.",
+      "description": "Handwritten text; inline LaTeX between $...$; {{expr}} shows a live value; **...** writes\na few words in bold; `bold` writes the whole text in bold.",
       "properties": {
         "color": {
           "anyOf": [
@@ -5086,6 +5183,10 @@
             "xl"
           ],
           "type": "string"
+        },
+        "bold": {
+          "default": false,
+          "type": "boolean"
         }
       },
       "required": [

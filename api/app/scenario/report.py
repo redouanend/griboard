@@ -9,6 +9,7 @@ TYPES = (
     "reserved",
     "overlap",
     "zone_overflow",
+    "mark",  # a felt-pen mark (circle, underline, mark, box, tick) leaves its figure or column
     "contrast",  # a color is too light on the light board
     "tex",  # a formula outside the LaTeX whitelist, or malformed
     "calc",  # a number written in a text is not the computed value

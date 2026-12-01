@@ -60,10 +60,13 @@ from .layout import (
     shows,
     zoom_view,
 )
+from .marks import as_json as mark_json
+from .marks import mark_key
 from .metrics import (
     SIZES_PX,
     _token_height,
     _token_width,
+    bold_words,
     glue,
     line_height,
     plain_width,
@@ -74,6 +77,7 @@ from .models import (
     Draw,
     Header,
     Highlight,
+    Mark,
     PointAt,
     Question,
     Scenario,
@@ -133,20 +137,23 @@ def _words(text: str) -> list[str]:
         i += 1
     if cur:
         words.append("".join(cur))
-    return glue(words)
+    return bold_words(glue(words))
 
 
-def wrap(text: str, px: float, max_w: float | None, live) -> list[dict[str, Any]]:
+def wrap(
+    text: str, px: float, max_w: float | None, live, bold: bool = False
+) -> list[dict[str, Any]]:
     """Lines of a text as metrics.measure_text wraps it once its {{expr}} are at their widest.
 
-    Each line: {"text" (original words, placeholders kept), "y" (offset), "h", "w"}.
+    Each line: {"text" (original words, placeholders kept; every word closes its bold marks
+    "**...**"), "y" (offset), "h", "w"}.
     """
     words = _words(text) or [""]
     space = plain_width(" ", px)
     lines: list[list[str]] = [[]]
     widths = [0.0]
     for word in words:
-        ww = _token_width(live(word), px)
+        ww = _token_width(live(word), px, bold)
         extra = ww + (space if lines[-1] else 0)
         if max_w is not None and lines[-1] and widths[-1] + extra > max_w:
             lines.append([word])
@@ -256,6 +263,9 @@ class _Resolver:
             if d.id in self.p.tl.sections and d.id in els:
                 els[d.id]["section"] = self.p.tl.sections[d.id]
         out = {"boards": boards, "els": els}
+        marks = self._marks()
+        if marks:
+            out["marks"] = marks
         if self.p.cahier:
             out["cahier"] = {
                 "height": round(self.p.height, 2),
@@ -267,6 +277,17 @@ class _Resolver:
                 "camera": self._camera(),
                 "blocks": self._blocks(els),
             }
+        return out
+
+    def _marks(self) -> dict[str, Any]:
+        """Felt-pen marks (S08g), keyed by marks.mark_key: {"kind", "pieces", "in"?, "spans"?}."""
+        out: dict[str, Any] = {}
+        for i, label, actions in beat_labels(self.s):
+            for act in actions:
+                if isinstance(act, Mark) and mark_key(act) not in out:
+                    lay = self.p.mark_layout(act, i, label)
+                    if lay is not None:
+                        out[mark_key(act)] = mark_json(act.do, lay)
         return out
 
     def _blocks(self, els: dict[str, Any]) -> list[dict[str, Any]]:
@@ -375,6 +396,8 @@ class _Resolver:
                     written += act.ids
                 elif isinstance(act, Highlight | PointAt) and act.id in p.drawn:
                     looked.append(act.id)
+                elif isinstance(act, Mark):  # a felt-pen mark: the camera looks at its target
+                    looked += [x for x in (act.pieces or [act.id])[:1] if x in p.drawn]
             written = [x for x in written if x in p.drawn]
             last = max([last] + [p.drawn[x].order for x in written])
             box_of = {f: p.fig_box(f, k) for f in p.about[k]}
@@ -529,8 +552,11 @@ class _Resolver:
         out.update(kind=el.type, px=px)
         max_w = (ANCHOR_MAX_W if "near" in out else self._zone_w(d)) - 2 * TEXT_PAD
         live = self.live(px)
+        bold = getattr(el, "bold", False)
+        if bold:
+            out["bold"] = True
         if el.type == "text":
-            out["lines"] = wrap(el.text, px, max_w, live)
+            out["lines"] = wrap(el.text, px, max_w, live, bold)
         elif el.type == "math":
             w, h = tex_box(live(el.tex), px, True)
             out["tex"] = {"w": round(w, 2), "h": round(h, 2)}
@@ -539,7 +565,7 @@ class _Resolver:
             indent = plain_width(mark, px)
             items, y = [], 0.0
             for i, item in enumerate(el.items):
-                lines = wrap(item, px, max_w - indent, live)
+                lines = wrap(item, px, max_w - indent, live, bold)
                 items.append(
                     {"mark": f"{i + 1}." if el.ordered else "•", "y": round(y, 2), "lines": lines}
                 )
@@ -549,11 +575,7 @@ class _Resolver:
         return out
 
     def _zone_w(self, d) -> float:
-        if d.el.at is None:
-            return FULL_COL[1] if d.id in self.p.tl.sections else TEXT_COL[1]
-        if hasattr(d.el.at, "center"):
-            return d.el.at.w
-        return self.p.zones[d.board][d.el.at.zone].w
+        return self.p.text_width(d)
 
     def _ask(self, d) -> dict[str, Any]:
         q = d.el

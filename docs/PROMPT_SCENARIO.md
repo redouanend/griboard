@@ -136,9 +136,9 @@ Tailles `s` 24 px, `m` 32 (défaut), `l` 44 (titres), `xl` 60 ; **hauteur d'un t
 
 <!-- index:debut (généré : python -m app.scenario.cli index --write) -->
 ### Éléments (`?` = facultatif, `n|expr` = nombre ou expression liée)
-- `text` {checks?: [check…], text: str, at?: place, size?: s|m|l|xl}
+- `text` {checks?: [check…], text: str, at?: place, size?: s|m|l|xl, bold?: bool}
 - `math` {checks?: [check…], tex: str, at?: place, size?: s|m|l|xl}
-- `list` {checks?: [check…], items: [str…], at?: place, ordered?: bool, size?: s|m|l|xl}
+- `list` {checks?: [check…], items: [str…], at?: place, ordered?: bool, size?: s|m|l|xl, bold?: bool}
 - `note` {checks?: [check…], title?: str, lines?: [str…], sketch?: [dessin…], open?: bool}
 - `line` {x1?: n|expr, y1?: n|expr, x2?: n|expr, y2?: n|expr, from?: str, to?: str, on?: str}
 - `arrow` {x1?: n|expr, y1?: n|expr, x2?: n|expr, y2?: n|expr, from?: str, to?: str, head?: end|both, style?: plain|force, on?: str}
@@ -174,8 +174,9 @@ Tailles `s` 24 px, `m` 32 (défaut), `l` 44 (titres), `xl` 60 ; **hauteur d'un t
 - `animate` {var: str, to: n, dur: n, ease?: linear|smooth}
 - `clock` {var: str, rate: n}
 - `set` {var: str, value: n}
-- `section` {title: str}
+- `section` {title: str, bold?: bool}
 - `strike` {ids: [str…]}
+- `circle|underline|mark|box|tick` {id: str, text?: str, nth?: int, color?: str}
 
 ### Symboles `lib:` (paramètres : choix ou bornes (défaut))
 **general**
