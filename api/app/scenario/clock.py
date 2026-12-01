@@ -15,7 +15,7 @@ Rules (docs/LECTEUR.md):
 import re
 from dataclasses import dataclass, field
 
-from .models import Animate, Beat, Clock, Draw, Erase, Highlight, Scenario, SetVar
+from .models import Animate, Beat, Clock, Draw, Erase, Highlight, Scenario, Section, SetVar, Strike
 
 READING_CPS = 15.0
 MIN_BEAT = 1.5
@@ -60,7 +60,38 @@ def action_weight(act) -> float:
         return 0.4
     if isinstance(act, Highlight):
         return 0.6
+    if isinstance(act, Section):
+        return max(1.0, _js_len(act.title) / 24)
+    if isinstance(act, Strike):
+        return 0.5
     return 0.0  # point, animate, clock, set
+
+
+def _figure_of(act) -> str | None:
+    """Figure a faded drawing goes in (cahier), else None."""
+    if isinstance(act, Draw) and act.fade:
+        return getattr(act.el, "in_", None)
+    return None
+
+
+def beat_weights(actions: list) -> list[float]:
+    """Weights of the actions of a beat (S08e, cahier): a figure appears at once (one fade);
+    the faded drawings that follow one another in the same figure appear together (the
+    first one carries the weight; the player gives the others the same time slot)."""
+    out = []
+    prev = None
+    for act in actions:
+        fig = _figure_of(act)
+        if isinstance(act, Draw) and act.el.type == "figure":
+            # its drawings fade in together; once flattened (engines.flatten_figures), the empty
+            # frame takes no time and its drawings carry the same weight
+            out.append(0.5 if act.el.items else 0.0)
+        elif fig is not None and fig == prev:
+            out.append(0.0)
+        else:
+            out.append(action_weight(act))
+        prev = fig
+    return out
 
 
 @dataclass
@@ -76,7 +107,7 @@ def build_lesson(scenario: Scenario) -> list[Segment]:
 
     def beat(step_id: str, kind: str, b: Beat) -> None:
         dur = beat_duration(b.say)
-        weights = [action_weight(a) for a in b.do]
+        weights = beat_weights(b.do)
         total = sum(weights)
         t = 0.0
         acts = []

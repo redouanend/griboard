@@ -242,9 +242,49 @@ class CahierFlow:
         self.started = True
         return box
 
+    def note(self, h: float) -> Rect:
+        """A sticky note in cahier: a small figure of the figures column (S08e), top-aligned
+        with the text being written."""
+        return self.figure(NOTE_COL_W, h, False, None)
 
-def camera_view(focus: Rect) -> Rect:
+
+NOTE_COL_W = 560.0  # width of a sticky note laid out in the figures column
+VIEW_ZOOM_MAX = 1.3  # closest zoom on a figure (S08e)
+VIEW_ZOOM_MIN = 1.05  # below this, a zoom is not worth the move
+
+
+def _shows(view: Rect, focus: Rect) -> bool:
+    """The focus is whole in a full-width view, above its subtitle band."""
+    return (
+        view.w >= CAHIER_W
+        and focus.y >= view.y + MARGIN / 2
+        and focus.bottom <= view.bottom - SUBTITLE_BAND.h
+    )
+
+
+def camera_view(focus: Rect, prev: Rect | None = None) -> Rect:
     """The 1600 x 900 window the camera shows for a focus: its last line above the subtitle
-    band, its top never cut."""
+    band, its top never cut. A focus already whole in the previous view keeps it (S08e: the
+    camera moves only when it must, so it does not go back up for a short line)."""
+    if prev is not None and _shows(prev, focus):
+        return prev
     y = min(focus.y - MARGIN, focus.bottom + VIEW_BOTTOM_ROOM - VIEW_H)
     return Rect(0, max(0.0, y), CAHIER_W, VIEW_H)
+
+
+def zoom_view(fig: Rect) -> Rect | None:
+    """A closer 16:9 view on a figure that is explained or animated alone (S08e), at most
+    VIEW_ZOOM_MAX, the figure whole above the subtitle band (which keeps its size on screen);
+    None when the figure already fills the screen."""
+    room_h = VIEW_H - SUBTITLE_BAND.h  # 828: screen height above the band
+    s = min(
+        VIEW_ZOOM_MAX,
+        CAHIER_W / (fig.w + 2 * MARGIN),
+        room_h / (fig.h + 2 * MARGIN),
+    )
+    if s < VIEW_ZOOM_MIN:
+        return None
+    w, h = CAHIER_W / s, VIEW_H / s
+    x = min(max(0.0, fig.x + fig.w / 2 - w / 2), CAHIER_W - w)
+    y = max(0.0, fig.y + fig.h / 2 - room_h / s / 2)
+    return Rect(x, y, w, h)

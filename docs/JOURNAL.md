@@ -126,3 +126,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Exemple `cone-cahier` ; section « Mode cahier » de `docs/SCENARIO.md` ; index du prompt avec les actions ; schéma et types TS régénérés.
 - Tests : 52 nouveaux ; les 16 scénarios de la recette inchangés.
 - Écarts : figures aplaties avant l'expansion (les chemins d'erreur d'un élément de figure désignent l'action aplatie, avec l'id) ; « couper un texte trop long » fait en réduisant la taille ; tests de la recette passés à 18 énoncés.
+
+## S08e — 01/12/2026 — Lecteur « cahier » (Claude Code)
+- API : boîte de chaque bloc (`cahier.blocks`) ; caméra revue sur `cone-cahier` (elle remontait 2 fois sans raison : vue gardée si elle montre déjà le bloc, l'écrit passe avant ce qui est pointé, zoom 1,3 au plus sur une figure seulement regardée ou animée) ; fiches collées rangées dans la colonne figures (refus `note_size`) ; `in` retiré de l'index du prompt en pages ; rythme d'une figure (une seule apparition) et des sections/barrés, identique en Python et en TS.
+- Lecteur : cahier qui s'allonge, caméra douce (`viewBox` écrit directement), défilement libre (molette, doigt, barre) et « Suivez-moi », figures d'un coup, sections, barré au feutre, fiches posées, rendu limité à la zone vue, cadre de bloc au survol.
+- Écran : plan dans la barre du haut (✓ à la fin de chaque étape), « Leçon en pause — Prêt à reprendre ? », « Je ne sais pas » sous les QCM, « Visualisation… » et « Je le dessine pour toi… » (retards simulés par `?retard=`).
+- `/lecon/cone-cahier` jouable ; `recette.spec.ts` capture aussi le cahier en pleine hauteur.
+- Tests : 439 pytest (7 nouveaux), 201 Vitest (12 nouveaux), Playwright : `lecon-cahier` 7/7, `lecon-cone` 4/4, `lecon-pont` 2/2, `lecon-exemples` 12/12, `lecteur` 25/25, recette cahier vérifiée sur une copie de `cone-cahier`.
+- Écarts : plan sorti du tableau vers la barre du haut (sur le tableau, il couvrait le texte en cours) ; plan et reprise en cahier seulement ; génération progressive pas encore branchée au lecteur (retards simulés par l'URL).

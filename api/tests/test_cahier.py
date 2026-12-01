@@ -401,3 +401,104 @@ def test_doc_example_is_valid_without_fixes():
     raw = json.loads(re.search(r"```json\n(.*?)```", section, re.S).group(1))
     report = validate_scenario(raw)
     assert report.ok and not report.fixes, report.to_dict()
+
+
+# --- Player inputs (S08e) --------------------------------------------------------------------
+
+
+def test_cone_cahier_camera_never_goes_back_up_for_a_short_line():
+    report = validate_scenario(load("cone-cahier"))
+    cams = resolve_layout(report.scenario)["cahier"]["camera"]
+    full = [c for c in cams if not c.get("zoom")]
+    ys = [c["view"][1] for c in full]
+    assert ys == sorted(ys)  # the camera only goes down (zooms aside)
+    by = {(c["step"], c["beat"]): c for c in cams}
+    # the clock runs and the curve is pointed at: zoom on the graph alone
+    zoom = by[("s2", "beats[2]")]
+    assert zoom["zoom"] and zoom["focus"] == out_box(report, "graphe")
+    v = Rect(*zoom["view"])
+    assert v.w < 1600 and v.w / v.h == pytest.approx(16 / 9, rel=1e-4)
+    f = Rect(*zoom["focus"])
+    assert v.x <= f.x and f.right <= v.right and v.y <= f.y and f.bottom <= v.bottom
+    # back from the zoom: the view of before
+    assert by[("s2", "beats[3]")]["view"] == by[("s2", "beats[1]")]["view"]
+    # a section is written while the water is pointed at: the camera follows the writing
+    assert by[("s4", "beats[0]")]["focus"][1] > 1000
+
+
+def out_box(report, el_id: str) -> list[float]:
+    return resolve_layout(report.scenario)["els"][el_id]["box"]
+
+
+def test_view_is_kept_while_it_shows_the_focus():
+    from app.scenario.layout import camera_view
+
+    prev = Rect(0, 500, 1600, 900)
+    assert camera_view(Rect(24, 900, 300, 60), prev) == prev
+    moved = camera_view(Rect(24, 1350, 300, 60), prev)  # under the subtitle band: it moves
+    assert moved.y > prev.y and moved.bottom - 96 >= 1410 - 0.01
+    up = camera_view(Rect(24, 200, 300, 60), prev)
+    assert up.y <= 200 - MARGIN
+
+
+def test_animation_alone_zooms_on_the_figure_it_moves():
+    raw = lesson(
+        [
+            text("a"),
+            figure("f", [circle("c1", r="20 + k")], **{"with": "a"}),
+            figure("g", [circle("c2")]),
+        ],
+        [{"do": "animate", "var": "k", "to": 30, "dur": 2}],
+        vars_=[{"name": "k", "init": 0, "min": 0, "max": 40}],
+    )
+    report = validate_scenario(raw)
+    assert report.ok, report.to_dict()
+    cam = resolve_layout(report.scenario)["cahier"]["camera"]
+    assert cam[1]["zoom"] and cam[1]["focus"] == out_box(report, "f")
+
+
+def test_blocks_give_the_whole_box_of_each_block():
+    report = validate_scenario(load("cone-cahier"))
+    out = resolve_layout(report.scenario)
+    blocks = {b["id"]: b for b in out["cahier"]["blocks"]}
+    assert blocks["t_cone"] == {"id": "t_cone", "kind": "text", "box": out["els"]["t_cone"]["box"]}
+    assert blocks["cone"]["kind"] == "figure" and blocks["cone"]["box"][2] == 600
+    assert blocks["section:s1:0"]["kind"] == "section"
+    assert blocks["ask:s3"]["kind"] == "ask"
+    assert "lbl_h" not in blocks and "ax" not in blocks  # inside a figure
+    long = validate_scenario(lesson([text("p", "Un paragraphe " * 20)]))
+    box = resolve_layout(long.scenario)["cahier"]["blocks"][0]["box"]
+    assert box[3] > 100  # several lines: one box
+
+
+def note(el_id: str, lines: list[str], **kw) -> dict:
+    return {
+        "do": "draw",
+        "el": {"type": "note", "id": el_id, "title": "Rappel", "lines": lines, **kw},
+    }
+
+
+def test_note_goes_in_the_figures_column_next_to_the_text():
+    report = validate_scenario(
+        lesson([text("a"), text("b"), note("n", ["V = 1/3 pi r^2 h"])], [text("c")])
+    )
+    assert report.ok, report.to_dict()
+    out = resolve_layout(report.scenario)
+    n, b = out["els"]["n"], out["els"]["b"]
+    assert n["block"] == "note" and n["folded"] == n["unfolded"]
+    x, y, w, _ = n["unfolded"]
+    assert x == FIGURE_COL[0] and w == 560 and y == pytest.approx(b["box"][1])
+    assert {"id": "n", "kind": "note", "box": n["unfolded"]} in out["cahier"]["blocks"]
+
+
+def test_note_too_tall_for_the_notebook_is_refused():
+    lines = ["Une ligne de la fiche qui est assez longue pour passer à la ligne."] * 8
+    sketch = [circle("s1", 140, 90, 60)]
+    report = validate_scenario(lesson([text("a"), note("n", lines, sketch=sketch)]))
+    assert any(p["type"] == "note_size" for p in report.to_dict()["errors"]), report.to_dict()
+
+
+def test_pages_prompt_index_does_not_list_in():
+    from app.scenario.prompt import element_index
+
+    assert not any("in?:" in line for line in element_index())

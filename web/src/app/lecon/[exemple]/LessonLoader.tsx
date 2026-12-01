@@ -1,11 +1,13 @@
 "use client";
 // Loads an example, prepares it with the API (/scenario/preparer), waits for the board fonts,
-// then shows the lesson screen. URL parameters: ?fps=1 (frames per second), ?vitesse= (tests).
+// then shows the lesson screen. URL parameters: ?fps=1 (frames per second), ?vitesse= (tests),
+// ?retard=temps:N:ms or figure:<id>:ms (a beat or a figure generated late, S08e).
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 
 import { clearWidths, loadFonts } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
+import { parseDelay } from "@/lib/lesson/cahier";
 import { lessonSource } from "@/lib/lesson/examples";
 import type { Scenario } from "@/lib/scenario/types";
 
@@ -51,6 +53,6 @@ export function LessonLoader({ name }: { name: string }) {
   const speed = Number(params?.get("vitesse"));
   return (
     <LessonScreen name={name} prepared={prepared} showFps={params?.get("fps") === "1"}
-      testSpeed={Number.isFinite(speed) && speed > 0 ? speed : undefined} />
+      testSpeed={Number.isFinite(speed) && speed > 0 ? speed : undefined} delay={parseDelay(params?.get("retard"))} />
   );
 }

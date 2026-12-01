@@ -1,5 +1,5 @@
 // The example lessons played on /lecon/[exemple] until the model writes lessons (S07–S08).
-export const EXAMPLES = ["cone", "pont", "gradient", "probas", "histoire"];
+export const EXAMPLES = ["cone", "pont", "gradient", "probas", "histoire", "cone-cahier"];
 
 // Acceptance scenarios of the prompt (S07): /lecon/recette-NN plays docs/recette/scenarios/NN-*.json.
 export const RECETTE = /^recette-(\d{2})$/;

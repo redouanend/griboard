@@ -18,6 +18,7 @@ export interface ElState {
   fade: boolean;
   erase: number; // 0..1: fading out (1: gone)
   hl: { color: string | null; p: number } | null;
+  strike: number; // 0..1: struck through so far (cahier)
 }
 
 export interface BoardState {
@@ -95,6 +96,7 @@ export function stateAt(
   let board = -1;
   let order = 0;
   let lastStep = -1;
+  const sections = new Map<string, number>(); // step id -> sections written so far
   for (let i = 0; i <= pos.seg && i < lesson.length; i++) {
     const seg = lesson[i];
     if (!isPlayed(seg, shown)) continue;
@@ -124,6 +126,7 @@ export function stateAt(
             fade: !!act.fade,
             erase: 0,
             hl: null,
+            strike: 0,
           });
           break;
         case "ask": {
@@ -140,15 +143,47 @@ export function stateAt(
             fade: true,
             erase: 0,
             hl: null,
+            strike: 0,
           });
           break;
         }
-        case "erase":
+        case "section": {
+          // cahier: the title is written as a text `section:<step id>:<k>` (timeline.py)
+          const stepId = scenario.steps[seg.step].id;
+          const k = sections.get(stepId) ?? 0;
+          sections.set(stepId, k + 1);
+          const id = `section:${stepId}:${k}`;
+          els.set(id, {
+            id,
+            el: { type: "text", id, text: act.title, size: "l" } as Element,
+            isAsk: false,
+            board,
+            order: order++,
+            seg: i,
+            draw: p,
+            fade: false,
+            erase: 0,
+            hl: null,
+            strike: 0,
+          });
+          break;
+        }
+        case "strike":
           for (const id of act.ids) {
             const e = els.get(id);
-            if (!e) continue;
-            if (p >= 1) els.delete(id);
-            else e.erase = p;
+            if (e) e.strike = p;
+          }
+          break;
+        case "erase":
+          for (const id of act.ids) {
+            // erasing a figure erases everything drawn in it (cahier)
+            const inside = [...els.values()].filter((x) => (x.el as { in?: string | null }).in === id).map((x) => x.id);
+            for (const x of [id, ...inside]) {
+              const e = els.get(x);
+              if (!e) continue;
+              if (p >= 1) els.delete(x);
+              else e.erase = Math.max(e.erase, p);
+            }
           }
           break;
         case "highlight": {

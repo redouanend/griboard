@@ -3,6 +3,8 @@
 // the middle step (milieu), end of the lesson with every solution shown (fin), in
 // e2e/captures/recette/recette-NN-<moment>.png, answer bar closed except during a question (as the
 // student sees it: the bar sits under the shrunk board). Scenarios: RECETTE="01,05" (default "01").
+// Cahier layout (S08e): the same three captures show the camera's view (taken once the camera
+// stopped moving), plus the whole notebook at the end, full height (recette-NN-plein.png).
 // Run by scripts/recette.ps1 one scenario at a time.
 import { expect, test, type Page } from "@playwright/test";
 
@@ -30,7 +32,13 @@ async function seekEndOfStep(page: Page, segs: Seg[], stepId: string) {
   }, last.i);
   await expect(frame(page)).toHaveAttribute("data-step", stepId);
   await closeBar(page);
-  await page.waitForTimeout(800); // MathJax and the last strokes
+  await settle(page);
+}
+
+/** MathJax and the last strokes; in cahier, the end of the camera move too. */
+async function settle(page: Page) {
+  const cahier = (await frame(page).getAttribute("data-layout")) === "cahier";
+  await page.waitForTimeout(cahier ? 1700 : 800);
 }
 
 /** Outside a question, the captures are taken with the answer bar closed (full-size board). */
@@ -76,8 +84,17 @@ for (const num of NUMS) {
     await playToEnd(page);
     await expect(frame(page)).toHaveAttribute("data-status", "ended");
     await closeBar(page);
-    await page.waitForTimeout(800);
+    await settle(page);
     await frame(page).screenshot({ path: `${DIR}/recette-${num}-fin.png` });
+    if ((await frame(page).getAttribute("data-layout")) === "cahier") {
+      await page.evaluate(() => (window as unknown as { __cahier: { full: (on: boolean) => void } }).__cahier.full(true));
+      const full = page.getByTestId("cahier-full");
+      await expect(full).toBeVisible();
+      await page.waitForTimeout(800);
+      const h = Math.ceil((await full.boundingBox())!.height);
+      await page.setViewportSize({ width: 1600, height: Math.min(8000, h) });
+      await full.screenshot({ path: `${DIR}/recette-${num}-plein.png` });
+    }
   });
 }
 
