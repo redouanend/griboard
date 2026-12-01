@@ -199,6 +199,10 @@ VIEW_BOTTOM_ROOM = SUBTITLE_BAND.h + MARGIN  # 96
 # Highest span a written block and its figures may take to share one view (S08f): beyond, the
 # figures glide down next to the block.
 FOLLOW_ROOM = VIEW_H - VIEW_BOTTOM_ROOM - MARGIN  # 780
+# S08f2: figures that evolve with a text and do not fit stacked next to it go side by side in a
+# full-width row under the block in progress, reduced by one factor (at least ROW_SCALE_MIN).
+ROW_GAP = 32.0
+ROW_SCALE_MIN = 0.75
 
 
 class CahierFlow:
@@ -211,6 +215,8 @@ class CahierFlow:
         self.started = False
         self.placed: dict[str, Rect] = {}  # figure or note -> where it is now (S08f: it glides)
         self.large: set[str] = set()
+        self.size: dict[str, tuple[float, float]] = {}  # figure or note -> its own (w, h)
+        self.scale: dict[str, float] = {}  # figure -> its reduction now (S08f2: in a row)
 
     @property
     def bottom(self) -> float:
@@ -249,6 +255,8 @@ class CahierFlow:
         self.started = True
         if fid:
             self.placed[fid] = box
+            self.size[fid] = (w, h)
+            self.scale[fid] = 1.0
         return box
 
     def note(self, h: float, nid: str = "") -> Rect:
@@ -282,13 +290,74 @@ class CahierFlow:
                     [anchor.bottom + BLOCK_GAP]
                     + [o.bottom + BLOCK_GAP for o in others if o.bottom > anchor.y]
                 )
-            ny = _free_y(max(b.y, y), b.h, others)
-            nb = moved[i] = self.placed[i] = Rect(b.x, ny, b.w, b.h)
+            w, h = self.size.get(i, (b.w, b.h))  # back to its own size in the column
+            x = b.x if i in self.large else FIGURE_COL[0]
+            ny = _free_y(max(b.y, y), h, others)
+            nb = moved[i] = self.placed[i] = Rect(x, ny, w, h)
+            self.scale[i] = 1.0
             others.append(nb)
             y = nb.bottom + BLOCK_GAP
             if i in self.large:
                 self.text_y = max(self.text_y, nb.bottom + BLOCK_GAP)
             self.fig_y = max(self.fig_y, nb.bottom + BLOCK_GAP)
+        return moved
+
+    def follow(self, ids: list[str], anchor: Rect) -> dict[str, Rect]:
+        """Figures that evolve with a text at this beat (S08f2), in drawing order, `anchor` the
+        text. Nothing moves when they already fit one view with it; else they glide down next
+        to it, stacked in the column (S08f); when two or more column figures cannot fit stacked
+        next to the text, they go side by side in a row (`row`). Returns the new boxes."""
+        ids = [i for i in ids if i in self.placed]
+        if not ids:
+            return {}
+        boxes = [anchor] + [self.placed[i] for i in ids]
+        if max(b.bottom for b in boxes) - min(b.y for b in boxes) <= FOLLOW_ROOM:
+            return {}
+        col = [i for i in ids if i not in self.large]
+        stack = sum(self.size[i][1] for i in col) + BLOCK_GAP * (len(col) - 1)
+        if len(col) < 2 or stack <= FOLLOW_ROOM:
+            return self.glide(ids, anchor)
+        moved = self.row(col, anchor)
+        rest = [i for i in ids if i in self.large]
+        return {**moved, **(self.glide(rest, anchor) if rest else {})}
+
+    def row(self, ids: list[str], anchor: Rect) -> dict[str, Rect]:
+        """Figures side by side in a full-width row under the block in progress (S08f2), in
+        drawing order, top-aligned, reduced by one factor so that they fit the width and one
+        view with the text (never below ROW_SCALE_MIN); the next blocks go under the row."""
+        others = [b for j, b in self.placed.items() if j not in ids]
+        sizes = [self.size[i] for i in ids]
+        gaps = ROW_GAP * (len(ids) - 1)
+        tall = max(h for _, h in sizes)
+        y = max(self.text_y, anchor.bottom + BLOCK_GAP)
+        s = min(
+            1.0,
+            (FULL_COL[1] - gaps) / sum(w for w, _ in sizes),
+            (FOLLOW_ROOM - (y - anchor.y)) / tall,
+        )
+        s = max(ROW_SCALE_MIN, s)
+        moved: dict[str, Rect] = {}
+        line: list[tuple[str, float, float]] = []  # a second line when even 0.75 is too wide
+
+        def put(y: float) -> float:
+            h = max(hh for _, _, hh in line)
+            y = _free_y(y, h * s, others)
+            x = FULL_COL[0]
+            for i, w, hh in line:
+                moved[i] = self.placed[i] = Rect(x, y, w * s, hh * s)
+                self.scale[i] = s
+                x += w * s + ROW_GAP
+            line.clear()
+            return y + h * s + BLOCK_GAP
+
+        for i, (w, h) in zip(ids, sizes, strict=True):
+            used = sum(ww * s + ROW_GAP for _, ww, _ in line)
+            if line and used + w * s > FULL_COL[1] + 0.5:
+                y = put(y)
+            line.append((i, w, h))
+        y = put(y)
+        self.text_y = self.fig_y = max(self.text_y, self.fig_y, y)
+        self.last_text = None
         return moved
 
 

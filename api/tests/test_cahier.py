@@ -418,12 +418,14 @@ def test_cone_cahier_camera_never_goes_back_up_for_a_short_line():
     ys = [c["view"][1] for c in full]
     assert ys == sorted(ys)  # at zoom 1, the camera only goes down
     by = {(c["step"], c["beat"]): c for c in cams}
-    # the clock runs and the curve is pointed at: the cone and the graph together (S08f)
+    # the clock runs and h = ... changes: the cone and the graph together (S08f2: in a row)
     both = by[("s2", "beats[2]")]
     v = Rect(*both["view"])
-    assert not both.get("zoom") and v.w > 1600 and v.w / v.h == pytest.approx(16 / 9, rel=1e-4)
-    # a section is written while the water is pointed at: the camera follows the writing
-    assert by[("s4", "beats[0]")]["focus"][1] > 1000
+    assert not both.get("zoom") and both["figures"] == ["cone", "graphe"]
+    assert v.w >= 1600 and v.w / v.h == pytest.approx(16 / 9, rel=1e-4)
+    # a section is written while the water is pointed at: the title is whole in the view
+    title = resolve_layout(report.scenario)["els"]["section:s4:0"]["box"]
+    assert shows(Rect(*by[("s4", "beats[0]")]["view"]), Rect(*title))
 
 
 def out_box(report, el_id: str) -> list[float]:

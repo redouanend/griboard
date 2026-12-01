@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 
 import { Board, type Theme } from "@/lib/board/Board";
-import { cameraAt, cameraShots, figureGlides, figureShifts, placeOf, useCamera, VIEW_H, VIEW_W } from "@/lib/board/camera";
+import { cameraAt, cameraShots, figureGlides, figureMoves, placeOf, useCamera, VIEW_H, VIEW_W } from "@/lib/board/camera";
 import { DEFAULT_FONT, FONTS } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import { SPEEDS } from "@/lib/board/speeds";
@@ -131,7 +131,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay }: Less
   const shots = useMemo(() => (cahier ? cameraShots(lesson, cahier) : []), [cahier, lesson]);
   const glides = useMemo(() => (cahier && prepared.layout ? figureGlides(lesson, prepared.layout) : new Map()), [cahier, prepared.layout, lesson]);
   const place = cahier ? placeOf(lesson, shots, pos.seg, pos.t) : pos.seg;
-  const figureDy = useMemo(() => figureShifts(glides, place), [glides, place]);
+  const moves = useMemo(() => figureMoves(glides, place), [glides, place]);
   const camTarget = cahier ? cameraAt(lesson, shots, pos.seg, pos.t) : ([0, 0, VIEW_W, VIEW_H] as const);
   const camera = useCamera(camTarget as [number, number, number, number], cahier?.height ?? VIEW_H, reduced);
   const drag = useRef<{ y: number; id: number } | null>(null);
@@ -307,6 +307,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay }: Less
   // Keyboard shortcuts.
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
   const onKey = (e: KeyboardEvent) => {
+    // cahier: Page up / Page down scroll the notebook (a gesture of the student: "Suivez-moi")
+    if (cahier && (e.key === "PageUp" || e.key === "PageDown") && !(e.target as HTMLElement | null)?.closest?.("input, textarea, select")) {
+      e.preventDefault();
+      camera.scrollBy((e.key === "PageUp" ? -1 : 1) * VIEW_H * 0.6);
+      return;
+    }
     const a = keyAction(e);
     if (!a) return;
     if (a === "toggle" && (e.target as HTMLElement | null)?.tagName === "BUTTON") return; // the button clicks itself
@@ -426,17 +432,21 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay }: Less
           onWheel={cahier ? (e) => { if (e.deltaY) camera.scrollBy(toVirtual(e.deltaY)); } : undefined}
           onPointerDown={cahier ? (e) => { if (e.pointerType === "touch") drag.current = { y: e.clientY, id: e.pointerId }; } : undefined}
           onPointerMove={cahier ? (e) => {
+            // only a finger in contact that really drags leaves the live view (S08f2: a lost
+            // pointerup, e.g. on the start button that disappears, must not count)
             const d = drag.current;
-            if (!d || d.id !== e.pointerId || Math.abs(e.clientY - d.y) < 6) return;
+            if (d && e.buttons === 0) drag.current = null;
+            if (!d || e.buttons === 0 || d.id !== e.pointerId || Math.abs(e.clientY - d.y) < 10) return;
             camera.scrollBy(toVirtual(d.y - e.clientY));
             drag.current = { y: e.clientY, id: e.pointerId };
           } : undefined}
           onPointerUp={cahier ? () => { drag.current = null; } : undefined}
+          onPointerCancel={cahier ? () => { drag.current = null; } : undefined}
           style={cahier ? { touchAction: "none" } : undefined}>
           <Board prepared={prepared} state={shownState} theme={theme} font={font} rough={settings.rough}
             openNotes={p.openNotes} onToggleNote={p.toggleNote} onChoice={p.onChoice} choices={p.choices}
             shifts={p.shifts} onShift={p.onShift} probe={p.probe} camera={cahier ? camera : undefined}
-            pendingFigures={pendingFigures} figureDy={cahier ? figureDy : undefined} reduced={reduced} />
+            pendingFigures={pendingFigures} figureMoves={cahier ? moves : undefined} reduced={reduced} />
 
           {cahier && camera.ratio < 1 && (
             <ScrollBar scroll={camera.scroll} ratio={camera.ratio} height={cahier.height}

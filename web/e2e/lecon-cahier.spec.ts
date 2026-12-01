@@ -194,7 +194,7 @@ async function framed(page: Page, block: string | undefined, figures: string[]) 
   }, { block, figures });
 }
 
-test("each beat: the block written and the figures it is about are in the camera's view", async ({ page }) => {
+test("each beat: the figure looked at, or the block written and the figures that evolve with it, are whole in the view", async ({ page }) => {
   test.setTimeout(180_000);
   await open(page);
   await page.locator('[data-action="start"]').click();
@@ -218,10 +218,12 @@ test("each beat: the block written and the figures it is about are in the camera
       expect(b!.bottom, where).toBeLessThanOrEqual(view.bottom + 2);
     }
     checked++;
-    if (s.step === "s2" && s.kind === "beat" && s.index === 2) await page.screenshot({ path: "e2e/captures/suit-animation.png" });
-    if (s.step === "s7" && s.kind === "beat" && s.index === 1) await page.screenshot({ path: "e2e/captures/suit-conclusion.png" });
-    if (s.step === "s1" && s.kind === "beat" && s.index === 0) await page.screenshot({ path: "e2e/captures/suit-debut.png" });
+    // S08f2 captures: "Ouvrons le robinet", "Regarde bien" (the row), the conclusion
+    if (s.step === "s2" && s.kind === "beat" && s.index === 0) await page.screenshot({ path: "e2e/captures/prof-robinet.png" });
+    if (s.step === "s2" && s.kind === "beat" && s.index === 2) await page.screenshot({ path: "e2e/captures/prof-regarde.png" });
+    if (s.step === "s7" && s.kind === "beat" && s.index === 1) await page.screenshot({ path: "e2e/captures/prof-conclusion.png" });
   }
+  await expect(frame(page)).toHaveAttribute("data-follow", "1"); // no "Suivez-moi" without a gesture
   expect(checked).toBeGreaterThan(15);
   // the step back at the end of a section
   const end = segs.find((s) => by.get(`${s.step}|${label(s)}`)?.overview)!;
@@ -230,4 +232,32 @@ test("each beat: the block written and the figures it is about are in the camera
   const vb = ((await board(page).getAttribute("viewBox")) ?? "").split(" ").map(Number);
   expect(vb[2]).toBeGreaterThan(1600); // zoomed out
   await page.screenshot({ path: "e2e/captures/suit-fin-section.png" });
+});
+
+test("the start: the first block is in view at once, no « Suivez-moi » without a gesture", async ({ page }) => {
+  await open(page, "/lecon/cone-cahier");
+  await expect(frame(page)).toHaveAttribute("data-follow", "1");
+  await page.locator('[data-action="start"]').click();
+  await page.waitForTimeout(1200);
+  // the camera did not move away from the first block: the section title is being written in view
+  const title = page.locator('[data-el="section:s1:0"]');
+  await expect(title).toBeAttached();
+  const { view, box } = await page.evaluate(() => {
+    const svg = document.querySelector(".lesson-frame svg.board")!;
+    const r = svg.getBoundingClientRect();
+    const b = document.querySelector('[data-el="section:s1:0"]')!.getBoundingClientRect();
+    return { view: { top: r.top, bottom: r.bottom }, box: { top: b.top, bottom: b.bottom } };
+  });
+  expect(box.top).toBeGreaterThanOrEqual(view.top);
+  expect(box.bottom).toBeLessThanOrEqual(view.bottom);
+  await page.screenshot({ path: "e2e/captures/prof-depart.png" });
+  // the mouse over the board, a click on the board, the lesson moving on: still live
+  await page.mouse.move(400, 300);
+  await page.mouse.move(700, 500, { steps: 8 });
+  await page.waitForTimeout(1500);
+  await expect(frame(page)).toHaveAttribute("data-follow", "1");
+  await expect(page.locator('[data-action="follow"]')).toHaveCount(0);
+  // a gesture of the student (Page down) leaves the live view
+  await page.keyboard.press("PageDown");
+  await expect(page.locator('[data-action="follow"]')).toBeVisible();
 });
