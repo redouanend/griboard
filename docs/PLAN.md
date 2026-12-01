@@ -51,6 +51,7 @@ Le premier prototype contient **tout** le produit : rendu riche, les trois modes
 | | S08i | **Formules manuscrites, papier crème, bloc en marge** : formules dans l'écriture de l'élève avec délimiteurs tracés au feutre, fond #FBF8F1, « Au programme » en marge (`aside`) avec l'élément en cours au fluo (vidéo ahaboard « Dérivation matricielle ») |
 | | S08j | **Se déplacer librement sur le cahier** : attraper et faire glisser le tableau (souris, doigt), zoom (pincement, Ctrl + molette), inertie, plus de barre de défilement, « Suivez-moi » pour revenir (comme ahaboard) |
 | | S08k | **Génération au fil de la leçon** : en-tête + étape 1, puis une étape par appel avec ce qu'a fait l'élève (cache des prompts), anticipation et réécriture, modes Interactif / Exposé, question → mini-étape, plan qui évolue, mise en page sans trous, format forcé |
+| | S08k2 | **Leçon au fil : mise en page sans trou, lecteur, `comparer --fil`** (reste de S08k) |
 | | S08l | **Fiabiliser Haiku et nouvelle mesure** : corrections automatiques des figures, leçons de 4 à 6 min, plus illustrées ; mesure Haiku au fil de la leçon (≈ 1 $) |
 | | S09 | Photo/PDF → énoncé (vision) ; cadrage par Haiku |
 | | S10 | Autres entrées : slides (PowerPoint), Word et texte (.docx, .txt, .md), liens de pages web (texte de la page), liens YouTube (lus par Gemini à partir du lien : basse résolution, faible fréquence d'images, durée maximale, coût en crédits affiché, résumé gardé par vidéo ; transcription collée en secours) ; tout est traité comme une donnée (injection de prompt) |
