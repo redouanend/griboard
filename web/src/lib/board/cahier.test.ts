@@ -268,4 +268,13 @@ describe("plan, pause and resume, delays", () => {
     expect(b.stop).toBeNull();
     expect(b.pos.seg).toBe(2);
   });
+
+  it("live generation: the last segment received waits for the next step, the end ends", () => {
+    const rules = { shown: new Set<string>(), decided: new Set<string>(), ready: lesson.length };
+    const last = lesson.length - 1;
+    const a = advance(lesson, { seg: last, t: 0 }, 1e3, rules);
+    expect(a.stop).toBe("gen");
+    expect(a.pos).toEqual({ seg: last, t: lesson[last].dur });
+    expect(advance(lesson, a.pos, 0.1, { ...rules, ready: undefined }).stop).toBe("end");
+  });
 });

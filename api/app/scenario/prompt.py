@@ -29,8 +29,8 @@ from .library import library
 REPO = Path(__file__).resolve().parents[3]
 PROMPT_FILE = REPO / "docs" / "PROMPT_SCENARIO.md"
 EXAMPLES_DIR = Path(__file__).parent / "exemples"
-# the annexed examples: an animated exercise and an engines + QCM notion
-PROMPT_EXAMPLES = ("cone", "probas")
+# the annexed examples (v5, cahier): an animated exercise and an engines + QCM notion
+PROMPT_EXAMPLES = ("reservoir", "probas-cahier")
 
 # fields filled by the code (never written), and the common fields given once in the prompt
 # `in` (cahier only) is left to the cahier prompt (v5): the pages prompt does not list it

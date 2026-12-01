@@ -88,7 +88,8 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
     }
   });
   // the next beat came: the lesson goes on by itself
-  if (genWait && (ready === undefined || nextSegment(lesson, pos.seg, shown) < ready)) setGenWait(false);
+  const upcoming = nextSegment(lesson, pos.seg, shown);
+  if (genWait && (ready === undefined || (upcoming >= 0 && upcoming < ready))) setGenWait(false);
   useEffect(() => {
     if (!playing || waiting || ended || stepPause || beatPause || genWait) return;
     let raf = 0;
@@ -293,7 +294,7 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
   // the beat after this one is not generated yet ("Visualisation…" while the voice goes on)
   const nextMissing = ready !== undefined && !ended && (() => {
     const n = nextSegment(lesson, pos.seg, shown);
-    return n >= ready || (n < 0 && ready < lesson.length);
+    return n >= ready || n < 0;
   })();
   const togglePlay = () => {
     if (ended) restart();
