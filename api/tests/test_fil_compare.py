@@ -62,5 +62,27 @@ async def test_compare_fil_plays_the_simulated_student(tmp_path: Path, forced: b
     assert spy.schemas[0] is False and any(spy.schemas[1:]) is forced
     lesson = json.loads((tmp_path / slug / f.file).read_text(encoding="utf-8"))
     assert [s["id"] for s in lesson["steps"]][3] == "q1"  # the mini-step after step 3
-    assert (tmp_path / "SYNTHESE-FIL.md").read_text(encoding="utf-8").count(slug) == 1
+    assert (tmp_path / "SYNTHESE-FIL.md").read_text(encoding="utf-8").count(f"| {slug} |") == 1
     assert (tmp_path / "journal.jsonl").exists()
+    assert f.voice_min > 0  # S08l: length estimated from the voice
+
+
+async def test_compare_fil_alternates_the_forced_format(tmp_path: Path) -> None:
+    rows, complete = await compare_fil(
+        get_registry(),
+        ["haiku"],
+        [1, 2, 3],
+        tmp_path,
+        budget_usd=1.0,
+        llm_for=_Spy(),
+        alternate=True,
+        say=lambda _: None,
+    )
+    assert complete
+    assert [(slug, f.num, f.forced) for slug, f in rows] == [
+        ("haiku-fil", 1, True),
+        ("haiku-fil-sans-format", 2, False),
+        ("haiku-fil", 3, True),
+    ]
+    synthesis = (tmp_path / "SYNTHESE-FIL.md").read_text(encoding="utf-8")
+    assert "| format forcé |" in synthesis and "| non |" in synthesis

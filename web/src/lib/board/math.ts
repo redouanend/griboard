@@ -354,6 +354,38 @@ function strokeNode(d: string, sw: number): LiteNode {
   }) as LiteNode;
 }
 
+/** S08l: the MathJax-Fira symbols written among handwriting (Greek, big operators, nabla,
+ * partial, double-struck sets, infinity) are a bit smaller, on the baseline, centered in their
+ * place (the formula box does not change). */
+export const FALLBACK_SCALE = 0.9;
+const FALLBACK_CPS = new Set([0x2211, 0x220f, 0x222b, 0x222e, 0x2207, 0x2202, 0x211d, 0x2115, 0x2124, 0x211a, 0x2102, 0x221e, 0x1d715]);
+
+export function isFallback(c: string | null | undefined): boolean {
+  if (!c) return false;
+  const cp = parseInt(c, 16);
+  return (cp >= 0x391 && cp <= 0x3c9) || (cp >= 0x1d6a8 && cp <= 0x1d7c9) || FALLBACK_CPS.has(cp);
+}
+
+function shrinkFallback(node: LiteNode): void {
+  const a = adaptor!;
+  const xs = pathPoints(a.getAttribute(node, "d") ?? "").map(([x]) => x);
+  if (!xs.length) return;
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const s = FALLBACK_SCALE;
+  const own = a.getAttribute(node, "transform");
+  a.setAttribute(node, "transform", `${own ? `${own} ` : ""}translate(${n(cx * (1 - s))} 0) scale(${s})`);
+}
+
+/** S08l: the prime of f′ (MathJax-Fira's, in superscript) sits on the hook of a handwritten f:
+ * a little room before it (in its own units, ~0.08 em), the formula box unchanged. */
+export const PRIME_SHIFT = 120;
+
+function nudgePrime(node: LiteNode): void {
+  const a = adaptor!;
+  const own = a.getAttribute(node, "transform");
+  a.setAttribute(node, "transform", `${own ? `${own} ` : ""}translate(${PRIME_SHIFT} 0)`);
+}
+
 /** Redraw the large delimiters, the radical signs and the rules of a MathJax SVG as felt-pen
  * strokes, each inside the box MathJax drew it in (the formula box does not change). */
 export function handDraw(svg: LiteNode, seed: number): void {
@@ -363,6 +395,12 @@ export function handDraw(svg: LiteNode, seed: number): void {
     for (const child of [...(a.childNodes(node) as LiteNode[])]) {
       const kind = a.kind(child);
       if (kind === "#text") continue;
+      if (kind === "path") {
+        const c = a.getAttribute(child, "data-c");
+        if (isFallback(c)) shrinkFallback(child);
+        else if (c === "2032") nudgePrime(child);
+        continue;
+      }
       if (kind === "rect") {
         const w = Number(a.getAttribute(child, "width") ?? 0);
         const h = Number(a.getAttribute(child, "height") ?? 0);

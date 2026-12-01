@@ -181,8 +181,9 @@ def test_items_get_their_figure_and_engines_pieces_too():
 
 
 def test_plain_point_outside_its_figure_is_refused():
-    raw = lesson([text("a"), figure("f", [circle("c1", cx=580)], w=400)])
-    with pytest.raises(ScenarioInvalid, match="outside figure 'f' .local frame 0..600 x 0..560"):
+    raw = lesson([text("a"), figure("f", [circle("c1", cx=880)], w=400)])
+    # S08l: up to 600 / 0.7 wide, the figure is shown reduced (FIGURE_FIT_MIN)
+    with pytest.raises(ScenarioInvalid, match="outside figure 'f' .local frame 0..857.1"):
         check_scenario(raw)
 
 
@@ -201,8 +202,8 @@ def test_drawing_too_large_for_any_figure_is_an_error():
             text("a"),
             figure("f", [{"type": "rect", "id": "r1", "x": 10, "y": 10, "w": "x", "h": 50}]),
         ],
-        [{"do": "animate", "var": "x", "to": 590, "dur": 2}],
-        vars_=[{"name": "x", "init": 100, "min": 0, "max": 600}],
+        [{"do": "animate", "var": "x", "to": 990, "dur": 2}],
+        vars_=[{"name": "x", "init": 100, "min": 0, "max": 1000}],
     )
     report = validate_scenario(raw)
     errors = [e for e in report.errors if e.type == "out_of_figure"]
@@ -264,7 +265,7 @@ def test_block_too_wide_for_the_text_column_is_written_smaller():
     ("change", "message"),
     [
         (lambda r: r["steps"][0]["beats"][0]["do"][1]["el"].update(w=700), "at most 600 wide"),
-        (lambda r: r["steps"][0]["beats"][0]["do"][1]["el"].update(h=700), "less than or equal"),
+        (lambda r: r["steps"][0]["beats"][0]["do"][1]["el"].update(h=900), "at most 560 tall"),
         (
             lambda r: r["steps"][0]["beats"][0]["do"][1]["el"].update(large=True, **{"with": "a"}),
             "no `with`",

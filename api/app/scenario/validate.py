@@ -32,6 +32,7 @@ from .layout import (
     ASIDE_TEXT_W,
     BOARD,
     CAHIER_W,
+    FIGURE_FIT_MIN,
     FIGURE_MAX_H,
     FIGURE_MAX_LARGE_W,
     FIGURE_MAX_W,
@@ -52,6 +53,7 @@ from .layout import (
 from .marks import MARK_ROOM, extent, occurrences, prefix_width, spans
 from .metrics import SIZES_PX, plain_text, plain_width
 from .models import TEXT_TYPES, Anchor, Center, Header, InZone, Mark, Question, Scenario, Step
+from .pace import pace_warnings
 from .report import Fix, Problem
 from .shapes import AxesMap, Ink, box_ink, drawing_ink, intersects
 from .timeline import Drawn, Timeline, header_env, played, replay
@@ -74,6 +76,7 @@ class Report:
     scenario: Scenario | None = None  # fixed scenario (validate_scenario)
     step: Step | None = None  # fixed step (validate_step)
     dark: dict[str, dict[str, str]] = field(default_factory=dict)  # dark versions of colors
+    warnings: list[str] = field(default_factory=list)  # S08l: length out of the targets
 
     def to_dict(self) -> dict:
         """Compact report for the model (fixes and errors only)."""
@@ -93,6 +96,8 @@ class Report:
         if self.step is not None:
             out["step"] = self.step.model_dump(mode="json", exclude_defaults=True, by_alias=True)
         out["dark"] = self.dark
+        if self.warnings:
+            out["warnings"] = self.warnings
         return out
 
 
@@ -515,6 +520,7 @@ class _Pass:
         ask: tuple[int, Rect, float, Rect | None] | None = None  # step, box, text_y, last_text
         kept: CahierFlow | None = None  # the flow before a hidden solution
         for k, (i, label, actions) in enumerate(beats + [(-1, "", [])]):
+            self.beat_k = k
             ds = by_beat.get((i, label), []) if i >= 0 else sorted(left, key=lambda d: d.order)
             secret = i >= 0 and label.startswith("solution") and self.step_id(i) in hidden
             if kept is not None and not secret:
@@ -584,7 +590,11 @@ class _Pass:
         el = d.el
         if getattr(el, "type", "") == "figure":
             with_box = self.boxes.get(el.with_) if el.with_ else None
-            self.figures[d.id] = flow.figure(el.w, el.h, el.large, with_box, d.id)
+            box = flow.figure(el.w, el.h, el.large, with_box, d.id, el.fit)
+            # its local frame on the notebook; shown reduced by `fit` from its first beat (S08l)
+            self.figures[d.id] = Rect(box.x, box.y, el.w, el.h)
+            if el.fit < 1:
+                self.glides[d.id] = [(self.beat_k, box, el.fit)]
             concern.figure(d.id, el.with_)
             return "", None
         if getattr(el, "type", "") == "note":
@@ -778,7 +788,10 @@ class _Pass:
         if el.type == "note":
             return None
         if el.type == "figure":  # its frame: what a text near the figure is placed against
-            return self.shared.box_ink(self.figures[el_id]) if el_id in self.figures else None
+            if el_id not in self.figures:
+                return None
+            f, fit = self.figures[el_id], el.fit  # as shown (S08l: reduced by `fit`)
+            return self.shared.box_ink(Rect(f.x, f.y, f.w * fit, f.h * fit))
         ox, oy = self.origin(el_id)
         key = (el_id, ox, oy, *(env[n] for n in self._relevant(el)))
         if key not in self.cache:
@@ -1115,7 +1128,68 @@ class _Pass:
 # --- Automatic fixes -----------------------------------------------------------------------------
 
 
-def _candidates(p: _Pass, el_id: str):
+def _band(p: _Pass, other: str, el_id: str) -> Rect | None:
+    """Box swept by `other` while `el_id` is visible (S08l): its box over every sampled moment
+    (the whole path of a moving drawing)."""
+    rects = []
+    for fr in p.tl.frames:
+        if other not in fr.visible or el_id not in fr.visible:
+            continue
+        for env in fr.envs:
+            ink = p.ink(other, dict(env), fr.step, fr.beat)
+            if ink is not None and ink.bbox is not None:
+                rects.append(ink.bbox)
+    if not rects:
+        return None
+    x, y = min(r.x for r in rects), min(r.y for r in rects)
+    return Rect(x, y, max(r.right for r in rects) - x, max(r.bottom for r in rects) - y)
+
+
+def _center_moves(p: _Pass, el_id: str, problem: Problem | None):
+    """A label centered on a point of a figure (S08l): shifted off the other label it touches,
+    out of the band swept by a moving drawing, or back inside its figure; nearest move first."""
+    d = p.drawn[el_id]
+    at, box = d.el.at, p.boxes.get(el_id)
+    if box is None or problem is None or getattr(d.el, "of", None):
+        return []  # laid out by an engine
+    frame = p.frame(el_id)[0]
+    shifts: list[tuple[float, float]] = []
+    if problem.type in ("out_of_figure", "out_of_board"):
+        dx = max(frame.x - box.x, 0) or min(frame.right - box.right, 0)
+        dy = max(frame.y - box.y, 0) or min(frame.bottom - box.bottom, 0)
+        shifts.append(
+            (dx + math.copysign(2, dx) if dx else 0, dy + math.copysign(2, dy) if dy else 0)
+        )
+    elif problem.type == "overlap":
+        for other in problem.ids:
+            if other == el_id:
+                continue
+            band = _band(p, other, el_id)
+            if band is None:
+                continue
+            shifts += [
+                (0, band.y - box.bottom - CLEAR),
+                (0, band.bottom - box.y + CLEAR),
+                (band.x - box.right - CLEAR, 0),
+                (band.right - box.x + CLEAR, 0),
+            ]
+    out = []
+    for dx, dy in sorted(shifts, key=lambda m: abs(m[0]) + abs(m[1])):
+        moved = Rect(box.x + dx, box.y + dy, box.w, box.h)
+        if not (dx or dy) or not (
+            moved.x >= frame.x - 0.5
+            and moved.y >= frame.y - 0.5
+            and moved.right <= frame.right + 0.5
+            and moved.bottom <= frame.bottom + 0.5
+        ):
+            continue
+        cx, cy = round(at.center[0] + dx, 1), round(at.center[1] + dy, 1)
+        desc = f"at.center: ({at.center[0]:g}, {at.center[1]:g}) -> ({cx:g}, {cy:g})"
+        out.append(("at", Center(center=(cx, cy), w=at.w), desc))
+    return out
+
+
+def _candidates(p: _Pass, el_id: str, problem: Problem | None = None):
     """Small changes to a text: (field, new value, description)."""
     d = p.drawn[el_id]
     at = d.el.at
@@ -1125,7 +1199,7 @@ def _candidates(p: _Pass, el_id: str):
             return [("size", SIZES_DOWN[size], f"size: {size} -> {SIZES_DOWN[size]}")]
         return []
     if isinstance(at, Center):
-        return []  # laid out by an engine
+        return _center_moves(p, el_id, problem)
     if isinstance(at, Anchor):
         tried = []
         for extra in GAP_STEPS:
@@ -1190,7 +1264,7 @@ def _geometry(scenario: Scenario, scope: int, fix: bool) -> tuple[list[Fix], lis
                 if (problem.key, el_id) in tried:
                     continue
                 d = base.drawn[el_id]
-                for name, place, desc in _candidates(base, el_id):
+                for name, place, desc in _candidates(base, el_id, problem):
                     if budget <= 0:
                         break
                     budget -= 1
@@ -1230,25 +1304,35 @@ def _geometry(scenario: Scenario, scope: int, fix: bool) -> tuple[list[Fix], lis
 
 def _grow_figures(p: _Pass, fixes: list[Fix]) -> bool:
     """Cahier: a figure whose drawings overflow it at the right or the bottom grows, when the
-    size they need stays within the bounds of a figure. True if a figure grew."""
+    size they need stays within the bounds of a figure; else (S08l) its local frame grows and
+    the whole figure is shown reduced by one factor (`fit`, at least FIGURE_FIT_MIN), at its
+    largest size. True if a figure changed."""
     grown = False
     for fig, (need_w, need_h) in p.overflow.items():
         d = p.drawn[fig]
         el = d.el
         if d.step < p.scope:
             continue  # an accepted step: its layout stays
-        max_w = FIGURE_MAX_LARGE_W if el.large else FIGURE_MAX_W
-        w = max(el.w, min(math.ceil(need_w + CLEAR), max_w))
-        h = max(el.h, min(math.ceil(need_h + CLEAR), FIGURE_MAX_H))
-        if need_w > max_w or need_h > FIGURE_MAX_H or (w, h) == (el.w, el.h):
+        max_w = (FIGURE_MAX_LARGE_W if el.large else FIGURE_MAX_W) / el.fit
+        max_h = FIGURE_MAX_H / el.fit
+        need_w, need_h = math.ceil(need_w + CLEAR), math.ceil(need_h + CLEAR)
+        w, h = max(el.w, min(need_w, max_w)), max(el.h, min(need_h, max_h))
+        fit = el.fit
+        if need_w > max_w or need_h > max_h:
+            w, h = max(el.w, need_w), max(el.h, need_h)
+            fit = math.floor(min(el.fit * max_w / w, el.fit * max_h / h) * 1000) / 1000
+            if fit < FIGURE_FIT_MIN:
+                continue  # too large even reduced: the model redraws it
+        if (w, h, fit) == (el.w, el.h, el.fit):
             continue
         desc = ", ".join(
             f"{k}: {old:g} -> {new:g}"
-            for k, old, new in (("w", el.w, w), ("h", el.h, h))
+            for k, old, new in (("w", el.w, w), ("h", el.h, h), ("fit", el.fit, fit))
             if old != new
         )
-        el.w, el.h = w, h
-        fixes.append(Fix(p.step_id(d.step), fig, f"figure grown ({desc}) to hold its drawings"))
+        el.w, el.h, el.fit = w, h, fit
+        what = "figure grown" if fit == 1 else "figure grown and its drawings reduced"
+        fixes.append(Fix(p.step_id(d.step), fig, f"{what} ({desc}) to hold its drawings"))
         grown = True
     return grown
 
@@ -1270,7 +1354,8 @@ def validate_scenario(raw: Any, *, complete: bool = True, fix: bool = True) -> R
     fixes, errors, dark = content(scenario, replay(scenario), 0, fix)
     geo_fixes, geo_errors = _geometry(scenario, 0, fix)
     fixes, errors = fixes + geo_fixes, errors + geo_errors
-    return Report(not errors, fixes, errors, scenario=scenario, dark=dark)
+    warnings = pace_warnings(scenario.header, scenario.steps) if complete else []
+    return Report(not errors, fixes, errors, scenario=scenario, dark=dark, warnings=warnings)
 
 
 def validate_step(

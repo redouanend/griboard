@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 01/12/2026, **S08k2 faite** : la leçon **au fil** est complète (API S08k + mise en page sans trou, lecteur `/lecon/nouvelle` sur `/generation/fil`, début coupé dès l'étape 1, `comparer --fil` avec l'élève simulé, Playwright). Prochaine étape : **S08l** (fiabiliser Haiku, vraie mesure avec et sans format forcé)._
+_Dernière mise à jour : 01/12/2026, **S08l faite** : corrections automatiques des figures (réduction `fit`, étiquettes `center` décalées), prompt plus long et plus illustré avec avertissement de durée, formules manuscrites réglées, carte d'arrêt sur une attente trop longue, `comparer --fil --alterner-format`. Prochaine étape : **la mesure par Redouane** (Haiku au fil, avec et sans format forcé), puis la notation dans le chat et le choix du modèle et des prix_
 
 
 
@@ -220,22 +220,36 @@ _Dernière mise à jour : 01/12/2026, **S08k2 faite** : la leçon **au fil** est
   - **`comparer --fil [--sans-format-force]`** (`app/generation/fil_compare.py`) : élève simulé (juste à la 1re question, faux puis « Je ne sais pas » puis solution à la 2e, question à la 3e étape) ; `SYNTHESE-FIL.md` (statut, étapes, jetées, appels, reprises, escalades, $, 1re étape, délai moyen, attente max, durée). En simulé (haiku, énoncés 01-02) : valide, 7 étapes + 1 mini-étape, 2 étapes jetées, 11 appels, ≈ 0,009 $ (estimé), 1re étape 1,6 à 2 s, délai moyen 0,02 à 0,07 s (le simulé répond sans rythme), durée 5 min.
   - Tests : **614 pytest** (	est_duo de chronométrage : échec intermittent local, vert en CI), **253 Vitest**, Playwright `lecon-nouvelle` 7/7, `lecon-cahier` (dont « pas de trou au fil »).
 
+- **S08l (01/12/2026) — Fiabiliser Haiku, préparer la mesure au fil**
+  - **Corrections automatiques des figures** (`validate.py`, tests `tests/test_fixes.py`) : dessin qui sort de sa figure → figure agrandie dans sa taille maximale, sinon repère local agrandi et figure **montrée réduite** d'un même facteur (`Figure.fit`, posé par le code, 0,7 au moins ; le lecteur le reçoit comme un glissement d'échelle dès le premier temps, rien à changer côté web) ; étiquette `near` qui chevauche → les trois autres côtés puis un écart plus grand (existant, désormais testé) ; étiquette `center` qui touche une autre étiquette → la seconde décalée ; étiquette `center` sur la trajectoire d'un objet animé → sortie de la bande balayée (toutes les positions échantillonnées) ; étiquette `center` qui sort de sa figure → ramenée dedans. Chaque correction est notée dans `fixes`. `fit` est caché au modèle (index du prompt, bornes du schéma inchangées).
+  - **Prompt** (§ 3, § 6) : Mon exercice 4 à 6 min, notion 3 à 5 min, 6 à 10 étapes, 3 à 6 temps (≈ 6 à 9 s), `dur` par étape ; « Assez illustré » (une figure pour deux sections en sciences et IA, scène d'intuition, petit schéma chiffré ; moteurs et symboles en lettres et histoire). **≈ 9 650 jetons sans exemples** (15 196 avec). Exemples valides sans correction.
+  - **Durée estimée** (`app/scenario/pace.py`) : voix à 2,7 mots/s (3 s au moins par temps, solution comprise, mini-étapes exclues) ; avertissements (durée voix, durée du plan, nombre d'étapes, temps par étape) dans `Report.warnings` (route `/scenario/valider` complète seulement, jamais renvoyés au modèle) et dans `SYNTHESE-FIL.md` (colonnes « durée voix », « format forcé », section « Avertissements de longueur »).
+  - **Formules manuscrites** (reste de S08j) : Caveat × 1,15 et graisse 560, symboles de secours × 0,9 sur la ligne de base, prime de f′ décalé ; fixture `math_boxes_hand.json` régénérée (mesure API dans les mêmes bornes) ; planche `docs/recette/formules-manuscrites-avant.png` / `formules-manuscrites.png` ; détails dans `docs/LECTEUR.md`.
+  - **Carte d'arrêt** (suite de S08k2) : la leçon au fil qui attend sur « Visualisation… » plus de **45 s** (`LIVE_STALL_MS`, `?attente=` pour les tests), ou dont la préparation d'une étape échoue, affiche « Gribou n'a pas pu finir ce tableau… » (Réessayer la suite / Terminer la leçon).
+  - **`comparer --fil --alterner-format`** : format forcé sur les énoncés de rang impair (1er, 3e…), sans sur les autres, chacun dans son dossier ; synthèse triée par numéro. Vérifié en `--simule` sur les 18 énoncés (9 + 9, tous valides).
+  - Tests : **626 pytest**, **254 Vitest**, Playwright `lecon-nouvelle` 9/9 (2 nouveaux ; le test « J'ai une question » rendu déterministe : la suite après `q1` est retenue, la mini-étape durait 0,3 s à vitesse 10), `lecteur` 25/25, `lecon-cahier` 14/14 (« cadre au survol » : échec intermittent connu, vert seul).
+
+## Reste de S08l
+- La mesure elle-même (appels payants) : commandes dans « Prochaine session ».
+- Le générateur valide toujours avec la mise en page complète (place des solutions comptée) : à aligner sur le lecteur seulement si la mesure montre un écart.
+- Correction `center` : la bande d'un objet qui parcourt toute la figure peut ne laisser aucune place ; l'erreur revient alors au modèle (comme avant).
+
 ## Reste de S08k2
 - « Voyons ça… » dit par la voix quand elle est prête avant le tableau : pas de voix encore (S11) ; seul « Visualisation… » s'affiche.
 - La mise en page au fil n'est appliquée que par le lecteur : le générateur valide chaque étape avec le rangement complet (place des solutions comptée), plus prudent ; une étape peut donc remonter dans le cahier une fois la solution d'avant cachée (le préparateur la revalide, rien vu de faux sur `reservoir`).
-- Une préparation qui échoue pendant une attente laisse la leçon sur « Visualisation… » (pas de carte d'erreur) : à traiter si cela arrive en vrai.
+- ~~Une préparation qui échoue pendant une attente laisse la leçon sur « Visualisation… »~~ : fait en S08l (carte d'arrêt, aussi après 45 s d'attente).
 - Les variables changées par une solution non montrée restent comptées dans les images suivantes (cas rare, aucun exemple).
 - Sessions en mémoire d'un processus : à passer dans Redis avec le limiteur partagé (bloc L).
 
 ## Reste de S08j
-- **Point 5 du prompt non fait (budget de la session)** — suites de S08i, planche `docs/recette/formules-manuscrites.png` : en Caveat, formules **petites et maigres** à côté du texte ; agrandir lettres et chiffres manuscrits des formules (≈ × 1,15, réglage par police, mesure API `tex.py` recalibrée sur `math_boxes_hand.json` et test navigateur à jour), graisse ≈ 500–600 pour Caveat ; symboles de secours (∑, ∇, ∂, Δ, η, ℝ) réduits (≈ × 0,9) et alignés sur la ligne de base ; petit espace entre `f` et `′` ; refaire la planche avant / après. À faire en tête d'une prochaine session (S08k ou une S08j2).
+- ~~**Point 5 du prompt non fait**~~ (fait en S08l, voir `docs/LECTEUR.md`, « Réglages S08l ») — — suites de S08i, planche `docs/recette/formules-manuscrites.png` : en Caveat, formules **petites et maigres** à côté du texte ; agrandir lettres et chiffres manuscrits des formules (≈ × 1,15, réglage par police, mesure API `tex.py` recalibrée sur `math_boxes_hand.json` et test navigateur à jour), graisse ≈ 500–600 pour Caveat ; symboles de secours (∑, ∇, ∂, Δ, η, ℝ) réduits (≈ × 0,9) et alignés sur la ligne de base ; petit espace entre `f` et `′` ; refaire la planche avant / après. À faire en tête d'une prochaine session (S08k ou une S08j2).
 - Le toucher n'est testé que par le protocole de Chrome (Playwright) : à essayer sur un vrai téléphone (glisser, pincement, inertie, appui sur une pastille de QCM).
 - « Réessayer la suite » : en mode duo, l'API refuse la reprise (422) ; rien n'est encore décompté nulle part (pas de crédits), le texte de la carte l'annonce déjà.
 - Le formulaire n'a pas de thème sombre ni de dépôt de PDF / photo (l'accueil définitif viendra plus tard).
 
 ## Reste de S08i
-- Symboles de secours (η, Δ, ∑, ∫) plus gros et plus gras que l'écriture Caveat (petite hauteur d'x) : les réduire un peu ou épaissir le trait selon la police (à juger sur la capture).
-- Le prime de f′ en Caveat se colle au f (glyphe ′ placé haut) : décaler ou dessiner le prime à la main.
+- ~~Symboles de secours plus gros et plus gras que Caveat~~ : fait en S08l (× 0,9, Caveat plus grand et plus gras).
+- ~~Le prime de f′ en Caveat se colle au f~~ : fait en S08l (prime décalé).
 - Pas de capture « avant » de la leçon Haiku (seule celle de `reservoir` existe : `lecon-fin-reservoir-clair.png` de S08h) ; avant / après des formules : la page de comparaison.
 - Le test « cadre au survol » de `lecon-cahier` échoue parfois dans la suite entière (vert seul).
 
@@ -341,10 +355,13 @@ _Dernière mise à jour : 01/12/2026, **S08k2 faite** : la leçon **au fil** est
 - `test_duo.py::test_etapes_shows_the_first_step_sooner_than_bloc` (chronométrage simulé) échoue par moments sur la machine de dev, aussi sur `main` (intermittent) ; à rendre plus tolérant si la CI le voit.
 
 ## Prochaine session
-- **S08l** : fiabiliser Haiku au fil, puis la vraie mesure (avec et sans format forcé), par exemple :
-  1. `cd api` ; `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces tous --budget 2 --sortie ..\docs\recette\comparaison-fil`
-  2. `uv run python -m app.scenario.cli comparer --fil --sans-format-force --modeles haiku --enonces tous --budget 2 --sortie ..\docs\recette\comparaison-fil`
-  3. lire `SYNTHESE-FIL.md` (délais réels entre étapes, étapes jetées, validité), puis jouer quelques leçons dans `/lecon/nouvelle`.
+- **Mesure par Redouane** (≈ 1 $, Haiku au fil, 9 énoncés avec format forcé et 9 sans, alternés), en PowerShell depuis la racine du dépôt :
+  1. `git fetch` ; `git switch -c comparaison-v5-fil origin/main` (après la fusion de S08l ; sinon depuis `origin/s08l-fiabiliser-haiku`)
+  2. `cd api` ; `uv run python -m app.scenario.cli comparer --fil --alterner-format --modeles haiku --enonces tous --budget 1 --sortie ..\docs\recette\comparaison-v5-fil` ; `cd ..`
+  3. captures, sur la même branche : `.\scripts\recette.ps1 -Dossier docs\recette\comparaison-v5-fil\haiku-fil` puis `.\scripts\recette.ps1 -Dossier docs\recette\comparaison-v5-fil\haiku-fil-sans-format`
+  4. `Compress-Archive -Path web\e2e\captures\haiku-fil, web\e2e\captures\haiku-fil-sans-format -DestinationPath captures-v5-fil.zip -Force`
+  5. `git add docs/recette/comparaison-v5-fil` ; `git commit -m "Mesure v5 au fil : Haiku avec et sans format forcé"` ; `git push -u origin comparaison-v5-fil`
+- Puis, dans le chat : notation à l'aveugle contre les leçons Sonnet de la mesure v5 (`SYNTHESE-FIL.md` : validité, étapes jetées, délais, durée voix, avertissements), choix du modèle (format forcé gardé ou non) et des prix.
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13) ; `cahier.blocks` et `data-block-bar` attendent les actions sur un élément (S13).
 
 ## Reste (voir `docs/PLAN.md`)
@@ -355,6 +372,7 @@ _Dernière mise à jour : 01/12/2026, **S08k2 faite** : la leçon **au fil** est
 - Le validateur place un texte ancré avec les valeurs « statiques » (départ + `set`) ; le lecteur le déplace ensuite avec son ancre. Si un texte est dessiné pendant qu'une variable bouge, sa boîte prévue part de ces valeurs statiques (pas de cas dans les exemples).
 
 ## À décider
+- **S08l** : facteur minimal de réduction d'une figure (0,7) ; attente avant la carte d'arrêt (45 s) ; rythme de voix supposé pour la durée estimée (2,7 mots/s, 3 s au moins par temps) ; Caveat des formules × 1,15 et graisse 560, symboles de secours × 0,9 (planche avant / après).
 - **S08k, format forcé** : les limites de l'API obligent à replier les **43 définitions d'éléments** (`text`, `math`, `figure`, `axes`…) en **chaînes JSON** dans `draw.el` (formules LaTeX alors doublement échappées) ; sont retirés et laissés au validateur : bornes numériques, longueurs, `pattern`, défauts. Activé sur **haiku** seulement : à garder ou couper selon la mesure S08l (comparer avec et sans).
 - **S08k, délai** : en simulé, ≈ **3,2 s par étape** (1,6 à 8,1 s) avec une étape d'avance, soit largement caché par une étape jouée (≈ 40 s) ; début (en-tête + étape 1) ≈ 10 s.
 - **S08i** : méthode des formules manuscrites (capture `docs/recette/formules-manuscrites.png`) ; teinte du papier crème **#FBF8F1** ; fiche en marge #FFF5D6 penchée de −0,5° ; fluo de l'item en cours à 60 % du fluo normal ; trait des délimiteurs au feutre 0,062 em.

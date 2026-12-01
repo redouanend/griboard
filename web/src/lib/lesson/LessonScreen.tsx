@@ -25,6 +25,9 @@ import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
 import { Subtitle } from "./Subtitle";
 
+/** S08l: how long a lesson « au fil » may wait at the missing part before the stop card. */
+export const LIVE_STALL_MS = 45_000;
+
 export interface LessonScreenProps {
   name: string; // example name (URL)
   prepared: Prepared & { scenario: Scenario };
@@ -42,6 +45,7 @@ export interface LessonScreenProps {
 export interface LiveHooks {
   done: boolean;
   stopped?: boolean;
+  stallMs?: number; // S08l: waiting on « Visualisation… » longer than this shows the stop card
   onRetry?: () => void;
   onFinish?: () => void;
   playable?: number; // steps the player may play (the next ones are being written or prepared)
@@ -162,7 +166,26 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
     return () => window.clearTimeout(id);
   }, [lateFigureDrawn, figureCame, delay]);
   const pendingFigures = useMemo(() => (lateFigure && !figureCame ? new Set([lateFigure]) : undefined), [lateFigure, figureCame]);
-  const liveStop = !!live?.stopped && started && status === "loading"; // at the missing part, not before
+  // S08l: a lesson « au fil » waiting too long at the missing part (a step or its preparation
+  // that does not come) stops there too, with the same card
+  const liveWaiting = !!live && started && status === "loading";
+  const [stalled, setStalled] = useState(false);
+  const [retries, setRetries] = useState(0);
+  const stallMs = live?.stallMs ?? LIVE_STALL_MS;
+  useEffect(() => {
+    if (!liveWaiting) return;
+    const id = window.setTimeout(() => setStalled(true), stallMs);
+    return () => {
+      window.clearTimeout(id);
+      setStalled(false);
+    };
+  }, [liveWaiting, stallMs, retries]);
+  const retryLive = () => {
+    setStalled(false);
+    setRetries((r) => r + 1);
+    live?.onRetry?.();
+  };
+  const liveStop = (!!live?.stopped || stalled) && liveWaiting; // at the missing part, not before
   const visualizing = started && !liveStop && (p.nextMissing || status === "loading" || (lateFigureDrawn && !figureCame));
 
   // Camera of the notebook (cahier): follows the view of each beat; the student may scroll.
@@ -595,7 +618,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
               <p className="resume-title">Gribou n&apos;a pas pu finir ce tableau.</p>
               <p>Ce que tu as vu reste là, et rien n&apos;est décompté pour la suite.</p>
               <div className="resume-actions">
-                <button className="text-btn primary" data-action="retry-live" onClick={() => live?.onRetry?.()}>Réessayer la suite</button>
+                <button className="text-btn primary" data-action="retry-live" onClick={retryLive}>Réessayer la suite</button>
                 <button className="text-btn" data-action="finish-live" onClick={() => live?.onFinish?.()}>Terminer la leçon</button>
               </div>
             </div>

@@ -16,6 +16,7 @@ from . import expr as ex
 from .engines import expand_engines, known_pieces
 from .layout import (
     BOARD,
+    FIGURE_FIT_MIN,
     FIGURE_MAX_H,
     FIGURE_MAX_LARGE_W,
     FIGURE_MAX_W,
@@ -333,7 +334,11 @@ def _figure(ctx: _Ctx, path: str, el: Figure) -> None:
         if got is not None and (got.type not in TEXT_TYPES or el.with_ in ctx.in_of):
             ctx.err(f"{path}.with", f"{el.with_!r} is not a block of the text column")
     # what the figure may grow to (validate.py grows it to hold its drawings)
-    ctx.figures[el.id] = (FIGURE_MAX_LARGE_W if el.large else FIGURE_MAX_W, FIGURE_MAX_H)
+    # S08l: or, beyond the largest figure, be shown reduced (at least FIGURE_FIT_MIN)
+    ctx.figures[el.id] = (
+        (FIGURE_MAX_LARGE_W if el.large else FIGURE_MAX_W) / FIGURE_FIT_MIN,
+        FIGURE_MAX_H / FIGURE_FIT_MIN,
+    )
     _register(ctx, path, el.id, el.type)
 
 

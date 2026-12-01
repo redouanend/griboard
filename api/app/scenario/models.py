@@ -19,6 +19,7 @@ from pydantic import (
 from .expr import EXPR_MAX_LEN, EXPR_PATTERN, RESERVED
 from .layout import (
     BOARD,
+    FIGURE_FIT_MIN,
     FIGURE_ITEMS_MAX,
     FIGURE_MAX_H,
     FIGURE_MAX_LARGE_W,
@@ -756,17 +757,27 @@ class Figure(_Model):
 
     type: Literal["figure"]
     id: Id
-    w: float = Field(gt=0, le=FIGURE_MAX_LARGE_W)
-    h: float = Field(gt=0, le=FIGURE_MAX_H)
+    # the bounds for the model; beyond (S08l), only with `fit` (checked in _fits)
+    w: float = Field(gt=0, json_schema_extra={"maximum": FIGURE_MAX_LARGE_W})
+    h: float = Field(gt=0, json_schema_extra={"maximum": FIGURE_MAX_H})
     with_: Id | None = Field(None, alias="with")
     large: bool = False
     items: list[FigureItem] = Field(default_factory=list, max_length=FIGURE_ITEMS_MAX)
+    # set by the code (S08l): the figure is shown reduced by this factor, its local frame
+    # (w, h) unchanged, when its drawings do not fit the largest figure
+    fit: float = Field(1.0, ge=FIGURE_FIT_MIN, le=1.0)
 
     @model_validator(mode="after")
     def _fits(self):
         if self.large and self.with_ is not None:
             raise ValueError("a large figure goes under the current text: no `with`")
-        if not self.large and self.w > FIGURE_MAX_W:
+        if self.h * self.fit > FIGURE_MAX_H + 0.01:
+            raise ValueError(f"a figure is at most {FIGURE_MAX_H:g} tall (h={self.h:g})")
+        if self.large and self.w * self.fit > FIGURE_MAX_LARGE_W + 0.01:
+            raise ValueError(
+                f"a large figure is at most {FIGURE_MAX_LARGE_W:g} wide (w={self.w:g})"
+            )
+        if not self.large and self.w * self.fit > FIGURE_MAX_W + 0.01:
             raise ValueError(
                 f"a figure of the figures column is at most {FIGURE_MAX_W:g} wide"
                 f" (w={self.w:g}): narrow it, or set large: true (at most {FIGURE_MAX_LARGE_W:g})"
