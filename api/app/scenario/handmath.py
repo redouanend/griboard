@@ -32,6 +32,9 @@ HAND_FONTS = {
     "Kalam": ("Kalam-Regular.ttf", ("PatrickHand-Digits.ttf", 1.0)),
     "ShadowsIntoLightTwo": ("ShadowsIntoLightTwo-Regular.ttf", ("Handlee-Regular.ttf", 0.9)),
 }
+# S08l: per font, the letters and digits of a formula enlarged (Caveat is small beside the
+# text) and the weight of a variable font (Caveat 400 is thin next to the felt-pen strokes).
+TUNE: dict[str, tuple[float, float | None]] = {"Caveat": (1.15, 560.0)}  # (scale, wght)
 LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 DIGITS = "0123456789"
 # Operators and punctuation written by hand when the font has them (else MathJax-Fira).
@@ -45,6 +48,7 @@ OUT = Path(__file__).parents[3] / "web" / "src" / "lib" / "board" / "handGlyphs.
 
 
 def _glyph(font: TTFont, cp: int, scale: float) -> tuple[float, float, float, str] | None:
+    """(height, depth, width in em, outline path)."""
     name = font.getBestCmap().get(cp)
     if name is None:
         return None
@@ -61,19 +65,30 @@ def _glyph(font: TTFont, cp: int, scale: float) -> tuple[float, float, float, st
     return (round(y1 * k) / 1000, round(-y0 * k) / 1000, w, svg.getCommands())
 
 
+def _open(file: str, wght: float | None) -> TTFont:
+    font = TTFont(FONTS_DIR / file)
+    if wght is not None and "fvar" in font:
+        from fontTools.varLib import instancer
+
+        font = instancer.instantiateVariableFont(font, {"wght": wght})
+    return font
+
+
 @lru_cache(maxsize=1)
 def hand_glyphs() -> dict[str, dict[str, tuple[float, float, float, str]]]:
     """Board font key -> character -> (height, depth, width in em, outline path)."""
     out: dict[str, dict[str, tuple[float, float, float, str]]] = {}
     for key, (file, digits) in HAND_FONTS.items():
-        font = TTFont(FONTS_DIR / file)
+        big, wght = TUNE.get(key, (1.0, None))
+        font = _open(file, wght)
         dfont = TTFont(FONTS_DIR / digits[0]) if digits else None
         glyphs: dict[str, tuple[float, float, float, str]] = {}
         for ch in CHARS:
+            k = big if ch in LETTERS or ch in DIGITS else 1.0
             g = (
-                _glyph(dfont, ord(ch), digits[1])
+                _glyph(dfont, ord(ch), digits[1] * k)
                 if dfont and ch in DIGITS
-                else _glyph(font, ord(ch), 1.0)
+                else _glyph(font, ord(ch), k)
             )
             if g is not None:
                 glyphs[ch] = g

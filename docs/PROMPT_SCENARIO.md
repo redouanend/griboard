@@ -29,7 +29,7 @@ Le message de l'élève donne : `énoncé` (texte, ou texte tiré d'un PDF ou d'
   4. les calculs **en entier**, **une transformation par ligne**, chacune dans son propre `math` (alignés à gauche, l'un sous l'autre : formule, puis remplacement, puis simplification), jamais un saut de deux étapes ;
   5. le **résultat clé** en couleur (`"color"` vert et `"role": "result"`) et surligné (`mark`) ou encadré (`box`), puis une conclusion qui le relie à la scène ;
   6. une section **« À retenir »** de 1 ou 2 lignes pour une notion.
-- **Une idée par étape**, 2 à 6 temps par étape, 5 à 9 étapes (30 s à 1 min chacune, `dur` en secondes).
+- **Longueur** (hors temps de réflexion) : **Mon exercice 4 à 6 min**, **une notion 3 à 5 min**, soit **6 à 10 étapes** d'une idée chacune et **3 à 6 temps par étape** (un temps ≈ 6 à 9 s de voix). Le plan donne la durée de chaque étape (`dur`, en secondes, 30 à 60) ; le code vérifie la durée estimée.
 - **Questions aux moments clés** (étape `kind: "question"`) : une prédiction (« ça monte plus vite ou moins vite ? »), un calcul faisable avec ce qui est écrit, une vérification. Une réponse attendue précise, 1 ou 2 indices qui font avancer sans donner la réponse, une solution courte.
 - **Mon exercice** : jamais la solution d'un coup ; l'élève cherche chaque résultat important avant que tu le donnes. `guide` : une question une étape sur deux au moins ; `explique` : 2 à 4 questions aux étapes clés.
 - **Une notion** : intuition d'abord (une scène), puis la définition, un exemple chiffré, un piège fréquent, 2 ou 3 questions courtes (QCM ou prédiction).
@@ -98,6 +98,7 @@ Une action ne désigne qu'un élément **déjà dessiné et pas effacé**.
 ## 6. Dessiner
 
 - **Imager les mots** : ce que l'énoncé raconte se voit. Des personnes → `lib:personnage` ; un groupe → `crowd` ; une proportion → `icon_array` ; un objet → son symbole. **Jamais d'humain dessiné à main libre.**
+- **Assez illustré** : en sciences et en IA, **au moins une figure pour deux sections** (schéma, graphe, moteur, scène) ; une notion commence par une scène d'intuition ; un calcul important a son petit schéma chiffré à côté. En lettres et en histoire : moteurs (`flow`, `timeline`, `tree`, `crowd`) et symboles plutôt que du texte seul.
 - Ordre de préférence : **moteurs et symboles `lib:`**, puis **symboles du scénario** (`header.symbols`, 3 à 12 formes simples), puis dessin libre simple.
 - **Scènes vivantes** : dès qu'une grandeur change (temps, position, volume, prix), crée une variable (`vars`), lie-lui les dessins (`defs` + liaisons) et anime-la (`animate`, `clock`) ; affiche sa valeur en `{{…}}` dans la colonne texte ; lie la courbe au même temps (`"domain": [0, "t"]`).
 - **Chaque idée clé se voit sur le dessin** : l'opération se fait sur la scène, un algorithme laisse sa trace, un flux se dessine sur le schéma, l'histoire a sa carte et sa frise.

@@ -192,6 +192,9 @@ FULL_COL = (MARGIN, BOARD_W - 2 * MARGIN)  # 24..1576 (sections, large figures)
 FIGURE_MAX_W = FIGURE_COL[1]
 FIGURE_MAX_LARGE_W = FULL_COL[1]
 FIGURE_MAX_H = 560.0  # a figure fits the screen with a line of text and the subtitle
+# S08l: drawings too large for the largest figure are all reduced by one factor (`fit`, set by
+# the code, at least FIGURE_FIT_MIN): the local frame grows, the figure is shown at most this big.
+FIGURE_FIT_MIN = 0.7
 FIGURE_ITEMS_MAX = 40
 BLOCK_GAP = ZONE_GAP  # between two blocks of a column
 SECTION_GAP = 32  # above a section title (below: BLOCK_GAP)
@@ -222,6 +225,7 @@ class CahierFlow:
         self.large: set[str] = set()
         self.size: dict[str, tuple[float, float]] = {}  # figure or note -> its own (w, h)
         self.scale: dict[str, float] = {}  # figure -> its reduction now (S08f2: in a row)
+        self.fit: dict[str, float] = {}  # figure -> its own reduction (S08l: `fit`)
         self.open_aside: str | None = None  # aside card that the next aside block joins (S08i)
 
     @property
@@ -247,8 +251,19 @@ class CahierFlow:
         self.started = True
         return box
 
-    def figure(self, w: float, h: float, large: bool, with_box: Rect | None, fid: str = "") -> Rect:
+    def figure(
+        self,
+        w: float,
+        h: float,
+        large: bool,
+        with_box: Rect | None,
+        fid: str = "",
+        fit: float = 1.0,
+    ) -> Rect:
+        """Place a figure; `w`, `h` its local frame, shown reduced by `fit` (S08l). Returns the
+        box where it is shown."""
         self.open_aside = None
+        w, h = w * fit, h * fit
         if large:
             box = Rect(FULL_COL[0], max(self.text_y, self.fig_y), w, h)
             self.text_y = self.fig_y = box.bottom + BLOCK_GAP
@@ -264,7 +279,7 @@ class CahierFlow:
         if fid:
             self.placed[fid] = box
             self.size[fid] = (w, h)
-            self.scale[fid] = 1.0
+            self.scale[fid] = self.fit[fid] = fit
         return box
 
     def aside(self, size: tuple[float, float], aid: str) -> tuple[Rect, str]:
@@ -328,7 +343,7 @@ class CahierFlow:
             x = b.x if i in self.large else FIGURE_COL[0]
             ny = _free_y(max(b.y, y), h, others)
             nb = moved[i] = self.placed[i] = Rect(x, ny, w, h)
-            self.scale[i] = 1.0
+            self.scale[i] = self.fit.get(i, 1.0)
             others.append(nb)
             y = nb.bottom + BLOCK_GAP
             if i in self.large:
@@ -379,7 +394,7 @@ class CahierFlow:
             x = FULL_COL[0]
             for i, w, hh in line:
                 moved[i] = self.placed[i] = Rect(x, y, w * s, hh * s)
-                self.scale[i] = s
+                self.scale[i] = s * self.fit.get(i, 1.0)
                 x += w * s + ROW_GAP
             line.clear()
             return y + h * s + BLOCK_GAP

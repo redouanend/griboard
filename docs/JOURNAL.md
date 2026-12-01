@@ -198,3 +198,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `comparer --fil [--sans-format-force]` avec l'élève simulé, `SYNTHESE-FIL.md`.
 - Tests : 614 pytest (dont 	est_duo de chronométrage, intermittent en local, vert en CI), 253 Vitest, Playwright `lecon-nouvelle` 7/7 (réécrit pour le fil), `lecon-cahier` 14/14 (1 échec intermittent connu, vert en relance seul).
 - Écarts : « Voyons ça… » non fait (pas de voix avant S11) ; le générateur valide toujours avec le rangement complet ; aucun serveur préexistant sur 8000 / 3000.
+
+## S08l — Fiabiliser Haiku, préparer la mesure au fil — 01/12/2026
+- Corrections automatiques des figures (`validate.py`) : figure trop petite même agrandie → repère local agrandi et figure montrée réduite (`Figure.fit` ≥ 0,7, glissement d'échelle pour le lecteur) ; étiquette `center` décalée hors d'une autre étiquette, hors de la bande balayée par un objet animé, ou ramenée dans sa figure ; étiquette `near` : autres côtés puis écart plus grand (testé). `tests/test_fixes.py` (8 cas).
+- Prompt § 3 et § 6 : 4 à 6 min (exercice), 3 à 5 (notion), 6 à 10 étapes de 3 à 6 temps, une figure pour deux sections en sciences et IA ; ≈ 9 650 jetons sans exemples. Durée estimée par la voix (`pace.py`) : avertissements dans le rapport complet et dans `SYNTHESE-FIL.md`.
+- Formules manuscrites (reste de S08j) : Caveat × 1,15 et graisse 560, symboles de secours × 0,9 sur la ligne de base, prime de f′ décalé (c'est le prime de MathJax-Fira qui est affiché, pas celui de Caveat : le décalage est fait dans `math.ts`) ; fixture et planche avant / après.
+- Carte « Gribou n'a pas pu finir ce tableau… » aussi après 45 s d'attente sur « Visualisation… » ou une préparation en échec.
+- `comparer --fil --alterner-format` (9 énoncés avec format forcé, 9 sans), vérifié en `--simule` sur les 18 énoncés.
+- Tests : 626 pytest, 254 Vitest, Playwright `lecon-nouvelle` 9/9, `lecteur` 25/25, `lecon-cahier` 14/14 (« cadre au survol » intermittent, vert seul). Le test « J'ai une question » échouait avec ces changements (mini-étape de 0,3 s à vitesse 10, ratée entre deux sondages) : rendu déterministe en retenant la suite après `q1`.
+- Aucun serveur préexistant sur 8000 / 3000. Mesure réelle non lancée (commandes dans `docs/ETAT.md`).

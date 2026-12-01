@@ -27,6 +27,7 @@ from app.generation.journal import JsonlJournal
 from app.generation.loop import LLMFor
 from app.providers.registry import Registry
 from app.scenario import recette
+from app.scenario.pace import lesson_min, pace_warnings
 
 STUDENT_QUESTION = "Pourquoi fait-on cette étape ?"
 
@@ -49,6 +50,8 @@ class FilFigures:
     waits_s: list[float] = field(default_factory=list)  # call longer than the step playing
     minutes: float = 0.0
     forced: bool = True
+    voice_min: float = 0.0  # S08l: estimated from the voice (app.scenario.pace)
+    warnings: list[str] = field(default_factory=list)  # length out of the targets
 
 
 def _dump(model: Any) -> dict:
@@ -116,6 +119,9 @@ async def play_lesson(
         # the step written becomes the one playing at the next turn (committed then)
     records = generator.records
     plan = {p.id: p.dur for p in session.header.plan} if session.header else {}
+    header = session.header
+    voice = lesson_min(header, session.steps) if header else 0.0
+    warnings = pace_warnings(header, session.steps) if header and status == "valide" else []
     return FilFigures(
         num=0,
         file="",
@@ -133,19 +139,22 @@ async def play_lesson(
         waits_s=waits,
         minutes=round(sum(plan.get(s.id, 0.0) for s in session.steps) / 60, 2),
         forced=generator.spec.forced,
+        voice_min=round(voice, 2),
+        warnings=warnings,
     )
 
 
 def render(rows: list[tuple[str, FilFigures]]) -> str:
     out = [
-        "# Leçons au fil, élève simulé (S08k2)",
+        "# Leçons au fil, élève simulé (S08k2, S08l)",
         "",
         "Élève : juste à la 1re question, faux puis « Je ne sais pas » à la 2e, question à la"
         " 3e étape.",
         "",
         "| modèle | énoncé | statut | étapes | jetées | appels | reprises | escalades | $ |"
-        " 1re étape (s) | délai moyen (s) | attente max (s) | durée (min) |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        " 1re étape (s) | délai moyen (s) | attente max (s) | durée plan (min)"
+        " | durée voix (min) | format forcé |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for name, f in rows:
         mean = sum(f.delays_s) / len(f.delays_s) if f.delays_s else 0.0
@@ -154,8 +163,12 @@ def render(rows: list[tuple[str, FilFigures]]) -> str:
             f" | {f.discarded}"
             f" | {f.calls} | {f.repairs} | {f.escalations} | {f.cost_usd:.4f}"
             f" | {f.first_step_s:.2f} | {mean:.2f} | {max(f.waits_s, default=0.0):.2f}"
-            f" | {f.minutes:.1f} |"
+            f" | {f.minutes:.1f} | {f.voice_min:.1f} | {'oui' if f.forced else 'non'} |"
         )
+    notes = [(name, f) for name, f in rows if f.warnings]
+    if notes:
+        out += ["", "## Avertissements de longueur", ""]
+        out += [f"- {name} {f.num:02d} : {' ; '.join(f.warnings)}" for name, f in notes]
     return "\n".join(out) + "\n"
 
 
@@ -168,11 +181,15 @@ async def compare_fil(
     budget_usd: float,
     llm_for: LLMFor,
     forced: bool = True,
+    alternate: bool = False,
     max_repairs: int = 2,
     fallback: str = "",
     say: Callable[[str], Any] = print,
 ) -> tuple[list[tuple[str, FilFigures]], bool]:
-    """Plays every (model, statement); stops before a new lesson once the budget is spent."""
+    """Plays every (model, statement); stops before a new lesson once the budget is spent.
+
+    `alternate` (S08l): the statements alternate between the forced format (1st, 3rd...) and
+    no forced format (2nd, 4th...), in the order given, each in its own folder."""
     statements = {s.num: s for s in recette.read_statements()}
     journal = JsonlJournal(out / "journal.jsonl")
     spent = sum(r.cost_usd for r in journal.records)
@@ -180,13 +197,16 @@ async def compare_fil(
     rows: list[tuple[str, FilFigures]] = []
     complete = True
     for target in targets(registry, names):
-        spec = target.chain[0] if forced else replace(target.chain[0], forced=False)
-        slug = f"{target.slug}-fil" + ("" if forced else "-sans-format")
-        folder = out / slug
-        folder.mkdir(parents=True, exist_ok=True)
-        state_file = folder / "fil.json"
-        state = json.loads(state_file.read_text(encoding="utf-8")) if state_file.exists() else {}
-        for num in nums:
+        for k, num in enumerate(nums):
+            with_format = (k % 2 == 0) if alternate else forced
+            spec = target.chain[0] if with_format else replace(target.chain[0], forced=False)
+            slug = f"{target.slug}-fil" + ("" if with_format else "-sans-format")
+            folder = out / slug
+            folder.mkdir(parents=True, exist_ok=True)
+            state_file = folder / "fil.json"
+            state = (
+                json.loads(state_file.read_text(encoding="utf-8")) if state_file.exists() else {}
+            )
             if str(num) in state:
                 rows.append((slug, FilFigures(**state[str(num)])))
                 continue
@@ -233,6 +253,8 @@ def write_synthesis(out: Path) -> None:
     every = [
         (p.parent.name, FilFigures(**v))
         for p in sorted(out.glob("*/fil.json"))
-        for _, v in sorted(json.loads(p.read_text(encoding="utf-8")).items())
+        for _, v in sorted(
+            json.loads(p.read_text(encoding="utf-8")).items(), key=lambda kv: int(kv[0])
+        )
     ]
     (out / "SYNTHESE-FIL.md").write_text(render(every), encoding="utf-8", newline="\n")

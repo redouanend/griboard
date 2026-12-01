@@ -1292,6 +1292,7 @@ export interface Figure {
     | Crowd
     | IconArray
   )[];
+  fit?: number;
 }
 /**
  * Draw more parts of an engine drawn earlier in the same step (row, branch, box...).

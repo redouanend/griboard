@@ -69,7 +69,9 @@ test("exposé: chosen in the form, changed in the top bar (the next step is aske
 
 test("« J'ai une question »: a mini-step after the step being played, then the lesson goes on", async ({ page }) => {
   const raw = await reservoir(page);
-  await fakeFil(page, { raw });
+  // S08l: the step after the mini-step is held, so the lesson waits on it (at speed 10 it
+  // lasts a fraction of a second: the check could miss it)
+  await fakeFil(page, { raw, holdAfter: "q1" });
   await page.goto("/lecon/nouvelle?enonce=x&vitesse=10");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   await page.locator('[data-action="start"]').click();
@@ -83,6 +85,7 @@ test("« J'ai une question »: a mini-step after the step being played, then the
   await expect(frame(page)).toHaveAttribute("data-step", "q1", { timeout: 60_000 });
   await expect(page.getByTestId("step-label")).toContainText("Ta question");
   await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "suite").map((c) => c.after)).toContain("q1");
+  await release(page);
   await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 60_000 });
   await page.screenshot({ path: "e2e/captures/fil-question.png" });
 });
@@ -130,5 +133,43 @@ test("a step that could not be written: « Réessayer la suite » asks for it ag
   await page.screenshot({ path: "e2e/captures/nouvelle-arret.png" });
   await card.locator('[data-action="retry-live"]').click();
   await expect(card).toHaveCount(0);
+  await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 60_000 });
+});
+
+test("S08l: a step that does not come in time stops the lesson with the same card", async ({ page }) => {
+  const raw = await reservoir(page);
+  await fakeFil(page, { raw, holdAfter: "s1" });
+  await page.goto("/lecon/nouvelle?enonce=x&vitesse=10&attente=1500"); // 45 s in real use
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  await page.locator('[data-action="start"]').click();
+  await expect(frame(page)).toHaveAttribute("data-status", "loading", { timeout: 60_000 });
+  const card = page.getByTestId("live-stop");
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  await card.locator('[data-action="retry-live"]').click();
+  await expect(card).toHaveCount(0);
+  await release(page); // the step asked again comes
+  await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 60_000 });
+});
+
+test("S08l: a preparation that fails while the lesson waits shows the card", async ({ page }) => {
+  const raw = await reservoir(page);
+  await fakeFil(page, { raw, holdAfter: "s1" });
+  let preparations = 0;
+  let broken = true;
+  await page.route("**/api/scenario/preparer**", async (route) => {
+    preparations += 1;
+    if (preparations > 1 && broken) return route.fulfill({ status: 500, json: { detail: "panne" } });
+    return route.continue();
+  });
+  await page.goto("/lecon/nouvelle?enonce=x&vitesse=10");
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  await page.locator('[data-action="start"]').click();
+  await expect(frame(page)).toHaveAttribute("data-status", "loading", { timeout: 60_000 });
+  await release(page); // s2 comes, its preparation fails
+  const card = page.getByTestId("live-stop");
+  await expect(card).toBeVisible({ timeout: 60_000 });
+  broken = false;
+  await card.locator('[data-action="retry-live"]').click();
+  await release(page);
   await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 60_000 });
 });

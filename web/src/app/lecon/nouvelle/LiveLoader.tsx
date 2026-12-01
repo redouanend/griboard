@@ -42,6 +42,9 @@ export function LiveLoader() {
   const v = Number(params.get("vitesse"));
   const speed = Number.isFinite(v) && v > 0 ? v : undefined;
   const [finished, setFinished] = useState(false); // « Terminer la leçon » after a stop
+  const [prepFailed, setPrepFailed] = useState(false); // S08l: a later preparation failed
+  const wait = Number(params.get("attente")); // tests: the stall delay (ms)
+  const stallMs = Number.isFinite(wait) && wait > 0 ? wait : undefined;
   const started = useRef(false); // one request, even when React runs the effect twice (dev)
   // preparations are numbered: an older answer that comes after a newer one is dropped
   const asked = useRef(0);
@@ -117,8 +120,10 @@ export function LiveLoader() {
         if (seq <= applied.current) return;
         applied.current = seq;
         setPrepared({ ...body, rev });
+        setPrepFailed(false);
       } catch (e) {
         if (!applied.current) setError((e as Error).message);
+        else if (seq === asked.current) setPrepFailed(true); // the lesson may wait for it
       }
     })();
   }, [fil.rev]); // eslint-disable-line react-hooks/exhaustive-deps -- the steps of this revision
@@ -140,13 +145,17 @@ export function LiveLoader() {
     );
   }
   const n = prepared.scenario.steps.length;
-  const stopped = !!fil.error && !finished;
+  const stopped = (!!fil.error || prepFailed) && !finished;
   const done = finished || filDone(fil, n, prepared.rev);
   return (
     <LessonScreen name="nouvelle" prepared={prepared} testSpeed={speed}
       live={{
         done, stopped, playable: finished ? n : playable(fil, n, prepared.rev),
-        onRetry: () => void call(playing.current, true),
+        stallMs,
+        onRetry: () => {
+          setPrepFailed(false);
+          void call(playing.current, true);
+        },
         onFinish: () => setFinished(true),
         mode: fil.mode,
         onMode: (mode) => {

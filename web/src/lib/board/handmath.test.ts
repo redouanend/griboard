@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { HAND_GLYPHS } from "./handGlyphs";
-import { handDelimPath, isHandFont, texToSvg } from "./math";
+import { handDelimPath, isFallback, isHandFont, texToSvg } from "./math";
 
 const root = join(__dirname, "..", "..", "..", "..");
 const FIXTURE = join(root, "api", "tests", "fixtures", "math_boxes_hand.json");
@@ -61,6 +61,20 @@ describe("handwritten formulas", () => {
     const small = texToSvg("f(x)", true, "Caveat");
     expect(small.inner).not.toContain("data-hand");
     expect(small.inner).toContain(HAND_GLYPHS.Caveat["40"][3].slice(1, 30));
+  });
+
+  it("S08l: fallback symbols a bit smaller on the baseline, larger letters, room before a prime", () => {
+    const svg = texToSvg("\\eta + \\Delta x", true, "Caveat");
+    expect(svg.inner.match(/scale\(0\.9\)/g)?.length).toBe(2); // eta and Delta, not x
+    expect(isFallback("3B7")).toBe(true);
+    expect(isFallback("78")).toBe(false);
+    expect(texToSvg("\\eta + \\Delta x", true, "Lexend").inner).not.toContain("scale(0.9)");
+    // Caveat: letters 15 % larger than the font (S08l), so wider than before
+    const [, , wx] = HAND_GLYPHS.Caveat["120"];
+    expect(wx).toBeGreaterThan(0.343 * 1.1); // 0.343 before
+    // the prime of f′ gets a little room (it sat on the hook of the f)
+    expect(texToSvg("f'(x)", true, "Caveat").inner).toMatch(/data-c="2032"[^>]*translate\(120 0\)|translate\(120 0\)[^>]*data-c="2032"/);
+    expect(texToSvg("f'(x)", true, "Lexend").inner).not.toContain("translate(120 0)");
   });
 
   it("keeps the redrawn strokes inside the box MathJax gave the delimiter", () => {
