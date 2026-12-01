@@ -79,6 +79,22 @@
   min-width: 0;
   flex: 0 1 auto;
 }
+/* S08k2: Interactif / Exposé (lesson « au fil ») */
+.fil-mode {
+  display: inline-flex;
+  border: 1px solid var(--line, #ccc);
+  border-radius: 999px;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+.fil-mode .text-btn {
+  border-radius: 0;
+  font-size: 13px;
+}
+.fil-mode .text-btn[aria-pressed="true"] {
+  background: var(--accent-soft, rgba(0, 0, 0, 0.08));
+  font-weight: 600;
+}
 .lesson-step {
   font-size: 14px;
   color: var(--muted);

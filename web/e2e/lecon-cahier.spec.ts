@@ -5,6 +5,8 @@
 // late. Captures in e2e/captures/cahier-*.png (ignored by git).
 import { expect, test, type Page } from "@playwright/test";
 
+import { fakeFil, reservoir } from "./fil-fake";
+
 const frame = (page: Page) => page.locator(".lesson-frame");
 const board = (page: Page) => page.locator(".lesson-frame svg.board");
 
@@ -427,4 +429,25 @@ test("handwritten formulas, cream paper and « Au programme » in the margin (S0
   const h = Math.ceil((await full.boundingBox())!.height);
   await page.setViewportSize({ width: 1600, height: Math.min(4000, h) });
   await full.screenshot({ path: "e2e/captures/manuscrit-plein.png" });
+});
+
+test("lesson « au fil » (S08k2): no hole after « À toi » and after a solution not shown", async ({ page }) => {
+  const raw = await reservoir(page);
+  await fakeFil(page, { raw });
+  await open(page, "/lecon/nouvelle?enonce=x&vitesse=10");
+  await page.locator('[data-action="start"]').click();
+  await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
+  await expect(frame(page)).toHaveAttribute("data-step", "s3");
+  await page.locator('[data-action="continue"]').click(); // no solution
+  await expect(frame(page)).toHaveAttribute("data-step", "s4", { timeout: 60_000 });
+  type Block = { id: string; box: number[] };
+  const blocks = async () =>
+    (await page.evaluate(() => (window as unknown as { __cahier: { blocks: () => unknown } }).__cahier.blocks())) as Block[];
+  await expect.poll(async () => (await blocks()).some((b) => b.id === "section:s4:0"), { timeout: 30_000 }).toBe(true);
+  const at = Object.fromEntries((await blocks()).map((b) => [b.id, b.box]));
+  // the next section goes where the erased box was (its own gap only), above the place the
+  // solution would have taken
+  expect(at["section:s4:0"][1] - at["ask:s3"][1]).toBeLessThan(40);
+  expect(at["section:s4:0"][1]).toBeLessThan(at["t_slower"]?.[1] ?? Infinity);
+  await page.screenshot({ path: "e2e/captures/cahier-fil-sans-trou.png" });
 });

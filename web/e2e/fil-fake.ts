@@ -1,0 +1,94 @@
+// S08k2: a fake server of the lesson « au fil » (POST /generation/fil, …/suite, …/question) in the
+// browser, giving the steps of the « reservoir » example one by one (no model called).
+import { type Page } from "@playwright/test";
+
+const API = "http://localhost:8000";
+export type Ev = Record<string, unknown>;
+export type Step = { id: string; beats: { say?: string }[]; question?: unknown };
+export type Raw = { header: { plan: { id: string }[]; title: string }; steps: Step[] };
+
+export interface Fake {
+  raw: Raw;
+  wait?: number; // place in the queue before the header
+  startFails?: boolean;
+  failAfter?: string; // the first /suite after this step fails (« Réessayer la suite »)
+  rewrite?: Record<string, Step>; // after -> the next step, written again after a wrong answer
+  holdAfter?: string; // /suite after this step waits for window.__filRelease()
+}
+
+/** Replaces fetch for /api/generation/fil*: a fake server of the lesson « au fil ». */
+export async function fakeFil(page: Page, fake: Fake) {
+  await page.addInitScript((fake: Fake) => {
+    const w = window as unknown as Record<string, unknown>;
+    const log: { url: string; body: Ev }[] = [];
+    const prep: Ev[] = [];
+    w.__fil = log;
+    w.__prep = prep;
+    const ids = fake.raw.steps.map((s) => s.id);
+    let plan = fake.raw.header.plan;
+    const before: Record<string, string> = {}; // mini-step -> the step it follows
+    let failed = false;
+    const orig = window.fetch.bind(window);
+    const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200, headers: { "content-type": "application/json" } });
+    window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes("/api/scenario/preparer")) prep.push(JSON.parse(String(init?.body)));
+      if (!url.includes("/api/generation/fil")) return orig(input, init);
+      const body = JSON.parse(String(init?.body ?? "{}")) as Ev;
+      log.push({ url, body });
+      if (url.endsWith("/api/generation/fil")) {
+        const evs: Ev[] = [{ type: "session", id: "t1", mode: body.fil_mode }];
+        if (fake.wait) evs.push({ type: "wait", position: fake.wait });
+        if (fake.startFails) evs.push({ type: "end", status: "echec", reason: "timeout" });
+        else evs.push({ type: "header", header: fake.raw.header }, { type: "step", step: fake.raw.steps[0], plan }, { type: "end", status: "valide" });
+        const text = evs.map((ev) => `event: ${ev.type}\ndata: ${JSON.stringify(ev)}\n\n`).join("");
+        if (!fake.wait) return new Response(text, { status: 200, headers: { "content-type": "text/event-stream" } });
+        const enc = new TextEncoder();
+        const [first, ...rest] = text.split(/(?<=\n\n)/);
+        const stream = new ReadableStream<Uint8Array>({
+          async start(c) {
+            c.enqueue(enc.encode(first + rest[0]));
+            await new Promise((r) => (w.__filRelease = r));
+            c.enqueue(enc.encode(rest.slice(1).join("")));
+            c.close();
+          },
+        });
+        return new Response(stream, { status: 200, headers: { "content-type": "text/event-stream" } });
+      }
+      const after = String(body.after);
+      if (url.endsWith("/question")) {
+        const id = "q1";
+        before[id] = after;
+        const at = plan.findIndex((p) => p.id === after) + 1;
+        plan = [...plan.slice(0, at), { id, title: "Ta question", kind: "explain", dur: 20 } as never, ...plan.slice(at)];
+        const step = { id, kind: "explain", beats: [{ say: "Bonne question : voici pourquoi.", do: [{ do: "draw", el: { type: "text", id: "q1_t", text: "Ta question : on regarde la pente." } }] }] };
+        return json({ type: "step", step, plan });
+      }
+      if (fake.holdAfter === after) await new Promise((r) => (w.__filRelease = r));
+      if (fake.failAfter === after && !failed) {
+        failed = true;
+        return json({ type: "error", reason: "step refused after the repairs" });
+      }
+      const from = before[after] ?? after;
+      const next = ids[ids.indexOf(from) + 1];
+      if (!next) return json({ type: "end" });
+      const events = (body.events ?? []) as Ev[];
+      const wrong = events.some((e) => e.step === after && (e.correct === false || e.kind === "ne_sais_pas"));
+      if (wrong && fake.rewrite?.[after]) return json({ type: "step", step: fake.rewrite[after], plan, rewritten: true, discarded: 1 });
+      return json({ type: "step", step: fake.raw.steps[ids.indexOf(next)], plan, rewritten: false, discarded: 0 });
+    };
+  }, fake);
+}
+
+export const calls = async (page: Page) =>
+  (await page.evaluate(() => (window as unknown as { __fil: { url: string; body: Ev }[] }).__fil)).map((c) => ({
+    kind: c.url.endsWith("/question") ? "question" : c.url.endsWith("/suite") ? "suite" : "start",
+    ...c.body,
+  })) as (Ev & { kind: string; after?: string; events?: Ev[] })[];
+export const release = (page: Page) => page.evaluate(() => (window as unknown as { __filRelease: () => void }).__filRelease());
+
+export async function reservoir(page: Page): Promise<Raw> {
+  const res = await page.request.get(`${API}/scenario/exemples/reservoir`);
+  return (await res.json()) as Raw;
+}
+

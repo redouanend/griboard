@@ -1,0 +1,154 @@
+// Lesson « au fil » (S08k2) on /lecon/nouvelle: the API writes the header and step 1
+// (POST /generation/fil, server-sent events), then each step when the one before starts
+// playing (POST /generation/fil/{id}/suite, one step ahead), knowing what the student did;
+// a question of the student is a mini-step (POST /generation/fil/{id}/question). This module
+// holds the state of such a lesson (pure, tested by Vitest); LiveLoader makes the calls.
+import type { Scenario } from "@/lib/scenario/types";
+
+type Header = Scenario["header"];
+type Step = Scenario["steps"][number];
+type PlanItem = Header["plan"][number];
+
+export type FilMode = "interactif" | "expose";
+
+/** What the student did at a step (sent with each call; texts are data for the model). */
+export interface FilEvent {
+  step: string;
+  kind: "reponse" | "ne_sais_pas" | "indice" | "solution" | "question";
+  text?: string;
+  correct?: boolean | null;
+}
+
+export interface FilState {
+  id: string;
+  mode: FilMode;
+  header: Header | null;
+  steps: Step[];
+  hidden: string[]; // steps whose solution was not shown (they take no place, S08k2)
+  position: number | null; // place in the queue before the start
+  started: boolean; // the start stream ended (valide or echec)
+  status: "" | "valide" | "echec";
+  reason: string;
+  last: boolean; // the API said: nothing after the last step received
+  busy: number; // calls in flight
+  hold: number | null; // index of a step the lesson must not leave yet (a call may change what follows)
+  holding: number; // calls in flight that hold the lesson (after an answer, a question, a mode change)
+  holdRev: number; // ... and until a preparation of this revision is there
+  error: string; // a step could not be written (« Réessayer la suite »)
+  rev: number; // each change of what is laid out (steps, plan, hidden solutions)
+}
+
+export const FIL_START: FilState = {
+  id: "", mode: "interactif", header: null, steps: [], hidden: [], position: null, started: false,
+  status: "", reason: "", last: false, busy: 0, hold: null, holding: 0, holdRev: 0, error: "", rev: 0,
+};
+
+type Answer = { hold?: boolean };
+export type FilAction =
+  | { type: "session"; id: string; mode?: FilMode }
+  | { type: "wait"; position: number }
+  | { type: "header"; header: Header }
+  | { type: "step"; step: Step; plan?: PlanItem[] } // the start's step 1
+  | { type: "end"; status: "valide" | "echec" | "partiel"; reason?: string }
+  | { type: "ask"; at: string; hold: boolean } // a call starts (`hold`: the lesson waits at `at`)
+  | ({ type: "next"; after: string; step: Step; plan?: PlanItem[] } & Answer) // the step after `after`
+  | ({ type: "mini"; after: string; step: Step; plan?: PlanItem[] } & Answer) // a mini-step after `after`
+  | ({ type: "last"; after: string } & Answer) // nothing after `after`
+  | ({ type: "failed"; reason: string } & Answer)
+  | ({ type: "dropped" } & Answer) // out of date: a later call gives the step
+  | { type: "decided"; step: string; shown: boolean }
+  | { type: "mode"; mode: FilMode };
+
+const withPlan = (header: Header | null, plan?: PlanItem[]): Header | null =>
+  header && plan && plan.length ? { ...header, plan: plan as Header["plan"] } : header;
+
+/** Steps up to `after` (included), then `step`: what came after `after` is replaced. */
+function after(steps: Step[], id: string, step: Step): Step[] {
+  const i = steps.findIndex((s) => s.id === id);
+  return i < 0 ? steps : [...steps.slice(0, i + 1), step];
+}
+
+/** A call answered: one call less in flight; the lesson waits for the preparation of `rev`. */
+function answered(state: FilState, ev: Answer, rev: number): FilState {
+  const out = { ...state, busy: Math.max(0, state.busy - 1), rev };
+  if (ev.hold) {
+    out.holding = Math.max(0, state.holding - 1);
+    out.holdRev = Math.max(state.holdRev, rev);
+  }
+  return out;
+}
+
+export function filReducer(state: FilState, ev: FilAction): FilState {
+  switch (ev.type) {
+    case "session":
+      return { ...state, id: ev.id, mode: ev.mode ?? state.mode };
+    case "wait":
+      return { ...state, position: ev.position };
+    case "header":
+      return { ...state, header: ev.header, position: null, rev: state.rev + 1 };
+    case "step":
+      if (state.steps.length) return state;
+      return { ...state, steps: [ev.step], header: withPlan(state.header, ev.plan), position: null, rev: state.rev + 1 };
+    case "end":
+      return { ...state, started: true, status: ev.status === "valide" ? "valide" : "echec", reason: ev.reason ?? "", position: null };
+    case "ask": {
+      const out = { ...state, busy: state.busy + 1, error: "" };
+      if (!ev.hold) return out;
+      const i = state.steps.findIndex((s) => s.id === ev.at);
+      return { ...out, holding: state.holding + 1, hold: i >= 0 ? i : state.hold };
+    }
+    case "next":
+    case "mini": {
+      const next = answered(state, ev, state.rev + 1);
+      return { ...next, steps: after(state.steps, ev.after, ev.step), header: withPlan(state.header, ev.plan), last: false };
+    }
+    case "last": {
+      const i = state.steps.findIndex((s) => s.id === ev.after);
+      const next = answered(state, ev, state.rev + 1);
+      return { ...next, steps: i < 0 ? state.steps : state.steps.slice(0, i + 1), last: true };
+    }
+    case "failed":
+      return { ...answered(state, ev, state.rev), error: ev.reason || "erreur" };
+    case "dropped":
+      return answered(state, ev, state.rev);
+    case "decided": {
+      if (ev.shown || state.hidden.includes(ev.step)) return state;
+      return { ...state, hidden: [...state.hidden, ev.step], rev: state.rev + 1 };
+    }
+    case "mode":
+      return { ...state, mode: ev.mode };
+    default:
+      return state;
+  }
+}
+
+/** The lesson received so far, for /scenario/preparer?partiel=1 (with what was played). */
+export function filScenario(state: FilState): (Scenario & { fil: { sans_solution: string[] } }) | null {
+  if (!state.header || !state.steps.length) return null;
+  return { header: state.header, steps: state.steps, fil: { sans_solution: state.hidden } } as Scenario & { fil: { sans_solution: string[] } };
+}
+
+/** How many steps the player may play: those prepared, but not past a step held while a
+ * call or a preparation may still change what follows it (answer, question, mode). */
+export function playable(state: FilState, preparedSteps: number, preparedRev: number): number {
+  let n = Math.min(state.steps.length, preparedSteps);
+  if (state.hold !== null && (state.holding > 0 || preparedRev < state.holdRev)) n = Math.min(n, state.hold + 1);
+  return n;
+}
+
+/** The whole lesson was received and prepared: the player may end after its last step. */
+export function filDone(state: FilState, preparedSteps: number, preparedRev: number): boolean {
+  return state.last && state.busy === 0 && preparedRev >= state.rev && preparedSteps >= state.steps.length;
+}
+
+/** The answer of /suite or /question as an action. */
+export function filAnswer(kind: "suite" | "question", at: string, body: Record<string, unknown>, hold = false, stale = false): FilAction {
+  if (stale || body.type === "stale") return { type: "dropped", hold };
+  if (body.type === "end") return { type: "last", after: at, hold };
+  if (body.type === "step" && body.step) {
+    const step = body.step as Step;
+    const plan = body.plan as PlanItem[] | undefined;
+    return kind === "question" ? { type: "mini", after: at, step, plan, hold } : { type: "next", after: at, step, plan, hold };
+  }
+  return { type: "failed", reason: String(body.reason ?? body.detail ?? "erreur"), hold };
+}

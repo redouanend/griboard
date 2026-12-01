@@ -1,11 +1,13 @@
 "use client";
-// Live generation (S08h): /lecon/nouvelle?enonce=…&mode=…&niveau=…&arrets=… asks the API for a
-// lesson (POST /generation/lecon, server-sent events), prepares the steps received so far
-// (/scenario/preparer?partiel=1) and plays them while the next ones are written: the lesson
-// waits on « Visualisation… » when the next beat has not come yet. ?vitesse= (tests).
-// S08j: without a statement, a small form (statement, mode, level, stops) starts the lesson;
-// a lesson that stopped early offers « Réessayer la suite » (a new stream from the missing step,
-// `resume`) or « Terminer la leçon ».
+// Lesson « au fil » (S08k2): /lecon/nouvelle?enonce=…&mode=…&niveau=…&arrets=…&deroule=…
+// asks the API for the header and step 1 (POST /generation/fil, server-sent events), then for
+// each next step when a step starts playing (POST …/suite, one step ahead), again after the
+// student's answer (the step may come back rewritten), and for a mini-step when the student
+// asks a question (POST …/question). Every change is prepared (/scenario/preparer?partiel=1,
+// with the solutions not shown: no hole in the notebook); the lesson waits on
+// « Visualisation… » when the next step is not there yet. ?vitesse= (tests).
+// S08j: without a statement, a small form starts the lesson; a step that could not be written
+// offers « Réessayer la suite » or « Terminer la leçon ».
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
@@ -13,18 +15,26 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { clearWidths, loadFonts } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import {
-  failureText, LIVE_START, liveQuery, liveReducer, liveRequest, partialScenario, readEvents, stoppedEarly, type LiveRequest,
-} from "@/lib/lesson/live";
+  FIL_START, filAnswer, filDone, filReducer, filScenario, playable, type FilAction, type FilEvent, type FilMode,
+} from "@/lib/lesson/fil";
+import { failureText, liveQuery, liveRequest, readEvents, type LiveRequest } from "@/lib/lesson/live";
 import type { Scenario } from "@/lib/scenario/types";
 
 import "@/lib/board/fonts.css";
 
 const LessonScreen = dynamic(() => import("@/lib/lesson/LessonScreen").then((m) => m.LessonScreen), { ssr: false });
 
-type Ready = Prepared & { scenario: Scenario };
+type Ready = Prepared & { scenario: Scenario; rev: number };
+
+async function post(url: string, body: object): Promise<Record<string, unknown>> {
+  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const out = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) return { type: "error", reason: String(out.detail ?? `erreur ${res.status}`) };
+  return out;
+}
 
 export function LiveLoader() {
-  const [live, dispatch] = useReducer(liveReducer, LIVE_START);
+  const [fil, dispatch] = useReducer(filReducer, FIL_START);
   const [prepared, setPrepared] = useState<Ready | null>(null);
   const [error, setError] = useState("");
   const params = useSearchParams();
@@ -33,43 +43,68 @@ export function LiveLoader() {
   const speed = Number.isFinite(v) && v > 0 ? v : undefined;
   const [finished, setFinished] = useState(false); // « Terminer la leçon » after a stop
   const started = useRef(false); // one request, even when React runs the effect twice (dev)
-  const request = useRef<LiveRequest | null>(null);
   // preparations are numbered: an older answer that comes after a newer one is dropped
   const asked = useRef(0);
   const applied = useRef(0);
-
-  /** One stream of the API; `retry`: its failures end the stream (the stop card comes back). */
-  const stream = useCallback(async (body: object, retry: boolean) => {
-    try {
-      const [res] = await Promise.all([
-        fetch("/api/generation/lecon", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(body),
-        }),
-        loadFonts().then(clearWidths),
-      ]);
-      if (res.status === 409) throw new Error(failureText("busy"));
-      if (!res.ok || !res.body) throw new Error(`erreur ${res.status}`);
-      for await (const ev of readEvents(res.body)) dispatch(ev);
-    } catch (e) {
-      if (retry) dispatch({ type: "end", status: "echec", reason: (e as Error).message });
-      else setError((e as Error).message);
-    }
-  }, []);
+  // what the calls need now (callbacks of the player keep their first closure)
+  const now = useRef(fil);
+  useEffect(() => {
+    now.current = fil;
+  }, [fil]);
+  const events = useRef<FilEvent[]>([]);
+  const playing = useRef(""); // the step being played (the API writes the one after it)
+  const begun = useRef(new Set<string>());
+  const calls = useRef(0);
+  const latest = useRef(new Map<string, number>());
 
   useEffect(() => {
     if (!req || started.current) return;
     started.current = true;
-    request.current = req;
-    void stream(req, false);
-  }, [req, stream]);
+    (async () => {
+      try {
+        const [res] = await Promise.all([
+          fetch("/api/generation/fil", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ statement: req.statement, mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule }),
+          }),
+          loadFonts().then(clearWidths),
+        ]);
+        if (res.status === 409) throw new Error(failureText("busy"));
+        if (!res.ok || !res.body) throw new Error(`erreur ${res.status}`);
+        dispatch({ type: "mode", mode: req.deroule });
+        for await (const ev of readEvents(res.body)) dispatch(ev as unknown as FilAction);
+      } catch (e) {
+        setError((e as Error).message);
+      }
+    })();
+  }, [req]);
 
-  // each new step: the lesson received so far is prepared again (layout of the notebook)
+  /** The step after `after` (`mode`: the student changed it), or a mini-step for `question`. */
+  const call = useCallback(async (after: string, hold: boolean, extra: { mode?: FilMode; question?: string } = {}) => {
+    const id = now.current.id;
+    if (!id || !after) return;
+    dispatch({ type: "ask", at: after, hold });
+    const seq = ++calls.current;
+    latest.current.set(after, seq); // an older answer about `after` is out of date
+    const kind = extra.question ? "question" : "suite";
+    const body = extra.question
+      ? { after, text: extra.question, events: events.current }
+      : { after, events: events.current, ...(extra.mode ? { mode: extra.mode } : {}) };
+    try {
+      const out = await post(`/api/generation/fil/${id}/${kind}`, body);
+      dispatch(filAnswer(kind, after, out, hold, latest.current.get(after) !== seq));
+    } catch (e) {
+      dispatch({ type: "failed", reason: (e as Error).message, hold });
+    }
+  }, []);
+
+  // each change: the lesson received so far is prepared again, on what was played
   useEffect(() => {
-    const scenario = partialScenario(live);
+    const scenario = filScenario(fil);
     if (!scenario) return;
     const seq = ++asked.current;
+    const rev = fil.rev;
     (async () => {
       try {
         const res = await fetch("/api/scenario/preparer?partiel=1", {
@@ -81,43 +116,63 @@ export function LiveLoader() {
         if (!res.ok || !body.scenario || !body.layout) throw new Error(body.detail ?? `erreur ${res.status}`);
         if (seq <= applied.current) return;
         applied.current = seq;
-        setPrepared(body);
+        setPrepared({ ...body, rev });
       } catch (e) {
         if (!applied.current) setError((e as Error).message);
       }
     })();
-  }, [live]);
+  }, [fil.rev]); // eslint-disable-line react-hooks/exhaustive-deps -- the steps of this revision
 
-  const stopped = stoppedEarly(live) && !finished;
-  const retry = () => {
-    const req = request.current;
-    if (!req || !live.header) return;
-    dispatch({ type: "retry" });
-    void stream({ ...req, resume: { header: live.header, steps: live.steps } }, true);
-  };
-
+  const fail = fil.started && fil.status === "echec" && !prepared;
   if (!req) return <LiveForm />;
-  const failed = live.done && live.status === "echec" && !prepared;
-  if (error || failed) {
+  if (error || fail) {
     return (
       <p className="lesson-loading" role="alert" data-testid="live-error">
-        {error || failureText(live.reason)}
+        {error || failureText(fil.reason)}
       </p>
     );
   }
   if (!prepared) {
     return (
       <p className="lesson-loading" role="status" data-testid="live-waiting">
-        {live.position ? `Le tuteur termine d'autres leçons (place ${live.position})…` : "Le tuteur prépare ta leçon…"}
+        {fil.position ? `Le tuteur termine d'autres leçons (place ${fil.position})…` : "Le tuteur prépare ta leçon…"}
       </p>
     );
   }
-  // the lesson ends after its last step only once that step is prepared; a lesson that
-  // stopped early waits on its card until the student chooses
-  const done = live.done && !stopped && prepared.scenario.steps.length >= live.steps.length;
+  const n = prepared.scenario.steps.length;
+  const stopped = !!fil.error && !finished;
+  const done = finished || filDone(fil, n, prepared.rev);
   return (
     <LessonScreen name="nouvelle" prepared={prepared} testSpeed={speed}
-      live={{ done, stopped, onRetry: retry, onFinish: () => setFinished(true) }} />
+      live={{
+        done, stopped, playable: finished ? n : playable(fil, n, prepared.rev),
+        onRetry: () => void call(playing.current, true),
+        onFinish: () => setFinished(true),
+        mode: fil.mode,
+        onMode: (mode) => {
+          dispatch({ type: "mode", mode });
+          void call(playing.current, true, { mode });
+        },
+        onStepStart: (stepId) => {
+          playing.current = stepId;
+          if (begun.current.has(stepId)) return;
+          begun.current.add(stepId);
+          void call(stepId, false);
+        },
+        onEvent: (ev) => {
+          events.current = [...events.current, ev];
+        },
+        onDecide: (stepId, shown) => {
+          if (shown) events.current = [...events.current, { step: stepId, kind: "solution" }];
+          dispatch({ type: "decided", step: stepId, shown });
+          void call(stepId, true);
+        },
+        onAsk: (text) => {
+          const at = playing.current;
+          void call(at, true, { question: text }); // the API adds the question to the events
+          events.current = [...events.current, { step: at, kind: "question", text }];
+        },
+      }} />
   );
 }
 
@@ -130,7 +185,7 @@ const MODES: { value: LiveRequest["mode"]; label: string }[] = [
 /** S08j: the small form of /lecon/nouvelle without parameters (the real home page comes later). */
 function LiveForm() {
   const router = useRouter();
-  const [req, setReq] = useState<LiveRequest>({ statement: "", mode: "exercise", level: "lycée", stops: "guide" });
+  const [req, setReq] = useState<LiveRequest>({ statement: "", mode: "exercise", level: "lycée", stops: "guide", deroule: "interactif" });
   const set = <K extends keyof LiveRequest>(k: K, v: LiveRequest[K]) => setReq((r) => ({ ...r, [k]: v }));
   return (
     <main className="live-form-page">
@@ -175,6 +230,17 @@ function LiveForm() {
             </label>
           </fieldset>
         )}
+        <fieldset className="live-modes">
+          <legend>Déroulé</legend>
+          <label className={req.deroule === "interactif" ? "on" : ""}>
+            <input type="radio" name="deroule" value="interactif" checked={req.deroule === "interactif"} onChange={() => set("deroule", "interactif")} />
+            Interactif <span>(je réponds aux questions)</span>
+          </label>
+          <label className={req.deroule === "expose" ? "on" : ""}>
+            <input type="radio" name="deroule" value="expose" checked={req.deroule === "expose"} onChange={() => set("deroule", "expose")} />
+            Exposé <span>(sans arrêt)</span>
+          </label>
+        </fieldset>
         <button type="submit" className="live-go" data-action="live-start" disabled={!req.statement.trim()}>Lancer la leçon</button>
       </form>
     </main>

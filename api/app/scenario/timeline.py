@@ -21,8 +21,16 @@ Conventions (shared with the player, S04):
 - cahier layout: a `section` action writes its title as a text element
   `section:<step id>:<k>` (k: its rank in the step); erasing a figure erases everything
   drawn in it; `strike` changes nothing on the frames (the stroke stays inside the text).
+
+Lesson « au fil » (S08k2, `played`): the layout follows what was really played. The solution
+of a step in `Played.hidden` (not shown) goes away at the end of its step like the box (it was
+never drawn: it takes no place, see validate._place_cahier), and the place of an erased "À toi"
+box is used again by the next block when nothing was written under it.
 """
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 
 from .expr import ExprError, evaluate
@@ -42,6 +50,31 @@ from .models import (
 )
 
 SAMPLES = 13  # samples of a motion: start, end and 11 intermediate points
+
+
+@dataclass(frozen=True)
+class Played:
+    """What was really played of a lesson « au fil »: steps whose solution was not shown."""
+
+    hidden: frozenset[str] = frozenset()
+
+
+_PLAYED: ContextVar[Played | None] = ContextVar("played", default=None)
+
+
+def played() -> Played | None:
+    """The lesson « au fil » being laid out (None: a whole scenario, laid out as always)."""
+    return _PLAYED.get()
+
+
+@contextmanager
+def playing(state: Played | None) -> Iterator[None]:
+    """Validate and lay out inside this block as a lesson « au fil » (`state`)."""
+    token = _PLAYED.set(state)
+    try:
+        yield
+    finally:
+        _PLAYED.reset(token)
 
 
 @dataclass(frozen=True)
@@ -129,6 +162,8 @@ class _Replay:
         self.dirty = False
 
     def run(self) -> Timeline:
+        fil = played()
+        hidden = fil.hidden if fil else frozenset()
         for i, step in enumerate(self.s.steps):
             self.step = i
             if step.board is not None:
@@ -141,8 +176,11 @@ class _Replay:
                 self.beat = "question"
                 self.add(ask, step.question)
                 self.frame()
+                before = list(self.visible)
                 for b, beat in enumerate(step.question.solution):
                     self.play(f"solution[{b}]", beat)
+                if step.id in hidden:  # never played: the board is as before the solution
+                    self.visible = before
                 self.visible.remove(ask)
             self.highlights = []  # a band goes away at the end of its step
         return self.out

@@ -155,6 +155,7 @@ class FilGenerator:
     system: str = ""
     priority: Priority = Priority.LESSON
     records: list[CallRecord] = field(default_factory=list)
+    background: set[asyncio.Task] = field(default_factory=set)
 
     def __post_init__(self) -> None:
         self.system = self.system or system_prompt()
@@ -337,6 +338,7 @@ class FilGenerator:
         raw_step: Any = None
         final: LLMResponse | None = None
         reason = ""
+        early = False  # S08k2: step 1 read and valid, the rest of the stream read in background
         try:
             while True:
                 kind, value = await parts.get()
@@ -359,11 +361,31 @@ class FilGenerator:
                     yield {"type": "header", "header": _dump(session.header)}
                 elif kind in ("step", "bad") and raw_step is None and session.header is not None:
                     raw_step = value if kind == "step" else {}
+                    if kind == "step" and await self._early(
+                        session, user, raw_step, producer, parts
+                    ):
+                        early = True
+                        break
         finally:
-            if not producer.done():
+            if not early and not producer.done():
                 producer.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await producer
+            if not early:
+                with contextlib.suppress(asyncio.CancelledError):
+                    await producer
+        if early:
+            step = session.steps[0]
+            yield {
+                "type": "step",
+                "step": _dump(step),
+                "plan": [_dump(p) for p in session.header.plan],
+            }
+            yield {
+                "type": "end",
+                "status": "valide",
+                "lesson": session.id,
+                "first_step_s": round(time.monotonic() - t0, 3),
+            }
+            return
         if session.header is None:
             await self._log(session, self.spec, "debut", "", final, "invalide", reason=reason)
             yield {
@@ -401,6 +423,56 @@ class FilGenerator:
             "lesson": session.id,
             "first_step_s": round(time.monotonic() - t0, 3),
         }
+
+    async def _early(
+        self,
+        session: FilSession,
+        user: LLMMessage,
+        raw_step: Any,
+        producer: asyncio.Task,
+        parts: asyncio.Queue,
+    ) -> bool:
+        """Step 1 read from the stream: when it is valid, it is kept at once (the student does
+        not wait for the end of the stream) and the usage is logged once the stream ends, in
+        background (`drain`). False: the stream is read to its end and step 1 is repaired."""
+        assert session.header is not None
+        expect = session.header.plan[0].id
+        if not isinstance(raw_step, dict) or raw_step.get("id") != expect:
+            return False
+        report = validate_step(raw_step, session.header, [])
+        if not report.ok:
+            return False
+        step = report.step
+        session.steps.append(step)
+        session.turns = [
+            user,
+            LLMMessage(
+                "assistant", compact({"header": _dump(session.header), "steps": [_dump(step)]})
+            ),
+        ]
+        fixes = len(report.fixes)
+
+        async def finish() -> None:
+            final: LLMResponse | None = None
+            while True:
+                kind, value = await parts.get()
+                if kind == "final":
+                    final = value
+                elif kind == "done":
+                    break
+            with contextlib.suppress(asyncio.CancelledError):
+                await producer
+            await self._log(session, self.spec, "debut", expect, final, "valide", fixes=fixes)
+
+        task = asyncio.create_task(finish())
+        self.background.add(task)
+        task.add_done_callback(self.background.discard)
+        return True
+
+    async def drain(self) -> None:
+        """Waits for the work left in background (the end of a start stream, S08k2)."""
+        while self.background:
+            await asyncio.gather(*list(self.background), return_exceptions=True)
 
     # --- next step (one step ahead) ---------------------------------------------------------
 
@@ -472,6 +544,13 @@ class FilGenerator:
             old = session.written[after]
         try:
             step, header, _, _ = await asyncio.shield(old.task)
+        except asyncio.CancelledError:
+            current = asyncio.current_task()
+            if old.task.cancelled() and not (current and current.cancelling()):
+                # S08k2: thrown away by a later call (answer, question, mode): that call
+                # gives the step; this one is out of date
+                return {"type": "stale"}
+            raise
         except FilError as err:
             session.written.pop(after, None)
             return {"type": "error", "reason": str(err)}

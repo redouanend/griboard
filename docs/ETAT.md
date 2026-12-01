@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 01/12/2026, **S08k faite en partie (API)** : leçon **au fil** côté serveur (début / suite / question, une étape d'avance, étape préparée jetée et réécrite, reprises et escalade par étape, plan qui évolue, cache, format forcé). **Pas faits (budget de la session)** : mise en page sans trou, lecteur, `comparer --fil`, Playwright : voir « Reste de S08k ». Prochaine étape : **S08k2** (ce reste), puis S08l._
+_Dernière mise à jour : 01/12/2026, **S08k2 faite** : la leçon **au fil** est complète (API S08k + mise en page sans trou, lecteur `/lecon/nouvelle` sur `/generation/fil`, début coupé dès l'étape 1, `comparer --fil` avec l'élève simulé, Playwright). Prochaine étape : **S08l** (fiabiliser Haiku, vraie mesure avec et sans format forcé)._
 
 
 
@@ -212,13 +212,19 @@ _Dernière mise à jour : 01/12/2026, **S08k faite en partie (API)** : leçon **
   - Mesure simulée (rythme supposé de Haiku : 0,8 s + 150 jetons/s, `reservoir`, 7 étapes) : début (en-tête + étape 1) 10 s, puis **3,2 s en moyenne par étape** (1,6 à 8,1 s), 0,007 $ estimé.
   - Tests : **606 pytest** (`tests/test_fil.py` : 19 ; test de migration sur toutes les versions).
 
-## Reste de S08k
-À faire en **S08k2** (avant S08l) :
-- **Mise en page au fil de l'eau** : `/scenario/preparer` avec ce qui a été joué (solutions montrées ou non) : une solution non montrée sans place, la place de « À toi » effacé réutilisée par le bloc suivant (piste : dans `validate._place_cahier`, remonter `CahierFlow.text_y` au haut de l'encadré quand rien n'est écrit dessous ; option seulement pour le fil, les scénarios complets se rangent comme avant).
-- **Lecteur** : `/lecon/nouvelle` sur `/generation/fil` (+ `suite` au début de chaque étape, rappel après la réponse, remplacement de l'étape si `rewritten`, bouton « J'ai une question » → `question`), « Visualisation… » / « Voyons ça… », choix Interactif / Exposé au lancement et dans la barre du haut, plan mis à jour. Le lecteur ne juge pas encore les réponses libres (S12) : seuls les QCM donnent `correct`.
-- **`comparer --fil`** avec l'élève simulé (juste à la 1re question, faux puis « Je ne sais pas » à la 2e, question à la 3e étape) : coût, délais, validité.
-- **Playwright** `lecon-nouvelle` (interactif avec réponse fausse → étape réécrite, exposé, question) et CI.
-- Le début attend la fin du flux pour l'étape 1 (le jeton de fin donne l'usage) : couper le flux dès l'étape 1 lue si l'attente gêne.
+- **S08k2 (01/12/2026) — leçon au fil : mise en page, lecteur, mesure simulée**
+  - **Mise en page au fil** : `/scenario/preparer` accepte `"fil": {"sans_solution": [ids]}` (`timeline.Played`, `playing()`) : la solution d'une étape non montrée n'a aucune place (rangée puis curseurs du cahier remis comme avant elle ; retirée des images après son étape) ; la place de l'encadré « À toi » effacé est reprise par le bloc suivant quand rien n'est écrit dessous. Sans `fil`, rangement inchangé (exemples, recette). `reservoir` sans les solutions de s3 et s6 : cahier 700 px plus court, valide.
+  - **Début plus rapide** : le flux du début est coupé dès que l'étape 1 est lue et valide ; l'usage est journalisé à la fin du flux, en arrière-plan (`FilGenerator.drain()`). Sinon (étape 1 invalide), on lit tout et on répare comme avant.
+  - Une suite dont l'étape préparée est jetée par un appel plus récent (question, mode) répond `{"type": "stale"}` (le lecteur l'ignore).
+  - **Lecteur** (`web/src/lib/lesson/fil.ts`, `LiveLoader.tsx`, `LessonScreen.tsx`) : `/lecon/nouvelle` sur `/generation/fil` ; `suite` quand une étape commence ; rappel après la réponse (« Continuer » / « Voir la solution », avec les événements : QCM `correct`, réponse libre `correct: null`, indices, « Je ne sais pas », solution) ; étape remplacée si elle revient réécrite ; « J'ai une question » (barre du bas) → mini-étape jouée après l'étape en cours ; choix **Interactif / Exposé** dans le formulaire (`deroule=expose`) et dans la barre du haut (l'étape suivante est redemandée) ; plan mis à jour à chaque étape. La leçon ne quitte pas une étape tant qu'un appel ou une préparation peut changer la suite (`playable`, « Visualisation… ») ; `usePlayer.decide(…, wait)` ne saute plus par-dessus cette attente. Étape refusée → carte « Réessayer la suite » (redemande) / « Terminer la leçon ».
+  - **`comparer --fil [--sans-format-force]`** (`app/generation/fil_compare.py`) : élève simulé (juste à la 1re question, faux puis « Je ne sais pas » puis solution à la 2e, question à la 3e étape) ; `SYNTHESE-FIL.md` (statut, étapes, jetées, appels, reprises, escalades, $, 1re étape, délai moyen, attente max, durée). En simulé (haiku, énoncés 01-02) : valide, 7 étapes + 1 mini-étape, 2 étapes jetées, 11 appels, ≈ 0,009 $ (estimé), 1re étape 1,6 à 2 s, délai moyen 0,02 à 0,07 s (le simulé répond sans rythme), durée 5 min.
+  - Tests : **614 pytest** (	est_duo de chronométrage : échec intermittent local, vert en CI), **253 Vitest**, Playwright `lecon-nouvelle` 7/7, `lecon-cahier` (dont « pas de trou au fil »).
+
+## Reste de S08k2
+- « Voyons ça… » dit par la voix quand elle est prête avant le tableau : pas de voix encore (S11) ; seul « Visualisation… » s'affiche.
+- La mise en page au fil n'est appliquée que par le lecteur : le générateur valide chaque étape avec le rangement complet (place des solutions comptée), plus prudent ; une étape peut donc remonter dans le cahier une fois la solution d'avant cachée (le préparateur la revalide, rien vu de faux sur `reservoir`).
+- Une préparation qui échoue pendant une attente laisse la leçon sur « Visualisation… » (pas de carte d'erreur) : à traiter si cela arrive en vrai.
+- Les variables changées par une solution non montrée restent comptées dans les images suivantes (cas rare, aucun exemple).
 - Sessions en mémoire d'un processus : à passer dans Redis avec le limiteur partagé (bloc L).
 
 ## Reste de S08j
@@ -335,10 +341,10 @@ _Dernière mise à jour : 01/12/2026, **S08k faite en partie (API)** : leçon **
 - `test_duo.py::test_etapes_shows_the_first_step_sooner_than_bloc` (chronométrage simulé) échoue par moments sur la machine de dev, aussi sur `main` (intermittent) ; à rendre plus tolérant si la CI le voit.
 
 ## Prochaine session
-- **La mesure, par Redouane** (commandes dans le résumé de S08h et ci-dessous), puis la **notation à l'aveugle** dans le chat (captures zippées), puis le choix du modèle et des prix.
-  1. `cd api` ; `uv run python -m app.scenario.cli comparer --modeles haiku --enonces tous --budget 4 --sortie ..\docs\recette\comparaison-v5`
-  2. `uv run python -m app.scenario.cli comparer --modeles sonnet --enonces 02,04,06,08,10,12,14,15 --budget 4 --sortie ..\docs\recette\comparaison-v5`
-  3. aucune API sur le port 8000 ; `cd ..` ; `.\scripts\recette.ps1 -Dossier docs\recette\comparaison-v5\haiku` puis `-Dossier docs\recette\comparaison-v5\sonnet` ; zip de `web\e2e\captures\haiku` et `web\e2e\captures\sonnet`.
+- **S08l** : fiabiliser Haiku au fil, puis la vraie mesure (avec et sans format forcé), par exemple :
+  1. `cd api` ; `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces tous --budget 2 --sortie ..\docs\recette\comparaison-fil`
+  2. `uv run python -m app.scenario.cli comparer --fil --sans-format-force --modeles haiku --enonces tous --budget 2 --sortie ..\docs\recette\comparaison-fil`
+  3. lire `SYNTHESE-FIL.md` (délais réels entre étapes, étapes jetées, validité), puis jouer quelques leçons dans `/lecon/nouvelle`.
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13) ; `cahier.blocks` et `data-block-bar` attendent les actions sur un élément (S13).
 
 ## Reste (voir `docs/PLAN.md`)

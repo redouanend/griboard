@@ -244,15 +244,17 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
     next();
     setPlaying(true);
   };
-  const decide = (stepId: string, withSolution: boolean) => {
+  /** `wait` (S08k2, lesson « au fil »): what follows the step may be written again after the
+   * answer: the lesson does not jump to the next step, the play loop goes on when it is ready. */
+  const decide = (stepId: string, withSolution: boolean, wait = false) => {
     const shownNext = withSolution ? new Set(shown).add(stepId) : shown;
     if (withSolution) setShown(shownNext);
     setDecided(new Set(decided).add(stepId));
     const n = nextSegment(lesson, pos.seg, shownNext);
-    if (n < 0) {
+    if (n < 0 && ready === undefined) {
       setEnded(true);
       setPlaying(false);
-    } else goTo(n);
+    } else if (n >= 0 && (ready === undefined || n < ready) && !(wait && lesson[n].stepId !== stepId)) goTo(n);
   };
   /** "Passer": a question waiting shows its solution; elsewhere, go to the next step. */
   const skip = () => {

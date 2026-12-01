@@ -15,6 +15,7 @@ from app.scenario.check import validate_scenario as check_scenario
 from app.scenario.library import catalogue
 from app.scenario.recette import SCENARIOS_DIR, scenario_files
 from app.scenario.resolve import font_metrics, resolve_layout
+from app.scenario.timeline import Played, playing
 from app.scenario.validate import Report, _schema_report, validate_scenario, validate_step
 
 MAX_BYTES = 512 * 1024  # largest scenario accepted
@@ -91,10 +92,24 @@ async def validate_one_step(request: Request) -> JSONResponse:
     return JSONResponse(report.full())
 
 
+def _played(raw: dict[str, Any]) -> Played | None:
+    """S08k2: `"fil": {"sans_solution": [step ids]}` in the body: a lesson « au fil », laid
+    out on what was played (solutions not shown take no place, "À toi" boxes give theirs)."""
+    fil = raw.pop("fil", None) if isinstance(raw, dict) else None
+    if not isinstance(fil, dict):
+        return None
+    hidden = fil.get("sans_solution") or []
+    if not isinstance(hidden, list):
+        raise _BadRequest(422, "'fil.sans_solution' is a list of step ids")
+    return Played(frozenset(str(s)[:40] for s in hidden[:200]))
+
+
 def _prepare(raw: dict[str, Any], partial: bool = False) -> dict[str, Any]:
-    report = validate_scenario(raw, complete=not partial)
-    out = report.full()
-    out["layout"] = resolve_layout(report.scenario) if report.scenario is not None else None
+    with playing(_played(raw)):
+        report = validate_scenario(raw, complete=not partial)
+        out = report.full()
+        layout = resolve_layout(report.scenario) if report.scenario is not None else None
+    out["layout"] = layout
     out["metrics"] = font_metrics()
     return out
 
@@ -109,7 +124,10 @@ async def prepare(request: Request, partiel: bool = False) -> JSONResponse:
         raw = await _json_body(request)
     except _BadRequest as err:
         return _error(err)
-    return JSONResponse(await run_in_threadpool(_prepare, raw, partiel))
+    try:
+        return JSONResponse(await run_in_threadpool(_prepare, raw, partiel))
+    except _BadRequest as err:
+        return _error(err)
 
 
 @router.get("/exemples/{name}")

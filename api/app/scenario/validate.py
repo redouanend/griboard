@@ -14,6 +14,7 @@ bounds when a drawing overflows it at the right or the bottom; a text block too 
 text column is written one size smaller.
 """
 
+import copy
 import itertools
 import math
 import re
@@ -53,7 +54,7 @@ from .metrics import SIZES_PX, plain_text, plain_width
 from .models import TEXT_TYPES, Anchor, Center, Header, InZone, Mark, Question, Scenario, Step
 from .report import Fix, Problem
 from .shapes import AxesMap, Ink, box_ink, drawing_ink, intersects
-from .timeline import Drawn, Timeline, header_env, replay
+from .timeline import Drawn, Timeline, header_env, played, replay
 
 MAX_TRIALS = 40  # trial passes allowed to the automatic fixes of one validation
 FIXABLE = ("overlap", "reserved", "out_of_board", "zone_overflow", "out_of_figure", "column")
@@ -507,8 +508,23 @@ class _Pass:
         beats = beat_labels(self.s)
         known = {(i, label) for i, label, _ in beats}
         left = [d for key, ds in by_beat.items() if key not in known for d in ds]
+        # S08k2, lesson « au fil »: a solution not shown takes no place; the place of an erased
+        # "À toi" box goes to the next block when nothing was written under it
+        fil = played()
+        hidden = fil.hidden if fil else frozenset()
+        ask: tuple[int, Rect, float, Rect | None] | None = None  # step, box, text_y, last_text
+        kept: CahierFlow | None = None  # the flow before a hidden solution
         for k, (i, label, actions) in enumerate(beats + [(-1, "", [])]):
             ds = by_beat.get((i, label), []) if i >= 0 else sorted(left, key=lambda d: d.order)
+            secret = i >= 0 and label.startswith("solution") and self.step_id(i) in hidden
+            if kept is not None and not secret:
+                flow, kept = kept, None
+            if secret and kept is None:
+                kept = copy.deepcopy(flow)
+            if ask is not None and i != ask[0]:
+                if abs(flow.text_y - ask[2]) < 0.5:
+                    flow.text_y, flow.last_text = ask[1].y, ask[3]
+                ask = None
             before = [f for f in flow.placed if f in self.figures]
             for d in ds:
                 self._figure_of(d)
@@ -521,7 +537,10 @@ class _Pass:
             anchor: Rect | None = None  # the first text written, else the text that changes
             section: Rect | None = None
             for d in ds:
+                last = flow.last_text
                 kind, box = self._place_block(flow, d, concern)
+                if fil is not None and d.id.startswith("ask:") and box is not None:
+                    ask = (i, box, flow.text_y, last)
                 if kind == "section":
                     section = box
                 elif kind == "text" and anchor is None:
