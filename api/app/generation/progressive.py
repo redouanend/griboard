@@ -15,6 +15,10 @@ validates them one by one and yields events (sent as SSE by the API):
 - `{"type": "end", "status": "valide"|"partiel"|"echec", ...}`: the lesson ends; `partiel`
   when a step was removed or the lesson stopped early (a later step depended on a failing
   one, or the stream broke): nothing is counted for the failed part.
+
+S08j, « Réessayer la suite »: `events(..., resume=(header, steps))` starts from a lesson that
+stopped early (`check_resume`); the model is shown what was written and writes only the missing
+steps of the plan (the header it copies back and the steps already written are skipped).
 """
 
 import asyncio
@@ -30,7 +34,13 @@ from typing import Any
 from app.generation.extract import ExtractError, StreamSplitter, extract_json
 from app.generation.journal import CallRecord, Journal, MemoryJournal
 from app.generation.loop import LLMFor, _llm_for_real, compact, depends_on
-from app.generation.prompts import LessonRequest, lesson_message, repair_message, system_prompt
+from app.generation.prompts import (
+    LessonRequest,
+    continue_message,
+    lesson_message,
+    repair_message,
+    system_prompt,
+)
 from app.providers.errors import ProviderError
 from app.providers.limits import Priority, call_context
 from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for
@@ -45,6 +55,31 @@ _ID = r'"id"\s*:\s*"([^"]+)"'
 
 def _dump(model: Any) -> dict[str, Any]:
     return model.model_dump(mode="json", exclude_unset=True, by_alias=True)
+
+
+class ResumeInvalid(ValueError):
+    """The lesson sent back for « Réessayer la suite » is not a valid start."""
+
+
+def check_resume(raw: Any) -> tuple[Header, list[Step]]:
+    """The header and steps a lesson stopped with, checked again (they come from the browser):
+    every step valid, at least one, and at least one step of the plan still missing."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("steps"), list) or not raw["steps"]:
+        raise ResumeInvalid("reprise : en-tête et étapes attendus")
+    try:
+        header = validate_header(raw.get("header"))
+    except ScenarioInvalid as err:
+        raise ResumeInvalid(f"reprise : en-tête invalide ({len(err.issues)} erreur(s))") from err
+    steps: list[Step] = []
+    for i, step in enumerate(raw["steps"]):
+        report = validate_step(step, header, steps)
+        if not report.ok:
+            raise ResumeInvalid(f"reprise : étape {i + 1} invalide")
+        steps.append(report.step)
+    done = {s.id for s in steps}
+    if all(p.id in done for p in header.plan):
+        raise ResumeInvalid("reprise : la leçon est déjà complète")
+    return header, steps
 
 
 @dataclass
@@ -155,10 +190,25 @@ class ProgressiveGenerator:
             errors = report.errors
         return None, errors
 
-    async def events(self, request: LessonRequest, lesson: str = "") -> AsyncIterator[dict]:
+    async def events(
+        self,
+        request: LessonRequest,
+        lesson: str = "",
+        resume: tuple[Header, list[Step]] | None = None,
+    ) -> AsyncIterator[dict]:
         lesson = lesson or uuid.uuid4().hex[:12]
         start = time.monotonic()
         user = LLMMessage("user", lesson_message(request))
+        messages = [user]
+        if resume:
+            done = [s.id for s in resume[1]]
+            missing = [p.id for p in resume[0].plan if p.id not in done]
+            draft = {"header": _dump(resume[0]), "steps": [_dump(s) for s in resume[1]]}
+            messages = [
+                user,
+                LLMMessage("assistant", compact(draft)),
+                LLMMessage("user", continue_message(done, missing)),
+            ]
         reason = ""
         for rank, spec in enumerate(self.chain):
             role = "scenario" if rank == 0 else "escalade"
@@ -166,9 +216,9 @@ class ProgressiveGenerator:
             parts: asyncio.Queue = asyncio.Queue()
             on_wait = lambda position, q=parts: q.put_nowait(("wait", position))  # noqa: E731
             with call_context(priority=self.priority, on_wait=on_wait):
-                producer = asyncio.create_task(self._produce(llm, spec, [user], parts))
-            header: Header | None = None
-            accepted: list[Step] = []
+                producer = asyncio.create_task(self._produce(llm, spec, messages, parts))
+            header: Header | None = resume[0] if resume else None
+            accepted: list[Step] = list(resume[1]) if resume else []
             removed: dict[str, dict] = {}  # removed step id -> its raw step
             stopped = ""
             final: LLMResponse | None = None
@@ -194,6 +244,8 @@ class ProgressiveGenerator:
                         break
                     if stopped:
                         continue  # the lesson stopped: the rest of the stream is ignored
+                    if resume and kind == "header":
+                        continue  # the header copied back: the lesson keeps its own
                     if header is None:
                         if kind != "header":
                             reason = f"{spec.name}: le flux ne commence pas par l'en-tête"
@@ -215,6 +267,8 @@ class ProgressiveGenerator:
                         errors = [Problem("schema", raw.get("id", "?"), "", (), "unreadable step")]
                     else:
                         raw = value
+                        if resume and any(s.id == raw.get("id") for s in accepted):
+                            continue  # a step already written, copied back
                         if any(depends_on([raw], r) for r in removed.values()):
                             stopped = accepted[-1].id if accepted else ""
                             continue
@@ -252,7 +306,15 @@ class ProgressiveGenerator:
             if final is None and header is None:
                 outcome = "erreur"
             await self._log(
-                lesson, spec, role, "premier_jet", final, outcome, draft_errors, fixes, reason
+                lesson,
+                spec,
+                role,
+                "suite" if resume else "premier_jet",
+                final,
+                outcome,
+                draft_errors,
+                fixes,
+                reason,
             )
             if header is None and rank < len(self.chain) - 1:
                 continue  # nothing shown yet: the next model starts over

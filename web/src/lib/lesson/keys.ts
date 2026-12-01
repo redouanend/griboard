@@ -1,5 +1,7 @@
 // Keyboard shortcuts of the lesson screen: space (play / pause, or "Suivant" in step mode),
 // left and right arrows (previous / next beat), F (full screen), S (subtitles).
+// Notebook (cahier, S08j): up / down arrows, Page up / Page down and Shift + left / right move
+// it; + and - zoom (panKey).
 
 export type KeyAction = "toggle" | "prev" | "next" | "fullscreen" | "subtitles";
 
@@ -8,6 +10,7 @@ export interface KeyLike {
   ctrlKey?: boolean;
   metaKey?: boolean;
   altKey?: boolean;
+  shiftKey?: boolean;
   target?: unknown; // the focused element: no shortcut while typing
 }
 
@@ -34,6 +37,39 @@ export function keyAction(e: KeyLike): KeyAction | null {
     case "s":
     case "S":
       return "subtitles";
+    default:
+      return null;
+  }
+}
+
+/** A key that moves the notebook (cahier): a move in fractions of the view, or a zoom factor. */
+export interface PanKey {
+  dx: number;
+  dy: number;
+  zoom?: number;
+}
+
+export function panKey(e: KeyLike): PanKey | null {
+  if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return null;
+  switch (e.key) {
+    case "ArrowUp":
+      return { dx: 0, dy: -0.2 };
+    case "ArrowDown":
+      return { dx: 0, dy: 0.2 };
+    case "PageUp":
+      return { dx: 0, dy: -0.8 };
+    case "PageDown":
+      return { dx: 0, dy: 0.8 };
+    case "ArrowLeft":
+      return e.shiftKey ? { dx: -0.2, dy: 0 } : null; // alone: previous beat
+    case "ArrowRight":
+      return e.shiftKey ? { dx: 0.2, dy: 0 } : null;
+    case "+":
+    case "=":
+      return { dx: 0, dy: 0, zoom: 1.25 };
+    case "-":
+    case "_":
+      return { dx: 0, dy: 0, zoom: 0.8 };
     default:
       return null;
   }

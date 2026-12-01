@@ -730,6 +730,8 @@ function BlockFrame({ block }: { block: Block }) {
   );
 }
 
+/** Around the notebook (cahier), seen when the student zooms out or pulls past an edge. */
+const OUTSIDE_BG = { light: "#E9E4D8", dark: "#15191E" };
 const NO_MOVE: Readonly<Record<string, FigureMove>> = {};
 const TEXT_TYPES = new Set(["text", "math", "list"]);
 
@@ -1148,13 +1150,14 @@ export function Board(props: BoardProps) {
   });
 
   const bg = BOARD_BG[theme];
+  // S08j: zoomed out or pulled past an edge, the student sees where the notebook ends
   // the whole notebook without a camera (full-height capture); the camera sets its own view
   const paperH = cahier ? Math.max(900, cahier.height, ...cahier.camera.map((k) => k.view[1] + k.view[3])) + 900 : 900;
   const viewBox = cahier && !cam ? `0 0 1600 ${Math.max(900, cahier.height)}` : "0 0 1600 900";
   return (
     <svg ref={setSvg} viewBox={viewBox} preserveAspectRatio="xMidYMid meet" className="board" role="img"
       aria-label={cahier ? "Cahier" : "Tableau"} data-layout={cahier ? "cahier" : "pages"}
-      style={{ width: "100%", height: "auto", display: "block", background: bg }}
+      style={{ width: "100%", height: "auto", display: "block", background: cam ? OUTSIDE_BG[theme] : bg }}
       onPointerMove={cahier ? (ev) => ev.pointerType === "mouse" && setHovered(blockAt(ev)) : undefined}
       onPointerLeave={cahier ? (ev) => ev.pointerType === "mouse" && setHovered(null) : undefined}
       onPointerUp={cahier ? (ev) => {

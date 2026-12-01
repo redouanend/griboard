@@ -12,7 +12,7 @@ serves every model with that provider (development without keys).
 
 import logging
 from functools import lru_cache
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 from app.config import Settings, get_settings
 from app.generation.duo import DuoGenerator
 from app.generation.journal import CallRecord, Journal, MemoryJournal
-from app.generation.progressive import ProgressiveGenerator, sse
+from app.generation.progressive import ProgressiveGenerator, ResumeInvalid, check_resume, sse
 from app.generation.prompts import LessonRequest
 from app.generation.queue import StudentBusy, StudentSlots
 from app.providers.llm import get_llm
@@ -38,6 +38,8 @@ class LessonBody(BaseModel):
     stops: Literal["guide", "explique"] = "explique"
     lang: str = Field(default="fr", pattern=r"^[a-z]{2}$")
     student: str = Field(default="anonyme", max_length=64)
+    # S08j « Réessayer la suite »: the header and steps of a lesson that stopped early
+    resume: dict[str, Any] | None = None
 
 
 class SafeJournal:
@@ -110,11 +112,20 @@ async def lesson(body: LessonBody) -> StreamingResponse:
     if slots.running.get(body.student, 0) >= slots.per_student:
         raise HTTPException(409, "Une leçon est déjà en cours d'écriture pour toi.")
     generator = generator_for(settings)
+    resume = None
+    if body.resume is not None:
+        if not isinstance(generator, ProgressiveGenerator):
+            raise HTTPException(422, "La reprise n'existe pas en mode duo.")
+        try:
+            resume = check_resume(body.resume)
+        except ResumeInvalid as err:
+            raise HTTPException(422, str(err)) from err
+    extra = {"resume": resume} if resume else {}
 
     async def stream():
         try:
             async with slots.hold(body.student):
-                async for event in generator.events(request):
+                async for event in generator.events(request, **extra):
                     yield sse(event)
         except StudentBusy:
             yield sse({"type": "end", "status": "echec", "reason": "busy"})

@@ -726,33 +726,20 @@
   }
 }
 
-/* Cahier (S08e): camera, scroll bar, "Suivez-moi", plan, resume card, waiting signs */
+/* Cahier (S08e): camera, "Suivez-moi", plan, resume card, waiting signs.
+   S08j: no scroll bar, the notebook is grabbed and moved like a map (open / closed hand). */
 .lesson-frame[data-layout="cahier"] {
   overflow: hidden;
-}
-.cahier-scroll {
-  position: absolute;
-  top: 1%;
-  bottom: 10%;
-  right: 0.4%;
-  width: 8px;
-  z-index: 3;
-  border-radius: 4px;
-  background: rgba(31, 42, 43, 0.06);
-}
-.cahier-thumb {
-  position: absolute;
-  left: 0;
-  right: 0;
-  min-height: 24px;
-  border-radius: 4px;
-  background: rgba(14, 140, 150, 0.45);
   cursor: grab;
-  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.cahier-thumb:active {
-  cursor: grabbing;
-  background: rgba(14, 140, 150, 0.7);
+.lesson-frame[data-layout="cahier"][data-grabbing="1"],
+.lesson-frame[data-layout="cahier"][data-grabbing="1"] * {
+  cursor: grabbing !important;
+}
+.lesson-frame[data-layout="cahier"] button {
+  cursor: pointer;
 }
 .follow-btn {
   position: absolute;
@@ -906,4 +893,106 @@
   .pending-dot {
     animation-duration: 3s;
   }
+}
+
+/* S08j: a live lesson that stopped early (card), the small form of /lecon/nouvelle */
+.live-stop {
+  max-width: min(440px, 90%);
+}
+.live-form-page {
+  --bg: #e9ece8;
+  --fg: #1f2a2b;
+  --muted: #56666a;
+  --chrome: #fff;
+  --line: rgba(31, 42, 43, 0.14);
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: var(--bg);
+  color: var(--fg);
+}
+.live-form {
+  width: min(560px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px 28px;
+  border-radius: 16px;
+  background: var(--chrome);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+}
+.live-form h1 {
+  margin: 0;
+  font-size: 22px;
+}
+.live-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.live-modes legend {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.live-modes label {
+  padding: 6px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.live-modes label.on {
+  border-color: #0e8c96;
+  background: rgba(14, 140, 150, 0.1);
+}
+.live-modes label span {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+.live-modes input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.live-modes label:has(input:focus-visible) {
+  outline: 2px solid #0e8c96;
+  outline-offset: 2px;
+}
+.live-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+}
+.live-field textarea,
+.live-field input {
+  font: inherit;
+  font-weight: 400;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--fg);
+  resize: vertical;
+}
+.live-field.small input {
+  max-width: 220px;
+}
+.live-go {
+  align-self: flex-start;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #0e8c96;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.live-go:disabled {
+  opacity: 0.5;
+  cursor: default;
 }

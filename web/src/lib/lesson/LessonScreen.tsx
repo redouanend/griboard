@@ -17,7 +17,8 @@ import type { Scenario } from "@/lib/scenario/types";
 
 import { expectedAnswer } from "./answer";
 import { FeltSound, penActive } from "./felt";
-import { keyAction } from "./keys";
+import { keyAction, panKey } from "./keys";
+import { usePanGestures } from "./pan";
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from "./settings";
 import { clearResume, loadResume, planStates, saveResume, type Delay, type Saved } from "./cahier";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
@@ -30,8 +31,10 @@ export interface LessonScreenProps {
   showFps?: boolean; // ?fps=1
   delay?: Delay | null; // ?retard=… (tests): a beat or a figure generated late
   /** Live generation (S08h, /lecon/nouvelle): the scenario holds the steps received so far;
-   * `done` once the last one is there (the lesson then ends after it). */
-  live?: { done: boolean };
+   * `done` once the last one is there (the lesson then ends after it). S08j: `stopped`, the
+   * lesson stopped before its end: a card offers « Réessayer la suite » / « Terminer la leçon »
+   * when the student reaches the missing part. */
+  live?: { done: boolean; stopped?: boolean; onRetry?: () => void; onFinish?: () => void };
 }
 
 interface LogEntry {
@@ -132,7 +135,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
     return () => window.clearTimeout(id);
   }, [lateFigureDrawn, figureCame, delay]);
   const pendingFigures = useMemo(() => (lateFigure && !figureCame ? new Set([lateFigure]) : undefined), [lateFigure, figureCame]);
-  const visualizing = started && (p.nextMissing || status === "loading" || (lateFigureDrawn && !figureCame));
+  const liveStop = !!live?.stopped && started && status === "loading"; // at the missing part, not before
+  const visualizing = started && !liveStop && (p.nextMissing || status === "loading" || (lateFigureDrawn && !figureCame));
 
   // Camera of the notebook (cahier): follows the view of each beat; the student may scroll.
   // S08f: the move to the next beat and its figures' glides start in the pause before it; the
@@ -143,8 +147,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
   const moves = useMemo(() => figureMoves(glides, place), [glides, place]);
   const camTarget = cahier ? cameraAt(lesson, shots, pos.seg, pos.t) : ([0, 0, VIEW_W, VIEW_H] as const);
   const camera = useCamera(camTarget as [number, number, number, number], cahier?.height ?? VIEW_H, reduced);
-  const drag = useRef<{ y: number; id: number } | null>(null);
-  const toVirtual = (dy: number) => (dy * camera.view()[2]) / Math.max(1, frameRef.current?.clientWidth ?? 1);
+  // S08j: the student moves the notebook like a map (drag, wheel, pinch); keys below
+  usePanGestures(frameRef, cahier ? camera : undefined);
 
   // Pause and resume (cahier): the lesson is kept in the browser for a later visit.
   // a lesson being written (live) is not kept: the next visit asks for a new one
@@ -318,10 +322,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
   // Keyboard shortcuts.
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
   const onKey = (e: KeyboardEvent) => {
-    // cahier: Page up / Page down scroll the notebook (a gesture of the student: "Suivez-moi")
-    if (cahier && (e.key === "PageUp" || e.key === "PageDown") && !(e.target as HTMLElement | null)?.closest?.("input, textarea, select")) {
+    // cahier: keys move and zoom the notebook (a gesture of the student: "Suivez-moi")
+    const move = cahier && !(e.target as HTMLElement | null)?.closest?.("input, textarea, select") ? panKey(e) : null;
+    if (move) {
       e.preventDefault();
-      camera.scrollBy((e.key === "PageUp" ? -1 : 1) * VIEW_H * 0.6);
+      const v = camera.view();
+      if (move.zoom) camera.zoomAt(move.zoom, v[0] + v[2] / 2, v[1] + v[3] / 2, true);
+      else camera.stepBy(move.dx * v[2], move.dy * v[3]);
       return;
     }
     const a = keyAction(e);
@@ -440,29 +447,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
           data-step={seg.stepId} data-time={state.time.toFixed(3)} data-layout={cahier ? "cahier" : "pages"}
           data-follow={cahier ? (camera.follow ? "1" : "0") : undefined}
           data-stack={stack.opened !== null ? "opened" : stack.unrolled ? "unrolled" : "rolled"}
-          onWheel={cahier ? (e) => { if (e.deltaY) camera.scrollBy(toVirtual(e.deltaY)); } : undefined}
-          onPointerDown={cahier ? (e) => { if (e.pointerType === "touch") drag.current = { y: e.clientY, id: e.pointerId }; } : undefined}
-          onPointerMove={cahier ? (e) => {
-            // only a finger in contact that really drags leaves the live view (S08f2: a lost
-            // pointerup, e.g. on the start button that disappears, must not count)
-            const d = drag.current;
-            if (d && e.buttons === 0) drag.current = null;
-            if (!d || e.buttons === 0 || d.id !== e.pointerId || Math.abs(e.clientY - d.y) < 10) return;
-            camera.scrollBy(toVirtual(d.y - e.clientY));
-            drag.current = { y: e.clientY, id: e.pointerId };
-          } : undefined}
-          onPointerUp={cahier ? () => { drag.current = null; } : undefined}
-          onPointerCancel={cahier ? () => { drag.current = null; } : undefined}
           style={cahier ? { touchAction: "none" } : undefined}>
           <Board prepared={prepared} state={shownState} theme={boardTheme} font={font} rough={settings.rough}
             openNotes={p.openNotes} onToggleNote={p.toggleNote} onChoice={p.onChoice} choices={p.choices}
             shifts={p.shifts} onShift={p.onShift} probe={p.probe} camera={cahier ? camera : undefined}
             pendingFigures={pendingFigures} figureMoves={cahier ? moves : undefined} reduced={reduced} />
 
-          {cahier && camera.ratio < 1 && (
-            <ScrollBar scroll={camera.scroll} ratio={camera.ratio} height={cahier.height}
-              onScroll={(y) => camera.scrollTo(y)} />
-          )}
           {cahier && !camera.follow && (
             <button className="follow-btn" data-action="follow" onClick={camera.backToLive} aria-label="Revenir au direct">
               ⤓ Suivez-moi
@@ -526,6 +516,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
             <Subtitle seg={seg} t={pos.t} frameWidth={frameW} lines={compact ? 2 : 1} />
           )}
 
+          {liveStop && (
+            <div className="resume-card live-stop" role="dialog" aria-label="Leçon arrêtée" data-testid="live-stop">
+              <p className="resume-title">Gribou n&apos;a pas pu finir ce tableau.</p>
+              <p>Ce que tu as vu reste là, et rien n&apos;est décompté pour la suite.</p>
+              <div className="resume-actions">
+                <button className="text-btn primary" data-action="retry-live" onClick={() => live?.onRetry?.()}>Réessayer la suite</button>
+                <button className="text-btn" data-action="finish-live" onClick={() => live?.onFinish?.()}>Terminer la leçon</button>
+              </div>
+            </div>
+          )}
           {!started && resume && (
             <div className="resume-card" role="dialog" aria-label="Leçon en pause">
               <p className="resume-title">Leçon en pause</p>
@@ -667,30 +667,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
           <p>La leçon se joue en paysage, pour voir tout le tableau.</p>
         </div>
       )}
-    </div>
-  );
-}
-
-/** Scroll bar of the notebook (cahier): the thumb shows the view; dragging it scrolls. */
-function ScrollBar({ scroll, ratio, height, onScroll }: { scroll: number; ratio: number; height: number; onScroll: (y: number) => void }) {
-  const track = useRef<HTMLDivElement>(null);
-  const grab = useRef<{ y: number; at: number } | null>(null);
-  const range = Math.max(1, height - VIEW_H);
-  return (
-    <div ref={track} className="cahier-scroll" aria-hidden="true">
-      <div className="cahier-thumb" style={{ height: `${ratio * 100}%`, top: `${scroll * (1 - ratio) * 100}%` }}
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          (e.target as HTMLElement).setPointerCapture(e.pointerId);
-          grab.current = { y: e.clientY, at: scroll * range };
-        }}
-        onPointerMove={(e) => {
-          const g = grab.current;
-          const h = track.current?.clientHeight ?? 0;
-          if (!g || h <= 0) return;
-          onScroll(g.at + ((e.clientY - g.y) / (h * (1 - ratio))) * range);
-        }}
-        onPointerUp={() => { grab.current = null; }} />
     </div>
   );
 }
