@@ -97,10 +97,10 @@ def section_id(step_id: str, k: int) -> str:
     return f"section:{step_id}:{k}"
 
 
-def section_text(el_id: str, title: str) -> Text:
-    """The text element a section title is written as (cahier layout)."""
+def section_text(el_id: str, title: str, bold: bool = True) -> Text:
+    """The text element a section title is written as (cahier layout; bold by default)."""
     return Text.model_construct(
-        type="text", id=el_id, text=title, at=None, size=SECTION_SIZE, checks=[]
+        type="text", id=el_id, text=title, at=None, size=SECTION_SIZE, checks=[], bold=bold
     )
 
 
@@ -170,7 +170,7 @@ class _Replay:
                 k = sum(1 for v in self.out.sections.values() if v == step_id)
                 sid = section_id(step_id, k)
                 self.out.sections[sid] = step_id
-                self.add(sid, section_text(sid, act.title))
+                self.add(sid, section_text(sid, act.title, act.bold))
             elif isinstance(act, Erase):
                 if self.dirty:
                     self.frame()

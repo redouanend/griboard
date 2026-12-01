@@ -9,11 +9,12 @@ import type { Axes, Note, Question, Scenario } from "@/lib/scenario/types";
 import { GLIDE_S, moveOffset, movedBox, type Camera, type FigureMove } from "./camera";
 import { checkBoxes, type BoxIssue } from "./check";
 import { prewarm, texToSvg } from "./math";
-import type { AskLayout, AxesLayout, Block, Box, ElLayout, FigureLayout, Layout, Line, ListLayout, MathLayout, NoteLayout, Prepared, TextLayout } from "./prepared";
+import { FLUO, MARK_INK, MARK_WIDTH, boxPath, ellipsePath, fluoBand, seedOf as markSeed, shares, tickPath, underlinePath, unionBox } from "./marks";
+import type { AskLayout, AxesLayout, Block, Box, ElLayout, FigureLayout, Layout, Line, ListLayout, MarkLayout, MathLayout, NoteLayout, Prepared, TextLayout } from "./prepared";
 import { roughD, roughWidth, seedOf } from "./rough";
 import { gridParts, inkBounds, partProgress, shapeParts, sidePoint, tickParts, type Part } from "./shapes";
-import { headerEnv, type BoardState, type ElState, type Element } from "./state";
-import { BOARD_BG, BRAND, INK, baseline, fitTitle, layoutRuns, splitRuns, texLive, type BoardFont } from "./text";
+import { headerEnv, type BoardState, type ElState, type Element, type MarkState } from "./state";
+import { BOARD_BG, BRAND, INK, baseline, fitTitle, layoutRuns, prefixWidth, splitRuns, texLive, type BoardFont, type Run } from "./text";
 
 export type Theme = "light" | "dark";
 export const TEXT_PAD = 4;
@@ -204,9 +205,7 @@ function Label({ text, x, y, px, align, c, color }: { text: string; x: number; y
       <g data-label={text}>
         {runs.map((run, j) =>
           run.kind === "text" ? (
-            <text key={j} x={left + run.x} y={base} fontFamily={`"${c.font.family}"`} fontSize={px} fill={color} style={{ whiteSpace: "pre" }}>
-              {run.text}
-            </text>
+            <TextRun key={j} run={run} x={left + run.x} y={base} px={px} c={c} color={color} />
           ) : (
             <svg key={j} x={left + run.x} y={base - run.svg!.ascent * px} width={run.w} height={run.svg!.h * px}
               viewBox={run.svg!.viewBox} overflow="visible" style={{ color }} dangerouslySetInnerHTML={{ __html: run.svg!.inner }} />
@@ -256,11 +255,26 @@ interface Row {
   h: number;
   px: number;
   text: string;
+  bold?: boolean; // the whole element is bold (a section title, `"bold": true`)
+}
+
+/** A plain run of a line; bold (S08g) is weight 700 in a font that has it, else a simulated
+ * bold (a thin outline of the letters) stretched to the width the validator measured. */
+function TextRun({ run, x, y, px, c, color }: { run: Run; x: number; y: number; px: number; c: Ctx; color: string }) {
+  const fake = run.bold && !c.font.bold;
+  return (
+    <text x={x} y={y} fontFamily={`"${c.font.family}"`} fontSize={px} fill={color} style={{ whiteSpace: "pre" }}
+      fontWeight={run.bold && c.font.bold ? 700 : undefined}
+      {...(fake ? { stroke: color, strokeWidth: px * 0.035, strokeLinejoin: "round" as const, textLength: run.w, lengthAdjust: "spacing" } : {})}
+      data-bold={run.bold ? "1" : undefined}>
+      {run.text}
+    </text>
+  );
 }
 
 /** Rendered rows (one per resolved line) and the left-to-right reveal of all of them. */
 function Rows({ id, rows, p, c, color, tip }: { id: string; rows: Row[]; p: number; c: Ctx; color: string; tip: boolean }) {
-  const laid = rows.map((r) => ({ ...r, ...layoutRuns(r.text, r.px, c.font, c.env, c.lang) }));
+  const laid = rows.map((r) => ({ ...r, ...layoutRuns(r.text, r.px, c.font, c.env, c.lang, r.bold) }));
   const total = laid.reduce((n, r) => n + Math.max(r.w, 1), 0);
   let cursor = p * total;
   const clipId = `reveal-${id}`;
@@ -283,9 +297,7 @@ function Rows({ id, rows, p, c, color, tip }: { id: string; rows: Row[]; p: numb
             <g key={i}>
               {r.runs.map((run, j) =>
                 run.kind === "text" ? (
-                  <text key={j} x={r.x + run.x} y={base} fontFamily={`"${c.font.family}"`} fontSize={r.px} fill={color} style={{ whiteSpace: "pre" }}>
-                    {run.text}
-                  </text>
+                  <TextRun key={j} run={run} x={r.x + run.x} y={base} px={r.px} c={c} color={color} />
                 ) : (
                   <svg key={j} x={r.x + run.x} y={base - run.svg!.ascent * r.px} width={run.w} height={run.svg!.h * r.px}
                     viewBox={run.svg!.viewBox} overflow="visible" style={{ color }} dangerouslySetInnerHTML={{ __html: run.svg!.inner }} />
@@ -300,8 +312,8 @@ function Rows({ id, rows, p, c, color, tip }: { id: string; rows: Row[]; p: numb
   );
 }
 
-function linesRows(lines: Line[], x: number, top: number, px: number): Row[] {
-  return lines.map((l) => ({ x, top: top + l.y, h: l.h, px, text: l.text }));
+function linesRows(lines: Line[], x: number, top: number, px: number, bold?: boolean): Row[] {
+  return lines.map((l) => ({ x, top: top + l.y, h: l.h, px, text: l.text, bold }));
 }
 
 function boxOf(lay: { box: Box }, shift?: [number, number]): Box {
@@ -326,7 +338,7 @@ function LinesHighlight({ e, rows, c }: { e: ElState; rows: Row[]; c: Ctx }) {
   if (!e.hl) return null;
   const bands: { x0: number; x1: number; top: number; h: number }[] = [];
   for (const r of rows) {
-    const w = layoutRuns(r.text, r.px, c.font, c.env, c.lang).w;
+    const w = layoutRuns(r.text, r.px, c.font, c.env, c.lang, r.bold).w;
     const same = bands.find((b) => Math.abs(b.top - r.top) < 0.5);
     if (same) {
       same.x0 = Math.min(same.x0, r.x);
@@ -354,7 +366,7 @@ function LinesHighlight({ e, rows, c }: { e: ElState; rows: Row[]; c: Ctx }) {
 /** Ink segments of the written lines of a text (one per row), at mid-height of the letters. */
 function strikeLines(rows: Row[], c: Ctx): { x0: number; x1: number; y: number }[] {
   return rows
-    .map((r) => ({ r, w: layoutRuns(r.text, r.px, c.font, c.env, c.lang).w }))
+    .map((r) => ({ r, w: layoutRuns(r.text, r.px, c.font, c.env, c.lang, r.bold).w }))
     .filter(({ w }) => w > 1)
     .map(({ r, w }) => ({ x0: r.x - 4, x1: r.x + w + 4, y: baseline(r.top, r.h, r.px, c.metrics, c.font) - r.px * 0.3 }));
 }
@@ -379,6 +391,83 @@ function StrikeMark({ id, p, lines }: { id: string; p: number; lines: { x0: numb
   );
 }
 
+// --- Felt-pen marks (S08g) ------------------------------------------------------------------
+
+/** Pieces of a mark where they are drawn now: the lines of a text measured again in the chosen
+ * font (spans), the ink MathJax drew for a formula, else the API's boxes (drawings, parts). */
+function markPieces(m: MarkState, ml: MarkLayout, lay: ElLayout | undefined, el: Element | undefined, c: Ctx, shift?: [number, number], move?: [number, number]): Box[] {
+  const [mx, my] = move ?? [0, 0];
+  if (ml.spans && lay && (lay.kind === "text" || lay.kind === "list")) {
+    const [bx, by] = boxOf(lay, shift);
+    const out: Box[] = [];
+    for (const s of ml.spans) {
+      let x = bx + TEXT_PAD + mx;
+      let top = by + TEXT_PAD + my;
+      let line: Line | undefined;
+      if (lay.kind === "text") line = lay.lines[s.line];
+      else {
+        const item = lay.items[s.item];
+        line = item?.lines[s.line];
+        x += lay.indent;
+        top += item?.y ?? 0;
+      }
+      if (!line) continue;
+      const x0 = x + prefixWidth(line.text, s.from, lay.px, c.font, c.env, c.lang, lay.bold);
+      const x1 = x + prefixWidth(line.text, s.to, lay.px, c.font, c.env, c.lang, lay.bold);
+      out.push([x0, top + line.y, Math.max(1, x1 - x0), line.h]);
+    }
+    if (out.length) return out;
+  }
+  if (lay?.kind === "math" && el && "tex" in el && !m.act.pieces) {
+    const [x, y, , h] = boxOf(lay, shift);
+    const svg = texToSvg(texLive(el.tex, c.env, c.lang), true);
+    const sh = svg.h * lay.px;
+    return [[x + TEXT_PAD + mx, y + TEXT_PAD + Math.max(0, (h - 2 * TEXT_PAD - sh) / 2) + my, svg.w * lay.px, sh]];
+  }
+  return ml.pieces;
+}
+
+function MarkShape({ m, pieces, theme, opacity, tight }: { m: MarkState; pieces: Box[]; theme: Theme; opacity: number; tight: boolean }) {
+  const kind = m.act.do;
+  const seed = markSeed(m.key);
+  if (kind === "mark") {
+    const fluo = FLUO[theme];
+    const bands = pieces.map(fluoBand);
+    const ks = shares(bands.map((b) => b[2]), m.p);
+    return (
+      <g data-mark={kind} data-mark-of={m.target} pointerEvents="none" opacity={opacity}>
+        {bands.map((b, i) => ks[i] > 0 && (
+          <rect key={i} x={b[0]} y={b[1]} width={b[2] * ks[i]} height={b[3]} rx={b[3] * 0.35}
+            fill={m.act.color ?? fluo.color} opacity={fluo.opacity} />
+        ))}
+      </g>
+    );
+  }
+  let paths: { d: string; len: number }[];
+  if (kind === "circle") {
+    // a piece of a text cut by a line break: one ellipse per line; else one around it all
+    const boxes = m.act.text ? pieces : [unionBox(pieces)];
+    paths = boxes.map((b) => ({ d: ellipsePath(b, seed), len: b[2] + b[3] }));
+  } else if (kind === "underline") {
+    paths = pieces.map((b, i) => ({ d: underlinePath(b, seed + i, tight), len: b[2] }));
+  } else if (kind === "box") {
+    const b = unionBox(pieces);
+    paths = [{ d: boxPath(pieces, seed), len: b[2] + b[3] }];
+  } else {
+    paths = [{ d: tickPath(pieces), len: 1 }];
+  }
+  const ks = shares(paths.map((p) => p.len), m.p);
+  return (
+    <g data-mark={kind} data-mark-of={m.target} pointerEvents="none" opacity={opacity}>
+      {paths.map((p, i) => ks[i] > 0 && (
+        <path key={i} d={p.d} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - ks[i]}
+          stroke={m.act.color ?? MARK_INK[theme]} strokeWidth={MARK_WIDTH} strokeLinecap="round" strokeLinejoin="round"
+          strokeOpacity={0.9} fill="none" />
+      ))}
+    </g>
+  );
+}
+
 function TextEl({ e, lay, c, tip, shift, dev }: { e: ElState; lay: TextLayout | ListLayout; c: Ctx; tip: boolean; shift?: [number, number]; dev?: boolean }) {
   const box = boxOf(lay, shift);
   const [x, y] = box;
@@ -386,13 +475,13 @@ function TextEl({ e, lay, c, tip, shift, dev }: { e: ElState; lay: TextLayout | 
   const color = colorOf(c, e.id, "color");
   let rows: Row[];
   if (lay.kind === "text") {
-    rows = linesRows(lay.lines, x + TEXT_PAD, y + TEXT_PAD, px);
+    rows = linesRows(lay.lines, x + TEXT_PAD, y + TEXT_PAD, px, lay.bold);
   } else {
     rows = lay.items.flatMap((item) => {
       const top = y + TEXT_PAD + item.y;
       return [
         { x: x + TEXT_PAD, top, h: item.lines[0]?.h ?? px, px, text: item.mark },
-        ...linesRows(item.lines, x + TEXT_PAD + lay.indent, top, px),
+        ...linesRows(item.lines, x + TEXT_PAD + lay.indent, top, px, lay.bold),
       ];
     });
   }
@@ -908,6 +997,29 @@ export function Board(props: BoardProps) {
     return { node, note: el.type === "note" && !cahier };
   });
 
+  // Felt-pen marks (S08g): the fluo under the texts, the other marks over them; a mark of a
+  // figure glides with it (its drawings in the local frame, its texts in notebook coordinates)
+  const markNodes = (fluo: boolean) =>
+    state.marks.filter((m) => (m.act.do === "mark") === fluo).map((m) => {
+      const ml = layout.marks?.[m.key];
+      const target = shownEls.find((e) => e.id === m.target);
+      if (!ml || !target) return null;
+      const lay = layout.els[m.target];
+      const pieces = markPieces(m, ml, lay, byId.get(m.target), c, shifts[m.target], moves[m.target]);
+      // a line of text has room under its letters; an ink box (formula, drawing) is tight
+      const tight = !(ml.spans && (lay?.kind === "text" || lay?.kind === "list"));
+      const shape = <MarkShape key={m.key} m={m} pieces={pieces} theme={theme} opacity={1 - target.erase} tight={tight} />;
+      const fig = ml.in;
+      const box = fig ? (layout.els[fig] as FigureLayout | undefined)?.box : undefined;
+      if (!fig || !box) return shape;
+      const textual = lay?.kind === "text" || lay?.kind === "list" || lay?.kind === "math";
+      return (
+        <g key={m.key} data-in={fig} style={cahier ? glideStyle(box, figureMoves[fig], props.reduced) : undefined}>
+          {textual ? shape : <g transform={`translate(${box[0]} ${box[1]})`}>{shape}</g>}
+        </g>
+      );
+    });
+
   // Frame of a block on hover (mouse) or touch (cahier); a figure's frame is where it is now
   // (the API gives its last place).
   const shifted = (id: string, last: Box): Box => {
@@ -1016,7 +1128,9 @@ export function Board(props: BoardProps) {
           const box = (layout.els[f] as FigureLayout | undefined)?.box;
           return box ? <PendingFigure key={f} id={f} box={movedBox(box, figureMoves[f])} dark={theme === "dark"} /> : null;
         })}
+        {markNodes(true)}
         {body.filter((b) => !b.note).map((b) => b.node)}
+        {markNodes(false)}
         {body.filter((b) => b.note).map((b) => b.node)}
         {hoverBlock && <BlockFrame block={hoverBlock} />}
         <g ref={tipRef} visibility="hidden" pointerEvents="none">

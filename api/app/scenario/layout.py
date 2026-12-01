@@ -121,7 +121,7 @@ def content_size(el, max_w: float, live) -> tuple[float, float]:
     inner = max_w - 2 * TEXT_PAD
     kind = getattr(el, "type", "ask")
     if kind == "text":
-        box = measure_text(live(el.text), SIZES_PX[el.size], inner)
+        box = measure_text(live(el.text), SIZES_PX[el.size], inner, getattr(el, "bold", False))
         w, h = box.w, box.h
     elif kind == "math":
         w, h = tex_box(live(el.tex), SIZES_PX[el.size], True)
@@ -129,7 +129,10 @@ def content_size(el, max_w: float, live) -> tuple[float, float]:
         px = SIZES_PX[el.size]
         mark = f"{len(el.items)}. " if el.ordered else "• "
         indent = plain_width(mark, px)
-        boxes = [measure_text(live(item), px, inner - indent) for item in el.items]
+        boxes = [
+            measure_text(live(item), px, inner - indent, getattr(el, "bold", False))
+            for item in el.items
+        ]
         w = indent + max(b.w for b in boxes)
         h = sum(b.h for b in boxes) + LIST_ITEM_GAP * px * (len(boxes) - 1)
     else:  # a question's box: label, the question, its choices
@@ -199,6 +202,8 @@ VIEW_BOTTOM_ROOM = SUBTITLE_BAND.h + MARGIN  # 96
 # Highest span a written block and its figures may take to share one view (S08f): beyond, the
 # figures glide down next to the block.
 FOLLOW_ROOM = VIEW_H - VIEW_BOTTOM_ROOM - MARGIN  # 780
+# Room kept above the block written in a view (S08g): the line before is not cut at the edge.
+VIEW_TOP_ROOM = 60.0
 # S08f2: figures that evolve with a text and do not fit stacked next to it go side by side in a
 # full-width row under the block in progress, reduced by one factor (at least ROW_SCALE_MIN).
 ROW_GAP = 32.0
@@ -395,7 +400,9 @@ def camera_view(focus: Rect, prev: Rect | None = None) -> Rect:
     camera moves only when it must, so it does not go back up for a short line)."""
     if prev is not None and _shows(prev, focus):
         return prev
-    y = min(focus.y - MARGIN, focus.bottom + VIEW_BOTTOM_ROOM - VIEW_H)
+    low = focus.bottom + VIEW_BOTTOM_ROOM - VIEW_H  # its last line above the subtitle band
+    fits = focus.h + VIEW_TOP_ROOM + VIEW_BOTTOM_ROOM <= VIEW_H  # room above it, if it fits
+    y = min(focus.y - (VIEW_TOP_ROOM if fits else MARGIN), low)
     return Rect(0, max(0.0, y), CAHIER_W, VIEW_H)
 
 
@@ -436,14 +443,16 @@ def _scaled(s: float, cy: float, keep: Rect | None = None) -> Rect:
     room = (VIEW_H - SUBTITLE_BAND.h) / s
     y = max(0.0, cy - room / 2)  # nothing to show above the notebook
     if keep is not None:  # whole, above the band
-        y = min(max(y, keep.bottom + MARGIN / s - room), keep.y - MARGIN / s)
+        top = max(MARGIN / s, min(VIEW_TOP_ROOM, room - keep.h - MARGIN / s))  # if it fits
+        y = min(max(y, keep.bottom + MARGIN / s - room), keep.y - top)
     return Rect(CAHIER_W / 2 - w / 2, y, w, h)
 
 
 def fit_zoom(focus: Rect) -> float:
     """Zoom at which a focus fits a view whole, with margins, above the subtitle band."""
     room = VIEW_H - SUBTITLE_BAND.h - MARGIN
-    return min(CAHIER_W / (focus.w + 2 * MARGIN), room / (focus.h + 2 * MARGIN))
+    # (S08g: VIEW_TOP_ROOM above it, the line before is not cut at the edge)
+    return min(CAHIER_W / (focus.w + 2 * MARGIN), room / (focus.h + MARGIN + VIEW_TOP_ROOM))
 
 
 def overview_view(focus: Rect, written: Rect, prev: Rect | None = None) -> Rect:

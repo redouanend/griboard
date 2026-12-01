@@ -261,3 +261,32 @@ test("the start: the first block is in view at once, no « Suivez-moi » without
   await page.keyboard.press("PageDown");
   await expect(page.locator('[data-action="follow"]')).toBeVisible();
 });
+
+test("notebook style (S08g): light paper even on a dark device, Caveat, bold, felt-pen marks", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await open(page);
+  await expect(page.locator(".lesson")).toHaveAttribute("data-theme", "dark"); // the interface follows the device
+  await page.locator('[data-action="start"]').click();
+  const bg = await board(page).evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(bg).toBe("rgb(250, 250, 247)"); // #FAFAF7: the board stays paper
+  await expect(board(page).locator('text[font-family*="Caveat"]').first()).toBeVisible();
+  // the circle round dh/dt is traced with its beat, after the bold "Cherché"
+  await expect(board(page).locator('[data-mark="circle"][data-mark-of="t_goal"] path')).toHaveCount(1, { timeout: 30_000 });
+  await expect(board(page).locator('text[data-bold="1"]').first()).toBeVisible();
+  const bold = await board(page).locator('text[data-bold="1"]').first().evaluate((el) => getComputedStyle(el).fontWeight);
+  expect(Number(bold)).toBe(700); // Caveat has a real bold
+  await page.waitForTimeout(1200);
+  // the circle goes round the formula: its ink box contains the piece of text
+  const ring = await board(page).locator('[data-mark="circle"] path').first().boundingBox();
+  expect(ring!.width).toBeGreaterThan(20);
+  await page.screenshot({ path: "e2e/captures/style-entoure.png" });
+  await playUntil(page, async (p) => (await p.locator('[data-mark="mark"] rect').count()) > 0);
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: "e2e/captures/style-fluo.png" });
+  await playUntil(page, async (p) => (await p.locator('[data-mark="box"] path').count()) > 0);
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: "e2e/captures/style-encadre.png" });
+  await playUntil(page, async (p) => (await frame(p).getAttribute("data-status")) === "ended");
+  // the marks stay (those near the end are rendered: the board draws ± one screen round the view)
+  await expect(board(page).locator('[data-mark="box"] path')).toHaveCount(1);
+});

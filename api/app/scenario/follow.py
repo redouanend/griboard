@@ -12,7 +12,7 @@ does the layout (validate._place_cahier, CahierFlow.follow) bring it next to the
 import re
 
 from . import expr as ex
-from .models import Animate, Clock, Draw, Erase, Header, Highlight, PointAt, Scenario
+from .models import Animate, Clock, Draw, Erase, Header, Highlight, Mark, PointAt, Scenario
 
 
 def mentions(text: str, name: str) -> bool:
@@ -94,6 +94,9 @@ class Concern:
                 hit |= {f for f in live if self.with_.get(f) == el.id}
             elif isinstance(act, Highlight | PointAt):
                 hit.add(fig_of.get(act.id, act.id))
+            elif isinstance(act, Mark):  # a felt-pen mark in a figure (S08g)
+                for i in act.pieces or [act.id]:
+                    hit.add(fig_of.get(i, i))
             elif isinstance(act, Animate | Clock):
                 hit |= {f for f in live if act.var in self.fig_vars.get(f, set())}
                 anim.add(act.var)

@@ -31,6 +31,7 @@ from .library import SymbolError
 from .models import (
     ACTIONS_MAX,
     ENGINE_TYPES,
+    MARK_KINDS,
     Crowd,
     Flow,
     IconArray,
@@ -1638,6 +1639,16 @@ def _expand_beat(reg: _Engines, actions: list, path: str, si: int) -> list:
             out += reg.draws(
                 eid, list(act.get("parts") or []), bool(act.get("fade")), f"{ap}.parts"
             )
+        elif do in MARK_KINDS and isinstance(act.get("id"), str) and "pieces" not in act:
+            # one mark around the whole part (or engine): the union of its pieces (S08g)
+            eid, _, part = act["id"].partition(".")
+            if eid in reg.built and not part:
+                got = [i for i in reg.built[eid].boxes if i in reg.drawn[eid]]
+            elif eid in reg.known and not part:
+                got = list(reg.known[eid])
+            else:
+                got = reg.ids_of(act["id"], f"{ap}.id")
+            out.append(act if got is None else {**act, "pieces": got})
         elif do in ("highlight", "point") and isinstance(act.get("id"), str):
             ids = reg.ids_of(act["id"], f"{ap}.id")
             if ids is None:

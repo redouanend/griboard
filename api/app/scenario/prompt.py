@@ -35,6 +35,7 @@ PROMPT_EXAMPLES = ("cone", "probas")
 # fields filled by the code (never written), and the common fields given once in the prompt
 # `in` (cahier only) is left to the cahier prompt (v5): the pages prompt does not list it
 _HIDDEN = {"type", "of", "anchors", "box", "in_"}
+_HIDDEN_ACTION = {"pieces"}  # set by the code (the pieces of an engine part)
 _COMMON = {"color", "role", "width", "dash", "fill", "fill_opacity", "fill2", "hatch"}
 # models shown by a short name defined in the prompt
 _SHORT = {"Check": "check", "InZone": "place", "Anchor": "place", "Center": "place"}
@@ -222,8 +223,10 @@ def symbol_index() -> list[str]:
 def action_index() -> list[str]:
     lines = []
     for model in typing.get_args(_strip(models.Action)):
-        kind = typing.get_args(model.model_fields["do"].annotation)[0]
-        fields = {n: f for n, f in model.model_fields.items() if n != "do"}
+        kind = "|".join(typing.get_args(model.model_fields["do"].annotation))
+        fields = {
+            n: f for n, f in model.model_fields.items() if n != "do" and n not in _HIDDEN_ACTION
+        }
         out = []
         for name, field in fields.items():
             opt = "" if field.is_required() else "?"

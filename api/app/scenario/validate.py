@@ -34,6 +34,7 @@ from .layout import (
     FIGURE_MAX_LARGE_W,
     FIGURE_MAX_W,
     FULL_COL,
+    LIST_ITEM_GAP,
     TEXT_COL,
     TEXT_PAD,
     TITLE_SLANT,
@@ -46,8 +47,9 @@ from .layout import (
     place_near,
     reserved_areas,
 )
-from .metrics import SIZES_PX, plain_width
-from .models import TEXT_TYPES, Anchor, Center, Header, InZone, Question, Scenario, Step
+from .marks import MARK_ROOM, extent, occurrences, prefix_width, spans
+from .metrics import SIZES_PX, plain_text, plain_width
+from .models import TEXT_TYPES, Anchor, Center, Header, InZone, Mark, Question, Scenario, Step
 from .report import Fix, Problem
 from .shapes import AxesMap, Ink, box_ink, drawing_ink, intersects
 from .timeline import Drawn, Timeline, header_env, replay
@@ -334,6 +336,159 @@ class _Pass:
         if self.cahier:
             return Rect(0, 0, CAHIER_W, self.height), None
         return BOARD, None
+
+    # -- felt-pen marks (S08g) --
+    def text_width(self, d: Drawn) -> float:
+        """Width a text-like element is wrapped in (padding included)."""
+        at = d.el.at
+        if at is None:
+            return FULL_COL[1] if d.id in self.tl.sections else TEXT_COL[1]
+        if isinstance(at, Anchor):
+            return ANCHOR_MAX_W
+        if isinstance(at, Center):
+            return at.w
+        return self.zones[d.board][at.zone].w
+
+    def text_rows(self, d: Drawn) -> list[tuple[float, float, list[dict]]]:
+        """(x offset, y offset, wrapped lines) of the texts of a text or of each list item."""
+        from .resolve import wrap
+
+        el = d.el
+        px = SIZES_PX[el.size]
+        max_w = self.text_width(d) - 2 * TEXT_PAD
+        live = lambda t: self.live(t, px)  # noqa: E731
+        if el.type == "text":
+            return [(0.0, 0.0, wrap(el.text, px, max_w, live, el.bold))]
+        indent = plain_width(f"{len(el.items)}. " if el.ordered else "• ", px)
+        out, y = [], 0.0
+        for item in el.items:
+            lines = wrap(item, px, max_w - indent, live, el.bold)
+            out.append((indent, y, lines))
+            y += lines[-1]["y"] + lines[-1]["h"] + LIST_ITEM_GAP * px
+        return out
+
+    def _env_at(self, step: int, label: str) -> dict[str, float]:
+        """Values of the variables at a beat (its first sampled frame, else the last before)."""
+        env = None
+        for fr in self.tl.frames:
+            if fr.step > step:
+                break
+            if fr.envs:
+                env = dict(fr.envs[0])
+            if fr.step == step and fr.beat == label:
+                break
+        if env is None:
+            env = header_env(self.header, {v.name: v.init for v in self.header.vars})
+        return env
+
+    def mark_layout(self, act, step: int, label: str) -> dict | None:
+        """Pieces of a felt-pen mark (notebook coordinates), the spans of its text (if a text or
+        a list), its figure and the frame it must stay in; None if its target is unknown."""
+        ids = act.pieces or [act.id]
+        if any(i not in self.drawn for i in ids):
+            return None
+        env = self._env_at(step, label)
+        d = self.drawn[ids[0]]
+        fig = self.fig_of.get(ids[0])
+        sp = None
+        if act.pieces is None and getattr(d.el, "type", "") in ("text", "list"):
+            ink = self.ink(d.id, env, step, label)
+            if ink is None or ink.bbox is None:
+                return None
+            box = ink.bbox
+            rows = self.text_rows(d)
+            lines = [[line["text"] for line in r[2]] for r in rows]
+            if act.text:
+                occ = occurrences(
+                    [d.el.text] if d.el.type == "text" else list(d.el.items), act.text
+                )
+                if len(occ) < act.nth:
+                    return None
+                k, a, b = occ[act.nth - 1]
+                sp = [(k, *s) for s in spans(lines, k, a, b)]
+            else:
+                sp = [
+                    (k, j, 0, len(plain_text(t)))
+                    for k, ls in enumerate(lines)
+                    for j, t in enumerate(ls)
+                ]
+            px = SIZES_PX[d.el.size]
+            live = lambda t: self.live(t, px)  # noqa: E731
+            pieces = []
+            for k, j, a, b in sp:
+                dx, dy, ls = rows[k]
+                line = ls[j]
+                x = box.x + TEXT_PAD + dx
+                x0 = x + prefix_width(line["text"], a, px, live, d.el.bold)
+                x1 = min(x + prefix_width(line["text"], b, px, live, d.el.bold), x + line["w"])
+                pieces.append(
+                    Rect(x0, box.y + TEXT_PAD + dy + line["y"], max(x1 - x0, 1.0), line["h"])
+                )
+            if not pieces:
+                return None
+        else:
+            rects = []
+            for i in ids:
+                ink = self.ink(i, env, step, label)
+                if ink is not None and ink.bbox is not None:
+                    b = ink.bbox
+                    if self._is_text(self.drawn[i]):  # the written ink, not the padding
+                        b = Rect(
+                            b.x + TEXT_PAD, b.y + TEXT_PAD, b.w - 2 * TEXT_PAD, b.h - 2 * TEXT_PAD
+                        )
+                    rects.append(b)
+            if not rects:
+                return None
+            x0, y0 = min(r.x for r in rects), min(r.y for r in rects)
+            x1, y1 = max(r.right for r in rects), max(r.bottom for r in rects)
+            pieces = [Rect(x0, y0, x1 - x0, y1 - y0)]
+        if fig is not None and fig in self.figures:
+            frame = self.figures[fig]
+        elif self.cahier and d.id in self.flow_ids:
+            col = FULL_COL if d.id in self.tl.sections else TEXT_COL
+            frame = Rect(col[0], 0, col[1], self.height)
+        else:
+            frame, _ = self.frame(d.id)
+        return {
+            "pieces": pieces,
+            "spans": sp,
+            "in": fig if fig in self.figures else None,
+            "origin": self.origin(ids[0]) if fig in self.figures else (0.0, 0.0),
+            "frame": frame,
+        }
+
+    def _check_marks(self) -> None:
+        for i, label, actions in beat_labels(self.s):
+            if i < self.scope:
+                continue
+            for act in actions:
+                if not isinstance(act, Mark):
+                    continue
+                lay = self.mark_layout(act, i, label)
+                if lay is None:
+                    continue
+                ext, fr = extent(act.do, lay["pieces"]), lay["frame"]
+                room = Rect(
+                    fr.x - MARK_ROOM, fr.y - MARK_ROOM, fr.w + 2 * MARK_ROOM, fr.h + 2 * MARK_ROOM
+                )
+                out = max(
+                    room.x - ext.x, ext.right - room.right, room.y - ext.y, ext.bottom - room.bottom
+                )
+                if out > 0.5:
+                    where = f"figure {lay['in']!r}" if lay["in"] else "its column"
+                    self.report(
+                        Problem(
+                            "mark",
+                            self.step_id(i),
+                            label,
+                            (act.id,),
+                            f"the {act.do} on {act.id!r} goes {out:.0f} px outside {where}",
+                            "mark a shorter piece of the text (`text`), or use underline / mark"
+                            if act.do in ("circle", "box", "tick")
+                            else "mark a shorter piece of the text (`text`)",
+                        ),
+                        i,
+                    )
 
     def _place_cahier(self) -> None:
         """Lay the notebook out beat by beat: the blocks of each beat in order. Figures stay in
@@ -723,6 +878,7 @@ class _Pass:
                         memo[pk] = intersects(ia, ib)
                     if memo[pk]:
                         self._overlap(a, b, ia, ib, fr, inks)
+        self._check_marks()
         return list(self.problems.values())
 
     def _apart(self, a: str, b: str) -> bool:

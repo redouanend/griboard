@@ -24,6 +24,7 @@ from .layout import (
     reserved_areas,
 )
 from .library import SymbolError, anchors_of, expand
+from .marks import piece_error
 from .models import (
     TEXT_TYPES,
     Anchor,
@@ -39,6 +40,7 @@ from .models import (
     Header,
     Highlight,
     InZone,
+    Mark,
     Math,
     Note,
     PointAt,
@@ -129,6 +131,7 @@ class _Ctx:
     conditional: bool = False
     figures: dict[str, tuple[float, float]] = field(default_factory=dict)  # cahier: id -> w, h
     in_of: dict[str, str] = field(default_factory=dict)  # element id -> its figure
+    texts: dict[str, list[str]] = field(default_factory=dict)  # text / list -> its texts (marks)
 
     @property
     def cahier(self) -> bool:
@@ -384,8 +387,11 @@ def _element(ctx: _Ctx, path: str, el) -> None:
         _place(ctx, f"{path}.at", el.at, fig)
         if isinstance(el, Text):
             _text_placeholders(ctx, f"{path}.text", el.text)
+            ctx.texts[el.id] = [el.text]
         elif isinstance(el, Math):
             _text_placeholders(ctx, f"{path}.tex", el.tex)
+        else:
+            ctx.texts[el.id] = list(el.items)
         _register(ctx, path, el.id, el.type)
     elif isinstance(el, Note):
         for i, line in enumerate(el.lines):
@@ -403,6 +409,45 @@ def _var(ctx: _Ctx, path: str, name: str, value: float | None = None) -> None:
         ctx.err(f"{path}.var", f"unknown variable {name!r} (declare it in header.vars)")
     elif value is not None and not var.min <= value <= var.max:
         ctx.err(path, f"value {value:g} is outside [{var.min:g}, {var.max:g}] of {name!r}")
+
+
+def _mark(ctx: _Ctx, path: str, act: Mark) -> None:
+    """A felt-pen mark (S08g): its target exists; `box` frames a block of text; `text` is a
+    piece of a text or a list item found `nth` times, never cutting a formula or a value."""
+    if act.pieces is not None:  # an engine part: its pieces
+        for i, ref in enumerate(act.pieces):
+            _ref(ctx, f"{path}.pieces[{i}]", ref)
+        if act.do == "box":
+            ctx.err(f"{path}.id", "box frames a block of text (text, math, list), not a part")
+        elif act.text is not None:
+            ctx.err(f"{path}.text", "`text` picks a piece of a text or a list, not of a part")
+        return
+    if "." in act.id:
+        ctx.err(f"{path}.id", f"unknown element {act.id!r} (not an engine part drawn before)")
+        return
+    n = len(ctx.issues)
+    _ref(ctx, f"{path}.id", act.id)
+    got = ctx.elements.get(act.id)
+    if got is None or len(ctx.issues) > n:
+        return
+    if act.do == "box":
+        if got.type not in TEXT_TYPES:
+            ctx.err(
+                f"{path}.id",
+                f"box frames a block of text (text, math, list), not a {got.type}:"
+                " circle a drawing instead",
+            )
+        if act.text is not None:
+            ctx.err(f"{path}.text", "box frames the whole block: leave out `text`")
+        return
+    if act.text is None:
+        return
+    if got.type not in ("text", "list"):
+        ctx.err(f"{path}.text", f"`text` picks a piece of a text or a list, not of a {got.type}")
+        return
+    msg = piece_error(ctx.texts.get(act.id, []), act.text, act.nth)
+    if msg:
+        ctx.err(f"{path}.text", f"{msg} ({act.id!r})")
 
 
 def _beats(ctx: _Ctx, path: str, beats: list[Beat]) -> None:
@@ -436,6 +481,8 @@ def _beats(ctx: _Ctx, path: str, beats: list[Beat]) -> None:
                         ctx.err(f"{apath}.ids[{i}]", f"strike crosses out texts, not a {got.type}")
             elif isinstance(act, Highlight | PointAt):
                 _ref(ctx, f"{apath}.id", act.id)
+            elif isinstance(act, Mark):
+                _mark(ctx, apath, act)
             elif isinstance(act, Animate):
                 _var(ctx, apath, act.var, act.to)
             elif isinstance(act, Clock):

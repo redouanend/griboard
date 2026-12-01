@@ -27,6 +27,7 @@ interface Placed extends Base {
   near?: { id: string; side: string; gap: number };
   center?: boolean; // laid out by an engine (table cell, tree node...)
   tilt?: [number, number]; // title: rotation and slant (degrees) about the box center
+  bold?: boolean; // S08g: the whole text in bold (a section title, `"bold": true`)
 }
 
 export interface TextLayout extends Placed {
@@ -119,9 +120,21 @@ export interface Cahier {
   blocks: Block[];
 }
 
+/** A felt-pen mark (S08g), keyed by `"<do>|<id>|<text>|<nth>"`: one piece per written line of a
+ * text (or the ink box of a drawing, a part, a formula), in the local frame of its figure when
+ * `in`. `spans`: the plain characters of each line it covers, for the player to measure them
+ * again in the chosen font. */
+export interface MarkLayout {
+  kind: "circle" | "underline" | "mark" | "box" | "tick";
+  pieces: Box[];
+  in?: string;
+  spans?: { item: number; line: number; from: number; to: number }[];
+}
+
 export interface Layout {
   boards: { id: string; zones: Record<string, Box> }[];
   els: Record<string, ElLayout>;
+  marks?: Record<string, MarkLayout>;
   cahier?: Cahier;
 }
 

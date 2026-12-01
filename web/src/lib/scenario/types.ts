@@ -637,7 +637,7 @@ export interface Beat {
    * @maxItems 400
    */
   do?: (
-    Draw | Reveal | Erase | Highlight | PointAt | Animate | Clock | SetVar | Section | Strike
+    Draw | Reveal | Erase | Highlight | PointAt | Animate | Clock | SetVar | Section | Strike | Mark
   )[];
 }
 /**
@@ -684,7 +684,8 @@ export interface Draw {
   parts?: string[] | null;
 }
 /**
- * Handwritten text; inline LaTeX between $...$; {{expr}} shows a live value.
+ * Handwritten text; inline LaTeX between $...$; {{expr}} shows a live value; **...** writes
+ * a few words in bold; `bold` writes the whole text in bold.
  *
  * This interface was referenced by `Scenario`'s JSON-Schema
  * via the `definition` "Text".
@@ -703,6 +704,7 @@ export interface Text {
   text: string;
   at?: InZone | Anchor | Center | null;
   size?: "s" | "m" | "l" | "xl";
+  bold?: boolean;
 }
 /**
  * A number written in a text is right: `expr` (variables, defs, consts) equals `value`.
@@ -798,6 +800,7 @@ export interface ListEl {
   at?: InZone | Anchor | Center | null;
   ordered?: boolean;
   size?: "s" | "m" | "l" | "xl";
+  bold?: boolean;
 }
 /**
  * Sticky note: folded in the reserved top-right corner (small tilted sheet, its title).
@@ -1378,6 +1381,7 @@ export interface SetVar {
 export interface Section {
   do: "section";
   title: string;
+  bold?: boolean;
 }
 /**
  * Cahier layout: cross out texts that became wrong or outdated (they stay in place).
@@ -1392,6 +1396,26 @@ export interface Strike {
    * @maxItems 12
    */
   ids: [string, ...string[]];
+}
+/**
+ * Felt-pen emphasis traced while the sentence is said, that stays on the board (until the
+ * target is erased), like on a teacher's copy (S08g):
+ * circle (hand-drawn ellipse), underline, mark (fluo highlighter under the target), box
+ * (frame around a block of text), tick (a check mark at the end of the line).
+ *
+ * id: an element or an engine part ("<engine>.<part>"); text: a piece of a text or a list
+ * item (its `nth` occurrence, 1 by default) instead of the whole element (not for box).
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Mark".
+ */
+export interface Mark {
+  do: "circle" | "underline" | "mark" | "box" | "tick";
+  id: string;
+  text?: string | null;
+  nth?: number;
+  color?: string | null;
+  pieces?: string[] | null;
 }
 /**
  * This interface was referenced by `Scenario`'s JSON-Schema

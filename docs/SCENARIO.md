@@ -166,10 +166,48 @@ Un **temps** (`beat`) = une phrase dite (`say`, non vide) + les actions faites p
 | `animate` | `var`, `to`, `dur` (s, ≤ 60), `ease` (`smooth`, `linear`) | fait varier une variable jusqu'à `to` |
 | `clock` | `var`, `rate` (unités/s, 0 = arrêt) | fait courir une variable jusqu'à sa borne |
 | `set` | `var`, `value` | fixe une variable tout de suite |
+| `circle`, `underline`, `mark`, `box`, `tick` | `id`, `text`?, `nth`?, `color`? | mise en valeur au feutre qui **reste** (S08g, voir « Gras et mises en valeur ») |
 
 Une action ne désigne qu'un élément **déjà dessiné** (temps précédent, ou action précédente du même temps), **pas effacé** et **sur le tableau courant**.
 
 **Superpositions voulues** : `overlaps: [{"ids": ["water", "cone_l"], "why": "l'eau touche la paroi"}]`, sur l'étape où la superposition apparaît (elle vaut ensuite jusqu'à la fin). Tout le reste doit être sans chevauchement, y compris pendant les animations (voir « Contrôle géométrique »).
+
+### Gras et mises en valeur (S08g)
+
+**Gras** : `"bold": true` sur un `text` ou une `list` écrit tout l'élément en gras ; `**…**` dans un texte (ou un item de liste) met quelques mots en gras : `"Un réservoir **conique**"`. Jamais à l'intérieur d'une formule `$…$` ni d'une valeur vivante `{{…}}`. Les **titres de section** sont en gras par défaut (`{"do": "section", "title": "…", "bold": false}` pour les écrire en maigre). Mesure : graisse 700 pour Caveat et Lexend, gras simulé pour Shadows Into Light Two et Kalam, mesuré 4 % plus large (`metrics.BOLD_FAKE`) ; le lecteur étire ce gras simulé à la même largeur.
+
+**Mises en valeur** : tracées au feutre pendant la phrase, elles **restent** au tableau jusqu'à ce que leur cible soit effacée (comme sur une copie de prof ; `highlight`, lui, reste temporaire et s'efface en fin d'étape).
+
+| `do` | Effet | Cibles |
+|---|---|---|
+| `circle` | ellipse faite main autour (elle ne se referme pas tout à fait) | élément, `moteur.partie`, morceau de texte |
+| `underline` | trait sous la cible, légèrement penché | idem |
+| `mark` | surligneur fluo (jaune translucide) sous la cible | idem |
+| `box` | encadré fait main autour d'un bloc (le résultat final) | `text`, `math`, `list` entiers seulement |
+| `tick` | coche ✓ au bout de la (dernière) ligne | élément, partie, morceau de texte |
+
+- `id` : un élément (texte, formule, dessin), ou une partie de moteur (`"tab.r1c2"` : une case de tableau ; l'ellipse entoure toutes les pièces de la partie) ;
+- `text` : un **morceau** d'un texte ou d'un item de liste (sans les `**`), sa 1re occurrence, ou la `nth` (1, 2…) ; il peut contenir une formule ou une valeur vivante **entière**, jamais en couper une ; coupé par un passage à la ligne : une pièce par ligne (une ellipse par ligne) ;
+- `color` : facultative (défaut : feutre rouge, fluo jaune).
+
+Exemples :
+
+```json
+{"do": "circle", "id": "t_goal", "text": "$\\frac{dh}{dt}$"}
+{"do": "mark", "id": "t_slower", "text": "elle diminue"}
+{"do": "underline", "id": "f_ratio"}
+{"do": "circle", "id": "tab.r1c2"}
+{"do": "box", "id": "f_result"}
+{"do": "tick", "id": "plan", "text": "Calcul du volume"}
+```
+
+**Refus clairs** : cible inconnue, effacée ou pas encore dessinée ; morceau introuvable (« 'butane' is not in the text »), `nth` trop grand, morceau qui coupe une formule ou une valeur ; `box` sur un dessin ou une partie (« circle a drawing instead »), `box` avec `text` ; `text` sur un dessin ou une formule.
+
+**Contrôle géométrique** : une mise en valeur peut **déborder** un peu de sa cible (ellipse 10 × 6 px, encadré 8 px, soulignement sous l'encre, coche après la ligne) sans jamais compter comme un chevauchement ; elle ne doit pas sortir de sa figure ni de sa colonne (12 px de tolérance, `marks.MARK_ROOM`), sinon erreur `mark` (non corrigée : marquer un morceau plus court, ou souligner).
+
+**Rythme** : `circle` 0,6, `underline` 0,5, `mark` 0,6, `box` 0,7, `tick` 0,3 (`clock.MARK_WEIGHTS` = `timing.MARK_WEIGHTS`). La caméra va voir la cible comme pour `highlight` (une figure dans laquelle on entoure est « concernée »).
+
+**Lecteur** (`/scenario/preparer`, `layout.marks`) : par clé `"<do>|<id>|<text>|<nth>"`, `{"kind", "pieces": [[x, y, w, h]…], "in"?, "spans"?}` ; `pieces` en coordonnées du cahier (repère local de la figure si `in`), une par ligne écrite d'un texte ; `spans` (`item`, `line`, `from`, `to` : caractères de la ligne sans les `**`) pour que le navigateur remesure le morceau avec la police choisie.
 
 ## Questions
 
@@ -351,7 +389,7 @@ Rangement (16 px entre deux blocs, mêmes tailles et hauteurs de ligne qu'en pag
 - un temps qui **écrit** un bloc (dessiné, titre de section, barré ; `block`) : le bloc, la figure qui va avec et les figures **qui évoluent avec lui** (`figures`) sont entiers dans la vue ; les autres figures concernées (dessiner dedans, pointer, `with`, valeur vivante) s'ajoutent si tout tient (vue d'ensemble dézoomée jusqu'à **0,7**, `VIEW_ZOOM_OUT`) ; sinon `look` : une vue de ces figures que le lecteur montre **d'abord**, avant de descendre écrire (petit aller-retour) ;
 - un temps qui **n'écrit rien** : la caméra **va sur la figure** qu'il anime, pointe, surligne ou dans laquelle il dessine (`figures`) ; une seule figure : **zoom avant** jusqu'à **1,4** (`VIEW_ZOOM_MAX`, `"zoom": true`) ; plusieurs : vue d'ensemble ; évolution simultanée : la figure et le texte qui change, ensemble. Le temps suivant qui écrit **ramène la caméra au texte** ;
 - **un temps d'avance** : si le temps suivant de la même étape (même suite, pas une question) concerne une figure, la vue la montre déjà quand tout tient (zoom ≥ 0,7) ; sinon la caméra ira la voir à ce temps-là ;
-- un texte seul : `view` = la fenêtre 1600 × 900 qui le montre, sa dernière ligne au-dessus du sous-titre ; **une vue qui montre déjà tout le bloc est gardée** (la caméra ne bouge pas pendant qu'un texte s'écrit) ;
+- un texte seul : `view` = la fenêtre 1600 × 900 qui le montre, sa dernière ligne au-dessus du sous-titre ; **60 px gardés au-dessus du bloc** (`VIEW_TOP_ROOM`, S08g) quand il tient avec eux, sinon 24 ; une vue d'ensemble compte ces 60 px dans son zoom (la ligne d'avant n'est plus coupée au bord) ; **une vue qui montre déjà tout le bloc est gardée** (la caméra ne bouge pas pendant qu'un texte s'écrit) ;
 - le **dernier temps de chaque section** (avant le titre suivant, ou en fin de leçon) donne `overview` : toute la section, dézoomée entre 0,9 et 0,7 (`SECTION_ZOOM`, `VIEW_ZOOM_OUT`) ; plus haute, on en voit la fin. Le lecteur la montre à la fin de ce temps (le « petit recul »), puis repart au direct ;
 - une vue dézoomée (plus large que 1600) déborde à gauche et à droite du cahier, sur le même fond ;
 - `blocks` : `[{"id", "kind", "box"}]`, chaque bloc du cahier dans l'ordre (`text` sur plusieurs lignes, `section`, `ask`, `figure` avec tout ce qu'elle contient — à sa **place finale**, réduite si elle finit dans une rangée —, `note`) avec sa boîte entière : cadre au survol (S08e), actions sur un élément (S13).
