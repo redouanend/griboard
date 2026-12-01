@@ -9,7 +9,7 @@ import { clearResume, loadResume, parseDelay, planStates, saveResume } from "@/l
 import type { Scenario } from "@/lib/scenario/types";
 
 import {
-  beatLabel, cameraAt, cameraShots, cameraTargets, figureGlides, figureShifts, LEAD, leadsInto, mixView, moveDuration, placeOf, renderRange,
+  beatLabel, cameraAt, cameraShots, cameraTargets, figureGlides, figureMoves, LEAD, LOOK_LEAD, movedBox, moveOffset, leadsInto, mixView, moveDuration, placeOf, renderRange,
   scrollView, STEP_BACK,
 } from "./camera";
 import type { Box, Cahier, Layout } from "./prepared";
@@ -161,17 +161,63 @@ describe("livelier camera and figures that follow (S08f)", () => {
     expect(leadsInto(lesson, at("s3", "question"))).toBe(false); // a question waits for the student
   });
 
-  it("glides a figure from the beat that brings it down, never before", () => {
+  it("moves a figure from the beat that brings it, never before; in a row, reduced", () => {
     const layout = {
       boards: [], els: {
         cone: { kind: "figure", box: [976, 118, 600, 560], large: false, with: null,
-          glides: [{ step: "s1", beat: "beats[2]", y: 900 }], final: [976, 900, 600, 560] },
+          glides: [{ step: "s1", beat: "beats[2]", x: 24, y: 900, scale: 0.8 }], final: [24, 900, 480, 448], scale: 0.8 },
       },
     } as unknown as Layout;
     const g = figureGlides(lesson, layout);
-    expect(figureShifts(g, i1)).toEqual({});
-    expect(figureShifts(g, i2)).toEqual({ cone: 782 });
-    expect(figureShifts(g, lesson.length - 1)).toEqual({ cone: 782 });
+    expect(figureMoves(g, i1)).toEqual({});
+    const m = figureMoves(g, i2).cone;
+    expect(m).toEqual({ x: 24, y: 900, s: 0.8 });
+    expect(figureMoves(g, lesson.length - 1)).toEqual({ cone: m });
+    expect(movedBox([976, 118, 600, 560], m)).toEqual([24, 900, 480, 448]);
+    // the local frame is reduced from the figure's first place: its top-left corner lands on (x, y)
+    const [tx, ty, sc] = moveOffset([976, 118, 600, 560], m);
+    expect(tx + sc * 976).toBeCloseTo(24);
+    expect(ty + sc * 118).toBeCloseTo(900);
+  });
+});
+
+describe("the camera goes to see a far figure first (S08f2)", () => {
+  const scenario = load("cone-cahier");
+  const lesson = buildLesson(scenario);
+  const v = (y: number): Box => [0, y, 1600, 900];
+  const at = (step: string, beat: string) => lesson.findIndex((s) => s.stepId === step && beatLabel(s) === beat);
+  const look: Box = [400, 0, 1143, 643];
+  const mk = (beat: string) =>
+    cameraShots(lesson, {
+      height: 3000, columns: { text: [24, 920], figures: [976, 600], full: [24, 1552] }, blocks: [],
+      camera: [
+        { step: "s1", beat: "beats[0]", focus: v(0), view: v(0) },
+        { step: "s1", beat, focus: v(0), view: v(300), look },
+      ],
+    } as unknown as Cahier);
+
+  it("drawings in the figure before the text: the look holds until it is time to come down", () => {
+    const i = at("s1", "beats[2]"); // draws in the cone, then writes t_goal
+    const shots = mk("beats[2]");
+    const until = shots[i].lookUntil!;
+    expect(until).toBeGreaterThan(0);
+    expect(cameraAt(lesson, shots, i, 0)).toEqual(look);
+    expect(cameraAt(lesson, shots, i, until + 0.01)).toEqual(v(300));
+    const write = lesson[i].acts.find((a) => a.act.do === "draw" && a.act.el.id === "t_goal")!.t0;
+    expect(until + moveDuration(look, v(300))).toBeCloseTo(write); // on the text when it starts
+  });
+
+  it("the text comes first: the look is shown at the end of the beat before, then it comes down", () => {
+    const i = at("s1", "beats[1]"); // writes t_dims first
+    const shots = mk("beats[1]");
+    expect(shots[i].lookUntil).toBe(0);
+    const d = lesson[i - 1].dur;
+    const back = moveDuration(look, v(300));
+    expect(cameraAt(lesson, shots, i - 1, 0.5 * d)).toEqual(v(0));
+    expect(cameraAt(lesson, shots, i - 1, d - back - 0.05)).toEqual(look);
+    expect(cameraAt(lesson, shots, i - 1, d - back / 2)).toEqual(v(300));
+    expect(cameraAt(lesson, shots, i, 0)).toEqual(v(300));
+    expect(LOOK_LEAD).toBeGreaterThan(LEAD);
   });
 });
 

@@ -50,11 +50,14 @@ from .layout import (
     TEXT_PAD,
     TITLE_SLANT,
     TITLE_TILT,
+    VIEW_ZOOM_OUT,
     Rect,
     camera_view,
+    fit_zoom,
     overview_view,
     place_near,
     section_view,
+    shows,
     zoom_view,
 )
 from .metrics import (
@@ -287,17 +290,26 @@ class _Resolver:
         return out
 
     def _glides(self, fid: str) -> dict[str, Any]:
-        """Where a figure glides down to (S08f): [{"step", "beat", "y"}] and its last place."""
+        """Where a figure moves to (S08f: glides down; S08f2: into a row, reduced):
+        [{"step", "beat", "x", "y", "scale"}], its last place `final` and its last `scale`."""
         glides = self.p.glides.get(fid, [])
         if not glides:
             return {}
         labels = beat_labels(self.s)
+        end = len(labels)
         return {
             "glides": [
-                {"step": self.s.steps[labels[k][0]].id, "beat": labels[k][1], "y": round(y, 2)}
-                for k, y in glides
+                {
+                    "step": self.s.steps[labels[k][0]].id,
+                    "beat": labels[k][1],
+                    "x": round(b.x, 2),
+                    "y": round(b.y, 2),
+                    "scale": round(sc, 4),
+                }
+                for k, b, sc in glides
             ],
-            "final": _rect(self.p.fig_box(fid, len(labels))),
+            "final": _rect(self.p.fig_box(fid, end)),
+            "scale": round(self.p.fig_scale(fid, end), 4),
         }
 
     # -- cahier camera --
@@ -328,22 +340,27 @@ class _Resolver:
         return None
 
     def _camera(self) -> list[dict[str, Any]]:
-        """One view per beat (S08e, S08f). The focus is the block written at that beat with the
-        figures the beat is about (where they are then): a text alone gets a full-width view,
-        kept while it shows the text (the camera does not move while a text is written); a text
-        with figures gets a view of them all, zoomed out down to 0.7 if needed (the text first
-        beyond). A beat that writes no block and is about one figure only (animates it, points
-        at it, draws in it) zooms on it, up to 1.4. The last beat of each section also gives
-        "overview": the step back over the whole section the player shows at its end. "block": the
-        block written (last one), "figures": the figures the beat is about."""
+        """One view per beat (S08e, S08f, S08f2: "like a teacher"). Figures stay in place and the
+        camera goes to see them, then comes back to the text:
+        - a beat that writes a block: the block, the figure that goes with it and the figures
+          that evolve with it (`figures`) are whole in the view; the other figures the beat is
+          about are added when everything fits (zoomed out down to 0.7); else `look`: a view of
+          them the player shows first, before going down to write;
+        - a beat that writes nothing: the figures it is about (animated, pointed at, drawn in),
+          with the text that changes with them if any; one figure alone gets a closer view (up
+          to 1.4, "zoom"); a looked-at text alone gets a full-width view;
+        - one beat ahead: a view that can also show (zoom >= 0.7) the figures the next beat of
+          the same step is about shows them already.
+        A full-width view that already shows a text is kept (no move while a text is written).
+        The last beat of each section also gives "overview": the step back over the section."""
         p = self.p
         touched: dict[tuple[int, str], list[str]] = {}
         for d in sorted(p.drawn.values(), key=lambda d: d.order):
             touched.setdefault((d.step, d.beat), []).append(d.id)
         labels = beat_labels(self.s)
-        out = []
+        out: list[dict[str, Any]] = []
         view: Rect | None = None
-        base: Rect | None = None  # last full-width view at zoom 1 (a zoom comes back to it)
+        base: Rect | None = None  # last full-width view at zoom 1 (a text comes back to it)
         last = -1  # order of the last element drawn so far
         section: Rect | None = None  # what the current section shows so far
         for k, (i, label, actions) in enumerate(labels):
@@ -360,21 +377,34 @@ class _Resolver:
                     looked.append(act.id)
             written = [x for x in written if x in p.drawn]
             last = max([last] + [p.drawn[x].order for x in written])
-            figs = [p.fig_box(f, k) for f in p.about[k]]
+            box_of = {f: p.fig_box(f, k) for f in p.about[k]}
+            evolve = [f for f in p.evolve[k] if f in box_of]
+            ev = [box_of[f] for f in evolve]
             blocks = [x for x in written if x not in p.fig_of]  # blocks of the flow
             if any(isinstance(a, Section) for a in actions):
                 section = None
+            prev = view
             zoom = False
+            look: Rect | None = None
+            must: list[str] = []  # figures whole in the view
             if blocks:
                 el_id = blocks[-1]
                 block = self._block(el_id, k)
                 partner = self._partner(el_id, last, k)
-                wbox = block if partner is None else _union(block, partner)
-                focus = _union_all([wbox] + figs)
-                if figs:
-                    view = overview_view(focus, wbox, view)
+                main = _union_all([block] + ev)
+                extra = ([partner] if partner is not None else []) + [
+                    b for f, b in box_of.items() if f not in evolve
+                ]
+                whole = _union_all([main] + extra)
+                must = evolve
+                focus = whole if fit_zoom(whole) >= VIEW_ZOOM_OUT - 1e-6 else main
+                if focus is block:
+                    view = base = camera_view(block, base)
                 else:
-                    view = base = camera_view(focus, base)
+                    view = overview_view(focus, main, view)
+                far = [b for b in extra if not shows(view, b)]
+                if far and not (prev is not None and all(shows(prev, b) for b in far)):
+                    look = self._look(far)
             else:
                 texts = [
                     b
@@ -383,14 +413,22 @@ class _Resolver:
                     for b in [self._block(x, k)]
                     if b is not None
                 ]
-                if len(figs) == 1 and not texts:
-                    focus = figs[0]
+                if evolve:  # a figure animated with a text that changes: both whole
+                    changed = [p.boxes[t] for t in p.changing[k] if t in p.boxes][-1:]
+                    focus = _union_all(ev + changed)
+                    view = overview_view(focus, changed[0] if changed else focus, view)
+                    must = evolve
+                elif len(box_of) == 1 and not texts:  # the camera goes to see the figure
+                    focus = next(iter(box_of.values()))
                     z = zoom_view(focus)
                     zoom = z is not None
-                    view = z if z is not None else (base := camera_view(focus, base))
-                elif figs:
+                    view = z if z is not None else camera_view(focus, base)
+                    must = list(box_of)
+                elif box_of:
+                    figs = list(box_of.values())
                     focus = _union_all(figs + texts)
-                    view = overview_view(focus, focus, view)
+                    view = overview_view(focus, figs[-1], view)
+                    must = list(box_of)
                 elif texts:
                     focus = texts[-1]
                     view = base = camera_view(focus, base)
@@ -398,9 +436,15 @@ class _Resolver:
                     continue
                 else:  # nothing new: the view stays (zoom included)
                     focus = Rect(*out[-1]["focus"])
+            if not zoom and look is None:  # one beat ahead
+                add = [b for b in self._ahead(k, labels) if not shows(view, b)]
+                cand = _union_all([focus] + add) if add else focus
+                if add and fit_zoom(cand) >= VIEW_ZOOM_OUT - 1e-6:
+                    view = overview_view(cand, focus, view)
+                    focus = cand
             if CAHIER_W / view.w == 1 and view.x == 0:
                 base = view
-            for b in [self._block(x, k) for x in written] + figs:
+            for b in [self._block(x, k) for x in written] + list(box_of.values()):
                 if b is not None:
                     section = b if section is None else _union(section, b)
             entry = {
@@ -409,14 +453,35 @@ class _Resolver:
                 "focus": _rect(focus),
                 "view": _rect(view),
                 **({"zoom": True} if zoom else {}),
+                **({"look": _rect(look)} if look is not None else {}),
                 **({"block": blocks[-1]} if blocks else {}),
-                **({"figures": list(p.about[k])} if p.about[k] else {}),
+                **({"figures": list(must)} if must else {}),
             }
             out.append(entry)
             ends = k + 1 == len(labels) or any(isinstance(a, Section) for a in labels[k + 1][2])
             if section is not None and ends:
                 entry["overview"] = _rect(section_view(section))
         return out
+
+    def _ahead(self, k: int, labels: list) -> list[Rect]:
+        """Figures the next beat is about, where they are now, when it follows this one without
+        a stop (same step and kind, not the "À toi" box)."""
+        if k + 1 >= len(labels):
+            return []
+        (i, a, _), (j, b, _) = labels[k], labels[k + 1]
+        if i != j or a == "question" or a.split("[")[0] != b.split("[")[0]:
+            return []
+        return [self.p.fig_box(f, k) for f in self.p.about[k + 1] if f in self.p.figures]
+
+    @staticmethod
+    def _look(boxes: list[Rect]) -> Rect:
+        """A view of figures the camera shows before going down to write (S08f2)."""
+        if len(boxes) == 1:
+            z = zoom_view(boxes[0])
+            if z is not None:
+                return z
+        u = _union_all(boxes)
+        return overview_view(u, boxes[-1])
 
     # -- boxes --
     def _box(self, d) -> Rect:

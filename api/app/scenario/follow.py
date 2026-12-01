@@ -1,11 +1,12 @@
-"""Figures that follow the text (cahier, S08f).
+"""Figures a beat is about (cahier, S08f, S08f2).
 
 A figure is *concerned* by a beat when the beat draws in it (`in`), animates a variable it
 uses, points at it or highlights something in it, or writes a text `with` it or a text whose
-live value `{{...}}` uses a variable it draws. The layout (validate._place_cahier) glides a
-concerned figure down next to the block written at that beat when the two would not fit one
-camera view (CahierFlow.glide); the camera (resolve._camera) frames the block and the concerned
-figures together.
+live value `{{...}}` uses a variable it draws. The camera (resolve._camera) goes to look at a
+concerned figure, then comes back to the text: figures stay in place, like on a teacher's board
+(S08f2). A figure *evolves with a text* when the beat animates a variable it uses while a
+visible text changes with it (a live value of that variable) or a text is written: only then
+does the layout (validate._place_cahier, CahierFlow.follow) bring it next to the text.
 """
 
 import re
@@ -46,6 +47,9 @@ class Concern:
         self.fig_vars: dict[str, set[str]] = {}  # figure -> variables its drawings use
         self.erased: set[str] = set()
         self.with_: dict[str, str] = {}  # figure -> the text block it goes with
+        self.live_texts: dict[str, set[str]] = {}  # visible text of the flow -> its live vars
+        self.evolve: list[str] = []  # last beat: figures that evolve with a text (S08f2)
+        self.changing: list[str] = []  # last beat: visible texts whose live values change
 
     def names(self, text: str) -> set[str]:
         """Variables mentioned in a text, directly or through a def."""
@@ -72,6 +76,8 @@ class Concern:
         about. `fig_of`: element -> its figure, this beat's elements included."""
         live = [f for f in figures if f not in self.erased]
         hit: set[str] = set()
+        anim: set[str] = set()  # variables animated at this beat
+        wrote = False  # a text of the flow is written at this beat
         for act in actions:
             if isinstance(act, Draw):
                 el = act.el
@@ -82,11 +88,20 @@ class Concern:
                 if getattr(el, "type", "") in ("text", "math", "list"):
                     used = self.live_vars(el.model_dump_json(exclude_defaults=True))
                     hit |= {f for f in live if self.fig_vars.get(f, set()) & used}
+                    if getattr(el, "at", None) is None:  # a block of the text column
+                        self.live_texts[el.id] = used
+                        wrote = True
                 hit |= {f for f in live if self.with_.get(f) == el.id}
             elif isinstance(act, Highlight | PointAt):
                 hit.add(fig_of.get(act.id, act.id))
             elif isinstance(act, Animate | Clock):
                 hit |= {f for f in live if act.var in self.fig_vars.get(f, set())}
+                anim.add(act.var)
+        self.changing = [
+            t for t, used in self.live_texts.items() if used & anim and t not in self.erased
+        ]
+        moving = [f for f in live if self.fig_vars.get(f, set()) & anim]
+        self.evolve = moving if (self.changing or wrote) else []
         for act in actions:
             if isinstance(act, Erase):
                 self.erased |= {i for i in act.ids if isinstance(i, str)}

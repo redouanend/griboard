@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 01/12/2026, **S08f faite** : figures qui suivent le texte en cours (glissements calculés par l'API, une transition dans le lecteur) et caméra plus vivante (zoom avant 1,4, vue d'ensemble dézoomée 0,7, recul de fin de section, mouvement avant la phrase). Prochaines étapes : **prompt v5** (mode cahier) dans le chat, puis **S08g** (style du cahier et mise en valeur), puis **S08h** (branchement et mesure de Haiku)._
+_Dernière mise à jour : 01/12/2026, **S08f2 faite** : caméra « comme un prof » (figures fixes, la caméra va les voir puis revient au texte ; glissement ou rangée côte à côte seulement pour une évolution simultanée ; un temps d'avance ; « Suivez-moi » seulement après un geste). Prochaines étapes : **prompt v5** (mode cahier) dans le chat, puis **S08g** (style du cahier et mise en valeur), puis **S08h** (branchement et mesure de Haiku)._
 
 
 
@@ -162,8 +162,22 @@ _Dernière mise à jour : 01/12/2026, **S08f faite** : figures qui suivent le te
   - Lecteur : `cameraShots` / `cameraAt` / `placeOf` (`camera.ts`) : le mouvement du temps suivant et ses glissements partent dans la pause de fin du temps en cours (0,6 s, jamais avant la fin de ses actions ; dates inchangées) ; recul de fin de section pendant les 1,5 dernières secondes du dernier temps ; mouvements 0,6 à 1,2 s. Figures : une transition CSS du groupe (dessins et étiquettes, `figureDy` dans `Board`), crayon, rendu limité, place réservée et cadre au survol à la place du moment.
   - Tests : **457 pytest** (18 nouveaux, `tests/test_follow.py` ; test caméra S08e réécrit), **204 Vitest** (3 nouveaux), Playwright `lecon-cahier` 8/8 (nouveau : chaque temps joué de `cone-cahier`, bloc écrit et figures concernées dans la vue, boîtes réelles du DOM), `lecon-cone` 4/4, `lecon-exemples` 12/12. Captures `web/e2e/captures/suit-debut`, `suit-animation`, `suit-conclusion`, `suit-fin-section.png`.
 
+- **S08f2 — Caméra « comme un prof » et figures fixes** (règles : `docs/SCENARIO.md`, « Mode cahier » ; lecteur : `docs/LECTEUR.md`, « Lecteur cahier ») :
+  - API : les figures **ne bougent plus** quand on les pointe, les anime, dessine dedans ou écrit un texte qui en parle ; seule l'**évolution simultanée** (une figure animée pendant qu'un texte visible change avec elle — valeur `{{…}}` de la variable animée — ou qu'un texte s'écrit) les amène à côté du texte (`follow.Concern.evolve` / `changing`, `CahierFlow.follow`) : rien si tout tient déjà dans une vue, sinon glissement empilé (S08f), sinon **rangée** pleine largeur sous le bloc en cours, côte à côte dans l'ordre de création, réduite d'un même facteur (≥ 0,75, `ROW_SCALE_MIN` ; trop large même à 0,75 : passage à la ligne). Une figure de rangée qui glisse ensuite dans la colonne reprend l'échelle 1.
+  - Sortie : `glides: [{step, beat, x, y, scale}]`, `final`, `scale` ; `cahier.blocks` à la place finale (réduite). Caméra par temps : écrire → le bloc, sa figure et les figures qui évoluent avec lui (`figures`), les autres figures concernées si tout tient (≥ 0,7), sinon `look` (la figure d'abord) ; ne rien écrire → vue de la figure regardée (zoom avant ≤ 1,4 si seule) puis retour au texte au temps qui écrit ; **un temps d'avance** (figures du temps suivant de la même suite montrées si zoom ≥ 0,7).
+  - `cone-cahier` (valide sans correction) : le cône reste en section 1 jusqu'à « Regarde bien » ; là, l'horloge fait changer `h = …` : cône et graphe côte à côte sous le texte (échelle 1, vue à zoom 1) ; à la conclusion, même rangée sous `dh/dt ≈ …`. « Ouvrons le robinet » : cône entier et `h = …` dans la vue.
+  - Lecteur : figure déplacée et réduite par une seule transition CSS (`translate(…) scale(…)`, origine 0 0) du groupe, dessins et étiquettes, rien de redessiné (`figureMoves`, `movedBox`, `moveOffset`) ; `look` tenu jusqu'à ce que la caméra doive redescendre pour être sur le texte quand il commence (sinon montré à la fin du temps d'avant, `LOOK_LEAD` 1,5 s) ; « Suivez-moi » seulement après un geste (molette, doigt qui glisse vraiment d'au moins 10 px, barre, Page↑/Page↓ ajoutés) ; départ : premier bloc dans la vue.
+  - Cause probable de l'écran vide et du « Suivez-moi » de la vidéo : non reproduite ici (la caméra est sur le premier bloc dès le départ, test ajouté) ; seul chemin trouvé sans vrai geste : un `pointerup` au doigt perdu (bouton de départ qui disparaît), maintenant sans effet.
+  - Tests : **465 pytest** (`tests/test_follow.py` réécrit : 26 tests), **206 Vitest** (déplacement réduit, `look` ×2), Playwright `lecon-cahier` 9/9 (chaque temps : figure regardée ou bloc + figures qui évoluent **entiers** dans la vue, pas de « Suivez-moi » ; départ), `lecon-exemples` 12/12, `lecon-cone` 4/4. Captures `web/e2e/captures/prof-depart`, `prof-robinet`, `prof-regarde`, `prof-conclusion.png` regardées.
+
+## Reste de S08f2
+- `look` jamais déclenché sur `cone-cahier` (tout tient à 0,7) : à juger sur des leçons générées avec le prompt v5 ; si le temps d'avant est court (< 4 s), la figure n'est montrée que brièvement.
+- La première place d'une figure qui a bougé reste vide (section 2 de `cone-cahier` : la place du cône et du graphe), comme en S08f.
+- « Ouvrons le robinet » : le titre « 1. Le réservoir » est coupé en haut (la vue montre le cône entier et `h = …`, le titre n'est pas concerné).
+- La vidéo de départ (écran vide, « Suivez-moi ») n'a pas été reproduite : à revérifier sur l'appareil filmé.
+
 ## Reste de S08f
-- Vue d'ensemble : quand le texte et ses figures remplissent presque toute la vue, le bloc écrit est en haut et le texte d'avant est coupé au bord (visible à la conclusion de `cone-cahier`).
+- Vue d'ensemble : quand le texte et ses figures remplissent presque toute la vue, le texte d'avant est coupé au bord (S08f2 : la conclusion de `cone-cahier` tient maintenant à zoom 1).
 - Zoom avant jamais vu sur `cone-cahier` (les deux figures dépendent de `t`) ; à juger sur des leçons générées avec le prompt v5.
 - Recul de fin de section sur une solution non montrée (réponse juste) : pas de recul pour cette section.
 - En mode pas à pas, la vue et les figures du temps suivant arrivent déjà pendant l'attente de « Suivant » (même étape).
@@ -246,7 +260,6 @@ _Dernière mise à jour : 01/12/2026, **S08f faite** : figures qui suivent le te
 
 ## Prochaine session
 - **Prompt v5** (mode cahier), dans le chat, à partir de `cone-cahier` et de la section « Mode cahier » (fiches dans la colonne figures, `in` seulement en cahier ; la figure qui suit et la caméra ne demandent rien au modèle).
-- **S08f2** : caméra « comme un prof » (figures fixes, allers-retours de la caméra ; glissement seulement pour une évolution simultanée) (vidéo de Redouane : cône poussé sous le graphe et hors champ, écran vide et « Suivez-moi » au départ).
 - **S08g** : style du cahier et mise en valeur (papier clair, Caveat et gras, `circle`, `underline`, `mark`, `box`, `tick`).
 - Puis **S08h** : branchement du lecteur sur le flux de génération et mesure de Haiku avec le prompt v5.
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13) ; `cahier.blocks` et `data-block-bar` attendent les actions sur un élément (S13) ; `ready` / `pendingFigures` attendent le branchement de `/generation/lecon`.
@@ -288,3 +301,8 @@ _Dernière mise à jour : 01/12/2026, **S08f faite** : figures qui suivent le te
 
 ## Maquettes
 - Interface : canevas « Griboard — accueil » (https://claude.ai/artifact/KLUM7AmF4aEzgs5p1eEsS8), parcours retenu en 2e rangée.
+
+## Règle pour le prompt v5 (S08f2)
+- Des dessins qui **bougent ensemble** (même variable animée, à voir en même temps) vont dans **la même figure**, large si besoin (`"large": true`), plutôt que dans deux figures que le code devra ranger côte à côte et réduire.
+- Une figure de la colonne fait **au plus ≈ 450 de haut** (560 permis, mais deux figures qui évoluent avec un texte tiennent alors mieux dans une vue).
+- Le modèle ne s'occupe ni de la caméra ni des déplacements : les figures restent à leur place, la caméra va les voir ; seule une évolution simultanée les fait venir à côté du texte.

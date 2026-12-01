@@ -209,8 +209,11 @@ class _Pass:
         self.flow_ids: set[str] = set()  # blocks laid out by the code (texts, sections)
         self.notes: dict[str, Rect] = {}  # sticky note -> its sheet in the figures column
         self.height = BOARD.h  # notebook height
-        self.glides: dict[str, list[tuple[int, float]]] = {}  # figure -> [(beat index, new y)]
+        # figure -> [(beat index, new box, scale)] (S08f: glides; S08f2: rows)
+        self.glides: dict[str, list[tuple[int, Rect, float]]] = {}
         self.about: list[list[str]] = []  # per beat (follow.beat_labels): figures it is about
+        self.evolve: list[list[str]] = []  # per beat: figures that evolve with a text (S08f2)
+        self.changing: list[list[str]] = []  # per beat: visible texts whose live values change
         self.overflow: dict[str, tuple[float, float]] = {}  # figure -> (w, h) its drawings need
         self._place()
 
@@ -333,11 +336,12 @@ class _Pass:
         return BOARD, None
 
     def _place_cahier(self) -> None:
-        """Lay the notebook out beat by beat: the blocks of each beat in order, and the figures
-        the beat is about gliding down next to its first written block when needed (S08f)."""
+        """Lay the notebook out beat by beat: the blocks of each beat in order. Figures stay in
+        place (S08f2: the camera goes to see them), except those that evolve with a text at a
+        beat: they come next to it when the two do not fit one view (CahierFlow.follow)."""
         flow = CahierFlow()
         concern = Concern(self.header)
-        self.glides, self.about = {}, []
+        self.glides, self.about, self.evolve, self.changing = {}, [], [], []
         by_beat: dict[tuple[int, str], list[Drawn]] = {}
         for d in sorted(self.drawn.values(), key=lambda d: d.order):
             by_beat.setdefault((d.step, d.beat), []).append(d)
@@ -350,33 +354,43 @@ class _Pass:
             for d in ds:
                 self._figure_of(d)
             about = concern.of_beat(actions, before, self.fig_of) if i >= 0 else []
+            evolve = list(concern.evolve) if i >= 0 else []
+            changing = [t for t in concern.changing if t in self.boxes] if i >= 0 else []
             self.about.append(about)
-            pending = bool(about)
+            self.evolve.append(evolve)
+            self.changing.append(changing)
+            anchor: Rect | None = None  # the first text written, else the text that changes
             section: Rect | None = None
             for d in ds:
                 kind, box = self._place_block(flow, d, concern)
                 if kind == "section":
                     section = box
-                elif kind == "text" and pending:
-                    self._glide(flow, about, box, k)
-                    pending = False
-            if pending:
-                anchor = section or flow.last_text
+                elif kind == "text" and anchor is None:
+                    anchor = box
+            if evolve:
+                if anchor is None and changing:
+                    anchor = self.boxes[changing[-1]]
+                anchor = anchor or section or flow.last_text
                 if anchor is not None:
-                    self._glide(flow, about, anchor, k)
+                    for fid, box in flow.follow(evolve, anchor).items():
+                        self.glides.setdefault(fid, []).append((k, box, flow.scale[fid]))
         self.height = flow.bottom
 
-    def _glide(self, flow: CahierFlow, about: list[str], anchor: Rect, k: int) -> None:
-        for fid, box in flow.glide(about, anchor).items():
-            self.glides.setdefault(fid, []).append((k, box.y))
-
     def fig_box(self, fid: str, k: int) -> Rect:
-        """Where a figure is at beat k (after the glides of that beat), S08f."""
+        """Where a figure is at beat k (after the moves of that beat), S08f; reduced in a row."""
         box = self.figures[fid]
-        for kk, y in self.glides.get(fid, []):
+        for kk, b, _ in self.glides.get(fid, []):
             if kk <= k:
-                box = Rect(box.x, y, box.w, box.h)
+                box = b
         return box
+
+    def fig_scale(self, fid: str, k: int) -> float:
+        """Reduction of a figure at beat k (S08f2: 1 except in a row)."""
+        s = 1.0
+        for kk, _, sc in self.glides.get(fid, []):
+            if kk <= k:
+                s = sc
+        return s
 
     def _figure_of(self, d: Drawn) -> None:
         el = d.el
