@@ -1,0 +1,81 @@
+// Lesson screen in "cahier" layout (S08e): the plan that ticks itself, the lesson kept for a
+// later visit ("Leçon en pause — Prêt à reprendre ?"), and the simulated generation delays of the
+// tests (?retard=…). Pure functions; the screen holds the state.
+import type { Scenario } from "@/lib/scenario/types";
+
+import type { Segment } from "@/lib/board/timing";
+
+export type PlanState = "done" | "current" | "todo";
+
+/** State of each entry of the plan: the step being played is current; a step is ticked once
+ * the lesson went past it (or the lesson is over). Entries without a step stay to do. */
+export function planStates(scenario: Scenario, lesson: Segment[], seg: number, ended: boolean): PlanState[] {
+  const cur = lesson[seg]?.stepId;
+  const index = new Map(scenario.steps.map((s, i) => [s.id, i]));
+  const curIndex = cur !== undefined ? (index.get(cur) ?? -1) : -1;
+  return scenario.header.plan.map((entry) => {
+    const i = index.get(entry.id);
+    if (i === undefined) return "todo";
+    if (ended || i < curIndex) return "done";
+    return i === curIndex ? "current" : "todo";
+  });
+}
+
+// --- Pause and resume ---------------------------------------------------------------------------
+
+export interface Saved {
+  seg: number;
+  shown: string[];
+  decided: string[];
+  at: number; // ms since epoch
+}
+
+export const RESUME_PREFIX = "griboard.reprise.";
+
+/** The lesson kept for a later visit, if any (unreadable or out of the lesson: none). */
+export function loadResume(storage: Pick<Storage, "getItem">, name: string, segments: number): Saved | null {
+  try {
+    const raw = JSON.parse(storage.getItem(RESUME_PREFIX + name) ?? "null");
+    if (!raw || typeof raw !== "object") return null;
+    const { seg, shown, decided, at } = raw as Partial<Saved>;
+    if (typeof seg !== "number" || !Number.isInteger(seg) || seg <= 0 || seg >= segments) return null;
+    const strings = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string") : []);
+    return { seg, shown: strings(shown), decided: strings(decided), at: typeof at === "number" ? at : 0 };
+  } catch {
+    return null;
+  }
+}
+
+export function saveResume(storage: Pick<Storage, "setItem">, name: string, saved: Saved): void {
+  try {
+    storage.setItem(RESUME_PREFIX + name, JSON.stringify(saved));
+  } catch {
+    // storage refused: the lesson starts again next time
+  }
+}
+
+export function clearResume(storage: Pick<Storage, "removeItem">, name: string): void {
+  try {
+    storage.removeItem(RESUME_PREFIX + name);
+  } catch {
+    // nothing kept
+  }
+}
+
+// --- Simulated generation delays (tests and demos) ----------------------------------------------
+
+export type Delay =
+  | { kind: "temps"; from: number; ms: number } // segments from `from` on come `ms` after the start
+  | { kind: "figure"; id: string; ms: number }; // a figure's content comes `ms` after it is drawn
+
+/** `?retard=temps:6:3000` or `?retard=figure:graphe:3000`; anything else: no delay. */
+export function parseDelay(value: string | null | undefined): Delay | null {
+  const m = /^(temps|figure):([\w.-]+):(\d{1,6})$/.exec(value ?? "");
+  if (!m) return null;
+  const ms = Number(m[3]);
+  if (m[1] === "temps") {
+    const from = Number(m[2]);
+    return Number.isInteger(from) && from > 0 ? { kind: "temps", from, ms } : null;
+  }
+  return { kind: "figure", id: m[2], ms };
+}

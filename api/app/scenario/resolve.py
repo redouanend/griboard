@@ -27,6 +27,7 @@ highlighted, pointed at) with the figure that goes with it ("focus"), and the 16
 that shows it above the subtitle band ("view"); a beat that touches nothing keeps the view.
 """
 
+import re
 from typing import Any
 
 from . import expr as ex
@@ -51,6 +52,7 @@ from .layout import (
     Rect,
     camera_view,
     place_near,
+    zoom_view,
 )
 from .metrics import (
     SIZES_PX,
@@ -63,6 +65,8 @@ from .metrics import (
 )
 from .models import (
     TEXT_TYPES,
+    Animate,
+    Clock,
     Draw,
     Header,
     Highlight,
@@ -83,6 +87,11 @@ NOTE_W = 560  # width of an unfolded note
 NOTE_PAD = 24
 NOTE_TITLE = "m"
 NOTE_LINES = "s"
+
+
+def _mentions(text: str, name: str) -> bool:
+    """`name` appears as a whole identifier in `text` (an expression or a JSON dump)."""
+    return re.search(rf"(?<![A-Za-z0-9_]){re.escape(name)}(?![A-Za-z0-9_])", text) is not None
 
 
 def _union(a: Rect, b: Rect) -> Rect:
@@ -151,6 +160,30 @@ def _lines_h(lines: list[dict]) -> float:
     return lines[-1]["y"] + lines[-1]["h"] if lines else 0.0
 
 
+def note_body(el, live) -> dict[str, Any]:
+    """Lines of a sticky note in its sheet (NOTE_W wide) and the sheet's height `h`; `live(px)`
+    gives the widths of the live values at that size."""
+    inner = NOTE_W - 2 * NOTE_PAD
+    y = NOTE_PAD
+    title = None
+    if el.title:
+        tpx = SIZES_PX[NOTE_TITLE]
+        title = {"px": tpx, "y": y, "lines": wrap(el.title, tpx, inner, live(tpx))}
+        y += _lines_h(title["lines"]) + 8
+    lpx = SIZES_PX[NOTE_LINES]
+    lines = []
+    for line in el.lines:
+        wrapped = wrap(line, lpx, inner, live(lpx))
+        lines.append({"y": round(y, 2), "lines": wrapped})
+        y += _lines_h(wrapped)
+    sketch = None
+    if el.sketch:
+        y += 8
+        sketch = [round((NOTE_W - NOTE_SKETCH_W) / 2, 2), round(y, 2)]
+        y += NOTE_SKETCH_H
+    return {"title": title, "px": lpx, "lines": lines, "sketch": sketch, "h": y + NOTE_PAD}
+
+
 class _Resolver:
     def __init__(self, scenario: Scenario):
         from .validate import _Pass, _Shared  # validator internals: one layout for both
@@ -200,7 +233,7 @@ class _Resolver:
             elif el.type == "note":
                 k = notes_per_board.get(d.board, 0)
                 notes_per_board[d.board] = k + 1
-                els[d.id] = {**base, **self._note(el, k)}
+                els[d.id] = {**base, **self._note(el, k, d.id)}
             elif el.type == "axes":
                 els[d.id] = {**base, **self._axes(el)}
             elif el.type == "figure":
@@ -225,7 +258,28 @@ class _Resolver:
                     "full": list(FULL_COL),
                 },
                 "camera": self._camera(),
+                "blocks": self._blocks(els),
             }
+        return out
+
+    def _blocks(self, els: dict[str, Any]) -> list[dict[str, Any]]:
+        """Every block of the notebook in drawing order, with its whole box (S08e): a text of
+        the column (several lines), a section title, an "À toi" box, a figure (its drawings and
+        labels inside), a sticky note. For the frame shown on hover and, later, the actions on
+        an element (S13)."""
+        out = []
+        for d in sorted(self.p.drawn.values(), key=lambda d: d.order):
+            e = els.get(d.id)
+            if e is None or "in" in e:
+                continue
+            if e["kind"] in ("figure", "ask"):
+                kind = e["kind"]
+            elif e.get("block") in ("text", "section", "note"):
+                kind = e["block"]
+            else:
+                continue  # a label placed `near` or `center` outside the figures
+            box = e["unfolded"] if kind == "note" else e["box"]
+            out.append({"id": d.id, "kind": kind, "box": box})
         return out
 
     # -- cahier camera --
@@ -237,6 +291,8 @@ class _Resolver:
             return p.figures.get(fig)
         if el_id in p.figures:
             return p.figures[el_id]
+        if el_id in p.notes:
+            return p.notes[el_id]
         d = p.drawn.get(el_id)
         if d is None or not p._is_text(d):
             return None
@@ -254,7 +310,28 @@ class _Resolver:
                 return p.figures[fid]
         return None
 
+    def _var_figures(self, names: set[str], upto: int) -> set[str]:
+        """Figures (drawn by `upto`) with an element bound to one of these variables, or to a
+        def computed from them (what an animation moves)."""
+        names = set(names)
+        for d in self.header.defs:  # defs in order: a def may use an earlier one
+            if any(_mentions(d.expr, n) for n in names):
+                names.add(d.name)
+        figs = set()
+        for d in self.p.drawn.values():
+            fig = self.p.fig_of.get(d.id)
+            if fig is None or d.order > upto or fig in figs:
+                continue
+            dump = d.el.model_dump_json(exclude_defaults=True)
+            if any(_mentions(dump, n) for n in names):
+                figs.add(fig)
+        return figs
+
     def _camera(self) -> list[dict[str, Any]]:
+        """One view per beat. What is written (drawn, a section, struck) leads; what is only
+        looked at (highlighted, pointed at, animated) leads when nothing is written. A beat
+        that only looks at one figure, or animates it, zooms on it (S08e). A view that already
+        shows the whole focus is kept."""
         p = self.p
         touched: dict[tuple[int, str], list[str]] = {}
         for d in sorted(p.drawn.values(), key=lambda d: d.order):
@@ -268,35 +345,60 @@ class _Resolver:
                     (i, f"solution[{b}]", beat.do) for b, beat in enumerate(step.question.solution)
                 ]
         out = []
-        focus = None
+        view: Rect | None = None
+        base: Rect | None = None  # last full-width view (a zoom comes back to it)
+        last = -1  # order of the last element drawn so far
         for i, label, actions in labels:
             drawn = touched.get((i, label), [])
             queue = iter(drawn)  # one drawn element per draw or section, in action order
-            ids = [] if actions else list(drawn)  # the "À toi" box of a question
+            written = [] if actions else list(drawn)  # the "À toi" box of a question
+            looked: list[str] = []
+            moved: set[str] = set()
             for act in actions:
                 if isinstance(act, Draw | Section):
-                    ids.append(next(queue, ""))
+                    written.append(next(queue, ""))
                 elif isinstance(act, Strike):
-                    ids += act.ids
+                    written += act.ids
                 elif isinstance(act, Highlight | PointAt) and act.id in p.drawn:
-                    ids.append(act.id)
-            ids = [x for x in ids if x in p.drawn]
-            last = max((p.drawn[x].order for x in ids), default=-1)
-            for el_id in reversed(ids):
-                block = self._block(el_id)
-                if block is None:
-                    continue
-                partner = self._partner(el_id, last)
-                focus = block if partner is None else _union(block, partner)
-                break
-            if focus is None:
-                continue
+                    looked.append(act.id)
+                elif isinstance(act, Animate | Clock):
+                    moved.add(act.var)
+            written = [x for x in written if x in p.drawn]
+            last = max([last] + [p.drawn[x].order for x in written])
+            ids = written or [x for x in looked if x in p.drawn]
+            zoom = None
+            if not written:
+                figs = {p.fig_of.get(x, x if x in p.figures else None) for x in ids}
+                if not ids and moved:
+                    figs = self._var_figures(moved, last)
+                if len(figs) == 1 and None not in figs:
+                    fig = p.figures[figs.pop()]
+                    zoom = zoom_view(fig)
+                    focus = fig
+            if zoom is None:
+                focus = None
+                for el_id in reversed(ids):
+                    block = self._block(el_id)
+                    if block is None:
+                        continue
+                    partner = self._partner(el_id, last)
+                    focus = block if partner is None else _union(block, partner)
+                    break
+                if focus is None:
+                    if view is None:
+                        continue
+                    out.append({**out[-1], "step": self.s.steps[i].id, "beat": label})
+                    continue  # nothing new: the view stays (zoom included)
+                view = base = camera_view(focus, base)
+            else:
+                view = zoom
             out.append(
                 {
                     "step": self.s.steps[i].id,
                     "beat": label,
                     "focus": _rect(focus),
-                    "view": _rect(camera_view(focus)),
+                    "view": _rect(view),
+                    **({"zoom": True} if zoom is not None else {}),
                 }
             )
         return out
@@ -419,38 +521,16 @@ class _Resolver:
         )
         return out
 
-    def _note(self, el, k: int) -> dict[str, Any]:
+    def _note(self, el, k: int, el_id: str = "") -> dict[str, Any]:
         fw, fh = NOTE_FOLDED
         folded = Rect(NOTE_CORNER.right - MARGIN - fw, 16 + k * NOTE_STACK, fw, fh)
-        inner = NOTE_W - 2 * NOTE_PAD
-        y = NOTE_PAD
-        title = None
-        if el.title:
-            tpx = SIZES_PX[NOTE_TITLE]
-            title = {"px": tpx, "y": y, "lines": wrap(el.title, tpx, inner, self.live(tpx))}
-            y += _lines_h(title["lines"]) + 8
-        lpx = SIZES_PX[NOTE_LINES]
-        lines = []
-        for line in el.lines:
-            wrapped = wrap(line, lpx, inner, self.live(lpx))
-            lines.append({"y": round(y, 2), "lines": wrapped})
-            y += _lines_h(wrapped)
-        sketch = None
-        if el.sketch:
-            y += 8
-            sketch = [round((NOTE_W - NOTE_SKETCH_W) / 2, 2), round(y, 2)]
-            y += NOTE_SKETCH_H
-        h = y + NOTE_PAD
-        unfolded = Rect(BOARD_W - MARGIN - NOTE_W, MARGIN, NOTE_W, h)
-        return {
-            "kind": "note",
-            "folded": _rect(folded),
-            "unfolded": _rect(unfolded),
-            "title": title,
-            "px": lpx,
-            "lines": lines,
-            "sketch": sketch,
-        }
+        body = note_body(el, self.live)
+        unfolded = Rect(BOARD_W - MARGIN - NOTE_W, MARGIN, NOTE_W, body.pop("h"))
+        out: dict[str, Any] = {"kind": "note"}
+        if el_id in self.p.notes:  # cahier: laid out in the figures column, never folded
+            folded = unfolded = self.p.notes[el_id]
+            out["block"] = "note"
+        return {**out, "folded": _rect(folded), "unfolded": _rect(unfolded), **body}
 
     def _axes(self, ax) -> dict[str, Any]:
         lang = self.header.lang

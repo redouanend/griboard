@@ -46,9 +46,34 @@ export function actionWeight(act: Action): number {
       return 0.4;
     case "highlight":
       return 0.6;
+    case "section":
+      return Math.max(1, act.title.length / 24);
+    case "strike":
+      return 0.5;
     default:
       return 0; // point, animate, clock, set
   }
+}
+
+/** Figure a faded drawing goes in (cahier), else null. */
+function figureOf(act: Action): string | null {
+  return act.do === "draw" && act.fade ? ((act.el as { in?: string | null }).in ?? null) : null;
+}
+
+/** Weights of the actions of a beat (clock.beat_weights in Python): a figure appears at once
+ * (one fade); the faded drawings that follow one another in the same figure share one slot
+ * (the first one carries the weight). */
+export function beatWeights(actions: Action[]): number[] {
+  let prev: string | null = null;
+  return actions.map((act) => {
+    const fig = figureOf(act);
+    let w: number;
+    if (act.do === "draw" && act.el.type === "figure") w = (act.el.items ?? []).length ? 0.5 : 0;
+    else if (fig !== null && fig === prev) w = 0;
+    else w = actionWeight(act);
+    prev = fig;
+    return w;
+  });
 }
 
 export interface Timed {
@@ -59,13 +84,19 @@ export interface Timed {
 
 /** Actions of a beat with their time slots, in order. */
 export function splitBeat(actions: Action[], dur: number): Timed[] {
-  const weights = actions.map(actionWeight);
+  const weights = beatWeights(actions);
   const total = weights.reduce((a, b) => a + b, 0);
   const active = dur * ACTIVE;
   let t = 0;
+  let run: Timed | null = null; // first faded drawing of the current figure
+  let runFig: string | null = null;
   return actions.map((act, i) => {
     const share = total > 0 ? (active * weights[i]) / total : 0;
-    const out = { act, t0: t, t1: t + share };
+    const fig = figureOf(act);
+    let out: Timed = { act, t0: t, t1: t + share };
+    if (fig !== null && fig === runFig && run) out = { act, t0: run.t0, t1: run.t1 };
+    else if (fig !== null) run = out;
+    runFig = fig;
     t += share;
     return out;
   });
@@ -129,6 +160,7 @@ export interface AdvanceRules {
   pauseAtStepEnd?: boolean;
   pauseAtBeatEnd?: boolean; // step-by-step mode: every beat waits for "Suivant"
   overtime?: number; // a motion still running at the end of the lesson: played to its end
+  ready?: number; // segments generated so far (progressive generation): the next one waits
 }
 
 /** Position `dt` seconds (at 1x, already multiplied by the speed) after `pos`, and why it
@@ -139,7 +171,7 @@ export function advance(
   pos: { seg: number; t: number },
   dt: number,
   rules: AdvanceRules,
-): { pos: { seg: number; t: number }; stop: "ask" | "end" | "step" | "beat" | null } {
+): { pos: { seg: number; t: number }; stop: "ask" | "end" | "step" | "beat" | "gen" | null } {
   let i = pos.seg;
   let t = pos.t + dt;
   const overtime = rules.overtime ?? 0;
@@ -151,6 +183,7 @@ export function advance(
       if (t < cur.dur + overtime) break; // the last motion goes on
       return { pos: { seg: i, t: cur.dur + overtime }, stop: "end" };
     }
+    if (rules.ready !== undefined && next >= rules.ready) return { pos: { seg: i, t: cur.dur }, stop: "gen" };
     if (rules.pauseAtStepEnd && lesson[next].step !== cur.step) return { pos: { seg: i, t: cur.dur }, stop: "step" };
     if (rules.pauseAtBeatEnd && cur.kind !== "ask") return { pos: { seg: i, t: cur.dur }, stop: "beat" };
     t -= cur.dur;

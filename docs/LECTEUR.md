@@ -191,3 +191,31 @@ Si la fluidité manque à l'œil, la session suivante passera aux mises à jour 
 - Vitest (`web/src/lib/lesson/lesson.test.ts`, 19 tests) : horodatage des mots, découpage du sous-titre, mots dits à un instant, `wordTimings` de la voix prioritaires ; tableau de chaque temps, dernier temps d'un tableau, pile (rétraction, saut, dérouler, rouvrir, croix, masquer) ; pas à pas ; raccourcis ; réglages (aller-retour, valeurs invalides, stockage qui refuse) ; réponse attendue ; bruit de feutre seulement pendant un tracé.
 - Playwright local, un fichier à la fois : `e2e/lecon-cone.spec.ts` (ordinateur 1280 × 720 : pleine page 16:9, karaoké, raccourcis, question, historique, pas à pas, réglage gardé, Passer, jusqu'à la fin ; sombre ; téléphone paysage 844 × 390 ; portrait 390 × 844), `e2e/lecon-pont.spec.ts` (changement de tableau, pile, rouvrir, croix, masquer), `e2e/lecon-exemples.spec.ts` (les 5 exemples jusqu'au bout, ordinateur clair et téléphone sombre). Captures `web/e2e/captures/lecon-*.png`.
 - `usePlayer` : un saut (`seekTime`) arrête la boucle d'images immédiatement (une image déjà demandée ne fait plus avancer le temps avant que l'effet React n'arrête la boucle) ; corrige un test d'images/s instable sous processeur ralenti.
+
+## Lecteur « cahier » (S08e)
+
+Une leçon `"layout": "cahier"` (exemple `/lecon/cone-cahier`) se joue sur un cahier qui s'allonge vers le bas ; les leçons en pages ne changent pas. Code : `web/src/lib/board/camera.ts`, `web/src/lib/lesson/cahier.ts`, parties « cahier » de `Board.tsx`, `state.ts`, `timing.ts`, `usePlayer.ts`, `LessonScreen.tsx`.
+
+### Rendu
+- Le SVG garde le format 16:9 ; la **caméra écrit son `viewBox`** (aucun rendu React pour un mouvement). Sans caméra (capture pleine hauteur), le cahier entier est montré.
+- Figures : le cadre n'est pas dessiné ; leurs dessins (et repères) sont décalés de la boîte de la figure (`translate`), les textes sont déjà en coordonnées du cahier. Une figure **apparaît d'un coup** : ses dessins en fondu qui se suivent partagent le même créneau (`beatWeights` / `clock.beat_weights`, poids 0,5 pour toute la figure, cadre vide 0). Effacer une figure efface ce qui est dedans.
+- Titres de section : textes `section:<étape>:<k>` écrits au feutre (poids comme un texte). `strike` : un trait rouge (#D2553F, 3,2 px, opacité 0,85) par ligne écrite, qui monte légèrement, tracé de gauche à droite (poids 0,5) ; le texte reste lisible.
+- Fiche collée : posée dépliée à sa place dans la colonne figures.
+- **Rendu limité** : seuls les éléments dont la boîte croise la zone vue ± un écran (par pas de 450 px) sont dessinés ; un élément en train de s'écrire l'est toujours.
+- **Cadre de bloc** : au survol (souris) ou au toucher, cadre pointillé turquoise autour de la boîte entière du bloc (`layout.cahier.blocks`), emplacement de la future barre d'actions réservé au-dessus (`data-block-bar`, S13).
+
+### Caméra
+- Vue de chaque temps donnée par l'API (`cahier.camera`, voir `docs/SCENARIO.md`) ; un temps sans entrée garde la vue. Déplacement doux (départ et arrivée en douceur), 0,55 à 1,4 s selon la distance (×0,4 si mouvements réduits), jamais de saut.
+- L'élève remonte avec la molette, le doigt ou la barre de défilement (à droite) : la caméra ne suit plus ; bouton **« Suivez-moi »** pour revenir au direct.
+- La barre de réponse réduit le tableau sans le couvrir (S07b) : la vue reste entière au-dessus d'elle ; la vue de l'API garde la dernière ligne au-dessus du sous-titre.
+
+### Plan, reprise, « Je ne sais pas », attentes
+- **Plan** : bouton « ☰ Plan n/N » dans la barre du haut, liste déroulante (✓ fait, ● en cours, ○ à venir) ; quand une étape est cochée, « ✓ <titre> » s'affiche 3 s à côté (rien ne couvre le cahier ; un panneau sur le tableau couvrait le titre de section qui s'écrivait).
+- **Pause et reprise** : position, solutions montrées et questions passées gardées dans le navigateur (`griboard.reprise.<leçon>`) ; au retour, carte « Leçon en pause — Prêt à reprendre ? » (Reprendre / Terminer la leçon). Fin de leçon : oublié.
+- **« Je ne sais pas »** (barre de réponse, QCM seulement) : 1er clic = 1er indice, 2e clic = la solution ; aucune erreur comptée.
+- **Attentes** (génération progressive, simulée par `?retard=temps:N:ms` ou `?retard=figure:<id>:ms`) : le lecteur s'arrête à la fin du dernier temps prêt (état `loading`) et reprend seul ; pastille « Visualisation… » en haut à droite (là où sera l'avatar) dès que le temps suivant manque ; une figure en attente montre sa place réservée « Je le dessine pour toi… » avec trois points animés, puis ses dessins arrivent en fondu (la boîte étant réservée, rien ne bouge).
+- Ces ajouts (plan, reprise) ne s'affichent qu'en cahier ; « Je ne sais pas » vaut pour tout QCM.
+
+### Tests
+- Vitest `src/lib/board/cahier.test.ts` (12) : rythme d'une figure et d'une section, état (sections, barré, figure effacée), caméra (vue par temps, durée, mélange, défilement, zone rendue), plan coché, reprise (lecture, valeurs invalides, stockage refusé), retards, arrêt `gen` de `advance`.
+- Playwright `e2e/lecon-cahier.spec.ts` (7) : caméra qui suit + captures `cahier-debut/milieu/fin/plein.png`, défilement et « Suivez-moi », cadre au survol, « Je ne sais pas », reprise, temps en retard, figure en retard. `recette.spec.ts` : en cahier, captures après la fin du mouvement de caméra et `recette-NN-plein.png`.

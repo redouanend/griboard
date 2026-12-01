@@ -206,6 +206,7 @@ class _Pass:
         self.figures: dict[str, Rect] = {}  # figure id -> its box on the notebook
         self.fig_of: dict[str, str] = {}  # element id -> its figure
         self.flow_ids: set[str] = set()  # blocks laid out by the code (texts, sections)
+        self.notes: dict[str, Rect] = {}  # sticky note -> its sheet in the figures column
         self.height = BOARD.h  # notebook height
         self.overflow: dict[str, tuple[float, float]] = {}  # figure -> (w, h) its drawings need
         self._place()
@@ -336,6 +337,9 @@ class _Pass:
                 with_box = self.boxes.get(el.with_) if el.with_ else None
                 self.figures[d.id] = flow.figure(el.w, el.h, el.large, with_box)
                 continue
+            if getattr(el, "type", "") == "note":
+                self._place_note(flow, d)
+                continue
             at = getattr(el, "at", None)
             fig = getattr(el, "in_", None)
             if fig is None and isinstance(at, Anchor):  # a label of a drawing of a figure
@@ -371,6 +375,26 @@ class _Pass:
                     d.step,
                 )
         self.height = flow.bottom
+
+    def _place_note(self, flow: CahierFlow, d: Drawn) -> None:
+        """A sticky note in cahier: its unfolded sheet, as a small figure of the figures column
+        (S08e), top-aligned with the text being written."""
+        from .resolve import note_body  # the player's own wrapping gives the sheet's height
+
+        h = note_body(d.el, lambda px: lambda t: self.live(t, px))["h"]
+        self.notes[d.id] = flow.note(h)
+        if h > FIGURE_MAX_H:
+            self.report(
+                Problem(
+                    "note_size",
+                    self.step_id(d.step),
+                    d.beat,
+                    (d.id,),
+                    f"note {d.id!r} is {h:.0f} px tall (at most {FIGURE_MAX_H:g} in cahier)",
+                    f"shorten the lines of `{d.id}` or drop its sketch",
+                ),
+                d.step,
+            )
 
     def _place(self) -> None:
         if self.cahier:

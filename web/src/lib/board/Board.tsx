@@ -1,14 +1,15 @@
 "use client";
 // The board at one moment (a BoardState): SVG 1600 x 900, texts revealed left to right and
 // drawings traced with a turquoise felt-pen tip; then the real boxes are checked (check.ts).
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { fillLive, namesOf, type Env } from "@/lib/scenario/expr";
 import type { Axes, Note, Question, Scenario } from "@/lib/scenario/types";
 
+import type { Camera } from "./camera";
 import { checkBoxes, type BoxIssue } from "./check";
 import { prewarm, texToSvg } from "./math";
-import type { AskLayout, AxesLayout, Box, ElLayout, Layout, Line, ListLayout, MathLayout, NoteLayout, Prepared, TextLayout } from "./prepared";
+import type { AskLayout, AxesLayout, Block, Box, ElLayout, FigureLayout, Layout, Line, ListLayout, MathLayout, NoteLayout, Prepared, TextLayout } from "./prepared";
 import { roughD, roughWidth, seedOf } from "./rough";
 import { gridParts, inkBounds, partProgress, shapeParts, sidePoint, tickParts, type Part } from "./shapes";
 import { headerEnv, type BoardState, type ElState, type Element } from "./state";
@@ -39,6 +40,11 @@ export interface BoardProps {
   onShift?: (id: string, d: [number, number]) => void;
   probe?: string; // changes at each probe instant of a motion: the boxes are checked again
   subtitle?: boolean; // plain sentence in the subtitle band (dev page; the lesson screen has its own)
+  /** Cahier layout (S08e): the camera writes the viewBox and says what range to render;
+   * without it, the whole notebook is shown (full-height capture). */
+  camera?: Camera;
+  /** Figures whose content is not generated yet: a reserved place is shown instead. */
+  pendingFigures?: ReadonlySet<string>;
 }
 
 interface Ctx {
@@ -342,6 +348,34 @@ function LinesHighlight({ e, rows, c }: { e: ElState; rows: Row[]; c: Ctx }) {
   );
 }
 
+/** Ink segments of the written lines of a text (one per row), at mid-height of the letters. */
+function strikeLines(rows: Row[], c: Ctx): { x0: number; x1: number; y: number }[] {
+  return rows
+    .map((r) => ({ r, w: layoutRuns(r.text, r.px, c.font, c.env, c.lang).w }))
+    .filter(({ w }) => w > 1)
+    .map(({ r, w }) => ({ x0: r.x - 4, x1: r.x + w + 4, y: baseline(r.top, r.h, r.px, c.metrics, c.font) - r.px * 0.3 }));
+}
+
+/** Struck text (cahier): one felt-pen stroke per line, slightly rising, thin enough for the
+ * text to stay readable; traced left to right, line after line. */
+function StrikeMark({ id, p, lines }: { id: string; p: number; lines: { x0: number; x1: number; y: number }[] }) {
+  const total = lines.reduce((n, l) => n + l.x1 - l.x0, 0);
+  const starts = lines.map((_, i) => lines.slice(0, i).reduce((n, l) => n + l.x1 - l.x0, 0));
+  return (
+    <g data-strike={id} pointerEvents="none">
+      {lines.map((l, i) => {
+        const len = l.x1 - l.x0;
+        const shown = Math.max(0, Math.min(len, p * total - starts[i]));
+        if (shown <= 0) return null;
+        const k = shown / len;
+        const lift = Math.min(10, len * 0.02); // the stroke rises a little to the right
+        return <path key={i} d={`M${l.x0} ${l.y + lift / 2} L${l.x0 + shown} ${l.y + lift / 2 - lift * k}`}
+          stroke="#D2553F" strokeWidth={3.2} strokeOpacity={0.85} strokeLinecap="round" fill="none" />;
+      })}
+    </g>
+  );
+}
+
 function TextEl({ e, lay, c, tip, shift, dev }: { e: ElState; lay: TextLayout | ListLayout; c: Ctx; tip: boolean; shift?: [number, number]; dev?: boolean }) {
   const box = boxOf(lay, shift);
   const [x, y] = box;
@@ -366,6 +400,7 @@ function TextEl({ e, lay, c, tip, shift, dev }: { e: ElState; lay: TextLayout | 
     <g data-el={e.id} opacity={e.fade ? e.draw : 1} transform={transform}>
       <LinesHighlight e={e} rows={rows} c={c} />
       <Rows id={e.id} rows={rows} p={e.fade ? 1 : e.draw} c={c} color={color} tip={tip && !e.fade} />
+      {e.strike > 0 && <StrikeMark id={e.id} p={e.strike} lines={strikeLines(rows, c)} />}
       {dev && <rect data-plan={e.id} x={box[0]} y={box[1]} width={box[2]} height={box[3]} fill="none" stroke="#9aa" strokeDasharray="3 4" strokeWidth={1} />}
     </g>
   );
@@ -393,6 +428,7 @@ function MathEl({ e, el, lay, c, tip, shift, dev }: { e: ElState; el: { tex: str
         <svg x={x + TEXT_PAD} y={top} width={w} height={sh} viewBox={svg.viewBox} overflow="visible" style={{ color }} dangerouslySetInnerHTML={{ __html: svg.inner }} />
       </g>
       {tip && !e.fade && p > 0 && p < 1 && <circle data-tip="point" cx={x + TEXT_PAD + w * p} cy={top + sh / 2} r={0} />}
+      {e.strike > 0 && <StrikeMark id={e.id} p={e.strike} lines={[{ x0: x + TEXT_PAD - 4, x1: x + TEXT_PAD + w + 4, y: top + sh * 0.55 }]} />}
       {dev && <rect data-plan={e.id} x={box[0]} y={box[1]} width={box[2]} height={box[3]} fill="none" stroke="#9aa" strokeDasharray="3 4" strokeWidth={1} />}
     </g>
   );
@@ -456,6 +492,7 @@ function NoteEl({ e, el, lay, c, open, onToggle }: { e: ElState; el: Note; lay: 
   // the dark note stays "paper": pale desaturated yellow, dark ink
   const paper = dark ? "#E9E2C4" : "#FFF4C2";
   const ink = dark ? (el.color ?? INK.light) : colorOf(c, el.id, "color");
+  if (lay.block === "note") return <NoteSheet e={e} el={el} lay={lay} c={c} paper={paper} ink={ink} dark={dark} />;
   const [fx, fy, fw, fh] = lay.folded;
   // the whole title or, if too long, a smaller one or one cut after a word ("Demi-équivalen" before)
   const title = fitTitle(el.title ?? "Fiche", fw - 24, 24, 19, c.font);
@@ -497,6 +534,83 @@ function NoteEl({ e, el, lay, c, open, onToggle }: { e: ElState; el: Note; lay: 
       </g>
     </g>
   );
+}
+
+/** A sticky note laid out in the notebook (cahier): the sheet itself, in place, never folded. */
+function NoteSheet({ e, el, lay, c, paper, ink, dark }: { e: ElState; el: Note; lay: NoteLayout; c: Ctx; paper: string; ink: string; dark: boolean }) {
+  const [ux, uy, uw, uh] = lay.unfolded;
+  const pad = 24;
+  return (
+    <g data-note={el.id} data-note-open={el.id} opacity={e.draw}>
+      <rect x={ux + 4} y={uy + 6} width={uw} height={uh} rx={6} fill="#000" opacity={0.1} />
+      <rect x={ux} y={uy} width={uw} height={uh} rx={6} fill={paper} stroke={dark ? "#B8AE84" : "#E3D38A"} />
+      <Ruled lay={lay} dark={dark} />
+      <rect x={ux + uw / 2 - 40} y={uy - 10} width={80} height={22} fill={BRAND} opacity={0.35} />
+      {lay.title && <Rows id={`${el.id}-t`} rows={linesRows(lay.title.lines, ux + pad, uy + lay.title.y, lay.title.px)} p={1} c={c} color={ink} tip={false} />}
+      {lay.lines.map((l, i) => <Rows key={i} id={`${el.id}-l${i}`} rows={linesRows(l.lines, ux + pad, uy + l.y, lay.px)} p={1} c={c} color={ink} tip={false} />)}
+      {lay.sketch && (
+        <g transform={`translate(${ux + lay.sketch[0]} ${uy + lay.sketch[1]})`}>
+          {(el.sketch ?? []).map((s) => {
+            let parts: Part[] = [];
+            try {
+              parts = shapeParts(s as Element, c.env, () => undefined);
+            } catch {
+              parts = [];
+            }
+            return <Parts key={s.id} parts={parts} p={1} fade c={dark ? { ...c, theme: "light" } : c} tip={false} />;
+          })}
+        </g>
+      )}
+    </g>
+  );
+}
+
+/** Reserved place of a figure not generated yet (S08e): the notebook does not move when it
+ * comes, its box is already there. */
+function PendingFigure({ id, box, dark }: { id: string; box: Box; dark: boolean }) {
+  const [x, y, w, h] = box;
+  const colors = ["#0E8C96", "#E07A2E", "#8E44AD"];
+  return (
+    <g data-pending-figure={id} pointerEvents="none">
+      <rect x={x + 4} y={y + 4} width={w - 8} height={h - 8} rx={16} fill={dark ? "#243038" : "#EEF5F5"}
+        stroke={BRAND} strokeOpacity={0.45} strokeWidth={2} strokeDasharray="10 10" />
+      <text x={x + w / 2} y={y + h / 2 - 8} textAnchor="middle" fontFamily='"Griboard Lexend", system-ui' fontSize={26}
+        fill={dark ? "#B9C3C6" : "#4C5A5D"}>Je le dessine pour toi…</text>
+      {colors.map((col, i) => (
+        <circle key={col} className="pending-dot" cx={x + w / 2 - 28 + i * 28} cy={y + h / 2 + 30} r={7} fill={col}
+          style={{ animationDelay: `${i * 0.18}s` }} />
+      ))}
+    </g>
+  );
+}
+
+/** Frame around a whole block of the notebook, on hover or touch (S08e); the place of the
+ * future action bar (S13) is kept above it. */
+function BlockFrame({ block }: { block: Block }) {
+  const [x, y, w, h] = block.box;
+  const pad = 8;
+  return (
+    <g data-block-frame={block.id} data-block-kind={block.kind} pointerEvents="none">
+      <rect data-block-bar={block.id} x={x - pad} y={y - pad - 48} width={Math.min(360, w + 2 * pad)} height={40} fill="none" />
+      <rect x={x - pad} y={y - pad} width={w + 2 * pad} height={h + 2 * pad} rx={10} fill="none"
+        stroke={BRAND} strokeWidth={1.5} strokeDasharray="6 6" strokeOpacity={0.8} />
+    </g>
+  );
+}
+
+const TEXT_TYPES = new Set(["text", "math", "list"]);
+
+/** Vertical extent of an element on the notebook (cahier), to skip what the camera does not
+ * show; null: always drawn. */
+function extentOf(e: ElState, layout: Layout): [number, number] | null {
+  const lay = layout.els[e.id] as (ElLayout & { box?: Box; unfolded?: Box }) | undefined;
+  const fig = (e.el as { in?: string | null }).in;
+  const box = fig ? (layout.els[fig] as FigureLayout | undefined)?.box : lay?.kind === "note" ? lay.unfolded : lay?.box;
+  return box ? [box[1], box[1] + box[3]] : null;
+}
+
+function FigureFrame({ box }: { box: Box }) {
+  return <rect data-figure-frame="" x={box[0]} y={box[1]} width={box[2]} height={box[3]} fill="none" stroke="#9aa" strokeDasharray="3 4" strokeWidth={1} />;
 }
 
 // --- Board ----------------------------------------------------------------------------------
@@ -567,7 +681,7 @@ function equalBody(a: BodyProps, b: BodyProps): boolean {
   const x = a.e;
   const y = b.e;
   return (
-    x.id === y.id && x.draw === y.draw && x.erase === y.erase && x.fade === y.fade &&
+    x.id === y.id && x.draw === y.draw && x.erase === y.erase && x.fade === y.fade && x.strike === y.strike &&
     (x.hl?.p ?? -1) === (y.hl?.p ?? -1) && (x.hl?.color ?? null) === (y.hl?.color ?? null) &&
     a.lay === b.lay && a.c === b.c && a.sig === b.sig && a.tip === b.tip && same2(a.shift, b.shift) &&
     a.dev === b.dev && a.open === b.open && a.result === b.result
@@ -607,6 +721,7 @@ const ElBody = memo(function ElBody(props: BodyProps) {
     else if (el.type === "note")
       node = lay && <NoteEl e={e} el={el} lay={lay as NoteLayout} c={c} open={props.open} onToggle={(id) => props.handlers.current.onToggleNote?.(id)} />;
     else if (el.type === "axes") node = lay && <AxesEl e={e} el={el} lay={lay as AxesLayout} c={c} />;
+    else if (el.type === "figure") node = dev && lay ? <FigureFrame box={(lay as FigureLayout).box} /> : null;
     else {
       let parts: Part[] = [];
       try {
@@ -722,10 +837,24 @@ export function Board(props: BoardProps) {
   useLayoutEffect(() => {
     handlers.current = { onToggleNote: props.onToggleNote, onChoice: props.onChoice };
   });
-  const active = state.els.find((e) => e.draw > 0 && e.draw < 1 && !e.fade && !e.isAsk);
-  const moves = movesOf(state.els, layout, byId, scenario.header, state.env, axesOf, baseEnvs);
+  const cahier = layout.cahier;
+  const cam = props.camera;
+  const pending = props.pendingFigures;
+  // figures that waited for their content: their drawings fade in when they come
+  const [waited, setWaited] = useState<ReadonlySet<string>>(() => new Set());
+  if (pending && [...pending].some((f) => !waited.has(f))) setWaited(new Set([...waited, ...pending]));
+  const range = cam?.range;
+  const shownEls = state.els.filter((e) => {
+    const fig = (e.el as { in?: string | null }).in;
+    if (fig && pending?.has(fig)) return false;
+    if (!range || e.isAsk || (e.draw > 0 && e.draw < 1)) return true;
+    const ext = extentOf(e, layout);
+    return !ext || (ext[1] >= range[0] && ext[0] <= range[1]);
+  });
+  const active = shownEls.find((e) => e.draw > 0 && e.draw < 1 && !e.fade && !e.isAsk);
+  const moves = movesOf(shownEls, layout, byId, scenario.header, state.env, axesOf, baseEnvs);
 
-  const body = state.els.map((e) => {
+  const body = shownEls.map((e) => {
     const dep = deps.get(e.id) ?? { names: [], live: [] };
     const stepId = e.isAsk ? e.id.slice(4) : "";
     const node = (
@@ -733,9 +862,52 @@ export function Board(props: BoardProps) {
         tip={e === active} shift={shifts[e.id]} move={moves[e.id] ?? [0, 0]} dev={dev} open={openNotes.has(e.id)}
         result={e.isAsk ? props.choices?.[stepId] : undefined} handlers={handlers} axesOf={axesOf} />
     );
-    // notes are drawn last (over the board)
-    return { node, note: (e.el as Element).type === "note" };
+    const el = e.el as Element;
+    const fig = (el as { in?: string | null }).in;
+    if (fig && !e.isAsk && !TEXT_TYPES.has(el.type)) {
+      // a drawing of a figure keeps the figure's local frame
+      const box = (layout.els[fig] as FigureLayout | undefined)?.box;
+      if (box) {
+        return {
+          node: (
+            <g key={e.id} transform={`translate(${box[0]} ${box[1]})`} className={waited.has(fig) ? "figure-arrive" : undefined}>
+              {node}
+            </g>
+          ),
+          note: false,
+        };
+      }
+    }
+    // notes are drawn last (over the board), except in the notebook where they have their place
+    return { node, note: el.type === "note" && !cahier };
   });
+
+  // Frame of a block on hover (mouse) or touch (cahier).
+  const [hovered, setHovered] = useState<string | null>(null);
+  const drawnIds = useMemo(() => new Set(state.els.filter((e) => e.draw > 0).map((e) => e.id)), [state.els]);
+  const blockAt = (ev: { clientX: number; clientY: number }): string | null => {
+    const svg = svgRef.current;
+    const m = svg?.getScreenCTM();
+    if (!svg || !m || !cahier) return null;
+    const pt = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m.inverse());
+    const pad = 8;
+    for (let i = cahier.blocks.length - 1; i >= 0; i--) {
+      const b = cahier.blocks[i];
+      if (!drawnIds.has(b.id)) continue;
+      const [x, y, w, h] = b.box;
+      if (pt.x >= x - pad && pt.x <= x + w + pad && pt.y >= y - pad && pt.y <= y + h + pad) return b.id;
+    }
+    return null;
+  };
+  const hoverBlock = cahier && hovered && drawnIds.has(hovered) ? cahier.blocks.find((b) => b.id === hovered) : undefined;
+  const attach = cam?.attach;
+  const setSvg = useCallback(
+    (svg: SVGSVGElement | null) => {
+      svgRef.current = svg;
+      attach?.(svg);
+    },
+    [attach],
+  );
 
   // Pen tip: follows the end of the text being revealed or of the stroke being traced.
   useLayoutEffect(() => {
@@ -791,14 +963,30 @@ export function Board(props: BoardProps) {
   });
 
   const bg = BOARD_BG[theme];
+  // the whole notebook without a camera (full-height capture); the camera sets its own view
+  const paperH = cahier ? Math.max(900, cahier.height, ...cahier.camera.map((k) => k.view[1] + k.view[3])) + 900 : 900;
+  const viewBox = cahier && !cam ? `0 0 1600 ${Math.max(900, cahier.height)}` : "0 0 1600 900";
   return (
-    <svg ref={svgRef} viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" className="board" role="img"
-      aria-label="Tableau" style={{ width: "100%", height: "auto", display: "block", background: bg }}>
+    <svg ref={setSvg} viewBox={viewBox} preserveAspectRatio="xMidYMid meet" className="board" role="img"
+      aria-label={cahier ? "Cahier" : "Tableau"} data-layout={cahier ? "cahier" : "pages"}
+      style={{ width: "100%", height: "auto", display: "block", background: bg }}
+      onPointerMove={cahier ? (ev) => ev.pointerType === "mouse" && setHovered(blockAt(ev)) : undefined}
+      onPointerLeave={cahier ? (ev) => ev.pointerType === "mouse" && setHovered(null) : undefined}
+      onPointerUp={cahier ? (ev) => {
+        if (ev.pointerType === "mouse") return;
+        const id = blockAt(ev);
+        setHovered((h) => (h === id ? null : id));
+      } : undefined}>
       <g ref={rootRef}>
-        <rect x={0} y={0} width={1600} height={900} fill={bg} />
-        {dev && <DevZones layout={layout} board={state.board} />}
+        <rect x={0} y={0} width={1600} height={paperH} fill={bg} />
+        {dev && !cahier && <DevZones layout={layout} board={state.board} />}
+        {cahier && pending && [...pending].filter((f) => drawnIds.has(f)).map((f) => {
+          const box = (layout.els[f] as FigureLayout | undefined)?.box;
+          return box ? <PendingFigure key={f} id={f} box={box} dark={theme === "dark"} /> : null;
+        })}
         {body.filter((b) => !b.note).map((b) => b.node)}
         {body.filter((b) => b.note).map((b) => b.node)}
+        {hoverBlock && <BlockFrame block={hoverBlock} />}
         <g ref={tipRef} visibility="hidden" pointerEvents="none">
           <g transform="rotate(-35)">
             <rect x={-5} y={-46} width={10} height={36} rx={3} fill={BRAND} opacity={0.9} />

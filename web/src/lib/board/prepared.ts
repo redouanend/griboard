@@ -19,6 +19,9 @@ interface Base {
 
 interface Placed extends Base {
   box: Box;
+  block?: "text" | "section"; // cahier: laid out by the code in the text column (or across)
+  section?: string; // a section title: the step of the plan it opens
+  in?: string; // cahier: the figure it is drawn in (notebook coordinates for texts)
   px: number;
   zone?: string;
   near?: { id: string; side: string; gap: number };
@@ -47,6 +50,7 @@ export interface AskLayout extends Placed {
 }
 export interface NoteLayout extends Base {
   kind: "note";
+  block?: "note"; // cahier: laid out in the figures column, never folded (folded = unfolded)
   folded: Box;
   unfolded: Box;
   title: { px: number; y: number; lines: Line[] } | null;
@@ -56,6 +60,7 @@ export interface NoteLayout extends Base {
 }
 export interface AxesLayout extends Base {
   kind: "axes";
+  in?: string; // cahier: local frame of this figure
   px: number;
   tick: number;
   xticks_y: number;
@@ -66,7 +71,15 @@ export interface AxesLayout extends Base {
   ylabel: [number, number] | null;
 }
 
+export interface FigureLayout extends Base {
+  kind: "figure";
+  box: Box; // on the notebook; its drawings keep the local frame (translated by box x, y)
+  large: boolean;
+  with: string | null;
+}
+
 export type ElLayout =
+  | FigureLayout
   | TextLayout
   | MathLayout
   | ListLayout
@@ -74,9 +87,32 @@ export type ElLayout =
   | NoteLayout
   | AxesLayout;
 
+/** Camera of a beat (cahier): the block in focus and the 16:9 view that shows it. */
+export interface CameraBeat {
+  step: string;
+  beat: string; // "beats[n]", "question", "solution[n]"
+  focus: Box;
+  view: Box; // 1600 x 900, or smaller (zoom on a figure)
+  zoom?: boolean;
+}
+
+export interface Block {
+  id: string;
+  kind: "text" | "section" | "figure" | "ask" | "note";
+  box: Box;
+}
+
+export interface Cahier {
+  height: number;
+  columns: { text: [number, number]; figures: [number, number]; full: [number, number] };
+  camera: CameraBeat[];
+  blocks: Block[];
+}
+
 export interface Layout {
   boards: { id: string; zones: Record<string, Box> }[];
   els: Record<string, ElLayout>;
+  cahier?: Cahier;
 }
 
 export interface Metrics {

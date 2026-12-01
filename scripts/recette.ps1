@@ -6,6 +6,8 @@
 # 1. validates the scenarios (quick summary), 2. takes 3 captures per scenario with Playwright
 # (answer bar closed, except during a question, as the student sees it),
 # one scenario at a time (limited memory), 3. writes the report.
+# A scenario in "cahier" layout (S08e): the 3 captures are the camera's view, plus the whole
+# notebook at the end (recette-NN-plein.png).
 # With -Dossier: the API serves that folder (RECETTE_DIR), the captures go to
 # web\e2e\captures\<folder name>, and the report is <folder>\RAPPORT.md (validation, captures and
 # generation figures, `cli rapport`).

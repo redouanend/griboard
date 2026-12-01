@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 
 import { Board, type Theme } from "@/lib/board/Board";
+import { cameraTargets, useCamera, VIEW_H, VIEW_W } from "@/lib/board/camera";
 import { DEFAULT_FONT, FONTS } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import { SPEEDS } from "@/lib/board/speeds";
@@ -17,6 +18,7 @@ import { expectedAnswer } from "./answer";
 import { FeltSound, penActive } from "./felt";
 import { keyAction } from "./keys";
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from "./settings";
+import { clearResume, loadResume, planStates, saveResume, type Delay, type Saved } from "./cahier";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
 import { Subtitle } from "./Subtitle";
 
@@ -25,6 +27,7 @@ export interface LessonScreenProps {
   prepared: Prepared & { scenario: Scenario };
   testSpeed?: number; // ?vitesse= (tests only, not saved)
   showFps?: boolean; // ?fps=1
+  delay?: Delay | null; // ?retard=… (tests): a beat or a figure generated late
 }
 
 interface LogEntry {
@@ -48,8 +51,9 @@ function useMedia(query: string): boolean {
   return match;
 }
 
-export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScreenProps) {
+export function LessonScreen({ name, prepared, testSpeed, showFps, delay }: LessonScreenProps) {
   const scenario = prepared.scenario;
+  const cahier = prepared.layout?.cahier;
   const rootRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
 
@@ -79,13 +83,20 @@ export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScree
 
   // Player.
   const control = useRef<PlayerControl | null>(null);
+  const [fullNotebook, setFullNotebook] = useState(false);
   const [perf, setPerf] = useState<Perf | null>(null);
-  const p = usePlayer(scenario, { stepMode: settings.stepMode, onPerf: showFps ? setPerf : undefined, controlRef: control });
+  // progressive generation (simulated by ?retard=temps:N:ms): beats from N on come later
+  const [lateCame, setLateCame] = useState(false);
+  const ready = delay?.kind === "temps" && !lateCame ? delay.from : undefined;
+  const p = usePlayer(scenario, { stepMode: settings.stepMode, onPerf: showFps ? setPerf : undefined, controlRef: control, ready });
   const { seg, pos, state, status, lesson, setSpeed, setPlaying } = p;
   useEffect(() => {
     if (loaded) setSpeed(testSpeed ?? settings.speed);
   }, [loaded, testSpeed, settings.speed, setSpeed]);
   useEffect(() => {
+    (window as unknown as { __cahier?: unknown }).__cahier = {
+      full: (on: boolean) => setFullNotebook(on), // tests: the whole notebook, full height
+    };
     (window as unknown as { __player?: unknown }).__player = {
       speed: (v: number) => setSpeed(v), // tests only
       seekTime: (t: number) => control.current?.seekTime(t),
@@ -96,6 +107,40 @@ export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScree
     };
   }, [setSpeed]);
   const [started, setStarted] = useState(false);
+  useEffect(() => {
+    if (!started || delay?.kind !== "temps") return;
+    const id = window.setTimeout(() => setLateCame(true), delay.ms);
+    return () => window.clearTimeout(id);
+  }, [started, delay]);
+  // a figure generated late (?retard=figure:id:ms): its place is reserved until it comes
+  const [figureCame, setFigureCame] = useState(false);
+  const lateFigure = delay?.kind === "figure" ? delay.id : null;
+  const lateFigureDrawn = !!lateFigure && state.els.some((e) => e.id === lateFigure);
+  useEffect(() => {
+    if (!lateFigureDrawn || figureCame || delay?.kind !== "figure") return;
+    const id = window.setTimeout(() => setFigureCame(true), delay.ms);
+    return () => window.clearTimeout(id);
+  }, [lateFigureDrawn, figureCame, delay]);
+  const pendingFigures = useMemo(() => (lateFigure && !figureCame ? new Set([lateFigure]) : undefined), [lateFigure, figureCame]);
+  const visualizing = started && (p.nextMissing || status === "loading" || (lateFigureDrawn && !figureCame));
+
+  // Camera of the notebook (cahier): follows the view of each beat; the student may scroll.
+  const targets = useMemo(() => (cahier ? cameraTargets(lesson, cahier) : []), [cahier, lesson]);
+  const camera = useCamera(targets[pos.seg] ?? [0, 0, VIEW_W, VIEW_H], cahier?.height ?? VIEW_H, reduced);
+  const drag = useRef<{ y: number; id: number } | null>(null);
+  const toVirtual = (dy: number) => (dy * camera.view()[2]) / Math.max(1, frameRef.current?.clientWidth ?? 1);
+
+  // Pause and resume (cahier): the lesson is kept in the browser for a later visit.
+  const [resume, setResume] = useState<Saved | null>(() => (cahier ? loadResume(window.localStorage, name, lesson.length) : null));
+  useEffect(() => {
+    if (!cahier || !started) return;
+    if (p.ended) clearResume(window.localStorage, name);
+    else if (pos.seg > 0)
+      saveResume(window.localStorage, name, { seg: pos.seg, shown: [...p.shown], decided: [...p.decided], at: Date.now() });
+  }, [cahier, started, p.ended, pos.seg, p.shown, p.decided, name]);
+  // the plan stays folded (a small tab), and opens for a moment when a step is ticked
+  const [planOpen, setPlanOpen] = useState(false);
+  const [planFlash, setPlanFlash] = useState(false);
 
   // Felt-pen noise.
   const felt = useRef<FeltSound | null>(null);
@@ -173,7 +218,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScree
   const [log, setLog] = useState<LogEntry[]>([]);
   const [answered, setAnswered] = useState<Record<string, string>>({});
   const [hints, setHints] = useState<Record<string, number>>({});
-  const stopped = status !== "playing";
+  const stopped = status !== "playing" && status !== "loading";
   const step = scenario.steps[seg.step];
   const question = p.waiting ? step.question ?? null : null;
   // The bar opens at each pause; outside a question it can be closed until the board plays again.
@@ -220,6 +265,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScree
     setBarOpen(false);
     p.decide(step.id, withSolution);
     p.setPlaying(true);
+  };
+  /** "Je ne sais pas" (QCM): the first hint, then the solution; never counted as a mistake. */
+  const dontKnow = () => {
+    if (!question) return;
+    const k = hints[step.id] ?? 0;
+    setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: "Je ne sais pas." }]);
+    if (k === 0 && question.hints.length > 0) hint();
+    else decide(true);
   };
 
   // Phone in landscape: bars hidden while the board plays, shown again on a touch.
@@ -297,7 +350,20 @@ export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScree
   // the stack follows the board one render late (reducer): only boards with a snapshot
   const pastBoards = stackBoards(stack).filter((b) => snapshots.has(b));
   // the tutor does not speak during a pause: no subtitle then
-  const subtitleOn = settings.subtitles && started && !stopped && !p.waiting && !p.ended && !!seg.say;
+  const subtitleOn = settings.subtitles && started && status === "playing" && !p.waiting && !p.ended && !!seg.say;
+  const plan = cahier ? planStates(scenario, lesson, pos.seg, p.ended) : [];
+  const planDone = plan.filter((x) => x === "done").length;
+  const [lastDone, setLastDone] = useState(planDone);
+  if (lastDone !== planDone) {
+    setLastDone(planDone);
+    if (planDone > lastDone && started && !p.ended) setPlanFlash(true);
+  }
+  useEffect(() => {
+    if (!planFlash) return;
+    const id = window.setTimeout(() => setPlanFlash(false), 3000);
+    return () => window.clearTimeout(id);
+  }, [planFlash, planDone]);
+  const justDone = planFlash ? scenario.header.plan[planDone - 1]?.title : undefined;
 
   return (
     <div ref={rootRef} className="lesson" data-theme={theme} data-compact={compact ? "1" : "0"}
@@ -314,6 +380,25 @@ export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScree
           Étape {seg.step + 1} sur {scenario.steps.length}
           <span className="label"> · {planOf(step.id)?.title ?? step.id}</span>
         </span>
+        {cahier && (
+          <div className="plan" data-open={planOpen ? "1" : "0"}>
+            <button className="text-btn plan-head" onClick={() => setPlanOpen(!planOpen)} aria-expanded={planOpen}
+              aria-label="Plan de résolution" title="Plan de résolution">
+              ☰<span className="label"> Plan</span> <span className="plan-count">{planDone}/{plan.length}</span>
+            </button>
+            {justDone && <span className="plan-flash" role="status">✓ {justDone}</span>}
+            {planOpen && (
+              <ol aria-label="Étapes du plan">
+                {scenario.header.plan.map((entry, i) => (
+                  <li key={entry.id} data-plan={entry.id} data-state={plan[i]} aria-current={plan[i] === "current" ? "step" : undefined}>
+                    <span className="plan-mark" aria-hidden="true">{plan[i] === "done" ? "✓" : plan[i] === "current" ? "●" : "○"}</span>
+                    {entry.title}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        )}
         <span className="spacer" />
         <button className="text-btn" onClick={() => setPanel(panel === "history" ? "" : "history")} aria-label="Historique"
           aria-expanded={panel === "history"} title="Historique">🕘<span className="label"> Historique</span></button>
@@ -328,11 +413,38 @@ export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScree
       <main className="lesson-stage" data-bar={barShown ? "1" : "0"}
         style={{ "--bar-h": `${barShown ? barH : 0}px` } as CSSProperties}>
         <div ref={frameRef} className="lesson-frame" data-board={state.board} data-status={status} data-seg={pos.seg}
-          data-step={seg.stepId} data-time={state.time.toFixed(3)}
-          data-stack={stack.opened !== null ? "opened" : stack.unrolled ? "unrolled" : "rolled"}>
+          data-step={seg.stepId} data-time={state.time.toFixed(3)} data-layout={cahier ? "cahier" : "pages"}
+          data-follow={cahier ? (camera.follow ? "1" : "0") : undefined}
+          data-stack={stack.opened !== null ? "opened" : stack.unrolled ? "unrolled" : "rolled"}
+          onWheel={cahier ? (e) => { if (e.deltaY) camera.scrollBy(toVirtual(e.deltaY)); } : undefined}
+          onPointerDown={cahier ? (e) => { if (e.pointerType === "touch") drag.current = { y: e.clientY, id: e.pointerId }; } : undefined}
+          onPointerMove={cahier ? (e) => {
+            const d = drag.current;
+            if (!d || d.id !== e.pointerId || Math.abs(e.clientY - d.y) < 6) return;
+            camera.scrollBy(toVirtual(d.y - e.clientY));
+            drag.current = { y: e.clientY, id: e.pointerId };
+          } : undefined}
+          onPointerUp={cahier ? () => { drag.current = null; } : undefined}
+          style={cahier ? { touchAction: "none" } : undefined}>
           <Board prepared={prepared} state={shownState} theme={theme} font={font} rough={settings.rough}
             openNotes={p.openNotes} onToggleNote={p.toggleNote} onChoice={p.onChoice} choices={p.choices}
-            shifts={p.shifts} onShift={p.onShift} probe={p.probe} />
+            shifts={p.shifts} onShift={p.onShift} probe={p.probe} camera={cahier ? camera : undefined}
+            pendingFigures={pendingFigures} />
+
+          {cahier && camera.ratio < 1 && (
+            <ScrollBar scroll={camera.scroll} ratio={camera.ratio} height={cahier.height}
+              onScroll={(y) => camera.scrollTo(y)} />
+          )}
+          {cahier && !camera.follow && (
+            <button className="follow-btn" data-action="follow" onClick={camera.backToLive} aria-label="Revenir au direct">
+              ⤓ Suivez-moi
+            </button>
+          )}
+          {visualizing && (
+            <span className="visualizing" role="status" data-testid="visualizing">
+              <span className="spinner" aria-hidden="true" /> Visualisation…
+            </span>
+          )}
 
           {/* the old board shrinks into the corner */}
           {stack.shrinking !== null && snapshots.has(stack.shrinking) && (
@@ -386,7 +498,27 @@ export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScree
             <Subtitle seg={seg} t={pos.t} frameWidth={frameW} lines={compact ? 2 : 1} />
           )}
 
-          {!started && (
+          {!started && resume && (
+            <div className="resume-card" role="dialog" aria-label="Leçon en pause">
+              <p className="resume-title">Leçon en pause</p>
+              <p>Prêt à reprendre ?</p>
+              <div className="resume-actions">
+                <button className="text-btn primary" data-action="resume-lesson" onClick={() => {
+                  unlockSound();
+                  setStarted(true);
+                  p.restore(resume.seg, resume.shown, resume.decided);
+                  setResume(null);
+                }}>Reprendre</button>
+                <button className="text-btn" data-action="finish-lesson" onClick={() => {
+                  clearResume(window.localStorage, name);
+                  setStarted(true);
+                  p.finish();
+                  setResume(null);
+                }}>Terminer la leçon</button>
+              </div>
+            </div>
+          )}
+          {!started && !resume && (
             <button className="start-btn" onClick={play} data-action="start" aria-label="Lancer la leçon">
               ▶<span>Lancer la leçon</span>
             </button>
@@ -419,6 +551,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScree
             {question && (
               <>
                 <button className="text-btn" onClick={hint} disabled={(hints[step.id] ?? 0) >= question.hints.length}>Indice</button>
+                {question.choices && question.choices.length > 0 && (
+                  <button className="text-btn" data-action="dont-know" onClick={dontKnow}>Je ne sais pas</button>
+                )}
                 <button className="text-btn" data-action="solution" onClick={() => decide(true)}>Voir la solution</button>
                 <button className="text-btn primary" data-action="continue" onClick={() => decide(false)}>Continuer</button>
               </>
@@ -488,6 +623,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScree
         </aside>
       )}
 
+      {fullNotebook && cahier && (
+        <div className="cahier-full" data-testid="cahier-full">
+          <Board prepared={prepared} state={shownState} theme={theme} font={font} rough={settings.rough}
+            openNotes={new Set()} shifts={p.shifts} />
+        </div>
+      )}
+
       {showFps && <p className="fps" data-fps={perf ? perf.fps.toFixed(0) : ""}>{perf ? `${perf.fps.toFixed(0)} images/s · ${perf.frameMs.toFixed(1)} ms` : "images/s : pendant la lecture"}</p>}
 
       {portrait && (
@@ -497,6 +639,30 @@ export function LessonScreen({ name, prepared, testSpeed, showFps }: LessonScree
           <p>La leçon se joue en paysage, pour voir tout le tableau.</p>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Scroll bar of the notebook (cahier): the thumb shows the view; dragging it scrolls. */
+function ScrollBar({ scroll, ratio, height, onScroll }: { scroll: number; ratio: number; height: number; onScroll: (y: number) => void }) {
+  const track = useRef<HTMLDivElement>(null);
+  const grab = useRef<{ y: number; at: number } | null>(null);
+  const range = Math.max(1, height - VIEW_H);
+  return (
+    <div ref={track} className="cahier-scroll" aria-hidden="true">
+      <div className="cahier-thumb" style={{ height: `${ratio * 100}%`, top: `${scroll * (1 - ratio) * 100}%` }}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          (e.target as HTMLElement).setPointerCapture(e.pointerId);
+          grab.current = { y: e.clientY, at: scroll * range };
+        }}
+        onPointerMove={(e) => {
+          const g = grab.current;
+          const h = track.current?.clientHeight ?? 0;
+          if (!g || h <= 0) return;
+          onScroll(g.at + ((e.clientY - g.y) / (h * (1 - ratio))) * range);
+        }}
+        onPointerUp={() => { grab.current = null; }} />
     </div>
   );
 }

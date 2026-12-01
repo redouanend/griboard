@@ -33,7 +33,8 @@ EXAMPLES_DIR = Path(__file__).parent / "exemples"
 PROMPT_EXAMPLES = ("cone", "probas")
 
 # fields filled by the code (never written), and the common fields given once in the prompt
-_HIDDEN = {"type", "of", "anchors", "box"}
+# `in` (cahier only) is left to the cahier prompt (v5): the pages prompt does not list it
+_HIDDEN = {"type", "of", "anchors", "box", "in_"}
 _COMMON = {"color", "role", "width", "dash", "fill", "fill_opacity", "fill2", "hatch"}
 # models shown by a short name defined in the prompt
 _SHORT = {"Check": "check", "InZone": "place", "Anchor": "place", "Center": "place"}

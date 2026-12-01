@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 01/12/2026, **S08d faite** : format « cahier » côté API (schéma, rangement en deux colonnes, figures à repère local, sections, barrer, validation, cadre caméra par temps, exemple `cone-cahier`). Prochaines sessions : **S08e** (lecteur cahier), puis prompt v5 dans le chat et **S08f** (mesure de Haiku). Duo architecte / exécutant mis de côté (moins bon et plus cher que Sonnet seul)._
+_Dernière mise à jour : 01/12/2026, **S08e faite** : lecteur « cahier » (caméra qui suit, défilement et « Suivez-moi », figures d'un coup, barré, plan coché, reprise, « Je ne sais pas », attentes visibles), boîtes des blocs et caméra revue côté API. Prochaines étapes : **prompt v5** (mode cahier) dans le chat, puis **S08f** (mesure de Haiku)._
 
 
 
@@ -148,6 +148,21 @@ _Dernière mise à jour : 01/12/2026, **S08d faite** : format « cahier » côt�
   - Schéma JSON et types TS régénérés (`tsc` sans erreur ; le lecteur actuel lit toujours les scénarios en pages). Les 16 scénarios de la recette : mêmes résultats qu'avant (tous valides, mêmes corrections).
   - Tests : **52 nouveaux** (`tests/test_cahier.py`) ; tests de la recette passés de 16 à 18 énoncés (17 et 18 ajoutés sur `main` sans eux).
 
+- **S08e — Lecteur « cahier »** (mode d'emploi : `docs/LECTEUR.md`, « Lecteur cahier » ; règles de la caméra : `docs/SCENARIO.md`, « Mode cahier ») :
+  - API : `cahier.blocks` (`id`, `kind`, boîte entière de chaque bloc) ; caméra : vue gardée si elle montre déjà le bloc, ce qui est écrit passe avant ce qui est pointé / surligné / animé, zoom (≤ 1,3, `"zoom": true`) sur une figure seulement regardée ou animée, retour à la dernière vue pleine largeur ; sur `cone-cahier` la vue ne remonte plus (avant : 2 remontées, 346 et 544 px, dont une de 1 400 px pour un `point` pendant qu'un titre s'écrivait). Fiches collées rangées dans la colonne figures (560 de large, alignées sur le texte en cours, jamais repliées ; `note_size` si > 560 de haut). Index du prompt en pages sans `in`. Rythme : figure = une seule apparition (poids 0,5), section comme un texte, `strike` 0,5 (`clock.beat_weights` = `timing.beatWeights`).
+  - Lecteur : `camera.ts` (vue de chaque temps, déplacement doux 0,55–1,4 s, défilement libre, « Suivez-moi », zone rendue ± un écran) ; `Board` : figures décalées de leur boîte, sections, barré au feutre, fiches posées, cadre de bloc au survol / toucher (place de la barre d'actions S13 réservée), place réservée d'une figure en attente.
+  - Écran : plan dans la barre du haut (liste déroulante, « ✓ titre » 3 s à chaque étape cochée), carte « Leçon en pause — Prêt à reprendre ? » (`griboard.reprise.<leçon>`), « Je ne sais pas » sous les QCM, pastille « Visualisation… », « Je le dessine pour toi… » ; état `loading` du lecteur (`ready` = temps générés) ; retards simulés `?retard=temps:N:ms` / `figure:<id>:ms`.
+  - `/lecon/cone-cahier` jouable ; `recette.spec.ts` : en cahier, captures après la fin du mouvement + `recette-NN-plein.png`.
+  - Tests : 439 pytest (7 nouveaux), 201 Vitest (12 nouveaux, `cahier.test.ts`), Playwright `lecon-cahier.spec.ts` 7/7 ; `lecon-cone`, `lecon-pont`, `lecon-exemples` (cone-cahier compris), `lecteur` verts.
+
+## Reste de S08e
+- Génération progressive pas encore branchée au lecteur : `ready` (nombre de temps prêts) et `pendingFigures` attendent le flux de `/generation/lecon` ; aujourd'hui simulés par l'URL.
+- Plan et reprise seulement en cahier ; reprise gardée dans le navigateur (pas de compte).
+- Zoom « animé » : une figure est zoomée quand un temps sans écriture anime une variable dont dépend un de ses dessins (recherche du nom dans l'élément) ; à juger sur d'autres leçons.
+- Toucher : un glissement qui finit sur un bloc peut aussi y poser le cadre (pas de seuil de mouvement côté `Board`).
+- Pastille « Visualisation… » en haut à droite (pas encore d'avatar).
+- Fluidité du cahier sur un vrai téléphone non mesurée.
+
 ## Reste de S01
 - **`docker compose up` pas vérifié** : Docker Desktop répondait « 500 Internal Server Error » à toute requête sur la machine de dev pendant la session. À vérifier par Redouane après redémarrage de Docker Desktop (http://localhost:3000 doit afficher « API : ok »). Le lancement sans Docker, lui, a été vérifié (page rendue dans Edge : « API : ok », titre « Griboard », favicon).
 
@@ -211,16 +226,14 @@ _Dernière mise à jour : 01/12/2026, **S08d faite** : format « cahier » côt�
 - À vérifier (S08, hors périmètre) : les reprises de la génération progressive de S08 (`progressive.py`, `_repair_step`) appellent `complete()` sans streaming avec `max_tokens = 32000` ; le SDK Anthropic peut refuser une requête non streamée aussi longue. Le duo n'appelle qu'en streaming.
 
 ## Reste de S08d
-- **Lecteur** (S08e) : dessiner les figures (décalées de leur `box`, d'un coup), les sections, le trait de `strike`, la caméra (`camera[].view`, défilement de l'élève), le plan qui se coche.
 - Un texte `near` placé hors des figures (à côté d'un bloc de texte) est contrôlé contre tout le reste ; pas d'autre usage prévu.
-- Fiches collées (`note`) acceptées en cahier sans contrôle (pas de coin réservé) : à placer par le lecteur.
 - La correction « couper un texte trop long » est faite en réduisant la taille du bloc (un `text` passe déjà à la ligne ; seule une formule peut dépasser la colonne).
 - `test_duo.py::test_etapes_shows_the_first_step_sooner_than_bloc` (chronométrage simulé) échoue par moments sur la machine de dev, aussi sur `main` (intermittent) ; à rendre plus tolérant si la CI le voit.
 
 ## Prochaine session
-- **S08e — Lecteur cahier** : lire `layout.cahier` de `/scenario/preparer` (exemple `cone-cahier`), caméra qui suit, sections et plan coché, `strike`, figures d'un coup.
-- Puis prompt v5 (mode cahier, dans le chat, à partir de `cone-cahier` et de la section « Mode cahier ») et **S08f** (mesure de Haiku).
-- Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13) ; le rôle `echanges` du registre attend S12.
+- **Prompt v5** (mode cahier), dans le chat, à partir de `cone-cahier` et de la section « Mode cahier » (règles de caméra, fiches dans la colonne figures, `in` seulement en cahier).
+- Puis **S08f** : mesure de Haiku avec le prompt v5.
+- Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13) ; `cahier.blocks` et `data-block-bar` attendent les actions sur un élément (S13) ; `ready` / `pendingFigures` attendent le branchement de `/generation/lecon`.
 
 ## Reste (voir `docs/PLAN.md`)
 - Sessions S05b, S05c, puis S06 à S35 (blocs C à L), tous dans le premier prototype.
@@ -249,6 +262,8 @@ _Dernière mise à jour : 01/12/2026, **S08d faite** : format « cahier » côt�
 
 - **S08b** : énoncés de la présélection (proposé : 01, 02, 04, 06, 09, 10, 12, 15 ; Opus sur 02, 06, 10, 15). Estimation (prompt ≈ 14 000 jetons en cache, sortie moyenne de la recette ≈ 5 000 jetons + 30 % de reprises, réflexion non comptée) : haiku 0,03 $, cascade ≈ 0,20 $ (25 % d'escalades), sonnet 0,57 $, opus (4 énoncés) 0,60 $, gemini-flash 0,21 $, gemini-flash-lite 0,08 $, mistral-large 0,19 $ : ≈ 1,9 $ ; prévoir 2 à 3 × pour la réflexion et le tokenizer Claude (≈ 4 à 6 $), puis les 16 énoncés pour les finalistes dans le reste des 15 $.
 - Mode de cascade par défaut : `reprises` (Haiku a ses 2 reprises avant Sonnet) ou `premiere_erreur` (plus rapide pour l'élève, plus cher) : à trancher avec les chiffres de S08b.
+
+- S08e : plan placé dans la barre du haut (et non sur le tableau) ; carte de reprise et plan seulement en cahier ; zoom 1,3 au plus ; vitesse de la caméra (0,55 à 1,4 s) : à juger à l'œil sur `/lecon/cone-cahier`.
 
 ## Tranché après S05 (voir `docs/DECISIONS.md`)
 - Pendant une question, les mouvements s'arrêtent et reprennent après la réponse (gardé).
