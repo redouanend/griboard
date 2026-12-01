@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 01/12/2026, **S08n faite** (cahier en largeur : 3 zones calculs / figures / marge, lignes coupées avec la police de l'élève, texte des blocs +10 %). **S08m pas encore faite** (S08n a été faite avant, depuis `main`) : prochaine session = **S08m** (Haiku au fil, corrections après la mesure), puis la mini-mesure par Redouane._
+_Dernière mise à jour : 01/12/2026, **S08m faite** (Haiku au fil : escalade sans préremplissage, format forcé désactivé, texte des erreurs au journal, rappel de longueur, recette au fil sans trous, dézoom au plus 0,85). Prochaine étape : **mini-mesure par Redouane** (commandes dans « Prochaine session »)._
 
 
 
@@ -238,8 +238,22 @@ _Dernière mise à jour : 01/12/2026, **S08n faite** (cahier en largeur : 3 zone
   - Captures avant / après : `docs/recette/trois-zones/{avant,apres}/` (`reservoir`, `recette-02` = 02-cone et `recette-16` = 16-glycemie de `comparaison-v5-fil/haiku-fil-sans-format` : milieu de leçon et cahier entier) ; spec `web/e2e/zones.spec.ts` (`ZONES`, `ZONES_OUT`). 16-glycemie : 3 652 → 2 600 px de haut.
   - Tests : **645 pytest**, **255 Vitest**, Playwright `lecon-cahier` 15/15, `lecon-nouvelle` 9/9, `zones` 3/3.
 
+- **S08m (01/12/2026) — Haiku au fil : corrections après la mesure**
+  - **Escalade sans préremplissage** : réglage par modèle `prefill` dans `modeles.toml` (`false` pour haiku, sonnet, opus, sonnet-bas, opus-bas : les modèles 5.5 refusent un dernier message `assistant`, HTTP 400). `FilGenerator._write` : à l'escalade de l'étape 1, la conversation du début (qui finissait par la réponse du début) est close par le message de reprise avec les erreurs de cette réponse. Garde-fou dans l'adaptateur Anthropic (`ProviderPrefillError`, levée avant tout appel).
+  - **Format forcé désactivé** : `format_force = false` partout ; `comparer --fil` suit la configuration (dossier `haiku-fil-sans-format`) ; `--format-force` / `--sans-format-force` / `--alterner-format` restent pour une mesure.
+  - **Texte des erreurs** : `CallRecord.error_messages` (5 au plus, 300 caractères, « type temps: message ») dans `journal.jsonl` et la table `llm_calls` (colonne JSON, **migration `0003`**), pour les quatre générateurs ; `SYNTHESE-FIL.md` : section « Erreurs les plus fréquentes » (10 messages, nombres remplacés par #).
+  - **Rappel de longueur** dans le message Suite : « 3 à 6 temps par étape, chaque temps une phrase de 15 à 25 mots » ; les étapes déjà écrites de moins de 3 temps (mini-étapes exclues) sont citées (« Trop court jusqu'ici… ») ; `docs/PROMPT_SUITE.md` à jour.
+  - **Recette au fil sans trous** : `comparer --fil` enregistre `sans_solution` dans `fil.json` ; `/scenario/recette/NN` ajoute `fil.sans_solution` quand le dossier a un `fil.json` (anciens `fil.json` : la 1re question, comme l'élève simulé) ; `recette.spec.ts` clique « Continuer » à ces questions. Vérifié sur une leçon simulée : cahier 4 224 → 3 923 px.
+  - **Caméra** (suite de S08n) : dézoom au plus **0,85** (`VIEW_ZOOM_OUT`, 0,7 avant) ; au-delà, le bloc écrit d'abord et `look` (aller-retour vers la figure, existant). Recul de fin de section entre 0,9 et 0,85.
+  - Tests : **659 pytest** (`tests/test_haiku_fil.py` 13, caméra +1), Playwright `recette` (01 simulée au fil) 1/1, `lecon-cahier` 15/15, `zones` 1/1 ; Vitest non relancé (aucun fichier `web/src` touché).
+## Reste de S08m
+- La mini-mesure (appels payants, ≈ 0,3 à 0,5 $) : commandes dans « Prochaine session ».
+- Corrections automatiques de format (champ inconnu retiré, liste blanche) : **à décider d'après les messages réels** de la mini-mesure (section « Erreurs les plus fréquentes » de `SYNTHESE-FIL.md`) ; rien d'ajouté sans eux.
+- Caméra à 0,85 non revue à l'œil sur 02-cone (la leçon de la mesure n'est pas sur `main`) : à regarder sur les captures de la mini-mesure.
+- Captures au fil : les vides des calculs pendant qu'une figure `plein` évolue (`reservoir`, déjà connus) restent.
+- Base Postgres : `uv run alembic upgrade head` (migration `0003`).
+
 ## Reste de S08n
-- **S08m pas faite** : elle était prévue avant S08n ; S08n part de `main` sans elle (aucun fichier en commun prévu, sauf la recette au fil de S08m qui pourra reprendre `zones.spec.ts`).
 - Leçons de la mesure `comparaison-v5-fil` (sans format) : **6/9 valides (7 avant)** : **08-titrage** est refusée (formule `f_eq` de 788 px même en taille `s`, plus large que les calculs) ; 10 et 18 passent avec la correction « taille m → s ».
 - Les exemples `cone-cahier` (figures de 600) sont montrés réduits à 560 (aucune correction du scénario) ; `reservoir` et `probas-cahier` inchangés.
 - La marge reste souvent vide quand le modèle n'écrit pas d'`aside` (16-glycemie) : le prompt le demande maintenant, à voir à la prochaine mesure.
@@ -372,13 +386,13 @@ _Dernière mise à jour : 01/12/2026, **S08n faite** (cahier en largeur : 3 zone
 - `test_duo.py::test_etapes_shows_the_first_step_sooner_than_bloc` (chronométrage simulé) échoue par moments sur la machine de dev, aussi sur `main` (intermittent) ; à rendre plus tolérant si la CI le voit.
 
 ## Prochaine session
-- **Mesure par Redouane** (≈ 1 $, Haiku au fil, 9 énoncés avec format forcé et 9 sans, alternés), en PowerShell depuis la racine du dépôt :
-  1. `git fetch` ; `git switch -c comparaison-v5-fil origin/main` (après la fusion de S08l ; sinon depuis `origin/s08l-fiabiliser-haiku`)
-  2. `cd api` ; `uv run python -m app.scenario.cli comparer --fil --alterner-format --modeles haiku --enonces tous --budget 1 --sortie ..\docs\recette\comparaison-v5-fil` ; `cd ..`
-  3. captures, sur la même branche : `.\scripts\recette.ps1 -Dossier docs\recette\comparaison-v5-fil\haiku-fil` puis `.\scripts\recette.ps1 -Dossier docs\recette\comparaison-v5-fil\haiku-fil-sans-format`
-  4. `Compress-Archive -Path web\e2e\captures\haiku-fil, web\e2e\captures\haiku-fil-sans-format -DestinationPath captures-v5-fil.zip -Force`
-  5. `git add docs/recette/comparaison-v5-fil` ; `git commit -m "Mesure v5 au fil : Haiku avec et sans format forcé"` ; `git push -u origin comparaison-v5-fil`
-- Puis, dans le chat : notation à l'aveugle contre les leçons Sonnet de la mesure v5 (`SYNTHESE-FIL.md` : validité, étapes jetées, délais, durée voix, avertissements), choix du modèle (format forcé gardé ou non) et des prix.
+- **Mini-mesure par Redouane** (≈ 0,3 à 0,5 $ : Haiku au fil, sans format forcé, énoncés 04, 05, 09, 11, 13, 14, 15, 17 ; escalade vers `ROLE_ESCALADE` du `.env`), en PowerShell depuis la racine du dépôt :
+  1. `git fetch` ; `git switch -c comparaison-v5-fil2 origin/main` (après la fusion de S08m ; sinon depuis `origin/s08m-haiku-fil`)
+  2. `cd api` ; `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 04,05,09,11,13,14,15,17 --budget 0.5 --sortie ..\docs\recette\comparaison-v5-fil2` ; `cd ..`
+  3. captures (aucune API sur le port 8000 avant) : `.\scripts\recette.ps1 -Dossier docs\recette\comparaison-v5-fil2\haiku-fil-sans-format`
+  4. `Compress-Archive -Path web\e2e\captures\haiku-fil-sans-format -DestinationPath captures-v5-fil2.zip -Force`
+  5. `git add docs/recette/comparaison-v5-fil2` ; `git commit -m "Mini-mesure v5 au fil : Haiku sans format forcé"` ; `git push -u origin comparaison-v5-fil2`
+- Puis, dans le chat : validité (escalades réussies ?), durée voix, « Erreurs les plus fréquentes » → corrections automatiques de format à ajouter (liste blanche) et retouches du prompt ; caméra à 0,85 sur les captures.
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13) ; `cahier.blocks` et `data-block-bar` attendent les actions sur un élément (S13).
 
 ## Reste (voir `docs/PLAN.md`)
@@ -389,6 +403,7 @@ _Dernière mise à jour : 01/12/2026, **S08n faite** (cahier en largeur : 3 zone
 - Le validateur place un texte ancré avec les valeurs « statiques » (départ + `set`) ; le lecteur le déplace ensuite avec son ancre. Si un texte est dessiné pendant qu'une variable bouge, sa boîte prévue part de ces valeurs statiques (pas de cas dans les exemples).
 
 ## À décider
+- **S08m** : rappel de longueur (3 à 6 temps, 15 à 25 mots, étapes de moins de 3 temps citées) ; dézoom au plus 0,85 ; la liste blanche des corrections automatiques de format, d'après la mini-mesure.
 - **S08n, à juger sur `docs/recette/trois-zones/`** : largeurs des zones (calculs 624, figures 560, marge 320, 24 entre elles) et taille des blocs (+10 % : m 35 px) ; rangée d'évolution à côté du texte (figures + marge) plutôt que sous lui.
 - **S08l** : facteur minimal de réduction d'une figure (0,7) ; attente avant la carte d'arrêt (45 s) ; rythme de voix supposé pour la durée estimée (2,7 mots/s, 3 s au moins par temps) ; Caveat des formules × 1,15 et graisse 560, symboles de secours × 0,9 (planche avant / après).
 - **S08k, format forcé** : les limites de l'API obligent à replier les **43 définitions d'éléments** (`text`, `math`, `figure`, `axes`…) en **chaînes JSON** dans `draw.el` (formules LaTeX alors doublement échappées) ; sont retirés et laissés au validateur : bornes numériques, longueurs, `pattern`, défauts. Activé sur **haiku** seulement : à garder ou couper selon la mesure S08l (comparer avec et sans).

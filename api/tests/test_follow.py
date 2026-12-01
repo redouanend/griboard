@@ -340,7 +340,7 @@ def test_one_beat_ahead_the_camera_already_shows_the_next_figure():
     assert zoom_of(cam["view"]) >= VIEW_ZOOM_OUT - 1e-6
     assert shows(view, Rect(*out["els"]["t1"]["box"]))
     assert shows(view, Rect(*out["els"]["fig"]["box"]))
-    # too far: not shown ahead (it would need more than 0.7), the camera goes at that beat
+    # too far: not shown ahead (it would need more than 0.85), the camera goes at that beat
     far = lesson(
         [text("t0"), fig(with_="t0", h=300)],
         filler(8),
@@ -356,7 +356,7 @@ def test_one_beat_ahead_the_camera_already_shows_the_next_figure():
 
 def test_overview_bounds_and_the_written_block_first():
     written = Rect(24, 5000, 900, 60)
-    huge = Rect(24, 5000, 1552, 2400)  # cannot fit even at 0.7
+    huge = Rect(24, 5000, 1552, 2400)  # cannot fit even at 0.85
     v = overview_view(huge, written)
     assert zoom_of([v.x, v.y, v.w, v.h]) == pytest.approx(VIEW_ZOOM_OUT)
     assert shows(v, written)
@@ -366,9 +366,23 @@ def test_overview_bounds_and_the_written_block_first():
     assert z is not None and zoom_of([z.x, z.y, z.w, z.h]) <= VIEW_ZOOM_MAX + 1e-6
 
 
+def test_never_zoomed_out_past_0_85_the_written_block_then_a_look():
+    """S08m (02-cone at 0.7: tiny text): a text with figures that fit only between 0.7 and
+    0.85 is shown alone at 0.85 at most; the camera goes to see the figures (look)."""
+    assert VIEW_ZOOM_OUT == pytest.approx(0.85)
+    written = Rect(24, 1400, 600, 60)
+    focus = Rect(24, 400, 1552, 1060)  # fits at ≈ 0.75 only
+    v = overview_view(focus, written)
+    assert zoom_of([v.x, v.y, v.w, v.h]) == pytest.approx(VIEW_ZOOM_OUT)
+    assert shows(v, written) and not shows(v, focus)
+    # the section step back stops there too
+    s = section_view(focus)
+    assert zoom_of([s.x, s.y, s.w, s.h]) == pytest.approx(VIEW_ZOOM_OUT)
+
+
 def test_the_end_of_each_section_steps_back_over_it():
     v = section_view(Rect(24, 100, 1552, 500))
-    assert 0.7 - 1e-6 <= zoom_of([v.x, v.y, v.w, v.h]) <= 0.9 + 1e-6
+    assert VIEW_ZOOM_OUT - 1e-6 <= zoom_of([v.x, v.y, v.w, v.h]) <= 0.9 + 1e-6
     assert shows(v, Rect(24, 100, 1552, 500))
     tall = Rect(24, 100, 1552, 3000)
     v = section_view(tall)

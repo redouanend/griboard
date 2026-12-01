@@ -13,7 +13,7 @@
   [--simule] [--sortie D]`: one lesson by the API (S08); prints tokens, cost, delays, repairs.
 - `uv run python -m app.scenario.cli comparer --modeles haiku,cascade,sonnet --enonces 01,02
   --budget 15 --sortie docs/recette/comparaison [--simule]`: the model comparison (S08b),
-  resumable, stopped before the budget is exceeded. `--fil [--sans-format-force]` (S08k2):
+  resumable, stopped before the budget is exceeded. `--fil [--format-force]` (S08k2, S08m):
   lessons « au fil » played by a simulated student (fil_compare.py, SYNTHESE-FIL.md);
   `--alterner-format` (S08l): forced format on one statement out of two.
 - `uv run python -m app.scenario.cli rapport --dossier D`: RAPPORT.md of one compared model
@@ -186,7 +186,7 @@ def _comparer(args: argparse.Namespace) -> int:
                 if args.budget is not None
                 else settings.comparison_budget_usd,
                 llm_for=_llm_for(args.simule),
-                forced=not args.sans_format_force,
+                forced=False if args.sans_format_force else (True if args.format_force else None),
                 alternate=args.alterner_format,
                 max_repairs=settings.max_reprises,
                 fallback=settings.role_escalade,
@@ -289,6 +289,9 @@ def main(argv: list[str] | None = None) -> int:
     cmp_.add_argument("--fil", action="store_true", help="lessons « au fil », simulated student")
     cmp_.add_argument(
         "--sans-format-force", action="store_true", help="--fil without the forced format"
+    )
+    cmp_.add_argument(
+        "--format-force", action="store_true", help="--fil with the forced format (S08m: off)"
     )
     cmp_.add_argument(
         "--alterner-format",

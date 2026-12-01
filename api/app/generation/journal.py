@@ -5,12 +5,13 @@ to resume a comparison) and `DbJournal` (table `llm_calls`, migration 0001).
 """
 
 import json
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field, fields
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
-from sqlalchemy import DateTime, Float, Integer, String
+from sqlalchemy import JSON, DateTime, Float, Integer, String
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -38,7 +39,22 @@ class CallRecord:
     errors: int = 0
     error_types: str = ""  # "overlap,calc"
     escalation_reason: str = ""
+    # S08m: the validation messages (5 at most, 300 characters each), to correct the prompt
+    error_messages: list[str] = field(default_factory=list)
     created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
+MAX_MESSAGES = 5
+MAX_MESSAGE_CHARS = 300
+
+
+def error_messages(errors: Iterable[Any]) -> list[str]:
+    """The text of the first validation errors of a call (S08m): "type beat: message"."""
+    out = []
+    for e in list(errors)[:MAX_MESSAGES]:
+        where = f" {e.beat}" if getattr(e, "beat", "") else ""
+        out.append(f"{e.type}{where}: {e.msg}"[:MAX_MESSAGE_CHARS])
+    return out
 
 
 class Journal(Protocol):
@@ -100,6 +116,7 @@ class LlmCall(Base):
     errors: Mapped[int] = mapped_column(Integer, default=0)
     error_types: Mapped[str] = mapped_column(String(200), default="")
     escalation_reason: Mapped[str] = mapped_column(String(300), default="")
+    error_messages: Mapped[list] = mapped_column(JSON, default=list)  # S08m, migration 0003
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 

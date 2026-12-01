@@ -520,7 +520,9 @@ ASIDE_PAD = 16.0  # between the card and its text
 ASIDE_GAP = 8.0  # between two blocks of the same card
 ASIDE_TEXT_W = ASIDE_W - 2 * ASIDE_PAD  # wrapping width of an aside text (padding included)
 VIEW_ZOOM_MAX = 1.4  # closest zoom on a figure (S08e: 1.3; S08f: livelier)
-VIEW_ZOOM_OUT = 0.7  # farthest zoom out: a text with its figures, the end of a section (S08f)
+# farthest zoom out: a text with its figures, the end of a section (S08f: 0.7; S08m: 0.85, the
+# text stayed too small on 02-cone; beyond, the written block first and a look at the figure)
+VIEW_ZOOM_OUT = 0.85
 SECTION_ZOOM = 0.9  # the step back at the end of a section is at least this far
 VIEW_ZOOM_MIN = 1.05  # below this, a zoom is not worth the move
 

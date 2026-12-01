@@ -36,7 +36,7 @@ from typing import Any, Literal
 
 from app.generation.extract import ExtractError, StreamSplitter, extract_json
 from app.generation.forced import answer_schema, decode
-from app.generation.journal import CallRecord, Journal, MemoryJournal
+from app.generation.journal import CallRecord, Journal, MemoryJournal, error_messages
 from app.generation.loop import LLMFor, _llm_for_real, compact
 from app.generation.prompts import (
     LessonRequest,
@@ -194,6 +194,7 @@ class FilGenerator:
             fixes=fixes,
             errors=len(errors),
             error_types=",".join(sorted({e.type for e in errors})),
+            error_messages=error_messages(errors),
             escalation_reason=reason,
         )
         self.records.append(record)
@@ -251,11 +252,18 @@ class FilGenerator:
         """The step `expect` (validated), the header to use with it, the answer text.
         `first`: an answer already read (start: from the stream)."""
         last_errors: list[Problem] = []
+        first_errors: list[Problem] = []  # errors of the answer already in `messages` (start)
         for spec in [self.spec, self.fallback] if self.fallback else [self.spec]:
             if spec is None:
                 continue
             llm: LimitedLLM = self.llm_for(spec)
             convo = list(messages)
+            reads_first = first is not None and spec is self.spec
+            if convo and convo[-1].role == "assistant" and not spec.prefill and not reads_first:
+                # S08m: the escalation of the start step would end with the start answer
+                # (a prefill, HTTP 400 on the 5.5 models): the errors close the conversation
+                errors = first_errors or last_errors
+                convo.append(LLMMessage("user", fil_repair_message(errors, expect)))
             for attempt in range(self.max_repairs + 1):
                 name = label if attempt == 0 else f"{expect}:reprise_{attempt}"
                 if spec is not self.spec and attempt == 0:
@@ -302,6 +310,8 @@ class FilGenerator:
                         return report.step, header, text
                     errors = report.errors
                 last_errors = errors
+                if reads_first and attempt == 0:
+                    first_errors = errors
                 await self._log(session, spec, name, expect, response, "invalide", errors)
                 convo += [
                     LLMMessage("assistant", text),

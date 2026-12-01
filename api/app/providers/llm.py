@@ -37,6 +37,7 @@ class LLMRequest:
     cache_system: bool = True  # the system prompt is a fixed prefix: cache it
     providers: tuple[str, ...] = ()  # OpenRouter: allowed upstream providers
     schema: dict | None = None  # forced format (S08k): JSON schema of the answer
+    prefill: bool = True  # S08m: false: the model refuses a last assistant message
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,7 @@ def request_for(
         temperature=spec.temperature,
         json=json,
         providers=spec.providers,
+        prefill=spec.prefill,
     )
 
 

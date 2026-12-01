@@ -8,6 +8,8 @@
 # one scenario at a time (limited memory), 3. writes the report.
 # A scenario in "cahier" layout (S08e): the 3 captures are the camera's view, plus the whole
 # notebook at the end (recette-NN-plein.png).
+# A folder of `comparer --fil` (fil.json next to the lessons, S08m): each lesson is served with
+# fil.sans_solution and laid out like the player showed it (no holes).
 # With -Dossier: the API serves that folder (RECETTE_DIR), the captures go to
 # web\e2e\captures\<folder name>, and the report is <folder>\RAPPORT.md (validation, captures and
 # generation figures, `cli rapport`).

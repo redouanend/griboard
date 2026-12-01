@@ -265,6 +265,7 @@ FIL_NEXT = (
     "<eleve>\n{events}\n</eleve>\n"
     "Tiens-en compte : une réponse fausse ou « Je ne sais pas » → reprends l'idée autrement "
     "avant d'avancer ; une solution non montrée n'est pas au tableau (n'y renvoie pas).\n"
+    "Longueur : 3 à 6 temps par étape, chaque temps une phrase de 15 à 25 mots.{short}\n"
     'Rends uniquement le JSON {{"step": {{...}}}}. Si la suite du plan doit changer, rends '
     '{{"plan": [...], "step": {{...}}}} : le plan entier, les étapes déjà écrites inchangées, '
     "puis `{expect}`. Pas de texte autour."
@@ -277,10 +278,16 @@ FIL_ASK = (
     "sort du sujet, dis-le en une phrase et reviens à la leçon.\n"
     'Rends uniquement le JSON {{"step": {{...}}}} (id `{expect}`). Pas de texte autour.'
 )
+MIN_BEATS = 3  # S08m: shorter steps are accepted, then signalled in the next message
 FIL_REPAIR_FIRST = (
     'Rends uniquement le JSON {"step": {...}} avec cette étape corrigée, entière, même `id` et '
     'même `kind` (et "plan" seulement si tu le changes). Pas de texte autour.'
 )
+
+
+def _mini(step_id: str) -> bool:
+    """A mini-step (`q1`…, the answer to a question of the student) is short on purpose."""
+    return step_id[:1] == "q" and step_id[1:].isdigit()
 
 
 def _tag(text: str, name: str) -> str:
@@ -304,7 +311,15 @@ def fil_next_message(session, after: str, expect: str) -> str:
     if hidden:
         played += f" Solution non montrée : {', '.join(hidden)}."
     events = _tag(describe(session.events), "eleve") or "(rien pour l'instant)"
+    # S08m: a step with fewer than 3 beats is accepted, but said too short for the next ones
+    short = [s.id for s in session.steps if len(s.beats) < MIN_BEATS and not _mini(s.id)]
     return FIL_NEXT.format(
+        short=(
+            f" Trop court jusqu'ici ({', '.join(short)} : moins de {MIN_BEATS} temps) :"
+            " développe davantage les étapes suivantes."
+            if short
+            else ""
+        ),
         expect=expect,
         title=item.title,
         kind=item.kind,
