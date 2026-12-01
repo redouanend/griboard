@@ -182,3 +182,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Écart : ← / → restent temps précédent / suivant ; le déplacement horizontal au clavier passe par Maj + ← / →.
 - Tests : 587 pytest, 248 Vitest, Playwright `lecon-cahier` 13/13 (test de style S08g adapté au fond autour du cahier), `lecon-nouvelle` 6/6.
 - Avant la session : les modifications non commitées de la branche `comparaison-v5` (deux `RAPPORT.md`, `journal.jsonl`) ont été mises de côté dans un `git stash` pour pouvoir passer sur `main`.
+
+
+## S08k — Génération au fil de la leçon (API) — 01/12/2026
+- Fait : session de leçon au fil côté serveur (`api/app/generation/fil.py`) : début (en-tête + étape 1, en flux), suite une étape d'avance, étape préparée jetée et réécrite quand la réponse change la donne, mini-étape pour une question, modes interactif / exposé, plan mis à jour, reprises puis escalade par étape, journal avec l'étape (migration 0002) ; format forcé (`forced.py`, sorties structurées, `format_force` par modèle) ; routes `/generation/fil`, `/suite`, `/question` ; prompt § 2 et `docs/PROMPT_SUITE.md` ; modèle simulé au fil.
+- Mesure simulée : ≈ 3,2 s par étape, début ≈ 10 s.
+- Pas fait (budget) : mise en page sans trou, lecteur, `comparer --fil`, Playwright → S08k2.
+- Tests : 606 pytest (19 nouveaux).

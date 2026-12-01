@@ -36,6 +36,7 @@ class LLMRequest:
     json: bool = False  # a JSON text answer is expected
     cache_system: bool = True  # the system prompt is a fixed prefix: cache it
     providers: tuple[str, ...] = ()  # OpenRouter: allowed upstream providers
+    schema: dict | None = None  # forced format (S08k): JSON schema of the answer
 
 
 @dataclass(frozen=True)

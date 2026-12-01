@@ -115,6 +115,32 @@ def _step(raw: dict, num: int, header: bool = False) -> str:
     return json.dumps(out, ensure_ascii=False)
 
 
+FIL_MARK = "Leçon au fil"  # app/generation/prompts.FIL_START
+
+
+def mini_step(sid: str) -> dict:
+    """The simulated answer to a student's question (a short `explain` step)."""
+    return {
+        "id": sid,
+        "kind": "explain",
+        "beats": [
+            {
+                "say": "Bonne question ! Reprenons ce point en une ligne.",
+                "do": [
+                    {
+                        "do": "draw",
+                        "el": {
+                            "type": "text",
+                            "id": f"{sid}_t",
+                            "text": "Réponse à ta question : on garde la même méthode.",
+                        },
+                    }
+                ],
+            }
+        ],
+    }
+
+
 @dataclass
 class SimulatedLLM(_Paced):
     name: str = "simule"
@@ -140,9 +166,34 @@ class SimulatedLLM(_Paced):
         system = request.system or ""
         if ARCHITECT_MARK in system or EXECUTOR_MARK in system:
             return self._duo(system, first, last, len(request.messages))
+        if FIL_MARK in first:
+            return self._fil(first, last, len(request.messages), CAHIER_MARK in system)
         if len(request.messages) > 1:
             return json.dumps({"steps": []})  # a repair: the simulated drafts are valid
         return self.scenario_text(first, cahier=CAHIER_MARK in system)
+
+    def _fil(self, first: str, last: str, count: int, cahier: bool) -> str:
+        """Lesson « au fil » (S08k): header + step 1, then the step asked for (as an
+        `explain` in the « exposé » mode), a mini-step for a question; a repair gets the same
+        step again."""
+        raw = json.loads(self.scenario_text(first, cahier=cahier))
+        if count == 1:
+            return json.dumps(
+                {"header": raw["header"], "steps": raw["steps"][:1]}, ensure_ascii=False
+            )
+        m = re.search(r"mini-étape `(q\d+)`", last)
+        if m:
+            return json.dumps({"step": mini_step(m.group(1))}, ensure_ascii=False)
+        m = re.search(r"écris l'étape `([^`]+)`", last) or re.search(
+            r"refusé l'étape (\S+)\.", last
+        )
+        sid = m.group(1) if m else raw["steps"][0]["id"]
+        if sid.startswith("q"):
+            return json.dumps({"step": mini_step(sid)}, ensure_ascii=False)
+        step = next((s for s in raw["steps"] if s["id"] == sid), raw["steps"][-1])
+        if "Mode : exposé" in last and step.get("kind") == "question":
+            step = {k: v for k, v in step.items() if k != "question"} | {"kind": "explain"}
+        return json.dumps({"step": step}, ensure_ascii=False)
 
     def _duo(self, system: str, first: str, last: str, count: int) -> str:
         from app.generation.plan import plan_of

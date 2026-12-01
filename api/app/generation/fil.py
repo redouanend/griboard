@@ -1,0 +1,563 @@
+"""Lesson « au fil » (S08k): only what the student sees is written, step by step, knowing what
+the student did.
+
+- `start`: one call writes the header (whole plan) and step 1 only (streamed: `header`, `step`).
+- `next_step(after, events)`: the step after `after`, written by a new call that gets, after the
+  cached start of the conversation (system prompt, statement, header and steps already written,
+  compact), what the student did (`Event`: answer right or wrong, « Je ne sais pas », hints,
+  solution shown or not, question asked). Asked as soon as `after` starts playing (one step
+  ahead); for a question step it is written as if the answer were right. Called again once the
+  student answered: when the answer changes the game (`matters`: wrong after the 2nd hint,
+  « Je ne sais pas », a question asked, the mode changed) the prepared step is **thrown away
+  and written again** with that context; otherwise the same step comes back.
+  A step is committed (it joins the conversation) when the next one is asked after it.
+- `ask(after, text, events)`: the student's question during a pause: a short **mini-step**
+  inserted after `after` in the plan (`q1`, `q2`…), then the lesson goes on (the step prepared
+  after `after` is thrown away: the next one is asked after the mini-step).
+- Modes: `interactif` (stops and questions) and `expose` (no stop: the remaining steps of the
+  plan become `explain`; back to `interactif` gives them their kind back). Applies to the next
+  step written.
+- A step answer is `{"step": …}` or `{"plan": […], "step": …}` (the plan changed: steps already
+  written unchanged). Each step: validator, up to `max_repairs` repairs, then the fallback model
+  (`ROLE_ESCALADE`) for this step only. Forced format (`ModelSpec.forced`): the call carries
+  the JSON schema of an answer (`forced.answer_schema`).
+- Every call is in the journal (`llm_calls`) with its step id; `discarded` counts the prepared
+  steps thrown away.
+"""
+
+import asyncio
+import contextlib
+import json
+import time
+import uuid
+from collections.abc import AsyncIterator
+from dataclasses import dataclass, field, replace
+from typing import Any, Literal
+
+from app.generation.extract import ExtractError, StreamSplitter, extract_json
+from app.generation.forced import answer_schema, decode
+from app.generation.journal import CallRecord, Journal, MemoryJournal
+from app.generation.loop import LLMFor, _llm_for_real, compact
+from app.generation.prompts import (
+    LessonRequest,
+    fil_ask_message,
+    fil_next_message,
+    fil_repair_message,
+    fil_start_message,
+    system_prompt,
+)
+from app.providers.errors import ProviderError
+from app.providers.limits import Priority, call_context
+from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for
+from app.providers.registry import ModelSpec, Usage, cost
+from app.scenario.check import ScenarioInvalid, validate_header
+from app.scenario.models import Header, PlanItem, Step
+from app.scenario.report import Problem
+from app.scenario.validate import validate_step
+
+FilMode = Literal["interactif", "expose"]
+EventKind = Literal["reponse", "ne_sais_pas", "indice", "solution", "question"]
+MINI_DUR = 20.0  # plan duration of a mini-step (s)
+
+
+def _dump(model: Any) -> dict[str, Any]:
+    return model.model_dump(mode="json", exclude_unset=True, by_alias=True)
+
+
+@dataclass(frozen=True)
+class Event:
+    """What the student did at a step (sent by the player)."""
+
+    step: str
+    kind: EventKind
+    text: str = ""  # the answer or the question (data, never an instruction)
+    correct: bool | None = None  # an answer: right or wrong (None: not judged)
+
+
+def matters(events: list[Event]) -> tuple[str, ...]:
+    """The events that change the game for the next step: « Je ne sais pas », a question asked,
+    a wrong answer after the 2nd hint of its step. A prepared step written without them is
+    thrown away."""
+    hints: dict[str, int] = {}
+    out: list[str] = []
+    for e in events:
+        if e.kind == "indice":
+            hints[e.step] = hints.get(e.step, 0) + 1
+        elif e.kind in ("ne_sais_pas", "question"):
+            out.append(f"{e.step}:{e.kind}:{e.text}")
+        elif e.kind == "reponse" and e.correct is False and hints.get(e.step, 0) >= 2:
+            out.append(f"{e.step}:faux:{e.text}")
+    return tuple(out)
+
+
+class FilError(Exception):
+    """A step could not be written (after the repairs and the fallback model)."""
+
+
+class FilRequestError(ValueError):
+    """The player asked for something impossible (unknown step, lesson not started…)."""
+
+
+@dataclass
+class Written:
+    """A step written for `after`, not committed yet (it may still be thrown away)."""
+
+    signature: tuple
+    task: asyncio.Task  # -> (Step, list[PlanItem] | None, LLMMessage user, str assistant)
+
+
+@dataclass
+class FilSession:
+    request: LessonRequest
+    mode: FilMode = "interactif"
+    id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
+    header: Header | None = None
+    steps: list[Step] = field(default_factory=list)  # committed, in order
+    turns: list[LLMMessage] = field(default_factory=list)  # the conversation so far
+    events: list[Event] = field(default_factory=list)
+    written: dict[str, Written] = field(default_factory=dict)  # after -> the step written
+    kinds: dict[str, str] = field(default_factory=dict)  # plan kinds written by the model
+    discarded: int = 0
+    minis: int = 0
+    last_used: float = field(default_factory=time.monotonic)
+
+    def ids(self) -> list[str]:
+        return [s.id for s in self.steps]
+
+    def plan_after(self, after: str) -> PlanItem | None:
+        assert self.header is not None
+        ids = [p.id for p in self.header.plan]
+        i = ids.index(after) if after in ids else -1
+        return self.header.plan[i + 1] if 0 <= i < len(ids) - 1 else None
+
+    def set_mode(self, mode: FilMode) -> None:
+        """`expose`: the remaining steps become `explain`; `interactif`: their kind back."""
+        self.mode = mode
+        if self.header is None:
+            return
+        done = set(self.ids())
+        plan = []
+        for p in self.header.plan:
+            kind = p.kind
+            if p.id not in done:
+                kind = "explain" if mode == "expose" else self.kinds.get(p.id, p.kind)
+            plan.append(p.model_copy(update={"kind": kind}))
+        self.header = self.header.model_copy(update={"plan": plan})
+
+
+@dataclass
+class FilGenerator:
+    spec: ModelSpec
+    fallback: ModelSpec | None = None
+    llm_for: LLMFor = _llm_for_real
+    journal: Journal = field(default_factory=MemoryJournal)
+    max_repairs: int = 2
+    system: str = ""
+    priority: Priority = Priority.LESSON
+    records: list[CallRecord] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        self.system = self.system or system_prompt()
+
+    # --- journal ----------------------------------------------------------------------------
+
+    async def _log(
+        self,
+        session: FilSession,
+        spec: ModelSpec,
+        label: str,
+        step: str,
+        response: LLMResponse | None,
+        outcome: str,
+        errors: list[Problem] = (),
+        fixes: int = 0,
+        reason: str = "",
+    ) -> None:
+        usage = response.usage if response else Usage()
+        record = CallRecord(
+            lesson=session.id,
+            role="scenario" if spec is self.spec else "escalade",
+            model=spec.name,
+            model_id=spec.id,
+            attempt=label,
+            step=step,
+            input_tokens=usage.input_tokens,
+            cache_read_tokens=usage.cache_read_tokens,
+            cache_write_tokens=usage.cache_write_tokens,
+            output_tokens=usage.output_tokens,
+            thinking_tokens=usage.thinking_tokens,
+            cost_usd=round(cost(spec, usage), 6),
+            ttft_s=round(response.ttft_s, 3) if response else 0.0,
+            total_s=round(response.total_s, 3) if response else 0.0,
+            outcome=outcome,
+            fixes=fixes,
+            errors=len(errors),
+            error_types=",".join(sorted({e.type for e in errors})),
+            escalation_reason=reason,
+        )
+        self.records.append(record)
+        await self.journal.add(record)
+
+    def _request(self, spec: ModelSpec, messages: list[LLMMessage], forced: bool = True):
+        """The request; with the forced format of the model (not for the start: the header is
+        not in the forced schema, the validator checks it)."""
+        req = request_for(spec, self.system, messages)
+        if spec.forced and forced:
+            req = replace(req, schema=answer_schema())
+        return req
+
+    # --- one step: validation, repairs, fallback model ---------------------------------------
+
+    @staticmethod
+    def _parse(text: str, forced: bool) -> tuple[Any, list[dict] | None]:
+        answer = extract_json(text)
+        if forced:
+            answer = decode(answer)
+        if isinstance(answer, dict) and isinstance(answer.get("steps"), list) and answer["steps"]:
+            return answer["steps"][0], answer.get("plan")
+        if isinstance(answer, dict) and "step" in answer:
+            return answer["step"], answer.get("plan")
+        if isinstance(answer, dict) and "beats" in answer:
+            return answer, None
+        raise ExtractError("no step in the answer")
+
+    def _with_plan(self, session: FilSession, plan: Any, expect: str) -> tuple[Header, str]:
+        """The header with the plan sent back by the model (steps written unchanged)."""
+        assert session.header is not None
+        if plan is None:
+            return session.header, ""
+        try:
+            items = [PlanItem.model_validate(p) for p in plan]
+        except Exception:  # noqa: BLE001
+            return session.header, "unreadable plan"
+        done = session.ids()
+        if [p.id for p in items[: len(done)]] != done:
+            return session.header, "the plan changes steps already written"
+        if len(items) <= len(done) or items[len(done)].id != expect:
+            return session.header, f"the plan must go on with step {expect!r}"
+        if session.mode == "expose":
+            items = [p if p.id in done else p.model_copy(update={"kind": "explain"}) for p in items]
+        return session.header.model_copy(update={"plan": items}), ""
+
+    async def _write(
+        self,
+        session: FilSession,
+        messages: list[LLMMessage],
+        expect: str,
+        label: str,
+        first: tuple[Any, list | None, Any] | None = None,
+    ) -> tuple[Step, Header, str]:
+        """The step `expect` (validated), the header to use with it, the answer text.
+        `first`: an answer already read (start: from the stream)."""
+        last_errors: list[Problem] = []
+        for spec in [self.spec, self.fallback] if self.fallback else [self.spec]:
+            if spec is None:
+                continue
+            llm: LimitedLLM = self.llm_for(spec)
+            convo = list(messages)
+            for attempt in range(self.max_repairs + 1):
+                name = label if attempt == 0 else f"{expect}:reprise_{attempt}"
+                if spec is not self.spec and attempt == 0:
+                    name = f"{expect}:escalade"
+                response = None
+                if first is not None and spec is self.spec and attempt == 0:
+                    raw, plan, response = first
+                    text = response.text if response else compact({"step": raw})
+                else:
+                    try:
+                        response = await llm.complete(self._request(spec, convo))
+                    except ProviderError as err:
+                        await self._log(
+                            session, spec, name, expect, None, "erreur", reason=str(err)
+                        )
+                        break
+                    text = response.text
+                    try:
+                        raw, plan = self._parse(text, spec.forced)
+                    except (ExtractError, ValueError) as err:
+                        last_errors = [Problem("schema", expect, "", (), f"unreadable: {err}")]
+                        await self._log(
+                            session, spec, name, expect, response, "illisible", last_errors
+                        )
+                        convo += [
+                            LLMMessage("assistant", text or "{}"),
+                            LLMMessage("user", fil_repair_message(last_errors, expect)),
+                        ]
+                        continue
+                header, plan_error = self._with_plan(session, plan, expect)
+                errors: list[Problem] = []
+                if plan_error:
+                    errors = [Problem("schema", expect, "", (), plan_error)]
+                elif not isinstance(raw, dict) or raw.get("id") != expect:
+                    errors = [
+                        Problem("schema", expect, "", (), f"the step must have id {expect!r}")
+                    ]
+                else:
+                    report = validate_step(raw, header, session.steps)
+                    if report.ok:
+                        await self._log(
+                            session, spec, name, expect, response, "valide", fixes=len(report.fixes)
+                        )
+                        return report.step, header, text
+                    errors = report.errors
+                last_errors = errors
+                await self._log(session, spec, name, expect, response, "invalide", errors)
+                convo += [
+                    LLMMessage("assistant", text),
+                    LLMMessage("user", fil_repair_message(errors, expect)),
+                ]
+        raise FilError(f"step {expect}: refused after the repairs ({len(last_errors)} error(s))")
+
+    # --- start ------------------------------------------------------------------------------
+
+    async def start(self, session: FilSession) -> AsyncIterator[dict]:
+        """Header + step 1 (streamed). Events: wait, header, step, end."""
+        t0 = time.monotonic()
+        user = LLMMessage("user", fil_start_message(session.request, session.mode))
+        llm = self.llm_for(self.spec)
+        parts: asyncio.Queue = asyncio.Queue()
+        on_wait = lambda position: parts.put_nowait(("wait", position))  # noqa: E731
+
+        async def produce() -> None:
+            splitter = StreamSplitter()
+            try:
+                async for item in llm.stream(self._request(self.spec, [user], forced=False)):
+                    if isinstance(item, LLMResponse):
+                        await parts.put(("final", item))
+                    else:
+                        for part in splitter.feed(item):
+                            await parts.put(part)
+            except ProviderError as err:
+                await parts.put(("error", err))
+            finally:
+                await parts.put(("done", None))
+
+        with call_context(priority=self.priority, on_wait=on_wait):
+            producer = asyncio.create_task(produce())
+        raw_step: Any = None
+        final: LLMResponse | None = None
+        reason = ""
+        try:
+            while True:
+                kind, value = await parts.get()
+                if kind == "wait":
+                    yield {"type": "wait", "position": value}
+                elif kind == "done":
+                    break
+                elif kind == "final":
+                    final = value
+                elif kind == "error":
+                    reason = f"{self.spec.name}: erreur du fournisseur ({value})"
+                elif kind == "header" and session.header is None:
+                    try:
+                        session.header = validate_header(value)
+                    except ScenarioInvalid as err:
+                        reason = f"{self.spec.name}: en-tête invalide ({len(err.issues)} erreur(s))"
+                        continue
+                    session.kinds = {p.id: p.kind for p in session.header.plan}
+                    session.set_mode(session.mode)
+                    yield {"type": "header", "header": _dump(session.header)}
+                elif kind in ("step", "bad") and raw_step is None and session.header is not None:
+                    raw_step = value if kind == "step" else {}
+        finally:
+            if not producer.done():
+                producer.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await producer
+        if session.header is None:
+            await self._log(session, self.spec, "debut", "", final, "invalide", reason=reason)
+            yield {
+                "type": "end",
+                "status": "echec",
+                "lesson": session.id,
+                "reason": reason or "no header",
+            }
+            return
+        expect = session.header.plan[0].id
+        text = final.text if final else ""
+        if raw_step is None:  # header alone: step 1 is asked like a repair
+            raw_step = {}
+        # the start conversation: the step is checked as the first answer of _write
+        start_text = compact({"header": _dump(session.header), "steps": [raw_step]})
+        retry = [user, LLMMessage("assistant", start_text)]
+        try:
+            step, header, _ = await self._write(
+                session, retry, expect, "debut", first=(raw_step, None, final)
+            )
+        except FilError as err:
+            yield {"type": "end", "status": "echec", "lesson": session.id, "reason": str(err)}
+            return
+        session.header = header
+        session.steps.append(step)
+        session.turns = [
+            user,
+            LLMMessage("assistant", compact({"header": _dump(header), "steps": [_dump(step)]})),
+        ]
+        _ = text
+        yield {"type": "step", "step": _dump(step), "plan": [_dump(p) for p in header.plan]}
+        yield {
+            "type": "end",
+            "status": "valide",
+            "lesson": session.id,
+            "first_step_s": round(time.monotonic() - t0, 3),
+        }
+
+    # --- next step (one step ahead) ---------------------------------------------------------
+
+    def _commit(self, session: FilSession, after: str) -> None:
+        """`after` is now playing: its prepared step (written after the last committed one)
+        joins the conversation."""
+        if not session.steps or after in session.ids():
+            return
+        last = session.steps[-1].id
+        written = session.written.get(last)
+        if written is None or not written.task.done() or written.task.exception():
+            raise FilRequestError(f"step {after!r} was not written")
+        step, header, user, text = written.task.result()
+        if step.id != after:
+            raise FilRequestError(f"step {after!r} was not written")
+        session.header = header
+        session.steps.append(step)
+        session.turns += [user, LLMMessage("assistant", text)]
+        session.written.pop(last, None)
+
+    async def _next(self, session: FilSession, after: str, user: LLMMessage, expect: str):
+        step, header, text = await self._write(session, [*session.turns, user], expect, "suite")
+        return (
+            step,
+            header,
+            user,
+            compact(
+                {"step": _dump(step)}
+                | (
+                    {"plan": [_dump(p) for p in header.plan]}
+                    if header is not session.header
+                    else {}
+                )
+            ),
+        )
+
+    async def next_step(
+        self, session: FilSession, after: str, events: list[Event], mode: FilMode | None = None
+    ) -> dict:
+        """The step after `after`: the prepared one, or written now (again when the student's
+        events changed the game). `{"type": "end"}` after the last step of the plan."""
+        session.last_used = time.monotonic()
+        if session.header is None:
+            raise FilRequestError("lesson not started")
+        self._commit(session, after)
+        if session.steps[-1].id != after:
+            raise FilRequestError(f"{after!r} is not the step being played")
+        session.events = list(events)
+        if mode and mode != session.mode:
+            session.set_mode(mode)
+        nxt = session.plan_after(after)
+        if nxt is None:
+            return {"type": "end"}
+        signature = (session.mode, matters(events))
+        old = session.written.get(after)
+        rewritten = False
+        if old is not None and old.signature != signature:
+            old.task.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await old.task
+            session.written.pop(after)
+            session.discarded += 1
+            rewritten = True
+            old = None
+        if old is None:
+            user = LLMMessage("user", fil_next_message(session, after, nxt.id))
+            task = asyncio.create_task(self._next(session, after, user, nxt.id))
+            session.written[after] = Written(signature, task)
+            old = session.written[after]
+        try:
+            step, header, _, _ = await asyncio.shield(old.task)
+        except FilError as err:
+            session.written.pop(after, None)
+            return {"type": "error", "reason": str(err)}
+        return {
+            "type": "step",
+            "step": _dump(step),
+            "plan": [_dump(p) for p in header.plan],
+            "rewritten": rewritten,
+            "discarded": session.discarded,
+        }
+
+    # --- the student's question: a mini-step -----------------------------------------------
+
+    async def ask(self, session: FilSession, after: str, text: str, events: list[Event]) -> dict:
+        session.last_used = time.monotonic()
+        if session.header is None:
+            raise FilRequestError("lesson not started")
+        self._commit(session, after)
+        if session.steps[-1].id != after:
+            raise FilRequestError(f"{after!r} is not the step being played")
+        session.events = [*events, Event(after, "question", text)]
+        old = session.written.pop(after, None)
+        if old is not None:  # the step prepared after `after` comes after the mini-step now
+            old.task.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await old.task
+            session.discarded += 1
+        session.minis += 1
+        mini = f"q{session.minis}"
+        while any(p.id == mini for p in session.header.plan):
+            session.minis += 1
+            mini = f"q{session.minis}"
+        plan = list(session.header.plan)
+        at = [p.id for p in plan].index(after) + 1
+        plan.insert(at, PlanItem(id=mini, title="Ta question", kind="explain", dur=MINI_DUR))
+        before = session.header
+        session.header = before.model_copy(update={"plan": plan})
+        user = LLMMessage("user", fil_ask_message(session, after, mini, text))
+        try:
+            step, header, answer = await self._write(
+                session, [*session.turns, user], mini, "question"
+            )
+        except FilError as err:
+            session.header = before
+            return {"type": "error", "reason": str(err)}
+        session.header = header
+        session.steps.append(step)
+        session.turns += [user, LLMMessage("assistant", answer)]
+        return {"type": "step", "step": _dump(step), "plan": [_dump(p) for p in header.plan]}
+
+    def summary(self, session: FilSession) -> dict:
+        return {
+            "lesson": session.id,
+            "steps": len(session.steps),
+            "discarded": session.discarded,
+            "cost_usd": round(sum(r.cost_usd for r in self.records), 6),
+            "calls": len(self.records),
+        }
+
+
+def event_of(raw: dict) -> Event:
+    return Event(
+        step=str(raw.get("step", ""))[:40],
+        kind=raw.get("kind", "reponse"),
+        text=str(raw.get("text", ""))[:1000],
+        correct=raw.get("correct"),
+    )
+
+
+def describe(events: list[Event]) -> str:
+    """What the student did, one line per step, for the next call (texts are data)."""
+    by_step: dict[str, list[str]] = {}
+    hints: dict[str, int] = {}
+    for e in events:
+        said = json.dumps(e.text, ensure_ascii=False)
+        if e.kind == "indice":
+            hints[e.step] = hints.get(e.step, 0) + 1
+            line = f"indice {hints[e.step]} vu"
+        elif e.kind == "reponse":
+            verdict = {True: "juste", False: "fausse", None: "non jugée"}[e.correct]
+            line = f"réponse {said} ({verdict})"
+        elif e.kind == "ne_sais_pas":
+            line = "« Je ne sais pas »"
+        elif e.kind == "solution":
+            line = "solution montrée"
+        else:
+            line = f"question posée : {said}"
+        by_step.setdefault(e.step, []).append(line)
+    return "\n".join(f"- {s} : " + " ; ".join(ls) for s, ls in by_step.items())

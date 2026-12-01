@@ -16,6 +16,7 @@ provider = "anthropic"
 id = "claude-haiku-5-5"
 effort = "low"            # decided in the chat: Haiku 5.5 with low effort (adaptive thinking)
 max_tokens = 32000
+format_force = true       # S08k: lesson « au fil », answer schema forced (structured outputs)
 prices = { input = 0.10, cache_read = 0.01, cache_write = 0.125, output = 0.50 }
 long_above = 100000
 long_prices = { input = 0.50, cache_read = 0.05, cache_write = 0.625, output = 2.50 }
