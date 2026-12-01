@@ -33,7 +33,9 @@ interface Press {
 
 export function usePanGestures(frame: RefObject<HTMLElement | null>, camera: Camera | undefined): void {
   const cam = useRef(camera);
-  cam.current = camera;
+  useEffect(() => {
+    cam.current = camera;
+  });
   const on = !!camera;
 
   useEffect(() => {

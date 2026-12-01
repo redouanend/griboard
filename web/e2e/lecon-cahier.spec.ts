@@ -1,4 +1,4 @@
-﻿// Lesson in "cahier" layout (S08e) on /lecon/cone-cahier: the camera follows the notebook, the
+// Lesson in "cahier" layout (S08e) on /lecon/cone-cahier: the camera follows the notebook, the
 // student moves the notebook like a map (S08j: drag, wheel, zoom, keys, fingers) and returns
 // ("Suivez-moi"), the plan ticks itself, the struck text, the
 // frame of a block on hover, "Je ne sais pas", pause and resume, a beat and a figure generated

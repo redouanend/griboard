@@ -23,6 +23,9 @@ export interface LiveState {
   reason: string;
 }
 
+/** Events of the stream, and `retry` (S08j « Réessayer la suite »: a new stream goes on). */
+export type LiveAction = LiveEvent | { type: "retry" };
+
 export const LIVE_START: LiveState = { header: null, steps: [], position: null, done: false, status: "", reason: "" };
 
 /** Cuts a buffer of server-sent events into the JSON of complete events and the rest. */
@@ -48,8 +51,10 @@ export function parseSse(buffer: string): { events: LiveEvent[]; rest: string } 
   return { events, rest };
 }
 
-export function liveReducer(state: LiveState, ev: LiveEvent): LiveState {
+export function liveReducer(state: LiveState, ev: LiveAction): LiveState {
   switch (ev.type) {
+    case "retry":
+      return { ...state, done: false, status: "", reason: "", position: null };
     case "wait":
       return { ...state, position: ev.position };
     case "header":
@@ -72,11 +77,31 @@ export function partialScenario(state: LiveState): Scenario | null {
   return { header: state.header, steps: state.steps } as Scenario;
 }
 
+/** Steps of the plan not received (a lesson that stopped early, S08j). */
+export function missingSteps(state: LiveState): string[] {
+  if (!state.header) return [];
+  const got = new Set(state.steps.map((s) => s.id));
+  return state.header.plan.map((p) => p.id).filter((id) => !got.has(id));
+}
+
+/** The lesson stopped before its end: it ended (not `valide`, or steps missing) with at least
+ * one step received; the student may « Réessayer la suite » or « Terminer la leçon ». */
+export function stoppedEarly(state: LiveState): boolean {
+  return state.done && state.steps.length > 0 && state.reason !== "busy" && missingSteps(state).length > 0;
+}
+
 export interface LiveRequest {
   statement: string;
   mode: "exercise" | "notion" | "exam";
   level: string;
   stops: "guide" | "explique";
+}
+
+/** The query of `/lecon/nouvelle` for a request (the form, S08j). */
+export function liveQuery(req: LiveRequest): string {
+  const q = new URLSearchParams({ enonce: req.statement.trim(), mode: req.mode, niveau: req.level.trim() || "lycée" });
+  if (req.mode === "exercise") q.set("arrets", req.stops);
+  return q.toString();
 }
 
 const MODES = ["exercise", "notion", "exam"] as const;

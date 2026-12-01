@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { failureText, LIVE_START, liveReducer, liveRequest, parseSse, partialScenario, readEvents, type LiveEvent, type LiveState } from "./live";
+import { failureText, LIVE_START, liveQuery, liveReducer, liveRequest, missingSteps, parseSse, partialScenario, readEvents, stoppedEarly, type LiveEvent, type LiveState } from "./live";
 
 const sse = (ev: object) => `event: x\ndata: ${JSON.stringify(ev)}\n\n`;
 const header = { version: 1, lang: "fr", layout: "cahier", title: "T", mode: "exercise", plan: [{ id: "s1" }, { id: "s2" }] };
@@ -76,4 +76,32 @@ describe("readEvents", () => {
 it("failure texts", () => {
   expect(failureText("busy")).toMatch(/déjà en cours/);
   expect(failureText("x")).toMatch(/n'a pas réussi/);
+});
+
+describe("a lesson stopped early (S08j)", () => {
+  const header = { title: "T", plan: [{ id: "s1" }, { id: "s2" }, { id: "s3" }] } as unknown as LiveState["header"];
+  const step = (id: string) => ({ id }) as unknown as LiveState["steps"][number];
+  const base: LiveState = { ...LIVE_START, header, steps: [step("s1")] };
+
+  it("knows the missing steps and when to offer to go on", () => {
+    expect(missingSteps(base)).toEqual(["s2", "s3"]);
+    expect(stoppedEarly(base)).toBe(false); // still being written
+    const ended = liveReducer(base, { type: "end", status: "partiel", reason: "stream" });
+    expect(stoppedEarly(ended)).toBe(true);
+    expect(stoppedEarly({ ...ended, steps: [] })).toBe(false); // nothing to show: an error page
+    expect(stoppedEarly({ ...ended, steps: ["s1", "s2", "s3"].map(step) })).toBe(false);
+    // « Réessayer la suite »: a new stream goes on, the steps received stay
+    const again = liveReducer(ended, { type: "retry" });
+    expect(again.done).toBe(false);
+    expect(again.status).toBe("");
+    expect(again.steps).toHaveLength(1);
+  });
+
+  it("builds the query of the form", () => {
+    const q = new URLSearchParams(liveQuery({ statement: " Un cône ", mode: "exercise", level: "L1", stops: "guide" }));
+    expect(liveRequest(q)).toEqual({ statement: "Un cône", mode: "exercise", level: "L1", stops: "guide" });
+    const n = new URLSearchParams(liveQuery({ statement: "La dérivée", mode: "notion", level: " ", stops: "guide" }));
+    expect(n.get("arrets")).toBeNull(); // stops: « Mon exercice » only
+    expect(n.get("niveau")).toBe("lycée");
+  });
 });

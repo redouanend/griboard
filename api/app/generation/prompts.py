@@ -132,6 +132,20 @@ def repair_message(errors: list[Problem], steps: list[str], header: bool = False
     return text
 
 
+CONTINUE = (
+    "Le flux s'est arrêté après l'étape {last}. Écris la suite de la leçon : les étapes "
+    "{missing}, dans l'ordre du plan, qui continuent exactement les étapes déjà écrites "
+    "({done}) : mêmes éléments, mêmes variables, mêmes figures.\n"
+    'Rends le JSON {{"header": …, "steps": […]}} : l\'en-tête recopié tel quel, puis seulement '
+    "ces étapes, entières. Ne réécris pas les étapes déjà écrites. Pas de texte autour."
+)
+
+
+def continue_message(done: list[str], missing: list[str]) -> str:
+    """S08j: « Réessayer la suite » after a lesson stopped early: write only the missing steps."""
+    return CONTINUE.format(last=done[-1], missing=", ".join(missing), done=", ".join(done))
+
+
 def unreadable_message(error: str) -> str:
     return UNREADABLE.format(error=error)
 

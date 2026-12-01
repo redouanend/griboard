@@ -31,8 +31,10 @@ export interface LessonScreenProps {
   showFps?: boolean; // ?fps=1
   delay?: Delay | null; // ?retard=… (tests): a beat or a figure generated late
   /** Live generation (S08h, /lecon/nouvelle): the scenario holds the steps received so far;
-   * `done` once the last one is there (the lesson then ends after it). */
-  live?: { done: boolean };
+   * `done` once the last one is there (the lesson then ends after it). S08j: `stopped`, the
+   * lesson stopped before its end: a card offers « Réessayer la suite » / « Terminer la leçon »
+   * when the student reaches the missing part. */
+  live?: { done: boolean; stopped?: boolean; onRetry?: () => void; onFinish?: () => void };
 }
 
 interface LogEntry {
@@ -133,7 +135,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
     return () => window.clearTimeout(id);
   }, [lateFigureDrawn, figureCame, delay]);
   const pendingFigures = useMemo(() => (lateFigure && !figureCame ? new Set([lateFigure]) : undefined), [lateFigure, figureCame]);
-  const visualizing = started && (p.nextMissing || status === "loading" || (lateFigureDrawn && !figureCame));
+  const liveStop = !!live?.stopped && started && status === "loading"; // at the missing part, not before
+  const visualizing = started && !liveStop && (p.nextMissing || status === "loading" || (lateFigureDrawn && !figureCame));
 
   // Camera of the notebook (cahier): follows the view of each beat; the student may scroll.
   // S08f: the move to the next beat and its figures' glides start in the pause before it; the
@@ -513,6 +516,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
             <Subtitle seg={seg} t={pos.t} frameWidth={frameW} lines={compact ? 2 : 1} />
           )}
 
+          {liveStop && (
+            <div className="resume-card live-stop" role="dialog" aria-label="Leçon arrêtée" data-testid="live-stop">
+              <p className="resume-title">Gribou n&apos;a pas pu finir ce tableau.</p>
+              <p>Ce que tu as vu reste là, et rien n&apos;est décompté pour la suite.</p>
+              <div className="resume-actions">
+                <button className="text-btn primary" data-action="retry-live" onClick={() => live?.onRetry?.()}>Réessayer la suite</button>
+                <button className="text-btn" data-action="finish-live" onClick={() => live?.onFinish?.()}>Terminer la leçon</button>
+              </div>
+            </div>
+          )}
           {!started && resume && (
             <div className="resume-card" role="dialog" aria-label="Leçon en pause">
               <p className="resume-title">Leçon en pause</p>
