@@ -1,6 +1,7 @@
 # État du dépôt
 
-_Dernière mise à jour : 01/12/2026, **S08, S08b et S08c faits** (duo architecte / exécutant, sans dépense). Prochaine étape : **mesure payée du duo** sur 8 énoncés par Redouane (`docs/GENERATION.md`), puis notation à l'aveugle dans le chat._
+_Dernière mise à jour : 01/12/2026, **bloc D2 décidé** : tableau-cahier infini (blocs rangés par le code, caméra qui suit, figures à repère local affichées d'un coup) pour que Haiku suffise et que le coût baisse ; fonctions reprises d'ahaboard. Prochaines sessions : **S08d** (format cahier, API), **S08e** (lecteur cahier), puis prompt v5 dans le chat et **S08f** (mesure de Haiku). Duo architecte / exécutant mis de côté (moins bon et plus cher que Sonnet seul)._
+
 
 
 
