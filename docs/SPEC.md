@@ -10,6 +10,8 @@ Un tuteur IA qui explique au tableau, à voix haute, et qui s'arrête pour faire
 
 En arrivant : un sélecteur à trois modes (**Mon exercice** choisi par défaut, **Une notion**, **Mon examen**) ; le grand titre manuscrit, la phrase d'accroche et l'exemple du champ changent selon le mode. Un grand champ accepte photo, PDF, slides PowerPoint, Word, texte, lien d'une page web ou d'une vidéo YouTube, avec l'interrupteur Voix et son coût (1 ou 2 crédits par minute). En dessous : des idées en post-it et « comment ça marche » en 3 étapes. Il peut écrire ou parler au micro à tout moment.
 
+**Pendant la leçon (bloc D2, 01/12/2026)** : un **tableau-cahier** qui s'allonge vers le bas, texte à gauche, figures à droite ; la caméra suit ce qui s'écrit et zoome sur une figure expliquée ; l'élève peut remonter puis revenir avec « Suivez-moi ». Dans la barre du haut : **plan de résolution** (« ☰ Plan n/N ») qui se coche à chaque étape finie. Au survol d'un bloc, un cadre pointillé l'entoure (puis la barre « Expliquer ça / Plus simple / Exemple », S13). Sous chaque QCM : « Je ne sais pas » (indice, puis solution, sans compter d'erreur). En revenant sur une leçon commencée : « Leçon en pause — Prêt à reprendre ? ». Jamais d'écran figé : la voix commence pendant la génération, pastille « Visualisation… » si la suite n'est pas prête, « Je le dessine pour toi… » à la place d'une figure qui arrive. Prévus : modes **Interactif / Exposé** et **main levée** pour interrompre (S12), tuteurs à personnalité avec aperçu de voix (S11).
+
 Parcours (maquettes du canevas « Griboard — accueil », https://claude.ai/artifact/KLUM7AmF4aEzgs5p1eEsS8) : accueil → **tableau prêt** (carte cliquable avec aperçu, durée, crédits estimés, étapes prêtes ou en préparation, choix Guide-moi / Explique-moi) → **leçon en pleine page** → **Mes tableaux** (« Reprendre où tu t'es arrêté », recherche, filtres par mode, cartes Revoir / Fiches / Exporter).
 
 **Compte demandé au dernier moment.** Tout se fait sans compte jusqu'au clic sur « Lancer ». Là, une fenêtre par-dessus la page : « Continuer avec Google » ou e-mail + mot de passe. Ce qui a été envoyé est rattaché au nouveau compte, puis la leçon démarre. Rien n'est envoyé à un modèle avant la création du compte. 10 minutes gratuites, une fois par personne. Fichiers d'un visiteur sans compte effacés au bout de 24 h.
@@ -34,8 +36,8 @@ Chaque étape `question` fige le tableau : bonne réponse → on avance ; erreur
 
 Le modèle n'écrit jamais de dessin directement : il écrit un **scénario** JSON, que le site contrôle puis joue dans le navigateur.
 
-1. **Scénario.** Une suite d'étapes. Chaque étape : ce qui se dessine (texte au feutre, formule, flèche, encadré, repère, courbe, schéma, formes libres), la phrase dite à voix haute, et le type `explique` ou `question` (avec réponse attendue et indice). Le site vérifie avant de jouer : tout tient dans le tableau, rien ne se chevauche, formules valides, calculs refaits en code. Un scénario refusé repart au modèle avec la liste de ses erreurs.
-2. **Dessin.** Tracé comme à la main (SVG animé, trait de feutre), à la vitesse de la voix ; formules en MathJax. Pas de vidéo : net à toutes les tailles, léger.
+1. **Scénario.** Une suite d'étapes. En mode **cahier** (par défaut à partir du prompt v5), le modèle écrit des **blocs dans l'ordre** (textes, formules, tableaux, figures) et **le code les range** : plus de coordonnées au pixel hors des figures, chaque figure a son propre repère local. Les anciens scénarios en pages fixes 1600 × 900 restent jouables. Chaque étape : ce qui se dessine (texte au feutre, formule, flèche, encadré, repère, courbe, schéma, formes libres), la phrase dite à voix haute, et le type `explique` ou `question` (avec réponse attendue et indice). Le site vérifie avant de jouer : tout tient dans le tableau, rien ne se chevauche, formules valides, calculs refaits en code. Un scénario refusé repart au modèle avec la liste de ses erreurs.
+2. **Dessin.** Texte tracé comme à la main (SVG animé, trait de feutre), à la vitesse de la voix ; formules en MathJax ; **figures affichées d'un coup** (fondu), au trait fait main, animées seulement quand ça sert. Pas d'images produites par un modèle d'image (≈ 100 fois le prix d'une figure SVG, non vérifiables), sauf peut-être plus tard dans la bibliothèque. Pas de vidéo : net à toutes les tailles, léger.
    - **Rendu libre et coloré** : pas de bibliothèque de composants figés ; le modèle dessine librement en SVG. Quatre moteurs spécialisés prennent le relais : molécules 2D/3D (chimie), simulations (physique), graphes interactifs (maths), exécution de code pas à pas (info/IA).
    - **Niveau visé : des scènes vivantes.** Références : un cône qui se remplit d'eau pendant que la courbe h(t) se trace à côté ; un camion qui traverse un pont pendant que le diagramme du moment fléchissant se construit dessous. Il faut :
      - **des variables animées reliées** : le scénario déclare une variable (temps, position) et ses équations ; niveau d'eau, point sur la courbe et valeurs affichées (h = 6,1 ft, R1, R2) en découlent et bougent ensemble ; équations évaluées en code, donc chiffres justes ;
@@ -53,12 +55,12 @@ Le modèle n'écrit jamais de dessin directement : il écrit un **scénario** JS
 | Lire la photo / le PDF d'un exercice | Claude Sonnet (vision) | énoncé exact, formules comprises |
 | Lire les cours PDF de Mon examen | Claude Sonnet + prompt caching | documents longs relus sans les repayer |
 | Cadrer la demande | Claude Haiku | rapide, peu cher |
-| Écrire le scénario | Claude Sonnet | exactitude et pédagogie |
+| Écrire le scénario | Claude Haiku visé, Claude Sonnet en secours (choix après la mesure S08f) | le format cahier doit suffire à Haiku ; Sonnet en effort moyen reste la référence de qualité |
 | Échanges pendant la leçon | Claude Haiku | 1 à 2 s par tour |
 | « Explique-moi autrement » | Claude Sonnet | autre angle |
 | Recalculer les réponses chiffrées | code (SymPy) | ne se trompe pas |
 | Quiz et cartes mémo | Claude Haiku | à partir du scénario validé |
-| Voix du tuteur | Gemini TTS | FR et EN naturels |
+| Voix du tuteur | Gemini TTS ou une voix moins chère (choix en S11) | FR et EN naturels ; la voix est le premier poste de coût |
 | Micro | reconnaissance du navigateur, API en secours | gratuit |
 
 ## Langues
@@ -66,6 +68,8 @@ Le modèle n'écrit jamais de dessin directement : il écrit un **scénario** JS
 FR et EN dès le lancement ; changement possible en cours de leçon. En français, les termes techniques que le domaine emploie en anglais restent en anglais (« le gradient descent », « tes features »), avec un mot d'explication la première fois. Liste de termes par domaine, enrichie au fil des retours. La voix prononce ces mots à l'anglaise (à tester tôt).
 
 ## Coûts et crédits
+
+> **En révision (bloc D2, 01/12/2026).** Objectif : la même offre qu'ahaboard (≈ 8 h par semaine, usage raisonnable) **moins chère qu'eux** (12,99 €/sem., 68,99 €/trim., 145,99 €/an). Montants et forme (heures par semaine ou crédits) fixés après la mesure de Haiku en cahier (S08f) et le test des voix (S11). Repères du 01/12/2026 : génération ≈ 0,003 $/min visée avec Haiku (≈ 0,03 $/min avec Sonnet) ; voix Gemini ≈ 0,011 $/min si elle parle 40 % du temps, ≈ 0,02 $/min à 75–80 % comme ahaboard. Un élève qui utilise 100 % de son temps à 9,99 € reste rentable avec Haiku et une voix bon marché (≈ +1,90 € sans TVA, ≈ +0,55 € avec TVA), pas avec la voix Gemini. La suite de cette section est l'ancienne proposition (29/11/2026).
 
 **À mesurer en S15.** Leviers : Haiku pour les échanges, voix du navigateur pour les relances, réutilisation d'une leçon déjà faite (surtout Une notion ; Mon exercice si énoncé identique ; jamais Mon examen).
 
