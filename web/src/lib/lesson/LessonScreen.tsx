@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 
 import { Board, type Theme } from "@/lib/board/Board";
-import { cameraTargets, useCamera, VIEW_H, VIEW_W } from "@/lib/board/camera";
+import { cameraAt, cameraShots, figureGlides, figureShifts, placeOf, useCamera, VIEW_H, VIEW_W } from "@/lib/board/camera";
 import { DEFAULT_FONT, FONTS } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import { SPEEDS } from "@/lib/board/speeds";
@@ -96,6 +96,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay }: Less
   useEffect(() => {
     (window as unknown as { __cahier?: unknown }).__cahier = {
       full: (on: boolean) => setFullNotebook(on), // tests: the whole notebook, full height
+      camera: () => prepared.layout?.cahier?.camera ?? [], // tests: views, blocks and figures
     };
     (window as unknown as { __player?: unknown }).__player = {
       speed: (v: number) => setSpeed(v), // tests only
@@ -105,7 +106,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay }: Less
       motions: () => control.current?.motions() ?? [],
       play: () => control.current?.play(),
     };
-  }, [setSpeed]);
+  }, [setSpeed, prepared.layout]);
   const [started, setStarted] = useState(false);
   useEffect(() => {
     if (!started || delay?.kind !== "temps") return;
@@ -125,8 +126,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay }: Less
   const visualizing = started && (p.nextMissing || status === "loading" || (lateFigureDrawn && !figureCame));
 
   // Camera of the notebook (cahier): follows the view of each beat; the student may scroll.
-  const targets = useMemo(() => (cahier ? cameraTargets(lesson, cahier) : []), [cahier, lesson]);
-  const camera = useCamera(targets[pos.seg] ?? [0, 0, VIEW_W, VIEW_H], cahier?.height ?? VIEW_H, reduced);
+  // S08f: the move to the next beat and its figures' glides start in the pause before it; the
+  // last beat of a section ends on a step back over it.
+  const shots = useMemo(() => (cahier ? cameraShots(lesson, cahier) : []), [cahier, lesson]);
+  const glides = useMemo(() => (cahier && prepared.layout ? figureGlides(lesson, prepared.layout) : new Map()), [cahier, prepared.layout, lesson]);
+  const place = cahier ? placeOf(lesson, shots, pos.seg, pos.t) : pos.seg;
+  const figureDy = useMemo(() => figureShifts(glides, place), [glides, place]);
+  const camTarget = cahier ? cameraAt(lesson, shots, pos.seg, pos.t) : ([0, 0, VIEW_W, VIEW_H] as const);
+  const camera = useCamera(camTarget as [number, number, number, number], cahier?.height ?? VIEW_H, reduced);
   const drag = useRef<{ y: number; id: number } | null>(null);
   const toVirtual = (dy: number) => (dy * camera.view()[2]) / Math.max(1, frameRef.current?.clientWidth ?? 1);
 
@@ -429,7 +436,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay }: Less
           <Board prepared={prepared} state={shownState} theme={theme} font={font} rough={settings.rough}
             openNotes={p.openNotes} onToggleNote={p.toggleNote} onChoice={p.onChoice} choices={p.choices}
             shifts={p.shifts} onShift={p.onShift} probe={p.probe} camera={cahier ? camera : undefined}
-            pendingFigures={pendingFigures} />
+            pendingFigures={pendingFigures} figureDy={cahier ? figureDy : undefined} reduced={reduced} />
 
           {cahier && camera.ratio < 1 && (
             <ScrollBar scroll={camera.scroll} ratio={camera.ratio} height={cahier.height}

@@ -27,15 +27,16 @@ highlighted, pointed at) with the figure that goes with it ("focus"), and the 16
 that shows it above the subtitle band ("view"); a beat that touches nothing keeps the view.
 """
 
-import re
 from typing import Any
 
 from . import expr as ex
+from .follow import beat_labels
 from .layout import (
     ANCHOR_MAX_W,
     ASK_LABEL,
     ASK_PAD,
     BOARD_W,
+    CAHIER_W,
     CHIP_GAP,
     CHIP_PAD,
     FIGURE_COL,
@@ -51,7 +52,9 @@ from .layout import (
     TITLE_TILT,
     Rect,
     camera_view,
+    overview_view,
     place_near,
+    section_view,
     zoom_view,
 )
 from .metrics import (
@@ -65,8 +68,6 @@ from .metrics import (
 )
 from .models import (
     TEXT_TYPES,
-    Animate,
-    Clock,
     Draw,
     Header,
     Highlight,
@@ -89,14 +90,16 @@ NOTE_TITLE = "m"
 NOTE_LINES = "s"
 
 
-def _mentions(text: str, name: str) -> bool:
-    """`name` appears as a whole identifier in `text` (an expression or a JSON dump)."""
-    return re.search(rf"(?<![A-Za-z0-9_]){re.escape(name)}(?![A-Za-z0-9_])", text) is not None
-
-
 def _union(a: Rect, b: Rect) -> Rect:
     x, y = min(a.x, b.x), min(a.y, b.y)
     return Rect(x, y, max(a.right, b.right) - x, max(a.bottom, b.bottom) - y)
+
+
+def _union_all(rects: list[Rect]) -> Rect:
+    out = rects[0]
+    for r in rects[1:]:
+        out = _union(out, r)
+    return out
 
 
 def _rect(r: Rect) -> list[float]:
@@ -243,6 +246,7 @@ class _Resolver:
                     "box": _rect(self.p.figures[d.id]),
                     "large": el.large,
                     "with": el.with_,
+                    **self._glides(d.id),
                 }
             if d.id in self.p.fig_of and d.id in els:
                 els[d.id]["in"] = self.p.fig_of[d.id]
@@ -278,19 +282,32 @@ class _Resolver:
                 kind = e["block"]
             else:
                 continue  # a label placed `near` or `center` outside the figures
-            box = e["unfolded"] if kind == "note" else e["box"]
+            box = e["unfolded"] if kind == "note" else e.get("final", e["box"])
             out.append({"id": d.id, "kind": kind, "box": box})
         return out
 
+    def _glides(self, fid: str) -> dict[str, Any]:
+        """Where a figure glides down to (S08f): [{"step", "beat", "y"}] and its last place."""
+        glides = self.p.glides.get(fid, [])
+        if not glides:
+            return {}
+        labels = beat_labels(self.s)
+        return {
+            "glides": [
+                {"step": self.s.steps[labels[k][0]].id, "beat": labels[k][1], "y": round(y, 2)}
+                for k, y in glides
+            ],
+            "final": _rect(self.p.fig_box(fid, len(labels))),
+        }
+
     # -- cahier camera --
-    def _block(self, el_id: str) -> Rect | None:
-        """Box of the block an element belongs to: its figure, or its own text box."""
+    def _block(self, el_id: str, k: int) -> Rect | None:
+        """Box of the block an element belongs to at beat k: its figure (where it is then), or
+        its own text box."""
         p = self.p
-        fig = p.fig_of.get(el_id)
-        if fig is not None:
-            return p.figures.get(fig)
-        if el_id in p.figures:
-            return p.figures[el_id]
+        fig = p.fig_of.get(el_id, el_id if el_id in p.figures else None)
+        if fig is not None and fig in p.figures:
+            return p.fig_box(fig, k)
         if el_id in p.notes:
             return p.notes[el_id]
         d = p.drawn.get(el_id)
@@ -298,7 +315,7 @@ class _Resolver:
             return None
         return self._box(d)
 
-    def _partner(self, el_id: str, order: int) -> Rect | None:
+    def _partner(self, el_id: str, order: int, k: int) -> Rect | None:
         """The figure that goes with a text block (drawn by then), or the text of a figure."""
         p = self.p
         fig = p.fig_of.get(el_id, el_id if el_id in p.figures else None)
@@ -307,53 +324,33 @@ class _Resolver:
             return p.boxes.get(with_) if with_ else None
         for fid in p.figures:
             if p.drawn[fid].el.with_ == el_id and p.drawn[fid].order <= order:
-                return p.figures[fid]
+                return p.fig_box(fid, k)
         return None
 
-    def _var_figures(self, names: set[str], upto: int) -> set[str]:
-        """Figures (drawn by `upto`) with an element bound to one of these variables, or to a
-        def computed from them (what an animation moves)."""
-        names = set(names)
-        for d in self.header.defs:  # defs in order: a def may use an earlier one
-            if any(_mentions(d.expr, n) for n in names):
-                names.add(d.name)
-        figs = set()
-        for d in self.p.drawn.values():
-            fig = self.p.fig_of.get(d.id)
-            if fig is None or d.order > upto or fig in figs:
-                continue
-            dump = d.el.model_dump_json(exclude_defaults=True)
-            if any(_mentions(dump, n) for n in names):
-                figs.add(fig)
-        return figs
-
     def _camera(self) -> list[dict[str, Any]]:
-        """One view per beat. What is written (drawn, a section, struck) leads; what is only
-        looked at (highlighted, pointed at, animated) leads when nothing is written. A beat
-        that only looks at one figure, or animates it, zooms on it (S08e). A view that already
-        shows the whole focus is kept."""
+        """One view per beat (S08e, S08f). The focus is the block written at that beat with the
+        figures the beat is about (where they are then): a text alone gets a full-width view,
+        kept while it shows the text (the camera does not move while a text is written); a text
+        with figures gets a view of them all, zoomed out down to 0.7 if needed (the text first
+        beyond). A beat that writes no block and is about one figure only (animates it, points
+        at it, draws in it) zooms on it, up to 1.4. The last beat of each section also gives
+        "overview": the step back over the whole section the player shows at its end. "block": the
+        block written (last one), "figures": the figures the beat is about."""
         p = self.p
         touched: dict[tuple[int, str], list[str]] = {}
         for d in sorted(p.drawn.values(), key=lambda d: d.order):
             touched.setdefault((d.step, d.beat), []).append(d.id)
-        labels: list[tuple[int, str, list]] = []
-        for i, step in enumerate(self.s.steps):
-            labels += [(i, f"beats[{b}]", beat.do) for b, beat in enumerate(step.beats)]
-            if step.question is not None:
-                labels.append((i, "question", []))
-                labels += [
-                    (i, f"solution[{b}]", beat.do) for b, beat in enumerate(step.question.solution)
-                ]
+        labels = beat_labels(self.s)
         out = []
         view: Rect | None = None
-        base: Rect | None = None  # last full-width view (a zoom comes back to it)
+        base: Rect | None = None  # last full-width view at zoom 1 (a zoom comes back to it)
         last = -1  # order of the last element drawn so far
-        for i, label, actions in labels:
+        section: Rect | None = None  # what the current section shows so far
+        for k, (i, label, actions) in enumerate(labels):
             drawn = touched.get((i, label), [])
             queue = iter(drawn)  # one drawn element per draw or section, in action order
             written = [] if actions else list(drawn)  # the "À toi" box of a question
             looked: list[str] = []
-            moved: set[str] = set()
             for act in actions:
                 if isinstance(act, Draw | Section):
                     written.append(next(queue, ""))
@@ -361,46 +358,64 @@ class _Resolver:
                     written += act.ids
                 elif isinstance(act, Highlight | PointAt) and act.id in p.drawn:
                     looked.append(act.id)
-                elif isinstance(act, Animate | Clock):
-                    moved.add(act.var)
             written = [x for x in written if x in p.drawn]
             last = max([last] + [p.drawn[x].order for x in written])
-            ids = written or [x for x in looked if x in p.drawn]
-            zoom = None
-            if not written:
-                figs = {p.fig_of.get(x, x if x in p.figures else None) for x in ids}
-                if not ids and moved:
-                    figs = self._var_figures(moved, last)
-                if len(figs) == 1 and None not in figs:
-                    fig = p.figures[figs.pop()]
-                    zoom = zoom_view(fig)
-                    focus = fig
-            if zoom is None:
-                focus = None
-                for el_id in reversed(ids):
-                    block = self._block(el_id)
-                    if block is None:
-                        continue
-                    partner = self._partner(el_id, last)
-                    focus = block if partner is None else _union(block, partner)
-                    break
-                if focus is None:
-                    if view is None:
-                        continue
-                    out.append({**out[-1], "step": self.s.steps[i].id, "beat": label})
-                    continue  # nothing new: the view stays (zoom included)
-                view = base = camera_view(focus, base)
+            figs = [p.fig_box(f, k) for f in p.about[k]]
+            blocks = [x for x in written if x not in p.fig_of]  # blocks of the flow
+            if any(isinstance(a, Section) for a in actions):
+                section = None
+            zoom = False
+            if blocks:
+                el_id = blocks[-1]
+                block = self._block(el_id, k)
+                partner = self._partner(el_id, last, k)
+                wbox = block if partner is None else _union(block, partner)
+                focus = _union_all([wbox] + figs)
+                if figs:
+                    view = overview_view(focus, wbox, view)
+                else:
+                    view = base = camera_view(focus, base)
             else:
-                view = zoom
-            out.append(
-                {
-                    "step": self.s.steps[i].id,
-                    "beat": label,
-                    "focus": _rect(focus),
-                    "view": _rect(view),
-                    **({"zoom": True} if zoom is not None else {}),
-                }
-            )
+                texts = [
+                    b
+                    for x in looked
+                    if x not in p.fig_of and x not in p.figures
+                    for b in [self._block(x, k)]
+                    if b is not None
+                ]
+                if len(figs) == 1 and not texts:
+                    focus = figs[0]
+                    z = zoom_view(focus)
+                    zoom = z is not None
+                    view = z if z is not None else (base := camera_view(focus, base))
+                elif figs:
+                    focus = _union_all(figs + texts)
+                    view = overview_view(focus, focus, view)
+                elif texts:
+                    focus = texts[-1]
+                    view = base = camera_view(focus, base)
+                elif view is None:
+                    continue
+                else:  # nothing new: the view stays (zoom included)
+                    focus = Rect(*out[-1]["focus"])
+            if CAHIER_W / view.w == 1 and view.x == 0:
+                base = view
+            for b in [self._block(x, k) for x in written] + figs:
+                if b is not None:
+                    section = b if section is None else _union(section, b)
+            entry = {
+                "step": self.s.steps[i].id,
+                "beat": label,
+                "focus": _rect(focus),
+                "view": _rect(view),
+                **({"zoom": True} if zoom else {}),
+                **({"block": blocks[-1]} if blocks else {}),
+                **({"figures": list(p.about[k])} if p.about[k] else {}),
+            }
+            out.append(entry)
+            ends = k + 1 == len(labels) or any(isinstance(a, Section) for a in labels[k + 1][2])
+            if section is not None and ends:
+                entry["overview"] = _rect(section_view(section))
         return out
 
     # -- boxes --

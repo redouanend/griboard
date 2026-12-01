@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 01/12/2026, **S08e faite** : lecteur « cahier » (caméra qui suit, défilement et « Suivez-moi », figures d'un coup, barré, plan coché, reprise, « Je ne sais pas », attentes visibles), boîtes des blocs et caméra revue côté API. Prochaines étapes : **prompt v5** (mode cahier) dans le chat, puis **S08f** (mesure de Haiku)._
+_Dernière mise à jour : 01/12/2026, **S08f faite** : figures qui suivent le texte en cours (glissements calculés par l'API, une transition dans le lecteur) et caméra plus vivante (zoom avant 1,4, vue d'ensemble dézoomée 0,7, recul de fin de section, mouvement avant la phrase). Prochaines étapes : **prompt v5** (mode cahier) dans le chat, puis **S08g** (style du cahier et mise en valeur), puis **S08h** (branchement et mesure de Haiku)._
 
 
 
@@ -155,6 +155,20 @@ _Dernière mise à jour : 01/12/2026, **S08e faite** : lecteur « cahier » (cam
   - `/lecon/cone-cahier` jouable ; `recette.spec.ts` : en cahier, captures après la fin du mouvement + `recette-NN-plein.png`.
   - Tests : 439 pytest (7 nouveaux), 201 Vitest (12 nouveaux, `cahier.test.ts`), Playwright `lecon-cahier.spec.ts` 7/7 ; `lecon-cone`, `lecon-pont`, `lecon-exemples` (cone-cahier compris), `lecteur` verts.
 
+- **S08f — Caméra vivante et figure qui suit** (règles : `docs/SCENARIO.md`, « Mode cahier » ; lecteur : `docs/LECTEUR.md`, « Lecteur cahier ») :
+  - API, rangement temps par temps (`validate._place_cahier`, `follow.py`, `CahierFlow.glide`) : figures **concernées** par un temps (dessin `in` ou étiquette, `animate` / `clock` d'une variable qu'elles utilisent, directement ou par un `def`, `point` / `highlight`, texte `with`, texte dont une valeur `{{…}}` utilise leurs variables ; une figure effacée ne l'est plus) ; une figure concernée **glisse** vers le bas, alignée en haut sur le bloc écrit à ce temps, seulement si elle est plus haut que lui et que les deux ne tiennent pas dans une vue (780 px) ; jamais vers le haut ; empilées dans l'ordre de création ; jamais sur une autre figure ; une nouvelle figure sous la plus basse ; `large` sous le bloc écrit. Contrôle géométrique inchangé (repère local), rien ne change pour le modèle.
+  - Sortie : figure `box` (départ), `glides: [{step, beat, y}]`, `final` ; `cahier.blocks` à la place finale ; hauteur du cahier avec les glissements. Caméra par temps : `focus` = bloc écrit + figures concernées, **vue d'ensemble** dézoomée jusqu'à 0,7 (priorité au bloc écrit au-delà), **zoom avant** jusqu'à 1,4 sur une figure seule (animée, pointée, dessinée dedans sans bloc écrit), `overview` (recul 0,9 à 0,7) au dernier temps de chaque section, `block` et `figures` (pour les tests). Une vue qui montre déjà tout est gardée.
+  - `cone-cahier` : le cône descend sous le graphe quand l'horloge tourne (section 2), puis le cône et le graphe rejoignent la conclusion (la valeur qui change et le cône sur la même vue, dézoom 0,73) ; 5 reculs de fin de section ; aucun zoom avant sur cette leçon (chaque animation de `t` touche les deux figures).
+  - Lecteur : `cameraShots` / `cameraAt` / `placeOf` (`camera.ts`) : le mouvement du temps suivant et ses glissements partent dans la pause de fin du temps en cours (0,6 s, jamais avant la fin de ses actions ; dates inchangées) ; recul de fin de section pendant les 1,5 dernières secondes du dernier temps ; mouvements 0,6 à 1,2 s. Figures : une transition CSS du groupe (dessins et étiquettes, `figureDy` dans `Board`), crayon, rendu limité, place réservée et cadre au survol à la place du moment.
+  - Tests : **457 pytest** (18 nouveaux, `tests/test_follow.py` ; test caméra S08e réécrit), **204 Vitest** (3 nouveaux), Playwright `lecon-cahier` 8/8 (nouveau : chaque temps joué de `cone-cahier`, bloc écrit et figures concernées dans la vue, boîtes réelles du DOM), `lecon-cone` 4/4, `lecon-exemples` 12/12. Captures `web/e2e/captures/suit-debut`, `suit-animation`, `suit-conclusion`, `suit-fin-section.png`.
+
+## Reste de S08f
+- Vue d'ensemble : quand le texte et ses figures remplissent presque toute la vue, le bloc écrit est en haut et le texte d'avant est coupé au bord (visible à la conclusion de `cone-cahier`).
+- Zoom avant jamais vu sur `cone-cahier` (les deux figures dépendent de `t`) ; à juger sur des leçons générées avec le prompt v5.
+- Recul de fin de section sur une solution non montrée (réponse juste) : pas de recul pour cette section.
+- En mode pas à pas, la vue et les figures du temps suivant arrivent déjà pendant l'attente de « Suivant » (même étape).
+- Le test Playwright « chaque temps » ne vérifie que les temps joués (solutions vues) et suppose 16:9 (bande du sous-titre 72/900).
+
 ## Reste de S08e
 - Génération progressive pas encore branchée au lecteur : `ready` (nombre de temps prêts) et `pendingFigures` attendent le flux de `/generation/lecon` ; aujourd'hui simulés par l'URL.
 - Plan et reprise seulement en cahier ; reprise gardée dans le navigateur (pas de compte).
@@ -231,8 +245,7 @@ _Dernière mise à jour : 01/12/2026, **S08e faite** : lecteur « cahier » (cam
 - `test_duo.py::test_etapes_shows_the_first_step_sooner_than_bloc` (chronométrage simulé) échoue par moments sur la machine de dev, aussi sur `main` (intermittent) ; à rendre plus tolérant si la CI le voit.
 
 ## Prochaine session
-- **Prompt v5** (mode cahier), dans le chat, à partir de `cone-cahier` et de la section « Mode cahier » (règles de caméra, fiches dans la colonne figures, `in` seulement en cahier).
-- **S08f** : caméra vivante et figure qui suit (retours de Redouane sur `/lecon/cone-cahier` : la figure dont on parle sortait de l'écran ; caméra trop sage par rapport à ahaboard).
+- **Prompt v5** (mode cahier), dans le chat, à partir de `cone-cahier` et de la section « Mode cahier » (fiches dans la colonne figures, `in` seulement en cahier ; la figure qui suit et la caméra ne demandent rien au modèle).
 - **S08g** : style du cahier et mise en valeur (papier clair, Caveat et gras, `circle`, `underline`, `mark`, `box`, `tick`).
 - Puis **S08h** : branchement du lecteur sur le flux de génération et mesure de Haiku avec le prompt v5.
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13) ; `cahier.blocks` et `data-block-bar` attendent les actions sur un élément (S13) ; `ready` / `pendingFigures` attendent le branchement de `/generation/lecon`.
@@ -245,6 +258,7 @@ _Dernière mise à jour : 01/12/2026, **S08e faite** : lecteur « cahier » (cam
 - Le validateur place un texte ancré avec les valeurs « statiques » (départ + `set`) ; le lecteur le déplace ensuite avec son ancre. Si un texte est dessiné pendant qu'une variable bouge, sa boîte prévue part de ces valeurs statiques (pas de cas dans les exemples).
 
 ## À décider
+- **Caméra S08f, à juger à l'œil** sur `/lecon/cone-cahier` : zoom avant au plus **1,4** (`VIEW_ZOOM_MAX`), dézoom au plus **0,7** (`VIEW_ZOOM_OUT`), recul de fin de section **0,9 à 0,7** pendant **1,5 s** (`SECTION_ZOOM`, `STEP_BACK`), anticipation **0,6 s** (`LEAD`), glissement **0,6 s** (`GLIDE_S`).
 - Prompt v1 : exemples en annexe (`cone` + `probas`, ≈ 4 600 jetons) ; palette par rôle proposée (eau #1A77B2, inconnue #8E44AD, secondaire #5D6D7E…) ; « arrêts » `guide` = une question une étape sur deux au moins, `explique` = 2 à 4 questions.
 - Recette : quel mode d'arrêts pour les énoncés « Mon exercice » (le n° 1 a été écrit en `explique`, 3 questions).
 - Écran de leçon (S06) : volume et timbre du bruit de feutre ; taille du sous-titre (≈ 26 px sur 1600) ; durée de la rétraction (0,7 s) ; écran « Lancer la leçon » au départ ; la barre de réponse qui s'ouvre à chaque pause.

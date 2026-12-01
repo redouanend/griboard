@@ -25,6 +25,7 @@ from .check import ScenarioInvalid
 from .check import validate_scenario as check_scenario
 from .check import validate_step as check_step
 from .content import content
+from .follow import Concern, beat_labels
 from .layout import (
     ANCHOR_MAX_W,
     BOARD,
@@ -208,6 +209,8 @@ class _Pass:
         self.flow_ids: set[str] = set()  # blocks laid out by the code (texts, sections)
         self.notes: dict[str, Rect] = {}  # sticky note -> its sheet in the figures column
         self.height = BOARD.h  # notebook height
+        self.glides: dict[str, list[tuple[int, float]]] = {}  # figure -> [(beat index, new y)]
+        self.about: list[list[str]] = []  # per beat (follow.beat_labels): figures it is about
         self.overflow: dict[str, tuple[float, float]] = {}  # figure -> (w, h) its drawings need
         self._place()
 
@@ -330,51 +333,104 @@ class _Pass:
         return BOARD, None
 
     def _place_cahier(self) -> None:
+        """Lay the notebook out beat by beat: the blocks of each beat in order, and the figures
+        the beat is about gliding down next to its first written block when needed (S08f)."""
         flow = CahierFlow()
+        concern = Concern(self.header)
+        self.glides, self.about = {}, []
+        by_beat: dict[tuple[int, str], list[Drawn]] = {}
         for d in sorted(self.drawn.values(), key=lambda d: d.order):
-            el = d.el
-            if getattr(el, "type", "") == "figure":
-                with_box = self.boxes.get(el.with_) if el.with_ else None
-                self.figures[d.id] = flow.figure(el.w, el.h, el.large, with_box)
-                continue
-            if getattr(el, "type", "") == "note":
-                self._place_note(flow, d)
-                continue
-            at = getattr(el, "at", None)
-            fig = getattr(el, "in_", None)
-            if fig is None and isinstance(at, Anchor):  # a label of a drawing of a figure
-                fig = self.fig_of.get(at.near)
-            if fig is not None:
-                self.fig_of[d.id] = fig
-            if not self._is_text(d):
-                continue
-            if isinstance(at, Anchor):
-                self.sizes[d.id] = self._size(d, ANCHOR_MAX_W)
-                continue
-            if isinstance(at, Center):
-                ox, oy = self.origin(d.id)
-                w, h = self.sizes[d.id] = self._size(d, at.w)
-                self.boxes[d.id] = Rect(ox + at.center[0] - w / 2, oy + at.center[1] - h / 2, w, h)
-                continue
-            self.flow_ids.add(d.id)
-            if d.id in self.tl.sections:
-                self.boxes[d.id] = flow.section(self._size(d, FULL_COL[1]))
-                continue
-            box = self.boxes[d.id] = flow.text(self._size(d, TEXT_COL[1]))
-            if box.w > TEXT_COL[1] + 0.5:
-                self.report(
-                    Problem(
-                        "column",
-                        self.step_id(d.step),
-                        d.beat,
-                        (d.id,),
-                        f"{d.id!r} is {box.w - TEXT_COL[1]:.0f} px too wide for the text column"
-                        f" ({TEXT_COL[1]:g} px)",
-                        f"shorten `{d.id}`, split it into two blocks, or write it smaller",
-                    ),
-                    d.step,
-                )
+            by_beat.setdefault((d.step, d.beat), []).append(d)
+        beats = beat_labels(self.s)
+        known = {(i, label) for i, label, _ in beats}
+        left = [d for key, ds in by_beat.items() if key not in known for d in ds]
+        for k, (i, label, actions) in enumerate(beats + [(-1, "", [])]):
+            ds = by_beat.get((i, label), []) if i >= 0 else sorted(left, key=lambda d: d.order)
+            before = [f for f in flow.placed if f in self.figures]
+            for d in ds:
+                self._figure_of(d)
+            about = concern.of_beat(actions, before, self.fig_of) if i >= 0 else []
+            self.about.append(about)
+            pending = bool(about)
+            section: Rect | None = None
+            for d in ds:
+                kind, box = self._place_block(flow, d, concern)
+                if kind == "section":
+                    section = box
+                elif kind == "text" and pending:
+                    self._glide(flow, about, box, k)
+                    pending = False
+            if pending:
+                anchor = section or flow.last_text
+                if anchor is not None:
+                    self._glide(flow, about, anchor, k)
         self.height = flow.bottom
+
+    def _glide(self, flow: CahierFlow, about: list[str], anchor: Rect, k: int) -> None:
+        for fid, box in flow.glide(about, anchor).items():
+            self.glides.setdefault(fid, []).append((k, box.y))
+
+    def fig_box(self, fid: str, k: int) -> Rect:
+        """Where a figure is at beat k (after the glides of that beat), S08f."""
+        box = self.figures[fid]
+        for kk, y in self.glides.get(fid, []):
+            if kk <= k:
+                box = Rect(box.x, y, box.w, box.h)
+        return box
+
+    def _figure_of(self, d: Drawn) -> None:
+        el = d.el
+        at = getattr(el, "at", None)
+        fig = getattr(el, "in_", None)
+        if fig is None and isinstance(at, Anchor):  # a label of a drawing of a figure
+            fig = self.fig_of.get(at.near)
+        if fig is not None:
+            self.fig_of[d.id] = fig
+
+    def _place_block(self, flow: CahierFlow, d: Drawn, concern: Concern) -> tuple[str, Rect | None]:
+        """Place one element; returns ("text" | "section", its box) for a block of the flow."""
+        el = d.el
+        if getattr(el, "type", "") == "figure":
+            with_box = self.boxes.get(el.with_) if el.with_ else None
+            self.figures[d.id] = flow.figure(el.w, el.h, el.large, with_box, d.id)
+            concern.figure(d.id, el.with_)
+            return "", None
+        if getattr(el, "type", "") == "note":
+            self._place_note(flow, d)
+            return "", None
+        fig = self.fig_of.get(d.id)
+        if fig is not None and not isinstance(el, Question):
+            concern.drawn(fig, el)
+        if not self._is_text(d):
+            return "", None
+        at = getattr(el, "at", None)
+        if isinstance(at, Anchor):
+            self.sizes[d.id] = self._size(d, ANCHOR_MAX_W)
+            return "", None
+        if isinstance(at, Center):
+            ox, oy = self.origin(d.id)
+            w, h = self.sizes[d.id] = self._size(d, at.w)
+            self.boxes[d.id] = Rect(ox + at.center[0] - w / 2, oy + at.center[1] - h / 2, w, h)
+            return "", None
+        self.flow_ids.add(d.id)
+        if d.id in self.tl.sections:
+            box = self.boxes[d.id] = flow.section(self._size(d, FULL_COL[1]))
+            return "section", box
+        box = self.boxes[d.id] = flow.text(self._size(d, TEXT_COL[1]))
+        if box.w > TEXT_COL[1] + 0.5:
+            self.report(
+                Problem(
+                    "column",
+                    self.step_id(d.step),
+                    d.beat,
+                    (d.id,),
+                    f"{d.id!r} is {box.w - TEXT_COL[1]:.0f} px too wide for the text column"
+                    f" ({TEXT_COL[1]:g} px)",
+                    f"shorten `{d.id}`, split it into two blocks, or write it smaller",
+                ),
+                d.step,
+            )
+        return "text", box
 
     def _place_note(self, flow: CahierFlow, d: Drawn) -> None:
         """A sticky note in cahier: its unfolded sheet, as a small figure of the figures column
@@ -382,7 +438,7 @@ class _Pass:
         from .resolve import note_body  # the player's own wrapping gives the sheet's height
 
         h = note_body(d.el, lambda px: lambda t: self.live(t, px))["h"]
-        self.notes[d.id] = flow.note(h)
+        self.notes[d.id] = flow.note(h, d.id)
         if h > FIGURE_MAX_H:
             self.report(
                 Problem(

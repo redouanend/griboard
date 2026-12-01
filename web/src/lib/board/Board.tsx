@@ -1,12 +1,12 @@
 "use client";
 // The board at one moment (a BoardState): SVG 1600 x 900, texts revealed left to right and
 // drawings traced with a turquoise felt-pen tip; then the real boxes are checked (check.ts).
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { fillLive, namesOf, type Env } from "@/lib/scenario/expr";
 import type { Axes, Note, Question, Scenario } from "@/lib/scenario/types";
 
-import type { Camera } from "./camera";
+import { GLIDE_S, type Camera } from "./camera";
 import { checkBoxes, type BoxIssue } from "./check";
 import { prewarm, texToSvg } from "./math";
 import type { AskLayout, AxesLayout, Block, Box, ElLayout, FigureLayout, Layout, Line, ListLayout, MathLayout, NoteLayout, Prepared, TextLayout } from "./prepared";
@@ -45,6 +45,9 @@ export interface BoardProps {
   camera?: Camera;
   /** Figures whose content is not generated yet: a reserved place is shown instead. */
   pendingFigures?: ReadonlySet<string>;
+  /** S08f: how far down each figure has glided (figure id -> dy); one soft transition. */
+  figureDy?: Readonly<Record<string, number>>;
+  reduced?: boolean; // prefers-reduced-motion: shorter glides
 }
 
 interface Ctx {
@@ -598,15 +601,22 @@ function BlockFrame({ block }: { block: Block }) {
   );
 }
 
+const NO_SHIFT: Readonly<Record<string, number>> = {};
 const TEXT_TYPES = new Set(["text", "math", "list"]);
 
 /** Vertical extent of an element on the notebook (cahier), to skip what the camera does not
  * show; null: always drawn. */
-function extentOf(e: ElState, layout: Layout): [number, number] | null {
+function extentOf(e: ElState, layout: Layout, dy: Readonly<Record<string, number>> = {}): [number, number] | null {
   const lay = layout.els[e.id] as (ElLayout & { box?: Box; unfolded?: Box }) | undefined;
   const fig = (e.el as { in?: string | null }).in;
   const box = fig ? (layout.els[fig] as FigureLayout | undefined)?.box : lay?.kind === "note" ? lay.unfolded : lay?.box;
-  return box ? [box[1], box[1] + box[3]] : null;
+  const d = dy[fig ?? e.id] ?? 0;
+  return box ? [box[1] + d, box[1] + box[3] + d] : null;
+}
+
+/** A figure's glide (S08f): one CSS transition of its whole group, nothing redrawn. */
+function glideStyle(dy: number, reduced?: boolean): CSSProperties {
+  return { transform: `translate(0px, ${dy}px)`, transition: `transform ${reduced ? 0.25 : GLIDE_S}s ease-in-out` };
 }
 
 function FigureFrame({ box }: { box: Box }) {
@@ -840,6 +850,7 @@ export function Board(props: BoardProps) {
   const cahier = layout.cahier;
   const cam = props.camera;
   const pending = props.pendingFigures;
+  const figureDy = props.figureDy ?? NO_SHIFT;
   // figures that waited for their content: their drawings fade in when they come
   const [waited, setWaited] = useState<ReadonlySet<string>>(() => new Set());
   if (pending && [...pending].some((f) => !waited.has(f))) setWaited(new Set([...waited, ...pending]));
@@ -848,7 +859,7 @@ export function Board(props: BoardProps) {
     const fig = (e.el as { in?: string | null }).in;
     if (fig && pending?.has(fig)) return false;
     if (!range || e.isAsk || (e.draw > 0 && e.draw < 1)) return true;
-    const ext = extentOf(e, layout);
+    const ext = extentOf(e, layout, figureDy);
     return !ext || (ext[1] >= range[0] && ext[0] <= range[1]);
   });
   const active = shownEls.find((e) => e.draw > 0 && e.draw < 1 && !e.fade && !e.isAsk);
@@ -870,19 +881,30 @@ export function Board(props: BoardProps) {
       if (box) {
         return {
           node: (
-            <g key={e.id} transform={`translate(${box[0]} ${box[1]})`} className={waited.has(fig) ? "figure-arrive" : undefined}>
-              {node}
+            <g key={e.id} data-in={fig} style={cahier ? glideStyle(figureDy[fig] ?? 0, props.reduced) : undefined}>
+              <g transform={`translate(${box[0]} ${box[1]})`} className={waited.has(fig) ? "figure-arrive" : undefined}>
+                {node}
+              </g>
             </g>
           ),
           note: false,
         };
       }
     }
+    if (fig && cahier && !e.isAsk) {
+      // a label of a figure (notebook coordinates) glides with it
+      return { node: <g key={e.id} data-in={fig} style={glideStyle(figureDy[fig] ?? 0, props.reduced)}>{node}</g>, note: false };
+    }
     // notes are drawn last (over the board), except in the notebook where they have their place
     return { node, note: el.type === "note" && !cahier };
   });
 
-  // Frame of a block on hover (mouse) or touch (cahier).
+  // Frame of a block on hover (mouse) or touch (cahier); a figure's frame is where it is now
+  // (the API gives its last place).
+  const shifted = (id: string, last: Box): Box => {
+    const box = (layout.els[id] as FigureLayout | undefined)?.box ?? last;
+    return [box[0], box[1] + (figureDy[id] ?? 0), box[2], box[3]];
+  };
   const [hovered, setHovered] = useState<string | null>(null);
   const drawnIds = useMemo(() => new Set(state.els.filter((e) => e.draw > 0).map((e) => e.id)), [state.els]);
   const blockAt = (ev: { clientX: number; clientY: number }): string | null => {
@@ -894,12 +916,13 @@ export function Board(props: BoardProps) {
     for (let i = cahier.blocks.length - 1; i >= 0; i--) {
       const b = cahier.blocks[i];
       if (!drawnIds.has(b.id)) continue;
-      const [x, y, w, h] = b.box;
+      const [x, y, w, h] = b.kind === "figure" ? shifted(b.id, b.box) : b.box;
       if (pt.x >= x - pad && pt.x <= x + w + pad && pt.y >= y - pad && pt.y <= y + h + pad) return b.id;
     }
     return null;
   };
-  const hoverBlock = cahier && hovered && drawnIds.has(hovered) ? cahier.blocks.find((b) => b.id === hovered) : undefined;
+  const found = cahier && hovered && drawnIds.has(hovered) ? cahier.blocks.find((b) => b.id === hovered) : undefined;
+  const hoverBlock = found?.kind === "figure" ? { ...found, box: shifted(found.id, found.box) } : found;
   const attach = cam?.attach;
   const setSvg = useCallback(
     (svg: SVGSVGElement | null) => {
@@ -982,7 +1005,7 @@ export function Board(props: BoardProps) {
         {dev && !cahier && <DevZones layout={layout} board={state.board} />}
         {cahier && pending && [...pending].filter((f) => drawnIds.has(f)).map((f) => {
           const box = (layout.els[f] as FigureLayout | undefined)?.box;
-          return box ? <PendingFigure key={f} id={f} box={box} dark={theme === "dark"} /> : null;
+          return box ? <PendingFigure key={f} id={f} box={[box[0], box[1] + (figureDy[f] ?? 0), box[2], box[3]]} dark={theme === "dark"} /> : null;
         })}
         {body.filter((b) => !b.note).map((b) => b.node)}
         {body.filter((b) => b.note).map((b) => b.node)}
