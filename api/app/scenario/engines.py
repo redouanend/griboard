@@ -26,7 +26,7 @@ from typing import Any
 from pydantic import TypeAdapter, ValidationError
 
 from . import expr as ex
-from .layout import content_size
+from .layout import FIGURE_ITEMS_MAX, content_size
 from .library import SymbolError
 from .models import (
     ACTIONS_MAX,
@@ -1447,6 +1447,7 @@ class _Engines:
         self.built: dict[str, Built] = {}
         self.step_of: dict[str, int] = {}
         self.drawn: dict[str, set[str]] = {}
+        self.fig_of: dict[str, str] = {}  # engine id -> the figure it is drawn in (cahier)
 
     def ids_of(self, ref: str, path: str) -> list[str] | None:
         """Piece ids of "<engine>" (drawn pieces) or "<engine>.<part>"; None if not an engine."""
@@ -1488,7 +1489,10 @@ class _Engines:
             for pid in [*b.needs.get(part, []), *b.parts[part]]:
                 if pid not in drawn:
                     drawn.add(pid)
-                    act = {"do": "draw", "el": by_id[pid]}
+                    el = by_id[pid]
+                    if eid in self.fig_of:
+                        el = {**el, "in": self.fig_of[eid]}
+                    act = {"do": "draw", "el": el}
                     if fade:
                         act["fade"] = True
                     out.append(act)
@@ -1545,7 +1549,7 @@ def expand_engines(raw_steps: Any, known: dict[str, list[str]] | None = None) ->
                 continue
             if len(beat["do"]) > ACTIONS_MAX:
                 raise SymbolError(f"{bp}.do", f"at most {ACTIONS_MAX} actions per beat")
-            beat["do"] = _expand_beat(reg, beat["do"], f"{bp}.do", si)
+            beat["do"] = _expand_beat(reg, flatten_figures(beat["do"], f"{bp}.do"), f"{bp}.do", si)
         # texts placed near an engine or one of its parts
         for bp, beat in _beats(step, sp):
             for el in _texts(beat) if isinstance(beat, dict) else ():
@@ -1569,6 +1573,39 @@ def expand_engines(raw_steps: Any, known: dict[str, list[str]] | None = None) ->
                     at["near"] = ids[0]
 
 
+def flatten_figures(actions: list, path: str) -> list:
+    """Cahier layout: a drawn figure becomes its empty frame, then one draw per item with
+    `"in": <figure id>` (local coordinates), before the engines and symbols are expanded."""
+    out = []
+    for ai, act in enumerate(actions):
+        el = act.get("el") if isinstance(act, dict) else None
+        if not (
+            isinstance(el, dict)
+            and act.get("do") == "draw"
+            and el.get("type") == "figure"
+            and isinstance(el.get("id"), str)
+            and isinstance(el.get("items"), list)
+        ):
+            out.append(act)
+            continue
+        items = el["items"]
+        if len(items) > FIGURE_ITEMS_MAX:
+            raise SymbolError(
+                f"{path}[{ai}].el.items", f"at most {FIGURE_ITEMS_MAX} items in a figure"
+            )
+        out.append({**act, "el": {k: v for k, v in el.items() if k != "items"}})
+        for item in items:
+            if isinstance(item, dict):
+                if "in" in item and item["in"] != el["id"]:
+                    raise SymbolError(
+                        f"{path}[{ai}].el.items",
+                        f"an item of {el['id']!r} cannot be in {item['in']!r}",
+                    )
+                item = {**item, "in": el["id"]}
+            out.append({"do": "draw", "fade": True, "el": item})
+    return out
+
+
 def _expand_beat(reg: _Engines, actions: list, path: str, si: int) -> list:
     out = []
     for ai, act in enumerate(actions):
@@ -1585,6 +1622,8 @@ def _expand_beat(reg: _Engines, actions: list, path: str, si: int) -> list:
             reg.built[el["id"]] = built
             reg.step_of[el["id"]] = si
             reg.drawn[el["id"]] = set()
+            if isinstance(el.get("in"), str):
+                reg.fig_of[el["id"]] = el["in"]
             parts = act.get("parts")
             parts = built.order if parts is None else parts
             out += reg.draws(el["id"], list(parts), bool(act.get("fade")), f"{ap}.parts")

@@ -218,11 +218,27 @@ def symbol_index() -> list[str]:
     return lines
 
 
+def action_index() -> list[str]:
+    lines = []
+    for model in typing.get_args(_strip(models.Action)):
+        kind = typing.get_args(model.model_fields["do"].annotation)[0]
+        fields = {n: f for n, f in model.model_fields.items() if n != "do"}
+        out = []
+        for name, field in fields.items():
+            opt = "" if field.is_required() else "?"
+            out.append(f"{field.alias or name}{opt}: {_type(field.annotation, 1)}")
+        lines.append(f"- `{kind}` {{{', '.join(out)}}}")
+    return lines
+
+
 def index_block() -> str:
     return "\n".join(
         [
             "### Éléments (`?` = facultatif, `n|expr` = nombre ou expression liée)",
             *element_index(),
+            "",
+            "### Actions (`do`)",
+            *action_index(),
             "",
             "### Symboles `lib:` (paramètres : choix ou bornes (défaut))",
             *symbol_index(),

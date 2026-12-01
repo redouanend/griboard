@@ -231,6 +231,8 @@ def expand_use(use: dict, local: dict[str, dict], path: str) -> dict:
         "scale": scale,
         "anchors": {n: list(tr(float(a[0]), float(a[1]))) for n, a in anchors.items()},
     }
+    if "in" in use:  # cahier: the figure it is drawn in
+        group["in"] = use["in"]
     return group
 
 

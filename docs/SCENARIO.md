@@ -309,9 +309,66 @@ Calibrage : `web/scripts/measure-math.mjs` (MathJax 4 en Node, police MathJax-Fi
 **Endpoint et ligne de commande** :
 - `POST /scenario/valider` : corps = le scénario JSON (512 Ko au plus) ; réponse 200 `{"ok", "fixes", "errors", "scenario" (corrigé), "dark"}` ; 413 si trop gros, 422 si le JSON est illisible ou n'est pas un objet (`{"detail": "…"}`). Un scénario invalide rend 200 avec `ok: false` (erreurs `schema` comprises) ;
 - `POST /scenario/valider-etape` : `{"header", "previous" (étapes déjà acceptées), "step"}` → même rapport, avec `"step"` corrigée ;
-- `POST /scenario/preparer` (S04) : même corps ; même rapport, plus `layout` (mise en page résolue pour le lecteur, `null` si la structure est invalide) et `metrics` (métriques verticales des polices) ; voir `docs/LECTEUR.md`. `GET /scenario/exemples/{nom}` rend un exemple de référence (`cone`, `pont`, `gradient`) ;
+- `POST /scenario/preparer` (S04) : même corps ; même rapport, plus `layout` (mise en page résolue pour le lecteur, `null` si la structure est invalide) et `metrics` (métriques verticales des polices) ; voir `docs/LECTEUR.md`. `GET /scenario/exemples/{nom}` rend un exemple de référence (`cone`, `pont`, `gradient`, `cone-cahier`…) ;
 - `uv run python -m app.scenario.cli valider <fichier.json> [--no-fix] [--json]` : affiche le rapport ; code de sortie 0 si valide, 1 sinon.
 - S07 : `GET /scenario/recette/{NN}` rend le scénario de recette `docs/recette/scenarios/NN-*.json` (page `/lecon/recette-NN`, dossier réglable par `RECETTE_DIR`) ; `cli index [--write | --check | --taille]` régénère les blocs du prompt `docs/PROMPT_SCENARIO.md` ; `cli recette` écrit `docs/recette/RAPPORT.md` (voir `docs/recette/README.md`).
+
+## Mode cahier (S08d)
+
+`"layout": "cahier"` dans l'en-tête (défaut : `"pages"`, le format ci-dessus, toujours valide pour les anciens scénarios). Le tableau devient un **cahier infini** de 1600 de large : le modèle écrit des **blocs dans l'ordre**, **le code les range**, la caméra du lecteur suit (S08e). Presque plus de coordonnées : seulement à l'intérieur des figures, dans leur repère local. Constantes dans `layout.py` (`CahierFlow`).
+
+**Deux colonnes** (marge 24, hauteur illimitée) :
+
+| Colonne | x, largeur | Ce qui y va |
+|---|---|---|
+| `text` | 24, 920 | `text`, `math`, `list` **sans `at`**, l'encadré « À toi » (`question` sans `at`), les textes de la solution |
+| `figures` | 976, 600 | les figures |
+| `full` | 24, 1552 | titres de section, figures `large` |
+
+Rangement (16 px entre deux blocs, mêmes tailles et hauteurs de ligne qu'en pages) :
+- un **bloc de texte** se pose sous le précédent de la colonne `text` (passage à la ligne à 920) ;
+- une **figure** se pose dans la colonne `figures`, **alignée en haut sur le bloc de texte qu'elle accompagne** (`"with": "<id>"`), sinon alignée sur le dernier bloc de texte écrit ; jamais au-dessus de la figure précédente (elle passe dessous) ;
+- une figure **`"large": true`** prend toute la largeur sous tout ce qui est écrit ; la suite repart dessous ;
+- un **titre de section** (`{"do": "section", "title": "2. Dérivée et variations"}`, taille `l`) prend toute la largeur sous tout ce qui est écrit (32 px au-dessus) ; son étape du plan s'affiche en cours, et elle est cochée à la fin de l'étape ;
+- **effacer ne fait jamais remonter la suite** ; effacer une figure efface tout ce qui est dessiné dedans. On préfère **barrer** : `{"do": "strike", "ids": ["t_faux"]}` (trait au feutre sur un texte devenu faux ; textes seulement, ils restent en place).
+
+**Figure** : `{"type": "figure", "id", "w", "h", "with"?, "large"?, "items": […]}`. Repère local : (0, 0) en haut à gauche de la figure, y vers le bas. Taille au plus **600 × 560** (colonne) ou **1552 × 560** (`large`). `items` (40 au plus) : tous les dessins (formes, `axes`, `curve`, `point`, `use` et `lib:`, moteurs) et des textes placés `near` un dessin de la figure ou en `center` (repère local). Le code donne `"in": "<id de la figure>"` à chaque élément ; on ajoute des éléments plus tard avec `{"do": "draw", "el": {…, "in": "fig1"}}`. Une figure apparaît d'un coup (ses éléments ont `fade`). Un repère et ses courbes sont dans la même figure. Variables animées, liaisons `{{…}}`, `checks`, questions, indices, solutions, génération progressive : inchangés.
+
+**Refusés en mode cahier** (messages clairs) : `board`, `header.zones`, `at.zone`, un dessin hors d'une figure (sans `in`), `in` vers un élément qui n'est pas une figure (ou pas encore dessiné), `center` hors d'une figure, `with` qui ne désigne pas un bloc de la colonne `text`, une figure trop grande, `large` avec `with`, un point en coordonnées simples hors de la plus grande figure permise. En mode pages : `figure`, `in`, `section`, `strike` et un texte sans `at` sont refusés.
+
+**Validation** : la géométrie ne contrôle plus que **l'intérieur des figures** (bornes `out_of_figure` dans le repère local, chevauchements, balayage des animations), les textes placés `near` et la largeur des blocs de texte (`column`). Les blocs de la colonne, les sections et deux figures différentes ne sont jamais comparés (le rangement les sépare). Contraste, LaTeX, `checks`, réponses : inchangés. Corrections automatiques : une figure dont un dessin déborde **à droite ou en bas** est **agrandie** (jusqu'à sa taille maximale) ; un bloc trop large pour la colonne est écrit **une taille plus petite** ; un texte `near` change de côté ou d'écart comme en pages.
+
+**Lecteur** (`POST /scenario/preparer`, `layout.cahier`) : `height` (hauteur du cahier), `columns`, et pour chaque temps `camera: [{"step", "beat", "focus", "view"}]` : `focus` = le dernier bloc écrit (ou barré, surligné, pointé) avec la figure qui va avec ; `view` = la fenêtre 1600 × 900 qui le montre, sa dernière ligne au-dessus du sous-titre. Une figure : `{"kind": "figure", "box", "large", "with"}` ; ses dessins gardent le repère local (`"in"`, le lecteur les décale de `box`) ; les textes sont en coordonnées du cahier (`"block": "text"` ou `"section"`). Exemple complet : `api/app/scenario/exemples/cone-cahier.json`.
+
+Court exemple complet :
+
+```json
+{
+  "header": {"version": 1, "lang": "fr", "layout": "cahier", "title": "Aire d'un disque",
+             "mode": "notion",
+             "plan": [{"id": "s1", "title": "La formule", "kind": "explain", "dur": 20}]},
+  "steps": [{
+    "id": "s1", "kind": "explain",
+    "beats": [
+      {"say": "L'aire d'un disque de rayon r vaut pi r carré.",
+       "do": [
+         {"do": "section", "title": "1. La formule"},
+         {"do": "draw", "el": {"type": "math", "id": "f_aire", "tex": "A = \\pi r^2"}},
+         {"do": "draw", "el": {"type": "figure", "id": "disque", "w": 300, "h": 240, "with": "f_aire",
+           "items": [
+             {"type": "circle", "id": "c", "cx": 150, "cy": 120, "r": 90, "fill": "#D6EAF8"},
+             {"type": "line", "id": "ray", "x1": 150, "y1": 120, "x2": 240, "y2": 120, "dash": true},
+             {"type": "text", "id": "lbl_r", "text": "r", "at": {"near": "ray", "side": "right"}, "size": "s"}
+           ]}}]},
+      {"say": "Attention, ce n'est pas deux pi r : ça, c'est le périmètre.",
+       "do": [
+         {"do": "draw", "el": {"type": "text", "id": "t_faux", "text": "$A = 2\\pi r$ ?"}},
+         {"do": "strike", "ids": ["t_faux"]}]}
+    ],
+    "overlaps": [{"ids": ["c", "ray"], "why": "le rayon est tracé dans le disque"}]
+  }]
+}
+```
 
 ## Exemple court commenté
 

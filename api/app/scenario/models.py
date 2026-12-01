@@ -17,7 +17,14 @@ from pydantic import (
 )
 
 from .expr import EXPR_MAX_LEN, EXPR_PATTERN, RESERVED
-from .layout import BOARD, Rect
+from .layout import (
+    BOARD,
+    FIGURE_ITEMS_MAX,
+    FIGURE_MAX_H,
+    FIGURE_MAX_LARGE_W,
+    FIGURE_MAX_W,
+    Rect,
+)
 
 SCHEMA_VERSION = 1
 ACTIONS_MAX = 12  # actions written per beat
@@ -26,7 +33,7 @@ PATH_PATTERN = r"^[MLHVCSQTAZmlhvcsqtaz0-9 ,.\-]+$"
 
 
 class _Model(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
 
 # --- Scalars -------------------------------------------------------------------------
@@ -103,6 +110,8 @@ class _Ink(_Model):
     role: Role | None = None
     # set by the code: the engine this piece comes from (its drawings may touch each other)
     of: Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9]{0,9}$")] | None = None
+    # cahier layout: the figure this element is drawn in (local coordinates of the figure)
+    in_: Id | None = Field(None, alias="in")
 
 
 class Check(_Model):
@@ -127,7 +136,7 @@ class Text(_Written):
     type: Literal["text"]
     id: Id
     text: _text(300)
-    at: Place
+    at: Place | None = None  # none: next block of the text column (cahier)
     size: Size = "m"
 
 
@@ -137,7 +146,7 @@ class Math(_Written):
     type: Literal["math"]
     id: Id
     tex: _text(400)
-    at: Place
+    at: Place | None = None  # none: next block of the text column (cahier)
     size: Size = "m"
 
 
@@ -145,7 +154,7 @@ class ListEl(_Written):
     type: Literal["list"]
     id: Id
     items: list[_text(200)] = Field(min_length=1, max_length=8)
-    at: Place
+    at: Place | None = None  # none: next block of the text column (cahier)
     ordered: bool = False
     size: Size = "m"
 
@@ -399,6 +408,7 @@ class Group(_Model):
     # anchors of the symbol a `use` was expanded from, in board coordinates
     anchors: dict[str, Point] = Field(default_factory=dict, max_length=12)
     of: Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9]{0,9}$")] | None = None
+    in_: Id | None = Field(None, alias="in")
 
 
 Shape = Annotated[
@@ -445,6 +455,7 @@ class Use(_Model):
     color: Color | None = None  # stroke color of every drawing of the symbol
     fill: Color | None = None  # replaces the symbol's main fill
     params: dict[Name, float | str] = Field(default_factory=dict, max_length=8)
+    in_: Id | None = Field(None, alias="in")
 
 
 class Symbol(_Model):
@@ -694,6 +705,66 @@ class IconArray(_Engine):
     legend: bool = True
 
 
+FigureItem = Annotated[
+    Text
+    | Math
+    | ListEl
+    | Line
+    | Arrow
+    | Path
+    | Circle
+    | Ellipse
+    | RectEl
+    | Polygon
+    | Dot
+    | Axes
+    | Curve
+    | Brace
+    | Dimension
+    | Guide
+    | Waves
+    | Arc
+    | Group
+    | Use
+    | Table
+    | Tree
+    | Flow
+    | Timeline
+    | Crowd
+    | IconArray,
+    Field(discriminator="type"),
+]
+
+
+class Figure(_Model):
+    """Cahier layout: a drawing block with its own local frame (0, 0 = its top-left corner).
+
+    Placed by the code in the figures column, top-aligned with the text block it goes with
+    (`with`), else under the previous figure (not above the last text block); `large`: the
+    whole width, under the current text. Its items get `"in": <figure id>`; more items come
+    later with `{"do": "draw", "el": {..., "in": <figure id>}}`. It appears at once.
+    """
+
+    type: Literal["figure"]
+    id: Id
+    w: float = Field(gt=0, le=FIGURE_MAX_LARGE_W)
+    h: float = Field(gt=0, le=FIGURE_MAX_H)
+    with_: Id | None = Field(None, alias="with")
+    large: bool = False
+    items: list[FigureItem] = Field(default_factory=list, max_length=FIGURE_ITEMS_MAX)
+
+    @model_validator(mode="after")
+    def _fits(self):
+        if self.large and self.with_ is not None:
+            raise ValueError("a large figure goes under the current text: no `with`")
+        if not self.large and self.w > FIGURE_MAX_W:
+            raise ValueError(
+                f"a figure of the figures column is at most {FIGURE_MAX_W:g} wide"
+                f" (w={self.w:g}): narrow it, or set large: true (at most {FIGURE_MAX_LARGE_W:g})"
+            )
+        return self
+
+
 Element = Annotated[
     Text
     | Math
@@ -721,7 +792,8 @@ Element = Annotated[
     | Flow
     | Timeline
     | Crowd
-    | IconArray,
+    | IconArray
+    | Figure,
     Field(discriminator="type"),
 ]
 
@@ -797,8 +869,23 @@ class SetVar(_Model):
     value: float
 
 
+class Section(_Model):
+    """Cahier layout: a section title across the whole width; its step of the plan is shown
+    in progress (checked at the end of the step)."""
+
+    do: Literal["section"]
+    title: _text(80)
+
+
+class Strike(_Model):
+    """Cahier layout: cross out texts that became wrong or outdated (they stay in place)."""
+
+    do: Literal["strike"]
+    ids: list[Id] = Field(min_length=1, max_length=12)
+
+
 Action = Annotated[
-    Draw | Reveal | Erase | Highlight | PointAt | Animate | Clock | SetVar,
+    Draw | Reveal | Erase | Highlight | PointAt | Animate | Clock | SetVar | Section | Strike,
     Field(discriminator="do"),
 ]
 
@@ -849,7 +936,7 @@ Answer = Annotated[
 
 class Question(_Model):
     ask: _text(300)
-    at: Place
+    at: Place | None = None  # none: next block of the text column (cahier)
     answer: Answer
     choices: list[_text(120)] | None = Field(None, min_length=2, max_length=6)
     hints: list[_text(300)] = Field(min_length=1, max_length=2)
@@ -964,6 +1051,9 @@ class PlanItem(_Model):
 class Header(_Model):
     version: Literal[1]
     lang: Annotated[str, StringConstraints(pattern=r"^[a-z]{2}(-[A-Z]{2})?$")]
+    # pages: fixed 1600 x 900 boards with zones; cahier: endless notebook, blocks laid out
+    # by the code in two columns (texts, figures), figures with a local frame
+    layout: Literal["pages", "cahier"] = "pages"
     title: _text(120)
     mode: Literal["exercise", "notion", "exam"]
     plan: list[PlanItem] = Field(min_length=1, max_length=20)

@@ -144,6 +144,18 @@
           ],
           "default": null
         },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "width": {
           "default": 3,
           "exclusiveMinimum": 0,
@@ -256,6 +268,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
               "type": "string"
             },
             {
@@ -438,6 +462,18 @@
           ],
           "default": null
         },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "width": {
           "default": 3,
           "exclusiveMinimum": 0,
@@ -564,7 +600,9 @@
                 "highlight": "#/$defs/Highlight",
                 "point": "#/$defs/PointAt",
                 "reveal": "#/$defs/Reveal",
-                "set": "#/$defs/SetVar"
+                "section": "#/$defs/Section",
+                "set": "#/$defs/SetVar",
+                "strike": "#/$defs/Strike"
               },
               "propertyName": "do"
             },
@@ -592,6 +630,12 @@
               },
               {
                 "$ref": "#/$defs/SetVar"
+              },
+              {
+                "$ref": "#/$defs/Section"
+              },
+              {
+                "$ref": "#/$defs/Strike"
               }
             ]
           },
@@ -637,6 +681,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
               "type": "string"
             },
             {
@@ -840,6 +896,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
               "type": "string"
             },
             {
@@ -1053,6 +1121,18 @@
           ],
           "default": null
         },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "id": {
           "pattern": "^[a-z][a-z0-9]{0,9}$",
           "type": "string"
@@ -1143,6 +1223,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
               "type": "string"
             },
             {
@@ -1338,6 +1430,18 @@
           ],
           "default": null
         },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "x1": {
           "anyOf": [
             {
@@ -1485,6 +1589,18 @@
           ],
           "default": null
         },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "type": {
           "const": "point",
           "type": "string"
@@ -1567,6 +1683,7 @@
               "curve": "#/$defs/Curve",
               "dimension": "#/$defs/Dimension",
               "ellipse": "#/$defs/Ellipse",
+              "figure": "#/$defs/Figure",
               "flow": "#/$defs/Flow",
               "group": "#/$defs/Group",
               "guide": "#/$defs/Guide",
@@ -1669,6 +1786,9 @@
             },
             {
               "$ref": "#/$defs/IconArray"
+            },
+            {
+              "$ref": "#/$defs/Figure"
             }
           ]
         },
@@ -1731,6 +1851,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
               "type": "string"
             },
             {
@@ -1916,6 +2048,171 @@
       "title": "ExprAnswer",
       "type": "object"
     },
+    "Figure": {
+      "additionalProperties": false,
+      "description": "Cahier layout: a drawing block with its own local frame (0, 0 = its top-left corner).\n\nPlaced by the code in the figures column, top-aligned with the text block it goes with\n(`with`), else under the previous figure (not above the last text block); `large`: the\nwhole width, under the current text. Its items get `\"in\": <figure id>`; more items come\nlater with `{\"do\": \"draw\", \"el\": {..., \"in\": <figure id>}}`. It appears at once.",
+      "properties": {
+        "type": {
+          "const": "figure",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "w": {
+          "exclusiveMinimum": 0,
+          "maximum": 1552,
+          "type": "number"
+        },
+        "h": {
+          "exclusiveMinimum": 0,
+          "maximum": 560.0,
+          "type": "number"
+        },
+        "with": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "large": {
+          "default": false,
+          "type": "boolean"
+        },
+        "items": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "arc": "#/$defs/Arc",
+                "arrow": "#/$defs/Arrow",
+                "axes": "#/$defs/Axes",
+                "brace": "#/$defs/Brace",
+                "circle": "#/$defs/Circle",
+                "crowd": "#/$defs/Crowd",
+                "curve": "#/$defs/Curve",
+                "dimension": "#/$defs/Dimension",
+                "ellipse": "#/$defs/Ellipse",
+                "flow": "#/$defs/Flow",
+                "group": "#/$defs/Group",
+                "guide": "#/$defs/Guide",
+                "icon_array": "#/$defs/IconArray",
+                "line": "#/$defs/Line",
+                "list": "#/$defs/ListEl",
+                "math": "#/$defs/Math",
+                "path": "#/$defs/Path",
+                "point": "#/$defs/Dot",
+                "polygon": "#/$defs/Polygon",
+                "rect": "#/$defs/RectEl",
+                "table": "#/$defs/Table",
+                "text": "#/$defs/Text",
+                "timeline": "#/$defs/Timeline",
+                "tree": "#/$defs/Tree",
+                "use": "#/$defs/Use",
+                "waves": "#/$defs/Waves"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/Text"
+              },
+              {
+                "$ref": "#/$defs/Math"
+              },
+              {
+                "$ref": "#/$defs/ListEl"
+              },
+              {
+                "$ref": "#/$defs/Line"
+              },
+              {
+                "$ref": "#/$defs/Arrow"
+              },
+              {
+                "$ref": "#/$defs/Path"
+              },
+              {
+                "$ref": "#/$defs/Circle"
+              },
+              {
+                "$ref": "#/$defs/Ellipse"
+              },
+              {
+                "$ref": "#/$defs/RectEl"
+              },
+              {
+                "$ref": "#/$defs/Polygon"
+              },
+              {
+                "$ref": "#/$defs/Dot"
+              },
+              {
+                "$ref": "#/$defs/Axes"
+              },
+              {
+                "$ref": "#/$defs/Curve"
+              },
+              {
+                "$ref": "#/$defs/Brace"
+              },
+              {
+                "$ref": "#/$defs/Dimension"
+              },
+              {
+                "$ref": "#/$defs/Guide"
+              },
+              {
+                "$ref": "#/$defs/Waves"
+              },
+              {
+                "$ref": "#/$defs/Arc"
+              },
+              {
+                "$ref": "#/$defs/Group"
+              },
+              {
+                "$ref": "#/$defs/Use"
+              },
+              {
+                "$ref": "#/$defs/Table"
+              },
+              {
+                "$ref": "#/$defs/Tree"
+              },
+              {
+                "$ref": "#/$defs/Flow"
+              },
+              {
+                "$ref": "#/$defs/Timeline"
+              },
+              {
+                "$ref": "#/$defs/Crowd"
+              },
+              {
+                "$ref": "#/$defs/IconArray"
+              }
+            ]
+          },
+          "maxItems": 40,
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "w",
+        "h"
+      ],
+      "title": "Figure",
+      "type": "object"
+    },
     "Flow": {
       "additionalProperties": false,
       "description": "Boxes and labelled arrows. Parts: each box id, `a<k>` for the k-th arrow.\n\nLayout: in layers along `dir` from the arrows, or the grid given by `row` / `col`.\nPresets: `actantiel` (box ids destinateur, objet, destinataire, adjuvant, sujet,\nopposant; arrows added), `pyramide` (boxes = floors from the top).",
@@ -1948,6 +2245,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
               "type": "string"
             },
             {
@@ -2376,6 +2685,18 @@
             }
           ],
           "default": null
+        },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -2418,6 +2739,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
               "type": "string"
             },
             {
@@ -2567,6 +2900,14 @@
           "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
           "type": "string"
         },
+        "layout": {
+          "default": "pages",
+          "enum": [
+            "pages",
+            "cahier"
+          ],
+          "type": "string"
+        },
         "title": {
           "maxLength": 120,
           "minLength": 1,
@@ -2706,6 +3047,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
               "type": "string"
             },
             {
@@ -2887,6 +3240,18 @@
           ],
           "default": null
         },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "width": {
           "default": 3,
           "exclusiveMinimum": 0,
@@ -3044,6 +3409,18 @@
           ],
           "default": null
         },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "checks": {
           "items": {
             "$ref": "#/$defs/Check"
@@ -3079,8 +3456,12 @@
             },
             {
               "$ref": "#/$defs/Center"
+            },
+            {
+              "type": "null"
             }
-          ]
+          ],
+          "default": null
         },
         "ordered": {
           "default": false,
@@ -3100,8 +3481,7 @@
       "required": [
         "type",
         "id",
-        "items",
-        "at"
+        "items"
       ],
       "title": "ListEl",
       "type": "object"
@@ -3146,6 +3526,18 @@
           ],
           "default": null
         },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "checks": {
           "items": {
             "$ref": "#/$defs/Check"
@@ -3176,8 +3568,12 @@
             },
             {
               "$ref": "#/$defs/Center"
+            },
+            {
+              "type": "null"
             }
-          ]
+          ],
+          "default": null
         },
         "size": {
           "default": "m",
@@ -3193,8 +3589,7 @@
       "required": [
         "type",
         "id",
-        "tex",
-        "at"
+        "tex"
       ],
       "title": "Math",
       "type": "object"
@@ -3253,6 +3648,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
               "type": "string"
             },
             {
@@ -3517,6 +3924,18 @@
           ],
           "default": null
         },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "width": {
           "default": 3,
           "exclusiveMinimum": 0,
@@ -3692,6 +4111,18 @@
           ],
           "default": null
         },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "width": {
           "default": 3,
           "exclusiveMinimum": 0,
@@ -3832,8 +4263,12 @@
             },
             {
               "$ref": "#/$defs/Center"
+            },
+            {
+              "type": "null"
             }
-          ]
+          ],
+          "default": null
         },
         "answer": {
           "discriminator": {
@@ -3899,7 +4334,6 @@
       },
       "required": [
         "ask",
-        "at",
         "answer",
         "hints",
         "solution"
@@ -3938,6 +4372,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
               "type": "string"
             },
             {
@@ -4109,6 +4555,27 @@
       "title": "Reveal",
       "type": "object"
     },
+    "Section": {
+      "additionalProperties": false,
+      "description": "Cahier layout: a section title across the whole width; its step of the plan is shown\nin progress (checked at the end of the step).",
+      "properties": {
+        "do": {
+          "const": "section",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "do",
+        "title"
+      ],
+      "title": "Section",
+      "type": "object"
+    },
     "SetVar": {
       "additionalProperties": false,
       "properties": {
@@ -4223,6 +4690,31 @@
         "beats"
       ],
       "title": "Step",
+      "type": "object"
+    },
+    "Strike": {
+      "additionalProperties": false,
+      "description": "Cahier layout: cross out texts that became wrong or outdated (they stay in place).",
+      "properties": {
+        "do": {
+          "const": "strike",
+          "type": "string"
+        },
+        "ids": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "type": "string"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "do",
+        "ids"
+      ],
+      "title": "Strike",
       "type": "object"
     },
     "Symbol": {
@@ -4378,6 +4870,18 @@
           ],
           "default": null
         },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "id": {
           "pattern": "^[a-z][a-z0-9]{0,9}$",
           "type": "string"
@@ -4524,6 +5028,18 @@
           ],
           "default": null
         },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "checks": {
           "items": {
             "$ref": "#/$defs/Check"
@@ -4554,8 +5070,12 @@
             },
             {
               "$ref": "#/$defs/Center"
+            },
+            {
+              "type": "null"
             }
-          ]
+          ],
+          "default": null
         },
         "size": {
           "default": "m",
@@ -4571,8 +5091,7 @@
       "required": [
         "type",
         "id",
-        "text",
-        "at"
+        "text"
       ],
       "title": "Text",
       "type": "object"
@@ -4634,6 +5153,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
               "type": "string"
             },
             {
@@ -4931,6 +5462,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
               "type": "string"
             },
             {
@@ -5242,6 +5785,18 @@
             }
           },
           "type": "object"
+        },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -5379,6 +5934,18 @@
           "anyOf": [
             {
               "pattern": "^[a-z][a-z0-9]{0,9}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "in": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
               "type": "string"
             },
             {

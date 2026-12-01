@@ -6,6 +6,12 @@ check each sampled moment, board by board. Small collisions are fixed by the cod
 near an element changes side or gap, a text in a zone moves to another zone); every fix is
 listed in the report. What cannot be fixed is returned as compact errors for the model,
 each with a numeric suggestion.
+
+Cahier layout (S08d): the blocks are laid out by the code (layout.CahierFlow), so only the
+inside of the figures is checked (their local frame: bounds, overlaps, motions), plus texts
+placed near an element and the width of the text column. Fixes: a figure grows within its
+bounds when a drawing overflows it at the right or the bottom; a text block too wide for the
+text column is written one size smaller.
 """
 
 import itertools
@@ -22,9 +28,16 @@ from .content import content
 from .layout import (
     ANCHOR_MAX_W,
     BOARD,
+    CAHIER_W,
+    FIGURE_MAX_H,
+    FIGURE_MAX_LARGE_W,
+    FIGURE_MAX_W,
+    FULL_COL,
+    TEXT_COL,
     TEXT_PAD,
     TITLE_SLANT,
     TITLE_TILT,
+    CahierFlow,
     Rect,
     content_size,
     default_zones,
@@ -39,7 +52,8 @@ from .shapes import AxesMap, Ink, box_ink, drawing_ink, intersects
 from .timeline import Drawn, Timeline, header_env, replay
 
 MAX_TRIALS = 40  # trial passes allowed to the automatic fixes of one validation
-FIXABLE = ("overlap", "reserved", "out_of_board", "zone_overflow")
+FIXABLE = ("overlap", "reserved", "out_of_board", "zone_overflow", "out_of_figure", "column")
+SIZES_DOWN = {"xl": "l", "l": "m", "m": "s"}  # a text block one size smaller
 GAP_STEPS = (0, 16, 32, 48)  # extra gaps tried for a text near an element
 SIDES = ("below", "above", "right", "left")
 LIVE_GRID = 17  # samples of a variable's [min, max] to find the widest live value
@@ -187,6 +201,13 @@ class _Pass:
         self.def_exprs = {d.name: d.expr for d in self.header.defs}
         self.relevant = shared.relevant
         self.zones = self._zones()
+        # cahier layout
+        self.cahier = self.header.layout == "cahier"
+        self.figures: dict[str, Rect] = {}  # figure id -> its box on the notebook
+        self.fig_of: dict[str, str] = {}  # element id -> its figure
+        self.flow_ids: set[str] = set()  # blocks laid out by the code (texts, sections)
+        self.height = BOARD.h  # notebook height
+        self.overflow: dict[str, tuple[float, float]] = {}  # figure -> (w, h) its drawings need
         self._place()
 
     # -- helpers --
@@ -293,7 +314,68 @@ class _Pass:
         px = SIZES_PX[getattr(el, "size", "m")]
         return content_size(el, max_w, lambda t: self.live(t, px))
 
+    def origin(self, el_id: str) -> tuple[float, float]:
+        """Top-left corner of the figure of an element on the notebook ((0, 0) if none)."""
+        fig = self.figures.get(self.fig_of.get(el_id, ""))
+        return (fig.x, fig.y) if fig is not None else (0.0, 0.0)
+
+    def frame(self, el_id: str) -> tuple[Rect, str | None]:
+        """Where an element must stay: its figure (cahier), the notebook, or the board."""
+        fig = self.fig_of.get(el_id)
+        if fig is not None and fig in self.figures:
+            return self.figures[fig], fig
+        if self.cahier:
+            return Rect(0, 0, CAHIER_W, self.height), None
+        return BOARD, None
+
+    def _place_cahier(self) -> None:
+        flow = CahierFlow()
+        for d in sorted(self.drawn.values(), key=lambda d: d.order):
+            el = d.el
+            if getattr(el, "type", "") == "figure":
+                with_box = self.boxes.get(el.with_) if el.with_ else None
+                self.figures[d.id] = flow.figure(el.w, el.h, el.large, with_box)
+                continue
+            at = getattr(el, "at", None)
+            fig = getattr(el, "in_", None)
+            if fig is None and isinstance(at, Anchor):  # a label of a drawing of a figure
+                fig = self.fig_of.get(at.near)
+            if fig is not None:
+                self.fig_of[d.id] = fig
+            if not self._is_text(d):
+                continue
+            if isinstance(at, Anchor):
+                self.sizes[d.id] = self._size(d, ANCHOR_MAX_W)
+                continue
+            if isinstance(at, Center):
+                ox, oy = self.origin(d.id)
+                w, h = self.sizes[d.id] = self._size(d, at.w)
+                self.boxes[d.id] = Rect(ox + at.center[0] - w / 2, oy + at.center[1] - h / 2, w, h)
+                continue
+            self.flow_ids.add(d.id)
+            if d.id in self.tl.sections:
+                self.boxes[d.id] = flow.section(self._size(d, FULL_COL[1]))
+                continue
+            box = self.boxes[d.id] = flow.text(self._size(d, TEXT_COL[1]))
+            if box.w > TEXT_COL[1] + 0.5:
+                self.report(
+                    Problem(
+                        "column",
+                        self.step_id(d.step),
+                        d.beat,
+                        (d.id,),
+                        f"{d.id!r} is {box.w - TEXT_COL[1]:.0f} px too wide for the text column"
+                        f" ({TEXT_COL[1]:g} px)",
+                        f"shorten `{d.id}`, split it into two blocks, or write it smaller",
+                    ),
+                    d.step,
+                )
+        self.height = flow.bottom
+
     def _place(self) -> None:
+        if self.cahier:
+            self._place_cahier()
+            return
         for d in sorted(self.drawn.values(), key=lambda d: d.order):
             el = d.el
             if not (isinstance(el, Question) or el.type in TEXT_TYPES):
@@ -403,9 +485,11 @@ class _Pass:
             return self.shared.box_ink(box)
         if isinstance(el, Question) or el.type in TEXT_TYPES:
             at = el.at
-            if at.box is not None:
+            if at.box is not None:  # in the frame of the figure of `near`, if any
+                ox, oy = self.origin(at.near)
+                bx, by, bw, bh = at.box
                 return self.shared.box_ink(
-                    place_near(Rect(*at.box), at.side, at.gap, self.sizes[el_id])
+                    place_near(Rect(bx + ox, by + oy, bw, bh), at.side, at.gap, self.sizes[el_id])
                 )
             anchor = self.ink(at.near, env, step, beat)
             if anchor is None or anchor.bbox is None:
@@ -413,10 +497,14 @@ class _Pass:
             return self.shared.box_ink(place_near(anchor.bbox, at.side, at.gap, self.sizes[el_id]))
         if el.type == "note":
             return None
-        key = (el_id, *(env[n] for n in self._relevant(el)))
+        if el.type == "figure":  # its frame: what a text near the figure is placed against
+            return self.shared.box_ink(self.figures[el_id]) if el_id in self.figures else None
+        ox, oy = self.origin(el_id)
+        key = (el_id, ox, oy, *(env[n] for n in self._relevant(el)))
         if key not in self.cache:
             try:
-                self.cache[key] = drawing_ink(el, self._val(env), self._axes, self.lang)
+                ink = drawing_ink(el, self._val(env), self._axes, self.lang)
+                self.cache[key] = ink.moved(ox, oy) if (ox or oy) else ink
             except ex.ExprError as err:
                 self.cache[key] = None
                 self.report(
@@ -480,14 +568,19 @@ class _Pass:
                 declared_upto += 1
                 for ov in self.s.steps[declared_upto].overlaps:
                     declared.add(frozenset(ov.ids))
-            areas = reserved_areas(fr.board)
+            areas = [] if self.cahier else reserved_areas(fr.board)
             scoped = fr.step >= self.scope
-            ids = [i for i in fr.visible if getattr(self.drawn[i].el, "type", "") != "note"]
+            ids = [
+                i
+                for i in fr.visible
+                if getattr(self.drawn[i].el, "type", "") not in ("note", "figure")
+            ]
             pairs = [
                 (a, b)
                 for a, b in itertools.combinations(ids, 2)
                 if frozenset((a, b)) not in guided
                 and (frozenset((a, b)) not in declared or self._one_text(a, b))
+                and not (self.cahier and self._apart(a, b))
             ]
             configs = []
             for env_t in fr.envs:
@@ -538,6 +631,14 @@ class _Pass:
                         self._overlap(a, b, ia, ib, fr, inks)
         return list(self.problems.values())
 
+    def _apart(self, a: str, b: str) -> bool:
+        """Cahier: two elements the layout keeps apart (blocks, different figures)."""
+        fa, fb = self.fig_of.get(a), self.fig_of.get(b)
+        if fa is not None and fb is not None:
+            return fa != fb
+        flow_a, flow_b = a in self.flow_ids, b in self.flow_ids
+        return (flow_a and flow_b) or (flow_a and fb is not None) or (flow_b and fa is not None)
+
     def whole_box(self, el_id: str, inks: dict) -> str:
         """Box of the engine of a piece, or of a `use`, for the model to see where it lies."""
         el = self.drawn[el_id].el
@@ -554,7 +655,8 @@ class _Pass:
             return ""
         x, y = min(b.x for b in boxes), min(b.y for b in boxes)
         r, b = max(b.right for b in boxes), max(b.bottom for b in boxes)
-        return f"`{name}` box (x={x:.0f}, y={y:.0f}, w={r - x:.0f}, h={b - y:.0f})"
+        ox, oy = self.origin(el_id)  # a figure's drawings: in its local frame
+        return f"`{name}` box (x={x - ox:.0f}, y={y - oy:.0f}, w={r - x:.0f}, h={b - y:.0f})"
 
     def _boxes_note(self, ids: tuple[str, ...], inks: dict | None) -> str:
         if inks is None:
@@ -566,28 +668,49 @@ class _Pass:
         if ink is None or ink.bbox is None:
             return
         b = ink.bbox
+        box, fig = self.frame(el_id)
         if not (
-            b.x >= -0.5
-            and b.y >= -0.5
-            and b.right <= BOARD.right + 0.5
-            and b.bottom <= BOARD.bottom + 0.5
+            b.x >= box.x - 0.5
+            and b.y >= box.y - 0.5
+            and b.right <= box.right + 0.5
+            and b.bottom <= box.bottom + 0.5
         ):
             moves = [
-                (-b.x, "right"),
-                (b.right - BOARD.right, "left"),
-                (-b.y, "down"),
-                (b.bottom - BOARD.bottom, "up"),
+                (box.x - b.x, "right"),
+                (b.right - box.right, "left"),
+                (box.y - b.y, "down"),
+                (b.bottom - box.bottom, "up"),
             ]
             px, where = max(moves)
+            if fig is None:
+                kind, msg = "out_of_board", f"{el_id!r} goes {px:.0f} px outside the board"
+            else:
+                kind = "out_of_figure"
+                msg = (
+                    f"{el_id!r} goes {px:.0f} px outside figure {fig!r}"
+                    f" (local frame 0..{box.w:g} x 0..{box.h:g})"
+                )
+                if (
+                    not self._is_text(self.drawn[el_id])
+                    and b.x >= box.x - 0.5
+                    and b.y >= box.y - 0.5
+                ):
+                    need = self.overflow.get(fig, (0.0, 0.0))  # it would fit a larger figure
+                    self.overflow[fig] = (
+                        max(need[0], b.right - box.x),
+                        max(need[1], b.bottom - box.y),
+                    )
+            suggest = self._move(el_id, px + CLEAR, where)
+            if fig is not None and where in ("left", "up") and not self._is_text(self.drawn[el_id]):
+                suggest += f", or make figure `{fig}` larger"
             self.report(
                 Problem(
-                    "out_of_board",
+                    kind,
                     self.step_id(fr.step),
                     fr.beat,
                     (el_id,),
-                    f"{el_id!r} goes {px:.0f} px outside the board"
-                    + self._boxes_note((el_id,), inks),
-                    self._move(el_id, px + CLEAR, where),
+                    msg + self._boxes_note((el_id,), inks),
+                    suggest,
                 ),
                 fr.step,
             )
@@ -619,15 +742,15 @@ class _Pass:
                 )
 
     @staticmethod
-    def _room(b: Rect, move: tuple[float, str]) -> bool:
+    def _room(b: Rect, move: tuple[float, str], box: Rect = BOARD) -> bool:
         px, where = move
         if where == "right":
-            return b.right + px <= BOARD.right
+            return b.right + px <= box.right
         if where == "left":
-            return b.x - px >= 0
+            return b.x - px >= box.x
         if where == "down":
-            return b.bottom + px <= BOARD.bottom
-        return b.y - px >= 0
+            return b.bottom + px <= box.bottom
+        return b.y - px >= box.y
 
     def _move(self, el_id: str, px: float, where: str) -> str:
         if not where:
@@ -636,6 +759,11 @@ class _Pass:
         if isinstance(getattr(el, "at", None), Center):
             hint = " (or widen its engine)" if getattr(el, "of", None) else ""
             return f"move the center of `{el_id}` {px:.0f} px {where}{hint}"
+        if el_id in self.flow_ids:  # a block of the text column (cahier)
+            return (
+                f"shorten `{el_id}` or split it into two blocks (the text column is"
+                f" {TEXT_COL[1]:g} px wide)"
+            )
         if el_id in self.zone_of:  # a text placed in a zone (not `center`, not `near`)
             d = self.drawn[el_id]
             return self._zone_suggestion(d, self.zone_of[el_id][1], self.boxes[el_id])
@@ -657,7 +785,8 @@ class _Pass:
             (ob.bottom - mb.y, "down"),
             (mb.bottom - ob.y, "up"),
         ]
-        moves = [mv for mv in moves if self._room(mb, mv)] or moves
+        frame = self.frame(mover.id)[0]
+        moves = [mv for mv in moves if self._room(mb, mv, frame)] or moves
         px, where = min(moves)
         if mover.id in self.zone_of:  # a text placed in a zone; `center` texts have no zone
             zone_id = self.zone_of[mover.id][1]
@@ -706,9 +835,14 @@ class _Pass:
 
 
 def _candidates(p: _Pass, el_id: str):
-    """Small changes to a text's placement: (new placement, description)."""
+    """Small changes to a text: (field, new value, description)."""
     d = p.drawn[el_id]
     at = d.el.at
+    if at is None:  # a block of the text column (cahier): one size smaller
+        size = getattr(d.el, "size", None)
+        if size in SIZES_DOWN:
+            return [("size", SIZES_DOWN[size], f"size: {size} -> {SIZES_DOWN[size]}")]
+        return []
     if isinstance(at, Center):
         return []  # laid out by an engine
     if isinstance(at, Anchor):
@@ -724,7 +858,7 @@ def _candidates(p: _Pass, el_id: str):
                 if gap != at.gap:
                     desc.append(f"at.gap: {at.gap:g} -> {gap:g}")
                 tried.append(
-                    (Anchor(near=at.near, side=side, gap=gap, box=at.box), ", ".join(desc))
+                    ("at", Anchor(near=at.near, side=side, gap=gap, box=at.box), ", ".join(desc))
                 )
         return tried
     zones = p.zones[d.board]
@@ -738,7 +872,7 @@ def _candidates(p: _Pass, el_id: str):
     # never above the lines written before it in its zone: the reading order stays
     others = [zid for zid in others if p.keeps_order(d, at.zone, p.zone_box(d, zid))]
     others.sort(key=lambda z: dist(zones[z]))
-    return [(InZone(zone=zid), f"at.zone: {at.zone} -> {zid}") for zid in others]
+    return [("at", InZone(zone=zid), f"at.zone: {at.zone} -> {zid}") for zid in others]
 
 
 def _movable(p: _Pass, problem: Problem) -> list[str]:
@@ -746,7 +880,10 @@ def _movable(p: _Pass, problem: Problem) -> list[str]:
     out = [
         i
         for i in problem.ids
-        if i in p.drawn and p.drawn[i].step >= p.scope and _Pass._is_text(p.drawn[i])
+        if i in p.drawn
+        and p.drawn[i].step >= p.scope
+        and _Pass._is_text(p.drawn[i])
+        and i not in p.tl.sections  # rebuilt at each replay
     ]
     # Texts near an element first (smallest change), then the last drawn first.
     return sorted(out, key=lambda i: (i in p.boxes, -p.drawn[i].order))
@@ -756,7 +893,10 @@ def _geometry(scenario: Scenario, scope: int, fix: bool) -> tuple[list[Fix], lis
     """Check, then fix small cases one at a time while the error count goes down."""
     shared = _Shared()
     fixes: list[Fix] = []
-    problems = _Pass(scenario, scope, shared).check()
+    first = _Pass(scenario, scope, shared)
+    problems = first.check()
+    if fix and first.overflow and _grow_figures(first, fixes):
+        problems = _Pass(scenario, scope, shared).check()
     budget = MAX_TRIALS if fix else 0
     tried: set[tuple] = set()  # (problem, element) pairs with no useful candidate
     while problems and budget > 0:
@@ -769,21 +909,21 @@ def _geometry(scenario: Scenario, scope: int, fix: bool) -> tuple[list[Fix], lis
                 if (problem.key, el_id) in tried:
                     continue
                 d = base.drawn[el_id]
-                old = d.el.at
-                for place, desc in _candidates(base, el_id):
+                for name, place, desc in _candidates(base, el_id):
                     if budget <= 0:
                         break
                     budget -= 1
-                    d.el.at = place
+                    old = getattr(d.el, name)
+                    setattr(d.el, name, place)
                     trial = _Pass(scenario, scope, shared).check()
-                    d.el.at = old
+                    setattr(d.el, name, old)
                     gone = problem.key not in {t.key for t in trial}
                     if (
                         gone
                         and len(trial) < len(problems)
                         and (best is None or len(trial) < best[0])
                     ):
-                        best = (len(trial), problem, el_id, place, desc)
+                        best = (len(trial), problem, el_id, name, place, desc)
                         if not trial:
                             break
                 if best is None:
@@ -794,9 +934,9 @@ def _geometry(scenario: Scenario, scope: int, fix: bool) -> tuple[list[Fix], lis
                 break
         if best is None:
             break  # nothing improves: stop
-        _, problem, el_id, place, desc = best
+        _, problem, el_id, name, place, desc = best
         d = base.drawn[el_id]
-        d.el.at = place
+        setattr(d.el, name, place)
         after = _Pass(scenario, scope, shared)
         problems = after.check()
         box = after.boxes.get(el_id)
@@ -805,6 +945,31 @@ def _geometry(scenario: Scenario, scope: int, fix: bool) -> tuple[list[Fix], lis
         )
         fixes.append(Fix(scenario.steps[d.step].id, el_id, f"{desc}{now} (was: {problem.msg})"))
     return fixes, problems
+
+
+def _grow_figures(p: _Pass, fixes: list[Fix]) -> bool:
+    """Cahier: a figure whose drawings overflow it at the right or the bottom grows, when the
+    size they need stays within the bounds of a figure. True if a figure grew."""
+    grown = False
+    for fig, (need_w, need_h) in p.overflow.items():
+        d = p.drawn[fig]
+        el = d.el
+        if d.step < p.scope:
+            continue  # an accepted step: its layout stays
+        max_w = FIGURE_MAX_LARGE_W if el.large else FIGURE_MAX_W
+        w = max(el.w, min(math.ceil(need_w + CLEAR), max_w))
+        h = max(el.h, min(math.ceil(need_h + CLEAR), FIGURE_MAX_H))
+        if need_w > max_w or need_h > FIGURE_MAX_H or (w, h) == (el.w, el.h):
+            continue
+        desc = ", ".join(
+            f"{k}: {old:g} -> {new:g}"
+            for k, old, new in (("w", el.w, w), ("h", el.h, h))
+            if old != new
+        )
+        el.w, el.h = w, h
+        fixes.append(Fix(p.step_id(d.step), fig, f"figure grown ({desc}) to hold its drawings"))
+        grown = True
+    return grown
 
 
 # --- Public API ---------------------------------------------------------------------------------

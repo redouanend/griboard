@@ -17,13 +17,29 @@ Conventions (shared with the player, S04):
 - the solution's elements are always replayed, so the space they take is kept even when the
   solution is not shown (one layout for both paths);
 - a highlight band lasts until the end of its step (question and solution included), or
-  until its element is erased: the next step starts without it.
+  until its element is erased: the next step starts without it;
+- cahier layout: a `section` action writes its title as a text element
+  `section:<step id>:<k>` (k: its rank in the step); erasing a figure erases everything
+  drawn in it; `strike` changes nothing on the frames (the stroke stays inside the text).
 """
 
 from dataclasses import dataclass, field
 
 from .expr import ExprError, evaluate
-from .models import Animate, Beat, Clock, Draw, Erase, Header, Highlight, Scenario, SetVar
+from .layout import SECTION_SIZE
+from .models import (
+    Animate,
+    Beat,
+    Clock,
+    Draw,
+    Erase,
+    Header,
+    Highlight,
+    Scenario,
+    Section,
+    SetVar,
+    Text,
+)
 
 SAMPLES = 13  # samples of a motion: start, end and 11 intermediate points
 
@@ -74,6 +90,18 @@ class Timeline:
     frames: list[Frame] = field(default_factory=list)
     drawn: dict[str, Drawn] = field(default_factory=dict)
     issues: list[ExprIssue] = field(default_factory=list)
+    sections: dict[str, str] = field(default_factory=dict)  # section text id -> step id
+
+
+def section_id(step_id: str, k: int) -> str:
+    return f"section:{step_id}:{k}"
+
+
+def section_text(el_id: str, title: str) -> Text:
+    """The text element a section title is written as (cahier layout)."""
+    return Text.model_construct(
+        type="text", id=el_id, text=title, at=None, size=SECTION_SIZE, checks=[]
+    )
 
 
 def header_env(header: Header, values: dict[str, float]) -> dict[str, float]:
@@ -137,11 +165,20 @@ class _Replay:
         for act in beat.do:
             if isinstance(act, Draw):
                 self.add(act.el.id, act.el)
+            elif isinstance(act, Section):
+                step_id = self.s.steps[self.step].id
+                k = sum(1 for v in self.out.sections.values() if v == step_id)
+                sid = section_id(step_id, k)
+                self.out.sections[sid] = step_id
+                self.add(sid, section_text(sid, act.title))
             elif isinstance(act, Erase):
                 if self.dirty:
                     self.frame()
-                self.visible = [v for v in self.visible if v not in act.ids]
                 gone = set(act.ids)
+                gone |= {  # a figure goes with everything drawn in it
+                    v for v in self.visible if getattr(self.out.drawn[v].el, "in_", None) in gone
+                }
+                self.visible = [v for v in self.visible if v not in gone]
                 self.highlights = [
                     h for h in self.highlights if h not in gone and h.split(".")[0] not in gone
                 ]

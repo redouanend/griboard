@@ -13,6 +13,18 @@ A text-like element: {"kind", "board", "step", "box", "px", "lines" | "items" | 
 "near": {"id", "side", "gap", "vars"} when it is placed next to an element ("vars": the
 values of the variables its box was computed with; the player moves the text by as much as
 the element's ink moves from there, S05).
+
+Cahier layout (S08d), on top of that:
+  {"boards": [], "els": {...},
+   "cahier": {"height", "columns": {"text", "figures", "full": [x, w]},
+              "camera": [{"step", "beat", "focus": rect, "view": rect}]}}
+A figure: {"kind": "figure", "box", "large", "with"}; its drawings (and axes) keep the local
+frame of the figure ("in": <figure id>): the player translates them by the figure's box. Texts
+are always in notebook coordinates; a block of the text column has "block": "text", a section
+title "block": "section" and "section": <step id> (that step of the plan is in progress; it is
+checked at the end of the step). "camera": for each beat, the last block written (or struck,
+highlighted, pointed at) with the figure that goes with it ("focus"), and the 1600 x 900 view
+that shows it above the subtitle band ("view"); a beat that touches nothing keeps the view.
 """
 
 from typing import Any
@@ -25,15 +37,19 @@ from .layout import (
     BOARD_W,
     CHIP_GAP,
     CHIP_PAD,
+    FIGURE_COL,
+    FULL_COL,
     LIST_ITEM_GAP,
     MARGIN,
     NOTE_CORNER,
     NOTE_SKETCH_H,
     NOTE_SKETCH_W,
+    TEXT_COL,
     TEXT_PAD,
     TITLE_SLANT,
     TITLE_TILT,
     Rect,
+    camera_view,
     place_near,
 )
 from .metrics import (
@@ -45,7 +61,18 @@ from .metrics import (
     plain_width,
     tex_box,
 )
-from .models import TEXT_TYPES, Draw, Header, Question, Scenario, SetVar
+from .models import (
+    TEXT_TYPES,
+    Draw,
+    Header,
+    Highlight,
+    PointAt,
+    Question,
+    Scenario,
+    Section,
+    SetVar,
+    Strike,
+)
 from .shapes import LABEL_GAP, LABEL_PX, TICK, AxesMap, nice_ticks
 from .timeline import header_env
 
@@ -56,6 +83,11 @@ NOTE_W = 560  # width of an unfolded note
 NOTE_PAD = 24
 NOTE_TITLE = "m"
 NOTE_LINES = "s"
+
+
+def _union(a: Rect, b: Rect) -> Rect:
+    x, y = min(a.x, b.x), min(a.y, b.y)
+    return Rect(x, y, max(a.right, b.right) - x, max(a.bottom, b.bottom) - y)
 
 
 def _rect(r: Rect) -> list[float]:
@@ -171,7 +203,103 @@ class _Resolver:
                 els[d.id] = {**base, **self._note(el, k)}
             elif el.type == "axes":
                 els[d.id] = {**base, **self._axes(el)}
-        return {"boards": boards, "els": els}
+            elif el.type == "figure":
+                els[d.id] = {
+                    **base,
+                    "kind": "figure",
+                    "box": _rect(self.p.figures[d.id]),
+                    "large": el.large,
+                    "with": el.with_,
+                }
+            if d.id in self.p.fig_of and d.id in els:
+                els[d.id]["in"] = self.p.fig_of[d.id]
+            if d.id in self.p.tl.sections and d.id in els:
+                els[d.id]["section"] = self.p.tl.sections[d.id]
+        out = {"boards": boards, "els": els}
+        if self.p.cahier:
+            out["cahier"] = {
+                "height": round(self.p.height, 2),
+                "columns": {
+                    "text": list(TEXT_COL),
+                    "figures": list(FIGURE_COL),
+                    "full": list(FULL_COL),
+                },
+                "camera": self._camera(),
+            }
+        return out
+
+    # -- cahier camera --
+    def _block(self, el_id: str) -> Rect | None:
+        """Box of the block an element belongs to: its figure, or its own text box."""
+        p = self.p
+        fig = p.fig_of.get(el_id)
+        if fig is not None:
+            return p.figures.get(fig)
+        if el_id in p.figures:
+            return p.figures[el_id]
+        d = p.drawn.get(el_id)
+        if d is None or not p._is_text(d):
+            return None
+        return self._box(d)
+
+    def _partner(self, el_id: str, order: int) -> Rect | None:
+        """The figure that goes with a text block (drawn by then), or the text of a figure."""
+        p = self.p
+        fig = p.fig_of.get(el_id, el_id if el_id in p.figures else None)
+        if fig is not None:
+            with_ = p.drawn[fig].el.with_
+            return p.boxes.get(with_) if with_ else None
+        for fid in p.figures:
+            if p.drawn[fid].el.with_ == el_id and p.drawn[fid].order <= order:
+                return p.figures[fid]
+        return None
+
+    def _camera(self) -> list[dict[str, Any]]:
+        p = self.p
+        touched: dict[tuple[int, str], list[str]] = {}
+        for d in sorted(p.drawn.values(), key=lambda d: d.order):
+            touched.setdefault((d.step, d.beat), []).append(d.id)
+        labels: list[tuple[int, str, list]] = []
+        for i, step in enumerate(self.s.steps):
+            labels += [(i, f"beats[{b}]", beat.do) for b, beat in enumerate(step.beats)]
+            if step.question is not None:
+                labels.append((i, "question", []))
+                labels += [
+                    (i, f"solution[{b}]", beat.do) for b, beat in enumerate(step.question.solution)
+                ]
+        out = []
+        focus = None
+        for i, label, actions in labels:
+            drawn = touched.get((i, label), [])
+            queue = iter(drawn)  # one drawn element per draw or section, in action order
+            ids = [] if actions else list(drawn)  # the "À toi" box of a question
+            for act in actions:
+                if isinstance(act, Draw | Section):
+                    ids.append(next(queue, ""))
+                elif isinstance(act, Strike):
+                    ids += act.ids
+                elif isinstance(act, Highlight | PointAt) and act.id in p.drawn:
+                    ids.append(act.id)
+            ids = [x for x in ids if x in p.drawn]
+            last = max((p.drawn[x].order for x in ids), default=-1)
+            for el_id in reversed(ids):
+                block = self._block(el_id)
+                if block is None:
+                    continue
+                partner = self._partner(el_id, last)
+                focus = block if partner is None else _union(block, partner)
+                break
+            if focus is None:
+                continue
+            out.append(
+                {
+                    "step": self.s.steps[i].id,
+                    "beat": label,
+                    "focus": _rect(focus),
+                    "view": _rect(camera_view(focus)),
+                }
+            )
+        return out
 
     # -- boxes --
     def _box(self, d) -> Rect:
@@ -180,7 +308,9 @@ class _Resolver:
         at = d.el.at
         env = self.envs.get(d.id) or header_env(self.header, {})
         if at.box is not None:
-            return place_near(Rect(*at.box), at.side, at.gap, self.p.sizes[d.id])
+            ox, oy = self.p.origin(at.near)  # the box is in the frame of its figure
+            bx, by, bw, bh = at.box
+            return place_near(Rect(bx + ox, by + oy, bw, bh), at.side, at.gap, self.p.sizes[d.id])
         anchor = self.p.ink(at.near, env, d.step, d.beat)
         if anchor is None or anchor.bbox is None:
             w, h = self.p.sizes[d.id]
@@ -191,7 +321,9 @@ class _Resolver:
         box = self._box(d)
         out: dict[str, Any] = {"box": _rect(box)}
         at = d.el.at
-        if hasattr(at, "center"):
+        if at is None:  # cahier: a block laid out by the code
+            out["block"] = "section" if d.id in self.p.tl.sections else "text"
+        elif hasattr(at, "center"):
             out["center"] = True
         elif hasattr(at, "near"):
             env = self.envs.get(d.id) or {}
@@ -235,6 +367,8 @@ class _Resolver:
         return out
 
     def _zone_w(self, d) -> float:
+        if d.el.at is None:
+            return FULL_COL[1] if d.id in self.p.tl.sections else TEXT_COL[1]
         if hasattr(d.el.at, "center"):
             return d.el.at.w
         return self.p.zones[d.board][d.el.at.zone].w

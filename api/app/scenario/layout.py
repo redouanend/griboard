@@ -172,3 +172,79 @@ def place_near(anchor: Rect, side: str, gap: float, size: tuple[float, float]) -
     if side == "left":
         return Rect(anchor.x - gap - w, cy - h / 2, w, h)
     return Rect(anchor.right + gap, cy - h / 2, w, h)
+
+
+# --- Cahier layout (S08d) -----------------------------------------------------------------------
+# An endless notebook 1600 wide: the model writes blocks in order, the code lays them out in two
+# columns and the player's camera follows. Texts (text, math, list, the "À toi" box, the
+# solution's texts) go under the previous block of the text column; a figure goes in the figures
+# column, top-aligned with the text block it goes with (`with`), else under the previous figure
+# (never above the last text block); a large figure and a section title take the whole width
+# under everything written so far. Erasing never moves the blocks below up.
+
+CAHIER_W = BOARD_W
+TEXT_COL = (MARGIN, 920.0)  # (x, w) of the text column
+FIGURE_COL = (MARGIN + 920.0 + 32.0, 600.0)  # (x, w) of the figures column: 976..1576
+FULL_COL = (MARGIN, BOARD_W - 2 * MARGIN)  # 24..1576 (sections, large figures)
+FIGURE_MAX_W = FIGURE_COL[1]
+FIGURE_MAX_LARGE_W = FULL_COL[1]
+FIGURE_MAX_H = 560.0  # a figure fits the screen with a line of text and the subtitle
+FIGURE_ITEMS_MAX = 40
+BLOCK_GAP = ZONE_GAP  # between two blocks of a column
+SECTION_GAP = 32  # above a section title (below: BLOCK_GAP)
+SECTION_SIZE = "l"
+# Camera: a 1600 x 900 view; the last written line stays above the subtitle band.
+VIEW_H = BOARD_H
+VIEW_BOTTOM_ROOM = SUBTITLE_BAND.h + MARGIN  # 96
+
+
+class CahierFlow:
+    """Cursors of the two columns: where the next block of each one goes."""
+
+    def __init__(self) -> None:
+        self.text_y = float(MARGIN)  # next free y of the text column
+        self.fig_y = float(MARGIN)  # next free y of the figures column
+        self.last_text: Rect | None = None  # last block of the text column
+        self.started = False
+
+    @property
+    def bottom(self) -> float:
+        """Height of the notebook so far (bottom margin included)."""
+        return max(self.text_y, self.fig_y) - BLOCK_GAP + MARGIN
+
+    def text(self, size: tuple[float, float]) -> Rect:
+        box = Rect(TEXT_COL[0], self.text_y, size[0], size[1])
+        self.text_y = box.bottom + BLOCK_GAP
+        self.last_text = box
+        self.started = True
+        return box
+
+    def section(self, size: tuple[float, float]) -> Rect:
+        y = max(self.text_y, self.fig_y)
+        if self.started:
+            y += SECTION_GAP - BLOCK_GAP
+        box = Rect(FULL_COL[0], y, size[0], size[1])
+        self.text_y = self.fig_y = box.bottom + BLOCK_GAP
+        self.last_text = None
+        self.started = True
+        return box
+
+    def figure(self, w: float, h: float, large: bool, with_box: Rect | None) -> Rect:
+        if large:
+            box = Rect(FULL_COL[0], max(self.text_y, self.fig_y), w, h)
+            self.text_y = self.fig_y = box.bottom + BLOCK_GAP
+            self.last_text = None
+        else:
+            top = with_box if with_box is not None else self.last_text
+            y = max(self.fig_y, top.y if top is not None else self.fig_y)
+            box = Rect(FIGURE_COL[0], y, w, h)
+            self.fig_y = box.bottom + BLOCK_GAP
+        self.started = True
+        return box
+
+
+def camera_view(focus: Rect) -> Rect:
+    """The 1600 x 900 window the camera shows for a focus: its last line above the subtitle
+    band, its top never cut."""
+    y = min(focus.y - MARGIN, focus.bottom + VIEW_BOTTOM_ROOM - VIEW_H)
+    return Rect(0, max(0.0, y), CAHIER_W, VIEW_H)
