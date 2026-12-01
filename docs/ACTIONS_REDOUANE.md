@@ -67,7 +67,9 @@ Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers
 
 ## Avant S11 — Voix (échantillons, 2 $ au plus)
 
-- [ ] Google Cloud, projet `griboard` : activer l'API **Cloud Text-to-Speech** ; créer une clé API restreinte à cette API ; la mettre dans `.env` (`GOOGLE_TTS_API_KEY=`).
-- [ ] **Speechify** : compte API, clé dans `.env` (`SPEECHIFY_API_KEY=`), limite de dépense si possible.
-- [ ] **Inworld** : compte API, clé dans `.env` (`INWORLD_API_KEY=`), limite de dépense si possible.
+_Clés créées et mises dans `.env` par Redouane le 02/12/2026._
+
+- [x] Google Cloud, projet `griboard` : activer l'API **Cloud Text-to-Speech** ; créer une clé API restreinte à cette API ; la mettre dans `.env` (`GOOGLE_TTS_API_KEY=`).
+- [x] **Speechify** : compte API, clé dans `.env` (`SPEECHIFY_API_KEY=`), limite de dépense si possible.
+- [x] **Inworld** : compte API, clé dans `.env` (`INWORLD_API_KEY=`), limite de dépense si possible.
 - [ ] Vérifier pour chacun la politique de données (pas d'entraînement sur nos textes) et l'âge minimal des conditions (décision déjà prise : on teste quand même, fournisseurs remplaçables).
