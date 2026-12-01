@@ -15,9 +15,7 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "llm_calls", sa.Column("step", sa.String(40), nullable=False, server_default="")
-    )
+    op.add_column("llm_calls", sa.Column("step", sa.String(40), nullable=False, server_default=""))
 
 
 def downgrade() -> None:
