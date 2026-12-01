@@ -108,6 +108,11 @@ architecte = "sonnet-bas"
 executant = "haiku"
 strategie = "etapes"
 
+[duos.duo-bloc]
+architecte = "sonnet"
+executant = "haiku"
+strategie = "bloc"     # whole plan first, then one executor call for the whole scenario
+
 [duos.duo-opus]
 architecte = "opus-bas"
 executant = "haiku"
