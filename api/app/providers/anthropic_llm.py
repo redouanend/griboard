@@ -4,6 +4,7 @@
   prompt); in a repair conversation, a second breakpoint on the last assistant turn lets the
   next repair read the whole conversation from the cache.
 - `effort` goes to `output_config.effort` (adaptive thinking stays the model's default).
+- `schema` (S08k forced format) goes to `output_config.format` (json_schema).
 - The SDK's own retries are off: the limiter retries 429/5xx and timeouts.
 - SDK errors are translated into `app.providers.errors`.
 """
@@ -91,8 +92,13 @@ class AnthropicLLM:
             if request.cache_system:
                 system["cache_control"] = {"type": "ephemeral"}
             params["system"] = [system]
+        output: dict[str, Any] = {}
         if request.effort:
-            params["output_config"] = {"effort": request.effort}
+            output["effort"] = request.effort
+        if request.schema is not None:  # S08k forced format: structured outputs
+            output["format"] = {"type": "json_schema", "schema": request.schema}
+        if output:
+            params["output_config"] = output
         return params
 
     @staticmethod

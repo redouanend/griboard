@@ -36,6 +36,7 @@ class ModelSpec:
     thinking: str = ""  # Gemini thinkingLevel
     temperature: float | None = None
     providers: tuple[str, ...] = ()  # OpenRouter: allowed upstream providers
+    forced: bool = False  # S08k: the answer of a lesson « au fil » follows a JSON schema
     long_above: int = 0
     long_prices: Prices | None = None
     price_date: str = ""
@@ -142,6 +143,7 @@ def parse(data: dict) -> Registry:
             thinking=raw.get("thinking", ""),
             temperature=raw.get("temperature"),
             providers=tuple(raw.get("providers", ())),
+            forced=bool(raw.get("format_force", False)),
             long_above=int(raw.get("long_above", 0)),
             long_prices=_prices(raw["long_prices"]) if "long_prices" in raw else None,
             price_date=raw.get("price_date", ""),

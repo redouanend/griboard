@@ -24,6 +24,7 @@ class CallRecord:
     model: str  # short name in the registry
     model_id: str
     attempt: str  # "premier_jet", "reprise_1", "s3:reprise_1"...
+    step: str = ""  # S08k lesson « au fil »: the step written by this call
     input_tokens: int = 0
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
@@ -85,6 +86,7 @@ class LlmCall(Base):
     model: Mapped[str] = mapped_column(String(48))
     model_id: Mapped[str] = mapped_column(String(96))
     attempt: Mapped[str] = mapped_column(String(48))
+    step: Mapped[str] = mapped_column(String(40), default="")
     input_tokens: Mapped[int] = mapped_column(Integer, default=0)
     cache_read_tokens: Mapped[int] = mapped_column(Integer, default=0)
     cache_write_tokens: Mapped[int] = mapped_column(Integer, default=0)

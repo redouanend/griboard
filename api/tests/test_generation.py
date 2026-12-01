@@ -310,9 +310,8 @@ async def test_db_journal(tmp_path: Path) -> None:
 
 
 def test_migration_matches_the_model() -> None:
-    text = (REPO / "api" / "migrations" / "versions" / "0001_llm_calls.py").read_text(
-        encoding="utf-8"
-    )
+    versions = REPO / "api" / "migrations" / "versions"
+    text = "".join(f.read_text(encoding="utf-8") for f in sorted(versions.glob("*.py")))
     for column in LlmCall.__table__.columns:
         assert f'"{column.name}"' in text, column.name
 

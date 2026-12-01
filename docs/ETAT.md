@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 01/12/2026, **S08j faite** (partiellement) : l'élève **se déplace librement sur le cahier** comme sur une carte (glisser à la souris ou au doigt, molette, pincement, clavier, zoom 0,5 à 2, bord élastique, inertie ; plus de barre de défilement), **formulaire** de `/lecon/nouvelle`, carte **« Réessayer la suite / Terminer la leçon »** après une leçon en direct arrêtée. Le point 5 du prompt (taille et graisse des formules manuscrites) **n'est pas fait** : reporté (voir « Reste de S08j »). Prochaine étape : **la mesure** par Redouane (si pas encore finie), puis la notation à l'aveugle dans le chat._
+_Dernière mise à jour : 01/12/2026, **S08k faite en partie (API)** : leçon **au fil** côté serveur (début / suite / question, une étape d'avance, étape préparée jetée et réécrite, reprises et escalade par étape, plan qui évolue, cache, format forcé). **Pas faits (budget de la session)** : mise en page sans trou, lecteur, `comparer --fil`, Playwright : voir « Reste de S08k ». Prochaine étape : **S08k2** (ce reste), puis S08l._
 
 
 
@@ -201,6 +201,26 @@ _Dernière mise à jour : 01/12/2026, **S08j faite** (partiellement) : l'élève
   - Suites de S08h : `/lecon/nouvelle` sans paramètres affiche un **formulaire** (mode, énoncé, niveau, arrêts) ; leçon en direct arrêtée avant la fin : ce qui est arrivé se joue, puis carte « Gribou n'a pas pu finir ce tableau… » avec **Réessayer la suite** (API : `resume` = en-tête + étapes reçues, revérifiées par `check_resume` ; `continue_message` ; le modèle n'écrit que les étapes manquantes ; journal `suite`) et **Terminer la leçon**.
   - Tests : **587 pytest** (`test_resume.py` 8), **248 Vitest** (`pan.test.ts` 9, `live.test.ts` +2), Playwright `lecon-cahier` 13/13 (3 nouveaux S08j, ancien test du défilement remplacé ; suite entière : 12 verts + le test de style S08g corrigé, il lisait le fond du SVG devenu la teinte autour du cahier, vert relancé seul), `lecon-nouvelle` 6/6 (3 nouveaux). Captures `web/e2e/captures/navigation-zoom`, `navigation-large`, `nouvelle-formulaire`, `nouvelle-arret.png`.
 
+- **S08k — Génération au fil de la leçon (API)** (gabarits : `docs/PROMPT_SUITE.md` ; code : `api/app/generation/fil.py`, `forced.py`) :
+  - `FilSession` (id, mode, en-tête, étapes jouées, conversation, événements de l'élève) et `FilGenerator` : **début** (en-tête + étape 1 seulement, en flux), **suite** (`next_step(after, events, mode)` : demandée quand `after` commence ; rappelée après la réponse : même étape, ou **jetée et réécrite** si la réponse change la donne — fausse après le 2e indice, « Je ne sais pas », question posée, mode changé : `matters`), **question** (`ask` : mini-étape `q1`… insérée dans le plan après l'étape en cours ; l'étape préparée est jetée). Une étape rejoint la conversation quand la suivante est demandée.
+  - Modes `interactif` / `expose` (étapes restantes en `explain`, retour possible : les types reviennent). Plan mis à jour par le modèle (`{"plan", "step"}`, étapes écrites inchangées, sinon reprise).
+  - Par étape : validateur, 2 reprises (`fil_repair_message`), puis **escalade** vers `ROLE_ESCALADE` pour cette seule étape. Journal : colonne **`step`** dans `llm_calls` (migration `0002`), libellés `debut`, `suite`, `question`, `sN:reprise_k`, `sN:escalade`.
+  - Cache : conversation alternée (début, puis une paire user/assistant par étape) : points de cache sur le système et sur le dernier tour `assistant` (adaptateur inchangé).
+  - **Format forcé** : `forced.answer_schema()` exporté de Pydantic (`{"step", "plan"?}`), simplifié pour l'API (24 paramètres facultatifs, 16 unions, sans récursion) ; `ModelSpec.forced` (`format_force = true` dans `modeles.toml`, mis sur **haiku**) → `output_config.format` (json_schema) dans l'adaptateur Anthropic ; le début n'est pas forcé.
+  - Routes : `POST /generation/fil` (SSE `session`, `wait`, `header`, `step`, `end`), `POST /generation/fil/{id}/suite`, `POST /generation/fil/{id}/question` ; sessions en mémoire du processus (1 h sans usage, 500 au plus).
+  - Prompt : `PROMPT_SCENARIO.md` § 2, paragraphe « Leçon au fil » (sous 10 500 jetons sans exemples, test vert) ; `docs/PROMPT_SUITE.md`. Modèle simulé : répond au début, à la suite (en `explain` en exposé), à la mini-étape.
+  - Mesure simulée (rythme supposé de Haiku : 0,8 s + 150 jetons/s, `reservoir`, 7 étapes) : début (en-tête + étape 1) 10 s, puis **3,2 s en moyenne par étape** (1,6 à 8,1 s), 0,007 $ estimé.
+  - Tests : **606 pytest** (`tests/test_fil.py` : 19 ; test de migration sur toutes les versions).
+
+## Reste de S08k
+À faire en **S08k2** (avant S08l) :
+- **Mise en page au fil de l'eau** : `/scenario/preparer` avec ce qui a été joué (solutions montrées ou non) : une solution non montrée sans place, la place de « À toi » effacé réutilisée par le bloc suivant (piste : dans `validate._place_cahier`, remonter `CahierFlow.text_y` au haut de l'encadré quand rien n'est écrit dessous ; option seulement pour le fil, les scénarios complets se rangent comme avant).
+- **Lecteur** : `/lecon/nouvelle` sur `/generation/fil` (+ `suite` au début de chaque étape, rappel après la réponse, remplacement de l'étape si `rewritten`, bouton « J'ai une question » → `question`), « Visualisation… » / « Voyons ça… », choix Interactif / Exposé au lancement et dans la barre du haut, plan mis à jour. Le lecteur ne juge pas encore les réponses libres (S12) : seuls les QCM donnent `correct`.
+- **`comparer --fil`** avec l'élève simulé (juste à la 1re question, faux puis « Je ne sais pas » à la 2e, question à la 3e étape) : coût, délais, validité.
+- **Playwright** `lecon-nouvelle` (interactif avec réponse fausse → étape réécrite, exposé, question) et CI.
+- Le début attend la fin du flux pour l'étape 1 (le jeton de fin donne l'usage) : couper le flux dès l'étape 1 lue si l'attente gêne.
+- Sessions en mémoire d'un processus : à passer dans Redis avec le limiteur partagé (bloc L).
+
 ## Reste de S08j
 - **Point 5 du prompt non fait (budget de la session)** — suites de S08i, planche `docs/recette/formules-manuscrites.png` : en Caveat, formules **petites et maigres** à côté du texte ; agrandir lettres et chiffres manuscrits des formules (≈ × 1,15, réglage par police, mesure API `tex.py` recalibrée sur `math_boxes_hand.json` et test navigateur à jour), graisse ≈ 500–600 pour Caveat ; symboles de secours (∑, ∇, ∂, Δ, η, ℝ) réduits (≈ × 0,9) et alignés sur la ligne de base ; petit espace entre `f` et `′` ; refaire la planche avant / après. À faire en tête d'une prochaine session (S08k ou une S08j2).
 - Le toucher n'est testé que par le protocole de Chrome (Playwright) : à essayer sur un vrai téléphone (glisser, pincement, inertie, appui sur une pastille de QCM).
@@ -329,6 +349,8 @@ _Dernière mise à jour : 01/12/2026, **S08j faite** (partiellement) : l'élève
 - Le validateur place un texte ancré avec les valeurs « statiques » (départ + `set`) ; le lecteur le déplace ensuite avec son ancre. Si un texte est dessiné pendant qu'une variable bouge, sa boîte prévue part de ces valeurs statiques (pas de cas dans les exemples).
 
 ## À décider
+- **S08k, format forcé** : les limites de l'API obligent à replier les **43 définitions d'éléments** (`text`, `math`, `figure`, `axes`…) en **chaînes JSON** dans `draw.el` (formules LaTeX alors doublement échappées) ; sont retirés et laissés au validateur : bornes numériques, longueurs, `pattern`, défauts. Activé sur **haiku** seulement : à garder ou couper selon la mesure S08l (comparer avec et sans).
+- **S08k, délai** : en simulé, ≈ **3,2 s par étape** (1,6 à 8,1 s) avec une étape d'avance, soit largement caché par une étape jouée (≈ 40 s) ; début (en-tête + étape 1) ≈ 10 s.
 - **S08i** : méthode des formules manuscrites (capture `docs/recette/formules-manuscrites.png`) ; teinte du papier crème **#FBF8F1** ; fiche en marge #FFF5D6 penchée de −0,5° ; fluo de l'item en cours à 60 % du fluo normal ; trait des délimiteurs au feutre 0,062 em.
 - **S08j, à l'essai** : force de l'inertie (`COAST_TAU` = 0,325 s : distance ≈ vitesse × 0,325 s), bornes du zoom de l'élève (**0,5 à 2**), résistance du bord élastique (`RUBBER` = 0,55), cran de molette (≈ × 1,35) et de + / − (× 1,25) ; ← / → gardent temps précédent / suivant, donc le déplacement horizontal au clavier passe par Maj + ← / → ; teinte autour du cahier #E9E4D8.
 - **Style S08g, à juger à l'œil** sur `/lecon/cone-cahier` : encre **#2B2B2B** (`INK.light`) ; feutre des mises en valeur **#D2553F**, **3,2 px** (`MARK_INK`, `MARK_WIDTH`) ; ellipse 10 × 6 px autour de la cible ; fluo **#FFE14D** à **0,55** (`FLUO`) ; gras simulé de Shadows et Kalam (contour 3,5 %) ; Caveat par défaut.
