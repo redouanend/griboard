@@ -30,6 +30,11 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export const SETTINGS_KEY = "griboard.reglages";
+
+/** S08n: /scenario/preparer with the student's board font (the notebook's lines are cut with it). */
+export function preparerUrl(font: string, partial = false): string {
+  return `/api/scenario/preparer?police=${encodeURIComponent(font)}${partial ? "&partiel=1" : ""}`;
+}
 export const SETTINGS_VERSION = 2; // S08g: Caveat by default, light board
 const OLD_DEFAULT_FONT = "ShadowsIntoLightTwo";
 

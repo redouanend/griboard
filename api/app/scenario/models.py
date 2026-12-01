@@ -19,11 +19,13 @@ from pydantic import (
 from .expr import EXPR_MAX_LEN, EXPR_PATTERN, RESERVED
 from .layout import (
     BOARD,
+    FIGURE_COL,
     FIGURE_FIT_MIN,
     FIGURE_ITEMS_MAX,
     FIGURE_MAX_H,
     FIGURE_MAX_LARGE_W,
     FIGURE_MAX_W,
+    WIDE_COL,
     Rect,
 )
 
@@ -749,9 +751,10 @@ FigureItem = Annotated[
 class Figure(_Model):
     """Cahier layout: a drawing block with its own local frame (0, 0 = its top-left corner).
 
-    Placed by the code in the figures column, top-aligned with the text block it goes with
-    (`with`), else under the previous figure (not above the last text block); `large`: the
-    whole width, under the current text. Its items get `"in": <figure id>`; more items come
+    Placed by the code in the `figures` zone, top-aligned with the text block it goes with
+    (`with`), else under the previous figure (not above the last text block); `large` (S08n):
+    on figures + marge next to the text when it fits there, else (or `"plein"`) the whole
+    width, under the current text. Its items get `"in": <figure id>`; more items come
     later with `{"do": "draw", "el": {..., "in": <figure id>}}`. It appears at once.
     """
 
@@ -761,7 +764,7 @@ class Figure(_Model):
     w: float = Field(gt=0, json_schema_extra={"maximum": FIGURE_MAX_LARGE_W})
     h: float = Field(gt=0, json_schema_extra={"maximum": FIGURE_MAX_H})
     with_: Id | None = Field(None, alias="with")
-    large: bool = False
+    large: bool | Literal["plein"] = False
     items: list[FigureItem] = Field(default_factory=list, max_length=FIGURE_ITEMS_MAX)
     # set by the code (S08l): the figure is shown reduced by this factor, its local frame
     # (w, h) unchanged, when its drawings do not fit the largest figure
@@ -779,8 +782,9 @@ class Figure(_Model):
             )
         if not self.large and self.w * self.fit > FIGURE_MAX_W + 0.01:
             raise ValueError(
-                f"a figure of the figures column is at most {FIGURE_MAX_W:g} wide"
-                f" (w={self.w:g}): narrow it, or set large: true (at most {FIGURE_MAX_LARGE_W:g})"
+                f"a figure of the figures zone is at most {FIGURE_COL[1]:g} wide"
+                f" (w={self.w:g}): narrow it, or set large: true (at most {WIDE_COL[1]:g} next to"
+                f' the text, {FIGURE_MAX_LARGE_W:g} with "large": "plein")'
             )
         return self
 

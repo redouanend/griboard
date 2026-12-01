@@ -207,3 +207,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `comparer --fil --alterner-format` (9 énoncés avec format forcé, 9 sans), vérifié en `--simule` sur les 18 énoncés.
 - Tests : 626 pytest, 254 Vitest, Playwright `lecon-nouvelle` 9/9, `lecteur` 25/25, `lecon-cahier` 14/14 (« cadre au survol » intermittent, vert seul). Le test « J'ai une question » échouait avec ces changements (mini-étape de 0,3 s à vitesse 10, ratée entre deux sondages) : rendu déterministe en retenant la suite après `q1`.
 - Aucun serveur préexistant sur 8000 / 3000. Mesure réelle non lancée (commandes dans `docs/ETAT.md`).
+
+## S08n — Cahier en largeur : 3 zones — 01/12/2026
+- Fait depuis `main` sans S08m (pas encore faite).
+- Rangement en trois zones (calculs 624, figures 560, marge 320) : `aside` et fiches en marge, `large` sur figures + marge ou `"plein"`, sections sous les calculs sauf si la première figure / le premier `aside` ne tient pas, rangée d'évolution à côté du texte, figures de 600 réduites à la zone.
+- Lignes des blocs coupées avec la police de l'élève (`/scenario/preparer?police=`, Caveat par défaut ; le lecteur l'envoie et prépare de nouveau quand elle change) ; largeur contrôlée avec la plus large ; blocs +10 %.
+- Bug `prefix_width` (formule avec espaces) corrigé.
+- Prompt § 4 / § 5 à jour (≈ 9 840 jetons sans exemples), `cli index --write`.
+- Captures avant / après dans `docs/recette/trois-zones/`. 08-titrage (mesure v5 au fil) désormais refusée : formule trop large pour les calculs.
+- Tests : 645 pytest, 255 Vitest, Playwright `lecon-cahier` 15/15, `lecon-nouvelle` 9/9, `zones` 3/3. Aucun serveur préexistant sur 8000 / 3000 ; l'API de `main` lancée pour les captures « avant » a été arrêtée.

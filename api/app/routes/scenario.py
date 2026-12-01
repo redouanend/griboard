@@ -13,6 +13,7 @@ from app.config import get_settings
 from app.scenario.check import ScenarioInvalid, validate_header
 from app.scenario.check import validate_scenario as check_scenario
 from app.scenario.library import catalogue
+from app.scenario.metrics import DEFAULT_FONT, FONT_KEYS, student_font
 from app.scenario.recette import SCENARIOS_DIR, scenario_files
 from app.scenario.resolve import font_metrics, resolve_layout
 from app.scenario.timeline import Played, playing
@@ -104,8 +105,12 @@ def _played(raw: dict[str, Any]) -> Played | None:
     return Played(frozenset(str(s)[:40] for s in hidden[:200]))
 
 
-def _prepare(raw: dict[str, Any], partial: bool = False) -> dict[str, Any]:
-    with playing(_played(raw)):
+def _prepare(
+    raw: dict[str, Any], partial: bool = False, font: str = DEFAULT_FONT
+) -> dict[str, Any]:
+    if font not in FONT_KEYS:
+        raise _BadRequest(422, f"'police' is one of {', '.join(FONT_KEYS)}")
+    with playing(_played(raw)), student_font(font):
         report = validate_scenario(raw, complete=not partial)
         out = report.full()
         layout = resolve_layout(report.scenario) if report.scenario is not None else None
@@ -115,17 +120,21 @@ def _prepare(raw: dict[str, Any], partial: bool = False) -> dict[str, Any]:
 
 
 @router.post("/preparer")
-async def prepare(request: Request, partiel: bool = False) -> JSONResponse:
+async def prepare(
+    request: Request, partiel: bool = False, police: str = DEFAULT_FONT
+) -> JSONResponse:
     """Whole scenario -> full report, plus the resolved layout for the player (S04).
 
     `?partiel=1` (S08h, live generation): the steps received so far, the planned steps that
-    are not written yet are not an error (`validate_scenario(complete=False)`)."""
+    are not written yet are not an error (`validate_scenario(complete=False)`).
+    `?police=` (S08n): the student's board font (Caveat by default); the blocks of a notebook
+    are wrapped with it (widths of formulas and inside figures stay prudent)."""
     try:
         raw = await _json_body(request)
     except _BadRequest as err:
         return _error(err)
     try:
-        return JSONResponse(await run_in_threadpool(_prepare, raw, partiel))
+        return JSONResponse(await run_in_threadpool(_prepare, raw, partiel, police))
     except _BadRequest as err:
         return _error(err)
 

@@ -30,14 +30,18 @@ from .follow import Concern, beat_labels
 from .layout import (
     ANCHOR_MAX_W,
     ASIDE_TEXT_W,
+    BLOCK_GAP,
     BOARD,
     CAHIER_W,
+    FIGURE_COL,
     FIGURE_FIT_MIN,
     FIGURE_MAX_H,
     FIGURE_MAX_LARGE_W,
     FIGURE_MAX_W,
     FULL_COL,
     LIST_ITEM_GAP,
+    MARGE_COL,
+    NOTE_COL_W,
     TEXT_COL,
     TEXT_PAD,
     TITLE_SLANT,
@@ -46,12 +50,20 @@ from .layout import (
     Rect,
     content_size,
     default_zones,
+    figure_zone,
     place_in_zone,
     place_near,
     reserved_areas,
 )
 from .marks import MARK_ROOM, extent, occurrences, prefix_width, spans
-from .metrics import SIZES_PX, plain_text, plain_width
+from .metrics import (
+    CAHIER_SIZES_PX,
+    SIZES_PX,
+    board_font,
+    plain_text,
+    plain_width,
+    the_student_font,
+)
 from .models import TEXT_TYPES, Anchor, Center, Header, InZone, Mark, Question, Scenario, Step
 from .pace import pace_warnings
 from .report import Fix, Problem
@@ -218,6 +230,8 @@ class _Pass:
         self.flow_ids: set[str] = set()  # blocks laid out by the code (texts, sections)
         self.notes: dict[str, Rect] = {}  # sticky note -> its sheet in the figures column
         self.aside_cards: dict[str, Rect] = {}  # aside text or list -> its card (S08i)
+        self.shown: dict[str, float] = {}  # figure -> its reduction as placed (S08l, S08n)
+        self.section_needs: dict[str, tuple[str, float]] = {}  # S08n, see _section_needs
         self.height = BOARD.h  # notebook height
         # figure -> [(beat index, new box, scale)] (S08f: glides; S08f2: rows)
         self.glides: dict[str, list[tuple[int, Rect, float]]] = {}
@@ -326,10 +340,26 @@ class _Pass:
         return re.sub(ex.PLACEHOLDER, widest, text)
 
     # -- placement --
-    def _size(self, d: Drawn, max_w: float) -> tuple[float, float]:
+    def flow_block(self, d: Drawn) -> bool:
+        """A block of the notebook's zones (cahier, S08n): laid out by the code, never against
+        another block, so measured with the student's font and written larger."""
+        return self.cahier and getattr(d.el, "at", None) is None and d.id not in self.fig_of
+
+    def sizes_of(self, d: Drawn) -> dict[str, int]:
+        return CAHIER_SIZES_PX if self.flow_block(d) else SIZES_PX
+
+    def px(self, d: Drawn, size: str | None = None) -> float:
+        return self.sizes_of(d)[size or getattr(d.el, "size", "m")]
+
+    def measure(self, d: Drawn, prudent: bool = False):
+        """Measure a block with the student's font (S08n), anything else with the widest."""
+        return board_font(None if prudent or not self.flow_block(d) else the_student_font())
+
+    def _size(self, d: Drawn, max_w: float, prudent: bool = False) -> tuple[float, float]:
         el = d.el
-        px = SIZES_PX[getattr(el, "size", "m")]
-        return content_size(el, max_w, lambda t: self.live(t, px))
+        px = self.px(d)
+        with self.measure(d, prudent):
+            return content_size(el, max_w, lambda t: self.live(t, px), self.sizes_of(d))
 
     def origin(self, el_id: str) -> tuple[float, float]:
         """Top-left corner of the figure of an element on the notebook ((0, 0) if none)."""
@@ -364,18 +394,19 @@ class _Pass:
         from .resolve import wrap
 
         el = d.el
-        px = SIZES_PX[el.size]
+        px = self.px(d)
         max_w = self.text_width(d) - 2 * TEXT_PAD
         live = lambda t: self.live(t, px)  # noqa: E731
-        if el.type == "text":
-            return [(0.0, 0.0, wrap(el.text, px, max_w, live, el.bold))]
-        indent = plain_width(f"{len(el.items)}. " if el.ordered else "• ", px)
-        out, y = [], 0.0
-        for item in el.items:
-            lines = wrap(item, px, max_w - indent, live, el.bold)
-            out.append((indent, y, lines))
-            y += lines[-1]["y"] + lines[-1]["h"] + LIST_ITEM_GAP * px
-        return out
+        with self.measure(d):
+            if el.type == "text":
+                return [(0.0, 0.0, wrap(el.text, px, max_w, live, el.bold))]
+            indent = plain_width(f"{len(el.items)}. " if el.ordered else "• ", px)
+            out, y = [], 0.0
+            for item in el.items:
+                lines = wrap(item, px, max_w - indent, live, el.bold)
+                out.append((indent, y, lines))
+                y += lines[-1]["y"] + lines[-1]["h"] + LIST_ITEM_GAP * px
+            return out
 
     def _env_at(self, step: int, label: str) -> dict[str, float]:
         """Values of the variables at a beat (its first sampled frame, else the last before)."""
@@ -422,15 +453,16 @@ class _Pass:
                     for k, ls in enumerate(lines)
                     for j, t in enumerate(ls)
                 ]
-            px = SIZES_PX[d.el.size]
+            px = self.px(d)
             live = lambda t: self.live(t, px)  # noqa: E731
             pieces = []
             for k, j, a, b in sp:
                 dx, dy, ls = rows[k]
                 line = ls[j]
                 x = box.x + TEXT_PAD + dx
-                x0 = x + prefix_width(line["text"], a, px, live, d.el.bold)
-                x1 = min(x + prefix_width(line["text"], b, px, live, d.el.bold), x + line["w"])
+                with self.measure(d):
+                    x0 = x + prefix_width(line["text"], a, px, live, d.el.bold)
+                    x1 = min(x + prefix_width(line["text"], b, px, live, d.el.bold), x + line["w"])
                 pieces.append(
                     Rect(x0, box.y + TEXT_PAD + dy + line["y"], max(x1 - x0, 1.0), line["h"])
                 )
@@ -456,6 +488,8 @@ class _Pass:
             frame = self.figures[fig]
         elif self.cahier and d.id in self.flow_ids:
             col = FULL_COL if d.id in self.tl.sections else TEXT_COL
+            if getattr(d.el, "aside", False):  # its card in `marge` (S08n)
+                col = MARGE_COL
             frame = Rect(col[0], 0, col[1], self.height)
         else:
             frame, _ = self.frame(d.id)
@@ -505,6 +539,7 @@ class _Pass:
         place (S08f2: the camera goes to see them), except those that evolve with a text at a
         beat: they come next to it when the two do not fit one view (CahierFlow.follow)."""
         flow = CahierFlow()
+        self._section_needs()
         concern = Concern(self.header)
         self.glides, self.about, self.evolve, self.changing = {}, [], [], []
         by_beat: dict[tuple[int, str], list[Drawn]] = {}
@@ -560,6 +595,38 @@ class _Pass:
                         self.glides.setdefault(fid, []).append((k, box, flow.scale[fid]))
         self.height = flow.bottom
 
+    def _section_needs(self) -> None:
+        """S08n: for each section title, the zone of its first figure, aside or note and how far
+        below the title the text it goes with starts (the blocks of `calculs` written before
+        it, up to its `with`): the title goes under the lowest zone only if it does not fit."""
+        self.section_needs = {}
+        sec: str | None = None
+        before: list[Drawn] = []
+        for d in sorted(self.drawn.values(), key=lambda d: d.order):
+            if d.id in self.tl.sections:
+                sec, before = d.id, []
+                continue
+            if sec is None or sec in self.section_needs:
+                continue
+            el = d.el
+            kind = getattr(el, "type", "")
+            zone = None
+            if kind == "figure":
+                zone = figure_zone(el.w, el.fit, el.large)[0]
+                if el.with_ is not None and any(b.id == el.with_ for b in before):
+                    before = before[: [b.id for b in before].index(el.with_)]
+            elif kind == "note" or getattr(el, "aside", False):
+                zone = "marge"
+            elif (
+                self._is_text(d)
+                and getattr(el, "at", None) is None
+                and not getattr(el, "in_", None)
+            ):
+                before.append(d)
+            if zone is not None:
+                drop = sum(self._size(b, TEXT_COL[1])[1] + BLOCK_GAP for b in before)
+                self.section_needs[sec] = (zone, drop)
+
     def fig_box(self, fid: str, k: int) -> Rect:
         """Where a figure is at beat k (after the moves of that beat), S08f; reduced in a row."""
         box = self.figures[fid]
@@ -593,8 +660,9 @@ class _Pass:
             box = flow.figure(el.w, el.h, el.large, with_box, d.id, el.fit)
             # its local frame on the notebook; shown reduced by `fit` from its first beat (S08l)
             self.figures[d.id] = Rect(box.x, box.y, el.w, el.h)
-            if el.fit < 1:
-                self.glides[d.id] = [(self.beat_k, box, el.fit)]
+            self.shown[d.id] = flow.fit[d.id]  # S08n: or reduced to its zone
+            if flow.fit[d.id] < 1:
+                self.glides[d.id] = [(self.beat_k, box, flow.fit[d.id])]
             concern.figure(d.id, el.with_)
             return "", None
         if getattr(el, "type", "") == "note":
@@ -616,25 +684,29 @@ class _Pass:
             return "", None
         self.flow_ids.add(d.id)
         if d.id in self.tl.sections:
-            box = self.boxes[d.id] = flow.section(self._size(d, FULL_COL[1]))
+            size = self._size(d, FULL_COL[1])
+            box = self.boxes[d.id] = flow.section(size, self.section_needs.get(d.id))
             return "section", box
         aside = getattr(el, "aside", False)
         col_w = ASIDE_TEXT_W if aside else TEXT_COL[1]
         size = self._size(d, col_w)
+        # S08n: wrapped with the student's font; the width is checked with the widest one (a
+        # formula too wide for the zone is refused whatever the font)
+        wide = self._size(d, col_w, prudent=True)[0] if the_student_font() else size[0]
         if aside:
             box, owner = flow.aside(size, d.id)
             self.boxes[d.id] = box
             self.aside_cards[owner] = flow.placed[owner]
         else:
             box = self.boxes[d.id] = flow.text(size)
-        if box.w > col_w + 0.5:
+        if wide > col_w + 0.5:
             self.report(
                 Problem(
                     "column",
                     self.step_id(d.step),
                     d.beat,
                     (d.id,),
-                    f"{d.id!r} is {box.w - col_w:.0f} px too wide for the"
+                    f"{d.id!r} is {wide - col_w:.0f} px too wide for the"
                     f" {'aside card' if aside else 'text column'} ({col_w:g} px)",
                     f"shorten `{d.id}`, split it into two blocks, or write it smaller",
                 ),
@@ -647,8 +719,13 @@ class _Pass:
         (S08e), top-aligned with the text being written."""
         from .resolve import note_body  # the player's own wrapping gives the sheet's height
 
-        h = note_body(d.el, lambda px: lambda t: self.live(t, px))["h"]
-        self.notes[d.id] = flow.note(h, d.id)
+        live = lambda px: lambda t: self.live(t, px)  # noqa: E731
+        w = MARGE_COL[1]  # S08n: in `marge`; too tall there, in `figures` (as before)
+        h = note_body(d.el, live, w)["h"]
+        if h > FIGURE_MAX_H:
+            w = NOTE_COL_W
+            h = note_body(d.el, live, w)["h"]
+        self.notes[d.id] = flow.note(h, d.id, w)
         if h > FIGURE_MAX_H:
             self.report(
                 Problem(
@@ -790,7 +867,8 @@ class _Pass:
         if el.type == "figure":  # its frame: what a text near the figure is placed against
             if el_id not in self.figures:
                 return None
-            f, fit = self.figures[el_id], el.fit  # as shown (S08l: reduced by `fit`)
+            # as shown (S08l: reduced by `fit`; S08n: or to its zone)
+            f, fit = self.figures[el_id], self.shown.get(el_id, el.fit)
             return self.shared.box_ink(Rect(f.x, f.y, f.w * fit, f.h * fit))
         ox, oy = self.origin(el_id)
         key = (el_id, ox, oy, *(env[n] for n in self._relevant(el)))
@@ -1313,7 +1391,9 @@ def _grow_figures(p: _Pass, fixes: list[Fix]) -> bool:
         el = d.el
         if d.step < p.scope:
             continue  # an accepted step: its layout stays
-        max_w = (FIGURE_MAX_LARGE_W if el.large else FIGURE_MAX_W) / el.fit
+        # S08n: a column figure grows up to its zone (an older, wider one keeps its width)
+        col_w = max(FIGURE_COL[1], min(el.w * el.fit, FIGURE_MAX_W))
+        max_w = (FIGURE_MAX_LARGE_W if el.large else col_w) / el.fit
         max_h = FIGURE_MAX_H / el.fit
         need_w, need_h = math.ceil(need_w + CLEAR), math.ceil(need_h + CLEAR)
         w, h = max(el.w, min(need_w, max_w)), max(el.h, min(need_h, max_h))

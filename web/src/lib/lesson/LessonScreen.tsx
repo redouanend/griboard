@@ -31,6 +31,8 @@ export const LIVE_STALL_MS = 45_000;
 export interface LessonScreenProps {
   name: string; // example name (URL)
   prepared: Prepared & { scenario: Scenario };
+  /** S08n: the student picked another board font: the notebook is laid out again with it. */
+  onFont?: (key: string) => void;
   testSpeed?: number; // ?vitesse= (tests only, not saved)
   showFps?: boolean; // ?fps=1
   delay?: Delay | null; // ?retard=… (tests): a beat or a figure generated late
@@ -78,7 +80,7 @@ function useMedia(query: string): boolean {
   return match;
 }
 
-export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }: LessonScreenProps) {
+export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, onFont }: LessonScreenProps) {
   const scenario = prepared.scenario;
   const cahier = prepared.layout?.cahier;
   const rootRef = useRef<HTMLDivElement>(null);
@@ -109,6 +111,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
   // the board stays light paper whatever the device (S08g), unless "Tableau sombre"
   const boardTheme: Theme = settings.darkBoard ? "dark" : "light";
   const font = FONTS.find((f) => f.key === settings.font) ?? DEFAULT_FONT;
+  // S08n: the lines of the notebook are cut with the student's font (by the API)
+  const fontKey = loaded ? settings.font : null;
+  useEffect(() => {
+    if (fontKey) onFont?.(fontKey);
+  }, [fontKey]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the font changes
 
   // Player.
   const control = useRef<PlayerControl | null>(null);

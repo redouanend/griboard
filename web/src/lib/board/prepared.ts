@@ -76,7 +76,7 @@ export interface AxesLayout extends Base {
 export interface FigureLayout extends Base {
   kind: "figure";
   box: Box; // on the notebook; its drawings keep the local frame (translated by box x, y)
-  large: boolean;
+  large: boolean | "plein"; // S08n: figures + marge (true) or the whole width ("plein")
   with: string | null;
   /** S08f: it glides down next to the text it evolves with (never up); S08f2: or into a row,
    * reduced by `scale` (its local frame scaled, nothing redrawn). `final`, `scale`: its last
@@ -116,7 +116,8 @@ export interface Block {
 
 export interface Cahier {
   height: number;
-  columns: { text: [number, number]; figures: [number, number]; full: [number, number] };
+  // S08n: three zones (`text` = calculs, `figures`, `marge`); `wide` = figures + marge
+  columns: { text: [number, number]; figures: [number, number]; marge?: [number, number]; wide?: [number, number]; full: [number, number] };
   camera: CameraBeat[];
   blocks: Block[];
 }

@@ -11,7 +11,7 @@ import { expectedAnswer } from "./answer";
 import { lessonSource } from "./examples";
 import { penActive } from "./felt";
 import { keyAction } from "./keys";
-import { DEFAULT_SETTINGS, SETTINGS_KEY, loadSettings, sanitizeSettings, saveSettings } from "./settings";
+import { DEFAULT_SETTINGS, SETTINGS_KEY, loadSettings, preparerUrl, sanitizeSettings, saveSettings } from "./settings";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer, type StackState } from "./stack";
 import { SPEECH_SHARE, chunkAt, chunkWords, estimateWordTimings, saidCount, speechEnd, wordTimingsOf } from "./words";
 
@@ -237,5 +237,13 @@ describe("lesson source (S07)", () => {
     expect(lessonSource("recette-1")).toBeNull();
     expect(lessonSource("recette-01/../x")).toBeNull();
     expect(lessonSource("inconnu")).toBeNull();
+  });
+});
+
+describe("preparer URL (S08n)", () => {
+  it("sends the student's font, Caveat by default, and the partial flag", () => {
+    expect(DEFAULT_SETTINGS.font).toBe("Caveat");
+    expect(preparerUrl(DEFAULT_SETTINGS.font)).toBe("/api/scenario/preparer?police=Caveat");
+    expect(preparerUrl("Lexend", true)).toBe("/api/scenario/preparer?police=Lexend&partiel=1");
   });
 });
