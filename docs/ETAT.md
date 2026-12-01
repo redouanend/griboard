@@ -232,7 +232,8 @@ _Dernière mise à jour : 01/12/2026, **S08e faite** : lecteur « cahier » (cam
 
 ## Prochaine session
 - **Prompt v5** (mode cahier), dans le chat, à partir de `cone-cahier` et de la section « Mode cahier » (règles de caméra, fiches dans la colonne figures, `in` seulement en cahier).
-- Puis **S08f** : mesure de Haiku avec le prompt v5.
+- **S08f** : caméra vivante et figure qui suit (retours de Redouane sur `/lecon/cone-cahier` : la figure dont on parle sortait de l'écran ; caméra trop sage par rapport à ahaboard).
+- Puis **S08g** : branchement du lecteur sur le flux de génération et mesure de Haiku avec le prompt v5.
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13) ; `cahier.blocks` et `data-block-bar` attendent les actions sur un élément (S13) ; `ready` / `pendingFigures` attendent le branchement de `/generation/lecon`.
 
 ## Reste (voir `docs/PLAN.md`)
