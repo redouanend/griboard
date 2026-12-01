@@ -1246,9 +1246,10 @@ export interface IconGroup {
 /**
  * Cahier layout: a drawing block with its own local frame (0, 0 = its top-left corner).
  *
- * Placed by the code in the figures column, top-aligned with the text block it goes with
- * (`with`), else under the previous figure (not above the last text block); `large`: the
- * whole width, under the current text. Its items get `"in": <figure id>`; more items come
+ * Placed by the code in the `figures` zone, top-aligned with the text block it goes with
+ * (`with`), else under the previous figure (not above the last text block); `large` (S08n):
+ * on figures + marge next to the text when it fits there, else (or `"plein"`) the whole
+ * width, under the current text. Its items get `"in": <figure id>`; more items come
  * later with `{"do": "draw", "el": {..., "in": <figure id>}}`. It appears at once.
  *
  * This interface was referenced by `Scenario`'s JSON-Schema
@@ -1260,7 +1261,7 @@ export interface Figure {
   w: number;
   h: number;
   with?: string | null;
-  large?: boolean;
+  large?: boolean | "plein";
   /**
    * @maxItems 40
    */

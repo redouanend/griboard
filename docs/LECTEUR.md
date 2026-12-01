@@ -219,7 +219,8 @@ Une leçon `"layout": "cahier"` (exemple `/lecon/cone-cahier`) se joue sur un ca
 - Le SVG garde le format 16:9 ; la **caméra écrit son `viewBox`** (aucun rendu React pour un mouvement). Sans caméra (capture pleine hauteur), le cahier entier est montré.
 - Figures : le cadre n'est pas dessiné ; leurs dessins (et repères) sont décalés de la boîte de la figure (`translate`), les textes sont déjà en coordonnées du cahier. Une figure **apparaît d'un coup** : ses dessins en fondu qui se suivent partagent le même créneau (`beatWeights` / `clock.beat_weights`, poids 0,5 pour toute la figure, cadre vide 0). Effacer une figure efface ce qui est dedans.
 - Titres de section : textes `section:<étape>:<k>` écrits au feutre (poids comme un texte). `strike` : un trait rouge (#D2553F, 3,2 px, opacité 0,85) par ligne écrite, qui monte légèrement, tracé de gauche à droite (poids 0,5) ; le texte reste lisible.
-- Fiche collée : posée dépliée à sa place dans la colonne figures.
+- Fiche collée : posée dépliée à sa place (S08n : dans la marge).
+- **Police de l'élève (S08n)** : `LessonLoader` et `LiveLoader` appellent `/scenario/preparer?police=<police des réglages>` (`preparerUrl`, `settings.ts`) ; quand l'élève change de police, `LessonScreen` appelle `onFont` et la leçon est préparée de nouveau (lignes coupées avec la nouvelle police) ; la lecture continue avec l'ancienne mise en page en cas d'échec. Trois zones (`cahier.columns` : `text`, `figures`, `marge`, `wide`, `full`) ; rien d'autre ne change dans le rendu (boîtes et réductions données par l'API).
 - **Rendu limité** : seuls les éléments dont la boîte croise la zone vue ± un écran (par pas de 450 px) sont dessinés ; un élément en train de s'écrire l'est toujours.
 - **Cadre de bloc** : au survol (souris) ou au toucher, cadre pointillé turquoise autour de la boîte entière du bloc (`layout.cahier.blocks`), emplacement de la future barre d'actions réservé au-dessus (`data-block-bar`, S13).
 

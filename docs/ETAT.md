@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 01/12/2026, **S08l faite** : corrections automatiques des figures (réduction `fit`, étiquettes `center` décalées), prompt plus long et plus illustré avec avertissement de durée, formules manuscrites réglées, carte d'arrêt sur une attente trop longue, `comparer --fil --alterner-format`. Prochaine étape : **la mesure par Redouane** (Haiku au fil, avec et sans format forcé), puis la notation dans le chat et le choix du modèle et des prix_
+_Dernière mise à jour : 01/12/2026, **S08n faite** (cahier en largeur : 3 zones calculs / figures / marge, lignes coupées avec la police de l'élève, texte des blocs +10 %). **S08m pas encore faite** (S08n a été faite avant, depuis `main`) : prochaine session = **S08m** (Haiku au fil, corrections après la mesure), puis la mini-mesure par Redouane._
 
 
 
@@ -229,6 +229,23 @@ _Dernière mise à jour : 01/12/2026, **S08l faite** : corrections automatiques 
   - **`comparer --fil --alterner-format`** : format forcé sur les énoncés de rang impair (1er, 3e…), sans sur les autres, chacun dans son dossier ; synthèse triée par numéro. Vérifié en `--simule` sur les 18 énoncés (9 + 9, tous valides).
   - Tests : **626 pytest**, **254 Vitest**, Playwright `lecon-nouvelle` 9/9 (2 nouveaux ; le test « J'ai une question » rendu déterministe : la suite après `q1` est retenue, la mini-étape durait 0,3 s à vitesse 10), `lecteur` 25/25, `lecon-cahier` 14/14 (« cadre au survol » : échec intermittent connu, vert seul).
 
+- **S08n — Cahier en largeur : 3 zones** (détails dans `docs/SCENARIO.md`, « Mode cahier », et `docs/LECTEUR.md`) :
+  - `layout.py` : zones `calculs` (24, 624), `figures` (672, 560), `marge` (1256, 320), `wide` = figures + marge (904), `full` (1552) ; `CahierFlow` à trois curseurs ; `aside` et `note` dans la marge ; `"large": true` sur figures + marge à côté du texte si ≤ 904, sinon (ou `"large": "plein"`, nouveau dans le modèle) pleine largeur ; une figure de 560 à 600 (anciennes leçons) est montrée réduite à la zone ; titre de section sous les calculs, sous la plus basse zone seulement si sa première figure / son premier `aside` ne tiendrait pas (`_section_needs`) ; rangée d'évolution simultanée d'abord à côté du texte sur figures + marge, sinon pleine largeur comme avant ; `_free_y` ne compare plus que les blocs des zones touchées.
+  - `metrics.py` : `board_font` (mesure avec une seule police, cache par police), `student_font` (police de l'élève, appliquée aux seuls blocs des zones) ; `CAHIER_SIZES_PX` (s 26, m 35, l 48, xl 66) pour les blocs des zones. `/scenario/preparer?police=` (Caveat par défaut, 422 si inconnue). Contrôle `column` toujours avec la police la plus large.
+  - Bug corrigé (`marks.prefix_width`) : une formule `$…$` contenant des espaces était mesurée morceau par morceau (mise en valeur décalée, erreur `mark` sur 06-condensateur).
+  - Web : `preparerUrl`, police envoyée par `LessonLoader` et `LiveLoader`, nouvelle préparation quand la police change (`onFont`) ; types `large: boolean | "plein"`, `columns.marge` / `wide`.
+  - Prompt § 4 / § 5 (tableau des 3 zones, rôle de la marge, 560 × 560 au centre, `"plein"`), `PROMPT_REPRISE.md` et `prompts.py` : ≈ 9 840 jetons sans exemples.
+  - Captures avant / après : `docs/recette/trois-zones/{avant,apres}/` (`reservoir`, `recette-02` = 02-cone et `recette-16` = 16-glycemie de `comparaison-v5-fil/haiku-fil-sans-format` : milieu de leçon et cahier entier) ; spec `web/e2e/zones.spec.ts` (`ZONES`, `ZONES_OUT`). 16-glycemie : 3 652 → 2 600 px de haut.
+  - Tests : **645 pytest**, **255 Vitest**, Playwright `lecon-cahier` 15/15, `lecon-nouvelle` 9/9, `zones` 3/3.
+
+## Reste de S08n
+- **S08m pas faite** : elle était prévue avant S08n ; S08n part de `main` sans elle (aucun fichier en commun prévu, sauf la recette au fil de S08m qui pourra reprendre `zones.spec.ts`).
+- Leçons de la mesure `comparaison-v5-fil` (sans format) : **6/9 valides (7 avant)** : **08-titrage** est refusée (formule `f_eq` de 788 px même en taille `s`, plus large que les calculs) ; 10 et 18 passent avec la correction « taille m → s ».
+- Les exemples `cone-cahier` (figures de 600) sont montrés réduits à 560 (aucune correction du scénario) ; `reservoir` et `probas-cahier` inchangés.
+- La marge reste souvent vide quand le modèle n'écrit pas d'`aside` (16-glycemie) : le prompt le demande maintenant, à voir à la prochaine mesure.
+- Grands vides dans les calculs pendant qu'une figure `plein` évolue (reservoir, déjà avant) et boîtes superposées du moteur `flow` de 16-glycemie (déjà avant) : non traités.
+- Les fiches collées ne sont pas coupées avec la police de l'élève (prudent).
+
 ## Reste de S08l
 - La mesure elle-même (appels payants) : commandes dans « Prochaine session ».
 - Le générateur valide toujours avec la mise en page complète (place des solutions comptée) : à aligner sur le lecteur seulement si la mesure montre un écart.
@@ -372,6 +389,7 @@ _Dernière mise à jour : 01/12/2026, **S08l faite** : corrections automatiques 
 - Le validateur place un texte ancré avec les valeurs « statiques » (départ + `set`) ; le lecteur le déplace ensuite avec son ancre. Si un texte est dessiné pendant qu'une variable bouge, sa boîte prévue part de ces valeurs statiques (pas de cas dans les exemples).
 
 ## À décider
+- **S08n, à juger sur `docs/recette/trois-zones/`** : largeurs des zones (calculs 624, figures 560, marge 320, 24 entre elles) et taille des blocs (+10 % : m 35 px) ; rangée d'évolution à côté du texte (figures + marge) plutôt que sous lui.
 - **S08l** : facteur minimal de réduction d'une figure (0,7) ; attente avant la carte d'arrêt (45 s) ; rythme de voix supposé pour la durée estimée (2,7 mots/s, 3 s au moins par temps) ; Caveat des formules × 1,15 et graisse 560, symboles de secours × 0,9 (planche avant / après).
 - **S08k, format forcé** : les limites de l'API obligent à replier les **43 définitions d'éléments** (`text`, `math`, `figure`, `axes`…) en **chaînes JSON** dans `draw.el` (formules LaTeX alors doublement échappées) ; sont retirés et laissés au validateur : bornes numériques, longueurs, `pattern`, défauts. Activé sur **haiku** seulement : à garder ou couper selon la mesure S08l (comparer avec et sans).
 - **S08k, délai** : en simulé, ≈ **3,2 s par étape** (1,6 à 8,1 s) avec une étape d'avance, soit largement caché par une étape jouée (≈ 40 s) ; début (en-tête + étape 1) ≈ 10 s.

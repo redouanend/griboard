@@ -25,7 +25,7 @@ Corrige seulement ces étapes. Règles :
 - Rends uniquement le JSON {"steps": [...]} avec les étapes corrigées, entières, dans l'ordre du plan, même `id` et même `kind`. Pas de texte autour.
 - Ne change rien d'autre que ce qu'il faut pour corriger les erreurs : mêmes identifiants, mêmes phrases dites, mêmes éléments.
 - Suis la suggestion quand elle est donnée (déplacement chiffré dans la figure, autre côté, valeur juste ou `{{…}}`).
-- Le cahier range les blocs : ne donne jamais de position hors d'une figure. Un dessin qui ne tient pas : **agrandis la figure** (`w`, `h`, au plus 600 × 560, ou `"large": true` jusqu'à 1552 de large). Une formule trop large pour la colonne : **coupe-la** en deux `math` l'un sous l'autre.
+- Le cahier range les blocs : ne donne jamais de position hors d'une figure. Un dessin qui ne tient pas : **agrandis la figure** (`w`, `h`, au plus 560 × 560, ou `"large": true` jusqu'à 904 de large, `"large": "plein"` jusqu'à 1552). Une formule trop large pour les calculs : **coupe-la** en deux `math` l'un sous l'autre.
 - Une superposition voulue (étiquette sur une courbe, objet posé sur un autre) se déclare dans `overlaps` ; sinon déplace le dessin.
 - Si la seule correction possible touche une autre étape (un dessin d'une étape précédente qui gêne) ou l'en-tête (variable, définition), rends aussi cette étape, ou l'en-tête entier sous la clé "header". Jamais plus de 3 étapes.
 - Ne modifie pas une étape qui n'est pas dans la liste pour « améliorer » la leçon.

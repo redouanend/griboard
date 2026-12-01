@@ -114,10 +114,13 @@ CHIP_PAD = 24  # inside a choice chip (left + right)
 CHIP_GAP = 12  # between two choice chips
 
 
-def content_size(el, max_w: float, live) -> tuple[float, float]:
-    """(w, h) of a text-like element with its padding; `live` fills {{expr}} placeholders."""
-    from .metrics import SIZES_PX, line_height, measure_text, plain_width, tex_box
+def content_size(el, max_w: float, live, sizes: dict | None = None) -> tuple[float, float]:
+    """(w, h) of a text-like element with its padding; `live` fills {{expr}} placeholders;
+    `sizes`: px of each text size (default SIZES_PX; S08n: CAHIER_SIZES_PX for the blocks)."""
+    from .metrics import SIZES_PX as _PX
+    from .metrics import line_height, measure_text, plain_width, tex_box
 
+    SIZES_PX = sizes or _PX  # noqa: N806
     inner = max_w - 2 * TEXT_PAD
     kind = getattr(el, "type", "ask")
     if kind == "text":
@@ -185,11 +188,20 @@ def place_near(anchor: Rect, side: str, gap: float, size: tuple[float, float]) -
 # (never above the last text block); a large figure and a section title take the whole width
 # under everything written so far. Erasing never moves the blocks below up.
 
+# S08n: three zones across the width (the notebook is filled in width, not in a narrow column):
+# `calculs` (left: texts, formulas, lists, the "À toi" box), `figures` (centre), `marge` (right:
+# aside cards, sticky notes). Each one fills downwards on its own.
 CAHIER_W = BOARD_W
-TEXT_COL = (MARGIN, 920.0)  # (x, w) of the text column
-FIGURE_COL = (MARGIN + 920.0 + 32.0, 600.0)  # (x, w) of the figures column: 976..1576
-FULL_COL = (MARGIN, BOARD_W - 2 * MARGIN)  # 24..1576 (sections, large figures)
-FIGURE_MAX_W = FIGURE_COL[1]
+ZONE_GAP_X = 24.0  # between two zones
+TEXT_COL = (MARGIN, 624.0)  # (x, w) of the `calculs` zone: 24..648
+FIGURE_COL = (TEXT_COL[0] + TEXT_COL[1] + ZONE_GAP_X, 560.0)  # `figures`: 672..1232
+MARGE_COL = (FIGURE_COL[0] + FIGURE_COL[1] + ZONE_GAP_X, 320.0)  # `marge`: 1256..1576
+WIDE_COL = (FIGURE_COL[0], MARGE_COL[0] + MARGE_COL[1] - FIGURE_COL[0])  # figures + marge: 904
+FULL_COL = (MARGIN, BOARD_W - 2 * MARGIN)  # 24..1576 (sections, `"large": "plein"` figures)
+# A column figure is drawn at most FIGURE_COL wide; up to 600 (the S08d column) it stays valid
+# and is shown reduced to the zone (old lessons). A large figure up to WIDE_COL[1] goes in
+# figures + marge; wider, or `"large": "plein"`, it takes the whole width.
+FIGURE_MAX_W = 600.0
 FIGURE_MAX_LARGE_W = FULL_COL[1]
 FIGURE_MAX_H = 560.0  # a figure fits the screen with a line of text and the subtitle
 # S08l: drawings too large for the largest figure are all reduced by one factor (`fit`, set by
@@ -213,25 +225,42 @@ ROW_GAP = 32.0
 ROW_SCALE_MIN = 0.75
 
 
+def figure_zone(w: float, fit: float, large: bool | str) -> tuple[str, float]:
+    """Zone of a figure (S08n) and the factor it is shown reduced by: "figures" (a column
+    figure wider than the zone is reduced to it), "wide" (figures + marge) for a large figure
+    that fits it, "full" for `"large": "plein"` or a large figure wider than figures + marge."""
+    if large == "plein":
+        return "full", fit
+    if large:
+        return ("wide" if w * fit <= WIDE_COL[1] + 0.01 else "full"), fit
+    return "figures", min(fit, FIGURE_COL[1] / w)
+
+
 class CahierFlow:
-    """Cursors of the two columns: where the next block of each one goes."""
+    """Cursors of the three zones (S08n): where the next block of each one goes."""
 
     def __init__(self) -> None:
-        self.text_y = float(MARGIN)  # next free y of the text column
-        self.fig_y = float(MARGIN)  # next free y of the figures column
-        self.last_text: Rect | None = None  # last block of the text column
+        self.text_y = float(MARGIN)  # next free y of `calculs`
+        self.fig_y = float(MARGIN)  # next free y of `figures`
+        self.side_y = float(MARGIN)  # next free y of `marge`
+        self.last_text: Rect | None = None  # last block of `calculs`
         self.started = False
-        self.placed: dict[str, Rect] = {}  # figure or note -> where it is now (S08f: it glides)
-        self.large: set[str] = set()
+        self.placed: dict[str, Rect] = {}  # figure, card or note -> where it is now (it glides)
+        self.large: set[str] = set()  # full-width figures
+        self.wide: set[str] = set()  # figures on figures + marge (S08n)
         self.size: dict[str, tuple[float, float]] = {}  # figure or note -> its own (w, h)
         self.scale: dict[str, float] = {}  # figure -> its reduction now (S08f2: in a row)
-        self.fit: dict[str, float] = {}  # figure -> its own reduction (S08l: `fit`)
+        self.fit: dict[str, float] = {}  # figure -> its own reduction (S08l `fit`, S08n zone)
         self.open_aside: str | None = None  # aside card that the next aside block joins (S08i)
 
     @property
     def bottom(self) -> float:
         """Height of the notebook so far (bottom margin included)."""
-        return max(self.text_y, self.fig_y) - BLOCK_GAP + MARGIN
+        return max(self.text_y, self.fig_y, self.side_y) - BLOCK_GAP + MARGIN
+
+    @property
+    def lowest(self) -> float:
+        return max(self.text_y, self.fig_y, self.side_y)
 
     def text(self, size: tuple[float, float]) -> Rect:
         box = Rect(TEXT_COL[0], self.text_y, size[0], size[1])
@@ -240,13 +269,35 @@ class CahierFlow:
         self.started = True
         return box
 
-    def section(self, size: tuple[float, float]) -> Rect:
+    def section(self, size: tuple[float, float], need: tuple[str, float] | None = None) -> Rect:
+        """A section title (full width allowed): under the last block of `calculs` and of the
+        zones its line reaches; under the lowest of the three zones only when its first figure
+        or aside would not fit next to the text it goes with (S08n). `need`: the zone of that
+        figure or aside, and how far below the title that text starts."""
         self.open_aside = None
-        y = max(self.text_y, self.fig_y)
-        if self.started:
-            y += SECTION_GAP - BLOCK_GAP
-        box = Rect(FULL_COL[0], y, size[0], size[1])
-        self.text_y = self.fig_y = box.bottom + BLOCK_GAP
+        right = FULL_COL[0] + size[0]
+        on_fig, on_side = right > FIGURE_COL[0], right > MARGE_COL[0]
+        y = max(
+            self.text_y,
+            self.fig_y if on_fig else 0.0,
+            self.side_y if on_side else 0.0,
+        )
+        gap = SECTION_GAP - BLOCK_GAP if self.started else 0.0
+        if need is not None:
+            cursors = {
+                "figures": [self.fig_y],
+                "wide": [self.fig_y, self.side_y],
+                "marge": [self.side_y],
+                "full": [self.fig_y, self.side_y],
+            }[need[0]]
+            start = y + gap + size[1] + BLOCK_GAP + need[1]  # the text it goes with
+            if max(cursors) > start + 0.5:
+                y = self.lowest
+        box = Rect(FULL_COL[0], y + gap, size[0], size[1])
+        below = box.bottom + BLOCK_GAP
+        self.text_y = below
+        self.fig_y = below if on_fig else max(self.fig_y, box.y)
+        self.side_y = below if on_side else max(self.side_y, box.y)
         self.last_text = None
         self.started = True
         return box
@@ -255,23 +306,31 @@ class CahierFlow:
         self,
         w: float,
         h: float,
-        large: bool,
+        large: bool | str,
         with_box: Rect | None,
         fid: str = "",
         fit: float = 1.0,
     ) -> Rect:
-        """Place a figure; `w`, `h` its local frame, shown reduced by `fit` (S08l). Returns the
-        box where it is shown."""
+        """Place a figure; `w`, `h` its local frame, shown reduced by `fit` (S08l) or to its
+        zone (S08n, `figure_zone`). Returns the box where it is shown."""
         self.open_aside = None
-        w, h = w * fit, h * fit
-        if large:
-            box = Rect(FULL_COL[0], max(self.text_y, self.fig_y), w, h)
-            self.text_y = self.fig_y = box.bottom + BLOCK_GAP
+        zone, shown = figure_zone(w, fit, large)
+        w, h = w * shown, h * shown
+        top = with_box if with_box is not None else self.last_text
+        if zone == "full":
+            box = Rect(FULL_COL[0], self.lowest, w, h)
+            self.text_y = self.fig_y = self.side_y = box.bottom + BLOCK_GAP
             self.last_text = None
-            self.large.add(fid)
+            if fid:
+                self.large.add(fid)
+        elif zone == "wide":  # next to `calculs`, top-aligned with the text being written
+            y = max(self.fig_y, self.side_y, top.y if top is not None else 0.0)
+            box = Rect(WIDE_COL[0], y, w, h)
+            self.fig_y = self.side_y = box.bottom + BLOCK_GAP
+            if fid:
+                self.wide.add(fid)
         else:
-            top = with_box if with_box is not None else self.last_text
-            # under the lowest figure of the column (one that glided down included)
+            # under the lowest figure of the zone (one that glided down included)
             y = max(self.fig_y, top.y if top is not None else self.fig_y)
             box = Rect(FIGURE_COL[0], y, w, h)
             self.fig_y = box.bottom + BLOCK_GAP
@@ -279,15 +338,27 @@ class CahierFlow:
         if fid:
             self.placed[fid] = box
             self.size[fid] = (w, h)
-            self.scale[fid] = self.fit[fid] = fit
+            self.scale[fid] = self.fit[fid] = shown
+        return box
+
+    def _marge(self, w: float, h: float, fid: str) -> Rect:
+        """A card or a sticky note in `marge`, top-aligned with the text being written."""
+        top = self.last_text
+        y = max(self.side_y, top.y if top is not None else self.side_y)
+        box = Rect(MARGE_COL[0], y, w, h)
+        self.side_y = box.bottom + BLOCK_GAP
+        self.started = True
+        if fid:
+            self.placed[fid] = box
+            self.size[fid] = (w, h)
+            self.scale[fid] = self.fit[fid] = 1.0
         return box
 
     def aside(self, size: tuple[float, float], aid: str) -> tuple[Rect, str]:
-        """An aside text or list (S08i): a card of the figures column, top-aligned with the
-        text being written, like a sticky note. An aside written right after another one (no
-        other block of the column between, the text column not lower) goes on the same card,
-        which grows. Returns the box of its text (inside the card) and the card's id (the
-        first aside block of the card)."""
+        """An aside text or list (S08i): a card of `marge` (S08n), top-aligned with the text
+        being written. An aside written right after another one (no figure or section between,
+        the text not lower than the card) goes on the same card, which grows. Returns the box of
+        its text (inside the card) and the card's id (the first aside block of the card)."""
         owner = self.open_aside
         if owner is not None:
             card = self.placed[owner]
@@ -300,24 +371,27 @@ class CahierFlow:
                     card.x, card.y, card.w, box.bottom + ASIDE_PAD - card.y
                 )
                 self.size[owner] = (grown.w, grown.h)
-                self.fig_y = grown.bottom + BLOCK_GAP
+                self.side_y = max(self.side_y, grown.bottom + BLOCK_GAP)
                 return box, owner
-        card = self.figure(ASIDE_W, size[1] + 2 * ASIDE_PAD, False, None, aid)
+        card = self._marge(ASIDE_W, size[1] + 2 * ASIDE_PAD, aid)
         self.open_aside = aid
         return Rect(card.x + ASIDE_PAD, card.y + ASIDE_PAD, size[0], size[1]), aid
 
-    def note(self, h: float, nid: str = "") -> Rect:
-        """A sticky note in cahier: a small figure of the figures column (S08e), top-aligned
-        with the text being written."""
-        return self.figure(NOTE_COL_W, h, False, None, nid)
+    def note(self, h: float, nid: str = "", w: float | None = None) -> Rect:
+        """A sticky note in cahier: in `marge` (S08n), top-aligned with the text being written;
+        a note wider than the zone (`w`) goes in `figures`, like a small figure (S08e)."""
+        self.open_aside = None
+        if w is None or w <= MARGE_COL[1] + 0.5:
+            return self._marge(MARGE_COL[1], h, nid)
+        return self.figure(w, h, False, None, nid)
 
     def glide(self, ids: list[str], anchor: Rect) -> dict[str, Rect]:
         """Figures a beat is about (S08f), in drawing order, next to the block written at that
         beat (`anchor`). A figure glides down only when it is higher than the block and the two
-        would not fit one camera view; it never goes up. Those that glide are stacked in the
-        column from the top of the block, in drawing order (a large figure goes under the
-        block); they never land on another figure (one that stays goes first). Returns the new
-        boxes of the figures that moved."""
+        would not fit one camera view; it never goes up. Those that glide are stacked in their
+        zone from the top of the block, in drawing order (a full-width figure goes under the
+        block); they never land on another block of their zone (one that stays goes first).
+        Returns the new boxes of the figures that moved."""
         need = [
             i
             for i in ids
@@ -332,16 +406,16 @@ class CahierFlow:
         y = anchor.y
         for i in [i for i in need if i not in self.large] + [i for i in need if i in self.large]:
             b = self.placed[i]
-            if i in self.large:  # under the block and what the column holds next to it
+            if i in self.large:  # under the block and what the zones hold next to it
                 # S08h: and under every text already written (the anchor may be an evolving
                 # text with other blocks below it: the full width would cover them)
                 y = max(
                     [anchor.bottom + BLOCK_GAP, self.text_y]
                     + [o.bottom + BLOCK_GAP for o in others if o.bottom > anchor.y]
                 )
-            w, h = self.size.get(i, (b.w, b.h))  # back to its own size in the column
+            w, h = self.size.get(i, (b.w, b.h))  # back to its own size in its zone
             x = b.x if i in self.large else FIGURE_COL[0]
-            ny = _free_y(max(b.y, y), h, others)
+            ny = _free_y(max(b.y, y), h, others, x, w)
             nb = moved[i] = self.placed[i] = Rect(x, ny, w, h)
             self.scale[i] = self.fit.get(i, 1.0)
             others.append(nb)
@@ -349,35 +423,53 @@ class CahierFlow:
             if i in self.large:
                 self.text_y = max(self.text_y, nb.bottom + BLOCK_GAP)
             self.fig_y = max(self.fig_y, nb.bottom + BLOCK_GAP)
+            if i in self.large or i in self.wide:
+                self.side_y = max(self.side_y, nb.bottom + BLOCK_GAP)
         return moved
 
     def follow(self, ids: list[str], anchor: Rect) -> dict[str, Rect]:
         """Figures that evolve with a text at this beat (S08f2), in drawing order, `anchor` the
         text. Nothing moves when they already fit one view with it; else they glide down next
-        to it, stacked in the column (S08f); when two or more column figures cannot fit stacked
-        next to the text, they go side by side in a row (`row`). Returns the new boxes."""
+        to it, stacked in their zone (S08f); when two or more figures of `figures` cannot fit
+        stacked next to the text, they go side by side in a row (`row`). Returns the new
+        boxes."""
         ids = [i for i in ids if i in self.placed]
         if not ids:
             return {}
         boxes = [anchor] + [self.placed[i] for i in ids]
         if max(b.bottom for b in boxes) - min(b.y for b in boxes) <= FOLLOW_ROOM:
             return {}
-        col = [i for i in ids if i not in self.large]
+        col = [i for i in ids if i not in self.large and i not in self.wide]
         stack = sum(self.size[i][1] for i in col) + BLOCK_GAP * (len(col) - 1)
         if len(col) < 2 or stack <= FOLLOW_ROOM:
             return self.glide(ids, anchor)
         moved = self.row(col, anchor)
-        rest = [i for i in ids if i in self.large]
+        rest = [i for i in ids if i not in col]
         return {**moved, **(self.glide(rest, anchor) if rest else {})}
 
     def row(self, ids: list[str], anchor: Rect) -> dict[str, Rect]:
-        """Figures side by side in a full-width row under the block in progress (S08f2), in
-        drawing order, top-aligned, reduced by one factor so that they fit the width and one
-        view with the text (never below ROW_SCALE_MIN); the next blocks go under the row."""
+        """Figures side by side in a row (S08f2), in drawing order, top-aligned, reduced by one
+        factor (never below ROW_SCALE_MIN). S08n: first next to the text, on figures + marge,
+        when they fit there in one line and one view with it; else full width under the block
+        in progress (the next blocks go under the row)."""
         others = [b for j, b in self.placed.items() if j not in ids]
         sizes = [self.size[i] for i in ids]
         gaps = ROW_GAP * (len(ids) - 1)
         tall = max(h for _, h in sizes)
+        moved: dict[str, Rect] = {}
+        s = min(1.0, (WIDE_COL[1] - gaps) / sum(w for w, _ in sizes), FOLLOW_ROOM / tall)
+        if s >= ROW_SCALE_MIN:
+            width = sum(w for w, _ in sizes) * s + gaps
+            y = _free_y(anchor.y, tall * s, others, WIDE_COL[0], width)
+            if y + tall * s - anchor.y <= FOLLOW_ROOM:
+                x = WIDE_COL[0]
+                for i, (w, h) in zip(ids, sizes, strict=True):
+                    moved[i] = self.placed[i] = Rect(x, y, w * s, h * s)
+                    self.scale[i] = s * self.fit.get(i, 1.0)
+                    x += w * s + ROW_GAP
+                self.fig_y = max(self.fig_y, y + tall * s + BLOCK_GAP)
+                self.side_y = max(self.side_y, y + tall * s + BLOCK_GAP)
+                return moved
         y = max(self.text_y, anchor.bottom + BLOCK_GAP)
         s = min(
             1.0,
@@ -385,12 +477,11 @@ class CahierFlow:
             (FOLLOW_ROOM - (y - anchor.y)) / tall,
         )
         s = max(ROW_SCALE_MIN, s)
-        moved: dict[str, Rect] = {}
         line: list[tuple[str, float, float]] = []  # a second line when even 0.75 is too wide
 
         def put(y: float) -> float:
             h = max(hh for _, _, hh in line)
-            y = _free_y(y, h * s, others)
+            y = _free_y(y, h * s, others, FULL_COL[0], FULL_COL[1])
             x = FULL_COL[0]
             for i, w, hh in line:
                 moved[i] = self.placed[i] = Rect(x, y, w * s, hh * s)
@@ -405,14 +496,15 @@ class CahierFlow:
                 y = put(y)
             line.append((i, w, h))
         y = put(y)
-        self.text_y = self.fig_y = max(self.text_y, self.fig_y, y)
+        self.text_y = self.fig_y = self.side_y = max(self.lowest, y)
         self.last_text = None
         return moved
 
 
-def _free_y(y: float, h: float, others: list[Rect]) -> float:
-    """First y >= `y` where a block of height h overlaps none of `others` (vertically: they
-    all share the figures column, or the whole width)."""
+def _free_y(y: float, h: float, others: list[Rect], x: float, w: float) -> float:
+    """First y >= `y` where a block of height h at x..x+w overlaps none of `others` (S08n: those
+    of the zones it spans only)."""
+    others = [o for o in others if o.x < x + w - 0.5 and x < o.right - 0.5]
     moved = True
     while moved:
         moved = False
@@ -422,8 +514,8 @@ def _free_y(y: float, h: float, others: list[Rect]) -> float:
     return y
 
 
-NOTE_COL_W = 560.0  # width of a sticky note laid out in the figures column
-ASIDE_W = NOTE_COL_W  # width of an aside card (S08i)
+NOTE_COL_W = 560.0  # width of a sticky note too wide for `marge` (laid out in `figures`)
+ASIDE_W = MARGE_COL[1]  # width of an aside card (S08i; S08n: the whole `marge` zone)
 ASIDE_PAD = 16.0  # between the card and its text
 ASIDE_GAP = 8.0  # between two blocks of the same card
 ASIDE_TEXT_W = ASIDE_W - 2 * ASIDE_PAD  # wrapping width of an aside text (padding included)

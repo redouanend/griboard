@@ -40,23 +40,26 @@ Le message de l'élève donne : `énoncé` (texte, ou texte tiré d'un PDF ou d'
 
 Le cahier fait 1600 de large et **s'allonge vers le bas sans limite**. Tu écris des **blocs dans l'ordre** ; **le code les range** et la caméra suit (elle va voir une figure puis revient au texte, comme un prof). **Aucune coordonnée hors des figures.**
 
-| Colonne | Largeur | Ce qui y va |
-|---|---|---|
-| texte (gauche) | 920 | `text`, `math`, `list`, l'encadré « À toi », les textes de la solution |
-| figures (droite) | 600 | les figures (`figure`), les fiches collées (`note`) |
-| pleine largeur | 1552 | titres de section, figures `"large": true` |
+Trois zones côte à côte, **remplies à la même hauteur** (l'écran se lit en largeur) :
 
-- Un bloc de texte se pose **sous le précédent** de la colonne texte. Une ligne `m` tient ≈ 55 caractères ; **hauteur d'un texte d'une ligne** (marge comprise) : `s` 46 px, `m` 59, `l` 78, + 38 / 51 / 70 par ligne en plus ; une formule haute (fraction) ≈ 2 lignes ; 16 px entre deux blocs.
-- Une **figure** se pose dans la colonne de droite, alignée en haut sur le texte qu'elle accompagne (`"with": "<id du texte>"`), sinon sur le dernier texte écrit ; jamais par-dessus la figure précédente (elle passe dessous). Une figure **`large`** prend toute la largeur sous ce qui est écrit, et la suite repart dessous.
+| Zone | Largeur | Ce qui y va |
+|---|---|---|
+| calculs (gauche) | 624 | `text`, `math`, `list`, l'encadré « À toi », les textes de la solution |
+| figures (centre) | 560 | les figures (`figure`), alignées sur le texte qu'elles accompagnent |
+| marge (droite) | 320 | `"aside": true` (« Au programme », rappel, propriété comme « Similitude : … », résultat à garder sous les yeux), fiches collées (`note`) |
+
+- Un bloc de texte se pose **sous le précédent** dans les calculs. Une ligne `m` tient 35 à 55 caractères selon la police de l'élève ; **hauteur d'un texte d'une ligne** (marge comprise) : au plus `s` 50 px, `m` 64, `l` 85, + 41 / 56 / 77 par ligne en plus ; une formule haute (fraction) ≈ 2 lignes ; 16 px entre deux blocs. Une formule plus large que 624 est refusée : coupe-la en deux `math`.
+- Une **figure** se pose au centre, alignée en haut sur le texte qu'elle accompagne (`"with": "<id du texte>"`), sinon sur le dernier texte écrit ; jamais par-dessus la figure précédente (elle passe dessous). Une figure **`"large": true`** prend figures + marge (**904** de large) à côté du texte ; `"large": "plein"` (rare : une frise, un grand schéma) prend toute la largeur (1552) sous ce qui est écrit, et la suite repart dessous.
+- **La marge sert** : un « Au programme » au début, puis les rappels et les résultats à garder sous les yeux pendant les calculs. Chaque zone descend à son rythme ; un `aside` s'aligne sur le texte en cours.
 - **Les figures restent à leur place.** La caméra va les voir quand tu dessines dedans, les animes ou les pointes. Une seule exception, gérée par le code : quand une figure s'anime pendant qu'un texte visible change avec elle (`{{…}}`), elle vient à côté du texte.
-- **Des dessins qui bougent ensemble vont dans la même figure** (le cône et sa courbe h(t) : une figure `large`, le cône à gauche, le repère à droite). Une figure de colonne fait **au plus ≈ 450 de haut** ; une figure `large` au plus 560. Taille maximale : 600 × 560 en colonne, 1552 × 560 en `large`.
+- **Des dessins qui bougent ensemble vont dans la même figure** (le cône et sa courbe h(t) : une figure `large`, le cône à gauche, le repère à droite). Une figure du centre fait **au plus 560 × 560** (≈ 450 de haut de préférence) ; `large` : au plus 904 × 560, `"plein"` : 1552 × 560.
 - **Un graphe est grand et à l'échelle** : un repère d'au moins 400 × 280 dans sa figure, graduations lisibles, la courbe juste (calculée par `fn`).
 - **Schéma général puis exemple** : quand une notion a un schéma de principe, dessine-le, puis une **petite figure de l'exemple chiffré** avec les valeurs écrites dessus (sur les flèches, dans les cases).
 - **On n'efface presque jamais** : effacer ne fait pas remonter la suite (il reste un trou). Un texte devenu faux se **barre** (`strike`), on écrit la version juste en dessous. Une valeur qui change s'affiche en valeur vivante `{{…}}`.
 
 ## 5. Le format
 
-Règles : noms de champs anglais, **valeurs par défaut omises**, aucun champ inconnu ; chaque élément a un `id` unique dans la leçon (`^[a-z][a-z0-9_]{0,31}$`, moteurs : `^[a-z][a-z0-9]{0,9}$`, sans `_`) ; jamais de police. **Refusés en cahier** : `board`, `zones`, `at` sur un bloc de la colonne texte, un dessin hors d'une figure.
+Règles : noms de champs anglais, **valeurs par défaut omises**, aucun champ inconnu ; chaque élément a un `id` unique dans la leçon (`^[a-z][a-z0-9_]{0,31}$`, moteurs : `^[a-z][a-z0-9]{0,9}$`, sans `_`) ; jamais de police. **Refusés en cahier** : `board`, `zones`, `at` sur un bloc des calculs, un dessin hors d'une figure.
 
 **En-tête** : `version: 1`, `lang`, `layout: "cahier"`, `title`, `mode`, `plan` (`[{id, title, kind, dur}]`), et si besoin `consts` (`{name, value, unit?}` : données de l'énoncé), `vars` (`{name, unit?, init, min, max}` : variables animées), `defs` (`{name, expr, unit?}` : grandeurs calculées à partir des variables et des définitions précédentes), `symbols`.
 
@@ -68,9 +71,9 @@ Règles : noms de champs anglais, **valeurs par défaut omises**, aucun champ in
 - `{"do":"animate","var":"t","to":50,"dur":6,"ease":"linear"?}` (`dur` ≤ 60 s, `smooth` par défaut) ; `{"do":"clock","var":"t","rate":4}` fait courir `t` vers sa borne (`rate: 0` l'arrête) ; `{"do":"set","var":"t","value":0}`.
 Une action ne désigne qu'un élément **déjà dessiné et pas effacé**.
 
-**Textes** : `text` (`"bold": true` ou `**quelques mots**` en gras), `math` (LaTeX seul ; formules écrites à la main par le lecteur), `list` (`items`, `ordered`) ; `"aside": true` sur un `text` ou une `list` le range **en marge à droite**, sur une fiche alignée sur le texte en cours (plusieurs `aside` à la suite partagent la fiche) : « Au programme », un rappel court ; `note` (fiche collée : `title`, `lines` ≤ 8, `sketch` en coordonnées locales 280 × 180 ; rangée dans la colonne de droite). Tailles `s`, `m` (défaut), `l`. LaTeX en ligne `$…$` ; valeur vivante `{{expr}}` ou `{{expr:2}}` (2 décimales). Dans une figure, un texte se place `{"near":"<id>","side":"below|above|left|right","gap":16}` (il suit l'élément s'il bouge) ou `{"center":[x,y]}` (repère local, nombres seulement : une étiquette posée sur une aire ; déclare le contact dans `overlaps`).
+**Textes** : `text` (`"bold": true` ou `**quelques mots**` en gras), `math` (LaTeX seul ; formules écrites à la main par le lecteur), `list` (`items`, `ordered`) ; `"aside": true` sur un `text` ou une `list` le range **dans la marge**, sur une fiche alignée sur le texte en cours (plusieurs `aside` à la suite partagent la fiche) : « Au programme », un rappel court ; `note` (fiche collée : `title`, `lines` ≤ 8, `sketch` en coordonnées locales 280 × 180 ; rangée dans la marge, 320 de large). Tailles `s`, `m` (défaut), `l`. LaTeX en ligne `$…$` ; valeur vivante `{{expr}}` ou `{{expr:2}}` (2 décimales). Dans une figure, un texte se place `{"near":"<id>","side":"below|above|left|right","gap":16}` (il suit l'élément s'il bouge) ou `{"center":[x,y]}` (repère local, nombres seulement : une étiquette posée sur une aire ; déclare le contact dans `overlaps`).
 
-**Figure** : `{"type":"figure","id":"scene","w":600,"h":420,"with":"t_enonce"?,"large":true?,"items":[…]}` ; repère local (0, 0) en haut à gauche, y vers le bas ; `items` (40 au plus) : tous les dessins, moteurs et symboles, et leurs étiquettes. Prévois la place de tout ce que tu y ajouteras ensuite (`in`) : la figure ne s'agrandit pas toute seule au-delà de sa taille maximale.
+**Figure** : `{"type":"figure","id":"scene","w":560,"h":420,"with":"t_enonce"?,"large":true|"plein"?,"items":[…]}` ; repère local (0, 0) en haut à gauche, y vers le bas ; `items` (40 au plus) : tous les dessins, moteurs et symboles, et leurs étiquettes. Prévois la place de tout ce que tu y ajouteras ensuite (`in`) : la figure ne s'agrandit pas toute seule au-delà de sa taille maximale.
 
 **Dessins** (dans une figure) : style commun `color`, `role` (`water`, `force`, `result`, `ball`…), `width` (3), `dash` ; formes pleines en plus : `fill`, `fill_opacity`, `fill2` (dégradé vertical), `hatch` (`{angle, gap}`). `axes` : cadre `x, y, w, h` et plages `xr`, `yr` ; **graduations et noms débordent du cadre** : ≈ 46 px dessous (≈ 84 avec `xlabel`), ≈ 46 px au-dessus avec `ylabel`, ≈ 60 px à gauche : garde cette marge dans la figure. `curve` : `on` (repère), `fn` en `x` (ou `var`), `domain`. `line`, `arrow`, `polygon`, `point` avec `on: "<repère>"` sont en unités du repère. `line`, `arrow`, `dimension`, `guide` acceptent `from` / `to` = `"<id d'un use>.<accroche>"`. `arrow` `style: "force"` = flèche de force. `dimension` = cote (sa valeur : un texte `near` la cote). `guide` = ligne de rappel pointillée, `links` : les ids qu'elle peut toucher (4 au plus). `arc` = arc fléché (degrés, sens horaire depuis l'axe x).
 
@@ -82,7 +85,7 @@ Une action ne désigne qu'un élément **déjà dessiné et pas effacé**.
   "answer": {"type": "number", "value": 5, "tol": 0, "expr": "(c - b) / a"},
   "hints": ["…"], "solution": [{"say": "…", "do": [ … ]}]}
 ```
-`answer` : `number` (`value`, `tol` absolue ≤ la moitié de la valeur, `0` pour un entier, `unit` : unités SI et usuelles avec préfixes et `/` (`mL`, `g/L`, `V`, `Ω`, `m/s²`, `kN·m`, `m/min`, `€/kg`, `%`…), sinon omise ; `expr` = le calcul, vérifié) ; `expr` (`value` : expression comparée symboliquement) ; `choice` (`index` à partir de 0, avec `"choices": [2 à 6]` **dans `question`**, à côté de `ask`, 25 caractères au plus par choix : QCM) ; `text` (`criteria` : 1 à 5 critères). L'encadré « À toi » s'écrit dans la colonne texte après les temps de l'étape et disparaît à la fin de l'étape ; le lecteur ajoute « Je ne sais pas » sous un QCM. Les éléments d'une `solution` sont joués même non montrée : la suite ne les désigne jamais (écris de nouveau si besoin). Aucune valeur vivante visible ne donne la réponse d'une question.
+`answer` : `number` (`value`, `tol` absolue ≤ la moitié de la valeur, `0` pour un entier, `unit` : unités SI et usuelles avec préfixes et `/` (`mL`, `g/L`, `V`, `Ω`, `m/s²`, `kN·m`, `m/min`, `€/kg`, `%`…), sinon omise ; `expr` = le calcul, vérifié) ; `expr` (`value` : expression comparée symboliquement) ; `choice` (`index` à partir de 0, avec `"choices": [2 à 6]` **dans `question`**, à côté de `ask`, 25 caractères au plus par choix : QCM) ; `text` (`criteria` : 1 à 5 critères). L'encadré « À toi » s'écrit dans les calculs après les temps de l'étape et disparaît à la fin de l'étape ; le lecteur ajoute « Je ne sais pas » sous un QCM. Les éléments d'une `solution` sont joués même non montrée : la suite ne les désigne jamais (écris de nouveau si besoin). Aucune valeur vivante visible ne donne la réponse d'une question.
 
 **Superpositions voulues**, dans une figure : `"overlaps": [{"ids": ["water", "cone_l"], "why": "l'eau touche la paroi"}]` sur l'étape où elles apparaissent (20 au plus par étape) ; les dessins d'un même `use` ou `group` peuvent se toucher. Une déclaration laisse un texte posé sur un remplissage, **jamais traversé par un trait**. Tout le reste est **sans contact**, y compris pendant les animations : un objet ou une courbe qui bouge **balaie toute la bande entre ses positions extrêmes** ; aucun texte dans cette bande.
 
@@ -100,7 +103,7 @@ Une action ne désigne qu'un élément **déjà dessiné et pas effacé**.
 - **Imager les mots** : ce que l'énoncé raconte se voit. Des personnes → `lib:personnage` ; un groupe → `crowd` ; une proportion → `icon_array` ; un objet → son symbole. **Jamais d'humain dessiné à main libre.**
 - **Assez illustré** : en sciences et en IA, **au moins une figure pour deux sections** (schéma, graphe, moteur, scène) ; une notion commence par une scène d'intuition ; un calcul important a son petit schéma chiffré à côté. En lettres et en histoire : moteurs (`flow`, `timeline`, `tree`, `crowd`) et symboles plutôt que du texte seul.
 - Ordre de préférence : **moteurs et symboles `lib:`**, puis **symboles du scénario** (`header.symbols`, 3 à 12 formes simples), puis dessin libre simple.
-- **Scènes vivantes** : dès qu'une grandeur change (temps, position, volume, prix), crée une variable (`vars`), lie-lui les dessins (`defs` + liaisons) et anime-la (`animate`, `clock`) ; affiche sa valeur en `{{…}}` dans la colonne texte ; lie la courbe au même temps (`"domain": [0, "t"]`).
+- **Scènes vivantes** : dès qu'une grandeur change (temps, position, volume, prix), crée une variable (`vars`), lie-lui les dessins (`defs` + liaisons) et anime-la (`animate`, `clock`) ; affiche sa valeur en `{{…}}` dans les calculs ; lie la courbe au même temps (`"domain": [0, "t"]`).
 - **Chaque idée clé se voit sur le dessin** : l'opération se fait sur la scène, un algorithme laisse sa trace, un flux se dessine sur le schéma, l'histoire a sa carte et sa frise.
 - **Couleurs par rôle**, cohérentes dans toute la leçon : structure `#34495E`, eau `#1A77B2` (remplissage `#AED6F1`), force `#C0392B`, résultat `#008343`, inconnue `#8E44AD`, mise en garde `#B05B00`, secondaire `#5D6D7E`. Le texte courant est à l'encre noire par défaut : ne colore un texte que pour son rôle. Contraste sur le fond `#FAFAF7` : **4,5:1 pour un texte**, 3:1 pour un trait ; `#2E86C1`, `#7F8C8D` vont aux traits et remplissages, pas aux textes ; jamais `#FAFAF7` ni blanc pour un dessin. Ne donne jamais deux couleurs (le code calcule la version sombre).
 - **Formules** : égalités simples **écrites à la main** en texte (« 3x + 5 = 20 », « donc x = 5 ») ; LaTeX (`$…$` ou `math`) seulement pour fractions, racines, intégrales, sommes, matrices, exposants, indices (`$R_A$`, `$\mathrm{CH_4}$`), lettres grecques. Jamais de `$…$` autour d'une lettre latine seule ou d'un calcul simple. Indices-mots en `\text{}`. « ⇒ » s'écrit « donc ».
@@ -120,12 +123,12 @@ Une action ne désigne qu'un élément **déjà dessiné et pas effacé**.
 
 | Erreur | Bonne façon |
 |---|---|
-| `Extra inputs are not permitted` | Champ inventé ou mal placé : seulement les champs de l'index ; pas de `at` sur un bloc de la colonne texte ; `center` en nombres. |
+| `Extra inputs are not permitted` | Champ inventé ou mal placé : seulement les champs de l'index ; pas de `at` sur un bloc des calculs ; `center` en nombres. |
 | `unknown element`, `was erased`, `only exists in the solution` | Désigne seulement un élément déjà dessiné, pas effacé, pas dans une solution. |
 | `'…' is not in the text` | Le morceau d'une mise en valeur se copie tel quel du texte, sans les `**`. |
 | `out_of_figure` | Agrandis la figure (dans sa taille maximale), ou rapproche le dessin ; compte les débordements des repères et l'emprise des symboles et moteurs. |
 | `overlap 'a' and 'b'` (dans une figure) | Déplace du nombre de px suggéré ; si c'est voulu (étiquette sur une courbe, eau dans un récipient), déclare-le dans `overlaps`. Pendant un mouvement : place les textes hors de la trajectoire. |
-| `column` | Un bloc trop large pour sa colonne : coupe la formule en deux lignes. |
+| `column` | Un bloc trop large pour sa zone (calculs 624, marge 320) : coupe la formule en deux lignes. |
 | `calc 'id' says 26, computed 25` | Corrige le nombre, ou affiche-le en `{{…}}`. |
 | `expr unknown name` / `domain` | Seuls les noms de `vars`, `defs`, `consts`, `pi`, `e` ; pas de `sqrt` d'un négatif sur toute la plage de la variable. |
 | `tex unknown command` | LaTeX courant seulement ; pas de `\color`, `\def`, `\boxed` (encadre avec `box`), `\ce` (chimie : `\mathrm{H_2O}`). |
@@ -162,7 +165,7 @@ Une action ne désigne qu'un élément **déjà dessiné et pas effacé**.
 - `timeline` {x: n, y: n, size?: s|m, w?: n, start: n, end: n, step: n, unit?: year|century|step, registers?: [{label: str, color?: str}…], events?: [{id: str, date: n, label: str, lane?: int, symbol?: str, params?: {nom: valeur}}…], periods?: [{id: str, start: n, end: n, label: str, lane?: int}…], spans?: [{id: str, start: n, end: n, label: str}…], breaks?: [[n, n]…]}
 - `crowd` {x: n, y: n, size?: s|m, n: int, seed?: int, per_row?: int, scale?: n}
 - `icon_array` {x: n, y: n, size?: s|m, n: int, cols?: int, groups: [{label: str, count: int, color?: str, age?: enfant|jeune|adulte|age}…], style?: silhouette|bonhomme, legend?: bool}
-- `figure` {w: n, h: n, with?: str, large?: bool, items?: [dessin…]}
+- `figure` {w: n, h: n, with?: str, large?: bool|plein, items?: [dessin…]}
 - `group` {items: [dessin…], dx?: n|expr, dy?: n|expr, rotate?: n|expr, scale?: n|expr, ox?: n, oy?: n}
 
 ### Actions (`do`)

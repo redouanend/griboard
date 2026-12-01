@@ -11,6 +11,7 @@ from app.scenario.layout import (
     ROW_SCALE_MIN,
     VIEW_ZOOM_MAX,
     VIEW_ZOOM_OUT,
+    WIDE_COL,
     CahierFlow,
     Rect,
     overview_view,
@@ -203,9 +204,27 @@ def test_figures_too_tall_to_stack_go_side_by_side_in_a_row():
     )
     p = placed(raw)
     a, b, val = y_of(p, "a"), y_of(p, "b"), p.boxes["val"]
-    assert a.y == b.y >= val.bottom + BLOCK_GAP - 0.01  # under the block in progress
-    assert a.x == FULL_COL[0] and b.x == pytest.approx(a.right + ROW_GAP)  # drawing order
+    # S08n: next to the text, on figures + marge, when they fit there
+    assert a.y == b.y == pytest.approx(val.y)
+    assert a.x == WIDE_COL[0] and b.x == pytest.approx(a.right + ROW_GAP)  # drawing order
+    assert b.right <= WIDE_COL[0] + WIDE_COL[1] + 0.5
     assert p.fig_scale("a", 99) == 1 and b.bottom - val.y <= 780 + 0.01  # fits one view
+    assert p.boxes["after"].y == pytest.approx(val.bottom + BLOCK_GAP)  # `calculs` goes on
+
+
+def test_a_row_too_wide_next_to_the_text_goes_full_width_under_it():
+    raw = lesson(
+        [text("t0"), fig("a", with_="t0", h=500), fig("b", h=450), fig("c", h=300)],
+        filler(7),
+        filler(7, "g"),
+        [text("val", LIVE), animate()],
+        [text("after")],
+        vars_=VARS,
+    )
+    p = placed(raw)
+    a, b, val = y_of(p, "a"), y_of(p, "b"), p.boxes["val"]
+    assert a.y == b.y >= val.bottom + BLOCK_GAP - 0.01  # under the block in progress
+    assert a.x == FULL_COL[0] and b.x == pytest.approx(a.right + ROW_GAP)
     assert p.boxes["after"].y >= max(a.bottom, b.bottom)  # the next block goes under the row
 
 
@@ -235,7 +254,7 @@ def test_a_row_too_wide_even_at_0_75_goes_on_two_lines():
     flow = CahierFlow()
     t = flow.text((300, 60))
     for k in range(4):
-        flow.figure(600, 560, False, t, f"f{k}")
+        flow.figure(560, 560, False, t, f"f{k}")
     anchor = flow.text((300, 60))
     moved = flow.row([f"f{k}" for k in range(4)], anchor)
     assert {flow.scale[f] for f in moved} == {ROW_SCALE_MIN}
@@ -373,9 +392,14 @@ def test_cone_cahier_figures_stay_put_until_the_water_rises_with_its_value():
     robinet = Rect(*by[("s2", "beats[0]")]["view"])
     assert shows(robinet, Rect(*els["cone"]["box"])) and shows(robinet, Rect(*els["h_val"]["box"]))
     # the cone moves only when the clock makes h = ... change: side by side with the graph
-    moves = {f: [(g["step"], g["beat"]) for g in els[f]["glides"]] for f in ("cone", "graphe")}
+    # (S08n: this older example's 600-wide figures are shown at the zone's 560 from the start)
+    glides = {
+        f: [g for g in els[f]["glides"] if [g["x"], g["y"]] != els[f]["box"][:2]]
+        for f in ("cone", "graphe")
+    }
+    moves = {f: [(g["step"], g["beat"]) for g in glides[f]] for f in ("cone", "graphe")}
     assert moves["cone"] == moves["graphe"] == [("s2", "beats[2]"), ("s7", "beats[1]")]
-    first = {f: els[f]["glides"][0] for f in ("cone", "graphe")}
+    first = {f: glides[f][0] for f in ("cone", "graphe")}
     assert first["cone"]["y"] == first["graphe"]["y"] and first["cone"]["x"] < first["graphe"]["x"]
     regarde = by[("s2", "beats[2]")]
     view = Rect(*regarde["view"])

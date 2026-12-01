@@ -12,6 +12,7 @@ from app.scenario.layout import TEXT_COL, TEXT_PAD
 from app.scenario.marks import PAD, extent, piece_error
 from app.scenario.metrics import (
     BOLD_FAKE,
+    CAHIER_SIZES_PX,
     SIZES_PX,
     bold_words,
     measure_text,
@@ -115,9 +116,10 @@ def test_a_piece_of_text_is_found_where_it_is_written():
     m = marks_of(raw)["circle|a|butane|2"]
     ((x, _, w, _),), (span,) = m["pieces"], m["spans"]
     assert span == {"item": 0, "line": 0, "from": 16, "to": 22}
-    before = plain_width("Le ", 32) + plain_width("butane", 32, True) + plain_width(" et le ", 32)
+    px = CAHIER_SIZES_PX["m"]  # S08n: a block of the notebook
+    before = plain_width("Le ", px) + plain_width("butane", px, True) + plain_width(" et le ", px)
     assert x == pytest.approx(TEXT_COL[0] + TEXT_PAD + before, abs=1)
-    assert w == pytest.approx(plain_width("butane", 32), abs=1)
+    assert w == pytest.approx(plain_width("butane", px), abs=1)
 
 
 def test_a_piece_of_a_list_item():
@@ -247,3 +249,15 @@ def test_the_view_keeps_room_above_the_written_block():
         assert focus.bottom <= v.bottom - 72 / s + 0.5  # still whole above the subtitle band
     short = Rect(24, 2000, 600, 100)
     assert short.y - camera_view(short).y > VIEW_TOP_ROOM  # a short block sits low in the view
+
+
+def test_prefix_width_keeps_a_formula_with_spaces_whole():
+    """S08n: "$\\tau = 0{,}1$" was measured piece by piece (cut at its spaces)."""
+    from app.scenario.marks import prefix_width
+
+    line = "Ici : $\\tau = 0{,}1\\ \\text{s}$. Au bout de $5\\tau$, le"
+    plain = plain_text(line)
+    upto = plain.index("$5")
+    w = prefix_width(line, upto, 32, lambda t: t, False)
+    whole = wrap(line, 32, None, lambda t: t)[0]["w"]
+    assert w < whole

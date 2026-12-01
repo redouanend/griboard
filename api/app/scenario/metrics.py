@@ -8,6 +8,9 @@ LaTeX boxes come from tex.py (a TeX-like estimate calibrated against MathJax, ne
 """
 
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -35,6 +38,9 @@ DIGIT_FONT_FILES = (
 
 # Font size in virtual pixels for each text size of the format (board: 1600 x 900).
 SIZES_PX = {"s": 24, "m": 32, "l": 44, "xl": 60}
+# S08n: the blocks of the notebook's zones (not the texts inside figures) are written ~10 %
+# larger: the notebook is read from further away than a figure's labels.
+CAHIER_SIZES_PX = {"s": 26, "m": 35, "l": 48, "xl": 66}
 LINE_GAP = 0.0  # extra space between wrapped lines, in em (the font line is already tall)
 FALLBACK_EM = 0.9  # width of a character missing from every font (browser fallback font)
 
@@ -63,12 +69,58 @@ def _bold_face(font: TTFont) -> tuple[TTFont, float]:
     return instantiateVariableFont(font, {"wght": weight}, updateFontNames=False), 1.0
 
 
-@lru_cache(maxsize=4)  # _fonts() and _fonts(False) are two keys: room for both and the bold
-def _fonts(bold: bool = False) -> _Fonts:
+# S08n: the student's font (key = file name before "-", as the player names it). The blocks of
+# the notebook's columns never overlap (the code lays them out), so they are wrapped with it;
+# everything that may overlap (inside figures) and formula widths stay measured with the widest.
+FONT_KEYS = {name.split("-")[0]: name for name in FONT_FILES}
+DEFAULT_FONT = "Caveat"
+_DIGITS_OF = {"ShadowsIntoLightTwo": DIGIT_FONT_FILES[0], "Kalam": DIGIT_FONT_FILES[1]}
+_FONT: ContextVar[str | None] = ContextVar("board_font", default=None)
+
+
+@contextmanager
+def board_font(key: str | None) -> Iterator[None]:
+    """Measure with one font (`key` of FONT_KEYS) inside the block; None: the widest (prudent)."""
+    token = _FONT.set(key if key in FONT_KEYS else None)
+    try:
+        yield
+    finally:
+        _FONT.reset(token)
+
+
+def current_font() -> str | None:
+    return _FONT.get()
+
+
+# The font the student reads the lesson in (`/scenario/preparer?police=`): the code applies it
+# with `board_font` to the blocks of the notebook only. None (validation): prudent everywhere.
+_STUDENT: ContextVar[str | None] = ContextVar("student_font", default=None)
+
+
+@contextmanager
+def student_font(key: str | None) -> Iterator[None]:
+    token = _STUDENT.set(key if key in FONT_KEYS else None)
+    try:
+        yield
+    finally:
+        _STUDENT.reset(token)
+
+
+def the_student_font() -> str | None:
+    return _STUDENT.get()
+
+
+@lru_cache(maxsize=16)  # (bold, font): the widest of the four and each font, regular and bold
+def _fonts(bold: bool = False, key: str | None = None) -> _Fonts:
     widths: dict[int, float] = {}
     line = 0.0
-    faces = [(name, 1.0, None) for name in FONT_FILES]
-    faces += [(name, scale, DIGITS) for name, scale in DIGIT_FONT_FILES]
+    if key is None:
+        faces = [(name, 1.0, None) for name in FONT_FILES]
+        faces += [(name, scale, DIGITS) for name, scale in DIGIT_FONT_FILES]
+    else:
+        faces = [(FONT_KEYS[key], 1.0, None)]
+        if key in _DIGITS_OF:  # its digits come from the digit font (drawn over the font's own)
+            faces.append((_DIGITS_OF[key][0], _DIGITS_OF[key][1], DIGITS))
     for name, scale, only in faces:
         font = TTFont(FONTS_DIR / name, lazy=not bold)
         if bold:
@@ -80,38 +132,44 @@ def _fonts(bold: bool = False) -> _Fonts:
             if only is not None and cp not in only:
                 continue
             w = hmtx[glyph][0] / upem * scale
-            if w > widths.get(cp, 0):
+            if w > widths.get(cp, 0) or (key is not None and only is not None):
                 widths[cp] = w
-        hhea = font["hhea"]
-        line = max(line, (hhea.ascent - hhea.descent) / upem * scale)
+        if key is None or only is None:  # one font: its own line, not its digit font's
+            hhea = font["hhea"]
+            line = max(line, (hhea.ascent - hhea.descent) / upem * scale)
         font.close()
     if bold:
-        line = _fonts(False).line  # same line height as the regular text
+        line = _fonts(False, key).line  # same line height as the regular text
     return _Fonts(widths, line)
 
 
 def char_em(ch: str, bold: bool = False) -> float:
-    return _fonts(bold).widths.get(ord(ch), FALLBACK_EM * (BOLD_FAKE if bold else 1.0))
+    return _fonts(bold, _FONT.get()).widths.get(ord(ch), FALLBACK_EM * (BOLD_FAKE if bold else 1.0))
+
+
+def plain_width(text: str, px: float, bold: bool = False) -> float:
+    """Width of plain text (no LaTeX) in virtual pixels: widest of the four fonts, or the font
+    set by `board_font`."""
+    return _plain_width(text, px, bold, _FONT.get())
 
 
 @lru_cache(maxsize=8192)
-def plain_width(text: str, px: float, bold: bool = False) -> float:
-    """Width of plain text (no LaTeX) in virtual pixels, widest of the four fonts."""
+def _plain_width(text: str, px: float, bold: bool, key: str | None) -> float:
     return sum(char_em(c, bold) for c in text) * px
 
 
 def line_height(px: float) -> float:
-    return (_fonts().line + LINE_GAP) * px
+    return (_fonts(False, _FONT.get()).line + LINE_GAP) * px
 
 
 # --- LaTeX ------------------------------------------------------------------------------------
 
 
-@lru_cache(maxsize=4096)
 def tex_box(tex: str, px: float, display: bool = True) -> tuple[float, float]:
     """Prudent (width, height) of a LaTeX formula in virtual pixels (at least one line high).
 
-    The formula box itself comes from tex.tex_extent, calibrated against MathJax.
+    The formula box itself comes from tex.tex_extent, calibrated against MathJax (the same for
+    every board font: always prudent); only the line it is at least as high as follows the font.
     """
     w, h = tex_extent(tex, display)
     return w * px, max(h * px, line_height(px))

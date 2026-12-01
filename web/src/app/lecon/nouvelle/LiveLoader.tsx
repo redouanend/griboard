@@ -18,6 +18,7 @@ import {
   FIL_START, filAnswer, filDone, filReducer, filScenario, playable, type FilAction, type FilEvent, type FilMode,
 } from "@/lib/lesson/fil";
 import { failureText, liveQuery, liveRequest, readEvents, type LiveRequest } from "@/lib/lesson/live";
+import { loadSettings, preparerUrl } from "@/lib/lesson/settings";
 import type { Scenario } from "@/lib/scenario/types";
 
 import "@/lib/board/fonts.css";
@@ -43,6 +44,11 @@ export function LiveLoader() {
   const speed = Number.isFinite(v) && v > 0 ? v : undefined;
   const [finished, setFinished] = useState(false); // « Terminer la leçon » after a stop
   const [prepFailed, setPrepFailed] = useState(false); // S08l: a later preparation failed
+  // S08n: the student's board font, the notebook's lines are cut with it (read in the browser)
+  const [font, setFont] = useState<string | null>(null);
+  useEffect(() => {
+    Promise.resolve(loadSettings(window.localStorage)).then((s) => setFont(s.font));
+  }, []);
   const wait = Number(params.get("attente")); // tests: the stall delay (ms)
   const stallMs = Number.isFinite(wait) && wait > 0 ? wait : undefined;
   const started = useRef(false); // one request, even when React runs the effect twice (dev)
@@ -105,12 +111,12 @@ export function LiveLoader() {
   // each change: the lesson received so far is prepared again, on what was played
   useEffect(() => {
     const scenario = filScenario(fil);
-    if (!scenario) return;
+    if (!scenario || !font) return;
     const seq = ++asked.current;
     const rev = fil.rev;
     (async () => {
       try {
-        const res = await fetch("/api/scenario/preparer?partiel=1", {
+        const res = await fetch(preparerUrl(font, true), {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(scenario),
@@ -126,7 +132,7 @@ export function LiveLoader() {
         else if (seq === asked.current) setPrepFailed(true); // the lesson may wait for it
       }
     })();
-  }, [fil.rev]); // eslint-disable-line react-hooks/exhaustive-deps -- the steps of this revision
+  }, [fil.rev, font]); // eslint-disable-line react-hooks/exhaustive-deps -- the steps of this revision
 
   const fail = fil.started && fil.status === "echec" && !prepared;
   if (!req) return <LiveForm />;
@@ -148,7 +154,7 @@ export function LiveLoader() {
   const stopped = (!!fil.error || prepFailed) && !finished;
   const done = finished || filDone(fil, n, prepared.rev);
   return (
-    <LessonScreen name="nouvelle" prepared={prepared} testSpeed={speed}
+    <LessonScreen name="nouvelle" prepared={prepared} testSpeed={speed} onFont={setFont}
       live={{
         done, stopped, playable: finished ? n : playable(fil, n, prepared.rev),
         stallMs,

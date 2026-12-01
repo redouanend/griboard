@@ -71,6 +71,28 @@ def spans(lines: list[list[str]], k: int, a: int, b: int) -> list[tuple[int, int
     return out
 
 
+def _split_spaces(s: str) -> list[str]:
+    """Words of a line split at its spaces, never inside $...$ or {{...}} (S08n: a formula
+    with spaces was measured piece by piece)."""
+    out, cur, in_tex, depth, i = [], [], False, 0, 0
+    while i < len(s):
+        if s.startswith("{{", i):
+            depth += 1
+        elif s.startswith("}}", i) and depth:
+            depth -= 1
+        ch = s[i]
+        if ch == "$" and not depth:
+            in_tex = not in_tex
+        if ch == " " and not in_tex and not depth:
+            out.append("".join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+        i += 1
+    out.append("".join(cur))
+    return out
+
+
 def prefix_width(raw: str, upto: int, px: float, live, bold: bool) -> float:
     """Width of the first `upto` plain characters of a wrapped line (measured like the line:
     words alone, regular spaces)."""
@@ -83,7 +105,7 @@ def prefix_width(raw: str, upto: int, px: float, live, bold: bool) -> float:
         ri += 1
         n += 1
     w = 0.0
-    for i, word in enumerate(raw[:ri].split(" ")):
+    for i, word in enumerate(_split_spaces(raw[:ri])):
         if i:
             w += plain_width(" ", px)
         if word:

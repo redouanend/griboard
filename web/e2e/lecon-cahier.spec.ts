@@ -451,3 +451,20 @@ test("lesson « au fil » (S08k2): no hole after « À toi » and after a soluti
   expect(at["section:s4:0"][1]).toBeLessThan(at["t_slower"]?.[1] ?? Infinity);
   await page.screenshot({ path: "e2e/captures/cahier-fil-sans-trou.png" });
 });
+
+test("the notebook is laid out with the student's font, again when it changes (S08n)", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/scenario/preparer")) asked.push(new URL(r.url()).searchParams.get("police") ?? "");
+  });
+  await open(page, "/lecon/reservoir?vitesse=10");
+  expect([...new Set(asked)]).toEqual(["Caveat"]); // the default font (twice in dev: React runs effects twice)
+  const lines = async () => page.evaluate(() => document.querySelectorAll("[data-el='t_enonce'] text").length);
+  const before = await lines();
+  await page.getByRole("button", { name: "Réglages" }).click();
+  const relaid = page.waitForResponse((r) => r.url().includes("police=Lexend"));
+  await page.locator(".panel.settings select").first().selectOption("Lexend");
+  await relaid;
+  await expect.poll(lines).toBeGreaterThanOrEqual(before); // Lexend is wider: as many lines or more
+  expect([...new Set(asked)]).toEqual(["Caveat", "Lexend"]);
+});

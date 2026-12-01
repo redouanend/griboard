@@ -42,6 +42,7 @@ from .layout import (
     FIGURE_COL,
     FULL_COL,
     LIST_ITEM_GAP,
+    MARGE_COL,
     MARGIN,
     NOTE_CORNER,
     NOTE_SKETCH_H,
@@ -51,6 +52,7 @@ from .layout import (
     TITLE_SLANT,
     TITLE_TILT,
     VIEW_ZOOM_OUT,
+    WIDE_COL,
     Rect,
     camera_view,
     fit_zoom,
@@ -173,10 +175,10 @@ def _lines_h(lines: list[dict]) -> float:
     return lines[-1]["y"] + lines[-1]["h"] if lines else 0.0
 
 
-def note_body(el, live) -> dict[str, Any]:
-    """Lines of a sticky note in its sheet (NOTE_W wide) and the sheet's height `h`; `live(px)`
-    gives the widths of the live values at that size."""
-    inner = NOTE_W - 2 * NOTE_PAD
+def note_body(el, live, width: float = NOTE_W) -> dict[str, Any]:
+    """Lines of a sticky note in its sheet (`width` wide: NOTE_W, S08n: the `marge` zone in
+    cahier) and the sheet's height `h`; `live(px)` gives the widths of the live values."""
+    inner = width - 2 * NOTE_PAD
     y = NOTE_PAD
     title = None
     if el.title:
@@ -192,7 +194,7 @@ def note_body(el, live) -> dict[str, Any]:
     sketch = None
     if el.sketch:
         y += 8
-        sketch = [round((NOTE_W - NOTE_SKETCH_W) / 2, 2), round(y, 2)]
+        sketch = [round((width - NOTE_SKETCH_W) / 2, 2), round(y, 2)]
         y += NOTE_SKETCH_H
     return {"title": title, "px": lpx, "lines": lines, "sketch": sketch, "h": y + NOTE_PAD}
 
@@ -272,6 +274,8 @@ class _Resolver:
                 "columns": {
                     "text": list(TEXT_COL),
                     "figures": list(FIGURE_COL),
+                    "marge": list(MARGE_COL),
+                    "wide": list(WIDE_COL),
                     "full": list(FULL_COL),
                 },
                 "camera": self._camera(),
@@ -548,8 +552,12 @@ class _Resolver:
         return out, box
 
     def _text(self, d) -> dict[str, Any]:
+        with self.p.measure(d):  # S08n: a block of the notebook with the student's font
+            return self._text_in(d)
+
+    def _text_in(self, d) -> dict[str, Any]:
         el = d.el
-        px = SIZES_PX[el.size]
+        px = self.p.px(d)
         out, box = self._placed(d)
         out.update(kind=el.type, px=px)
         max_w = (ANCHOR_MAX_W if "near" in out else self._zone_w(d)) - 2 * TEXT_PAD
@@ -580,10 +588,14 @@ class _Resolver:
         return self.p.text_width(d)
 
     def _ask(self, d) -> dict[str, Any]:
+        with self.p.measure(d):  # S08n: a block of the notebook with the student's font
+            return self._ask_in(d)
+
+    def _ask_in(self, d) -> dict[str, Any]:
         q = d.el
         out, box = self._placed(d)
-        px = SIZES_PX["m"]
-        label_px = SIZES_PX["s"]
+        px = self.p.px(d, "m")
+        label_px = self.p.px(d, "s")
         max_w = ANCHOR_MAX_W if "near" in out else self._zone_w(d)
         width = max_w - 2 * TEXT_PAD - 2 * ASK_PAD
         live = self.live(px)
@@ -628,11 +640,12 @@ class _Resolver:
     def _note(self, el, k: int, el_id: str = "") -> dict[str, Any]:
         fw, fh = NOTE_FOLDED
         folded = Rect(NOTE_CORNER.right - MARGIN - fw, 16 + k * NOTE_STACK, fw, fh)
-        body = note_body(el, self.live)
+        cahier = self.p.notes.get(el_id)  # cahier: laid out in its zone, never folded
+        body = note_body(el, self.live, cahier.w if cahier is not None else NOTE_W)
         unfolded = Rect(BOARD_W - MARGIN - NOTE_W, MARGIN, NOTE_W, body.pop("h"))
         out: dict[str, Any] = {"kind": "note"}
-        if el_id in self.p.notes:  # cahier: laid out in the figures column, never folded
-            folded = unfolded = self.p.notes[el_id]
+        if cahier is not None:
+            folded = unfolded = cahier
             out["block"] = "note"
         return {**out, "folded": _rect(folded), "unfolded": _rect(unfolded), **body}
 

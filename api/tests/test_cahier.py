@@ -12,9 +12,11 @@ from app.scenario.layout import (
     BLOCK_GAP,
     FIGURE_COL,
     FULL_COL,
+    MARGE_COL,
     MARGIN,
     SECTION_GAP,
     TEXT_COL,
+    WIDE_COL,
     Rect,
     shows,
 )
@@ -117,7 +119,8 @@ def test_large_figure_takes_the_whole_width_under_everything():
     assert p.boxes["b"].y == pytest.approx(big.bottom + BLOCK_GAP)
 
 
-def test_section_title_goes_across_under_both_columns():
+def test_section_without_figure_goes_under_the_last_block_of_calculs():
+    """S08n: no big gap on the left; the figure of the previous section stays beside."""
     p = placed(
         lesson(
             [{"do": "section", "title": "1. Début"}, text("a")],
@@ -128,9 +131,90 @@ def test_section_title_goes_across_under_both_columns():
     s1, s2 = p.boxes["section:s1:0"], p.boxes["section:s1:1"]
     assert (s1.x, s1.y) == (FULL_COL[0], MARGIN)
     assert p.boxes["a"].y == pytest.approx(s1.bottom + BLOCK_GAP)
-    assert s2.y == pytest.approx(p.figures["f"].bottom + SECTION_GAP)
+    assert s2.y == pytest.approx(p.boxes["a"].bottom + SECTION_GAP)
+    assert s2.right < FIGURE_COL[0]  # a short title: it stays in `calculs`
+    assert p.figures["f"].bottom > s2.bottom  # the figure goes on beside it
     assert p.boxes["b"].y == pytest.approx(s2.bottom + BLOCK_GAP)
     assert p.tl.sections == {"section:s1:0": "s1", "section:s1:1": "s1"}
+
+
+def test_section_whose_first_figure_would_not_fit_goes_under_the_lowest_zone():
+    p = placed(
+        lesson(
+            [{"do": "section", "title": "1. Début"}, text("a")],
+            [figure("f", [circle("c1")], h=400, **{"with": "a"})],
+            [{"do": "section", "title": "2. Suite"}, text("b")],
+            [figure("g", [circle("c2")], h=200, **{"with": "b"})],
+        )
+    )
+    s2 = p.boxes["section:s1:1"]
+    assert s2.y == pytest.approx(p.figures["f"].bottom + SECTION_GAP)
+    assert p.figures["g"].y == pytest.approx(p.boxes["b"].y)  # level with its text
+
+
+def test_section_whose_first_figure_fits_beside_stays_under_calculs():
+    p = placed(
+        lesson(
+            [{"do": "section", "title": "1. Début"}, text("a")],
+            [figure("f", [circle("c1")], h=120, **{"with": "a"})],
+            [text("a2"), text("a3"), text("a4"), text("a5")],
+            [{"do": "section", "title": "2. Suite"}, text("b")],
+            [figure("g", [circle("c2")], h=200, **{"with": "b"})],
+        )
+    )
+    s2 = p.boxes["section:s1:1"]
+    assert s2.y == pytest.approx(p.boxes["a5"].bottom + SECTION_GAP)
+    assert p.figures["g"].y == pytest.approx(p.boxes["b"].y)
+
+
+def test_three_zones_side_by_side():
+    """S08n: `calculs`, `figures`, `marge` across the width, at the same height."""
+    assert TEXT_COL[0] == MARGIN and MARGE_COL[0] + MARGE_COL[1] == 1600 - MARGIN
+    assert TEXT_COL[0] + TEXT_COL[1] < FIGURE_COL[0] < FIGURE_COL[0] + FIGURE_COL[1] < MARGE_COL[0]
+    p = placed(
+        lesson(
+            [
+                text("a"),
+                figure("f", [circle("c1")], h=200, **{"with": "a"}),
+                {
+                    "do": "draw",
+                    "el": {
+                        "type": "list",
+                        "id": "prog",
+                        "aside": True,
+                        "items": ["Le cours", "Un exemple"],
+                    },
+                },
+            ],
+        )
+    )
+    a, f, card = p.boxes["a"], p.figures["f"], p.aside_cards["prog"]
+    assert a.y == f.y == card.y
+    assert a.right <= TEXT_COL[0] + TEXT_COL[1] and f.x == FIGURE_COL[0]
+    assert card.x == MARGE_COL[0] and card.right <= MARGE_COL[0] + MARGE_COL[1]
+
+
+def test_large_figure_goes_on_figures_and_marge_or_the_whole_width():
+    p = placed(
+        lesson(
+            [text("a"), figure("w", [circle("c1", cx=800)], w=900, h=200, large=True)],
+            [text("b"), figure("pl", [circle("c2")], w=600, h=200, large="plein")],
+            [text("c"), figure("big", [circle("c3", cx=1200)], w=1400, h=200, large=True)],
+        )
+    )
+    w, pl, big = p.figures["w"], p.figures["pl"], p.figures["big"]
+    assert (w.x, w.y) == (WIDE_COL[0], p.boxes["a"].y)  # next to the text
+    assert p.boxes["b"].y < w.bottom  # `calculs` goes on beside it
+    assert pl.x == FULL_COL[0] and pl.y >= max(w.bottom, p.boxes["b"].bottom)
+    assert big.x == FULL_COL[0] and big.y >= max(pl.bottom, p.boxes["c"].bottom)
+    assert p.boxes["c"].y >= pl.bottom
+
+
+def test_a_column_figure_wider_than_its_zone_is_shown_reduced():
+    """An older lesson's 600-wide figure stays valid, shown at the width of `figures`."""
+    p = placed(lesson([text("a"), figure("f", [circle("c1", cx=500)], w=600, h=300)]))
+    assert p.shown["f"] == pytest.approx(FIGURE_COL[1] / 600)
+    assert p.glides["f"][0][2] == pytest.approx(FIGURE_COL[1] / 600)
 
 
 def test_erasing_never_moves_the_next_blocks_up():
@@ -247,11 +331,11 @@ def test_label_near_a_drawing_of_a_figure_follows_the_figure():
 
 
 def test_block_too_wide_for_the_text_column_is_written_smaller():
-    terms = 8
-    while tex_box(" + ".join(f"x_{{{i}}}" for i in range(terms)), 32, True)[0] < 960:
+    terms = 4
+    while tex_box(" + ".join(f"x_{{{i}}}" for i in range(terms)), 35, True)[0] < 640:
         terms += 1
     tex = " + ".join(f"x_{{{i}}}" for i in range(terms))
-    assert tex_box(tex, 24, True)[0] < 880
+    assert tex_box(tex, 26, True)[0] < TEXT_COL[1] - 8  # S08n: the zone's sizes, +10 %
     raw = lesson([{"do": "draw", "el": {"type": "math", "id": "m", "tex": tex}}])
     report = validate_scenario(raw)
     assert report.ok, report.errors
@@ -264,7 +348,7 @@ def test_block_too_wide_for_the_text_column_is_written_smaller():
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        (lambda r: r["steps"][0]["beats"][0]["do"][1]["el"].update(w=700), "at most 600 wide"),
+        (lambda r: r["steps"][0]["beats"][0]["do"][1]["el"].update(w=700), "at most 560 wide"),
         (lambda r: r["steps"][0]["beats"][0]["do"][1]["el"].update(h=900), "at most 560 tall"),
         (
             lambda r: r["steps"][0]["beats"][0]["do"][1]["el"].update(large=True, **{"with": "a"}),
@@ -370,7 +454,16 @@ def test_cone_cahier_layout_for_the_player():
     assert els["section:s1:0"]["block"] == "section" and els["section:s1:0"]["section"] == "s1"
     assert els["ask:s3"]["block"] == "text"
     first = cahier["camera"][0]
-    assert first["focus"] == [24, els["t_cone"]["box"][1], 1552, 560]  # the text and its figure
+    # the text and its figure (600 wide in this older example: shown at the zone's 560)
+    t, cone = Rect(*els["t_cone"]["box"]), Rect(*els["cone"]["box"])
+    s = els["cone"]["glides"][0]["scale"]
+    assert cone.x == FIGURE_COL[0] and cone.w * s == pytest.approx(FIGURE_COL[1], abs=0.1)
+    assert first["focus"] == [
+        24,
+        t.y,
+        pytest.approx(cone.x + cone.w * s - 24, abs=0.1),
+        pytest.approx(cone.h * s, abs=0.1),
+    ]
     lowest = max(
         e.get("final", e["box"])[1] + e.get("final", e["box"])[3]
         for e in els.values()
@@ -465,7 +558,11 @@ def test_blocks_give_the_whole_box_of_each_block():
     out = resolve_layout(report.scenario)
     blocks = {b["id"]: b for b in out["cahier"]["blocks"]}
     assert blocks["t_cone"] == {"id": "t_cone", "kind": "text", "box": out["els"]["t_cone"]["box"]}
-    assert blocks["cone"]["kind"] == "figure" and blocks["cone"]["box"][2] == 600
+    # at its final place: side by side with the graph on figures + marge (S08n row)
+    assert (
+        blocks["cone"]["kind"] == "figure" and blocks["cone"]["box"] == out["els"]["cone"]["final"]
+    )
+    assert blocks["cone"]["box"][0] == WIDE_COL[0]
     assert blocks["section:s1:0"]["kind"] == "section"
     assert blocks["ask:s3"]["kind"] == "ask"
     assert "lbl_h" not in blocks and "ax" not in blocks  # inside a figure
@@ -481,7 +578,7 @@ def note(el_id: str, lines: list[str], **kw) -> dict:
     }
 
 
-def test_note_goes_in_the_figures_column_next_to_the_text():
+def test_note_goes_in_the_marge_next_to_the_text():
     report = validate_scenario(
         lesson([text("a"), text("b"), note("n", ["V = 1/3 pi r^2 h"])], [text("c")])
     )
@@ -490,7 +587,7 @@ def test_note_goes_in_the_figures_column_next_to_the_text():
     n, b = out["els"]["n"], out["els"]["b"]
     assert n["block"] == "note" and n["folded"] == n["unfolded"]
     x, y, w, _ = n["unfolded"]
-    assert x == FIGURE_COL[0] and w == 560 and y == pytest.approx(b["box"][1])
+    assert x == MARGE_COL[0] and w == MARGE_COL[1] and y == pytest.approx(b["box"][1])
     assert {"id": "n", "kind": "note", "box": n["unfolded"]} in out["cahier"]["blocks"]
 
 
@@ -520,16 +617,17 @@ def test_aside_goes_in_the_right_column_aligned_with_the_text_being_written():
     p = placed(lesson([{"do": "section", "title": "1. Début"}, text("a"), aside_list(), text("b")]))
     a, b, prog = p.boxes["a"], p.boxes["b"], p.boxes["prog"]
     card = p.aside_cards["prog"]
-    assert (card.x, card.y, card.w) == (FIGURE_COL[0], a.y, ASIDE_W)
+    assert (card.x, card.y, card.w) == (MARGE_COL[0], a.y, ASIDE_W) and ASIDE_W == MARGE_COL[1]
     assert (prog.x, prog.y) == (card.x + ASIDE_PAD, card.y + ASIDE_PAD)
     assert card.bottom == pytest.approx(prog.bottom + ASIDE_PAD)
     assert prog.w <= ASIDE_TEXT_W
     assert b.y == pytest.approx(a.bottom + BLOCK_GAP)  # the text column goes on below `a`
-    # a figure written next goes under the card, never on it
+    # S08n: a figure written next goes in `figures`, next to its text and beside the card
     p = placed(
         lesson([text("a"), aside_list(), text("b"), figure("f", [circle("c1")], **{"with": "b"})])
     )
-    assert p.figures["f"].y >= p.aside_cards["prog"].bottom + BLOCK_GAP - 0.5
+    assert p.figures["f"].y == pytest.approx(p.boxes["b"].y)
+    assert p.figures["f"].right < p.aside_cards["prog"].x
 
 
 def test_aside_is_resolved_with_its_card_and_needs_cahier():
