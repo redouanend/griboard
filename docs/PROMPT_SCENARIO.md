@@ -136,33 +136,46 @@ Tailles `s` 24 px, `m` 32 (défaut), `l` 44 (titres), `xl` 60 ; **hauteur d'un t
 
 <!-- index:debut (généré : python -m app.scenario.cli index --write) -->
 ### Éléments (`?` = facultatif, `n|expr` = nombre ou expression liée)
-- `text` {checks?: [check…], text: str, at: place, size?: s|m|l|xl}
-- `math` {checks?: [check…], tex: str, at: place, size?: s|m|l|xl}
-- `list` {checks?: [check…], items: [str…], at: place, ordered?: bool, size?: s|m|l|xl}
-- `note` {checks?: [check…], title?: str, lines?: [str…], sketch?: [dessin…], open?: bool}
-- `line` {x1?: n|expr, y1?: n|expr, x2?: n|expr, y2?: n|expr, from?: str, to?: str, on?: str}
-- `arrow` {x1?: n|expr, y1?: n|expr, x2?: n|expr, y2?: n|expr, from?: str, to?: str, head?: end|both, style?: plain|force, on?: str}
-- `path` (forme pleine) {d: str}
-- `circle` (forme pleine) {cx: n|expr, cy: n|expr, r: n|expr}
-- `ellipse` (forme pleine) {cx: n|expr, cy: n|expr, rx: n|expr, ry: n|expr}
-- `rect` (forme pleine) {x: n|expr, y: n|expr, w: n|expr, h: n|expr, rx?: n}
-- `polygon` (forme pleine) {points: [[n|expr, n|expr]…], closed?: bool, on?: str}
-- `point` {x: n|expr, y: n|expr, r?: n, on?: str}
-- `axes` {x: n, y: n, w: n, h: n, xr: [n, n], yr: [n, n], xlabel?: str, ylabel?: str, ticks?: bool, grid?: bool}
-- `curve` {on: str, fn?: str, px?: str, py?: str, var?: str, domain: [n|expr, n|expr]}
-- `brace` {x1: n|expr, y1: n|expr, x2: n|expr, y2: n|expr}
-- `dimension` {x1?: n|expr, y1?: n|expr, x2?: n|expr, y2?: n|expr, from?: str, to?: str, offset?: n}
-- `guide` {x1?: n|expr, y1?: n|expr, x2?: n|expr, y2?: n|expr, from?: str, to?: str, links?: [str…]}
-- `waves` {x: n|expr, y: n|expr, w: n, rows?: int, amp?: n, length?: n, gap?: n}
-- `arc` {cx: n|expr, cy: n|expr, r: n, start: n, end: n, head?: none|end|both}
-- `use` {symbol: str, x: n|expr, y: n|expr, scale?: n, rotate?: n, flip?: bool, params?: {nom: valeur}}
-- `table` {x: n, y: n, size?: s|m, kind: variation|sign|grid, xlabel?: str, xs?: [str…], signs?: [{label: str, signs: [+ / - / 0 / || / ""…]}…], var?: {label: str, values: [str|""…], trend?: [up|down…]}, head?: [str|""…], rows?: [{label: str, cells: [str…]}…], total?: bool}
-- `tree` {x: n, y: n, size?: s|m, kind: probability|hierarchy|graph|network, dir?: right|down, nodes?: [{id: str, parent?: str, label?: str, symbol?: str, p?: str, result?: str}…], edges?: [{a: str, b: str, label?: str}…], directed?: bool, layers?: [int…], layer_labels?: [str…], gap?: n}
-- `flow` {x: n, y: n, size?: s|m, dir?: down|right, preset?: actantiel|pyramide, boxes: [{id: str, text: str, shape?: rect|round|diamond|oval|parallelogram, row?: int, col?: int, fill?: str}…], arrows?: [{a: str, b: str, label?: str, dash?: bool}…], box_w?: n, gap?: n}
-- `timeline` {x: n, y: n, size?: s|m, w?: n, start: n, end: n, step: n, unit?: year|century|step, registers?: [{label: str, color?: str}…], events?: [{id: str, date: n, label: str, lane?: int, symbol?: str, params?: {nom: valeur}}…], periods?: [{id: str, start: n, end: n, label: str, lane?: int}…], spans?: [{id: str, start: n, end: n, label: str}…], breaks?: [[n, n]…]}
-- `crowd` {x: n, y: n, size?: s|m, n: int, seed?: int, per_row?: int, scale?: n}
-- `icon_array` {x: n, y: n, size?: s|m, n: int, cols?: int, groups: [{label: str, count: int, color?: str, age?: enfant|jeune|adulte|age}…], style?: silhouette|bonhomme, legend?: bool}
-- `group` {items: [dessin…], dx?: n|expr, dy?: n|expr, rotate?: n|expr, scale?: n|expr, ox?: n, oy?: n}
+- `text` {in?: str, checks?: [check…], text: str, at?: place, size?: s|m|l|xl}
+- `math` {in?: str, checks?: [check…], tex: str, at?: place, size?: s|m|l|xl}
+- `list` {in?: str, checks?: [check…], items: [str…], at?: place, ordered?: bool, size?: s|m|l|xl}
+- `note` {in?: str, checks?: [check…], title?: str, lines?: [str…], sketch?: [dessin…], open?: bool}
+- `line` {in?: str, x1?: n|expr, y1?: n|expr, x2?: n|expr, y2?: n|expr, from?: str, to?: str, on?: str}
+- `arrow` {in?: str, x1?: n|expr, y1?: n|expr, x2?: n|expr, y2?: n|expr, from?: str, to?: str, head?: end|both, style?: plain|force, on?: str}
+- `path` (forme pleine) {in?: str, d: str}
+- `circle` (forme pleine) {in?: str, cx: n|expr, cy: n|expr, r: n|expr}
+- `ellipse` (forme pleine) {in?: str, cx: n|expr, cy: n|expr, rx: n|expr, ry: n|expr}
+- `rect` (forme pleine) {in?: str, x: n|expr, y: n|expr, w: n|expr, h: n|expr, rx?: n}
+- `polygon` (forme pleine) {in?: str, points: [[n|expr, n|expr]…], closed?: bool, on?: str}
+- `point` {in?: str, x: n|expr, y: n|expr, r?: n, on?: str}
+- `axes` {in?: str, x: n, y: n, w: n, h: n, xr: [n, n], yr: [n, n], xlabel?: str, ylabel?: str, ticks?: bool, grid?: bool}
+- `curve` {in?: str, on: str, fn?: str, px?: str, py?: str, var?: str, domain: [n|expr, n|expr]}
+- `brace` {in?: str, x1: n|expr, y1: n|expr, x2: n|expr, y2: n|expr}
+- `dimension` {in?: str, x1?: n|expr, y1?: n|expr, x2?: n|expr, y2?: n|expr, from?: str, to?: str, offset?: n}
+- `guide` {in?: str, x1?: n|expr, y1?: n|expr, x2?: n|expr, y2?: n|expr, from?: str, to?: str, links?: [str…]}
+- `waves` {in?: str, x: n|expr, y: n|expr, w: n, rows?: int, amp?: n, length?: n, gap?: n}
+- `arc` {in?: str, cx: n|expr, cy: n|expr, r: n, start: n, end: n, head?: none|end|both}
+- `use` {symbol: str, x: n|expr, y: n|expr, scale?: n, rotate?: n, flip?: bool, params?: {nom: valeur}, in?: str}
+- `table` {in?: str, x: n, y: n, size?: s|m, kind: variation|sign|grid, xlabel?: str, xs?: [str…], signs?: [{label: str, signs: [+ / - / 0 / || / ""…]}…], var?: {label: str, values: [str|""…], trend?: [up|down…]}, head?: [str|""…], rows?: [{label: str, cells: [str…]}…], total?: bool}
+- `tree` {in?: str, x: n, y: n, size?: s|m, kind: probability|hierarchy|graph|network, dir?: right|down, nodes?: [{id: str, parent?: str, label?: str, symbol?: str, p?: str, result?: str}…], edges?: [{a: str, b: str, label?: str}…], directed?: bool, layers?: [int…], layer_labels?: [str…], gap?: n}
+- `flow` {in?: str, x: n, y: n, size?: s|m, dir?: down|right, preset?: actantiel|pyramide, boxes: [{id: str, text: str, shape?: rect|round|diamond|oval|parallelogram, row?: int, col?: int, fill?: str}…], arrows?: [{a: str, b: str, label?: str, dash?: bool}…], box_w?: n, gap?: n}
+- `timeline` {in?: str, x: n, y: n, size?: s|m, w?: n, start: n, end: n, step: n, unit?: year|century|step, registers?: [{label: str, color?: str}…], events?: [{id: str, date: n, label: str, lane?: int, symbol?: str, params?: {nom: valeur}}…], periods?: [{id: str, start: n, end: n, label: str, lane?: int}…], spans?: [{id: str, start: n, end: n, label: str}…], breaks?: [[n, n]…]}
+- `crowd` {in?: str, x: n, y: n, size?: s|m, n: int, seed?: int, per_row?: int, scale?: n}
+- `icon_array` {in?: str, x: n, y: n, size?: s|m, n: int, cols?: int, groups: [{label: str, count: int, color?: str, age?: enfant|jeune|adulte|age}…], style?: silhouette|bonhomme, legend?: bool}
+- `figure` {w: n, h: n, with?: str, large?: bool, items?: [dessin…]}
+- `group` {items: [dessin…], dx?: n|expr, dy?: n|expr, rotate?: n|expr, scale?: n|expr, ox?: n, oy?: n, in?: str}
+
+### Actions (`do`)
+- `draw` {el: dessin, fade?: bool, parts?: [str…]}
+- `reveal` {id: str, parts: [str…], fade?: bool}
+- `erase` {ids: [str…]}
+- `highlight` {id: str, color?: str}
+- `point` {id: str}
+- `animate` {var: str, to: n, dur: n, ease?: linear|smooth}
+- `clock` {var: str, rate: n}
+- `set` {var: str, value: n}
+- `section` {title: str}
+- `strike` {ids: [str…]}
 
 ### Symboles `lib:` (paramètres : choix ou bornes (défaut))
 **general**

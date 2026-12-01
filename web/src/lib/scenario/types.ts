@@ -15,6 +15,7 @@ export interface Scenario {
 export interface Header {
   version: 1;
   lang: string;
+  layout?: "pages" | "cahier";
   title: string;
   mode: "exercise" | "notion" | "exam";
   /**
@@ -169,6 +170,7 @@ export interface Line {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   width?: number;
   dash?: boolean;
   x1?: number | string;
@@ -189,6 +191,7 @@ export interface Arrow {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   width?: number;
   dash?: boolean;
   x1?: number | string;
@@ -213,6 +216,7 @@ export interface Path {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   width?: number;
   dash?: boolean;
   fill?: string | null;
@@ -241,6 +245,7 @@ export interface Circle {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   width?: number;
   dash?: boolean;
   fill?: string | null;
@@ -261,6 +266,7 @@ export interface Ellipse {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   width?: number;
   dash?: boolean;
   fill?: string | null;
@@ -282,6 +288,7 @@ export interface RectEl {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   width?: number;
   dash?: boolean;
   fill?: string | null;
@@ -304,6 +311,7 @@ export interface Polygon {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   width?: number;
   dash?: boolean;
   fill?: string | null;
@@ -332,6 +340,7 @@ export interface Dot {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   type: "point";
   id: string;
   x: number | string;
@@ -349,6 +358,7 @@ export interface Axes {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   width?: number;
   dash?: boolean;
   type: "axes";
@@ -382,6 +392,7 @@ export interface Curve {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   width?: number;
   dash?: boolean;
   type: "curve";
@@ -407,6 +418,7 @@ export interface Brace {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   width?: number;
   dash?: boolean;
   type: "brace";
@@ -428,6 +440,7 @@ export interface Dimension {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   x1?: number | string;
   y1?: number | string;
   x2?: number | string;
@@ -451,6 +464,7 @@ export interface Guide {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   x1?: number | string;
   y1?: number | string;
   x2?: number | string;
@@ -475,6 +489,7 @@ export interface Waves {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   type: "waves";
   id: string;
   x: number | string;
@@ -497,6 +512,7 @@ export interface Arc {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   width?: number;
   dash?: boolean;
   type: "arc";
@@ -573,6 +589,7 @@ export interface Group {
     [k: string]: [number | string, number | string];
   };
   of?: string | null;
+  in?: string | null;
 }
 /**
  * A self-contained step: refers only to the header and to previous steps.
@@ -619,7 +636,9 @@ export interface Beat {
   /**
    * @maxItems 400
    */
-  do?: (Draw | Reveal | Erase | Highlight | PointAt | Animate | Clock | SetVar)[];
+  do?: (
+    Draw | Reveal | Erase | Highlight | PointAt | Animate | Clock | SetVar | Section | Strike
+  )[];
 }
 /**
  * Write or trace an element (fade: appear at once instead).
@@ -659,7 +678,8 @@ export interface Draw {
     | Flow
     | Timeline
     | Crowd
-    | IconArray;
+    | IconArray
+    | Figure;
   fade?: boolean;
   parts?: string[] | null;
 }
@@ -673,6 +693,7 @@ export interface Text {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   /**
    * @maxItems 8
    */
@@ -680,7 +701,7 @@ export interface Text {
   type: "text";
   id: string;
   text: string;
-  at: InZone | Anchor | Center;
+  at?: InZone | Anchor | Center | null;
   size?: "s" | "m" | "l" | "xl";
 }
 /**
@@ -743,6 +764,7 @@ export interface Math {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   /**
    * @maxItems 8
    */
@@ -750,7 +772,7 @@ export interface Math {
   type: "math";
   id: string;
   tex: string;
-  at: InZone | Anchor | Center;
+  at?: InZone | Anchor | Center | null;
   size?: "s" | "m" | "l" | "xl";
 }
 /**
@@ -761,6 +783,7 @@ export interface ListEl {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   /**
    * @maxItems 8
    */
@@ -772,7 +795,7 @@ export interface ListEl {
    * @maxItems 8
    */
   items: [string, ...string[]];
-  at: InZone | Anchor | Center;
+  at?: InZone | Anchor | Center | null;
   ordered?: boolean;
   size?: "s" | "m" | "l" | "xl";
 }
@@ -790,6 +813,7 @@ export interface Note {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   /**
    * @maxItems 8
    */
@@ -852,6 +876,7 @@ export interface Use {
      */
     [k: string]: number | string;
   };
+  in?: string | null;
 }
 /**
  * Table. Parts: rows `r0` (header), `r1`..., cells `r<i>c<j>` (column 0 = labels).
@@ -869,6 +894,7 @@ export interface Table {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   id: string;
   x: number;
   y: number;
@@ -953,6 +979,7 @@ export interface Tree {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   id: string;
   x: number;
   y: number;
@@ -1017,6 +1044,7 @@ export interface Flow {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   id: string;
   x: number;
   y: number;
@@ -1071,6 +1099,7 @@ export interface Timeline {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   id: string;
   x: number;
   y: number;
@@ -1161,6 +1190,7 @@ export interface Crowd {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   id: string;
   x: number;
   y: number;
@@ -1182,6 +1212,7 @@ export interface IconArray {
   color?: string | null;
   role?: string | null;
   of?: string | null;
+  in?: string | null;
   id: string;
   x: number;
   y: number;
@@ -1206,6 +1237,56 @@ export interface IconGroup {
   count: number;
   color?: string | null;
   age?: ("enfant" | "jeune" | "adulte" | "age") | null;
+}
+/**
+ * Cahier layout: a drawing block with its own local frame (0, 0 = its top-left corner).
+ *
+ * Placed by the code in the figures column, top-aligned with the text block it goes with
+ * (`with`), else under the previous figure (not above the last text block); `large`: the
+ * whole width, under the current text. Its items get `"in": <figure id>`; more items come
+ * later with `{"do": "draw", "el": {..., "in": <figure id>}}`. It appears at once.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Figure".
+ */
+export interface Figure {
+  type: "figure";
+  id: string;
+  w: number;
+  h: number;
+  with?: string | null;
+  large?: boolean;
+  /**
+   * @maxItems 40
+   */
+  items?: (
+    | Text
+    | Math
+    | ListEl
+    | Line
+    | Arrow
+    | Path
+    | Circle
+    | Ellipse
+    | RectEl
+    | Polygon
+    | Dot
+    | Axes
+    | Curve
+    | Brace
+    | Dimension
+    | Guide
+    | Waves
+    | Arc
+    | Group
+    | Use
+    | Table
+    | Tree
+    | Flow
+    | Timeline
+    | Crowd
+    | IconArray
+  )[];
 }
 /**
  * Draw more parts of an engine drawn earlier in the same step (row, branch, box...).
@@ -1288,12 +1369,37 @@ export interface SetVar {
   value: number;
 }
 /**
+ * Cahier layout: a section title across the whole width; its step of the plan is shown
+ * in progress (checked at the end of the step).
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Section".
+ */
+export interface Section {
+  do: "section";
+  title: string;
+}
+/**
+ * Cahier layout: cross out texts that became wrong or outdated (they stay in place).
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Strike".
+ */
+export interface Strike {
+  do: "strike";
+  /**
+   * @minItems 1
+   * @maxItems 12
+   */
+  ids: [string, ...string[]];
+}
+/**
  * This interface was referenced by `Scenario`'s JSON-Schema
  * via the `definition` "Question".
  */
 export interface Question {
   ask: string;
-  at: InZone | Anchor | Center;
+  at?: InZone | Anchor | Center | null;
   answer: NumberAnswer | ExprAnswer | ChoiceAnswer | TextAnswer;
   choices?: [string, string, ...string[]] | null;
   /**

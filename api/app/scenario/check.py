@@ -14,17 +14,27 @@ from pydantic import BaseModel, ValidationError
 
 from . import expr as ex
 from .engines import expand_engines, known_pieces
-from .layout import BOARD, Rect, default_zones, reserved_areas
+from .layout import (
+    BOARD,
+    FIGURE_MAX_H,
+    FIGURE_MAX_LARGE_W,
+    FIGURE_MAX_W,
+    Rect,
+    default_zones,
+    reserved_areas,
+)
 from .library import SymbolError, anchors_of, expand
 from .models import (
     TEXT_TYPES,
     Anchor,
     Animate,
     Beat,
+    Center,
     Clock,
     Curve,
     Draw,
     Erase,
+    Figure,
     Group,
     Header,
     Highlight,
@@ -33,8 +43,10 @@ from .models import (
     Note,
     PointAt,
     Scenario,
+    Section,
     SetVar,
     Step,
+    Strike,
     Text,
     Zone,
 )
@@ -115,6 +127,12 @@ class _Ctx:
     step_index: int = 0
     step_id: str = ""
     conditional: bool = False
+    figures: dict[str, tuple[float, float]] = field(default_factory=dict)  # cahier: id -> w, h
+    in_of: dict[str, str] = field(default_factory=dict)  # element id -> its figure
+
+    @property
+    def cahier(self) -> bool:
+        return self.header.layout == "cahier"
 
     @property
     def board(self) -> str | None:
@@ -149,6 +167,8 @@ def _check_header(ctx: _Ctx) -> None:
         known.add(d.name)
     for i, z in enumerate(h.zones):
         _check_zone_rect(ctx, f"header.zones[{i}]{{{z.id}}}", z, None)
+    if ctx.cahier and h.zones:
+        ctx.err("header.zones", "no zones in cahier layout: the code lays out the blocks")
 
 
 def _open_board(ctx: _Ctx, path: str, step: Step) -> None:
@@ -185,8 +205,22 @@ def _ref(ctx: _Ctx, path: str, ref: str, *, want: str | None = None) -> None:
         ctx.err(path, f"element {ref!r} is of type {el.type!r}, expected {want!r}")
 
 
-def _place(ctx: _Ctx, path: str, at) -> None:
-    if isinstance(at, InZone):
+def _place(ctx: _Ctx, path: str, at, fig: str | None = None) -> None:
+    if at is None:
+        if not ctx.cahier:
+            ctx.err(path, "`at` is required: a zone, or near an element")
+        elif fig is not None:
+            ctx.err(path, "a text in a figure needs `at`: near an element of the figure")
+        return
+    if ctx.cahier and isinstance(at, InZone):
+        ctx.err(
+            f"{path}.zone",
+            "no zones in cahier layout: leave out `at` (next block of the text column),"
+            " or place the text near an element",
+        )
+    elif ctx.cahier and isinstance(at, Center) and fig is None:
+        ctx.err(path, "`center` is only for a text in a figure (local coordinates)")
+    elif isinstance(at, InZone):
         if at.zone not in ctx.zones:
             ctx.err(f"{path}.zone", f"unknown zone {at.zone!r} on this board")
     elif isinstance(at, Anchor):
@@ -235,7 +269,20 @@ def _plain_points(el) -> list[tuple[float, float]]:
     return []
 
 
-def _reserved(ctx: _Ctx, path: str, el) -> None:
+def _reserved(ctx: _Ctx, path: str, el, fig: str | None = None) -> None:
+    if ctx.cahier:  # no reserved areas: plain points stay inside the largest figure allowed
+        if fig not in ctx.figures:  # (the geometry makes a smaller figure grow when it can)
+            return
+        w, h = ctx.figures[fig]
+        for x, y in _plain_points(el):
+            if not (0 <= x <= w and 0 <= y <= h):
+                ctx.err(
+                    path,
+                    f"point ({x:g}, {y:g}) of {el.id!r} is outside figure {fig!r}"
+                    f" (local frame 0..{w:g} x 0..{h:g} at most)",
+                )
+                return
+        return
     areas = reserved_areas(len(ctx.boards) - 1)
     for x, y in _plain_points(el):
         if not (BOARD.x <= x <= BOARD.right and BOARD.y <= y <= BOARD.bottom):
@@ -255,7 +302,41 @@ def _register(ctx: _Ctx, path: str, el_id: str, el_type: str) -> None:
     ctx.elements[el_id] = _El(el_type, ctx.board, ctx.step_id, conditional=ctx.conditional)
 
 
-def _shape(ctx: _Ctx, path: str, el, *, top: bool, local: bool = False) -> None:
+def _in(ctx: _Ctx, path: str, el) -> str | None:
+    """The figure of an element (cahier layout), checked; None outside figures."""
+    fig = getattr(el, "in_", None)
+    if fig is None:
+        if ctx.cahier and el.type not in TEXT_TYPES and el.type != "note":
+            ctx.err(
+                path,
+                f"in cahier layout a drawing goes in a figure: put {el.id!r} in the items of a"
+                ' figure, or add "in": "<figure id>"',
+            )
+        return None
+    if not ctx.cahier:
+        ctx.err(f"{path}.in", '`in` needs header.layout "cahier"')
+        return None
+    _ref(ctx, f"{path}.in", fig, want="figure")
+    ctx.in_of[el.id] = fig
+    return fig
+
+
+def _figure(ctx: _Ctx, path: str, el: Figure) -> None:
+    if not ctx.cahier:
+        ctx.err(path, 'a figure needs header.layout "cahier"')
+    if el.with_ is not None:
+        _ref(ctx, f"{path}.with", el.with_)
+        got = ctx.elements.get(el.with_)
+        if got is not None and (got.type not in TEXT_TYPES or el.with_ in ctx.in_of):
+            ctx.err(f"{path}.with", f"{el.with_!r} is not a block of the text column")
+    # what the figure may grow to (validate.py grows it to hold its drawings)
+    ctx.figures[el.id] = (FIGURE_MAX_LARGE_W if el.large else FIGURE_MAX_W, FIGURE_MAX_H)
+    _register(ctx, path, el.id, el.type)
+
+
+def _shape(
+    ctx: _Ctx, path: str, el, *, top: bool, local: bool = False, fig: str | None = None
+) -> None:
     """Check a drawing; `local`: inside a note sketch (note coordinates, no axes refs)."""
     if isinstance(el, Group):
         _exprs(ctx, f"{path}.dx", el.dx)
@@ -272,6 +353,8 @@ def _shape(ctx: _Ctx, path: str, el, *, top: bool, local: bool = False) -> None:
             ctx.err(f"{path}.on", "a note sketch cannot refer to an axes")
         else:
             _ref(ctx, f"{path}.on", on, want="axes")
+            if ctx.cahier and on in ctx.elements and ctx.in_of.get(on) != fig:
+                ctx.err(f"{path}.on", f"axes {on!r} are not in the same figure")
     if isinstance(el, Curve):
         local_var = {el.var}
         for name in ("fn", "px", "py"):
@@ -286,15 +369,19 @@ def _shape(ctx: _Ctx, path: str, el, *, top: bool, local: bool = False) -> None:
             for j, v in enumerate(pt):
                 _exprs(ctx, f"{path}.points[{i}][{j}]", v)
     if top and not local:
-        _reserved(ctx, path, el)
+        _reserved(ctx, path, el, fig)
     _register(ctx, path, el.id, el.type)
 
 
 def _element(ctx: _Ctx, path: str, el) -> None:
+    if isinstance(el, Figure):
+        _figure(ctx, path, el)
+        return
     for i, c in enumerate(getattr(el, "checks", ())):
         _exprs(ctx, f"{path}.checks[{i}].expr", c.expr)
+    fig = _in(ctx, path, el)
     if el.type in TEXT_TYPES:
-        _place(ctx, f"{path}.at", el.at)
+        _place(ctx, f"{path}.at", el.at, fig)
         if isinstance(el, Text):
             _text_placeholders(ctx, f"{path}.text", el.text)
         elif isinstance(el, Math):
@@ -307,7 +394,7 @@ def _element(ctx: _Ctx, path: str, el) -> None:
             _shape(ctx, f"{path}.sketch[{i}]{{{s.id}}}", s, top=True, local=True)
         _register(ctx, path, el.id, el.type)
     else:
-        _shape(ctx, path, el, top=True)
+        _shape(ctx, path, el, top=True, fig=fig)
 
 
 def _var(ctx: _Ctx, path: str, name: str, value: float | None = None) -> None:
@@ -332,6 +419,21 @@ def _beats(ctx: _Ctx, path: str, beats: list[Beat]) -> None:
                     _ref(ctx, f"{apath}.ids[{i}]", ref)
                     if ref in ctx.elements and ctx.elements[ref].board == ctx.board:
                         ctx.elements[ref].alive = False
+                        if ctx.elements[ref].type == "figure":  # with everything drawn in it
+                            for member, fig in ctx.in_of.items():
+                                if fig == ref:
+                                    ctx.elements[member].alive = False
+            elif isinstance(act, Section):
+                if not ctx.cahier:
+                    ctx.err(apath, 'a section needs header.layout "cahier"')
+            elif isinstance(act, Strike):
+                if not ctx.cahier:
+                    ctx.err(apath, 'strike needs header.layout "cahier"')
+                for i, ref in enumerate(act.ids):
+                    _ref(ctx, f"{apath}.ids[{i}]", ref)
+                    got = ctx.elements.get(ref)
+                    if got is not None and got.type not in TEXT_TYPES:
+                        ctx.err(f"{apath}.ids[{i}]", f"strike crosses out texts, not a {got.type}")
             elif isinstance(act, Highlight | PointAt):
                 _ref(ctx, f"{apath}.id", act.id)
             elif isinstance(act, Animate):
@@ -353,7 +455,13 @@ def _step(ctx: _Ctx, path: str, step: Step) -> None:
             ctx.err(f"{path}.id", f"expected step {plan[i].id!r} here (plan order)")
         if step.kind != plan[i].kind:
             ctx.err(f"{path}.kind", f"plan says {plan[i].kind!r} for this step")
-    if step.board is not None:
+    if ctx.cahier:
+        if step.board is not None:
+            ctx.err(f"{path}.board", "no boards in cahier layout: the notebook scrolls")
+        if not ctx.boards:
+            ctx.boards.append("cahier")
+            ctx.zones = {}
+    elif step.board is not None:
         _open_board(ctx, path, step)
     elif not ctx.boards:
         ctx.err(f"{path}.board", "the first step must open a board")

@@ -118,3 +118,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Mesure simulée : 1re étape 13 à 25 s plus tôt en `etapes` qu'en `bloc`.
 - Ping ok (≈ 0,00016 $). Tests : 380 pytest (21 nouveaux).
 - Écarts : `re.compile` interdit par la garde anti-`eval` (motifs en chaînes) ; rythme du simulateur corrigé (granularité des `sleep` sous Windows) ; aucune modification des prompts.
+
+## S08d — 01/12/2026 — Format « cahier », côté API (Claude Code)
+- `"layout": "cahier"` : blocs écrits dans l'ordre, rangés par le code en deux colonnes (texte 920, figures 600) sur une hauteur illimitée ; figures à repère local (`figure`, `in`, `with`, `large`) ; actions `section` et `strike` ; effacer ne fait rien remonter.
+- Validation : refus clairs, géométrie limitée à l'intérieur des figures, aux textes `near` et à la largeur de colonne ; corrections (figure agrandie, bloc plus petit).
+- Sortie pour le lecteur : hauteur du cahier, cadre caméra par temps, figures, sections.
+- Exemple `cone-cahier` ; section « Mode cahier » de `docs/SCENARIO.md` ; index du prompt avec les actions ; schéma et types TS régénérés.
+- Tests : 52 nouveaux ; les 16 scénarios de la recette inchangés.
+- Écarts : figures aplaties avant l'expansion (les chemins d'erreur d'un élément de figure désignent l'action aplatie, avec l'id) ; « couper un texte trop long » fait en réduisant la taille ; tests de la recette passés à 18 énoncés.

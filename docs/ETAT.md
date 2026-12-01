@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 01/12/2026, **bloc D2 décidé** : tableau-cahier infini (blocs rangés par le code, caméra qui suit, figures à repère local affichées d'un coup) pour que Haiku suffise et que le coût baisse ; fonctions reprises d'ahaboard. Prochaines sessions : **S08d** (format cahier, API), **S08e** (lecteur cahier), puis prompt v5 dans le chat et **S08f** (mesure de Haiku). Duo architecte / exécutant mis de côté (moins bon et plus cher que Sonnet seul)._
+_Dernière mise à jour : 01/12/2026, **S08d faite** : format « cahier » côté API (schéma, rangement en deux colonnes, figures à repère local, sections, barrer, validation, cadre caméra par temps, exemple `cone-cahier`). Prochaines sessions : **S08e** (lecteur cahier), puis prompt v5 dans le chat et **S08f** (mesure de Haiku). Duo architecte / exécutant mis de côté (moins bon et plus cher que Sonnet seul)._
 
 
 
@@ -138,6 +138,16 @@ _Dernière mise à jour : 01/12/2026, **bloc D2 décidé** : tableau-cahier infi
   - Ping (01/12/2026) : Anthropic, Gemini, OpenRouter ok (≈ 0,00016 $). Aucun autre appel réel.
   - Tests : **380 pytest** (21 nouveaux, `tests/test_duo.py`).
 
+- **S08d — Format « cahier » (API)** (mode d'emploi : `docs/SCENARIO.md`, « Mode cahier ») :
+  - En-tête `"layout": "cahier"` (défaut `"pages"` : les anciens scénarios ne changent pas). Modèle (`models.py`) : élément `figure` (`w`, `h`, `with`, `large`, `items`), `in` sur tout élément (alias Python `in_`), `at` facultatif pour les textes et l'encadré « À toi », actions `section` et `strike`.
+  - Rangement (`layout.py`, `CahierFlow`) : colonne texte 24 + 920, colonne figures 976 + 600, pleine largeur 24 + 1552 ; 16 px entre blocs, 32 au-dessus d'une section ; figure alignée en haut sur son texte (`with`), sinon sur le dernier texte, jamais au-dessus de la figure précédente ; figure large et section sous tout ce qui est écrit ; effacer ne fait rien remonter.
+  - Figures « aplaties » avant l'expansion des moteurs (`engines.flatten_figures`) : cadre vide puis un `draw` (fondu) par élément avec `in` ; les pièces des moteurs et les groupes des `use` gardent `in`.
+  - Validation (`check.py`, `validate.py`) : refus clairs (figure trop grande, `large` + `with`, `board`, zones, dessin hors figure, `in` inconnu ou pas une figure, `center` hors figure, repère dans une autre figure, `strike` sur un dessin ; `figure`/`in`/`section`/`strike`/texte sans `at` en mode pages) ; géométrie limitée à l'intérieur des figures (encre calculée dans le repère local puis décalée ; `out_of_figure` en coordonnées locales), aux textes `near` et à la largeur de colonne (`column`) ; corrections : figure agrandie dans sa borne, bloc trop large écrit une taille plus petite.
+  - Lecteur (`resolve.py`, sortie de `/scenario/preparer`) : `cahier.height`, `columns`, `camera` (par temps : `focus` = dernier bloc écrit, barré, surligné ou pointé + sa figure ; `view` = fenêtre 1600 × 900 au-dessus du sous-titre) ; figures (`kind: "figure"`, `box`), `block: "text" | "section"`, `in`.
+  - Exemple `api/app/scenario/exemples/cone-cahier.json` (7 étapes, 2 figures, 5 sections, un `strike`) valide sans correction, entier et étape par étape. Index du prompt : liste des actions ajoutée (`section`, `strike`), `figure` et `in` dans les éléments.
+  - Schéma JSON et types TS régénérés (`tsc` sans erreur ; le lecteur actuel lit toujours les scénarios en pages). Les 16 scénarios de la recette : mêmes résultats qu'avant (tous valides, mêmes corrections).
+  - Tests : **52 nouveaux** (`tests/test_cahier.py`) ; tests de la recette passés de 16 à 18 énoncés (17 et 18 ajoutés sur `main` sans eux).
+
 ## Reste de S01
 - **`docker compose up` pas vérifié** : Docker Desktop répondait « 500 Internal Server Error » à toute requête sur la machine de dev pendant la session. À vérifier par Redouane après redémarrage de Docker Desktop (http://localhost:3000 doit afficher « API : ok »). Le lancement sans Docker, lui, a été vérifié (page rendue dans Edge : « API : ok », titre « Griboard », favicon).
 
@@ -200,8 +210,16 @@ _Dernière mise à jour : 01/12/2026, **bloc D2 décidé** : tableau-cahier infi
 - `GENERATION_MODE` reste `cascade` par défaut : passer à `duo` après la notation.
 - À vérifier (S08, hors périmètre) : les reprises de la génération progressive de S08 (`progressive.py`, `_repair_step`) appellent `complete()` sans streaming avec `max_tokens = 32000` ; le SDK Anthropic peut refuser une requête non streamée aussi longue. Le duo n'appelle qu'en streaming.
 
+## Reste de S08d
+- **Lecteur** (S08e) : dessiner les figures (décalées de leur `box`, d'un coup), les sections, le trait de `strike`, la caméra (`camera[].view`, défilement de l'élève), le plan qui se coche.
+- Un texte `near` placé hors des figures (à côté d'un bloc de texte) est contrôlé contre tout le reste ; pas d'autre usage prévu.
+- Fiches collées (`note`) acceptées en cahier sans contrôle (pas de coin réservé) : à placer par le lecteur.
+- La correction « couper un texte trop long » est faite en réduisant la taille du bloc (un `text` passe déjà à la ligne ; seule une formule peut dépasser la colonne).
+- `test_duo.py::test_etapes_shows_the_first_step_sooner_than_bloc` (chronométrage simulé) échoue par moments sur la machine de dev, aussi sur `main` (intermittent) ; à rendre plus tolérant si la CI le voit.
+
 ## Prochaine session
-- **Mesure payée du duo** (Redouane, commandes ci-dessus), captures (`scripts/recette.ps1 -Dossier docs\recette\comparaison\duo`), puis **notation à l'aveugle dans le chat** (plans `NN-*.plan.md` à côté des scénarios).
+- **S08e — Lecteur cahier** : lire `layout.cahier` de `/scenario/preparer` (exemple `cone-cahier`), caméra qui suit, sections et plan coché, `strike`, figures d'un coup.
+- Puis prompt v5 (mode cahier, dans le chat, à partir de `cone-cahier` et de la section « Mode cahier ») et **S08f** (mesure de Haiku).
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13) ; le rôle `echanges` du registre attend S12.
 
 ## Reste (voir `docs/PLAN.md`)
