@@ -26,7 +26,7 @@ from .layout import (
     reserved_areas,
 )
 from .library import SymbolError, anchors_of, expand
-from .marks import piece_error
+from .marks import loose_piece, piece_error
 from .models import (
     TEXT_TYPES,
     Anchor,
@@ -54,6 +54,7 @@ from .models import (
     Text,
     Zone,
 )
+from .slips import fix_slips
 
 
 @dataclass(frozen=True)
@@ -471,7 +472,13 @@ def _mark(ctx: _Ctx, path: str, act: Mark) -> None:
     if got.type not in ("text", "list"):
         ctx.err(f"{path}.text", f"`text` picks a piece of a text or a list, not of a {got.type}")
         return
-    msg = piece_error(ctx.texts.get(act.id, []), act.text, act.nth)
+    texts = ctx.texts.get(act.id, [])
+    msg = piece_error(texts, act.text, act.nth)
+    exact = loose_piece(texts, act.text) if msg and "is not in the text" in msg else None
+    if exact is not None and piece_error(texts, exact, act.nth) is None:
+        # S08p: found when spaces, typographic quotes and bold marks are ignored
+        ctx.fixes.append((ctx.step_id, act.id, f"{act.do}: `text` {act.text!r} read {exact!r}"))
+        act.text, msg = exact, None
     if msg:
         ctx.err(f"{path}.text", f"{msg} ({act.id!r})")
 
@@ -605,8 +612,10 @@ def validate_step(
     """Validate one step alone, given the header and the steps already accepted. `fixes`
     receives the small slips fixed on the way (S08o)."""
     index = len(previous)
+    slips: list[tuple[str, str, str]] = []
     if isinstance(raw, dict):
         raw = copy.deepcopy(raw)
+        slips = fix_slips(raw)  # S08p
         symbols = [s.model_dump(mode="json") for s in header.symbols]
         _expand([raw], symbols, anchors_of(previous), f"steps[{index}]", known_pieces(previous))
     step = _parse(Step, raw, f"steps[{index}]")
@@ -617,15 +626,18 @@ def validate_step(
     if ctx.issues:
         raise ScenarioInvalid(ctx.issues)
     if fixes is not None:
-        fixes += ctx.fixes
+        fixes += slips + ctx.fixes
     return step
 
 
 def validate_scenario(raw: Any, *, complete: bool = True, fixes: list | None = None) -> Scenario:
     """Validate a whole scenario; `complete`: every planned step must be present. `fixes`
     receives the small slips fixed on the way (S08o)."""
+    slips: list[tuple[str, str, str]] = []
     if isinstance(raw, dict):
         raw = copy.deepcopy(raw)
+        for raw_step in raw.get("steps") if isinstance(raw.get("steps"), list) else []:
+            slips += fix_slips(raw_step)  # S08p
         header = raw.get("header")
         _expand(raw.get("steps"), header.get("symbols") if isinstance(header, dict) else None, None)
     scenario = _parse(Scenario, raw)
@@ -636,5 +648,5 @@ def validate_scenario(raw: Any, *, complete: bool = True, fixes: list | None = N
     if ctx.issues:
         raise ScenarioInvalid(ctx.issues)
     if fixes is not None:
-        fixes += ctx.fixes
+        fixes += slips + ctx.fixes
     return scenario

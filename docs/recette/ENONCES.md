@@ -1,11 +1,11 @@
 # Jeu d'énoncés de la recette (S07, puis S08)
 
-Même jeu pour la recette à la main sur claude.ai (S07) et pour la comparaison des modèles par l'API (S08). Chaque domaine a un énoncé **simple** et un **complexe**. Brouillon, à valider dans le chat Claude avant le bloc D.
+Même jeu pour la recette à la main sur claude.ai (S07) et pour la comparaison des modèles par l'API (S08). Chaque domaine a un énoncé **simple** et un **complexe**. Brouillon, à valider dans le chat Claude avant le bloc D. **S08p** : l'énoncé 2 (réservoir conique) était celui de l'exemple `reservoir` du prompt, il mesurait une recopie : remplacé par une cuve cylindrique couchée.
 
 | # | Domaine | Niveau | Mode | Énoncé | Ce que le tableau doit montrer |
 |---|---|---|---|---|---|
 | 1 | Maths | simple | Mon exercice | Résoudre 3x + 5 = 20. | étapes d'isolement de x, une question de vérification |
-| 2 | Maths | complexe | Mon exercice | Un réservoir conique, pointe en bas (hauteur 4 m, rayon 2 m), se remplit à 0,5 m³/min. À quelle vitesse monte l'eau quand h = 2 m ? (réponse : 0,5/π ≈ 0,16 m/min) | le cône qui se remplit, la courbe h(t) liée, le ralentissement |
+| 2 | Maths | complexe | Mon exercice | Une cuve cylindrique couchée (rayon 1 m, longueur 5 m) se remplit à 0,2 m³/min. À quelle vitesse monte l'eau quand sa hauteur vaut h = 0,5 m ? Et quand la cuve est à moitié pleine ? (réponses : largeur de la surface 2√(h(2 − h)), dh/dt = 0,2 / (5 × √3) ≈ 0,023 m/min, puis 0,02 m/min, le plus lent) | la section circulaire qui se remplit, la largeur de la surface qui grandit puis rétrécit, la courbe h(t) liée (lente au milieu) |
 | 3 | Génie civil | simple | Mon exercice | Poutre de 6 m sur deux appuis, charge de 30 kN à 2 m de l'appui gauche : réactions d'appui ? | poutre, flèches de forces, équilibre des moments |
 | 4 | Génie civil | complexe | Mon exercice | Un camion de 100 kN traverse un pont de 20 m sur deux appuis : moment fléchissant sous le camion selon sa position, et valeur maximale ? | camion qui avance, R1/R2 qui changent, diagramme M(x) qui se construit |
 | 5 | Physique | simple | Mon exercice | Une bille tombe de 20 m sans frottement : durée de chute et vitesse à l'arrivée ? | chute animée, graphes z(t) et v(t) |

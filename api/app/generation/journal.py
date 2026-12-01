@@ -43,6 +43,12 @@ class CallRecord:
     error_messages: list[str] = field(default_factory=list)
     created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
+    def __post_init__(self) -> None:
+        # S08p: a failed call (timeout, network, empty answer) keeps its message, whatever
+        # the generator that logged it
+        if self.outcome == "erreur" and self.escalation_reason and not self.error_messages:
+            self.error_messages = [f"provider: {self.escalation_reason}"[:MAX_MESSAGE_CHARS]]
+
 
 MAX_MESSAGES = 5
 MAX_MESSAGE_CHARS = 300

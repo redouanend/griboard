@@ -1,0 +1,152 @@
+"""Small slips of a raw step fixed before the structure is read (S08p), taken from the
+messages of the control measure (comparaison-v5-fil3). Each fix is logged as a
+`(step id, element id, message)` tuple and never sent back to the model.
+
+- `overlaps` written in a beat (or on a drawn element) instead of the step: moved to the step;
+- an element id with capitals (`appuiA`, `f_E`) or a doubled `__`: lower case, `__` -> `_`,
+  and the references to it in the step follow (a reference with capitals is lower-cased).
+"""
+
+import re
+from typing import Any
+
+_ID = r"[a-z][a-z0-9_]{0,31}"
+_LOOSE_ID = r"[A-Za-z][A-Za-z0-9_]{0,31}"
+_LOOSE_REF = r"[A-Za-z][A-Za-z0-9_]{0,31}(\.[A-Za-z][A-Za-z0-9_]{0,23})?"
+# JSON keys whose string values (or lists of strings) name elements (models.py)
+REF_KEYS = frozenset(
+    {"id", "ids", "a", "b", "from", "to", "in", "links", "near", "on", "parent", "pieces", "with"}
+)
+
+
+def fix_slips(raw: Any) -> list[tuple[str, str, str]]:
+    """Fix the slips of one raw step in place; the fixes made."""
+    if not isinstance(raw, dict):
+        return []
+    step_id = raw.get("id") if isinstance(raw.get("id"), str) else ""
+    fixes = _lift_overlaps(raw, step_id)
+    fixes += _normalize_ids(raw, step_id)
+    return fixes
+
+
+# --- overlaps ------------------------------------------------------------------------------
+
+
+def _beats(step: dict) -> list[dict]:
+    out = [b for b in step.get("beats") or [] if isinstance(b, dict)]
+    question = step.get("question")
+    if isinstance(question, dict):
+        out += [b for b in question.get("solution") or [] if isinstance(b, dict)]
+    return out
+
+
+def _as_overlaps(value: Any) -> list | None:
+    """The misplaced value as a list of overlaps; None if it does not look like one."""
+    if isinstance(value, dict):
+        value = [value]
+    if not isinstance(value, list):
+        return None
+    if len(value) == 2 and all(isinstance(v, str) for v in value):
+        value = [value]  # one pair of ids
+    out = []
+    for v in value:
+        if isinstance(v, dict) and "ids" in v:
+            out.append(v)
+        elif isinstance(v, list) and len(v) == 2 and all(isinstance(x, str) for x in v):
+            out.append({"ids": v, "why": "superposition voulue"})
+        else:
+            return None
+    return out
+
+
+def _lift_overlaps(step: dict, step_id: str) -> list[tuple[str, str, str]]:
+    fixes = []
+    holders: list[tuple[dict, str]] = []
+    for beat in _beats(step):
+        holders.append((beat, ""))
+        for act in beat.get("do") or []:
+            el = act.get("el") if isinstance(act, dict) else None
+            if isinstance(el, dict):
+                holders.append((el, el.get("id") if isinstance(el.get("id"), str) else ""))
+    for holder, el_id in holders:
+        if "overlaps" not in holder:
+            continue
+        lifted = _as_overlaps(holder["overlaps"])
+        if lifted is None:
+            continue  # left in place: the structure check names it
+        del holder["overlaps"]
+        if not isinstance(step.get("overlaps"), list):
+            step["overlaps"] = []
+        step["overlaps"] += lifted
+        where = f"element {el_id!r}" if el_id else "a beat"
+        fixes.append((step_id, el_id, f"`overlaps` moved from {where} to the step"))
+    return fixes
+
+
+# --- ids -----------------------------------------------------------------------------------
+
+
+def normal_id(value: str) -> str | None:
+    """The valid id for an id written with capitals or `__`; None if it cannot be made so."""
+    if re.fullmatch(_ID, value) and "__" not in value:
+        return None
+    if not re.fullmatch(_LOOSE_ID, value):
+        return None
+    out = re.sub(r"_{2,}", "_", value.lower())
+    return out if re.fullmatch(_ID, out) and out != value else None
+
+
+def _definitions(node: Any, renames: dict[str, str]) -> None:
+    """Collect the element ids written by the model (a drawn element and its items)."""
+    if isinstance(node, dict):
+        if isinstance(node.get("type"), str) and isinstance(node.get("id"), str):
+            new = normal_id(node["id"])
+            if new is not None and not re.fullmatch(_ID, node["id"]):  # a valid id is never renamed
+                renames[node["id"]] = new
+        for v in node.values():
+            _definitions(v, renames)
+    elif isinstance(node, list):
+        for v in node:
+            _definitions(v, renames)
+
+
+def _ref(value: str, renames: dict[str, str]) -> str:
+    if value in renames:
+        return renames[value]
+    if value == value.lower() or not re.fullmatch(_LOOSE_REF, value):
+        return value
+    head, dot, part = value.partition(".")
+    return renames.get(head, head.lower()) + dot + part.lower()
+
+
+def _rewrite(node: Any, renames: dict[str, str], seen: set[tuple[str, str]]) -> None:
+    if isinstance(node, dict):
+        for key, v in node.items():
+            if key in REF_KEYS and isinstance(v, str):
+                new = _ref(v, renames)
+                if new != v:
+                    node[key] = new
+                    seen.add((v, new))
+            elif key in REF_KEYS and isinstance(v, list):
+                for i, x in enumerate(v):
+                    if isinstance(x, str) and (new := _ref(x, renames)) != x:
+                        v[i] = new
+                        seen.add((x, new))
+                    else:
+                        _rewrite(x, renames, seen)
+            else:
+                _rewrite(v, renames, seen)
+    elif isinstance(node, list):
+        for v in node:
+            _rewrite(v, renames, seen)
+
+
+def _normalize_ids(step: dict, step_id: str) -> list[tuple[str, str, str]]:
+    renames: dict[str, str] = {}
+    for key in ("beats", "question", "board"):
+        _definitions(step.get(key), renames)
+    seen: set[tuple[str, str]] = set()
+    for key in ("beats", "question", "overlaps", "board"):
+        if key in step:
+            _rewrite(step[key], renames, seen)
+    return [(step_id, new, f"id {old!r} written {new!r}") for old, new in sorted(seen)]

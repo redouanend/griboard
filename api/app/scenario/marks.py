@@ -16,7 +16,7 @@ import re
 from typing import Any
 
 from .layout import Rect
-from .metrics import _MARKUP, _token_width, bold_marks, plain_text, plain_width
+from .metrics import _MARKUP, BOLD, _token_width, bold_marks, plain_text, plain_width
 
 # How far each mark goes beyond its pieces (x, y), in virtual pixels (web: board/marks.ts; an
 # underline goes under the ink of a formula or a drawing).
@@ -42,6 +42,35 @@ def occurrences(texts: list[str], piece: str) -> list[tuple[int, int, int]]:
             out.append((k, i, i + len(target)))
             start = i + 1
     return out
+
+
+_QUOTES = str.maketrans({"’": "'", "‘": "'", "ʼ": "'", "“": '"', "”": '"', "«": '"', "»": '"'})
+
+
+def _loose(text: str) -> tuple[str, list[int]]:
+    """The text without spaces, bold marks and with straight quotes, and for each character
+    kept its position in `text` (S08p)."""
+    out, pos = [], []
+    for i, ch in enumerate(text.translate(_QUOTES)):
+        if not ch.isspace():
+            out.append(ch)
+            pos.append(i)
+    return "".join(out), pos
+
+
+def loose_piece(texts: list[str], piece: str) -> str | None:
+    """The piece as written in the flat texts when it is found only by a loose comparison
+    (spaces, typographic quotes, `**` ignored); None if it is not found that way either."""
+    target, _ = _loose(piece.replace(BOLD, ""))
+    if not target:
+        return None
+    for t in texts:
+        f = flat(t)
+        loose, pos = _loose(f)
+        i = loose.find(target)
+        if i >= 0:
+            return f[pos[i] : pos[i + len(target) - 1] + 1]
+    return None
 
 
 def piece_error(texts: list[str], piece: str, nth: int) -> str | None:

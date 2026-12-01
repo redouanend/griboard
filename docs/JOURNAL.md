@@ -234,3 +234,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Corrections automatiques : `text` retiré d'une mise en valeur sur une formule ; JSON presque valide réparé à la main (au fil) ; figures qui grandissent de tous les côtés (origine déplacée `shift` / `origin`, lue par le lecteur) et par leurs étiquettes ; points d'un dessin un peu négatifs et morceaux de moteurs laissés à la géométrie.
 - Longueur : plan minimal 7 / 6 étapes (une reprise de l'en-tête), étape de moins de 3 temps reprise ; simulateur complété pour rester valide (18/18 en `--simule`).
 - Tests : 692 pytest, 255 Vitest, Playwright `lecon-cahier` 15/15, `zones` 1/1, `origine` 1/1. Aucun serveur préexistant sur 8000 / 3000. Mesure de contrôle non lancée (commandes dans `docs/ETAT.md`).
+
+## S08p — Petites corrections après la mesure de contrôle — 02/12/2026
+- Depuis `main` à jour, d'après `comparaison-v5-fil3` (`SYNTHESE-FIL.md`, `journal.jsonl`).
+- Corrections automatiques : JSON suivi de texte en trop (premier objet gardé), `overlaps` remonté à l'étape (temps ou élément), `id` avec majuscules / `__` normalisés avec leurs références (`app/scenario/slips.py`), morceau de texte trouvé sans espaces, guillemets typographiques ni `**`.
+- Erreurs d'appel : message « provider: … » dans `error_messages` pour tout appel en `erreur` ; début au fil en échec noté `erreur`, avec les caractères reçus ; réponse vide nommée.
+- 08 : flux arrêté après son début (60 s sans morceau), sans reprise possible du début : rattrapage à décider.
+- Prompt § 6 : courbe pour une grandeur qui évolue, circuit / montage dessiné avec ses symboles (≈ 9 950 jetons). Énoncé 2 : cuve cylindrique couchée.
+- Tests : 708 pytest (15 nouveaux). Aucun fichier `web/` touché : Vitest et Playwright non relancés, aucun serveur lancé.
+
