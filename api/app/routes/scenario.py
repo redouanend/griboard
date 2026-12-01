@@ -91,8 +91,8 @@ async def validate_one_step(request: Request) -> JSONResponse:
     return JSONResponse(report.full())
 
 
-def _prepare(raw: dict[str, Any]) -> dict[str, Any]:
-    report = validate_scenario(raw)
+def _prepare(raw: dict[str, Any], partial: bool = False) -> dict[str, Any]:
+    report = validate_scenario(raw, complete=not partial)
     out = report.full()
     out["layout"] = resolve_layout(report.scenario) if report.scenario is not None else None
     out["metrics"] = font_metrics()
@@ -100,13 +100,16 @@ def _prepare(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 @router.post("/preparer")
-async def prepare(request: Request) -> JSONResponse:
-    """Whole scenario -> full report, plus the resolved layout for the player (S04)."""
+async def prepare(request: Request, partiel: bool = False) -> JSONResponse:
+    """Whole scenario -> full report, plus the resolved layout for the player (S04).
+
+    `?partiel=1` (S08h, live generation): the steps received so far, the planned steps that
+    are not written yet are not an error (`validate_scenario(complete=False)`)."""
     try:
         raw = await _json_body(request)
     except _BadRequest as err:
         return _error(err)
-    return JSONResponse(await run_in_threadpool(_prepare, raw))
+    return JSONResponse(await run_in_threadpool(_prepare, raw, partiel))
 
 
 @router.get("/exemples/{name}")

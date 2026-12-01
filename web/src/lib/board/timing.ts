@@ -169,7 +169,9 @@ export interface AdvanceRules {
   pauseAtStepEnd?: boolean;
   pauseAtBeatEnd?: boolean; // step-by-step mode: every beat waits for "Suivant"
   overtime?: number; // a motion still running at the end of the lesson: played to its end
-  ready?: number; // segments generated so far (progressive generation): the next one waits
+  /** Segments generated so far (progressive generation): the next one waits. Live generation
+   * (S08h) gives the length of the lesson received so far: its last segment waits too. */
+  ready?: number;
 }
 
 /** Position `dt` seconds (at 1x, already multiplied by the speed) after `pos`, and why it
@@ -189,6 +191,8 @@ export function advance(
     if (cur.kind === "ask" && !rules.decided.has(cur.stepId)) return { pos: { seg: i, t: cur.dur }, stop: "ask" };
     const next = nextSegment(lesson, i, rules.shown);
     if (next < 0) {
+      // live generation: the end of what was received is not the end of the lesson
+      if (rules.ready !== undefined && rules.ready >= lesson.length) return { pos: { seg: i, t: cur.dur }, stop: "gen" };
       if (t < cur.dur + overtime) break; // the last motion goes on
       return { pos: { seg: i, t: cur.dur + overtime }, stop: "end" };
     }

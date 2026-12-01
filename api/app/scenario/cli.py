@@ -90,8 +90,8 @@ def _recette(args: argparse.Namespace) -> int:
 
 
 def _nums(text: str) -> list[int]:
-    if text in ("", "tous"):
-        return list(range(1, 17))
+    if text in ("", "tous"):  # every statement of ENONCES.md (18 since S08d)
+        return [s.num for s in recette.read_statements()] or list(range(1, 17))
     return [int(n) for n in text.split(",") if n.strip()]
 
 

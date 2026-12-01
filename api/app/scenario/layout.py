@@ -291,8 +291,10 @@ class CahierFlow:
         for i in [i for i in need if i not in self.large] + [i for i in need if i in self.large]:
             b = self.placed[i]
             if i in self.large:  # under the block and what the column holds next to it
+                # S08h: and under every text already written (the anchor may be an evolving
+                # text with other blocks below it: the full width would cover them)
                 y = max(
-                    [anchor.bottom + BLOCK_GAP]
+                    [anchor.bottom + BLOCK_GAP, self.text_y]
                     + [o.bottom + BLOCK_GAP for o in others if o.bottom > anchor.y]
                 )
             w, h = self.size.get(i, (b.w, b.h))  # back to its own size in the column

@@ -11,6 +11,7 @@ import { DEFAULT_FONT, FONTS } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import { SPEEDS } from "@/lib/board/speeds";
 import { stateAt, type BoardState } from "@/lib/board/state";
+import { buildLesson, READING_CPS } from "@/lib/board/timing";
 import { usePlayer, type Perf, type PlayerControl } from "@/lib/board/usePlayer";
 import type { Scenario } from "@/lib/scenario/types";
 
@@ -28,6 +29,9 @@ export interface LessonScreenProps {
   testSpeed?: number; // ?vitesse= (tests only, not saved)
   showFps?: boolean; // ?fps=1
   delay?: Delay | null; // ?retard=… (tests): a beat or a figure generated late
+  /** Live generation (S08h, /lecon/nouvelle): the scenario holds the steps received so far;
+   * `done` once the last one is there (the lesson then ends after it). */
+  live?: { done: boolean };
 }
 
 interface LogEntry {
@@ -51,7 +55,7 @@ function useMedia(query: string): boolean {
   return match;
 }
 
-export function LessonScreen({ name, prepared, testSpeed, showFps, delay }: LessonScreenProps) {
+export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }: LessonScreenProps) {
   const scenario = prepared.scenario;
   const cahier = prepared.layout?.cahier;
   const rootRef = useRef<HTMLDivElement>(null);
@@ -87,9 +91,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay }: Less
   const control = useRef<PlayerControl | null>(null);
   const [fullNotebook, setFullNotebook] = useState(false);
   const [perf, setPerf] = useState<Perf | null>(null);
-  // progressive generation (simulated by ?retard=temps:N:ms): beats from N on come later
+  // progressive generation: live (S08h), every segment received so far is ready and the next
+  // one waits; or simulated by ?retard=temps:N:ms (tests): beats from N on come later
   const [lateCame, setLateCame] = useState(false);
-  const ready = delay?.kind === "temps" && !lateCame ? delay.from : undefined;
+  const liveDone = live?.done ?? true;
+  const liveReady = useMemo(() => (liveDone ? undefined : buildLesson(scenario, READING_CPS).length), [liveDone, scenario]);
+  const ready = liveReady ?? (delay?.kind === "temps" && !lateCame ? delay.from : undefined);
   const p = usePlayer(scenario, { stepMode: settings.stepMode, onPerf: showFps ? setPerf : undefined, controlRef: control, ready });
   const { seg, pos, state, status, lesson, setSpeed, setPlaying } = p;
   useEffect(() => {
@@ -140,13 +147,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay }: Less
   const toVirtual = (dy: number) => (dy * camera.view()[2]) / Math.max(1, frameRef.current?.clientWidth ?? 1);
 
   // Pause and resume (cahier): the lesson is kept in the browser for a later visit.
-  const [resume, setResume] = useState<Saved | null>(() => (cahier ? loadResume(window.localStorage, name, lesson.length) : null));
+  // a lesson being written (live) is not kept: the next visit asks for a new one
+  const resumable = !!cahier && !live;
+  const [resume, setResume] = useState<Saved | null>(() => (resumable ? loadResume(window.localStorage, name, lesson.length) : null));
   useEffect(() => {
-    if (!cahier || !started) return;
+    if (!resumable || !started) return;
     if (p.ended) clearResume(window.localStorage, name);
     else if (pos.seg > 0)
       saveResume(window.localStorage, name, { seg: pos.seg, shown: [...p.shown], decided: [...p.decided], at: Date.now() });
-  }, [cahier, started, p.ended, pos.seg, p.shown, p.decided, name]);
+  }, [resumable, started, p.ended, pos.seg, p.shown, p.decided, name]);
   // the plan stays folded (a small tab), and opens for a moment when a step is ticked
   const [planOpen, setPlanOpen] = useState(false);
   const [planFlash, setPlanFlash] = useState(false);
@@ -392,7 +401,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay }: Less
         <Link className="icon-btn" href="/" aria-label="Retour à l'accueil" title="Retour">←</Link>
         <h1 className="lesson-title">{scenario.header.title}</h1>
         <span className="lesson-step" data-testid="step-label">
-          Étape {seg.step + 1} sur {scenario.steps.length}
+          Étape {seg.step + 1} sur {Math.max(scenario.steps.length, scenario.header.plan?.length ?? 0)}
           <span className="label"> · {planOf(step.id)?.title ?? step.id}</span>
         </span>
         {cahier && (

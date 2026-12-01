@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 01/12/2026, **S08g faite** : style du cahier (papier clair toujours, Caveat par défaut, encre foncée, gras) et mise en valeur au feutre (`circle`, `underline`, `mark`, `box`, `tick`). Prochaines étapes : **prompt v5** (mode cahier) dans le chat, puis **S08h** (branchement et mesure de Haiku)._
+_Dernière mise à jour : 01/12/2026, **S08h faite** : prompt v5 (cahier) en service, génération en direct dans le lecteur (`/lecon/nouvelle`), rapport de comparaison en cahier (durée et coût par minute). Prochaine étape : **la mesure** par Redouane (Haiku sur 18 énoncés, Sonnet sur 8, 4 $ au plus), puis la notation à l'aveugle dans le chat._
 
 
 
@@ -178,6 +178,21 @@ _Dernière mise à jour : 01/12/2026, **S08g faite** : style du cahier (papier c
   - `cone-cahier` : gras (« conique », « Cherché »), dh/dt entouré, « elle diminue » au fluo, r/h souligné, ✓ après la solution, résultat encadré ; valide sans correction.
   - Tests : **491 pytest** (26 nouveaux, `tests/test_marks.py`), **218 Vitest** (12 nouveaux, `marks.test.ts`), Playwright `lecon-cahier` 10/10, `lecon-cone` 4/4, `lecon-exemples` 12/12, `lecteur` 25/25. Captures `web/e2e/captures/style-entoure`, `style-fluo`, `style-encadre`, `cahier-plein.png` regardées.
 
+- **S08h — Prompt v5 en service, génération en direct, rapport en cahier** :
+  - Prompt : `docs/PROMPT_SCENARIO.md` = v5 (cahier, ≈ 9 075 jetons sans les exemples, ≈ 14 680 avec) ; v4 archivé (`docs/archives/PROMPT_SCENARIO_v4_pages.md`) ; exemples annexés `reservoir` et `probas-cahier` (`api/app/scenario/exemples/`, `PROMPT_EXAMPLES`), valides sans correction ; calculs refaits (h = ∛(6t/π), dh/dt = 0,5/π ≈ 0,159 m/min ; 0,09 / 0,18 = 50 %) : aucune erreur. Jouables sur `/lecon/reservoir` et `/lecon/probas-cahier`. Gabarit de reprise v2 (`docs/PROMPT_REPRISE.md` et `REPAIR_RULES`) : plus de zones ; agrandir la figure, couper une formule trop large.
+  - Génération en direct : `/lecon/nouvelle?enonce=…&mode=exercise|notion|exam&niveau=…&arrets=guide|explique` lit le flux SSE de `POST /generation/lecon` (`web/src/lib/lesson/live.ts`, `app/lecon/nouvelle/LiveLoader.tsx`) ; chaque étape reçue est préparée par `POST /scenario/preparer?partiel=1` (leçon partielle : étapes du plan pas encore écrites non comptées comme erreur) et jouée ; le lecteur attend sur « Visualisation… » à la fin de ce qui est reçu (`advance` : `ready` ≥ longueur → `gen`), finit après la dernière étape quand le flux est terminé ; attente « Le tuteur prépare ta leçon… (place N) », message d'échec ; pas de reprise (pause) pour une leçon en direct ; « Étape N sur M » compté sur le plan. `?retard=` reste pour les tests.
+  - Rangement (bug trouvé sur `reservoir`) : une figure `large` qui glisse (évolution simultanée) passe sous **tout** le texte déjà écrit (avant : alignée sous le texte qui change, elle couvrait le texte écrit dessous) ; test générique « aucun bloc de texte sous une figure, à aucune de ses places » sur les 3 exemples cahier.
+  - Comparaison : le modèle simulé répond en cahier avec le prompt v5 (scénario de recette s'il est en cahier, sinon `probas-cahier` pour une notion, `reservoir` sinon) ; `--enonces tous` = les 18 énoncés ; `SYNTHESE.md` : colonnes **Leçon moy. (min)** et **$ / min de leçon**, et garde les modèles des passes précédentes du même dossier ; rapport de recette : capture `plein` attendue et liée pour un scénario cahier.
+  - Tests : **502 pytest** (`tests/test_live.py` : 8 ; prompt v5 : 4), **230 Vitest** (`live.test.ts` 7, `cahier.test.ts` +1), Playwright `lecon-nouvelle` 3/3 (flux simulé dans le navigateur), `lecon-cahier` 10/10 (2 échecs intermittents au démarrage à froid, verts en relance), `lecon-exemples` 16/16 ; `comparer --simule` (haiku 18 + sonnet 8, dossier temporaire) et `recette.ps1 -Dossier` (2 leçons cahier, 4 captures chacune) vérifiés ; 16 scénarios en pages toujours valides.
+
+## Reste de S08h
+- « Je le dessine pour toi… » : le flux envoie des étapes entières, jamais une figure à part ; l'attente d'une figure reste simulée (`?retard=figure:…`).
+- Leçon partielle : une figure qui glissera plus tard est rangée à sa place du moment ; quand l'étape qui la fait glisser arrive, la mise en page est refaite (même position pour tout ce qui est déjà joué, vérifié pour les blocs de texte).
+- Fin `partiel` / `echec` au milieu d'une leçon : elle s'arrête après la dernière étape reçue, sans message (le plan montre les étapes manquantes).
+- Pas d'écran de saisie de l'énoncé : `/lecon/nouvelle` se lance par l'URL.
+- Duo (architecte + exécutant) : pas adapté au v5 (le simulé y répond encore en pages ; `PROMPT_PLAN.md` / `PROMPT_EXECUTANT.md` non revus).
+- Le validateur ne compare pas une figure qui glisse avec les blocs de texte (le test générique le fait sur les exemples) : à ajouter si une leçon générée le montre.
+
 ## Reste de S08g
 - Les mises en valeur sont dessinées seulement quand leur cible est dans la zone rendue (vue ± un écran) : normal en lecture, mais une capture pleine hauteur ne les montre que si l'élève est passé par là.
 - Le navigateur remesure les morceaux de texte avec la police choisie mais ne signale pas d'écart avec la boîte de l'API (`check.ts` ne compare que les textes).
@@ -198,7 +213,7 @@ _Dernière mise à jour : 01/12/2026, **S08g faite** : style du cahier (papier c
 - Le test Playwright « chaque temps » ne vérifie que les temps joués (solutions vues) et suppose 16:9 (bande du sous-titre 72/900).
 
 ## Reste de S08e
-- Génération progressive pas encore branchée au lecteur : `ready` (nombre de temps prêts) et `pendingFigures` attendent le flux de `/generation/lecon` ; aujourd'hui simulés par l'URL.
+- (S08h) Génération progressive branchée (`/lecon/nouvelle`) ; `pendingFigures` reste simulé.
 - Plan et reprise seulement en cahier ; reprise gardée dans le navigateur (pas de compte).
 - Zoom « animé » : une figure est zoomée quand un temps sans écriture anime une variable dont dépend un de ses dessins (recherche du nom dans l'élément) ; à juger sur d'autres leçons.
 - Toucher : un glissement qui finit sur un bloc peut aussi y poser le cadre (pas de seuil de mouvement côté `Board`).
@@ -273,10 +288,11 @@ _Dernière mise à jour : 01/12/2026, **S08g faite** : style du cahier (papier c
 - `test_duo.py::test_etapes_shows_the_first_step_sooner_than_bloc` (chronométrage simulé) échoue par moments sur la machine de dev, aussi sur `main` (intermittent) ; à rendre plus tolérant si la CI le voit.
 
 ## Prochaine session
-- **Prompt v5** (mode cahier), dans le chat, à partir de `cone-cahier` et de la section « Mode cahier » (fiches dans la colonne figures, `in` seulement en cahier ; la figure qui suit et la caméra ne demandent rien au modèle).
-- (S08g faite.) Le prompt v5 peut citer le gras (`**…**`, titres déjà en gras) et les mises en valeur (section « Gras et mises en valeur » de `docs/SCENARIO.md`).
-- Puis **S08h** : branchement du lecteur sur le flux de génération et mesure de Haiku avec le prompt v5.
-- Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13) ; `cahier.blocks` et `data-block-bar` attendent les actions sur un élément (S13) ; `ready` / `pendingFigures` attendent le branchement de `/generation/lecon`.
+- **La mesure, par Redouane** (commandes dans le résumé de S08h et ci-dessous), puis la **notation à l'aveugle** dans le chat (captures zippées), puis le choix du modèle et des prix.
+  1. `cd api` ; `uv run python -m app.scenario.cli comparer --modeles haiku --enonces tous --budget 4 --sortie ..\docs\recette\comparaison-v5`
+  2. `uv run python -m app.scenario.cli comparer --modeles sonnet --enonces 02,04,06,08,10,12,14,15 --budget 4 --sortie ..\docs\recette\comparaison-v5`
+  3. aucune API sur le port 8000 ; `cd ..` ; `.\scripts\recette.ps1 -Dossier docs\recette\comparaison-v5\haiku` puis `-Dossier docs\recette\comparaison-v5\sonnet` ; zip de `web\e2e\captures\haiku` et `web\e2e\captures\sonnet`.
+- Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13) ; `cahier.blocks` et `data-block-bar` attendent les actions sur un élément (S13).
 
 ## Reste (voir `docs/PLAN.md`)
 - Sessions S05b, S05c, puis S06 à S35 (blocs C à L), tous dans le premier prototype.
@@ -286,6 +302,7 @@ _Dernière mise à jour : 01/12/2026, **S08g faite** : style du cahier (papier c
 - Le validateur place un texte ancré avec les valeurs « statiques » (départ + `set`) ; le lecteur le déplace ensuite avec son ancre. Si un texte est dessiné pendant qu'une variable bouge, sa boîte prévue part de ces valeurs statiques (pas de cas dans les exemples).
 
 ## À décider
+- **S08h** : écran de saisie de l'énoncé pour `/lecon/nouvelle` (aujourd'hui par l'URL) ; message quand une leçon en direct s'arrête avant la fin.
 - **Style S08g, à juger à l'œil** sur `/lecon/cone-cahier` : encre **#2B2B2B** (`INK.light`) ; feutre des mises en valeur **#D2553F**, **3,2 px** (`MARK_INK`, `MARK_WIDTH`) ; ellipse 10 × 6 px autour de la cible ; fluo **#FFE14D** à **0,55** (`FLUO`) ; gras simulé de Shadows et Kalam (contour 3,5 %) ; Caveat par défaut.
 - **Caméra S08f, à juger à l'œil** sur `/lecon/cone-cahier` : zoom avant au plus **1,4** (`VIEW_ZOOM_MAX`), dézoom au plus **0,7** (`VIEW_ZOOM_OUT`), recul de fin de section **0,9 à 0,7** pendant **1,5 s** (`SECTION_ZOOM`, `STEP_BACK`), anticipation **0,6 s** (`LEAD`), glissement **0,6 s** (`GLIDE_S`).
 - Prompt v1 : exemples en annexe (`cone` + `probas`, ≈ 4 600 jetons) ; palette par rôle proposée (eau #1A77B2, inconnue #8E44AD, secondaire #5D6D7E…) ; « arrêts » `guide` = une question une étape sur deux au moins, `explique` = 2 à 4 questions.

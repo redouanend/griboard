@@ -24,6 +24,7 @@ STATEMENTS_FILE = RECETTE_DIR / "ENONCES.md"
 REPORT_FILE = RECETTE_DIR / "RAPPORT.md"
 CAPTURES_DIR = REPO / "web" / "e2e" / "captures" / "recette"
 SHOTS = ("debut", "milieu", "fin")
+FULL_SHOT = "plein"  # cahier (S08e): the whole notebook at the end, full height
 FILE_RE = r"^(\d{2})-[a-z0-9-]+\.json$"  # NN-short-name.json
 
 
@@ -53,6 +54,12 @@ class Row:
     symbols: list[str] = field(default_factory=list)
     engines: list[str] = field(default_factory=list)
     captures: list[str] = field(default_factory=list)
+    cahier: bool = False  # layout "cahier": a 4th capture, the whole notebook (S08h)
+
+    @property
+    def shots(self) -> tuple[str, ...]:
+        """The captures expected for this scenario."""
+        return (*SHOTS, FULL_SHOT) if self.cahier else SHOTS
 
     @property
     def status(self) -> str:
@@ -120,7 +127,8 @@ def usage(raw: dict) -> dict[str, Any]:
 
 def check_one(num: int, statement: Statement | None, path: Path | None, captures: Path) -> Row:
     row = Row(num, statement, path)
-    row.captures = [s for s in SHOTS if (captures / f"recette-{num:02d}-{s}.png").exists()]
+    shots = (*SHOTS, FULL_SHOT)
+    row.captures = [s for s in shots if (captures / f"recette-{num:02d}-{s}.png").exists()]
     if path is None:
         return row
     text = path.read_text(encoding="utf-8")
@@ -131,6 +139,8 @@ def check_one(num: int, statement: Statement | None, path: Path | None, captures
     except ValueError as err:
         row.read_error = str(err)
         return row
+    header = raw.get("header")
+    row.cahier = isinstance(header, dict) and header.get("layout") == "cahier"
     row.tokens = estimate_tokens(json.dumps(raw, ensure_ascii=False, separators=(",", ":")))
     for k, v in usage(raw).items():
         setattr(row, k, v)
@@ -216,7 +226,7 @@ def render_report(rows: list[Row], folder: Path, captures: Path, out: Path = REP
             detail.extend(f"- {f}" for f in r.fixes)
         if not r.read_error and not r.errors and not r.fixes:
             detail.append("Aucune erreur, aucune correction.")
-        missing = [s for s in SHOTS if s not in r.captures]
+        missing = [s for s in r.shots if s not in r.captures]
         if missing:
             detail.append(f"Captures manquantes : {', '.join(missing)}.")
         detail.append("")

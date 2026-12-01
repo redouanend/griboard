@@ -2,6 +2,8 @@
 
 - `SimulatedLLM` answers a lesson request with the acceptance scenario of the same statement
   (docs/recette/scenarios/NN-*.json, matched on the statement text), or the `cone` example;
+  with the cahier prompt (v5, S08h) it answers in cahier: that scenario if it is in cahier,
+  else the `probas-cahier` example for a notion and the `reservoir` example otherwise;
   token counts are estimated (3.2 chars per token, system prompt written to the cache on the
   first call then read), latencies are optional (`ttft_s`, `tokens_per_s`).
   Duo mode (S08c), told apart by the system prompt: the architect answers a scene plan made
@@ -24,6 +26,7 @@ from app.providers.llm import LLMRequest, LLMResponse, StreamItem, rough_tokens
 from app.providers.registry import Usage
 
 CHUNK = 400  # characters per streamed chunk
+CAHIER_MARK = '"layout": "cahier"'  # in the system prompt v5 (cahier), not in v4 (pages)
 
 
 def estimate_usage(request: LLMRequest, text: str, cached: bool) -> Usage:
@@ -117,12 +120,18 @@ class SimulatedLLM(_Paced):
     name: str = "simule"
 
     @staticmethod
-    def scenario_text(first: str) -> str:
-        for statement, path in _recette_scenarios():
-            if statement and statement in first:
-                return path.read_text(encoding="utf-8")
+    def scenario_text(first: str, cahier: bool = False) -> str:
         from app.scenario.prompt import EXAMPLES_DIR
 
+        for statement, path in _recette_scenarios():
+            if statement and statement in first:
+                text = path.read_text(encoding="utf-8")
+                if not cahier or '"cahier"' in text:
+                    return text
+                break
+        if cahier:
+            name = "probas-cahier" if "mode : notion" in first else "reservoir"
+            return (EXAMPLES_DIR / f"{name}.json").read_text(encoding="utf-8")
         return (EXAMPLES_DIR / "cone.json").read_text(encoding="utf-8")
 
     def reply_for(self, request: LLMRequest) -> str:
@@ -133,7 +142,7 @@ class SimulatedLLM(_Paced):
             return self._duo(system, first, last, len(request.messages))
         if len(request.messages) > 1:
             return json.dumps({"steps": []})  # a repair: the simulated drafts are valid
-        return self.scenario_text(first)
+        return self.scenario_text(first, cahier=CAHIER_MARK in system)
 
     def _duo(self, system: str, first: str, last: str, count: int) -> str:
         from app.generation.plan import plan_of

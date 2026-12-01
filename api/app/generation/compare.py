@@ -189,21 +189,26 @@ class Summary:
             return f"{sum(xs) / len(xs):.1f}" if xs else "–"
 
         per_min = f"{self.cost_usd / self.minutes:.4f}" if self.minutes else "–"
+        kept = self.valid + self.partial  # lessons with a scenario kept (and a duration)
+        mean_min = f"{self.minutes / kept:.1f}" if kept and self.minutes else "–"
         return (
             f"| {self.target} | {self.lessons} | {pct(self.valid_first)} | {pct(self.valid)} "
             f"| {self.partial} / {self.failed} | {self.repairs / n:.2f} | {pct(self.escalated)} "
             f"| {self.input_tokens // n} / {self.cache_read_tokens // n} / "
             f"{self.cache_write_tokens // n} / {self.output_tokens // n} "
-            f"| {self.cost_usd / n:.4f} | {per_min} | {mean(self.first_step_s)} "
+            f"| {self.cost_usd / n:.4f} | {mean_min} | {per_min} | {mean(self.first_step_s)} "
             f"| {mean(self.total_s)} |"
         )
 
 
+# S08h: the mean lesson length (minutes of lesson, estimated without the voice) and the cost
+# per minute of lesson (all the money spent, failures included, over the minutes kept)
 SUMMARY_HEAD = (
     "| Modèle | Leçons | Valides au 1er jet | Valides après reprises | Partielles / échecs "
     "| Reprises moy. | Escalades | Jetons moy. (entrée / cache lu / cache écrit / sortie) "
-    "| $ / leçon | $ / min | 1re étape (s) | Durée totale (s) |\n"
-    "|---|---|---|---|---|---|---|---|---|---|---|---|"
+    "| $ / leçon | Leçon moy. (min) | $ / min de leçon | 1re étape (s) "
+    "| Écriture totale (s) |\n"
+    "|---|---|---|---|---|---|---|---|---|---|---|---|---|"
 )
 
 
@@ -285,6 +290,13 @@ def write_reports(
                 render_model_report(folder, target, state), encoding="utf-8", newline="\n"
             )
             summaries.append(Summary.of(target.name, state))
+    # S08h: the models of earlier runs in the same folder stay in the synthesis
+    done = {t.slug for t in chosen}
+    if out.is_dir():
+        for folder in sorted(p for p in out.iterdir() if p.is_dir() and p.name not in done):
+            state = read_state(folder)
+            if state:
+                summaries.append(Summary.of(folder.name, state))
     out.mkdir(parents=True, exist_ok=True)
     (out / "SYNTHESE.md").write_text(
         render_summary(summaries, spent, budget_usd), encoding="utf-8", newline="\n"
