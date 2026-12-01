@@ -52,6 +52,11 @@ class ProviderConfigError(ProviderError):
     """A provider cannot be used as configured (missing API key...)."""
 
 
+class ProviderPrefillError(ProviderConfigError):
+    """The conversation ends with an assistant message (prefill) and the model refuses it
+    (S08m: `prefill = false` in modeles.toml). Raised before any call; not retried."""
+
+
 class ProviderRefusalError(ProviderError):
     """The model declined to answer (safety classifier). Not retried."""
 

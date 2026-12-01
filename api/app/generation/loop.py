@@ -26,7 +26,7 @@ from typing import Any
 
 from app.generation.budget import Budget
 from app.generation.extract import ExtractError, StreamSplitter, extract_json
-from app.generation.journal import CallRecord, Journal, MemoryJournal
+from app.generation.journal import CallRecord, Journal, MemoryJournal, error_messages
 from app.generation.prompts import (
     LessonRequest,
     lesson_message,
@@ -314,6 +314,7 @@ class Generator:
             fixes=len(report.fixes) if report else 0,
             errors=len(errors),
             error_types=",".join(sorted({e.type for e in errors})),
+            error_messages=error_messages(errors),
             escalation_reason=reason,
         )
         result.records.append(record)

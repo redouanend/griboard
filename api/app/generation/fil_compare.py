@@ -9,13 +9,16 @@ student is scripted:
 - 3rd step of the plan: a question (« J'ai une question »: a mini-step is inserted).
 Measured: cost, calls, delay of each call and the wait it would give (call longer than the
 step being played), validity, steps thrown away, lesson length (plan durations of the steps
-played). `--sans-format-force`: the same without the forced format (S08l compares the two).
+played). The forced format follows `format_force` (S08m: off); `--format-force` /
+`--sans-format-force` choose it, `--alterner-format` alternates (S08l compares the two).
 Files: `<out>/<slug>-fil[-sans-format]/NN-<name>.json` (the lesson as played), `fil.json`
 (figures), every call in `<out>/journal.jsonl`, `<out>/SYNTHESE-FIL.md`.
 """
 
 import json
+import re
 import time
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
@@ -23,7 +26,7 @@ from typing import Any
 
 from app.generation.compare import file_name, lesson_request, targets
 from app.generation.fil import Event, FilGenerator, FilSession
-from app.generation.journal import JsonlJournal
+from app.generation.journal import CallRecord, JsonlJournal
 from app.generation.loop import LLMFor
 from app.providers.registry import Registry
 from app.scenario import recette
@@ -52,6 +55,15 @@ class FilFigures:
     forced: bool = True
     voice_min: float = 0.0  # S08l: estimated from the voice (app.scenario.pace)
     warnings: list[str] = field(default_factory=list)  # length out of the targets
+    # S08m: question steps whose solution was not shown (the player gives them no room);
+    # the recette prepares the lesson with it (`fil.sans_solution`), like the player
+    sans_solution: list[str] = field(default_factory=list)
+
+
+def hidden_solutions(steps: list[Any], events: list[Event]) -> list[str]:
+    """The question steps played without « Voir la solution » (same rule as the prompt)."""
+    shown = {e.step for e in events if e.kind == "solution"}
+    return [s.id for s in steps if s.question is not None and s.id not in shown]
 
 
 def _dump(model: Any) -> dict:
@@ -141,10 +153,18 @@ async def play_lesson(
         forced=generator.spec.forced,
         voice_min=round(voice, 2),
         warnings=warnings,
+        sans_solution=hidden_solutions(session.steps, events),
     )
 
 
-def render(rows: list[tuple[str, FilFigures]]) -> str:
+def frequent_errors(records: list[CallRecord], top: int = 10) -> list[tuple[str, int]]:
+    """The most frequent validation messages (S08m), numbers replaced by « # » so that the
+    same problem at another place counts once."""
+    counts = Counter(re.sub(r"-?\d+(?:\.\d+)?", "#", m) for r in records for m in r.error_messages)
+    return counts.most_common(top)
+
+
+def render(rows: list[tuple[str, FilFigures]], errors: list[tuple[str, int]] = ()) -> str:
     out = [
         "# Leçons au fil, élève simulé (S08k2, S08l)",
         "",
@@ -169,6 +189,10 @@ def render(rows: list[tuple[str, FilFigures]]) -> str:
     if notes:
         out += ["", "## Avertissements de longueur", ""]
         out += [f"- {name} {f.num:02d} : {' ; '.join(f.warnings)}" for name, f in notes]
+    if errors:
+        out += ["", "## Erreurs les plus fréquentes (journal, nombres remplacés par #)", ""]
+        out += ["| fois | message |", "|---|---|"]
+        out += [f"| {n} | {m.replace('|', '\\|')} |" for m, n in errors]
     return "\n".join(out) + "\n"
 
 
@@ -180,7 +204,7 @@ async def compare_fil(
     *,
     budget_usd: float,
     llm_for: LLMFor,
-    forced: bool = True,
+    forced: bool | None = None,
     alternate: bool = False,
     max_repairs: int = 2,
     fallback: str = "",
@@ -188,6 +212,7 @@ async def compare_fil(
 ) -> tuple[list[tuple[str, FilFigures]], bool]:
     """Plays every (model, statement); stops before a new lesson once the budget is spent.
 
+    `forced`: None follows `format_force` in modeles.toml (S08m: off), True / False forces it.
     `alternate` (S08l): the statements alternate between the forced format (1st, 3rd...) and
     no forced format (2nd, 4th...), in the order given, each in its own folder."""
     statements = {s.num: s for s in recette.read_statements()}
@@ -198,8 +223,9 @@ async def compare_fil(
     complete = True
     for target in targets(registry, names):
         for k, num in enumerate(nums):
-            with_format = (k % 2 == 0) if alternate else forced
-            spec = target.chain[0] if with_format else replace(target.chain[0], forced=False)
+            base = target.chain[0]
+            with_format = (k % 2 == 0) if alternate else (base.forced if forced is None else forced)
+            spec = replace(base, forced=with_format)
             slug = f"{target.slug}-fil" + ("" if with_format else "-sans-format")
             folder = out / slug
             folder.mkdir(parents=True, exist_ok=True)
@@ -257,4 +283,5 @@ def write_synthesis(out: Path) -> None:
             json.loads(p.read_text(encoding="utf-8")).items(), key=lambda kv: int(kv[0])
         )
     ]
-    (out / "SYNTHESE-FIL.md").write_text(render(every), encoding="utf-8", newline="\n")
+    errors = frequent_errors(JsonlJournal.read(out / "journal.jsonl"))
+    (out / "SYNTHESE-FIL.md").write_text(render(every, errors), encoding="utf-8", newline="\n")

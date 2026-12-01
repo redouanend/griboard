@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.generation.extract import ExtractError, StreamSplitter, extract_json
-from app.generation.journal import CallRecord, Journal, MemoryJournal
+from app.generation.journal import CallRecord, Journal, MemoryJournal, error_messages
 from app.generation.loop import LLMFor, _llm_for_real, compact, depends_on
 from app.generation.prompts import (
     LessonRequest,
@@ -126,6 +126,7 @@ class ProgressiveGenerator:
             fixes=fixes,
             errors=len(errors),
             error_types=",".join(sorted({e.type for e in errors})),
+            error_messages=error_messages(errors),
             escalation_reason=reason,
         )
         self.records.append(record)

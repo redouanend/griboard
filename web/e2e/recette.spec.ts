@@ -1,10 +1,13 @@
 // Acceptance run of the prompt (S07): plays /lecon/recette-NN (docs/recette/scenarios/NN-*.json)
 // and takes 3 captures of the board in the light theme: end of the first step (debut), end of
-// the middle step (milieu), end of the lesson with every solution shown (fin), in
+// the middle step (milieu), end of the lesson with every solution shown (fin; au fil: as played), in
 // e2e/captures/recette/recette-NN-<moment>.png, answer bar closed except during a question (as the
 // student sees it: the bar sits under the shrunk board). Scenarios: RECETTE="01,05" (default "01").
 // Cahier layout (S08e): the same three captures show the camera's view (taken once the camera
 // stopped moving), plus the whole notebook at the end, full height (recette-NN-plein.png).
+// Lessons played « au fil » (S08m, `comparer --fil`: fil.json next to them): the API serves them
+// with `fil.sans_solution` (the questions whose solution the simulated student did not ask for):
+// no room for those solutions, « Continuer » there instead of « Voir la solution », as played.
 // Run by scripts/recette.ps1 one scenario at a time.
 import { expect, test, type Page } from "@playwright/test";
 
@@ -49,13 +52,14 @@ async function closeBar(page: Page) {
   await expect(page.getByTestId("answer-bar")).toHaveCount(0);
 }
 
-async function playToEnd(page: Page) {
+async function playToEnd(page: Page, hidden: string[]) {
   for (let guard = 0; guard < 60; guard++) {
     await expect(frame(page)).toHaveAttribute("data-status", /ended|waiting/, { timeout: 120_000 });
     if ((await frame(page).getAttribute("data-status")) === "ended") return;
     const choice = page.locator("[data-choice]").first();
     if (await choice.count()) await choice.click();
-    await page.locator('[data-action="solution"]').click();
+    const step = (await frame(page).getAttribute("data-step")) ?? "";
+    await page.locator(`[data-action="${hidden.includes(step) ? "continue" : "solution"}"]`).click();
   }
 }
 
@@ -70,6 +74,9 @@ for (const num of NUMS) {
       await page.screenshot({ path: `${DIR}/recette-${num}-erreur.png` });
       throw new Error(`recette ${num} did not load: ${await alert.innerText()}`);
     }
+    // S08m: a lesson played « au fil »: its solutions not shown (served by the API)
+    const served = await (await page.request.get(`/api/scenario/recette/${num}`)).json();
+    const hidden: string[] = served?.fil?.sans_solution ?? [];
     await page.locator('[data-action="start"]').click();
     const segs = await segments(page);
     const steps = [...new Set(segs.map((s) => s.step))];
@@ -81,7 +88,7 @@ for (const num of NUMS) {
     await frame(page).screenshot({ path: `${DIR}/recette-${num}-milieu.png` });
 
     await page.evaluate(() => (window as unknown as { __player: { play: () => void } }).__player.play());
-    await playToEnd(page);
+    await playToEnd(page, hidden);
     await expect(frame(page)).toHaveAttribute("data-status", "ended");
     await closeBar(page);
     await settle(page);

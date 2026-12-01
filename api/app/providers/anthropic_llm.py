@@ -18,6 +18,7 @@ import anthropic
 from app.providers.errors import (
     ProviderConfigError,
     ProviderHTTPError,
+    ProviderPrefillError,
     ProviderRefusalError,
     ProviderTimeoutError,
 )
@@ -75,6 +76,10 @@ class AnthropicLLM:
         self.client = anthropic.AsyncAnthropic(**kwargs)
 
     def params(self, request: LLMRequest) -> dict[str, Any]:
+        if not request.prefill and request.messages and request.messages[-1].role == "assistant":
+            raise ProviderPrefillError(
+                f"{request.model}: the conversation ends with an assistant message (prefill)"
+            )
         messages: list[dict[str, Any]] = []
         last_assistant = max(
             (i for i, m in enumerate(request.messages) if m.role == "assistant"), default=-1

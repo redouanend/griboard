@@ -21,7 +21,7 @@ Pas d'API pendant la recette : **Claude, dans le chat du Projet**, joue le modè
    ```powershell
    .\scripts\recette.ps1
    ```
-   Variantes : `.\scripts\recette.ps1 -Numeros 2,5` (seulement ces énoncés) ; `.\scripts\recette.ps1 -SansCaptures` (validation et rapport seulement, en quelques secondes). Si PowerShell refuse le script : `powershell -ExecutionPolicy Bypass -File .\scripts\recette.ps1`.
+   Variantes : `.\scripts\recette.ps1 -Numeros 2,5` (seulement ces énoncés) ; `.\scripts\recette.ps1 -SansCaptures` (validation et rapport seulement, en quelques secondes). **Leçons au fil** (S08m) : avec `-Dossier` sur un dossier de `comparer --fil` (un `fil.json` à côté des leçons), l'API sert chaque leçon avec `fil.sans_solution` (les questions dont l'élève simulé n'a pas demandé la solution) : mise en page du lecteur, sans trous, et « Continuer » à ces questions dans les captures. Si PowerShell refuse le script : `powershell -ExecutionPolicy Bypass -File .\scripts\recette.ps1`.
    Durée : environ 40 s par scénario (une leçon jouée à la vitesse 25, un scénario à la fois pour ménager la mémoire).
 3. Renvoyer dans le chat :
    - le fichier `docs\recette\RAPPORT.md` (ou son contenu collé) ;

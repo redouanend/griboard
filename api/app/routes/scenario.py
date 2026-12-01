@@ -14,7 +14,7 @@ from app.scenario.check import ScenarioInvalid, validate_header
 from app.scenario.check import validate_scenario as check_scenario
 from app.scenario.library import catalogue
 from app.scenario.metrics import DEFAULT_FONT, FONT_KEYS, student_font
-from app.scenario.recette import SCENARIOS_DIR, scenario_files
+from app.scenario.recette import SCENARIOS_DIR, scenario_files, with_fil
 from app.scenario.resolve import font_metrics, resolve_layout
 from app.scenario.timeline import Played, playing
 from app.scenario.validate import Report, _schema_report, validate_scenario, validate_step
@@ -174,7 +174,7 @@ async def acceptance(num: str) -> JSONResponse:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as err:
         return JSONResponse({"detail": f"{path.name}: invalid JSON: {err}"}, status_code=422)
-    return JSONResponse(data)
+    return JSONResponse(with_fil(data, path.parent, int(num)))  # S08m: lesson played au fil
 
 
 @router.get("/symboles")

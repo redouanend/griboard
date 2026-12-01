@@ -16,7 +16,8 @@ provider = "anthropic"
 id = "claude-haiku-5-5"
 effort = "low"            # decided in the chat: Haiku 5.5 with low effort (adaptive thinking)
 max_tokens = 32000
-format_force = true       # S08k: lesson « au fil », answer schema forced (structured outputs)
+format_force = false      # S08k: answer schema forced (structured outputs); S08m: off (2/9 valid)
+prefill = false           # S08m: no last assistant message (HTTP 400 on the 5.5 models)
 prices = { input = 0.10, cache_read = 0.01, cache_write = 0.125, output = 0.50 }
 long_above = 100000
 long_prices = { input = 0.50, cache_read = 0.05, cache_write = 0.625, output = 2.50 }
@@ -24,6 +25,7 @@ price_date = "2026-11-30"
 source = "https://platform.claude.com/docs/en/about-claude/pricing"
 
 [models.sonnet]
+prefill = false           # S08m: no last assistant message (HTTP 400)
 provider = "anthropic"
 id = "claude-sonnet-5-5"
 effort = "medium"
@@ -33,6 +35,7 @@ price_date = "2026-11-30"
 source = "https://platform.claude.com/docs/en/about-claude/pricing"
 
 [models.opus]
+prefill = false           # S08m: no last assistant message (HTTP 400)
 provider = "anthropic"
 id = "claude-opus-5-5"
 effort = "medium"         # Opus 5.5 default; thinking cannot be disabled on this model
@@ -42,6 +45,7 @@ price_date = "2026-11-30"
 source = "https://platform.claude.com/docs/en/about-claude/pricing"
 
 [models.sonnet-bas]
+prefill = false           # S08m: no last assistant message (HTTP 400)
 provider = "anthropic"
 id = "claude-sonnet-5-5"
 effort = "low"            # S08b, 2nd run: same quality as medium? first step much sooner?
@@ -51,6 +55,7 @@ price_date = "2026-11-30"
 source = "https://platform.claude.com/docs/en/about-claude/pricing"
 
 [models.opus-bas]
+prefill = false           # S08m: no last assistant message (HTTP 400)
 provider = "anthropic"
 id = "claude-opus-5-5"
 effort = "low"            # S08b, 2nd run: quality reference with a shorter wait

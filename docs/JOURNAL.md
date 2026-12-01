@@ -216,3 +216,14 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Prompt § 4 / § 5 à jour (≈ 9 840 jetons sans exemples), `cli index --write`.
 - Captures avant / après dans `docs/recette/trois-zones/`. 08-titrage (mesure v5 au fil) désormais refusée : formule trop large pour les calculs.
 - Tests : 645 pytest, 255 Vitest, Playwright `lecon-cahier` 15/15, `lecon-nouvelle` 9/9, `zones` 3/3. Aucun serveur préexistant sur 8000 / 3000 ; l'API de `main` lancée pour les captures « avant » a été arrêtée.
+
+## S08m — Haiku au fil : corrections après la mesure — 01/12/2026
+- Faite après S08n, depuis `main` (qui la contient).
+- Escalade réparée (HTTP 400 « assistant message prefill », énoncé 04) : réglage `prefill` par modèle (`false` pour Haiku, Sonnet, Opus 5.5), conversation de l'escalade de l'étape 1 close par le message de reprise ; garde-fou `ProviderPrefillError` dans l'adaptateur Anthropic.
+- `format_force = false` partout ; `comparer --fil` suit la configuration (`--format-force`, `--sans-format-force`, `--alterner-format` restent).
+- Texte des erreurs (5 × 300 caractères) dans `journal.jsonl` et `llm_calls` (migration `0003`) ; `SYNTHESE-FIL.md` : 10 erreurs les plus fréquentes.
+- Message Suite : rappel « 3 à 6 temps, 15 à 25 mots », étapes trop courtes citées.
+- Recette au fil : `sans_solution` dans `fil.json`, servi par `/scenario/recette/NN`, « Continuer » à ces questions dans `recette.spec.ts`.
+- Caméra : dézoom au plus 0,85 (suite de S08n, 02-cone).
+- Corrections automatiques de format : non faites, faute des messages réels (à décider après la mini-mesure).
+- Tests : 659 pytest, Playwright `recette` 1/1 (leçon simulée au fil), `lecon-cahier` 15/15, `zones` 1/1. Aucun serveur préexistant sur 8000 / 3000. Mini-mesure non lancée (commandes dans `docs/ETAT.md`).

@@ -92,6 +92,28 @@ def scenario_files(folder: Path) -> dict[int, Path]:
     return out
 
 
+def with_fil(data: Any, folder: Path, num: int) -> Any:
+    """S08m: a lesson played « au fil » (`comparer --fil`, `fil.json` next to it) is laid out
+    like the player showed it: `fil.sans_solution` = its questions whose solution was not shown
+    (no room for them, no holes). Older `fil.json` files do not record them: the simulated
+    student answered the 1st question right (solution not shown) and asked for the others."""
+    state_file = folder / "fil.json"
+    if not isinstance(data, dict) or "fil" in data or not state_file.is_file():
+        return data
+    try:
+        entry = json.loads(state_file.read_text(encoding="utf-8")).get(str(num))
+    except (UnicodeDecodeError, json.JSONDecodeError, AttributeError):
+        return data
+    if not isinstance(entry, dict):
+        return data
+    hidden = entry.get("sans_solution")
+    if hidden is None:
+        steps = data.get("steps") if isinstance(data.get("steps"), list) else []
+        questions = [s.get("id") for s in steps if isinstance(s, dict) and s.get("question")]
+        hidden = questions[:1]
+    return {**data, "fil": {"sans_solution": [str(h) for h in hidden]}}
+
+
 def _walk(obj: Any):
     if isinstance(obj, dict):
         yield obj

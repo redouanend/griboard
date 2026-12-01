@@ -37,7 +37,7 @@ class _Spy:
 @pytest.mark.parametrize("forced", [True, False])
 async def test_compare_fil_plays_the_simulated_student(tmp_path: Path, forced: bool) -> None:
     registry = get_registry()
-    assert registry.get("haiku").forced  # format_force = true in config/modeles.toml
+    assert not registry.get("haiku").forced  # S08m: format_force = false in modeles.toml
     spy = _Spy()
     rows, complete = await compare_fil(
         registry,
