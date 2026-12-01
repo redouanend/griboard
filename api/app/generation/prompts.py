@@ -247,6 +247,8 @@ FIL_START = (
     "Leçon au fil : écris l'en-tête (plan entier compris) et **seulement la 1re étape** du "
     'plan, uniquement le JSON {{"header": {{...}}, "steps": [{{...}}]}}. Les étapes suivantes '
     "te seront demandées une à une, avec ce que l'élève aura fait.\n"
+    "Plan : **au moins {plan_ex} étapes** pour un exercice, **{plan_notion}** pour une notion "
+    "(une idée chacune, 3 à 6 temps par étape) ; un plan plus court est refusé.\n"
     "Mode : {mode}."
 )
 FIL_MODES = {
@@ -278,7 +280,20 @@ FIL_ASK = (
     "sort du sujet, dis-le en une phrase et reviens à la leçon.\n"
     'Rends uniquement le JSON {{"step": {{...}}}} (id `{expect}`). Pas de texte autour.'
 )
-MIN_BEATS = 3  # S08m: shorter steps are accepted, then signalled in the next message
+MIN_BEATS = 3  # S08o: a shorter step of the plan is refused and repaired (mini-steps excepted)
+# S08o: shortest plan accepted au fil (mini-steps excepted), by header mode
+MIN_PLAN = {"exercise": 7, "exam": 7, "notion": 6}
+FIL_HEADER_REPAIR = (
+    "Le plan est trop court : {count} étapes, il en faut au moins {need} pour {what} (hors "
+    "mini-étapes). Découpe les idées en étapes plus petites (une idée par étape, 3 à 6 temps "
+    "chacune) et allonge la leçon.\n"
+    'Rends uniquement le JSON {{"header": {{...}}, "steps": [{{...}}]}} : l\'en-tête entier '
+    "avec le nouveau plan, et la 1re étape de ce plan. Pas de texte autour."
+)
+FIL_SHORT_STEP = (
+    "step `{step}` has {count} beat(s), solution included: a step of the plan has at least"
+    " {need} (one idea said in 3 to 6 sentences of 15 to 25 words, each beat showing something)"
+)
 FIL_REPAIR_FIRST = (
     'Rends uniquement le JSON {"step": {...}} avec cette étape corrigée, entière, même `id` et '
     'même `kind` (et "plan" seulement si tu le changes). Pas de texte autour.'
@@ -295,7 +310,40 @@ def _tag(text: str, name: str) -> str:
 
 
 def fil_start_message(req: LessonRequest, mode: str) -> str:
-    return lesson_message(req) + "\n\n" + FIL_START.format(mode=FIL_MODES[mode])
+    start = FIL_START.format(
+        mode=FIL_MODES[mode], plan_ex=MIN_PLAN["exercise"], plan_notion=MIN_PLAN["notion"]
+    )
+    return lesson_message(req) + "\n\n" + start
+
+
+def plan_need(header) -> int:
+    """Shortest plan accepted au fil for this header (S08o)."""
+    return MIN_PLAN.get(header.mode, MIN_PLAN["exercise"])
+
+
+def plan_count(plan) -> int:
+    """Steps of a plan, mini-steps excepted."""
+    return sum(1 for p in plan if not _mini(p.id))
+
+
+def fil_header_repair_message(header) -> str:
+    what = "une notion" if header.mode == "notion" else "un exercice"
+    return FIL_HEADER_REPAIR.format(
+        count=plan_count(header.plan), need=plan_need(header), what=what
+    )
+
+
+def short_step_error(step) -> str:
+    """The error of a step of the plan with too few beats (S08o), '' if none."""
+    count = beat_count(step)
+    if _mini(step.id) or count >= MIN_BEATS:
+        return ""
+    return FIL_SHORT_STEP.format(step=step.id, count=count, need=MIN_BEATS)
+
+
+def beat_count(step) -> int:
+    """Beats said in a step, the solution of its question included (as in pace.step_s)."""
+    return len(step.beats) + (len(step.question.solution) if step.question else 0)
 
 
 def fil_next_message(session, after: str, expect: str) -> str:
@@ -312,7 +360,7 @@ def fil_next_message(session, after: str, expect: str) -> str:
         played += f" Solution non montrée : {', '.join(hidden)}."
     events = _tag(describe(session.events), "eleve") or "(rien pour l'instant)"
     # S08m: a step with fewer than 3 beats is accepted, but said too short for the next ones
-    short = [s.id for s in session.steps if len(s.beats) < MIN_BEATS and not _mini(s.id)]
+    short = [s.id for s in session.steps if beat_count(s) < MIN_BEATS and not _mini(s.id)]
     return FIL_NEXT.format(
         short=(
             f" Trop court jusqu'ici ({', '.join(short)} : moins de {MIN_BEATS} temps) :"

@@ -2224,6 +2224,23 @@
           "maximum": 1.0,
           "minimum": 0.7,
           "type": "number"
+        },
+        "shift": {
+          "default": [
+            0.0,
+            0.0
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
         }
       },
       "required": [

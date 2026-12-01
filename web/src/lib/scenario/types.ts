@@ -1294,6 +1294,11 @@ export interface Figure {
     | IconArray
   )[];
   fit?: number;
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  shift?: [number, number];
 }
 /**
  * Draw more parts of an engine drawn earlier in the same step (row, branch, box...).

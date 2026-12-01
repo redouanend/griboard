@@ -769,6 +769,9 @@ class Figure(_Model):
     # set by the code (S08l): the figure is shown reduced by this factor, its local frame
     # (w, h) unchanged, when its drawings do not fit the largest figure
     fit: float = Field(1.0, ge=FIGURE_FIT_MIN, le=1.0)
+    # set by the code (S08o): drawings that go out at the left or the top: the local frame
+    # grows on that side, its origin moved by (dx, dy) in the figure (w, h include it)
+    shift: tuple[float, float] = (0.0, 0.0)
 
     @model_validator(mode="after")
     def _fits(self):

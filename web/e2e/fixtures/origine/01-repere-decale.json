@@ -1,0 +1,95 @@
+{
+  "header": {
+    "version": 1,
+    "lang": "fr",
+    "layout": "cahier",
+    "title": "Repère décalé (S08o)",
+    "mode": "notion",
+    "plan": [
+      {
+        "id": "s1",
+        "title": "Test",
+        "kind": "explain",
+        "dur": 30
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "kind": "explain",
+      "beats": [
+        {
+          "say": "Et voilà.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "text",
+                "id": "t",
+                "text": "Le marché des pommes : la demande baisse quand le prix monte."
+              }
+            },
+            {
+              "do": "draw",
+              "el": {
+                "type": "figure",
+                "id": "f",
+                "w": 560,
+                "h": 420,
+                "items": [
+                  {
+                    "type": "axes",
+                    "id": "ax",
+                    "x": 20,
+                    "y": 30,
+                    "w": 440,
+                    "h": 320,
+                    "xr": [
+                      0,
+                      100
+                    ],
+                    "yr": [
+                      0,
+                      50
+                    ],
+                    "xlabel": "quantité Q (kg)",
+                    "ylabel": "prix p (€/kg)"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "say": "Et voilà.",
+          "do": [
+            {
+              "do": "draw",
+              "el": {
+                "type": "curve",
+                "id": "dem",
+                "on": "ax",
+                "fn": "45 - x/2.5",
+                "domain": [
+                  10,
+                  90
+                ],
+                "in": "f"
+              }
+            }
+          ]
+        },
+        {
+          "say": "Et voilà.",
+          "do": [
+            {
+              "do": "circle",
+              "id": "dem"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

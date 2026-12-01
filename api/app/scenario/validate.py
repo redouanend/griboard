@@ -238,7 +238,9 @@ class _Pass:
         self.about: list[list[str]] = []  # per beat (follow.beat_labels): figures it is about
         self.evolve: list[list[str]] = []  # per beat: figures that evolve with a text (S08f2)
         self.changing: list[list[str]] = []  # per beat: visible texts whose live values change
-        self.overflow: dict[str, tuple[float, float]] = {}  # figure -> (w, h) its drawings need
+        # figure -> (right, bottom, left, top) its drawings need in its frame (S08o: all sides)
+        self.overflow: dict[str, tuple[float, float, float, float]] = {}
+        self.text_overflow: dict[str, tuple[float, float, float, float]] = {}  # its labels
         self._place()
 
     # -- helpers --
@@ -363,8 +365,12 @@ class _Pass:
 
     def origin(self, el_id: str) -> tuple[float, float]:
         """Top-left corner of the figure of an element on the notebook ((0, 0) if none)."""
-        fig = self.figures.get(self.fig_of.get(el_id, ""))
-        return (fig.x, fig.y) if fig is not None else (0.0, 0.0)
+        fid = self.fig_of.get(el_id, "")
+        fig = self.figures.get(fid)
+        if fig is None:
+            return (0.0, 0.0)
+        dx, dy = self.drawn[fid].el.shift  # S08o: the local origin moved in the figure
+        return (fig.x + dx, fig.y + dy)
 
     def frame(self, el_id: str) -> tuple[Rect, str | None]:
         """Where an element must stay: its figure (cahier), the notebook, or the board."""
@@ -1062,16 +1068,16 @@ class _Pass:
                     f"{el_id!r} goes {px:.0f} px outside figure {fig!r}"
                     f" (local frame 0..{box.w:g} x 0..{box.h:g})"
                 )
-                if (
-                    not self._is_text(self.drawn[el_id])
-                    and b.x >= box.x - 0.5
-                    and b.y >= box.y - 0.5
-                ):
-                    need = self.overflow.get(fig, (0.0, 0.0))  # it would fit a larger figure
-                    self.overflow[fig] = (
-                        max(need[0], b.right - box.x),
-                        max(need[1], b.bottom - box.y),
-                    )
+                # it would fit a larger figure (S08o: on any side; a text's own moves are
+                # tried first, its figure grows only if they fail)
+                where_to = self.text_overflow if self._is_text(self.drawn[el_id]) else self.overflow
+                need = where_to.get(fig, (0.0, 0.0, 0.0, 0.0))
+                where_to[fig] = (
+                    max(need[0], b.right - box.x),
+                    max(need[1], b.bottom - box.y),
+                    max(need[2], box.x - b.x),
+                    max(need[3], box.y - b.y),
+                )
             suggest = self._move(el_id, px + CLEAR, where)
             if fig is not None and where in ("left", "up") and not self._is_text(self.drawn[el_id]):
                 suggest += f", or make figure `{fig}` larger"
@@ -1323,14 +1329,39 @@ def _movable(p: _Pass, problem: Problem) -> list[str]:
 
 
 def _geometry(scenario: Scenario, scope: int, fix: bool) -> tuple[list[Fix], list[Problem]]:
-    """Check, then fix small cases one at a time while the error count goes down."""
+    """Check, then fix small cases one at a time while the error count goes down. A figure
+    grows first to hold its drawings; (S08o) a label still out of its figure after the moves
+    makes it grow too."""
     shared = _Shared()
     fixes: list[Fix] = []
     first = _Pass(scenario, scope, shared)
     problems = first.check()
-    if fix and first.overflow and _grow_figures(first, fixes):
+    if fix and first.overflow and _grow_figures(first, fixes, first.overflow):
         problems = _Pass(scenario, scope, shared).check()
     budget = MAX_TRIALS if fix else 0
+    problems, budget = _fix_loop(scenario, scope, shared, problems, fixes, budget)
+    if fix and any(p.type == "out_of_figure" for p in problems):
+        last = _Pass(scenario, scope, shared)
+        last.check()
+        needs = dict(last.overflow)
+        for fig, t in last.text_overflow.items():
+            d = needs.get(fig, (0.0, 0.0, 0.0, 0.0))
+            needs[fig] = tuple(max(a, b) for a, b in zip(d, t, strict=True))
+        if needs and _grow_figures(last, fixes, needs):
+            problems = _Pass(scenario, scope, shared).check()
+            problems, budget = _fix_loop(scenario, scope, shared, problems, fixes, budget)
+    return fixes, problems
+
+
+def _fix_loop(
+    scenario: Scenario,
+    scope: int,
+    shared: _Shared,
+    problems: list[Problem],
+    fixes: list[Fix],
+    budget: int,
+) -> tuple[list[Problem], int]:
+    """Small moves of texts, the best one first, while the error count goes down."""
     tried: set[tuple] = set()  # (problem, element) pairs with no useful candidate
     while problems and budget > 0:
         base = _Pass(scenario, scope, shared)
@@ -1377,16 +1408,19 @@ def _geometry(scenario: Scenario, scope: int, fix: bool) -> tuple[list[Fix], lis
             f", now at (x={box.x:.0f}, y={box.y:.0f}, w={box.w:.0f}, h={box.h:.0f})" if box else ""
         )
         fixes.append(Fix(scenario.steps[d.step].id, el_id, f"{desc}{now} (was: {problem.msg})"))
-    return fixes, problems
+    return problems, budget
 
 
-def _grow_figures(p: _Pass, fixes: list[Fix]) -> bool:
-    """Cahier: a figure whose drawings overflow it at the right or the bottom grows, when the
-    size they need stays within the bounds of a figure; else (S08l) its local frame grows and
-    the whole figure is shown reduced by one factor (`fit`, at least FIGURE_FIT_MIN), at its
-    largest size. True if a figure changed."""
+def _grow_figures(
+    p: _Pass, fixes: list[Fix], needs: dict[str, tuple[float, float, float, float]]
+) -> bool:
+    """Cahier: a figure whose drawings overflow it grows, when the size they need stays within
+    the bounds of a figure; else (S08l) its local frame grows and the whole figure is shown
+    reduced by one factor (`fit`, at least FIGURE_FIT_MIN), at its largest size. S08o: an
+    overflow at the left or the top moves the origin of the local frame (`shift`) by as much.
+    `needs`: figure -> (right, bottom, left, top) extents in its frame. True if one changed."""
     grown = False
-    for fig, (need_w, need_h) in p.overflow.items():
+    for fig, (right, bottom, left, top) in needs.items():
         d = p.drawn[fig]
         el = d.el
         if d.step < p.scope:
@@ -1395,22 +1429,28 @@ def _grow_figures(p: _Pass, fixes: list[Fix]) -> bool:
         col_w = max(FIGURE_COL[1], min(el.w * el.fit, FIGURE_MAX_W))
         max_w = (FIGURE_MAX_LARGE_W if el.large else col_w) / el.fit
         max_h = FIGURE_MAX_H / el.fit
-        need_w, need_h = math.ceil(need_w + CLEAR), math.ceil(need_h + CLEAR)
-        w, h = max(el.w, min(need_w, max_w)), max(el.h, min(need_h, max_h))
+        dx = math.ceil(left + CLEAR) if left > 0.5 else 0
+        dy = math.ceil(top + CLEAR) if top > 0.5 else 0
+        need_w = dx + (math.ceil(right + CLEAR) if right > el.w + 0.5 else el.w)
+        need_h = dy + (math.ceil(bottom + CLEAR) if bottom > el.h + 0.5 else el.h)
+        w, h = max(el.w + dx, min(need_w, max_w)), max(el.h + dy, min(need_h, max_h))
         fit = el.fit
         if need_w > max_w or need_h > max_h:
-            w, h = max(el.w, need_w), max(el.h, need_h)
+            w, h = max(el.w + dx, need_w), max(el.h + dy, need_h)
             fit = math.floor(min(el.fit * max_w / w, el.fit * max_h / h) * 1000) / 1000
             if fit < FIGURE_FIT_MIN:
                 continue  # too large even reduced: the model redraws it
-        if (w, h, fit) == (el.w, el.h, el.fit):
+        shift = (el.shift[0] + dx, el.shift[1] + dy)
+        if (w, h, fit, shift) == (el.w, el.h, el.fit, el.shift):
             continue
         desc = ", ".join(
             f"{k}: {old:g} -> {new:g}"
             for k, old, new in (("w", el.w, w), ("h", el.h, h), ("fit", el.fit, fit))
             if old != new
         )
-        el.w, el.h, el.fit = w, h, fit
+        if shift != el.shift:
+            desc += f", origin moved by ({dx:g}, {dy:g})"
+        el.w, el.h, el.fit, el.shift = w, h, fit, shift
         what = "figure grown" if fit == 1 else "figure grown and its drawings reduced"
         fixes.append(Fix(p.step_id(d.step), fig, f"{what} ({desc}) to hold its drawings"))
         grown = True
@@ -1427,11 +1467,13 @@ def _schema_report(err: ScenarioInvalid) -> Report:
 
 def validate_scenario(raw: Any, *, complete: bool = True, fix: bool = True) -> Report:
     """Structure, then geometry with automatic fixes, of a whole scenario."""
+    early: list[tuple[str, str, str]] = []  # S08o: slips fixed by the structure check
     try:
-        scenario = check_scenario(raw, complete=complete).model_copy(deep=True)
+        scenario = check_scenario(raw, complete=complete, fixes=early).model_copy(deep=True)
     except ScenarioInvalid as err:
         return _schema_report(err)
     fixes, errors, dark = content(scenario, replay(scenario), 0, fix)
+    fixes = [Fix(*f) for f in early] + fixes
     geo_fixes, geo_errors = _geometry(scenario, 0, fix)
     fixes, errors = fixes + geo_fixes, errors + geo_errors
     warnings = pace_warnings(scenario.header, scenario.steps) if complete else []
@@ -1445,14 +1487,16 @@ def validate_step(
 
     Only the new step's moments are checked and only its texts are moved.
     """
+    early: list[tuple[str, str, str]] = []  # S08o: slips fixed by the structure check
     try:
-        step = check_step(raw, header, list(previous)).model_copy(deep=True)
+        step = check_step(raw, header, list(previous), fixes=early).model_copy(deep=True)
     except ScenarioInvalid as err:
         return _schema_report(err)
     previous = [s.model_copy(deep=True) for s in previous]
     scenario = Scenario.model_construct(header=header, steps=[*previous, step])
     scope = len(previous)
     fixes, errors, dark = content(scenario, replay(scenario), scope, fix)
+    fixes = [Fix(*f) for f in early] + fixes
     geo_fixes, geo_errors = _geometry(scenario, scope, fix)
     fixes, errors = fixes + geo_fixes, errors + geo_errors
     return Report(not errors, fixes, errors, step=step, dark=dark)

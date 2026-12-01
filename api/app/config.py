@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     # Model registry (empty: api/config/modeles.toml) and roles, by short name
     models_file: str = ""
     role_scenario: str = "haiku"
-    role_escalade: str = "sonnet"
+    role_escalade: str = "sonnet-bas"  # S08o: low effort, cheaper and sooner
     role_echanges: str = "haiku"
     # When the escalation model takes over: "reprises" (after the repairs of the first
     # model), "premiere_erreur" (at the first invalid draft) or "non" (no cascade)

@@ -76,6 +76,9 @@ export interface AxesLayout extends Base {
 export interface FigureLayout extends Base {
   kind: "figure";
   box: Box; // on the notebook; its drawings keep the local frame (translated by box x, y)
+  /** S08o: where the local origin is when it moved in the figure (drawings out at the left or
+   * the top): its drawings and their marks are translated by it instead of box x, y. */
+  origin?: [number, number];
   large: boolean | "plein"; // S08n: figures + marge (true) or the whole width ("plein")
   with: string | null;
   /** S08f: it glides down next to the text it evolves with (never up); S08f2: or into a row,

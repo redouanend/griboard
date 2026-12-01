@@ -20,6 +20,7 @@ from .layout import (
     FIGURE_MAX_H,
     FIGURE_MAX_LARGE_W,
     FIGURE_MAX_W,
+    FIGURE_SHIFT_MAX,
     Rect,
     default_zones,
     reserved_areas,
@@ -133,6 +134,8 @@ class _Ctx:
     figures: dict[str, tuple[float, float]] = field(default_factory=dict)  # cahier: id -> w, h
     in_of: dict[str, str] = field(default_factory=dict)  # element id -> its figure
     texts: dict[str, list[str]] = field(default_factory=dict)  # text / list -> its texts (marks)
+    # S08o: small slips fixed here: (step id, element id, what was done), kept in the report
+    fixes: list[tuple[str, str, str]] = field(default_factory=list)
 
     @property
     def cahier(self) -> bool:
@@ -277,9 +280,12 @@ def _reserved(ctx: _Ctx, path: str, el, fig: str | None = None) -> None:
     if ctx.cahier:  # no reserved areas: plain points stay inside the largest figure allowed
         if fig not in ctx.figures:  # (the geometry makes a smaller figure grow when it can)
             return
+        if getattr(el, "of", None):  # S08o: a piece of an engine: the geometry decides
+            return
         w, h = ctx.figures[fig]
+        lo = -FIGURE_SHIFT_MAX  # S08o: a little beyond the left / top: the origin moves
         for x, y in _plain_points(el):
-            if not (0 <= x <= w and 0 <= y <= h):
+            if not (lo <= x <= w and lo <= y <= h):
                 ctx.err(
                     path,
                     f"point ({x:g}, {y:g}) of {el.id!r} is outside figure {fig!r}"
@@ -455,6 +461,13 @@ def _mark(ctx: _Ctx, path: str, act: Mark) -> None:
         return
     if act.text is None:
         return
+    if got.type == "math" and act.do in ("circle", "underline", "mark"):
+        # S08o: a piece of a formula cannot be picked: the whole formula is marked
+        ctx.fixes.append(
+            (ctx.step_id, act.id, f"{act.do}: `text` {act.text!r} left out (the whole formula)")
+        )
+        act.text = None
+        return
     if got.type not in ("text", "list"):
         ctx.err(f"{path}.text", f"`text` picks a piece of a text or a list, not of a {got.type}")
         return
@@ -586,8 +599,11 @@ def validate_header(raw: Any) -> Header:
     return header
 
 
-def validate_step(raw: Any, header: Header, previous: list[Step] = ()) -> Step:
-    """Validate one step alone, given the header and the steps already accepted."""
+def validate_step(
+    raw: Any, header: Header, previous: list[Step] = (), fixes: list | None = None
+) -> Step:
+    """Validate one step alone, given the header and the steps already accepted. `fixes`
+    receives the small slips fixed on the way (S08o)."""
     index = len(previous)
     if isinstance(raw, dict):
         raw = copy.deepcopy(raw)
@@ -596,14 +612,18 @@ def validate_step(raw: Any, header: Header, previous: list[Step] = ()) -> Step:
     step = _parse(Step, raw, f"steps[{index}]")
     ctx = _replay(header, list(previous))
     ctx.issues.clear()  # previous steps were already accepted
+    ctx.fixes.clear()
     _step(ctx, f"steps[{index}]{{{step.id}}}", step)
     if ctx.issues:
         raise ScenarioInvalid(ctx.issues)
+    if fixes is not None:
+        fixes += ctx.fixes
     return step
 
 
-def validate_scenario(raw: Any, *, complete: bool = True) -> Scenario:
-    """Validate a whole scenario; `complete`: every planned step must be present."""
+def validate_scenario(raw: Any, *, complete: bool = True, fixes: list | None = None) -> Scenario:
+    """Validate a whole scenario; `complete`: every planned step must be present. `fixes`
+    receives the small slips fixed on the way (S08o)."""
     if isinstance(raw, dict):
         raw = copy.deepcopy(raw)
         header = raw.get("header")
@@ -615,4 +635,6 @@ def validate_scenario(raw: Any, *, complete: bool = True) -> Scenario:
         ctx.err("steps", f"missing planned steps: {', '.join(missing)}")
     if ctx.issues:
         raise ScenarioInvalid(ctx.issues)
+    if fixes is not None:
+        fixes += ctx.fixes
     return scenario

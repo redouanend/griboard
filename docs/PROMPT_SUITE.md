@@ -16,6 +16,7 @@ Point de cache sur le prompt système et sur le dernier tour `assistant` : chaqu
 
 ```
 Leçon au fil : écris l'en-tête (plan entier compris) et **seulement la 1re étape** du plan, uniquement le JSON {"header": {...}, "steps": [{...}]}. Les étapes suivantes te seront demandées une à une, avec ce que l'élève aura fait.
+Plan : **au moins 7 étapes** pour un exercice, **6** pour une notion (une idée chacune, 3 à 6 temps par étape) ; un plan plus court est refusé.
 Mode : {interactif (arrêts et questions comme d'habitude) | exposé (aucune étape `question` : l'élève écoute sans s'arrêter ; tout le plan en `explain` ; les questions deviennent rhétoriques, tu y réponds toi-même)}.
 ```
 
@@ -35,6 +36,30 @@ Rends uniquement le JSON {"step": {...}}. Si la suite du plan doit changer, rend
 ```
 
 La phrase « Trop court jusqu'ici » (S08m) cite les étapes déjà écrites de moins de 3 temps (mini-étapes exclues) : elles sont acceptées, le rappel vaut pour la suite.
+
+## Reprise de l'en-tête (S08o)
+
+Un plan plus court que le minimum (7 étapes pour un exercice ou un examen, 6 pour une notion, mini-étapes exclues ; `MIN_PLAN` dans `prompts.py`) est refusé : la réponse du début est lue jusqu'au bout, puis **une seule** reprise de l'en-tête (`max_tokens` 12 000) :
+
+```
+Le plan est trop court : {n} étapes, il en faut au moins {min} pour {un exercice | une notion} (hors mini-étapes). Découpe les idées en étapes plus petites (une idée par étape, 3 à 6 temps chacune) et allonge la leçon.
+Rends uniquement le JSON {"header": {...}, "steps": [{...}]} : l'en-tête entier avec le nouveau plan, et la 1re étape de ce plan. Pas de texte autour.
+```
+
+Encore trop court : la leçon s'arrête (`echec`, « plan trop court après la reprise »). Un plan changé plus tard (`{"plan": …, "step": …}`) plus court que le minimum est refusé comme une erreur de l'étape.
+
+## Étape trop courte (S08o)
+
+Une étape du plan de **moins de 3 temps** (solution de sa question comprise ; mini-étapes exclues) est refusée et reprise comme une autre erreur (type `length`) : `step `s4` has 2 beat(s), solution included: a step of the plan has at least 3 (one idea said in 3 to 6 sentences of 15 to 25 words, each beat showing something)`. La phrase « Trop court jusqu'ici » du message Suite ne sert donc plus qu'aux leçons d'avant.
+
+## Corrections du code avant le validateur (S08o)
+
+Notées dans `fixes` (journal), jamais renvoyées au modèle :
+- **JSON presque valide** (virgule manquante entre deux valeurs, virgule avant `}` ou `]`, accolades ou crochets fermants manquants) : réparé par `app/generation/repair.py` (écrit à la main, sans `eval`) s'il donne un JSON lisible du premier coup ; sinon reprise normale ;
+- `circle` / `underline` / `mark` avec `text` sur une formule `math` : `text` retiré, toute la formule est mise en valeur ;
+- figures : voir `SCENARIO.md` (origine déplacée, étiquettes).
+
+`max_tokens` par appel : 8 000 pour une étape (reprises et escalade comprises), 12 000 pour l'en-tête + l'étape 1. Escalade par défaut : `sonnet-bas` (Sonnet, effort bas).
 
 ## Mini-étape (question de l'élève)
 
