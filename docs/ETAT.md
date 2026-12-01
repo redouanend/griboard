@@ -246,6 +246,7 @@ _Dernière mise à jour : 01/12/2026, **S08f faite** : figures qui suivent le te
 
 ## Prochaine session
 - **Prompt v5** (mode cahier), dans le chat, à partir de `cone-cahier` et de la section « Mode cahier » (fiches dans la colonne figures, `in` seulement en cahier ; la figure qui suit et la caméra ne demandent rien au modèle).
+- **S08f2** : rangement des figures qui vont ensemble (vidéo de Redouane : cône poussé sous le graphe et hors champ, écran vide et « Suivez-moi » au départ).
 - **S08g** : style du cahier et mise en valeur (papier clair, Caveat et gras, `circle`, `underline`, `mark`, `box`, `tick`).
 - Puis **S08h** : branchement du lecteur sur le flux de génération et mesure de Haiku avec le prompt v5.
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13) ; `cahier.blocks` et `data-block-bar` attendent les actions sur un élément (S13) ; `ready` / `pendingFigures` attendent le branchement de `/generation/lecon`.
