@@ -1,7 +1,8 @@
 "use client";
 // Camera of a lesson in "cahier" layout (S08e): the notebook grows downwards, the camera follows
 // the view the API gives for each beat (layout.cahier.camera), with a soft move; the student may
-// scroll back up (wheel, finger, scroll bar) and come back to the live view ("Suivez-moi").
+// move the notebook like a map (S08j: drag, wheel, pinch, keys, zoom) and come back to the live
+// view ("Suivez-moi").
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { Box, Cahier, FigureLayout, Layout } from "./prepared";
@@ -150,10 +151,85 @@ export function moveOffset(box: Box, m?: FigureMove): [number, number, number] {
   return m ? [m.x - m.s * box[0], m.y - m.s * box[1], m.s] : [0, 0, 1];
 }
 
-/** A full-width view at scroll position y, kept inside the notebook. */
-export function scrollView(y: number, height: number): Box {
-  const max = Math.max(0, height - VIEW_H);
-  return [0, Math.min(max, Math.max(0, y)), VIEW_W, VIEW_H];
+// Free moves of the student (S08j): the notebook is moved like a map (drag, wheel, pinch, keys),
+// zoomed between ZOOM_MIN and ZOOM_MAX, with an elastic edge and a short coast after a flick.
+export const ZOOM_MIN = 0.5; // wide view of the notebook
+export const ZOOM_MAX = 2;
+const RUBBER = 0.55; // resistance past an edge (the closer to 0, the stiffer)
+export const COAST_TAU = 0.325; // s: time constant of the coast after a flick
+const COAST_STOP = 25; // virtual px/s: the coast stops below this speed
+
+/** Zoom of a view (1: the full width of the notebook). */
+export const zoomOf = (v: Box) => VIEW_W / v[2];
+
+/** Allowed range of the view's corner on one axis: inside the notebook; a view larger than it
+ * is centred across (x) or kept at the top (y). */
+function axisRange(size: number, extent: number, centre: boolean): [number, number] {
+  if (size <= extent) return [0, extent - size];
+  const c = centre ? (extent - size) / 2 : 0;
+  return [c, c];
+}
+
+/** Bounds of the view's corner (x, y) in a notebook of this height. */
+export function viewBounds(v: Box, height: number): { x: [number, number]; y: [number, number] } {
+  return { x: axisRange(v[2], VIEW_W, true), y: axisRange(v[3], Math.max(VIEW_H, height), false) };
+}
+
+const clamp = (p: number, [lo, hi]: [number, number]) => Math.min(hi, Math.max(lo, p));
+
+/** The view kept inside the notebook. */
+export function clampView(v: Box, height: number): Box {
+  const b = viewBounds(v, height);
+  return [clamp(v[0], b.x), clamp(v[1], b.y), v[2], v[3]];
+}
+
+/** How far a pull of `over` past an edge shows (always less than `dim`, the view's size). */
+export function rubber(over: number, dim: number): number {
+  return (1 - 1 / ((over * RUBBER) / dim + 1)) * dim;
+}
+
+function elasticAxis(p: number, [lo, hi]: [number, number], dim: number): number {
+  if (p < lo) return lo - rubber(lo - p, dim);
+  if (p > hi) return hi + rubber(p - hi, dim);
+  return p;
+}
+
+/** The view shown for a dragged view that may be past the edges: it resists (elastic edge). */
+export function elasticView(v: Box, height: number): Box {
+  const b = viewBounds(v, height);
+  return [elasticAxis(v[0], b.x, v[2]), elasticAxis(v[1], b.y, v[3]), v[2], v[3]];
+}
+
+/** Zoom by `factor` around the point (px, py) of the notebook, which stays under the pointer;
+ * the zoom stays between ZOOM_MIN and ZOOM_MAX. */
+export function zoomView(v: Box, factor: number, px: number, py: number): Box {
+  const z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoomOf(v) * factor));
+  const w = VIEW_W / z;
+  const k = w / v[2];
+  return [px - (px - v[0]) * k, py - (py - v[1]) * k, w, v[3] * k];
+}
+
+/** One frame of the coast after a flick: the speed (virtual px/s) decays exponentially;
+ * returns the move over `dt` seconds and the speed left (0 below COAST_STOP). */
+export function coast(vel: [number, number], dt: number): { d: [number, number]; vel: [number, number] } {
+  const f = Math.exp(-dt / COAST_TAU);
+  const d: [number, number] = [vel[0] * COAST_TAU * (1 - f), vel[1] * COAST_TAU * (1 - f)];
+  const next: [number, number] = [vel[0] * f, vel[1] * f];
+  return { d, vel: Math.hypot(next[0], next[1]) < COAST_STOP ? [0, 0] : next };
+}
+
+/** Whole distance of a coast started at speed v (virtual px/s). */
+export const coastDistance = (v: number) => v * COAST_TAU;
+
+/** Speed of a drag (virtual px/s) from its last samples [t (ms), x, y], over the last 100 ms;
+ * a hand that stopped before letting go gives no speed. */
+export function dragSpeed(samples: [number, number, number][], now: number): [number, number] {
+  const recent = samples.filter(([t]) => now - t <= 100);
+  if (recent.length < 2) return [0, 0];
+  const [t0, x0, y0] = recent[0];
+  const [t1, x1, y1] = recent[recent.length - 1];
+  const dt = (t1 - t0) / 1000;
+  return dt > 0 ? [(x1 - x0) / dt, (y1 - y0) / dt] : [0, 0];
 }
 
 const smooth = (p: number) => p * p * (3 - 2 * p);
@@ -184,53 +260,55 @@ const sameBox = (a: Box, b: Box) => a.every((x, i) => Math.abs(x - b[i]) < 0.01)
 export interface Camera {
   /** Ref callback of the board's <svg>: the camera writes its viewBox (no React render). */
   attach: (svg: SVGSVGElement | null) => void;
-  follow: boolean; // the camera follows the lesson (false: the student scrolled away)
+  follow: boolean; // the camera follows the lesson (false: the student moved away)
   backToLive: () => void;
   range: [number, number]; // vertical range of the notebook to render
   view: () => Box; // current view
-  /** Scroll by dy virtual px (wheel, finger, scroll bar): leaves the live view. */
-  scrollBy: (dy: number) => void;
-  scrollTo: (y: number) => void;
-  scroll: number; // 0..1: position of the view in the notebook (scroll bar)
-  ratio: number; // view height / notebook height
+  /** Move the view by (dx, dy) virtual px (wheel): leaves the live view; kept inside. */
+  panBy: (dx: number, dy: number) => void;
+  /** Same, with a short soft move (keys). */
+  stepBy: (dx: number, dy: number) => void;
+  /** Drag: the view follows the hand, resisting past the edges (elastic). */
+  drag: (dx: number, dy: number) => void;
+  /** End of a drag at this speed (virtual px/s): coast, or spring back inside the notebook. */
+  release: (vx: number, vy: number) => void;
+  /** Zoom by `factor` around the point (px, py) of the notebook; `soft`: a short move (keys). */
+  zoomAt: (factor: number, px: number, py: number, soft?: boolean) => void;
+  /** Point of the notebook under a point of the screen (client px). */
+  toBoard: (clientX: number, clientY: number) => [number, number];
+  /** Virtual px per screen px. */
+  scale: () => number;
 }
 
 /** Camera controller: eases the view towards `target` (follow mode), or shows where the
- * student scrolled (free mode). `reduced`: prefers-reduced-motion (shorter moves). */
+ * student moved it (free mode). `reduced`: prefers-reduced-motion (shorter moves, no coast). */
 export function useCamera(target: Box, height: number, reduced = false): Camera {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const cur = useRef<Box>(target);
   const [follow, setFollow] = useState(true);
   const [range, setRange] = useState<[number, number]>(() => renderRange(target));
-  const [scroll, setScroll] = useState(0);
   const move = useRef<{ from: Box; to: Box; t0: number; dur: number } | null>(null);
   const raf = useRef(0);
-  const free = useRef<number | null>(null); // scroll position in free mode
+  const free = useRef<Box | null>(null); // where the student moved the view (past an edge while dragging)
 
-  const apply = useCallback(
-    (v: Box) => {
-      cur.current = v;
-      svgRef.current?.setAttribute("viewBox", v.map((x) => Math.round(x * 100) / 100).join(" "));
-      const r = renderRange(v);
-      setRange((old) => (old[0] === r[0] && old[1] === r[1] ? old : r));
-      const max = Math.max(1, height - VIEW_H);
-      const s = Math.round((Math.min(max, v[1]) / max) * 1000) / 1000;
-      setScroll((old) => (old === s ? old : s));
-    },
-    [height],
-  );
+  const apply = useCallback((v: Box) => {
+    cur.current = v;
+    svgRef.current?.setAttribute("viewBox", v.map((x) => Math.round(x * 100) / 100).join(" "));
+    const r = renderRange(v);
+    setRange((old) => (old[0] === r[0] && old[1] === r[1] ? old : r));
+  }, []);
 
   const animate = useCallback(
-    (to: Box) => {
+    (to: Box, dur?: number) => {
       cancelAnimationFrame(raf.current);
       const from = cur.current;
-      const dur = moveDuration(from, to) * (reduced ? 0.4 : 1);
-      if (dur === 0) {
+      const d = (dur ?? moveDuration(from, to)) * (reduced ? 0.4 : 1);
+      if (d === 0 || sameBox(from, to)) {
         apply(to);
         move.current = null;
         return;
       }
-      move.current = { from, to, t0: performance.now(), dur };
+      move.current = { from, to, t0: performance.now(), dur: d };
       const tick = (now: number) => {
         const m = move.current;
         if (!m) return;
@@ -262,24 +340,77 @@ export function useCamera(target: Box, height: number, reduced = false): Camera 
     [apply],
   );
 
-  const scrollTo = useCallback(
-    (y: number) => {
-      cancelAnimationFrame(raf.current);
-      move.current = null;
-      setFollow(false);
-      const v = scrollView(y, height);
-      free.current = v[1];
-      apply(v);
+  // a gesture of the student: the camera stops following; the free view starts where it is
+  const takeOver = useCallback((): Box => {
+    cancelAnimationFrame(raf.current);
+    move.current = null;
+    setFollow(false);
+    if (!free.current) free.current = cur.current;
+    return free.current;
+  }, []);
+
+  const panBy = useCallback(
+    (dx: number, dy: number) => {
+      const v = clampView(takeOver(), height);
+      free.current = clampView([v[0] + dx, v[1] + dy, v[2], v[3]], height);
+      apply(free.current);
     },
-    [apply, height],
+    [takeOver, apply, height],
   );
-  const scrollBy = useCallback(
-    (dy: number) => {
-      // from a zoomed view, scrolling starts from the full-width view at the same height
-      const base = free.current ?? cur.current[1];
-      scrollTo(base + dy);
+  const stepBy = useCallback(
+    (dx: number, dy: number) => {
+      const v = clampView(takeOver(), height);
+      free.current = clampView([v[0] + dx, v[1] + dy, v[2], v[3]], height);
+      animate(free.current, 0.3);
     },
-    [scrollTo],
+    [takeOver, animate, height],
+  );
+  const drag = useCallback(
+    (dx: number, dy: number) => {
+      const v = takeOver();
+      free.current = [v[0] + dx, v[1] + dy, v[2], v[3]];
+      apply(elasticView(free.current, height));
+    },
+    [takeOver, apply, height],
+  );
+  const release = useCallback(
+    (vx: number, vy: number) => {
+      const raw = free.current ?? cur.current;
+      const inside = clampView(raw, height);
+      free.current = inside;
+      if (!sameBox(raw, inside)) {
+        animate(inside, 0.35); // pulled past an edge: springs back
+        return;
+      }
+      if (reduced || Math.hypot(vx, vy) < 25) return;
+      let vel: [number, number] = [vx, vy];
+      let last = performance.now();
+      cancelAnimationFrame(raf.current);
+      const tick = (now: number) => {
+        const step = coast(vel, Math.min(0.05, (now - last) / 1000));
+        last = now;
+        vel = step.vel;
+        const v = free.current ?? cur.current;
+        const want: Box = [v[0] + step.d[0], v[1] + step.d[1], v[2], v[3]];
+        const next = clampView(want, height);
+        if (next[0] !== want[0]) vel = [0, vel[1]]; // an edge stops the coast on its axis
+        if (next[1] !== want[1]) vel = [vel[0], 0];
+        free.current = next;
+        apply(next);
+        if (vel[0] || vel[1]) raf.current = requestAnimationFrame(tick);
+      };
+      raf.current = requestAnimationFrame(tick);
+    },
+    [animate, apply, height, reduced],
+  );
+  const zoomAt = useCallback(
+    (factor: number, px: number, py: number, soft = false) => {
+      const v = clampView(takeOver(), height);
+      free.current = clampView(zoomView(v, factor, px, py), height);
+      if (soft) animate(free.current, 0.25);
+      else apply(free.current);
+    },
+    [takeOver, animate, apply, height],
   );
   const backToLive = useCallback(() => {
     free.current = null;
@@ -288,6 +419,18 @@ export function useCamera(target: Box, height: number, reduced = false): Camera 
   }, []);
 
   const view = useCallback(() => cur.current, []);
-  const ratio = useMemo(() => Math.min(1, VIEW_H / Math.max(VIEW_H, height)), [height]);
-  return { attach, follow, backToLive, range, view, scrollBy, scrollTo, scroll, ratio };
+  const toBoard = useCallback((cx: number, cy: number): [number, number] => {
+    const m = svgRef.current?.getScreenCTM();
+    if (!m) return [cur.current[0] + cur.current[2] / 2, cur.current[1] + cur.current[3] / 2];
+    const p = new DOMPoint(cx, cy).matrixTransform(m.inverse());
+    return [p.x, p.y];
+  }, []);
+  const scale = useCallback(() => {
+    const m = svgRef.current?.getScreenCTM();
+    return m && m.a > 0 ? 1 / m.a : cur.current[2] / Math.max(1, svgRef.current?.clientWidth ?? VIEW_W);
+  }, []);
+  return useMemo(
+    () => ({ attach, follow, backToLive, range, view, panBy, stepBy, drag, release, zoomAt, toBoard, scale }),
+    [attach, follow, backToLive, range, view, panBy, stepBy, drag, release, zoomAt, toBoard, scale],
+  );
 }

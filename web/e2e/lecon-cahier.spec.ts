@@ -1,5 +1,6 @@
-// Lesson in "cahier" layout (S08e) on /lecon/cone-cahier: the camera follows the notebook, the
-// student scrolls back and returns ("Suivez-moi"), the plan ticks itself, the struck text, the
+﻿// Lesson in "cahier" layout (S08e) on /lecon/cone-cahier: the camera follows the notebook, the
+// student moves the notebook like a map (S08j: drag, wheel, zoom, keys, fingers) and returns
+// ("Suivez-moi"), the plan ticks itself, the struck text, the
 // frame of a block on hover, "Je ne sais pas", pause and resume, a beat and a figure generated
 // late. Captures in e2e/captures/cahier-*.png (ignored by git).
 import { expect, test, type Page } from "@playwright/test";
@@ -71,23 +72,129 @@ test("the camera follows the notebook; captures start, middle, end and full heig
   await full.screenshot({ path: "e2e/captures/cahier-plein.png" });
 });
 
-test("the student scrolls back up, then comes back to the live view", async ({ page }) => {
+/** The camera view (virtual px of the notebook): x, y, width, height. */
+async function viewBox(page: Page): Promise<number[]> {
+  return ((await board(page).getAttribute("viewBox")) ?? "0 0 1600 900").split(" ").map(Number);
+}
+
+test("the student moves the notebook like a map (drag, wheel, zoom), then « Suivez-moi » (S08j)", async ({ page }) => {
   await open(page);
   await page.locator('[data-action="start"]').click();
   await playUntil(page, async (p) => (await segOf(p)) >= 12);
   await page.locator('[data-action="play"]').click(); // pause
   await page.waitForTimeout(1600);
-  const live = await viewY(page);
-  expect(live).toBeGreaterThan(300);
+  const live = await viewBox(page);
+  expect(live[1]).toBeGreaterThan(300);
+  await expect(page.locator(".cahier-scroll, .cahier-thumb")).toHaveCount(0); // no scroll bar
+  await expect(frame(page)).toHaveCSS("cursor", "grab");
   const f = (await frame(page).boundingBox())!;
-  await page.mouse.move(f.x + f.width / 2, f.y + f.height / 2);
-  await page.mouse.wheel(0, -600);
+  const cx = f.x + f.width / 2;
+  const cy = f.y + f.height / 2;
+  // drag down with the mouse: the notebook follows the hand, the view goes up
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx, cy + 60, { steps: 4 });
+  await expect(frame(page)).toHaveAttribute("data-grabbing", "1");
+  await page.mouse.move(cx, cy + 200, { steps: 6 });
+  await page.waitForTimeout(150); // the hand stops: no coast
+  await page.mouse.up();
   await expect(frame(page)).toHaveAttribute("data-follow", "0");
-  await expect.poll(() => viewY(page)).toBeLessThan(live);
-  await expect(page.locator(".cahier-thumb")).toBeVisible();
+  await expect(page.locator('[data-action="follow"]')).toBeVisible();
+  const dragged = await viewBox(page);
+  expect(dragged[1]).toBeLessThan(live[1] - 150);
+  // the wheel moves it down again
+  await page.mouse.wheel(0, 300);
+  await expect.poll(async () => (await viewBox(page))[1]).toBeGreaterThan(dragged[1] + 100);
+  // Ctrl + wheel zooms in around the pointer (the point under it stays in place)
+  const before = await viewBox(page);
+  const px = before[0] + ((cx - f.x) / f.width) * before[2];
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, -200);
+  await page.keyboard.up("Control");
+  const zoomed = await viewBox(page);
+  expect(zoomed[2]).toBeLessThan(before[2] * 0.9);
+  expect(Math.abs(zoomed[0] + ((cx - f.x) / f.width) * zoomed[2] - px)).toBeLessThan(40);
+  await page.screenshot({ path: "e2e/captures/navigation-zoom.png" });
+  // zoomed in, Shift + wheel moves across
+  await page.keyboard.down("Shift");
+  await page.mouse.wheel(0, 200);
+  await page.keyboard.up("Shift");
+  await expect.poll(async () => (await viewBox(page))[0]).toBeGreaterThan(zoomed[0] + 50);
+  // never wider than ×0.5: a big zoom out stops there, centred on the notebook
+  await page.keyboard.down("Control");
+  for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 300);
+  await page.keyboard.up("Control");
+  const wide = await viewBox(page);
+  expect(wide[2]).toBeCloseTo(3200, 0);
+  expect(wide[0]).toBeCloseTo(-800, 0);
+  await page.screenshot({ path: "e2e/captures/navigation-large.png" });
+  // a drag that starts on « Suivez-moi » does not click it
+  const btn = (await page.locator('[data-action="follow"]').boundingBox())!;
+  await page.mouse.move(btn.x + btn.width / 2, btn.y + btn.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(btn.x + btn.width / 2 + 10, btn.y - 120, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  await expect(frame(page)).toHaveAttribute("data-follow", "0");
+  // a click on it comes back to the live view, softly
   await page.locator('[data-action="follow"]').click();
   await expect(frame(page)).toHaveAttribute("data-follow", "1");
-  await expect.poll(() => viewY(page), { timeout: 5_000 }).toBeCloseTo(live, 0);
+  await expect.poll(async () => (await viewBox(page))[1], { timeout: 5_000 }).toBeCloseTo(live[1], 0);
+  expect((await viewBox(page))[2]).toBeCloseTo(live[2], 0);
+});
+
+test("a QCM choice is still clicked; the keys move and zoom the notebook (S08j)", async ({ page }) => {
+  await open(page);
+  await page.locator('[data-action="start"]').click();
+  await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
+  await page.waitForTimeout(1600);
+  // a press that moves a little (under the drag threshold) is still a click
+  const chip = page.locator(".lesson-frame [data-choice='0']");
+  const c = (await chip.boundingBox())!;
+  await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(c.x + c.width / 2 + 2, c.y + c.height / 2 + 1);
+  await page.mouse.up();
+  await expect(page.locator(".answer-bar [role='status']")).toBeVisible();
+  await expect(frame(page)).toHaveAttribute("data-follow", "1");
+  // keys: + zooms in, arrows move, PageUp moves up
+  const v0 = await viewBox(page);
+  await page.keyboard.press("+");
+  await expect.poll(async () => (await viewBox(page))[2]).toBeLessThan(v0[2] * 0.9);
+  await expect(frame(page)).toHaveAttribute("data-follow", "0");
+  const v1 = await viewBox(page);
+  await page.keyboard.press("Shift+ArrowRight");
+  await expect.poll(async () => (await viewBox(page))[0]).toBeGreaterThan(v1[0] + 20);
+  await page.keyboard.press("-");
+  await expect.poll(async () => (await viewBox(page))[2]).toBeGreaterThan(v1[2] * 1.1);
+});
+
+test("a finger drags the notebook, two fingers pinch to zoom (S08j)", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "touch through the Chrome protocol");
+  await open(page);
+  await page.locator('[data-action="start"]').click();
+  await playUntil(page, async (p) => (await segOf(p)) >= 12);
+  await page.locator('[data-action="play"]').click();
+  await page.waitForTimeout(1600);
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", pts: [number, number][]) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+  const f = (await frame(page).boundingBox())!;
+  const cx = f.x + f.width / 2;
+  const cy = f.y + f.height / 2;
+  const live = await viewBox(page);
+  await touch("touchStart", [[cx, cy]]);
+  for (let k = 1; k <= 8; k++) await touch("touchMove", [[cx, cy + k * 25]]);
+  await page.waitForTimeout(150);
+  await touch("touchEnd", []);
+  await expect(frame(page)).toHaveAttribute("data-follow", "0");
+  expect((await viewBox(page))[1]).toBeLessThan(live[1] - 100);
+  // pinch: the fingers part, the view gets smaller (zoom in)
+  const w0 = (await viewBox(page))[2];
+  await touch("touchStart", [[cx - 40, cy], [cx + 40, cy]]);
+  for (let k = 1; k <= 8; k++) await touch("touchMove", [[cx - 40 - k * 15, cy], [cx + 40 + k * 15, cy]]);
+  await touch("touchEnd", []);
+  await expect.poll(async () => (await viewBox(page))[2]).toBeLessThan(w0 * 0.7);
 });
 
 test("a frame goes round a whole block on hover", async ({ page }) => {

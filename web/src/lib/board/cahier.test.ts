@@ -10,7 +10,7 @@ import type { Scenario } from "@/lib/scenario/types";
 
 import {
   beatLabel, cameraAt, cameraShots, cameraTargets, figureGlides, figureMoves, LEAD, LOOK_LEAD, movedBox, moveOffset, leadsInto, mixView, moveDuration, placeOf, renderRange,
-  scrollView, STEP_BACK,
+  STEP_BACK,
 } from "./camera";
 import type { Box, Cahier, Layout } from "./prepared";
 import { stateAt } from "./state";
@@ -117,9 +117,7 @@ describe("camera", () => {
     expect(mixView([0, 0, 1600, 900], [0, 1000, 1600, 900], 0.1)[1]).toBeLessThan(100); // eased
   });
 
-  it("scrolls inside the notebook and renders a band around the view", () => {
-    expect(scrollView(-50, 3000)).toEqual([0, 0, 1600, 900]);
-    expect(scrollView(9999, 3000)).toEqual([0, 2100, 1600, 900]);
+  it("renders a band around the view", () => {
     const [y0, y1] = renderRange([0, 1000, 1600, 900]);
     expect(y0).toBeLessThanOrEqual(100);
     expect(y1).toBeGreaterThanOrEqual(2800);
