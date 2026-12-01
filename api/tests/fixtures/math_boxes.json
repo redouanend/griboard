@@ -240,10 +240,22 @@
   "h": 0.977
  },
  {
+  "tex": "h",
+  "display": false,
+  "w": 0.581,
+  "h": 0.748
+ },
+ {
   "tex": "h = 5",
   "display": false,
   "w": 2.197,
   "h": 0.76
+ },
+ {
+  "tex": "t",
+  "display": false,
+  "w": 0.355,
+  "h": 0.669
  },
  {
   "tex": "v = 12 \\text{ m/s}",
