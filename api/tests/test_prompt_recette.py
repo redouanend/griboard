@@ -43,7 +43,7 @@ def test_prompt_is_up_to_date():
 def test_prompt_size_without_examples_stays_under_10500_tokens():
     # v2 (recette of S07): measured extents and layout rules added; the prompt is cached
     sizes = prompt.prompt_sizes(prompt.PROMPT_FILE.read_text(encoding="utf-8"))
-    assert sizes["tokens_without_examples"] < 10500  # v4 ~ 9 490 (S07c: 9 500 -> 10 500)
+    assert sizes["tokens_without_examples"] < 10500  # v4 ~ 9 490, v5 (cahier) ~ 9 075
     assert sizes["tokens"] > sizes["tokens_without_examples"]
 
 
@@ -60,6 +60,36 @@ def test_check_reports_a_stale_prompt(tmp_path, capsys):
 def test_render_needs_the_markers():
     with pytest.raises(ValueError, match="markers"):
         prompt.render("no markers here")
+
+
+def test_prompt_v5_is_the_cahier_prompt_with_its_two_examples():
+    text = prompt.PROMPT_FILE.read_text(encoding="utf-8")
+    assert text.startswith("# Prompt système du scénario — v5 (cahier)")
+    assert prompt.PROMPT_EXAMPLES == ("reservoir", "probas-cahier")
+    archived = prompt.REPO / "docs" / "archives" / "PROMPT_SCENARIO_v4_pages.md"
+    assert archived.read_text(encoding="utf-8").startswith("# Prompt système du scénario")
+
+
+@pytest.mark.parametrize("name", prompt.PROMPT_EXAMPLES)
+def test_v5_examples_are_cahier_lessons_valid_without_fixes(name):
+    raw = json.loads((prompt.EXAMPLES_DIR / f"{name}.json").read_text(encoding="utf-8"))
+    assert raw["header"]["layout"] == "cahier"
+    report = validate_scenario(raw)
+    assert report.ok and not report.fixes, [str(p) for p in report.errors + report.fixes]
+    # every question has a checked answer (SymPy for a number `expr`, index for a QCM)
+    questions = [s["question"] for s in raw["steps"] if s["kind"] == "question"]
+    assert questions and all("answer" in q for q in questions)
+
+
+def test_reservoir_answer_is_the_exact_rate():
+    import math
+
+    raw = json.loads((prompt.EXAMPLES_DIR / "reservoir.json").read_text(encoding="utf-8"))
+    answer = next(s["question"]["answer"] for s in raw["steps"] if s["id"] == "s6")
+    # V = pi h^3 / 12, dV/dt = Q = 0.5  ->  dh/dt = 4 Q / (pi h^2) = 0.5 / pi at h = 2
+    exact = 4 * 0.5 / (math.pi * 2**2)
+    assert abs(answer["value"] - exact) <= answer["tol"]
+    assert answer["expr"] == "Q / pi"
 
 
 def test_annexed_examples_are_valid_json_once_joined():

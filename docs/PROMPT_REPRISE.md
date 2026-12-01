@@ -1,6 +1,6 @@
-# Gabarit de reprise — v1
+# Gabarit de reprise — v2 (cahier)
 
-_Version 1 (S07). Message envoyé au modèle quand le validateur refuse un scénario (ou une étape en génération progressive). Le modèle a déjà le prompt système (`docs/PROMPT_SCENARIO.md`) et le scénario qu'il a écrit. Utilisé à la main pendant la recette (Claude lit le détail des erreurs dans `docs/recette/RAPPORT.md`), puis par le code en S08 (`validate_scenario` / `validate_step` → ce message → fusion des étapes rendues)._
+_Version 2 (S08h : mode cahier, plus de zones ; v1 en S07). Message envoyé au modèle quand le validateur refuse un scénario (ou une étape en génération progressive). Le modèle a déjà le prompt système (`docs/PROMPT_SCENARIO.md`) et le scénario qu'il a écrit. Utilisé à la main pendant la recette (Claude lit le détail des erreurs dans `docs/recette/RAPPORT.md`), puis par le code en S08 (`validate_scenario` / `validate_step` → ce message → fusion des étapes rendues)._
 
 ## Ce que le code envoie
 
@@ -24,9 +24,10 @@ calc s5.beats[0] [eq4]: 'eq4' says 6, computed 5 ((c - b) / a) -> 5 or {{(c - b)
 Corrige seulement ces étapes. Règles :
 - Rends uniquement le JSON {"steps": [...]} avec les étapes corrigées, entières, dans l'ordre du plan, même `id` et même `kind`. Pas de texte autour.
 - Ne change rien d'autre que ce qu'il faut pour corriger les erreurs : mêmes identifiants, mêmes phrases dites, mêmes éléments.
-- Suis la suggestion quand elle est donnée (déplacement chiffré, autre zone, autre côté, valeur juste ou `{{…}}`).
+- Suis la suggestion quand elle est donnée (déplacement chiffré dans la figure, autre côté, valeur juste ou `{{…}}`).
+- Le cahier range les blocs : ne donne jamais de position hors d'une figure. Un dessin qui ne tient pas : **agrandis la figure** (`w`, `h`, au plus 600 × 560, ou `"large": true` jusqu'à 1552 de large). Une formule trop large pour la colonne : **coupe-la** en deux `math` l'un sous l'autre.
 - Une superposition voulue (étiquette sur une courbe, objet posé sur un autre) se déclare dans `overlaps` ; sinon déplace le dessin.
-- Si la seule correction possible touche une autre étape (un dessin d'une étape précédente qui gêne) ou l'en-tête (zone, variable), rends aussi cette étape, ou l'en-tête entier sous la clé "header". Jamais plus de 3 étapes.
+- Si la seule correction possible touche une autre étape (un dessin d'une étape précédente qui gêne) ou l'en-tête (variable, définition), rends aussi cette étape, ou l'en-tête entier sous la clé "header". Jamais plus de 3 étapes.
 - Ne modifie pas une étape qui n'est pas dans la liste pour « améliorer » la leçon.
 ```
 

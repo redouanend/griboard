@@ -1,0 +1,502 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "Test positif : suis-je malade ?",
+  "mode": "notion",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Cent personnes",
+    "kind": "explain",
+    "dur": 35
+   },
+   {
+    "id": "s2",
+    "title": "L'arbre pondéré",
+    "kind": "explain",
+    "dur": 50
+   },
+   {
+    "id": "s3",
+    "title": "Le tableau des effectifs",
+    "kind": "explain",
+    "dur": 35
+   },
+   {
+    "id": "s4",
+    "title": "Parmi les positifs",
+    "kind": "question",
+    "dur": 40
+   },
+   {
+    "id": "s5",
+    "title": "À retenir",
+    "kind": "explain",
+    "dur": 20
+   }
+  ],
+  "consts": [
+   {
+    "name": "prev",
+    "value": 0.1
+   },
+   {
+    "name": "sens",
+    "value": 0.9
+   },
+   {
+    "name": "fp",
+    "value": 0.1
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Une maladie touche une personne sur dix. On fait passer un test à cent personnes.",
+     "do": [
+      {
+       "do": "section",
+       "title": "1. Cent personnes"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_prev",
+        "text": "Une maladie touche **1 personne sur 10** : prévalence $10\\ \\%$."
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "f_foule",
+        "w": 720,
+        "h": 380,
+        "items": [
+         {
+          "type": "icon_array",
+          "id": "foule",
+          "x": 20,
+          "y": 20,
+          "n": 100,
+          "groups": [
+           {
+            "label": "malades",
+            "count": 10
+           },
+           {
+            "label": "sains",
+            "count": 90
+           }
+          ]
+         }
+        ],
+        "large": true
+       }
+      }
+     ]
+    },
+    {
+     "say": "Voici les dix malades, en couleur, sur la première rangée.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "foule.r0"
+      },
+      {
+       "do": "mark",
+       "id": "t_prev",
+       "text": "1 personne sur 10"
+      }
+     ]
+    },
+    {
+     "say": "Le test repère neuf malades sur dix, mais il se trompe aussi sur un sain sur dix.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "l_test",
+        "items": [
+         "malade : test **positif** 9 fois sur 10",
+         "sain : test **positif** 1 fois sur 10 (faux positif)"
+        ]
+       }
+      },
+      {
+       "do": "underline",
+       "id": "l_test",
+       "text": "faux positif"
+      }
+     ]
+    },
+    {
+     "say": "Question : si ton test est positif, quelle est la chance d'être vraiment malade ?",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_q",
+        "text": "**Cherché** : si le test est positif, quelle chance d'être malade ?"
+       }
+      },
+      {
+       "do": "circle",
+       "id": "t_q",
+       "text": "positif"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "On range tout dans un arbre. Première question : malade ou sain ?",
+     "do": [
+      {
+       "do": "section",
+       "title": "2. L'arbre pondéré"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_arbre",
+        "text": "Chaque branche porte sa **probabilité** :"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "f_arbre",
+        "w": 600,
+        "h": 520,
+        "with": "t_arbre",
+        "items": []
+       }
+      },
+      {
+       "do": "draw",
+       "parts": [
+        "o",
+        "m",
+        "s"
+       ],
+       "el": {
+        "type": "tree",
+        "id": "arbre",
+        "kind": "probability",
+        "x": 40,
+        "y": 30,
+        "nodes": [
+         {
+          "id": "o"
+         },
+         {
+          "id": "m",
+          "parent": "o",
+          "label": "malade",
+          "p": "0,1"
+         },
+         {
+          "id": "s",
+          "parent": "o",
+          "label": "sain",
+          "p": "0,9"
+         },
+         {
+          "id": "mp",
+          "parent": "m",
+          "label": "positif",
+          "p": "0,9",
+          "result": "0,09"
+         },
+         {
+          "id": "mn",
+          "parent": "m",
+          "label": "négatif",
+          "p": "0,1",
+          "result": "0,01"
+         },
+         {
+          "id": "sp",
+          "parent": "s",
+          "label": "positif",
+          "p": "0,1",
+          "result": "0,09"
+         },
+         {
+          "id": "sn",
+          "parent": "s",
+          "label": "négatif",
+          "p": "0,9",
+          "result": "0,81"
+         }
+        ],
+        "in": "f_arbre"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Chez les malades, le test est positif neuf fois sur dix ; chez les sains, une fois sur dix.",
+     "do": [
+      {
+       "do": "reveal",
+       "id": "arbre",
+       "parts": [
+        "mp",
+        "mn",
+        "sp",
+        "sn"
+       ]
+      }
+     ]
+    },
+    {
+     "say": "On multiplie le long d'un chemin : malade puis positif, zéro virgule un fois zéro virgule neuf.",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "arbre.to_mp"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "chemin1",
+        "text": "$P(M \\cap +) = 0{,}1 \\times 0{,}9 = 0{,}09$",
+        "checks": [
+         {
+          "expr": "prev * sens",
+          "value": 0.09
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Et sain puis positif donne aussi zéro virgule zéro neuf : autant de faux positifs que de vrais !",
+     "do": [
+      {
+       "do": "highlight",
+       "id": "arbre.to_sp",
+       "color": "#FFB347"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "chemin2",
+        "text": "$P(S \\cap +) = 0{,}9 \\times 0{,}1 = 0{,}09$",
+        "checks": [
+         {
+          "expr": "(1 - prev) * fp",
+          "value": 0.09
+         }
+        ]
+       }
+      },
+      {
+       "do": "circle",
+       "id": "arbre.sp"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Sur cent personnes, on remplit un tableau à double entrée.",
+     "do": [
+      {
+       "do": "section",
+       "title": "3. Le tableau des effectifs"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_tab",
+        "text": "Sur **100 personnes** :"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "f_tab",
+        "w": 600,
+        "h": 316,
+        "with": "t_tab",
+        "items": []
+       }
+      },
+      {
+       "do": "draw",
+       "parts": [
+        "r0",
+        "r1"
+       ],
+       "el": {
+        "type": "table",
+        "id": "eff",
+        "in": "f_tab",
+        "kind": "grid",
+        "x": 20,
+        "y": 20,
+        "size": "m",
+        "head": [
+         "",
+         "positif",
+         "négatif"
+        ],
+        "total": true,
+        "rows": [
+         {
+          "label": "malade",
+          "cells": [
+           "9",
+           "1"
+          ]
+         },
+         {
+          "label": "sain",
+          "cells": [
+           "9",
+           "81"
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "say": "Puis les sains, et les totaux.",
+     "do": [
+      {
+       "do": "reveal",
+       "id": "eff",
+       "parts": [
+        "r2",
+        "r3"
+       ]
+      }
+     ]
+    },
+    {
+     "say": "Regarde la colonne des positifs : dix-huit personnes en tout.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "eff.r3c1"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "À toi : parmi les dix-huit positifs, combien sont vraiment malades ?"
+    }
+   ],
+   "question": {
+    "ask": "Parmi les personnes testées positives, quelle part est vraiment malade ?",
+    "choices": [
+     "9 sur 18, soit 50 %",
+     "90 %",
+     "10 %",
+     "9 %"
+    ],
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "hints": [
+     "Ne garde que la colonne « positif » du tableau."
+    ],
+    "solution": [
+     {
+      "say": "Neuf malades sur dix-huit positifs : une chance sur deux seulement.",
+      "do": [
+       {
+        "do": "circle",
+        "id": "eff.r1c1",
+        "color": "#008343"
+       },
+       {
+        "do": "draw",
+        "el": {
+         "type": "math",
+         "id": "conclu",
+         "tex": "P(M \\mid +) = \\dfrac{9}{18} = 50\\ \\%",
+         "color": "#008343",
+         "role": "result",
+         "checks": [
+          {
+           "expr": "prev * sens / (prev * sens + (1 - prev) * fp)",
+           "value": 0.5
+          }
+         ]
+        }
+       },
+       {
+        "do": "box",
+        "id": "conclu"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "À retenir : quand la maladie est rare, un test positif ne suffit pas, il faut souvent un deuxième test.",
+     "do": [
+      {
+       "do": "section",
+       "title": "4. À retenir"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_ret",
+        "text": "Maladie **rare** : un test positif sur deux est un **faux positif**. On confirme par un 2e test."
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_ret",
+       "text": "un test positif sur deux est un faux positif"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
