@@ -225,3 +225,34 @@ async def test_timeout_is_retried_once_then_raises() -> None:
     with pytest.raises(ProviderTimeoutError):
         await limited(SlowLLM(), llm_first_chunk_timeout_s=0.01).complete(REQUEST)
     assert SlowLLM.calls == 2
+
+
+async def test_anthropic_complete_passes_an_explicit_timeout() -> None:
+    """S08l measure: the SDK refuses a non-streaming call with a large max_tokens
+    unless a timeout is given; complete() must always pass one."""
+    pytest.importorskip("anthropic")
+    from types import SimpleNamespace
+
+    from app.providers import anthropic_llm
+
+    seen: dict = {}
+
+    class FakeMessages:
+        async def create(self, **kwargs):
+            seen.update(kwargs)
+            return SimpleNamespace(
+                content=[SimpleNamespace(type="text", text="{}")],
+                model="claude-haiku-5-5",
+                usage=SimpleNamespace(
+                    input_tokens=1,
+                    output_tokens=1,
+                    cache_read_input_tokens=0,
+                    cache_creation_input_tokens=0,
+                ),
+                stop_reason="end_turn",
+            )
+
+    llm = anthropic_llm.AnthropicLLM("test-key")
+    llm.client = SimpleNamespace(messages=FakeMessages())
+    await llm.complete(REQUEST)
+    assert seen["timeout"] == anthropic_llm.NONSTREAMING_TIMEOUT_S

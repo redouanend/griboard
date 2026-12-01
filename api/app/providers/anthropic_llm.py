@@ -25,6 +25,8 @@ from app.providers.llm import LLMRequest, LLMResponse, StreamItem
 from app.providers.registry import Usage
 
 DEFAULT_MODEL = "claude-haiku-5-5"
+# Per-request HTTP timeout of non-streaming calls (seconds); see AnthropicLLM.complete.
+NONSTREAMING_TIMEOUT_S = 600.0
 
 
 def _retry_after(exc: anthropic.APIStatusError) -> float | None:
@@ -110,7 +112,11 @@ class AnthropicLLM:
     async def complete(self, request: LLMRequest) -> LLMResponse:
         start = time.monotonic()
         try:
-            message = await self.client.messages.create(**self.params(request))
+            # An explicit timeout skips the SDK guard that refuses non-streaming calls
+            # whose max_tokens could exceed 10 minutes; the limiter enforces its own timeout.
+            message = await self.client.messages.create(
+                **self.params(request), timeout=NONSTREAMING_TIMEOUT_S
+            )
         except anthropic.AnthropicError as exc:
             raise translate(exc) from exc
         self._check(message)
