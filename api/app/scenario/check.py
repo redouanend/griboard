@@ -385,6 +385,14 @@ def _element(ctx: _Ctx, path: str, el) -> None:
     fig = _in(ctx, path, el)
     if el.type in TEXT_TYPES:
         _place(ctx, f"{path}.at", el.at, fig)
+        if getattr(el, "aside", False):
+            if not ctx.cahier:
+                ctx.err(f"{path}.aside", '`aside` needs header.layout "cahier"')
+            elif el.at is not None or fig is not None:
+                ctx.err(
+                    f"{path}.aside",
+                    "an aside block is laid out by the code: leave out `at` and `in`",
+                )
         if isinstance(el, Text):
             _text_placeholders(ctx, f"{path}.text", el.text)
             ctx.texts[el.id] = [el.text]

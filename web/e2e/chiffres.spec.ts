@@ -27,7 +27,7 @@ test("the digit 1 has its own glyph, wider than the letter l, in each font", asy
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
     svg.setAttribute("viewBox", "0 0 1200 420");
-    svg.setAttribute("style", "position:fixed;inset:0;width:1200px;height:420px;background:#FAFAF7;z-index:99");
+    svg.setAttribute("style", "position:fixed;inset:0;width:1200px;height:420px;background:#FBF8F1;z-index:99");
     svg.id = "chiffres";
     families.forEach((f, i) => {
       const t = document.createElementNS(ns, "text");

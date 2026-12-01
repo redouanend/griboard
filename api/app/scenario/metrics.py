@@ -63,7 +63,7 @@ def _bold_face(font: TTFont) -> tuple[TTFont, float]:
     return instantiateVariableFont(font, {"wght": weight}, updateFontNames=False), 1.0
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=4)  # _fonts() and _fonts(False) are two keys: room for both and the bold
 def _fonts(bold: bool = False) -> _Fonts:
     widths: dict[int, float] = {}
     line = 0.0
@@ -86,7 +86,7 @@ def _fonts(bold: bool = False) -> _Fonts:
         line = max(line, (hhea.ascent - hhea.descent) / upem * scale)
         font.close()
     if bold:
-        line = _fonts().line  # same line height as the regular text
+        line = _fonts(False).line  # same line height as the regular text
     return _Fonts(widths, line)
 
 

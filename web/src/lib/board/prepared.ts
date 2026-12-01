@@ -28,6 +28,7 @@ interface Placed extends Base {
   center?: boolean; // laid out by an engine (table cell, tree node...)
   tilt?: [number, number]; // title: rotation and slant (degrees) about the box center
   bold?: boolean; // S08g: the whole text in bold (a section title, `"bold": true`)
+  aside?: Box; // S08i: an aside block, the card around it in the right-hand column
 }
 
 export interface TextLayout extends Placed {

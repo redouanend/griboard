@@ -28,6 +28,7 @@ from .content import content
 from .follow import Concern, beat_labels
 from .layout import (
     ANCHOR_MAX_W,
+    ASIDE_TEXT_W,
     BOARD,
     CAHIER_W,
     FIGURE_MAX_H,
@@ -210,6 +211,7 @@ class _Pass:
         self.fig_of: dict[str, str] = {}  # element id -> its figure
         self.flow_ids: set[str] = set()  # blocks laid out by the code (texts, sections)
         self.notes: dict[str, Rect] = {}  # sticky note -> its sheet in the figures column
+        self.aside_cards: dict[str, Rect] = {}  # aside text or list -> its card (S08i)
         self.height = BOARD.h  # notebook height
         # figure -> [(beat index, new box, scale)] (S08f: glides; S08f2: rows)
         self.glides: dict[str, list[tuple[int, Rect, float]]] = {}
@@ -342,6 +344,8 @@ class _Pass:
         """Width a text-like element is wrapped in (padding included)."""
         at = d.el.at
         if at is None:
+            if getattr(d.el, "aside", False):
+                return ASIDE_TEXT_W
             return FULL_COL[1] if d.id in self.tl.sections else TEXT_COL[1]
         if isinstance(at, Anchor):
             return ANCHOR_MAX_W
@@ -585,16 +589,24 @@ class _Pass:
         if d.id in self.tl.sections:
             box = self.boxes[d.id] = flow.section(self._size(d, FULL_COL[1]))
             return "section", box
-        box = self.boxes[d.id] = flow.text(self._size(d, TEXT_COL[1]))
-        if box.w > TEXT_COL[1] + 0.5:
+        aside = getattr(el, "aside", False)
+        col_w = ASIDE_TEXT_W if aside else TEXT_COL[1]
+        size = self._size(d, col_w)
+        if aside:
+            box, owner = flow.aside(size, d.id)
+            self.boxes[d.id] = box
+            self.aside_cards[owner] = flow.placed[owner]
+        else:
+            box = self.boxes[d.id] = flow.text(size)
+        if box.w > col_w + 0.5:
             self.report(
                 Problem(
                     "column",
                     self.step_id(d.step),
                     d.beat,
                     (d.id,),
-                    f"{d.id!r} is {box.w - TEXT_COL[1]:.0f} px too wide for the text column"
-                    f" ({TEXT_COL[1]:g} px)",
+                    f"{d.id!r} is {box.w - col_w:.0f} px too wide for the"
+                    f" {'aside card' if aside else 'text column'} ({col_w:g} px)",
                     f"shorten `{d.id}`, split it into two blocks, or write it smaller",
                 ),
                 d.step,

@@ -22,6 +22,8 @@ import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 
+from .handmath import char_box
+
 TEX_MARGIN = 1.1  # estimates are widened by 10 % (width and height)
 _TOKEN = r"\\[A-Za-z]+|\\.|[{}^_&]|\s+|."
 
@@ -72,7 +74,7 @@ _ORD = {
     "varnothing": (0.9, 0.716, 0.016), "forall": (0.552, 0.706, 0), "exists": (0.577, 0.69, 0),
     "angle": (0.692, 0.547, 0), "triangle": (0.6, 0.75, 0.2), "circ": (0.3, 0.37, 0),
     "prime": (0.375, 0.463, 0), "ldots": (0.738, 0.127, 0.012), "cdots": (0.738, 0.349, 0),
-    "dots": (0.738, 0.127, 0.012), "vdots": (0.6, 0.75, 0.2), "ddots": (0.6, 0.75, 0.2),
+    "dots": (0.738, 0.127, 0.012), "vdots": (0.6, 0.85, 0.25), "ddots": (0.6, 0.85, 0.25),
     "neg": (0.5, 0.361, 0), "%": (0.826, 0.711, 0.031), "$": (0.531, 0.824, 0.155),
     "&": (0.729, 0.701, 0.012), "#": (0.518, 0.669, 0), "_": (0.52, -0.063, 0.142),
     "{": (0.322, 0.736, 0.236), "}": (0.322, 0.736, 0.236), "lbrace": (0.322, 0.736, 0.236),
@@ -412,6 +414,16 @@ class _Row:
 
 
 def _char_metrics(ch: str, roman: bool) -> tuple[float, float, float]:
+    """(width, height, depth) of a character, the widest of MathJax-Fira and the handwriting
+    fonts (S08i: formulas are written in the student's handwriting font, em)."""
+    w, h, d = _fira_metrics(ch, roman)
+    hand = char_box("−" if ch == "-" else ch)
+    if hand is None:
+        return w, h, d
+    return max(w, hand[0]), max(h, hand[1]), max(d, hand[2])
+
+
+def _fira_metrics(ch: str, roman: bool) -> tuple[float, float, float]:
     """(width, height, depth) of a character in MathJax-Fira (em)."""
     if ch.isdigit():
         return 0.56, 0.701, 0.022

@@ -140,6 +140,9 @@ class Text(_Written):
     at: Place | None = None  # none: next block of the text column (cahier)
     size: Size = "m"
     bold: bool = False
+    # cahier (S08i): in the right-hand column, like a sticky note, top-aligned with the text
+    # being written ("Au programme", a reminder); asides written in a row share one card
+    aside: bool = False
 
 
 class Math(_Written):
@@ -160,6 +163,9 @@ class ListEl(_Written):
     ordered: bool = False
     size: Size = "m"
     bold: bool = False
+    # cahier (S08i): in the right-hand column; an aside list whose items match the sections
+    # (same rank) shows the item in progress highlighted and ticks the finished ones
+    aside: bool = False
 
 
 # --- Drawings (free coordinates) -----------------------------------------------------

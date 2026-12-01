@@ -19,6 +19,26 @@ export interface ElState {
   erase: number; // 0..1: fading out (1: gone)
   hl: { color: string | null; p: number } | null;
   strike: number; // 0..1: struck through so far (cahier)
+  aside?: AsideProgress; // an aside list (S08i): where the lesson is in its items
+}
+
+/** Progress of an aside list whose items match the sections, same rank (S08i): `current` is
+ * the item of the section in progress (highlighted), items before it are ticked, the last
+ * tick traced as the title of the next section is written (`p`); at the end of the lesson,
+ * the item in progress is ticked too. */
+export interface AsideProgress {
+  current: number; // index of the section in progress (-1: none yet)
+  p: number; // 0..1: title of that section written so far
+  ended: boolean;
+}
+
+/** Items of an aside list ticked (and the progress of the last tick) and the item in progress. */
+export function asideMarks(a: AsideProgress, items: number): { ticks: number[]; current: number | null } {
+  const ticks: number[] = [];
+  const done = a.ended ? a.current + 1 : a.current;
+  for (let k = 0; k < Math.min(done, items); k++) ticks.push(a.ended || k < done - 1 ? 1 : a.p);
+  const current = !a.ended && a.current >= 0 && a.current < items ? a.current : null;
+  return { ticks, current };
 }
 
 /** A felt-pen mark (S08g): traced while its sentence is said, it stays until its target goes. */
@@ -113,6 +133,8 @@ export function stateAt(
   let order = 0;
   let lastStep = -1;
   const sections = new Map<string, number>(); // step id -> sections written so far
+  let section = -1; // index of the section in progress (S08i: aside lists)
+  let sectionP = 1;
   const marks = new Map<string, MarkState>();
   for (let i = 0; i <= pos.seg && i < lesson.length; i++) {
     const seg = lesson[i];
@@ -169,6 +191,8 @@ export function stateAt(
           const stepId = scenario.steps[seg.step].id;
           const k = sections.get(stepId) ?? 0;
           sections.set(stepId, k + 1);
+          section++;
+          sectionP = p;
           const id = `section:${stepId}:${k}`;
           els.set(id, {
             id,
@@ -224,6 +248,9 @@ export function stateAt(
     }
   }
   if (ended) endStep(els);
+  for (const e of els.values()) {
+    if ((e.el as { aside?: boolean }).aside && (e.el as Element).type === "list") e.aside = { current: section, p: sectionP, ended };
+  }
   const seg = lesson[pos.seg];
   return {
     board: Math.max(0, board),

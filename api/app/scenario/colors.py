@@ -18,7 +18,7 @@ The model picks colors freely (one color per element, never two). The code check
 import math
 from dataclasses import dataclass
 
-LIGHT_BOARD = "#FAFAF7"  # off-white (identity: bright whiteboard)
+LIGHT_BOARD = "#FBF8F1"  # warm cream paper (S08i; was #FAFAF7)
 DARK_BOARD = "#1E232A"  # anthracite, slightly blue
 TEXT_MIN = 4.5
 STROKE_MIN = 3.0
