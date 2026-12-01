@@ -58,6 +58,11 @@ Notées dans `fixes` (journal), jamais renvoyées au modèle :
 - **JSON presque valide** (virgule manquante entre deux valeurs, virgule avant `}` ou `]`, accolades ou crochets fermants manquants) : réparé par `app/generation/repair.py` (écrit à la main, sans `eval`) s'il donne un JSON lisible du premier coup ; sinon reprise normale ;
 - `circle` / `underline` / `mark` avec `text` sur une formule `math` : `text` retiré, toute la formule est mise en valeur ;
 - figures : voir `SCENARIO.md` (origine déplacée, étiquettes).
+- (S08p) **texte en trop après l'objet JSON** (« Extra data ») : le premier objet complet est gardé ;
+- (S08p) `overlaps` écrit dans un temps ou sur un élément dessiné : remonté à l'étape ;
+- (S08p) `id` avec des majuscules ou un `__` (`appuiA`, `f_E`) : écrit en minuscules, `__` → `_`, et les références de l'étape suivent (une référence en majuscules est mise en minuscules, aussi dans une étape suivante) ; les textes ne sont jamais touchés ;
+- (S08p) morceau de texte d'une mise en valeur (`text`) introuvable tel quel : cherché en ignorant les espaces, les guillemets typographiques et les `**`, puis remplacé par le morceau exact du texte ;
+- (S08p) **toute erreur d'appel** (délai dépassé, réseau, réponse vide) est journalisée avec son message (`error_messages`, « provider: … »), le début dit combien de caractères étaient arrivés.
 
 `max_tokens` par appel : 8 000 pour une étape (reprises et escalade comprises), 12 000 pour l'en-tête + l'étape 1. Escalade par défaut : `sonnet-bas` (Sonnet, effort bas).
 

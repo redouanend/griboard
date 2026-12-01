@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 01/12/2026, **S08o faite** (derniers réglages de Haiku au fil : escalade `sonnet-bas` et `max_tokens` par appel, trois corrections automatiques de format, plan minimal et étapes d'au moins 3 temps). Prochaine étape : **mesure de contrôle par Redouane** (commandes dans « Prochaine session »)._
+_Dernière mise à jour : 02/12/2026, **S08p faite** (petites corrections après la mesure de contrôle : quatre corrections automatiques, erreurs d'appel journalisées, énoncé 2 remplacé, courbes et circuits dans le prompt). Prochaine session : **S09** (photo / PDF → énoncé). Nouvelle mesure au fil : avec la voix, en S11._
 
 
 
@@ -257,6 +257,22 @@ _Dernière mise à jour : 01/12/2026, **S08o faite** (derniers réglages de Haik
   - Docs : `PROMPT_SUITE.md` (reprise de l'en-tête, étape trop courte, corrections), `SCENARIO.md` (origine déplacée), `LECTEUR.md`.
   - Tests : **692 pytest** (`tests/test_s08o.py` 35, avec les vrais messages du journal), **255 Vitest**, Playwright `lecon-cahier` 15/15, `zones` 1/1, nouveau `origine` 1/1 (échoue sans le changement du lecteur ; capture `web/e2e/captures/origine/repere-decale.png`).
 
+- **S08p (02/12/2026) — Petites corrections après la mesure de contrôle** (`comparaison-v5-fil3` : 15/18 valides, ≈ 0,015 $ par leçon sans escalade, 0,04 $ en moyenne) :
+  - **Corrections automatiques** (dans `fixes`, jamais renvoyées au modèle ; détail dans `docs/PROMPT_SUITE.md`) :
+    1. JSON suivi de texte en trop (« Extra data », 3 fois) : le premier objet complet est gardé (`extract._first_object`, dans `extract_json_fixed`) ;
+    2. `overlaps` écrit dans un temps (4 fois) ou sur un élément dessiné (`el{scene}`) : remonté à l'étape (nouveau `app/scenario/slips.py`, appliqué au brut par `check.validate_step` / `validate_scenario`) ; une paire d'`id` seule devient `{"ids", "why"}` ;
+    3. `id` avec des majuscules ou `__` (`appuiA` d'un `use` → `appuiA__1`, `f_mA`, `f_E`) : minuscules, `__` → `_` ; les références de l'étape suivent (champs `id`, `ids`, `near`, `on`, `in`, `from`, `to`, `a`, `b`, `links`, `parent`, `pieces`, `with`), une référence en majuscules d'une étape suivante est aussi mise en minuscules ; les textes ne sont jamais touchés ;
+    4. morceau de texte d'une mise en valeur introuvable tel quel : comparaison sans espaces, guillemets typographiques (’ “ ” « ») ni `**` (`marks.loose_piece`), puis remplacé par le morceau exact du texte (le lecteur n'a rien de nouveau).
+  - **Erreurs d'appel journalisées** : `CallRecord` remplit `error_messages` (« provider: … ») pour tout appel en `erreur` des quatre générateurs ; le début au fil en échec est noté `erreur` (avec « empty answer » si la réponse est vide) et dit combien de caractères étaient arrivés ; une étape vide → « unreadable: empty answer ».
+  - **Cause de l'échec de 08** : le flux s'est arrêté **après avoir commencé** (« wait for next chunk exceeded 60.0s », dans `escalation_reason` mais pas dans les messages) ; une fois des données reçues, le limiteur ne retente pas et le début n'a ni reprise ni escalade → leçon en échec. Rejoué en simulé (`StallingLLM`, `tests/test_s08p.py`).
+  - **Prompt § 6** (deux lignes) : une grandeur qui évolue dans le temps a sa courbe ; un circuit, un montage, un appareil se dessine avec ses symboles, jamais une boîte de texte. ≈ **9 950 jetons** sans exemples.
+  - **Énoncé 2** (`docs/recette/ENONCES.md`) : cuve cylindrique couchée (rayon 1 m, longueur 5 m, 0,2 m³/min ; ≈ 0,023 m/min à h = 0,5 m, 0,02 m/min à mi-hauteur), au lieu du réservoir conique de l'exemple `reservoir`.
+  - Tests : **708 pytest** (`tests/test_s08p.py` 15, tirés des vrais messages), exemples et scénarios de recette toujours valides ; Vitest et Playwright non relancés (aucun fichier `web/` touché).
+
+## Reste de S08p
+- **Début au fil coupé en cours de flux** (cas 08) : rien ne le rattrape. Proposition : une nouvelle tentative du début (appel complet, ou escalade) quand le flux s'arrête avant l'en-tête. À décider.
+- Restent non corrigés (pas dans les décisions) : morceau de texte écrit avec une autre casse (« Équilibrer »), avec une formule autrement écrite (« tend vers $E = 5$ V ») ou qui est l'`id` lui-même (`r_val`) ; `id` d'un moteur avec `_` (`f_E` comme `table`) ; 02 et 14 (reprises puis escalades sans succès).
+
 ## Reste de S08o
 - La mesure de contrôle (appels payants, ≈ 0,3 à 0,6 $) : commandes dans « Prochaine session ».
 - `test_duo.py::test_etapes_shows_the_first_step_sooner_than_bloc` échoue sur cette machine, déjà sur `main` (chronométrage simulé) : à regarder si la CI le montre.
@@ -403,13 +419,8 @@ _Dernière mise à jour : 01/12/2026, **S08o faite** (derniers réglages de Haik
 - `test_duo.py::test_etapes_shows_the_first_step_sooner_than_bloc` (chronométrage simulé) échoue par moments sur la machine de dev, aussi sur `main` (intermittent) ; à rendre plus tolérant si la CI le voit.
 
 ## Prochaine session
-- **Mesure de contrôle par Redouane** (≈ 0,3 à 0,6 $ : Haiku au fil sur les 18 énoncés, escalade `sonnet-bas`), en PowerShell depuis la racine du dépôt (aucune API sur le port 8000 avant les captures) :
-  1. `git fetch` ; `git switch -c comparaison-v5-fil3 origin/main` (après la fusion de S08o)
-  2. `cd api` ; `uv run python -m app.scenario.cli comparer --fil --modeles haiku --budget 0.6 --sortie ..\docs\recette\comparaison-v5-fil3` ; `cd ..`
-  3. `.\scripts\recette.ps1 -Dossier docs\recette\comparaison-v5-fil3\haiku-fil-sans-format`
-  4. `Compress-Archive -Path web\e2e\captures\haiku-fil-sans-format -DestinationPath captures-v5-fil3.zip -Force`
-  5. `git add docs/recette/comparaison-v5-fil3` ; `git commit -m "Mesure de contrôle v5 au fil : Haiku après S08o"` ; `git push -u origin comparaison-v5-fil3`
-- Puis, dans le chat : validité, coût par leçon (escalades), attentes, durée voix (plans de 7 étapes ?), « Erreurs les plus fréquentes » restantes, corrections notées (`fixes`) ; captures (figures à origine déplacée).
+- **S09 — Photo / PDF → énoncé** (vision ; cadrage par Haiku) : voir `docs/PLAN.md`.
+- La mesure au fil sera refaite avec la voix (S11), sur l'énoncé 2 nouveau.
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13) ; `cahier.blocks` et `data-block-bar` attendent les actions sur un élément (S13).
 
 ## Reste (voir `docs/PLAN.md`)
@@ -420,6 +431,7 @@ _Dernière mise à jour : 01/12/2026, **S08o faite** (derniers réglages de Haik
 - Le validateur place un texte ancré avec les valeurs « statiques » (départ + `set`) ; le lecteur le déplace ensuite avec son ancre. Si un texte est dessiné pendant qu'une variable bouge, sa boîte prévue part de ces valeurs statiques (pas de cas dans les exemples).
 
 ## À décider
+- **S08p** : rattraper un début au fil coupé en cours de flux (cas 08 : nouvelle tentative ou escalade du début) ; corriger aussi la casse d'un morceau de texte (« Équilibrer » / « équilibrer ») ?
 - **S08m** : rappel de longueur (3 à 6 temps, 15 à 25 mots, étapes de moins de 3 temps citées) ; dézoom au plus 0,85 ; la liste blanche des corrections automatiques de format, d'après la mini-mesure.
 - **S08n, à juger sur `docs/recette/trois-zones/`** : largeurs des zones (calculs 624, figures 560, marge 320, 24 entre elles) et taille des blocs (+10 % : m 35 px) ; rangée d'évolution à côté du texte (figures + marge) plutôt que sous lui.
 - **S08l** : facteur minimal de réduction d'une figure (0,7) ; attente avant la carte d'arrêt (45 s) ; rythme de voix supposé pour la durée estimée (2,7 mots/s, 3 s au moins par temps) ; Caveat des formules × 1,15 et graisse 560, symboles de secours × 0,9 (planche avant / après).

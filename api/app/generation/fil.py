@@ -314,7 +314,8 @@ class FilGenerator:
                     try:
                         raw, plan, repaired = self._parse(text, spec.forced)
                     except (ExtractError, ValueError) as err:
-                        last_errors = [Problem("schema", expect, "", (), f"unreadable: {err}")]
+                        why = err if text.strip() else "empty answer"  # S08p
+                        last_errors = [Problem("schema", expect, "", (), f"unreadable: {why}")]
                         await self._log(
                             session, spec, name, expect, response, "illisible", last_errors
                         )
@@ -375,7 +376,8 @@ class FilGenerator:
                         for part in splitter.feed(item):
                             await parts.put(part)
             except ProviderError as err:
-                await parts.put(("error", err))
+                # S08p: how far the stream went, to tell a slow start from a stall
+                await parts.put(("error", f"{err}; {len(splitter.text)} characters received"))
             finally:
                 await parts.put(("done", None))
 
@@ -450,7 +452,14 @@ class FilGenerator:
                 yield {"type": "end", "status": "echec", "lesson": session.id, "reason": reason}
                 return
         if session.header is None:
-            await self._log(session, self.spec, "debut", "", final, "invalide", reason=reason)
+            # S08p: every failed start keeps its message (timeout, network, empty answer)
+            failed = final is None or not final.text.strip()
+            why = reason or ("empty answer" if failed else "no header in the answer")
+            problem = Problem("provider" if failed else "schema", "", "", (), why[:300])
+            outcome = "erreur" if failed else "invalide"
+            await self._log(
+                session, self.spec, "debut", "", final, outcome, [problem], reason=reason
+            )
             yield {
                 "type": "end",
                 "status": "echec",

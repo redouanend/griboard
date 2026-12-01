@@ -41,10 +41,27 @@ def extract_json_fixed(text: str) -> tuple[dict[str, Any], list[str]]:
     except ExtractError as err:
         stripped = re.sub(_FENCE, "", text.strip())
         start = stripped.find("{")
+        first = _first_object(stripped, start)
+        if first is not None:  # S08p: text after a complete object ("Extra data")
+            return first, ["extra data after the JSON object left out"]
         repaired = repair_json(stripped[start:]) if start >= 0 else None
         if repaired is None or not isinstance(repaired[0], dict):
             raise err from None
         return repaired
+
+
+def _first_object(text: str, start: int) -> dict[str, Any] | None:
+    """The first complete JSON object of `text` from `start`, when something follows it
+    (S08p: the model wrote a second object or a stray bracket after the answer)."""
+    if start < 0:
+        return None
+    try:
+        value, end = json.JSONDecoder().raw_decode(text, start)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(value, dict) or not text[end:].strip():
+        return None
+    return value
 
 
 class StreamSplitter:
