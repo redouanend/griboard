@@ -5,7 +5,7 @@ Même jeu pour la recette à la main sur claude.ai (S07) et pour la comparaison 
 | # | Domaine | Niveau | Mode | Énoncé | Ce que le tableau doit montrer |
 |---|---|---|---|---|---|
 | 1 | Maths | simple | Mon exercice | Résoudre 3x + 5 = 20. | étapes d'isolement de x, une question de vérification |
-| 2 | Maths | complexe | Mon exercice | Un réservoir conique (hauteur 10 ft, rayon 4 ft) se remplit à 2 ft³/min. À quelle vitesse monte l'eau quand h = 5 ft ? | le cône qui se remplit, la courbe h(t) liée, le ralentissement |
+| 2 | Maths | complexe | Mon exercice | Un réservoir conique, pointe en bas (hauteur 4 m, rayon 2 m), se remplit à 0,5 m³/min. À quelle vitesse monte l'eau quand h = 2 m ? (réponse : 0,5/π ≈ 0,16 m/min) | le cône qui se remplit, la courbe h(t) liée, le ralentissement |
 | 3 | Génie civil | simple | Mon exercice | Poutre de 6 m sur deux appuis, charge de 30 kN à 2 m de l'appui gauche : réactions d'appui ? | poutre, flèches de forces, équilibre des moments |
 | 4 | Génie civil | complexe | Mon exercice | Un camion de 100 kN traverse un pont de 20 m sur deux appuis : moment fléchissant sous le camion selon sa position, et valeur maximale ? | camion qui avance, R1/R2 qui changent, diagramme M(x) qui se construit |
 | 5 | Physique | simple | Mon exercice | Une bille tombe de 20 m sans frottement : durée de chute et vitesse à l'arrivée ? | chute animée, graphes z(t) et v(t) |
