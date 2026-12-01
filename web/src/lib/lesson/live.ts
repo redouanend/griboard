@@ -95,12 +95,14 @@ export interface LiveRequest {
   mode: "exercise" | "notion" | "exam";
   level: string;
   stops: "guide" | "explique";
+  deroule: "interactif" | "expose"; // S08k2: lesson « au fil », stops and questions or not
 }
 
 /** The query of `/lecon/nouvelle` for a request (the form, S08j). */
 export function liveQuery(req: LiveRequest): string {
   const q = new URLSearchParams({ enonce: req.statement.trim(), mode: req.mode, niveau: req.level.trim() || "lycée" });
   if (req.mode === "exercise") q.set("arrets", req.stops);
+  if (req.deroule === "expose") q.set("deroule", "expose");
   return q.toString();
 }
 
@@ -116,6 +118,7 @@ export function liveRequest(params: URLSearchParams): LiveRequest | null {
     mode: (MODES as readonly string[]).includes(mode) ? (mode as LiveRequest["mode"]) : "exercise",
     level: (params.get("niveau") ?? "lycée").slice(0, 40) || "lycée",
     stops: params.get("arrets") === "guide" ? "guide" : "explique",
+    deroule: params.get("deroule") === "expose" ? "expose" : "interactif",
   };
 }
 

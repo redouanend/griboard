@@ -21,6 +21,7 @@ import { keyAction, panKey } from "./keys";
 import { usePanGestures } from "./pan";
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from "./settings";
 import { clearResume, loadResume, planStates, saveResume, type Delay, type Saved } from "./cahier";
+import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
 import { Subtitle } from "./Subtitle";
 
@@ -34,7 +35,22 @@ export interface LessonScreenProps {
    * `done` once the last one is there (the lesson then ends after it). S08j: `stopped`, the
    * lesson stopped before its end: a card offers « Réessayer la suite » / « Terminer la leçon »
    * when the student reaches the missing part. */
-  live?: { done: boolean; stopped?: boolean; onRetry?: () => void; onFinish?: () => void };
+  live?: LiveHooks;
+}
+
+/** S08k2, lesson « au fil »: what the player tells the loader (which asks the API). */
+export interface LiveHooks {
+  done: boolean;
+  stopped?: boolean;
+  onRetry?: () => void;
+  onFinish?: () => void;
+  playable?: number; // steps the player may play (the next ones are being written or prepared)
+  mode?: FilMode; // Interactif / Exposé, changeable in the top bar
+  onMode?: (mode: FilMode) => void;
+  onStepStart?: (stepId: string) => void; // a step starts playing: the next one is asked
+  onEvent?: (ev: FilEvent) => void; // an answer, a hint, « Je ne sais pas »
+  onDecide?: (stepId: string, shown: boolean) => void; // the question is over (solution or not)
+  onAsk?: (text: string) => void; // « J'ai une question »: a mini-step
 }
 
 interface LogEntry {
@@ -98,7 +114,17 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
   // one waits; or simulated by ?retard=temps:N:ms (tests): beats from N on come later
   const [lateCame, setLateCame] = useState(false);
   const liveDone = live?.done ?? true;
-  const liveReady = useMemo(() => (liveDone ? undefined : buildLesson(scenario, READING_CPS).length), [liveDone, scenario]);
+  const playableSteps = live?.playable;
+  const isLive = !!live;
+  const liveReady = useMemo(() => {
+    if (!isLive) return undefined;
+    const all = buildLesson(scenario, READING_CPS);
+    const cut = playableSteps ?? scenario.steps.length;
+    if (liveDone && cut >= scenario.steps.length) return undefined;
+    // S08k2: not past a step whose next one is being written again or prepared
+    const i = all.findIndex((sg) => sg.step >= cut);
+    return i < 0 ? all.length : i;
+  }, [isLive, liveDone, scenario, playableSteps]);
   const ready = liveReady ?? (delay?.kind === "temps" && !lateCame ? delay.from : undefined);
   const p = usePlayer(scenario, { stepMode: settings.stepMode, onPerf: showFps ? setPerf : undefined, controlRef: control, ready });
   const { seg, pos, state, status, lesson, setSpeed, setPlaying } = p;
@@ -109,6 +135,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
     (window as unknown as { __cahier?: unknown }).__cahier = {
       full: (on: boolean) => setFullNotebook(on), // tests: the whole notebook, full height
       camera: () => prepared.layout?.cahier?.camera ?? [], // tests: views, blocks and figures
+      blocks: () => prepared.layout?.cahier?.blocks ?? [], // tests: where each block was laid out
     };
     (window as unknown as { __player?: unknown }).__player = {
       speed: (v: number) => setSpeed(v), // tests only
@@ -261,13 +288,48 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
     return () => ro.disconnect();
   }, [barEl]);
 
+  // S08k2, lesson « au fil »: each step that starts playing asks for the next one; what the
+  // student does goes with the next calls; « J'ai une question » asks for a mini-step
+  const hooks = useRef(live);
+  useEffect(() => {
+    hooks.current = live;
+  });
+  const [asking, setAsking] = useState(false);
+  useEffect(() => {
+    if (started && seg.stepId) hooks.current?.onStepStart?.(seg.stepId);
+  }, [started, seg.stepId]);
+  const chosen = p.choices[seg.stepId];
+  useEffect(() => {
+    if (!chosen) return;
+    const q = scenario.steps.find((s) => s.id === seg.stepId)?.question;
+    const text = q?.choices?.[chosen.index] ?? String(chosen.index);
+    hooks.current?.onEvent?.({ step: seg.stepId, kind: "reponse", text, correct: chosen.correct });
+  }, [chosen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const canAsk = !!live?.onAsk;
+  const ask = () => {
+    p.setPlaying(false);
+    setAsking(true);
+    setBarOpen(true);
+  };
+
   const send = () => {
     const text = draft.trim();
     if (!text) return;
     setDraft("");
-    if (question) {
+    if (asking && live?.onAsk) {
+      setAsking(false);
+      setBarOpen(false);
+      live.onAsk(text);
+      setLog((l) => [
+        ...l,
+        { seg: pos.seg, who: "eleve", text },
+        { seg: pos.seg, who: "tuteur", text: "Bonne question : je te réponds au tableau juste après cette étape." },
+      ]);
+      if (!question) p.setPlaying(true);
+    } else if (question) {
       setAnswered((a) => ({ ...a, [step.id]: text }));
       setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
+      live?.onEvent?.({ step: step.id, kind: "reponse", text, correct: null }); // judged in S12
     } else {
       setLog((l) => [
         ...l,
@@ -282,17 +344,21 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
     if (k >= question.hints.length) return;
     setHints((h) => ({ ...h, [step.id]: k + 1 }));
     setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: `Indice : ${question.hints[k]}` }]);
+    live?.onEvent?.({ step: step.id, kind: "indice" });
   };
   const decide = (withSolution: boolean) => {
     setBarOpen(false);
-    p.decide(step.id, withSolution);
+    setAsking(false);
+    p.decide(step.id, withSolution, !!live?.onDecide);
     p.setPlaying(true);
+    live?.onDecide?.(step.id, withSolution);
   };
   /** "Je ne sais pas" (QCM): the first hint, then the solution; never counted as a mistake. */
   const dontKnow = () => {
     if (!question) return;
     const k = hints[step.id] ?? 0;
     setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: "Je ne sais pas." }]);
+    live?.onEvent?.({ step: step.id, kind: "ne_sais_pas" });
     if (k === 0 && question.hints.length > 0) hint();
     else decide(true);
   };
@@ -431,6 +497,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
           </div>
         )}
         <span className="spacer" />
+        {live?.onMode && live.mode && (
+          <div className="fil-mode" role="group" aria-label="Déroulé de la leçon">
+            {(["interactif", "expose"] as const).map((m) => (
+              <button key={m} className="text-btn" data-mode={m} aria-pressed={live.mode === m}
+                onClick={() => live.mode !== m && live.onMode?.(m)}>{m === "interactif" ? "Interactif" : "Exposé"}</button>
+            ))}
+          </div>
+        )}
         <button className="text-btn" onClick={() => setPanel(panel === "history" ? "" : "history")} aria-label="Historique"
           aria-expanded={panel === "history"} title="Historique">🕘<span className="label"> Historique</span></button>
         <button className="text-btn" onClick={() => setPanel(panel === "report" ? "" : "report")} aria-label="Signaler une erreur"
@@ -562,7 +636,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
             {question && result && (
               <span className={result.correct ? "ok" : "ko"} role="status">{result.correct ? "Juste !" : "Pas tout à fait."}</span>
             )}
-            {question && answered[step.id] !== undefined ? (
+            {question && !asking && answered[step.id] !== undefined ? (
               <span className="expected" role="status">
                 Réponse attendue : <strong>{expectedAnswer(question)}</strong>
                 <span className="muted"> (la correction de ta réponse arrive bientôt)</span>
@@ -570,8 +644,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
             ) : (
               <>
                 <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()}
-                  placeholder={question ? (question.choices ? "Clique un choix au tableau, ou écris ta réponse…" : "Ta réponse…") : "Pose une question…"}
-                  aria-label={question ? "Ta réponse" : "Ta question"} />
+                  placeholder={asking ? "Ta question…" : question ? (question.choices ? "Clique un choix au tableau, ou écris ta réponse…" : "Ta réponse…") : "Pose une question…"}
+                  aria-label={asking || !question ? "Ta question" : "Ta réponse"} />
                 <button className="icon-btn" disabled title="Bientôt" aria-label="Micro (bientôt)">🎤</button>
                 <button className="text-btn primary" onClick={send} disabled={!draft.trim()}>Envoyer</button>
               </>
@@ -587,7 +661,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
               </>
             )}
             {!question && barOpen && (
-              <button className="text-btn" onClick={() => { setBarOpen(false); p.setPlaying(true); }}>Reprendre</button>
+              <button className="text-btn" onClick={() => { setBarOpen(false); setAsking(false); p.setPlaying(true); }}>Reprendre</button>
             )}
             {!question && !barOpen && (
               <button className="icon-btn" data-action="close-bar" onClick={() => setBarClosed(true)}
@@ -633,9 +707,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live }
         <span className="soon" title="Bientôt">
           <button className="text-btn" disabled aria-label="Explique-moi autrement (bientôt)">↺<span className="label"> Explique-moi autrement</span></button>
         </span>
-        <span className="soon" title="Bientôt">
-          <button className="text-btn" disabled aria-label="J'ai une question (bientôt)">?<span className="label"> J&apos;ai une question</span></button>
-        </span>
+        {canAsk ? (
+          <button className="text-btn" data-action="ask" onClick={ask} aria-label="J'ai une question" title="J'ai une question"
+            aria-pressed={asking}>?<span className="label"> J&apos;ai une question</span></button>
+        ) : (
+          <span className="soon" title="Bientôt">
+            <button className="text-btn" disabled aria-label="J'ai une question (bientôt)">?<span className="label"> J&apos;ai une question</span></button>
+          </span>
+        )}
         <button className="icon-btn" onClick={() => setPanel(panel === "settings" ? "" : "settings")} aria-label="Réglages"
           aria-expanded={panel === "settings"} title="Réglages">⚙</button>
       </footer>

@@ -189,3 +189,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Mesure simulée : ≈ 3,2 s par étape, début ≈ 10 s.
 - Pas fait (budget) : mise en page sans trou, lecteur, `comparer --fil`, Playwright → S08k2.
 - Tests : 606 pytest (19 nouveaux).
+
+
+## S08k2 — Leçon au fil : mise en page, lecteur, mesure simulée — 01/12/2026
+- Mise en page au fil : `/scenario/preparer` reçoit `fil.sans_solution` ; solution non montrée sans place, place de « À toi » reprise par le bloc suivant ; scénarios complets inchangés.
+- Début coupé dès l'étape 1 lue et valide ; usage journalisé en arrière-plan à la fin du flux. Suite rendue périmée par un appel plus récent : `{"type": "stale"}`.
+- Lecteur `/lecon/nouvelle` sur `/generation/fil` (`fil.ts`) : suite au début de chaque étape, rappel après la réponse, étape réécrite remplacée, « J'ai une question » → mini-étape, Interactif / Exposé (formulaire et barre du haut), plan mis à jour, attente « Visualisation… » tant que la suite peut changer ; `usePlayer.decide` ne saute plus cette attente.
+- `comparer --fil [--sans-format-force]` avec l'élève simulé, `SYNTHESE-FIL.md`.
+- Tests : 618 pytest, 259 Vitest, Playwright `lecon-nouvelle` 7/7 (réécrit pour le fil), `lecon-cahier` 14/14 (1 échec intermittent connu, vert en relance seul).
+- Écarts : « Voyons ça… » non fait (pas de voix avant S11) ; le générateur valide toujours avec le rangement complet ; aucun serveur préexistant sur 8000 / 3000.

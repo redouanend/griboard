@@ -53,6 +53,7 @@ describe("liveRequest", () => {
       mode: "exercise",
       level: "lycée",
       stops: "guide",
+      deroule: "interactif",
     });
   });
 });
@@ -98,9 +99,10 @@ describe("a lesson stopped early (S08j)", () => {
   });
 
   it("builds the query of the form", () => {
-    const q = new URLSearchParams(liveQuery({ statement: " Un cône ", mode: "exercise", level: "L1", stops: "guide" }));
-    expect(liveRequest(q)).toEqual({ statement: "Un cône", mode: "exercise", level: "L1", stops: "guide" });
-    const n = new URLSearchParams(liveQuery({ statement: "La dérivée", mode: "notion", level: " ", stops: "guide" }));
+    const q = new URLSearchParams(liveQuery({ statement: " Un cône ", mode: "exercise", level: "L1", stops: "guide", deroule: "expose" }));
+    expect(liveRequest(q)).toEqual({ statement: "Un cône", mode: "exercise", level: "L1", stops: "guide", deroule: "expose" });
+    const n = new URLSearchParams(liveQuery({ statement: "La dérivée", mode: "notion", level: " ", stops: "guide", deroule: "interactif" }));
+    expect(n.get("deroule")).toBeNull(); // interactif: the default
     expect(n.get("arrets")).toBeNull(); // stops: « Mon exercice » only
     expect(n.get("niveau")).toBe("lycée");
   });

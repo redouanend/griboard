@@ -41,7 +41,40 @@ async def started(mode: str = "interactif") -> tuple[FilGenerator, FilSession, l
     g, _ = sim_generator()
     session = FilSession(CAHIER_REQ, mode)
     events = [e async for e in g.start(session)]
+    await g.drain()  # S08k2: the end of the start stream is logged in background
     return g, session, events
+
+
+class _SlowEnd:
+    """A stream that gives the header and step 1 at once, then waits before its end."""
+
+    def __init__(self) -> None:
+        self.release = asyncio.Event()
+
+    async def stream(self, request: Any):
+        from app.providers.llm import LLMResponse
+        from app.providers.registry import Usage
+
+        text = json.dumps({"header": RESERVOIR["header"], "steps": [RESERVOIR["steps"][0]]})
+        for k in range(0, len(text), 400):
+            yield text[k : k + 400]
+        await self.release.wait()
+        yield LLMResponse(text, "haiku", Usage(input_tokens=900, output_tokens=700))
+
+
+async def test_start_ends_as_soon_as_step_1_is_read_and_valid() -> None:
+    slow = _SlowEnd()
+    g = FilGenerator(replace(HAIKU, forced=False), llm_for=lambda spec: slow)
+    session = FilSession(CAHIER_REQ)
+    events = [e async for e in g.start(session)]  # returns while the stream still runs
+    assert [e["type"] for e in events] == ["header", "step", "end"]
+    assert events[-1]["status"] == "valide" and session.ids() == ["s1"]
+    assert g.records == [] and g.background  # the usage comes with the end of the stream
+    slow.release.set()
+    await g.drain()
+    assert [(r.step, r.attempt, r.outcome) for r in g.records] == [("s1", "debut", "valide")]
+    assert g.records[0].output_tokens == 700 and g.records[0].cost_usd > 0
+    assert [m.role for m in session.turns] == ["user", "assistant"]
 
 
 async def test_start_writes_header_and_step_1_only() -> None:
@@ -189,6 +222,15 @@ async def test_question_inserts_a_mini_step() -> None:
         "Pourquoi un cône ?" in session.turns[2].content
         and "<question>" in session.turns[2].content
     )
+
+
+async def test_a_call_whose_step_is_thrown_away_by_a_question_is_stale() -> None:
+    g, session, _ = await started()
+    ahead = asyncio.create_task(g.next_step(session, "s1", []))  # s2 being written
+    await asyncio.sleep(0)
+    out = await g.ask(session, "s1", "Pourquoi ?", [])  # throws s2 away: q1 comes first
+    assert out["step"]["id"] == "q1"
+    assert await ahead == {"type": "stale"}  # the player drops it (S08k2)
 
 
 async def test_plan_update_from_the_model() -> None:
