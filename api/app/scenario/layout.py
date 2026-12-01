@@ -222,6 +222,7 @@ class CahierFlow:
         self.large: set[str] = set()
         self.size: dict[str, tuple[float, float]] = {}  # figure or note -> its own (w, h)
         self.scale: dict[str, float] = {}  # figure -> its reduction now (S08f2: in a row)
+        self.open_aside: str | None = None  # aside card that the next aside block joins (S08i)
 
     @property
     def bottom(self) -> float:
@@ -236,6 +237,7 @@ class CahierFlow:
         return box
 
     def section(self, size: tuple[float, float]) -> Rect:
+        self.open_aside = None
         y = max(self.text_y, self.fig_y)
         if self.started:
             y += SECTION_GAP - BLOCK_GAP
@@ -246,6 +248,7 @@ class CahierFlow:
         return box
 
     def figure(self, w: float, h: float, large: bool, with_box: Rect | None, fid: str = "") -> Rect:
+        self.open_aside = None
         if large:
             box = Rect(FULL_COL[0], max(self.text_y, self.fig_y), w, h)
             self.text_y = self.fig_y = box.bottom + BLOCK_GAP
@@ -263,6 +266,30 @@ class CahierFlow:
             self.size[fid] = (w, h)
             self.scale[fid] = 1.0
         return box
+
+    def aside(self, size: tuple[float, float], aid: str) -> tuple[Rect, str]:
+        """An aside text or list (S08i): a card of the figures column, top-aligned with the
+        text being written, like a sticky note. An aside written right after another one (no
+        other block of the column between, the text column not lower) goes on the same card,
+        which grows. Returns the box of its text (inside the card) and the card's id (the
+        first aside block of the card)."""
+        owner = self.open_aside
+        if owner is not None:
+            card = self.placed[owner]
+            top = self.last_text.y if self.last_text is not None else card.y
+            if top <= card.bottom + BLOCK_GAP:
+                box = Rect(
+                    card.x + ASIDE_PAD, card.bottom - ASIDE_PAD + ASIDE_GAP, size[0], size[1]
+                )
+                grown = self.placed[owner] = Rect(
+                    card.x, card.y, card.w, box.bottom + ASIDE_PAD - card.y
+                )
+                self.size[owner] = (grown.w, grown.h)
+                self.fig_y = grown.bottom + BLOCK_GAP
+                return box, owner
+        card = self.figure(ASIDE_W, size[1] + 2 * ASIDE_PAD, False, None, aid)
+        self.open_aside = aid
+        return Rect(card.x + ASIDE_PAD, card.y + ASIDE_PAD, size[0], size[1]), aid
 
     def note(self, h: float, nid: str = "") -> Rect:
         """A sticky note in cahier: a small figure of the figures column (S08e), top-aligned
@@ -381,6 +408,10 @@ def _free_y(y: float, h: float, others: list[Rect]) -> float:
 
 
 NOTE_COL_W = 560.0  # width of a sticky note laid out in the figures column
+ASIDE_W = NOTE_COL_W  # width of an aside card (S08i)
+ASIDE_PAD = 16.0  # between the card and its text
+ASIDE_GAP = 8.0  # between two blocks of the same card
+ASIDE_TEXT_W = ASIDE_W - 2 * ASIDE_PAD  # wrapping width of an aside text (padding included)
 VIEW_ZOOM_MAX = 1.4  # closest zoom on a figure (S08e: 1.3; S08f: livelier)
 VIEW_ZOOM_OUT = 0.7  # farthest zoom out: a text with its figures, the end of a section (S08f)
 SECTION_ZOOM = 0.9  # the step back at the end of a section is at least this far

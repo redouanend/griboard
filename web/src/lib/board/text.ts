@@ -105,7 +105,7 @@ export function layoutRuns(line: string, px: number, font: BoardFont, env: Env, 
   const runs: Run[] = [];
   for (const r of splitRuns(line, env, lang, bold)) {
     if (r.kind === "tex") {
-      const svg = texToSvg(r.text, false);
+      const svg = texToSvg(r.text, false, font.key);
       runs.push({ ...r, x, w: svg.w * px, svg });
       x += svg.w * px;
     } else {

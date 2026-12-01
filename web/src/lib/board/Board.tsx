@@ -13,7 +13,7 @@ import { FLUO, MARK_INK, MARK_WIDTH, boxPath, ellipsePath, fluoBand, seedOf as m
 import type { AskLayout, AxesLayout, Block, Box, ElLayout, FigureLayout, Layout, Line, ListLayout, MarkLayout, MathLayout, NoteLayout, Prepared, TextLayout } from "./prepared";
 import { roughD, roughWidth, seedOf } from "./rough";
 import { gridParts, inkBounds, partProgress, shapeParts, sidePoint, tickParts, type Part } from "./shapes";
-import { headerEnv, type BoardState, type ElState, type Element, type MarkState } from "./state";
+import { asideMarks, headerEnv, type BoardState, type ElState, type Element, type MarkState } from "./state";
 import { BOARD_BG, BRAND, INK, baseline, fitTitle, layoutRuns, prefixWidth, splitRuns, texLive, type BoardFont, type Run } from "./text";
 
 export type Theme = "light" | "dark";
@@ -420,7 +420,7 @@ function markPieces(m: MarkState, ml: MarkLayout, lay: ElLayout | undefined, el:
   }
   if (lay?.kind === "math" && el && "tex" in el && !m.act.pieces) {
     const [x, y, , h] = boxOf(lay, shift);
-    const svg = texToSvg(texLive(el.tex, c.env, c.lang), true);
+    const svg = texToSvg(texLive(el.tex, c.env, c.lang), true, c.font.key);
     const sh = svg.h * lay.px;
     return [[x + TEXT_PAD + mx, y + TEXT_PAD + Math.max(0, (h - 2 * TEXT_PAD - sh) / 2) + my, svg.w * lay.px, sh]];
   }
@@ -468,21 +468,59 @@ function MarkShape({ m, pieces, theme, opacity, tight }: { m: MarkState; pieces:
   );
 }
 
+/** An aside block (S08i): a pale card like a sticky note, behind its text, in the right-hand
+ * column; it shows up quickly, before the text is written on it. */
+const ASIDE_CARD = { light: "#FFF5D6", dark: "#3A3524" };
+
+function AsideCard({ id, card, p, c }: { id: string; card: Box; p: number; c: Ctx }) {
+  const [x, y, w, h] = card;
+  const tilt = -0.5 + 0.3 * Math.sin(markSeed(id));
+  const fill = ASIDE_CARD[c.theme];
+  return (
+    <g data-aside={id} opacity={Math.min(1, p * 4)} transform={`rotate(${tilt.toFixed(2)} ${x + w / 2} ${y + h / 2})`}>
+      <rect x={x + 3} y={y + 4} width={w} height={h} rx={3} fill="#000" opacity={0.07} />
+      <rect x={x} y={y} width={w} height={h} rx={3} fill={fill} />
+    </g>
+  );
+}
+
+/** Light highlight under the item of the section in progress, ticks after the finished ones. */
+function AsideProgressMarks({ e, itemRows, c }: { e: ElState; itemRows: Row[][]; c: Ctx }) {
+  const { ticks, current } = asideMarks(e.aside!, itemRows.length);
+  const ink = MARK_INK[c.theme];
+  const fluo = FLUO[c.theme];
+  const pieces = (rows: Row[]): Box[] => rows.map((r) => [r.x, r.top, layoutRuns(r.text, r.px, c.font, c.env, c.lang, r.bold).w, r.h]);
+  return (
+    <g data-aside-progress={e.id}>
+      {current !== null && e.draw >= 1 &&
+        pieces(itemRows[current]).map((b, i) => {
+          const [bx, by, bw, bh] = fluoBand(b);
+          return <rect key={i} data-aside-current={current} x={bx} y={by} width={bw} height={bh} rx={3} fill={fluo.color} opacity={fluo.opacity * 0.6} />;
+        })}
+      {ticks.map((p, k) =>
+        p > 0 && itemRows[k]?.length ? (
+          <path key={k} data-aside-tick={k} d={tickPath(pieces(itemRows[k]))} fill="none" stroke={ink} strokeWidth={MARK_WIDTH}
+            strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} />
+        ) : null,
+      )}
+    </g>
+  );
+}
+
 function TextEl({ e, lay, c, tip, shift, dev }: { e: ElState; lay: TextLayout | ListLayout; c: Ctx; tip: boolean; shift?: [number, number]; dev?: boolean }) {
   const box = boxOf(lay, shift);
   const [x, y] = box;
   const px = lay.px;
   const color = colorOf(c, e.id, "color");
   let rows: Row[];
+  let itemRows: Row[][] = [];
   if (lay.kind === "text") {
     rows = linesRows(lay.lines, x + TEXT_PAD, y + TEXT_PAD, px, lay.bold);
   } else {
-    rows = lay.items.flatMap((item) => {
+    itemRows = lay.items.map((item) => linesRows(item.lines, x + TEXT_PAD + lay.indent, y + TEXT_PAD + item.y, px, lay.bold));
+    rows = lay.items.flatMap((item, k) => {
       const top = y + TEXT_PAD + item.y;
-      return [
-        { x: x + TEXT_PAD, top, h: item.lines[0]?.h ?? px, px, text: item.mark },
-        ...linesRows(item.lines, x + TEXT_PAD + lay.indent, top, px, lay.bold),
-      ];
+      return [{ x: x + TEXT_PAD, top, h: item.lines[0]?.h ?? px, px, text: item.mark }, ...itemRows[k]];
     });
   }
   const tilt = "tilt" in lay ? lay.tilt : undefined;
@@ -490,6 +528,8 @@ function TextEl({ e, lay, c, tip, shift, dev }: { e: ElState; lay: TextLayout | 
   const transform = tilt ? `translate(${cx} ${cy}) rotate(${tilt[0]}) skewX(${tilt[1]}) translate(${-cx} ${-cy})` : undefined;
   return (
     <g data-el={e.id} opacity={e.fade ? e.draw : 1} transform={transform}>
+      {lay.aside && <AsideCard id={e.id} card={shift ? [lay.aside[0] + shift[0], lay.aside[1] + shift[1], lay.aside[2], lay.aside[3]] : lay.aside} p={e.fade ? 1 : e.draw} c={c} />}
+      {e.aside && <AsideProgressMarks e={e} itemRows={itemRows} c={c} />}
       <LinesHighlight e={e} rows={rows} c={c} />
       <Rows id={e.id} rows={rows} p={e.fade ? 1 : e.draw} c={c} color={color} tip={tip && !e.fade} />
       {e.strike > 0 && <StrikeMark id={e.id} p={e.strike} lines={strikeLines(rows, c)} />}
@@ -501,7 +541,7 @@ function TextEl({ e, lay, c, tip, shift, dev }: { e: ElState; lay: TextLayout | 
 function MathEl({ e, el, lay, c, tip, shift, dev }: { e: ElState; el: { tex: string }; lay: MathLayout; c: Ctx; tip: boolean; shift?: [number, number]; dev?: boolean }) {
   const box = boxOf(lay, shift);
   const [x, y, , h] = box;
-  const svg = texToSvg(texLive(el.tex, c.env, c.lang), true);
+  const svg = texToSvg(texLive(el.tex, c.env, c.lang), true, c.font.key);
   const w = svg.w * lay.px;
   const sh = svg.h * lay.px;
   const top = y + TEXT_PAD + Math.max(0, (h - 2 * TEXT_PAD - sh) / 2);
@@ -790,6 +830,7 @@ function equalBody(a: BodyProps, b: BodyProps): boolean {
   return (
     x.id === y.id && x.draw === y.draw && x.erase === y.erase && x.fade === y.fade && x.strike === y.strike &&
     (x.hl?.p ?? -1) === (y.hl?.p ?? -1) && (x.hl?.color ?? null) === (y.hl?.color ?? null) &&
+    x.aside?.current === y.aside?.current && x.aside?.p === y.aside?.p && x.aside?.ended === y.aside?.ended &&
     a.lay === b.lay && a.c === b.c && a.sig === b.sig && a.tip === b.tip && same2(a.shift, b.shift) &&
     a.dev === b.dev && a.open === b.open && a.result === b.result
   );
@@ -939,7 +980,7 @@ export function Board(props: BoardProps) {
     [theme, font, lang, prepared.dark, byId, prepared.metrics, rough],
   );
   const axesOf = useCallback((id: string) => byId.get(id) as Axes | undefined, [byId]);
-  useEffect(() => prewarm(formulasOf(scenario, byId)), [scenario, byId]);
+  useEffect(() => prewarm(formulasOf(scenario, byId), font.key), [scenario, byId, font.key]);
   const handlers = useRef<Pick<BoardProps, "onToggleNote" | "onChoice">>({});
   useLayoutEffect(() => {
     handlers.current = { onToggleNote: props.onToggleNote, onChoice: props.onChoice };

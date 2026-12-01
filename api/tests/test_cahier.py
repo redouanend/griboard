@@ -504,3 +504,107 @@ def test_pages_prompt_index_does_not_list_in():
     from app.scenario.prompt import element_index
 
     assert not any("in?:" in line for line in element_index())
+
+
+# --- Aside blocks (S08i) ------------------------------------------------------------------------
+
+
+def aside_list(el_id: str = "prog", items: tuple[str, ...] = ("Le volume", "La vitesse")) -> dict:
+    return {"do": "draw", "el": {"type": "list", "id": el_id, "items": list(items), "aside": True}}
+
+
+def test_aside_goes_in_the_right_column_aligned_with_the_text_being_written():
+    from app.scenario.layout import ASIDE_PAD, ASIDE_TEXT_W, ASIDE_W
+
+    p = placed(lesson([{"do": "section", "title": "1. Début"}, text("a"), aside_list(), text("b")]))
+    a, b, prog = p.boxes["a"], p.boxes["b"], p.boxes["prog"]
+    card = p.aside_cards["prog"]
+    assert (card.x, card.y, card.w) == (FIGURE_COL[0], a.y, ASIDE_W)
+    assert (prog.x, prog.y) == (card.x + ASIDE_PAD, card.y + ASIDE_PAD)
+    assert card.bottom == pytest.approx(prog.bottom + ASIDE_PAD)
+    assert prog.w <= ASIDE_TEXT_W
+    assert b.y == pytest.approx(a.bottom + BLOCK_GAP)  # the text column goes on below `a`
+    # a figure written next goes under the card, never on it
+    p = placed(
+        lesson([text("a"), aside_list(), text("b"), figure("f", [circle("c1")], **{"with": "b"})])
+    )
+    assert p.figures["f"].y >= p.aside_cards["prog"].bottom + BLOCK_GAP - 0.5
+
+
+def test_aside_is_resolved_with_its_card_and_needs_cahier():
+    raw = lesson([{"do": "section", "title": "1. Début"}, text("a"), aside_list()])
+    out = resolve_layout(check_scenario(raw))
+    el = out["els"]["prog"]
+    assert el["block"] == "text" and len(el["aside"]) == 4
+    assert el["box"][0] > el["aside"][0]
+    raw = lesson(
+        [
+            {
+                "do": "draw",
+                "el": {
+                    "type": "text",
+                    "id": "t",
+                    "text": "x",
+                    "aside": True,
+                    "at": {"zone": "main"},
+                },
+            }
+        ],
+        layout="pages",
+    )
+    with pytest.raises(ScenarioInvalid, match="aside"):
+        check_scenario(raw)
+    raw = lesson(
+        [
+            text("a"),
+            figure("f", [circle("c1")]),
+            {
+                "do": "draw",
+                "el": {
+                    "type": "text",
+                    "id": "t",
+                    "text": "x",
+                    "aside": True,
+                    "at": {"near": "c1"},
+                    "in": "f",
+                },
+            },
+        ]
+    )
+    with pytest.raises(ScenarioInvalid, match="aside"):
+        check_scenario(raw)
+
+
+def test_asides_written_in_a_row_share_one_card():
+    from app.scenario.layout import ASIDE_PAD
+
+    title = {
+        "do": "draw",
+        "el": {"type": "text", "id": "t_prog", "text": "**Au programme**", "aside": True},
+    }
+    p = placed(
+        lesson(
+            [text("a"), title, aside_list()],
+            [
+                text("b"),
+                {
+                    "do": "draw",
+                    "el": {"type": "text", "id": "t_rappel", "text": "Rappel", "aside": True},
+                },
+            ],
+        )
+    )
+    card = p.aside_cards["t_prog"]
+    assert "prog" not in p.aside_cards
+    assert p.boxes["prog"].y > p.boxes["t_prog"].bottom
+    # `b` is written under `a`, still next to the card: the reminder joins it too
+    assert "t_rappel" not in p.aside_cards
+    assert p.boxes["t_rappel"].y > p.boxes["prog"].bottom
+    assert card.bottom == pytest.approx(p.boxes["t_rappel"].bottom + ASIDE_PAD)
+    # a section closes the card
+    p = placed(
+        lesson(
+            [text("a"), title], [{"do": "section", "title": "2. Suite"}, text("b"), aside_list()]
+        )
+    )
+    assert set(p.aside_cards) == {"t_prog", "prog"}

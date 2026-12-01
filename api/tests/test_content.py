@@ -112,14 +112,16 @@ def test_calibrated_formulas_are_all_accepted():
         assert tex_errors(box["tex"]) == (), box["tex"]
 
 
-def test_estimate_is_never_smaller_and_at_most_40_percent_larger():
+def test_estimate_is_never_smaller_than_mathjax_fira():
+    """The upper bound (at most 40 % larger) is checked against the widest of MathJax-Fira and
+    the handwriting fonts since S08i (tests/test_handmath.py)."""
     boxes = json.loads(FIXTURE.read_text("utf-8"))
     assert len(boxes) >= 40
     for box in boxes:
         tex = re.sub(r"\{\{[^{}]+?\}\}", "88.8", box["tex"])
         w, h = tex_extent(tex, box["display"], ink=False)
-        assert box["w"] <= w <= 1.4 * box["w"], (box["tex"], w, box["w"])
-        assert box["h"] <= h <= 1.4 * box["h"], (box["tex"], h, box["h"])
+        assert box["w"] <= w, (box["tex"], w, box["w"])
+        assert box["h"] <= h, (box["tex"], h, box["h"])
         assert tex_extent(tex, box["display"]) >= (w, h)  # the ink is never less
 
 

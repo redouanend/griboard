@@ -268,7 +268,7 @@ test("notebook style (S08g): light paper even on a dark device, Caveat, bold, fe
   await expect(page.locator(".lesson")).toHaveAttribute("data-theme", "dark"); // the interface follows the device
   await page.locator('[data-action="start"]').click();
   const bg = await board(page).evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(bg).toBe("rgb(250, 250, 247)"); // #FAFAF7: the board stays paper
+  expect(bg).toBe("rgb(251, 248, 241)"); // #FBF8F1: the board stays cream paper (S08i)
   await expect(board(page).locator('text[font-family*="Caveat"]').first()).toBeVisible();
   // the circle round dh/dt is traced with its beat, after the bold "Cherché"
   await expect(board(page).locator('[data-mark="circle"][data-mark-of="t_goal"] path')).toHaveCount(1, { timeout: 30_000 });
@@ -289,4 +289,32 @@ test("notebook style (S08g): light paper even on a dark device, Caveat, bold, fe
   await playUntil(page, async (p) => (await frame(p).getAttribute("data-status")) === "ended");
   // the marks stay (those near the end are rendered: the board draws ± one screen round the view)
   await expect(board(page).locator('[data-mark="box"] path')).toHaveCount(1);
+});
+
+test("handwritten formulas, cream paper and « Au programme » in the margin (S08i, reservoir)", async ({ page }) => {
+  await open(page, "/lecon/reservoir?vitesse=10");
+  await page.locator('[data-action="start"]').click();
+  // the programme: one card in the right-hand column, its first item highlighted
+  await playUntil(page, async (p) => (await p.locator("[data-aside-current='0']").count()) > 0);
+  await page.screenshot({ path: "e2e/captures/manuscrit-programme.png" });
+  // section 2 starts: item 1 ticked (traced with the title), item 2 highlighted
+  await playUntil(page, async (p) => (await p.locator("[data-aside-current='1']").count()) > 0 && (await p.locator("[data-aside-tick='0']").count()) > 0);
+  // formulas: handwriting glyphs, fraction bars drawn with the felt pen
+  await playUntil(page, async (p) => (await p.locator("svg.board path[data-hand]").count()) > 2);
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: "e2e/captures/manuscrit-formules.png" });
+  await playUntil(page, async (p) => (await frame(p).getAttribute("data-status")) === "ended");
+  await page.waitForTimeout(1600);
+  await page.screenshot({ path: "e2e/captures/manuscrit-fin.png" });
+  await page.evaluate(() => (window as unknown as { __cahier: { full: (on: boolean) => void } }).__cahier.full(true));
+  const full = page.getByTestId("cahier-full");
+  await expect(full.locator("[data-aside-tick]")).toHaveCount(5); // every section done
+  // one card in the right-hand margin for the title and the list
+  await expect(full.locator("[data-aside='plan']")).toHaveCount(0);
+  const cardBox = (await full.locator("[data-aside='t_prog'] rect").last().boundingBox())!;
+  const textBox = (await full.locator("[data-el='t_enonce']").boundingBox())!;
+  expect(cardBox.x).toBeGreaterThan(textBox.x + textBox.width);
+  const h = Math.ceil((await full.boundingBox())!.height);
+  await page.setViewportSize({ width: 1600, height: Math.min(4000, h) });
+  await full.screenshot({ path: "e2e/captures/manuscrit-plein.png" });
 });

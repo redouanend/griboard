@@ -27,7 +27,7 @@ export function loadFonts(): Promise<unknown> {
 
 export const BRAND = "#0E8C96"; // turquoise of the felt pen tip
 export const INK = { light: "#2B2B2B", dark: "#E6ECEE" }; // default ink (no color given)
-export const BOARD_BG = { light: "#FAFAF7", dark: "#1E232A" };
+export const BOARD_BG = { light: "#FBF8F1", dark: "#1E232A" };
 
 let ctx: CanvasRenderingContext2D | null = null;
 const widths = new Map<string, number>();

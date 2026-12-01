@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 01/12/2026, **S08h faite** : prompt v5 (cahier) en service, génération en direct dans le lecteur (`/lecon/nouvelle`), rapport de comparaison en cahier (durée et coût par minute). Prochaine étape : **la mesure** par Redouane (Haiku sur 18 énoncés, Sonnet sur 8, 4 $ au plus), puis la notation à l'aveugle dans le chat._
+_Dernière mise à jour : 01/12/2026, **S08i faite** : formules écrites dans la police manuscrite de l'élève (délimiteurs et traits au feutre), papier crème #FBF8F1, blocs `aside` en marge (« Au programme » surligné et coché par le lecteur), prompt v5 complété. Prochaine étape : **la mesure** par Redouane (si pas encore finie), puis la notation à l'aveugle dans le chat._
 
 
 
@@ -185,6 +185,21 @@ _Dernière mise à jour : 01/12/2026, **S08h faite** : prompt v5 (cahier) en ser
   - Comparaison : le modèle simulé répond en cahier avec le prompt v5 (scénario de recette s'il est en cahier, sinon `probas-cahier` pour une notion, `reservoir` sinon) ; `--enonces tous` = les 18 énoncés ; `SYNTHESE.md` : colonnes **Leçon moy. (min)** et **$ / min de leçon**, et garde les modèles des passes précédentes du même dossier ; rapport de recette : capture `plein` attendue et liée pour un scénario cahier.
   - Tests : **502 pytest** (`tests/test_live.py` : 8 ; prompt v5 : 4), **230 Vitest** (`live.test.ts` 7, `cahier.test.ts` +1), Playwright `lecon-nouvelle` 3/3 (flux simulé dans le navigateur), `lecon-cahier` 10/10 (2 échecs intermittents au démarrage à froid, verts en relance), `lecon-exemples` 16/16 ; `comparer --simule` (haiku 18 + sonnet 8, dossier temporaire) et `recette.ps1 -Dossier` (2 leçons cahier, 4 captures chacune) vérifiés ; 16 scénarios en pages toujours valides.
 
+- **S08i — Formules manuscrites, papier crème, bloc en marge** (méthode : `docs/LECTEUR.md`, « Formules manuscrites » ; format : `docs/SCENARIO.md`, « Bloc en marge ») :
+  - Formules : MathJax garde la mise en page ; les glyphes des lettres, chiffres et opérateurs courants sont ceux de la police manuscrite choisie (Caveat, Kalam, Shadows ; Lexend garde MathJax-Fira), générés depuis les fichiers de police (`api/app/scenario/handmath.py` → `web/src/lib/board/handGlyphs.ts`, 165 Kio) ; grands délimiteurs, signes racine, traits de fraction et de racine redessinés au feutre dans la boîte de MathJax (`handDraw`, `math.ts`). Le grec et les symboles (∇, ∂, ∑, ∫, ∈, ℝ…) restent en MathJax-Fira. Comparaison des 12 formules : `docs/recette/formules-manuscrites.html` / `.png`.
+  - Mesure API : `tex.py` prend la plus large de MathJax-Fira et des polices manuscrites par caractère ; calibrage sur les boîtes réelles (`api/tests/fixtures/math_boxes_hand.json`, 12 formules + celles du calibrage, 4 polices) : jamais plus petite qu'aucune police, ≤ 40 % plus grande que la plus large. `dots` / `\ddots` un peu plus hauts. `cone` : zone `q` 180 → 188 (la question débordait de 4 px avec les formules manuscrites).
+  - Papier crème #FBF8F1 (lecteur, `LIGHT_BOARD` du contrôle de contraste) ; thème sombre inchangé ; pas d'export d'image dans le code aujourd'hui.
+  - `aside` sur `text` / `list` (cahier seulement, sans `at` ni `in`) : fiche de 560 dans la colonne de droite alignée sur le texte en cours ; des `aside` à la suite partagent la fiche ; sortie `aside` (la fiche). Lecteur : fiche crème pâle légèrement penchée ; liste en marge : item de même rang que la section en cours au fluo léger, coché quand la section suivante commence (`asideMarks`, `state.ts`).
+  - Prompt v5 : « Au programme » en `aside` (un item par section, pas de `tick`), intitulés « **Idée clé :** », « **Définition :** », une transformation par ligne en `math`, résultat clé en couleur `result` avec `mark` / `box` ; ≈ 9 300 jetons sans exemples (14 845 avec). `reservoir` : « Au programme » en marge (5 items = 5 sections), valide sans correction.
+  - Correctif trouvé en route : cache des polices de `metrics.py` trop petit (`_fonts()` et `_fonts(False)` = deux clés, le gras S08g réinstancié à chaque mesure) : préparation à froid de `reservoir` 31 s → 2,3 s ; c'était la cause des « socket hang up » au démarrage des tests Playwright.
+  - Tests : **579 pytest** (`test_handmath.py` 74 cas, `test_cahier.py` +3 `aside`), **237 Vitest** (`handmath.test.ts` 4, `aside.test.ts` 3), Playwright `lecon-cahier` 11/11 (cadre au survol intermittent dans la suite entière, 3/3 seul), `lecon-exemples` 16/16 (1 échec intermittent puis vert), `lecon-cone` 4/4, `lecteur` 25/25, `chiffres` 1/1, `lecon-nouvelle` 3/3. Captures `web/e2e/captures/manuscrit-*.png` et `web/e2e/captures/s08i-v5/recette-01-*`, `recette-09-*` (leçons Haiku de la mesure, copiées hors de `comparaison-v5`).
+
+## Reste de S08i
+- Symboles de secours (η, Δ, ∑, ∫) plus gros et plus gras que l'écriture Caveat (petite hauteur d'x) : les réduire un peu ou épaissir le trait selon la police (à juger sur la capture).
+- Le prime de f′ en Caveat se colle au f (glyphe ′ placé haut) : décaler ou dessiner le prime à la main.
+- Pas de capture « avant » de la leçon Haiku (seule celle de `reservoir` existe : `lecon-fin-reservoir-clair.png` de S08h) ; avant / après des formules : la page de comparaison.
+- Le test « cadre au survol » de `lecon-cahier` échoue parfois dans la suite entière (vert seul).
+
 ## Reste de S08h
 - « Je le dessine pour toi… » : le flux envoie des étapes entières, jamais une figure à part ; l'attente d'une figure reste simulée (`?retard=figure:…`).
 - Leçon partielle : une figure qui glissera plus tard est rangée à sa place du moment ; quand l'étape qui la fait glisser arrive, la mise en page est refaite (même position pour tout ce qui est déjà joué, vérifié pour les blocs de texte).
@@ -302,6 +317,7 @@ _Dernière mise à jour : 01/12/2026, **S08h faite** : prompt v5 (cahier) en ser
 - Le validateur place un texte ancré avec les valeurs « statiques » (départ + `set`) ; le lecteur le déplace ensuite avec son ancre. Si un texte est dessiné pendant qu'une variable bouge, sa boîte prévue part de ces valeurs statiques (pas de cas dans les exemples).
 
 ## À décider
+- **S08i** : méthode des formules manuscrites (capture `docs/recette/formules-manuscrites.png`) ; teinte du papier crème **#FBF8F1** ; fiche en marge #FFF5D6 penchée de −0,5° ; fluo de l'item en cours à 60 % du fluo normal ; trait des délimiteurs au feutre 0,062 em.
 - **S08h** : écran de saisie de l'énoncé pour `/lecon/nouvelle` (aujourd'hui par l'URL) ; message quand une leçon en direct s'arrête avant la fin.
 - **Style S08g, à juger à l'œil** sur `/lecon/cone-cahier` : encre **#2B2B2B** (`INK.light`) ; feutre des mises en valeur **#D2553F**, **3,2 px** (`MARK_INK`, `MARK_WIDTH`) ; ellipse 10 × 6 px autour de la cible ; fluo **#FFE14D** à **0,55** (`FLUO`) ; gras simulé de Shadows et Kalam (contour 3,5 %) ; Caveat par défaut.
 - **Caméra S08f, à juger à l'œil** sur `/lecon/cone-cahier` : zoom avant au plus **1,4** (`VIEW_ZOOM_MAX`), dézoom au plus **0,7** (`VIEW_ZOOM_OUT`), recul de fin de section **0,9 à 0,7** pendant **1,5 s** (`SECTION_ZOOM`, `STEP_BACK`), anticipation **0,6 s** (`LEAD`), glissement **0,6 s** (`GLIDE_S`).

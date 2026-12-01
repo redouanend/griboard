@@ -246,14 +246,15 @@
      ]
     },
     {
-     "say": "Au programme : voir l'eau monter, relier le rayon à la hauteur, dériver le volume, puis calculer.",
+     "say": "Au programme : le problème, l'eau qui monte, le lien entre r et h, le volume et sa dérivée, puis la conclusion.",
      "do": [
       {
        "do": "draw",
        "el": {
         "type": "text",
         "id": "t_prog",
-        "text": "**Au programme**"
+        "text": "**Au programme**",
+        "aside": true
        }
       },
       {
@@ -263,11 +264,13 @@
         "id": "plan",
         "ordered": true,
         "items": [
-         "Voir l'eau monter",
+         "Le problème",
+         "L'eau monte",
          "Relier $r$ et $h$",
          "Volume, puis dérivée",
-         "Calculer $\\frac{dh}{dt}$"
-        ]
+         "Conclusion"
+        ],
+        "aside": true
        }
       }
      ]
@@ -515,11 +518,6 @@
         "id": "t_guess",
         "text": "La vitesse de montée reste la même ?"
        }
-      },
-      {
-       "do": "tick",
-       "id": "plan",
-       "text": "Voir l'eau monter"
       }
      ]
     }
@@ -783,11 +781,6 @@
       {
        "do": "underline",
        "id": "f_ratio"
-      },
-      {
-       "do": "tick",
-       "id": "plan",
-       "text": "Relier $r$ et $h$"
       }
      ]
     }
@@ -909,11 +902,6 @@
         "id": "f_deriv",
         "tex": "\\frac{dV}{dt} = \\frac{\\pi}{12}\\cdot 3h^2\\,\\frac{dh}{dt} = \\frac{\\pi}{4}\\,h^2\\,\\frac{dh}{dt}"
        }
-      },
-      {
-       "do": "tick",
-       "id": "plan",
-       "text": "Volume, puis dérivée"
       }
      ]
     }
@@ -1014,11 +1002,6 @@
       {
        "do": "box",
        "id": "f_result"
-      },
-      {
-       "do": "tick",
-       "id": "plan",
-       "text": "Calculer $\\frac{dh}{dt}$"
       }
      ]
     },

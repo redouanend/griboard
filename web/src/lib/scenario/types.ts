@@ -705,6 +705,7 @@ export interface Text {
   at?: InZone | Anchor | Center | null;
   size?: "s" | "m" | "l" | "xl";
   bold?: boolean;
+  aside?: boolean;
 }
 /**
  * A number written in a text is right: `expr` (variables, defs, consts) equals `value`.
@@ -801,6 +802,7 @@ export interface ListEl {
   ordered?: boolean;
   size?: "s" | "m" | "l" | "xl";
   bold?: boolean;
+  aside?: boolean;
 }
 /**
  * Sticky note: folded in the reserved top-right corner (small tilted sheet, its title).
