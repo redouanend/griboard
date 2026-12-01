@@ -174,3 +174,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Correctif : cache des polices de `metrics.py` (préparation à froid 31 s → 2,3 s, cause des « socket hang up » au démarrage des tests).
 - Tests : 579 pytest, 237 Vitest, Playwright `lecon-cahier` 11/11, `lecon-exemples` 16/16, `lecon-cone` 4/4, `lecteur` 25/25, `chiffres` 1/1, `lecon-nouvelle` 3/3 ; captures regardées (reservoir, gradient et équation de la mesure Haiku).
 - Écarts : « Au programme » de `reservoir` refait en 5 items (= les 5 sections, règle du même rang) et ses `tick` retirés ; captures de la mesure faites sur une copie hors de `comparaison-v5` (non modifié) ; mes propres serveurs de test arrêtés ; aucun serveur préexistant.
+
+## S08j — Se déplacer librement sur le cahier (01/12/2026)
+- Navigation libre en cahier : glisser (souris, doigt), molette / Maj + molette, Ctrl + molette et pincement (zoom 0,5 à 2 centré sur le pointeur), clavier ; bord élastique, inertie ; barre de défilement retirée ; « Suivez-moi » inchangé (geste de l'élève seulement, retour doux). Clic simple gardé (QCM, cadre de bloc, boutons) ; un glisser parti d'un bouton ne le déclenche pas.
+- Suites de S08h : formulaire de `/lecon/nouvelle` ; carte « Réessayer la suite / Terminer la leçon » après une leçon en direct arrêtée, reprise côté API (`resume`).
+- Non fait : point 5 (formules manuscrites plus grandes et plus grasses), reporté (budget).
+- Écart : ← / → restent temps précédent / suivant ; le déplacement horizontal au clavier passe par Maj + ← / →.
+- Tests : 587 pytest, 248 Vitest, Playwright `lecon-cahier` 13/13 (test de style S08g adapté au fond autour du cahier), `lecon-nouvelle` 6/6.
+- Avant la session : les modifications non commitées de la branche `comparaison-v5` (deux `RAPPORT.md`, `journal.jsonl`) ont été mises de côté dans un `git stash` pour pouvoir passer sur `main`.

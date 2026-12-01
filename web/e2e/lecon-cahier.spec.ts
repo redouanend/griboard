@@ -374,8 +374,11 @@ test("notebook style (S08g): light paper even on a dark device, Caveat, bold, fe
   await open(page);
   await expect(page.locator(".lesson")).toHaveAttribute("data-theme", "dark"); // the interface follows the device
   await page.locator('[data-action="start"]').click();
-  const bg = await board(page).evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(bg).toBe("rgb(251, 248, 241)"); // #FBF8F1: the board stays cream paper (S08i)
+  // the paper (first rect of the notebook; around it, S08j, a deeper tone shows where it ends)
+  const paper = await board(page).evaluate((el) => el.querySelector("g > rect")?.getAttribute("fill"));
+  expect(paper?.toUpperCase()).toBe("#FBF8F1"); // the board stays cream paper (S08i)
+  const around = await board(page).evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(around).toBe("rgb(233, 228, 216)"); // #E9E4D8, light even on a dark device
   await expect(board(page).locator('text[font-family*="Caveat"]').first()).toBeVisible();
   // the circle round dh/dt is traced with its beat, after the bold "Cherché"
   await expect(board(page).locator('[data-mark="circle"][data-mark-of="t_goal"] path')).toHaveCount(1, { timeout: 30_000 });

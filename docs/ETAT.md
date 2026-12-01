@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 01/12/2026, **S08i faite** : formules écrites dans la police manuscrite de l'élève (délimiteurs et traits au feutre), papier crème #FBF8F1, blocs `aside` en marge (« Au programme » surligné et coché par le lecteur), prompt v5 complété. Prochaine étape : **la mesure** par Redouane (si pas encore finie), puis la notation à l'aveugle dans le chat._
+_Dernière mise à jour : 01/12/2026, **S08j faite** (partiellement) : l'élève **se déplace librement sur le cahier** comme sur une carte (glisser à la souris ou au doigt, molette, pincement, clavier, zoom 0,5 à 2, bord élastique, inertie ; plus de barre de défilement), **formulaire** de `/lecon/nouvelle`, carte **« Réessayer la suite / Terminer la leçon »** après une leçon en direct arrêtée. Le point 5 du prompt (taille et graisse des formules manuscrites) **n'est pas fait** : reporté (voir « Reste de S08j »). Prochaine étape : **la mesure** par Redouane (si pas encore finie), puis la notation à l'aveugle dans le chat._
 
 
 
@@ -194,6 +194,19 @@ _Dernière mise à jour : 01/12/2026, **S08i faite** : formules écrites dans la
   - Correctif trouvé en route : cache des polices de `metrics.py` trop petit (`_fonts()` et `_fonts(False)` = deux clés, le gras S08g réinstancié à chaque mesure) : préparation à froid de `reservoir` 31 s → 2,3 s ; c'était la cause des « socket hang up » au démarrage des tests Playwright.
   - Tests : **579 pytest** (`test_handmath.py` 74 cas, `test_cahier.py` +3 `aside`), **237 Vitest** (`handmath.test.ts` 4, `aside.test.ts` 3), Playwright `lecon-cahier` 11/11 (cadre au survol intermittent dans la suite entière, 3/3 seul), `lecon-exemples` 16/16 (1 échec intermittent puis vert), `lecon-cone` 4/4, `lecteur` 25/25, `chiffres` 1/1, `lecon-nouvelle` 3/3. Captures `web/e2e/captures/manuscrit-*.png` et `web/e2e/captures/s08i-v5/recette-01-*`, `recette-09-*` (leçons Haiku de la mesure, copiées hors de `comparaison-v5`).
 
+- **S08j — Se déplacer librement sur le cahier** (gestes : `docs/LECTEUR.md`, « Gestes (S08j) ») :
+  - Plus de barre de défilement : l'élève attrape le cahier (souris : cliquer-glisser, main ouverte / fermée ; doigt : glisser à un doigt), molette = vertical, Maj + molette = horizontal, Ctrl + molette ou pincement (pavé, deux doigts) = zoom centré sur le pointeur ; clavier ↑ / ↓, Page↑ / Page↓, Maj + ← / →, + / −. Zoom de l'élève **0,5 à 2**, bord **élastique** (retour en 0,35 s), **inertie** (τ = 0,325 s). Fond autour du cahier #E9E4D8 (vue large).
+  - Gardé : « Suivez-moi » seulement après un geste, retour doux au direct (zoom compris), rendu limité qui suit la vue, clic simple pour les QCM, le cadre de bloc et les boutons (seuil 4 / 8 / 10 px) ; un glisser parti d'un bouton ne le déclenche pas.
+  - Code : `web/src/lib/lesson/pan.ts` (gestes, écouteurs natifs), `camera.ts` (`clampView`, `elasticView`, `zoomView`, `coast`, `dragSpeed` ; `useCamera` : `panBy`, `stepBy`, `drag`, `release`, `zoomAt`, `toBoard`, `scale` à la place de `scrollBy` / `scrollTo`), `keys.ts` (`panKey`).
+  - Suites de S08h : `/lecon/nouvelle` sans paramètres affiche un **formulaire** (mode, énoncé, niveau, arrêts) ; leçon en direct arrêtée avant la fin : ce qui est arrivé se joue, puis carte « Gribou n'a pas pu finir ce tableau… » avec **Réessayer la suite** (API : `resume` = en-tête + étapes reçues, revérifiées par `check_resume` ; `continue_message` ; le modèle n'écrit que les étapes manquantes ; journal `suite`) et **Terminer la leçon**.
+  - Tests : **587 pytest** (`test_resume.py` 8), **248 Vitest** (`pan.test.ts` 9, `live.test.ts` +2), Playwright `lecon-cahier` 13/13 (3 nouveaux S08j, ancien test du défilement remplacé ; suite entière : 12 verts + le test de style S08g corrigé, il lisait le fond du SVG devenu la teinte autour du cahier, vert relancé seul), `lecon-nouvelle` 6/6 (3 nouveaux). Captures `web/e2e/captures/navigation-zoom`, `navigation-large`, `nouvelle-formulaire`, `nouvelle-arret.png`.
+
+## Reste de S08j
+- **Point 5 du prompt non fait (budget de la session)** — suites de S08i, planche `docs/recette/formules-manuscrites.png` : en Caveat, formules **petites et maigres** à côté du texte ; agrandir lettres et chiffres manuscrits des formules (≈ × 1,15, réglage par police, mesure API `tex.py` recalibrée sur `math_boxes_hand.json` et test navigateur à jour), graisse ≈ 500–600 pour Caveat ; symboles de secours (∑, ∇, ∂, Δ, η, ℝ) réduits (≈ × 0,9) et alignés sur la ligne de base ; petit espace entre `f` et `′` ; refaire la planche avant / après. À faire en tête d'une prochaine session (S08k ou une S08j2).
+- Le toucher n'est testé que par le protocole de Chrome (Playwright) : à essayer sur un vrai téléphone (glisser, pincement, inertie, appui sur une pastille de QCM).
+- « Réessayer la suite » : en mode duo, l'API refuse la reprise (422) ; rien n'est encore décompté nulle part (pas de crédits), le texte de la carte l'annonce déjà.
+- Le formulaire n'a pas de thème sombre ni de dépôt de PDF / photo (l'accueil définitif viendra plus tard).
+
 ## Reste de S08i
 - Symboles de secours (η, Δ, ∑, ∫) plus gros et plus gras que l'écriture Caveat (petite hauteur d'x) : les réduire un peu ou épaissir le trait selon la police (à juger sur la capture).
 - Le prime de f′ en Caveat se colle au f (glyphe ′ placé haut) : décaler ou dessiner le prime à la main.
@@ -203,8 +216,7 @@ _Dernière mise à jour : 01/12/2026, **S08i faite** : formules écrites dans la
 ## Reste de S08h
 - « Je le dessine pour toi… » : le flux envoie des étapes entières, jamais une figure à part ; l'attente d'une figure reste simulée (`?retard=figure:…`).
 - Leçon partielle : une figure qui glissera plus tard est rangée à sa place du moment ; quand l'étape qui la fait glisser arrive, la mise en page est refaite (même position pour tout ce qui est déjà joué, vérifié pour les blocs de texte).
-- Fin `partiel` / `echec` au milieu d'une leçon : elle s'arrête après la dernière étape reçue, sans message (le plan montre les étapes manquantes).
-- Pas d'écran de saisie de l'énoncé : `/lecon/nouvelle` se lance par l'URL.
+- ~~Fin `partiel` / `echec` sans message~~ et ~~pas d'écran de saisie~~ : faits en S08j.
 - Duo (architecte + exécutant) : pas adapté au v5 (le simulé y répond encore en pages ; `PROMPT_PLAN.md` / `PROMPT_EXECUTANT.md` non revus).
 - Le validateur ne compare pas une figure qui glisse avec les blocs de texte (le test générique le fait sur les exemples) : à ajouter si une leçon générée le montre.
 
@@ -318,7 +330,7 @@ _Dernière mise à jour : 01/12/2026, **S08i faite** : formules écrites dans la
 
 ## À décider
 - **S08i** : méthode des formules manuscrites (capture `docs/recette/formules-manuscrites.png`) ; teinte du papier crème **#FBF8F1** ; fiche en marge #FFF5D6 penchée de −0,5° ; fluo de l'item en cours à 60 % du fluo normal ; trait des délimiteurs au feutre 0,062 em.
-- **S08h** : écran de saisie de l'énoncé pour `/lecon/nouvelle` (aujourd'hui par l'URL) ; message quand une leçon en direct s'arrête avant la fin.
+- **S08j, à l'essai** : force de l'inertie (`COAST_TAU` = 0,325 s : distance ≈ vitesse × 0,325 s), bornes du zoom de l'élève (**0,5 à 2**), résistance du bord élastique (`RUBBER` = 0,55), cran de molette (≈ × 1,35) et de + / − (× 1,25) ; ← / → gardent temps précédent / suivant, donc le déplacement horizontal au clavier passe par Maj + ← / → ; teinte autour du cahier #E9E4D8.
 - **Style S08g, à juger à l'œil** sur `/lecon/cone-cahier` : encre **#2B2B2B** (`INK.light`) ; feutre des mises en valeur **#D2553F**, **3,2 px** (`MARK_INK`, `MARK_WIDTH`) ; ellipse 10 × 6 px autour de la cible ; fluo **#FFE14D** à **0,55** (`FLUO`) ; gras simulé de Shadows et Kalam (contour 3,5 %) ; Caveat par défaut.
 - **Caméra S08f, à juger à l'œil** sur `/lecon/cone-cahier` : zoom avant au plus **1,4** (`VIEW_ZOOM_MAX`), dézoom au plus **0,7** (`VIEW_ZOOM_OUT`), recul de fin de section **0,9 à 0,7** pendant **1,5 s** (`SECTION_ZOOM`, `STEP_BACK`), anticipation **0,6 s** (`LEAD`), glissement **0,6 s** (`GLIDE_S`).
 - Prompt v1 : exemples en annexe (`cone` + `probas`, ≈ 4 600 jetons) ; palette par rôle proposée (eau #1A77B2, inconnue #8E44AD, secondaire #5D6D7E…) ; « arrêts » `guide` = une question une étape sur deux au moins, `explique` = 2 à 4 questions.
