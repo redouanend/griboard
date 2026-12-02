@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 02/12/2026, **S11 faite** (voix : quatre adaptateurs, registre `api/config/voix.toml`, commande `cli voix echantillons`, page d'écoute à l'aveugle `/dev/voix` ; échantillons réels à générer par Redouane, commandes dans `docs/ACTIONS_REDOUANE.md`). Prochaine session : **S09** (photo / PDF → énoncé), et l'écoute des voix en parallèle._
+_Dernière mise à jour : 02/12/2026, **S11 faite** (voix : quatre adaptateurs, registre `api/config/voix.toml`, commande `cli voix echantillons`, page d'écoute à l'aveugle `/dev/voix` ; échantillons réels à générer par Redouane, commandes dans `docs/ACTIONS_REDOUANE.md`). Écoute faite le 02/12/2026 : **Speechify retenue**. Prochaine session : **S11c** (voix dans les leçons, `docs/sessions/S11c.md`), puis **S11d** (4 tuteurs), puis S09._
 
 
 
