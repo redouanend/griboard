@@ -232,8 +232,12 @@ def test_a_link_to_an_mp3(settings):
     got = _media(target, routes, settings)
     assert got.counted_minutes == 5
     part = Watching.requests[0].messages[0].videos[0]
-    assert part.mime_type == "audio/mpeg" and not part.clip
-    assert video_part(part) == {"fileData": {"mimeType": "audio/mpeg", "fileUri": part.url}}
+    # S10c: its duration cannot be read: its first hour is asked by its offsets, no frames
+    assert part.mime_type == "audio/mpeg" and part.clip and part.end_s == 3600
+    assert video_part(part) == {
+        "fileData": {"mimeType": "audio/mpeg", "fileUri": part.url},
+        "videoMetadata": {"endOffset": "3600s"},
+    }
     assert len(simulated.DELETED) == 1
 
 

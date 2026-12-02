@@ -15,7 +15,9 @@ Nothing here is logged: neither the bytes nor the text.
 
 import io
 import re
+from collections import Counter
 from dataclasses import dataclass, field
+from typing import Any
 
 from PIL import Image, ImageOps
 
@@ -27,6 +29,15 @@ THUMB_EDGE = 900
 JPEG_QUALITY = 85
 MIN_TEXT_CHARS = 200  # less extracted text on a page: it is read from its image (a scan)
 FIGURE_MIN_PATHS = 40  # vector paths on a page beyond which it holds a drawing
+# S10c: a page goes as an image for a real figure only, never for an icon or a logo: an
+# image covering FIGURE_MIN_AREA of the page or FIGURE_MIN_SIDE pixels on its long side
+# (at the rendering scale: a formula drawn as a wide image counts, a « Vidéo » pictogram
+# does not), an image repeated at the same place on several pages aside (a logo, a header);
+# or FIGURE_MIN_PATHS drawn paths (thin lines aside: rules, underlines) whose box covers
+# FIGURE_MIN_AREA of the page
+FIGURE_MIN_AREA = 0.08
+FIGURE_MIN_SIDE = 200
+THIN_PT = 2.0  # a path thinner than this (in points) is a line, not a drawing
 BAD_CHARS = (
     "[" + chr(0xFFFD) + chr(0xE000) + "-" + chr(0xF8FF) + "]"
 )  # replacement / private-use (lost glyphs)
@@ -160,6 +171,49 @@ def bad_formulas(text: str) -> bool:
     return len(lines) >= 8 and short / len(lines) > 0.3
 
 
+Box = tuple[float, float, float, float]
+
+
+def figure_in(width: float, height: float, images: list[Box], paths: list[Box]) -> bool:
+    """S10c: whether a page holds a figure worth its image (see FIGURE_MIN_AREA): boxes are
+    (left, bottom, right, top) in points, on a page of `width` x `height` points."""
+    page_area = max(1.0, width * height)
+    scale = SCAN_WIDTH / max(1.0, width)
+    for left, bottom, right, top in images:
+        w, h = right - left, top - bottom
+        if w * h / page_area >= FIGURE_MIN_AREA or max(w, h) * scale >= FIGURE_MIN_SIDE:
+            return True
+    drawn = [b for b in paths if b[2] - b[0] >= THIN_PT and b[3] - b[1] >= THIN_PT]
+    if len(drawn) < FIGURE_MIN_PATHS:
+        return False
+    left, bottom = min(b[0] for b in drawn), min(b[1] for b in drawn)
+    right, top = max(b[2] for b in drawn), max(b[3] for b in drawn)
+    return (right - left) * (top - bottom) / page_area >= FIGURE_MIN_AREA
+
+
+def _boxes(page: Any, image_type: int, path_type: int) -> tuple[list[Box], list[Box]]:
+    """The boxes of the images and of the paths of a page (in points)."""
+    images: list[Box] = []
+    paths: list[Box] = []
+    for obj in page.get_objects(max_depth=1):
+        if obj.type not in (image_type, path_type):
+            continue
+        try:
+            left, bottom, right, top = (float(v) for v in obj.get_bounds())
+        except Exception:  # noqa: BLE001 - a box pdfium cannot give: not counted
+            continue
+        (images if obj.type == image_type else paths).append((left, bottom, right, top))
+    return images, paths
+
+
+def _repeated(boxes: list[list[Box]]) -> set[Box]:
+    """Image boxes found at the same place on several pages (a logo, a running header)."""
+    seen: Counter[Box] = Counter()
+    for page in boxes:
+        seen.update({tuple(round(v) for v in b) for b in page})  # type: ignore[misc]
+    return {b for b, n in seen.items() if n >= 2}
+
+
 def _pdf_pages(data: bytes, chosen: str, max_pages: int) -> Document:
     import pypdfium2 as pdfium
     import pypdfium2.raw as raw
@@ -183,13 +237,15 @@ def _pdf_pages(data: bytes, chosen: str, max_pages: int) -> Document:
                 "pages_max",
             )
         doc = Document("pdf", total_pages=total)
+        img_type, path_type = raw.FPDF_PAGEOBJ_IMAGE, raw.FPDF_PAGEOBJ_PATH
+        found = {n: _boxes(pdf[n - 1], img_type, path_type) for n in numbers}
+        logos = _repeated([found[n][0] for n in numbers])
         for n in numbers:
             page = pdf[n - 1]
             text = page.get_textpage().get_text_range().replace("\r\n", "\n").strip()
-            kinds = [obj.type for obj in page.get_objects(max_depth=1)]
-            figure = raw.FPDF_PAGEOBJ_IMAGE in kinds or (
-                kinds.count(raw.FPDF_PAGEOBJ_PATH) >= FIGURE_MIN_PATHS
-            )
+            images, paths = found[n]
+            images = [b for b in images if tuple(round(v) for v in b) not in logos]
+            figure = figure_in(page.get_width(), page.get_height(), images, paths)
             scan = len(text) < MIN_TEXT_CHARS
             reason = (
                 "scan" if scan else "figure" if figure else "formules" if bad_formulas(text) else ""

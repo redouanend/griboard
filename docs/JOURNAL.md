@@ -344,3 +344,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Forfait : vidéo 5 min (0 si déjà en cache), texte 0 (`LIEN_VIDEO_FORFAIT_MIN`, `LIEN_TEXTE_FORFAIT_MIN`) ; règle par tranche retirée. Web : type reconnu affiché, « Cette vidéo comptera 5 min de ton temps ».
 - Tests : 932 pytest, 345 Vitest, Playwright `entree-photo` 8/8.
 - Écarts : fichier vidéo de plus de 60 min sans extrait → la 1re heure lue (pas de refus : sa durée n'est connue qu'après le téléchargement) ; fichier audio envoyé entier ; `POST /entree/lien/info` ajouté (alias général de `/entree/video`).
+
+## S10c — Lecture : corrections après la mesure réelle de S10 (03/12/2026)
+- Cause des 85 % sur le .pptx trouvée en simulé : « Diapositive N », titres seuls et pastilles hors blocs (96 % pour un découpage correct), et une correction listée avant l'exercice 2 (87 %). Habillage hors couverture ; blocs remis dans l'ordre du document.
+- Secours partiel : couverture basse après la reprise → blocs du modèle gardés, texte non couvert rangé dans le bloc précédent de la même page, sinon dans le cours (`fallback` `"partiel"` / `"total"`).
+- Pages PDF en image pour une vraie figure seulement (≥ 8 % de la page ou ≥ 200 px sur le grand côté, logos répétés à part ; tracés ≥ 40 et ≥ 8 %). Limite de sortie selon la taille (2 500 + 1 200 par unité, 16 000 au plus), reprise « coupée ».
+- Notion ≠ exercice (prompts de lecture et vidéo) ; 0 exercice → leçon sur la notion en « Mon exercice », avec « Je n'ai pas trouvé d'exercice dans ton document : je t'explique sa notion. »
+- `WEB_USER_AGENT` avec contact ; 401 / 407 « demande une connexion », 403 « refuse la lecture automatique » ; `raw` par appel dans `comparer` ; fichier audio borné à 60 min (MP3 / WAV coupés ici, sinon `endOffset`).
+- Tests : 954 pytest (22 dans `test_s10c.py`). Web inchangé : pas de Playwright.
+- Écarts : seuil d'image 200 px sur le **grand** côté au lieu de 150 px de côté (une formule en image de 420 × 119 px dans le TD doit rester lue) ; images répétées sur plusieurs pages ignorées (non demandé) ; habillage compté à part plutôt qu'un bloc `autre`.

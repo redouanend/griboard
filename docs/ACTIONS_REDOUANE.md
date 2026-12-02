@@ -141,11 +141,29 @@ Les fichiers et les liens sont de ton choix ; mets les fichiers dans `docs/recet
   - Si Gemini refuse l'envoi ou la forme `fileData` + `mimeType` : noter l'erreur (le message « Je n'ai pas pu regarder cette vidéo » s'affiche à l'élève).
 - [ ] Dans le navigateur (`/lecon/nouvelle`) : bouton « Fichier » avec un .docx ; champ « Lien » avec la vidéo : « Cette vidéo comptera 5 min de ton temps » avant de lancer ; avec le lien du PDF : « 📄 Document : … » et rien sur le temps ; pendant la leçon, « 🎬 Ta vidéo » donne le titre et le lien.
 
+## Après S10c — Relancer les lectures qui ont échoué (≈ 0,05 $ au plus)
+
+Les quatre commandes de la mesure « Après S10 » qui ont échoué, dans un nouveau dossier `lectures-s10c`. Chaque JSON a maintenant, pour chaque appel, la **réponse brute** du modèle (`calls[].raw`) : si un résultat surprend, envoie le JSON, il se diagnostique sans relancer.
+- [ ] Les diapositives :
+  - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.01 --sortie ../docs/recette/entrees-locales/lectures-s10c --fichier ../docs/recette/entrees/economie-elasticite-prix.pptx`
+  - Attendu : **2 exercices** (le cinéma, la fonction de demande), la correction de l'exercice 1 dans `correction`, couverture ≥ 95 % ; `fallback` vide (ou `"partiel"` avec encore 2 exercices).
+- [ ] La page Wikipédia :
+  - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.01 --sortie ../docs/recette/entrees-locales/lectures-s10c --lien "https://fr.wikipedia.org/wiki/%C3%89lasticit%C3%A9-prix_de_la_demande"`
+  - Attendu : la page **lue** (plus de 403) ; 0 exercice si la page n'en contient pas (tout dans `course`).
+- [ ] Le PDF de maths-et-tiques :
+  - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.02 --sortie ../docs/recette/entrees-locales/lectures-s10c --lien https://www.maths-et-tiques.fr/telech/22DeriOO2.pdf`
+  - Attendu : **plusieurs exercices** (pas 1), les « Méthode » rangées en cours ; les pages **ne partent plus toutes en image** (colonne Images ; une page avec un vrai graphique peut encore y aller) ; pas de réponse coupée (`stop_reason`) ou, sinon, une reprise « coupée » qui aboutit.
+- [ ] Le film du MIT (même lien qu'à la mesure S10, `…/films/aifilms/digitalFilms/4mp4/32-mathlab.mp4`) :
+  - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.01 --sortie ../docs/recette/entrees-locales/lectures-s10c --lien <le lien du .mp4>`
+  - Attendu : « (cache) » pour le résumé (déjà fait en S10 : coût vidéo 0 ; le résumé en cache a été écrit avec l'ancien prompt vidéo, la lecture suit le nouveau prompt de lecture) et **0 ex.** dans le tableau.
+- [ ] Dans le navigateur (`/lecon/nouvelle`, « Mon exercice ») avec le .mp4 ou un PDF de cours sans exercice : pas de carte de choix ; au tableau, « Je n'ai pas trouvé d'exercice dans ton document : je t'explique sa notion. Aujourd'hui, on voit … ».
+
 ## Avant la mise en ligne — bloc L (S33–S35)
 
 - [ ] **Speechify** : avant le lancement, choisir la formule payante (Pro ou Scale : 12 ou 10 $ par million de caractères, à comparer avec leur prix mensuel fixe) ; vérifier que la formule gratuite n'interdit pas l'usage commercial ; demander un tarif de volume.
 - [x] **Nom du produit** choisi : **Griboard** (mascotte Gribou).
 - [ ] **Nom de domaine** acheté (griboard.ai, et si possible .fr / .app en redirection).
+- [ ] **Adresse de contact du robot de lecture** (S10c) : `WEB_USER_AGENT` dans le `.env` de production, avec la vraie adresse (l'adresse par défaut `contact@griboard.ai` est provisoire) ; Wikimedia refuse un User-Agent sans moyen de contact.
 - [ ] Vérifier que « Griboard » est libre à l'INPI (classes éducation et logiciel) ; dépôt de marque si on le garde.
 - [ ] **Serveur** : VPS (dédié ou celui de Carrieretudes), DNS du domaine pointé dessus, accès SSH pour le déploiement.
 - [ ] **Textes juridiques** relus par un juriste : CGU, CGV, politique de confidentialité, mentions légales.

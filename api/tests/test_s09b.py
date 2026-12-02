@@ -187,8 +187,9 @@ async def test_coverage_catches_the_lost_text_then_raw_text():
     assert "couverture" in h.requests[1].messages[2].content or "côté" in (
         h.requests[1].messages[2].content
     )
-    assert reading.fallback  # the raw extracted text
-    text = reading.exercises[0].statement
+    # S10c: the partial fallback keeps the model's block, the text it left out is kept too
+    assert reading.fallback == "partiel" and reading.coverage >= COVERAGE_MIN
+    text = "\n".join([reading.context, reading.course, reading.exercises[0].statement])
     assert "Bias-Variance" in text and "Face recognition pipeline" in text
     assert "focus on what really matters" in text
 

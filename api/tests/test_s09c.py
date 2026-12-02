@@ -115,14 +115,15 @@ async def test_a_correction_without_number_joins_the_exercise_before():
     assert "180 km" in second.correction and first.correction == ""
 
 
-async def test_a_course_without_exercise_is_one_lesson():
+async def test_a_course_without_exercise_gives_no_exercise():
     blocks = [
         {"kind": "cours", "title": "Vitesse", "start": "Exercice 1 Une voiture"},
         {"kind": "cours", "start": "Rappel de cours La distance"},
     ]
     reading = await _read(blocks, PAGES[:2])
-    assert len(reading.exercises) == 1 and reading.exercises[0].title == "Vitesse"
-    assert "d = v t" in reading.exercises[0].statement and reading.course == ""
+    # S10c: no exercise (was: the whole text as one); the lesson explains the notion
+    assert reading.exercises == [] and reading.title == "Vitesse"
+    assert "d = v t" in reading.course and not reading.fallback
 
 
 def test_the_prompt_asks_for_kinds_with_a_short_example():
