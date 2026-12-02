@@ -18,6 +18,7 @@ export interface Header {
   layout?: "pages" | "cahier";
   title: string;
   mode: "exercise" | "notion" | "exam";
+  length?: ("court" | "moyen" | "long") | null;
   /**
    * @minItems 1
    * @maxItems 20

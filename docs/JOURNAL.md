@@ -256,3 +256,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - API : texte à dire (`speech.py`), recalage des mots, cache par empreinte (fichiers + `tts_cache`, migration 0005), `LessonVoice` (synthèse par étape en priorité 3, temps sans son en cas d'échec), routes `…/voix/{étape}`, `…/cout`, `/voix/lecon/{hash}`, `tts_calls` avec leçon et élève ; `comparer --fil --voix`.
 - Web : durée d'un temps = audio + 0,3 s, karaoké réel, `<audio>` synchronisé (vitesse, pause, retour, « Passer »), attente de la voix sur la pastille existante, réglage « Voix ».
 - Tests : 759 pytest (29 nouveaux), 270 Vitest (11 nouveaux), Playwright `lecon-nouvelle` 11/11 (2 nouveaux), `lecon-cahier` 15/15. Serveurs 3000 / 8000 déjà lancés depuis ce dépôt, réutilisés. Aucune dépense ; mesure réelle (≈ 0,10 $) laissée à Redouane.
+
+
+## S11d — Les 4 tuteurs, le démarrage parlé, la longueur selon la difficulté — 02/12/2026
+- Depuis `main` à jour (`git pull` : prompt `docs/sessions/S11d.md` et mesure du 02/12). `cli voix lister --fournisseur speechify` (gratuit) : 53 voix françaises ; ajout de `lea-agent` et `baptiste-agent` (voix « agent », comme Romain et Isabelle), timbre à vérifier à l'oreille.
+- Tuteurs : registre `api/config/tuteurs.toml` (Léa, Hugo, Inès, Samuel ; caractère, aperçu, 29 relances, défaut Samuel), `app/voice/tutors.py` ; ton envoyé après le prompt commun (`LLMRequest.system_extra`, 2e bloc système avec son propre point de cache chez Anthropic, concaténé ailleurs) ; routes `GET /voix/tuteurs`, `GET /voix/tuteurs/{id}/dire/{clé}` (priorité 1 si absente du cache), `POST /generation/fil/{id}/tuteur` (voix redite pour les étapes déjà prêtes, ton à la prochaine étape) ; `cli voix relances`.
+- Démarrage parlé : `_debut` (« Voyons ça… » + énoncé, 1re phrase et « Je lis le reste avec toi au tableau. » au-delà de 400 caractères) et `_plan` (« D'abord…, puis…, enfin… ») ; web : fiche avec l'énoncé et la phrase dite, étape 1 lancée seule après.
+- Longueur : `header.length` (`court` / `moyen` / `long`), cibles 1,5–3 / 3–4 / 4–6 min, plan minimal 4 / 5 / 7 au fil ; étape de 2 temps acceptée (avertissement), 1 temps refusé.
+- Moins de reprises : traits droits d'une figure qui se rejoignent en un coin (cas `w_*` de l'énoncé 06) ; morceau qui coupe une formule → formule entière ; valeur vivante écrite avec un autre format.
+- Tests : 783 pytest (24 nouveaux), 277 Vitest (7 nouveaux). Playwright **non relancé** : le serveur API déjà lancé sur 8000 avait l'ancien code et son arrêt a été refusé.

@@ -1116,6 +1116,9 @@ class Header(_Model):
     layout: Literal["pages", "cahier"] = "pages"
     title: _text(120)
     mode: Literal["exercise", "notion", "exam"]
+    # S11d: target length chosen by the model from the difficulty (pace.TARGET_LENGTH);
+    # absent: the target of the mode
+    length: Literal["court", "moyen", "long"] | None = None
     plan: list[PlanItem] = Field(min_length=1, max_length=20)
     vars: list[Var] = Field(default_factory=list, max_length=12)
     consts: list[Const] = Field(default_factory=list, max_length=20)

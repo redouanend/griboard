@@ -84,7 +84,7 @@ class GeminiLLM:
             "generationConfig": config,
         }
         if request.system:
-            body["systemInstruction"] = {"parts": [{"text": request.system}]}
+            body["systemInstruction"] = {"parts": [{"text": request.full_system}]}
         return body
 
     def _url(self, request: LLMRequest, method: str) -> str:

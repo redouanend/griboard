@@ -12,7 +12,12 @@ import pytest
 from app.config import Settings
 from app.generation.extract import ExtractError, StreamSplitter, extract_json, extract_json_fixed
 from app.generation.fil import START_MAX_TOKENS, STEP_MAX_TOKENS, FilGenerator, FilSession
-from app.generation.prompts import MIN_PLAN, fil_start_message, short_step_error
+from app.generation.prompts import (
+    MIN_PLAN,
+    MIN_PLAN_LENGTH,
+    fil_start_message,
+    short_step_error,
+)
 from app.generation.repair import repair_json
 from app.providers.simulated import ScriptedLLM, _long_enough
 from app.scenario.check import validate_step as check_step
@@ -334,8 +339,10 @@ def test_a_drawing_far_out_is_still_refused_with_a_clear_message() -> None:
 
 def test_the_start_message_gives_the_shortest_plan() -> None:
     msg = fil_start_message(REQUEST, "interactif")
-    assert f"au moins {MIN_PLAN['exercise']} étapes" in msg and "notion" in msg
-    assert MIN_PLAN == {"exercise": 7, "exam": 7, "notion": 6}
+    # S11d: the shortest plan depends on the length the plan chooses
+    assert f"au moins {MIN_PLAN_LENGTH['court']} étapes" in msg and "`long`" in msg
+    assert MIN_PLAN_LENGTH == {"court": 4, "moyen": 5, "long": 7}
+    assert MIN_PLAN == {"exercise": 7, "exam": 7, "notion": 6}  # header without length
 
 
 def _short_plan(n: int) -> tuple[dict, list[dict]]:
@@ -388,7 +395,7 @@ def _two_beats(step: dict) -> dict:
     return s
 
 
-async def test_a_step_with_fewer_than_3_beats_is_repaired() -> None:
+async def test_a_step_of_2_beats_is_accepted_s11d() -> None:
     header, steps = RAW["header"], RAW["steps"]
     short = _two_beats(steps[1])
     script = ScriptedLLM(
@@ -402,11 +409,10 @@ async def test_a_step_with_fewer_than_3_beats_is_repaired() -> None:
     await g.drain()
     out = await g.next_step(session, header["plan"][0]["id"], [])
     assert out["step"]["id"] == short["id"]
-    repair = script.requests[2].messages[-1].content
-    assert f"step `{short['id']}` has 2 beat(s)" in repair and "at least 3" in repair
+    assert len(out["step"]["beats"]) + len(out["step"]["question"]["solution"]) == 2
+    # S11d: no repair (it caused most of the escalations), a warning only
     assert [(r.attempt, r.outcome, r.error_types) for r in g.records[1:]] == [
-        ("suite", "invalide", "length"),
-        (f"{short['id']}:reprise_1", "valide", ""),
+        ("suite", "valide", ""),
     ]
 
 
@@ -414,7 +420,7 @@ async def test_a_short_step_1_from_the_stream_is_repaired_too() -> None:
     header, steps = RAW["header"], RAW["steps"]
     script = ScriptedLLM(
         replies=[
-            dumps({"header": header, "steps": [_two_beats(steps[0])]}),
+            dumps({"header": header, "steps": [_one_beat(steps[0])]}),
             dumps({"step": steps[0]}),
         ]
     )
@@ -424,6 +430,12 @@ async def test_a_short_step_1_from_the_stream_is_repaired_too() -> None:
     events = [e async for e in g.start(session)]
     assert events[-1]["status"] == "valide" and len(session.steps[0].beats) >= 3
     assert len(script.requests) == 2
+
+
+def _one_beat(step: dict) -> dict:
+    s = copy.deepcopy(step)
+    s["beats"] = s["beats"][:1]
+    return s
 
 
 def _step(beats: int, solution: int = 0, sid: str = "s4") -> Step:
@@ -437,7 +449,8 @@ def _step(beats: int, solution: int = 0, sid: str = "s4") -> Step:
 
 
 def test_what_counts_as_a_short_step() -> None:
-    assert short_step_error(_step(2))
+    assert short_step_error(_step(1))
+    assert not short_step_error(_step(2))  # S11d: a warning, not an error
     assert not short_step_error(_step(3))
     assert not short_step_error(_step(1, solution=2))  # the solution is said too
     assert not short_step_error(_step(1, sid="q1"))  # a mini-step is short on purpose

@@ -71,6 +71,8 @@ from .shapes import AxesMap, Ink, box_ink, drawing_ink, intersects
 from .timeline import Drawn, Timeline, header_env, played, replay
 
 MAX_TRIALS = 40  # trial passes allowed to the automatic fixes of one validation
+JOIN_PX = 2.0  # S11d: two lines whose ends are this close meet (a corner)
+JOIN_SIN = 0.17  # ... at an angle of at least ~10° (else they lie on each other)
 FIXABLE = ("overlap", "reserved", "out_of_board", "zone_overflow", "out_of_figure", "column")
 SIZES_DOWN = {"xl": "l", "l": "m", "m": "s"}  # a text block one size smaller
 GAP_STEPS = (0, 16, 32, 48)  # extra gaps tried for a text near an element
@@ -958,6 +960,7 @@ class _Pass:
                 if frozenset((a, b)) not in guided
                 and (frozenset((a, b)) not in declared or self._one_text(a, b))
                 and not (self.cahier and self._apart(a, b))
+                and not self._joined(a, b)
             ]
             configs = []
             for env_t in fr.envs:
@@ -1200,6 +1203,34 @@ class _Pass:
         if got is None:
             got = self.shared.strokes[id(ink)] = (ink, Ink(segs=ink.segs))
         return got[1]
+
+    def _joined(self, a: str, b: str) -> bool:
+        """S11d: two straight lines of one frame that only meet at a shared end (the sides of
+        a frame or of a circuit): not an overlap. Collinear lines going the same way from the
+        shared end do overlap."""
+        ea, eb = self.drawn[a].el, self.drawn[b].el
+        if getattr(ea, "type", "") != "line" or getattr(eb, "type", "") != "line":
+            return False
+        if getattr(ea, "in_", None) != getattr(eb, "in_", None):
+            return False
+        try:
+            pa = [(float(ea.x1), float(ea.y1)), (float(ea.x2), float(ea.y2))]
+            pb = [(float(eb.x1), float(eb.y1)), (float(eb.x2), float(eb.y2))]
+        except (TypeError, ValueError):
+            return False  # an end moves with a variable: the usual check
+        for i, j in itertools.product(range(2), range(2)):
+            if math.dist(pa[i], pb[j]) > JOIN_PX:
+                continue
+            o = pa[i]
+            ua = (pa[1 - i][0] - o[0], pa[1 - i][1] - o[1])
+            ub = (pb[1 - j][0] - o[0], pb[1 - j][1] - o[1])
+            na, nb = math.hypot(*ua), math.hypot(*ub)
+            if na < 1 or nb < 1:
+                return False
+            cross = (ua[0] * ub[1] - ua[1] * ub[0]) / (na * nb)
+            dot = ua[0] * ub[0] + ua[1] * ub[1]
+            return abs(cross) > JOIN_SIN or dot < 0
+        return False
 
     def _one_text(self, a: str, b: str) -> bool:
         return self._is_text(self.drawn[a]) != self._is_text(self.drawn[b])

@@ -66,7 +66,7 @@ class OpenRouterLLM:
         self.client = new_client(transport)
 
     def body(self, request: LLMRequest, stream: bool) -> dict[str, Any]:
-        messages = [{"role": "system", "content": request.system}] if request.system else []
+        messages = [{"role": "system", "content": request.full_system}] if request.system else []
         messages += [{"role": m.role, "content": m.content} for m in request.messages]
         provider: dict[str, Any] = {"data_collection": "deny", "zdr": True}
         if request.providers:

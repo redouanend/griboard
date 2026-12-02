@@ -26,7 +26,7 @@ from .layout import (
     reserved_areas,
 )
 from .library import SymbolError, anchors_of, expand
-from .marks import loose_piece, piece_error
+from .marks import live_piece, loose_piece, piece_error, whole_piece
 from .models import (
     TEXT_TYPES,
     Anchor,
@@ -474,9 +474,14 @@ def _mark(ctx: _Ctx, path: str, act: Mark) -> None:
         return
     texts = ctx.texts.get(act.id, [])
     msg = piece_error(texts, act.text, act.nth)
-    exact = loose_piece(texts, act.text) if msg and "is not in the text" in msg else None
+    exact = None
+    if msg and "is not in the text" in msg:
+        # S08p: found when spaces, typographic quotes and bold marks are ignored;
+        # S11d: or with a live value written with another format
+        exact = loose_piece(texts, act.text) or live_piece(texts, act.text)
+    elif msg and "cuts a formula" in msg:
+        exact = whole_piece(texts, act.text, act.nth)  # S11d: the whole formula
     if exact is not None and piece_error(texts, exact, act.nth) is None:
-        # S08p: found when spaces, typographic quotes and bold marks are ignored
         ctx.fixes.append((ctx.step_id, act.id, f"{act.do}: `text` {act.text!r} read {exact!r}"))
         act.text, msg = exact, None
     if msg:

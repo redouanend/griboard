@@ -166,6 +166,9 @@ class FilGenerator:
     journal: Journal = field(default_factory=MemoryJournal)
     max_repairs: int = 2
     system: str = ""
+    # S11d: the tone of the tutor, sent after the common system prompt (own cache point); it
+    # may change during the lesson: the next step written takes it
+    tone: str = ""
     priority: Priority = Priority.LESSON
     records: list[CallRecord] = field(default_factory=list)
     background: set[asyncio.Task] = field(default_factory=set)
@@ -223,7 +226,7 @@ class FilGenerator:
         """The request; with the forced format of the model (not for the start: the header is
         not in the forced schema, the validator checks it); `max_tokens` at most `cap`."""
         req = request_for(spec, self.system, messages)
-        req = replace(req, max_tokens=min(req.max_tokens, cap))
+        req = replace(req, max_tokens=min(req.max_tokens, cap), system_extra=self.tone)
         if spec.forced and forced:
             req = replace(req, schema=answer_schema())
         return req

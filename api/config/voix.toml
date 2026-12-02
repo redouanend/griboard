@@ -146,6 +146,31 @@ horodatage = true
 date_prix = "2026-12-02"
 source = "https://speechify.ai/pricing"
 
+# S11d: two more French Speechify voices for the tutors (ids from `cli voix lister
+# --fournisseur speechify`, 02/12/2026: the "-agent" voices, like Romain and Isabelle).
+# Timbre to be checked by ear with the previews (`cli voix relances`).
+[voix.speechify-lea]
+fournisseur = "speechify"
+modele = "simba-3.5"
+voix = "lea-agent"
+libelle = "Speechify Simba 3.5, Léa"
+timbre = "aigue"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-02"
+source = "https://speechify.ai/pricing"
+
+[voix.speechify-baptiste]
+fournisseur = "speechify"
+modele = "simba-3.5"
+voix = "baptiste-agent"
+libelle = "Speechify Simba 3.5, Baptiste"
+timbre = "grave"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-02"
+source = "https://speechify.ai/pricing"
+
 # --- Inworld TTS-2 Flash (INWORLD_API_KEY), docs read on 02/12/2026 ---
 # 15 $ / M characters on demand (10 $ with the Creator plan, 25 $ for TTS-2). French voice
 # ids not in the docs: à vérifier with `cli voix lister --fournisseur inworld`.

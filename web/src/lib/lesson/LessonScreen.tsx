@@ -25,6 +25,8 @@ import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
 import { Subtitle } from "./Subtitle";
 import { useVoiceAudio } from "./useVoiceAudio";
+import { TutorCards } from "./TutorCards";
+import { situationOf, type Situation } from "./tutors";
 import type { VoiceMap } from "./voice";
 
 /** S08l: how long a lesson « au fil » may wait at the missing part before the stop card. */
@@ -63,6 +65,10 @@ export interface LiveHooks {
   voices?: VoiceMap;
   voicePause?: number;
   onVoice?: (on: boolean) => void; // the « Voix » setting (read at load, then each change)
+  /** S11d: the spoken start is over (a gesture was made): the lesson starts by itself. */
+  autoStart?: boolean;
+  onTutor?: (id: string) => void; // the tutor setting (read at load, then each change)
+  onRelance?: (situation: Situation) => void; // a moment for a short phrase of the tutor
 }
 
 interface LogEntry {
@@ -124,6 +130,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   useEffect(() => {
     if (voiceKey !== null) live?.onVoice?.(voiceKey);
   }, [voiceKey]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the setting changes
+  // S11d: another tutor during the lesson (the loader asks the API, the next beats change voice)
+  const tutorKey = loaded ? settings.tutor : null;
+  useEffect(() => {
+    if (tutorKey !== null) live?.onTutor?.(tutorKey);
+  }, [tutorKey]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the setting changes
   useEffect(() => {
     if (fontKey) onFont?.(fontKey);
   }, [fontKey]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the font changes
@@ -349,6 +360,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const q = scenario.steps.find((s) => s.id === seg.stepId)?.question;
     const text = q?.choices?.[chosen.index] ?? String(chosen.index);
     hooks.current?.onEvent?.({ step: seg.stepId, kind: "reponse", text, correct: chosen.correct });
+    const said = situationOf("qcm", chosen.correct);
+    if (said) hooks.current?.onRelance?.(said);
   }, [chosen]); // eslint-disable-line react-hooks/exhaustive-deps
   const canAsk = !!live?.onAsk;
   const ask = () => {
@@ -383,15 +396,17 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       ]);
     }
   };
-  const hint = () => {
+  const hint = (quiet = false) => {
     if (!question) return;
     const k = hints[step.id] ?? 0;
     if (k >= question.hints.length) return;
     setHints((h) => ({ ...h, [step.id]: k + 1 }));
     setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: `Indice : ${question.hints[k]}` }]);
     live?.onEvent?.({ step: step.id, kind: "indice" });
+    if (!quiet) live?.onRelance?.("indice");
   };
-  const decide = (withSolution: boolean) => {
+  const decide = (withSolution: boolean, quiet = false) => {
+    if (withSolution && !quiet) live?.onRelance?.("solution");
     setBarOpen(false);
     setAsking(false);
     p.decide(step.id, withSolution, !!live?.onDecide);
@@ -404,8 +419,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const k = hints[step.id] ?? 0;
     setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: "Je ne sais pas." }]);
     live?.onEvent?.({ step: step.id, kind: "ne_sais_pas" });
-    if (k === 0 && question.hints.length > 0) hint();
-    else decide(true);
+    live?.onRelance?.("ne_sais_pas"); // one phrase: the hint or the solution follow quietly
+    if (k === 0 && question.hints.length > 0) hint(true);
+    else decide(true, true);
   };
 
   // Phone in landscape: bars hidden while the board plays, shown again on a touch.
@@ -429,6 +445,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setBarOpen(false);
     p.togglePlay();
   };
+  // S11d: after the spoken start (the student's gesture was the « Lancer la leçon » of the form),
+  // step 1 follows by itself
+  const autoStart = !!live?.autoStart;
+  useEffect(() => {
+    if (autoStart && !started && !resume) void Promise.resolve().then(play);
+  }, [autoStart]); // eslint-disable-line react-hooks/exhaustive-deps -- once, when allowed
 
   // Keyboard shortcuts.
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
@@ -698,7 +720,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             )}
             {question && (
               <>
-                <button className="text-btn" onClick={hint} disabled={(hints[step.id] ?? 0) >= question.hints.length}>Indice</button>
+                <button className="text-btn" onClick={() => hint()} disabled={(hints[step.id] ?? 0) >= question.hints.length}>Indice</button>
                 {question.choices && question.choices.length > 0 && (
                   <button className="text-btn" data-action="dont-know" onClick={dontKnow}>Je ne sais pas</button>
                 )}
@@ -707,7 +729,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
               </>
             )}
             {!question && barOpen && (
-              <button className="text-btn" onClick={() => { setBarOpen(false); setAsking(false); p.setPlaying(true); }}>Reprendre</button>
+              <button className="text-btn" onClick={() => { setBarOpen(false); setAsking(false); p.setPlaying(true); live?.onRelance?.("reprendre"); }}>Reprendre</button>
             )}
             {!question && !barOpen && (
               <button className="icon-btn" data-action="close-bar" onClick={() => setBarClosed(true)}
@@ -819,6 +841,7 @@ function SettingsPanel({ settings, set, onClose }: { settings: Settings; set: <K
       </label>
       <label className="check"><input type="checkbox" checked={settings.darkBoard} onChange={(e) => set("darkBoard", e.target.checked)} /> Tableau sombre</label>
       <label className="check"><input type="checkbox" data-setting="voice" checked={settings.voice} onChange={(e) => set("voice", e.target.checked)} /> Voix</label>
+      <TutorCards compact value={settings.tutor} onChange={(id) => set("tutor", id)} />
       <label className="check"><input type="checkbox" checked={settings.subtitles} onChange={(e) => set("subtitles", e.target.checked)} /> Sous-titres</label>
       <label className="check"><input type="checkbox" checked={settings.stepMode} onChange={(e) => set("stepMode", e.target.checked)} /> Pas à pas (chaque phrase attend « Suivant »)</label>
       <label className="check"><input type="checkbox" checked={settings.sound} onChange={(e) => set("sound", e.target.checked)} /> Bruit du feutre</label>

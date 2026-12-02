@@ -70,6 +70,10 @@ class Settings(BaseSettings):
     voix_lecon: str = "speechify-romain"
     voix_cache_dir: str = ""
     voix_pause_s: float = 0.3
+    # S11d, the tutors: registry (empty: api/config/tuteurs.toml) and the tutor by default
+    # (empty: `defaut` of the registry)
+    tuteurs_file: str = ""
+    tuteur_defaut: str = ""
     # Default budget of `cli voix echantillons`, in dollars
     voice_samples_budget_usd: float = 2.0
 
