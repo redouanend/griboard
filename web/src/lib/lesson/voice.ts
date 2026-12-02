@@ -28,6 +28,8 @@ export interface StepVoice {
 export type VoiceMap = ReadonlyMap<string, StepVoice | "none">;
 
 export const VOICE_PAUSE = 0.3; // seconds after a said beat (VOIX_PAUSE_S of the API)
+/** S11e: after the last beat of a solution said, the lesson goes on about 0.8 s later. */
+export const SOLUTION_TAIL = 0.5;
 
 type StepLike = { id: string; beats: { say: string }[]; question?: { solution: { say: string }[] } | null };
 
@@ -57,12 +59,13 @@ export function readStepVoice(body: unknown, sig: string): StepVoice | "none" {
  * real word timings. A beat without voice (or whose text changed) is left as it was. */
 export function withVoice(lesson: Segment[], voices: VoiceMap | undefined, pause = VOICE_PAUSE): Segment[] {
   if (!voices || !voices.size) return lesson;
-  return lesson.map((seg) => {
+  return lesson.map((seg, i) => {
     const v = voices.get(seg.stepId);
     if (!v || v === "none" || seg.kind === "ask") return seg;
     const beat = (seg.kind === "beat" ? v.beats : v.solution)[seg.index];
     if (!beat) return seg;
-    const dur = beat.duration + pause;
+    const lastOfSolution = seg.kind === "solution" && !(lesson[i + 1]?.kind === "solution" && lesson[i + 1].stepId === seg.stepId);
+    const dur = beat.duration + pause + (lastOfSolution ? SOLUTION_TAIL : 0);
     const acts = splitBeat(seg.acts.map((a) => a.act as Action), dur);
     const words = beat.words && beat.words.length ? beat.words : estimateWordTimings(seg.say, beat.duration / 0.9);
     return { ...seg, dur, acts, words, audio: { url: beat.url, duration: beat.duration } };

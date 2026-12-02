@@ -24,7 +24,8 @@ import { clearResume, loadResume, planStates, saveResume, type Delay, type Saved
 import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
 import { Subtitle } from "./Subtitle";
-import { useVoiceAudio } from "./useVoiceAudio";
+import { runAfterAnswer, type Answered } from "./answer-flow";
+import { useVoiceClock } from "./useVoiceAudio";
 import { TutorCards } from "./TutorCards";
 import { situationOf, type Situation } from "./tutors";
 import type { VoiceMap } from "./voice";
@@ -68,7 +69,9 @@ export interface LiveHooks {
   /** S11d: the spoken start is over (a gesture was made): the lesson starts by itself. */
   autoStart?: boolean;
   onTutor?: (id: string) => void; // the tutor setting (read at load, then each change)
-  onRelance?: (situation: Situation) => void; // a moment for a short phrase of the tutor
+  /** A moment for a short phrase of the tutor; resolves once it was said (S11e: one voice at a
+   * time, the lesson goes on after it). */
+  onRelance?: (situation: Situation) => Promise<void> | void;
 }
 
 interface LogEntry {
@@ -160,9 +163,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   }, [isLive, liveDone, scenario, playableSteps]);
   const ready = liveReady ?? (delay?.kind === "temps" && !lateCame ? delay.from : undefined);
   const voiceOn = loaded && settings.voice;
+  const voiceClock = useVoiceClock();
   const p = usePlayer(scenario, {
     stepMode: settings.stepMode, onPerf: showFps ? setPerf : undefined, controlRef: control, ready,
-    voices: voiceOn ? live?.voices : undefined, voicePause: live?.voicePause,
+    voices: voiceOn ? live?.voices : undefined, voicePause: live?.voicePause, voiceClock,
   });
   const { seg, pos, state, status, lesson, setSpeed, setPlaying } = p;
   useEffect(() => {
@@ -219,7 +223,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     live?.onRetry?.();
   };
   const liveStop = (!!live?.stopped || stalled) && liveWaiting; // at the missing part, not before
-  const visualizing = started && !liveStop && (p.nextMissing || status === "loading" || (lateFigureDrawn && !figureCame));
+  const visualizing = started && !liveStop && (p.nextMissing || status === "loading" || p.voiceWait || (lateFigureDrawn && !figureCame));
 
   // Camera of the notebook (cahier): follows the view of each beat; the student may scroll.
   // S08f: the move to the next beat and its figures' glides start in the pause before it; the
@@ -354,14 +358,33 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   useEffect(() => {
     if (started && seg.stepId) hooks.current?.onStepStart?.(seg.stepId);
   }, [started, seg.stepId]);
+  // S11e: one voice at a time: a relance is said in full before the lesson plays on
+  const say = (s: Situation): Promise<void> =>
+    Promise.resolve(hooks.current?.onRelance?.(s)).catch(() => undefined);
+  // S11e: after an answer, the lesson goes on by itself (not in step-by-step mode); a flow
+  // started earlier stops as soon as the student does something else (`flow` changes)
+  const flow = useRef(0);
+  const latest = useRef<{ waiting: boolean; stepId: string; decide: (withSolution: boolean) => void }>({
+    waiting: false, stepId: "", decide: () => undefined,
+  });
+  const afterAnswer = (a: Answered, stepId: string) => {
+    const id = ++flow.current;
+    void runAfterAnswer(a, {
+      say,
+      wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
+      alive: () => flow.current === id && latest.current.waiting && latest.current.stepId === stepId,
+      go: (withSolution) => latest.current.decide(withSolution),
+    });
+  };
   const chosen = p.choices[seg.stepId];
   useEffect(() => {
     if (!chosen) return;
     const q = scenario.steps.find((s) => s.id === seg.stepId)?.question;
     const text = q?.choices?.[chosen.index] ?? String(chosen.index);
     hooks.current?.onEvent?.({ step: seg.stepId, kind: "reponse", text, correct: chosen.correct });
+    if (!settings.stepMode) return afterAnswer({ kind: "qcm", correct: chosen.correct }, seg.stepId);
     const said = situationOf("qcm", chosen.correct);
-    if (said) hooks.current?.onRelance?.(said);
+    if (said) void say(said);
   }, [chosen]); // eslint-disable-line react-hooks/exhaustive-deps
   const canAsk = !!live?.onAsk;
   const ask = () => {
@@ -388,6 +411,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       setAnswered((a) => ({ ...a, [step.id]: text }));
       setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
       live?.onEvent?.({ step: step.id, kind: "reponse", text, correct: null }); // judged in S12
+      if (!settings.stepMode) afterAnswer({ kind: "libre" }, step.id);
     } else {
       setLog((l) => [
         ...l,
@@ -405,13 +429,25 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     live?.onEvent?.({ step: step.id, kind: "indice" });
     if (!quiet) live?.onRelance?.("indice");
   };
-  const decide = (withSolution: boolean, quiet = false) => {
-    if (withSolution && !quiet) live?.onRelance?.("solution");
+  const decideNow = (withSolution: boolean) => {
+    flow.current++;
     setBarOpen(false);
     setAsking(false);
     p.decide(step.id, withSolution, !!live?.onDecide);
     p.setPlaying(true);
     live?.onDecide?.(step.id, withSolution);
+  };
+  useEffect(() => {
+    latest.current = { waiting: p.waiting, stepId: seg.stepId, decide: decideNow };
+  });
+  const decide = (withSolution: boolean) => {
+    if (!withSolution) return decideNow(false);
+    // « Voir la solution »: the relance is said, then the solution (one voice at a time)
+    const id = ++flow.current;
+    const stepId = step.id;
+    void say("solution").then(() => {
+      if (flow.current === id && latest.current.waiting && latest.current.stepId === stepId) latest.current.decide(true);
+    });
   };
   /** "Je ne sais pas" (QCM): the first hint, then the solution; never counted as a mistake. */
   const dontKnow = () => {
@@ -419,9 +455,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const k = hints[step.id] ?? 0;
     setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: "Je ne sais pas." }]);
     live?.onEvent?.({ step: step.id, kind: "ne_sais_pas" });
-    live?.onRelance?.("ne_sais_pas"); // one phrase: the hint or the solution follow quietly
-    if (k === 0 && question.hints.length > 0) hint(true);
-    else decide(true, true);
+    if (k === 0 && question.hints.length > 0) {
+      void say("ne_sais_pas"); // one phrase: the hint follows quietly
+      hint(true);
+    } else if (settings.stepMode) {
+      const id = ++flow.current;
+      const stepId = step.id;
+      void say("ne_sais_pas").then(() => {
+        if (flow.current === id && latest.current.stepId === stepId) latest.current.decide(true);
+      });
+    } else afterAnswer({ kind: "ne_sais_pas" }, step.id);
   };
 
   // Phone in landscape: bars hidden while the board plays, shown again on a touch.
@@ -514,7 +557,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // the stack follows the board one render late (reducer): only boards with a snapshot
   const pastBoards = stackBoards(stack).filter((b) => snapshots.has(b));
   // the tutor does not speak during a pause: no subtitle then
-  useVoiceAudio(seg, pos.t, started && status === "playing" && !p.waiting && !p.ended, p.speed);
   const subtitleOn = settings.subtitles && started && status === "playing" && !p.waiting && !p.ended && !!seg.say;
   const plan = cahier ? planStates(scenario, lesson, pos.seg, p.ended) : [];
   const planDone = plan.filter((x) => x === "done").length;
@@ -725,11 +767,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                   <button className="text-btn" data-action="dont-know" onClick={dontKnow}>Je ne sais pas</button>
                 )}
                 <button className="text-btn" data-action="solution" onClick={() => decide(true)}>Voir la solution</button>
-                <button className="text-btn primary" data-action="continue" onClick={() => decide(false)}>Continuer</button>
+                {/* S11e: after an answer the lesson goes on by itself (step-by-step: a click) */}
+                {(settings.stepMode || (!result && answered[step.id] === undefined)) && (
+                  <button className="text-btn primary" data-action="continue" onClick={() => decide(false)}>Continuer</button>
+                )}
               </>
             )}
             {!question && barOpen && (
-              <button className="text-btn" onClick={() => { setBarOpen(false); setAsking(false); p.setPlaying(true); live?.onRelance?.("reprendre"); }}>Reprendre</button>
+              <button className="text-btn" onClick={() => { setBarOpen(false); setAsking(false); void say("reprendre").then(() => p.setPlaying(true)); }}>Reprendre</button>
             )}
             {!question && !barOpen && (
               <button className="icon-btn" data-action="close-bar" onClick={() => setBarClosed(true)}

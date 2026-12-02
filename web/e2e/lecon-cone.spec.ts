@@ -126,11 +126,12 @@ test.describe("computer", () => {
     await page.getByLabel("Ta réponse").fill("plus lentement");
     await page.getByRole("button", { name: "Envoyer" }).click();
     await expect(page.getByTestId("answer-bar")).toContainText("Réponse attendue");
+    await page.screenshot({ path: "e2e/captures/lecon-cone-question.png" });
+    // S11e: no « Continuer » after an answer: the solution, then the lesson goes on by itself
+    await expect(frame(page)).not.toHaveAttribute("data-status", "waiting", { timeout: 10_000 });
     await page.getByRole("button", { name: "Historique" }).click();
     await expect(page.locator(".history li.eleve")).toContainText("plus lentement");
-    await page.screenshot({ path: "e2e/captures/lecon-cone-question.png" });
     await page.getByRole("button", { name: "Historique" }).click();
-    await page.locator('[data-action="continue"]').click();
 
     // settings panel, step-by-step mode: the beat waits for "Suivant"
     await page.getByRole("button", { name: "Réglages" }).click();

@@ -265,3 +265,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Longueur : `header.length` (`court` / `moyen` / `long`), cibles 1,5–3 / 3–4 / 4–6 min, plan minimal 4 / 5 / 7 au fil ; étape de 2 temps acceptée (avertissement), 1 temps refusé.
 - Moins de reprises : traits droits d'une figure qui se rejoignent en un coin (cas `w_*` de l'énoncé 06) ; morceau qui coupe une formule → formule entière ; valeur vivante écrite avec un autre format.
 - Tests : 783 pytest (24 nouveaux), 277 Vitest (7 nouveaux). Playwright **non relancé** : le serveur API déjà lancé sur 8000 avait l'ancien code et son arrêt a été refusé.
+
+## S11e — Corrections de la voix dans le lecteur (02/12/2026)
+- Depuis `main` à jour, branche `s11e-voix-lecteur`. Aucune dépense (tests simulés).
+- Défauts 1 et 2 reproduits d'abord en Vitest sur l'ancienne logique (faux `<audio>` chargé en 500 ms, durée réelle un peu plus longue qu'annoncée) : début sauté par la correction de dérive, fin rejouée ou coupée.
+- `VoiceClock` (`web/src/lib/lesson/voiceClock.ts`) : le temps d'un temps dit démarre à `playing` et suit `currentTime` ; attente de 2 s au plus (pastille), puis sans son ; recalage seulement au début d'un passage (après un saut) ; jamais de relecture dans le même passage ; audio suivant préchargé dans un 2e élément. Branché dans `usePlayer` (option `voiceClock`).
+- Reprise automatique après une réponse (`answer-flow.ts`) : relance dite en entier, 0,8 s, puis solution (QCM faux, réponse libre, « Je ne sais pas ») ou suite ; 0,8 s après la dernière phrase d'une solution. « Continuer » caché après une réponse, gardé en pas à pas. « Voir la solution » et « Reprendre » attendent leur relance.
+- Serveurs 8000 / 3000 du dépôt arrêtés par Redouane (arrêt refusé à Claude). Playwright : `lecon-nouvelle` 11/11, `lecon-cahier` 15/15, `lecon-cone` 4/4 (adaptés).
+- Tests : 294 Vitest (17 nouveaux).

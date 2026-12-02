@@ -35,6 +35,8 @@ import type { Scenario } from "@/lib/scenario/types";
 
 import "@/lib/board/fonts.css";
 
+const RELANCE_WAIT_MS = 3000; // S11e: longest wait for a relance (the lesson waits for it)
+
 const LessonScreen = dynamic(() => import("@/lib/lesson/LessonScreen").then((m) => m.LessonScreen), { ssr: false });
 
 type Ready = Prepared & { scenario: Scenario; rev: number };
@@ -250,7 +252,8 @@ export function LiveLoader() {
     if (!voiceRef.current || !tutor) return;
     const key = picker.current.key(tutor, situation);
     if (!key) return;
-    const res = await fetch(phraseUrl(tutor.id, key)).catch(() => null);
+    // S11e: the lesson waits for the phrase; a phrase that does not come soon is not said
+    const res = await fetch(phraseUrl(tutor.id, key), { signal: AbortSignal.timeout(RELANCE_WAIT_MS) }).catch(() => null);
     const body = (res && res.ok ? await res.json().catch(() => null) : null) as { url?: unknown } | null;
     audio.current ??= typeof Audio === "undefined" ? null : new Audio();
     if (audio.current && typeof body?.url === "string") await playPhrase(audio.current, body.url);
@@ -295,7 +298,7 @@ export function LiveLoader() {
         voicePause,
         autoStart: intro.played,
         onTutor: (id) => void changeTutor(id),
-        onRelance: (s) => void relance(s),
+        onRelance: (s) => relance(s),
         onVoice: (on) => {
           voiceRef.current = on;
           setVoiceOn(on);
