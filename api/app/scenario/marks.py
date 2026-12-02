@@ -77,6 +77,41 @@ def loose_piece(texts: list[str], piece: str) -> str | None:
     return None
 
 
+def whole_piece(texts: list[str], piece: str, nth: int) -> str | None:
+    """S11d: the piece widened to the formulas or live values it cuts (`2x + 3 = 7` in
+    `$2x + 3 = 7$`), as written in the flat text; None if it cuts nothing or is not found."""
+    occ = occurrences(texts, piece)
+    if nth > len(occ) or nth < 1:
+        return None
+    k, a, b = occ[nth - 1]
+    f = flat(texts[k])
+    lo, hi = a, b
+    for m in re.finditer(_MARKUP, f):
+        if a < m.end() and b > m.start():
+            lo, hi = min(lo, m.start()), max(hi, m.end())
+    return f[lo:hi] if (lo, hi) != (a, b) else None
+
+
+_LIVE_IN_PIECE = r"\\{\\{([A-Za-z_][A-Za-z0-9_]*)[^}]*\\}\\}"  # a live value in re.escape(piece)
+
+
+def live_piece(texts: list[str], piece: str) -> str | None:
+    """S11d: a piece with a live value written with another format (`{{v:1}} m/min` for
+    `{{v:2}} m/min`) or other spaces, as written in the flat texts; None if not found."""
+    target = " ".join(piece.replace(BOLD, "").split())
+    if "{{" not in target:
+        return None
+    pattern = re.escape(target)
+    any_format = r"(?![A-Za-z0-9_])[^}]*\}\}"  # the same name, any format
+    pattern = re.sub(_LIVE_IN_PIECE, lambda m: r"\{\{" + m.group(1) + any_format, pattern)
+    pattern = pattern.replace(r"\ ", r"\s*")
+    for t in texts:
+        found = re.search(pattern, flat(t))
+        if found:
+            return found.group(0)
+    return None
+
+
 def piece_error(texts: list[str], piece: str, nth: int) -> str | None:
     """Why the `nth` occurrence of `piece` cannot be marked (None: it can)."""
     occ = occurrences(texts, piece)

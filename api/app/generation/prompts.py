@@ -247,8 +247,9 @@ FIL_START = (
     "Leçon au fil : écris l'en-tête (plan entier compris) et **seulement la 1re étape** du "
     'plan, uniquement le JSON {{"header": {{...}}, "steps": [{{...}}]}}. Les étapes suivantes '
     "te seront demandées une à une, avec ce que l'élève aura fait.\n"
-    "Plan : **au moins {plan_ex} étapes** pour un exercice, **{plan_notion}** pour une notion "
-    "(une idée chacune, 3 à 6 temps par étape) ; un plan plus court est refusé.\n"
+    "Plan : choisis `length` selon la difficulté, puis **au moins {plan_court} étapes** "
+    "(`court`), **{plan_moyen}** (`moyen`) ou **{plan_long}** (`long`), une idée chacune, 3 à 6 "
+    "temps par étape ; un plan plus court est refusé.\n"
     "Mode : {mode}."
 )
 FIL_MODES = {
@@ -280,9 +281,14 @@ FIL_ASK = (
     "sort du sujet, dis-le en une phrase et reviens à la leçon.\n"
     'Rends uniquement le JSON {{"step": {{...}}}} (id `{expect}`). Pas de texte autour.'
 )
-MIN_BEATS = 3  # S08o: a shorter step of the plan is refused and repaired (mini-steps excepted)
-# S08o: shortest plan accepted au fil (mini-steps excepted), by header mode
+MIN_BEATS = 3  # S08o: fewer beats in a step of the plan: said too short (mini-steps excepted)
+# S11d: only a step of ONE beat is refused and repaired; 2 beats is a warning (most repairs,
+# hence escalations at 0.11 $, came from 2-beat steps)
+MIN_BEATS_ERROR = 2
+# S08o: shortest plan accepted au fil (mini-steps excepted), by header mode; S11d: by the
+# length the plan gives when it gives one
 MIN_PLAN = {"exercise": 7, "exam": 7, "notion": 6}
+MIN_PLAN_LENGTH = {"court": 4, "moyen": 5, "long": 7}
 FIL_HEADER_REPAIR = (
     "Le plan est trop court : {count} étapes, il en faut au moins {need} pour {what} (hors "
     "mini-étapes). Découpe les idées en étapes plus petites (une idée par étape, 3 à 6 temps "
@@ -292,7 +298,8 @@ FIL_HEADER_REPAIR = (
 )
 FIL_SHORT_STEP = (
     "step `{step}` has {count} beat(s), solution included: a step of the plan has at least"
-    " {need} (one idea said in 3 to 6 sentences of 15 to 25 words, each beat showing something)"
+    " {need}, 3 to 6 expected (one idea said in 3 to 6 sentences of 15 to 25 words, each beat"
+    " showing something)"
 )
 FIL_REPAIR_FIRST = (
     'Rends uniquement le JSON {"step": {...}} avec cette étape corrigée, entière, même `id` et '
@@ -311,13 +318,19 @@ def _tag(text: str, name: str) -> str:
 
 def fil_start_message(req: LessonRequest, mode: str) -> str:
     start = FIL_START.format(
-        mode=FIL_MODES[mode], plan_ex=MIN_PLAN["exercise"], plan_notion=MIN_PLAN["notion"]
+        mode=FIL_MODES[mode],
+        plan_court=MIN_PLAN_LENGTH["court"],
+        plan_moyen=MIN_PLAN_LENGTH["moyen"],
+        plan_long=MIN_PLAN_LENGTH["long"],
     )
     return lesson_message(req) + "\n\n" + start
 
 
 def plan_need(header) -> int:
-    """Shortest plan accepted au fil for this header (S08o)."""
+    """Shortest plan accepted au fil for this header (S08o; S11d: by its length)."""
+    length = getattr(header, "length", None)
+    if length:
+        return MIN_PLAN_LENGTH[length]
     return MIN_PLAN.get(header.mode, MIN_PLAN["exercise"])
 
 
@@ -327,18 +340,23 @@ def plan_count(plan) -> int:
 
 
 def fil_header_repair_message(header) -> str:
-    what = "une notion" if header.mode == "notion" else "un exercice"
+    length = getattr(header, "length", None)
+    if length:
+        what = f"une leçon `{length}`"
+    else:
+        what = "une notion" if header.mode == "notion" else "un exercice"
     return FIL_HEADER_REPAIR.format(
         count=plan_count(header.plan), need=plan_need(header), what=what
     )
 
 
 def short_step_error(step) -> str:
-    """The error of a step of the plan with too few beats (S08o), '' if none."""
+    """The error of a step of the plan with too few beats (S08o), '' if none. S11d: only a
+    step of one beat; a step of 2 beats is accepted (the next steps are asked longer)."""
     count = beat_count(step)
-    if _mini(step.id) or count >= MIN_BEATS:
+    if _mini(step.id) or count >= MIN_BEATS_ERROR:
         return ""
-    return FIL_SHORT_STEP.format(step=step.id, count=count, need=MIN_BEATS)
+    return FIL_SHORT_STEP.format(step=step.id, count=count, need=MIN_BEATS_ERROR)
 
 
 def beat_count(step) -> int:

@@ -30,7 +30,7 @@ CAHIER_MARK = '"layout": "cahier"'  # in the system prompt v5 (cahier), not in v
 
 
 def estimate_usage(request: LLMRequest, text: str, cached: bool) -> Usage:
-    system = rough_tokens(request.system) if request.system else 0
+    system = rough_tokens(request.full_system) if request.system else 0
     rest = sum(rough_tokens(m.content) for m in request.messages)
     return Usage(
         input_tokens=rest,
@@ -48,7 +48,7 @@ class _Paced:
 
     def _cached(self, request: LLMRequest) -> bool:
         # caches are per model: the same prompt on another model is written again
-        key = hashlib.sha256(f"{request.model}|{request.system}".encode()).hexdigest()
+        key = hashlib.sha256(f"{request.model}|{request.full_system}".encode()).hexdigest()
         hit = key in self._seen
         self._seen.add(key)
         return hit

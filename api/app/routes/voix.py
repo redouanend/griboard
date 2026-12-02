@@ -13,6 +13,7 @@ from fastapi import APIRouter
 from fastapi.responses import FileResponse, JSONResponse
 
 from app.config import get_settings
+from app.providers.limits import Priority
 from app.voice.samples import DEFAULT_DIR, SIMULATED_DIR
 
 router = APIRouter(prefix="/voix", tags=["voix"])
@@ -75,3 +76,34 @@ async def lesson_audio(name: str) -> FileResponse | JSONResponse:
         return JSONResponse({"detail": "unknown file"}, status_code=404)
     headers = {"Cache-Control": f"public, max-age={YEAR}, immutable"}
     return FileResponse(path, media_type=MIME[name.rsplit(".", 1)[1]], headers=headers)
+
+
+# --- S11d: the tutors ---------------------------------------------------------------------
+
+
+@router.get("/tuteurs")
+async def tutors() -> dict:
+    """The four tutors (cards of the choice screen) and the default one."""
+    from app.voice.tutors import get_tutors
+
+    found = get_tutors()
+    return {"default": found.default, "tutors": [t.public() for t in found.tutors.values()]}
+
+
+@router.get("/tuteurs/{tutor_id}/dire/{key}", response_model=None)
+async def tutor_phrase(tutor_id: str, key: str) -> dict | JSONResponse:
+    """A phrase of a tutor in its voice: `apercu` (the card preview), `reste`, or a relance
+    `<situation>.<i>`. From the cache (`cli voix relances`), else said now, first in the
+    queue (priority 1). {"text", "url", "duration", "words"}; url null when it failed."""
+    from app.routes.generation import lesson_voice, tutor_voice
+    from app.voice.tutors import get_tutors
+
+    settings = get_settings()
+    tutor = get_tutors(settings).tutors.get(tutor_id)
+    text = tutor.phrase(key) if tutor is not None else None
+    if text is None:
+        return JSONResponse({"detail": "unknown phrase"}, status_code=404)
+    voice = lesson_voice(settings, tutor_voice(settings, tutor), "", "", True)
+    voice.priority, voice.series = Priority.LIVE, "relances"
+    said = await voice.beat(key, text)
+    return {"text": text, **(said or {"url": None, "duration": 0.0, "words": None})}

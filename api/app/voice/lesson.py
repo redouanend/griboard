@@ -10,6 +10,10 @@
   word timings put back on the `say` (None for a beat whose synthesis failed: the beat plays
   without sound, the error is logged, the lesson never stops).
 - Every synthesis (not the cache hits) is a `tts_calls` record with the lesson and the student.
+- S11d: `start(...)` says the spoken start while step 1 is written (« Voyons ça… », the
+  statement, `_debut`), `announce(titles)` the plan once the header is there (`_plan`);
+  `switch(spec)` changes the voice (another tutor): the steps already said are said again
+  with it, their texts unchanged.
 """
 
 import asyncio
@@ -40,6 +44,7 @@ log = logging.getLogger(__name__)
 DEFAULT_CACHE_DIR = Path(__file__).resolve().parents[2] / "voix-cache"
 AUDIO_ROUTE = "/api/voix/lecon"  # served by GET /voix/lecon/{hash}.{ext}, behind /api
 EXTENSIONS = {"audio/mpeg": "mp3", "audio/wav": "wav"}
+START, PLAN = "_debut", "_plan"  # S11d: parts of the spoken start (never ids of steps)
 
 
 def says_of(step: Step | dict) -> tuple[str, list[str], list[str]]:
@@ -183,6 +188,42 @@ class LessonVoice:
     seconds: float = 0.0
     calls: int = 0
     on_said: Callable[[str, Said, float], None] | None = None
+    # S11d: the relances said on demand go first (LIVE), their pre-generation last (LIBRARY)
+    priority: Priority = Priority.VOICE
+    series: str = "lecon"
+    says: dict[str, tuple[list[str], list[str]]] = field(default_factory=dict)
+    planned: asyncio.Event = field(default_factory=asyncio.Event)
+    PLAN_WAIT_S = 120.0  # the header comes with the first answer of the model
+
+    # --- S11d: spoken start, change of tutor -----------------------------------------------
+
+    def start(self, voyons: str, statement: list[str]) -> None:
+        """« Voyons ça… » then the statement (one or two texts), said as one part `_debut`."""
+        if not self.enabled:
+            return
+        self._part(START, [voyons, *statement])
+
+    def announce(self, plan: str) -> None:
+        """The plan announced (`_plan`), once the header is there."""
+        if self.enabled and plan and PLAN not in self.tasks:
+            self._part(PLAN, [plan])
+        self.planned.set()
+
+    def _part(self, part: str, texts: list[str]) -> None:
+        self.says[part] = (texts, [])
+        self.signatures[part] = (tuple(texts), ())
+        with call_context(priority=Priority.VOICE):
+            self.tasks[part] = asyncio.create_task(self._step(part, texts, []))
+
+    def switch(self, spec: VoiceSpec) -> None:
+        """Another voice from now on: what was already said is said again with it (in
+        background, the texts unchanged); the player asks for it again."""
+        if spec == self.spec:
+            return
+        self.spec = spec
+        for step_id, (beats, solution) in list(self.says.items()):
+            with call_context(priority=Priority.VOICE):
+                self.tasks[step_id] = asyncio.create_task(self._step(step_id, beats, solution))
 
     def prepare(self, step: Step | dict) -> None:
         """Starts the synthesis of the beats of `step` (a step or its JSON); nothing when the
@@ -194,6 +235,7 @@ class LessonVoice:
         if self.signatures.get(step_id) == signature:
             return
         self.signatures[step_id] = signature
+        self.says[step_id] = (beats, solution)
         with call_context(priority=Priority.VOICE):
             task = asyncio.create_task(self._step(step_id, beats, solution))
         self.tasks[step_id] = task
@@ -201,6 +243,10 @@ class LessonVoice:
     async def step_voice(self, step_id: str) -> dict | None:
         """{"beats": [...], "solution": [...]} for a prepared step, None if never prepared."""
         task = self.tasks.get(step_id)
+        if task is None and step_id == PLAN and self.enabled:
+            with contextlib.suppress(TimeoutError):  # S11d: the header is not there yet
+                await asyncio.wait_for(self.planned.wait(), self.PLAN_WAIT_S)
+            task = self.tasks.get(step_id)
         if task is None:
             return None
         return await asyncio.shield(task)
@@ -253,7 +299,7 @@ class LessonVoice:
     async def _synthesize(self, text: str, digest: str, phrase: str) -> Said | None:
         t0 = time.monotonic()
         record = TtsCallRecord(
-            series="lecon",
+            series=self.series,
             code="",
             lesson=self.lesson[:32],
             student=self.student[:64],
@@ -265,7 +311,7 @@ class LessonVoice:
             chars=len(text),
         )
         try:
-            with call_context(priority=Priority.VOICE):
+            with call_context(priority=self.priority):
                 result = await self.tts.synthesize(self.spec.request(text))
             said = await self.cache.put(self.spec, text, digest, result)
         except Exception as err:  # noqa: BLE001 - a beat without sound, never a stopped lesson

@@ -99,6 +99,11 @@ class AnthropicLLM:
             if request.cache_system:
                 system["cache_control"] = {"type": "ephemeral"}
             params["system"] = [system]
+            if request.system_extra:  # S11d: the tutor's tone, after the shared common part
+                extra: dict[str, Any] = {"type": "text", "text": request.system_extra}
+                if request.cache_system:
+                    extra["cache_control"] = {"type": "ephemeral"}
+                params["system"].append(extra)
         output: dict[str, Any] = {}
         if request.effort:
             output["effort"] = request.effort

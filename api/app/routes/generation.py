@@ -56,6 +56,7 @@ from app.voice.lesson import (
     MemoryTtsJournal,
     VoiceCache,
 )
+from app.voice.tutors import Tutor, get_tutors, pick, plan_text, statement_texts
 
 router = APIRouter(prefix="/generation", tags=["generation"])
 log = logging.getLogger(__name__)
@@ -174,6 +175,12 @@ class FilBody(LessonBody):
     # S11c: the voice of the lesson (registry name; None: VOIX_LECON) and the « Voix » setting
     voix: str | None = Field(default=None, max_length=48)
     voix_active: bool = True
+    # S11d: the tutor (registry id; None: the default one); `voix`, when given, wins
+    tuteur: str | None = Field(default=None, max_length=24)
+
+
+class TutorBody(BaseModel):
+    tuteur: str = Field(min_length=1, max_length=24)
 
 
 class FilEvent(BaseModel):
@@ -234,6 +241,18 @@ def lesson_voice(
     return LessonVoice(spec, tts, voice_cache(settings), journal, lesson, student, enabled)
 
 
+def tutor_for(settings: Settings, tutor_id: str | None) -> Tutor:
+    tutor = get_tutors(settings).get(tutor_id)
+    if tutor is None:
+        raise HTTPException(422, f"Tuteur inconnu : {tutor_id!r}.")
+    return tutor
+
+
+def tutor_voice(settings: Settings, tutor: Tutor) -> str:
+    """The tutor's voice, VOIX_LECON when it is missing from voix.toml."""
+    return tutor.voice if tutor.voice in get_voices(settings) else settings.voix_lecon
+
+
 def fil_generator_for(settings: Settings) -> FilGenerator:
     override = settings.llm_provider.strip().lower()
 
@@ -287,17 +306,24 @@ async def fil_start(body: FilBody) -> StreamingResponse:
     slots = _slots(settings.generations_per_student)
     if slots.running.get(body.student, 0) >= slots.per_student:
         raise HTTPException(409, "Une leçon est déjà en cours d'écriture pour toi.")
+    tutor = tutor_for(settings, body.tuteur)
     generator = fil_generator_for(settings)
+    generator.tone = tutor.tone()  # S11d
     session = FilSession(request, body.fil_mode)
-    voice = lesson_voice(settings, body.voix, session.id, body.student, body.voix_active)
+    name = body.voix or tutor_voice(settings, tutor)
+    voice = lesson_voice(settings, name, session.id, body.student, body.voix_active)
     _forget_old()
     _FIL[session.id] = (session, generator)
     _VOICE[session.id] = voice
+    # S11d: the spoken start while step 1 is written: « Voyons ça… », the statement
+    voyons = tutor.relances["voyons"][pick(len(tutor.relances["voyons"]), None)]
+    voice.start(voyons, statement_texts(body.statement, tutor))
     hello = {
         "type": "session",
         "id": session.id,
         "mode": session.mode,
         "voice": {"name": voice.spec.name, "active": voice.enabled, "pause": settings.voix_pause_s},
+        "tutor": tutor.public(),
     }
 
     async def stream():
@@ -305,6 +331,8 @@ async def fil_start(body: FilBody) -> StreamingResponse:
         try:
             async with slots.hold(body.student):
                 async for event in generator.start(session):
+                    if event.get("type") == "header":  # S11d: the plan announced
+                        voice.announce(plan_text([p["title"] for p in event["header"]["plan"]]))
                     yield sse(_say(session.id, event))
         except StudentBusy:
             yield sse({"type": "end", "status": "echec", "reason": "busy"})
@@ -325,6 +353,23 @@ async def fil_next(session_id: str, body: SuiteBody) -> dict:
         raise HTTPException(422, str(err)) from err
     except FilError as err:
         return {"type": "error", "reason": str(err)}
+
+
+@router.post("/fil/{session_id}/tuteur")
+async def fil_tutor(session_id: str, body: TutorBody) -> dict:
+    """S11d: another tutor during the lesson. The voice changes for the next beats (the steps
+    already written are said again with it, texts unchanged: ask their voice again); the tone
+    from the next step written."""
+    _, generator = _fil(session_id)
+    settings = get_settings()
+    tutor = tutor_for(settings, body.tuteur)
+    generator.tone = tutor.tone()
+    voice = _VOICE.get(session_id)
+    if voice is not None:
+        spec = get_voices(settings).get(tutor_voice(settings, tutor))
+        if spec is not None:
+            voice.switch(spec)
+    return {"type": "tutor", "tutor": tutor.public(), "voice": voice.spec.name if voice else ""}
 
 
 @router.post("/fil/{session_id}/question")

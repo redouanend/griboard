@@ -2960,6 +2960,22 @@
           ],
           "type": "string"
         },
+        "length": {
+          "anyOf": [
+            {
+              "enum": [
+                "court",
+                "moyen",
+                "long"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "plan": {
           "items": {
             "$ref": "#/$defs/PlanItem"

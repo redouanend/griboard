@@ -38,6 +38,16 @@ class LLMRequest:
     providers: tuple[str, ...] = ()  # OpenRouter: allowed upstream providers
     schema: dict | None = None  # forced format (S08k): JSON schema of the answer
     prefill: bool = True  # S08m: false: the model refuses a last assistant message
+    # S11d: lines sent after the common system prompt (the tone of the tutor), with their own
+    # cache point: the common part stays the same bytes for every tutor
+    system_extra: str = ""
+
+    @property
+    def full_system(self) -> str:
+        """The system prompt as one text (providers without separate system blocks)."""
+        if not self.system_extra:
+            return self.system
+        return self.system.rstrip("\n") + "\n\n" + self.system_extra
 
 
 @dataclass(frozen=True)

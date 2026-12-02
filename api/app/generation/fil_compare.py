@@ -34,7 +34,8 @@ from app.generation.journal import CallRecord, JsonlJournal
 from app.generation.loop import LLMFor
 from app.providers.registry import Registry
 from app.scenario import recette
-from app.scenario.pace import lesson_min, pace_warnings
+from app.scenario.pace import lesson_min, pace_warnings, target_label
+from app.scenario.pace import target as pace_target
 from app.voice.journal import TtsJsonlJournal
 from app.voice.lesson import LessonVoice
 
@@ -60,6 +61,7 @@ class FilFigures:
     minutes: float = 0.0
     forced: bool = True
     voice_min: float = 0.0  # S08l: estimated from the voice (app.scenario.pace)
+    aimed: str = ""  # S11d: target of the plan, e.g. "court 1.5-3"
     warnings: list[str] = field(default_factory=list)  # length out of the targets
     # S08m: question steps whose solution was not shown (the player gives them no room);
     # the recette prepares the lesson with it (`fil.sans_solution`), like the player
@@ -78,6 +80,14 @@ class FilFigures:
     @property
     def per_minute(self) -> float:
         return self.total_usd / self.said_min if self.said_min else 0.0
+
+
+def _aimed(header) -> str:
+    """S11d: the length the plan aims at, e.g. « court 1.5-3 »."""
+    if header is None:
+        return ""
+    lo, hi = pace_target(header)
+    return f"{target_label(header)} {lo:g}-{hi:g}"
 
 
 def hidden_solutions(steps: list[Any], events: list[Event]) -> list[str]:
@@ -183,6 +193,7 @@ async def play_lesson(
         minutes=round(sum(plan.get(s.id, 0.0) for s in session.steps) / 60, 2),
         forced=generator.spec.forced,
         voice_min=round(voice, 2),
+        aimed=_aimed(header),
         warnings=warnings,
         sans_solution=hidden_solutions(session.steps, events),
         **said,
@@ -232,8 +243,8 @@ def render(rows: list[tuple[str, FilFigures]], errors: list[tuple[str, int]] = (
         "",
         "| modèle | énoncé | statut | étapes | jetées | appels | reprises | escalades | $ |"
         " 1re étape (s) | délai moyen (s) | attente max (s) | durée plan (min)"
-        " | durée voix (min) | format forcé |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        " | durée voix (min) | visée (min) | format forcé |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for name, f in rows:
         mean = sum(f.delays_s) / len(f.delays_s) if f.delays_s else 0.0
@@ -242,7 +253,8 @@ def render(rows: list[tuple[str, FilFigures]], errors: list[tuple[str, int]] = (
             f" | {f.discarded}"
             f" | {f.calls} | {f.repairs} | {f.escalations} | {f.cost_usd:.4f}"
             f" | {f.first_step_s:.2f} | {mean:.2f} | {max(f.waits_s, default=0.0):.2f}"
-            f" | {f.minutes:.1f} | {f.voice_min:.1f} | {'oui' if f.forced else 'non'} |"
+            f" | {f.minutes:.1f} | {f.voice_min:.1f} | {f.aimed or '-'}"
+            f" | {'oui' if f.forced else 'non'} |"
         )
     said = [(name, f) for name, f in rows if f.voice]
     if said:

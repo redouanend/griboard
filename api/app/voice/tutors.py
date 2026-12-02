@@ -1,0 +1,196 @@
+"""The tutors (S11d): Léa, Hugo, Inès, Samuel (config/tuteurs.toml).
+
+A tutor is a voice of config/voix.toml, a few lines of character added to the scenario prompt
+after its common part (the common part stays the same bytes for the four, so its cache is
+shared), a preview phrase and short phrases said in the same voice (« relances »), cached.
+The structure of the lesson, the board, the format and the calculations never depend on it.
+
+Also the texts of the spoken start: the statement read (first sentence only when it is long)
+and the plan announced from the titles of the header.
+"""
+
+import random
+import re
+import tomllib
+from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
+
+from app.config import Settings, get_settings
+
+DEFAULT_FILE = Path(__file__).resolve().parents[2] / "config" / "tuteurs.toml"
+SITUATIONS = (
+    "bonne",
+    "presque",
+    "erreur",
+    "ne_sais_pas",
+    "indice",
+    "solution",
+    "prends_ton_temps",
+    "reprendre",
+    "voyons",
+)
+# Before the lines of the tutor, after the common prompt: what the tone may change
+TONE_HEAD = (
+    "Ton du tuteur : il change seulement les formulations dites (`say`), les encouragements et "
+    "le style. Il ne change jamais la structure de la leçon, le tableau, le format ni les "
+    "calculs.\n"
+)
+LONG_STATEMENT = 400  # characters: above, only the first sentence is read
+_SENTENCE = r"(.+?[.!?…])(\s|$)"  # a sentence and what ends it
+
+
+@dataclass(frozen=True)
+class Tutor:
+    id: str
+    name: str
+    voice: str
+    gender: str
+    color: str
+    summary: str
+    character: str
+    presentation: str
+    rest: str
+    relances: dict[str, tuple[str, ...]] = field(default_factory=dict)
+
+    def tone(self) -> str:
+        """The lines added to the system prompt after its common part (own cache point)."""
+        return TONE_HEAD + self.character.strip() + "\n"
+
+    def phrase(self, key: str) -> str | None:
+        """The text of a key: `apercu`, `reste` or `<situation>.<i>` (None if unknown)."""
+        if key == "apercu":
+            return self.presentation
+        if key == "reste":
+            return self.rest
+        situation, _, index = key.partition(".")
+        variants = self.relances.get(situation, ())
+        if not index.isdigit() or int(index) >= len(variants):
+            return None
+        return variants[int(index)]
+
+    def keys(self) -> list[str]:
+        """Every phrase said in advance: the preview, the rest of a long statement, relances."""
+        out = ["apercu", "reste"]
+        for situation in SITUATIONS:
+            out += [f"{situation}.{i}" for i in range(len(self.relances.get(situation, ())))]
+        return out
+
+    def public(self) -> dict:
+        """What the player shows and needs (no prompt lines)."""
+        return {
+            "id": self.id,
+            "name": self.name,
+            "gender": self.gender,
+            "color": self.color,
+            "summary": self.summary,
+            "voice": self.voice,
+            "relances": {s: len(self.relances.get(s, ())) for s in SITUATIONS},
+        }
+
+
+@dataclass(frozen=True)
+class Tutors:
+    default: str
+    tutors: dict[str, Tutor]
+
+    def get(self, tutor_id: str | None) -> Tutor | None:
+        """The tutor (the default one when `tutor_id` is empty), None if unknown."""
+        return self.tutors.get(tutor_id or self.default)
+
+
+def parse(data: dict, voices: set[str] | None = None, default: str = "") -> Tutors:
+    tutors: dict[str, Tutor] = {}
+    for tid, raw in data.get("tuteur", {}).items():
+        relances = raw.get("relances", {})
+        missing = [s for s in SITUATIONS if not relances.get(s)]
+        if missing:
+            raise ValueError(f"tutor {tid!r}: no relance for {', '.join(missing)}")
+        unknown = sorted(set(relances) - set(SITUATIONS))
+        if unknown:
+            raise ValueError(f"tutor {tid!r}: unknown situations {', '.join(unknown)}")
+        if voices is not None and raw["voix"] not in voices:
+            raise ValueError(f"tutor {tid!r}: voice {raw['voix']!r} not in voix.toml")
+        tutors[tid] = Tutor(
+            id=tid,
+            name=raw["nom"],
+            voice=raw["voix"],
+            gender=raw.get("genre", ""),
+            color=raw.get("couleur", "#3B5B8C"),
+            summary=raw.get("resume", ""),
+            character=raw["caractere"],
+            presentation=raw["presentation"],
+            rest=raw.get("reste", "Je lis le reste avec toi au tableau."),
+            relances={s: tuple(str(t) for t in relances[s]) for s in SITUATIONS},
+        )
+    chosen = default or data.get("defaut", "")
+    if chosen not in tutors:
+        raise ValueError(f"default tutor {chosen!r} is not in the registry")
+    return Tutors(chosen, tutors)
+
+
+def load(path: Path | None = None, voices: set[str] | None = None, default: str = "") -> Tutors:
+    with (path or DEFAULT_FILE).open("rb") as f:
+        return parse(tomllib.load(f), voices, default)
+
+
+@lru_cache
+def _cached(path: str, default: str) -> Tutors:
+    from app.providers.voices import get_voices
+
+    return load(Path(path), set(get_voices()), default)
+
+
+def get_tutors(settings: Settings | None = None) -> Tutors:
+    settings = settings or get_settings()
+    return _cached(settings.tuteurs_file or str(DEFAULT_FILE), settings.tuteur_defaut)
+
+
+def pick(variants: int, last: int | None, rng: random.Random | None = None) -> int:
+    """A variant at random, never the one said just before (when there are several)."""
+    rng = rng or random.Random()
+    choices = [i for i in range(variants) if i != last] or list(range(variants))
+    return rng.choice(choices)
+
+
+# --- the spoken start --------------------------------------------------------------------
+
+
+def first_sentence(text: str) -> str:
+    text = " ".join(text.split())
+    found = re.match(_SENTENCE, text, re.S)
+    return found.group(1) if found else text
+
+
+def statement_texts(statement: str, tutor: Tutor) -> list[str]:
+    """What the tutor reads of the statement: all of it, or, when it is long, its first
+    sentence then « Je lis le reste avec toi au tableau. »."""
+    text = " ".join(statement.split())
+    if len(text) <= LONG_STATEMENT:
+        return [text]
+    first = first_sentence(text)
+    if len(first) > LONG_STATEMENT:  # one very long sentence: cut at a word
+        first = text[:LONG_STATEMENT].rsplit(" ", 1)[0] + "…"
+    return [first, tutor.rest]
+
+
+def _lower_first(title: str) -> str:
+    title = title.strip().rstrip(".")
+    if len(title) > 1 and title[1].isupper():  # an acronym
+        return title
+    return title[:1].lower() + title[1:]
+
+
+def plan_text(titles: list[str]) -> str:
+    """« D'abord, a. Puis b, c et d. Enfin, e. » from the titles of the plan."""
+    titles = [_lower_first(t) for t in titles if t.strip()]
+    if not titles:
+        return ""
+    if len(titles) == 1:
+        return f"Au programme : {titles[0]}."
+    out = f"D'abord, {titles[0]}."
+    middle = titles[1:-1]
+    if middle:
+        joined = middle[0] if len(middle) == 1 else ", ".join(middle[:-1]) + " et " + middle[-1]
+        out += f" Puis {joined}."
+    return out + f" Enfin, {titles[-1]}."

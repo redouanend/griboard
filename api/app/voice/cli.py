@@ -4,6 +4,9 @@
   each provider (free calls), to check the ids of `config/voix.toml` before a run.
 - `voix echantillons [--voix a,b | tous] [--budget 2] [--sortie D] [--simule]`: the six
   test phrases × each voice; `--lecon reservoir --voix a,b`: a whole lesson.
+- `voix relances [--tuteur x] [--budget 0.10] [--simule]` (S11d): the preview and the short
+  phrases of each tutor said in advance into the lesson cache (≈ 0.05 $ for the four); a
+  phrase already cached is skipped; stops before going over the budget.
 """
 
 import argparse
@@ -29,12 +32,71 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     ech.add_argument("--sortie", type=Path, default=None)
     ech.add_argument("--simule", action="store_true", help="fake voices, no API call")
     ech.add_argument("--lecon", default="", help="a whole example lesson, e.g. reservoir")
+    rel = vsub.add_parser("relances", help="tutors' phrases said in advance (cache)")
+    rel.add_argument("--tuteur", default="", help="one tutor id (default: the four)")
+    rel.add_argument("--budget", type=float, default=0.10, help="dollars")
+    rel.add_argument("--sortie", type=Path, default=None, help="cache folder")
+    rel.add_argument("--simule", action="store_true", help="fake voice, no API call")
 
 
 def run(args: argparse.Namespace) -> int:
     if args.voix_command == "lister":
         return _lister(args)
+    if args.voix_command == "relances":
+        return asyncio.run(relances(args))
     return _echantillons(args)
+
+
+SIMULATED_CACHE = Path(__file__).resolve().parents[2] / "voix-cache-simule"
+
+
+async def relances(args: argparse.Namespace, tts_for=None) -> int:
+    """Says the phrases of the tutors into the cache, under the budget (see the docstring)."""
+    from app.providers.limits import Priority
+    from app.providers.tts import LimitedTTS
+    from app.providers.voices import estimate
+    from app.voice.lesson import DEFAULT_CACHE_DIR, LessonVoice, VoiceCache, fingerprint
+    from app.voice.tutors import get_tutors
+
+    settings = get_settings()
+    found = get_tutors(settings)
+    ids = [args.tuteur] if args.tuteur else list(found.tutors)
+    unknown = [i for i in ids if i not in found.tutors]
+    if unknown:
+        print(f"tuteurs inconnus : {', '.join(unknown)} (connus : {', '.join(found.tutors)})")
+        return 2
+    folder = args.sortie or (
+        SIMULATED_CACHE if args.simule else Path(settings.voix_cache_dir or DEFAULT_CACHE_DIR)
+    )
+    cache = VoiceCache(folder)
+    voices = get_voices(settings)
+    spent, said, kept, code = 0.0, 0, 0, 0
+    for tid in ids:
+        tutor = found.tutors[tid]
+        spec = voices[tutor.voice]
+        if tts_for is not None:
+            tts: LimitedTTS = tts_for(spec)
+        else:
+            tts = build_tts(settings, "fake") if args.simule else get_tts(provider=spec.provider)
+        voice = LessonVoice(spec, tts, cache, priority=Priority.LIBRARY, series="relances")
+        for key in tutor.keys():
+            text = tutor.phrase(key) or ""
+            if cache.get(fingerprint(spec, text)) is not None:
+                kept += 1
+                continue
+            if spent + estimate(spec, text) > args.budget:
+                print(f"Arrêt : plafond de {args.budget:.2f} $ atteint ({spent:.4f} $ dépensés)")
+                return 3
+            before = voice.cost_usd
+            if await voice.say(text, f"{tid}:{key}") is None:
+                code = 1
+                print(f"  {tutor.name} {key} : ERREUR")
+                continue
+            spent += voice.cost_usd - before
+            said += 1
+        print(f"{tutor.name} ({spec.name}) : {len(tutor.keys())} phrases")
+    print(f"Dites : {said}, déjà en cache : {kept}, dépensé : {spent:.4f} $ ; cache : {folder}")
+    return code
 
 
 def _lister(args: argparse.Namespace) -> int:
