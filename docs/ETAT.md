@@ -321,10 +321,10 @@ _Dernière mise à jour : 02/12/2026, **S11f faite** (longueur et rythme : vites
   - **Rythme** : `VOIX_PAUSE_S` 0,3 → **0,6 s**, nouvelle `VOIX_PAUSE_ETAPE_S` = **1,2 s** (envoyée au lecteur avec la session) ; la main écrit au plus **14 caractères/s** (`WRITE_CPS`, une formule à 0,6 par caractère LaTeX ; `clock.write_floor` / `timing.writeFloor`, mêmes règles des deux côtés) : un temps dont l'écriture dépasse la voix s'allonge, le tuteur se tait. Figures inchangées. Débit de la voix inchangé.
   - **Passage par le plan** (`web/src/lib/lesson/transitions.ts`) : avant chaque étape qui ouvre une section (sauf la 1re), un segment `transition` : caméra sur le « Au programme » (0,9 s, coche au feutre et surlignage de l'item suivant, action `next-section` dans `state.ts`), « Étape suivante : <titre du plan> » dit avec la voix du tuteur (l'API le synthétise avec l'étape : `announce` de `GET …/voix/{étape}`, `tutors.next_text`), retour de la caméra (0,6 s). Sans voix : 3 s, texte en sous-titre. Absent sans « Au programme » ; en navigation libre (« Suivez-moi » non actif) il dure 0 s (la coche se fait d'un coup, pas de clic de plus en pas à pas) ; en pas à pas, un clic à sa fin.
   - **Aperçu d'un tuteur pendant une leçon** : la leçon se met en pause (`previewTutor`), l'élève relance quand il veut.
-  - Tests : **794 pytest** (`test_s11f.py` 13, adaptés : `test_pace`, `test_s11c_voix`, `test_s11d`, `test_haiku_fil`), **303 Vitest** (`transitions.test.ts` 9 ; fixtures `vars.json` régénérées).
+  - Tests : **794 pytest** (`test_s11f.py` 13, adaptés : `test_pace`, `test_s11c_voix`, `test_s11d`, `test_haiku_fil`), **303 Vitest** (`transitions.test.ts` 9 ; fixtures `vars.json` régénérées) ; Playwright `lecon-nouvelle` 11/11 (test de la voix adapté : pause de fin d'étape, écriture), `lecon-cahier` 15/15.
 
 ## Reste de S11f
-- **Playwright** (`lecon-nouvelle`, `lecon-cahier`) : à relancer après l'arrêt des serveurs 3000 / 8000 du dépôt (voir le résumé de la session) ; délais à ajuster si les pauses plus longues et les passages par le plan font dépasser une attente.
+- Playwright : aucun test ne vérifie encore le passage par le plan dans le vrai lecteur (couvert en Vitest seulement).
 - **Mesure réelle** (≈ 0,30 $, `comparaison-voix-s11f`) : par Redouane (`docs/ACTIONS_REDOUANE.md`, « Après S11f »). Juger : mots dits contre mots visés, durée dite contre visée.
 - Le passage par le plan suppose une section par étape du plan : une étape qui ouvre une 2e section dans la même étape n'a pas de passage ; une étape sans section non plus.
 - L'annonce d'une étape réécrite avec un autre titre n'est redite que si l'étape elle-même est redite.
@@ -504,7 +504,7 @@ _Dernière mise à jour : 02/12/2026, **S11f faite** (longueur et rythme : vites
 
 ## Prochaine session
 - **S09** (photo / PDF → énoncé).
-- Avant, par Redouane : relancer Playwright si non fait (« Reste de S11f »), la mesure « Après S11f » et la réécoute (`docs/ACTIONS_REDOUANE.md`).
+- Avant, par Redouane : la mesure « Après S11f » et la réécoute (`docs/ACTIONS_REDOUANE.md`).
 - Points d'accroche : la barre de réponse attend l'évaluation (S12) et les questions (S13) ; `cahier.blocks` et `data-block-bar` attendent les actions sur un élément (S13).
 
 ## Reste (voir `docs/PLAN.md`)

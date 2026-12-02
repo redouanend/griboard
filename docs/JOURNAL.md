@@ -281,4 +281,4 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Exemples allongés (`reservoir` en `moyen`), prompt ≈ 10 042 jetons hors exemples.
 - `slips.py` : `near` / `side` / `gap` rangés dans `at`. `comparer --fil` : mots dits / visés.
 - Lecteur : pauses par la session, `writeFloor`, segments `transition` (caméra → coche → annonce → retour), action `next-section`, horloge de la voix avec décalage `audio.at`, aperçu de tuteur qui met en pause.
-- Tests : 794 pytest, 303 Vitest. Playwright : voir `ETAT.md` (serveurs du dépôt déjà lancés sur 3000 / 8000).
+- Serveurs 3000 / 8000 du dépôt arrêtés par Redouane. Tests : 794 pytest, 303 Vitest, Playwright `lecon-nouvelle` 11/11 (test de la voix adapté), `lecon-cahier` 15/15.
