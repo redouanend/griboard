@@ -19,7 +19,9 @@
 - `uv run python -m app.scenario.cli comparer --modeles haiku --fichier F[,F2] [--pages 1-3]
   [--sans-escalade] [--simule]` (S09): the reading alone of a photo / PDF (pages, images,
   tokens, cost, escalation); the readings go to docs/recette/entrees-locales/lectures/
-  (not tracked by git: they hold the text of the documents).
+  (not tracked by git: they hold the text of the documents). S10: Word, slides and text files
+  too; `--lien L[,L2] [--debut 10:00 --fin 30:00]`: a web page or a YouTube video (summed up by
+  ROLE_VIDEO, Gemini, then read; the summary is kept in VIDEO_CACHE_DIR).
 - `uv run python -m app.scenario.cli rapport --dossier D`: RAPPORT.md of one compared model
   (validation, captures of web/e2e/captures/<folder name>, generation figures).
 - `uv run python -m app.scenario.cli ping [--fournisseur anthropic|gemini|openrouter|tous]`:
@@ -29,6 +31,7 @@
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -193,9 +196,12 @@ LECTURES_DIR = (
 
 
 async def _compare_reading(args: argparse.Namespace, settings) -> int:
-    """S09, `comparer --fichier`: each file read by each model (ROLE_ESCALADE behind it)."""
+    """S09, `comparer --fichier`: each file read by each model (ROLE_ESCALADE behind it).
+    S10, `--lien`: a web page or a YouTube video the same way (the video summary is paid once,
+    by ROLE_VIDEO, and counted in the first row of that video)."""
     from dataclasses import asdict
 
+    from app.entree import video, web
     from app.entree.files import InputError, load
     from app.entree.reading import Reader, ReadingError
     from app.providers.registry import get_registry
@@ -208,15 +214,56 @@ async def _compare_reading(args: argparse.Namespace, settings) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     spent = 0.0
     rows = []
-    for name in [f.strip() for f in args.fichier.split(",") if f.strip()]:
-        path = Path(name)
+    rules = video.Rules(
+        max_s=settings.video_duree_max_min * 60,
+        fps=settings.video_fps,
+        resolution=settings.video_resolution,
+        minutes_per_slice=settings.video_minutes_par_tranche,
+        slice_min=settings.video_tranche_min,
+    )
+
+    async def link_doc(link: str):
+        """(document, records of the video summary, a note) of a link."""
+        vid = video.video_id(link)
+        if vid is None:
+            return await web.read_page(link), [], "page web"
+        if args.simule:  # no network at all in a simulated run
+            title, duration = "Vidéo simulée", 20 * 60
+        else:
+            title, duration = await video.metadata(vid, settings.youtube_api_key)
+        extract = video.extract_for(duration, args.debut, args.fin, rules)
+        spec = registry.get(settings.role_video)
+        got = await video.read_video(
+            vid,
+            extract,
+            title=title,
+            duration=duration,
+            spec=spec,
+            llm=_llm_for(args.simule)(spec),
+            cache=video.VideoCache(Path(settings.video_cache_dir)),
+            rules=rules,
+            lesson=f"comparer-{vid}",
+        )
+        note = f"vidéo {video.clock(got.summary.duration_s)}, {got.counted_minutes} min comptées"
+        return got.doc, got.records, note + (" (cache)" if got.cached else "")
+
+    sources = [("fichier", f.strip()) for f in args.fichier.split(",") if f.strip()]
+    sources += [("lien", f.strip()) for f in args.lien.split(",") if f.strip()]
+    for kind, name in sources:
+        path = Path(name) if kind == "fichier" else Path(re.sub(r"[^\w.-]+", "-", name)[-60:])
+        before: list = []
+        note = ""
         try:
-            doc = load(
-                path.read_bytes(),  # noqa: ASYNC240 - a CLI, one file at a time
-                max_bytes=settings.entree_taille_max_mo * 1024 * 1024,
-                max_pages=settings.entree_pages_max,
-                pages=args.pages,
-            )
+            if kind == "fichier":
+                doc = load(
+                    path.read_bytes(),  # noqa: ASYNC240 - a CLI, one file at a time
+                    max_bytes=settings.entree_taille_max_mo * 1024 * 1024,
+                    max_pages=settings.entree_pages_max,
+                    pages=args.pages,
+                    name=path.name,
+                )
+            else:
+                doc, before, note = await link_doc(name)
         except (OSError, InputError) as err:
             print(f"{path.name}: {err}")
             rows.append((path.name, "-", "refusé", 0, 0, 0, 0.0, ""))
@@ -233,6 +280,8 @@ async def _compare_reading(args: argparse.Namespace, settings) -> int:
             except ReadingError as err:
                 print(f"{path.name} / {model}: unreadable ({err})")
                 continue
+            result.records[:0] = before  # S10: the video summary, counted once
+            before = []
             spent += result.cost_usd
             tokens_in = sum(
                 r.input_tokens + r.cache_read_tokens + r.cache_write_tokens for r in result.records
@@ -253,6 +302,7 @@ async def _compare_reading(args: argparse.Namespace, settings) -> int:
                             "reprise" if result.retried else "",
                             f"escalade:{result.reason}" if result.escalated else "",
                             "secours" if result.reading.fallback else "",
+                            note,
                             f"couverture {result.reading.coverage:.0%}",
                         )
                         if x
@@ -298,7 +348,7 @@ def _comparer(args: argparse.Namespace) -> int:
     from app.providers.registry import get_registry
 
     settings = get_settings()
-    if args.fichier:  # S09: the reading of a photo / PDF alone
+    if args.fichier or args.lien:  # S09 / S10: the reading of a document or a link alone
         return asyncio.run(_compare_reading(args, settings))
     if args.fil:  # S08k2: lessons « au fil » with the simulated student
         from app.generation.fil_compare import compare_fil
@@ -421,6 +471,11 @@ def main(argv: list[str] | None = None) -> int:
         "--fichier", default="", help="S09: read these photos / PDF (comma separated)"
     )
     cmp_.add_argument("--pages", default="", help="--fichier: the pages of a long PDF, e.g. 5-8")
+    cmp_.add_argument(
+        "--lien", default="", help="S10: read these web pages / YouTube videos (comma separated)"
+    )
+    cmp_.add_argument("--debut", default="", help="--lien: start of a video extract, e.g. 10:00")
+    cmp_.add_argument("--fin", default="", help="--lien: end of a video extract, e.g. 40:00")
     cmp_.add_argument(
         "--sans-escalade", action="store_true", help="--fichier: no second reading by ROLE_ESCALADE"
     )

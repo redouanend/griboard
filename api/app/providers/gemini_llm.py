@@ -15,7 +15,7 @@ import httpx2 as httpx
 
 from app.providers._http import new_client, post_json, post_sse
 from app.providers.errors import ProviderConfigError, ProviderRefusalError
-from app.providers.llm import LLMRequest, LLMResponse, StreamItem
+from app.providers.llm import LLMRequest, LLMResponse, StreamItem, VideoPart
 from app.providers.registry import Usage
 
 DEFAULT_MODEL = "gemini-3.1-flash-lite"
@@ -54,6 +54,23 @@ def b64(data: bytes) -> str:
     return base64.standard_b64encode(data).decode("ascii")
 
 
+def video_part(v: VideoPart) -> dict[str, Any]:
+    """S10: a public YouTube video read by Gemini (doc « Video understanding », read on
+    02/12/2026: `fileData.fileUri`, `videoMetadata` with `startOffset` / `endOffset` as "60s"
+    and `fps` in (0, 24]; preview, public videos only)."""
+    meta: dict[str, Any] = {}
+    if v.start_s:
+        meta["startOffset"] = f"{int(v.start_s)}s"
+    if v.end_s is not None:
+        meta["endOffset"] = f"{int(v.end_s)}s"
+    if v.fps:
+        meta["fps"] = v.fps
+    part: dict[str, Any] = {"fileData": {"fileUri": v.url}}
+    if meta:
+        part["videoMetadata"] = meta
+    return part
+
+
 class GeminiLLM:
     name = "gemini"
 
@@ -78,11 +95,14 @@ class GeminiLLM:
             config["temperature"] = request.temperature
         if request.thinking:
             config["thinkingConfig"] = {"thinkingLevel": request.thinking}
+        if request.media_resolution:
+            config["mediaResolution"] = request.media_resolution
         body: dict[str, Any] = {
             "contents": [
                 {
                     "role": "model" if m.role == "assistant" else "user",
-                    "parts": [  # S09: images first, inline (base64)
+                    "parts": [  # S09: images first, inline (base64); S10: videos too
+                        *(video_part(v) for v in m.videos),
                         *(
                             {"inlineData": {"mimeType": i.media_type, "data": b64(i.data)}}
                             for i in m.images

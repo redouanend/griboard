@@ -35,8 +35,8 @@ import {
   FIL_START, filAnswer, filDone, filReducer, playable, type FilAction, type FilEvent, type FilMode,
 } from "@/lib/lesson/fil";
 import {
-  failureText, FILE_ACCEPT, followStart, START_FAILED, startErrorText, liveQuery, liveRequest, liveSession, loadKept, saveKept, uploadFile,
-  type FoundExercise, type LessonSource, type LiveRequest,
+  clockText, failureText, FILE_ACCEPT, followStart, linkKind, sendLink, sendText, videoCountText, videoInfo, START_FAILED, startErrorText, liveQuery, liveRequest, liveSession, loadKept, saveKept, uploadFile,
+  type FoundExercise, type LessonSource, type LiveRequest, type VideoInfo,
 } from "@/lib/lesson/live";
 import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
@@ -128,7 +128,11 @@ export function LiveLoader() {
   const [choice, setChoice] = useState<FoundExercise[] | null>(null);
   const onSource = (ev: Record<string, unknown> | null | undefined) => {
     if (!ev || typeof ev.title !== "string") return;
-    setSource({ title: ev.title, thumbnail: typeof ev.thumbnail === "string" ? ev.thumbnail : "", doubt: !!ev.doubt });
+    const str = (v: unknown) => (typeof v === "string" ? v : "");
+    setSource({
+      title: ev.title, thumbnail: str(ev.thumbnail), doubt: !!ev.doubt,
+      kind: str(ev.kind), name: str(ev.name), url: str(ev.url), minutes: typeof ev.minutes === "number" ? ev.minutes : 0, // S10
+    });
     setOpening((o) => ({ ...o, title: ev.title as string }));
   };
 
@@ -409,7 +413,7 @@ export function LiveLoader() {
         },
       }} />
     {choice && req && <ChoiceCard exercises={choice} onPick={(i) => startExercise(req, i)} />}
-    {source?.thumbnail && <SourceCard source={source} />}
+    {source && (source.thumbnail || source.name || source.url) && <SourceCard source={source} />}
     </>
   );
 }
@@ -447,18 +451,29 @@ function ChoiceCard({ exercises, onPick }: { exercises: FoundExercise[]; onPick:
   );
 }
 
-/** S09: the thumbnail of the photo / PDF, folded, to compare with what the tutor wrote. */
+/** S09: the thumbnail of the photo / PDF, folded, to compare with what the tutor wrote.
+ * S10: a document without thumbnail (Word, slides, text, web page, video): its name and link. */
 function SourceCard({ source }: { source: LessonSource }) {
   const [open, setOpen] = useState(false);
+  const video = source.kind === "video";
   return (
     <div className={`source-card${open ? " open" : ""}`} data-testid="source-card">
       <button type="button" className="source-toggle" data-action="source-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}
         title={open ? "Replier ton document" : "Voir ton document"}>
-        📄 {open ? "Replier" : "Ton document"}
+        {video ? "🎬" : "📄"} {open ? "Replier" : video ? "Ta vidéo" : "Ton document"}
       </button>
-      {open && (
+      {open && source.thumbnail && (
         // eslint-disable-next-line @next/next/no-img-element -- a private thumbnail served by the API
         <img src={source.thumbnail} alt={`Ton document : ${source.title}`} />
+      )}
+      {open && !source.thumbnail && (
+        <div className="source-doc" data-testid="source-doc">
+          <p className="source-name">{source.name || source.title}</p>
+          {source.url && /^https?:/.test(source.url) && (
+            <a href={source.url} target="_blank" rel="noopener noreferrer nofollow">{video ? "Revoir la vidéo" : "Ouvrir la page"}</a>
+          )}
+          {video && !!source.minutes && <p className="source-hint">Cette vidéo a compté {source.minutes} min de ton temps.</p>}
+        </div>
       )}
     </div>
   );
@@ -493,27 +508,63 @@ function LiveForm() {
   const [sending, setSending] = useState(false);
   const [dragging, setDragging] = useState(false);
   const takeFile = (f: File | null | undefined) => {
+    if (f) setLink(""); // S10: a file or a link, not both
     setFile(f ?? null);
     setFileError("");
     setAskPages(false);
     setPages("");
   };
-  const ready = !!file || !!req.statement.trim();
+  // S10: a link (web page or YouTube video), its extract, and the text pasted when it fails
+  const [link, setLink] = useState("");
+  const [video, setVideo] = useState<VideoInfo | null>(null);
+  const [extract, setExtract] = useState({ debut: "", fin: "" });
+  const [paste, setPaste] = useState("");
+  const [askPaste, setAskPaste] = useState(false);
+  const kind = linkKind(link);
+  useEffect(() => {
+    if (kind !== "video") return;
+    let gone = false;
+    const timer = window.setTimeout(async () => {
+      const out = await videoInfo(link);
+      if (gone) return;
+      if ("error" in out) {
+        setFileError(out.error);
+        setAskPaste(true);
+      } else {
+        setVideo(out);
+      }
+    }, 400);
+    return () => { gone = true; window.clearTimeout(timer); };
+  }, [link, kind]);
+  const takeLink = (value: string) => {
+    setLink(value);
+    setVideo(null);
+    setFileError("");
+    setAskPaste(false);
+    if (value.trim()) {
+      setFile(null);
+      setAskPages(false);
+    }
+  };
+  const extractNeeded = !!video?.needs_extract && !(extract.debut.trim() && extract.fin.trim());
+  const ready = !!file || !!req.statement.trim() || (askPaste && !!paste.trim()) || (!!kind && !extractNeeded);
   return (
     <main className="live-form-page">
       <form className="live-form" data-testid="live-form" onSubmit={async (e) => {
         e.preventDefault();
         if (!ready || sending) return;
-        if (!file) {
+        const pasted = askPaste && !!paste.trim();
+        if (!file && !kind && !pasted) {
           router.push(`/lecon/nouvelle?${liveQuery(req)}`);
           return;
         }
         setSending(true);
-        const out = await uploadFile(file, pages);
+        const out = file ? await uploadFile(file, pages) : pasted ? await sendText(paste) : await sendLink(link, extract);
         setSending(false);
         if ("error" in out) {
           setFileError(out.error);
           if (out.code === "pages_max" || out.code === "taille" || out.code === "pages") setAskPages(true);
+          if (!file && !pasted && out.code !== "duree_max") setAskPaste(true); // S10: « colle le texte »
           return;
         }
         router.push(`/lecon/nouvelle?${liveQuery({ ...req, lecture: out.id })}`);
@@ -530,7 +581,7 @@ function LiveForm() {
         </fieldset>
         <label className="live-field">
           {req.mode === "notion" ? "La notion à expliquer" : "L'énoncé"}
-          <textarea name="enonce" rows={7} required={!file} maxLength={20000} value={req.statement}
+          <textarea name="enonce" rows={7} required={!file && !kind && !askPaste} maxLength={20000} value={req.statement}
             placeholder={req.mode === "notion" ? "Par exemple : la dérivée d'une fonction composée" : "Colle ou écris ton exercice ici"}
             onChange={(e) => set("statement", e.target.value)} />
         </label>
@@ -539,10 +590,10 @@ function LiveForm() {
             onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
             onDragLeave={() => setDragging(false)}
             onDrop={(e) => { e.preventDefault(); setDragging(false); takeFile(e.dataTransfer.files?.[0]); }}>
-            <span className="live-file-or">ou envoie une photo, une capture ou un PDF (glisse-le ici)</span>
+            <span className="live-file-or">ou envoie un fichier : photo, PDF, Word, diapositives, texte (glisse-le ici)</span>
             <div className="live-file-buttons">
               <label className="text-btn">
-                Photo / PDF
+                Fichier
                 <input type="file" name="fichier" accept={FILE_ACCEPT} data-action="file-pick" hidden onChange={(e) => takeFile(e.target.files?.[0])} />
               </label>
               <label className="text-btn live-camera">
@@ -561,7 +612,35 @@ function LiveForm() {
                 <input name="pages" data-testid="file-pages" maxLength={60} value={pages} onChange={(e) => setPages(e.target.value)} />
               </label>
             )}
+            <label className="live-field small live-link">
+              Lien <span>(page web ou vidéo YouTube)</span>
+              <input name="lien" type="url" inputMode="url" data-testid="link" maxLength={2000} placeholder="https://…"
+                value={link} onChange={(e) => takeLink(e.target.value)} />
+            </label>
+            {link.trim() && !kind && <p className="source-hint">Colle un lien complet, qui commence par https://</p>}
+            {video && (
+              <div className="live-video" data-testid="video-info">
+                <p>🎬 {video.title || "Vidéo YouTube"}{video.duration_s !== null && <span> ({clockText(video.duration_s)})</span>}</p>
+                <p data-testid="video-count">
+                  {video.needs_extract ? "Cette vidéo est longue : choisis un extrait de 60 minutes au plus." : videoCountText(video)}
+                </p>
+                {video.needs_extract && (
+                  <div className="live-extract">
+                    <label>Début <input name="debut" data-testid="video-start" placeholder="12:00" maxLength={10} value={extract.debut}
+                      onChange={(e) => setExtract((x) => ({ ...x, debut: e.target.value }))} /></label>
+                    <label>Fin <input name="fin" data-testid="video-end" placeholder="1:02:00" maxLength={10} value={extract.fin}
+                      onChange={(e) => setExtract((x) => ({ ...x, fin: e.target.value }))} /></label>
+                  </div>
+                )}
+              </div>
+            )}
             {fileError && <p className="live-file-error" role="alert" data-testid="file-error">{fileError}</p>}
+            {askPaste && (
+              <label className="live-field">
+                {kind === "video" ? "La transcription de la vidéo" : "Le texte de la page"}
+                <textarea name="texte" rows={6} data-testid="paste-text" maxLength={42000} value={paste} onChange={(e) => setPaste(e.target.value)} />
+              </label>
+            )}
           </div>
         )}
         <label className="live-field small">

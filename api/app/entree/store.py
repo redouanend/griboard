@@ -1,4 +1,4 @@
-"""S09: the uploads being read, in this process only.
+"""S09 / S10: the uploads (files, pasted texts, web pages, videos) being read, in this process only.
 
 An upload keeps its pages (for the reading) until the reading is done, then only the reading
 (text) and a small thumbnail, for the time of the lesson: idle for TTL_S (the lifetime of a
@@ -33,6 +33,8 @@ class Upload:
     result: ReadResult | None = None
     error: str = ""  # a message for the student
     billed: bool = False  # the reading cost already joined a lesson
+    minutes: int = 0  # S10: minutes of the student's time a video read counts
+    pending_records: list = field(default_factory=list)  # S10: the video call, billed too
     last_used: float = field(default_factory=time.monotonic)
 
     @property

@@ -36,6 +36,18 @@ SIMULATED_EXERCISE = (
 )
 
 
+VIDEO_MARK = "Tu regardes une vidéo de cours envoyée par un élève"  # docs/PROMPT_VIDEO.md
+VIDEO_SUMMARY = r"""Titre : La dérivée d'une fonction
+Durée lue : 12:00
+[00:00] Notion : le nombre dérivé de $f$ en $a$ est la limite du taux d'accroissement.
+[03:10] Définition : $f'(a) = \lim_{h \to 0} \frac{f(a+h) - f(a)}{h}$.
+[07:45] Exercice 1
+Soit $f(x) = x^2$. Calcule $f'(3)$ avec la définition.
+[10:20] Correction de l'exercice
+$f'(3) = 6$."""
+VIDEO_TOKENS_PER_S = 36  # S10: low resolution, 0.15 frame/s (70 tokens) + audio (25 tokens/s)
+
+
 def reading_reply(message: str) -> str:
     """S09b, a simulated reading: the pages to copy from their image get a fixed statement (the
     images cannot be read here), and the text is cut at each « Exercice N » with markers (the
@@ -75,6 +87,11 @@ def reading_reply(message: str) -> str:
 def estimate_usage(request: LLMRequest, text: str, cached: bool) -> Usage:
     system = rough_tokens(request.full_system) if request.system else 0
     rest = sum(rough_tokens(m.content) + IMAGE_TOKENS * len(m.images) for m in request.messages)
+    rest += sum(  # S10: a video, by its length (20 min when not given)
+        VIDEO_TOKENS_PER_S * ((v.end_s or v.start_s + 1200) - v.start_s)
+        for m in request.messages
+        for v in m.videos
+    )
     return Usage(
         input_tokens=rest,
         cache_read_tokens=system if cached else 0,
@@ -238,6 +255,8 @@ class SimulatedLLM(_Paced):
         first = request.messages[0].content if request.messages else ""
         last = request.messages[-1].content if request.messages else ""
         system = request.system or ""
+        if VIDEO_MARK in system:
+            return VIDEO_SUMMARY
         if READING_MARK in system:
             return reading_reply(first)
         if ARCHITECT_MARK in system or EXECUTOR_MARK in system:

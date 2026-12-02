@@ -1,10 +1,14 @@
 """S09: POST /entree/lire, a photo or PDF of an exercise -> the exercises read in it.
+S10: also Word, slides and text files, a pasted text (`texte`: the fallback of a web page or
+a video), and POST /entree/lien (a web page or a YouTube video, told apart by the link);
+POST /entree/video: what a video will count before it is launched (title, duration, minutes).
 
-Multipart form: `fichier` (JPG, PNG, WebP, HEIC or PDF), `pages` (optional, "1-3,5": the pages
-of a long PDF), `attendre` (default true: the answer waits for the reading; false: the `id`
-at once, the reading goes on and POST /generation/fil with `lecture` waits for it, so the
-student is already at the board). GET /entree/{id}: the state of a reading; GET
-/entree/{id}/vignette: the thumbnail (JPEG) shown during the lesson.
+Multipart form: `fichier` (JPG, PNG, WebP, HEIC, PDF, DOCX, PPTX, TXT, MD) or `texte`, `pages`
+(optional, "1-3,5": the pages of a long PDF, the slides of a long deck), `attendre` (default
+true: the answer waits for the reading; false: the `id` at once, the reading goes on and POST
+/generation/fil with `lecture` waits for it, so the student is already at the board). GET
+/entree/{id}: the state of a reading; GET /entree/{id}/vignette: the thumbnail (JPEG) shown
+during the lesson.
 
 Errors are for the student (French `detail`): 413 (too big / too many pages: choose the
 pages), 415 (format), 422 (unreadable). The file stays in memory for the time of the lesson
@@ -13,13 +17,17 @@ pages), 415 (format), 422 (unreadable). The file stays in memory for the time of
 
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
+from pathlib import Path
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
+from pydantic import BaseModel, Field
 
 from app.config import Settings, get_settings
-from app.entree import store
+from app.entree import store, video, web
 from app.entree.files import InputError, load
+from app.entree.office import TEXT_MAX, plain
 from app.entree.reading import Reader, ReadingError, ReadResult
 from app.providers.llm import get_llm
 from app.providers.registry import ModelSpec, get_registry
@@ -30,6 +38,8 @@ log = logging.getLogger(__name__)
 READ_FAILED = (
     "Je n'ai pas réussi à lire ce document. Essaie une photo plus nette, ou tape l'énoncé."
 )
+
+Prepare = Callable[[], Awaitable[None]]
 
 
 def reader_for(settings: Settings) -> Reader:
@@ -61,13 +71,24 @@ def public(up: store.Upload) -> dict:
         "pages": len(doc.pages) if doc else 0,
         "cost_usd": result.cost_usd,
         "thumbnail": bool(up.thumbnail),
+        "kind": doc.kind if doc else "",  # S10
+        "name": doc.name if doc else "",
+        "url": doc.url if doc else "",
+        "minutes": up.minutes,
     }
 
 
-async def _read(up: store.Upload, reader: Reader) -> ReadResult:
-    assert up.doc is not None
+async def _read(up: store.Upload, reader: Reader, prepare: Prepare | None = None) -> ReadResult:
     try:
+        if prepare is not None:  # S10: a video is summed up first (Gemini), then read
+            await prepare()
+        assert up.doc is not None
         result = await reader.read(up.doc, lesson=f"lecture-{up.id}")
+        result.records[:0] = up.pending_records
+    except InputError as err:  # S10: the video could not be watched: its own message
+        up.error = str(err)
+        log.warning("video %s failed (%s)", up.fingerprint, err.code)
+        raise ReadingError(err.code) from err
     except ReadingError as err:
         up.error = READ_FAILED
         log.warning("reading %s failed (%s)", up.fingerprint, err)
@@ -86,32 +107,166 @@ async def _read(up: store.Upload, reader: Reader) -> ReadResult:
     return result
 
 
-@router.post("/lire")
-async def read_file(
-    fichier: UploadFile = File(...),  # noqa: B008 - FastAPI form parameter
-    pages: str = Form(default="", max_length=60),
-    attendre: bool = Form(default=True),
+def _refused(err: InputError) -> HTTPException:
+    return HTTPException(err.status, {"code": err.code, "message": str(err)})
+
+
+async def _start(
+    up: store.Upload, settings: Settings, attendre: bool, prepare: Prepare | None = None
 ) -> dict:
-    settings = get_settings()
-    max_bytes = settings.entree_taille_max_mo * 1024 * 1024
-    data = await fichier.read(max_bytes + 1)
-    await fichier.close()
-    try:
-        doc = await asyncio.to_thread(
-            load, data, max_bytes=max_bytes, max_pages=settings.entree_pages_max, pages=pages
-        )
-    except InputError as err:
-        raise HTTPException(err.status, {"code": err.code, "message": str(err)}) from err
-    up = store.add(store.Upload(doc, store.fingerprint(data)))
-    del data
-    up.task = asyncio.create_task(_read(up, reader_for(settings)))
+    up.task = asyncio.create_task(_read(up, reader_for(settings), prepare))
     up.task.add_done_callback(lambda t: t.cancelled() or t.exception())  # no « never retrieved »
     if attendre:
         try:
             await up.wait()
         except (ReadingError, LookupError) as err:
-            raise HTTPException(422, {"code": "lecture", "message": READ_FAILED}) from err
+            message = up.error or READ_FAILED
+            raise HTTPException(422, {"code": "lecture", "message": message}) from err
     return public(up)
+
+
+@router.post("/lire")
+async def read_file(
+    fichier: UploadFile | None = File(default=None),  # noqa: B008 - FastAPI form parameter
+    texte: str = Form(default="", max_length=TEXT_MAX + 2000),
+    pages: str = Form(default="", max_length=60),
+    attendre: bool = Form(default=True),
+) -> dict:
+    """A file, or (S10) a pasted text: a page or a video transcription we could not open."""
+    settings = get_settings()
+    max_bytes = settings.entree_taille_max_mo * 1024 * 1024
+    if fichier is None:
+        if not texte.strip():
+            raise HTTPException(
+                422, {"code": "vide", "message": "Envoie un fichier ou colle un texte."}
+            )
+        data = texte.encode("utf-8")
+        try:
+            doc = plain(texte, kind="texte", name="Texte collé")
+        except InputError as err:
+            raise _refused(err) from err
+    else:
+        data = await fichier.read(max_bytes + 1)
+        name = (fichier.filename or "")[:120]
+        await fichier.close()
+        try:
+            doc = await asyncio.to_thread(
+                load,
+                data,
+                max_bytes=max_bytes,
+                max_pages=settings.entree_pages_max,
+                pages=pages,
+                name=name,
+            )
+        except InputError as err:
+            raise _refused(err) from err
+    up = store.add(store.Upload(doc, store.fingerprint(data)))
+    del data
+    return await _start(up, settings, attendre)
+
+
+# --- S10: links (web pages, YouTube) --------------------------------------------------------------
+
+
+def _rules(settings: Settings) -> video.Rules:
+    return video.Rules(
+        max_s=settings.video_duree_max_min * 60,
+        fps=settings.video_fps,
+        resolution=settings.video_resolution,
+        minutes_per_slice=settings.video_minutes_par_tranche,
+        slice_min=settings.video_tranche_min,
+    )
+
+
+def _cache(settings: Settings) -> video.VideoCache:
+    return video.VideoCache(Path(settings.video_cache_dir))
+
+
+class Link(BaseModel):
+    lien: str = Field(min_length=4, max_length=2000)
+    debut: str = Field(default="", max_length=10)  # a video extract: "12:30"
+    fin: str = Field(default="", max_length=10)
+    attendre: bool = True
+
+
+async def _video_info(vid: str, body: Link, settings: Settings) -> tuple[video.Info, video.Extract]:
+    rules = _rules(settings)
+    title, duration = await video.metadata(vid, settings.youtube_api_key)
+    info = video.Info(vid, video.watch_url(vid), title, duration)
+    try:
+        extract = video.extract_for(duration, body.debut, body.fin, rules)
+    except InputError as err:
+        if err.code != "duree_max":
+            raise
+        info.needs_extract = True
+        return info, video.Extract(0, rules.max_s)
+    info.cached = _cache(settings).get(vid, extract) is not None
+    length = extract.length(duration) or rules.max_s
+    info.counted_minutes = 0 if info.cached else rules.counted_minutes(length)
+    return info, extract
+
+
+@router.post("/video")
+async def video_info(body: Link) -> dict:
+    """S10: before launching a video: its title, duration and the minutes it will count
+    (`needs_extract`: longer than the maximum, an extract is needed)."""
+    vid = video.video_id(body.lien)
+    if vid is None:
+        raise HTTPException(
+            422, {"code": "lien", "message": "Ce lien n'est pas une vidéo YouTube."}
+        )
+    try:
+        info, _ = await _video_info(vid, body, get_settings())
+    except InputError as err:
+        raise _refused(err) from err
+    return info.public()
+
+
+@router.post("/lien")
+async def read_link(body: Link) -> dict:
+    """S10: a web page (fetched now: an error is shown in the form) or a YouTube video (summed
+    up by Gemini, then read; in the background when `attendre` is false)."""
+    settings = get_settings()
+    vid = video.video_id(body.lien)
+    if vid is None:
+        try:
+            doc = await web.read_page(body.lien)
+        except InputError as err:
+            raise _refused(err) from err
+        up = store.add(store.Upload(doc, store.fingerprint(body.lien)))
+        return await _start(up, settings, body.attendre)
+    try:
+        info, extract = await _video_info(vid, body, settings)
+    except InputError as err:
+        raise _refused(err) from err
+    if info.needs_extract:
+        message = (
+            f"Cette vidéo dure plus de {settings.video_duree_max_min} minutes : "
+            "choisis un extrait (début et fin)."
+        )
+        raise HTTPException(413, {"code": "duree_max", "message": message})
+    up = store.add(store.Upload(None, store.fingerprint(vid)))
+    spec = get_registry(settings).get(settings.role_video)
+    override = settings.llm_provider.strip().lower()
+    llm = get_llm(provider=spec.provider if override == "registre" else override)
+
+    async def prepare() -> None:
+        got = await video.read_video(
+            vid,
+            extract,
+            title=info.title,
+            duration=info.duration_s,
+            spec=spec,
+            llm=llm,
+            cache=_cache(settings),
+            rules=_rules(settings),
+            lesson=f"lecture-{up.id}",
+        )
+        up.doc = got.doc
+        up.minutes = got.counted_minutes
+        up.pending_records = got.records
+
+    return await _start(up, settings, body.attendre, prepare)
 
 
 def _upload(key: str) -> store.Upload:

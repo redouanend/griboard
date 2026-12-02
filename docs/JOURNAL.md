@@ -329,3 +329,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Prompt de lecture : 4 types et un exemple court ; mesure « Après S09c » (≈ 0,05 $).
 - Tests : 870 pytest (10 nouveaux, dont les 3 vrais extraits du TD : 1, 1 et 2 exercices).
 - Écarts : une ancienne réponse sans `kind` reste lisible (tout est exercice) ; un document sans exercice en « Mon exercice » reste un seul exercice.
+
+## S10 — Word, slides, texte, pages web et YouTube (02/12/2026)
+- Word (texte, tableaux, équations Office → LaTeX), diapositives (texte, notes, images utiles, 30 au plus) et fichiers texte dans la même lecture que les PDF ; pages « image intégrée » pour les images qui peuvent porter une figure ou des formules.
+- Pages web récupérées par le serveur avec protection des adresses privées (vérifiées après la résolution, à chaque redirection et à la connexion), texte principal et formules en LaTeX, erreurs claires et « colle le texte ».
+- YouTube : lien envoyé à Gemini (basse résolution, 0,15 image/s, 60 min au plus ou extrait), résumé structuré puis lecture habituelle ; cache par vidéo et extrait ; minutes comptées (1 par tranche de 5 min) affichées avant et enregistrées avec le coût ; secours « colle la transcription ».
+- Web : « Fichier », « Lien », minutes comptées avant une vidéo, Début / Fin, texte collé en secours, « 🎬 Ta vidéo » pendant la leçon. `comparer --lien` ; mesure « Après S10 » (≈ 0,15 $).
+- Tests : 917 pytest, 343 Vitest, Playwright `entree-photo` 7/7 et `lecon-nouvelle` 14/14.
+- Écarts : aucune nouvelle dépendance (ZIP et XML lus par la bibliothèque standard, HTML par `html.parser`) ; équation Word non simple gardée en texte « [formule] » plutôt qu'en image (pas de rendu sans LibreOffice) ; durée de vidéo sans clé lue sur la page publique ; `POST /entree/video` ajouté pour afficher la durée comptée avant de lancer.
