@@ -11,5 +11,7 @@ Ajoutés par Redouane le 02/12/2026 : supports de cours EPF (Machine learning an
 | `notion-error-analysis.pdf` | 5 | Une note de cours (biais-variance) en mode « Une notion » |
 | `examen/cm3-trees-bagging-boosting.pdf` | 40 | Longs cours pour **Mon examen** (plus tard) : plan du cours, une leçon par chapitre |
 | `examen/cm4-neural-networks.pdf` | 45 | Idem |
+| `physique-chute-libre-projectile.docx` | 2 | Word créé pour S10 (physique, Terminale) : cours + tableau + formules, exemple résolu, 2 exercices, correction de l'exercice 1 → classement des blocs, carte de choix |
+| `economie-elasticite-prix.pptx` | 6 diapos | PowerPoint créé pour S10 (économie, L1) : cours, exemple chiffré en tableau, 2 exercices, correction de l'exercice 1 |
 
 Les extraits du TD1 sont des pages copiées telles quelles (6 : p. 5–8, 7 : p. 9–11). Photos prises au téléphone : à mettre dans `docs/recette/entrees-locales/` (non suivi par git).
