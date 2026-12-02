@@ -90,6 +90,17 @@ _Les 4 tuteurs : Léa (`speechify-lea`, voix `lea-agent`), Hugo (`speechify-bapt
 - [ ] Pré-générer les nouvelles phrases d'accueil (4 par tuteur, en cache une fois pour toutes) : `cd api; uv run python -m app.scenario.cli voix relances --budget 0.05`
 - [ ] Avec la vraie voix, une leçon au fil : « Bonjour {prénom} ! », puis « Installe-toi, je prépare le tableau… » (ou une autre variante) ; dire si le silence avant « Aujourd'hui, on voit … » gêne encore (≈ 1 s en simulé).
 
+## Après S09 — Mesurer la lecture d'une photo / d'un PDF (≈ 0,10 $ au plus)
+
+- [ ] Mettre à jour les dépendances de l'API (lecture des PDF et des photos HEIC) : `cd api; uv sync`
+- [ ] Mettre tes photos d'exercices (téléphone, captures) dans `docs/recette/entrees-locales/` (dossier ignoré par git : jamais poussé). Une photo nette, une floue ou de travers, une écriture à la main, une page avec un schéma.
+- [ ] Mesure de la lecture seule (vraie API, Haiku puis Sonnet si doute ; budget 0,10 $) :
+  - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.10 --fichier ../docs/recette/entrees/td1-exercice-6.pdf,../docs/recette/entrees/td1-exercice-7.pdf,../docs/recette/entrees/td1-exercices-6-et-7.pdf,../docs/recette/entrees/notion-error-analysis.pdf`
+  - puis tes photos : `uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.05 --fichier ../docs/recette/entrees-locales/photo1.jpg,../docs/recette/entrees-locales/photo2.heic`
+  - le PDF de 24 pages avec ses pages : `uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.02 --fichier ../docs/recette/entrees/td1-complet-24-pages.pdf --pages 5-8`
+  - Le tableau s'affiche (pages, images, jetons, coût, escalade) ; les énoncés lus sont dans `docs/recette/entrees-locales/lectures/` (un JSON par fichier et modèle) : vérifier qu'ils sont recopiés fidèlement (formules, indices, unités) et que `td1-exercices-6-et-7.pdf` donne **deux** exercices. Ajouter `--sans-escalade` pour voir Haiku seul.
+- [ ] Dans le navigateur (`LLM_PROVIDER=registre` dans `.env`) : `http://localhost:3000/lecon/nouvelle`, « Photo / PDF » (ou glisser le fichier), « Lancer la leçon » : le tuteur dit bonjour pendant la lecture, puis l'étape 1 reformule l'énoncé lu ; le bouton « 📄 Ton document » montre la vignette. Avec `td1-exercices-6-et-7.pdf` : la carte « J'ai trouvé 2 exercices ». Sur le téléphone : « Prendre une photo » ouvre l'appareil photo.
+
 ## Avant la mise en ligne — bloc L (S33–S35)
 
 - [ ] **Speechify** : avant le lancement, choisir la formule payante (Pro ou Scale : 12 ou 10 $ par million de caractères, à comparer avec leur prix mensuel fixe) ; vérifier que la formule gratuite n'interdit pas l'usage commercial ; demander un tarif de volume.
