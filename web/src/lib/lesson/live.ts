@@ -96,11 +96,16 @@ export interface LiveRequest {
   level: string;
   stops: "guide" | "explique";
   deroule: "interactif" | "expose"; // S08k2: lesson « au fil », stops and questions or not
+  lecture?: string; // S09: a photo / PDF read by the API (POST /entree/lire), instead of `statement`
+  exercice?: number; // S09: the exercise chosen in it (several found)
 }
 
 /** The query of `/lecon/nouvelle` for a request (the form, S08j). */
 export function liveQuery(req: LiveRequest): string {
-  const q = new URLSearchParams({ enonce: req.statement.trim(), mode: req.mode, niveau: req.level.trim() || "lycée" });
+  const q = new URLSearchParams(req.lecture ? { lecture: req.lecture } : { enonce: req.statement.trim() });
+  q.set("mode", req.mode);
+  q.set("niveau", req.level.trim() || "lycée");
+  if (req.lecture && req.exercice !== undefined) q.set("exercice", String(req.exercice));
   if (req.mode === "exercise") q.set("arrets", req.stops);
   if (req.deroule === "expose") q.set("deroule", "expose");
   return q.toString();
@@ -111,9 +116,14 @@ const MODES = ["exercise", "notion", "exam"] as const;
 /** `/lecon/nouvelle?enonce=…&mode=notion&niveau=L1&arrets=guide` -> the request (or null). */
 export function liveRequest(params: URLSearchParams): LiveRequest | null {
   const statement = (params.get("enonce") ?? "").trim();
-  if (!statement) return null;
+  const lecture = (params.get("lecture") ?? "").trim();
+  const reading = /^[A-Za-z0-9]{1,24}$/.test(lecture);
+  if (!statement && !reading) return null;
   const mode = params.get("mode") ?? "exercise";
+  const ex = Number(params.get("exercice") ?? "");
   return {
+    ...(reading ? { lecture } : {}),
+    ...(reading && params.get("exercice") !== null && Number.isInteger(ex) && ex >= 0 && ex < 20 ? { exercice: ex } : {}),
     statement: statement.slice(0, 20000),
     mode: (MODES as readonly string[]).includes(mode) ? (mode as LiveRequest["mode"]) : "exercise",
     level: (params.get("niveau") ?? "lycée").slice(0, 40) || "lycée",
@@ -140,8 +150,11 @@ export async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenera
 /** The message shown when a lesson could not be written (end `echec`). */
 export function failureText(reason: string): string {
   if (reason === "busy") return "Une leçon est déjà en cours d'écriture pour toi.";
+  if (reason === "lecture") return READ_FAILED; // S09
   return "Le tuteur n'a pas réussi à écrire cette leçon. Réessaie dans un moment.";
 }
+
+export const READ_FAILED = "Je n'ai pas réussi à lire ce document. Essaie une photo plus nette, ou tape l'énoncé.";
 
 export const START_FAILED = "Le tuteur n'a pas pu démarrer la leçon. Réessaie.";
 
@@ -236,5 +249,53 @@ export function saveKept(storage: Pick<Storage, "setItem">, id: string, kept: Li
     storage.setItem(LIVE_KEPT_PREFIX + id, JSON.stringify(kept));
   } catch {
     // storage refused: a page loaded again forgets the answers
+  }
+}
+
+// --- S09: a photo or PDF of the exercise -----------------------------------------------------
+
+/** Accepted by POST /entree/lire (the API checks the content, not the name). */
+export const FILE_ACCEPT = "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,application/pdf,.pdf";
+export const FILE_MAX_MB = 20; // ENTREE_TAILLE_MAX_MO (the API has the last word)
+
+/** An exercise found in a document (event `choix` of /generation/fil). */
+export interface FoundExercise {
+  index: number;
+  title: string;
+  start: string; // the beginning of its statement
+}
+
+/** The document read, shown during the lesson (event `lecture`). */
+export interface LessonSource {
+  title: string;
+  thumbnail: string; // URL of the thumbnail ("" : none)
+  doubt?: boolean;
+}
+
+export type UploadResult = { id: string } | { error: string; code: string };
+
+const UPLOAD_FAILED = "Le document n'a pas pu être envoyé. Réessaie.";
+
+/** Sends a photo / PDF to read; the reading goes on while the lesson opens (`attendre=false`).
+ * The errors (size, pages, format) come back at once, in French. */
+export async function uploadFile(file: File, pages = "", fetcher: typeof fetch = fetch): Promise<UploadResult> {
+  if (file.size > FILE_MAX_MB * 1024 * 1024) {
+    return { error: `Ce fichier dépasse ${FILE_MAX_MB} Mo. Choisis les pages de ton exercice.`, code: "taille" };
+  }
+  const form = new FormData();
+  form.append("fichier", file, file.name || "document");
+  form.append("attendre", "false");
+  if (pages.trim()) form.append("pages", pages.trim());
+  try {
+    const res = await fetcher("/api/entree/lire", { method: "POST", body: form });
+    const out = (await res.json().catch(() => ({}))) as { id?: unknown; detail?: unknown };
+    if (res.ok && typeof out.id === "string") return { id: out.id };
+    const detail = out.detail as { message?: unknown; code?: unknown } | string | undefined;
+    if (detail && typeof detail === "object" && typeof detail.message === "string") {
+      return { error: detail.message, code: String(detail.code ?? "") };
+    }
+    return { error: typeof detail === "string" ? detail : UPLOAD_FAILED, code: String(res.status) };
+  } catch {
+    return { error: UPLOAD_FAILED, code: "reseau" };
   }
 }

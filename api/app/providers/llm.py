@@ -17,11 +17,32 @@ from app.providers.errors import UnknownProviderError
 from app.providers.limits import CallLimiter, RateWindow
 from app.providers.registry import ModelSpec, Usage
 
+IMAGE_TYPES = ("image/jpeg", "image/png", "image/webp", "image/gif")
+
+
+@dataclass(frozen=True)
+class ImagePart:
+    """S09: an image sent with a message (raw bytes; adapters encode them)."""
+
+    media_type: str
+    data: bytes = field(repr=False)
+
+    def __post_init__(self) -> None:
+        if self.media_type not in IMAGE_TYPES:
+            raise ValueError(f"image type must be one of {IMAGE_TYPES}")
+
+
+def image_tokens(width: int, height: int) -> int:
+    """Anthropic visual tokens of an image (doc « Vision », read on 02/12/2026)."""
+    return -(-width // 28) * -(-height // 28)
+
 
 @dataclass(frozen=True)
 class LLMMessage:
     role: Literal["user", "assistant"]
     content: str
+    # S09: images of a user message, sent before its text (the doc's advice)
+    images: tuple[ImagePart, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -116,7 +137,7 @@ class FakeLLM:
     chunks: list[str] = field(default_factory=lambda: ["Réponse ", "simulée."])
 
     def _usage(self, request: LLMRequest, text: str) -> Usage:
-        words_in = sum(len(m.content.split()) for m in request.messages)
+        words_in = sum(len(m.content.split()) + 100 * len(m.images) for m in request.messages)
         return Usage(input_tokens=words_in, output_tokens=len(text.split()))
 
     async def complete(self, request: LLMRequest) -> LLMResponse:

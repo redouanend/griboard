@@ -1,0 +1,88 @@
+"""S09: the uploads being read, in this process only.
+
+An upload keeps its pages (for the reading) until the reading is done, then only the reading
+(text) and a small thumbnail, for the time of the lesson: idle for TTL_S (the lifetime of a
+lesson « au fil ») it is dropped, bytes included. Nothing is written to disk.
+Logs carry a fingerprint of the file, never its content nor the statement read.
+"""
+
+import asyncio
+import hashlib
+import time
+import uuid
+from dataclasses import dataclass, field
+
+from app.entree.files import Document
+from app.entree.reading import ReadResult
+
+TTL_S = 3600.0
+MAX_UPLOADS = 300
+
+
+def fingerprint(data: bytes | str) -> str:
+    raw = data.encode("utf-8") if isinstance(data, str) else data
+    return hashlib.sha256(raw).hexdigest()[:12]
+
+
+@dataclass
+class Upload:
+    doc: Document | None
+    fingerprint: str
+    id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
+    task: asyncio.Task | None = None  # -> ReadResult
+    result: ReadResult | None = None
+    error: str = ""  # a message for the student
+    billed: bool = False  # the reading cost already joined a lesson
+    last_used: float = field(default_factory=time.monotonic)
+
+    @property
+    def thumbnail(self) -> bytes:
+        return self.doc.thumbnail if self.doc else b""
+
+    def done(self, result: ReadResult) -> None:
+        """The reading is done: the page images go, the thumbnail stays."""
+        self.result = result
+        if self.doc is not None:
+            for page in self.doc.pages:
+                page.image = None
+                page.text = ""
+
+    async def wait(self) -> ReadResult:
+        if self.result is None and self.task is not None:
+            await asyncio.shield(self.task)
+        if self.result is None:
+            raise LookupError(self.error or "reading not done")
+        return self.result
+
+
+_UPLOADS: dict[str, Upload] = {}
+
+
+def forget_old(now: float | None = None) -> None:
+    now = time.monotonic() if now is None else now
+    for key, up in list(_UPLOADS.items()):
+        if now - up.last_used > TTL_S:
+            drop(key)
+    while len(_UPLOADS) >= MAX_UPLOADS:
+        drop(next(iter(_UPLOADS)))
+
+
+def drop(key: str) -> None:
+    up = _UPLOADS.pop(key, None)
+    if up is not None:
+        if up.task is not None and not up.task.done():
+            up.task.cancel()
+        up.doc = None  # bytes released
+
+
+def add(up: Upload) -> Upload:
+    forget_old()
+    _UPLOADS[up.id] = up
+    return up
+
+
+def get(key: str) -> Upload | None:
+    up = _UPLOADS.get(key)
+    if up is not None:
+        up.last_used = time.monotonic()
+    return up

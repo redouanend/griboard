@@ -16,6 +16,10 @@
   resumable, stopped before the budget is exceeded. `--fil [--format-force]` (S08k2, S08m):
   lessons « au fil » played by a simulated student (fil_compare.py, SYNTHESE-FIL.md);
   `--alterner-format` (S08l): forced format on one statement out of two.
+- `uv run python -m app.scenario.cli comparer --modeles haiku --fichier F[,F2] [--pages 1-3]
+  [--sans-escalade] [--simule]` (S09): the reading alone of a photo / PDF (pages, images,
+  tokens, cost, escalation); the readings go to docs/recette/entrees-locales/lectures/
+  (not tracked by git: they hold the text of the documents).
 - `uv run python -m app.scenario.cli rapport --dossier D`: RAPPORT.md of one compared model
   (validation, captures of web/e2e/captures/<folder name>, generation figures).
 - `uv run python -m app.scenario.cli ping [--fournisseur anthropic|gemini|openrouter|tous]`:
@@ -183,6 +187,99 @@ def _voice_for(args: argparse.Namespace, settings):
     return lambda lesson: LessonVoice(spec, tts, cache, journal, lesson)
 
 
+LECTURES_DIR = (
+    Path(__file__).resolve().parents[3] / "docs" / "recette" / "entrees-locales" / "lectures"
+)
+
+
+async def _compare_reading(args: argparse.Namespace, settings) -> int:
+    """S09, `comparer --fichier`: each file read by each model (ROLE_ESCALADE behind it)."""
+    from dataclasses import asdict
+
+    from app.entree.files import InputError, load
+    from app.entree.reading import Reader, ReadingError
+    from app.providers.registry import get_registry
+
+    registry = get_registry(settings)
+    budget = args.budget if args.budget is not None else settings.comparison_budget_usd
+    backup = None if args.sans_escalade else registry.get(settings.role_escalade)
+    default = recette.RECETTE_DIR / "comparaison"  # --sortie not given: the ignored folder
+    out_dir = LECTURES_DIR if args.sortie == default else args.sortie
+    out_dir.mkdir(parents=True, exist_ok=True)
+    spent = 0.0
+    rows = []
+    for name in [f.strip() for f in args.fichier.split(",") if f.strip()]:
+        path = Path(name)
+        try:
+            doc = load(
+                path.read_bytes(),  # noqa: ASYNC240 - a CLI, one file at a time
+                max_bytes=settings.entree_taille_max_mo * 1024 * 1024,
+                max_pages=settings.entree_pages_max,
+                pages=args.pages,
+            )
+        except (OSError, InputError) as err:
+            print(f"{path.name}: {err}")
+            rows.append((path.name, "-", "refusé", 0, 0, 0, 0.0, ""))
+            continue
+        for model in [m.strip() for m in args.modeles.split(",") if m.strip()]:
+            if spent >= budget:
+                print(f"budget reached ({spent:.4f} $ / {budget} $): stopped")
+                break
+            spec = registry.get(model)
+            reader = Reader(spec, backup if backup and backup.name != spec.name else None)
+            reader.llm_for = _llm_for(args.simule)
+            try:
+                result = await reader.read(doc, lesson=f"comparer-{path.stem}")
+            except ReadingError as err:
+                print(f"{path.name} / {model}: unreadable ({err})")
+                continue
+            spent += result.cost_usd
+            tokens_in = sum(
+                r.input_tokens + r.cache_read_tokens + r.cache_write_tokens for r in result.records
+            )
+            tokens_out = sum(r.output_tokens for r in result.records)
+            rows.append(
+                (
+                    path.name,
+                    model,
+                    f"{len(result.reading.exercises)} ex.",
+                    len(doc.pages),
+                    doc.images,
+                    tokens_in,
+                    result.cost_usd,
+                    result.reason if result.escalated else "",
+                )
+            )
+            (out_dir / f"{path.stem}-{model}.json").write_text(
+                json.dumps(
+                    {
+                        "file": path.name,
+                        "model": model,
+                        "pages": [
+                            {"number": p.number, "image": p.image is not None, "reason": p.reason}
+                            for p in doc.pages
+                        ],
+                        "reading": result.reading.model_dump(),
+                        "escalated": result.escalated,
+                        "reason": result.reason,
+                        "calls": [asdict(r) for r in result.records],
+                        "tokens_out": tokens_out,
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+    print("| Fichier | Modèle | Trouvé | Pages | Images | Jetons entrée | Coût ($) | Escalade |")
+    print("|---|---|---|---|---|---|---|---|")
+    for r in rows:
+        print(
+            "| " + " | ".join(str(x) if not isinstance(x, float) else f"{x:.5f}" for x in r) + " |"
+        )
+    print(f"total: {spent:.5f} $ ; lectures dans {out_dir}")
+    return 0
+
+
 def _comparer(args: argparse.Namespace) -> int:
     import asyncio
 
@@ -191,6 +288,8 @@ def _comparer(args: argparse.Namespace) -> int:
     from app.providers.registry import get_registry
 
     settings = get_settings()
+    if args.fichier:  # S09: the reading of a photo / PDF alone
+        return asyncio.run(_compare_reading(args, settings))
     if args.fil:  # S08k2: lessons « au fil » with the simulated student
         from app.generation.fil_compare import compare_fil
 
@@ -308,6 +407,13 @@ def main(argv: list[str] | None = None) -> int:
     cmp_.add_argument("--sortie", type=Path, default=recette.RECETTE_DIR / "comparaison")
     cmp_.add_argument("--simule", action="store_true", help="simulated models, no API call")
     cmp_.add_argument("--fil", action="store_true", help="lessons « au fil », simulated student")
+    cmp_.add_argument(
+        "--fichier", default="", help="S09: read these photos / PDF (comma separated)"
+    )
+    cmp_.add_argument("--pages", default="", help="--fichier: the pages of a long PDF, e.g. 5-8")
+    cmp_.add_argument(
+        "--sans-escalade", action="store_true", help="--fichier: no second reading by ROLE_ESCALADE"
+    )
     cmp_.add_argument(
         "--sans-format-force", action="store_true", help="--fil without the forced format"
     )

@@ -9,6 +9,7 @@
 - SDK errors are translated into `app.providers.errors`.
 """
 
+import base64
 import time
 from collections.abc import AsyncIterator
 from typing import Any
@@ -22,7 +23,7 @@ from app.providers.errors import (
     ProviderRefusalError,
     ProviderTimeoutError,
 )
-from app.providers.llm import LLMRequest, LLMResponse, StreamItem
+from app.providers.llm import ImagePart, LLMRequest, LLMResponse, StreamItem
 from app.providers.registry import Usage
 
 DEFAULT_MODEL = "claude-haiku-5-5"
@@ -62,6 +63,12 @@ def usage_of(raw: Any) -> Usage:
     )
 
 
+def image_block(image: ImagePart) -> dict[str, Any]:
+    data = base64.standard_b64encode(image.data).decode("ascii")
+    source = {"type": "base64", "media_type": image.media_type, "data": data}
+    return {"type": "image", "source": source}
+
+
 class AnthropicLLM:
     name = "anthropic"
 
@@ -88,7 +95,8 @@ class AnthropicLLM:
             block: dict[str, Any] = {"type": "text", "text": m.content}
             if i == last_assistant and request.cache_system:
                 block["cache_control"] = {"type": "ephemeral"}
-            messages.append({"role": m.role, "content": [block]})
+            content = [image_block(img) for img in m.images]  # S09: images first
+            messages.append({"role": m.role, "content": [*content, block]})
         params: dict[str, Any] = {
             "model": request.model or DEFAULT_MODEL,
             "max_tokens": request.max_tokens,

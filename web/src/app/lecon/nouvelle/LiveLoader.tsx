@@ -35,7 +35,8 @@ import {
   FIL_START, filAnswer, filDone, filReducer, playable, type FilAction, type FilEvent, type FilMode,
 } from "@/lib/lesson/fil";
 import {
-  failureText, followStart, START_FAILED, startErrorText, liveQuery, liveRequest, liveSession, loadKept, saveKept, type LiveRequest,
+  failureText, FILE_ACCEPT, followStart, START_FAILED, startErrorText, liveQuery, liveRequest, liveSession, loadKept, saveKept, uploadFile,
+  type FoundExercise, type LessonSource, type LiveRequest,
 } from "@/lib/lesson/live";
 import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
@@ -122,6 +123,14 @@ export function LiveLoader() {
   const [gesture] = useState(() => typeof navigator !== "undefined" && !!(navigator as { userActivation?: { hasBeenActive?: boolean } }).userActivation?.hasBeenActive);
   const audio = useRef<HTMLAudioElement | null>(null);
   const picker = useRef(new RelancePicker());
+  // S09: the document read (title, thumbnail) and, when it holds several exercises, the choice
+  const [source, setSource] = useState<LessonSource | null>(null);
+  const [choice, setChoice] = useState<FoundExercise[] | null>(null);
+  const onSource = (ev: Record<string, unknown> | null | undefined) => {
+    if (!ev || typeof ev.title !== "string") return;
+    setSource({ title: ev.title, thumbnail: typeof ev.thumbnail === "string" ? ev.thumbnail : "", doubt: !!ev.doubt });
+    setOpening((o) => ({ ...o, title: ev.title as string }));
+  };
 
   useEffect(() => {
     if (!req || started.current) return;
@@ -150,7 +159,8 @@ export function LiveLoader() {
           if (!res.ok) throw new Error(`erreur ${res.status}`);
           const st = (await res.json()) as Record<string, unknown>;
           onSession(st);
-          setOpening({ hello: String(st.hello ?? "") || "Bonjour !", wait: String(st.wait ?? ""), start: Array.isArray(st.start) ? (st.start as string[]) : [] });
+          onSource(st.source as Record<string, unknown> | null);
+          setOpening((o) => ({ ...o, hello: String(st.hello ?? "") || "Bonjour !", wait: String(st.wait ?? ""), start: Array.isArray(st.start) ? (st.start as string[]) : [] }));
           const kept = loadKept(window.localStorage, resumed);
           events.current = kept.events as FilEvent[];
           const steps = (st.steps ?? []) as { id: string }[];
@@ -165,12 +175,22 @@ export function LiveLoader() {
         const first = () => fetch("/api/generation/fil", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ statement: req.statement, mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: settings.name || undefined }),
+          body: JSON.stringify({ ...(req.lecture ? { lecture: req.lecture, exercice: req.exercice } : { statement: req.statement }), mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: settings.name || undefined }),
         });
         // S11g: a cut stream is followed again (GET …/flux), never asked again
         const again = (id: string, n: number) => fetch(`/api/generation/fil/${id}/flux?depuis=${n}`);
         for await (const ev of followStart(first, again, resumed ? { id: resumed, since } : {})) {
           const type = (ev as { type: string }).type;
+          // S09: the document read; several exercises: the student picks one (the stream ends)
+          if (type === "lecture") {
+            onSource(ev as Record<string, unknown>);
+            continue;
+          }
+          if (type === "choix") {
+            setChoice(((ev as { exercises?: unknown }).exercises ?? []) as FoundExercise[]);
+            continue;
+          }
+          if (type === "end" && (ev as { status?: unknown }).status === "choix") continue;
           if (type === "session") {
             const id = String((ev as { id?: unknown }).id ?? "");
             onSession(ev as Record<string, unknown>);
@@ -335,6 +355,7 @@ export function LiveLoader() {
   const filPlayable = finished ? n : lead + playable(fil, n - lead, prepared.rev);
   const said = voiceOn ? voicedSteps(prepared.scenario.steps, voices, sigs) : n;
   return (
+    <>
     <LessonScreen name="nouvelle" prepared={prepared} testSpeed={speed} onFont={setFont}
       live={{
         done: done && said >= n, stopped, playable: Math.min(filPlayable, said),
@@ -387,6 +408,59 @@ export function LiveLoader() {
           else ask(playing.current, text);
         },
       }} />
+    {choice && req && <ChoiceCard exercises={choice} onPick={(i) => startExercise(req, i)} />}
+    {source?.thumbnail && <SourceCard source={source} />}
+    </>
+  );
+}
+
+/** S09: the lesson of the exercise `index` of the document (a new start; the reading is kept by
+ * the API, nothing is read nor paid again). */
+function startExercise(req: LiveRequest, index: number): void {
+  // a full load: this loader holds the stopped start in its state
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  window.location.assign(`/lecon/nouvelle?${liveQuery({ ...req, exercice: index })}`);
+}
+
+/** S09: several exercises found in the document: the student picks the one of this lesson. */
+function ChoiceCard({ exercises, onPick }: { exercises: FoundExercise[]; onPick: (index: number) => void }) {
+  const [picked, setPicked] = useState(0);
+  return (
+    <div className="source-choice" role="dialog" aria-modal="true" aria-labelledby="source-choice-title" data-testid="exercise-choice">
+      <form onSubmit={(e) => { e.preventDefault(); onPick(picked); }}>
+        <h2 id="source-choice-title">J&apos;ai trouvé {exercises.length} exercices. Lequel on fait ?</h2>
+        <ul>
+          {exercises.map((ex) => (
+            <li key={ex.index}>
+              <label className={picked === ex.index ? "on" : ""}>
+                <input type="radio" name="exercice" value={ex.index} checked={picked === ex.index} onChange={() => setPicked(ex.index)} />
+                <strong>{ex.title}</strong>
+                <span>{ex.start.length >= 180 ? `${ex.start}…` : ex.start}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+        <p className="source-hint">Une leçon par exercice : tu pourras faire les autres ensuite.</p>
+        <button type="submit" className="live-go" data-action="pick-exercise">Commencer</button>
+      </form>
+    </div>
+  );
+}
+
+/** S09: the thumbnail of the photo / PDF, folded, to compare with what the tutor wrote. */
+function SourceCard({ source }: { source: LessonSource }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={`source-card${open ? " open" : ""}`} data-testid="source-card">
+      <button type="button" className="source-toggle" data-action="source-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+        title={open ? "Replier ton document" : "Voir ton document"}>
+        📄 {open ? "Replier" : "Ton document"}
+      </button>
+      {open && (
+        // eslint-disable-next-line @next/next/no-img-element -- a private thumbnail served by the API
+        <img src={source.thumbnail} alt={`Ton document : ${source.title}`} />
+      )}
+    </div>
   );
 }
 
@@ -411,12 +485,38 @@ function LiveForm() {
     setTutorId(id);
     saveSettings(window.localStorage, { ...loadSettings(window.localStorage), tutor: id });
   };
+  // S09: a photo or PDF instead of a typed statement (read by the API while the lesson opens)
+  const [file, setFile] = useState<File | null>(null);
+  const [pages, setPages] = useState("");
+  const [askPages, setAskPages] = useState(false);
+  const [fileError, setFileError] = useState("");
+  const [sending, setSending] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const takeFile = (f: File | null | undefined) => {
+    setFile(f ?? null);
+    setFileError("");
+    setAskPages(false);
+    setPages("");
+  };
+  const ready = !!file || !!req.statement.trim();
   return (
     <main className="live-form-page">
-      <form className="live-form" data-testid="live-form" onSubmit={(e) => {
+      <form className="live-form" data-testid="live-form" onSubmit={async (e) => {
         e.preventDefault();
-        if (!req.statement.trim()) return;
-        router.push(`/lecon/nouvelle?${liveQuery(req)}`);
+        if (!ready || sending) return;
+        if (!file) {
+          router.push(`/lecon/nouvelle?${liveQuery(req)}`);
+          return;
+        }
+        setSending(true);
+        const out = await uploadFile(file, pages);
+        setSending(false);
+        if ("error" in out) {
+          setFileError(out.error);
+          if (out.code === "pages_max" || out.code === "taille" || out.code === "pages") setAskPages(true);
+          return;
+        }
+        router.push(`/lecon/nouvelle?${liveQuery({ ...req, lecture: out.id })}`);
       }}>
         <h1>Nouvelle leçon</h1>
         <fieldset className="live-modes">
@@ -430,10 +530,40 @@ function LiveForm() {
         </fieldset>
         <label className="live-field">
           {req.mode === "notion" ? "La notion à expliquer" : "L'énoncé"}
-          <textarea name="enonce" rows={7} required maxLength={20000} value={req.statement}
+          <textarea name="enonce" rows={7} required={!file} maxLength={20000} value={req.statement}
             placeholder={req.mode === "notion" ? "Par exemple : la dérivée d'une fonction composée" : "Colle ou écris ton exercice ici"}
             onChange={(e) => set("statement", e.target.value)} />
         </label>
+        {req.mode !== "exam" && (
+          <div className={`live-file${dragging ? " dragging" : ""}`} data-testid="file-drop"
+            onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => { e.preventDefault(); setDragging(false); takeFile(e.dataTransfer.files?.[0]); }}>
+            <span className="live-file-or">ou envoie une photo, une capture ou un PDF (glisse-le ici)</span>
+            <div className="live-file-buttons">
+              <label className="text-btn">
+                Photo / PDF
+                <input type="file" name="fichier" accept={FILE_ACCEPT} data-action="file-pick" hidden onChange={(e) => takeFile(e.target.files?.[0])} />
+              </label>
+              <label className="text-btn live-camera">
+                Prendre une photo
+                <input type="file" name="photo" accept="image/*" capture="environment" data-action="file-camera" hidden onChange={(e) => takeFile(e.target.files?.[0])} />
+              </label>
+            </div>
+            {file && (
+              <p className="live-file-name" data-testid="file-name">
+                {file.name || "Document"} <button type="button" className="text-btn" data-action="file-clear" onClick={() => takeFile(null)}>Retirer</button>
+              </p>
+            )}
+            {askPages && (
+              <label className="live-field small">
+                Pages de ton exercice <span>(par exemple 5-8)</span>
+                <input name="pages" data-testid="file-pages" maxLength={60} value={pages} onChange={(e) => setPages(e.target.value)} />
+              </label>
+            )}
+            {fileError && <p className="live-file-error" role="alert" data-testid="file-error">{fileError}</p>}
+          </div>
+        )}
         <label className="live-field small">
           Niveau
           <input name="niveau" list="live-levels" maxLength={40} value={req.level} onChange={(e) => set("level", e.target.value)} />
@@ -470,7 +600,7 @@ function LiveForm() {
           <input name="prenom" data-setting="name" maxLength={NAME_MAX} autoComplete="given-name" value={name} onChange={(e) => keepName(e.target.value)} />
         </label>
         <TutorCards value={tutorId} onChange={pickTutor} />
-        <button type="submit" className="live-go" data-action="live-start" disabled={!req.statement.trim()}>Lancer la leçon</button>
+        <button type="submit" className="live-go" data-action="live-start" disabled={!ready || sending}>{sending ? "Envoi…" : "Lancer la leçon"}</button>
       </form>
     </main>
   );

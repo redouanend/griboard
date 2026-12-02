@@ -133,6 +133,7 @@ class FilSession:
     discarded: int = 0
     minis: int = 0
     last_used: float = field(default_factory=time.monotonic)
+    source: dict = field(default_factory=dict)  # S09: the document read (title, thumbnail)
 
     def ids(self) -> list[str]:
         return [s.id for s in self.steps]

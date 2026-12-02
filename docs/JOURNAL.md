@@ -305,3 +305,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Accueil en deux phrases (variantes `relances.accueil` par tuteur, en cache) : silence moyen avant l'étape 1 ≈ 1,0 s en simulé (S11g2 ≈ 4 s).
 - Tests : 810 pytest, 328 Vitest ; Playwright `lecon-cahier` 17/17, `lecon-nouvelle` 14/14, `lecon-cone` 4/4.
 - Écarts : la carte de pause se retire quand l'élève déplace le cahier (sinon elle bloquait le glisser au centre) ; un test de `lecon-cone` rendu robuste (« Passer » sur une étape à question montre d'abord sa case) ; rien à mettre à jour côté captures de référence (non versionnées).
+
+## S09 — Photo ou PDF d'exercice → énoncé (02/12/2026)
+- Images dans le module d'adaptation (`LLMMessage.images`, Anthropic / Gemini / OpenRouter / simulé / fake), doc « Vision » lue.
+- `app/entree/` : fichiers (JPG, PNG, WebP, HEIC, PDF ; texte extrait, scans et figures en image ; 10 pages, 20 Mo, choix des pages), lecture Haiku puis Sonnet bas en secours (doute, JSON invalide, LaTeX refusé, échec), JSON validé, coût par appel ; stockage en mémoire le temps de la leçon, empreinte seule dans les journaux.
+- `POST /entree/lire` ; `POST /generation/fil` avec `lecture` : bonjour pendant la lecture, événements `lecture` et `choix`, énoncé avec données et figures décrites, coût de la lecture dans la leçon.
+- Web : « Photo / PDF », « Prendre une photo », glisser-déposer, champ « Pages », carte de choix des exercices, vignette « Ton document ».
+- `comparer --fichier`, commandes de mesure « Après S09 » ; `docs/recette/entrees-locales/` ignoré par git.
+- Tests : 834 pytest, 335 Vitest, Playwright `entree-photo` 4/4 et `lecon-nouvelle` 14/14.
+- Écarts : la carte de choix s'affiche au tableau (après « Bonjour ») plutôt qu'avant, pour que la lecture se fasse pendant l'accueil ; le titre lu n'est dans la pilule que jusqu'à l'en-tête du modèle.
