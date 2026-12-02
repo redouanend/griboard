@@ -24,6 +24,8 @@ import { clearResume, loadResume, planStates, saveResume, type Delay, type Saved
 import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
 import { Subtitle } from "./Subtitle";
+import { useVoiceAudio } from "./useVoiceAudio";
+import type { VoiceMap } from "./voice";
 
 /** S08l: how long a lesson « au fil » may wait at the missing part before the stop card. */
 export const LIVE_STALL_MS = 45_000;
@@ -57,6 +59,10 @@ export interface LiveHooks {
   onEvent?: (ev: FilEvent) => void; // an answer, a hint, « Je ne sais pas »
   onDecide?: (stepId: string, shown: boolean) => void; // the question is over (solution or not)
   onAsk?: (text: string) => void; // « J'ai une question »: a mini-step
+  /** S11c: the voice of the steps said so far, and the pause after a said beat (s). */
+  voices?: VoiceMap;
+  voicePause?: number;
+  onVoice?: (on: boolean) => void; // the « Voix » setting (read at load, then each change)
 }
 
 interface LogEntry {
@@ -113,6 +119,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const font = FONTS.find((f) => f.key === settings.font) ?? DEFAULT_FONT;
   // S08n: the lines of the notebook are cut with the student's font (by the API)
   const fontKey = loaded ? settings.font : null;
+  // S11c: the loader asks the API to say the next steps or not
+  const voiceKey = loaded ? settings.voice : null;
+  useEffect(() => {
+    if (voiceKey !== null) live?.onVoice?.(voiceKey);
+  }, [voiceKey]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the setting changes
   useEffect(() => {
     if (fontKey) onFont?.(fontKey);
   }, [fontKey]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the font changes
@@ -137,7 +148,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     return i < 0 ? all.length : i;
   }, [isLive, liveDone, scenario, playableSteps]);
   const ready = liveReady ?? (delay?.kind === "temps" && !lateCame ? delay.from : undefined);
-  const p = usePlayer(scenario, { stepMode: settings.stepMode, onPerf: showFps ? setPerf : undefined, controlRef: control, ready });
+  const voiceOn = loaded && settings.voice;
+  const p = usePlayer(scenario, {
+    stepMode: settings.stepMode, onPerf: showFps ? setPerf : undefined, controlRef: control, ready,
+    voices: voiceOn ? live?.voices : undefined, voicePause: live?.voicePause,
+  });
   const { seg, pos, state, status, lesson, setSpeed, setPlaying } = p;
   useEffect(() => {
     if (loaded) setSpeed(testSpeed ?? settings.speed);
@@ -477,6 +492,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // the stack follows the board one render late (reducer): only boards with a snapshot
   const pastBoards = stackBoards(stack).filter((b) => snapshots.has(b));
   // the tutor does not speak during a pause: no subtitle then
+  useVoiceAudio(seg, pos.t, started && status === "playing" && !p.waiting && !p.ended, p.speed);
   const subtitleOn = settings.subtitles && started && status === "playing" && !p.waiting && !p.ended && !!seg.say;
   const plan = cahier ? planStates(scenario, lesson, pos.seg, p.ended) : [];
   const planDone = plan.filter((x) => x === "done").length;
@@ -802,6 +818,7 @@ function SettingsPanel({ settings, set, onClose }: { settings: Settings; set: <K
         </select>
       </label>
       <label className="check"><input type="checkbox" checked={settings.darkBoard} onChange={(e) => set("darkBoard", e.target.checked)} /> Tableau sombre</label>
+      <label className="check"><input type="checkbox" data-setting="voice" checked={settings.voice} onChange={(e) => set("voice", e.target.checked)} /> Voix</label>
       <label className="check"><input type="checkbox" checked={settings.subtitles} onChange={(e) => set("subtitles", e.target.checked)} /> Sous-titres</label>
       <label className="check"><input type="checkbox" checked={settings.stepMode} onChange={(e) => set("stepMode", e.target.checked)} /> Pas à pas (chaque phrase attend « Suivant »)</label>
       <label className="check"><input type="checkbox" checked={settings.sound} onChange={(e) => set("sound", e.target.checked)} /> Bruit du feutre</label>

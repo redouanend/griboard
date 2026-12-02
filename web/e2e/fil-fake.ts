@@ -14,6 +14,7 @@ export interface Fake {
   failAfter?: string; // the first /suite after this step fails (« Réessayer la suite »)
   rewrite?: Record<string, Step>; // after -> the next step, written again after a wrong answer
   holdAfter?: string; // /suite after this step waits for window.__filRelease()
+  voice?: number; // S11c: each beat said, this many seconds of silence (default: no voice)
 }
 
 /** Replaces fetch for /api/generation/fil*: a fake server of the lesson « au fil ». */
@@ -34,6 +35,29 @@ export async function fakeFil(page: Page, fake: Fake) {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       if (url.includes("/api/scenario/preparer")) prep.push(JSON.parse(String(init?.body)));
       if (!url.includes("/api/generation/fil")) return orig(input, init);
+      const said = url.match(/\/voix\/([^/?]+)$/);
+      if (said) {
+        // S11c: GET …/voix/{step}, apart from the calls that write the lesson
+        const voiced = (w.__voix = ((w.__voix as string[] | undefined) ?? []).concat(said[1])) as string[];
+        void voiced;
+        if (!fake.voice) return json({ type: "none", step: said[1] });
+        const seconds = fake.voice;
+        const rate = 8000;
+        const n = Math.round(seconds * rate);
+        const buf = new DataView(new ArrayBuffer(44 + n * 2));
+        const put = (o: number, t: string) => [...t].forEach((c, i) => buf.setUint8(o + i, c.charCodeAt(0)));
+        put(0, "RIFF"); buf.setUint32(4, 36 + n * 2, true); put(8, "WAVE"); put(12, "fmt ");
+        buf.setUint32(16, 16, true); buf.setUint16(20, 1, true); buf.setUint16(22, 1, true);
+        buf.setUint32(24, rate, true); buf.setUint32(28, rate * 2, true); buf.setUint16(32, 2, true);
+        buf.setUint16(34, 16, true); put(36, "data"); buf.setUint32(40, n * 2, true);
+        const bytes = new Uint8Array(buf.buffer);
+        let bin = "";
+        bytes.forEach((b) => (bin += String.fromCharCode(b)));
+        const audio = { url: `data:audio/wav;base64,${btoa(bin)}`, duration: seconds, words: null };
+        const step = fake.raw.steps.find((x) => x.id === said[1]) ?? Object.values(fake.rewrite ?? {}).find((x) => x.id === said[1]);
+        const sol = (step?.question as { solution?: unknown[] } | undefined)?.solution ?? [];
+        return json({ type: "voice", step: said[1], beats: (step?.beats ?? []).map(() => audio), solution: sol.map(() => audio) });
+      }
       const body = JSON.parse(String(init?.body ?? "{}")) as Ev;
       log.push({ url, body });
       if (url.endsWith("/api/generation/fil")) {

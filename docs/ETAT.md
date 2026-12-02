@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 02/12/2026, **S11 faite** (voix : quatre adaptateurs, registre `api/config/voix.toml`, commande `cli voix echantillons`, page d'écoute à l'aveugle `/dev/voix` ; échantillons réels à générer par Redouane, commandes dans `docs/ACTIONS_REDOUANE.md`). Écoute faite le 02/12/2026 : **Speechify retenue**. Prochaine session : **S11c** (voix dans les leçons, `docs/sessions/S11c.md`), puis **S11d** (4 tuteurs), puis S09._
+_Dernière mise à jour : 02/12/2026, **S11c faite** (la voix dans les leçons au fil : synthèse par temps en arrière-plan, cache par empreinte, son et karaoké réels dans le lecteur, réglage « Voix », coût voix suivi ; `comparer --fil --voix` ; restes de S08p). Mesure réelle (≈ 0,10 $) à lancer par Redouane : `docs/ACTIONS_REDOUANE.md`. Prochaine session : **S11d** (les 4 tuteurs)._
 
 
 
@@ -284,15 +284,28 @@ _Dernière mise à jour : 02/12/2026, **S11 faite** (voix : quatre adaptateurs, 
   - Estimation en simulé : ≈ 0,11 $ pour les 72 échantillons, ≈ 0,02–0,03 $ par leçon `reservoir` et par voix (≈ 100 s de parole).
   - Tests : **730 pytest** (`tests/test_voices.py` 22 : quatre adaptateurs contre de faux serveurs, 429 retenté, 400 non retenté, registre, coûts, commande simulée, budget, reprise, voix en erreur, leçon assemblée, routes), **259 Vitest** (4 nouveaux), Playwright `voix` 1/1. Aucun serveur préexistant sur 8000 / 3000.
 
-## Reste de S11
-- **Génération réelle et écoute** : par Redouane (commandes dans `docs/ACTIONS_REDOUANE.md`, « Avant S11 ») ; d'abord `cli voix lister` pour vérifier les identifiants **de mémoire** (Google WaveNet / Neural2, Inworld Alain / Hélène) et les prix Google (page non lue).
-- Gemini TTS : réponse de l'API Interactions lue de façon tolérante (audio cherché partout, tokens si la réponse les compte, sinon calculés depuis la durée) : à confirmer sur le premier vrai appel (`raw_usage` n'est pas encore journalisé).
-- Les MP3 d'une leçon sont mis bout à bout sans pause ajoutée (pas d'encodeur) ; les WAV ont 0,4 s de pause entre phrases.
-- Hors périmètre (session suivante, avec la voix choisie) : voix dans les leçons, synchronisation, cache, karaoké réel, alignement pour les voix sans horodatage, voix du navigateur pour les relances.
+- **S11c (02/12/2026) — La voix dans les leçons** (aucune dépense, tout en simulé ; doc Speechify lue le 02/12/2026) :
+  - **Restes de S08p** : début de leçon sans en-tête (flux coupé, réponse vide ou illisible) → **une nouvelle tentative** avec le modèle principal (appel entier, non diffusé, `debut:nouvelle_tentative`), puis **l'escalade** (`debut:escalade`, journalisée au nom du modèle d'escalade) ; morceau de texte trouvé aussi avec **une autre casse de la première lettre** (« Équilibrer » / « équilibrer ») ; **leçon 15** : la capture échouait parce que la recette revalide la leçon enregistrée, dont la figure est déjà mise à plat (une action par élément, `"in"`), et comptait ces éléments dans la limite de 12 actions par temps → seules les actions écrites comptent (`engines.written_actions`), fixture tirée de la vraie leçon.
+  - **Texte à dire** (`app/voice/speech.py`, pur) : `**`, `*…*`, `` ` ``, liens, `$…$` retirés ; π, ≈, ×, ÷, ≤, ≥, ≠, ±, Δ, √, ∞, %, ², ³ et les unités courantes après un nombre (m³/min, km/h, m/s, cm², kg, °C, V, N…, singulier sous 2) lus en mots ; `a * b` → « fois » ; le reste est laissé tel quel (kΩ, µF, ↦ …). Le sous-titre garde le `say` d'origine : les mots horodatés de la voix sont **recalés** sur ses mots (`align_words` : correspondance mot à mot dans une fenêtre de 8, les mots lus autrement prennent le temps entre leurs voisins ; refus sous 60 % de mots retrouvés → mots estimés sur la durée de l'audio).
+  - **Cache** (`app/voice/lesson.py`) : empreinte sha256 (fournisseur, modèle, voix, texte normalisé) → `VOIX_CACHE_DIR/<hash>.mp3|wav` + `<hash>.json` (durée, mots), ligne `tts_cache` (migration `0005`) quand il y a une base ; un texte déjà dit n'est jamais resynthétisé, deux demandes simultanées du même texte font un seul appel ; servi par `GET /voix/lecon/{hash}.mp3` (`Cache-Control: immutable`, un an) ; le nom ne dit rien du texte.
+  - **Synthèse par temps** (`LessonVoice`) : chaque étape renvoyée (début, `/suite`, `/question`, réécrite comprise) est dite en arrière-plan, priorité 3 (`Priority.VOICE`), par `LimitedTTS` ; `GET /generation/fil/{id}/voix/{étape}` attend et rend par temps `{url, duration, words}` (ou `null` : synthèse en échec, le temps passe **sans son** avec sa durée estimée, erreur journalisée) ; `{"type": "none"}` si l'étape n'a pas été dite. Voix = **paramètre de la leçon** (`voix` à la création, défaut `VOIX_LECON=speechify-romain`) ; `voix_active` au début et à chaque `/suite` (désactivée : rien n'est synthétisé). `TTS_PROVIDER=registre` appelle le fournisseur de la voix, `fake` sert un WAV silencieux.
+  - **Coût suivi** : chaque synthèse dans `tts_calls` avec `lesson` et `student` (colonnes ajoutées, migration `0005`) ; `GET /generation/fil/{id}/cout` : coût texte, coût voix, caractères, secondes, total.
+  - **Lecteur** (`web/src/lib/lesson/voice.ts`, `useVoiceAudio.ts`) : un temps dit dure **audio + 0,3 s** (`VOIX_PAUSE_S`, envoyé dans l'événement `session`), ses dessins se répartissent sur cette durée (`splitBeat`), karaoké sur les vrais mots ; un seul élément `<audio>` suit l'horloge du lecteur (`playbackRate` = vitesse, hauteur gardée ; pause, reprise, retour, « Passer » ; recalé au-delà de 0,25 s d'écart) ; « Lancer la leçon » sert de geste pour débloquer le son. `LiveLoader` demande la voix de chaque étape dès qu'elle arrive ; une étape dont la voix n'est pas là **attend sur la même pastille** qu'une étape pas écrite. Réglage **« Voix »** (activé par défaut) : désactivé, durées estimées, aucune demande, et la suite part avec `voix_active: false`. Les exemples et scénarios en pages n'ont pas de voix (aucun changement).
+  - **`comparer --fil --voix <nom>`** : chaque étape renvoyée est dite comme dans le lecteur, sous le même plafond de budget (voix comptée) ; audio dans `<sortie>/voix-cache`, appels dans `voix-journal.jsonl` ; `SYNTHESE-FIL.md`, section « Leçons dites » : parole (min), caractères, $ voix, $ texte, $ total, durée dite, **$ par minute de leçon**. Vérifié en `--simule` (01 et 02).
+  - **Termes anglais** : la doc Speechify (`POST /v1/audio/speech`, guide SSML) ne documente **aucune balise de langue** (pas de `<lang>`, `<voice>` ni `xml:lang` ; seulement `<break>`, `<prosody>`, `<sub alias>`, et un champ `pronunciations` avec IPA ou alias). Rien n'est fait ; seule piste documentée : sans paramètre `language`, Simba détecte les langues du texte (non testé, risqué pour le français).
+  - Tests : **759 pytest** (`test_s11c_restes.py` 6, `test_s11c_voix.py` 23 : texte à dire, recalage, cache, échec sans son, réglage coupé, durée = audio, routes, comparaison), **270 Vitest** (`voice.test.ts` 11), Playwright `lecon-nouvelle` 11/11 (2 nouveaux : temps dit = 1,3 s, « Voix » coupée), `lecon-cahier` 15/15. Serveurs 3000 / 8000 déjà lancés depuis ce dépôt, réutilisés et laissés tels quels.
+
+## Reste de S11c
+- **Mesure réelle** (≈ 0,10 $) : par Redouane, commandes dans `docs/ACTIONS_REDOUANE.md` (« Après S11c ») ; refaire alors la durée réelle des leçons dites (Romain ≈ 20 caractères par seconde, plus vite que l'estimation à 15).
+- Le son **suit** l'horloge du lecteur (durée du temps = durée de l'audio, recalage au-delà de 0,25 s) plutôt que de la piloter : à revoir si un écart s'entend sur un appareil lent.
+- La voix d'une étape est demandée par le navigateur après l'étape (pas poussée dans le flux) ; l'audio d'un temps n'est chargé qu'au moment de le jouer (pas de préchargement de l'étape suivante) : à surveiller avec la vraie voix (≈ 1 s d'attente Speechify, mais le fichier est déjà en cache quand il est joué).
+- Une étape écrite puis jetée (réponse qui change la suite) a aussi été dite : coût voix compté (comme dans le lecteur).
+- Gemini TTS (de S11) : `raw_usage` toujours non journalisé ; les WAV de leçon de `cli voix echantillons` gardent 0,4 s de pause.
+- Hors périmètre (S11d) : les 4 tuteurs, leur choix avec aperçu, le changement en cours de leçon, les relances pré-générées, « Voyons ça… » au démarrage, le ton selon le tuteur.
 
 ## Reste de S08p
-- **Début au fil coupé en cours de flux** (cas 08) : rien ne le rattrape. Proposition : une nouvelle tentative du début (appel complet, ou escalade) quand le flux s'arrête avant l'en-tête. À décider.
-- Restent non corrigés (pas dans les décisions) : morceau de texte écrit avec une autre casse (« Équilibrer »), avec une formule autrement écrite (« tend vers $E = 5$ V ») ou qui est l'`id` lui-même (`r_val`) ; `id` d'un moteur avec `_` (`f_E` comme `table`) ; 02 et 14 (reprises puis escalades sans succès).
+- Faits en S11c : début coupé (nouvelle tentative puis escalade), casse de la première lettre, capture de la leçon 15.
+- Restent non corrigés (pas dans les décisions) : morceau de texte avec une formule autrement écrite (« tend vers $E = 5$ V ») ou qui est l'`id` lui-même (`r_val`) ; `id` d'un moteur avec `_` (`f_E` comme `table`) ; 02 et 14 (reprises puis escalades sans succès).
 
 ## Reste de S08o
 - La mesure de contrôle (appels payants, ≈ 0,3 à 0,6 $) : commandes dans « Prochaine session ».
@@ -440,10 +453,10 @@ _Dernière mise à jour : 02/12/2026, **S11 faite** (voix : quatre adaptateurs, 
 - `test_duo.py::test_etapes_shows_the_first_step_sooner_than_bloc` (chronométrage simulé) échoue par moments sur la machine de dev, aussi sur `main` (intermittent) ; à rendre plus tolérant si la CI le voit.
 
 ## Prochaine session
-- **S09 — Photo / PDF → énoncé** (vision ; cadrage par Haiku) : voir `docs/PLAN.md`.
-- En parallèle : échantillons de voix générés et notés par Redouane (et Claude) sur `/dev/voix`, puis leçon `reservoir` pour les deux meilleures ; le choix de la voix ouvre la session de branchement de la voix (synchronisation, cache, karaoké).
-- La mesure au fil sera refaite avec la voix, sur l'énoncé 2 nouveau.
-- Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13) ; `cahier.blocks` et `data-block-bar` attendent les actions sur un élément (S13).
+- **S11d — Les tuteurs** : Léa, Hugo, Inès, Samuel (2 voix femme, 2 voix homme, à choisir dans `voix.toml`), choix avec aperçu de la voix, changement en cours de leçon (la voix est déjà un paramètre de la leçon : champ `voix`), relances pré-générées en cache (même voix), « Voyons ça… » au démarrage, ton du texte selon le tuteur.
+- Avant : la mesure réelle de S11c par Redouane (coût par minute de leçon avec la voix).
+- Puis **S09** (photo / PDF → énoncé).
+- Points d'accroche : la barre de réponse attend l'évaluation (S12) et les questions (S13) ; `cahier.blocks` et `data-block-bar` attendent les actions sur un élément (S13).
 
 ## Reste (voir `docs/PLAN.md`)
 - Sessions S05b, S05c, puis S06 à S35 (blocs C à L), tous dans le premier prototype.

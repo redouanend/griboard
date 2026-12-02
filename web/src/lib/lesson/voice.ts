@@ -1,0 +1,100 @@
+// S11c: the voice of a lesson « au fil ». Each step written by the API has its beats said in
+// background; GET /api/generation/fil/{id}/voix/{step} gives, per beat, the audio, its duration
+// and the word timings put back on the `say` (null: a beat without sound, it keeps its
+// estimated duration). Pure helpers (tested by Vitest):
+// - `withVoice`: while a beat's audio plays, the sound leads the time: the beat lasts the
+//   audio + a short pause, its drawings share that time (`splitBeat`), the karaoke uses the
+//   real word timings;
+// - `voicedSteps`: how many steps may play (a step whose voice is not there yet waits, like a
+//   step not written yet);
+// - `audioCommand`: what the <audio> element must do at a given moment of the player.
+import { splitBeat, type Action, type Segment } from "@/lib/board/timing";
+
+import { estimateWordTimings, type WordTiming } from "./words";
+
+export interface BeatVoice {
+  url: string;
+  duration: number; // seconds of audio at 1x
+  words: WordTiming[] | null; // null: estimated over the audio duration
+}
+
+/** The voice of one step, as answered by the API, with the texts it was said for. */
+export interface StepVoice {
+  sig: string; // the texts of the step when its voice was asked (a step written again: asked again)
+  beats: (BeatVoice | null)[];
+  solution: (BeatVoice | null)[];
+}
+
+export type VoiceMap = ReadonlyMap<string, StepVoice | "none">;
+
+export const VOICE_PAUSE = 0.3; // seconds after a said beat (VOIX_PAUSE_S of the API)
+
+type StepLike = { id: string; beats: { say: string }[]; question?: { solution: { say: string }[] } | null };
+
+/** The texts of a step (beats then solution): a step written again has another signature. */
+export function stepSig(step: StepLike): string {
+  const says = [...step.beats.map((b) => b.say), "|", ...(step.question?.solution ?? []).map((b) => b.say)];
+  return JSON.stringify(says);
+}
+
+/** The answer of GET …/voix/{step} as a StepVoice ("none": the step was not said). */
+export function readStepVoice(body: unknown, sig: string): StepVoice | "none" {
+  const b = (body ?? {}) as { type?: string; beats?: unknown; solution?: unknown };
+  if (b.type !== "voice") return "none";
+  const read = (list: unknown): (BeatVoice | null)[] =>
+    Array.isArray(list)
+      ? list.map((x) => {
+          const v = x as Partial<BeatVoice> | null;
+          if (!v || typeof v.url !== "string" || typeof v.duration !== "number" || !(v.duration > 0)) return null;
+          const words = Array.isArray(v.words) ? (v.words as WordTiming[]) : null;
+          return { url: v.url, duration: v.duration, words };
+        })
+      : [];
+  return { sig, beats: read(b.beats), solution: read(b.solution) };
+}
+
+/** The segments with the voice of their step: duration = audio + pause, drawings spread over it,
+ * real word timings. A beat without voice (or whose text changed) is left as it was. */
+export function withVoice(lesson: Segment[], voices: VoiceMap | undefined, pause = VOICE_PAUSE): Segment[] {
+  if (!voices || !voices.size) return lesson;
+  return lesson.map((seg) => {
+    const v = voices.get(seg.stepId);
+    if (!v || v === "none" || seg.kind === "ask") return seg;
+    const beat = (seg.kind === "beat" ? v.beats : v.solution)[seg.index];
+    if (!beat) return seg;
+    const dur = beat.duration + pause;
+    const acts = splitBeat(seg.acts.map((a) => a.act as Action), dur);
+    const words = beat.words && beat.words.length ? beat.words : estimateWordTimings(seg.say, beat.duration / 0.9);
+    return { ...seg, dur, acts, words, audio: { url: beat.url, duration: beat.duration } };
+  });
+}
+
+/** How many of `steps` may play: the first ones whose voice is there (or not asked). */
+export function voicedSteps(steps: StepLike[], voices: VoiceMap, sigs: ReadonlyMap<string, string>): number {
+  let n = 0;
+  for (const step of steps) {
+    const v = voices.get(step.id);
+    const sig = sigs.get(step.id) ?? stepSig(step);
+    if (v === undefined || (v !== "none" && v.sig !== sig)) break;
+    n++;
+  }
+  return n;
+}
+
+export type AudioCommand =
+  | { do: "stop" } // pause the audio (no sound now)
+  | { do: "play"; url: string; at: number }; // play `url` from `at` seconds (at 1x)
+
+/** What the audio must do: the beat's audio from the player's time, while it plays and its
+ * speech is not over; nothing otherwise. */
+export function audioCommand(seg: Pick<Segment, "audio"> | undefined, t: number, playing: boolean): AudioCommand {
+  const a = seg?.audio;
+  if (!playing || !a || t >= a.duration - 0.02) return { do: "stop" };
+  return { do: "play", url: a.url, at: Math.max(0, t) };
+}
+
+/** The audio drifted from the player's time (a seek, a jump back, a slow device). */
+export const DRIFT_S = 0.25;
+export function drifted(audioTime: number, t: number): boolean {
+  return Math.abs(audioTime - t) > DRIFT_S;
+}

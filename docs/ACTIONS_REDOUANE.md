@@ -82,3 +82,13 @@ _Clés créées et mises dans `.env` par Redouane le 02/12/2026._
   → `docs/recette/voix/` : `audio/<code>.mp3|wav`, `echantillons.json` (liste sans les voix), `cle.json` (la clé), `couts.md` (coût réel, coût par minute de parole, horodatage des mots), `journal.jsonl`. Relancer la même commande reprend là où elle s'est arrêtée (budget compté sur tout le dossier). Une voix en erreur (identifiant refusé…) est sautée et nommée à la fin : corriger `voix.toml` puis relancer.
 - [ ] **Écouter et noter** : lancer l'API (`cd api; uv run uvicorn app.main:app --port 8000`) et le site (`cd web; npm run dev`), ouvrir `http://localhost:3000/dev/voix`, noter chaque échantillon (naturel, prononciation, envie d'écouter 5 min), « Exporter les notes (JSON) », puis « Révéler ». Claude peut écouter les mêmes fichiers.
 - [ ] **Leçon entière** pour les deux voix les mieux placées (≈ 0,02 à 0,03 $ par voix) : `uv run python -m app.scenario.cli voix echantillons --lecon reservoir --voix <voix1>,<voix2> --budget 2` (série « lecon-reservoir » sur `/dev/voix`).
+
+## Après S11c — Mesure réelle de la voix dans les leçons (≈ 0,10 $)
+
+_Texte (Haiku au fil, élève simulé) + voix Speechify Romain dite pour de vrai, sous un même plafond de budget._
+
+- [ ] Depuis `api/` (PowerShell), sur 3 énoncés dont le nouvel énoncé 2 :
+  `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06 --voix speechify-romain --budget 0.15 --sortie ..\docs\recette\comparaison-voix`
+  → `docs/recette/comparaison-voix/SYNTHESE-FIL.md`, section « Leçons dites » : par leçon, minutes de parole, caractères, coût voix, coût texte, coût total et **coût par minute de leçon** (audio + 0,3 s après chaque temps joué). Audio dans `comparaison-voix/voix-cache/`, appels voix dans `voix-journal.jsonl`. La commande reprend là où elle s'est arrêtée ; elle s'arrête avant une nouvelle leçon si le budget est atteint.
+- [ ] (Facultatif) un 4e énoncé, notion : ajouter `,09` à `--enonces` et passer `--budget 0.20`.
+- [ ] Pour entendre une leçon dans le lecteur avec la vraie voix : dans `.env`, `TTS_PROVIDER=registre` (et `LLM_PROVIDER=registre`), relancer l'API, ouvrir `http://localhost:3000/lecon/nouvelle` ; « Voix » dans les réglages coupe la synthèse pour les étapes suivantes. Remettre `TTS_PROVIDER=fake` ensuite pour ne plus rien payer.

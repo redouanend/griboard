@@ -1,0 +1,307 @@
+"""The voice of a lesson (S11c): each beat said, cached, logged.
+
+- `VoiceCache`: audio by fingerprint (voice + model + spoken text): `<hash>.<ext>` and
+  `<hash>.json` (duration, word timings) in VOIX_CACHE_DIR, one row in `tts_cache` when there
+  is a database. A text already said is never synthesized again; the same text asked twice at
+  once is synthesized once. The file name says nothing of the text.
+- `LessonVoice`: the voice of one lesson. `prepare(step)` starts the synthesis of every beat
+  of a step (solution beats included) in background, priority VOICE (3) of the call queue;
+  `step_voice(step_id)` waits for it and gives, per beat, the audio URL, its duration and the
+  word timings put back on the `say` (None for a beat whose synthesis failed: the beat plays
+  without sound, the error is logged, the lesson never stops).
+- Every synthesis (not the cache hits) is a `tts_calls` record with the lesson and the student.
+"""
+
+import asyncio
+import contextlib
+import hashlib
+import json
+import logging
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, Protocol
+
+from sqlalchemy import DateTime, Float, Integer, String, Text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db import Base
+from app.providers.limits import Priority, call_context
+from app.providers.tts import LimitedTTS, TTSResult, WordTiming
+from app.providers.voices import VoiceSpec, cost
+from app.scenario.models import Step
+from app.voice.journal import TtsCallRecord
+from app.voice.speech import align_words, normalized, spoken_text
+
+log = logging.getLogger(__name__)
+DEFAULT_CACHE_DIR = Path(__file__).resolve().parents[2] / "voix-cache"
+AUDIO_ROUTE = "/api/voix/lecon"  # served by GET /voix/lecon/{hash}.{ext}, behind /api
+EXTENSIONS = {"audio/mpeg": "mp3", "audio/wav": "wav"}
+
+
+def says_of(step: Step | dict) -> tuple[str, list[str], list[str]]:
+    """(id, says of the beats, says of the solution beats) of a step or of its JSON."""
+    if isinstance(step, Step):
+        step = step.model_dump()
+    question = step.get("question") or {}
+    beats = [str(b.get("say", "")) for b in step.get("beats") or []]
+    solution = [str(b.get("say", "")) for b in question.get("solution") or []]
+    return str(step.get("id", "")), beats, solution
+
+
+@dataclass(frozen=True)
+class Said:
+    """One text said: its audio file and timings (cached)."""
+
+    hash: str
+    ext: str
+    duration_s: float
+    words: list[dict]  # {"word", "start", "end"}: words of the spoken text
+
+    @property
+    def url(self) -> str:
+        return f"{AUDIO_ROUTE}/{self.hash}.{self.ext}"
+
+
+def fingerprint(spec: VoiceSpec, text: str) -> str:
+    key = f"{spec.provider}|{spec.model}|{spec.voice}|{normalized(text)}"
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()[:32]
+
+
+class TtsCacheRow(Base):
+    __tablename__ = "tts_cache"
+
+    hash: Mapped[str] = mapped_column(String(32), primary_key=True)
+    voice: Mapped[str] = mapped_column(String(48))
+    provider: Mapped[str] = mapped_column(String(16))
+    model: Mapped[str] = mapped_column(String(64))
+    chars: Mapped[int] = mapped_column(Integer, default=0)
+    ext: Mapped[str] = mapped_column(String(8))
+    duration_s: Mapped[float] = mapped_column(Float, default=0.0)
+    words: Mapped[str] = mapped_column(Text, default="[]")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class CacheIndex(Protocol):
+    async def add(self, spec: VoiceSpec, text: str, said: Said) -> None: ...
+
+
+class DbCacheIndex:
+    """One row per cached audio (table `tts_cache`, migration 0005)."""
+
+    def __init__(self, sessionmaker: async_sessionmaker[AsyncSession]) -> None:
+        self.sessionmaker = sessionmaker
+
+    async def add(self, spec: VoiceSpec, text: str, said: Said) -> None:
+        async with self.sessionmaker() as session:
+            await session.merge(
+                TtsCacheRow(
+                    hash=said.hash,
+                    voice=spec.name,
+                    provider=spec.provider,
+                    model=spec.model,
+                    chars=len(text),
+                    ext=said.ext,
+                    duration_s=said.duration_s,
+                    words=json.dumps(said.words, ensure_ascii=False),
+                    created_at=datetime.now(UTC),
+                )
+            )
+            await session.commit()
+
+
+class TtsJournal(Protocol):
+    async def add(self, record: TtsCallRecord) -> None: ...
+
+
+class MemoryTtsJournal:
+    def __init__(self) -> None:
+        self.records: list[TtsCallRecord] = []
+
+    async def add(self, record: TtsCallRecord) -> None:
+        self.records.append(record)
+
+
+@dataclass
+class VoiceCache:
+    folder: Path
+    index: CacheIndex | None = None
+    inflight: dict[str, asyncio.Future] = field(default_factory=dict)
+
+    def get(self, digest: str) -> Said | None:
+        meta = self.folder / f"{digest}.json"
+        if not meta.is_file():
+            return None
+        try:
+            data = json.loads(meta.read_text(encoding="utf-8"))
+            said = Said(digest, data["ext"], float(data["duration_s"]), list(data["words"]))
+        except (ValueError, KeyError, TypeError):
+            return None
+        return said if (self.folder / f"{digest}.{said.ext}").is_file() else None
+
+    def path(self, digest: str, ext: str) -> Path:
+        return self.folder / f"{digest}.{ext}"
+
+    async def put(self, spec: VoiceSpec, text: str, digest: str, result: TTSResult) -> Said:
+        ext = EXTENSIONS.get(result.mime_type, "mp3")
+        words = [
+            {"word": w.word, "start": round(w.start_s, 3), "end": round(w.end_s, 3)}
+            for w in result.words
+        ]
+        said = Said(digest, ext, round(result.duration_s, 3), words)
+        self.folder.mkdir(parents=True, exist_ok=True)
+        self.path(digest, ext).write_bytes(result.audio)
+        meta = {"ext": ext, "duration_s": said.duration_s, "words": words, "voice": spec.name}
+        # the metadata last: a cache entry exists only once its audio is written
+        self.path(digest, "json").write_text(json.dumps(meta, ensure_ascii=False), "utf-8")
+        if self.index is not None:
+            try:
+                await self.index.add(spec, text, said)
+            except Exception:  # noqa: BLE001
+                log.exception("voice cache: cannot write the tts_cache row")
+        return said
+
+
+@dataclass
+class LessonVoice:
+    """The voice of one lesson (see the module docstring)."""
+
+    spec: VoiceSpec
+    tts: LimitedTTS
+    cache: VoiceCache
+    journal: TtsJournal = field(default_factory=MemoryTtsJournal)
+    lesson: str = ""
+    student: str = ""
+    enabled: bool = True
+    tasks: dict[str, asyncio.Task] = field(default_factory=dict)
+    signatures: dict[str, tuple] = field(default_factory=dict)
+    cost_usd: float = 0.0
+    chars: int = 0
+    seconds: float = 0.0
+    calls: int = 0
+    on_said: Callable[[str, Said, float], None] | None = None
+
+    def prepare(self, step: Step | dict) -> None:
+        """Starts the synthesis of the beats of `step` (a step or its JSON); nothing when the
+        voice is off. A step written again (same id, other texts) is said again."""
+        if not self.enabled:
+            return
+        step_id, beats, solution = says_of(step)
+        signature = (tuple(beats), tuple(solution))
+        if self.signatures.get(step_id) == signature:
+            return
+        self.signatures[step_id] = signature
+        with call_context(priority=Priority.VOICE):
+            task = asyncio.create_task(self._step(step_id, beats, solution))
+        self.tasks[step_id] = task
+
+    async def step_voice(self, step_id: str) -> dict | None:
+        """{"beats": [...], "solution": [...]} for a prepared step, None if never prepared."""
+        task = self.tasks.get(step_id)
+        if task is None:
+            return None
+        return await asyncio.shield(task)
+
+    async def drain(self) -> None:
+        with contextlib.suppress(Exception):
+            await asyncio.gather(*self.tasks.values(), return_exceptions=True)
+
+    async def _step(self, step_id: str, beats: list[str], solution: list[str]) -> dict:
+        said = await asyncio.gather(*(self.beat(step_id, s) for s in beats + solution))
+        return {"step": step_id, "beats": said[: len(beats)], "solution": said[len(beats) :]}
+
+    async def beat(self, step_id: str, say: str) -> dict | None:
+        """One beat: {"url", "duration", "words"} (words of the `say`, or null: estimated by
+        the player over the duration), None when it has no speech or the synthesis failed."""
+        text = spoken_text(say)
+        if not text:
+            return None
+        said = await self.say(text, step_id)
+        if said is None:
+            return None
+        timings = [WordTiming(w["word"], w["start"], w["end"]) for w in said.words]
+        aligned = align_words(say, timings)
+        return {
+            "url": said.url,
+            "duration": said.duration_s,
+            "words": [w.as_dict() for w in aligned] if aligned else None,
+        }
+
+    async def say(self, text: str, phrase: str = "") -> Said | None:
+        digest = fingerprint(self.spec, text)
+        cached = self.cache.get(digest)
+        if cached is not None:
+            return cached
+        pending = self.cache.inflight.get(digest)
+        if pending is not None:
+            return await asyncio.shield(pending)
+        future: asyncio.Future = asyncio.get_running_loop().create_future()
+        self.cache.inflight[digest] = future
+        try:
+            said = await self._synthesize(text, digest, phrase)
+            future.set_result(said)
+            return said
+        except BaseException:
+            future.set_result(None)
+            raise
+        finally:
+            self.cache.inflight.pop(digest, None)
+
+    async def _synthesize(self, text: str, digest: str, phrase: str) -> Said | None:
+        t0 = time.monotonic()
+        record = TtsCallRecord(
+            series="lecon",
+            code="",
+            lesson=self.lesson[:32],
+            student=self.student[:64],
+            voice=self.spec.name,
+            provider=self.spec.provider,
+            model=self.spec.model,
+            voice_id=self.spec.voice,
+            phrase=phrase[:48],
+            chars=len(text),
+        )
+        try:
+            with call_context(priority=Priority.VOICE):
+                result = await self.tts.synthesize(self.spec.request(text))
+            said = await self.cache.put(self.spec, text, digest, result)
+        except Exception as err:  # noqa: BLE001 - a beat without sound, never a stopped lesson
+            record.outcome, record.error = "erreur", str(err)[:300]
+            record.total_s = round(time.monotonic() - t0, 3)
+            log.warning("voice of lesson %s: synthesis failed: %s", self.lesson, err)
+            await self._log(record)
+            return None
+        record.outcome = "ok"
+        record.billed_chars = result.billed_chars
+        record.input_tokens = result.input_tokens
+        record.audio_tokens = result.audio_tokens
+        record.duration_s = round(result.duration_s, 3)
+        record.words = len(result.words)
+        record.cost_usd = round(cost(self.spec, text, result), 6)
+        record.total_s = round(time.monotonic() - t0, 3)
+        self.cost_usd += record.cost_usd
+        self.chars += len(text)
+        self.seconds += result.duration_s
+        self.calls += 1
+        await self._log(record)
+        if self.on_said:
+            self.on_said(text, said, record.cost_usd)
+        return said
+
+    async def _log(self, record: TtsCallRecord) -> None:
+        try:
+            await self.journal.add(record)
+        except Exception:  # noqa: BLE001
+            log.exception("voice journal: cannot write the call record")
+
+    def summary(self) -> dict[str, Any]:
+        return {
+            "voice": self.spec.name,
+            "voice_cost_usd": round(self.cost_usd, 6),
+            "voice_chars": self.chars,
+            "voice_s": round(self.seconds, 2),
+            "voice_calls": self.calls,
+        }

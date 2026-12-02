@@ -166,6 +166,23 @@ def _generer(args: argparse.Namespace) -> int:
     return 0 if result.ok else 1
 
 
+def _voice_for(args: argparse.Namespace, settings):
+    """S11c, `comparer --fil --voix <name>`: the voice saying each lesson (fake with --simule;
+    otherwise the voice's own provider, a real paid call)."""
+    from app.providers.tts import build_tts, get_tts
+    from app.providers.voices import get_voices
+    from app.voice.journal import TtsJsonlJournal
+    from app.voice.lesson import LessonVoice, VoiceCache
+
+    spec = get_voices(settings).get(args.voix)
+    if spec is None:
+        raise SystemExit(f"--voix: unknown voice {args.voix!r} (api/config/voix.toml)")
+    tts = build_tts(settings, "fake") if args.simule else get_tts(provider=spec.provider)
+    cache = VoiceCache(args.sortie / "voix-cache")
+    journal = TtsJsonlJournal(args.sortie / "voix-journal.jsonl")
+    return lambda lesson: LessonVoice(spec, tts, cache, journal, lesson)
+
+
 def _comparer(args: argparse.Namespace) -> int:
     import asyncio
 
@@ -191,6 +208,8 @@ def _comparer(args: argparse.Namespace) -> int:
                 alternate=args.alterner_format,
                 max_repairs=settings.max_reprises,
                 fallback=settings.role_escalade,
+                voice_for=_voice_for(args, settings) if args.voix else None,
+                pause_s=settings.voix_pause_s,
             )
         )
         print(f"summary: {args.sortie / 'SYNTHESE-FIL.md'}" + ("" if complete else " (stopped)"))
@@ -293,6 +312,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     cmp_.add_argument(
         "--format-force", action="store_true", help="--fil with the forced format (S08m: off)"
+    )
+    cmp_.add_argument(
+        "--voix", default="", help="--fil: each lesson also said by this voice (S11c, real cost)"
     )
     cmp_.add_argument(
         "--alterner-format",

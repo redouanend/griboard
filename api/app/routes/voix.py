@@ -54,3 +54,24 @@ async def audio(name: str, simule: bool = False) -> FileResponse | JSONResponse:
     if not path.is_file():
         return JSONResponse({"detail": "unknown file"}, status_code=404)
     return FileResponse(path, media_type=MIME[name.rsplit(".", 1)[1]])
+
+
+# --- S11c: the voice of the lessons ----------------------------------------------------------
+
+CACHED_FILE = r"[0-9a-f]{32}\.(mp3|wav)"
+YEAR = 365 * 24 * 3600
+
+
+@router.get("/lecon/{name}", response_model=None)
+async def lesson_audio(name: str) -> FileResponse | JSONResponse:
+    """A beat said (cache of the voice, `app/voice/lesson.py`): never changes, cached long."""
+    if not re.fullmatch(CACHED_FILE, name):
+        return JSONResponse({"detail": "unknown file"}, status_code=404)
+    from app.voice.lesson import DEFAULT_CACHE_DIR
+
+    folder = Path(get_settings().voix_cache_dir or DEFAULT_CACHE_DIR)
+    path = folder / name
+    if not path.is_file():
+        return JSONResponse({"detail": "unknown file"}, status_code=404)
+    headers = {"Cache-Control": f"public, max-age={YEAR}, immutable"}
+    return FileResponse(path, media_type=MIME[name.rsplit(".", 1)[1]], headers=headers)

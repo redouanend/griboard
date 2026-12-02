@@ -275,6 +275,7 @@ class FilGenerator:
         label: str,
         first: tuple[Any, list | None, Any] | None = None,
         first_repaired: list[str] = (),
+        first_spec: ModelSpec | None = None,
     ) -> tuple[Step, Header, str]:
         """The step `expect` (validated), the header to use with it, the answer text.
         `first`: an answer already read (start: from the stream), `first_repaired`: the JSON
@@ -324,6 +325,8 @@ class FilGenerator:
                             LLMMessage("user", fil_repair_message(last_errors, expect)),
                         ]
                         continue
+                # S11c: the start answer may come from the fallback model (logged as such)
+                who = first_spec if reads_first and attempt == 0 and first_spec else spec
                 header, plan_error = self._with_plan(session, plan, expect)
                 errors: list[Problem] = []
                 if plan_error:
@@ -341,14 +344,14 @@ class FilGenerator:
                         report.ok = False
                     if report.ok:
                         await self._log(
-                            session, spec, name, expect, response, "valide", fixes=len(report.fixes)
+                            session, who, name, expect, response, "valide", fixes=len(report.fixes)
                         )
                         return report.step, header, text
                     errors = report.errors
                 last_errors = errors
                 if reads_first and attempt == 0:
                     first_errors = errors
-                await self._log(session, spec, name, expect, response, "invalide", errors)
+                await self._log(session, who, name, expect, response, "invalide", errors)
                 convo += [
                     LLMMessage("assistant", text),
                     LLMMessage("user", fil_repair_message(errors, expect)),
@@ -451,6 +454,7 @@ class FilGenerator:
             else:
                 yield {"type": "end", "status": "echec", "lesson": session.id, "reason": reason}
                 return
+        first_spec: ModelSpec | None = None
         if session.header is None:
             # S08p: every failed start keeps its message (timeout, network, empty answer)
             failed = final is None or not final.text.strip()
@@ -460,13 +464,18 @@ class FilGenerator:
             await self._log(
                 session, self.spec, "debut", "", final, outcome, [problem], reason=reason
             )
-            yield {
-                "type": "end",
-                "status": "echec",
-                "lesson": session.id,
-                "reason": reason or "no header",
-            }
-            return
+            # S11c (case 08): the start stopped before its header: a new attempt, then the
+            # fallback model
+            raw_step, final, label, first_spec = await self._start_again(session, user)
+            if session.header is None:
+                yield {
+                    "type": "end",
+                    "status": "echec",
+                    "lesson": session.id,
+                    "reason": reason or "no header",
+                }
+                return
+            yield {"type": "header", "header": _dump(session.header)}
         expect = session.header.plan[0].id
         text = final.text if final else ""
         if raw_step is None:  # header alone: step 1 is asked like a repair
@@ -482,6 +491,7 @@ class FilGenerator:
                 label,
                 first=(raw_step, None, final),
                 first_repaired=repaired.get("step", []) if label == "debut" else [],
+                first_spec=first_spec,
             )
         except FilError as err:
             yield {"type": "end", "status": "echec", "lesson": session.id, "reason": str(err)}
@@ -500,6 +510,46 @@ class FilGenerator:
             "lesson": session.id,
             "first_step_s": round(time.monotonic() - t0, 3),
         }
+
+    async def _start_again(
+        self, session: FilSession, user: LLMMessage
+    ) -> tuple[Any, LLMResponse | None, str, ModelSpec | None]:
+        """S11c: the start gave no header (stream cut, empty or unreadable answer): one new
+        attempt with the main model, then the fallback model (whole answer, not streamed).
+        Sets `session.header`; returns step 1 as read, the response, its label and its model."""
+        tries = [(self.spec, "debut:nouvelle_tentative")]
+        if self.fallback is not None:
+            tries.append((self.fallback, "debut:escalade"))
+        for spec, name in tries:
+            try:
+                with call_context(priority=self.priority):
+                    response = await self.llm_for(spec).complete(
+                        self._request(spec, [user], forced=False, cap=START_MAX_TOKENS)
+                    )
+            except ProviderError as err:
+                problem = Problem("provider", "", "", (), str(err)[:300])
+                await self._log(session, spec, name, "", None, "erreur", [problem], reason=str(err))
+                continue
+            try:
+                data, _ = extract_json_fixed(response.text)
+                header = validate_header(data["header"])
+            except (ExtractError, ValueError, KeyError, TypeError, ScenarioInvalid) as err:
+                why = err if response.text.strip() else "empty answer"
+                problem = Problem("schema", "", "", (), f"unreadable header: {why}"[:300])
+                await self._log(session, spec, name, "", response, "invalide", [problem])
+                continue
+            if plan_count(header.plan) < plan_need(header):
+                msg = f"plan of {plan_count(header.plan)} steps (at least {plan_need(header)})"
+                problem = Problem("length", "", "", (), msg)
+                await self._log(session, spec, name, "", response, "invalide", [problem])
+                continue
+            session.header = header
+            session.kinds = {p.id: p.kind for p in header.plan}
+            session.set_mode(session.mode)
+            steps = data.get("steps") if isinstance(data, dict) else None
+            raw_step = steps[0] if isinstance(steps, list) and steps else {}
+            return raw_step, response, name, spec
+        return None, None, "debut", None
 
     async def _repair_header(
         self, session: FilSession, user: LLMMessage, short: Header, final: LLMResponse | None

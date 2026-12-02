@@ -173,3 +173,36 @@ test("S08l: a preparation that fails while the lesson waits shows the card", asy
   await release(page);
   await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 60_000 });
 });
+
+// S11c: the voice. The fake server says each beat with 1 s of silence (a real WAV).
+const segments = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __player: { segments: () => { step: string; kind: string; dur: number }[] } }).__player.segments());
+
+test("voice: each beat said lasts its audio and a short pause", async ({ page }) => {
+  const raw = await reservoir(page);
+  await fakeFil(page, { raw, voice: 1 });
+  await page.goto("/lecon/nouvelle?enonce=" + encodeURIComponent("Un réservoir conique se remplit…") + "&vitesse=4");
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  expect((await calls(page))[0]).toMatchObject({ kind: "start", voix_active: true });
+  await page.locator('[data-action="start"]').click();
+  await expect.poll(async () => (await segments(page)).filter((s) => s.step === "s1" && s.kind === "beat").map((s) => s.dur.toFixed(2)))
+    .toEqual(raw.steps[0].beats.map(() => "1.30"));
+  // the next step is asked with the setting, and said before it plays
+  await expect.poll(async () => (await calls(page)).find((c) => c.kind === "suite")).toMatchObject({ voix_active: true });
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __voix?: string[] }).__voix ?? []), { timeout: 30_000 }).toContain("s2");
+  await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 60_000 });
+});
+
+test("voice: « Voix » off, nothing is said and the durations stay estimated", async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("griboard.reglages", JSON.stringify({ voice: false, v: 2 })));
+  const raw = await reservoir(page);
+  await fakeFil(page, { raw, voice: 1 });
+  await page.goto("/lecon/nouvelle?enonce=" + encodeURIComponent("Un réservoir conique se remplit…") + "&vitesse=10");
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  expect((await calls(page))[0]).toMatchObject({ kind: "start", voix_active: false });
+  await page.locator('[data-action="start"]').click();
+  await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 60_000 });
+  expect(await page.evaluate(() => (window as unknown as { __voix?: string[] }).__voix)).toBeUndefined();
+  const durs = (await segments(page)).filter((s) => s.step === "s1" && s.kind === "beat").map((s) => s.dur);
+  expect(durs.some((d) => Math.abs(d - 1.3) > 0.01)).toBe(true);
+});

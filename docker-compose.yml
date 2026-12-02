@@ -28,9 +28,11 @@ services:
       WATCHFILES_FORCE_POLLING: "true"
       RECETTE_DIR: /docs/recette/scenarios
       VOIX_DIR: /docs/recette/voix
+      VOIX_CACHE_DIR: /voix-cache
     volumes:
       - ./api:/app
       - ./docs/recette:/docs/recette:ro
+      - voixcache:/voix-cache
     ports:
       - "8000:8000"
     depends_on:
@@ -55,3 +57,4 @@ services:
 
 volumes:
   pgdata:
+  voixcache:

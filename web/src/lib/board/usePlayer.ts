@@ -3,6 +3,7 @@
 // clock (requestAnimationFrame), position, questions, solutions, sticky notes, step mode.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { withVoice, type VoiceMap } from "@/lib/lesson/voice";
 import type { Scenario } from "@/lib/scenario/types";
 
 import type { ChoiceResult } from "./Board";
@@ -37,13 +38,19 @@ export interface PlayerOptions {
   /** Segments generated so far (progressive generation, S08e): the lesson waits at the end of
    * the last one; undefined: all of them. */
   ready?: number;
+  /** S11c: the voice of the steps said so far (the sound leads the time of its beats). */
+  voices?: VoiceMap;
+  voicePause?: number;
 }
 
 export type PlayerStatus = "ended" | "waiting" | "step-end" | "beat-end" | "loading" | "playing" | "paused";
 
 export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
-  const { pauseAtStepEnd, stepMode, onPerf, controlRef, ready } = opts;
-  const lesson = useMemo(() => buildLesson(scenario, READING_CPS), [scenario]);
+  const { pauseAtStepEnd, stepMode, onPerf, controlRef, ready, voices, voicePause } = opts;
+  const lesson = useMemo(
+    () => withVoice(buildLesson(scenario, READING_CPS), voices, voicePause),
+    [scenario, voices, voicePause],
+  );
   const [pos, setPos] = useState<Position>({ seg: 0, t: 0 });
   const [playing, setPlaying] = useState(!!opts.autoplay);
   const [speed, setSpeed] = useState(opts.initialSpeed ?? 1);
