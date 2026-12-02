@@ -81,8 +81,7 @@ _Les 4 tuteurs : Léa (`speechify-lea`, voix `lea-agent`), Hugo (`speechify-bapt
   - le passage par le plan (coche, « Étape suivante : … ») entre deux sections.
 - [ ] **Feutre** : il doit être nettement plus discret (¼ du volume d'avant) et baisser quand le tuteur parle ; réglages → curseur « Bruit du feutre » (0 = coupé).
 - [ ] Avec la vraie voix (`TTS_PROVIDER=registre`, vraie clé), même parcours : dire si le silence entre « Bonjour » et « Aujourd'hui, on voit … » gêne (≈ 4 s en simulé).
-- [ ] Mesure réelle du démarrage (≈ 0,30 $, optionnelle, avec la mesure « Après S11f ») : `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --voix speechify-romain --budget 0.35 --sortie ..\docs
-ecette\comparaison-voix-s11g2` puis lire la table « Démarrage (S11g2) » de `SYNTHESE-FIL.md` (en-tête, étape 1 prête, démarrage parlé, silence).
+- [ ] Mesure réelle du démarrage (≈ 0,30 $, optionnelle, avec la mesure « Après S11f ») : `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --voix speechify-romain --budget 0.35 --sortie ..\docs\recette\comparaison-voix-s11g2` puis lire la table « Démarrage (S11g2) » de `SYNTHESE-FIL.md` (en-tête, étape 1 prête, démarrage parlé, silence).
 
 ## Avant la mise en ligne — bloc L (S33–S35)
 
