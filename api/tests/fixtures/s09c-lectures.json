@@ -1,0 +1,196 @@
+{
+ "_doc": "S09c: the answers of the real readings of 02/12/2026 (branch lectures-s09b, Haiku), reproduced with the kind of each block: pages transcribed, markers = first / last words of each block.",
+ "td1-exercice-6": {
+  "expected": 1,
+  "pages": [
+   {
+    "page": 1,
+    "text": "Exercise 6\nSuppose we will minimize the least-squares cost function using gradient descent:\n$\\theta_j[t + 1] = \\theta_j[t] - \\eta \\Delta\\theta_j[t]$\nwhere $\\eta$ is the learning rate (or step size) and $\\Delta\\theta_j = \\frac{\\partial J}{\\partial\\theta_j}$.\nShow that the parameter update is given by $\\Delta\\theta_j = x_j^{(i)}\\varepsilon^{(i)}$\n5"
+   },
+   {
+    "page": 2,
+    "text": "Binary classification with MLE\nBinary logistic regression\nThis Photo by Jase Curtis is licensed under CC BY"
+   },
+   {
+    "page": 3,
+    "text": "Binary classification with logistic regression\nThe hypothesis function is:\n$h_\\theta(\\boldsymbol{x}) = \\sigma\\left(\\sum_{j=0}^{d}\\theta_j x^j\\right) = \\sigma(\\boldsymbol{\\theta}^T\\boldsymbol{x})$\n$\\boldsymbol{\\theta}^T: [\\theta_1 \\cdots \\theta_j \\ldots \\theta_d]$\nWhere $\\sigma(a)$ is the logistic function:\n$\\sigma(a) = \\frac{1}{1 + e^{-a}}$\n$\\boldsymbol{x}: [x^1, \\vdots, x^j, \\vdots, x^d]$\nThis hypothesis predicts values of\n$h_\\theta(\\boldsymbol{x}) \\in [0,1]$\n8\nCS229 course notes 1 – Supervised learning"
+   },
+   {
+    "page": 4,
+    "text": "Binary classification with logistic regression\n$p(y|\\boldsymbol{x};\\boldsymbol{\\theta}) = \\text{Ber}(y|\\boldsymbol{\\sigma}(w^T x + b))$\n$a = w^T x + b$\n$p(y = 1|\\boldsymbol{x};\\boldsymbol{\\theta}) = \\boldsymbol{\\sigma}(a) = \\frac{1}{1 + e^{-a}}$\n$p = \\text{logistic}(a) = \\boldsymbol{\\sigma}(a) \\triangleq \\frac{1}{1 + e^{-a}} = \\frac{e^a}{1 + e^a}$\n$a = \\text{logit}(p) = \\boldsymbol{\\sigma}^{-1}(p) \\triangleq \\log\\left(\\frac{p}{1-p}\\right)$\nProbML Section 10.2\nProbML Fig 10.1\n9"
+   }
+  ],
+  "blocks": [
+   {
+    "kind": "exercice",
+    "title": "Descente de gradient, moindres carrés",
+    "start": "Exercise 6 Suppose we will minimize the least-squares",
+    "end": "parameter update is given by $\\Delta\\theta_j = x_j^{(i)}\\varepsilon^{(i)}$",
+    "data": [
+     "$\\theta_j[t + 1] = \\theta_j[t] - \\eta \\Delta\\theta_j[t]$",
+     "$\\eta$ : learning rate (or step size)",
+     "$\\Delta\\theta_j = \\frac{\\partial J}{\\partial\\theta_j}$"
+    ],
+    "figures": [],
+    "correction": null
+   },
+   {
+    "kind": "cours",
+    "title": "Classification binaire par régression logistique",
+    "start": "Binary classification with MLE Binary logistic regression This",
+    "end": "\\log\\left(\\frac{p}{1-p}\\right)$ ProbML Section 10.2 ProbML Fig 10.1 9",
+    "data": [
+     "$\\sigma(a) = \\frac{1}{1 + e^{-a}}$",
+     "$a = w^T x + b$",
+     "$h_\\theta(\\boldsymbol{x}) \\in [0,1]$"
+    ],
+    "figures": [
+     "Page 4 : figure 3D (ProbML Fig 10.1) montrant un plan gris sur des axes x, y, z. Un vecteur normal w = [w1, w2, w3] part d'un point (x0, y0, z0) situé sur le plan, perpendiculairement à celui-ci. Un point générique (x, y, z) est marqué sur le plan.",
+     "Page 2 : photographie d'une pièce de monnaie en l'air, licence CC BY (non mathématique)."
+    ],
+    "correction": null
+   }
+  ],
+  "doubt": {
+   "flag": false,
+   "reason": ""
+  }
+ },
+ "td1-exercice-7": {
+  "expected": 1,
+  "pages": [
+   {
+    "page": 1,
+    "text": "Exercise 7\nBased on the NLL loss function derived in exercise 4,\n$\\mathrm{NLL}(\\boldsymbol{\\theta}) = -\\sum_{i=1}^{N} y_i \\log h_{\\theta}(\\boldsymbol{x}_i) + (1 - y_i) \\log(1 - h_{\\theta}(\\boldsymbol{x}_i))$\nuse the logistic hypothesis\n$p(y = 1 \\mid \\boldsymbol{x}; \\boldsymbol{\\theta}) = \\boldsymbol{\\sigma}(a) = \\frac{1}{1 + e^{-a}}$\nto write the cost function for logistic regression.\n10"
+   },
+   {
+    "page": 2,
+    "text": "Binary classification with MLE\nGD update for logistic regression\nThis Photo by Jase Curtis is licensed under CC BY"
+   },
+   {
+    "page": 3,
+    "text": "Binary classification with MLE\nGradient descent update\nNLL cost function:\n$J(\\theta) = NLL(\\theta) = -\\log \\mathcal{L}(\\theta)$\n$= -\\sum_{i=1}^{N} \\boldsymbol{y_i} \\log h_\\theta(\\boldsymbol{x_i}) + (1 - y_i) \\log(1 - h_\\theta(\\boldsymbol{x_i}))$\n$\\Delta\\theta_j \\triangleq \\frac{\\partial}{\\partial\\theta_j} J(\\theta)?$\nProbML Section 10.2.3\n12"
+   }
+  ],
+  "blocks": [
+   {
+    "kind": "exercice",
+    "title": "Régression logistique, fonction de coût NLL",
+    "start": "Based on the NLL loss function derived in",
+    "end": "to write the cost function for logistic regression.",
+    "data": [],
+    "figures": [],
+    "correction": null
+   },
+   {
+    "kind": "cours",
+    "title": "Descente de gradient pour MLE binaire",
+    "start": "Binary classification with MLE Gradient descent update NLL",
+    "end": "y_i) \\log(1 - h_\\theta(\\boldsymbol{x_i}))$ $\\Delta\\theta_j \\triangleq \\frac{\\partial}{\\partial\\theta_j} J(\\theta)?$",
+    "data": [],
+    "figures": [
+     "Photo d'une pièce de monnaie en train de tomber, tenue entre les doigts d'une main, sur fond gris. Photo sous licence CC BY (Jase Curtis)."
+    ],
+    "correction": null
+   }
+  ],
+  "doubt": {
+   "flag": false,
+   "reason": ""
+  }
+ },
+ "td1-exercices-6-et-7": {
+  "expected": 2,
+  "pages": [
+   {
+    "page": 1,
+    "text": "Exercise 6\nSuppose we will minimize the least-squares cost function using gradient descent:\n$\\theta_j[t+1] = \\theta_j[t] - \\eta\\,\\Delta\\theta_j[t]$\nwhere $\\eta$ is the learning rate (or step size) and $\\Delta\\theta_j = \\frac{\\partial J}{\\partial \\theta_j}$.\nShow that the parameter update is given by $\\Delta\\theta_j = x_j^{(i)}\\varepsilon^{(i)}$\n5"
+   },
+   {
+    "page": 2,
+    "text": "Binary classification with MLE\nBinary logistic regression\nThis Photo by Jase Curtis is licensed under CC BY"
+   },
+   {
+    "page": 3,
+    "text": "Binary classification with logistic regression\nThe hypothesis function is:\n$h_\\theta(\\boldsymbol{x}) = \\sigma\\left(\\sum_{j=0}^{d}\\theta_j x^j\\right) = \\sigma(\\boldsymbol{\\theta}^T\\boldsymbol{x})$\n$\\boldsymbol{\\theta}^T: [\\theta_1 \\cdots \\theta_j \\ldots \\theta_d]$\nWhere $\\sigma(a)$ is the logistic function:\n$\\sigma(a) = \\frac{1}{1 + e^{-a}}$\n$\\boldsymbol{x}: [x^1, \\vdots, x^j, \\vdots, x^d]$\nThis hypothesis predicts values of\n$h_\\theta(\\boldsymbol{x}) \\in [0,1]$\nCS229 course notes 1 – Supervised learning\n8"
+   },
+   {
+    "page": 4,
+    "text": "Binary classification with logistic regression\n$p(y|\\boldsymbol{x};\\boldsymbol{\\theta}) = \\text{Ber}(y|\\boldsymbol{\\sigma}(w^T x + b))$\n$a = \\boldsymbol{w}^T\\boldsymbol{x} + b$\n$p = \\text{logistic}(a) = \\boldsymbol{\\sigma}(a) \\triangleq \\frac{1}{1+e^{-a}} = \\frac{e^a}{1+e^a}$\n$a = \\text{logit}(p) = \\boldsymbol{\\sigma}^{-1}(p) \\triangleq \\log\\left(\\frac{p}{1-p}\\right)$\n$p(y = 1|\\boldsymbol{x};\\boldsymbol{\\theta}) = \\boldsymbol{\\sigma}(a) = \\frac{1}{1+e^{-a}}$\n$\\boldsymbol{w} = [w_1, w_2, w_3]^T$\n(x, y, z), (x_0, y_0, z_0)\nProbML Fig 10.1\nProbML Section 10.2\n9"
+   },
+   {
+    "page": 5,
+    "text": "Exercise 7\nBased on the NLL loss function derived in exercise 4,\n$\\text{NLL}(\\boldsymbol{\\theta}) = -\\sum_{i=1}^{N} y_i \\log h_\\theta(\\boldsymbol{x}_i) + (1-y_i)\\log(1-h_\\theta(\\boldsymbol{x}_i))$\nuse the logistic hypothesis\n$p(y=1|\\boldsymbol{x};\\boldsymbol{\\theta}) = \\boldsymbol{\\sigma}(a) = \\frac{1}{1+e^{-a}}$\nto write the cost function for logistic regression.\n10"
+   },
+   {
+    "page": 6,
+    "text": "Binary classification with MLE\nGD update for logistic regression\nThis Photo by Jase Curtis is licensed under CC BY"
+   },
+   {
+    "page": 7,
+    "text": "Binary classification with MLE\nGradient descent update\nNLL cost function:\n$J(\\theta) = NLL(\\theta) = -\\log \\mathcal{L}(\\theta)$\n$= -\\sum_{i=1}^{N} \\boldsymbol{y_i}\\log h_\\theta(\\boldsymbol{x_i}) + (1-y_i)\\log(1-h_\\theta(\\boldsymbol{x_i}))$\n$\\Delta\\theta_j \\triangleq \\frac{\\partial}{\\partial\\theta_j}J(\\theta)$?\nProbML Section 10.2.3\n12"
+   }
+  ],
+  "blocks": [
+   {
+    "kind": "exercice",
+    "title": "Descente de gradient, moindres carrés",
+    "start": "Suppose we will minimize the least-squares cost function",
+    "end": "parameter update is given by $\\Delta\\theta_j = x_j^{(i)}\\varepsilon^{(i)}$",
+    "data": [
+     "$\\theta_j[t+1] = \\theta_j[t] - \\eta\\,\\Delta\\theta_j[t]$",
+     "$\\Delta\\theta_j = \\frac{\\partial J}{\\partial \\theta_j}$"
+    ],
+    "figures": [],
+    "correction": null
+   },
+   {
+    "kind": "cours",
+    "title": "Régression logistique binaire (notes)",
+    "start": "Binary classification with MLE Binary logistic regression This",
+    "end": "This hypothesis predicts values of $h_\\theta(\\boldsymbol{x}) \\in [0,1]$",
+    "data": [],
+    "figures": [
+     "Diapositive avec la fonction d'hypothèse logistique $h_\\theta(\\boldsymbol{x}) = \\sigma(\\boldsymbol{\\theta}^T\\boldsymbol{x})$ et la fonction logistique $\\sigma(a)=\\frac{1}{1+e^{-a}}$ ; vecteurs $\\boldsymbol{x}$ et $\\boldsymbol{\\theta}^T$ présentés en colonnes/lignes avec des composantes $x^1,\\dots,x^d$ et $\\theta_1,\\dots,\\theta_d$."
+    ],
+    "correction": null
+   },
+   {
+    "kind": "cours",
+    "title": "Hypothèse logistique et probabilité",
+    "start": "Binary classification with logistic regression $p(y|\\boldsymbol{x};\\boldsymbol{\\theta}) = \\text{Ber}(y|\\boldsymbol{\\sigma}(w^T",
+    "end": "y, z), (x_0, y_0, z_0) ProbML Fig 10.1",
+    "data": [],
+    "figures": [
+     "Schéma 3D : un plan contenant un point (x, y, z) et un point (x_0, y_0, z_0), avec un vecteur normal $w = [w_1, w_2, w_3]^T$ perpendiculaire au plan ; axes x, y, z."
+    ],
+    "correction": null
+   },
+   {
+    "kind": "exercice",
+    "title": "Fonction de coût NLL, régression logistique",
+    "start": "Based on the NLL loss function derived in",
+    "end": "to write the cost function for logistic regression.",
+    "data": [
+     "$\\text{NLL}(\\boldsymbol{\\theta}) = -\\sum_{i=1}^{N} y_i \\log h_\\theta(\\boldsymbol{x}_i) + (1-y_i)\\log(1-h_\\theta(\\boldsymbol{x}_i))$",
+     "$p(y=1|\\boldsymbol{x};\\boldsymbol{\\theta}) = \\boldsymbol{\\sigma}(a) = \\frac{1}{1+e^{-a}}$"
+    ],
+    "figures": [],
+    "correction": null
+   },
+   {
+    "kind": "cours",
+    "title": "Mise à jour par descente de gradient (notes)",
+    "start": "Binary classification with MLE GD update for logistic",
+    "end": "-\\sum_{i=1}^{N} \\boldsymbol{y_i}\\log h_\\theta(\\boldsymbol{x_i}) + (1-y_i)\\log(1-h_\\theta(\\boldsymbol{x_i}))$ $\\Delta\\theta_j \\triangleq \\frac{\\partial}{\\partial\\theta_j}J(\\theta)$?",
+    "data": [],
+    "figures": [],
+    "correction": null
+   }
+  ],
+  "doubt": {
+   "flag": false,
+   "reason": ""
+  }
+ }
+}

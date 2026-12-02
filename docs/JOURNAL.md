@@ -322,3 +322,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `comparer --fichier` : reprise, escalade, secours, couverture ; mesure « Après S09b » (≈ 0,05 $).
 - Tests : 860 pytest, 339 Vitest, Playwright `entree-photo` 4/4.
 - Écarts : le texte avant le 1er exercice n'est gardé dans l'énoncé (et compté dans la couverture) que s'il fait au plus 1 500 caractères ; libellé « Pages du cours » en mode « Une notion ».
+
+## S09c — Exercices, cours et correction distingués (02/12/2026)
+- La lecture classe chaque bloc du document (`exercice`, `cours`, `correction`, `autre`) ; seuls les exercices deviennent des exercices et la carte de choix ; une correction rejoint son exercice ; la couverture compte tous les blocs.
+- Le cours du document devient la source des leçons « Mon exercice » (notations et méthodes du professeur, sans le recopier), jamais envoyé à la page.
+- Prompt de lecture : 4 types et un exemple court ; mesure « Après S09c » (≈ 0,05 $).
+- Tests : 870 pytest (10 nouveaux, dont les 3 vrais extraits du TD : 1, 1 et 2 exercices).
+- Écarts : une ancienne réponse sans `kind` reste lisible (tout est exercice) ; un document sans exercice en « Mon exercice » reste un seul exercice.

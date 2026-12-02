@@ -145,7 +145,7 @@ async def test_fake_and_simulated_count_images():
     assert (await FakeLLM().complete(req)).usage.input_tokens == 202
     sim = await SimulatedLLM().complete(replace_system(req, reading_prompt()))
     assert sim.usage.input_tokens > 3000  # the images are counted
-    assert json.loads(sim.text)["exercises"]
+    assert json.loads(sim.text)["blocks"]
 
 
 def replace_system(req: LLMRequest, system: str) -> LLMRequest:

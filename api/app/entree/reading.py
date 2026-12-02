@@ -7,6 +7,12 @@ into the statement as it is (spaces and hyphenated line breaks cleaned). The mod
   text), and the correction of each exercise when the document has one (kept apart, never
   shown to the student);
 - describes the figures, lists the data.
+S09c: the model classes each block of the document (`blocks`, by markers): `exercice` (a
+statement to solve), `cours` (notions, definitions, the teacher's slides), `correction` (the
+solution of one exercise, joined to it) or `autre` (credits, page numbers...). Only the
+`exercice` blocks become exercises (and the choice card); the `cours` blocks are the course of
+the document, given to the lessons « Mon exercice » as their source. Coverage is computed on
+every block.
 The code then assembles the text of the document (extracted pages + transcriptions) and cuts it
 at the markers (`assemble`). Coverage: the final text must hold at least COVERAGE_MIN of the
 characters extracted by the code (headers and page numbers aside).
@@ -30,9 +36,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import AliasChoices, BaseModel, Field, ValidationError
 
 from app.entree.files import Document, Page
 from app.entree.latex import convert
@@ -63,13 +69,20 @@ class PageText(BaseModel):
     text: str = Field(default="", max_length=20000)
 
 
+KINDS = ("exercice", "cours", "correction", "autre")
+
+
 class Marks(BaseModel):
+    """S09c: one block of the document (an old answer without `kind`: an exercise)."""
+
+    kind: Literal["exercice", "cours", "correction", "autre"] = "exercice"
     title: str = Field(default="Exercice", max_length=120)
     start: str = Field(default="", max_length=600)
     end: str = Field(default="", max_length=600)
     data: list[str] = Field(default_factory=list, max_length=60)
     figures: list[str] = Field(default_factory=list, max_length=20)
-    correction: Span | None = None
+    correction: Span | None = None  # an exercise: the span of its correction (S09b)
+    exercise: int | None = None  # a correction block: the number of its exercise (1, 2…)
 
 
 class Doubt(BaseModel):
@@ -79,7 +92,9 @@ class Doubt(BaseModel):
 
 class Answer(BaseModel):
     pages: list[PageText] = Field(default_factory=list, max_length=20)
-    exercises: list[Marks] = Field(min_length=1, max_length=20)
+    blocks: list[Marks] = Field(
+        min_length=1, max_length=40, validation_alias=AliasChoices("blocks", "exercises")
+    )
     doubt: Doubt = Field(default_factory=Doubt)
 
 
@@ -97,7 +112,8 @@ class Exercise(BaseModel):
 class Reading(BaseModel):
     exercises: list[Exercise] = Field(min_length=1)
     doubt: Doubt = Field(default_factory=Doubt)
-    context: str = ""  # text before the first exercise (general instructions, a course...)
+    context: str = ""  # text before the first block (general instructions...)
+    course: str = ""  # S09c: the `cours` blocks, source of the lessons « Mon exercice »
     text: str = ""  # the whole text of the document (source of a lesson « Une notion »)
     coverage: float = 1.0  # part of the extracted characters kept in the exercises
     fallback: bool = False  # the raw extracted text, the cut failed
@@ -174,14 +190,14 @@ def converted(answer: Answer) -> Answer:
     return answer.model_copy(
         update={
             "pages": [p.model_copy(update={"text": convert(p.text)}) for p in answer.pages],
-            "exercises": [
+            "blocks": [
                 m.model_copy(
                     update={
                         "data": [convert(d) for d in m.data],
                         "figures": [convert(f) for f in m.figures],
                     }
                 )
-                for m in answer.exercises
+                for m in answer.blocks
             ],
         }
     )
@@ -191,7 +207,7 @@ def latex_problems(answer: Answer) -> list[str]:
     """Refused formulas in what the model wrote (the extracted text is not checked: a `$` there
     is the document's)."""
     texts = [p.text for p in answer.pages]
-    for m in answer.exercises:
+    for m in answer.blocks:
         texts += [*m.data, *m.figures]
     out: list[str] = []
     for text in texts:
@@ -321,54 +337,83 @@ def coverage(asm: Assembled, kept: list[tuple[int, int]]) -> float:
     return 1.0 if total == 0 else inside / total
 
 
+def _with_figures(text: str, figures: list[str]) -> str:
+    parts = [text] + [f"Figure (décrite) : {f.strip()}" for f in figures if f.strip()]
+    return "\n\n".join(parts)
+
+
 def cut(doc: Document, answer: Answer) -> Reading:
-    """The reading: the assembled text cut at the model's markers (see the module doc)."""
+    """The reading: the assembled text cut at the model's markers (see the module doc).
+    S09c: each block has a kind; only the `exercice` blocks become exercises, the `cours`
+    blocks the course of the document, a `correction` block joins its exercise, `autre` is
+    only counted in the coverage (computed on every block)."""
     asm = assemble(doc, answer)
     text, find = asm.text, _Finder(asm.text)
+    blocks = answer.blocks
     starts: list[int] = []
-    for m in answer.exercises:
+    for m in blocks:
         lo = starts[-1] if starts else 0
         found = find.find(m.start, lo, len(text))
         starts.append(found if found is not None else lo)
-    if starts and find.find(answer.exercises[0].start, 0, len(text)) is None:
+    if starts and find.find(blocks[0].start, 0, len(text)) is None:
         starts[0] = 0
-    exercises: list[Exercise] = []
-    # the text before the first exercise is kept only when the lesson gets it (short)
+    # the text before the first block is kept only when the lesson gets it (short)
     kept = [(0, starts[0])] if len(text[: starts[0]].strip()) <= CONTEXT_MAX else []
-    for i, m in enumerate(answer.exercises):
+    exercises: list[Exercise] = []
+    corrections: list[list[str]] = []
+    course: list[str] = []
+    pending: list[tuple[int | None, str]] = []  # correction blocks: (exercise number, text)
+    for i, m in enumerate(blocks):
         s = starts[i]
         bound = starts[i + 1] if i + 1 < len(starts) and starts[i + 1] > s else len(text)
         e = find.find(m.end, s, bound, end=True) if m.end else None
-        correction = ""
-        if m.correction is not None and m.correction.start:
+        own_correction = ""
+        if m.kind == "exercice" and m.correction is not None and m.correction.start:
             cs = find.find(m.correction.start, s, bound)
             if cs is not None:
                 ce = find.find(m.correction.end, cs, bound, end=True) if m.correction.end else None
                 ce = ce if ce is not None else bound
-                correction = text[cs:ce].strip()
+                own_correction = text[cs:ce].strip()
                 kept.append((cs, ce))
                 if e is None or e > cs:
                     e = cs
         e = e if e is not None and e > s else bound
         kept.append((s, e))
-        statement = text[s:e].strip() or text[s:bound].strip()
-        if not statement:
+        body = text[s:e].strip() or text[s:bound].strip()
+        if not body:
             continue
-        exercises.append(
-            Exercise(
-                title=m.title,
-                statement=statement,
-                data=m.data,
-                figures=m.figures,
-                correction=correction,
+        if m.kind == "exercice":
+            exercises.append(
+                Exercise(title=m.title, statement=body, data=m.data, figures=m.figures)
             )
-        )
+            corrections.append([own_correction] if own_correction else [])
+        elif m.kind == "cours":
+            course.append(_with_figures(body, m.figures))
+        elif m.kind == "correction":
+            number = m.exercise if m.exercise is not None else (len(exercises) or None)
+            pending.append((number, body))
     if not exercises:
-        raise ValueError("no exercise in the text")
+        # no exercise at all (a course, a sheet): the whole text is one exercise, as before
+        first = blocks[0]
+        body = text[starts[0] :].strip()
+        if not body:
+            raise ValueError("no exercise in the text")
+        figures = [f for m in blocks for f in m.figures]
+        exercises = [Exercise(title=first.title, statement=body, data=first.data, figures=figures)]
+        corrections, course = [[]], []
+        kept.append((starts[0], len(text)))
+    for number, body in pending:
+        k = min(max((number or 1) - 1, 0), len(exercises) - 1)
+        corrections[k].append(body)
+    exercises = [
+        ex.model_copy(update={"correction": "\n\n".join(c)})
+        for ex, c in zip(exercises, corrections, strict=True)
+    ]
     return Reading(
         exercises=exercises,
         doubt=answer.doubt,
         context=text[: starts[0]].strip(),
+        course="\n\n".join(course)[:SOURCE_MAX],
         text=text,
         coverage=round(coverage(asm, kept), 4),
     )
@@ -376,11 +421,11 @@ def cut(doc: Document, answer: Answer) -> Reading:
 
 def raw_reading(doc: Document, answer: Answer | None, doubt: Doubt | None = None) -> Reading:
     """The fallback: the whole assembled text as the statement of one exercise."""
-    answer = answer or Answer(exercises=[Marks()])
+    answer = answer or Answer(blocks=[Marks()])
     asm = assemble(doc, answer)
     if not asm.text.strip():
         raise ValueError("no text")
-    first = answer.exercises[0]
+    first = next((m for m in answer.blocks if m.kind == "exercice"), answer.blocks[0])
     ex = Exercise(title=first.title, statement=asm.text, data=first.data, figures=first.figures)
     return Reading(
         exercises=[ex], doubt=doubt or answer.doubt, text=asm.text, coverage=1.0, fallback=True
@@ -426,9 +471,9 @@ def retry_message(attempt: _Try) -> str:
     elif attempt.problem == "couverture":
         what = (
             "Ton découpage laisse de côté une partie du texte du document "
-            f"({attempt.messages[0] if attempt.messages else ''}). Les exercices (et leurs "
-            "corrections) doivent couvrir tout le texte, en-têtes et numéros de page à part : "
-            "vérifie tes repères `start` et `end`, recopiés exactement du document."
+            f"({attempt.messages[0] if attempt.messages else ''}). Les blocs (exercices, cours, "
+            "corrections, autres) doivent couvrir tout le texte, en-têtes et numéros de page "
+            "à part : vérifie tes repères `start` et `end`, recopiés exactement du document."
         )
     else:
         what = f"Ta réponse n'est pas le JSON attendu ({'; '.join(attempt.messages)[:300]})."
