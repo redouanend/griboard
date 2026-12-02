@@ -6,16 +6,19 @@ parts are skipped. Implicit caching is reported in `cachedContentTokenCount` (pa
 `promptTokenCount`); thoughts in `thoughtsTokenCount` (billed as output).
 """
 
+import asyncio
 import base64
+import os
 import time
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Any
 
 import httpx2 as httpx
 
-from app.providers._http import new_client, post_json, post_sse
+from app.providers._http import _raise_for, _translate, get_json, new_client, post_json, post_sse
 from app.providers.errors import ProviderConfigError, ProviderRefusalError
-from app.providers.llm import LLMRequest, LLMResponse, StreamItem, VideoPart
+from app.providers.llm import LLMRequest, LLMResponse, StreamItem, UploadedFile, VideoPart
 from app.providers.registry import Usage
 
 DEFAULT_MODEL = "gemini-3.1-flash-lite"
@@ -54,10 +57,29 @@ def b64(data: bytes) -> str:
     return base64.standard_b64encode(data).decode("ascii")
 
 
+async def _chunks(path: Path, size: int = 1 << 20) -> AsyncIterator[bytes]:
+    """The file sent piece by piece (up to 200 MB: not all in memory)."""
+    with path.open("rb") as fh:
+        while chunk := fh.read(size):
+            yield chunk
+
+
+def _file(data: dict[str, Any]) -> UploadedFile:
+    return UploadedFile(
+        data.get("name", ""), data.get("uri", ""), data.get("mimeType", ""), data.get("state", "")
+    )
+
+
 def video_part(v: VideoPart) -> dict[str, Any]:
     """S10: a public YouTube video read by Gemini (doc « Video understanding », read on
     02/12/2026: `fileData.fileUri`, `videoMetadata` with `startOffset` / `endOffset` as "60s"
     and `fps` in (0, 24]; preview, public videos only)."""
+    if v.mime_type:  # S10b: a file of the Files API
+        part: dict[str, Any] = {"fileData": {"mimeType": v.mime_type, "fileUri": v.url}}
+    else:
+        part = {"fileData": {"fileUri": v.url}}
+    if not v.clip:  # an audio file: no offsets nor frames
+        return part
     meta: dict[str, Any] = {}
     if v.start_s:
         meta["startOffset"] = f"{int(v.start_s)}s"
@@ -65,7 +87,6 @@ def video_part(v: VideoPart) -> dict[str, Any]:
         meta["endOffset"] = f"{int(v.end_s)}s"
     if v.fps:
         meta["fps"] = v.fps
-    part: dict[str, Any] = {"fileData": {"fileUri": v.url}}
     if meta:
         part["videoMetadata"] = meta
     return part
@@ -166,3 +187,49 @@ class GeminiLLM:
         yield LLMResponse(
             "".join(parts), model, usage_of(meta), ttft, time.monotonic() - start, reason
         )
+
+    # --- S10b: the Files API (doc « Files API », read on 02/12/2026: resumable upload to
+    # /upload/v1beta/files, `X-Goog-Upload-*` headers, the upload URL in `x-goog-upload-url`;
+    # state PROCESSING -> ACTIVE or FAILED, GET /v1beta/{name}; DELETE /v1beta/{name}; files
+    # kept 48 h at most, 2 GB per file, 20 GB per project) -------------------------------------
+
+    async def upload_file(self, path: Path, mime_type: str, display_name: str) -> UploadedFile:
+        size = await asyncio.to_thread(os.path.getsize, path)
+        start = {
+            **self._headers,
+            "X-Goog-Upload-Protocol": "resumable",
+            "X-Goog-Upload-Command": "start",
+            "X-Goog-Upload-Header-Content-Length": str(size),
+            "X-Goog-Upload-Header-Content-Type": mime_type,
+        }
+        body = {"file": {"display_name": display_name[:500] or "video"}}
+        try:
+            res = await self.client.post(
+                f"{self.base_url}/upload/v1beta/files", json=body, headers=start
+            )
+            await _raise_for(res, self.name)
+            target = res.headers.get("x-goog-upload-url", "")
+            if not target:
+                raise ProviderConfigError("gemini: no x-goog-upload-url in the answer")
+            send = {
+                "Content-Length": str(size),
+                "X-Goog-Upload-Offset": "0",
+                "X-Goog-Upload-Command": "upload, finalize",
+            }
+            res = await self.client.post(target, content=_chunks(path), headers=send)
+            await _raise_for(res, self.name)
+        except httpx.HTTPError as exc:
+            raise _translate(exc, self.name) from exc
+        return _file(res.json().get("file") or {})
+
+    async def file_state(self, name: str) -> UploadedFile:
+        url = f"{self.base_url}/v1beta/{name}"
+        return _file(await get_json(self.client, self.name, url, self._headers))
+
+    async def delete_file(self, name: str) -> None:
+        try:
+            res = await self.client.delete(f"{self.base_url}/v1beta/{name}", headers=self._headers)
+            if res.status_code != 404:  # already gone: fine
+                await _raise_for(res, self.name)
+        except httpx.HTTPError as exc:
+            raise _translate(exc, self.name) from exc

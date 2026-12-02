@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
-from app.providers.llm import LLMRequest, LLMResponse, StreamItem, rough_tokens
+from app.providers.llm import LLMRequest, LLMResponse, StreamItem, UploadedFile, rough_tokens
 from app.providers.registry import Usage
 
 CHUNK = 400  # characters per streamed chunk
@@ -232,9 +232,27 @@ def _pad(step: dict) -> dict:
     return step
 
 
+# S10b: the simulated Files API: files stored, then deleted (the tests check both)
+FILES: dict[str, UploadedFile] = {}
+DELETED: list[str] = []
+
+
 @dataclass
 class SimulatedLLM(_Paced):
     name: str = "simule"
+
+    async def upload_file(self, path: Path, mime_type: str, display_name: str) -> UploadedFile:
+        digest = hashlib.sha256(str(path).encode()).hexdigest()[:12]
+        name = f"files/simule-{digest}-{len(FILES)}"
+        FILES[name] = UploadedFile(name, f"https://simule.test/{name}", mime_type, "ACTIVE")
+        return UploadedFile(name, FILES[name].uri, mime_type, "PROCESSING")
+
+    async def file_state(self, name: str) -> UploadedFile:
+        return FILES[name]
+
+    async def delete_file(self, name: str) -> None:
+        FILES.pop(name, None)
+        DELETED.append(name)
 
     @staticmethod
     def scenario_text(first: str, cahier: bool = False) -> str:

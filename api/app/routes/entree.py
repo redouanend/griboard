@@ -2,6 +2,8 @@
 S10: also Word, slides and text files, a pasted text (`texte`: the fallback of a web page or
 a video), and POST /entree/lien (a web page or a YouTube video, told apart by the link);
 POST /entree/video: what a video will count before it is launched (title, duration, minutes).
+S10b: POST /entree/lien takes any link (a document, a video or audio file too: `app/entree/
+links.py`); POST /entree/lien/info (same as /entree/video): what the link aims at and counts.
 
 Multipart form: `fichier` (JPG, PNG, WebP, HEIC, PDF, DOCX, PPTX, TXT, MD) or `texte`, `pages`
 (optional, "1-3,5": the pages of a long PDF, the slides of a long deck), `attendre` (default
@@ -18,18 +20,17 @@ pages), 415 (format), 422 (unreadable). The file stays in memory for the time of
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
-from pathlib import Path
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from app.config import Settings, get_settings
-from app.entree import store, video, web
+from app.entree import links, store, video, web
 from app.entree.files import InputError, load
 from app.entree.office import TEXT_MAX, plain
 from app.entree.reading import Reader, ReadingError, ReadResult
-from app.providers.llm import get_llm
+from app.providers.llm import LLMProvider, get_llm
 from app.providers.registry import ModelSpec, get_registry
 
 router = APIRouter(prefix="/entree", tags=["entree"])
@@ -161,6 +162,7 @@ async def read_file(
         except InputError as err:
             raise _refused(err) from err
     up = store.add(store.Upload(doc, store.fingerprint(data)))
+    up.minutes = settings.lien_texte_forfait_min  # S10b: a text counts its flat time (0)
     del data
     return await _start(up, settings, attendre)
 
@@ -168,29 +170,22 @@ async def read_file(
 # --- S10: links (web pages, YouTube) --------------------------------------------------------------
 
 
-def _rules(settings: Settings) -> video.Rules:
-    return video.Rules(
-        max_s=settings.video_duree_max_min * 60,
-        fps=settings.video_fps,
-        resolution=settings.video_resolution,
-        minutes_per_slice=settings.video_minutes_par_tranche,
-        slice_min=settings.video_tranche_min,
-    )
-
-
-def _cache(settings: Settings) -> video.VideoCache:
-    return video.VideoCache(Path(settings.video_cache_dir))
-
-
 class Link(BaseModel):
     lien: str = Field(min_length=4, max_length=2000)
     debut: str = Field(default="", max_length=10)  # a video extract: "12:30"
     fin: str = Field(default="", max_length=10)
+    pages: str = Field(default="", max_length=60)  # S10b: a long document given by its link
     attendre: bool = True
 
 
+def _video_llm(settings: Settings) -> tuple[ModelSpec, LLMProvider]:
+    spec = get_registry(settings).get(settings.role_video)
+    override = settings.llm_provider.strip().lower()
+    return spec, get_llm(provider=spec.provider if override == "registre" else override)
+
+
 async def _video_info(vid: str, body: Link, settings: Settings) -> tuple[video.Info, video.Extract]:
-    rules = _rules(settings)
+    rules = links.rules_of(settings)
     title, duration = await video.metadata(vid, settings.youtube_api_key)
     info = video.Info(vid, video.watch_url(vid), title, duration)
     try:
@@ -200,41 +195,58 @@ async def _video_info(vid: str, body: Link, settings: Settings) -> tuple[video.I
             raise
         info.needs_extract = True
         return info, video.Extract(0, rules.max_s)
-    info.cached = _cache(settings).get(vid, extract) is not None
-    length = extract.length(duration) or rules.max_s
-    info.counted_minutes = 0 if info.cached else rules.counted_minutes(length)
+    info.cached = links.cache_of(settings).get(vid, extract) is not None
+    info.counted_minutes = rules.counted_minutes(info.cached)
     return info, extract
 
 
 @router.post("/video")
-async def video_info(body: Link) -> dict:
-    """S10: before launching a video: its title, duration and the minutes it will count
-    (`needs_extract`: longer than the maximum, an extract is needed)."""
+@router.post("/lien/info")
+async def link_info(body: Link) -> dict:
+    """Before launching a link (S10: a YouTube video; S10b: any link): what it aims at
+    (`kind`: "youtube", "video", "audio", "document", "page"), its title, duration and the
+    minutes it will count (`needs_extract`: a video longer than the maximum)."""
+    settings = get_settings()
     vid = video.video_id(body.lien)
-    if vid is None:
-        raise HTTPException(
-            422, {"code": "lien", "message": "Ce lien n'est pas une vidéo YouTube."}
-        )
     try:
-        info, _ = await _video_info(vid, body, get_settings())
+        if vid is not None:
+            info, _ = await _video_info(vid, body, settings)
+            return info.public()
+        opened = await links.open_target(body.lien, settings)
+        target = opened.target
+        if target.kind == "media":
+            return links.media_info(target, settings).public()
+        if target.kind == "page":  # a video site with no text: said at once
+            web.page_document(target.url, target.ctype, opened.text)
     except InputError as err:
         raise _refused(err) from err
+    kind = links.kind_of(target)
+    minutes = settings.lien_texte_forfait_min
+    info = video.Info("", target.url, target.name, kind=kind, counted_minutes=minutes)
     return info.public()
 
 
 @router.post("/lien")
 async def read_link(body: Link) -> dict:
     """S10: a web page (fetched now: an error is shown in the form) or a YouTube video (summed
-    up by Gemini, then read; in the background when `attendre` is false)."""
+    up by Gemini, then read; in the background when `attendre` is false). S10b: any link: a
+    document (downloaded now) or a video / audio file (downloaded and read in the background)."""
     settings = get_settings()
     vid = video.video_id(body.lien)
     if vid is None:
         try:
-            doc = await web.read_page(body.lien)
+            opened = await links.open_target(body.lien, settings)
+            doc = None
+            if opened.target.kind != "media":
+                doc = await links.document_of(opened, settings, body.pages)
         except InputError as err:
             raise _refused(err) from err
-        up = store.add(store.Upload(doc, store.fingerprint(body.lien)))
-        return await _start(up, settings, body.attendre)
+        if doc is not None:
+            up = store.add(store.Upload(doc, store.fingerprint(opened.data or body.lien)))
+            up.minutes = settings.lien_texte_forfait_min
+            del opened
+            return await _start(up, settings, body.attendre)
+        return await _read_media(opened.target, body, settings)
     try:
         info, extract = await _video_info(vid, body, settings)
     except InputError as err:
@@ -246,9 +258,7 @@ async def read_link(body: Link) -> dict:
         )
         raise HTTPException(413, {"code": "duree_max", "message": message})
     up = store.add(store.Upload(None, store.fingerprint(vid)))
-    spec = get_registry(settings).get(settings.role_video)
-    override = settings.llm_provider.strip().lower()
-    llm = get_llm(provider=spec.provider if override == "registre" else override)
+    spec, llm = _video_llm(settings)
 
     async def prepare() -> None:
         got = await video.read_video(
@@ -258,8 +268,30 @@ async def read_link(body: Link) -> dict:
             duration=info.duration_s,
             spec=spec,
             llm=llm,
-            cache=_cache(settings),
-            rules=_rules(settings),
+            cache=links.cache_of(settings),
+            rules=links.rules_of(settings),
+            lesson=f"lecture-{up.id}",
+        )
+        up.doc = got.doc
+        up.minutes = got.counted_minutes
+        up.pending_records = got.records
+
+    return await _start(up, settings, body.attendre, prepare)
+
+
+async def _read_media(target: web.Target, body: Link, settings: Settings) -> dict:
+    """S10b: a video or audio file: downloaded, sent to Gemini, deleted, in the background."""
+    up = store.add(store.Upload(None, store.fingerprint(target.url)))
+    spec, llm = _video_llm(settings)
+
+    async def prepare() -> None:
+        got = await links.read_media_link(
+            target,
+            settings,
+            spec=spec,
+            llm=llm,
+            start=body.debut,
+            end=body.fin,
             lesson=f"lecture-{up.id}",
         )
         up.doc = got.doc
