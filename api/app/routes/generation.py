@@ -45,7 +45,7 @@ from pydantic import BaseModel, Field
 
 from app.config import Settings, get_settings
 from app.entree import store as entree_store
-from app.entree.reading import lesson_statement
+from app.entree.reading import SOURCE_MAX, lesson_statement
 from app.generation.duo import DuoGenerator
 from app.generation.fil import (
     FilError,
@@ -412,8 +412,18 @@ async def _from_reading(
         result = await up.wait()
     except Exception:  # noqa: BLE001 - the reading failed: said to the student
         return {"type": "end", "status": "echec", "reason": "lecture", "message": READ_FAILED}
-    exercises = result.reading.exercises
-    if index is None and len(exercises) > 1:
+    reading = result.reading
+    exercises = reading.exercises
+    if session.request.mode == "notion":
+        # S09b: a course document is not cut into exercises: its whole text is the source
+        source = reading.text or "\n\n".join(ex.statement for ex in exercises)
+        session.request = replace(
+            session.request,
+            statement=f"Explique la notion du document : {exercises[0].title}",
+            source=source[:SOURCE_MAX],
+        )
+        index = 0
+    elif index is None and len(exercises) > 1:
         return {
             "type": "choix",
             "lecture": up.id,
@@ -422,8 +432,14 @@ async def _from_reading(
                 for i, ex in enumerate(exercises)
             ],
         }
-    index = min(index or 0, len(exercises) - 1)
-    session.request = replace(session.request, statement=lesson_statement(exercises[index]))
+    else:
+        index = min(index or 0, len(exercises) - 1)
+        ex = exercises[index]
+        session.request = replace(
+            session.request,
+            statement=lesson_statement(ex, reading.context),
+            correction=ex.correction,
+        )
     if not up.billed:
         up.billed = True
         for record in result.records:

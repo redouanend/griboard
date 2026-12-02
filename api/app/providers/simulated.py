@@ -37,24 +37,40 @@ SIMULATED_EXERCISE = (
 
 
 def reading_reply(message: str) -> str:
-    """S09, a simulated reading: the extracted text cut at each « Exercice N » (one exercise
-    without text: a fixed statement, the images cannot be read here)."""
+    """S09b, a simulated reading: the pages to copy from their image get a fixed statement (the
+    images cannot be read here), and the text is cut at each « Exercice N » with markers (the
+    first words of each exercise), as the reading prompt asks."""
     m = re.search(r"<document>\n(.*)\n</document>", message, re.S)
     raw = m.group(1) if m else ""
-    text = re.sub(r"^\[page \d+\]\n?", "", raw, flags=re.M).strip()
+    pages: list[dict] = []
+    texts: list[str] = []
+    page = r"^\[page (\d+ : [^\]]*)\]\n?(.*?)(?=^\[page \d+ :|\Z)"
+    for head, body in re.findall(page, raw, re.S | re.M):
+        number = int(head.split(" ", 1)[0])
+        if "image à recopier" in head:
+            pages.append({"page": number, "text": SIMULATED_EXERCISE})
+            texts.append(SIMULATED_EXERCISE)
+        else:
+            texts.append(body.strip())
+    text = "\n\n".join(t for t in texts if t)
     parts = [p.strip() for p in re.split(r"(?=^Exercice \d+)", text, flags=re.M) if p.strip()]
     if not parts:
         parts = [SIMULATED_EXERCISE]
+        pages = pages or [{"page": 1, "text": SIMULATED_EXERCISE}]
     exercises = [
         {
             "title": (p.splitlines()[0][:40] if len(parts) > 1 else "Exercice lu"),
-            "statement": p[:4000],
+            "start": " ".join(p.split()[:8]),
+            "end": "",
             "data": [],
             "figures": [],
+            "correction": None,
         }
         for p in parts
     ]
-    return json.dumps({"exercises": exercises, "doubt": {"flag": False, "reason": ""}})
+    return json.dumps(
+        {"pages": pages, "exercises": exercises, "doubt": {"flag": False, "reason": ""}}
+    )
 
 
 def estimate_usage(request: LLMRequest, text: str, cached: bool) -> Usage:

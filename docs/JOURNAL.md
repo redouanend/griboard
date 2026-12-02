@@ -314,3 +314,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `comparer --fichier`, commandes de mesure « Après S09 » ; `docs/recette/entrees-locales/` ignoré par git.
 - Tests : 834 pytest, 335 Vitest, Playwright `entree-photo` 4/4 et `lecon-nouvelle` 14/14.
 - Écarts : la carte de choix s'affiche au tableau (après « Bonjour ») plutôt qu'avant, pour que la lecture se fasse pendant l'accueil ; le titre lu n'est dans la pilule que jusqu'à l'en-tête du modèle.
+
+## S09b — Lecture plus fiable et moins chère (02/12/2026)
+- LaTeX : `\triangleq`, `\longleftrightarrow`, `\intercal` acceptés ; conversions (`\coloneqq`, `\argmin`, `\R`, `\bm`, `$$…$$`) dans `app/entree/latex.py` ; paquet MathJax `boldsymbol` ajouté (`\boldsymbol` était accepté mais pas affiché) ; une reprise Haiku avec l'erreur avant Sonnet.
+- Lecture : le texte extrait d'un PDF entre tel quel ; le modèle recopie les pages en image, découpe par repères, met la correction à part (donnée au tuteur, jamais à l'élève), décrit les figures ; contrôle de couverture ≥ 95 % (reprise, puis texte brut) ; l'escalade reçoit le même message.
+- « Une notion » depuis un document : tout le texte devient la source de la leçon, sans carte de choix.
+- `comparer --fichier` : reprise, escalade, secours, couverture ; mesure « Après S09b » (≈ 0,05 $).
+- Tests : 860 pytest, 339 Vitest, Playwright `entree-photo` 4/4.
+- Écarts : le texte avant le 1er exercice n'est gardé dans l'énoncé (et compté dans la couverture) que s'il fait au plus 1 500 caractères ; libellé « Pages du cours » en mode « Une notion ».

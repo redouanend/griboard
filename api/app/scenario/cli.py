@@ -247,7 +247,16 @@ async def _compare_reading(args: argparse.Namespace, settings) -> int:
                     doc.images,
                     tokens_in,
                     result.cost_usd,
-                    result.reason if result.escalated else "",
+                    " ".join(
+                        x
+                        for x in (
+                            "reprise" if result.retried else "",
+                            f"escalade:{result.reason}" if result.escalated else "",
+                            "secours" if result.reading.fallback else "",
+                            f"couverture {result.reading.coverage:.0%}",
+                        )
+                        if x
+                    ),
                 )
             )
             (out_dir / f"{path.stem}-{model}.json").write_text(
@@ -262,6 +271,7 @@ async def _compare_reading(args: argparse.Namespace, settings) -> int:
                         "reading": result.reading.model_dump(),
                         "escalated": result.escalated,
                         "reason": result.reason,
+                        "retried": result.retried,
                         "calls": [asdict(r) for r in result.records],
                         "tokens_out": tokens_out,
                     },
@@ -270,7 +280,7 @@ async def _compare_reading(args: argparse.Namespace, settings) -> int:
                 ),
                 encoding="utf-8",
             )
-    print("| Fichier | Modèle | Trouvé | Pages | Images | Jetons entrée | Coût ($) | Escalade |")
+    print("| Fichier | Modèle | Trouvé | Pages | Images | Jetons entrée | Coût ($) | Lecture |")
     print("|---|---|---|---|---|---|---|---|")
     for r in rows:
         print(

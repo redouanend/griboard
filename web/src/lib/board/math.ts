@@ -1,4 +1,4 @@
-// MathJax 4 (npm package, no network), SVG output, packages base + ams, rounded sans-serif
+// MathJax 4 (npm package, no network), SVG output, packages base + ams + boldsymbol, rounded sans-serif
 // math font MathJax-Fira (decision of block C). The same setup as the calibration script
 // (scripts/measure-math.mjs). Formulas come from the validated scenario (LaTeX white list
 // checked by the API); the SVG is produced by MathJax, not by the model.
@@ -17,6 +17,7 @@ import { liteAdaptor } from "@mathjax/src/js/adaptors/liteAdaptor.js";
 import { RegisterHTMLHandler } from "@mathjax/src/js/handlers/html.js";
 import "@mathjax/src/js/input/tex/base/BaseConfiguration.js";
 import "@mathjax/src/js/input/tex/ams/AmsConfiguration.js";
+import "@mathjax/src/js/input/tex/boldsymbol/BoldsymbolConfiguration.js";
 import { MathJaxFiraFont } from "@mathjax/mathjax-fira-font/js/svg.js";
 // Every glyph range the white list can reach is bundled (no Cyrillic, no phonetics), so that a
 // conversion never waits for a file: MathJax 4 loads them on demand otherwise.
@@ -114,7 +115,7 @@ function setup(hand: string): Doc {
     preloadFont(output.font);
     if (hand) putHandGlyphs(output.font, hand);
     doc = mathjax.document("", {
-      InputJax: new TeX({ packages: ["base", "ams"] }),
+      InputJax: new TeX({ packages: ["base", "ams", "boldsymbol"] }),
       OutputJax: output,
     });
     docs.set(hand, doc);
