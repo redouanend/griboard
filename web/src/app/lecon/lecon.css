@@ -1028,3 +1028,241 @@
 .live-intro { max-width: 640px; margin: 10vh auto; padding: 0 16px; text-align: center; }
 .live-intro .live-fiche { background: #fff8c9; color: #222; padding: 16px 20px; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.15); transform: rotate(-0.6deg); text-align: left; white-space: pre-wrap; max-height: 40vh; overflow: auto; }
 .live-intro .live-said { min-height: 3em; margin-top: 16px; font-size: 1.1em; }
+
+/* S11h: a notebook fills the whole window, edge to edge; the controls float over the paper in
+   discreet pills (cream, translucent, a light shadow). The lessons in pages keep their bars
+   and their 16:9 frame: there the pill groups are transparent to the layout. */
+.chrome-pill {
+  display: contents;
+}
+.gribou {
+  display: none;
+}
+.lesson[data-layout="plein"] {
+  --float: rgba(251, 248, 241, 0.88);
+  --float-line: rgba(31, 42, 43, 0.1);
+  --side-room: 370px; /* width kept free at the bottom corners (Gribou, the playback pill) */
+  display: block;
+  background: #fbf8f1;
+}
+.lesson[data-layout="plein"][data-theme="dark"] {
+  --float: rgba(30, 35, 42, 0.86);
+  --float-line: rgba(230, 236, 238, 0.14);
+  background: #1e232a;
+}
+.lesson[data-layout="plein"] .lesson-stage {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
+}
+.lesson[data-layout="plein"] .lesson-frame {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  box-shadow: none;
+}
+.lesson[data-layout="plein"] .lesson-frame > svg.board {
+  width: 100%;
+  height: 100% !important;
+}
+.lesson[data-layout="plein"] .lesson-top,
+.lesson[data-layout="plein"] .lesson-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  min-height: 0;
+  padding: 10px 12px;
+  background: none;
+  border: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+.lesson[data-layout="plein"] .lesson-top {
+  top: 0;
+  align-items: flex-start;
+  padding-top: calc(10px + env(safe-area-inset-top));
+}
+.lesson[data-layout="plein"] .lesson-controls {
+  bottom: 0;
+  justify-content: center;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+}
+.lesson[data-layout="plein"] .chrome-pill,
+.lesson[data-layout="plein"] .gribou {
+  pointer-events: auto;
+  transition: opacity 0.4s ease;
+}
+.lesson[data-layout="plein"] .chrome-pill {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--float);
+  border: 1px solid var(--float-line);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(6px);
+}
+.lesson[data-layout="plein"] .chrome-pill[hidden] {
+  display: none;
+}
+.lesson[data-layout="plein"] .top-left {
+  max-width: 48vw;
+  padding-right: 12px;
+}
+.lesson[data-layout="plein"] .top-left .lesson-step {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.lesson[data-layout="plein"] .top-right {
+  flex-shrink: 0;
+}
+.lesson[data-layout="plein"] .top-right .finish {
+  margin-left: 4px;
+  border: 1px solid var(--float-line);
+  border-radius: 999px;
+  padding: 0 12px;
+}
+.lesson[data-layout="plein"] .bottom-right {
+  position: absolute;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+}
+.lesson[data-layout="plein"] .bottom-right .progress {
+  width: 140px;
+  flex: 0 0 auto;
+}
+.lesson[data-layout="plein"] .gribou {
+  display: block;
+  position: absolute;
+  left: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 6;
+  width: 64px;
+  height: 64px;
+  padding: 4px;
+  border-radius: 50%;
+  border: 1px solid var(--float-line);
+  background: var(--float);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+}
+.lesson[data-layout="plein"] .gribou img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.lesson[data-layout="plein"] .gribou[data-speaking="1"] img {
+  animation: gribou-talk 1.2s ease-in-out infinite;
+}
+@keyframes gribou-talk {
+  50% {
+    transform: translateY(-2px) rotate(-3deg);
+  }
+}
+.lesson[data-layout="plein"] .gribou[data-folded="1"] {
+  width: 30px;
+  height: 30px;
+  padding: 2px;
+  opacity: 0.7;
+}
+/* the answer and question bar floats at the bottom, between Gribou and the playback pill */
+.lesson[data-layout="plein"] .answer-bar {
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  width: min(760px, calc(100% - 2 * var(--side-room)));
+  z-index: 6;
+  background: var(--float);
+  border-color: var(--float-line);
+  backdrop-filter: blur(6px);
+}
+.lesson[data-layout="plein"] .subtitle {
+  bottom: calc(66px + env(safe-area-inset-bottom));
+}
+.lesson[data-layout="plein"] .lesson-stage[data-bar="1"] .subtitle {
+  bottom: calc(var(--bar-h) + 22px + env(safe-area-inset-bottom));
+}
+.lesson[data-layout="plein"] .follow-btn {
+  bottom: calc(118px + env(safe-area-inset-bottom));
+}
+.lesson[data-layout="plein"] .bubble {
+  display: none; /* « J'ai une question » sits in the bottom pill */
+}
+.lesson[data-layout="plein"] .visualizing {
+  top: auto;
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(118px + env(safe-area-inset-bottom));
+}
+/* quieter after a few seconds without a gesture, never gone */
+.lesson[data-layout="plein"][data-chrome="quiet"] .chrome-pill,
+.lesson[data-layout="plein"][data-chrome="quiet"] .gribou {
+  opacity: 0.4;
+}
+.lesson[data-layout="plein"][data-chrome="quiet"] .chrome-pill:hover,
+.lesson[data-layout="plein"][data-chrome="quiet"] .chrome-pill:focus-within {
+  opacity: 1;
+}
+.settings-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+/* phone in landscape: smaller pills, the secondary commands go into the settings */
+.lesson[data-layout="plein"][data-compact="1"] {
+  --side-room: 150px;
+}
+.lesson[data-layout="plein"][data-compact="1"] .lesson-top,
+.lesson[data-layout="plein"][data-compact="1"] .lesson-controls {
+  padding: 6px 8px;
+  padding-top: calc(6px + env(safe-area-inset-top));
+}
+.lesson[data-layout="plein"][data-compact="1"] .lesson-controls {
+  padding-top: 6px;
+  padding-bottom: calc(6px + env(safe-area-inset-bottom));
+}
+.lesson[data-layout="plein"][data-compact="1"] .chrome-pill {
+  padding: 1px 3px;
+}
+.lesson[data-layout="plein"][data-compact="1"] .secondary,
+.lesson[data-layout="plein"][data-compact="1"] .bottom-right .progress,
+.lesson[data-layout="plein"][data-compact="1"] [data-action="skip"] {
+  display: none;
+}
+.lesson[data-layout="plein"][data-compact="1"] .lesson-title {
+  display: block;
+  font-size: 13px;
+  max-width: 28vw;
+}
+.lesson[data-layout="plein"][data-compact="1"] .lesson-step {
+  display: none;
+}
+.lesson[data-layout="plein"][data-compact="1"] .bottom-right {
+  right: 8px;
+  bottom: calc(6px + env(safe-area-inset-bottom));
+}
+.lesson[data-layout="plein"][data-compact="1"] .gribou {
+  left: 8px;
+  bottom: calc(6px + env(safe-area-inset-bottom));
+  width: 40px;
+  height: 40px;
+}
+.lesson[data-layout="plein"][data-compact="1"] .gribou[data-folded="1"] {
+  width: 24px;
+  height: 24px;
+}
+.lesson[data-layout="plein"][data-compact="1"] .answer-bar {
+  bottom: calc(6px + env(safe-area-inset-bottom));
+}
+.lesson[data-layout="plein"][data-compact="1"] .subtitle {
+  bottom: calc(46px + env(safe-area-inset-bottom));
+}
+.lesson[data-layout="plein"][data-compact="1"] .follow-btn,
+.lesson[data-layout="plein"][data-compact="1"] .visualizing {
+  bottom: calc(96px + env(safe-area-inset-bottom));
+}

@@ -180,6 +180,15 @@ test("S08l: a preparation that fails while the lesson waits shows the card", asy
 const segments = (page: Page) =>
   page.evaluate(() => (window as unknown as { __player: { segments: () => { step: string; kind: string; dur: number }[] } }).__player.segments());
 
+test("S11h: an error of the API at the start is said, never a wait without end", async ({ page }) => {
+  const raw = await reservoir(page);
+  await fakeFil(page, { raw, startStatus: 500 });
+  await page.goto("/lecon/nouvelle?enonce=x");
+  const error = page.getByTestId("live-error");
+  await expect(error).toContainText("Le tuteur n'a pas pu démarrer la leçon. Réessaie.", { timeout: 60_000 });
+  await expect(error.locator('[data-action="retry-start"]')).toBeVisible();
+});
+
 test("voice: each beat said lasts its audio and a short pause", async ({ page }) => {
   const raw = await reservoir(page);
   await fakeFil(page, { raw, voice: 1 });
@@ -194,7 +203,7 @@ test("voice: each beat said lasts its audio and a short pause", async ({ page })
     return durs.length === raw.steps[0].beats.length && durs.every((d) => d >= 1.299) && durs[durs.length - 1] >= 2.499;
   }).toBe(true);
   // the next step is asked with the setting, and said before it plays
-  await expect.poll(async () => (await calls(page)).find((c) => c.kind === "suite")).toMatchObject({ voix_active: true });
+  await expect.poll(async () => (await calls(page)).find((c) => c.kind === "suite"), { timeout: 30_000 }).toMatchObject({ voix_active: true });
   await expect.poll(() => page.evaluate(() => (window as unknown as { __voix?: string[] }).__voix ?? []), { timeout: 30_000 }).toContain("s2");
   await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 60_000 });
 });

@@ -20,6 +20,15 @@ describe("S11g2: the lesson starts on the board", () => {
     expect(early.header.plan.map((p) => p.id)).toEqual([ACCUEIL]);
   });
 
+  it("S11h: the greeting has two beats: « Bonjour … ! », then the tutor's sentence", () => {
+    const sc = openingScenario(FIL_START, { hello: "Bonjour Ana !", wait: "Installe-toi, je prépare le tableau…", start: [] }, { mode: "exercise" })!;
+    expect(sc.steps[0].beats.map((b) => b.say)).toEqual(["Bonjour Ana !", "Installe-toi, je prépare le tableau…"]);
+    const fil: FilState = { ...FIL_START, header, steps: [s1] };
+    const full = openingScenario(fil, { hello: "Bonjour !", wait: "Une seconde.", start: [] }, { mode: "exercise" })!;
+    expect(full.steps[0].beats).toHaveLength(2);
+    expect(openingScenario(FIL_START, { hello: "Bonjour !", wait: "", start: [] }, { mode: "exercise" })!.steps[0].beats).toHaveLength(1);
+  });
+
   it("then the title and « Au programme » written by the player, before step 1", () => {
     const fil: FilState = { ...FIL_START, header, steps: [s1, s2] };
     const start = ["Aujourd'hui, on voit le réservoir.", "Au programme. D'abord, le problème. Enfin, le calcul."];

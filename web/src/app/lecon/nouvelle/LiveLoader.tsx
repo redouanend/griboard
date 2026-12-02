@@ -150,7 +150,7 @@ export function LiveLoader() {
           if (!res.ok) throw new Error(`erreur ${res.status}`);
           const st = (await res.json()) as Record<string, unknown>;
           onSession(st);
-          setOpening({ hello: String(st.hello ?? "") || "Bonjour !", start: Array.isArray(st.start) ? (st.start as string[]) : [] });
+          setOpening({ hello: String(st.hello ?? "") || "Bonjour !", wait: String(st.wait ?? ""), start: Array.isArray(st.start) ? (st.start as string[]) : [] });
           const kept = loadKept(window.localStorage, resumed);
           events.current = kept.events as FilEvent[];
           const steps = (st.steps ?? []) as { id: string }[];
@@ -176,7 +176,8 @@ export function LiveLoader() {
             onSession(ev as Record<string, unknown>);
             keepInUrl(id);
             const hello = String((ev as { hello?: unknown }).hello ?? "") || "Bonjour !";
-            setOpening((o) => ({ ...o, hello }));
+            const wait = String((ev as { wait?: unknown }).wait ?? ""); // S11h
+            setOpening((o) => ({ ...o, hello, wait }));
           }
           if (type === "header") {
             const start = (ev as { start?: unknown }).start;
@@ -198,14 +199,6 @@ export function LiveLoader() {
   }, []);
   useEffect(() => keep(), [fil.hidden, keep]);
 
-  const pendingQuestion = useRef(""); // S11h: asked during the opening, sent when step 1 starts
-  /** A mini-step for the question `text` after the step `at`. */
-  const ask = (at: string, text: string) => {
-    void call(at, true, { question: text }); // the API adds the question to the events
-    events.current = [...events.current, { step: at, kind: "question", text }];
-    keep();
-  };
-
   /** The step after `after` (`mode`: the student changed it), or a mini-step for `question`. */
   const call = useCallback(async (after: string, hold: boolean, extra: { mode?: FilMode; question?: string } = {}) => {
     const id = now.current.id;
@@ -225,6 +218,14 @@ export function LiveLoader() {
       dispatch({ type: "failed", reason: (e as Error).message, hold });
     }
   }, []);
+
+  const pendingQuestion = useRef(""); // S11h: asked during the opening, sent when step 1 starts
+  /** A mini-step for the question `text` after the step `at`. */
+  const ask = (at: string, text: string) => {
+    void call(at, true, { question: text }); // the API adds the question to the events
+    events.current = [...events.current, { step: at, kind: "question", text }];
+    keep();
+  };
 
   // S11c: the voice of each step received (again when the step was written again)
   const mode = req?.mode ?? "exercise";
@@ -300,7 +301,9 @@ export function LiveLoader() {
     if (audio.current && typeof body?.url === "string") await playPhrase(audio.current, body.url);
   };
 
-  const fail = fil.started && fil.status === "echec" && !prepared;
+  // S11h: nothing of the lesson written (no header): the failure is said, even if the greeting
+  // (S11g2) is already on the board
+  const fail = fil.started && fil.status === "echec" && (!prepared || !fil.header);
   if (!req) return <LiveForm />;
   if (error || fail) {
     return (

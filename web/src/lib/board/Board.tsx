@@ -470,6 +470,7 @@ function MarkShape({ m, pieces, theme, opacity, tight }: { m: MarkState; pieces:
 
 /** An aside block (S08i): a pale card like a sticky note, behind its text, in the right-hand
  * column; it shows up quickly, before the text is written on it. */
+const PAPER_SIDE = 4000; // S11h: paper on each side of the notebook (virtual px)
 const ASIDE_CARD = { light: "#FFF5D6", dark: "#3A3524" };
 
 function AsideCard({ id, card, p, c }: { id: string; card: Box; p: number; c: Ctx }) {
@@ -1170,7 +1171,8 @@ export function Board(props: BoardProps) {
         setHovered((h) => (h === id ? null : id));
       } : undefined}>
       <g ref={rootRef}>
-        <rect x={0} y={0} width={1600} height={paperH} fill={bg} />
+        {/* S11h: in full screen the paper goes on at the sides (a wide screen, zoomed out) */}
+        <rect x={cam ? -PAPER_SIDE : 0} y={0} width={cam ? 1600 + 2 * PAPER_SIDE : 1600} height={paperH} fill={bg} />
         {dev && !cahier && <DevZones layout={layout} board={state.board} />}
         {cahier && pending && [...pending].filter((f) => drawnIds.has(f)).map((f) => {
           const box = (layout.els[f] as FigureLayout | undefined)?.box;
