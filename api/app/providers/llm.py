@@ -10,6 +10,7 @@ token counts, delays). `text_of()` keeps the text chunks only.
 import time
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Literal, Protocol
 
 from app.config import Settings, get_settings
@@ -47,6 +48,19 @@ class VideoPart:
     start_s: int = 0
     end_s: int | None = None  # None: to the end
     fps: float = 0.0  # frames per second read (0: the provider's default, 1)
+    # S10b: a file sent through the provider's file API (its `uri`): its media type
+    mime_type: str = ""
+    clip: bool = True  # S10b: false for an audio file: no offsets nor frame rate sent
+
+
+@dataclass(frozen=True)
+class UploadedFile:
+    """S10b: a video or audio file stored by the provider (Gemini Files API) for one reading."""
+
+    name: str  # "files/abc123": to ask its state and delete it
+    uri: str  # given to the model in a VideoPart
+    mime_type: str
+    state: str = "PROCESSING"  # PROCESSING, ACTIVE or FAILED
 
 
 @dataclass(frozen=True)
@@ -188,6 +202,26 @@ class LimitedLLM:
 
     def stream(self, request: LLMRequest) -> AsyncIterator[StreamItem]:
         return self.limiter.stream(lambda: self.inner.stream(request), _measure)
+
+    # --- S10b: the provider's file API (a video or audio file), under the same limits ---------
+
+    def _files(self, what: str):
+        method = getattr(self.inner, what, None)
+        if method is None:
+            raise ProviderConfigError(f"{self.name} has no file API (S10b: Gemini only)")
+        return method
+
+    async def upload_file(self, path: Path, mime_type: str, display_name: str) -> UploadedFile:
+        upload = self._files("upload_file")
+        return await self.limiter.call(lambda: upload(path, mime_type, display_name))
+
+    async def file_state(self, name: str) -> UploadedFile:
+        state = self._files("file_state")
+        return await self.limiter.call(lambda: state(name))
+
+    async def delete_file(self, name: str) -> None:
+        delete = self._files("delete_file")
+        await self.limiter.call(lambda: delete(name))
 
 
 def _anthropic(settings: Settings) -> LLMProvider:

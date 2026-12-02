@@ -122,16 +122,24 @@ _Les 4 tuteurs : Léa (`speechify-lea`, voix `lea-agent`), Hugo (`speechify-bapt
 
 Les fichiers et les liens sont de ton choix ; mets les fichiers dans `docs/recette/entrees-locales/` (ignoré par git). Les lectures vont dans un dossier ignoré.
 - [ ] Un Word et des diapositives :
-  - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.05 --sortie ../docs/recette/entrees-locales/lectures-s10 --fichier ../docs/recette/entrees-locales/MON-TD.docx,../docs/recette/entrees-locales/MON-COURS.pptx`
-  - Attendu : le bon nombre d'exercices ; formules Word en `$…$` (une formule non convertie est marquée « [formule] ») ; dans les diapositives, les notes présentes, les petites images (logos) absentes ; couverture ≥ 95 %.
+  - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.05 --sortie ../docs/recette/entrees-locales/lectures-s10 --fichier ../docs/recette/entrees/physique-chute-libre-projectile.docx,../docs/recette/entrees/economie-elasticite-prix.pptx`
+  - (fichiers de test faits par Claude le 02/12/2026 : Word de physique avec 2 exercices + correction de l'exercice 1 ; PowerPoint d'économie avec 2 exercices + correction de l'exercice 1)
+  - Attendu : **2 exercices** dans chaque fichier, la correction de l'exercice 1 rangée en `correction` ; formules Word en `$…$` (une formule non convertie est marquée « [formule] ») ; dans les diapositives, les notes présentes, les petites images (logos) absentes ; couverture ≥ 95 %.
 - [ ] Une page web de cours (ex. une page Wikipédia ou un cours en ligne) :
   - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.03 --sortie ../docs/recette/entrees-locales/lectures-s10 --lien https://LA-PAGE`
   - Attendu : le texte principal sans menus ni pied de page ; les formules en LaTeX (regarder le JSON) ; aucune escalade.
 - [ ] Une vidéo YouTube publique de 10 à 20 min (un cours avec au moins un exercice) :
   - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.08 --sortie ../docs/recette/entrees-locales/lectures-s10 --lien https://www.youtube.com/watch?v=ID`
-  - Attendu : ligne `lecture:video` ≈ 0,02–0,04 $ (estimation : ≈ 36 jetons par seconde à 0,15 image/s en basse résolution) ; « N min comptées » = 1 min par tranche de 5 min ; le résumé (dans le JSON) a les minutes `[MM:SS]`, les formules et l'exercice. Relancer la même commande : « (cache) », coût vidéo 0.
+  - Attendu : ligne `lecture:video` ≈ 0,02–0,04 $ (estimation : ≈ 36 jetons par seconde à 0,15 image/s en basse résolution) ; « 5 min comptées » (forfait S10b, quelle que soit la durée) ; le résumé (dans le JSON) a les minutes `[MM:SS]`, les formules et l'exercice. Relancer la même commande : « (cache) », coût vidéo 0.
   - Si Gemini refuse le lien (erreur 400) : le noter ; c'est le secours « colle la transcription » qui prend le relais.
-- [ ] Dans le navigateur (`/lecon/nouvelle`) : bouton « Fichier » avec un .docx ; champ « Lien » avec la vidéo : « Cette vidéo comptera environ N min de ton temps » avant de lancer ; pendant la leçon, « 🎬 Ta vidéo » donne le titre et le lien.
+- [ ] **S10b** — un lien vers un **PDF** public (un TD en ligne) :
+  - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.03 --sortie ../docs/recette/entrees-locales/lectures-s10 --lien https://…/TD.pdf`
+  - Attendu : la note « document » ; les exercices du PDF comme pour un fichier envoyé ; 0 min comptée.
+- [ ] **S10b** — un lien vers un **.mp4 public** de 5 à 15 min (un cours filmé, pas une page qui contient la vidéo) :
+  - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.08 --sortie ../docs/recette/entrees-locales/lectures-s10 --lien https://…/cours.mp4`
+  - Attendu : la note « video MM:SS, 5 min comptées » ; ligne `lecture:video` de l'ordre de la vidéo YouTube ; relancer : « (cache) », 0 min. Vérifier dans Google AI Studio (Files) qu'il **ne reste aucun fichier** après la lecture.
+  - Si Gemini refuse l'envoi ou la forme `fileData` + `mimeType` : noter l'erreur (le message « Je n'ai pas pu regarder cette vidéo » s'affiche à l'élève).
+- [ ] Dans le navigateur (`/lecon/nouvelle`) : bouton « Fichier » avec un .docx ; champ « Lien » avec la vidéo : « Cette vidéo comptera 5 min de ton temps » avant de lancer ; avec le lien du PDF : « 📄 Document : … » et rien sur le temps ; pendant la leçon, « 🎬 Ta vidéo » donne le titre et le lien.
 
 ## Avant la mise en ligne — bloc L (S33–S35)
 

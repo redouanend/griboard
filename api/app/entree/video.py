@@ -6,19 +6,24 @@
   extract (start and end, in seconds). Prompt: docs/PROMPT_VIDEO.md.
 - The summary is kept per video and extract (`VideoCache`, files in VIDEO_CACHE_DIR): a video
   already read costs nothing. The cache is shared between students (the video is public).
-- Counted time (decision of 02/12/2026): ≈ VIDEO_MINUTES_PAR_TRANCHE minute of the student's
-  time per VIDEO_TRANCHE_MIN minutes of video read; nothing for a video in the cache. Quotas come
-  with block J: the minutes are only recorded with the cost of the lesson and shown.
+- Counted time (S10b, decision of 02/12/2026): a flat LIEN_VIDEO_FORFAIT_MIN minutes of the
+  student's time per video read, whatever its length; nothing for a video in the cache. Quotas
+  come with block J: the minutes are only recorded with the cost of the lesson and shown.
+- S10b: a video or audio file given by its link (`read_media`): downloaded by `web`, sent to
+  Gemini through its file API (the adapter module), summed up like a YouTube video, then deleted
+  at Gemini and here. The summary is kept per fingerprint of the file.
 - Before the reading (`info`): the title (YouTube oEmbed) and the duration, from the YouTube
   Data API when YOUTUBE_API_KEY is set, else the `duration` of the public watch page (schema.org
   markup); unknown: the student is told « jusqu'à … ».
 - Fallback: a private, unlisted or refused video: a message and « colle la transcription ».
 """
 
+import asyncio
 import hashlib
 import json
-import math
+import logging
 import re
+import struct
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -27,7 +32,7 @@ from app.entree import web
 from app.entree.files import Document, InputError
 from app.entree.office import plain
 from app.generation.journal import CallRecord
-from app.providers.llm import LLMMessage, LLMProvider, VideoPart, request_for
+from app.providers.llm import LLMMessage, LLMProvider, UploadedFile, VideoPart, request_for
 from app.providers.registry import ModelSpec, cost
 
 PROMPT_FILE = Path(__file__).resolve().parents[3] / "docs" / "PROMPT_VIDEO.md"
@@ -112,14 +117,10 @@ class Rules:
     max_s: int = 3600
     fps: float = 0.15
     resolution: str = "MEDIA_RESOLUTION_LOW"
-    minutes_per_slice: int = 1
-    slice_min: int = 5
+    flat_min: int = 5  # S10b: minutes of the student's time per video read (0 when cached)
 
-    def counted_minutes(self, seconds: int) -> int:
-        """Minutes of the student's time for `seconds` of video read."""
-        if seconds <= 0:
-            return 0
-        return math.ceil(seconds / (self.slice_min * 60)) * self.minutes_per_slice
+    def counted_minutes(self, cached: bool) -> int:
+        return 0 if cached else self.flat_min
 
 
 @dataclass
@@ -166,6 +167,7 @@ class Info:
     url: str
     title: str = ""
     duration_s: int | None = None
+    kind: str = "youtube"  # S10b: "youtube", "video" / "audio" (a file), "document", "page"
     cached: bool = False
     counted_minutes: int = 0  # for the extract read (0 when cached)
     needs_extract: bool = False
@@ -205,6 +207,23 @@ class VideoCache:
             return Summary(**json.loads(path.read_text(encoding="utf-8")))
         except (OSError, ValueError, TypeError):
             return None
+
+    def _alias(self, url: str) -> Path:
+        return self.folder / f"lien-{hashlib.sha256(url.encode()).hexdigest()[:24]}.json"
+
+    def remember(self, url: str, key: str, extract: Extract) -> None:
+        """S10b: a file link -> the summary of its file (its fingerprint is known only once
+        downloaded): « déjà lue » before launching."""
+        self.folder.mkdir(parents=True, exist_ok=True)
+        data = {"key": key, "start_s": extract.start_s, "end_s": extract.end_s}
+        self._alias(url).write_text(json.dumps(data), encoding="utf-8")
+
+    def known(self, url: str) -> bool:
+        try:
+            data = json.loads(self._alias(url).read_text(encoding="utf-8"))
+            return self.get(data["key"], Extract(data["start_s"], data["end_s"])) is not None
+        except (OSError, ValueError, KeyError, TypeError):
+            return False
 
     def put(self, summary: Summary, extract: Extract) -> None:
         self.folder.mkdir(parents=True, exist_ok=True)
@@ -270,14 +289,6 @@ def video_prompt(path: Path = PROMPT_FILE) -> str:
     return (body if sep else text).strip() + "\n"
 
 
-def video_message(vid: str, extract: Extract, rules: Rules) -> LLMMessage:
-    part = VideoPart(watch_url(vid), extract.start_s, extract.end_s, rules.fps)
-    span = f"de {clock(extract.start_s)}" + (
-        f" à {clock(extract.end_s)}" if extract.end_s is not None else " à la fin"
-    )
-    return LLMMessage("user", f"Résume la vidéo ({span}) selon tes règles.", videos=(part,))
-
-
 @dataclass
 class VideoReading:
     doc: Document
@@ -297,6 +308,74 @@ def _seconds_read(text: str, fallback: int) -> int:
     return fallback
 
 
+async def _summarize(
+    key: str,
+    part: VideoPart,
+    extract: Extract,
+    *,
+    title: str,
+    duration: int | None,
+    spec: ModelSpec,
+    llm: LLMProvider,
+    cache: VideoCache,
+    rules: Rules,
+    lesson: str,
+) -> tuple[Summary, list[CallRecord]]:
+    """A new summary by `llm` (one call), kept in the cache under `key`."""
+    span = f"de {clock(extract.start_s)}" + (
+        f" à {clock(extract.end_s)}" if extract.end_s is not None else " à la fin"
+    )
+    if not part.clip:
+        span = "en entier"
+    message = LLMMessage("user", f"Résume la vidéo ({span}) selon tes règles.", videos=(part,))
+    request = request_for(spec, video_prompt(), [message])
+    request = replace(
+        request,
+        max_tokens=min(request.max_tokens, SUMMARY_MAX_TOKENS),
+        media_resolution=rules.resolution,
+        json=False,
+    )
+    try:
+        resp = await llm.complete(request)
+    except Exception as exc:  # noqa: BLE001 - refused, private, too long: said to the student
+        raise _fail(
+            "Je n'ai pas pu regarder cette vidéo (privée, non répertoriée ou refusée).", "lecture"
+        ) from exc
+    text = resp.text.strip()
+    if not text or text.startswith("HORS SUJET"):
+        raise _fail("Cette vidéo ne ressemble pas à un cours.", "hors_sujet")
+    length = extract.length(duration) or rules.max_s
+    record = CallRecord(
+        lesson=lesson,
+        role="lecture:video",
+        model=spec.name,
+        model_id=spec.id,
+        attempt=f"video:{clock(length)}",
+        step="lecture",
+        input_tokens=resp.usage.input_tokens,
+        cache_read_tokens=resp.usage.cache_read_tokens,
+        cache_write_tokens=resp.usage.cache_write_tokens,
+        output_tokens=resp.usage.output_tokens,
+        thinking_tokens=resp.usage.thinking_tokens,
+        cost_usd=round(cost(spec, resp.usage), 6),
+        ttft_s=round(resp.ttft_s, 3),
+        total_s=round(resp.total_s, 3),
+        outcome="ok",
+    )
+    summary = Summary(key, extract.key, title, text, _seconds_read(text, length), record.cost_usd)
+    cache.put(summary, extract)
+    return summary, [record]
+
+
+def _reading(
+    summary: Summary, records: list[CallRecord], url: str, title: str, rules: Rules
+) -> VideoReading:
+    doc = plain(summary.text, kind="video", name=summary.title or title, label="résumé de la vidéo")
+    doc.url = url
+    cached = not records
+    return VideoReading(doc, summary, cached, rules.counted_minutes(cached), records)
+
+
 async def read_video(
     vid: str,
     extract: Extract,
@@ -309,55 +388,126 @@ async def read_video(
     rules: Rules,
     lesson: str = "",
 ) -> VideoReading:
-    """The summary of a video (from the cache, or by `llm`), as a Document to read."""
+    """The summary of a YouTube video (from the cache, or by `llm`), as a Document to read."""
     summary = cache.get(vid, extract)
     records: list[CallRecord] = []
-    cached = summary is not None
     if summary is None:
-        request = request_for(spec, video_prompt(), [video_message(vid, extract, rules)])
-        request = replace(
-            request,
-            max_tokens=min(request.max_tokens, SUMMARY_MAX_TOKENS),
-            media_resolution=rules.resolution,
-            json=False,
-        )
+        part = VideoPart(watch_url(vid), extract.start_s, extract.end_s, rules.fps)
+        summary, records = await _summarize(
+            vid, part, extract, title=title, duration=duration, spec=spec, llm=llm, cache=cache,
+            rules=rules, lesson=lesson,
+        )  # fmt: skip
+    url = watch_url(vid) + (f"&t={extract.start_s}s" if extract.start_s else "")
+    return _reading(summary, records, url, title, rules)
+
+
+# --- S10b: a video or audio file given by its link ---------------------------------------------
+
+POLL_S = 2.0  # the file API: its state asked every POLL_S seconds while PROCESSING
+PROCESSING_MAX_S = 600.0
+log = logging.getLogger(__name__)
+
+
+def mp4_seconds(path: Path) -> int | None:
+    """The duration of an MP4 / MOV / M4A file (its `mvhd` box), None when not found."""
+    try:
+        with path.open("rb") as fh:
+            return _mp4_box(fh, path.stat().st_size, b"moov")
+    except (OSError, ValueError, struct.error):
+        return None
+
+
+def _mp4_box(fh, end: int, want: bytes) -> int | None:
+    while fh.tell() + 8 <= end:
+        start = fh.tell()
+        size, kind = struct.unpack(">I4s", fh.read(8))
+        if size == 1:
+            size = struct.unpack(">Q", fh.read(8))[0]
+        elif size == 0:
+            size = end - start
+        if size < 8:
+            return None
+        if kind == want == b"moov":
+            return _mp4_box(fh, start + size, b"mvhd")
+        if kind == want == b"mvhd":
+            version = fh.read(4)[0]
+            if version == 1:
+                fh.read(16)
+                scale, length = struct.unpack(">IQ", fh.read(12))
+            else:
+                fh.read(8)
+                scale, length = struct.unpack(">II", fh.read(8))
+            return round(length / scale) if scale else None
+        fh.seek(start + size)
+    return None
+
+
+def media_extract(duration: int | None, start: str, end: str, rules: Rules) -> Extract:
+    """The extract of a file: the student's choice, else the whole file up to the maximum (a
+    longer or unknown one: its first VIDEO_DUREE_MAX_MIN minutes, said in the summary)."""
+    try:
+        return extract_for(duration, start, end, rules)
+    except InputError as err:
+        if err.code != "duree_max" or start.strip() or end.strip():
+            raise
+        return Extract(0, rules.max_s)
+
+
+async def _active(llm: LLMProvider, file: UploadedFile) -> UploadedFile:
+    waited = 0.0
+    while file.state == "PROCESSING":
+        if waited >= PROCESSING_MAX_S:
+            raise _fail("Cette vidéo met trop de temps à être préparée.", "lecture")
+        await asyncio.sleep(POLL_S)
+        waited += POLL_S
+        file = await llm.file_state(file.name)
+    if file.state != "ACTIVE":
+        raise _fail("Je n'ai pas pu ouvrir ce fichier vidéo.", "lecture")
+    return file
+
+
+async def read_media(
+    path: Path,
+    digest: str,
+    *,
+    url: str,
+    mime_type: str,
+    name: str,
+    start: str = "",
+    end: str = "",
+    spec: ModelSpec,
+    llm: LLMProvider,
+    cache: VideoCache,
+    rules: Rules,
+    lesson: str = "",
+) -> VideoReading:
+    """The summary of a video or audio file (from the cache by its fingerprint, or Gemini
+    through its file API). The file is deleted at Gemini as soon as the summary is made (the
+    caller deletes the local one)."""
+    audio = mime_type.startswith("audio/")
+    duration = None if audio else await asyncio.to_thread(mp4_seconds, path)
+    extract = Extract(0, None) if audio else media_extract(duration, start, end, rules)
+    key = f"file:{digest}"
+    summary = cache.get(key, extract)
+    records: list[CallRecord] = []
+    if summary is None:
+        stored = await llm.upload_file(path, mime_type, name or "video")
         try:
-            resp = await llm.complete(request)
-        except Exception as exc:  # noqa: BLE001 - refused, private, too long: said to the student
-            raise _fail(
-                "Je n'ai pas pu regarder cette vidéo (privée, non répertoriée ou refusée).",
-                "lecture",
-            ) from exc
-        text = resp.text.strip()
-        if not text or text.startswith("HORS SUJET"):
-            raise _fail("Cette vidéo ne ressemble pas à un cours.", "hors_sujet")
-        length = extract.length(duration) or rules.max_s
-        record = CallRecord(
-            lesson=lesson,
-            role="lecture:video",
-            model=spec.name,
-            model_id=spec.id,
-            attempt=f"video:{clock(length)}",
-            step="lecture",
-            input_tokens=resp.usage.input_tokens,
-            cache_read_tokens=resp.usage.cache_read_tokens,
-            cache_write_tokens=resp.usage.cache_write_tokens,
-            output_tokens=resp.usage.output_tokens,
-            thinking_tokens=resp.usage.thinking_tokens,
-            cost_usd=round(cost(spec, resp.usage), 6),
-            ttft_s=round(resp.ttft_s, 3),
-            total_s=round(resp.total_s, 3),
-            outcome="ok",
-        )
-        records.append(record)
-        summary = Summary(
-            vid, extract.key, title, text, _seconds_read(text, length), record.cost_usd
-        )
-        cache.put(summary, extract)
-    doc = plain(summary.text, kind="video", name=summary.title or title, label="résumé de la vidéo")
-    doc.url = watch_url(vid) + (f"&t={extract.start_s}s" if extract.start_s else "")
-    minutes = 0 if cached else rules.counted_minutes(summary.duration_s)
-    return VideoReading(doc, summary, cached, minutes, records)
+            stored = await _active(llm, stored)
+            part = VideoPart(
+                stored.uri, extract.start_s, extract.end_s, rules.fps, mime_type, clip=not audio
+            )
+            summary, records = await _summarize(
+                key, part, extract, title=name, duration=duration, spec=spec, llm=llm,
+                cache=cache, rules=rules, lesson=lesson,
+            )  # fmt: skip
+        finally:
+            try:
+                await llm.delete_file(stored.name)
+            except Exception:  # noqa: BLE001 - kept 48 h at most by Gemini anyway
+                log.warning("media file %s not deleted at the provider", stored.name)
+    cache.remember(url, key, extract)
+    return _reading(summary, records, url, name, rules)
 
 
 def estimate_tokens(seconds: int, rules: Rules) -> int:

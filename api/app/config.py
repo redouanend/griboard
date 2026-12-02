@@ -93,8 +93,10 @@ class Settings(BaseSettings):
     video_duree_max_min: int = 60
     video_fps: float = 0.15
     video_resolution: str = "MEDIA_RESOLUTION_LOW"
-    video_minutes_par_tranche: int = 1  # minutes of the student's time counted...
-    video_tranche_min: int = 5  # ...per slice of this many minutes of video read
+    lien_video_forfait_min: int = 5  # S10b: minutes of the student's time per video read
+    lien_texte_forfait_min: int = 0  # S10b: ...per text (page, document by link, file)
+    lien_media_max_mo: int = 200  # S10b: a video or audio file given by its link
+    lien_media_dir: str = ""  # S10b: where it waits while read ("": the temp folder)
     video_cache_dir: str = "video-cache"
     youtube_api_key: str = ""  # optional: the duration from the YouTube Data API
     # When the escalation model takes over: "reprises" (after the repairs of the first

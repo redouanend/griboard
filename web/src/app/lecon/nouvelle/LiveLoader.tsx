@@ -35,8 +35,8 @@ import {
   FIL_START, filAnswer, filDone, filReducer, playable, type FilAction, type FilEvent, type FilMode,
 } from "@/lib/lesson/fil";
 import {
-  clockText, failureText, FILE_ACCEPT, followStart, linkKind, sendLink, sendText, videoCountText, videoInfo, START_FAILED, startErrorText, liveQuery, liveRequest, liveSession, loadKept, saveKept, uploadFile,
-  type FoundExercise, type LessonSource, type LiveRequest, type VideoInfo,
+  clockText, failureText, FILE_ACCEPT, followStart, isVideo, linkInfo, linkKind, linkLabel, sendLink, sendText, videoCountText, START_FAILED, startErrorText, liveQuery, liveRequest, liveSession, loadKept, saveKept, uploadFile,
+  type FoundExercise, type LessonSource, type LinkInfo, type LiveRequest,
 } from "@/lib/lesson/live";
 import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
@@ -514,18 +514,19 @@ function LiveForm() {
     setAskPages(false);
     setPages("");
   };
-  // S10: a link (web page or YouTube video), its extract, and the text pasted when it fails
+  // S10: a link, its extract, and the text pasted when it fails; S10b: any link, recognised by
+  // the server (page, document, YouTube, video or audio file)
   const [link, setLink] = useState("");
-  const [video, setVideo] = useState<VideoInfo | null>(null);
+  const [video, setVideo] = useState<LinkInfo | null>(null);
   const [extract, setExtract] = useState({ debut: "", fin: "" });
   const [paste, setPaste] = useState("");
   const [askPaste, setAskPaste] = useState(false);
   const kind = linkKind(link);
   useEffect(() => {
-    if (kind !== "video") return;
+    if (!kind) return;
     let gone = false;
     const timer = window.setTimeout(async () => {
-      const out = await videoInfo(link);
+      const out = await linkInfo(link);
       if (gone) return;
       if ("error" in out) {
         setFileError(out.error);
@@ -613,17 +614,19 @@ function LiveForm() {
               </label>
             )}
             <label className="live-field small live-link">
-              Lien <span>(page web ou vidéo YouTube)</span>
+              Lien <span>(page web, document, vidéo ou YouTube)</span>
               <input name="lien" type="url" inputMode="url" data-testid="link" maxLength={2000} placeholder="https://…"
                 value={link} onChange={(e) => takeLink(e.target.value)} />
             </label>
             {link.trim() && !kind && <p className="source-hint">Colle un lien complet, qui commence par https://</p>}
             {video && (
-              <div className="live-video" data-testid="video-info">
-                <p>🎬 {video.title || "Vidéo YouTube"}{video.duration_s !== null && <span> ({clockText(video.duration_s)})</span>}</p>
-                <p data-testid="video-count">
-                  {video.needs_extract ? "Cette vidéo est longue : choisis un extrait de 60 minutes au plus." : videoCountText(video)}
-                </p>
+              <div className="live-video" data-testid="link-info" data-kind={video.kind ?? "youtube"}>
+                <p>{linkLabel(video)}{video.duration_s !== null && <span> ({clockText(video.duration_s)})</span>}</p>
+                {(video.needs_extract || videoCountText(video)) && (
+                  <p data-testid="video-count">
+                    {video.needs_extract ? "Cette vidéo est longue : choisis un extrait de 60 minutes au plus." : videoCountText(video)}
+                  </p>
+                )}
                 {video.needs_extract && (
                   <div className="live-extract">
                     <label>Début <input name="debut" data-testid="video-start" placeholder="12:00" maxLength={10} value={extract.debut}
@@ -637,7 +640,7 @@ function LiveForm() {
             {fileError && <p className="live-file-error" role="alert" data-testid="file-error">{fileError}</p>}
             {askPaste && (
               <label className="live-field">
-                {kind === "video" ? "La transcription de la vidéo" : "Le texte de la page"}
+                {kind === "video" || (video && isVideo(video)) ? "La transcription de la vidéo" : "Le texte de la page"}
                 <textarea name="texte" rows={6} data-testid="paste-text" maxLength={42000} value={paste} onChange={(e) => setPaste(e.target.value)} />
               </label>
             )}

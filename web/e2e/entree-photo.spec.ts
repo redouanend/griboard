@@ -141,10 +141,10 @@ test("a link to a private address is refused, the pasted text goes", async ({ pa
 test("a YouTube link: the counted time before launching, an extract when long, the transcription as fallback", async ({ page }) => {
   // the video metadata and Gemini are outside: answered here (nothing leaves the machine)
   let long = false;
-  await page.route("**/api/entree/video", (route) => route.fulfill({
+  await page.route("**/api/entree/lien/info", (route) => route.fulfill({
     json: long
       ? { id: "aaaaaaaaaaa", url: "https://www.youtube.com/watch?v=aaaaaaaaaaa", title: "Cours long", duration_s: 7200, cached: false, counted_minutes: 0, needs_extract: true }
-      : { id: "dQw4w9WgXcQ", url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", title: "La dérivée", duration_s: 1200, cached: false, counted_minutes: 4, needs_extract: false },
+      : { id: "dQw4w9WgXcQ", url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", title: "La dérivée", duration_s: 1200, cached: false, counted_minutes: 5, needs_extract: false, kind: "youtube" },
   }));
   await page.route("**/api/entree/lien", (route) => route.fulfill({
     status: 422,
@@ -152,8 +152,8 @@ test("a YouTube link: the counted time before launching, an extract when long, t
   }));
   await page.goto("/lecon/nouvelle");
   await page.getByTestId("link").fill("https://youtu.be/dQw4w9WgXcQ");
-  await expect(page.getByTestId("video-count")).toHaveText("Cette vidéo comptera environ 4 min de ton temps.");
-  await expect(page.getByTestId("video-info")).toContainText("La dérivée (20:00)");
+  await expect(page.getByTestId("video-count")).toHaveText("Cette vidéo comptera 5 min de ton temps.");
+  await expect(page.getByTestId("link-info")).toContainText("La dérivée (20:00)");
   long = true;
   await page.getByTestId("link").fill("https://youtu.be/aaaaaaaaaaa");
   await expect(page.getByTestId("video-start")).toBeVisible();
@@ -165,4 +165,25 @@ test("a YouTube link: the counted time before launching, an extract when long, t
   await page.getByTestId("paste-text").fill(`Exercice 1\n${LONG}\nCalcule la distance en 2 heures.`);
   await page.locator('[data-action="live-start"]').click();
   await expect(page).toHaveURL(/lecture=/, { timeout: 30_000 });
+});
+
+test("any link: a video file counts its flat time, a PDF counts nothing (S10b)", async ({ page }) => {
+  // what the server recognised is answered here (nothing leaves the machine)
+  await page.route("**/api/entree/lien/info", async (route) => {
+    const lien = JSON.parse(route.request().postData() || "{}").lien as string;
+    const base = { id: "", url: lien, duration_s: null, cached: false, needs_extract: false };
+    await route.fulfill({
+      json: lien.endsWith(".mp4")
+        ? { ...base, title: "derivee.mp4", counted_minutes: 5, kind: "video" }
+        : { ...base, title: "td.pdf", counted_minutes: 0, kind: "document" },
+    });
+  });
+  await page.goto("/lecon/nouvelle");
+  await page.getByTestId("link").fill("https://cours.example/derivee.mp4");
+  await expect(page.getByTestId("link-info")).toContainText("🎬 Fichier vidéo : derivee.mp4");
+  await expect(page.getByTestId("video-count")).toHaveText("Cette vidéo comptera 5 min de ton temps.");
+  await page.getByTestId("link").fill("https://cours.example/td.pdf");
+  await expect(page.getByTestId("link-info")).toContainText("📄 Document : td.pdf");
+  await expect(page.getByTestId("video-count")).toHaveCount(0);
+  await expect(page.locator('[data-action="live-start"]')).toBeEnabled();
 });

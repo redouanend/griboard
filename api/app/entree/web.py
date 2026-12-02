@@ -8,6 +8,13 @@ Security (the link comes from the student and could aim at our own server):
   the address it checked, so a DNS answer that changes in between cannot slip through);
 - at most MAX_REDIRECTS redirects (each one checked the same way), a time limit, MAX_BYTES at
   most, HTML or plain text only; no proxy from the environment, no cookies kept.
+S10b: any link. What it aims at comes from the type the server announces (`Content-Type`, at the
+start of the GET; the extension when it says nothing): a page (HTML, text), a document (PDF,
+image, Word, slides, Markdown: 20 MB, then the usual reading) or a video / audio file (`media`:
+downloaded later, 200 MB at most, read by Gemini through its file API). Same protections for
+all. A page that shows a video (Vimeo, Dailymotion...) is read for its text only: the hidden
+stream is never fetched (that would need tools against those sites' terms); too little text:
+VIDEO_SITE.
 The text of the page is data, never an instruction: it goes into `<document>` like a PDF.
 A page that cannot be read (login, blocked, error): a clear message and « colle le texte ».
 The main text: the `<article>` / `<main>` when there is one, without menus, headers, footers,
@@ -16,12 +23,17 @@ MathJax, `<script type="math/tex">`, alt text of Wikipedia's formula images).
 """
 
 import asyncio
+import hashlib
 import ipaddress
+import os
 import re
 import socket
+import tempfile
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from html.parser import HTMLParser
-from urllib.parse import urljoin, urlsplit
+from pathlib import Path
+from urllib.parse import unquote, urljoin, urlsplit
 
 import httpcore2
 import httpx2 as httpx
@@ -44,8 +56,8 @@ class WebError(InputError):
     pass
 
 
-def _fail(message: str, code: str, status: int = 422) -> WebError:
-    return WebError(status, f"{message} {PASTE}", code)
+def _fail(message: str, code: str, status: int = 422, paste: str = PASTE) -> WebError:
+    return WebError(status, f"{message} {paste}".strip(), code)
 
 
 async def resolve(host: str, port: int) -> list[str]:
@@ -156,21 +168,47 @@ async def fetch(
     url: str, *, client: httpx.AsyncClient | None = None, resolver: Resolver = resolve
 ) -> tuple[str, str, str]:
     """(final URL, content type, text) of a public page, or WebError."""
+
+    async def page(res: httpx.Response, final: str) -> tuple[str, str, str]:
+        ctype = _ctype(res)
+        if ctype not in TYPES:
+            raise _fail("Ce lien ne mène pas à une page de texte.", "type")
+        raw = await _body(res, MAX_BYTES, "Cette page est trop lourde.")
+        return final, ctype, _decode(res, raw)
+
+    return await _open(url, page, client=client, resolver=resolver)
+
+
+async def _open[T](
+    url: str,
+    take: Callable[[httpx.Response, str], Awaitable[T]],
+    *,
+    client: httpx.AsyncClient | None = None,
+    resolver: Resolver = resolve,
+    timeout_s: float = TIMEOUT_S,
+) -> T:
+    """`take(response, final URL)` on the first answer that is not a redirect (every hop
+    checked, see the module doc), or WebError."""
     own = client is None
     client = client or guarded_client(resolver)
     try:
-        return await asyncio.wait_for(_fetch(url, client, resolver), TIMEOUT_S)
+        return await asyncio.wait_for(_follow(url, client, resolver, take), timeout_s)
     except TimeoutError as exc:
-        raise _fail("Cette page met trop de temps à répondre.", "delai") from exc
+        raise _fail("Ce lien met trop de temps à répondre.", "delai") from exc
     except httpx.HTTPError as exc:
-        raise _fail("Je n'ai pas pu ouvrir cette page.", "reseau") from exc
+        raise _fail("Je n'ai pas pu ouvrir ce lien.", "reseau") from exc
     finally:
         if own:
             await client.aclose()
 
 
-async def _fetch(url: str, client: httpx.AsyncClient, resolver: Resolver) -> tuple[str, str, str]:
-    headers = {"user-agent": USER_AGENT, "accept": "text/html,text/plain;q=0.9"}
+async def _follow[T](
+    url: str,
+    client: httpx.AsyncClient,
+    resolver: Resolver,
+    take: Callable[[httpx.Response, str], Awaitable[T]],
+) -> T:
+    headers = {"user-agent": USER_AGENT, "accept": "text/html,text/plain;q=0.9,*/*;q=0.8"}
     for _ in range(MAX_REDIRECTS + 1):
         host, port = check_url(url)
         await checked_addresses(host, port, resolver)
@@ -187,24 +225,177 @@ async def _fetch(url: str, client: httpx.AsyncClient, resolver: Resolver) -> tup
                 raise _fail("Cette page n'existe pas (erreur 404).", "introuvable")
             if res.status_code >= 400:
                 raise _fail(f"Cette page répond par une erreur ({res.status_code}).", "erreur")
-            ctype = res.headers.get("content-type", "").split(";")[0].strip().lower()
-            if ctype not in TYPES:
-                raise _fail("Ce lien ne mène pas à une page de texte.", "type")
-            if int(res.headers.get("content-length") or 0) > MAX_BYTES:
-                raise _fail("Cette page est trop lourde.", "taille")
-            body = bytearray()
-            async for chunk in res.aiter_bytes():  # decoded (gzip...): bounded as decoded
-                body += chunk
-                if len(body) > MAX_BYTES:
-                    raise _fail("Cette page est trop lourde.", "taille")
-            raw = bytes(body)
-            charset = _charset(res.headers.get("content-type", ""), raw)
-            try:
-                text = raw.decode(charset, errors="replace")
-            except LookupError:
-                text = raw.decode("utf-8", errors="replace")
-            return url, ctype, text
+            return await take(res, url)
     raise _fail("Cette page redirige trop de fois.", "redirection")
+
+
+def _ctype(res: httpx.Response) -> str:
+    return res.headers.get("content-type", "").split(";")[0].strip().lower()
+
+
+def _too_big(res: httpx.Response, limit: int) -> bool:
+    try:
+        return int(res.headers.get("content-length") or 0) > limit
+    except ValueError:
+        return False
+
+
+async def _body(res: httpx.Response, limit: int, message: str, paste: str = PASTE) -> bytes:
+    if _too_big(res, limit):
+        raise _fail(message, "taille", 413, paste)
+    body = bytearray()
+    async for chunk in res.aiter_bytes():  # decoded (gzip...): bounded as decoded
+        body += chunk
+        if len(body) > limit:
+            raise _fail(message, "taille", 413, paste)
+    return bytes(body)
+
+
+def _decode(res: httpx.Response, raw: bytes) -> str:
+    charset = _charset(res.headers.get("content-type", ""), raw)
+    try:
+        return raw.decode(charset, errors="replace")
+    except LookupError:
+        return raw.decode("utf-8", errors="replace")
+
+
+# --- S10b: any link: a page, a document, a video or audio file ------------------------------------
+
+MEDIA_EXT = {
+    ".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime",
+    ".mpeg": "video/mpeg", ".mpg": "video/mpeg", ".avi": "video/avi", ".3gp": "video/3gpp",
+    ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".ogg": "audio/ogg",
+    ".oga": "audio/ogg", ".opus": "audio/ogg", ".flac": "audio/flac", ".aac": "audio/aac",
+}  # fmt: skip
+DOC_EXT = {".pdf", ".jpg", ".jpeg", ".png", ".webp", ".heic", ".docx", ".pptx", ".txt", ".md"}
+DOC_TYPES = {
+    "application/pdf",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "text/markdown",
+    "text/x-markdown",
+}
+UNTYPED = {"", "application/octet-stream", "binary/octet-stream", "application/x-download"}
+FILE_PASTE = "Envoie le fichier avec le bouton « Fichier »."
+MEDIA_PASTE = "Colle sa transcription, ou envoie le fichier vidéo."
+MEDIA_TIMEOUT_S = 600.0  # a 200 MB file
+
+
+@dataclass
+class Target:
+    """What a link aims at, from its address then the type the server announces."""
+
+    url: str  # after the redirects
+    kind: str  # "page", "document" or "media"
+    ctype: str  # the media type (from the extension when the server says nothing)
+    name: str  # the file name of the link ("" for a page)
+    size: int | None = None  # announced (Content-Length)
+
+    @property
+    def audio(self) -> bool:
+        return self.ctype.startswith("audio/")
+
+
+def file_name(url: str) -> str:
+    return unquote(urlsplit(url).path.rsplit("/", 1)[-1])[:120]
+
+
+def target_of(url: str, ctype: str) -> Target | None:
+    """The kind of a link (None: nothing we can read)."""
+    name = file_name(url)
+    ext = ("." + name.rsplit(".", 1)[-1].lower()) if "." in name else ""
+    if ctype in UNTYPED:
+        if ext in MEDIA_EXT:
+            return Target(url, "media", MEDIA_EXT[ext], name)
+        if ext in DOC_EXT:
+            return Target(url, "document", ctype, name)
+        return None
+    if ctype.startswith(("video/", "audio/")):
+        return Target(url, "media", ctype, name)
+    if ctype in DOC_TYPES or ctype.startswith("image/"):
+        return Target(url, "document", ctype, name)
+    if ctype in TYPES:
+        return Target(url, "page", ctype, "")
+    return None
+
+
+def _target(res: httpx.Response, final: str) -> Target:
+    target = target_of(final, _ctype(res))
+    if target is None:
+        raise _fail(
+            "Ce lien ne mène ni à une page, ni à un document, ni à une vidéo que je sais lire.",
+            "type",
+            415,
+            FILE_PASTE,
+        )
+    length = res.headers.get("content-length", "")
+    target.size = int(length) if length.isdigit() else None
+    return target
+
+
+@dataclass
+class Opened:
+    """A link opened: a page (its text) or a document (its bytes); a media file: its target
+    only (downloaded later, `download_media`)."""
+
+    target: Target
+    text: str = ""
+    data: bytes = b""
+
+
+def _media_too_big(media_max: int) -> WebError:
+    mo = media_max // (1024 * 1024)
+    return _fail(f"Ce fichier dépasse {mo} Mo.", "taille", 413, MEDIA_PASTE)
+
+
+async def open_link(url: str, *, doc_max: int, media_max: int, **kw) -> Opened:
+    """One GET: the kind of the link, then its content (a page, a document) or, for a media
+    file, its announced size checked (the body is not read)."""
+
+    async def take(res: httpx.Response, final: str) -> Opened:
+        target = _target(res, final)
+        if target.kind == "page":
+            raw = await _body(res, MAX_BYTES, "Cette page est trop lourde.")
+            return Opened(target, text=_decode(res, raw))
+        if target.kind == "document":
+            mo = doc_max // (1024 * 1024)
+            raw = await _body(res, doc_max, f"Ce document dépasse {mo} Mo.", FILE_PASTE)
+            return Opened(target, data=raw)
+        if _too_big(res, media_max):
+            raise _media_too_big(media_max)
+        return Opened(target)
+
+    return await _open(url, take, **kw)
+
+
+async def download_media(url: str, folder: Path, *, media_max: int, **kw) -> tuple[Path, str]:
+    """A video or audio file saved in `folder` (`media_max` bytes at most): (path, sha256 of
+    the bytes). The caller deletes the file."""
+
+    async def take(res: httpx.Response, final: str) -> tuple[Path, str]:
+        target = _target(res, final)
+        if target.kind != "media":
+            raise _fail("Ce lien ne mène plus à une vidéo.", "type", 415, MEDIA_PASTE)
+        if _too_big(res, media_max):
+            raise _media_too_big(media_max)
+        os.makedirs(folder, exist_ok=True)
+        fd, raw_path = tempfile.mkstemp(dir=folder, suffix=".media")
+        path, digest, size = Path(raw_path), hashlib.sha256(), 0
+        try:
+            with os.fdopen(fd, "wb") as fh:
+                async for chunk in res.aiter_bytes():  # decoded (gzip...): bounded as decoded
+                    size += len(chunk)
+                    if size > media_max:
+                        raise _media_too_big(media_max)
+                    digest.update(chunk)
+                    fh.write(chunk)
+        except BaseException:
+            os.unlink(path)
+            raise
+        return path, digest.hexdigest()
+
+    kw.setdefault("timeout_s", MEDIA_TIMEOUT_S)
+    return await _open(url, take, **kw)
 
 
 # --- the main text --------------------------------------------------------------------------------
@@ -420,15 +611,45 @@ def main_text(html: str) -> tuple[str, str]:
     return (parser.og_title or parser.page_title)[:200], text
 
 
-async def read_page(url: str, **kw) -> Document:
-    """The Document of a web page (see the module doc)."""
-    final, ctype, body = await fetch(url, **kw)
+VIDEO_SITES = (
+    "vimeo.com", "dailymotion.com", "dai.ly", "twitch.tv", "wistia", "loom.com", "ted.com",
+    "canal-u.tv", "france.tv", "arte.tv", "lumni.fr", "peertube",
+)  # fmt: skip
+VIDEO_MARKERS = (
+    r"<video\b|og:video|og:type[\"']?\s+content=[\"']video|player\.vimeo|jwplayer|video-js"
+)
+VIDEO_PAGE_MIN = 300  # characters: below, a page that shows a video has too little to teach from
+VIDEO_SITE = (
+    "Je ne peux pas lire cette vidéo depuis ce site : colle sa transcription, "
+    "ou envoie le fichier vidéo."
+)
+
+
+def video_page(url: str, html: str) -> bool:
+    """A page that shows a video (a video site, or a player in the page)."""
+    host = (urlsplit(url).hostname or "").lower()
+    return any(site in host for site in VIDEO_SITES) or bool(
+        re.search(VIDEO_MARKERS, html[:400_000], re.I)
+    )
+
+
+def page_document(final: str, ctype: str, body: str) -> Document:
+    """The Document of a page already fetched. S10b: a page that shows a video with little text
+    (Vimeo, Dailymotion...): VIDEO_SITE (we never fetch the hidden stream)."""
     if ctype == "text/plain":
         title, text = "", body
     else:
         title, text = main_text(body)
+        if len(text) < VIDEO_PAGE_MIN and video_page(final, body):
+            raise WebError(422, VIDEO_SITE, "video_site")
     if len(text) < 80:
         raise _fail("Je n'ai pas trouvé de texte sur cette page.", "vide")
     doc = plain(text, kind="web", name=title or urlsplit(final).hostname or "", label="page web")
     doc.url = final
     return doc
+
+
+async def read_page(url: str, **kw) -> Document:
+    """The Document of a web page (see the module doc)."""
+    final, ctype, body = await fetch(url, **kw)
+    return page_document(final, ctype, body)

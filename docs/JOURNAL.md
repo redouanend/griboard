@@ -337,3 +337,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Web : « Fichier », « Lien », minutes comptées avant une vidéo, Début / Fin, texte collé en secours, « 🎬 Ta vidéo » pendant la leçon. `comparer --lien` ; mesure « Après S10 » (≈ 0,15 $).
 - Tests : 917 pytest, 343 Vitest, Playwright `entree-photo` 7/7 et `lecon-nouvelle` 14/14.
 - Écarts : aucune nouvelle dépendance (ZIP et XML lus par la bibliothèque standard, HTML par `html.parser`) ; équation Word non simple gardée en texte « [formule] » plutôt qu'en image (pas de rendu sans LibreOffice) ; durée de vidéo sans clé lue sur la page publique ; `POST /entree/video` ajouté pour afficher la durée comptée avant de lancer.
+
+## S10b — N'importe quel lien, forfait par lien (02/12/2026)
+- Lien reconnu d'après l'adresse puis le type annoncé : YouTube (comme S10), fichier vidéo / audio (téléchargé 200 Mo au plus, envoyé à Gemini par son API de fichiers via le module d'adaptation et le limiteur, résumé, supprimé chez Gemini et chez nous, résumé gardé par empreinte), document (20 Mo, lecture habituelle), page HTML (texte principal). Mêmes protections des adresses privées.
+- Page d'un site vidéo sans texte : « Je ne peux pas lire cette vidéo depuis ce site : colle sa transcription, ou envoie le fichier vidéo. » ; aucun flux caché récupéré.
+- Forfait : vidéo 5 min (0 si déjà en cache), texte 0 (`LIEN_VIDEO_FORFAIT_MIN`, `LIEN_TEXTE_FORFAIT_MIN`) ; règle par tranche retirée. Web : type reconnu affiché, « Cette vidéo comptera 5 min de ton temps ».
+- Tests : 932 pytest, 345 Vitest, Playwright `entree-photo` 8/8.
+- Écarts : fichier vidéo de plus de 60 min sans extrait → la 1re heure lue (pas de refus : sa durée n'est connue qu'après le téléchargement) ; fichier audio envoyé entier ; `POST /entree/lien/info` ajouté (alias général de `/entree/video`).

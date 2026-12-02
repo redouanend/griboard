@@ -294,7 +294,7 @@ async function answer(res: Response): Promise<UploadResult> {
   return { error: typeof detail === "string" ? detail : UPLOAD_FAILED, code: String(res.status) };
 }
 
-// --- S10: a link (web page or YouTube video) or a pasted text ---------------------------------
+// --- S10: a link (web page or YouTube video) or a pasted text; S10b: any link -----------------
 
 const YOUTUBE = /^https?:\/\/([a-z0-9-]+\.)?(youtube\.com|youtu\.be|youtube-nocookie\.com)\//i;
 
@@ -305,8 +305,11 @@ export function linkKind(link: string): "video" | "web" | "" {
   return YOUTUBE.test(text) ? "video" : "web";
 }
 
-/** What a video will count, before it is launched (POST /entree/video). */
-export interface VideoInfo {
+/** S10b: what a link aims at, as the server recognised it. */
+export type LinkTarget = "youtube" | "video" | "audio" | "document" | "page";
+
+/** What a link is and will count, before it is launched (POST /entree/lien/info). */
+export interface LinkInfo {
   id: string;
   url: string;
   title: string;
@@ -314,18 +317,19 @@ export interface VideoInfo {
   cached: boolean;
   counted_minutes: number;
   needs_extract: boolean;
+  kind?: LinkTarget; // absent: a YouTube video (S10)
 }
 
-export type VideoInfoResult = VideoInfo | { error: string; code: string };
+export type LinkInfoResult = LinkInfo | { error: string; code: string };
 
-export async function videoInfo(link: string, fetcher: typeof fetch = fetch): Promise<VideoInfoResult> {
+export async function linkInfo(link: string, fetcher: typeof fetch = fetch): Promise<LinkInfoResult> {
   try {
-    const res = await fetcher("/api/entree/video", {
+    const res = await fetcher("/api/entree/lien/info", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ lien: link.trim() }),
     });
-    if (res.ok) return (await res.json()) as VideoInfo;
+    if (res.ok) return (await res.json()) as LinkInfo;
     const out = await answer(res);
     return "error" in out ? out : { error: UPLOAD_FAILED, code: String(res.status) };
   } catch {
@@ -333,12 +337,29 @@ export async function videoInfo(link: string, fetcher: typeof fetch = fetch): Pr
   }
 }
 
-/** « Cette vidéo comptera environ 4 min de ton temps. » (nothing for a video already read). */
-export function videoCountText(info: VideoInfo): string {
-  if (info.cached) return "Cette vidéo a déjà été lue : elle ne compte rien sur ton temps.";
-  const known = info.duration_s !== null;
-  const what = known ? "environ" : "jusqu'à";
-  return `Cette vidéo comptera ${what} ${info.counted_minutes} min de ton temps.`;
+/** A video (YouTube, or a video or audio file): it counts time and is read by Gemini. */
+export function isVideo(info: LinkInfo): boolean {
+  return !info.kind || info.kind === "youtube" || info.kind === "video" || info.kind === "audio";
+}
+
+/** « 🎬 La dérivée », « 📄 Document : td.pdf »…: what the server recognised. */
+export function linkLabel(info: LinkInfo): string {
+  switch (info.kind ?? "youtube") {
+    case "youtube": return `🎬 ${info.title || "Vidéo YouTube"}`;
+    case "video": return `🎬 Fichier vidéo${info.title ? ` : ${info.title}` : ""}`;
+    case "audio": return `🎧 Fichier audio${info.title ? ` : ${info.title}` : ""}`;
+    case "document": return `📄 Document${info.title ? ` : ${info.title}` : ""}`;
+    default: return "🌐 Page web";
+  }
+}
+
+/** S10b, a flat time per link: « Cette vidéo comptera 5 min de ton temps. », nothing for a
+ * text (0 min). */
+export function videoCountText(info: LinkInfo): string {
+  if (!isVideo(info)) return info.counted_minutes ? `Ce lien comptera ${info.counted_minutes} min de ton temps.` : "";
+  const what = info.kind === "audio" ? "Ce fichier audio" : "Cette vidéo";
+  if (info.cached) return `${what} a déjà été lu${info.kind === "audio" ? "" : "e"} : ne compte rien sur ton temps.`;
+  return `${what} comptera ${info.counted_minutes} min de ton temps.`;
 }
 
 export function clockText(seconds: number): string {

@@ -201,7 +201,7 @@ async def _compare_reading(args: argparse.Namespace, settings) -> int:
     by ROLE_VIDEO, and counted in the first row of that video)."""
     from dataclasses import asdict
 
-    from app.entree import video, web
+    from app.entree import links, video
     from app.entree.files import InputError, load
     from app.entree.reading import Reader, ReadingError
     from app.providers.registry import get_registry
@@ -214,19 +214,28 @@ async def _compare_reading(args: argparse.Namespace, settings) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     spent = 0.0
     rows = []
-    rules = video.Rules(
-        max_s=settings.video_duree_max_min * 60,
-        fps=settings.video_fps,
-        resolution=settings.video_resolution,
-        minutes_per_slice=settings.video_minutes_par_tranche,
-        slice_min=settings.video_tranche_min,
-    )
+    rules = links.rules_of(settings)
 
     async def link_doc(link: str):
         """(document, records of the video summary, a note) of a link."""
         vid = video.video_id(link)
-        if vid is None:
-            return await web.read_page(link), [], "page web"
+        if vid is None:  # S10b: any link
+            opened = await links.open_target(link, settings)
+            if opened.target.kind != "media":
+                return await links.document_of(opened, settings), [], links.kind_of(opened.target)
+            spec = registry.get(settings.role_video)
+            got = await links.read_media_link(
+                opened.target,
+                settings,
+                spec=spec,
+                llm=_llm_for(args.simule)(spec),
+                start=args.debut,
+                end=args.fin,
+                lesson="comparer-fichier",
+            )
+            note = f"{links.kind_of(opened.target)} {video.clock(got.summary.duration_s)}"
+            note += f", {got.counted_minutes} min comptées"
+            return got.doc, got.records, note + (" (cache)" if got.cached else "")
         if args.simule:  # no network at all in a simulated run
             title, duration = "Vidéo simulée", 20 * 60
         else:
