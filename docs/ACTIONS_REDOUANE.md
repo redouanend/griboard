@@ -118,6 +118,8 @@ _Les 4 tuteurs : Léa (`speechify-lea`, voix `lea-agent`), Hugo (`speechify-bapt
 
 ## Après S10 — Word, slides, pages web et YouTube (≈ 0,15 $ au plus)
 
+- [ ] **Clé YouTube Data API** (gratuite dans le quota du jour, recommandée : sans elle, la durée d'une vidéo peut manquer en Europe à cause de la page de consentement) : Google Cloud, projet `griboard` › API et services › activer **YouTube Data API v3** › Identifiants › créer une clé API, **restreinte à cette API** › la mettre dans `.env` (`YOUTUBE_API_KEY=`).
+
 Les fichiers et les liens sont de ton choix ; mets les fichiers dans `docs/recette/entrees-locales/` (ignoré par git). Les lectures vont dans un dossier ignoré.
 - [ ] Un Word et des diapositives :
   - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.05 --sortie ../docs/recette/entrees-locales/lectures-s10 --fichier ../docs/recette/entrees-locales/MON-TD.docx,../docs/recette/entrees-locales/MON-COURS.pptx`
