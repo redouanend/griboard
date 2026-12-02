@@ -14,7 +14,7 @@ from app.providers.audio import mp3_duration
 from app.providers.errors import ProviderConfigError
 from app.providers.tts import TTSRequest, TTSResult, VoiceInfo
 
-DEFAULT_VOICE = "fr-FR-Wavenet-B"
+DEFAULT_VOICE = "fr-FR-Wavenet-G"
 
 
 class GoogleTTS:

@@ -76,23 +76,23 @@ source = "https://ai.google.dev/gemini-api/docs/pricing"
 # --- Google Cloud Text-to-Speech (GOOGLE_TTS_API_KEY) ---
 # Prices from memory, page not readable in S11 (à vérifier): WaveNet 4 $ / M characters
 # (≈ 0.0036 $ per minute), Neural2 16 $ / M; free tier each month (4 M WaveNet, 1 M Neural2),
-# so the samples should cost nothing. Voice ids à vérifier with `cli voix lister`.
-[voix.google-wavenet-b]
+# so the samples should cost nothing. Voice ids checked with `cli voix lister` on 2026-12-02 (Wavenet-B/C do not exist any more: G and F).
+[voix.google-wavenet-g]
 fournisseur = "google"
 modele = "wavenet"
-voix = "fr-FR-Wavenet-B"
-libelle = "Google Cloud WaveNet, fr-FR-Wavenet-B (homme)"
+voix = "fr-FR-Wavenet-G"
+libelle = "Google Cloud WaveNet, fr-FR-Wavenet-G (homme)"
 timbre = "grave"
 par_million_caracteres = 4.0
 horodatage = false
 date_prix = "2026-12-02 (à vérifier)"
 source = "https://cloud.google.com/text-to-speech/pricing"
 
-[voix.google-wavenet-c]
+[voix.google-wavenet-f]
 fournisseur = "google"
 modele = "wavenet"
-voix = "fr-FR-Wavenet-C"
-libelle = "Google Cloud WaveNet, fr-FR-Wavenet-C (femme)"
+voix = "fr-FR-Wavenet-F"
+libelle = "Google Cloud WaveNet, fr-FR-Wavenet-F (femme)"
 timbre = "aigue"
 par_million_caracteres = 4.0
 horodatage = false

@@ -318,7 +318,7 @@ def test_costs() -> None:
     counted = TTSResult(b"", "audio/wav", 60.0, [], input_tokens=20, audio_tokens=1000)
     assert cost(tokens, "x" * 40, counted) == pytest.approx((20 * 0.5 + 1000 * 9) / 1e6)
     assert tokens.request("t").model == "gemini-3.8-flash-tts"
-    google = VoiceSpec("w", "google", "wavenet", "fr-FR-Wavenet-B", per_million_chars=4)
+    google = VoiceSpec("w", "google", "wavenet", "fr-FR-Wavenet-G", per_million_chars=4)
     assert google.request("t").model is None
 
 
@@ -335,7 +335,7 @@ def fake_run(
 
 
 VOICES = [
-    VoiceSpec("a", "google", "wavenet", "fr-FR-Wavenet-B", per_million_chars=4, timbre="grave"),
+    VoiceSpec("a", "google", "wavenet", "fr-FR-Wavenet-G", per_million_chars=4, timbre="grave"),
     VoiceSpec("b", "speechify", "simba-3.5", "x", per_million_chars=15, word_timings=True),
 ]
 
@@ -440,7 +440,7 @@ def test_cli_simulated(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
             "--sortie",
             str(tmp_path),
             "--voix",
-            "google-wavenet-b,inworld-alain",
+            "google-wavenet-g,inworld-alain",
         ]
     )
     assert code == 0
