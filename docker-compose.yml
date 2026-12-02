@@ -27,6 +27,7 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-griboard}:${POSTGRES_PASSWORD:-griboard}@postgres:5432/${POSTGRES_DB:-griboard}
       WATCHFILES_FORCE_POLLING: "true"
       RECETTE_DIR: /docs/recette/scenarios
+      VOIX_DIR: /docs/recette/voix
     volumes:
       - ./api:/app
       - ./docs/recette:/docs/recette:ro

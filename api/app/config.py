@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     openrouter_api_key: str = ""
     gemini_api_key: str = ""
+    # S11 voices: Google Cloud Text-to-Speech (key restricted to that API), Speechify, Inworld
+    # (Inworld: the Base64 credential copied from its portal, used as is)
+    google_tts_api_key: str = ""
+    speechify_api_key: str = ""
+    inworld_api_key: str = ""
 
     # Provider selection: "fake" until the real adapters land (S08, S11)
     llm_provider: str = "fake"
@@ -51,6 +56,16 @@ class Settings(BaseSettings):
     # Endpoints (OpenRouter EU route: https://eu.openrouter.ai/api/v1, Business plan)
     gemini_base_url: str = "https://generativelanguage.googleapis.com"
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    google_tts_base_url: str = "https://texttospeech.googleapis.com"
+    speechify_base_url: str = "https://api.speechify.ai"
+    inworld_base_url: str = "https://api.inworld.ai"
+
+    # Voice registry (empty: api/config/voix.toml) and voice samples folder (empty: the repo's
+    # docs/recette/voix; docker compose: /docs/recette/voix)
+    voices_file: str = ""
+    voix_dir: str = ""
+    # Default budget of `cli voix echantillons`, in dollars
+    voice_samples_budget_usd: float = 2.0
 
     # Model registry (empty: api/config/modeles.toml) and roles, by short name
     models_file: str = ""

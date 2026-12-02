@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 02/12/2026, **S08p faite** (petites corrections après la mesure de contrôle : quatre corrections automatiques, erreurs d'appel journalisées, énoncé 2 remplacé, courbes et circuits dans le prompt). Prochaine session : **S09** (photo / PDF → énoncé). Nouvelle mesure au fil : avec la voix, en S11._
+_Dernière mise à jour : 02/12/2026, **S11 faite** (voix : quatre adaptateurs, registre `api/config/voix.toml`, commande `cli voix echantillons`, page d'écoute à l'aveugle `/dev/voix` ; échantillons réels à générer par Redouane, commandes dans `docs/ACTIONS_REDOUANE.md`). Prochaine session : **S09** (photo / PDF → énoncé), et l'écoute des voix en parallèle._
 
 
 
@@ -269,6 +269,27 @@ _Dernière mise à jour : 02/12/2026, **S08p faite** (petites corrections après
   - **Énoncé 2** (`docs/recette/ENONCES.md`) : cuve cylindrique couchée (rayon 1 m, longueur 5 m, 0,2 m³/min ; ≈ 0,023 m/min à h = 0,5 m, 0,02 m/min à mi-hauteur), au lieu du réservoir conique de l'exemple `reservoir`.
   - Tests : **708 pytest** (`tests/test_s08p.py` 15, tirés des vrais messages), exemples et scénarios de recette toujours valides ; Vitest et Playwright non relancés (aucun fichier `web/` touché).
 
+- **S11 (02/12/2026) — Voix : adaptateurs et échantillons à comparer** (aucun appel payant ; documentations lues le 02/12/2026, sauf Google Cloud, page refusée) :
+  - **Adaptateurs** `api/app/providers/` (un module par fournisseur, derrière `tts.py`, choisis par `TTS_PROVIDER` ou par le registre, tous par `LimitedTTS` : limiteur, délai, reprises 429/5xx) :
+    - `gemini_tts.py` : Gemini 3.8 Flash TTS / Flash-Lite TTS par l'**API Interactions** (`POST /v1beta/interactions`, la doc n'expose plus `generateContent` pour la voix), WAV 24 kHz (PCM brut enveloppé), consigne de ton `speech_metadata.style`, pas d'horodatage ;
+    - `google_tts.py` : Cloud Text-to-Speech v1 `text:synthesize`, MP3, pas d'horodatage (v1beta1 ne donne que des `<mark>`, facturés) ;
+    - `speechify_tts.py` : `POST /v1/audio/speech` (Simba 3.5), MP3, mots horodatés (`speech_marks`), caractères facturés renvoyés ;
+    - `inworld_tts.py` : `POST /tts/v1/voice` (TTS-2 Flash), MP3, mots horodatés (`timestampType: WORD`), caractères facturés renvoyés ;
+    - chacun liste ses voix françaises (`voices()`, appels gratuits) ; `audio.py` : durée d'un MP3 (somme des trames) ou d'un WAV, WAV depuis du PCM ; `TTSResult` porte les quantités facturées ; `FakeTTS` rend un vrai WAV silencieux.
+  - **Registre** `api/config/voix.toml` + `app/providers/voices.py` : 12 voix (2 par fournisseur et par modèle Gemini : grave / aiguë), prix au million de caractères ou par tokens (Gemini : 25 tokens par seconde d'audio ; prix 2026 et 2027 notés), horodatage oui / non, `cost()` et `estimate()`.
+  - **Journal** `tts_calls` (`app/voice/journal.py`, migration `0004`) et `journal.jsonl` des échantillons.
+  - **Commande** `cli voix lister` (voix françaises de chaque fournisseur, registre marqué) et `cli voix echantillons [--voix a,b] [--budget 2] [--sortie D] [--simule] [--lecon reservoir]` (`app/voice/samples.py`, `app/voice/cli.py`) : 6 phrases × chaque voix dans `docs/recette/voix/` (fichiers nommés par code aléatoire, `echantillons.json` sans les voix, `cle.json` à part, `couts.md` avec coût réel, coût par minute de parole, horodatage, attente moyenne), plafond de budget compté sur tout le dossier (arrêt propre avant dépassement), reprise, voix en erreur sautée ; `--lecon` : les 21 phrases de l'exemple `reservoir` synthétisées une à une puis assemblées (morceaux gardés pour la reprise, mots horodatés décalés) ; `--simule` écrit dans `docs/recette/voix-simule/` (ignoré par git) et refuse de mélanger simulé et réel.
+  - **API** `GET /voix/echantillons`, `/voix/cle`, `/voix/audio/{code}.mp3|wav` (`?simule=1`), `VOIX_DIR` (compose : `/docs/recette/voix`).
+  - **Page `/dev/voix`** (`web/src/app/dev/voix/page.tsx`, `web/src/lib/voix.ts`) : échantillons dans l'ordre mélangé par série, lecture (option « Enchaîner »), trois notes 1–5 gardées dans le navigateur, export JSON, « Révéler » (voix, durée, horodatage) et classement par voix.
+  - Estimation en simulé : ≈ 0,11 $ pour les 72 échantillons, ≈ 0,02–0,03 $ par leçon `reservoir` et par voix (≈ 100 s de parole).
+  - Tests : **730 pytest** (`tests/test_voices.py` 22 : quatre adaptateurs contre de faux serveurs, 429 retenté, 400 non retenté, registre, coûts, commande simulée, budget, reprise, voix en erreur, leçon assemblée, routes), **259 Vitest** (4 nouveaux), Playwright `voix` 1/1. Aucun serveur préexistant sur 8000 / 3000.
+
+## Reste de S11
+- **Génération réelle et écoute** : par Redouane (commandes dans `docs/ACTIONS_REDOUANE.md`, « Avant S11 ») ; d'abord `cli voix lister` pour vérifier les identifiants **de mémoire** (Google WaveNet / Neural2, Inworld Alain / Hélène) et les prix Google (page non lue).
+- Gemini TTS : réponse de l'API Interactions lue de façon tolérante (audio cherché partout, tokens si la réponse les compte, sinon calculés depuis la durée) : à confirmer sur le premier vrai appel (`raw_usage` n'est pas encore journalisé).
+- Les MP3 d'une leçon sont mis bout à bout sans pause ajoutée (pas d'encodeur) ; les WAV ont 0,4 s de pause entre phrases.
+- Hors périmètre (session suivante, avec la voix choisie) : voix dans les leçons, synchronisation, cache, karaoké réel, alignement pour les voix sans horodatage, voix du navigateur pour les relances.
+
 ## Reste de S08p
 - **Début au fil coupé en cours de flux** (cas 08) : rien ne le rattrape. Proposition : une nouvelle tentative du début (appel complet, ou escalade) quand le flux s'arrête avant l'en-tête. À décider.
 - Restent non corrigés (pas dans les décisions) : morceau de texte écrit avec une autre casse (« Équilibrer »), avec une formule autrement écrite (« tend vers $E = 5$ V ») ou qui est l'`id` lui-même (`r_val`) ; `id` d'un moteur avec `_` (`f_E` comme `table`) ; 02 et 14 (reprises puis escalades sans succès).
@@ -420,7 +441,8 @@ _Dernière mise à jour : 02/12/2026, **S08p faite** (petites corrections après
 
 ## Prochaine session
 - **S09 — Photo / PDF → énoncé** (vision ; cadrage par Haiku) : voir `docs/PLAN.md`.
-- La mesure au fil sera refaite avec la voix (S11), sur l'énoncé 2 nouveau.
+- En parallèle : échantillons de voix générés et notés par Redouane (et Claude) sur `/dev/voix`, puis leçon `reservoir` pour les deux meilleures ; le choix de la voix ouvre la session de branchement de la voix (synchronisation, cache, karaoké).
+- La mesure au fil sera refaite avec la voix, sur l'énoncé 2 nouveau.
 - Points d'accroche : `Segment.words` attend l'horodatage des mots de la voix (S11) ; la barre de réponse attend l'évaluation (S12) et les questions (S13) ; `cahier.blocks` et `data-block-bar` attendent les actions sur un élément (S13).
 
 ## Reste (voir `docs/PLAN.md`)
@@ -431,6 +453,7 @@ _Dernière mise à jour : 02/12/2026, **S08p faite** (petites corrections après
 - Le validateur place un texte ancré avec les valeurs « statiques » (départ + `set`) ; le lecteur le déplace ensuite avec son ancre. Si un texte est dessiné pendant qu'une variable bouge, sa boîte prévue part de ces valeurs statiques (pas de cas dans les exemples).
 
 ## À décider
+- **S11** : choix de la voix après l'écoute (notes exportées de `/dev/voix` + `couts.md`) ; pour les voix sans horodatage (Gemini, Google), alignement des mots à prévoir.
 - **S08p** : rattraper un début au fil coupé en cours de flux (cas 08 : nouvelle tentative ou escalade du début) ; corriger aussi la casse d'un morceau de texte (« Équilibrer » / « équilibrer ») ?
 - **S08m** : rappel de longueur (3 à 6 temps, 15 à 25 mots, étapes de moins de 3 temps citées) ; dézoom au plus 0,85 ; la liste blanche des corrections automatiques de format, d'après la mini-mesure.
 - **S08n, à juger sur `docs/recette/trois-zones/`** : largeurs des zones (calculs 624, figures 560, marge 320, 24 entre elles) et taille des blocs (+10 % : m 35 px) ; rangée d'évolution à côté du texte (figures + marge) plutôt que sous lui.

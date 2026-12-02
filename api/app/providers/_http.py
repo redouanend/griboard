@@ -1,5 +1,5 @@
-"""Shared HTTP helpers of the REST adapters (Gemini, OpenRouter): JSON posts, server-sent
-events, and translation of HTTP failures into provider errors."""
+"""Shared HTTP helpers of the REST adapters (Gemini, OpenRouter, the voices): JSON posts,
+server-sent events, and translation of HTTP failures into provider errors."""
 
 import json
 from collections.abc import AsyncIterator
@@ -38,6 +38,21 @@ async def post_json(
 ) -> dict[str, Any]:
     try:
         response = await client.post(url, json=body, headers=headers)
+        await _raise_for(response, provider)
+        return response.json()
+    except httpx.HTTPError as exc:
+        raise _translate(exc, provider) from exc
+
+
+async def get_json(
+    client: httpx.AsyncClient,
+    provider: str,
+    url: str,
+    headers: dict[str, str],
+    params: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    try:
+        response = await client.get(url, headers=headers, params=params)
         await _raise_for(response, provider)
         return response.json()
     except httpx.HTTPError as exc:

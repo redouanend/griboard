@@ -1,14 +1,17 @@
 """Speech synthesis (TTS) interface with word timings, fake implementation and factory.
 
-Real adapters (Gemini TTS and its fallback) arrive in S11.
+Real adapters (S11), one module each: `gemini_tts` (Gemini 3.8 Flash / Flash-Lite TTS),
+`google_tts` (Google Cloud Text-to-Speech, WaveNet and Neural2), `speechify_tts` (Simba)
+and `inworld_tts` (TTS-2). The voice registry (`config/voix.toml`, `voices.py`) names the
+provider, model, voice and price of each voice; every call goes through `LimitedTTS`.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
-from functools import lru_cache
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from app.config import Settings, get_settings
+from app.providers.audio import silent_wav
 from app.providers.errors import UnknownProviderError
 from app.providers.limits import CallLimiter
 
@@ -16,8 +19,10 @@ from app.providers.limits import CallLimiter
 @dataclass(frozen=True)
 class TTSRequest:
     text: str
-    language: str = "fr"
+    language: str = "fr-FR"
     voice: str | None = None  # None: the adapter's default voice
+    model: str | None = None  # None: the adapter's default model
+    style: str = ""  # delivery instruction, for the providers that take one (Gemini)
 
 
 @dataclass(frozen=True)
@@ -33,6 +38,23 @@ class TTSResult:
     mime_type: str
     duration_s: float
     words: list[WordTiming]
+    # what the provider says it billed (0: unknown, the cost is computed from the text)
+    billed_chars: int = 0
+    input_tokens: int = 0
+    audio_tokens: int = 0
+    model: str = ""
+    raw_usage: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class VoiceInfo:
+    """One voice offered by a provider (`cli voix lister`)."""
+
+    id: str
+    name: str = ""
+    gender: str = ""
+    language: str = ""
+    detail: str = ""
 
 
 class TTSProvider(Protocol):
@@ -40,10 +62,12 @@ class TTSProvider(Protocol):
 
     async def synthesize(self, request: TTSRequest) -> TTSResult: ...
 
+    async def voices(self, language: str = "fr-FR") -> list[VoiceInfo]: ...
+
 
 @dataclass
 class FakeTTS:
-    """Silent audio placeholder with regular word timings, no network."""
+    """Silent audio with regular word timings, no network (tests, `--simule`)."""
 
     seconds_per_word: float = 0.3
     name: str = "fake"
@@ -56,7 +80,17 @@ class FakeTTS:
             for i, w in enumerate(request.text.split())
         ]
         duration = words[-1].end_s if words else 0.0
-        return TTSResult(audio=b"", mime_type="audio/wav", duration_s=duration, words=words)
+        return TTSResult(
+            audio=silent_wav(duration),
+            mime_type="audio/wav",
+            duration_s=duration,
+            words=words,
+            billed_chars=len(request.text),
+            model=request.model or "fake",
+        )
+
+    async def voices(self, language: str = "fr-FR") -> list[VoiceInfo]:
+        return [VoiceInfo("fake-grave", "Grave", "male", language)]
 
 
 class LimitedTTS:
@@ -70,25 +104,62 @@ class LimitedTTS:
     async def synthesize(self, request: TTSRequest) -> TTSResult:
         return await self.limiter.call(lambda: self.inner.synthesize(request))
 
+    async def voices(self, language: str = "fr-FR") -> list[VoiceInfo]:
+        return await self.limiter.call(lambda: self.inner.voices(language))
+
+
+def _gemini(settings: Settings) -> TTSProvider:
+    from app.providers.gemini_tts import GeminiTTS
+
+    return GeminiTTS(settings.gemini_api_key, settings.gemini_base_url)
+
+
+def _google(settings: Settings) -> TTSProvider:
+    from app.providers.google_tts import GoogleTTS
+
+    return GoogleTTS(settings.google_tts_api_key, settings.google_tts_base_url)
+
+
+def _speechify(settings: Settings) -> TTSProvider:
+    from app.providers.speechify_tts import SpeechifyTTS
+
+    return SpeechifyTTS(settings.speechify_api_key, settings.speechify_base_url)
+
+
+def _inworld(settings: Settings) -> TTSProvider:
+    from app.providers.inworld_tts import InworldTTS
+
+    return InworldTTS(settings.inworld_api_key, settings.inworld_base_url)
+
 
 _FACTORIES: dict[str, Callable[[Settings], TTSProvider]] = {
     "fake": lambda settings: FakeTTS(),
+    "gemini": _gemini,
+    "google": _google,
+    "speechify": _speechify,
+    "inworld": _inworld,
 }
+PROVIDERS = tuple(_FACTORIES)
 
 
-def build_tts(settings: Settings) -> LimitedTTS:
-    name = settings.tts_provider.strip().lower()
+def build_tts(settings: Settings, provider: str | None = None) -> LimitedTTS:
+    name = (provider or settings.tts_provider).strip().lower()
     factory = _FACTORIES.get(name)
     if factory is None:
-        raise UnknownProviderError("tts", settings.tts_provider, list(_FACTORIES))
+        raise UnknownProviderError("tts", provider or settings.tts_provider, list(_FACTORIES))
     return LimitedTTS(factory(settings), CallLimiter.from_settings("tts", settings))
 
 
-@lru_cache
-def _default_tts() -> LimitedTTS:
-    return build_tts(get_settings())
+_SHARED: dict[str, LimitedTTS] = {}
 
 
-def get_tts(settings: Settings | None = None) -> LimitedTTS:
-    """The configured TTS. Without arguments, one shared instance per process."""
-    return _default_tts() if settings is None else build_tts(settings)
+def get_tts(settings: Settings | None = None, provider: str | None = None) -> LimitedTTS:
+    """The TTS of `provider` (default: TTS_PROVIDER). Without settings, one shared instance
+    per provider and process (so the concurrency cap is global)."""
+    if settings is not None:
+        return build_tts(settings, provider)
+    settings = get_settings()
+    key = (provider or settings.tts_provider).strip().lower()
+    if key not in _SHARED:
+        _SHARED[key] = build_tts(settings, key)
+    return _SHARED[key]

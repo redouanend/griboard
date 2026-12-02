@@ -243,3 +243,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Prompt § 6 : courbe pour une grandeur qui évolue, circuit / montage dessiné avec ses symboles (≈ 9 950 jetons). Énoncé 2 : cuve cylindrique couchée.
 - Tests : 708 pytest (15 nouveaux). Aucun fichier `web/` touché : Vitest et Playwright non relancés, aucun serveur lancé.
 
+## S11 — Voix : adaptateurs et échantillons à comparer — 02/12/2026
+- Depuis `main` à jour (après S08p). Documentations officielles lues par des agents (Gemini, Speechify, Inworld) ; Google Cloud refusée (identifiants et prix de mémoire, à vérifier par `cli voix lister`).
+- Adaptateurs Gemini TTS (API Interactions), Google Cloud TTS, Speechify, Inworld derrière `tts.py` et le limiteur ; registre `api/config/voix.toml` (12 voix, prix, horodatage) ; table `tts_calls` (migration 0004).
+- `cli voix lister` / `cli voix echantillons` (codes aléatoires, clé à part, coûts, budget, reprise, `--lecon reservoir`, `--simule`) ; routes `/voix/*` ; page `/dev/voix` (écoute à l'aveugle, notes, export, révéler, classement).
+- Tests : 730 pytest (22 nouveaux), 259 Vitest (4 nouveaux), Playwright `voix` 1/1. Aucun appel payant ; aucun serveur préexistant sur 8000 / 3000.
+

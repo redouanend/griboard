@@ -1,0 +1,118 @@
+"""Voice registry: short names -> provider, model, voice and price (config/voix.toml).
+
+Like the model registry, it is configuration: changing a voice or its price never touches
+Python. `cost()` turns one synthesis into dollars, `estimate()` gives an upper bound before
+the call (budget guard of `cli voix echantillons`).
+"""
+
+import math
+import tomllib
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+from app.config import Settings, get_settings
+from app.providers.tts import PROVIDERS, TTSRequest, TTSResult
+
+DEFAULT_FILE = Path(__file__).resolve().parents[2] / "config" / "voix.toml"
+CHARS_PER_TOKEN = 4  # French text, rough
+# A prudent speech rate for the estimate: slower speech means more audio tokens (Gemini)
+ESTIMATE_CHARS_PER_SECOND = 11.0
+
+
+@dataclass(frozen=True)
+class VoiceSpec:
+    name: str
+    provider: str
+    model: str
+    voice: str
+    label: str = ""
+    timbre: str = ""  # "grave" or "aigue"
+    per_million_chars: float = 0.0
+    input_per_million_tokens: float = 0.0
+    output_per_million_tokens: float = 0.0
+    tokens_per_second: float = 0.0
+    word_timings: bool = False
+    style: str = ""
+    price_2027: str = ""
+    price_date: str = ""
+    source: str = ""
+
+    def request(self, text: str, language: str = "fr-FR") -> TTSRequest:
+        # Google takes the voice name only (the model is in it)
+        model = None if self.provider == "google" else self.model
+        return TTSRequest(text, language, self.voice, model, self.style)
+
+    @property
+    def token_priced(self) -> bool:
+        return self.output_per_million_tokens > 0
+
+
+def cost(spec: VoiceSpec, text: str, result: TTSResult) -> float:
+    """Dollars of one synthesis, with what the provider reported when it did."""
+    if spec.token_priced:
+        inp = result.input_tokens or math.ceil(len(text) / CHARS_PER_TOKEN)
+        out = result.audio_tokens or math.ceil(result.duration_s * spec.tokens_per_second)
+        return (
+            inp * spec.input_per_million_tokens + out * spec.output_per_million_tokens
+        ) / 1_000_000
+    return (result.billed_chars or len(text)) * spec.per_million_chars / 1_000_000
+
+
+def estimate(spec: VoiceSpec, text: str) -> float:
+    """Dollars of one synthesis before the call (prudent)."""
+    if spec.token_priced:
+        seconds = len(text) / ESTIMATE_CHARS_PER_SECOND
+        inp = math.ceil(len(text) / CHARS_PER_TOKEN) + 50  # + the style instruction
+        out = math.ceil(seconds * spec.tokens_per_second)
+        return (
+            inp * spec.input_per_million_tokens + out * spec.output_per_million_tokens
+        ) / 1_000_000
+    return len(text) * spec.per_million_chars / 1_000_000
+
+
+def parse(data: dict) -> dict[str, VoiceSpec]:
+    voices = {}
+    for name, raw in data.get("voix", {}).items():
+        provider = raw["fournisseur"]
+        if provider not in PROVIDERS:
+            raise ValueError(f"voice {name!r}: unknown provider {provider!r}")
+        spec = VoiceSpec(
+            name=name,
+            provider=provider,
+            model=raw["modele"],
+            voice=raw["voix"],
+            label=raw.get("libelle", name),
+            timbre=raw.get("timbre", ""),
+            per_million_chars=float(raw.get("par_million_caracteres", 0)),
+            input_per_million_tokens=float(raw.get("entree_par_million_tokens", 0)),
+            output_per_million_tokens=float(raw.get("sortie_par_million_tokens", 0)),
+            tokens_per_second=float(raw.get("tokens_par_seconde", 0)),
+            word_timings=bool(raw.get("horodatage", False)),
+            style=raw.get("style", ""),
+            price_2027=raw.get("prix_2027", ""),
+            price_date=raw.get("date_prix", ""),
+            source=raw.get("source", ""),
+        )
+        if spec.token_priced and not spec.tokens_per_second:
+            raise ValueError(f"voice {name!r}: tokens_par_seconde is required")
+        if not spec.token_priced and not spec.per_million_chars and provider != "fake":
+            raise ValueError(f"voice {name!r}: no price")
+        voices[name] = spec
+    return voices
+
+
+def load(path: Path | None = None) -> dict[str, VoiceSpec]:
+    path = path or DEFAULT_FILE
+    with path.open("rb") as f:
+        return parse(tomllib.load(f))
+
+
+@lru_cache
+def _cached(path: str) -> dict[str, VoiceSpec]:
+    return load(Path(path))
+
+
+def get_voices(settings: Settings | None = None) -> dict[str, VoiceSpec]:
+    settings = settings or get_settings()
+    return _cached(settings.voices_file or str(DEFAULT_FILE))

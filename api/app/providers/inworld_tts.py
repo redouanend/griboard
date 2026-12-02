@@ -1,0 +1,94 @@
+"""Inworld adapter (REST `POST /tts/v1/voice`, TTS-2 and TTS-2 Flash).
+
+Reached only through `LimitedTTS`. `Authorization: Basic <key>` (the Base64 credential of
+the portal, as is). MP3 out; word timings from `timestampInfo.wordAlignment`
+(`timestampType: WORD`); billed characters in `usage.processedCharactersCount`.
+"""
+
+import base64
+from typing import Any
+
+import httpx2 as httpx
+
+from app.providers._http import get_json, new_client, post_json
+from app.providers.audio import mp3_duration
+from app.providers.errors import ProviderConfigError
+from app.providers.tts import TTSRequest, TTSResult, VoiceInfo, WordTiming
+
+DEFAULT_MODEL = "inworld-tts-2-flash"
+DEFAULT_VOICE = "Alain"
+
+
+def words_of(info: dict[str, Any] | None) -> list[WordTiming]:
+    align = (info or {}).get("wordAlignment") or {}
+    words = align.get("words") or []
+    starts = align.get("wordStartTimeSeconds") or []
+    ends = align.get("wordEndTimeSeconds") or []
+    return [
+        WordTiming(str(w), float(s), float(e)) for w, s, e in zip(words, starts, ends, strict=False)
+    ]
+
+
+class InworldTTS:
+    name = "inworld"
+
+    def __init__(
+        self,
+        api_key: str,
+        base_url: str = "https://api.inworld.ai",
+        *,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        if not api_key:
+            raise ProviderConfigError("INWORLD_API_KEY is empty (see .env.example)")
+        self.api_key = api_key
+        self.base_url = base_url.rstrip("/")
+        self.client = new_client(transport)
+
+    @property
+    def _headers(self) -> dict[str, str]:
+        return {"Authorization": f"Basic {self.api_key}"}
+
+    @staticmethod
+    def body(request: TTSRequest) -> dict:
+        return {
+            "text": request.text,
+            "voiceId": request.voice or DEFAULT_VOICE,
+            "modelId": request.model or DEFAULT_MODEL,
+            "language": request.language,
+            "audioConfig": {"audioEncoding": "MP3"},
+            "timestampType": "WORD",
+        }
+
+    async def synthesize(self, request: TTSRequest) -> TTSResult:
+        url = f"{self.base_url}/tts/v1/voice"
+        payload = await post_json(self.client, self.name, url, self.body(request), self._headers)
+        audio = base64.b64decode(payload.get("audioContent", ""))
+        words = words_of(payload.get("timestampInfo"))
+        usage = payload.get("usage") or {}
+        duration = mp3_duration(audio) or (words[-1].end_s if words else 0.0)
+        return TTSResult(
+            audio=audio,
+            mime_type="audio/mpeg",
+            duration_s=duration,
+            words=words,
+            billed_chars=int(usage.get("processedCharactersCount") or len(request.text)),
+            model=usage.get("modelId") or request.model or DEFAULT_MODEL,
+            raw_usage=usage,
+        )
+
+    async def voices(self, language: str = "fr-FR") -> list[VoiceInfo]:
+        url = f"{self.base_url}/voices/v1/voices"
+        lang = language.split("-")[0]
+        params = {"filter": f'lang_code = "{lang}"', "pageSize": "200"}
+        payload = await get_json(self.client, self.name, url, self._headers, params)
+        return [
+            VoiceInfo(
+                v.get("voiceId", ""),
+                v.get("displayName", ""),
+                v.get("gender", ""),
+                v.get("languageCode", ""),
+                v.get("ageGroup", ""),
+            )
+            for v in payload.get("voices", [])
+        ]

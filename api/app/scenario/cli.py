@@ -20,6 +20,7 @@
   (validation, captures of web/e2e/captures/<folder name>, generation figures).
 - `uv run python -m app.scenario.cli ping [--fournisseur anthropic|gemini|openrouter|tous]`:
   checks the API keys with a few tokens.
+- `uv run python -m app.scenario.cli voix lister|echantillons …` (S11): see app/voice/cli.py.
 """
 
 import argparse
@@ -304,8 +305,12 @@ def main(argv: list[str] | None = None) -> int:
     ping.add_argument(
         "--fournisseur", default="tous", choices=["anthropic", "gemini", "openrouter", "tous"]
     )
+    from app.voice import cli as voice_cli
+
+    voice_cli.add_parser(sub)
     args = parser.parse_args(argv)
     commands = {
+        "voix": voice_cli.run,
         "valider": _valider,
         "index": _index,
         "recette": _recette,

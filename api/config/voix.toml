@@ -1,0 +1,172 @@
+# Voice registry (S11): short name -> provider, model, voice, price, word timings.
+# Read by app/providers/voices.py. Changing a voice or a price never touches Python.
+#
+# Prices in dollars:
+# - par_million_caracteres: price per million characters of text (Google, Speechify, Inworld);
+# - Gemini: entree_par_million_tokens (text) + sortie_par_million_tokens (audio), and
+#   tokens_par_seconde of audio. prix_2027 notes the price announced for 2027 when known.
+# horodatage: the provider gives word timings (karaoke subtitle) or not (alignment later).
+# timbre: "grave" or "aigue" (two French voices per provider when there are some).
+# The voice ids marked « à vérifier » are checked with `cli voix lister` (free) before a run.
+
+# --- Gemini 3.8 Flash TTS (GEMINI_API_KEY), docs and prices read on 02/12/2026 ---
+# 2026: 0.50 $ / M input tokens, 9 $ / M audio tokens (25 tokens/s, 0.0135 $ per minute);
+# 2027: 1 $ and 18 $ (0.027 $ per minute). Voices are multilingual.
+[voix.gemini-flash-charon]
+fournisseur = "gemini"
+modele = "gemini-3.8-flash-tts"
+voix = "Charon"
+libelle = "Gemini 3.8 Flash TTS, Charon (Informative)"
+timbre = "grave"
+entree_par_million_tokens = 0.50
+sortie_par_million_tokens = 9.00
+tokens_par_seconde = 25
+prix_2027 = "1 $ / 18 $ par million de tokens"
+horodatage = false
+style = "Professeur bienveillant qui explique au tableau à un élève : ton chaleureux, posé, naturel."
+date_prix = "2026-12-02"
+source = "https://ai.google.dev/gemini-api/docs/pricing"
+
+[voix.gemini-flash-zephyr]
+fournisseur = "gemini"
+modele = "gemini-3.8-flash-tts"
+voix = "Zephyr"
+libelle = "Gemini 3.8 Flash TTS, Zephyr (Bright)"
+timbre = "aigue"
+entree_par_million_tokens = 0.50
+sortie_par_million_tokens = 9.00
+tokens_par_seconde = 25
+prix_2027 = "1 $ / 18 $ par million de tokens"
+horodatage = false
+style = "Professeure bienveillante qui explique au tableau à un élève : ton chaleureux, posé, naturel."
+date_prix = "2026-12-02"
+source = "https://ai.google.dev/gemini-api/docs/pricing"
+
+# --- Gemini 3.8 Flash-Lite TTS: 0.50 $ / 6 $ in 2026 (0.009 $ per minute), 1 $ / 12 $ in 2027
+[voix.gemini-lite-charon]
+fournisseur = "gemini"
+modele = "gemini-3.8-flash-lite-tts"
+voix = "Charon"
+libelle = "Gemini 3.8 Flash-Lite TTS, Charon (Informative)"
+timbre = "grave"
+entree_par_million_tokens = 0.50
+sortie_par_million_tokens = 6.00
+tokens_par_seconde = 25
+prix_2027 = "1 $ / 12 $ par million de tokens"
+horodatage = false
+style = "Professeur bienveillant qui explique au tableau à un élève : ton chaleureux, posé, naturel."
+date_prix = "2026-12-02"
+source = "https://ai.google.dev/gemini-api/docs/pricing"
+
+[voix.gemini-lite-zephyr]
+fournisseur = "gemini"
+modele = "gemini-3.8-flash-lite-tts"
+voix = "Zephyr"
+libelle = "Gemini 3.8 Flash-Lite TTS, Zephyr (Bright)"
+timbre = "aigue"
+entree_par_million_tokens = 0.50
+sortie_par_million_tokens = 6.00
+tokens_par_seconde = 25
+prix_2027 = "1 $ / 12 $ par million de tokens"
+horodatage = false
+style = "Professeure bienveillante qui explique au tableau à un élève : ton chaleureux, posé, naturel."
+date_prix = "2026-12-02"
+source = "https://ai.google.dev/gemini-api/docs/pricing"
+
+# --- Google Cloud Text-to-Speech (GOOGLE_TTS_API_KEY) ---
+# Prices from memory, page not readable in S11 (à vérifier): WaveNet 4 $ / M characters
+# (≈ 0.0036 $ per minute), Neural2 16 $ / M; free tier each month (4 M WaveNet, 1 M Neural2),
+# so the samples should cost nothing. Voice ids à vérifier with `cli voix lister`.
+[voix.google-wavenet-b]
+fournisseur = "google"
+modele = "wavenet"
+voix = "fr-FR-Wavenet-B"
+libelle = "Google Cloud WaveNet, fr-FR-Wavenet-B (homme)"
+timbre = "grave"
+par_million_caracteres = 4.0
+horodatage = false
+date_prix = "2026-12-02 (à vérifier)"
+source = "https://cloud.google.com/text-to-speech/pricing"
+
+[voix.google-wavenet-c]
+fournisseur = "google"
+modele = "wavenet"
+voix = "fr-FR-Wavenet-C"
+libelle = "Google Cloud WaveNet, fr-FR-Wavenet-C (femme)"
+timbre = "aigue"
+par_million_caracteres = 4.0
+horodatage = false
+date_prix = "2026-12-02 (à vérifier)"
+source = "https://cloud.google.com/text-to-speech/pricing"
+
+[voix.google-neural2-g]
+fournisseur = "google"
+modele = "neural2"
+voix = "fr-FR-Neural2-G"
+libelle = "Google Cloud Neural2, fr-FR-Neural2-G (homme)"
+timbre = "grave"
+par_million_caracteres = 16.0
+horodatage = false
+date_prix = "2026-12-02 (à vérifier)"
+source = "https://cloud.google.com/text-to-speech/pricing"
+
+[voix.google-neural2-f]
+fournisseur = "google"
+modele = "neural2"
+voix = "fr-FR-Neural2-F"
+libelle = "Google Cloud Neural2, fr-FR-Neural2-F (femme)"
+timbre = "aigue"
+par_million_caracteres = 16.0
+horodatage = false
+date_prix = "2026-12-02 (à vérifier)"
+source = "https://cloud.google.com/text-to-speech/pricing"
+
+# --- Speechify Simba 3.5 (SPEECHIFY_API_KEY), docs read on 02/12/2026 ---
+# 15 $ / M characters (Starter), 12 $ (Pro), 10 $ (Scale); the free plan includes 333 K
+# characters of Simba 3.5. French staff picks: Romain (romain-agent), Isabelle (isabelle-agent).
+[voix.speechify-romain]
+fournisseur = "speechify"
+modele = "simba-3.5"
+voix = "romain-agent"
+libelle = "Speechify Simba 3.5, Romain"
+timbre = "grave"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-02"
+source = "https://speechify.ai/pricing"
+
+[voix.speechify-isabelle]
+fournisseur = "speechify"
+modele = "simba-3.5"
+voix = "isabelle-agent"
+libelle = "Speechify Simba 3.5, Isabelle"
+timbre = "aigue"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-02"
+source = "https://speechify.ai/pricing"
+
+# --- Inworld TTS-2 Flash (INWORLD_API_KEY), docs read on 02/12/2026 ---
+# 15 $ / M characters on demand (10 $ with the Creator plan, 25 $ for TTS-2). French voice
+# ids not in the docs: à vérifier with `cli voix lister --fournisseur inworld`.
+[voix.inworld-alain]
+fournisseur = "inworld"
+modele = "inworld-tts-2-flash"
+voix = "Alain"
+libelle = "Inworld TTS-2 Flash, Alain"
+timbre = "grave"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-02"
+source = "https://inworld.ai/pricing"
+
+[voix.inworld-helene]
+fournisseur = "inworld"
+modele = "inworld-tts-2-flash"
+voix = "Hélène"
+libelle = "Inworld TTS-2 Flash, Hélène"
+timbre = "aigue"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-02"
+source = "https://inworld.ai/pricing"

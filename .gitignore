@@ -27,6 +27,9 @@ playwright-report/
 
 # Generated audio and local data
 api/var/
+docs/recette/voix-simule/
+# S11 voice samples: the parts of the lessons (the joined files are kept)
+docs/recette/voix/morceaux/
 *.log
 
 # Editors and OS
