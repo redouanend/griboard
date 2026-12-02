@@ -87,7 +87,6 @@ ecette\comparaison-voix-s11g2` puis lire la table « Démarrage (S11g2) » de `S
 ## Avant la mise en ligne — bloc L (S33–S35)
 
 - [ ] **Speechify** : avant le lancement, choisir la formule payante (Pro ou Scale : 12 ou 10 $ par million de caractères, à comparer avec leur prix mensuel fixe) ; vérifier que la formule gratuite n'interdit pas l'usage commercial ; demander un tarif de volume.
-
 - [x] **Nom du produit** choisi : **Griboard** (mascotte Gribou).
 - [ ] **Nom de domaine** acheté (griboard.ai, et si possible .fr / .app en redirection).
 - [ ] Vérifier que « Griboard » est libre à l'INPI (classes éducation et logiciel) ; dépôt de marque si on le garde.
