@@ -87,7 +87,7 @@ _Clés créées et mises dans `.env` par Redouane le 02/12/2026._
 
 _Texte (Haiku au fil, élève simulé) + voix Speechify Romain dite pour de vrai, sous un même plafond de budget._
 
-- [ ] Depuis `api/` (PowerShell), sur 3 énoncés dont le nouvel énoncé 2 :
+- [x] Depuis `api/` (PowerShell), sur 3 énoncés dont le nouvel énoncé 2 :
   `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06 --voix speechify-romain --budget 0.15 --sortie ..\docs\recette\comparaison-voix`
   → `docs/recette/comparaison-voix/SYNTHESE-FIL.md`, section « Leçons dites » : par leçon, minutes de parole, caractères, coût voix, coût texte, coût total et **coût par minute de leçon** (audio + 0,3 s après chaque temps joué). Audio dans `comparaison-voix/voix-cache/`, appels voix dans `voix-journal.jsonl`. La commande reprend là où elle s'est arrêtée ; elle s'arrête avant une nouvelle leçon si le budget est atteint.
 - [ ] (Facultatif) un 4e énoncé, notion : ajouter `,09` à `--enonces` et passer `--budget 0.20`.

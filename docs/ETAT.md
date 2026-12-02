@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 02/12/2026, **S11c faite** (la voix dans les leçons au fil : synthèse par temps en arrière-plan, cache par empreinte, son et karaoké réels dans le lecteur, réglage « Voix », coût voix suivi ; `comparer --fil --voix` ; restes de S08p). Mesure réelle (≈ 0,10 $) à lancer par Redouane : `docs/ACTIONS_REDOUANE.md`. Prochaine session : **S11d** (les 4 tuteurs)._
+_Dernière mise à jour : 02/12/2026, **S11c faite** (la voix dans les leçons au fil : synthèse par temps en arrière-plan, cache par empreinte, son et karaoké réels dans le lecteur, réglage « Voix », coût voix suivi ; `comparer --fil --voix` ; restes de S08p). Mesure réelle faite le 02/12/2026 (`docs/recette/comparaison-voix/`, ≈ 0,05–0,07 $ par leçon sans escalade). Prochaine session : **S11d** (`docs/sessions/S11d.md` : 4 tuteurs, démarrage parlé, relances, longueur selon la difficulté)._
 
 
 
