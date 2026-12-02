@@ -29,9 +29,37 @@ CHUNK = 400  # characters per streamed chunk
 CAHIER_MARK = '"layout": "cahier"'  # in the system prompt v5 (cahier), not in v4 (pages)
 
 
+IMAGE_TOKENS = 1600  # S09: a simulated image (a photo ≈ 1500 x 2000 px is ≈ 3 900 tokens)
+READING_MARK = "Tu lis la photo, le scan ou le PDF d'un exercice"  # docs/PROMPT_LECTURE.md
+SIMULATED_EXERCISE = (
+    "Une voiture roule à $v = 90$ km/h pendant $t = 2$ h. Quelle distance parcourt-elle ?"
+)
+
+
+def reading_reply(message: str) -> str:
+    """S09, a simulated reading: the extracted text cut at each « Exercice N » (one exercise
+    without text: a fixed statement, the images cannot be read here)."""
+    m = re.search(r"<document>\n(.*)\n</document>", message, re.S)
+    raw = m.group(1) if m else ""
+    text = re.sub(r"^\[page \d+\]\n?", "", raw, flags=re.M).strip()
+    parts = [p.strip() for p in re.split(r"(?=^Exercice \d+)", text, flags=re.M) if p.strip()]
+    if not parts:
+        parts = [SIMULATED_EXERCISE]
+    exercises = [
+        {
+            "title": (p.splitlines()[0][:40] if len(parts) > 1 else "Exercice lu"),
+            "statement": p[:4000],
+            "data": [],
+            "figures": [],
+        }
+        for p in parts
+    ]
+    return json.dumps({"exercises": exercises, "doubt": {"flag": False, "reason": ""}})
+
+
 def estimate_usage(request: LLMRequest, text: str, cached: bool) -> Usage:
     system = rough_tokens(request.full_system) if request.system else 0
-    rest = sum(rough_tokens(m.content) for m in request.messages)
+    rest = sum(rough_tokens(m.content) + IMAGE_TOKENS * len(m.images) for m in request.messages)
     return Usage(
         input_tokens=rest,
         cache_read_tokens=system if cached else 0,
@@ -195,6 +223,8 @@ class SimulatedLLM(_Paced):
         first = request.messages[0].content if request.messages else ""
         last = request.messages[-1].content if request.messages else ""
         system = request.system or ""
+        if READING_MARK in system:
+            return reading_reply(first)
         if ARCHITECT_MARK in system or EXECUTOR_MARK in system:
             return self._duo(system, first, last, len(request.messages))
         if FIL_MARK in first:

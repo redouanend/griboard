@@ -34,6 +34,7 @@ serves every model with that provider (development without keys).
 import asyncio
 import logging
 import time
+from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
@@ -43,6 +44,8 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.config import Settings, get_settings
+from app.entree import store as entree_store
+from app.entree.reading import lesson_statement
 from app.generation.duo import DuoGenerator
 from app.generation.fil import (
     FilError,
@@ -60,6 +63,7 @@ from app.providers.llm import get_llm
 from app.providers.registry import ModelSpec, get_registry
 from app.providers.tts import get_tts
 from app.providers.voices import get_voices
+from app.routes.entree import READ_FAILED
 from app.voice.lesson import (
     DEFAULT_CACHE_DIR,
     DbCacheIndex,
@@ -236,6 +240,11 @@ class FilBody(LessonBody):
     tuteur: str | None = Field(default=None, max_length=24)
     # S11g: the student's first name, said at the start (« Bonjour … ! »), never sent to the model
     prenom: str | None = Field(default=None, max_length=40)
+    # S09: a photo / PDF read by POST /entree/lire (its id) instead of a typed statement, and
+    # the exercise chosen when it holds several (None: a `choix` event lists them)
+    statement: str = Field(default="", max_length=20000)
+    lecture: str | None = Field(default=None, max_length=24)
+    exercice: int | None = Field(default=None, ge=0, le=19)
 
 
 class TutorBody(BaseModel):
@@ -374,13 +383,70 @@ def _fil(session_id: str) -> tuple[FilSession, FilGenerator]:
     if found is None:
         raise HTTPException(404, "Leçon inconnue ou expirée.")
     found[0].last_used = time.monotonic()  # S11g: a lesson in use is kept
+    if found[0].source:  # S09: its document (thumbnail) too
+        entree_store.get(found[0].source["lecture"])
     return found
+
+
+def _source(session: FilSession, up: entree_store.Upload, index: int) -> dict:
+    """S09: what the board shows of the document read (title, thumbnail), never the file."""
+    assert up.result is not None
+    ex = up.result.reading.exercises[index]
+    return {
+        "type": "lecture",
+        "lecture": up.id,
+        "exercice": index,
+        "title": ex.title,
+        "thumbnail": f"/api/entree/{up.id}/vignette" if up.thumbnail else "",
+        "doubt": up.result.reading.doubt.flag,
+    }
+
+
+async def _from_reading(
+    session: FilSession, generator: FilGenerator, up: entree_store.Upload, index: int | None
+) -> dict:
+    """S09: wait for the reading, then the statement of the lesson (its exercise, data and
+    figures described); several exercises and none chosen: a `choix` event (the lesson stops
+    there, the student picks one and starts again). The reading cost joins the first lesson."""
+    try:
+        result = await up.wait()
+    except Exception:  # noqa: BLE001 - the reading failed: said to the student
+        return {"type": "end", "status": "echec", "reason": "lecture", "message": READ_FAILED}
+    exercises = result.reading.exercises
+    if index is None and len(exercises) > 1:
+        return {
+            "type": "choix",
+            "lecture": up.id,
+            "exercises": [
+                {"index": i, "title": ex.title, "start": ex.statement[:180]}
+                for i, ex in enumerate(exercises)
+            ],
+        }
+    index = min(index or 0, len(exercises) - 1)
+    session.request = replace(session.request, statement=lesson_statement(exercises[index]))
+    if not up.billed:
+        up.billed = True
+        for record in result.records:
+            record = replace(record, lesson=session.id)
+            generator.records.append(record)
+            await generator.journal.add(record)
+    session.source = _source(session, up, index)
+    return session.source
 
 
 @router.post("/fil")
 async def fil_start(body: FilBody) -> StreamingResponse:
     settings = get_settings()
-    request = LessonRequest(body.statement, body.mode, body.level, body.stops, body.lang)
+    upload = None
+    if body.lecture:
+        upload = entree_store.get(body.lecture)
+        if upload is None:
+            raise HTTPException(404, "Document inconnu ou expiré : envoie-le à nouveau.")
+    elif not body.statement.strip():
+        raise HTTPException(422, "Énoncé vide.")
+    # S09: while a document is read, a placeholder statement (replaced before any writing)
+    statement = body.statement if upload is None else "(lecture du document en cours)"
+    request = LessonRequest(statement, body.mode, body.level, body.stops, body.lang)
     slots = _slots(settings.generations_per_student)
     if slots.running.get(body.student, 0) >= slots.per_student:
         raise HTTPException(409, "Une leçon est déjà en cours d'écriture pour toi.")
@@ -422,6 +488,13 @@ async def fil_start(body: FilBody) -> StreamingResponse:
     async def write() -> None:
         # S11g: apart from the connection: a stream cut does not stop (nor restart) it
         try:
+            if upload is not None:  # S09: the document is read while the tutor says hello
+                found = await _from_reading(session, generator, upload, body.exercice)
+                feed.add(found)
+                if found["type"] != "lecture":
+                    if found["type"] == "choix":
+                        feed.add({"type": "end", "status": "choix"})
+                    return
             async with slots.hold(body.student):
                 async for event in generator.start(session):
                     if event.get("type") == "header":  # S11d: the plan announced
@@ -478,6 +551,7 @@ async def fil_state(session_id: str) -> dict:
         "voice": hello.get("voice"),
         "tutor": hello.get("tutor"),
         "statement": session.request.statement,
+        "source": session.source or None,  # S09: the document read (title, thumbnail)
         "hello": hello.get("hello", ""),  # S11g2: the texts of the start said on the board
         "wait": hello.get("wait", ""),
         "start": start_texts(session.header.title, [p.title for p in session.header.plan])

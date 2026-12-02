@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from app.config import get_settings
 from app.providers.check import report_unknown_providers
+from app.routes.entree import router as entree_router
 from app.routes.generation import router as generation_router
 from app.routes.scenario import router as scenario_router
 from app.routes.voix import router as voix_router
@@ -23,6 +24,7 @@ app = FastAPI(title="Griboard API", version="0.1.0", lifespan=lifespan)
 app.include_router(scenario_router)
 app.include_router(generation_router)
 app.include_router(voix_router)
+app.include_router(entree_router)
 
 
 @app.get("/health")

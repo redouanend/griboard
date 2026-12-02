@@ -26,6 +26,7 @@ export interface OpeningTexts {
   hello: string; // « Bonjour … ! » ("" : not known yet)
   wait?: string; // S11h: the tutor's sentence after it ("": none)
   start: string[]; // « Aujourd'hui, on voit … », « Au programme … »
+  title?: string; // S09: the title of the document read, in the top pill before the header
 }
 
 /** How many opening steps lead `steps` (0, 1 or 2). */
@@ -70,7 +71,7 @@ export function openingScenario(
   const fil_ = { sans_solution: fil.hidden };
   if (!fil.header) {
     // the header is not there yet: the greeting alone, under a provisional header
-    const header = { version: 1, lang: base.lang ?? "fr", layout: "cahier", title: "Leçon", mode: base.mode, plan: [item(ACCUEIL, 2)] };
+    const header = { version: 1, lang: base.lang ?? "fr", layout: "cahier", title: texts.title || "Leçon", mode: base.mode, plan: [item(ACCUEIL, 2)] };
     return { header, steps: [accueil(texts.hello, texts.wait)], fil: fil_ } as unknown as Scenario & { fil: { sans_solution: string[] } };
   }
   const header = { ...fil.header, plan: [item(ACCUEIL, 2), item(PROGRAMME, 10), ...fil.header.plan] } as Header;

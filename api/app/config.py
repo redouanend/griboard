@@ -83,6 +83,10 @@ class Settings(BaseSettings):
     role_scenario: str = "haiku"
     role_escalade: str = "sonnet-bas"  # S08o: low effort, cheaper and sooner
     role_echanges: str = "haiku"
+    # S09: the reading of a photo / PDF (ROLE_ESCALADE reads again on a doubt), and its limits
+    role_lecture: str = "haiku"
+    entree_pages_max: int = 10
+    entree_taille_max_mo: int = 20
     # When the escalation model takes over: "reprises" (after the repairs of the first
     # model), "premiere_erreur" (at the first invalid draft) or "non" (no cascade)
     cascade_mode: str = "reprises"

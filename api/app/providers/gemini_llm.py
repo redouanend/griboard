@@ -6,6 +6,7 @@ parts are skipped. Implicit caching is reported in `cachedContentTokenCount` (pa
 `promptTokenCount`); thoughts in `thoughtsTokenCount` (billed as output).
 """
 
+import base64
 import time
 from collections.abc import AsyncIterator
 from typing import Any
@@ -49,6 +50,10 @@ def _texts(payload: dict[str, Any]) -> tuple[str, str]:
     return text, cand.get("finishReason", "") or ""
 
 
+def b64(data: bytes) -> str:
+    return base64.standard_b64encode(data).decode("ascii")
+
+
 class GeminiLLM:
     name = "gemini"
 
@@ -77,7 +82,13 @@ class GeminiLLM:
             "contents": [
                 {
                     "role": "model" if m.role == "assistant" else "user",
-                    "parts": [{"text": m.content}],
+                    "parts": [  # S09: images first, inline (base64)
+                        *(
+                            {"inlineData": {"mimeType": i.media_type, "data": b64(i.data)}}
+                            for i in m.images
+                        ),
+                        {"text": m.content},
+                    ],
                 }
                 for m in request.messages
             ],

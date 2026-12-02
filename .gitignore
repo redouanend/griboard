@@ -48,3 +48,6 @@ web/e2e/captures/
 web/playwright-report/
 api/voix-cache/
 api/voix-cache-simule/
+
+# S09: Redouane's own photos / PDF and their readings (never in git)
+docs/recette/entrees-locales/

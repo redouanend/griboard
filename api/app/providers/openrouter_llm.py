@@ -10,6 +10,7 @@ Usage: `prompt_tokens` includes `prompt_tokens_details.cached_tokens` (read) and
 reasoning_tokens`. Usage arrives with the last streamed chunk.
 """
 
+import base64
 import time
 from collections.abc import AsyncIterator
 from typing import Any
@@ -18,7 +19,7 @@ import httpx2 as httpx
 
 from app.providers._http import new_client, post_json, post_sse
 from app.providers.errors import ProviderConfigError, ProviderHTTPError, ProviderRefusalError
-from app.providers.llm import LLMRequest, LLMResponse, StreamItem
+from app.providers.llm import LLMMessage, LLMRequest, LLMResponse, StreamItem
 from app.providers.registry import Usage
 
 DEFAULT_MODEL = "mistralai/mistral-large-4-0"
@@ -49,6 +50,23 @@ def _error(payload: dict[str, Any]) -> None:
         raise ProviderHTTPError(int(code) if str(code).isdigit() else 500, f"openrouter: {message}")
 
 
+def _content(m: LLMMessage) -> Any:
+    """Text, or (S09, with images) parts: the images as data URLs, then the text."""
+    if not m.images:
+        return m.content
+    parts: list[dict[str, Any]] = [
+        {
+            "type": "image_url",
+            "image_url": {
+                "url": f"data:{i.media_type};base64,"
+                + base64.standard_b64encode(i.data).decode("ascii")
+            },
+        }
+        for i in m.images
+    ]
+    return [*parts, {"type": "text", "text": m.content}]
+
+
 class OpenRouterLLM:
     name = "openrouter"
 
@@ -67,7 +85,7 @@ class OpenRouterLLM:
 
     def body(self, request: LLMRequest, stream: bool) -> dict[str, Any]:
         messages = [{"role": "system", "content": request.full_system}] if request.system else []
-        messages += [{"role": m.role, "content": m.content} for m in request.messages]
+        messages += [{"role": m.role, "content": _content(m)} for m in request.messages]
         provider: dict[str, Any] = {"data_collection": "deny", "zdr": True}
         if request.providers:
             provider["only"] = list(request.providers)
