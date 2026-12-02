@@ -101,6 +101,14 @@ _Les 4 tuteurs : Léa (`speechify-lea`, voix `lea-agent`), Hugo (`speechify-bapt
   - Le tableau s'affiche (pages, images, jetons, coût, escalade) ; les énoncés lus sont dans `docs/recette/entrees-locales/lectures/` (un JSON par fichier et modèle) : vérifier qu'ils sont recopiés fidèlement (formules, indices, unités) et que `td1-exercices-6-et-7.pdf` donne **deux** exercices. Ajouter `--sans-escalade` pour voir Haiku seul.
 - [ ] Dans le navigateur (`LLM_PROVIDER=registre` dans `.env`) : `http://localhost:3000/lecon/nouvelle`, « Photo / PDF » (ou glisser le fichier), « Lancer la leçon » : le tuteur dit bonjour pendant la lecture, puis l'étape 1 reformule l'énoncé lu ; le bouton « 📄 Ton document » montre la vignette. Avec `td1-exercices-6-et-7.pdf` : la carte « J'ai trouvé 2 exercices ». Sur le téléphone : « Prendre une photo » ouvre l'appareil photo.
 
+## Après S09b — Mesurer de nouveau la lecture, pour comparer (≈ 0,05 $ au plus)
+
+- [ ] Même commande qu'« Après S09 », dans un nouveau dossier de sortie (dossier ignoré par git) :
+  - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.05 --sortie ../docs/recette/entrees-locales/lectures-s09b --fichier ../docs/recette/entrees/td1-exercice-6.pdf,../docs/recette/entrees/td1-exercice-7.pdf,../docs/recette/entrees/td1-exercices-6-et-7.pdf,../docs/recette/entrees/notion-error-analysis.pdf`
+  - Comparer avec la mesure du 02/12/2026 (branche `lectures-s09`) : la colonne « Lecture » dit s'il y a eu une reprise Haiku, une escalade (attendu : **aucune** pour `td1-exercice-7.pdf` et `notion-error-analysis.pdf`), le secours en texte brut et la couverture (attendu : ≥ 95 %).
+  - Dans les JSON : `notion-error-analysis` garde **tout** le texte (biais-variance des pages 1–2 compris, `reading.text` ≈ 8 600 caractères) ; `td1-exercice-6` a sa correction (pages 2–4) dans `exercises[0].correction`, pas dans `statement`.
+- [ ] Dans le navigateur, « Une notion » + `notion-error-analysis.pdf` : pas de carte de choix, la leçon explique la notion en s'appuyant sur le document.
+
 ## Avant la mise en ligne — bloc L (S33–S35)
 
 - [ ] **Speechify** : avant le lancement, choisir la formule payante (Pro ou Scale : 12 ou 10 $ par million de caractères, à comparer avec leur prix mensuel fixe) ; vérifier que la formule gratuite n'interdit pas l'usage commercial ; demander un tarif de volume.

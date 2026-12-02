@@ -23,8 +23,9 @@ from app.entree.files import InputError, load, parse_pages, sniff
 from app.entree.reading import (
     Reader,
     ReadingError,
+    cut,
     lesson_statement,
-    parse_reading,
+    parse_answer,
     reading_message,
     reading_prompt,
 )
@@ -224,12 +225,17 @@ def test_limits_and_messages():
 
 
 def reading_json(statement="Calcule $3 + 4$.", doubt=False, n=1) -> str:
+    """S09b format: the photo transcribed in `pages`, exercises cut by markers."""
     exercises = [
-        {"title": f"Ex {i + 1}", "statement": statement, "data": ["a = 3"], "figures": []}
+        {"title": f"Ex {i + 1}", "start": statement, "data": ["a = 3"], "figures": []}
         for i in range(n)
     ]
     return json.dumps(
-        {"exercises": exercises, "doubt": {"flag": doubt, "reason": "flou" if doubt else ""}}
+        {
+            "pages": [{"page": 1, "text": statement}],
+            "exercises": exercises,
+            "doubt": {"flag": doubt, "reason": "flou" if doubt else ""},
+        }
     )
 
 
@@ -254,28 +260,30 @@ async def test_haiku_reads_alone_when_sure():
 @pytest.mark.parametrize(
     "haiku,reason",
     [
-        (reading_json(doubt=True), "doute"),
-        ("pas du JSON", "format"),
-        (reading_json(statement="Calcule $\\frac{1}{2$."), "latex"),
+        ([reading_json(doubt=True)], "doute"),
+        (["pas du JSON", "toujours pas"], "format"),
+        ([reading_json(statement="Calcule $\\frac{1}{2$.")] * 2, "latex"),
     ],
 )
 async def test_sonnet_reads_again(haiku, reason):
-    reader, h, s = scripted_reader([haiku], [reading_json(statement="Lu par Sonnet.")])
+    """A doubt goes to Sonnet; a refused formula or no JSON: one more Haiku try first."""
+    reader, h, s = scripted_reader(haiku, [reading_json(statement="Lu par Sonnet.")])
     result = await reader.read(_load(png_with_text()))
     assert result.escalated and result.reason == reason
     assert result.reading.exercises[0].statement == "Lu par Sonnet."
-    assert [r.role for r in result.records] == ["lecture", "lecture:escalade"]
-    assert result.records[0].escalation_reason == reason
+    assert [r.role for r in result.records] == ["lecture"] * len(haiku) + ["lecture:escalade"]
+    assert result.records[-2].escalation_reason == reason
+    assert result.retried == (len(haiku) == 2)
 
 
 async def test_unreadable_by_both():
-    reader, _, _ = scripted_reader(["non"], ["toujours pas"])
+    reader, _, _ = scripted_reader(["non", "non plus"], ["toujours pas"])
     with pytest.raises(ReadingError):
         await reader.read(_load(png_with_text()))
 
 
 def test_lesson_statement_keeps_data_and_figures():
-    reading = parse_reading("```json\n" + reading_json() + "\n```")
+    reading = cut(_load(png_with_text()), parse_answer("```json\n" + reading_json() + "\n```"))
     ex = reading.exercises[0].model_copy(update={"figures": ["Un triangle ABC, AB = 5 cm"]})
     text = lesson_statement(ex)
     assert "Calcule $3 + 4$." in text and "Données : a = 3" in text

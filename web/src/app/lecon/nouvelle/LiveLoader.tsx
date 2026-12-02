@@ -557,7 +557,7 @@ function LiveForm() {
             )}
             {askPages && (
               <label className="live-field small">
-                Pages de ton exercice <span>(par exemple 5-8)</span>
+                {req.mode === "notion" ? "Pages du cours" : "Pages de ton exercice"} <span>(par exemple 5-8)</span>
                 <input name="pages" data-testid="file-pages" maxLength={60} value={pages} onChange={(e) => setPages(e.target.value)} />
               </label>
             )}

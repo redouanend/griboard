@@ -1,17 +1,31 @@
-"""S09: the reading of a photo or PDF of an exercise by the model (prompt docs/PROMPT_LECTURE.md).
+"""S09 / S09b: the reading of a photo or PDF of an exercise (prompt docs/PROMPT_LECTURE.md).
 
-- ROLE_LECTURE (Haiku) reads; ROLE_ESCALADE (Sonnet, low effort) reads again only when Haiku
-  has a doubt (`doubt.flag`), or when its answer is unusable (not the JSON `Reading`, or a
-  formula refused by the LaTeX whitelist), or when its call failed.
-- The pages go in one user message: their images first, then the extracted text between
-  `<document>` tags. Everything in the document is data: the prompt says so, the text cannot
-  close its tag, and the answer is only a JSON of exercises (never acted upon).
-- Each call is a `CallRecord` (role `lecture`, step `lecture`, attempt `lecture:<pages>p:<images>i`)
-  that joins the cost of the lesson. Nothing of the content is logged.
+S09b: the text the code extracted from a PDF page is never rewritten by the model. It goes
+into the statement as it is (spaces and hyphenated line breaks cleaned). The model only:
+- transcribes the pages sent as images (photo, scan, formulas badly extracted) into `pages`;
+- cuts the document into exercises with markers (`start` / `end`: a few words copied from the
+  text), and the correction of each exercise when the document has one (kept apart, never
+  shown to the student);
+- describes the figures, lists the data.
+The code then assembles the text of the document (extracted pages + transcriptions) and cuts it
+at the markers (`assemble`). Coverage: the final text must hold at least COVERAGE_MIN of the
+characters extracted by the code (headers and page numbers aside).
+
+Calls (`Reader.read`): ROLE_LECTURE (Haiku) reads. A refused formula (after `latex.convert`),
+an answer that is not the JSON, or a coverage too low: one more Haiku try with the error
+message. Then ROLE_ESCALADE (Sonnet, low effort) reads, with exactly the same pages, only if
+Haiku had a doubt, its call failed, or its second try still has a refused formula or no JSON.
+A coverage still too low: the raw extracted text is the statement (`fallback`).
+Everything in the document is data: the text cannot close its `<document>` tag and the answer
+is only a JSON (never acted upon). Each call is a `CallRecord` (role `lecture` /
+`lecture:escalade`, attempt `lecture:<pages>p:<images>i`). Nothing of the content is logged.
 """
 
 import json
 import re
+import unicodedata
+from bisect import bisect_left
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
@@ -20,7 +34,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field, ValidationError
 
-from app.entree.files import Document
+from app.entree.files import Document, Page
+from app.entree.latex import convert
 from app.generation.journal import CallRecord
 from app.providers.llm import LLMMessage, LLMResponse, request_for
 from app.providers.registry import ModelSpec, Usage, cost
@@ -29,13 +44,32 @@ from app.scenario.tex import inline_formulas, tex_errors
 PROMPT_FILE = Path(__file__).resolve().parents[3] / "docs" / "PROMPT_LECTURE.md"
 READING_MARK = "Tu lis la photo, le scan ou le PDF d'un exercice"  # the simulated LLM knows it
 READ_MAX_TOKENS = 6000
+TRANSCRIBE = ("photo", "scan", "formules")  # pages whose text the model writes from the image
+COVERAGE_MIN = 0.95
+SOURCE_MAX = 40000  # characters of a course document given to a lesson « Une notion »
+CONTEXT_MAX = 1500  # characters before the first exercise added to its statement
 
 
-class Exercise(BaseModel):
+# --- the model's answer --------------------------------------------------------------------------
+
+
+class Span(BaseModel):
+    start: str = Field(default="", max_length=600)
+    end: str = Field(default="", max_length=600)
+
+
+class PageText(BaseModel):
+    page: int
+    text: str = Field(default="", max_length=20000)
+
+
+class Marks(BaseModel):
     title: str = Field(default="Exercice", max_length=120)
-    statement: str = Field(min_length=1, max_length=20000)
+    start: str = Field(default="", max_length=600)
+    end: str = Field(default="", max_length=600)
     data: list[str] = Field(default_factory=list, max_length=60)
     figures: list[str] = Field(default_factory=list, max_length=20)
+    correction: Span | None = None
 
 
 class Doubt(BaseModel):
@@ -43,14 +77,37 @@ class Doubt(BaseModel):
     reason: str = Field(default="", max_length=400)
 
 
-class Reading(BaseModel):
-    exercises: list[Exercise] = Field(min_length=1, max_length=20)
+class Answer(BaseModel):
+    pages: list[PageText] = Field(default_factory=list, max_length=20)
+    exercises: list[Marks] = Field(min_length=1, max_length=20)
     doubt: Doubt = Field(default_factory=Doubt)
 
 
-def lesson_statement(ex: Exercise) -> str:
-    """The statement given to the lesson: the text, its data and its figures described."""
-    parts = [ex.statement.strip()]
+# --- the reading the lesson gets -----------------------------------------------------------------
+
+
+class Exercise(BaseModel):
+    title: str = Field(default="Exercice", max_length=120)
+    statement: str = Field(min_length=1)
+    data: list[str] = Field(default_factory=list)
+    figures: list[str] = Field(default_factory=list)
+    correction: str = ""  # S09b: kept apart, never shown to the student
+
+
+class Reading(BaseModel):
+    exercises: list[Exercise] = Field(min_length=1)
+    doubt: Doubt = Field(default_factory=Doubt)
+    context: str = ""  # text before the first exercise (general instructions, a course...)
+    text: str = ""  # the whole text of the document (source of a lesson « Une notion »)
+    coverage: float = 1.0  # part of the extracted characters kept in the exercises
+    fallback: bool = False  # the raw extracted text, the cut failed
+
+
+def lesson_statement(ex: Exercise, context: str = "") -> str:
+    """The statement given to the lesson: the text, its data and its figures described (the
+    general instructions before the exercises too, when short)."""
+    parts = [context.strip()] if context.strip() and len(context) <= CONTEXT_MAX else []
+    parts.append(ex.statement.strip())
     if ex.data:
         parts.append("Données : " + " ; ".join(d.strip() for d in ex.data if d.strip()))
     for fig in ex.figures:
@@ -66,41 +123,271 @@ def reading_prompt(path: Path = PROMPT_FILE) -> str:
     return (body if sep else text).strip() + "\n"
 
 
+def to_transcribe(page: Page) -> bool:
+    return page.image is not None and page.reason in TRANSCRIBE
+
+
 def reading_message(doc: Document) -> LLMMessage:
-    """One user message: the page images, then the extracted text (data, in tags)."""
-    lines = [f"Document : {len(doc.pages)} page(s), {doc.images} en image."]
-    texts = [p for p in doc.pages if p.text]
-    if texts:
-        lines.append("<document>")
-        for p in texts:
-            lines.append(f"[page {p.number}]")
+    """One user message: the page images, then every page (extracted text, data in tags)."""
+    images = [p for p in doc.pages if p.image is not None]
+    write = [p.number for p in doc.pages if to_transcribe(p)]
+    kept = [p.number for p in doc.pages if p.text and not to_transcribe(p)]
+    lines = [f"Document : {len(doc.pages)} page(s)."]
+    if images:
+        lines.append("Images, dans l'ordre : pages " + ", ".join(str(p.number) for p in images))
+    if kept:
+        lines.append(
+            "Pages déjà en texte (extrait par le code, ne le recopie pas) : "
+            + ", ".join(map(str, kept))
+        )
+    if write:
+        lines.append(
+            'Pages à recopier depuis leur image, dans "pages" : ' + ", ".join(map(str, write))
+        )
+    lines.append("<document>")
+    for p in doc.pages:
+        if to_transcribe(p):
+            help_ = " ; texte extrait imparfait, pour t'aider" if p.text else ""
+            lines.append(f"[page {p.number} : image à recopier{help_}]")
+        else:
+            lines.append(f"[page {p.number} : texte]")
+        if p.text:
             lines.append(p.text.replace("</document>", "</ document>"))
-        lines.append("</document>")
-    lines.append("Recopie l'énoncé selon tes règles. Réponds par le JSON seul.")
-    images = tuple(p.image for p in doc.pages if p.image is not None)
-    return LLMMessage("user", "\n".join(lines), images=images)
+    lines.append("</document>")
+    lines.append("Lis selon tes règles. Réponds par le JSON seul.")
+    return LLMMessage("user", "\n".join(lines), images=tuple(p.image for p in images))
 
 
-def parse_reading(text: str) -> Reading:
+def parse_answer(text: str) -> Answer:
     """The JSON of an answer (code fences and text around it tolerated)."""
     start, end = text.find("{"), text.rfind("}")
     if start < 0 or end <= start:
         raise ValueError("no JSON object")
     try:
-        return Reading.model_validate(json.loads(text[start : end + 1]))
+        return Answer.model_validate(json.loads(text[start : end + 1]))
     except (json.JSONDecodeError, ValidationError) as exc:
         raise ValueError(str(exc)[:300]) from exc
 
 
-def latex_problems(reading: Reading) -> list[str]:
+def converted(answer: Answer) -> Answer:
+    """The formulas written by the model made displayable (`latex.convert`)."""
+    return answer.model_copy(
+        update={
+            "pages": [p.model_copy(update={"text": convert(p.text)}) for p in answer.pages],
+            "exercises": [
+                m.model_copy(
+                    update={
+                        "data": [convert(d) for d in m.data],
+                        "figures": [convert(f) for f in m.figures],
+                    }
+                )
+                for m in answer.exercises
+            ],
+        }
+    )
+
+
+def latex_problems(answer: Answer) -> list[str]:
+    """Refused formulas in what the model wrote (the extracted text is not checked: a `$` there
+    is the document's)."""
+    texts = [p.text for p in answer.pages]
+    for m in answer.exercises:
+        texts += [*m.data, *m.figures]
     out: list[str] = []
-    for ex in reading.exercises:
-        for text in [ex.statement, *ex.data, *ex.figures]:
-            formulas, errors = inline_formulas(text)
-            out += errors
-            for f in formulas:
-                out += [f"{e} in ${f[:40]}$" for e in tex_errors(f)]
+    for text in texts:
+        formulas, errors = inline_formulas(text)
+        out += errors
+        for f in formulas:
+            out += [f"{e} in ${f[:40]}$" for e in tex_errors(f)]
     return out
+
+
+# --- assembling the text and cutting it ---------------------------------------------------------
+
+
+def clean(text: str) -> str:
+    """Minimal cleaning of an extracted text: spaces, soft hyphens, words cut at a line end."""
+    text = text.replace("­", "").replace("\x02", "").replace("￾", "")
+    text = re.sub(r"([a-zà-ÿ])-\n([a-zà-ÿ])", r"\1\2", text)
+    text = re.sub(r"[ \t ]+", " ", text)
+    text = re.sub(r" *\n *", "\n", text)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
+@dataclass
+class Assembled:
+    text: str
+    extracted: list[tuple[int, int]]  # spans of the text extracted by the code
+
+
+def assemble(doc: Document, answer: Answer) -> Assembled:
+    written = {p.page: p.text.strip() for p in answer.pages if p.text.strip()}
+    parts: list[str] = []
+    extracted: list[tuple[int, int]] = []
+    pos = 0
+    for p in doc.pages:
+        if to_transcribe(p):
+            piece = written.get(p.number) or clean(p.text)  # not written: its imperfect text
+            own = False
+        else:
+            piece, own = clean(p.text), True
+        if not piece:
+            continue
+        if parts:
+            pos += 2
+        if own:
+            extracted.append((pos, pos + len(piece)))
+        parts.append(piece)
+        pos += len(piece)
+    return Assembled("\n\n".join(parts), extracted)
+
+
+def _normalized(text: str) -> tuple[str, list[int]]:
+    """Letters and digits only, case folded, with the index of each in `text`."""
+    chars: list[str] = []
+    index: list[int] = []
+    for i, ch in enumerate(text):
+        for c in unicodedata.normalize("NFKC", ch).casefold():
+            if c.isalnum():
+                chars.append(c)
+                index.append(i)
+    return "".join(chars), index
+
+
+_CLOSING = set(".,;:!?)]}»\"'$…%’”")
+
+
+class _Finder:
+    def __init__(self, text: str) -> None:
+        self.norm, self.index = _normalized(text)
+        self.text = text
+
+    def find(self, marker: str, lo: int, hi: int, end: bool = False) -> int | None:
+        """Where `marker` starts (or ends, `end`) in text[lo:hi]; a shorter part of it is
+        tried when the whole is not found (prefix for a start, suffix for an end)."""
+        m, _ = _normalized(marker)
+        if len(m) < 4:
+            return None
+        a, b = bisect_left(self.index, lo), bisect_left(self.index, hi)
+        for size in (len(m), 40, 24, 14):
+            if size > len(m):
+                continue
+            part = m[-size:] if end else m[:size]
+            k = self.norm.find(part, a, b)
+            if k >= 0:
+                if not end:
+                    return self.index[k]
+                pos = self.index[k + len(part) - 1] + 1
+                while pos < min(hi, len(self.text)) and self.text[pos] in _CLOSING:
+                    pos += 1  # the punctuation that ends the marker (« constante. », « $ »)
+                return pos
+        return None
+
+
+def _header_lines(text: str, spans: list[tuple[int, int]]) -> set[str]:
+    """Lines repeated on several extracted pages (running headers / footers)."""
+    seen: Counter[str] = Counter()
+    for a, b in spans:
+        seen.update({line.strip() for line in text[a:b].splitlines() if line.strip()})
+    return {line for line, n in seen.items() if n >= 2 and len(spans) >= 2}
+
+
+def _skipped(line: str, headers: set[str]) -> bool:
+    s = line.strip()
+    alnum = sum(c.isalnum() for c in s)
+    return (
+        alnum < 4
+        or s in headers
+        or re.fullmatch(r"(?i)(page|p\.)?\s*\d+(\s*(/|sur|of)\s*\d+)?", s) is not None
+    )
+
+
+def coverage(asm: Assembled, kept: list[tuple[int, int]]) -> float:
+    """Part of the letters and digits extracted by the code that are inside `kept`."""
+    mask = bytearray(len(asm.text))
+    for a, b in kept:
+        mask[a:b] = b"\x01" * (b - a)
+    headers = _header_lines(asm.text, asm.extracted)
+    total = inside = 0
+    for a, b in asm.extracted:
+        pos = a
+        for line in asm.text[a:b].split("\n"):
+            if not _skipped(line, headers):
+                for i, ch in enumerate(line, start=pos):
+                    if ch.isalnum():
+                        total += 1
+                        inside += mask[i]
+            pos += len(line) + 1
+    return 1.0 if total == 0 else inside / total
+
+
+def cut(doc: Document, answer: Answer) -> Reading:
+    """The reading: the assembled text cut at the model's markers (see the module doc)."""
+    asm = assemble(doc, answer)
+    text, find = asm.text, _Finder(asm.text)
+    starts: list[int] = []
+    for m in answer.exercises:
+        lo = starts[-1] if starts else 0
+        found = find.find(m.start, lo, len(text))
+        starts.append(found if found is not None else lo)
+    if starts and find.find(answer.exercises[0].start, 0, len(text)) is None:
+        starts[0] = 0
+    exercises: list[Exercise] = []
+    # the text before the first exercise is kept only when the lesson gets it (short)
+    kept = [(0, starts[0])] if len(text[: starts[0]].strip()) <= CONTEXT_MAX else []
+    for i, m in enumerate(answer.exercises):
+        s = starts[i]
+        bound = starts[i + 1] if i + 1 < len(starts) and starts[i + 1] > s else len(text)
+        e = find.find(m.end, s, bound, end=True) if m.end else None
+        correction = ""
+        if m.correction is not None and m.correction.start:
+            cs = find.find(m.correction.start, s, bound)
+            if cs is not None:
+                ce = find.find(m.correction.end, cs, bound, end=True) if m.correction.end else None
+                ce = ce if ce is not None else bound
+                correction = text[cs:ce].strip()
+                kept.append((cs, ce))
+                if e is None or e > cs:
+                    e = cs
+        e = e if e is not None and e > s else bound
+        kept.append((s, e))
+        statement = text[s:e].strip() or text[s:bound].strip()
+        if not statement:
+            continue
+        exercises.append(
+            Exercise(
+                title=m.title,
+                statement=statement,
+                data=m.data,
+                figures=m.figures,
+                correction=correction,
+            )
+        )
+    if not exercises:
+        raise ValueError("no exercise in the text")
+    return Reading(
+        exercises=exercises,
+        doubt=answer.doubt,
+        context=text[: starts[0]].strip(),
+        text=text,
+        coverage=round(coverage(asm, kept), 4),
+    )
+
+
+def raw_reading(doc: Document, answer: Answer | None, doubt: Doubt | None = None) -> Reading:
+    """The fallback: the whole assembled text as the statement of one exercise."""
+    answer = answer or Answer(exercises=[Marks()])
+    asm = assemble(doc, answer)
+    if not asm.text.strip():
+        raise ValueError("no text")
+    first = answer.exercises[0]
+    ex = Exercise(title=first.title, statement=asm.text, data=first.data, figures=first.figures)
+    return Reading(
+        exercises=[ex], doubt=doubt or answer.doubt, text=asm.text, coverage=1.0, fallback=True
+    )
+
+
+# --- the calls -----------------------------------------------------------------------------------
 
 
 @dataclass
@@ -109,6 +396,7 @@ class ReadResult:
     records: list[CallRecord] = field(default_factory=list)
     escalated: bool = False
     reason: str = ""  # why the escalation model read again
+    retried: bool = False  # Haiku tried again with the error message
 
     @property
     def cost_usd(self) -> float:
@@ -120,6 +408,31 @@ class ReadingError(Exception):
 
 
 LLMFor = Callable[[ModelSpec], Any]
+
+
+@dataclass
+class _Try:
+    reading: Reading | None
+    problem: str  # "" / doute / format / latex / couverture / erreur
+    answer: Answer | None = None
+    reply: str = ""
+    messages: list[str] = field(default_factory=list)
+
+
+def retry_message(attempt: _Try) -> str:
+    if attempt.problem == "latex":
+        what = "Des formules sont refusées par le tableau :\n- " + "\n- ".join(attempt.messages[:8])
+        what += "\nRécris-les avec des commandes LaTeX courantes."
+    elif attempt.problem == "couverture":
+        what = (
+            "Ton découpage laisse de côté une partie du texte du document "
+            f"({attempt.messages[0] if attempt.messages else ''}). Les exercices (et leurs "
+            "corrections) doivent couvrir tout le texte, en-têtes et numéros de page à part : "
+            "vérifie tes repères `start` et `end`, recopiés exactement du document."
+        )
+    else:
+        what = f"Ta réponse n'est pas le JSON attendu ({'; '.join(attempt.messages)[:300]})."
+    return what + "\nRends le JSON entier corrigé, seul."
 
 
 @dataclass
@@ -160,57 +473,80 @@ class Reader:
         )
 
     async def _once(
-        self, lesson: str, spec: ModelSpec, doc: Document
-    ) -> tuple[Reading | None, str, list[CallRecord]]:
-        """One reading: (the reading or None, the problem: "" / doute / format / latex /
-        erreur, its record)."""
+        self,
+        lesson: str,
+        spec: ModelSpec,
+        doc: Document,
+        records: list[CallRecord],
+        previous: _Try | None = None,
+    ) -> _Try:
+        """One reading (a second try when `previous` is given: its answer and the error)."""
         assert self.llm_for is not None
-        request = request_for(spec, reading_prompt(), [reading_message(doc)])
+        messages = [reading_message(doc)]
+        if previous is not None:
+            messages += [
+                LLMMessage("assistant", previous.reply),
+                LLMMessage("user", retry_message(previous)),
+            ]
+        request = request_for(spec, reading_prompt(), messages)
         request = replace(request, max_tokens=min(request.max_tokens, READ_MAX_TOKENS))
         try:
             resp = await self.llm_for(spec).complete(request)
         except Exception as exc:  # noqa: BLE001 - a failed call is escalated, then reported
-            return (
-                None,
-                "erreur",
-                [self._record(lesson, spec, doc, None, "erreur", type(exc).__name__)],
-            )
+            records.append(self._record(lesson, spec, doc, None, "erreur", type(exc).__name__))
+            return _Try(None, "erreur")
         try:
-            reading = parse_reading(resp.text)
+            answer = converted(parse_answer(resp.text))
+            reading = cut(doc, answer)
         except ValueError as exc:
-            return (
-                None,
-                "format",
-                [self._record(lesson, spec, doc, resp, "invalide", "", [str(exc)])],
-            )
-        problems = latex_problems(reading)
+            records.append(self._record(lesson, spec, doc, resp, "invalide", "", [str(exc)]))
+            return _Try(None, "format", reply=resp.text, messages=[str(exc)])
+        attempt = _Try(reading, "", answer, resp.text)
+        problems = latex_problems(answer)
         if problems:
-            return (
-                reading,
-                "latex",
-                [self._record(lesson, spec, doc, resp, "invalide", "", problems)],
-            )
-        if reading.doubt.flag:
-            return reading, "doute", [self._record(lesson, spec, doc, resp, "doute")]
-        return reading, "", [self._record(lesson, spec, doc, resp, "valide")]
+            attempt.problem, attempt.messages = "latex", problems
+        elif reading.coverage < COVERAGE_MIN:
+            attempt.problem = "couverture"
+            attempt.messages = [f"{reading.coverage:.0%} du texte gardé"]
+        elif reading.doubt.flag:
+            attempt.problem = "doute"
+        outcome = {"": "valide", "doute": "doute"}.get(attempt.problem, "invalide")
+        records.append(self._record(lesson, spec, doc, resp, outcome, "", attempt.messages))
+        return attempt
 
     async def read(self, doc: Document, lesson: str = "") -> ReadResult:
-        reading, problem, records = await self._once(lesson, self.spec, doc)
-        if not problem or self.fallback is None:
-            if reading is None:
-                raise ReadingError(problem)
-            return ReadResult(reading, records)
-        records[-1].escalation_reason = records[-1].escalation_reason or problem
-        second, problem2, more = await self._once(lesson, self.fallback, doc)
-        records += more
-        if second is not None and problem2 in ("", "doute"):
-            return ReadResult(second, records, True, problem)
-        # neither is clean: a reading with a doubt or a refused formula still makes a lesson
-        # (step 1 says the statement again on the board: the student sees a mistake)
-        best = reading if reading is not None else second
-        if best is None:
-            raise ReadingError(problem2 or problem)
-        return ReadResult(best, records, True, problem)
+        records: list[CallRecord] = []
+        tries = [await self._once(lesson, self.spec, doc, records)]
+        retried = False
+        if tries[-1].problem in ("latex", "format", "couverture"):
+            records[-1].escalation_reason = "reprise:" + tries[-1].problem
+            tries.append(await self._once(lesson, self.spec, doc, records, tries[-1]))
+            retried = True
+        reason = tries[0].problem
+        escalated = False
+        if tries[-1].problem in ("doute", "erreur", "latex", "format") and self.fallback:
+            records[-1].escalation_reason = tries[-1].problem
+            reason = tries[-1].problem
+            tries.append(await self._once(lesson, self.fallback, doc, records))
+            escalated = True
+        result = self._best(doc, tries)
+        return ReadResult(result, records, escalated, reason if escalated else "", retried)
+
+    def _best(self, doc: Document, tries: list[_Try]) -> Reading:
+        """The last clean reading; else a reading with a doubt or a refused formula (step 1
+        says the statement again on the board: the student sees a mistake); a coverage too
+        low: the raw extracted text."""
+        for want in (("",), ("doute",), ("latex",)):
+            for t in reversed(tries):
+                if t.reading is not None and t.problem in want:
+                    return t.reading
+        covered = [t for t in tries if t.problem == "couverture" and t.answer is not None]
+        last = covered[-1] if covered else None
+        try:
+            return raw_reading(doc, last.answer if last else None)
+        except ValueError:
+            pass
+        raise ReadingError(tries[-1].problem or "lecture")
 
 
 def exercise_titles(reading: Reading) -> list[str]:
