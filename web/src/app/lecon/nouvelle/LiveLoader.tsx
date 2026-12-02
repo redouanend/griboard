@@ -35,7 +35,7 @@ import {
   FIL_START, filAnswer, filDone, filReducer, playable, type FilAction, type FilEvent, type FilMode,
 } from "@/lib/lesson/fil";
 import {
-  failureText, followStart, liveQuery, liveRequest, liveSession, loadKept, saveKept, type LiveRequest,
+  failureText, followStart, START_FAILED, startErrorText, liveQuery, liveRequest, liveSession, loadKept, saveKept, type LiveRequest,
 } from "@/lib/lesson/live";
 import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
@@ -150,7 +150,7 @@ export function LiveLoader() {
           if (!res.ok) throw new Error(`erreur ${res.status}`);
           const st = (await res.json()) as Record<string, unknown>;
           onSession(st);
-          setOpening({ hello: String(st.hello ?? "") || "Bonjour !", start: Array.isArray(st.start) ? (st.start as string[]) : [] });
+          setOpening({ hello: String(st.hello ?? "") || "Bonjour !", wait: String(st.wait ?? ""), start: Array.isArray(st.start) ? (st.start as string[]) : [] });
           const kept = loadKept(window.localStorage, resumed);
           events.current = kept.events as FilEvent[];
           const steps = (st.steps ?? []) as { id: string }[];
@@ -176,7 +176,8 @@ export function LiveLoader() {
             onSession(ev as Record<string, unknown>);
             keepInUrl(id);
             const hello = String((ev as { hello?: unknown }).hello ?? "") || "Bonjour !";
-            setOpening((o) => ({ ...o, hello }));
+            const wait = String((ev as { wait?: unknown }).wait ?? ""); // S11h
+            setOpening((o) => ({ ...o, hello, wait }));
           }
           if (type === "header") {
             const start = (ev as { start?: unknown }).start;
@@ -186,7 +187,7 @@ export function LiveLoader() {
         }
       } catch (e) {
         const m = (e as Error).message;
-        setError(m === "expired" || m === EXPIRED ? EXPIRED : m === "busy" ? failureText("busy") : m === "cut" ? CUT : m);
+        setError(startErrorText(m, { expired: EXPIRED, [EXPIRED]: EXPIRED, cut: CUT }));
       }
     })();
   }, [req, resumed]);
@@ -217,6 +218,14 @@ export function LiveLoader() {
       dispatch({ type: "failed", reason: (e as Error).message, hold });
     }
   }, []);
+
+  const pendingQuestion = useRef(""); // S11h: asked during the opening, sent when step 1 starts
+  /** A mini-step for the question `text` after the step `at`. */
+  const ask = (at: string, text: string) => {
+    void call(at, true, { question: text }); // the API adds the question to the events
+    events.current = [...events.current, { step: at, kind: "question", text }];
+    keep();
+  };
 
   // S11c: the voice of each step received (again when the step was written again)
   const mode = req?.mode ?? "exercise";
@@ -292,12 +301,17 @@ export function LiveLoader() {
     if (audio.current && typeof body?.url === "string") await playPhrase(audio.current, body.url);
   };
 
-  const fail = fil.started && fil.status === "echec" && !prepared;
+  // S11h: nothing of the lesson written (no header): the failure is said, even if the greeting
+  // (S11g2) is already on the board
+  const fail = fil.started && fil.status === "echec" && (!prepared || !fil.header);
   if (!req) return <LiveForm />;
   if (error || fail) {
     return (
       <p className="lesson-loading" role="alert" data-testid="live-error">
         {error || failureText(fil.reason)}
+        {error === START_FAILED && (
+          <> <button type="button" className="text-btn" data-action="retry-start" onClick={() => window.location.reload()}>Réessayer</button></>
+        )}
         {error === EXPIRED && (
           // a full load: this loader keeps the lesson gone in its state
           // eslint-disable-next-line @next/next/no-location-assign-relative-destination
@@ -344,6 +358,7 @@ export function LiveLoader() {
         mode: fil.mode,
         onMode: (mode) => {
           dispatch({ type: "mode", mode });
+          // during the opening, step 1 asks for its next in the new mode when it starts
           void call(playing.current, true, { mode });
         },
         onStepStart: (stepId) => {
@@ -352,6 +367,9 @@ export function LiveLoader() {
           if (begun.current.has(stepId)) return;
           begun.current.add(stepId);
           void call(stepId, false);
+          const text = pendingQuestion.current;
+          pendingQuestion.current = "";
+          if (text) ask(stepId, text);
         },
         onEvent: (ev) => {
           events.current = [...events.current, ev];
@@ -364,10 +382,9 @@ export function LiveLoader() {
           void call(stepId, true);
         },
         onAsk: (text) => {
-          const at = playing.current;
-          void call(at, true, { question: text }); // the API adds the question to the events
-          events.current = [...events.current, { step: at, kind: "question", text }];
-          keep();
+          // S11h: a question asked during the opening waits for step 1 (it was lost)
+          if (!playing.current) pendingQuestion.current = text;
+          else ask(playing.current, text);
         },
       }} />
   );

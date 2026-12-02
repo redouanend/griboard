@@ -28,6 +28,7 @@ from app.scenario.validate import validate_scenario
 from app.voice import tutors as tut
 from app.voice.cli import relances
 from app.voice.lesson import LessonVoice, MemoryTtsJournal, VoiceCache
+from app.voice.tutors import get_tutors
 
 SETTINGS = Settings(_env_file=None)
 VOICES = get_voices(SETTINGS)
@@ -237,9 +238,12 @@ def test_the_spoken_start(client) -> None:
     assert hello["tutor"]["id"] == "lea" and hello["voice"]["name"] == "speechify-lea"
     sid = hello["id"]
     start = client.get(f"/generation/fil/{sid}/voix/_debut").json()
-    # S11g2: « Bonjour ! » only (the statement is explained by step 1 on the board)
-    assert start["type"] == "voice" and len(start["beats"]) == 1 and all(start["beats"])
-    assert start["texts"] == ["Bonjour !"]
+    # S11g2: no statement read (step 1 explains it on the board); S11h: « Bonjour ! » then a
+    # sentence of the tutor while the lesson is written (sent to the player as `wait`)
+    assert start["type"] == "voice" and len(start["beats"]) == 2 and all(start["beats"])
+    lea = get_tutors().get("lea")
+    assert start["texts"][0] == "Bonjour !" and start["texts"][1] in lea.relances["accueil"]
+    assert hello["wait"] == start["texts"][1] and "Redouane" not in hello["wait"]
     plan = client.get(f"/generation/fil/{sid}/voix/_plan").json()
     # S11g2: « Aujourd'hui, on voit … » then « Au programme … »
     assert plan["type"] == "voice" and len(plan["beats"]) == 2
@@ -252,7 +256,9 @@ def test_a_long_statement_is_not_read(client) -> None:
     long = "Un réservoir conique se remplit d'eau. " + "On donne une donnée de plus. " * 20
     sid = _start(client, statement=long, tuteur="ines")[0]["id"]
     start = client.get(f"/generation/fil/{sid}/voix/_debut").json()
-    assert len(start["beats"]) == 1  # S11g2: « Bonjour ! » only
+    # S11g2: not read; S11h: « Bonjour ! » and the tutor's sentence, nothing of the statement
+    assert len(start["beats"]) == 2
+    assert not any("réservoir" in t for t in start["texts"])
 
 
 def test_the_tutor_changes_during_the_lesson(client) -> None:
@@ -425,3 +431,17 @@ def test_the_check_fixes_such_pieces() -> None:
     check(raw, fixes=fixes)
     said = " ".join(str(f) for f in fixes)
     assert "read '{{dhdt:2}} m/min'" in said and "read '$2x + 3 = 7$'" in said
+
+
+def test_the_wait_sentence_of_each_tutor() -> None:
+    """S11h: 3 or 4 variants per tutor, no first name, picked at random, pre-generated."""
+    import random
+
+    from app.voice.tutors import wait_text
+
+    for tutor in get_tutors().tutors.values():
+        variants = tutor.relances["accueil"]
+        assert 3 <= len(variants) <= 4
+        assert all("{" not in v and "prénom" not in v for v in variants)
+        assert wait_text(tutor, random.Random(1)) in variants
+        assert "accueil.0" in tutor.keys()  # `cli voix relances` says them in advance

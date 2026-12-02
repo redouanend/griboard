@@ -1,6 +1,6 @@
 // S08k2: a fake server of the lesson « au fil » (POST /generation/fil, …/suite, …/question) in the
 // browser, giving the steps of the « reservoir » example one by one (no model called).
-import { type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 const API = "http://localhost:8000";
 export type Ev = Record<string, unknown>;
@@ -11,6 +11,7 @@ export interface Fake {
   raw: Raw;
   wait?: number; // place in the queue before the header
   startFails?: boolean;
+  startStatus?: number; // S11h: POST …/fil answers this HTTP error (e.g. 500: a provider misspelled)
   failAfter?: string; // the first /suite after this step fails (« Réessayer la suite »)
   rewrite?: Record<string, Step>; // after -> the next step, written again after a wrong answer
   holdAfter?: string; // /suite after this step waits for window.__filRelease()
@@ -69,6 +70,7 @@ export async function fakeFil(page: Page, fake: Fake) {
         return json({ type: "state", id: "t1", mode: "interactif", header: fake.raw.header, steps, started: true, events: 4, voice: null, tutor: null });
       }
       if (url.endsWith("/api/generation/fil")) {
+        if (fake.startStatus) return new Response("Internal Server Error", { status: fake.startStatus });
         const evs: Ev[] = [{ type: "session", id: "t1", mode: body.fil_mode }];
         if (fake.wait) evs.push({ type: "wait", position: fake.wait });
         if (fake.startFails) evs.push({ type: "end", status: "echec", reason: "timeout" });
@@ -124,3 +126,11 @@ export async function reservoir(page: Page): Promise<Raw> {
   return (await res.json()) as Raw;
 }
 
+
+/** S11h: a lesson « au fil » starts by itself after the gesture of the form (S11g2), else by
+ * its button: clicks « Lancer la leçon » only when it is there. */
+export async function begin(page: Page): Promise<void> {
+  const button = page.locator('[data-action="start"]');
+  await expect(button.or(page.locator(".lesson-frame[data-started]")).first()).toBeVisible({ timeout: 60_000 });
+  if (await button.isVisible()) await button.click();
+}

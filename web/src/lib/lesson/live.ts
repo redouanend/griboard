@@ -143,6 +143,16 @@ export function failureText(reason: string): string {
   return "Le tuteur n'a pas réussi à écrire cette leçon. Réessaie dans un moment.";
 }
 
+export const START_FAILED = "Le tuteur n'a pas pu démarrer la leçon. Réessaie.";
+
+/** S11h: the message of an error met when a lesson starts. An error of the API (`erreur 500`)
+ * or of the network (a fetch that fails) is said plainly, never a wait without end. */
+export function startErrorText(message: string, known: Record<string, string> = {}): string {
+  if (known[message]) return known[message];
+  if (message === "busy") return failureText("busy");
+  return START_FAILED;
+}
+
 // --- S11g: a pause that holds ------------------------------------------------------------------
 
 export const FOLLOW_TRIES = 5; // reconnections in a row before giving up

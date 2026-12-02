@@ -21,6 +21,7 @@ text cost and total cost per minute of lesson (audio + pause after each beat pla
 
 import asyncio
 import json
+import random
 import re
 import time
 from collections import Counter
@@ -40,7 +41,7 @@ from app.scenario.pace import target as pace_target
 from app.scenario.pace import target_words as pace_words
 from app.voice.journal import TtsJsonlJournal
 from app.voice.lesson import LessonVoice
-from app.voice.tutors import hello_text, start_texts
+from app.voice.tutors import get_tutors, hello_text, start_texts, wait_text
 
 STUDENT_QUESTION = "Pourquoi fait-on cette étape ?"
 
@@ -128,9 +129,13 @@ async def play_lesson(
     status, reason, first = "valide", "", 0.0
     header_s = 0.0
     ready: asyncio.Task | None = None
-    texts: list[str] = [hello_text(None)]
+    # S11h: « Bonjour ! » then the sentence of the default tutor while the lesson is written
+    tutor = get_tutors().get(None)
+    wait = wait_text(tutor, random.Random(session.id)) if tutor else ""
+    opening = [hello_text(None), *([wait] if wait else [])]
+    texts: list[str] = list(opening)
     if voice is not None:
-        voice.start(texts[0])
+        voice.start(opening[0], opening[1:])
         generator.on_beat = voice.warm
 
     async def said_at(step_id: str) -> float:
@@ -153,8 +158,8 @@ async def play_lesson(
             reason = ev.get("reason", "")
             first = ev.get("first_step_s", time.monotonic() - t0)
     step1_s = await ready if ready is not None else first
-    start_said = await spoken_start(voice, texts, pause_s)
-    hello_s = await spoken_start(voice, texts[:1], pause_s)
+    start_said = await spoken_start(voice, texts, pause_s, len(opening))
+    hello_s = await spoken_start(voice, opening, pause_s, len(opening))
     await generator.drain()
     delays: list[float] = []
     waits: list[float] = []
@@ -252,13 +257,15 @@ def start_silence(header_s: float, step1_s: float, hello_s: float, plan_s: float
     return max(0.0, step1_start - hello_s - plan_s)
 
 
-async def spoken_start(voice: LessonVoice | None, texts: list[str], pause_s: float) -> float:
+async def spoken_start(
+    voice: LessonVoice | None, texts: list[str], pause_s: float, opening: int = 1
+) -> float:
     """S11g2: length of the spoken start (the audio, or the words at the speed without voice),
-    a pause after each text."""
+    a pause after each text; S11h: the `opening` first texts are the greeting (`_debut`)."""
     if voice is None:
         return sum(len(t.split()) / WORDS_PER_S + pause_s for t in texts)
     total = 0.0
-    for part, n in (("_debut", 1), ("_plan", len(texts) - 1)):
+    for part, n in (("_debut", min(opening, len(texts))), ("_plan", len(texts) - opening)):
         if n <= 0:
             continue
         found = await voice.step_voice(part)

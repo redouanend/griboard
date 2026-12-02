@@ -298,3 +298,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Deux passages par le plan pour une étape à deux sections.
 - `comparer --fil` : table « Démarrage (S11g2) » ; en simulé, silence avant l'étape 1 ≈ 3–4,5 s (surtout en attendant l'en-tête).
 - Tests : 807 pytest, 316 Vitest, CI verte (run 46932703247) ; Playwright non passé (arrêté faute de mémoire).
+
+## S11h — Le cahier en plein écran (02/12/2026)
+- Point 0 : e2e sans `.env` (fournisseurs simulés forcés dans `playwright.config.ts`), fournisseur inconnu signalé au démarrage de l'API, erreur au départ d'une leçon affichée (« Le tuteur n'a pas pu démarrer la leçon. Réessaie. »). Cause de l'échec du 1er test de `lecon-nouvelle` : la leçon démarre seule depuis S11g2 (aide `begin()`). Corrigés : question posée pendant l'accueil perdue ; échec d'écriture affiché comme « Gribou n'a pas pu finir ce tableau » ; test « Au programme » de `reservoir` obsolète.
+- Plein écran pour les leçons en cahier : plus de barres ni de cadre 16:9 ; `screenView` (caméra aux proportions de l'écran, texte hors des zones couvertes, échelle plafonnée sur écran large, papier sur les côtés), bornes du glisser avec `Edges`. Commandes en pilules flottantes (haut gauche / haut droite / Gribou / bas centre / bas droite), plus discrètes après 4 s. Carte « Leçon en pause ». Téléphone : pilules compactes, commandes secondaires dans les réglages.
+- Accueil en deux phrases (variantes `relances.accueil` par tuteur, en cache) : silence moyen avant l'étape 1 ≈ 1,0 s en simulé (S11g2 ≈ 4 s).
+- Tests : 810 pytest, 328 Vitest ; Playwright `lecon-cahier` 17/17, `lecon-nouvelle` 14/14, `lecon-cone` 4/4.
+- Écarts : la carte de pause se retire quand l'élève déplace le cahier (sinon elle bloquait le glisser au centre) ; un test de `lecon-cone` rendu robuste (« Passer » sur une étape à question montre d'abord sa case) ; rien à mettre à jour côté captures de référence (non versionnées).

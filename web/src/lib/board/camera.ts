@@ -175,16 +175,23 @@ function axisRange(size: number, extent: number, centre: boolean): [number, numb
   return [c, c];
 }
 
+/** S11h: share of the view's height covered at its top and at its bottom (floating pills,
+ * answer bar): the drag may bring the notebook's top edge below the top ones, its end above
+ * the bottom ones. */
+export type Edges = readonly [top: number, bottom: number];
+export const NO_EDGES: Edges = [0, 0];
+
 /** Bounds of the view's corner (x, y) in a notebook of this height. */
-export function viewBounds(v: Box, height: number): { x: [number, number]; y: [number, number] } {
-  return { x: axisRange(v[2], VIEW_W, true), y: axisRange(v[3], Math.max(VIEW_H, height), false) };
+export function viewBounds(v: Box, height: number, edges: Edges = NO_EDGES): { x: [number, number]; y: [number, number] } {
+  const [lo, hi] = axisRange(v[3], Math.max(VIEW_H, height), false);
+  return { x: axisRange(v[2], VIEW_W, true), y: [lo - edges[0] * v[3], Math.max(lo, hi) + edges[1] * v[3]] };
 }
 
 const clamp = (p: number, [lo, hi]: [number, number]) => Math.min(hi, Math.max(lo, p));
 
 /** The view kept inside the notebook. */
-export function clampView(v: Box, height: number): Box {
-  const b = viewBounds(v, height);
+export function clampView(v: Box, height: number, edges: Edges = NO_EDGES): Box {
+  const b = viewBounds(v, height, edges);
   return [clamp(v[0], b.x), clamp(v[1], b.y), v[2], v[3]];
 }
 
@@ -200,9 +207,53 @@ function elasticAxis(p: number, [lo, hi]: [number, number], dim: number): number
 }
 
 /** The view shown for a dragged view that may be past the edges: it resists (elastic edge). */
-export function elasticView(v: Box, height: number): Box {
-  const b = viewBounds(v, height);
+export function elasticView(v: Box, height: number, edges: Edges = NO_EDGES): Box {
+  const b = viewBounds(v, height, edges);
   return [elasticAxis(v[0], b.x, v[2]), elasticAxis(v[1], b.y, v[3]), v[2], v[3]];
+}
+
+// --- S11h: the notebook in full screen ----------------------------------------------------------
+
+/** Screen px covered by the floating controls on each side (pills, Gribou, answer bar). */
+export interface Insets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+/** Largest base scale (screen px per notebook px at zoom 1): on a very wide screen the
+ * notebook keeps a comfortable reading width and its paper goes on at the sides. */
+export const READ_SCALE_MAX = 1.2;
+/** Share of a camera view kept free above and below the text by the API (MARGIN 24 and
+ * VIEW_BOTTOM_ROOM 96 of 900, api/app/scenario/layout.py). */
+export const ROOM_TOP = 24 / VIEW_H;
+export const ROOM_BOTTOM = 96 / VIEW_H;
+
+/** S11h: the view of the whole screen (its proportions) that shows the camera's `target` (a
+ * view of the notebook) inside the part of the screen no control covers, its top under the top
+ * pills: the target fills the uncovered width when the uncovered height allows it (more
+ * notebook shows below), else it fits that height (the paper goes on at the sides). The scale
+ * never passes READ_SCALE_MAX at zoom 1. */
+export function screenView(target: Box, screen: readonly [number, number], insets: Insets, maxScale = READ_SCALE_MAX): Box {
+  const [w, h] = screen;
+  // the API's views keep a margin above the text and the subtitle band below it (api
+  // layout.camera_view): those may go under the pills, the text between them may not
+  const [tx, ty0, tw, th0] = target;
+  const ty = ty0 + th0 * ROOM_TOP;
+  const th = th0 * (1 - ROOM_TOP - ROOM_BOTTOM);
+  const sw = Math.max(1, w - insets.left - insets.right);
+  const sh = Math.max(1, h - insets.top - insets.bottom);
+  if (w <= 0 || h <= 0 || tw <= 0 || th <= 0) return target;
+  const s = Math.min(sw / tw, sh / th, (maxScale * VIEW_W) / tw);
+  const left = insets.left + (sw - tw * s) / 2; // screen x of the target's left edge: centred
+  const top = insets.top; // its top edge: under the top pills (more notebook shows below)
+  return [tx - left / s, ty - top / s, w / s, h / s];
+}
+
+/** S11h: the share of a full-screen view covered at its top and bottom (drag bounds). */
+export function screenEdges(screen: readonly [number, number], insets: Insets): Edges {
+  const h = screen[1];
+  return h > 0 ? [insets.top / h, insets.bottom / h] : NO_EDGES;
 }
 
 /** Zoom by `factor` around the point (px, py) of the notebook, which stays under the pointer;
@@ -287,7 +338,8 @@ export interface Camera {
 
 /** Camera controller: eases the view towards `target` (follow mode), or shows where the
  * student moved it (free mode). `reduced`: prefers-reduced-motion (shorter moves, no coast). */
-export function useCamera(target: Box, height: number, reduced = false): Camera {
+export function useCamera(target: Box, height: number, reduced = false, edges: Edges = NO_EDGES): Camera {
+  const [edgeTop, edgeBottom] = edges;
   const svgRef = useRef<SVGSVGElement | null>(null);
   const cur = useRef<Box>(target);
   const [follow, setFollow] = useState(true);
@@ -356,32 +408,32 @@ export function useCamera(target: Box, height: number, reduced = false): Camera 
 
   const panBy = useCallback(
     (dx: number, dy: number) => {
-      const v = clampView(takeOver(), height);
-      free.current = clampView([v[0] + dx, v[1] + dy, v[2], v[3]], height);
+      const v = clampView(takeOver(), height, [edgeTop, edgeBottom]);
+      free.current = clampView([v[0] + dx, v[1] + dy, v[2], v[3]], height, [edgeTop, edgeBottom]);
       apply(free.current);
     },
-    [takeOver, apply, height],
+    [takeOver, apply, height, edgeTop, edgeBottom],
   );
   const stepBy = useCallback(
     (dx: number, dy: number) => {
-      const v = clampView(takeOver(), height);
-      free.current = clampView([v[0] + dx, v[1] + dy, v[2], v[3]], height);
+      const v = clampView(takeOver(), height, [edgeTop, edgeBottom]);
+      free.current = clampView([v[0] + dx, v[1] + dy, v[2], v[3]], height, [edgeTop, edgeBottom]);
       animate(free.current, 0.3);
     },
-    [takeOver, animate, height],
+    [takeOver, animate, height, edgeTop, edgeBottom],
   );
   const drag = useCallback(
     (dx: number, dy: number) => {
       const v = takeOver();
       free.current = [v[0] + dx, v[1] + dy, v[2], v[3]];
-      apply(elasticView(free.current, height));
+      apply(elasticView(free.current, height, [edgeTop, edgeBottom]));
     },
-    [takeOver, apply, height],
+    [takeOver, apply, height, edgeTop, edgeBottom],
   );
   const release = useCallback(
     (vx: number, vy: number) => {
       const raw = free.current ?? cur.current;
-      const inside = clampView(raw, height);
+      const inside = clampView(raw, height, [edgeTop, edgeBottom]);
       free.current = inside;
       if (!sameBox(raw, inside)) {
         animate(inside, 0.35); // pulled past an edge: springs back
@@ -397,7 +449,7 @@ export function useCamera(target: Box, height: number, reduced = false): Camera 
         vel = step.vel;
         const v = free.current ?? cur.current;
         const want: Box = [v[0] + step.d[0], v[1] + step.d[1], v[2], v[3]];
-        const next = clampView(want, height);
+        const next = clampView(want, height, [edgeTop, edgeBottom]);
         if (next[0] !== want[0]) vel = [0, vel[1]]; // an edge stops the coast on its axis
         if (next[1] !== want[1]) vel = [vel[0], 0];
         free.current = next;
@@ -406,16 +458,16 @@ export function useCamera(target: Box, height: number, reduced = false): Camera 
       };
       raf.current = requestAnimationFrame(tick);
     },
-    [animate, apply, height, reduced],
+    [animate, apply, height, reduced, edgeTop, edgeBottom],
   );
   const zoomAt = useCallback(
     (factor: number, px: number, py: number, soft = false) => {
-      const v = clampView(takeOver(), height);
-      free.current = clampView(zoomView(v, factor, px, py), height);
+      const v = clampView(takeOver(), height, [edgeTop, edgeBottom]);
+      free.current = clampView(zoomView(v, factor, px, py), height, [edgeTop, edgeBottom]);
       if (soft) animate(free.current, 0.25);
       else apply(free.current);
     },
-    [takeOver, animate, apply, height],
+    [takeOver, animate, apply, height, edgeTop, edgeBottom],
   );
   const backToLive = useCallback(() => {
     free.current = null;

@@ -2,11 +2,15 @@
 // The lesson screen (S06): the board fills the page (16:9 kept), with a thin top bar, the
 // control bar, the karaoke subtitle, the answer bar and its history, the stack of previous
 // boards, the felt-pen noise, the settings panel and the "Tourne ton téléphone" screen.
+// S11h: a notebook (cahier) fills the whole window, edge to edge: no bars, the controls float
+// over the paper in pills (data-layout="plein"); the lessons in pages keep their 16:9 frame.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 
 import { Board, type Theme } from "@/lib/board/Board";
-import { cameraAt, cameraShots, figureGlides, figureMoves, placeOf, useCamera, VIEW_H, VIEW_W } from "@/lib/board/camera";
+import {
+  cameraAt, cameraShots, figureGlides, figureMoves, placeOf, screenEdges, screenView, useCamera, VIEW_H, VIEW_W, type Insets,
+} from "@/lib/board/camera";
 import { DEFAULT_FONT, FONTS } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import { SPEEDS } from "@/lib/board/speeds";
@@ -87,6 +91,11 @@ interface LogEntry {
 
 const REPORTS_KEY = "griboard.signalements";
 const CHROME_HIDE_MS = 3000; // phone in landscape: bars hidden again after a touch
+const QUIET_MS = 4000; // S11h: the floating controls grow quieter after this time without a gesture
+/** S11h: screen px covered by the floating controls (top pills; bottom: answer bar, subtitle,
+ * Gribou, the playback pill), on a computer and on a phone in landscape. */
+const INSETS: Insets = { top: 64, right: 0, bottom: 124, left: 0 };
+const INSETS_COMPACT: Insets = { top: 48, right: 0, bottom: 72, left: 0 };
 
 function useMedia(query: string): boolean {
   const [match, setMatch] = useState(false);
@@ -244,8 +253,21 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const glides = useMemo(() => (cahier && prepared.layout ? figureGlides(lesson, prepared.layout) : new Map()), [cahier, prepared.layout, lesson]);
   const place = cahier ? placeOf(lesson, shots, pos.seg, pos.t) : pos.seg;
   const moves = useMemo(() => figureMoves(glides, place), [glides, place]);
-  const camTarget = cahier ? cameraAt(lesson, shots, pos.seg, pos.t) : ([0, 0, VIEW_W, VIEW_H] as const);
-  const camera = useCamera(camTarget as [number, number, number, number], cahier?.height ?? VIEW_H, reduced);
+  // S11h: the notebook fills the screen; the view of the beat lands where no control covers it
+  const [screen, setScreen] = useState<[number, number]>([0, 0]);
+  const [barExtra, setBarExtra] = useState(0); // the answer bar, taller than the room kept for it
+  const insets = useMemo<Insets>(() => {
+    const base = compact ? INSETS_COMPACT : INSETS;
+    return { ...base, bottom: base.bottom + barExtra };
+  }, [compact, barExtra]);
+  const beatView = cahier ? cameraAt(lesson, shots, pos.seg, pos.t) : ([0, 0, VIEW_W, VIEW_H] as const);
+  const [bx, by, bw, bh] = beatView;
+  // a new box only when a number changes (the camera starts a move on a new target)
+  const camTarget = useMemo(
+    () => (cahier ? screenView([bx, by, bw, bh], screen, insets) : ([bx, by, bw, bh] as [number, number, number, number])),
+    [cahier, screen, insets, bx, by, bw, bh],
+  );
+  const camera = useCamera(camTarget, cahier?.height ?? VIEW_H, reduced, cahier ? screenEdges(screen, insets) : undefined);
   // S08j: the student moves the notebook like a map (drag, wheel, pinch); keys below
   usePanGestures(frameRef, cahier ? camera : undefined);
   // the camera comes after the player (its target is the lesson's): its « Suivez-moi » state goes back
@@ -320,7 +342,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   useEffect(() => {
     const el = frameRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setFrameW(e.contentRect.width));
+    const ro = new ResizeObserver(([e]) => {
+      setFrameW(e.contentRect.width);
+      setScreen([e.contentRect.width, e.contentRect.height]);
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -366,6 +391,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     ro.observe(barEl);
     return () => ro.disconnect();
   }, [barEl]);
+  // S11h: in full screen the bar floats over the paper: the camera keeps the text above it
+  const extra = cahier && barShown ? Math.max(0, barH - (compact ? 40 : 56)) : 0;
+  if (extra !== barExtra) setBarExtra(extra);
 
   // S08k2, lesson « au fil »: each step that starts playing asks for the next one; what the
   // student does goes with the next calls; « J'ai une question » asks for a mini-step
@@ -494,13 +522,32 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const id = window.setTimeout(() => setAwake(false), CHROME_HIDE_MS);
     return () => window.clearTimeout(id);
   }, [touches]);
-  const chromeHidden = compact && status === "playing" && !barOpen && !panel && !awake;
+  // S11h: a gesture wakes the floating controls; QUIET_MS later they grow quieter again
+  const quietTimer = useRef(0);
+  const wake = () => {
+    if (!awake) setAwake(true);
+    window.clearTimeout(quietTimer.current);
+    quietTimer.current = window.setTimeout(() => setAwake(false), QUIET_MS);
+  };
+  useEffect(() => () => window.clearTimeout(quietTimer.current), []);
+  const calm = status === "playing" && !barOpen && !panel && !awake;
+  // pages: the bars hide on a phone; S11h full screen: the pills only grow quieter (never gone)
+  const chromeHidden = !cahier && compact && calm;
+  const quiet = !!cahier && calm;
 
   // The lesson waits while the phone is held upright.
   useEffect(() => {
     if (portrait) setPlaying(false);
   }, [portrait, setPlaying]);
 
+  // S11h: « Terminer la leçon » (top-right pill, pause card): nothing kept to take up again
+  const finishLesson = () => {
+    clearResume(window.localStorage, keptName);
+    setStarted(true);
+    setResume(null);
+    p.finish();
+  };
+  const [gribouFolded, setGribouFolded] = useState(false); // S11h: Gribou, bottom left
   const play = () => {
     unlockSound();
     setStarted(true);
@@ -595,15 +642,42 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   }, [planFlash, planDone]);
   const justDone = planFlash ? shownPlan[planDone - 1]?.title : undefined;
 
+  // S11h: the same controls sit in the top-right pill of a notebook, in the bottom bar of pages
+  const speedSelect = (
+    <select className="speed" value={p.speed} onChange={(e) => { const v = Number(e.target.value); setSpeed(v); if (SPEEDS.includes(v)) set("speed", v); }}
+      aria-label="Vitesse" title="Vitesse">
+      {[...new Set([...SPEEDS, p.speed])].sort((a, b) => a - b).map((s) => <option key={s} value={s}>{s.toString().replace(".", ",")}×</option>)}
+    </select>
+  );
+  const subtitlesButton = (
+    <button className="icon-btn secondary" onClick={() => set("subtitles", !settings.subtitles)} aria-pressed={settings.subtitles}
+      aria-label="Sous-titres" title="Sous-titres (S)">CC</button>
+  );
+  const voiceButton = (
+    <button className="icon-btn" data-action="voice" onClick={() => set("voice", !settings.voice)} aria-pressed={settings.voice}
+      aria-label={settings.voice ? "Couper la voix" : "Activer la voix"} title="Voix">{settings.voice ? "🔊" : "🔇"}</button>
+  );
+  const settingsButton = (
+    <button className="icon-btn" onClick={() => setPanel(panel === "settings" ? "" : "settings")} aria-label="Réglages"
+      aria-expanded={panel === "settings"} title="Réglages">⚙</button>
+  );
+  // S11h: a pause asked by the student (not a question, not a panel): a card in the middle
+  // it steps aside while the student explores the notebook (« Suivez-moi » brings it back)
+  const pauseCard = !!cahier && started && status === "paused" && camera.follow && !barOpen && !panel && !p.waiting && !liveStop && !fullNotebook;
+
   return (
     <div ref={rootRef} className="lesson" data-theme={theme} data-compact={compact ? "1" : "0"}
-      data-chrome={chromeHidden ? "hidden" : "shown"} data-reduced={reduced ? "1" : "0"}
+      data-layout={cahier ? "plein" : "pages"}
+      data-chrome={chromeHidden ? "hidden" : quiet ? "quiet" : "shown"} data-reduced={reduced ? "1" : "0"}
       onPointerDown={() => {
+        if (cahier) return wake();
         if (!compact) return;
         setAwake(true);
         setTouches((n) => n + 1);
-      }}>
+      }}
+      onPointerMove={cahier ? (e) => e.pointerType === "mouse" && wake() : undefined}>
       <header className="lesson-top" aria-label="Barre du haut">
+        <div className="chrome-pill top-left">
         <Link className="icon-btn" href="/" aria-label="Retour à l'accueil" title="Retour">←</Link>
         <h1 className="lesson-title">{scenario.header.title}</h1>
         <span className="lesson-step" data-testid="step-label">
@@ -631,7 +705,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             )}
           </div>
         )}
+        </div>
         <span className="spacer" />
+        <div className="chrome-pill top-right">
         {live?.onMode && live.mode && (
           <div className="fil-mode" role="group" aria-label="Déroulé de la leçon">
             {(["interactif", "expose"] as const).map((m) => (
@@ -640,19 +716,25 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             ))}
           </div>
         )}
-        <button className="text-btn" onClick={() => setPanel(panel === "history" ? "" : "history")} aria-label="Historique"
+        {cahier && <>{speedSelect}{voiceButton}{subtitlesButton}</>}
+        <button className="text-btn secondary" onClick={() => setPanel(panel === "history" ? "" : "history")} aria-label="Historique"
           aria-expanded={panel === "history"} title="Historique">🕘<span className="label"> Historique</span></button>
-        <button className="text-btn" onClick={() => setPanel(panel === "report" ? "" : "report")} aria-label="Signaler une erreur"
+        <button className="text-btn secondary" onClick={() => setPanel(panel === "report" ? "" : "report")} aria-label="Signaler une erreur"
           aria-expanded={panel === "report"} title="Signaler une erreur">⚑<span className="label"> Signaler une erreur</span></button>
         {fsOk && (
           <button className="icon-btn" onClick={toggleFullscreen} aria-label={fs ? "Quitter le plein écran" : "Plein écran"}
             title="Plein écran (F)" aria-pressed={fs}>⛶</button>
         )}
+        {cahier && settingsButton}
+        {cahier && started && !p.ended && (
+          <button className="text-btn finish" data-action="end-lesson" onClick={finishLesson}>Terminer<span className="label">&nbsp;la leçon</span></button>
+        )}
+        </div>
       </header>
 
       <main className="lesson-stage" data-bar={barShown ? "1" : "0"}
         style={{ "--bar-h": `${barShown ? barH : 0}px` } as CSSProperties}>
-        <div ref={frameRef} className="lesson-frame" data-board={state.board} data-status={status} data-seg={pos.seg}
+        <div ref={frameRef} className="lesson-frame" data-board={state.board} data-status={status} data-started={started ? "1" : undefined} data-seg={pos.seg}
           data-step={seg.stepId} data-time={state.time.toFixed(3)} data-layout={cahier ? "cahier" : "pages"}
           data-follow={cahier ? (camera.follow ? "1" : "0") : undefined}
           data-stack={stack.opened !== null ? "opened" : stack.unrolled ? "unrolled" : "rolled"}
@@ -722,7 +804,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           )}
 
           {subtitleOn && (
-            <Subtitle seg={seg} t={pos.t} frameWidth={frameW} lines={compact ? 2 : 1} />
+            <Subtitle seg={seg} t={pos.t} lines={compact ? 2 : 1}
+              frameWidth={cahier && screen[1] > 0 ? Math.min(frameW, (screen[1] * 16) / 9) /* S11h: as in a 16:9 frame */ : frameW} />
           )}
 
           {liveStop && (
@@ -735,10 +818,20 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
               </div>
             </div>
           )}
+          {pauseCard && (
+            <div className="resume-card" role="dialog" aria-label="Leçon en pause" data-testid="pause-card">
+              <p className="resume-title">Leçon en pause</p>
+              <p>Prêt à reprendre là où tu t&apos;es arrêté ?</p>
+              <div className="resume-actions">
+                <button className="text-btn primary" data-action="resume-pause" onClick={play}>Reprendre</button>
+                <button className="text-btn" data-action="finish-pause" onClick={finishLesson}>Terminer la leçon</button>
+              </div>
+            </div>
+          )}
           {!started && resume && (
             <div className="resume-card" role="dialog" aria-label="Leçon en pause">
               <p className="resume-title">Leçon en pause</p>
-              <p>Prêt à reprendre ?</p>
+              <p>Prêt à reprendre là où tu t&apos;es arrêté ?</p>
               <div className="resume-actions">
                 <button className="text-btn primary" data-action="resume-lesson" onClick={() => {
                   unlockSound();
@@ -812,7 +905,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         )}
       </main>
 
+      {cahier && (
+        <button className="gribou" data-folded={gribouFolded ? "1" : "0"} data-speaking={speaking ? "1" : "0"}
+          onClick={() => setGribouFolded(!gribouFolded)} aria-label={gribouFolded ? "Montrer Gribou" : "Replier Gribou"} title="Gribou">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a small local svg */}
+          <img src="/gribou.svg" alt="" width={56} height={56} />
+        </button>
+      )}
       <footer className="lesson-controls" aria-label="Commandes">
+        <div className="chrome-pill bottom-right">
         <button className="icon-btn" onClick={p.prev} aria-label="Temps précédent" title="Temps précédent (←)">⏮</button>
         {status === "beat-end" ? (
           <button className="icon-btn play" data-action="resume" onClick={() => { unlockSound(); p.resume(); }} aria-label="Suivant" title="Suivant (espace)">⏭</button>
@@ -836,12 +937,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             </button>
           ))}
         </nav>
-        <select className="speed" value={p.speed} onChange={(e) => { const v = Number(e.target.value); setSpeed(v); if (SPEEDS.includes(v)) set("speed", v); }}
-          aria-label="Vitesse" title="Vitesse">
-          {[...new Set([...SPEEDS, p.speed])].sort((a, b) => a - b).map((s) => <option key={s} value={s}>{s.toString().replace(".", ",")}×</option>)}
-        </select>
-        <button className="icon-btn" onClick={() => set("subtitles", !settings.subtitles)} aria-pressed={settings.subtitles}
-          aria-label="Sous-titres" title="Sous-titres (S)">CC</button>
+        </div>
+        {!cahier && <>{speedSelect}{subtitlesButton}</>}
+        <div className="chrome-pill bottom-center" hidden={!!cahier && (barShown || (compact && !canAsk))}>
         <span className="soon" title="Bientôt">
           <button className="text-btn" disabled aria-label="Explique-moi autrement (bientôt)">↺<span className="label"> Explique-moi autrement</span></button>
         </span>
@@ -853,11 +951,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             <button className="text-btn" disabled aria-label="J'ai une question (bientôt)">?<span className="label"> J&apos;ai une question</span></button>
           </span>
         )}
-        <button className="icon-btn" onClick={() => setPanel(panel === "settings" ? "" : "settings")} aria-label="Réglages"
-          aria-expanded={panel === "settings"} title="Réglages">⚙</button>
+        </div>
+        {!cahier && settingsButton}
       </footer>
 
-      {panel === "settings" && <SettingsPanel settings={settings} set={set} onClose={() => setPanel("")} onPreview={() => setPlaying(false)} />}
+      {panel === "settings" && <SettingsPanel settings={settings} set={set} onClose={() => setPanel("")} onPreview={() => setPlaying(false)}
+        onPanel={cahier && compact ? setPanel : undefined} />}
       {panel === "report" && <ReportPanel name={name} stepId={step.id} time={state.time} onClose={() => setPanel("")} />}
       {panel === "history" && (
         <aside className="panel history" aria-label="Historique">
@@ -888,8 +987,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   );
 }
 
-function SettingsPanel({ settings, set, onClose, onPreview }: {
+function SettingsPanel({ settings, set, onClose, onPreview, onPanel }: {
   settings: Settings; set: <K extends keyof Settings>(k: K, v: Settings[K]) => void; onClose: () => void; onPreview?: () => void;
+  onPanel?: (panel: "history" | "report") => void; // S11h: the secondary commands, on a phone
 }) {
   return (
     <aside className="panel settings" aria-label="Réglages">
@@ -928,6 +1028,12 @@ function SettingsPanel({ settings, set, onClose, onPreview }: {
       <label>Trait fait main : {settings.rough === 0 ? "désactivé" : settings.rough.toString().replace(".", ",")}
         <input type="range" min={0} max={1.5} step={0.25} value={settings.rough} onChange={(e) => set("rough", Number(e.target.value))} />
       </label>
+      {onPanel && (
+        <div className="settings-more">
+          <button className="text-btn" data-action="open-history" onClick={() => onPanel("history")}>🕘 Historique</button>
+          <button className="text-btn" data-action="open-report" onClick={() => onPanel("report")}>⚑ Signaler une erreur</button>
+        </div>
+      )}
     </aside>
   );
 }

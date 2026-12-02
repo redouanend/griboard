@@ -19,6 +19,9 @@ export default defineConfig({
     {
       command: "uv run uvicorn app.main:app --port 8000",
       cwd: "../api",
+      // S11h: the e2e never depend on the local .env (a misspelled provider, a real key):
+      // simulated lesson, fake voice and transcription, so they can never spend anything
+      env: { LLM_PROVIDER: "simule", TTS_PROVIDER: "fake", STT_PROVIDER: "fake" },
       url: "http://localhost:8000/health",
       reuseExistingServer: true,
       timeout: 60_000,

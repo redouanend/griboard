@@ -29,6 +29,7 @@ SITUATIONS = (
     "prends_ton_temps",
     "reprendre",
     "voyons",
+    "accueil",  # S11h: the second sentence of the greeting
 )
 # Before the lines of the tutor, after the common prompt: what the tone may change
 TONE_HEAD = (
@@ -187,6 +188,13 @@ def hello_text(name: str | None) -> str:
     clean = "".join(c for c in (name or "") if c.isalpha() or c in " -'")
     clean = " ".join(clean.split())[:30].strip()
     return f"Bonjour {clean} !" if clean else "Bonjour !"
+
+
+def wait_text(tutor: Tutor, rng: random.Random | None = None) -> str:
+    """S11h: the sentence said after « Bonjour {prénom} ! » while the lesson is written, one
+    of the tutor's variants at random (no first name in it: each is synthesized once)."""
+    variants = tutor.relances.get("accueil", ())
+    return (rng or random.Random()).choice(variants) if variants else ""
 
 
 def next_text(title: str) -> str:

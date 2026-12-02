@@ -150,8 +150,13 @@ test.describe("computer", () => {
     expect(kept.stepMode).toBe(false);
 
     // "Passer" goes to the next step
+    // (S11h: at speed 10 the lesson may have reached a question: « Passer » first shows its box,
+    // then its solution, then goes on: a few clicks at most)
     const step = await page.getByTestId("step-label").innerText();
-    await page.locator('[data-action="skip"]').click();
+    for (let k = 0; k < 3 && (await page.getByTestId("step-label").innerText()) === step; k++) {
+      await page.locator('[data-action="skip"]').click();
+      await page.waitForTimeout(300);
+    }
     await expect(page.getByTestId("step-label")).not.toHaveText(step);
 
     if ((await frame(page).getAttribute("data-status")) !== "playing") await page.locator('[data-action="play"]').click();

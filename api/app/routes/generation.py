@@ -73,6 +73,7 @@ from app.voice.tutors import (
     hello_text,
     next_text,
     start_texts,
+    wait_text,
 )
 
 router = APIRouter(prefix="/generation", tags=["generation"])
@@ -396,12 +397,15 @@ async def fil_start(body: FilBody) -> StreamingResponse:
     # S11d: the spoken start while step 1 is written; S11g: « Bonjour … ! »; S11g2: no
     # statement read (step 1 explains it), the texts go to the player (its step `accueil`)
     greeting = hello_text(body.prenom)
-    voice.start(greeting)
+    # S11h: a second sentence while the lesson is written (cached per tutor, no first name)
+    wait = wait_text(tutor)
+    voice.start(greeting, [wait] if wait else None)
     hello = {
         "type": "session",
         "id": session.id,
         "mode": session.mode,
         "hello": greeting,
+        "wait": wait,
         "voice": {
             "name": voice.spec.name,
             "active": voice.enabled,
@@ -475,6 +479,7 @@ async def fil_state(session_id: str) -> dict:
         "tutor": hello.get("tutor"),
         "statement": session.request.statement,
         "hello": hello.get("hello", ""),  # S11g2: the texts of the start said on the board
+        "wait": hello.get("wait", ""),
         "start": start_texts(session.header.title, [p.title for p in session.header.plan])
         if session.header
         else [],

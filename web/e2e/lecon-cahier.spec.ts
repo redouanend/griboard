@@ -5,7 +5,7 @@
 // late. Captures in e2e/captures/cahier-*.png (ignored by git).
 import { expect, test, type Page } from "@playwright/test";
 
-import { fakeFil, reservoir } from "./fil-fake";
+import { begin, fakeFil, reservoir } from "./fil-fake";
 
 const frame = (page: Page) => page.locator(".lesson-frame");
 const board = (page: Page) => page.locator(".lesson-frame svg.board");
@@ -91,7 +91,7 @@ test("the student moves the notebook like a map (drag, wheel, zoom), then « Sui
   await expect(frame(page)).toHaveCSS("cursor", "grab");
   const f = (await frame(page).boundingBox())!;
   const cx = f.x + f.width / 2;
-  const cy = f.y + f.height / 2;
+  const cy = f.y + f.height * 0.25; // S11h: above the pause card in the middle
   // drag down with the mouse: the notebook follows the hand, the view goes up
   await page.mouse.move(cx, cy);
   await page.mouse.down();
@@ -163,6 +163,9 @@ test("a QCM choice is still clicked; the keys move and zoom the notebook (S08j)"
   const v0 = await viewBox(page);
   await page.keyboard.press("+");
   await expect.poll(async () => (await viewBox(page))[2]).toBeLessThan(v0[2] * 0.9);
+  // S11h: the full-screen view is wider than the notebook at zoom 1: once more to move across
+  await page.keyboard.press("+");
+  await expect.poll(async () => (await viewBox(page))[2]).toBeLessThan(1500);
   await expect(frame(page)).toHaveAttribute("data-follow", "0");
   const v1 = await viewBox(page);
   await page.keyboard.press("Shift+ArrowRight");
@@ -183,7 +186,7 @@ test("a finger drags the notebook, two fingers pinch to zoom (S08j)", async ({ p
     cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
   const f = (await frame(page).boundingBox())!;
   const cx = f.x + f.width / 2;
-  const cy = f.y + f.height / 2;
+  const cy = f.y + f.height * 0.25; // S11h: above the pause card in the middle
   const live = await viewBox(page);
   await touch("touchStart", [[cx, cy]]);
   for (let k = 1; k <= 8; k++) await touch("touchMove", [[cx, cy + k * 25]]);
@@ -207,9 +210,10 @@ test("a frame goes round a whole block on hover", async ({ page }) => {
   await page.waitForTimeout(1600);
   // back to the top of the notebook (the camera went down)
   const f = (await frame(page).boundingBox())!;
-  await page.mouse.move(f.x + f.width / 2, f.y + f.height / 2);
+  await page.mouse.move(f.x + f.width / 2, f.y + f.height * 0.25); // S11h: off the pause card
   await page.mouse.wheel(0, -3000);
-  await expect.poll(() => viewY(page)).toBe(0);
+  // S11h: the top of the notebook comes just below the top pills
+  await expect.poll(() => viewY(page)).toBeLessThan(0);
   const text = page.locator(".lesson-frame [data-content='t_cone']");
   const b = (await text.boundingBox())!;
   await page.mouse.move(b.x + b.width / 3, b.y + b.height / 2);
@@ -289,7 +293,12 @@ async function framed(page: Page, block: string | undefined, figures: string[]) 
   return page.evaluate(({ block, figures }) => {
     const svg = document.querySelector(".lesson-frame svg.board")!;
     const r = svg.getBoundingClientRect();
-    const view = { left: r.left, right: r.right, top: r.top, bottom: r.top + (r.height * 828) / 900 };
+    // S11h: the notebook fills the screen; the text in progress never goes under a floating
+    // control: below the top pills, above the bottom ones and the subtitle band over them
+    const tops = [...document.querySelectorAll(".chrome-pill.top-left, .chrome-pill.top-right")].map((e) => e.getBoundingClientRect().bottom);
+    const lows = [...document.querySelectorAll(".chrome-pill.bottom-right, .gribou, .answer-bar")].map((e) => e.getBoundingClientRect().top);
+    const SUBTITLE = 44;
+    const view = { left: r.left, right: r.right, top: Math.max(r.top, ...tops), bottom: Math.min(r.bottom, ...lows) - SUBTITLE };
     const union = (els: Element[]) => {
       const rs = els.map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0 || b.height > 0);
       if (!rs.length) return null;
@@ -311,6 +320,7 @@ test("each beat: the figure looked at, or the block written and the figures that
   const segs: Seg[] = await page.evaluate(() => (window as unknown as { __player: { segments: () => Seg[] } }).__player.segments());
   const by = new Map(cams.map((c) => [`${c.step}|${c.beat}`, c]));
   let checked = 0;
+  let width = 0; // the view's width on a beat (the step back is wider)
   for (const s of segs) {
     const cam = by.get(`${s.step}|${label(s)}`);
     if (!cam || Number.isNaN(s.start) || s.start === null || (!cam.block && !cam.figures)) continue;
@@ -327,6 +337,7 @@ test("each beat: the figure looked at, or the block written and the figures that
       expect(b!.bottom, where).toBeLessThanOrEqual(view.bottom + 2);
     }
     checked++;
+    width ||= Number(((await board(page).getAttribute("viewBox")) ?? "").split(" ")[2]);
     // S08f2 captures: "Ouvrons le robinet", "Regarde bien" (the row), the conclusion
     if (s.step === "s2" && s.kind === "beat" && s.index === 0) await page.screenshot({ path: "e2e/captures/prof-robinet.png" });
     if (s.step === "s2" && s.kind === "beat" && s.index === 2) await page.screenshot({ path: "e2e/captures/prof-regarde.png" });
@@ -339,7 +350,7 @@ test("each beat: the figure looked at, or the block written and the figures that
   await page.evaluate((t) => (window as unknown as { __player: { seekTime: (t: number) => void } }).__player.seekTime(t), end.start + end.dur - 0.05);
   await page.waitForTimeout(1500);
   const vb = ((await board(page).getAttribute("viewBox")) ?? "").split(" ").map(Number);
-  expect(vb[2]).toBeGreaterThan(1600); // zoomed out
+  expect(vb[2]).toBeGreaterThan(width); // zoomed out
   await page.screenshot({ path: "e2e/captures/suit-fin-section.png" });
 });
 
@@ -403,14 +414,11 @@ test("notebook style (S08g): light paper even on a dark device, Caveat, bold, fe
   await expect(board(page).locator('[data-mark="box"] path')).toHaveCount(1);
 });
 
-test("handwritten formulas, cream paper and « Au programme » in the margin (S08i, reservoir)", async ({ page }) => {
+test("handwritten formulas and cream paper (S08i, reservoir)", async ({ page }) => {
+  // S11g2: « Au programme » is written by the player for the lessons « au fil » only (the
+  // example `reservoir` has none any more): its ticks are checked by the unit tests
   await open(page, "/lecon/reservoir?vitesse=10");
   await page.locator('[data-action="start"]').click();
-  // the programme: one card in the right-hand column, its first item highlighted
-  await playUntil(page, async (p) => (await p.locator("[data-aside-current='0']").count()) > 0);
-  await page.screenshot({ path: "e2e/captures/manuscrit-programme.png" });
-  // section 2 starts: item 1 ticked (traced with the title), item 2 highlighted
-  await playUntil(page, async (p) => (await p.locator("[data-aside-current='1']").count()) > 0 && (await p.locator("[data-aside-tick='0']").count()) > 0);
   // formulas: handwriting glyphs, fraction bars drawn with the felt pen
   await playUntil(page, async (p) => (await p.locator("svg.board path[data-hand]").count()) > 2);
   await page.waitForTimeout(1500);
@@ -420,12 +428,6 @@ test("handwritten formulas, cream paper and « Au programme » in the margin (S0
   await page.screenshot({ path: "e2e/captures/manuscrit-fin.png" });
   await page.evaluate(() => (window as unknown as { __cahier: { full: (on: boolean) => void } }).__cahier.full(true));
   const full = page.getByTestId("cahier-full");
-  await expect(full.locator("[data-aside-tick]")).toHaveCount(5); // every section done
-  // one card in the right-hand margin for the title and the list
-  await expect(full.locator("[data-aside='plan']")).toHaveCount(0);
-  const cardBox = (await full.locator("[data-aside='t_prog'] rect").last().boundingBox())!;
-  const textBox = (await full.locator("[data-el='t_enonce']").boundingBox())!;
-  expect(cardBox.x).toBeGreaterThan(textBox.x + textBox.width);
   const h = Math.ceil((await full.boundingBox())!.height);
   await page.setViewportSize({ width: 1600, height: Math.min(4000, h) });
   await full.screenshot({ path: "e2e/captures/manuscrit-plein.png" });
@@ -435,7 +437,7 @@ test("lesson « au fil » (S08k2): no hole after « À toi » and after a soluti
   const raw = await reservoir(page);
   await fakeFil(page, { raw });
   await open(page, "/lecon/nouvelle?enonce=x&vitesse=10");
-  await page.locator('[data-action="start"]').click();
+  await begin(page);
   await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
   await expect(frame(page)).toHaveAttribute("data-step", "s3");
   await page.locator('[data-action="continue"]').click(); // no solution
@@ -467,4 +469,66 @@ test("the notebook is laid out with the student's font, again when it changes (S
   await relaid;
   await expect.poll(lines).toBeGreaterThanOrEqual(before); // Lexend is wider: as many lines or more
   expect([...new Set(asked)]).toEqual(["Caveat", "Lexend"]);
+});
+
+test("S11h: the notebook fills the window, the controls float in pills, a pause shows its card", async ({ page }) => {
+  await open(page);
+  // edge to edge: no bars, no 16:9 frame; the view has the window's proportions
+  const box = (await frame(page).boundingBox())!;
+  expect(box).toMatchObject({ x: 0, y: 0, width: 1280, height: 720 });
+  const vb = ((await board(page).getAttribute("viewBox")) ?? "").split(" ").map(Number);
+  expect(vb[2] / vb[3]).toBeCloseTo(1280 / 720, 2);
+  await expect(page.locator(".lesson")).toHaveAttribute("data-layout", "plein");
+  await page.locator('[data-action="start"]').click();
+  // the pills: back, title and step at the top left; speed, voice, settings… at the top right
+  const left = page.locator(".chrome-pill.top-left");
+  const right = page.locator(".chrome-pill.top-right");
+  await expect(left.getByRole("link", { name: "Retour à l'accueil" })).toBeVisible();
+  await expect(right.getByLabel("Vitesse")).toBeVisible();
+  await expect(right.locator('[data-action="voice"]')).toBeVisible();
+  await expect(right.getByRole("button", { name: "Réglages" })).toBeVisible();
+  await expect(right.locator('[data-action="end-lesson"]')).toBeVisible();
+  await expect(page.locator(".gribou")).toBeVisible();
+  const play = (await page.locator(".chrome-pill.bottom-right").boundingBox())!;
+  expect(play.x + play.width).toBeGreaterThan(1200); // bottom right
+  expect(play.y + play.height).toBeGreaterThan(680);
+  // a pause: the card in the middle, « Reprendre » plays on
+  await playUntil(page, async (p) => (await frame(p).getAttribute("data-status")) === "playing");
+  await page.locator('[data-action="play"]').click();
+  const card = page.getByTestId("pause-card");
+  await expect(card).toBeVisible();
+  await expect(card).toContainText("Prêt à reprendre là où tu t'es arrêté ?");
+  await page.screenshot({ path: "e2e/captures/plein-pause.png" });
+  await card.locator('[data-action="resume-pause"]').click();
+  await expect(card).toHaveCount(0);
+  await expect(frame(page)).toHaveAttribute("data-status", /playing|waiting|loading/);
+  // after a few seconds without a gesture the pills grow quieter, never gone
+  await page.mouse.move(640, 300);
+  await playUntil(page, async (p) => (await p.locator(".lesson").getAttribute("data-chrome")) === "quiet");
+  await expect(page.locator(".lesson")).toHaveAttribute("data-chrome", "quiet");
+  await expect(left).toBeVisible();
+  await page.mouse.move(600, 320); // awake again for the capture
+  await playUntil(page, async (p) => (await segOf(p)) >= 4);
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: "../docs/retours/S11h/ordinateur.png" });
+  // « Terminer la leçon »
+  await right.locator('[data-action="end-lesson"]').click();
+  await expect(frame(page)).toHaveAttribute("data-status", "ended");
+});
+
+test("S11h: a phone in landscape: compact pills, the secondary commands in the settings", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  const page = await context.newPage();
+  await open(page);
+  expect((await frame(page).boundingBox())!).toMatchObject({ width: 844, height: 390 });
+  await page.locator('[data-action="start"]').click();
+  await playUntil(page, async (p) => (await segOf(p)) >= 4);
+  await page.locator(".lesson").tap({ position: { x: 420, y: 200 } }); // the pills awake
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: "../docs/retours/S11h/telephone.png" });
+  await expect(page.getByRole("button", { name: "Historique" })).toBeHidden();
+  await page.getByRole("button", { name: "Réglages" }).click();
+  await page.locator('[data-action="open-history"]').click();
+  await expect(page.locator(".panel.history")).toBeVisible();
+  await context.close();
 });

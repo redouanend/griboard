@@ -1,6 +1,8 @@
 // S11g2: a lesson « au fil » starts on the board. The player adds two steps before the ones
 // the model writes:
-// - `accueil`: « Bonjour {prénom} ! » (the voice `_debut` of the API), the board still blank;
+// - `accueil`: « Bonjour {prénom} ! » then (S11h) a sentence of the tutor while the lesson is
+//   written (`wait`: « Installe-toi, je prépare le tableau… »), the voice `_debut` of the API,
+//   the board still blank;
 //   it is there as soon as the session is, before the header (a provisional header);
 // - `programme`, once the header came: « Aujourd'hui, on voit … » while the title is written
 //   (bold, size l), then « Au programme … » while the plan is written in the margin (an aside
@@ -22,6 +24,7 @@ const ITEMS_MAX = 8; // a list holds 8 items at most (ListEl)
 
 export interface OpeningTexts {
   hello: string; // « Bonjour … ! » ("" : not known yet)
+  wait?: string; // S11h: the tutor's sentence after it ("": none)
   start: string[]; // « Aujourd'hui, on voit … », « Au programme … »
 }
 
@@ -35,8 +38,9 @@ export function openingCount(steps: readonly { id: string }[]): number {
 const item = (id: string, dur: number): PlanItem => ({ id, title: id === ACCUEIL ? "Accueil" : "Programme", kind: "explain", dur }) as PlanItem;
 const mini = (id: string) => id[0] === "q" && /^\d+$/.test(id.slice(1));
 
-function accueil(hello: string): Step {
-  return { id: ACCUEIL, kind: "explain", beats: [{ say: hello, do: [] }] } as unknown as Step;
+function accueil(hello: string, wait = ""): Step {
+  const beats = [{ say: hello, do: [] }, ...(wait ? [{ say: wait, do: [] }] : [])];
+  return { id: ACCUEIL, kind: "explain", beats } as unknown as Step;
 }
 
 function programme(header: Header, start: string[]): Step {
@@ -67,9 +71,9 @@ export function openingScenario(
   if (!fil.header) {
     // the header is not there yet: the greeting alone, under a provisional header
     const header = { version: 1, lang: base.lang ?? "fr", layout: "cahier", title: "Leçon", mode: base.mode, plan: [item(ACCUEIL, 2)] };
-    return { header, steps: [accueil(texts.hello)], fil: fil_ } as unknown as Scenario & { fil: { sans_solution: string[] } };
+    return { header, steps: [accueil(texts.hello, texts.wait)], fil: fil_ } as unknown as Scenario & { fil: { sans_solution: string[] } };
   }
   const header = { ...fil.header, plan: [item(ACCUEIL, 2), item(PROGRAMME, 10), ...fil.header.plan] } as Header;
-  const steps = [accueil(texts.hello), programme(fil.header, texts.start), ...fil.steps];
+  const steps = [accueil(texts.hello, texts.wait), programme(fil.header, texts.start), ...fil.steps];
   return { header, steps, fil: fil_ } as Scenario & { fil: { sans_solution: string[] } };
 }
