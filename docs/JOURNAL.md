@@ -282,3 +282,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `slips.py` : `near` / `side` / `gap` rangés dans `at`. `comparer --fil` : mots dits / visés.
 - Lecteur : pauses par la session, `writeFloor`, segments `transition` (caméra → coche → annonce → retour), action `next-section`, horloge de la voix avec décalage `audio.at`, aperçu de tuteur qui met en pause.
 - Serveurs 3000 / 8000 du dépôt arrêtés par Redouane. Tests : 794 pytest, 303 Vitest, Playwright `lecon-nouvelle` 11/11 (test de la voix adapté), `lecon-cahier` 15/15.
+
+## S11g — Une pause qui tient (02/12/2026, faite en partie)
+- Cause du « ça repart à 0 » : en dev, rechargement à chaud de Next (ou page rechargée) → le chargeur redemandait une leçon entière depuis l'URL ; position non gardée pour une leçon au fil. Proxy de Next en dev : 30 s au plus par requête.
+- API : début écrit en arrière-plan, événements gardés (`_Feed`), `GET …/flux?depuis=N`, battement `: ping` toutes les 15 s, `GET /generation/fil/{id}` (leçon écrite), toute requête prolonge la session, 404 « expirée ».
+- Lecteur : `followStart` (reconnexion sans nouveau `POST`), `?session=` dans l'URL, reprise après rechargement (état rejoué, voix du cache, « Reprendre » à la position gardée, réponses gardées), message de session expirée.
+- « Ton prénom » (réglages + formulaire) : « Bonjour {prénom} ! » au début du démarrage parlé.
+- Non faits (budget) : le tableau dès « Commencer » avec le « Au programme » écrit par le lecteur, la mesure du démarrage ; piste dans `ETAT.md` (« Reste de S11g »), session S11g2.
+- Tests : 801 pytest, 310 Vitest, Playwright `lecon-nouvelle` 13/13, `lecon-cahier` 15/15.

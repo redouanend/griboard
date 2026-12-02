@@ -17,6 +17,7 @@ export interface Settings {
   thumbnails: boolean; // previous boards shown in the corner
   voice: boolean; // S11c « Voix »: the tutor speaks (off: estimated durations, nothing said)
   tutor: string; // S11d: id of the tutor ("": the default one of the API)
+  name: string; // S11g « Ton prénom » (optional): « Bonjour {name} ! » (the account gives it, bloc J)
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -31,7 +32,16 @@ export const DEFAULT_SETTINGS: Settings = {
   thumbnails: true,
   voice: true,
   tutor: "",
+  name: "",
 };
+
+export const NAME_MAX = 30;
+
+/** S11g: a first name as the tutor says it (letters, spaces, hyphens, apostrophes), or "". */
+export function cleanName(raw: string): string {
+  const name = raw.normalize("NFC").replace(/[^\p{L}\p{M}' -]/gu, "").replace(/\s+/g, " ").trim();
+  return name.slice(0, NAME_MAX).trim();
+}
 
 export const SETTINGS_KEY = "griboard.reglages";
 
@@ -56,6 +66,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   }
   if (typeof r.rough === "number" && Number.isFinite(r.rough) && r.rough >= 0 && r.rough <= 1.5) out.rough = r.rough;
   if (typeof r.tutor === "string" && /^[a-z]{0,24}$/.test(r.tutor)) out.tutor = r.tutor;
+  if (typeof r.name === "string") out.name = cleanName(r.name);
   if (r.theme === "auto" || r.theme === "light" || r.theme === "dark") out.theme = r.theme;
   return out;
 }

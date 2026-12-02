@@ -211,3 +211,29 @@ test("voice: « Voix » off, nothing is said and the durations stay estimated", 
   const durs = (await segments(page)).filter((s) => s.step === "s1" && s.kind === "beat").map((s) => s.dur);
   expect(durs.some((d) => Math.abs(d - 1.3) > 0.01)).toBe(true);
 });
+
+test("S11g: a page loaded again takes up the lesson where it was, nothing written again", async ({ page }) => {
+  const raw = await reservoir(page);
+  await fakeFil(page, { raw, state: 3 });
+  await page.goto("/lecon/nouvelle?enonce=" + encodeURIComponent("Un réservoir conique se remplit…") + "&vitesse=10");
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  await expect(page).toHaveURL(/session=t1/);
+  await page.locator('[data-action="start"]').click();
+  await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 60_000 });
+  await page.reload();
+  await expect(page.locator('[data-action="resume-lesson"]')).toBeVisible({ timeout: 60_000 });
+  const urls = await page.evaluate(() => (window as unknown as { __fil: { url: string }[] }).__fil.map((c) => c.url));
+  expect(urls.some((u) => u.endsWith("/api/generation/fil"))).toBe(false); // never a new lesson
+  expect(urls.some((u) => u.endsWith("/api/generation/fil/t1"))).toBe(true);
+  await page.locator('[data-action="resume-lesson"]').click();
+  await expect(frame(page)).toHaveAttribute("data-step", "s2");
+});
+
+test("S11g: a lesson gone says so, and nothing starts by itself", async ({ page }) => {
+  const raw = await reservoir(page);
+  await fakeFil(page, { raw, gone: true });
+  await page.goto("/lecon/nouvelle?enonce=x&session=t1");
+  await expect(page.getByTestId("live-error")).toContainText("expiré", { timeout: 60_000 });
+  const urls = await page.evaluate(() => (window as unknown as { __fil: { url: string }[] }).__fil.map((c) => c.url));
+  expect(urls.some((u) => u.endsWith("/api/generation/fil"))).toBe(false);
+});

@@ -61,6 +61,19 @@ _Les 4 tuteurs : Léa (`speechify-lea`, voix `lea-agent`), Hugo (`speechify-bapt
 - [ ] Réécouter une leçon au fil (`http://localhost:3000/lecon/nouvelle`) : pauses entre les temps et en fin d'étape, écriture plus posée, passage par le « Au programme » entre deux sections (« Étape suivante : … »), aperçu d'un tuteur qui met la leçon en pause.
 - [ ] Remettre `TTS_PROVIDER=fake` et `LLM_PROVIDER=fake` ensuite.
 
+## Après S11g — Tester la pause longue et le rechargement (aucune dépense en simulé)
+- [ ] Lancer l'API et le site **sans le rechargement à chaud**, pour ne tester que le produit :
+  ```powershell
+  cd api; $env:LLM_PROVIDER="simule"; $env:TTS_PROVIDER="fake"; uv run uvicorn app.main:app --port 8000
+  # autre terminal
+  cd web; npm run build; npm run start
+  ```
+  (avec `npm run dev`, une modification d'un fichier de `web/` recharge la page : c'était la cause du « ça repart à 0 ».)
+- [ ] **Pause longue** : ouvrir `http://localhost:3000/lecon/nouvelle`, lancer une leçon, mettre en pause pendant 10 min (onglet en arrière-plan compris), puis « Reprendre » : même étape, même tableau, et dans le terminal de l'API **aucun nouveau `POST /generation/fil`**.
+- [ ] **Rechargement** : pendant la leçon, l'URL contient `session=…` ; appuyer sur F5 : la carte « Leçon en pause » → « Reprendre » repart à la même étape, sans nouveau `POST /generation/fil` (seulement `GET /generation/fil/<id>` et les voix).
+- [ ] **Session expirée** : arrêter puis relancer l'API, recharger la page : message « Cette leçon n'est plus disponible : elle a expiré. », rien ne se relance.
+- [ ] Avec la vraie voix (`TTS_PROVIDER=registre`), vérifier aussi le « Bonjour <prénom> ! » (champ « Ton prénom » du formulaire ou des réglages).
+
 ## Avant la mise en ligne — bloc L (S33–S35)
 
 - [x] **Nom du produit** choisi : **Griboard** (mascotte Gribou).

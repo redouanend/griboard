@@ -142,3 +142,89 @@ export function failureText(reason: string): string {
   if (reason === "busy") return "Une leçon est déjà en cours d'écriture pour toi.";
   return "Le tuteur n'a pas réussi à écrire cette leçon. Réessaie dans un moment.";
 }
+
+// --- S11g: a pause that holds ------------------------------------------------------------------
+
+export const FOLLOW_TRIES = 5; // reconnections in a row before giving up
+export const FOLLOW_WAIT_MS = 1000; // first wait before a reconnection (doubled each time)
+
+/** The events of the start of a lesson « au fil », followed to their end: when the stream is
+ * cut before `end` (pause, proxy, network), the same session is followed again from the event
+ * reached (`again(id, n)`: GET …/flux?depuis=n). The lesson is never asked again: a cut stream
+ * costs nothing. Throws after FOLLOW_TRIES failed reconnections in a row. */
+export async function* followStart(
+  first: () => Promise<Response>,
+  again: (id: string, since: number) => Promise<Response>,
+  opts: { tries?: number; waitMs?: number; sleep?: (ms: number) => Promise<void>; since?: number; id?: string } = {},
+): AsyncGenerator<LiveEvent> {
+  const tries = opts.tries ?? FOLLOW_TRIES;
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  let id = opts.id ?? "";
+  let seen = opts.since ?? 0;
+  let failed = 0;
+  let res: Response | null = id ? null : await first();
+  for (;;) {
+    if (!res) {
+      try {
+        res = await again(id, seen);
+      } catch {
+        res = null;
+      }
+    }
+    if (res && res.status === 404) throw new Error("expired");
+    if (res && !res.ok && !id) throw new Error(res.status === 409 ? "busy" : `erreur ${res.status}`);
+    let ended = false;
+    if (res?.ok && res.body) {
+      try {
+        for await (const ev of readEvents(res.body)) {
+          seen += 1;
+          failed = 0;
+          if ((ev as { type: string }).type === "session") id = String((ev as { id?: unknown }).id ?? id);
+          yield ev;
+          if (ev.type === "end") ended = true;
+        }
+      } catch {
+        // cut in the middle: followed again below
+      }
+    }
+    if (ended) return;
+    if (!id || ++failed > tries) throw new Error("cut");
+    await sleep((opts.waitMs ?? FOLLOW_WAIT_MS) * 2 ** (failed - 1));
+    res = null;
+  }
+}
+
+/** The lesson a page loaded again takes up (`?session=` of the URL), or "". */
+export function liveSession(params: URLSearchParams): string {
+  const id = (params.get("session") ?? "").trim();
+  return /^[A-Za-z0-9_-]{1,40}$/.test(id) ? id : "";
+}
+
+/** What a lesson « au fil » keeps in the browser for a page loaded again: the student's events
+ * and the steps whose solution was not shown (the position is kept by the player). */
+export interface LiveKept {
+  events: { step: string; kind: string; text?: string; correct?: boolean | null }[];
+  hidden: string[];
+}
+
+export const LIVE_KEPT_PREFIX = "griboard.fil.";
+
+export function loadKept(storage: Pick<Storage, "getItem">, id: string): LiveKept {
+  try {
+    const raw = JSON.parse(storage.getItem(LIVE_KEPT_PREFIX + id) ?? "null") as Partial<LiveKept> | null;
+    return {
+      events: Array.isArray(raw?.events) ? raw.events.filter((e) => e && typeof e.step === "string" && typeof e.kind === "string") : [],
+      hidden: Array.isArray(raw?.hidden) ? raw.hidden.filter((h): h is string => typeof h === "string") : [],
+    };
+  } catch {
+    return { events: [], hidden: [] };
+  }
+}
+
+export function saveKept(storage: Pick<Storage, "setItem">, id: string, kept: LiveKept): void {
+  try {
+    storage.setItem(LIVE_KEPT_PREFIX + id, JSON.stringify(kept));
+  } catch {
+    // storage refused: a page loaded again forgets the answers
+  }
+}

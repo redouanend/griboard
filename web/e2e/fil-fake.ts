@@ -15,6 +15,8 @@ export interface Fake {
   rewrite?: Record<string, Step>; // after -> the next step, written again after a wrong answer
   holdAfter?: string; // /suite after this step waits for window.__filRelease()
   voice?: number; // S11c: each beat said, this many seconds of silence (default: no voice)
+  state?: number; // S11g: GET …/fil/t1 (a page loaded again) gives this many steps
+  gone?: boolean; // S11g: GET …/fil/t1 answers 404 (the lesson expired)
 }
 
 /** Replaces fetch for /api/generation/fil*: a fake server of the lesson « au fil ». */
@@ -60,6 +62,12 @@ export async function fakeFil(page: Page, fake: Fake) {
       }
       const body = JSON.parse(String(init?.body ?? "{}")) as Ev;
       log.push({ url, body });
+      if (/\/api\/generation\/fil\/t1$/.test(url)) {
+        // S11g: the lesson written so far, for a page loaded again
+        if (fake.gone) return new Response(JSON.stringify({ detail: "Leçon inconnue ou expirée." }), { status: 404 });
+        const steps = fake.raw.steps.slice(0, fake.state ?? 1);
+        return json({ type: "state", id: "t1", mode: "interactif", header: fake.raw.header, steps, started: true, events: 4, voice: null, tutor: null });
+      }
       if (url.endsWith("/api/generation/fil")) {
         const evs: Ev[] = [{ type: "session", id: "t1", mode: body.fil_mode }];
         if (fake.wait) evs.push({ type: "wait", position: fake.wait });

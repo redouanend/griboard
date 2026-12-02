@@ -17,6 +17,10 @@
 // header came (GET …/voix/_debut, …/voix/_plan); step 1 follows by itself after it. Another
 // tutor in the settings: POST …/tuteur, the steps not begun are asked their voice again. The
 // short phrases (relances) are said at the moments of the player, in the tutor's voice.
+// S11g: a cut start stream is followed again (GET …/flux?depuis=N), never asked again; the
+// session goes in the URL (?session=): a page loaded again takes up the lesson written so far
+// (GET /generation/fil/{id}), its voices from the cache and the position kept by the player.
+// The spoken start begins with « Bonjour {prénom} ! » (setting « Ton prénom »).
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
@@ -26,14 +30,29 @@ import type { Prepared } from "@/lib/board/prepared";
 import {
   FIL_START, filAnswer, filDone, filReducer, filScenario, playable, type FilAction, type FilEvent, type FilMode,
 } from "@/lib/lesson/fil";
-import { failureText, liveQuery, liveRequest, readEvents, type LiveRequest } from "@/lib/lesson/live";
-import { loadSettings, preparerUrl, saveSettings } from "@/lib/lesson/settings";
+import {
+  failureText, followStart, liveQuery, liveRequest, liveSession, loadKept, saveKept, type LiveRequest,
+} from "@/lib/lesson/live";
+import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
 import { TutorCards } from "@/lib/lesson/TutorCards";
 import { clipsOf, phraseUrl, playPhrase, RelancePicker, startOver, type Situation, type Tutor } from "@/lib/lesson/tutors";
 import { readStepVoice, stepSig, voicedSteps, STEP_PAUSE, VOICE_PAUSE, type StepVoice } from "@/lib/lesson/voice";
 import type { Scenario } from "@/lib/scenario/types";
 
 import "@/lib/board/fonts.css";
+
+// S11g: the lesson is gone (a page loaded again more than an hour later, a restarted API)
+const EXPIRED = "Cette leçon n'est plus disponible : elle a expiré. Tu peux en lancer une nouvelle.";
+const CUT = "La connexion avec le tuteur est coupée. Recharge la page : la leçon reprendra où elle en était.";
+
+/** S11g: the session in the URL, so that a page loaded again takes up this lesson. */
+function keepInUrl(id: string): void {
+  if (!id) return;
+  const url = new URL(window.location.href);
+  if (url.searchParams.get("session") === id) return;
+  url.searchParams.set("session", id);
+  window.history.replaceState(window.history.state, "", url.toString());
+}
 
 const RELANCE_WAIT_MS = 3000; // S11e: longest wait for a relance (the lesson waits for it)
 
@@ -44,7 +63,7 @@ type Ready = Prepared & { scenario: Scenario; rev: number };
 async function post(url: string, body: object): Promise<Record<string, unknown>> {
   const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const out = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok) return { type: "error", reason: String(out.detail ?? `erreur ${res.status}`) };
+  if (!res.ok) return { type: "error", reason: String(out.detail ?? `erreur ${res.status}`), status: res.status };
   return out;
 }
 
@@ -54,6 +73,8 @@ export function LiveLoader() {
   const [error, setError] = useState("");
   const params = useSearchParams();
   const req = useMemo(() => liveRequest(new URLSearchParams(params.toString())), [params]);
+  // S11g: the lesson to take up (a page loaded again), read once: the URL gets it later
+  const [resumed] = useState(() => liveSession(new URLSearchParams(params.toString())));
   const v = Number(params.get("vitesse"));
   const speed = Number.isFinite(v) && v > 0 ? v : undefined;
   const [finished, setFinished] = useState(false); // « Terminer la leçon » after a stop
@@ -133,33 +154,52 @@ export function LiveLoader() {
     voiceRef.current = settings.voice;
     tutorRef.current = settings.tutor;
     setVoiceOn(voiceRef.current);
-    if (!settings.voice) setIntro((s) => ({ ...s, debut: true, plan: true }));
+    if (!settings.voice || resumed) setIntro((s) => ({ ...s, debut: true, plan: true }));
+    const onSession = (ev: Record<string, unknown>) => {
+      const voice = ev.voice as { pause?: unknown; step_pause?: unknown } | undefined;
+      if (typeof voice?.pause === "number") setVoicePause(voice.pause);
+      if (typeof voice?.step_pause === "number") setVoiceStepPause(voice.step_pause);
+      const got = ev.tutor as Tutor | undefined;
+      if (got?.id) {
+        tutorRef.current = got.id;
+        setTutor(got);
+      }
+    };
     (async () => {
       try {
-        const [res] = await Promise.all([
-          fetch("/api/generation/fil", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ statement: req.statement, mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined }),
-          }),
-          loadFonts().then(clearWidths),
-        ]);
-        if (res.status === 409) throw new Error(failureText("busy"));
-        if (!res.ok || !res.body) throw new Error(`erreur ${res.status}`);
-        dispatch({ type: "mode", mode: req.deroule });
-        for await (const ev of readEvents(res.body)) {
-          const pause = (ev as { voice?: { pause?: unknown } }).voice?.pause;
+        let since = 0;
+        if (resumed) {
+          // S11g: a page loaded again: the lesson written so far, nothing written again
+          const [res] = await Promise.all([fetch(`/api/generation/fil/${resumed}`), loadFonts().then(clearWidths)]);
+          if (res.status === 404) throw new Error(EXPIRED);
+          if (!res.ok) throw new Error(`erreur ${res.status}`);
+          const st = (await res.json()) as Record<string, unknown>;
+          onSession(st);
+          const kept = loadKept(window.localStorage, resumed);
+          events.current = kept.events as FilEvent[];
+          const steps = (st.steps ?? []) as { id: string }[];
+          for (const step of steps.slice(0, -1)) begun.current.add(step.id); // their next is there
+          dispatch({ type: "restore", id: resumed, mode: st.mode as FilMode, header: st.header as never, steps: steps as never, hidden: kept.hidden, started: !!st.started });
+          if (st.started) return;
+          since = Number(st.events) || 0;
+        } else {
+          await loadFonts().then(clearWidths);
+          dispatch({ type: "mode", mode: req.deroule });
+        }
+        const first = () => fetch("/api/generation/fil", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ statement: req.statement, mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: settings.name || undefined }),
+        });
+        // S11g: a cut stream is followed again (GET …/flux), never asked again
+        const again = (id: string, n: number) => fetch(`/api/generation/fil/${id}/flux?depuis=${n}`);
+        for await (const ev of followStart(first, again, resumed ? { id: resumed, since } : {})) {
           const type = (ev as { type: string }).type;
-          if (type === "session" && typeof pause === "number") setVoicePause(pause);
-          const stepPause = (ev as { voice?: { step_pause?: unknown } }).voice?.step_pause;
-          if (type === "session" && typeof stepPause === "number") setVoiceStepPause(stepPause);
           if (type === "session") {
-            const got = (ev as { tutor?: Tutor }).tutor;
-            if (got?.id) {
-              tutorRef.current = got.id;
-              setTutor(got);
-            }
-            if (voiceRef.current) void runIntro(String((ev as { id?: unknown }).id ?? ""));
+            const id = String((ev as { id?: unknown }).id ?? "");
+            onSession(ev as Record<string, unknown>);
+            keepInUrl(id);
+            if (voiceRef.current) void runIntro(id);
           }
           if (type === "header") {
             setIntro((s) => ({ ...s, header: true }));
@@ -168,10 +208,18 @@ export function LiveLoader() {
           dispatch(ev as unknown as FilAction);
         }
       } catch (e) {
-        setError((e as Error).message);
+        const m = (e as Error).message;
+        setError(m === "expired" || m === EXPIRED ? EXPIRED : m === "busy" ? failureText("busy") : m === "cut" ? CUT : m);
       }
     })();
-  }, [req, runIntro, header]);
+  }, [req, runIntro, header, resumed]);
+
+  /** S11g: what a page loaded again needs, kept in the browser. */
+  const keep = useCallback(() => {
+    const id = now.current.id;
+    if (id) saveKept(window.localStorage, id, { events: events.current, hidden: now.current.hidden });
+  }, []);
+  useEffect(() => keep(), [fil.hidden, keep]);
 
   /** The step after `after` (`mode`: the student changed it), or a mini-step for `question`. */
   const call = useCallback(async (after: string, hold: boolean, extra: { mode?: FilMode; question?: string } = {}) => {
@@ -186,6 +234,7 @@ export function LiveLoader() {
       : { after, events: events.current, voix_active: voiceRef.current, ...(extra.mode ? { mode: extra.mode } : {}) };
     try {
       const out = await post(`/api/generation/fil/${id}/${kind}`, body);
+      if (out.status === 404) setError(EXPIRED); // S11g: never started again by itself
       dispatch(filAnswer(kind, after, out, hold, latest.current.get(after) !== seq));
     } catch (e) {
       dispatch({ type: "failed", reason: (e as Error).message, hold });
@@ -268,6 +317,11 @@ export function LiveLoader() {
     return (
       <p className="lesson-loading" role="alert" data-testid="live-error">
         {error || failureText(fil.reason)}
+        {error === EXPIRED && (
+          // a full load: this loader keeps the lesson gone in its state
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+          <> <button type="button" className="text-btn" data-action="new-lesson" onClick={() => window.location.assign("/lecon/nouvelle")}>Nouvelle leçon</button></>
+        )}
       </p>
     );
   }
@@ -308,6 +362,7 @@ export function LiveLoader() {
           setVoiceOn(on);
         },
         stallMs,
+        resumeKey: fil.id ? `fil-${fil.id}` : undefined,
         onRetry: () => {
           setPrepFailed(false);
           void call(playing.current, true);
@@ -326,9 +381,11 @@ export function LiveLoader() {
         },
         onEvent: (ev) => {
           events.current = [...events.current, ev];
+          keep();
         },
         onDecide: (stepId, shown) => {
           if (shown) events.current = [...events.current, { step: stepId, kind: "solution" }];
+          keep();
           dispatch({ type: "decided", step: stepId, shown });
           void call(stepId, true);
         },
@@ -336,6 +393,7 @@ export function LiveLoader() {
           const at = playing.current;
           void call(at, true, { question: text }); // the API adds the question to the events
           events.current = [...events.current, { step: at, kind: "question", text }];
+          keep();
         },
       }} />
   );
@@ -353,6 +411,11 @@ function LiveForm() {
   const [req, setReq] = useState<LiveRequest>({ statement: "", mode: "exercise", level: "lycée", stops: "guide", deroule: "interactif" });
   const set = <K extends keyof LiveRequest>(k: K, v: LiveRequest[K]) => setReq((r) => ({ ...r, [k]: v }));
   const [tutorId, setTutorId] = useState(() => (typeof window === "undefined" ? "" : loadSettings(window.localStorage).tutor));
+  const [name, setName] = useState(() => (typeof window === "undefined" ? "" : loadSettings(window.localStorage).name));
+  const keepName = (value: string) => {
+    setName(value);
+    saveSettings(window.localStorage, { ...loadSettings(window.localStorage), name: cleanName(value) });
+  };
   const pickTutor = (id: string) => {
     setTutorId(id);
     saveSettings(window.localStorage, { ...loadSettings(window.localStorage), tutor: id });
@@ -411,6 +474,10 @@ function LiveForm() {
             Exposé <span>(sans arrêt)</span>
           </label>
         </fieldset>
+        <label className="live-field small">
+          Ton prénom <span>(facultatif)</span>
+          <input name="prenom" data-setting="name" maxLength={NAME_MAX} autoComplete="given-name" value={name} onChange={(e) => keepName(e.target.value)} />
+        </label>
         <TutorCards value={tutorId} onChange={pickTutor} />
         <button type="submit" className="live-go" data-action="live-start" disabled={!req.statement.trim()}>Lancer la leçon</button>
       </form>
