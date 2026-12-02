@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+
+import { exportJson, isComplete, parseNotes, scores, setNote, storageKey, type KeyEntry, type Sample } from "./voix";
+
+const sample = (code: string, phrase = "calcul"): Sample => ({ code, fichier: `${code}.mp3`, serie: "phrases", phrase, texte: "…" });
+const entry = (voix: string): KeyEntry => ({
+  voix,
+  libelle: voix.toUpperCase(),
+  fournisseur: "google",
+  modele: "m",
+  timbre: "grave",
+  duree_s: 3,
+  cout_usd: 0.001,
+  mots_horodates: 0,
+});
+
+describe("voice notes", () => {
+  it("keeps only notes from 1 to 5 and survives bad storage", () => {
+    expect(parseNotes(null)).toEqual({});
+    expect(parseNotes("{oops")).toEqual({});
+    expect(parseNotes("[1]")).toEqual({});
+    expect(parseNotes(JSON.stringify({ a: { naturel: 4, envie: 9, autre: 2 }, b: null }))).toEqual({ a: { naturel: 4 } });
+    expect(storageKey(true)).not.toBe(storageKey(false));
+  });
+
+  it("sets and clears a note without touching the others", () => {
+    let notes = setNote({}, "a", "naturel", 3);
+    notes = setNote(notes, "a", "envie", 5);
+    notes = setNote(notes, "a", "naturel", null);
+    expect(notes).toEqual({ a: { envie: 5 } });
+    expect(isComplete(notes.a)).toBe(false);
+    expect(isComplete({ naturel: 1, prononciation: 2, envie: 3 })).toBe(true);
+  });
+
+  it("ranks voices by the mean of their three means", () => {
+    const samples = [sample("a1"), sample("a2", "ia"), sample("b1"), sample("c1")];
+    const key = { a1: entry("a"), a2: entry("a"), b1: entry("b"), c1: entry("c") };
+    const notes = {
+      a1: { naturel: 4, prononciation: 4, envie: 4 },
+      a2: { naturel: 2, prononciation: 4, envie: 2 },
+      b1: { naturel: 5, prononciation: 5, envie: 4 },
+    };
+    const ranking = scores(samples, notes, key);
+    expect(ranking.map((r) => r.voix)).toEqual(["b", "a", "c"]);
+    expect(ranking[1].moyennes).toEqual({ naturel: 3, prononciation: 4, envie: 3 });
+    expect(ranking[1].total).toBeCloseTo(10 / 3);
+    expect(ranking[2]).toMatchObject({ notes: 0, total: null });
+  });
+
+  it("exports the notes, with the voice only once the key is revealed", () => {
+    const samples = [sample("a1"), sample("b1")];
+    const notes = { a1: { naturel: 4 } };
+    const blind = JSON.parse(exportJson(samples, notes, null));
+    expect(blind.notes).toEqual([{ code: "a1", serie: "phrases", phrase: "calcul", naturel: 4 }]);
+    expect(blind.classement).toBeUndefined();
+    const open = JSON.parse(exportJson(samples, notes, { a1: entry("a"), b1: entry("b") }));
+    expect(open.notes[0].voix).toBe("a");
+    expect(open.classement).toHaveLength(2);
+  });
+});

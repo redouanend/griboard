@@ -1,0 +1,364 @@
+"""Voice samples to compare (S11): `cli voix echantillons`.
+
+Six test phrases × each voice of the registry, or a whole lesson (every `say` of an example)
+for a few voices. Files are named by a random code; the key (code -> voice) is in `cle.json`,
+apart from the list the listening page reads (`echantillons.json`). Every call is in
+`journal.jsonl` (resume, money spent); `couts.md` sums the real cost and the cost per minute
+of speech. A budget cap stops the run cleanly before it is exceeded; a run started again
+skips what already exists.
+"""
+
+import json
+import secrets
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from app.providers.audio import _skip_id3, wav_from_pcm
+from app.providers.errors import ProviderError
+from app.providers.tts import LimitedTTS, TTSResult
+from app.providers.voices import VoiceSpec, cost, estimate
+from app.voice.journal import TtsCallRecord, TtsJsonlJournal
+
+REPO = Path(__file__).resolve().parents[3]
+DEFAULT_DIR = REPO / "docs" / "recette" / "voix"
+SIMULATED_DIR = REPO / "docs" / "recette" / "voix-simule"
+EXAMPLES_DIR = Path(__file__).resolve().parents[1] / "scenario" / "exemples"
+
+# Decided in the chat on 02/12/2026 (docs/sessions/S11.md)
+PHRASES: dict[str, str] = {
+    "calcul": (
+        "dh sur dt vaut zéro virgule cinq sur pi, soit environ zéro virgule seize mètre par minute."
+    ),
+    "ia": (
+        "Avec la descente de gradient, le gradient descent, on avance pas à pas ; si le "
+        "learning rate est trop grand, on rate le minimum, et si le modèle apprend ses "
+        "exemples par cœur, c'est de l'overfitting."
+    ),
+    "chimie": (
+        "Le pKa de l'acide éthanoïque vaut quatre virgule soixante-quinze : à ce pH, "
+        "l'acide et sa base conjuguée sont en quantités égales."
+    ),
+    "lettres": (
+        "Dans « Le Corbeau et le Renard », La Fontaine met en scène un flatteur : "
+        "« Maître Corbeau, sur un arbre perché, tenait en son bec un fromage. »"
+    ),
+    "relance": "Bien vu ! Et maintenant, que se passe-t-il quand t devient grand ?",
+    "longue": (
+        "Ne t'inquiète pas si ça paraît flou : on reprend ensemble, pas à pas, et tu "
+        "verras que cette idée est plus simple qu'elle n'en a l'air."
+    ),
+}
+PHRASES_SERIES = "phrases"
+
+
+class BudgetReached(Exception):
+    pass
+
+
+def lesson_phrases(name: str, examples_dir: Path = EXAMPLES_DIR) -> dict[str, str]:
+    """Every `say` of an example scenario, in order: {"<name>-01": text, …}."""
+    path = examples_dir / f"{name}.json"
+    if not path.exists():
+        raise FileNotFoundError(f"no example lesson {name!r} ({path})")
+    found: list[str] = []
+
+    def walk(node: object) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == "say" and isinstance(value, str):
+                    found.append(value)
+                else:
+                    walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(json.loads(path.read_text(encoding="utf-8")))
+    return {f"{name}-{i:02d}": text for i, text in enumerate(found, 1)}
+
+
+def _extension(mime: str) -> str:
+    return "wav" if "wav" in mime else "mp3" if ("mpeg" in mime or "mp3" in mime) else "bin"
+
+
+def _wav_pcm(data: bytes) -> bytes:
+    pos = 12
+    while pos + 8 <= len(data):
+        size = int.from_bytes(data[pos + 4 : pos + 8], "little")
+        if data[pos : pos + 4] == b"data":
+            return data[pos + 8 : pos + 8 + size]
+        pos += 8 + size + (size & 1)
+    return b""
+
+
+def _wav_rate(data: bytes) -> int:
+    pos = 12
+    while pos + 8 <= len(data):
+        size = int.from_bytes(data[pos + 4 : pos + 8], "little")
+        if data[pos : pos + 4] == b"fmt ":
+            return int.from_bytes(data[pos + 12 : pos + 16], "little")
+        pos += 8 + size + (size & 1)
+    return 24000
+
+
+def join_audio(parts: list[bytes], ext: str, pause_s: float = 0.4) -> bytes:
+    """One file from the parts of a lesson (WAV: a short pause between phrases)."""
+    if ext == "wav":
+        rate = _wav_rate(parts[0])
+        pause = b"\x00\x00" * int(pause_s * rate)
+        return wav_from_pcm(pause.join(_wav_pcm(p) for p in parts), rate=rate)
+    return b"".join(p[_skip_id3(p) :] for p in parts)
+
+
+@dataclass
+class SampleRun:
+    """Generates the samples in `out_dir`; `tts_for(provider)` gives the limited TTS."""
+
+    out_dir: Path
+    voices: list[VoiceSpec]
+    tts_for: Callable[[str], LimitedTTS]
+    budget_usd: float
+    simulated: bool = False
+    log: Callable[[str], None] = print
+    key: dict[str, dict] = field(default_factory=dict)
+    failed: dict[str, str] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        self.audio_dir = self.out_dir / "audio"
+        self.parts_dir = self.out_dir / "morceaux"
+        self.words_dir = self.out_dir / "mots"
+        self.key_file = self.out_dir / "cle.json"
+        self.journal = TtsJsonlJournal(self.out_dir / "journal.jsonl")
+        if self.key_file.exists():
+            saved = json.loads(self.key_file.read_text(encoding="utf-8"))
+            if bool(saved.get("simule")) != self.simulated:
+                kind = "simulés" if saved.get("simule") else "réels"
+                raise ValueError(
+                    f"{self.out_dir} contient des échantillons {kind} : choisis un autre "
+                    "dossier (--sortie) ou vide celui-ci"
+                )
+            self.key = saved.get("echantillons", {})
+
+    # --- files -----------------------------------------------------------------------
+
+    def _new_code(self) -> str:
+        while True:
+            code = secrets.token_hex(3)
+            if code not in self.key:
+                return code
+
+    def _find(self, series: str, voice: str, phrase: str) -> str | None:
+        for code, entry in self.key.items():
+            if (entry["serie"], entry["voix"], entry["phrase"]) == (series, voice, phrase):
+                if (self.audio_dir / entry["fichier"]).exists():
+                    return code
+        return None
+
+    def _save(self) -> None:
+        self.out_dir.mkdir(parents=True, exist_ok=True)
+        key = {"simule": self.simulated, "echantillons": self.key}
+        self.key_file.write_text(json.dumps(key, ensure_ascii=False, indent=1), "utf-8")
+        listing = [
+            {
+                "code": code,
+                "fichier": e["fichier"],
+                "serie": e["serie"],
+                "phrase": e["phrase"],
+                "texte": e["texte"],
+            }
+            for code, e in sorted(self.key.items())  # random codes: a shuffled order
+        ]
+        (self.out_dir / "echantillons.json").write_text(
+            json.dumps({"echantillons": listing}, ensure_ascii=False, indent=1), "utf-8"
+        )
+        (self.out_dir / "couts.md").write_text(costs_markdown(self), "utf-8")
+
+    # --- calls -----------------------------------------------------------------------
+
+    async def _call(
+        self, spec: VoiceSpec, series: str, code: str, phrase: str, text: str
+    ) -> TTSResult | None:
+        guess = estimate(spec, text)
+        if self.journal.spent_usd + guess > self.budget_usd:
+            raise BudgetReached(
+                f"budget : {self.journal.spent_usd:.4f} $ dépensés + {guess:.4f} $ estimés "
+                f"> {self.budget_usd:.2f} $"
+            )
+        record = TtsCallRecord(
+            series, code, spec.name, spec.provider, spec.model, spec.voice, phrase, len(text)
+        )
+        start = time.monotonic()
+        try:
+            result = await self.tts_for(spec.provider).synthesize(spec.request(text))
+        except ProviderError as err:
+            record.outcome, record.error = "erreur", f"{type(err).__name__}: {err}"[:300]
+            record.total_s = time.monotonic() - start
+            await self.journal.add(record)
+            self.failed[spec.name] = record.error
+            self.log(f"  {spec.name} / {phrase} : ERREUR {record.error}")
+            return None
+        record.total_s = time.monotonic() - start
+        record.billed_chars = result.billed_chars
+        record.input_tokens = result.input_tokens
+        record.audio_tokens = result.audio_tokens
+        record.duration_s = result.duration_s
+        record.words = len(result.words)
+        record.cost_usd = cost(spec, text, result)
+        record.outcome = "ok"
+        await self.journal.add(record)
+        return result
+
+    def _entry(self, spec: VoiceSpec, series: str, phrase: str, text: str, file: str) -> dict:
+        calls = [
+            r
+            for r in self.journal.records
+            if r.voice == spec.name
+            and r.series == series
+            and r.outcome == "ok"
+            and (r.phrase == phrase or (series != PHRASES_SERIES and r.phrase.startswith(phrase)))
+        ]
+        return {
+            "fichier": file,
+            "serie": series,
+            "phrase": phrase,
+            "texte": text,
+            "voix": spec.name,
+            "libelle": spec.label,
+            "fournisseur": spec.provider,
+            "modele": spec.model,
+            "timbre": spec.timbre,
+            "duree_s": round(sum(r.duration_s for r in calls), 2),
+            "cout_usd": round(sum(r.cost_usd for r in calls), 6),
+            "mots_horodates": sum(r.words for r in calls),
+        }
+
+    def _write_words(self, code: str, result: TTSResult, offset: float = 0.0) -> list[dict]:
+        return [
+            {
+                "mot": w.word,
+                "debut": round(w.start_s + offset, 3),
+                "fin": round(w.end_s + offset, 3),
+            }
+            for w in result.words
+        ]
+
+    async def phrases(self, phrases: dict[str, str] | None = None) -> None:
+        phrases = phrases or PHRASES
+        for spec in self.voices:
+            for phrase, text in phrases.items():
+                if spec.name in self.failed:
+                    break
+                if self._find(PHRASES_SERIES, spec.name, phrase):
+                    continue
+                code = self._new_code()
+                result = await self._call(spec, PHRASES_SERIES, code, phrase, text)
+                if result is None:
+                    continue
+                file = f"{code}.{_extension(result.mime_type)}"
+                self.audio_dir.mkdir(parents=True, exist_ok=True)
+                (self.audio_dir / file).write_bytes(result.audio)
+                if result.words:
+                    self.words_dir.mkdir(parents=True, exist_ok=True)
+                    (self.words_dir / f"{code}.json").write_text(
+                        json.dumps(self._write_words(code, result), ensure_ascii=False), "utf-8"
+                    )
+                self.key[code] = self._entry(spec, PHRASES_SERIES, phrase, text, file)
+                self._save()
+                self.log(f"  {spec.name} / {phrase} : {result.duration_s:.1f} s")
+
+    async def lesson(self, name: str, phrases: dict[str, str]) -> None:
+        series = f"lecon-{name}"
+        full_text = " ".join(phrases.values())
+        for spec in self.voices:
+            if self._find(series, spec.name, name):
+                continue
+            parts_dir = self.parts_dir / f"{series}-{spec.name}"
+            parts: list[bytes] = []
+            words: list[dict] = []
+            ext = ""
+            offset = 0.0
+            for phrase, text in phrases.items():
+                done = list(parts_dir.glob(f"{phrase}.*")) if parts_dir.exists() else []
+                if done:
+                    data = done[0].read_bytes()
+                    ext = done[0].suffix[1:]
+                    rec = next(
+                        (
+                            r
+                            for r in reversed(self.journal.records)
+                            if r.voice == spec.name and r.phrase == phrase and r.outcome == "ok"
+                        ),
+                        None,
+                    )
+                    offset += (rec.duration_s if rec else 0.0) + (0.4 if ext == "wav" else 0)
+                    parts.append(data)
+                    continue
+                result = await self._call(spec, series, "", phrase, text)
+                if result is None:
+                    break
+                ext = _extension(result.mime_type)
+                parts_dir.mkdir(parents=True, exist_ok=True)
+                (parts_dir / f"{phrase}.{ext}").write_bytes(result.audio)
+                words += self._write_words("", result, offset)
+                offset += result.duration_s + (0.4 if ext == "wav" else 0)
+                parts.append(result.audio)
+                self.log(f"  {spec.name} / {phrase} : {result.duration_s:.1f} s")
+            if spec.name in self.failed or len(parts) < len(phrases):
+                continue
+            code = self._new_code()
+            file = f"{code}.{ext}"
+            self.audio_dir.mkdir(parents=True, exist_ok=True)
+            (self.audio_dir / file).write_bytes(join_audio(parts, ext))
+            if words:
+                self.words_dir.mkdir(parents=True, exist_ok=True)
+                (self.words_dir / f"{code}.json").write_text(
+                    json.dumps(words, ensure_ascii=False), "utf-8"
+                )
+            self.key[code] = self._entry(spec, series, name, full_text, file)
+            self._save()
+            self.log(f"  {spec.name} / leçon {name} : {file}")
+
+
+def costs_markdown(run: SampleRun) -> str:
+    """`couts.md`: real cost and cost per minute of speech, per voice and series."""
+    rows: dict[tuple[str, str], list[TtsCallRecord]] = {}
+    for r in run.journal.records:
+        rows.setdefault((r.series, r.voice), []).append(r)
+    lines = [
+        "# Coûts des échantillons de voix",
+        "",
+        "_Généré par `cli voix echantillons`"
+        + (" en mode simulé (aucun appel, prix du registre)" if run.simulated else "")
+        + ". Une ligne par voix et par série ; coût réel d'après les quantités renvoyées par "
+        "le fournisseur (sinon d'après le texte et la durée), prix de `api/config/voix.toml`._",
+        "",
+        "| Série | Voix | Appels | Erreurs | Caractères | Parole (s) | Coût ($) "
+        "| $ / min de parole | Horodatage des mots | Attente moy. (s) |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---|---:|",
+    ]
+    total = 0.0
+    for (series, voice), recs in sorted(rows.items()):
+        ok = [r for r in recs if r.outcome == "ok"]
+        seconds = sum(r.duration_s for r in ok)
+        spent = sum(r.cost_usd for r in recs)
+        total += spent
+        per_min = spent / seconds * 60 if seconds else 0.0
+        if run.simulated:  # the fake voice times every word: show the registry instead
+            spec = next((v for v in run.voices if v.name == voice), None)
+            timed = "oui (registre)" if spec and spec.word_timings else "non (registre)"
+        else:
+            timed = "oui" if any(r.words for r in ok) else "non"
+        wait = sum(r.total_s for r in ok) / len(ok) if ok else 0.0
+        lines.append(
+            f"| {series} | {voice} | {len(recs)} | {len(recs) - len(ok)} "
+            f"| {sum(r.chars for r in ok)} | {seconds:.1f} | {spent:.4f} | {per_min:.4f} "
+            f"| {timed} | {wait:.2f} |"
+        )
+    lines += ["", f"**Total : {total:.4f} $** (plafond {run.budget_usd:.2f} $)", ""]
+    if run.failed:
+        lines += ["## Voix en erreur", ""]
+        lines += [f"- `{v}` : {msg}" for v, msg in sorted(run.failed.items())]
+        lines.append("")
+    return "\n".join(lines)

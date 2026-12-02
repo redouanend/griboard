@@ -6,6 +6,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 import app.generation.journal  # noqa: F401  (registers the llm_calls table)
+import app.voice.journal  # noqa: F401  (registers the tts_calls table)
 from app.config import get_settings
 from app.db import Base
 
