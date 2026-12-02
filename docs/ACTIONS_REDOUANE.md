@@ -109,6 +109,13 @@ _Les 4 tuteurs : Léa (`speechify-lea`, voix `lea-agent`), Hugo (`speechify-bapt
   - Dans les JSON : `notion-error-analysis` garde **tout** le texte (biais-variance des pages 1–2 compris, `reading.text` ≈ 8 600 caractères) ; `td1-exercice-6` a sa correction (pages 2–4) dans `exercises[0].correction`, pas dans `statement`.
 - [ ] Dans le navigateur, « Une notion » + `notion-error-analysis.pdf` : pas de carte de choix, la leçon explique la notion en s'appuyant sur le document.
 
+## Après S09c — Exercices, cours et correction distingués (≈ 0,05 $ au plus)
+
+- [ ] Même commande, dans un nouveau dossier de sortie (ignoré par git) :
+  - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.05 --sortie ../docs/recette/entrees-locales/lectures-s09c --fichier ../docs/recette/entrees/td1-exercice-6.pdf,../docs/recette/entrees/td1-exercice-7.pdf,../docs/recette/entrees/td1-exercices-6-et-7.pdf,../docs/recette/entrees/notion-error-analysis.pdf`
+  - Attendu : **1, 1 et 2** exercices pour `td1-exercice-6`, `td1-exercice-7`, `td1-exercices-6-et-7` (les diapositives « Binary classification with MLE » ne sont plus des exercices) ; dans les JSON, ces diapositives sont dans `reading.course` ; couverture ≥ 95 % ; aucune escalade.
+- [ ] Dans le navigateur, « Mon exercice » + `td1-exercices-6-et-7.pdf` : la carte « J'ai trouvé 2 exercices » ; la leçon reprend les notations du cours (σ, $h_\theta$, NLL) sans le recopier.
+
 ## Avant la mise en ligne — bloc L (S33–S35)
 
 - [ ] **Speechify** : avant le lancement, choisir la formule payante (Pro ou Scale : 12 ou 10 $ par million de caractères, à comparer avec leur prix mensuel fixe) ; vérifier que la formule gratuite n'interdit pas l'usage commercial ; demander un tarif de volume.

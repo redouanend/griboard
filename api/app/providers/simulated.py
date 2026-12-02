@@ -57,8 +57,9 @@ def reading_reply(message: str) -> str:
     if not parts:
         parts = [SIMULATED_EXERCISE]
         pages = pages or [{"page": 1, "text": SIMULATED_EXERCISE}]
-    exercises = [
+    blocks = [
         {
+            "kind": "exercice",
             "title": (p.splitlines()[0][:40] if len(parts) > 1 else "Exercice lu"),
             "start": " ".join(p.split()[:8]),
             "end": "",
@@ -68,9 +69,7 @@ def reading_reply(message: str) -> str:
         }
         for p in parts
     ]
-    return json.dumps(
-        {"pages": pages, "exercises": exercises, "doubt": {"flag": False, "reason": ""}}
-    )
+    return json.dumps({"pages": pages, "blocks": blocks, "doubt": {"flag": False, "reason": ""}})
 
 
 def estimate_usage(request: LLMRequest, text: str, cached: bool) -> Usage:

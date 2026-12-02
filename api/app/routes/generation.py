@@ -439,6 +439,7 @@ async def _from_reading(
             session.request,
             statement=lesson_statement(ex, reading.context),
             correction=ex.correction,
+            source=reading.course[:SOURCE_MAX],  # S09c: the teacher's course, same document
         )
     if not up.billed:
         up.billed = True
