@@ -297,4 +297,4 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Directement au tableau : deux étapes ajoutées par le lecteur (`accueil` : « Bonjour {prénom} ! » ; `programme` : « Aujourd'hui, on voit … » + titre, « Au programme … » + liste en marge), textes et voix de l'API (`hello`, `start`, `_debut`, `_plan`) ; plus de lecture ni de fiche de l'énoncé ; plus d'écran d'attente. Prompt § 2 : l'étape 1 reformule l'énoncé ; « Au programme » retiré du prompt et de l'exemple `reservoir`.
 - Deux passages par le plan pour une étape à deux sections.
 - `comparer --fil` : table « Démarrage (S11g2) » ; en simulé, silence avant l'étape 1 ≈ 3–4,5 s (surtout en attendant l'en-tête).
-- Tests : 808 pytest, 316 Vitest ; Playwright non passé (arrêté faute de mémoire).
+- Tests : 807 pytest, 316 Vitest, CI verte (run 46932703247) ; Playwright non passé (arrêté faute de mémoire).
