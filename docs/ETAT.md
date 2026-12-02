@@ -1,6 +1,6 @@
 # État du dépôt
 
-_Dernière mise à jour : 02/12/2026, **S11d faite** (les 4 tuteurs : registre, ton après le prompt commun, cartes avec aperçu, changement en cours de leçon, relances en cache ; démarrage parlé ; longueur selon la difficulté ; moins de reprises). Commandes pour Redouane : `docs/ACTIONS_REDOUANE.md` (« Après S11d »). Prochaine session : **S09**. Avant : **S11c faite** (la voix dans les leçons au fil : synthèse par temps en arrière-plan, cache par empreinte, son et karaoké réels dans le lecteur, réglage « Voix », coût voix suivi ; `comparer --fil --voix` ; restes de S08p). Mesure réelle faite le 02/12/2026 (`docs/recette/comparaison-voix/`, ≈ 0,05–0,07 $ par leçon sans escalade). Prochaine session : **S11d** (`docs/sessions/S11d.md` : 4 tuteurs, démarrage parlé, relances, longueur selon la difficulté)._
+_Dernière mise à jour : 02/12/2026, **S11e faite** (la voix dans le lecteur : le son mène vraiment le temps, plus de début coupé ni de phrase répétée, audio suivant préchargé ; la leçon reprend seule après une réponse). Prochaine session : **S09**. Avant : **S11d faite** (les 4 tuteurs : registre, ton après le prompt commun, cartes avec aperçu, changement en cours de leçon, relances en cache ; démarrage parlé ; longueur selon la difficulté ; moins de reprises). Commandes pour Redouane : `docs/ACTIONS_REDOUANE.md` (« Après S11d »). Prochaine session : **S09**. Avant : **S11c faite** (la voix dans les leçons au fil : synthèse par temps en arrière-plan, cache par empreinte, son et karaoké réels dans le lecteur, réglage « Voix », coût voix suivi ; `comparer --fil --voix` ; restes de S08p). Mesure réelle faite le 02/12/2026 (`docs/recette/comparaison-voix/`, ≈ 0,05–0,07 $ par leçon sans escalade). Prochaine session : **S11d** (`docs/sessions/S11d.md` : 4 tuteurs, démarrage parlé, relances, longueur selon la difficulté)._
 
 
 
@@ -306,9 +306,20 @@ _Dernière mise à jour : 02/12/2026, **S11d faite** (les 4 tuteurs : registre, 
   - **Étape courte** : 2 temps (solution comprise) = avertissement (déjà dans `pace_warnings`, et la suite est demandée plus longue) ; seule une étape d'**un** temps est refusée et reprise.
   - **Moins de reprises** : deux `line` d'une même figure, à coordonnées fixes, qui se rejoignent à un bout (≤ 2 px) avec un angle ≥ 10° ne se chevauchent pas (cadre `w_*` de l'énoncé 06 ; deux traits superposés dans le même sens restent refusés) ; marque dont le morceau coupe une formule ou une valeur vivante → élargi à la formule entière ; morceau avec une valeur vivante d'un autre format (`{{dhdt:2}} m/min` pour `{{dhdt:1}} m/min`) retrouvé (corrections signalées).
   - Tests : **783 pytest** (`test_s11d.py` 24, `test_s08o.py` adapté), **277 Vitest** (`tutors.test.ts` 7). Playwright non relancé (voir « Reste de S11d »).
+- **S11e — Corrections de la voix dans le lecteur** (défauts entendus par Redouane le 02/12/2026) :
+  - **Cause confirmée** (reproduite en Vitest sur l'ancienne logique, `voiceClock.test.ts`) : l'horloge du lecteur avançait avant que l'audio joue ; à l'arrivée du fichier (500 ms), la correction de dérive (0,25 s) sautait le début de la phrase ; un audio un peu plus long qu'annoncé, en retard, était recalé et rejoué ou coupé.
+  - **`lib/lesson/voiceClock.ts` (`VoiceClock`)** : le son mène le temps. Le temps d'un temps dit ne bouge qu'à partir de l'événement `playing`, puis suit `currentTime` (tenu à la fin de la parole jusqu'à `ended`) ; un audio qui ne vient pas en 2 s (`VOICE_WAIT_MS`) laisse le temps passer sans son (sa durée, jamais une autre voix) ; la pastille « Visualisation… » s'affiche pendant l'attente (`voiceWait`). Recalage seulement au début d'un passage (`pass` = segment + compteur de sauts : retour, recherche, « Passer »), après les métadonnées ; jamais rejouer un audio fini dans le même passage. Deux éléments `<audio>` : l'audio du temps suivant est préchargé. `usePlayer` : option `voiceClock` (appelée à chaque image ; son en pause avec la leçon, vitesse suivie). `useVoiceAudio.ts` ne fait plus que créer l'horloge (`useVoiceClock`).
+  - **Reprise automatique** (`lib/lesson/answer-flow.ts`) : réponse jugée → relance dite en entier (`onRelance` renvoie une promesse) → 0,8 s → la leçon reprend ; QCM faux, réponse libre (pas encore jugée) et « Je ne sais pas » (après l'indice) montrent d'abord la solution ; le dernier temps d'une solution dite finit sur une pause de 0,8 s (`SOLUTION_TAIL`). « Continuer » disparaît après une réponse (gardé en mode pas à pas, et avant de répondre pour passer sans solution). Une seule voix à la fois : « Voir la solution » et « Reprendre » attendent la fin de leur relance ; une relance qui ne vient pas en 3 s n'est pas dite. Un geste de l'élève pendant l'attente (Passer, retour…) annule la reprise.
+  - Tests : **294 Vitest** (`voiceClock.test.ts` 10, `answer-flow.test.ts` 7) ; Playwright `lecon-nouvelle` 11/11, `lecon-cahier` 15/15, `lecon-cone` 4/4 (adaptés : plus de « Continuer » après une réponse ; QCM faux → solution montrée).
+
+## Reste de S11e
+- À réécouter avec la vraie voix (`TTS_PROVIDER=registre`) : débuts de phrase, fin de leçon, enchaînement relance → solution → suite.
+- `audioCommand` / `drifted` (`voice.ts`) ne servent plus qu'aux tests qui reproduisent l'ancien défaut.
+- L'aperçu d'un tuteur dans les réglages (`TutorCards`) a son propre élément audio : il peut se superposer à la leçon si on le lance pendant qu'elle joue.
+- Réponse libre : la solution est montrée sans relance (pas de jugement avant S12).
 
 ## Reste de S11d
-- **Playwright non relancé** : le serveur API déjà lancé sur le port 8000 tournait avec l'ancien code (sans `/voix/tuteurs`) et son arrêt a été refusé dans la session. À faire : arrêter ce serveur, puis depuis `web/` : `npx playwright test e2e/lecon-nouvelle.spec.ts`, puis `npx playwright test e2e/lecon-cahier.spec.ts`. Attendu : le démarrage parlé (WAV silencieux du fournisseur `fake`) retarde l'étape 1 de quelques secondes ; un test qui attend l'étape 1 très tôt peut demander un délai plus long. Ajouter alors un test : cartes des tuteurs + aperçu, démarrage parlé, tuteur changé dans les réglages.
+- **Playwright** : relancé en S11e (`lecon-nouvelle`, `lecon-cahier` verts, aucun délai à ajuster). Reste à ajouter un test : cartes des tuteurs + aperçu, démarrage parlé, tuteur changé dans les réglages.
 - Timbres des voix `lea-agent` et `baptiste-agent` choisis sur la liste (sans écoute) : à valider avec les aperçus (`docs/ACTIONS_REDOUANE.md`, « Après S11d »).
 - Relances pas encore jouées : `presque` (pas de jugement « presque » avant S12), `prends_ton_temps` (aucun moment dans le lecteur), réponse libre (jugée en S12). Elles sont dans le registre et le cache.
 - Le changement de tuteur garde l'ancienne voix pour les étapes déjà commencées ; une étape redite dans la nouvelle voix n'est utilisée que si elle arrive avant d'être jouée.
@@ -474,7 +485,7 @@ _Dernière mise à jour : 02/12/2026, **S11d faite** (les 4 tuteurs : registre, 
 
 ## Prochaine session
 - **S09** (photo / PDF → énoncé).
-- Avant : relancer Playwright (`lecon-nouvelle`, `lecon-cahier`) avec un serveur API à jour, puis par Redouane les aperçus, les relances et la nouvelle mesure (« Après S11d » dans `docs/ACTIONS_REDOUANE.md`).
+- Avant, par Redouane : réécouter une leçon au fil avec la vraie voix (S11e), puis les aperçus, les relances et la nouvelle mesure (« Après S11d » dans `docs/ACTIONS_REDOUANE.md`).
 - Points d'accroche : la barre de réponse attend l'évaluation (S12) et les questions (S13) ; `cahier.blocks` et `data-block-bar` attendent les actions sur un élément (S13).
 
 ## Reste (voir `docs/PLAN.md`)

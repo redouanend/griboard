@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { withVoice, type VoiceMap } from "@/lib/lesson/voice";
+import type { VoiceClock } from "@/lib/lesson/voiceClock";
 import type { Scenario } from "@/lib/scenario/types";
 
 import type { ChoiceResult } from "./Board";
@@ -41,12 +42,14 @@ export interface PlayerOptions {
   /** S11c: the voice of the steps said so far (the sound leads the time of its beats). */
   voices?: VoiceMap;
   voicePause?: number;
+  /** S11e: the sound leads the time of the said beats (lib/lesson/voiceClock.ts). */
+  voiceClock?: VoiceClock | null;
 }
 
 export type PlayerStatus = "ended" | "waiting" | "step-end" | "beat-end" | "loading" | "playing" | "paused";
 
 export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
-  const { pauseAtStepEnd, stepMode, onPerf, controlRef, ready, voices, voicePause } = opts;
+  const { pauseAtStepEnd, stepMode, onPerf, controlRef, ready, voices, voicePause, voiceClock } = opts;
   const lesson = useMemo(
     () => withVoice(buildLesson(scenario, READING_CPS), voices, voicePause),
     [scenario, voices, voicePause],
@@ -124,7 +127,15 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
       last = now;
       frameStart.current = performance.now();
       const rules = { shown, decided, pauseAtStepEnd, pauseAtBeatEnd: stepMode, overtime, ready };
-      const { pos: next, stop } = advance(lesson, posRef.current, dt, rules);
+      let step = dt;
+      if (voiceClock) {
+        // S11e: while a beat is said, its time is the audio's (it waits for the audio to play)
+        const at = posRef.current;
+        const sg = lesson[at.seg];
+        const beat = sg.audio && sg.kind !== "ask" ? { pass: `${at.seg}|${gen}`, ...sg.audio } : null;
+        step = voiceClock.step(beat, at.t, dt, now) - at.t;
+      }
+      const { pos: next, stop } = advance(lesson, posRef.current, step, rules);
       setPos(next);
       if (stop === "end") {
         setEnded(true);
@@ -136,7 +147,21 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, waiting, ended, stepPause, beatPause, genWait, speed, lesson, shown, decided, pauseAtStepEnd, stepMode, overtime, onPerf, ready]);
+  }, [playing, waiting, ended, stepPause, beatPause, genWait, speed, lesson, shown, decided, pauseAtStepEnd, stepMode, overtime, onPerf, ready, voiceClock]);
+  // S11e: the sound pauses with the lesson, at its speed; the next beat's audio is loaded ahead
+  const running = playing && !waiting && !ended && !stepPause && !beatPause && !genWait;
+  useEffect(() => {
+    voiceClock?.setOn(running);
+  }, [voiceClock, running]);
+  useEffect(() => {
+    voiceClock?.setSpeed(speed);
+  }, [voiceClock, speed]);
+  const coming = nextSegment(lesson, pos.seg, shown);
+  const comingUrl = coming >= 0 ? (lesson[coming].audio?.url ?? null) : null;
+  useEffect(() => {
+    voiceClock?.preload(comingUrl);
+  }, [voiceClock, comingUrl]);
+  const voiceWait = running && !!voiceClock?.waiting;
 
   const state = useMemo(() => stateAt(scenario, lesson, pos, shown, tracks, ended), [scenario, lesson, pos, shown, tracks, ended]);
   // the browser check runs again at each probe instant of a motion (start, middle, end)
@@ -315,7 +340,7 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
     lesson, tracks, pos, seg, state, probe, speed, setSpeed, playing, setPlaying, togglePlay,
     waiting, ended, stepPause, beatPause, status, shown, decided, choices, openNotes, toggleNote,
     shifts, onShift, restart, next, prev, resume, decide, skip, goTo, goToStep, onChoice, seekTime,
-    restore, finish, nextMissing,
+    restore, finish, nextMissing, voiceWait,
   };
 }
 

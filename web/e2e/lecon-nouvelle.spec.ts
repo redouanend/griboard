@@ -24,22 +24,23 @@ test("interactive: a step is asked when the one before starts; a wrong answer ge
   await page.locator('[data-action="start"]').click();
   // s1 starts: s2 is asked at once (one step ahead)
   await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "suite").map((c) => c.after)).toContain("s1");
-  // the question of s3: a wrong choice, then « Continuer »
+  // the question of s3: a wrong choice; S11e: no « Continuer », the lesson goes on by itself
   await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
   await expect(frame(page)).toHaveAttribute("data-step", "s3");
   await page.waitForTimeout(1600);
   await page.locator(".lesson-frame [data-choice='0']").click();
   await expect(page.locator(".answer-bar .ko")).toBeVisible();
-  await page.locator('[data-action="continue"]').click();
+  await expect(page.locator('[data-action="continue"]')).toHaveCount(0);
+  await expect(frame(page)).not.toHaveAttribute("data-status", "waiting", { timeout: 10_000 });
   // the call after the answer carries it; the step after comes back rewritten
   await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "suite" && c.after === "s3").length).toBe(2);
   const last = (await calls(page)).filter((c) => c.after === "s3").pop()!;
   expect(last.events).toContainEqual({ step: "s3", kind: "reponse", text: "augmente", correct: false });
-  // its solution not shown: no place for it in the notebook
+  // a wrong answer: its solution is shown (it keeps its place in the notebook)
   await expect.poll(async () => {
     const prep = await page.evaluate(() => (window as unknown as { __prep: { fil?: { sans_solution: string[] } }[] }).__prep);
     return prep.at(-1)?.fil?.sans_solution;
-  }).toEqual(["s3"]);
+  }).toEqual([]);
   await expect(frame(page)).toHaveAttribute("data-step", "s4", { timeout: 60_000 });
   await page.getByRole("button", { name: "Historique" }).click();
   await expect(page.locator(".panel.history")).toContainText("Reprenons autrement", { timeout: 30_000 });
