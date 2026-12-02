@@ -16,6 +16,7 @@ export interface Settings {
   darkBoard: boolean; // "Tableau sombre": a dark board (the contrast checks of dark mode)
   thumbnails: boolean; // previous boards shown in the corner
   voice: boolean; // S11c « Voix »: the tutor speaks (off: estimated durations, nothing said)
+  tutor: string; // S11d: id of the tutor ("": the default one of the API)
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -29,6 +30,7 @@ export const DEFAULT_SETTINGS: Settings = {
   darkBoard: false,
   thumbnails: true,
   voice: true,
+  tutor: "",
 };
 
 export const SETTINGS_KEY = "griboard.reglages";
@@ -53,6 +55,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     if (typeof r[k] === "boolean") out[k] = r[k] as boolean;
   }
   if (typeof r.rough === "number" && Number.isFinite(r.rough) && r.rough >= 0 && r.rough <= 1.5) out.rough = r.rough;
+  if (typeof r.tutor === "string" && /^[a-z]{0,24}$/.test(r.tutor)) out.tutor = r.tutor;
   if (r.theme === "auto" || r.theme === "light" || r.theme === "dark") out.theme = r.theme;
   return out;
 }

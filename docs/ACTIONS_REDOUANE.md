@@ -41,6 +41,19 @@ Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers
 - [ ] **Stripe** : compte (ou compte de Carrieretudes si l'avenant le prévoit), mode test, produits 5 / 10 / 20 € par mois et recharges de crédits, clé et secret du webhook ; passage en live le jour J.
 - [ ] Vérifier que l'activité de la micro-entreprise couvre ce service (code APE, franchise de TVA et seuils).
 
+## Après S11d — Écouter les tuteurs, puis nouvelle mesure (≈ 0,30 $)
+
+_Les 4 tuteurs : Léa (`speechify-lea`, voix `lea-agent`), Hugo (`speechify-baptiste`, `baptiste-agent`), Inès (`speechify-isabelle`), Samuel (`speechify-romain`, tuteur par défaut). Attribution proposée, à valider à l'oreille._
+
+- [ ] Depuis `api/` (PowerShell), pré-générer les aperçus et les relances des 4 tuteurs dans le cache (≈ 0,07 $, 124 phrases ; une phrase déjà en cache est sautée ; arrêt avant de dépasser le plafond) :
+  `uv run python -m app.scenario.cli voix relances --budget 0.10`
+  (un seul tuteur : `--tuteur lea`.)
+- [ ] Écouter les aperçus : dans `.env`, `TTS_PROVIDER=registre`, relancer l'API, ouvrir `http://localhost:3000/lecon/nouvelle`, cliquer ▶ sur chaque carte. Si un timbre ne convient pas (trop proche d'un autre), changer `voix` du tuteur dans `api/config/tuteurs.toml` (autres voix : `cli voix lister --fournisseur speechify`) puis relancer `voix relances`.
+- [ ] Nouvelle mesure, texte + voix, 4 énoncés (≈ 0,25 $) :
+  `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --voix speechify-romain --budget 0.30 --sortie ..\docs\recette\comparaison-voix-s11d`
+  → `SYNTHESE-FIL.md` : la colonne « visée (min) » donne la longueur choisie par le plan (`court` / `moyen` / `long`) ; comparer la durée dite à cette visée, et les reprises / escalades à la mesure du 02/12.
+- [ ] Remettre `TTS_PROVIDER=fake` (et `LLM_PROVIDER=fake`) ensuite pour ne plus rien payer.
+
 ## Avant la mise en ligne — bloc L (S33–S35)
 
 - [x] **Nom du produit** choisi : **Griboard** (mascotte Gribou).

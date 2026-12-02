@@ -249,7 +249,10 @@ class LessonVoice:
             task = self.tasks.get(step_id)
         if task is None:
             return None
-        return await asyncio.shield(task)
+        said = await asyncio.shield(task)
+        if step_id in (START, PLAN):  # S11d: the texts said, shown while they are said
+            said = {**said, "texts": self.says[step_id][0]}
+        return said
 
     async def drain(self) -> None:
         with contextlib.suppress(Exception):

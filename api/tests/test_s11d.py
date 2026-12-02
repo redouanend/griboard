@@ -238,6 +238,7 @@ def test_the_spoken_start(client) -> None:
     sid = hello["id"]
     start = client.get(f"/generation/fil/{sid}/voix/_debut").json()
     assert start["type"] == "voice" and len(start["beats"]) == 2 and all(start["beats"])
+    assert start["texts"][1] == "Un réservoir conique se remplit."
     plan = client.get(f"/generation/fil/{sid}/voix/_plan").json()
     assert plan["type"] == "voice" and len(plan["beats"]) == 1
     cost = client.get(f"/generation/fil/{sid}/cout").json()

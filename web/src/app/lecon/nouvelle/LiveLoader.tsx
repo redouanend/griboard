@@ -12,6 +12,11 @@
 // comes (GET …/voix/{step}, the API says it in background); a step whose voice is not there
 // yet waits on the same « Visualisation… » as a step not written yet. The setting is sent at
 // the start and with each /suite (off: the API says nothing more).
+// S11d: the tutor of the settings is sent at the start (`tuteur`). While step 1 is written, the
+// tutor says « Voyons ça… » and the statement (shown on a sticky note), then the plan once the
+// header came (GET …/voix/_debut, …/voix/_plan); step 1 follows by itself after it. Another
+// tutor in the settings: POST …/tuteur, the steps not begun are asked their voice again. The
+// short phrases (relances) are said at the moments of the player, in the tutor's voice.
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
@@ -22,7 +27,9 @@ import {
   FIL_START, filAnswer, filDone, filReducer, filScenario, playable, type FilAction, type FilEvent, type FilMode,
 } from "@/lib/lesson/fil";
 import { failureText, liveQuery, liveRequest, readEvents, type LiveRequest } from "@/lib/lesson/live";
-import { loadSettings, preparerUrl } from "@/lib/lesson/settings";
+import { loadSettings, preparerUrl, saveSettings } from "@/lib/lesson/settings";
+import { TutorCards } from "@/lib/lesson/TutorCards";
+import { clipsOf, phraseUrl, playPhrase, RelancePicker, startOver, type Situation, type Tutor } from "@/lib/lesson/tutors";
 import { readStepVoice, stepSig, voicedSteps, VOICE_PAUSE, type StepVoice } from "@/lib/lesson/voice";
 import type { Scenario } from "@/lib/scenario/types";
 
@@ -76,19 +83,61 @@ export function LiveLoader() {
   const [voiceOn, setVoiceOn] = useState(true);
   const voiceRef = useRef(true);
   const askedVoice = useRef(new Map<string, string>());
+  // S11d: the tutor, the spoken start, the relances
+  const tutorRef = useRef("");
+  const [tutor, setTutor] = useState<Tutor | null>(null);
+  const [voiceGen, setVoiceGen] = useState(0); // another tutor: the voices are asked again
+  const [intro, setIntro] = useState({ debut: false, plan: false, header: false, played: false, text: "" });
+  const [header] = useState(() => {
+    let open = () => undefined as void;
+    const came = new Promise<void>((r) => (open = r));
+    return { came, open };
+  });
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const picker = useRef(new RelancePicker());
+
+  /** « Voyons ça… » and the statement, then the plan once the header came (S11d). */
+  const runIntro = useCallback(async (id: string) => {
+    audio.current ??= typeof Audio === "undefined" ? null : new Audio();
+    const a = audio.current;
+    const part = async (name: string) => {
+      const res = await fetch(`/api/generation/fil/${id}/voix/${name}`).catch(() => null);
+      return clipsOf(res && res.ok ? await res.json().catch(() => null) : null);
+    };
+    let played = false;
+    try {
+      for (const clip of a ? await part("_debut") : []) {
+        setIntro((s) => ({ ...s, text: clip.text }));
+        if (!(await playPhrase(a!, clip.url))) throw new Error("refused"); // no gesture: silent start
+        played = true;
+      }
+      setIntro((s) => ({ ...s, debut: true, played }));
+      await header.came;
+      for (const clip of a && played ? await part("_plan") : []) {
+        setIntro((s) => ({ ...s, text: clip.text }));
+        await playPhrase(a!, clip.url);
+      }
+    } catch {
+      // nothing more is said: the lesson goes on without the start
+    }
+    setIntro((s) => ({ ...s, debut: true, plan: true, played, text: "" }));
+  }, [header]);
 
   useEffect(() => {
     if (!req || started.current) return;
     started.current = true;
-    voiceRef.current = loadSettings(window.localStorage).voice;
+    const settings = loadSettings(window.localStorage);
+    voiceRef.current = settings.voice;
+    tutorRef.current = settings.tutor;
     setVoiceOn(voiceRef.current);
+    if (!settings.voice) setIntro((s) => ({ ...s, debut: true, plan: true }));
     (async () => {
       try {
         const [res] = await Promise.all([
           fetch("/api/generation/fil", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ statement: req.statement, mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current }),
+            body: JSON.stringify({ statement: req.statement, mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined }),
           }),
           loadFonts().then(clearWidths),
         ]);
@@ -97,14 +146,27 @@ export function LiveLoader() {
         dispatch({ type: "mode", mode: req.deroule });
         for await (const ev of readEvents(res.body)) {
           const pause = (ev as { voice?: { pause?: unknown } }).voice?.pause;
-          if ((ev as { type: string }).type === "session" && typeof pause === "number") setVoicePause(pause);
+          const type = (ev as { type: string }).type;
+          if (type === "session" && typeof pause === "number") setVoicePause(pause);
+          if (type === "session") {
+            const got = (ev as { tutor?: Tutor }).tutor;
+            if (got?.id) {
+              tutorRef.current = got.id;
+              setTutor(got);
+            }
+            if (voiceRef.current) void runIntro(String((ev as { id?: unknown }).id ?? ""));
+          }
+          if (type === "header") {
+            setIntro((s) => ({ ...s, header: true }));
+            header.open();
+          }
           dispatch(ev as unknown as FilAction);
         }
       } catch (e) {
         setError((e as Error).message);
       }
     })();
-  }, [req]);
+  }, [req, runIntro, header]);
 
   /** The step after `after` (`mode`: the student changed it), or a mini-step for `question`. */
   const call = useCallback(async (after: string, hold: boolean, extra: { mode?: FilMode; question?: string } = {}) => {
@@ -144,7 +206,7 @@ export function LiveLoader() {
         setVoices((m) => new Map(m).set(stepId, got));
       })();
     }
-  }, [sigs, voiceOn, fil.id]);
+  }, [sigs, voiceOn, fil.id, voiceGen]);
 
   // each change: the lesson received so far is prepared again, on what was played
   useEffect(() => {
@@ -172,6 +234,28 @@ export function LiveLoader() {
     })();
   }, [fil.rev, font]); // eslint-disable-line react-hooks/exhaustive-deps -- the steps of this revision
 
+  /** S11d: another tutor during the lesson: its voice for the steps not begun yet. */
+  const changeTutor = async (id: string) => {
+    const lesson = now.current.id;
+    if (!lesson || !id || id === tutorRef.current) return;
+    tutorRef.current = id;
+    const out = await post(`/api/generation/fil/${lesson}/tuteur`, { tuteur: id });
+    const got = (out as { tutor?: Tutor }).tutor;
+    if (got?.id) setTutor(got);
+    for (const stepId of [...askedVoice.current.keys()]) if (!begun.current.has(stepId)) askedVoice.current.delete(stepId);
+    setVoiceGen((g) => g + 1);
+  };
+  /** S11d: a short phrase of the tutor, in its voice (cached; said at once when missing). */
+  const relance = async (situation: Situation) => {
+    if (!voiceRef.current || !tutor) return;
+    const key = picker.current.key(tutor, situation);
+    if (!key) return;
+    const res = await fetch(phraseUrl(tutor.id, key)).catch(() => null);
+    const body = (res && res.ok ? await res.json().catch(() => null) : null) as { url?: unknown } | null;
+    audio.current ??= typeof Audio === "undefined" ? null : new Audio();
+    if (audio.current && typeof body?.url === "string") await playPhrase(audio.current, body.url);
+  };
+
   const fail = fil.started && fil.status === "echec" && !prepared;
   if (!req) return <LiveForm />;
   if (error || fail) {
@@ -181,11 +265,21 @@ export function LiveLoader() {
       </p>
     );
   }
-  if (!prepared) {
-    return (
+  const introOver = startOver(intro);
+  if (!prepared || !introOver) {
+    const waiting = (
       <p className="lesson-loading" role="status" data-testid="live-waiting">
         {fil.position ? `Le tuteur termine d'autres leçons (place ${fil.position})…` : "Le tuteur prépare ta leçon…"}
       </p>
+    );
+    if (!voiceOn || !fil.id) return waiting;
+    // S11d: the statement on a sticky note while the tutor reads it
+    return (
+      <main className="live-intro" data-testid="live-intro">
+        <div className="live-fiche">{req.statement}</div>
+        <p className="live-said" data-testid="live-said" aria-live="polite">{intro.text}</p>
+        {waiting}
+      </main>
     );
   }
   const n = prepared.scenario.steps.length;
@@ -199,6 +293,9 @@ export function LiveLoader() {
         done: done && said >= n, stopped, playable: Math.min(filPlayable, said),
         voices: voiceOn ? voices : undefined,
         voicePause,
+        autoStart: intro.played,
+        onTutor: (id) => void changeTutor(id),
+        onRelance: (s) => void relance(s),
         onVoice: (on) => {
           voiceRef.current = on;
           setVoiceOn(on);
@@ -248,6 +345,11 @@ function LiveForm() {
   const router = useRouter();
   const [req, setReq] = useState<LiveRequest>({ statement: "", mode: "exercise", level: "lycée", stops: "guide", deroule: "interactif" });
   const set = <K extends keyof LiveRequest>(k: K, v: LiveRequest[K]) => setReq((r) => ({ ...r, [k]: v }));
+  const [tutorId, setTutorId] = useState(() => (typeof window === "undefined" ? "" : loadSettings(window.localStorage).tutor));
+  const pickTutor = (id: string) => {
+    setTutorId(id);
+    saveSettings(window.localStorage, { ...loadSettings(window.localStorage), tutor: id });
+  };
   return (
     <main className="live-form-page">
       <form className="live-form" data-testid="live-form" onSubmit={(e) => {
@@ -302,6 +404,7 @@ function LiveForm() {
             Exposé <span>(sans arrêt)</span>
           </label>
         </fieldset>
+        <TutorCards value={tutorId} onChange={pickTutor} />
         <button type="submit" className="live-go" data-action="live-start" disabled={!req.statement.trim()}>Lancer la leçon</button>
       </form>
     </main>

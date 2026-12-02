@@ -1,0 +1,124 @@
+// S11d: the four tutors (GET /api/voix/tuteurs), their phrases said in their voice
+// (GET /api/voix/tuteurs/{id}/dire/{key}: the card preview, the relances), and the spoken start
+// of a lesson « au fil » (« Voyons ça… », the statement, the plan) played while step 1 is
+// written. Pure helpers here; the sound is one <audio> element (`playPhrase`).
+
+export const SITUATIONS = [
+  "bonne", "presque", "erreur", "ne_sais_pas", "indice", "solution", "prends_ton_temps", "reprendre", "voyons",
+] as const;
+export type Situation = (typeof SITUATIONS)[number];
+
+export interface Tutor {
+  id: string;
+  name: string;
+  gender: string;
+  color: string;
+  summary: string;
+  voice: string;
+  relances: Partial<Record<Situation, number>>; // variants per situation
+}
+
+export interface TutorList {
+  default: string;
+  tutors: Tutor[];
+}
+
+const ID = /^[a-z]{1,24}$/;
+
+/** The answer of GET /api/voix/tuteurs, kept only when well formed. */
+export function readTutors(raw: unknown): TutorList | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as { default?: unknown; tutors?: unknown };
+  if (!Array.isArray(r.tutors)) return null;
+  const tutors: Tutor[] = [];
+  for (const t of r.tutors as Record<string, unknown>[]) {
+    if (!t || typeof t.id !== "string" || !ID.test(t.id) || typeof t.name !== "string") continue;
+    const relances: Partial<Record<Situation, number>> = {};
+    const got = (t.relances ?? {}) as Record<string, unknown>;
+    for (const s of SITUATIONS) if (typeof got[s] === "number" && got[s] > 0) relances[s] = got[s] as number;
+    tutors.push({
+      id: t.id, name: t.name, gender: String(t.gender ?? ""), color: String(t.color ?? "#3B5B8C"),
+      summary: String(t.summary ?? ""), voice: String(t.voice ?? ""), relances,
+    });
+  }
+  if (!tutors.length) return null;
+  const def = typeof r.default === "string" && tutors.some((t) => t.id === r.default) ? r.default : tutors[0].id;
+  return { default: def, tutors };
+}
+
+/** The tutor chosen (setting), the default one when the setting is empty or unknown. */
+export function chosenTutor(list: TutorList, setting: string): Tutor {
+  return list.tutors.find((t) => t.id === setting) ?? list.tutors.find((t) => t.id === list.default) ?? list.tutors[0];
+}
+
+/** A variant at random, never the one said just before (when there are several). */
+export function nextVariant(count: number, last: number | undefined, rnd: () => number = Math.random): number {
+  if (count <= 1) return 0;
+  const choices = Array.from({ length: count }, (_, i) => i).filter((i) => i !== last);
+  return choices[Math.min(choices.length - 1, Math.floor(rnd() * choices.length))];
+}
+
+/** Picks the phrase key of a situation (`<situation>.<i>`), remembering the last variant. */
+export class RelancePicker {
+  private last = new Map<Situation, number>();
+  constructor(private rnd: () => number = Math.random) {}
+  key(tutor: Tutor, situation: Situation): string | null {
+    const count = tutor.relances[situation] ?? 0;
+    if (!count) return null;
+    const i = nextVariant(count, this.last.get(situation), this.rnd);
+    this.last.set(situation, i);
+    return `${situation}.${i}`;
+  }
+}
+
+export function phraseUrl(tutorId: string, key: string): string {
+  return `/api/voix/tuteurs/${encodeURIComponent(tutorId)}/dire/${encodeURIComponent(key)}`;
+}
+
+/** What the student did → the relance said (null: nothing). Moments of the player. */
+export function situationOf(kind: "qcm" | "ne_sais_pas" | "indice" | "solution" | "reprise", correct?: boolean | null): Situation | null {
+  if (kind === "qcm") return correct === true ? "bonne" : correct === false ? "erreur" : null;
+  if (kind === "reprise") return "reprendre";
+  return kind;
+}
+
+// --- the spoken start ---------------------------------------------------------------------
+
+export interface Clip {
+  url: string;
+  text: string; // shown under the statement while it is said
+}
+
+/** The clips of a part of the start (`_debut`, `_plan`) from GET …/voix/{part}: one per text
+ * said; a text whose synthesis failed is left out (nothing is said, never a stop). */
+export function clipsOf(raw: unknown): Clip[] {
+  const r = raw as { type?: unknown; beats?: unknown; texts?: unknown } | null;
+  if (!r || r.type !== "voice" || !Array.isArray(r.beats)) return [];
+  const texts = Array.isArray(r.texts) ? r.texts.map(String) : [];
+  const out: Clip[] = [];
+  r.beats.forEach((b, i) => {
+    const url = (b as { url?: unknown } | null)?.url;
+    if (typeof url === "string" && url.startsWith("/api/voix/lecon/")) out.push({ url, text: texts[i] ?? "" });
+  });
+  return out;
+}
+
+/** The start is over when its parts were said (or skipped): step 1 may then start. The plan
+ * is waited for only once the header came (else the start ends after the statement). */
+export function startOver(s: { debut: boolean; plan: boolean; header: boolean }): boolean {
+  return s.debut && (s.plan || !s.header);
+}
+
+/** Plays one phrase; resolves when it ends, fails or is refused (no gesture yet). */
+export function playPhrase(audio: HTMLAudioElement, url: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const done = (ok: boolean) => {
+      audio.onended = audio.onerror = null;
+      resolve(ok);
+    };
+    audio.onended = () => done(true);
+    audio.onerror = () => done(false);
+    audio.src = url;
+    audio.play().catch(() => done(false));
+  });
+}
