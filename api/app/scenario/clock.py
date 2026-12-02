@@ -6,6 +6,8 @@ both sides. The cross-check fixtures (fixtures.py -> vars.json) are replayed by 
 
 Rules (docs/LECTEUR.md):
 - a beat lasts len(say) / 15 s, at least 1.5 s; its actions share 85 % of it by weight;
+- S11f: the hand writes at most WRITE_CPS characters a second (a formula: 0.6 per character of
+  LaTeX): a beat whose writing needs more than its voice lasts longer (`write_floor`);
 - `set` gives a value at once; `animate` goes from the current value to `to` in `dur` s
   (`smooth`: smoothstep, `linear`); `clock` runs at `rate` units/s towards the bound (max if
   rate > 0, min if rate < 0) and stops there, `rate: 0` stops it where it is;
@@ -33,6 +35,7 @@ READING_CPS = 15.0
 MIN_BEAT = 1.5
 ACTIVE = 0.85
 ASK_DUR = 0.8
+WRITE_CPS = 14.0  # S11f: characters written per second at most (timing.ts, WRITE_CPS)
 
 
 def _js_len(text: str) -> int:
@@ -81,6 +84,28 @@ def action_weight(act) -> float:
     return 0.0  # point, animate, clock, set
 
 
+def _written(act) -> float:
+    """Characters the hand writes for an action (0: not written letter by letter)."""
+    if isinstance(act, Draw) and not act.fade and act.el.type in ("text", "math", "list"):
+        return _text_length(act.el)
+    if isinstance(act, Section):
+        return _js_len(act.title)
+    return 0.0
+
+
+def write_floor(actions: list, cps: float = WRITE_CPS) -> float:
+    """Shortest beat (s at 1x) in which no text is written faster than `cps` (S11f): each
+    action gets ACTIVE * its weight share of the beat."""
+    weights = beat_weights(actions)
+    total = sum(weights)
+    need = 0.0
+    for act, w in zip(actions, weights, strict=True):
+        chars = _written(act)
+        if chars and w > 0:
+            need = max(need, chars / cps * total / w)
+    return need / ACTIVE
+
+
 # Weights of the felt-pen marks (web/src/lib/board/timing.ts, markWeights)
 MARK_WEIGHTS = {"circle": 0.6, "underline": 0.5, "mark": 0.6, "box": 0.7, "tick": 0.3}
 
@@ -124,7 +149,7 @@ def build_lesson(scenario: Scenario) -> list[Segment]:
     out: list[Segment] = []
 
     def beat(step_id: str, kind: str, b: Beat) -> None:
-        dur = beat_duration(b.say)
+        dur = max(beat_duration(b.say), write_floor(b.do))
         weights = beat_weights(b.do)
         total = sum(weights)
         t = 0.0

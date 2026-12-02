@@ -9,6 +9,9 @@ export const READING_CPS = 15; // characters read per second at 1x (about 170 wo
 export const MIN_BEAT = 1.5; // shortest beat, in seconds at 1x
 export const ACTIVE = 0.85; // share of a beat used by its actions (the rest: a short pause)
 export const ASK_DUR = 0.8; // the "À toi" box fades in
+/** S11f: characters the hand writes per second at most (a formula: 0.6 per LaTeX character);
+ * a beat whose writing needs more than its voice lasts longer (clock.WRITE_CPS in Python). */
+export const WRITE_CPS = 14;
 
 /** Duration of a beat at 1x, in seconds, from the length of its sentence. */
 export function beatDuration(say: string, cps = READING_CPS): number {
@@ -27,6 +30,27 @@ function textLength(el: Draw["el"]): number {
     default:
       return 0;
   }
+}
+
+/** Characters the hand writes for an action (0: not written letter by letter). */
+function written(act: Action): number {
+  if (act.do === "draw" && !act.fade && (act.el.type === "text" || act.el.type === "math" || act.el.type === "list"))
+    return textLength(act.el);
+  if (act.do === "section") return act.title.length;
+  return 0;
+}
+
+/** S11f: shortest beat (s at 1x) in which no text is written faster than `cps` (each action
+ * gets ACTIVE × its weight share of the beat; clock.write_floor in Python). */
+export function writeFloor(actions: Action[], cps = WRITE_CPS): number {
+  const weights = beatWeights(actions);
+  const total = weights.reduce((a, b) => a + b, 0);
+  let need = 0;
+  actions.forEach((act, i) => {
+    const chars = written(act);
+    if (chars && weights[i] > 0) need = Math.max(need, ((chars / cps) * total) / weights[i]);
+  });
+  return need / ACTIVE;
 }
 
 /** Weight of an action in the share of its beat (0: instant). */
@@ -86,7 +110,7 @@ export function beatWeights(actions: Action[]): number[] {
 }
 
 export interface Timed {
-  act: Action | { do: "ask" };
+  act: Action | { do: "ask" } | { do: "next-section" }; // S11f: the passage through the plan
   t0: number; // seconds from the start of the beat, at 1x
   t1: number;
 }
@@ -114,13 +138,14 @@ export function splitBeat(actions: Action[], dur: number): Timed[] {
 export interface Segment {
   step: number; // index in scenario.steps
   stepId: string;
-  kind: "beat" | "ask" | "solution";
+  kind: "beat" | "ask" | "solution" | "transition"; // S11f: lib/lesson/transitions.ts
   index: number; // beat index (beats or solution), 0 for the ask box
   say: string;
   dur: number; // at 1x
   acts: Timed[];
   words?: WordTiming[]; // timing of each word of `say`, given by the voice (S11); else estimated
-  audio?: { url: string; duration: number }; // S11c: the beat said (lib/lesson/voice.ts)
+  // S11c: the beat said (lib/lesson/voice.ts); S11f: `at`, s into the segment it starts at
+  audio?: { url: string; duration: number; at?: number };
 }
 
 /** Every beat of the lesson in playing order; solutions follow their question's box. */
@@ -128,7 +153,7 @@ export function buildLesson(scenario: Scenario, cps = READING_CPS): Segment[] {
   const out: Segment[] = [];
   scenario.steps.forEach((step, s) => {
     const beat = (kind: Segment["kind"], b: Beat, index: number) => {
-      const dur = beatDuration(b.say, cps);
+      const dur = Math.max(beatDuration(b.say, cps), writeFloor(b.do ?? []));
       out.push({ step: s, stepId: step.id, kind, index, say: b.say, dur, acts: splitBeat(b.do ?? [], dur) });
     };
     step.beats.forEach((b, i) => beat("beat", b, i));
@@ -199,7 +224,7 @@ export function advance(
     }
     if (rules.ready !== undefined && next >= rules.ready) return { pos: { seg: i, t: cur.dur }, stop: "gen" };
     if (rules.pauseAtStepEnd && lesson[next].step !== cur.step) return { pos: { seg: i, t: cur.dur }, stop: "step" };
-    if (rules.pauseAtBeatEnd && cur.kind !== "ask") return { pos: { seg: i, t: cur.dur }, stop: "beat" };
+    if (rules.pauseAtBeatEnd && cur.kind !== "ask" && cur.dur > 0) return { pos: { seg: i, t: cur.dur }, stop: "beat" };
     t -= cur.dur;
     i = next;
   }

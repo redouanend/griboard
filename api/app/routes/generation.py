@@ -56,7 +56,7 @@ from app.voice.lesson import (
     MemoryTtsJournal,
     VoiceCache,
 )
-from app.voice.tutors import Tutor, get_tutors, pick, plan_text, statement_texts
+from app.voice.tutors import Tutor, get_tutors, next_text, pick, plan_text, statement_texts
 
 router = APIRouter(prefix="/generation", tags=["generation"])
 log = logging.getLogger(__name__)
@@ -288,8 +288,25 @@ def _say(session_id: str, answer: dict) -> dict:
     """S11c: the step of an answer starts being said (when the voice is on)."""
     voice = _VOICE.get(session_id)
     if voice is not None and answer.get("type") == "step":
-        voice.prepare(answer["step"])
+        voice.prepare(answer["step"], _announce(session_id, answer["step"]))
     return answer
+
+
+def _announce(session_id: str, step: dict) -> str:
+    """S11f: « Étape suivante : … » said before a step of the plan, the first one excepted
+    (the player plays it only when the step opens a section and the lesson has its
+    « Au programme »)."""
+    found = _FIL.get(session_id)
+    step_id = str(step.get("id", ""))
+    if found is None or found[0].header is None:
+        return ""
+    plan = [p for p in found[0].header.plan if not _mini_id(p.id)]
+    rank = next((i for i, p in enumerate(plan) if p.id == step_id), -1)
+    return next_text(plan[rank].title) if rank > 0 else ""
+
+
+def _mini_id(step_id: str) -> bool:
+    return step_id[:1] == "q" and step_id[1:].isdigit()
 
 
 def _fil(session_id: str) -> tuple[FilSession, FilGenerator]:
@@ -322,7 +339,12 @@ async def fil_start(body: FilBody) -> StreamingResponse:
         "type": "session",
         "id": session.id,
         "mode": session.mode,
-        "voice": {"name": voice.spec.name, "active": voice.enabled, "pause": settings.voix_pause_s},
+        "voice": {
+            "name": voice.spec.name,
+            "active": voice.enabled,
+            "pause": settings.voix_pause_s,
+            "step_pause": settings.voix_pause_etape_s,
+        },
         "tutor": tutor.public(),
     }
 

@@ -328,7 +328,7 @@ def test_the_target_comes_from_the_plan() -> None:
 
 
 def test_the_prompt_examples_give_their_length() -> None:
-    for name, length in (("reservoir", "long"), ("probas-cahier", "court")):
+    for name, length in (("reservoir", "moyen"), ("probas-cahier", "court")):
         raw = json.loads((EXAMPLES / f"{name}.json").read_text(encoding="utf-8"))
         assert raw["header"]["length"] == length
 
@@ -343,7 +343,7 @@ def test_the_start_message_says_how_to_choose() -> None:
     msg = fil_start_message(LessonRequest("Un énoncé."), "interactif")
     assert "`length` selon la difficulté" in msg
     assert plan_need(_header("court")) == 4 and plan_need(_header(None)) == 7
-    assert "`length`" in system_prompt() and "1,5 à 3 min" in system_prompt()
+    assert "`length`" in system_prompt() and "250 à 500 mots" in system_prompt()
 
 
 def test_a_step_of_2_beats_is_a_warning() -> None:

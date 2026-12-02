@@ -18,6 +18,8 @@ DEFAULT_FILE = Path(__file__).resolve().parents[2] / "config" / "voix.toml"
 CHARS_PER_TOKEN = 4  # French text, rough
 # A prudent speech rate for the estimate: slower speech means more audio tokens (Gemini)
 ESTIMATE_CHARS_PER_SECOND = 11.0
+# S11f: words said per second of a voice not measured (mots_par_s_defaut of the file wins)
+DEFAULT_WORDS_PER_S = 3.5
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,7 @@ class VoiceSpec:
     output_per_million_tokens: float = 0.0
     tokens_per_second: float = 0.0
     word_timings: bool = False
+    words_per_s: float = DEFAULT_WORDS_PER_S  # S11f: measured speed (pace.py)
     style: str = ""
     price_2027: str = ""
     price_date: str = ""
@@ -73,6 +76,7 @@ def estimate(spec: VoiceSpec, text: str) -> float:
 
 def parse(data: dict) -> dict[str, VoiceSpec]:
     voices = {}
+    default_wps = float(data.get("mots_par_s_defaut", DEFAULT_WORDS_PER_S))
     for name, raw in data.get("voix", {}).items():
         provider = raw["fournisseur"]
         if provider not in PROVIDERS:
@@ -89,6 +93,7 @@ def parse(data: dict) -> dict[str, VoiceSpec]:
             output_per_million_tokens=float(raw.get("sortie_par_million_tokens", 0)),
             tokens_per_second=float(raw.get("tokens_par_seconde", 0)),
             word_timings=bool(raw.get("horodatage", False)),
+            words_per_s=float(raw.get("mots_par_s", default_wps)),
             style=raw.get("style", ""),
             price_2027=raw.get("prix_2027", ""),
             price_date=raw.get("date_prix", ""),
@@ -98,6 +103,8 @@ def parse(data: dict) -> dict[str, VoiceSpec]:
             raise ValueError(f"voice {name!r}: tokens_par_seconde is required")
         if not spec.token_priced and not spec.per_million_chars and provider != "fake":
             raise ValueError(f"voice {name!r}: no price")
+        if spec.words_per_s <= 0:
+            raise ValueError(f"voice {name!r}: mots_par_s must be positive")
         voices[name] = spec
     return voices
 

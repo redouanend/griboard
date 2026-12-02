@@ -54,6 +54,13 @@ _Les 4 tuteurs : Léa (`speechify-lea`, voix `lea-agent`), Hugo (`speechify-bapt
   → `SYNTHESE-FIL.md` : la colonne « visée (min) » donne la longueur choisie par le plan (`court` / `moyen` / `long`) ; comparer la durée dite à cette visée, et les reprises / escalades à la mesure du 02/12.
 - [ ] Remettre `TTS_PROVIDER=fake` (et `LLM_PROVIDER=fake`) ensuite pour ne plus rien payer.
 
+## Après S11f — Mesure de la longueur et du rythme (≈ 0,30 $)
+- [ ] Dans `.env` : `LLM_PROVIDER=anthropic`, `TTS_PROVIDER=registre` (et les clés), `VOIX_PAUSE_S=0.6`, `VOIX_PAUSE_ETAPE_S=1.2` ; dans `api/` :
+  `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --voix speechify-romain --budget 0.35 --sortie ..\docs\recette\comparaison-voix-s11f`
+  → `SYNTHESE-FIL.md` : comparer « mots dits » à « mots visés » (court 250–500, moyen 500–670, long 670–1 010) et la « durée dite » à la visée ; le coût par minute doit rester ≈ celui du 02/12.
+- [ ] Réécouter une leçon au fil (`http://localhost:3000/lecon/nouvelle`) : pauses entre les temps et en fin d'étape, écriture plus posée, passage par le « Au programme » entre deux sections (« Étape suivante : … »), aperçu d'un tuteur qui met la leçon en pause.
+- [ ] Remettre `TTS_PROVIDER=fake` et `LLM_PROVIDER=fake` ensuite.
+
 ## Avant la mise en ligne — bloc L (S33–S35)
 
 - [x] **Nom du produit** choisi : **Griboard** (mascotte Gribou).

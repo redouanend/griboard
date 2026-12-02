@@ -181,6 +181,12 @@ def _lower_first(title: str) -> str:
     return title[:1].lower() + title[1:]
 
 
+def next_text(title: str) -> str:
+    """S11f: the sentence of the passage through the plan, « Étape suivante : a. »."""
+    title = _lower_first(title)
+    return f"Étape suivante : {title}." if title else ""
+
+
 def plan_text(titles: list[str]) -> str:
     """« D'abord, a. Puis b, c et d. Enfin, e. » from the titles of the plan."""
     titles = [_lower_first(t) for t in titles if t.strip()]

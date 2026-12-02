@@ -210,6 +210,7 @@ def _comparer(args: argparse.Namespace) -> int:
                 fallback=settings.role_escalade,
                 voice_for=_voice_for(args, settings) if args.voix else None,
                 pause_s=settings.voix_pause_s,
+                step_pause_s=settings.voix_pause_etape_s,
             )
         )
         print(f"summary: {args.sortie / 'SYNTHESE-FIL.md'}" + ("" if complete else " (stopped)"))

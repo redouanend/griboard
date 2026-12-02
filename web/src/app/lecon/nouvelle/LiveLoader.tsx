@@ -30,7 +30,7 @@ import { failureText, liveQuery, liveRequest, readEvents, type LiveRequest } fro
 import { loadSettings, preparerUrl, saveSettings } from "@/lib/lesson/settings";
 import { TutorCards } from "@/lib/lesson/TutorCards";
 import { clipsOf, phraseUrl, playPhrase, RelancePicker, startOver, type Situation, type Tutor } from "@/lib/lesson/tutors";
-import { readStepVoice, stepSig, voicedSteps, VOICE_PAUSE, type StepVoice } from "@/lib/lesson/voice";
+import { readStepVoice, stepSig, voicedSteps, STEP_PAUSE, VOICE_PAUSE, type StepVoice } from "@/lib/lesson/voice";
 import type { Scenario } from "@/lib/scenario/types";
 
 import "@/lib/board/fonts.css";
@@ -82,6 +82,7 @@ export function LiveLoader() {
   // S11c: the voice of the steps (by id), the texts each was asked for, the setting
   const [voices, setVoices] = useState<ReadonlyMap<string, StepVoice | "none">>(new Map());
   const [voicePause, setVoicePause] = useState(VOICE_PAUSE);
+  const [voiceStepPause, setVoiceStepPause] = useState(STEP_PAUSE);
   const [voiceOn, setVoiceOn] = useState(true);
   const voiceRef = useRef(true);
   const askedVoice = useRef(new Map<string, string>());
@@ -150,6 +151,8 @@ export function LiveLoader() {
           const pause = (ev as { voice?: { pause?: unknown } }).voice?.pause;
           const type = (ev as { type: string }).type;
           if (type === "session" && typeof pause === "number") setVoicePause(pause);
+          const stepPause = (ev as { voice?: { step_pause?: unknown } }).voice?.step_pause;
+          if (type === "session" && typeof stepPause === "number") setVoiceStepPause(stepPause);
           if (type === "session") {
             const got = (ev as { tutor?: Tutor }).tutor;
             if (got?.id) {
@@ -296,6 +299,7 @@ export function LiveLoader() {
         done: done && said >= n, stopped, playable: Math.min(filPlayable, said),
         voices: voiceOn ? voices : undefined,
         voicePause,
+        voiceStepPause,
         autoStart: intro.played,
         onTutor: (id) => void changeTutor(id),
         onRelance: (s) => relance(s),

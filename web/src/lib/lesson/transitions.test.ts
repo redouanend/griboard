@@ -1,0 +1,155 @@
+import { describe, expect, it } from "vitest";
+
+import { cameraAt, cameraShots } from "@/lib/board/camera";
+import type { Box, Cahier, Layout } from "@/lib/board/prepared";
+import { asideMarks, stateAt } from "@/lib/board/state";
+import { advance, buildLesson, splitBeat, WRITE_CPS, writeFloor, type Action, type Segment } from "@/lib/board/timing";
+import type { Scenario } from "@/lib/scenario/types";
+
+import { previewTutor } from "./TutorCards";
+import { nextText, programmeView, TICK, TRANSITION_LEAD, TRANSITION_SILENT, TRANSITION_TAIL, transitionSteps, withTransitions } from "./transitions";
+import { stepSig, STEP_PAUSE, VOICE_PAUSE, withVoice, type StepVoice } from "./voice";
+
+const programme = { do: "draw", el: { type: "list", id: "prog", items: ["Le problème", "Le calcul", "La conclusion"], aside: true } };
+const scenario = {
+  header: {
+    version: 1, lang: "fr", layout: "cahier", title: "T", mode: "exercise",
+    plan: [{ id: "s1", title: "Le problème" }, { id: "s2", title: "Le calcul" }, { id: "s3", title: "La conclusion" }],
+  },
+  steps: [
+    { id: "s1", kind: "explain", beats: [{ say: "On commence.", do: [{ do: "section", title: "1. Le problème" }, programme] }, { say: "Voilà." }] },
+    { id: "s2", kind: "explain", beats: [{ say: "On calcule.", do: [{ do: "section", title: "2. Le calcul" }] }, { say: "Fini." }] },
+    { id: "s3", kind: "explain", beats: [{ say: "Conclusion.", do: [{ do: "section", title: "3. La conclusion" }] }] },
+  ],
+} as unknown as Scenario;
+
+const s2 = scenario.steps[1] as unknown as Parameters<typeof stepSig>[0];
+const announce = { url: "/api/voix/lecon/n.mp3", duration: 1.5, words: [{ word: "Étape", start: 0, end: 0.4 }] };
+const voices = new Map<string, StepVoice>([
+  ["s2", { sig: stepSig(s2), beats: [{ url: "/a.mp3", duration: 2, words: null }, { url: "/b.mp3", duration: 1, words: null }], solution: [], announce }],
+]);
+
+const VIEW_W = 1600;
+const VIEW_H = 900;
+const layout = {
+  boards: [],
+  els: { prog: { kind: "list", box: [1300, 1500, 250, 120], aside: [1290, 1490, 270, 140], px: 0 } },
+  cahier: { height: 4000, columns: { text: [0, 1000], figures: [1000, 1250], full: [0, 1600] }, camera: [], blocks: [] },
+} as unknown as Layout;
+
+describe("pauses and writing (S11f)", () => {
+  it("a said beat ends on 0.6 s, the last beat of a step on 1.2 s more", () => {
+    const lesson = withVoice(buildLesson(scenario), voices);
+    const [a, b] = lesson.filter((s) => s.stepId === "s2");
+    expect(VOICE_PAUSE).toBe(0.6);
+    expect(a.dur).toBeCloseTo(2 + VOICE_PAUSE);
+    expect(b.dur).toBeCloseTo(1 + VOICE_PAUSE + STEP_PAUSE);
+    // the drawings keep to the said part: the pause of the step stays silent
+    expect(b.acts.every((t) => t.t1 <= 1 + VOICE_PAUSE + 1e-9)).toBe(true);
+  });
+
+  it("the hand writes at most 14 characters a second: a long text lengthens its beat", () => {
+    const text = "x".repeat(70); // 5 s of writing
+    const acts = [{ do: "draw", el: { type: "text", id: "t", text } }] as unknown as Action[];
+    const floor = writeFloor(acts);
+    const slot = splitBeat(acts, floor)[0];
+    expect(text.length / (slot.t1 - slot.t0)).toBeCloseTo(WRITE_CPS);
+    // without voice, and with a short voice: the beat lasts the writing
+    const sc = { ...scenario, steps: [{ id: "s1", kind: "explain", beats: [{ say: "Oui.", do: acts }] }] } as unknown as Scenario;
+    expect(buildLesson(sc)[0].dur).toBeCloseTo(floor);
+    const v = new Map<string, StepVoice>([["s1", { sig: stepSig(sc.steps[0] as never), beats: [{ url: "/o.mp3", duration: 0.5, words: null }], solution: [] }]]);
+    const said = withVoice(buildLesson(sc), v);
+    expect(said[0].dur).toBeCloseTo(floor + STEP_PAUSE);
+    expect(said[0].audio?.duration).toBe(0.5); // the tutor is silent while the hand finishes
+  });
+});
+
+describe("passage through the plan (S11f)", () => {
+  const base = withVoice(buildLesson(scenario), voices);
+
+  it("comes before each section but the first, with the title of the plan", () => {
+    expect(transitionSteps(scenario)).toEqual([1, 2]);
+    const lesson = withTransitions(base, scenario, true, voices);
+    const passages = lesson.filter((s) => s.kind === "transition");
+    expect(passages.map((s) => s.stepId)).toEqual(["s2", "s3"]);
+    expect(passages[0].say).toBe("Étape suivante : le calcul.");
+    expect(nextText("ADN et gènes")).toBe("Étape suivante : ADN et gènes.");
+    // said: the tick first, the voice after it, then the way back
+    expect(passages[0].dur).toBeCloseTo(TRANSITION_LEAD + announce.duration + TRANSITION_TAIL);
+    expect(passages[0].audio).toEqual({ url: announce.url, duration: announce.duration, at: TRANSITION_LEAD });
+    expect(passages[0].words?.[0].start).toBeCloseTo(TRANSITION_LEAD);
+    expect(passages[1].dur).toBe(TRANSITION_SILENT); // not said (no voice): shown only
+  });
+
+  it("camera to the plan, tick, announce, camera back", () => {
+    const lesson = withTransitions(base, scenario, true, voices);
+    const i = lesson.findIndex((s) => s.kind === "transition");
+    const view = programmeView(scenario, layout, VIEW_W, VIEW_H)!;
+    expect(view[1]).toBeCloseTo(1490 + 70 - VIEW_H / 2);
+    const cahier = { ...(layout.cahier as Cahier), camera: [{ step: "s2", beat: "beats[0]", view: [0, 2000, 1600, 900] as Box }] } as unknown as Cahier;
+    const shots = cameraShots(lesson, cahier, { view, back: TRANSITION_TAIL });
+    const seg = lesson[i];
+    expect(cameraAt(lesson, shots, i, 0.1)).toEqual(view); // 1. to the plan
+    const at = (t: number) => stateAt(scenario, lesson, { seg: i, t }, new Set()).els.find((e) => e.id === "prog")!.aside!;
+    expect(asideMarks(at(0.2), 3)).toEqual({ ticks: [], current: 0 }); // not yet
+    const mid = asideMarks(at((TICK[0] + TICK[1]) / 2), 3); // 2. the tick traced, the next item highlighted
+    expect(mid.current).toBe(1);
+    expect(mid.ticks[0]).toBeCloseTo(0.5);
+    expect(asideMarks(at(TICK[1]), 3)).toEqual({ ticks: [1], current: 1 });
+    expect(seg.audio!.at).toBeGreaterThanOrEqual(TICK[1]); // 3. the announce after the tick
+    expect(cameraAt(lesson, shots, i, seg.dur - 0.1)).toEqual([0, 2000, 1600, 900]); // 4. back
+    // the section title written next does not move the plan a second time
+    const after = stateAt(scenario, lesson, { seg: i + 1, t: 5 }, new Set()).els.find((e) => e.id === "prog")!.aside!;
+    expect(asideMarks(after, 3)).toEqual({ ticks: [1], current: 1 });
+  });
+
+  it("is absent without « Au programme »", () => {
+    const bare = JSON.parse(JSON.stringify(scenario)) as Scenario;
+    (bare.steps[0].beats[0].do as unknown[]).pop();
+    expect(transitionSteps(bare)).toEqual([]);
+    const lesson = buildLesson(bare);
+    expect(withTransitions(lesson, bare, true)).toBe(lesson);
+    expect(programmeView(bare, layout, VIEW_W, VIEW_H)).toBeNull();
+  });
+
+  it("is not played while the student moves freely (0 s, the tick made at once)", () => {
+    const lesson = withTransitions(base, scenario, false, voices);
+    const i = lesson.findIndex((s) => s.kind === "transition");
+    expect(lesson[i].dur).toBe(0);
+    expect(lesson[i].audio).toBeUndefined();
+    const rules = { shown: new Set<string>(), decided: new Set<string>(), pauseAtBeatEnd: true };
+    // step by step: no extra click on a passage not played
+    const out = advance(lesson, { seg: i, t: 0 }, 0.01, rules);
+    expect(out.pos.seg).toBe(i + 1);
+    const cahier = layout.cahier as Cahier;
+    const shots = cameraShots(lesson, cahier, { view: [0, 0, 1, 1], back: TRANSITION_TAIL });
+    expect(shots[i].back).toBeUndefined();
+  });
+
+  it("step by step: one click, at its end", () => {
+    const lesson = withTransitions(base, scenario, true, voices);
+    const i = lesson.findIndex((s) => s.kind === "transition");
+    const rules = { shown: new Set<string>(), decided: new Set<string>(), pauseAtBeatEnd: true };
+    const out = advance(lesson, { seg: i, t: 0 }, 99, rules);
+    expect(out).toEqual({ pos: { seg: i, t: lesson[i].dur }, stop: "beat" });
+  });
+
+  it("keeps the number of segments whether it plays or not (positions stay valid)", () => {
+    const on = withTransitions(base, scenario, true, voices);
+    const off = withTransitions(base, scenario, false, voices);
+    expect(on.map((s: Segment) => s.kind)).toEqual(off.map((s: Segment) => s.kind));
+  });
+});
+
+describe("tutor preview during a lesson (S11f)", () => {
+  it("pauses the lesson first, then says the presentation (one voice at a time)", async () => {
+    const calls: string[] = [];
+    await previewTutor("lea", {
+      stop: () => calls.push("stop"),
+      pauseLesson: () => calls.push("pause"),
+      fetchUrl: async (id) => (calls.push(`fetch ${id}`), "/x.mp3"),
+      play: async (url) => calls.push(`play ${url}`),
+    });
+    expect(calls).toEqual(["stop", "pause", "fetch lea", "play /x.mp3"]);
+  });
+});

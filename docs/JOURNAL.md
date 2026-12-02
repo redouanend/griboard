@@ -273,3 +273,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Reprise automatique après une réponse (`answer-flow.ts`) : relance dite en entier, 0,8 s, puis solution (QCM faux, réponse libre, « Je ne sais pas ») ou suite ; 0,8 s après la dernière phrase d'une solution. « Continuer » caché après une réponse, gardé en pas à pas. « Voir la solution » et « Reprendre » attendent leur relance.
 - Serveurs 8000 / 3000 du dépôt arrêtés par Redouane (arrêt refusé à Claude). Playwright : `lecon-nouvelle` 11/11, `lecon-cahier` 15/15, `lecon-cone` 4/4 (adaptés).
 - Tests : 294 Vitest (17 nouveaux).
+
+## S11f — Longueur et rythme des leçons (02/12/2026)
+- Depuis `main` à jour, branche `s11f-longueur`. Aucune dépense (tests simulés).
+- Vitesses mesurées dans les journaux de voix déjà enregistrés : Romain 3,49 mots/s en leçon (3,97 sur les échantillons courts) ; les autres voix ramenées à la leçon par le même rapport (0,88). Rangées dans `voix.toml` (`mots_par_s`).
+- `pace.py` : estimation à la vitesse de la voix, écriture (14 caractères/s), pauses 0,6 / 1,2 s, passage par le plan 3 s. Cibles en mots calculées (court 250–500, moyen 500–670, long 670–1 010), données au modèle dans le prompt (section 3) et à chaque étape au fil (part de mots, déjà dit). Écart : les nombres du prompt de session (350–700…) supposaient la voix sans pauses ; avec les pauses et les passages, la même durée tient en moins de mots.
+- Exemples allongés (`reservoir` en `moyen`), prompt ≈ 10 042 jetons hors exemples.
+- `slips.py` : `near` / `side` / `gap` rangés dans `at`. `comparer --fil` : mots dits / visés.
+- Lecteur : pauses par la session, `writeFloor`, segments `transition` (caméra → coche → annonce → retour), action `next-section`, horloge de la voix avec décalage `audio.at`, aperçu de tuteur qui met en pause.
+- Serveurs 3000 / 8000 du dépôt arrêtés par Redouane. Tests : 794 pytest, 303 Vitest, Playwright `lecon-nouvelle` 11/11 (test de la voix adapté), `lecon-cahier` 15/15.

@@ -186,8 +186,12 @@ test("voice: each beat said lasts its audio and a short pause", async ({ page })
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   expect((await calls(page))[0]).toMatchObject({ kind: "start", voix_active: true });
   await page.locator('[data-action="start"]').click();
-  await expect.poll(async () => (await segments(page)).filter((s) => s.step === "s1" && s.kind === "beat").map((s) => s.dur.toFixed(2)))
-    .toEqual(raw.steps[0].beats.map(() => "1.30"));
+  // audio (1 s) + pause (0.3 s from the fake session); S11f: the last beat of the step ends on
+  // 1.2 s more, a beat that writes a lot lasts its writing (14 characters a second at most)
+  await expect.poll(async () => {
+    const durs = (await segments(page)).filter((s) => s.step === "s1" && s.kind === "beat").map((s) => s.dur);
+    return durs.length === raw.steps[0].beats.length && durs.every((d) => d >= 1.299) && durs[durs.length - 1] >= 2.499;
+  }).toBe(true);
   // the next step is asked with the setting, and said before it plays
   await expect.poll(async () => (await calls(page)).find((c) => c.kind === "suite")).toMatchObject({ voix_active: true });
   await expect.poll(() => page.evaluate(() => (window as unknown as { __voix?: string[] }).__voix ?? []), { timeout: 30_000 }).toContain("s2");

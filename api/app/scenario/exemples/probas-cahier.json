@@ -59,7 +59,7 @@
    "kind": "explain",
    "beats": [
     {
-     "say": "Une maladie touche une personne sur dix. On fait passer un test à cent personnes.",
+     "say": "Une maladie touche une personne sur dix. On fait passer un test à cent personnes, malades ou non.",
      "do": [
       {
        "do": "section",
@@ -105,7 +105,7 @@
      ]
     },
     {
-     "say": "Voici les dix malades, en couleur, sur la première rangée.",
+     "say": "Voici les dix malades, en couleur, sur la première rangée. Les quatre-vingt-dix autres sont en bonne santé.",
      "do": [
       {
        "do": "circle",
@@ -119,7 +119,7 @@
      ]
     },
     {
-     "say": "Le test repère neuf malades sur dix, mais il se trompe aussi sur un sain sur dix.",
+     "say": "Le test repère neuf malades sur dix, mais il se trompe aussi sur un sain sur dix. Il n'est donc pas parfait.",
      "do": [
       {
        "do": "draw",
@@ -140,7 +140,7 @@
      ]
     },
     {
-     "say": "Question : si ton test est positif, quelle est la chance d'être vraiment malade ?",
+     "say": "Question : si ton test est positif, quelle est la chance d'être vraiment malade ? Garde ta première idée en tête.",
      "do": [
       {
        "do": "draw",
@@ -164,7 +164,7 @@
    "kind": "explain",
    "beats": [
     {
-     "say": "On range tout dans un arbre. Première question : malade ou sain ?",
+     "say": "On range tout dans un arbre. Première question : malade ou sain ? Une chance sur dix d'être malade.",
      "do": [
       {
        "do": "section",
@@ -268,7 +268,7 @@
      ]
     },
     {
-     "say": "On multiplie le long d'un chemin : malade puis positif, zéro virgule un fois zéro virgule neuf.",
+     "say": "On multiplie le long d'un chemin : malade puis positif, zéro virgule un fois zéro virgule neuf, soit zéro virgule zéro neuf.",
      "do": [
       {
        "do": "highlight",
@@ -325,7 +325,7 @@
    "kind": "explain",
    "beats": [
     {
-     "say": "Sur cent personnes, on remplit un tableau à double entrée.",
+     "say": "Sur cent personnes, on remplit un tableau à double entrée. D'abord la ligne des malades : neuf positifs, un négatif.",
      "do": [
       {
        "do": "section",
@@ -391,7 +391,7 @@
      ]
     },
     {
-     "say": "Puis les sains, et les totaux.",
+     "say": "Puis les sains : neuf positifs, quatre-vingt-un négatifs. Et enfin les totaux de chaque colonne.",
      "do": [
       {
        "do": "reveal",
@@ -404,7 +404,7 @@
      ]
     },
     {
-     "say": "Regarde la colonne des positifs : dix-huit personnes en tout.",
+     "say": "Regarde la colonne des positifs : dix-huit personnes en tout, la moitié malades, la moitié saines.",
      "do": [
       {
        "do": "circle",
@@ -419,7 +419,7 @@
    "kind": "question",
    "beats": [
     {
-     "say": "À toi : parmi les dix-huit positifs, combien sont vraiment malades ?"
+     "say": "À toi : parmi les dix-huit positifs, combien sont vraiment malades ? Sers-toi de la colonne entourée."
     }
    ],
    "question": {
@@ -439,7 +439,7 @@
     ],
     "solution": [
      {
-      "say": "Neuf malades sur dix-huit positifs : une chance sur deux seulement.",
+      "say": "Neuf malades sur dix-huit positifs : une chance sur deux seulement, bien moins que ce qu'on imagine.",
       "do": [
        {
         "do": "circle",
@@ -476,7 +476,7 @@
    "kind": "explain",
    "beats": [
     {
-     "say": "À retenir : quand la maladie est rare, un test positif ne suffit pas, il faut souvent un deuxième test.",
+     "say": "À retenir : quand la maladie est rare, un test positif ne suffit pas, il faut souvent un deuxième test pour confirmer.",
      "do": [
       {
        "do": "section",

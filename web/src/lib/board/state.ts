@@ -135,6 +135,7 @@ export function stateAt(
   const sections = new Map<string, number>(); // step id -> sections written so far
   let section = -1; // index of the section in progress (S08i: aside lists)
   let sectionP = 1;
+  let announced = 0; // S11f: passages through the plan whose section is not written yet
   const marks = new Map<string, MarkState>();
   for (let i = 0; i <= pos.seg && i < lesson.length; i++) {
     const seg = lesson[i];
@@ -186,13 +187,22 @@ export function stateAt(
           });
           break;
         }
+        case "next-section": // S11f: the passage through the plan ticks the item done
+          section++;
+          sectionP = p;
+          announced++;
+          break;
         case "section": {
           // cahier: the title is written as a text `section:<step id>:<k>` (timeline.py)
           const stepId = scenario.steps[seg.step].id;
           const k = sections.get(stepId) ?? 0;
           sections.set(stepId, k + 1);
-          section++;
-          sectionP = p;
+          // S11f: the passage through the plan has already moved the plan on
+          if (announced > 0) announced--;
+          else {
+            section++;
+            sectionP = p;
+          }
           const id = `section:${stepId}:${k}`;
           els.set(id, {
             id,

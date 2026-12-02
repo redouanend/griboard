@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from app.scenario.pace import step_words, step_words_aimed, target_words
 from app.scenario.prompt import PROMPT_FILE, REPO
 from app.scenario.report import Problem
 
@@ -268,7 +269,8 @@ FIL_NEXT = (
     "<eleve>\n{events}\n</eleve>\n"
     "Tiens-en compte : une réponse fausse ou « Je ne sais pas » → reprends l'idée autrement "
     "avant d'avancer ; une solution non montrée n'est pas au tableau (n'y renvoie pas).\n"
-    "Longueur : 3 à 6 temps par étape, chaque temps une phrase de 15 à 25 mots.{short}\n"
+    "Longueur : cette étape ≈ {words} mots dits, en 4 à 6 temps de 1 ou 2 phrases de 15 à "
+    "25 mots. Déjà dit : {said} mots en {done} étapes, pour {lo} à {hi} mots visés.{short}\n"
     'Rends uniquement le JSON {{"step": {{...}}}}. Si la suite du plan doit changer, rends '
     '{{"plan": [...], "step": {{...}}}} : le plan entier, les étapes déjà écrites inchangées, '
     "puis `{expect}`. Pas de texte autour."
@@ -379,7 +381,15 @@ def fil_next_message(session, after: str, expect: str) -> str:
     events = _tag(describe(session.events), "eleve") or "(rien pour l'instant)"
     # S08m: a step with fewer than 3 beats is accepted, but said too short for the next ones
     short = [s.id for s in session.steps if beat_count(s) < MIN_BEATS and not _mini(s.id)]
+    lo, hi = target_words(session.header)
+    planned = {p.id for p in session.header.plan if not _mini(p.id)}
+    written = [s for s in session.steps if s.id in planned and s.id != expect]
     return FIL_NEXT.format(
+        words=step_words_aimed(session.header, session.steps, expect),
+        said=sum(step_words(s) for s in written),
+        done=len(written),
+        lo=lo,
+        hi=hi,
         short=(
             f" Trop court jusqu'ici ({', '.join(short)} : moins de {MIN_BEATS} temps) :"
             " développe davantage les étapes suivantes."

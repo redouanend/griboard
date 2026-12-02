@@ -21,6 +21,7 @@ const BAND = 450; // drawn region steps (virtual px): the rendered range changes
 
 /** Label of a segment in the API's camera list. */
 export function beatLabel(seg: Pick<Segment, "kind" | "index">): string {
+  if (seg.kind === "transition") return "transition"; // S11f: no view of its own from the API
   return seg.kind === "ask" ? "question" : seg.kind === "solution" ? `solution[${seg.index}]` : `beats[${seg.index}]`;
 }
 
@@ -34,6 +35,7 @@ export interface Shot {
   overview?: Box; // the step back at the end of a section (S08f)
   look?: Box; // S08f2: a far figure shown first, before going down to write
   lookUntil?: number; // s into the beat: the camera leaves `look` in time to be on the text
+  back?: number; // S11f: a passage through the plan: s before its end the camera comes back
 }
 
 /** Start (s into the beat, at 1x) of the first block written (drawn outside a figure, a
@@ -48,10 +50,12 @@ function firstWrite(seg: Segment): number {
 
 /** View of each segment: the API's view of its beat, or the previous one (a beat that touches
  * nothing keeps the view); the first view before anything is written is the top. */
-export function cameraShots(lesson: Segment[], cahier: Cahier): Shot[] {
+export function cameraShots(lesson: Segment[], cahier: Cahier, plan?: { view: Box | null; back: number }): Shot[] {
   const by = new Map(cahier.camera.map((c) => [`${c.step}|${c.beat}`, c]));
   let cur: Box = [0, 0, VIEW_W, VIEW_H];
   return lesson.map((seg) => {
+    // S11f: a passage through the plan shows the « Au programme », then comes back
+    if (seg.kind === "transition") return plan?.view && seg.dur > 0 ? { view: plan.view, back: plan.back } : { view: cur };
     const c = by.get(`${seg.stepId}|${beatLabel(seg)}`);
     if (c) cur = c.view;
     const shot: Shot = { view: cur };
@@ -93,6 +97,7 @@ export function placeOf(lesson: Segment[], shots: Shot[], seg: number, t: number
 export function cameraAt(lesson: Segment[], shots: Shot[], seg: number, t: number): Box {
   const shot = shots[seg];
   if (!shot) return [0, 0, VIEW_W, VIEW_H];
+  if (shot.back !== undefined) return t >= lesson[seg].dur - shot.back ? (shots[seg + 1]?.view ?? shot.view) : shot.view;
   if (shot.overview && t >= tail(lesson[seg], STEP_BACK)) return shot.overview;
   if (shot.look && t < (shot.lookUntil ?? 0)) return shot.look;
   const next = shots[seg + 1];
