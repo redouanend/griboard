@@ -249,3 +249,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `cli voix lister` / `cli voix echantillons` (codes aléatoires, clé à part, coûts, budget, reprise, `--lecon reservoir`, `--simule`) ; routes `/voix/*` ; page `/dev/voix` (écoute à l'aveugle, notes, export, révéler, classement).
 - Tests : 730 pytest (22 nouveaux), 259 Vitest (4 nouveaux), Playwright `voix` 1/1. Aucun appel payant ; aucun serveur préexistant sur 8000 / 3000.
 
+
+## S11c — La voix dans les leçons — 02/12/2026
+- Depuis `main` à jour (prompt `docs/sessions/S11c.md` présent seulement sur `origin/main`). Doc Speechify lue par un agent : pas de balise de langue (seulement `<break>`, `<prosody>`, `<sub>`, `pronunciations`) → rien pour les termes anglais.
+- Restes de S08p : début sans en-tête → nouvelle tentative puis escalade ; casse de la première lettre d'un morceau de texte ; leçon 15 : la recette comptait les éléments d'une figure mise à plat dans la limite de 12 actions par temps.
+- API : texte à dire (`speech.py`), recalage des mots, cache par empreinte (fichiers + `tts_cache`, migration 0005), `LessonVoice` (synthèse par étape en priorité 3, temps sans son en cas d'échec), routes `…/voix/{étape}`, `…/cout`, `/voix/lecon/{hash}`, `tts_calls` avec leçon et élève ; `comparer --fil --voix`.
+- Web : durée d'un temps = audio + 0,3 s, karaoké réel, `<audio>` synchronisé (vitesse, pause, retour, « Passer »), attente de la voix sur la pastille existante, réglage « Voix ».
+- Tests : 759 pytest (29 nouveaux), 270 Vitest (11 nouveaux), Playwright `lecon-nouvelle` 11/11 (2 nouveaux), `lecon-cahier` 15/15. Serveurs 3000 / 8000 déjà lancés depuis ce dépôt, réutilisés. Aucune dépense ; mesure réelle (≈ 0,10 $) laissée à Redouane.

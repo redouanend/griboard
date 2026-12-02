@@ -8,6 +8,10 @@
 // « Visualisation… » when the next step is not there yet. ?vitesse= (tests).
 // S08j: without a statement, a small form starts the lesson; a step that could not be written
 // offers « Réessayer la suite » or « Terminer la leçon ».
+// S11c: with the « Voix » setting on, the voice of each step is fetched as soon as the step
+// comes (GET …/voix/{step}, the API says it in background); a step whose voice is not there
+// yet waits on the same « Visualisation… » as a step not written yet. The setting is sent at
+// the start and with each /suite (off: the API says nothing more).
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
@@ -19,6 +23,7 @@ import {
 } from "@/lib/lesson/fil";
 import { failureText, liveQuery, liveRequest, readEvents, type LiveRequest } from "@/lib/lesson/live";
 import { loadSettings, preparerUrl } from "@/lib/lesson/settings";
+import { readStepVoice, stepSig, voicedSteps, VOICE_PAUSE, type StepVoice } from "@/lib/lesson/voice";
 import type { Scenario } from "@/lib/scenario/types";
 
 import "@/lib/board/fonts.css";
@@ -65,24 +70,36 @@ export function LiveLoader() {
   const begun = useRef(new Set<string>());
   const calls = useRef(0);
   const latest = useRef(new Map<string, number>());
+  // S11c: the voice of the steps (by id), the texts each was asked for, the setting
+  const [voices, setVoices] = useState<ReadonlyMap<string, StepVoice | "none">>(new Map());
+  const [voicePause, setVoicePause] = useState(VOICE_PAUSE);
+  const [voiceOn, setVoiceOn] = useState(true);
+  const voiceRef = useRef(true);
+  const askedVoice = useRef(new Map<string, string>());
 
   useEffect(() => {
     if (!req || started.current) return;
     started.current = true;
+    voiceRef.current = loadSettings(window.localStorage).voice;
+    setVoiceOn(voiceRef.current);
     (async () => {
       try {
         const [res] = await Promise.all([
           fetch("/api/generation/fil", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ statement: req.statement, mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule }),
+            body: JSON.stringify({ statement: req.statement, mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current }),
           }),
           loadFonts().then(clearWidths),
         ]);
         if (res.status === 409) throw new Error(failureText("busy"));
         if (!res.ok || !res.body) throw new Error(`erreur ${res.status}`);
         dispatch({ type: "mode", mode: req.deroule });
-        for await (const ev of readEvents(res.body)) dispatch(ev as unknown as FilAction);
+        for await (const ev of readEvents(res.body)) {
+          const pause = (ev as { voice?: { pause?: unknown } }).voice?.pause;
+          if ((ev as { type: string }).type === "session" && typeof pause === "number") setVoicePause(pause);
+          dispatch(ev as unknown as FilAction);
+        }
       } catch (e) {
         setError((e as Error).message);
       }
@@ -99,7 +116,7 @@ export function LiveLoader() {
     const kind = extra.question ? "question" : "suite";
     const body = extra.question
       ? { after, text: extra.question, events: events.current }
-      : { after, events: events.current, ...(extra.mode ? { mode: extra.mode } : {}) };
+      : { after, events: events.current, voix_active: voiceRef.current, ...(extra.mode ? { mode: extra.mode } : {}) };
     try {
       const out = await post(`/api/generation/fil/${id}/${kind}`, body);
       dispatch(filAnswer(kind, after, out, hold, latest.current.get(after) !== seq));
@@ -107,6 +124,27 @@ export function LiveLoader() {
       dispatch({ type: "failed", reason: (e as Error).message, hold });
     }
   }, []);
+
+  // S11c: the voice of each step received (again when the step was written again)
+  const sigs = useMemo(() => new Map(fil.steps.map((st) => [st.id, stepSig(st)])), [fil.steps]);
+  useEffect(() => {
+    if (!voiceOn || !fil.id) return;
+    for (const [stepId, sig] of sigs) {
+      if (askedVoice.current.get(stepId) === sig) continue;
+      askedVoice.current.set(stepId, sig);
+      (async () => {
+        let got: StepVoice | "none" = "none"; // a failure: the step plays without sound
+        try {
+          const res = await fetch(`/api/generation/fil/${fil.id}/voix/${encodeURIComponent(stepId)}`);
+          if (res.ok) got = readStepVoice(await res.json(), sig);
+        } catch {
+          // network error: no sound for this step, the lesson goes on
+        }
+        if (askedVoice.current.get(stepId) !== sig) return; // written again meanwhile
+        setVoices((m) => new Map(m).set(stepId, got));
+      })();
+    }
+  }, [sigs, voiceOn, fil.id]);
 
   // each change: the lesson received so far is prepared again, on what was played
   useEffect(() => {
@@ -153,10 +191,18 @@ export function LiveLoader() {
   const n = prepared.scenario.steps.length;
   const stopped = (!!fil.error || prepFailed) && !finished;
   const done = finished || filDone(fil, n, prepared.rev);
+  const filPlayable = finished ? n : playable(fil, n, prepared.rev);
+  const said = voiceOn ? voicedSteps(prepared.scenario.steps, voices, sigs) : n;
   return (
     <LessonScreen name="nouvelle" prepared={prepared} testSpeed={speed} onFont={setFont}
       live={{
-        done, stopped, playable: finished ? n : playable(fil, n, prepared.rev),
+        done: done && said >= n, stopped, playable: Math.min(filPlayable, said),
+        voices: voiceOn ? voices : undefined,
+        voicePause,
+        onVoice: (on) => {
+          voiceRef.current = on;
+          setVoiceOn(on);
+        },
         stallMs,
         onRetry: () => {
           setPrepFailed(false);

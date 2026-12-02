@@ -120,6 +120,7 @@ export interface Segment {
   dur: number; // at 1x
   acts: Timed[];
   words?: WordTiming[]; // timing of each word of `say`, given by the voice (S11); else estimated
+  audio?: { url: string; duration: number }; // S11c: the beat said (lib/lesson/voice.ts)
 }
 
 /** Every beat of the lesson in playing order; solutions follow their question's box. */

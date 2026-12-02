@@ -15,6 +15,7 @@ export interface Settings {
   theme: ThemeSetting; // the interface (the board stays light paper, S08g)
   darkBoard: boolean; // "Tableau sombre": a dark board (the contrast checks of dark mode)
   thumbnails: boolean; // previous boards shown in the corner
+  voice: boolean; // S11c « Voix »: the tutor speaks (off: estimated durations, nothing said)
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -27,6 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: "auto",
   darkBoard: false,
   thumbnails: true,
+  voice: true,
 };
 
 export const SETTINGS_KEY = "griboard.reglages";
@@ -47,7 +49,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   // S08g: Caveat became the default; a font kept from before (the old default) follows it
   if (r.v !== SETTINGS_VERSION && r.font === OLD_DEFAULT_FONT) out.font = DEFAULT_FONT.key;
   if (typeof r.speed === "number" && SPEEDS.includes(r.speed)) out.speed = r.speed;
-  for (const k of ["subtitles", "stepMode", "sound", "thumbnails", "darkBoard"] as const) {
+  for (const k of ["subtitles", "stepMode", "sound", "thumbnails", "darkBoard", "voice"] as const) {
     if (typeof r[k] === "boolean") out[k] = r[k] as boolean;
   }
   if (typeof r.rough === "number" && Number.isFinite(r.rough) && r.rough >= 0 && r.rough <= 1.5) out.rough = r.rough;
