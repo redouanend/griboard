@@ -30,7 +30,7 @@ import contextlib
 import json
 import time
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
@@ -55,7 +55,7 @@ from app.providers.limits import Priority, call_context
 from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for
 from app.providers.registry import ModelSpec, Usage, cost
 from app.scenario.check import ScenarioInvalid, validate_header
-from app.scenario.models import Header, PlanItem, Step
+from app.scenario.models import Beat, Header, PlanItem, Step
 from app.scenario.report import Fix, Problem
 from app.scenario.validate import validate_step
 
@@ -172,6 +172,19 @@ class FilGenerator:
     priority: Priority = Priority.LESSON
     records: list[CallRecord] = field(default_factory=list)
     background: set[asyncio.Task] = field(default_factory=set)
+    # S11g2: each beat of step 1 read in the stream and valid on its own (its `say`), before
+    # the step is complete: its voice is asked at once (step 1 starts sooner)
+    on_beat: Callable[[str], None] | None = None
+
+    def _beat(self, raw: Any) -> None:
+        if self.on_beat is None:
+            return
+        try:
+            beat = Beat.model_validate(raw)
+        except ValueError:
+            return  # checked with its step; said then
+        if beat.say.strip():
+            self.on_beat(beat.say)
 
     def __post_init__(self) -> None:
         self.system = self.system or system_prompt()
@@ -372,7 +385,8 @@ class FilGenerator:
         on_wait = lambda position: parts.put_nowait(("wait", position))  # noqa: E731
 
         async def produce() -> None:
-            splitter = StreamSplitter(repair=True)  # S08o: an almost valid JSON part repaired
+            # S08o: an almost valid JSON part repaired; S11g2: the beats of step 1 one by one
+            splitter = StreamSplitter(repair=True, beats=self.on_beat is not None)
             try:
                 req = self._request(self.spec, [user], forced=False, cap=START_MAX_TOKENS)
                 async for item in llm.stream(req):
@@ -421,6 +435,9 @@ class FilGenerator:
                     session.kinds = {p.id: p.kind for p in session.header.plan}
                     session.set_mode(session.mode)
                     yield {"type": "header", "header": _dump(session.header)}
+                elif kind == "beat":
+                    if raw_step is None and session.header is not None:
+                        self._beat(value)
                 elif kind in ("step", "bad") and raw_step is None and session.header is not None:
                     raw_step = value if kind == "step" else {}
                     if kind == "step" and await self._early(

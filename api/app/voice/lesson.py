@@ -198,17 +198,19 @@ class LessonVoice:
 
     # --- S11d: spoken start, change of tutor -----------------------------------------------
 
-    def start(self, hello: str, statement: list[str]) -> None:
-        """S11g: « Bonjour … ! » (S11d: « Voyons ça… ») then the statement (one or two
-        texts), said as one part `_debut`."""
+    def start(self, hello: str, statement: list[str] | None = None) -> None:
+        """S11g: « Bonjour … ! » (S11d: « Voyons ça… »), said as one part `_debut` (S11g2:
+        the statement is no longer read: step 1 explains it on the board)."""
         if not self.enabled:
             return
-        self._part(START, [hello, *statement])
+        self._part(START, [hello, *(statement or [])])
 
-    def announce(self, plan: str) -> None:
-        """The plan announced (`_plan`), once the header is there."""
-        if self.enabled and plan and PLAN not in self.tasks:
-            self._part(PLAN, [plan])
+    def announce(self, plan: str | list[str]) -> None:
+        """The plan announced (`_plan`), once the header is there (S11g2: one text per beat
+        of the step `programme`)."""
+        texts = [plan] if isinstance(plan, str) else [t for t in plan if t]
+        if self.enabled and texts and PLAN not in self.tasks:
+            self._part(PLAN, texts)
         self.planned.set()
 
     def _part(self, part: str, texts: list[str]) -> None:
@@ -245,6 +247,16 @@ class LessonVoice:
         with call_context(priority=Priority.VOICE):
             task = asyncio.create_task(self._step(step_id, beats, solution))
         self.tasks[step_id] = task
+
+    def warm(self, say: str) -> None:
+        """S11g2: a beat of step 1 read in the stream before its step: its synthesis starts
+        now (cache by fingerprint: `prepare` of the step finds it done or under way)."""
+        text = spoken_text(say) if self.enabled else ""
+        if not text or fingerprint(self.spec, text) in self.cache.inflight:
+            return
+        with call_context(priority=Priority.VOICE):
+            task = asyncio.create_task(self.say(text, "_etape1"))
+        self.tasks[f"_tot{len(self.tasks)}"] = task
 
     async def step_voice(self, step_id: str) -> dict | None:
         """{"beats": [...], "solution": [...]} for a prepared step, None if never prepared."""

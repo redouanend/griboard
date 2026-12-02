@@ -153,3 +153,18 @@ describe("tutor preview during a lesson (S11f)", () => {
     expect(calls).toEqual(["stop", "pause", "fetch lea", "play /x.mp3"]);
   });
 });
+
+describe("S11g2: a step that opens two sections has two passages", () => {
+  it("the second one before the beat that opens it, with the section's title", () => {
+    const two = JSON.parse(JSON.stringify(scenario)) as Scenario;
+    (two.steps[1].beats[1] as { do?: unknown[] }).do = [{ do: "section", title: "3. Vérifier" }];
+    const lesson = withTransitions(buildLesson(two), two, true, voices);
+    const kinds = lesson.filter((s) => s.step === 1).map((s) => `${s.kind}${s.kind === "beat" ? s.index : ""}`);
+    expect(kinds).toEqual(["transition", "beat0", "transition", "beat1"]);
+    const second = lesson.filter((s) => s.kind === "transition")[1];
+    expect(second.say).toBe("Étape suivante : vérifier.");
+    expect(second.dur).toBe(TRANSITION_SILENT);
+    // without the camera, no time
+    expect(withTransitions(buildLesson(two), two, false).filter((s) => s.kind === "transition").every((s) => s.dur === 0)).toBe(true);
+  });
+});

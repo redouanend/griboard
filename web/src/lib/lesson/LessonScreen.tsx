@@ -16,7 +16,8 @@ import { usePlayer, type Perf, type PlayerControl } from "@/lib/board/usePlayer"
 import type { Scenario } from "@/lib/scenario/types";
 
 import { expectedAnswer } from "./answer";
-import { FeltSound, penActive } from "./felt";
+import { FeltSound, feltGain, penActive } from "./felt";
+import { OPENING, openingCount } from "./opening";
 import { keyAction, panKey } from "./keys";
 import { usePanGestures } from "./pan";
 import { cleanName, DEFAULT_SETTINGS, loadSettings, NAME_MAX, saveSettings, type Settings } from "./settings";
@@ -270,14 +271,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // Felt-pen noise.
   const felt = useRef<FeltSound | null>(null);
   const unlockSound = () => {
-    if (!settings.sound) return;
+    if (!(settings.felt > 0)) return;
     felt.current ??= new FeltSound();
     felt.current.unlock();
   };
   const drawing = status === "playing" && penActive(state);
+  // S11g2: lowered while the tutor speaks (a beat with a said text, the voice on)
+  const speaking = drawing && settings.voice && !!seg.say && !p.waiting;
   useEffect(() => {
-    felt.current?.set(settings.sound && drawing);
-  }, [drawing, settings.sound]);
+    felt.current?.set(feltGain(settings.felt, drawing, speaking));
+  }, [drawing, speaking, settings.felt]);
   useEffect(() => () => felt.current?.close(), []);
 
   // Previous boards: stack of thumbnails.
@@ -575,7 +578,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const pastBoards = stackBoards(stack).filter((b) => snapshots.has(b));
   // the tutor does not speak during a pause: no subtitle then
   const subtitleOn = settings.subtitles && started && status === "playing" && !p.waiting && !p.ended && !!seg.say;
-  const plan = cahier ? planStates(scenario, lesson, pos.seg, p.ended) : [];
+  // S11g2: the opening steps of a lesson au fil (lib/lesson/opening.ts) are not in the plan shown
+  const lead = openingCount(scenario.steps);
+  const shownPlan = scenario.header.plan.filter((x) => !OPENING.has(x.id));
+  const plan = cahier ? planStates(scenario, lesson, pos.seg, p.ended).filter((_, i) => !OPENING.has(scenario.header.plan[i].id)) : [];
   const planDone = plan.filter((x) => x === "done").length;
   const [lastDone, setLastDone] = useState(planDone);
   if (lastDone !== planDone) {
@@ -587,7 +593,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const id = window.setTimeout(() => setPlanFlash(false), 3000);
     return () => window.clearTimeout(id);
   }, [planFlash, planDone]);
-  const justDone = planFlash ? scenario.header.plan[planDone - 1]?.title : undefined;
+  const justDone = planFlash ? shownPlan[planDone - 1]?.title : undefined;
 
   return (
     <div ref={rootRef} className="lesson" data-theme={theme} data-compact={compact ? "1" : "0"}
@@ -601,8 +607,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         <Link className="icon-btn" href="/" aria-label="Retour à l'accueil" title="Retour">←</Link>
         <h1 className="lesson-title">{scenario.header.title}</h1>
         <span className="lesson-step" data-testid="step-label">
-          Étape {seg.step + 1} sur {Math.max(scenario.steps.length, scenario.header.plan?.length ?? 0)}
-          <span className="label"> · {planOf(step.id)?.title ?? step.id}</span>
+          {OPENING.has(step.id) ? "Introduction" : <>
+            Étape {seg.step + 1 - lead} sur {Math.max(scenario.steps.length, scenario.header.plan?.length ?? 0) - lead}
+            <span className="label"> · {planOf(step.id)?.title ?? step.id}</span>
+          </>}
         </span>
         {cahier && (
           <div className="plan" data-open={planOpen ? "1" : "0"}>
@@ -613,7 +621,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             {justDone && <span className="plan-flash" role="status">✓ {justDone}</span>}
             {planOpen && (
               <ol aria-label="Étapes du plan">
-                {scenario.header.plan.map((entry, i) => (
+                {shownPlan.map((entry, i) => (
                   <li key={entry.id} data-plan={entry.id} data-state={plan[i]} aria-current={plan[i] === "current" ? "step" : undefined}>
                     <span className="plan-mark" aria-hidden="true">{plan[i] === "done" ? "✓" : plan[i] === "current" ? "●" : "○"}</span>
                     {entry.title}
@@ -819,10 +827,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           ⤼<span className="label"> Passer</span>
         </button>
         <nav className="progress" aria-label="Étapes">
-          {scenario.steps.map((s, i) => (
+          {scenario.steps.map((s, i) => OPENING.has(s.id) ? null : (
             <button key={s.id} className="progress-step" data-state={i < seg.step ? "done" : i === seg.step ? "current" : "todo"}
               style={{ flexGrow: Math.max(1, progress[i]) }} onClick={() => { setStarted(true); p.goToStep(i); }}
-              aria-label={`Étape ${i + 1} : ${planOf(s.id)?.title ?? s.id}`} title={planOf(s.id)?.title ?? s.id}
+              aria-label={`Étape ${i + 1 - lead} : ${planOf(s.id)?.title ?? s.id}`} title={planOf(s.id)?.title ?? s.id}
               aria-current={i === seg.step ? "step" : undefined}>
               <span className="track"><span className="fill" style={{ width: `${i < seg.step ? 100 : i === seg.step ? stepShare * 100 : 0}%` }} /></span>
             </button>
@@ -912,7 +920,10 @@ function SettingsPanel({ settings, set, onClose, onPreview }: {
       <TutorCards compact value={settings.tutor} onChange={(id) => set("tutor", id)} onPreview={onPreview} />
       <label className="check"><input type="checkbox" checked={settings.subtitles} onChange={(e) => set("subtitles", e.target.checked)} /> Sous-titres</label>
       <label className="check"><input type="checkbox" checked={settings.stepMode} onChange={(e) => set("stepMode", e.target.checked)} /> Pas à pas (chaque phrase attend « Suivant »)</label>
-      <label className="check"><input type="checkbox" checked={settings.sound} onChange={(e) => set("sound", e.target.checked)} /> Bruit du feutre</label>
+      <label>Bruit du feutre : {settings.felt === 0 ? "coupé" : `${Math.round(settings.felt * 100)} %`}
+        <input type="range" data-setting="felt" min={0} max={1} step={0.05} value={settings.felt}
+          onChange={(e) => set("felt", Number(e.target.value))} />
+      </label>
       <label className="check"><input type="checkbox" checked={settings.thumbnails} onChange={(e) => set("thumbnails", e.target.checked)} /> Miniatures des anciens tableaux</label>
       <label>Trait fait main : {settings.rough === 0 ? "désactivé" : settings.rough.toString().replace(".", ",")}
         <input type="range" min={0} max={1.5} step={0.25} value={settings.rough} onChange={(e) => set("rough", Number(e.target.value))} />

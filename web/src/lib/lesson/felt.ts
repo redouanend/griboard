@@ -3,7 +3,19 @@
 // refuse sound before one).
 import type { BoardState } from "@/lib/board/state";
 
-export const FELT_VOLUME = 0.035;
+/** S11g2: the loudest felt noise (the slider at its end; it was the only volume before S11g2). */
+export const FELT_MAX = 0.035;
+/** S11g2: default level of the slider, 0..1 (a quarter of the old volume: « insupportable »). */
+export const FELT_DEFAULT_LEVEL = 0.25;
+/** S11g2: while the tutor speaks the noise is lowered again (about half). */
+export const FELT_UNDER_VOICE = 0.5;
+export const FELT_VOLUME = FELT_MAX * FELT_DEFAULT_LEVEL;
+
+/** Gain of the noise: `level` (slider 0..1, 0 = off), lowered while the tutor speaks. */
+export function feltGain(level: number, drawing: boolean, speaking: boolean): number {
+  if (!drawing || !(level > 0)) return 0;
+  return FELT_MAX * Math.min(1, level) * (speaking ? FELT_UNDER_VOICE : 1);
+}
 
 /** Is the pen drawing at this instant (a text being written or a stroke being traced)? */
 export function penActive(state: BoardState): boolean {
@@ -17,7 +29,7 @@ export class FeltSound {
   private gain: GainNode | null = null;
   private wobble: OscillatorNode | null = null;
   private depth: GainNode | null = null;
-  private on = false;
+  private target = 0;
 
   /** Create the audio graph (call from a click or a key press). */
   unlock(): void {
@@ -54,7 +66,7 @@ export class FeltSound {
     const wobble = ctx.createOscillator();
     wobble.frequency.value = 5.5;
     const depth = ctx.createGain();
-    depth.gain.value = FELT_VOLUME * 0.3;
+    depth.gain.value = 0;
     wobble.connect(depth);
     src.connect(band).connect(low).connect(gain).connect(ctx.destination);
     src.start();
@@ -66,22 +78,25 @@ export class FeltSound {
     this.depth = depth;
   }
 
-  /** Fade the noise in or out (30 ms ramp, no click). */
-  set(drawing: boolean): void {
-    if (!this.ctx || !this.gain || drawing === this.on) return;
-    this.on = drawing;
+  /** Move the noise to `gain` (see feltGain): 30 ms ramp to start or stop (no click), a slower
+   * one (0.25 s) when only the level changes (the voice starts or ends: it comes back gently). */
+  set(gain: number): void {
+    if (!this.ctx || !this.gain || gain === this.target) return;
+    const was = this.target;
+    this.target = gain;
     const now = this.ctx.currentTime;
     const g = this.gain.gain;
     g.cancelScheduledValues(now);
-    g.setTargetAtTime(drawing ? FELT_VOLUME : 0, now, 0.03);
+    g.setTargetAtTime(gain, now, was > 0 && gain > 0 ? 0.25 : 0.03);
     if (this.depth) {
-      if (drawing) this.depth.connect(g);
-      else this.depth.disconnect();
+      this.depth.gain.setTargetAtTime(gain * 0.3, now, 0.03);
+      if (gain > 0 && was === 0) this.depth.connect(g);
+      else if (gain === 0 && was > 0) this.depth.disconnect();
     }
   }
 
   close(): void {
-    this.set(false);
+    this.set(0);
     void this.ctx?.close();
     this.ctx = null;
     this.gain = null;

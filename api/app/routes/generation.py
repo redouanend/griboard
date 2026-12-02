@@ -72,8 +72,7 @@ from app.voice.tutors import (
     get_tutors,
     hello_text,
     next_text,
-    plan_text,
-    statement_texts,
+    start_texts,
 )
 
 router = APIRouter(prefix="/generation", tags=["generation"])
@@ -393,12 +392,16 @@ async def fil_start(body: FilBody) -> StreamingResponse:
     _forget_old()
     _FIL[session.id] = (session, generator)
     _VOICE[session.id] = voice
-    # S11d: the spoken start while step 1 is written; S11g: « Bonjour … ! », the statement
-    voice.start(hello_text(body.prenom), statement_texts(body.statement, tutor))
+    generator.on_beat = voice.warm  # S11g2: the beats of step 1 said as they come
+    # S11d: the spoken start while step 1 is written; S11g: « Bonjour … ! »; S11g2: no
+    # statement read (step 1 explains it), the texts go to the player (its step `accueil`)
+    greeting = hello_text(body.prenom)
+    voice.start(greeting)
     hello = {
         "type": "session",
         "id": session.id,
         "mode": session.mode,
+        "hello": greeting,
         "voice": {
             "name": voice.spec.name,
             "active": voice.enabled,
@@ -418,7 +421,12 @@ async def fil_start(body: FilBody) -> StreamingResponse:
             async with slots.hold(body.student):
                 async for event in generator.start(session):
                     if event.get("type") == "header":  # S11d: the plan announced
-                        voice.announce(plan_text([p["title"] for p in event["header"]["plan"]]))
+                        # S11g2: two beats of the step `programme` of the player
+                        texts = start_texts(
+                            event["header"]["title"], [p["title"] for p in event["header"]["plan"]]
+                        )
+                        voice.announce(texts)
+                        event = {**event, "start": texts}
                     feed.add(_say(session.id, event))
         except StudentBusy:
             feed.add({"type": "end", "status": "echec", "reason": "busy"})
@@ -466,6 +474,10 @@ async def fil_state(session_id: str) -> dict:
         "voice": hello.get("voice"),
         "tutor": hello.get("tutor"),
         "statement": session.request.statement,
+        "hello": hello.get("hello", ""),  # S11g2: the texts of the start said on the board
+        "start": start_texts(session.header.title, [p.title for p in session.header.plan])
+        if session.header
+        else [],
     }
 
 

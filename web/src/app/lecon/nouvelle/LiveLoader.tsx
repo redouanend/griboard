@@ -21,6 +21,10 @@
 // session goes in the URL (?session=): a page loaded again takes up the lesson written so far
 // (GET /generation/fil/{id}), its voices from the cache and the position kept by the player.
 // The spoken start begins with « Bonjour {prénom} ! » (setting « Ton prénom »).
+// S11g2: no waiting screen: the board opens as soon as the session is there, with two steps
+// added by the player (lib/lesson/opening.ts): `accueil` (« Bonjour … ! », voice `_debut`),
+// then, once the header came, `programme` (« Aujourd'hui, on voit … » and the title, « Au
+// programme … » and the plan in the margin, voice `_plan`); step 1 explains the statement.
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
@@ -28,14 +32,15 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { clearWidths, loadFonts } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import {
-  FIL_START, filAnswer, filDone, filReducer, filScenario, playable, type FilAction, type FilEvent, type FilMode,
+  FIL_START, filAnswer, filDone, filReducer, playable, type FilAction, type FilEvent, type FilMode,
 } from "@/lib/lesson/fil";
 import {
   failureText, followStart, liveQuery, liveRequest, liveSession, loadKept, saveKept, type LiveRequest,
 } from "@/lib/lesson/live";
+import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
 import { TutorCards } from "@/lib/lesson/TutorCards";
-import { clipsOf, phraseUrl, playPhrase, RelancePicker, startOver, type Situation, type Tutor } from "@/lib/lesson/tutors";
+import { phraseUrl, playPhrase, RelancePicker, type Situation, type Tutor } from "@/lib/lesson/tutors";
 import { readStepVoice, stepSig, voicedSteps, STEP_PAUSE, VOICE_PAUSE, type StepVoice } from "@/lib/lesson/voice";
 import type { Scenario } from "@/lib/scenario/types";
 
@@ -111,41 +116,12 @@ export function LiveLoader() {
   const tutorRef = useRef("");
   const [tutor, setTutor] = useState<Tutor | null>(null);
   const [voiceGen, setVoiceGen] = useState(0); // another tutor: the voices are asked again
-  const [intro, setIntro] = useState({ debut: false, plan: false, header: false, played: false, text: "" });
-  const [header] = useState(() => {
-    let open = () => undefined as void;
-    const came = new Promise<void>((r) => (open = r));
-    return { came, open };
-  });
+  // S11g2: the texts of the opening steps (from the API: the same as the ones said)
+  const [opening, setOpening] = useState<OpeningTexts>({ hello: "", start: [] });
+  // S11g2: the lesson starts by itself after the gesture of « Lancer la leçon » (else: its button)
+  const [gesture] = useState(() => typeof navigator !== "undefined" && !!(navigator as { userActivation?: { hasBeenActive?: boolean } }).userActivation?.hasBeenActive);
   const audio = useRef<HTMLAudioElement | null>(null);
   const picker = useRef(new RelancePicker());
-
-  /** « Voyons ça… » and the statement, then the plan once the header came (S11d). */
-  const runIntro = useCallback(async (id: string) => {
-    audio.current ??= typeof Audio === "undefined" ? null : new Audio();
-    const a = audio.current;
-    const part = async (name: string) => {
-      const res = await fetch(`/api/generation/fil/${id}/voix/${name}`).catch(() => null);
-      return clipsOf(res && res.ok ? await res.json().catch(() => null) : null);
-    };
-    let played = false;
-    try {
-      for (const clip of a ? await part("_debut") : []) {
-        setIntro((s) => ({ ...s, text: clip.text }));
-        if (!(await playPhrase(a!, clip.url))) throw new Error("refused"); // no gesture: silent start
-        played = true;
-      }
-      setIntro((s) => ({ ...s, debut: true, played }));
-      await header.came;
-      for (const clip of a && played ? await part("_plan") : []) {
-        setIntro((s) => ({ ...s, text: clip.text }));
-        await playPhrase(a!, clip.url);
-      }
-    } catch {
-      // nothing more is said: the lesson goes on without the start
-    }
-    setIntro((s) => ({ ...s, debut: true, plan: true, played, text: "" }));
-  }, [header]);
 
   useEffect(() => {
     if (!req || started.current) return;
@@ -154,7 +130,6 @@ export function LiveLoader() {
     voiceRef.current = settings.voice;
     tutorRef.current = settings.tutor;
     setVoiceOn(voiceRef.current);
-    if (!settings.voice || resumed) setIntro((s) => ({ ...s, debut: true, plan: true }));
     const onSession = (ev: Record<string, unknown>) => {
       const voice = ev.voice as { pause?: unknown; step_pause?: unknown } | undefined;
       if (typeof voice?.pause === "number") setVoicePause(voice.pause);
@@ -175,6 +150,7 @@ export function LiveLoader() {
           if (!res.ok) throw new Error(`erreur ${res.status}`);
           const st = (await res.json()) as Record<string, unknown>;
           onSession(st);
+          setOpening({ hello: String(st.hello ?? "") || "Bonjour !", start: Array.isArray(st.start) ? (st.start as string[]) : [] });
           const kept = loadKept(window.localStorage, resumed);
           events.current = kept.events as FilEvent[];
           const steps = (st.steps ?? []) as { id: string }[];
@@ -199,11 +175,12 @@ export function LiveLoader() {
             const id = String((ev as { id?: unknown }).id ?? "");
             onSession(ev as Record<string, unknown>);
             keepInUrl(id);
-            if (voiceRef.current) void runIntro(id);
+            const hello = String((ev as { hello?: unknown }).hello ?? "") || "Bonjour !";
+            setOpening((o) => ({ ...o, hello }));
           }
           if (type === "header") {
-            setIntro((s) => ({ ...s, header: true }));
-            header.open();
+            const start = (ev as { start?: unknown }).start;
+            setOpening((o) => ({ ...o, start: Array.isArray(start) ? (start as string[]) : [] }));
           }
           dispatch(ev as unknown as FilAction);
         }
@@ -212,7 +189,7 @@ export function LiveLoader() {
         setError(m === "expired" || m === EXPIRED ? EXPIRED : m === "busy" ? failureText("busy") : m === "cut" ? CUT : m);
       }
     })();
-  }, [req, runIntro, header, resumed]);
+  }, [req, resumed]);
 
   /** S11g: what a page loaded again needs, kept in the browser. */
   const keep = useCallback(() => {
@@ -242,7 +219,9 @@ export function LiveLoader() {
   }, []);
 
   // S11c: the voice of each step received (again when the step was written again)
-  const sigs = useMemo(() => new Map(fil.steps.map((st) => [st.id, stepSig(st)])), [fil.steps]);
+  const mode = req?.mode ?? "exercise";
+  const board = useMemo(() => openingScenario(fil, opening, { mode }), [fil, opening, mode]);
+  const sigs = useMemo(() => new Map((board?.steps ?? []).map((st) => [st.id, stepSig(st)])), [board]);
   useEffect(() => {
     if (!voiceOn || !fil.id) return;
     for (const [stepId, sig] of sigs) {
@@ -251,7 +230,9 @@ export function LiveLoader() {
       (async () => {
         let got: StepVoice | "none" = "none"; // a failure: the step plays without sound
         try {
-          const res = await fetch(`/api/generation/fil/${fil.id}/voix/${encodeURIComponent(stepId)}`);
+          // S11g2: the opening steps are said by the parts of the spoken start
+          const part = OPENING.has(stepId) ? (stepId === ACCUEIL ? "_debut" : "_plan") : stepId;
+          const res = await fetch(`/api/generation/fil/${fil.id}/voix/${encodeURIComponent(part)}`);
           if (res.ok) got = readStepVoice(await res.json(), sig);
         } catch {
           // network error: no sound for this step, the lesson goes on
@@ -264,7 +245,7 @@ export function LiveLoader() {
 
   // each change: the lesson received so far is prepared again, on what was played
   useEffect(() => {
-    const scenario = filScenario(fil);
+    const scenario = board;
     if (!scenario || !font) return;
     const seq = ++asked.current;
     const rev = fil.rev;
@@ -286,7 +267,7 @@ export function LiveLoader() {
         else if (seq === asked.current) setPrepFailed(true); // the lesson may wait for it
       }
     })();
-  }, [fil.rev, font]); // eslint-disable-line react-hooks/exhaustive-deps -- the steps of this revision
+  }, [fil.rev, font, opening]); // eslint-disable-line react-hooks/exhaustive-deps -- the steps of this revision
 
   /** S11d: another tutor during the lesson: its voice for the steps not begun yet. */
   const changeTutor = async (id: string) => {
@@ -325,27 +306,19 @@ export function LiveLoader() {
       </p>
     );
   }
-  const introOver = startOver(intro);
-  if (!prepared || !introOver) {
-    const waiting = (
+  if (!prepared || (fil.position && !fil.header)) {
+    // a short moment: the fonts, the session (S11g2: then the board, at once)
+    return (
       <p className="lesson-loading" role="status" data-testid="live-waiting">
         {fil.position ? `Le tuteur termine d'autres leçons (place ${fil.position})…` : "Le tuteur prépare ta leçon…"}
       </p>
     );
-    if (!voiceOn || !fil.id) return waiting;
-    // S11d: the statement on a sticky note while the tutor reads it
-    return (
-      <main className="live-intro" data-testid="live-intro">
-        <div className="live-fiche">{req.statement}</div>
-        <p className="live-said" data-testid="live-said" aria-live="polite">{intro.text}</p>
-        {waiting}
-      </main>
-    );
   }
   const n = prepared.scenario.steps.length;
   const stopped = (!!fil.error || prepFailed) && !finished;
-  const done = finished || filDone(fil, n, prepared.rev);
-  const filPlayable = finished ? n : playable(fil, n, prepared.rev);
+  const lead = openingCount(prepared.scenario.steps); // S11g2: the opening steps
+  const done = finished || filDone(fil, n - lead, prepared.rev);
+  const filPlayable = finished ? n : lead + playable(fil, n - lead, prepared.rev);
   const said = voiceOn ? voicedSteps(prepared.scenario.steps, voices, sigs) : n;
   return (
     <LessonScreen name="nouvelle" prepared={prepared} testSpeed={speed} onFont={setFont}
@@ -354,7 +327,7 @@ export function LiveLoader() {
         voices: voiceOn ? voices : undefined,
         voicePause,
         voiceStepPause,
-        autoStart: intro.played,
+        autoStart: gesture,
         onTutor: (id) => void changeTutor(id),
         onRelance: (s) => relance(s),
         onVoice: (on) => {
@@ -374,6 +347,7 @@ export function LiveLoader() {
           void call(playing.current, true, { mode });
         },
         onStepStart: (stepId) => {
+          if (OPENING.has(stepId)) return; // S11g2: nothing is asked during the opening
           playing.current = stepId;
           if (begun.current.has(stepId)) return;
           begun.current.add(stepId);

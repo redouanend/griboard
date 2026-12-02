@@ -195,6 +195,19 @@ def next_text(title: str) -> str:
     return f"Étape suivante : {title}." if title else ""
 
 
+def start_texts(title: str, titles: list[str]) -> list[str]:
+    """S11g2: the start said on the board once the header came (`_plan`, two beats of the
+    step `programme` the player adds): « Aujourd'hui, on voit … » while the title is written,
+    then « Au programme … » while the player writes the plan in the margin."""
+    out = []
+    if title.strip():
+        out.append(f"Aujourd'hui, on voit {_lower_first(title.strip().rstrip('.'))}.")
+    plan = plan_text(titles)
+    if plan:
+        out.append(plan if len([t for t in titles if t.strip()]) == 1 else f"Au programme. {plan}")
+    return out
+
+
 def plan_text(titles: list[str]) -> str:
     """« D'abord, a. Puis b, c et d. Enfin, e. » from the titles of the plan."""
     titles = [_lower_first(t) for t in titles if t.strip()]

@@ -37,10 +37,10 @@ def test_the_registry_gives_the_measured_speed() -> None:
 def test_a_lesson_said_is_estimated_at_the_speed_of_its_voice() -> None:
     sc = _example("reservoir")
     slow = pace.lesson_min(sc.header, sc.steps)  # 2.7 words a second without voice
-    fast = pace.lesson_min(sc.header, sc.steps, 3.5)
+    fast = pace.lesson_min(sc.header, sc.steps, 3.5, programme=True)
     assert fast < slow
-    # words, pauses, passages through the plan (the lesson has its « Au programme »)
-    assert pace.has_programme(sc.steps)
+    # words, pauses, passages through the plan (S11g2: « Au programme » written by the player)
+    assert not pace.has_programme(sc.steps)
     beats = sum(len(pace.said_beats(s)) for s in sc.steps)
     floor = (
         pace.lesson_words(sc.header, sc.steps) / 3.5

@@ -19,6 +19,7 @@ calls in `<out>/voix-journal.jsonl`; per lesson: minutes of speech, characters, 
 text cost and total cost per minute of lesson (audio + pause after each beat played).
 """
 
+import asyncio
 import json
 import re
 import time
@@ -39,6 +40,7 @@ from app.scenario.pace import target as pace_target
 from app.scenario.pace import target_words as pace_words
 from app.voice.journal import TtsJsonlJournal
 from app.voice.lesson import LessonVoice
+from app.voice.tutors import hello_text, start_texts
 
 STUDENT_QUESTION = "Pourquoi fait-on cette étape ?"
 
@@ -75,6 +77,13 @@ class FilFigures:
     voice_chars: int = 0
     voice_cost_usd: float = 0.0
     said_min: float = 0.0  # lesson length with the voice: audio + pause after each beat played
+    # S11g2: the start on the board: delay before the header, before step 1 (written, and said
+    # when there is a voice), length of the spoken start (« Bonjour », « Aujourd'hui… », « Au
+    # programme… », with a pause after each), silence left before step 1
+    header_s: float = 0.0
+    step1_s: float = 0.0
+    start_said_s: float = 0.0
+    silence_s: float = 0.0
 
     @property
     def total_usd(self) -> float:
@@ -113,16 +122,39 @@ async def play_lesson(
     step_pause_s: float = 1.2,
 ) -> FilFigures:
     """Plays a lesson with the simulated student; `speed`: the player's speed (waits);
-    `voice` (S11c): every step answer is said, as by the lesson route."""
+    `voice` (S11c): every step answer is said, as by the lesson route (S11g2: with the spoken
+    start, the beats of step 1 said as they come)."""
     t0 = time.monotonic()
     status, reason, first = "valide", "", 0.0
+    header_s = 0.0
+    ready: asyncio.Task | None = None
+    texts: list[str] = [hello_text(None)]
+    if voice is not None:
+        voice.start(texts[0])
+        generator.on_beat = voice.warm
+
+    async def said_at(step_id: str) -> float:
+        await voice.step_voice(step_id)
+        return time.monotonic() - t0
+
     async for ev in generator.start(session):
+        if ev["type"] == "header":
+            header_s = time.monotonic() - t0
+            head = ev["header"]
+            start = start_texts(head["title"], [p["title"] for p in head["plan"]])
+            texts += start
+            if voice is not None:
+                voice.announce(start)
         if voice is not None and ev["type"] == "step":
             voice.prepare(ev["step"])
+            ready = asyncio.create_task(said_at(ev["step"]["id"]))
         if ev["type"] == "end":
             status = ev["status"]
             reason = ev.get("reason", "")
             first = ev.get("first_step_s", time.monotonic() - t0)
+    step1_s = await ready if ready is not None else first
+    start_said = await spoken_start(voice, texts, pause_s)
+    hello_s = await spoken_start(voice, texts[:1], pause_s)
     await generator.drain()
     delays: list[float] = []
     waits: list[float] = []
@@ -178,7 +210,7 @@ async def play_lesson(
     plan = {p.id: p.dur for p in session.header.plan} if session.header else {}
     header = session.header
     wps = voice.spec.words_per_s if voice else WORDS_PER_S  # S11f: the speed of the voice
-    estimate = lesson_min(header, session.steps, wps) if header else 0.0
+    estimate = lesson_min(header, session.steps, wps, programme=True) if header else 0.0
     warnings = pace_warnings(header, session.steps, wps) if header and status == "valide" else []
     return FilFigures(
         num=0,
@@ -203,8 +235,36 @@ async def play_lesson(
         words_aimed="-".join(str(n) for n in pace_words(header)) if header else "",
         warnings=warnings,
         sans_solution=hidden_solutions(session.steps, events),
+        header_s=round(header_s, 3),
+        step1_s=round(step1_s, 3),
+        start_said_s=round(start_said, 2),
+        silence_s=round(start_silence(header_s, step1_s, hello_s, start_said - hello_s), 2),
         **said,
     )
+
+
+def start_silence(header_s: float, step1_s: float, hello_s: float, plan_s: float) -> float:
+    """S11g2: seconds the student waits in silence before step 1. The player says « Bonjour »
+    at once, the programme once the header came (after the greeting), then step 1 once it is
+    written and said."""
+    plan_start = max(hello_s, header_s)
+    step1_start = max(plan_start + plan_s, step1_s)
+    return max(0.0, step1_start - hello_s - plan_s)
+
+
+async def spoken_start(voice: LessonVoice | None, texts: list[str], pause_s: float) -> float:
+    """S11g2: length of the spoken start (the audio, or the words at the speed without voice),
+    a pause after each text."""
+    if voice is None:
+        return sum(len(t.split()) / WORDS_PER_S + pause_s for t in texts)
+    total = 0.0
+    for part, n in (("_debut", 1), ("_plan", len(texts) - 1)):
+        if n <= 0:
+            continue
+        found = await voice.step_voice(part)
+        beats = (found or {}).get("beats", [])[:n]
+        total += sum((b or {}).get("duration", 0.0) + pause_s for b in beats)
+    return total
 
 
 async def said_figures(
@@ -259,6 +319,14 @@ def render(rows: list[tuple[str, FilFigures]], errors: list[tuple[str, int]] = (
         " | durée voix (min) | visée (min) | mots dits | mots visés | format forcé |",
         "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
+    start = [
+        "",
+        "## Démarrage (S11g2)",
+        "",
+        "| modèle | énoncé | en-tête (s) | étape 1 prête (s) | démarrage parlé (s) | silence (s) |",
+        "|---|---|---|---|---|---|",
+    ]
+    silences = [f.silence_s for _, f in rows if f.status == "valide"]
     for name, f in rows:
         mean = sum(f.delays_s) / len(f.delays_s) if f.delays_s else 0.0
         out.append(
@@ -270,6 +338,14 @@ def render(rows: list[tuple[str, FilFigures]], errors: list[tuple[str, int]] = (
             f" | {f.words_said} | {f.words_aimed or '-'}"
             f" | {'oui' if f.forced else 'non'} |"
         )
+    for name, f in rows:
+        start.append(
+            f"| {name} | {f.num:02d} | {f.header_s:.1f} | {f.step1_s:.1f}"
+            f" | {f.start_said_s:.1f} | {f.silence_s:.1f} |"
+        )
+    if silences:
+        start += ["", f"Silence moyen avant l'étape 1 : {sum(silences) / len(silences):.1f} s."]
+    out += start
     said = [(name, f) for name, f in rows if f.voice]
     if said:
         out += [
