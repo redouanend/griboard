@@ -118,7 +118,7 @@ _Les 4 tuteurs : Léa (`speechify-lea`, voix `lea-agent`), Hugo (`speechify-bapt
 
 ## Après S10 — Word, slides, pages web et YouTube (≈ 0,15 $ au plus)
 
-- [ ] **Clé YouTube Data API** (gratuite dans le quota du jour, recommandée : sans elle, la durée d'une vidéo peut manquer en Europe à cause de la page de consentement) : Google Cloud, projet `griboard` › API et services › activer **YouTube Data API v3** › Identifiants › créer une clé API, **restreinte à cette API** › la mettre dans `.env` (`YOUTUBE_API_KEY=`).
+- [x] ~~Clé YouTube Data API~~ : **abandonnée** (décision du 02/12/2026). Avec le forfait de 5 min par vidéo (S10b), la durée ne sert plus au décompte ; sans clé, elle vient de la page publique et peut manquer (alors la 1re heure est lue).
 
 Les fichiers et les liens sont de ton choix ; mets les fichiers dans `docs/recette/entrees-locales/` (ignoré par git). Les lectures vont dans un dossier ignoré.
 - [ ] Un Word et des diapositives :
@@ -132,7 +132,6 @@ Les fichiers et les liens sont de ton choix ; mets les fichiers dans `docs/recet
   - Attendu : ligne `lecture:video` ≈ 0,02–0,04 $ (estimation : ≈ 36 jetons par seconde à 0,15 image/s en basse résolution) ; « N min comptées » = 1 min par tranche de 5 min ; le résumé (dans le JSON) a les minutes `[MM:SS]`, les formules et l'exercice. Relancer la même commande : « (cache) », coût vidéo 0.
   - Si Gemini refuse le lien (erreur 400) : le noter ; c'est le secours « colle la transcription » qui prend le relais.
 - [ ] Dans le navigateur (`/lecon/nouvelle`) : bouton « Fichier » avec un .docx ; champ « Lien » avec la vidéo : « Cette vidéo comptera environ N min de ton temps » avant de lancer ; pendant la leçon, « 🎬 Ta vidéo » donne le titre et le lien.
-- [ ] Facultatif : une clé `YOUTUBE_API_KEY` (YouTube Data API v3, gratuite dans la limite du quota) pour une durée toujours connue ; sans elle, la durée vient de la page publique de la vidéo et peut manquer (« jusqu'à 12 min »).
 
 ## Avant la mise en ligne — bloc L (S33–S35)
 
