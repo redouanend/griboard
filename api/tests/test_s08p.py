@@ -195,7 +195,7 @@ class StallingLLM:
     name = "stalling"
 
     async def complete(self, request: LLMRequest) -> LLMResponse:
-        raise AssertionError("not called")
+        return LLMResponse("", model="stalling")  # S11c: the new attempt is empty too
 
     async def stream(self, request: LLMRequest) -> AsyncIterator[str | LLMResponse]:
         yield '{"header": {"version": 1,'
@@ -209,14 +209,15 @@ async def test_a_stalled_start_is_logged_with_its_message() -> None:
     g = FilGenerator(HAIKU, llm_for=lambda spec: llm, system="SYSTEM")
     events = [e async for e in g.start(FilSession(REQUEST))]
     assert events[-1]["status"] == "echec"
-    (record,) = g.records
+    record, again = g.records  # S11c: the stalled start, then one new attempt
+    assert again.attempt == "debut:nouvelle_tentative" and again.outcome == "invalide"
     assert record.outcome == "erreur" and record.errors == 1
     (msg,) = record.error_messages
     assert "wait for next chunk exceeded" in msg and "25 characters received" in msg
 
 
 async def test_an_empty_start_is_logged() -> None:
-    llm = limited(ScriptedLLM(replies=[""]))
+    llm = limited(ScriptedLLM(replies=["", ""]))  # S11c: the new attempt is empty too
     g = FilGenerator(HAIKU, llm_for=lambda spec: llm, system="SYSTEM")
     events = [e async for e in g.start(FilSession(REQUEST))]
     assert events[-1]["status"] == "echec"

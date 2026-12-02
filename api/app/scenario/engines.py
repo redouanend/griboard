@@ -1548,7 +1548,7 @@ def expand_engines(raw_steps: Any, known: dict[str, list[str]] | None = None) ->
         for bp, beat in _beats(step, sp):
             if not isinstance(beat, dict) or not isinstance(beat.get("do"), list):
                 continue
-            if len(beat["do"]) > ACTIONS_MAX:
+            if written_actions(beat["do"]) > ACTIONS_MAX:
                 raise SymbolError(f"{bp}.do", f"at most {ACTIONS_MAX} actions per beat")
             beat["do"] = _expand_beat(reg, flatten_figures(beat["do"], f"{bp}.do"), f"{bp}.do", si)
         # texts placed near an engine or one of its parts
@@ -1572,6 +1572,16 @@ def expand_engines(raw_steps: Any, known: dict[str, list[str]] | None = None) ->
                     if b is not None:
                         at["box"] = b.bbox(ids)
                     at["near"] = ids[0]
+
+
+def written_actions(actions: list) -> int:
+    """Actions as written, the items of a figure left out (S11c: a saved lesson holds its
+    figures already flattened, one draw per item with `"in"`, and is validated again)."""
+    return sum(
+        1
+        for a in actions
+        if not (isinstance(a, dict) and isinstance(a.get("el"), dict) and a["el"].get("in"))
+    )
 
 
 def flatten_figures(actions: list, path: str) -> list:

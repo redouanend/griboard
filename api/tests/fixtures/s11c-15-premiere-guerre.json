@@ -1,0 +1,2608 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "Les causes de la Première Guerre mondiale",
+  "mode": "notion",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Un coup de feu, et toute l'Europe",
+    "kind": "explain",
+    "dur": 35.0
+   },
+   {
+    "id": "s2",
+    "title": "Les rivalités impérialistes",
+    "kind": "explain",
+    "dur": 40.0
+   },
+   {
+    "id": "s3",
+    "title": "La course aux armements",
+    "kind": "explain",
+    "dur": 35.0
+   },
+   {
+    "id": "q1",
+    "title": "Ta question",
+    "kind": "explain",
+    "dur": 20.0
+   },
+   {
+    "id": "s4",
+    "title": "Le système des alliances",
+    "kind": "question",
+    "dur": 40.0
+   },
+   {
+    "id": "s5",
+    "title": "Le nationalisme",
+    "kind": "explain",
+    "dur": 35.0
+   },
+   {
+    "id": "s6",
+    "title": "À retenir",
+    "kind": "explain",
+    "dur": 25.0
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Le 28 juin 1914, à Sarajevo, un nationaliste serbe tue l'archiduc François-Ferdinand. Un mois plus tard, l'Europe est en guerre.",
+     "do": [
+      {
+       "do": "section",
+       "title": "1. Un coup de feu, et toute l'Europe"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_intro",
+        "text": "**28 juin 1914** : l'assassinat de l'archiduc François-Ferdinand à Sarajevo."
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "f_europe",
+        "w": 560.0,
+        "h": 300.0,
+        "with": "t_intro"
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "foule_p0",
+        "items": [
+         {
+          "fill": "#FAFAF7",
+          "type": "circle",
+          "id": "foule_p0__1",
+          "cx": 0.0,
+          "cy": -75.4,
+          "r": 11.0
+         },
+         {
+          "type": "point",
+          "id": "foule_p0__2",
+          "x": 4.0,
+          "y": -77.4,
+          "r": 1.6
+         },
+         {
+          "type": "point",
+          "id": "foule_p0__3",
+          "x": -4.0,
+          "y": -77.4,
+          "r": 1.6
+         },
+         {
+          "x1": 0.0,
+          "y1": -64.4,
+          "x2": 0.0,
+          "y2": -36.8,
+          "type": "line",
+          "id": "foule_p0__4"
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p0__5",
+          "points": [
+           [
+            9.0,
+            0.0
+           ],
+           [
+            0.0,
+            -36.8
+           ],
+           [
+            -9.0,
+            0.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p0__6",
+          "points": [
+           [
+            14.0,
+            -33.12
+           ],
+           [
+            0.0,
+            -57.04
+           ],
+           [
+            -14.0,
+            -33.12
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "width": 2.0,
+          "x1": 1.0,
+          "y1": -70.4,
+          "x2": -5.0,
+          "y2": -71.4,
+          "type": "line",
+          "id": "foule_p0__7"
+         },
+         {
+          "width": 2.0,
+          "x1": 7.0,
+          "y1": -82.4,
+          "x2": 2.0,
+          "y2": -83.4,
+          "type": "line",
+          "id": "foule_p0__8"
+         }
+        ],
+        "dx": 58.4,
+        "dy": 129.6,
+        "rotate": 0.0,
+        "scale": 0.8,
+        "anchors": {
+         "feet": [
+          58.4,
+          129.6
+         ],
+         "head_top": [
+          58.4,
+          60.48
+         ],
+         "head": [
+          58.4,
+          69.28
+         ],
+         "hand": [
+          47.2,
+          103.1
+         ],
+         "hand_up": [
+          36.0,
+          70.72
+         ],
+         "waist": [
+          58.4,
+          100.16
+         ],
+         "sign": [
+          45.6,
+          48.54
+         ]
+        },
+        "in": "f_europe"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "foule_p1",
+        "items": [
+         {
+          "fill": "#FAFAF7",
+          "type": "circle",
+          "id": "foule_p1__1",
+          "cx": 0.0,
+          "cy": -68.4,
+          "r": 11.0
+         },
+         {
+          "type": "point",
+          "id": "foule_p1__2",
+          "x": -4.0,
+          "y": -70.4,
+          "r": 1.6
+         },
+         {
+          "type": "point",
+          "id": "foule_p1__3",
+          "x": 4.0,
+          "y": -70.4,
+          "r": 1.6
+         },
+         {
+          "width": 2.0,
+          "type": "circle",
+          "id": "foule_p1__4",
+          "cx": 0.0,
+          "cy": -63.4,
+          "r": 2.5
+         },
+         {
+          "x1": 0.0,
+          "y1": -57.4,
+          "x2": 0.0,
+          "y2": -32.8,
+          "type": "line",
+          "id": "foule_p1__5"
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p1__6",
+          "points": [
+           [
+            -9.0,
+            0.0
+           ],
+           [
+            0.0,
+            -32.8
+           ],
+           [
+            9.0,
+            0.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p1__7",
+          "points": [
+           [
+            -14.0,
+            -29.52
+           ],
+           [
+            0.0,
+            -50.84
+           ],
+           [
+            14.0,
+            -29.52
+           ]
+          ],
+          "closed": false
+         }
+        ],
+        "dx": 95.2,
+        "dy": 129.6,
+        "rotate": 0.0,
+        "scale": 0.8,
+        "anchors": {
+         "feet": [
+          95.2,
+          129.6
+         ],
+         "head_top": [
+          95.2,
+          66.08
+         ],
+         "head": [
+          95.2,
+          74.88
+         ],
+         "hand": [
+          106.4,
+          105.98
+         ],
+         "hand_up": [
+          117.6,
+          77.12
+         ],
+         "waist": [
+          95.2,
+          103.36
+         ],
+         "sign": [
+          108.0,
+          56.22
+         ]
+        },
+        "in": "f_europe"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "foule_p2",
+        "items": [
+         {
+          "fill": "#FAFAF7",
+          "type": "circle",
+          "id": "foule_p2__1",
+          "cx": 0.0,
+          "cy": -77.5,
+          "r": 11.0
+         },
+         {
+          "type": "point",
+          "id": "foule_p2__2",
+          "x": 4.0,
+          "y": -79.5,
+          "r": 1.6
+         },
+         {
+          "type": "point",
+          "id": "foule_p2__3",
+          "x": -4.0,
+          "y": -79.5,
+          "r": 1.6
+         },
+         {
+          "width": 2.0,
+          "type": "arc",
+          "id": "foule_p2__4",
+          "cx": 0.0,
+          "cy": -76.5,
+          "r": 5.0,
+          "start": 30.0,
+          "end": 150.0,
+          "head": "none"
+         },
+         {
+          "color": "#8A8F95",
+          "width": 3.0,
+          "type": "arc",
+          "id": "foule_p2__5",
+          "cx": 0.0,
+          "cy": -77.5,
+          "r": 13.0,
+          "start": -160.0,
+          "end": -20.0,
+          "head": "none"
+         },
+         {
+          "x1": 0.0,
+          "y1": -66.5,
+          "x2": 0.0,
+          "y2": -38.0,
+          "type": "line",
+          "id": "foule_p2__6"
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p2__7",
+          "points": [
+           [
+            9.0,
+            0.0
+           ],
+           [
+            0.0,
+            -38.0
+           ],
+           [
+            -9.0,
+            0.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p2__8",
+          "points": [
+           [
+            14.0,
+            -34.2
+           ],
+           [
+            0.0,
+            -58.9
+           ],
+           [
+            -14.0,
+            -34.2
+           ]
+          ],
+          "closed": false
+         }
+        ],
+        "dx": 132.0,
+        "dy": 129.6,
+        "rotate": 0.0,
+        "scale": 0.8,
+        "anchors": {
+         "feet": [
+          132.0,
+          129.6
+         ],
+         "head_top": [
+          132.0,
+          58.8
+         ],
+         "head": [
+          132.0,
+          67.6
+         ],
+         "hand": [
+          120.8,
+          102.24
+         ],
+         "hand_up": [
+          109.6,
+          68.8
+         ],
+         "waist": [
+          132.0,
+          99.2
+         ],
+         "sign": [
+          119.2,
+          46.24
+         ]
+        },
+        "in": "f_europe"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "foule_p3",
+        "items": [
+         {
+          "fill": "#FAFAF7",
+          "type": "circle",
+          "id": "foule_p3__1",
+          "cx": 0.0,
+          "cy": -77.5,
+          "r": 11.0
+         },
+         {
+          "type": "point",
+          "id": "foule_p3__2",
+          "x": 4.0,
+          "y": -79.5,
+          "r": 1.6
+         },
+         {
+          "type": "point",
+          "id": "foule_p3__3",
+          "x": -4.0,
+          "y": -79.5,
+          "r": 1.6
+         },
+         {
+          "color": "#8A8F95",
+          "width": 3.0,
+          "type": "arc",
+          "id": "foule_p3__4",
+          "cx": 0.0,
+          "cy": -77.5,
+          "r": 13.0,
+          "start": -160.0,
+          "end": -20.0,
+          "head": "none"
+         },
+         {
+          "x1": 0.0,
+          "y1": -66.5,
+          "x2": 0.0,
+          "y2": -38.0,
+          "type": "line",
+          "id": "foule_p3__5"
+         },
+         {
+          "width": 2.0,
+          "fill": "#E7A1B0",
+          "type": "polygon",
+          "id": "foule_p3__6",
+          "points": [
+           [
+            0.0,
+            -58.9
+           ],
+           [
+            -10.0,
+            -28.5
+           ],
+           [
+            10.0,
+            -28.5
+           ]
+          ]
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p3__7",
+          "points": [
+           [
+            9.0,
+            0.0
+           ],
+           [
+            0.0,
+            -38.0
+           ],
+           [
+            -9.0,
+            0.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p3__8",
+          "points": [
+           [
+            14.0,
+            -34.2
+           ],
+           [
+            0.0,
+            -58.9
+           ],
+           [
+            -14.0,
+            -34.2
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "color": "#6B4A2E",
+          "width": 4.0,
+          "type": "arc",
+          "id": "foule_p3__9",
+          "cx": 0.0,
+          "cy": -77.5,
+          "r": 13.0,
+          "start": -200.0,
+          "end": 20.0,
+          "head": "none"
+         },
+         {
+          "width": 2.0,
+          "x1": 1.0,
+          "y1": -72.5,
+          "x2": -5.0,
+          "y2": -73.5,
+          "type": "line",
+          "id": "foule_p3__10"
+         },
+         {
+          "width": 2.0,
+          "x1": 7.0,
+          "y1": -84.5,
+          "x2": 2.0,
+          "y2": -85.5,
+          "type": "line",
+          "id": "foule_p3__11"
+         }
+        ],
+        "dx": 168.8,
+        "dy": 129.6,
+        "rotate": 0.0,
+        "scale": 0.8,
+        "anchors": {
+         "feet": [
+          168.8,
+          129.6
+         ],
+         "head_top": [
+          168.8,
+          58.8
+         ],
+         "head": [
+          168.8,
+          67.6
+         ],
+         "hand": [
+          157.6,
+          102.24
+         ],
+         "hand_up": [
+          146.4,
+          68.8
+         ],
+         "waist": [
+          168.8,
+          99.2
+         ],
+         "sign": [
+          156.0,
+          46.24
+         ]
+        },
+        "in": "f_europe"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "foule_p4",
+        "items": [
+         {
+          "fill": "#FAFAF7",
+          "type": "circle",
+          "id": "foule_p4__1",
+          "cx": 0.0,
+          "cy": -75.4,
+          "r": 11.0
+         },
+         {
+          "type": "point",
+          "id": "foule_p4__2",
+          "x": -4.0,
+          "y": -77.4,
+          "r": 1.6
+         },
+         {
+          "type": "point",
+          "id": "foule_p4__3",
+          "x": 4.0,
+          "y": -77.4,
+          "r": 1.6
+         },
+         {
+          "width": 2.0,
+          "x1": -4.0,
+          "y1": -70.4,
+          "x2": 4.0,
+          "y2": -70.4,
+          "type": "line",
+          "id": "foule_p4__4"
+         },
+         {
+          "x1": 0.0,
+          "y1": -64.4,
+          "x2": 0.0,
+          "y2": -36.8,
+          "type": "line",
+          "id": "foule_p4__5"
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p4__6",
+          "points": [
+           [
+            -9.0,
+            0.0
+           ],
+           [
+            0.0,
+            -36.8
+           ],
+           [
+            9.0,
+            0.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p4__7",
+          "points": [
+           [
+            -14.0,
+            -33.12
+           ],
+           [
+            0.0,
+            -57.04
+           ],
+           [
+            14.0,
+            -33.12
+           ]
+          ],
+          "closed": false
+         }
+        ],
+        "dx": 205.6,
+        "dy": 129.6,
+        "rotate": 0.0,
+        "scale": 0.8,
+        "anchors": {
+         "feet": [
+          205.6,
+          129.6
+         ],
+         "head_top": [
+          205.6,
+          60.48
+         ],
+         "head": [
+          205.6,
+          69.28
+         ],
+         "hand": [
+          216.8,
+          103.1
+         ],
+         "hand_up": [
+          228.0,
+          70.72
+         ],
+         "waist": [
+          205.6,
+          100.16
+         ],
+         "sign": [
+          218.4,
+          48.54
+         ]
+        },
+        "in": "f_europe"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "foule_p5",
+        "items": [
+         {
+          "fill": "#FAFAF7",
+          "type": "circle",
+          "id": "foule_p5__1",
+          "cx": 0.0,
+          "cy": -68.4,
+          "r": 11.0
+         },
+         {
+          "type": "point",
+          "id": "foule_p5__2",
+          "x": -4.0,
+          "y": -70.4,
+          "r": 1.6
+         },
+         {
+          "type": "point",
+          "id": "foule_p5__3",
+          "x": 4.0,
+          "y": -70.4,
+          "r": 1.6
+         },
+         {
+          "width": 2.0,
+          "type": "circle",
+          "id": "foule_p5__4",
+          "cx": 0.0,
+          "cy": -63.4,
+          "r": 2.5
+         },
+         {
+          "x1": 0.0,
+          "y1": -57.4,
+          "x2": 0.0,
+          "y2": -32.8,
+          "type": "line",
+          "id": "foule_p5__5"
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p5__6",
+          "points": [
+           [
+            -9.0,
+            0.0
+           ],
+           [
+            0.0,
+            -32.8
+           ],
+           [
+            9.0,
+            0.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p5__7",
+          "points": [
+           [
+            -14.0,
+            -29.52
+           ],
+           [
+            0.0,
+            -50.84
+           ],
+           [
+            14.0,
+            -29.52
+           ]
+          ],
+          "closed": false
+         }
+        ],
+        "dx": 242.4,
+        "dy": 129.6,
+        "rotate": 0.0,
+        "scale": 0.8,
+        "anchors": {
+         "feet": [
+          242.4,
+          129.6
+         ],
+         "head_top": [
+          242.4,
+          66.08
+         ],
+         "head": [
+          242.4,
+          74.88
+         ],
+         "hand": [
+          253.6,
+          105.98
+         ],
+         "hand_up": [
+          264.8,
+          77.12
+         ],
+         "waist": [
+          242.4,
+          103.36
+         ],
+         "sign": [
+          255.2,
+          56.22
+         ]
+        },
+        "in": "f_europe"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "foule_p6",
+        "items": [
+         {
+          "fill": "#FAFAF7",
+          "type": "circle",
+          "id": "foule_p6__1",
+          "cx": 0.0,
+          "cy": -54.4,
+          "r": 11.0
+         },
+         {
+          "type": "point",
+          "id": "foule_p6__2",
+          "x": 4.0,
+          "y": -56.4,
+          "r": 1.6
+         },
+         {
+          "type": "point",
+          "id": "foule_p6__3",
+          "x": -4.0,
+          "y": -56.4,
+          "r": 1.6
+         },
+         {
+          "width": 2.0,
+          "x1": 4.0,
+          "y1": -49.4,
+          "x2": -4.0,
+          "y2": -49.4,
+          "type": "line",
+          "id": "foule_p6__4"
+         },
+         {
+          "x1": 0.0,
+          "y1": -43.4,
+          "x2": 0.0,
+          "y2": -24.8,
+          "type": "line",
+          "id": "foule_p6__5"
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p6__6",
+          "points": [
+           [
+            9.0,
+            0.0
+           ],
+           [
+            0.0,
+            -24.8
+           ],
+           [
+            -9.0,
+            0.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p6__7",
+          "points": [
+           [
+            14.0,
+            -22.32
+           ],
+           [
+            0.0,
+            -38.44
+           ],
+           [
+            -14.0,
+            -22.32
+           ]
+          ],
+          "closed": false
+         }
+        ],
+        "dx": 76.8,
+        "dy": 219.2,
+        "rotate": 0.0,
+        "scale": 0.8,
+        "anchors": {
+         "feet": [
+          76.8,
+          219.2
+         ],
+         "head_top": [
+          76.8,
+          166.88
+         ],
+         "head": [
+          76.8,
+          175.68
+         ],
+         "hand": [
+          65.6,
+          201.34
+         ],
+         "hand_up": [
+          54.4,
+          179.52
+         ],
+         "waist": [
+          76.8,
+          199.36
+         ],
+         "sign": [
+          64.0,
+          161.18
+         ]
+        },
+        "in": "f_europe"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "foule_p7",
+        "items": [
+         {
+          "fill": "#FAFAF7",
+          "type": "circle",
+          "id": "foule_p7__1",
+          "cx": 0.0,
+          "cy": -54.4,
+          "r": 11.0
+         },
+         {
+          "type": "point",
+          "id": "foule_p7__2",
+          "x": -4.0,
+          "y": -56.4,
+          "r": 1.6
+         },
+         {
+          "type": "point",
+          "id": "foule_p7__3",
+          "x": 4.0,
+          "y": -56.4,
+          "r": 1.6
+         },
+         {
+          "width": 2.0,
+          "type": "arc",
+          "id": "foule_p7__4",
+          "cx": 0.0,
+          "cy": -53.4,
+          "r": 5.0,
+          "start": 30.0,
+          "end": 150.0,
+          "head": "none"
+         },
+         {
+          "x1": 0.0,
+          "y1": -43.4,
+          "x2": 0.0,
+          "y2": -24.8,
+          "type": "line",
+          "id": "foule_p7__5"
+         },
+         {
+          "width": 2.0,
+          "fill": "#E7A1B0",
+          "type": "polygon",
+          "id": "foule_p7__6",
+          "points": [
+           [
+            0.0,
+            -38.44
+           ],
+           [
+            10.0,
+            -18.6
+           ],
+           [
+            -10.0,
+            -18.6
+           ]
+          ]
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p7__7",
+          "points": [
+           [
+            -9.0,
+            0.0
+           ],
+           [
+            0.0,
+            -24.8
+           ],
+           [
+            9.0,
+            0.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p7__8",
+          "points": [
+           [
+            -14.0,
+            -22.32
+           ],
+           [
+            0.0,
+            -38.44
+           ],
+           [
+            14.0,
+            -22.32
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "color": "#6B4A2E",
+          "width": 4.0,
+          "type": "arc",
+          "id": "foule_p7__9",
+          "cx": 0.0,
+          "cy": -54.4,
+          "r": 13.0,
+          "start": 160.0,
+          "end": 380.0,
+          "head": "none"
+         }
+        ],
+        "dx": 113.6,
+        "dy": 219.2,
+        "rotate": 0.0,
+        "scale": 0.8,
+        "anchors": {
+         "feet": [
+          113.6,
+          219.2
+         ],
+         "head_top": [
+          113.6,
+          166.88
+         ],
+         "head": [
+          113.6,
+          175.68
+         ],
+         "hand": [
+          124.8,
+          201.34
+         ],
+         "hand_up": [
+          136.0,
+          179.52
+         ],
+         "waist": [
+          113.6,
+          199.36
+         ],
+         "sign": [
+          126.4,
+          161.18
+         ]
+        },
+        "in": "f_europe"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "foule_p8",
+        "items": [
+         {
+          "fill": "#FAFAF7",
+          "type": "circle",
+          "id": "foule_p8__1",
+          "cx": 0.0,
+          "cy": -77.5,
+          "r": 11.0
+         },
+         {
+          "type": "point",
+          "id": "foule_p8__2",
+          "x": 4.0,
+          "y": -79.5,
+          "r": 1.6
+         },
+         {
+          "type": "point",
+          "id": "foule_p8__3",
+          "x": -4.0,
+          "y": -79.5,
+          "r": 1.6
+         },
+         {
+          "width": 2.0,
+          "type": "arc",
+          "id": "foule_p8__4",
+          "cx": 0.0,
+          "cy": -76.5,
+          "r": 5.0,
+          "start": 30.0,
+          "end": 150.0,
+          "head": "none"
+         },
+         {
+          "color": "#8A8F95",
+          "width": 3.0,
+          "type": "arc",
+          "id": "foule_p8__5",
+          "cx": 0.0,
+          "cy": -77.5,
+          "r": 13.0,
+          "start": -160.0,
+          "end": -20.0,
+          "head": "none"
+         },
+         {
+          "x1": 0.0,
+          "y1": -66.5,
+          "x2": 0.0,
+          "y2": -38.0,
+          "type": "line",
+          "id": "foule_p8__6"
+         },
+         {
+          "width": 2.0,
+          "fill": "#E7A1B0",
+          "type": "polygon",
+          "id": "foule_p8__7",
+          "points": [
+           [
+            0.0,
+            -58.9
+           ],
+           [
+            -10.0,
+            -28.5
+           ],
+           [
+            10.0,
+            -28.5
+           ]
+          ]
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p8__8",
+          "points": [
+           [
+            9.0,
+            0.0
+           ],
+           [
+            0.0,
+            -38.0
+           ],
+           [
+            -9.0,
+            0.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p8__9",
+          "points": [
+           [
+            14.0,
+            -34.2
+           ],
+           [
+            0.0,
+            -58.9
+           ],
+           [
+            -14.0,
+            -34.2
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "color": "#6B4A2E",
+          "width": 4.0,
+          "type": "arc",
+          "id": "foule_p8__10",
+          "cx": 0.0,
+          "cy": -77.5,
+          "r": 13.0,
+          "start": -200.0,
+          "end": 20.0,
+          "head": "none"
+         }
+        ],
+        "dx": 150.4,
+        "dy": 219.2,
+        "rotate": 0.0,
+        "scale": 0.8,
+        "anchors": {
+         "feet": [
+          150.4,
+          219.2
+         ],
+         "head_top": [
+          150.4,
+          148.4
+         ],
+         "head": [
+          150.4,
+          157.2
+         ],
+         "hand": [
+          139.2,
+          191.84
+         ],
+         "hand_up": [
+          128.0,
+          158.4
+         ],
+         "waist": [
+          150.4,
+          188.8
+         ],
+         "sign": [
+          137.6,
+          135.84
+         ]
+        },
+        "in": "f_europe"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "foule_p9",
+        "items": [
+         {
+          "fill": "#FAFAF7",
+          "type": "circle",
+          "id": "foule_p9__1",
+          "cx": 0.0,
+          "cy": -68.4,
+          "r": 11.0
+         },
+         {
+          "type": "point",
+          "id": "foule_p9__2",
+          "x": -4.0,
+          "y": -70.4,
+          "r": 1.6
+         },
+         {
+          "type": "point",
+          "id": "foule_p9__3",
+          "x": 4.0,
+          "y": -70.4,
+          "r": 1.6
+         },
+         {
+          "width": 2.0,
+          "type": "circle",
+          "id": "foule_p9__4",
+          "cx": 0.0,
+          "cy": -63.4,
+          "r": 2.5
+         },
+         {
+          "x1": 0.0,
+          "y1": -57.4,
+          "x2": 0.0,
+          "y2": -32.8,
+          "type": "line",
+          "id": "foule_p9__5"
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p9__6",
+          "points": [
+           [
+            -9.0,
+            0.0
+           ],
+           [
+            0.0,
+            -32.8
+           ],
+           [
+            9.0,
+            0.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p9__7",
+          "points": [
+           [
+            -14.0,
+            -29.52
+           ],
+           [
+            0.0,
+            -50.84
+           ],
+           [
+            14.0,
+            -29.52
+           ]
+          ],
+          "closed": false
+         }
+        ],
+        "dx": 187.2,
+        "dy": 219.2,
+        "rotate": 0.0,
+        "scale": 0.8,
+        "anchors": {
+         "feet": [
+          187.2,
+          219.2
+         ],
+         "head_top": [
+          187.2,
+          155.68
+         ],
+         "head": [
+          187.2,
+          164.48
+         ],
+         "hand": [
+          198.4,
+          195.58
+         ],
+         "hand_up": [
+          209.6,
+          166.72
+         ],
+         "waist": [
+          187.2,
+          192.96
+         ],
+         "sign": [
+          200.0,
+          145.82
+         ]
+        },
+        "in": "f_europe"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "foule_p10",
+        "items": [
+         {
+          "fill": "#FAFAF7",
+          "type": "circle",
+          "id": "foule_p10__1",
+          "cx": 0.0,
+          "cy": -54.4,
+          "r": 11.0
+         },
+         {
+          "type": "point",
+          "id": "foule_p10__2",
+          "x": 4.0,
+          "y": -56.4,
+          "r": 1.6
+         },
+         {
+          "type": "point",
+          "id": "foule_p10__3",
+          "x": -4.0,
+          "y": -56.4,
+          "r": 1.6
+         },
+         {
+          "width": 2.0,
+          "type": "arc",
+          "id": "foule_p10__4",
+          "cx": 0.0,
+          "cy": -53.4,
+          "r": 5.0,
+          "start": 30.0,
+          "end": 150.0,
+          "head": "none"
+         },
+         {
+          "x1": 0.0,
+          "y1": -43.4,
+          "x2": 0.0,
+          "y2": -24.8,
+          "type": "line",
+          "id": "foule_p10__5"
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p10__6",
+          "points": [
+           [
+            9.0,
+            0.0
+           ],
+           [
+            0.0,
+            -24.8
+           ],
+           [
+            -9.0,
+            0.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p10__7",
+          "points": [
+           [
+            14.0,
+            -22.32
+           ],
+           [
+            0.0,
+            -38.44
+           ],
+           [
+            -14.0,
+            -22.32
+           ]
+          ],
+          "closed": false
+         }
+        ],
+        "dx": 224.0,
+        "dy": 219.2,
+        "rotate": 0.0,
+        "scale": 0.8,
+        "anchors": {
+         "feet": [
+          224.0,
+          219.2
+         ],
+         "head_top": [
+          224.0,
+          166.88
+         ],
+         "head": [
+          224.0,
+          175.68
+         ],
+         "hand": [
+          212.8,
+          201.34
+         ],
+         "hand_up": [
+          201.6,
+          179.52
+         ],
+         "waist": [
+          224.0,
+          199.36
+         ],
+         "sign": [
+          211.2,
+          161.18
+         ]
+        },
+        "in": "f_europe"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "foule_p11",
+        "items": [
+         {
+          "fill": "#FAFAF7",
+          "type": "circle",
+          "id": "foule_p11__1",
+          "cx": 0.0,
+          "cy": -81.0,
+          "r": 11.0
+         },
+         {
+          "type": "point",
+          "id": "foule_p11__2",
+          "x": -4.0,
+          "y": -83.0,
+          "r": 1.6
+         },
+         {
+          "type": "point",
+          "id": "foule_p11__3",
+          "x": 4.0,
+          "y": -83.0,
+          "r": 1.6
+         },
+         {
+          "width": 2.0,
+          "type": "arc",
+          "id": "foule_p11__4",
+          "cx": 0.0,
+          "cy": -80.0,
+          "r": 5.0,
+          "start": 30.0,
+          "end": 150.0,
+          "head": "none"
+         },
+         {
+          "x1": 0.0,
+          "y1": -70.0,
+          "x2": 0.0,
+          "y2": -40.0,
+          "type": "line",
+          "id": "foule_p11__5"
+         },
+         {
+          "width": 2.0,
+          "fill": "#E7A1B0",
+          "type": "polygon",
+          "id": "foule_p11__6",
+          "points": [
+           [
+            0.0,
+            -62.0
+           ],
+           [
+            10.0,
+            -30.0
+           ],
+           [
+            -10.0,
+            -30.0
+           ]
+          ]
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p11__7",
+          "points": [
+           [
+            -9.0,
+            0.0
+           ],
+           [
+            0.0,
+            -40.0
+           ],
+           [
+            9.0,
+            0.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "type": "polygon",
+          "id": "foule_p11__8",
+          "points": [
+           [
+            -14.0,
+            -36.0
+           ],
+           [
+            0.0,
+            -62.0
+           ],
+           [
+            14.0,
+            -36.0
+           ]
+          ],
+          "closed": false
+         },
+         {
+          "color": "#6B4A2E",
+          "width": 4.0,
+          "type": "arc",
+          "id": "foule_p11__9",
+          "cx": 0.0,
+          "cy": -81.0,
+          "r": 13.0,
+          "start": 160.0,
+          "end": 380.0,
+          "head": "none"
+         }
+        ],
+        "dx": 260.8,
+        "dy": 219.2,
+        "rotate": 0.0,
+        "scale": 0.8,
+        "anchors": {
+         "feet": [
+          260.8,
+          219.2
+         ],
+         "head_top": [
+          260.8,
+          145.6
+         ],
+         "head": [
+          260.8,
+          154.4
+         ],
+         "hand": [
+          272.0,
+          190.4
+         ],
+         "hand_up": [
+          283.2,
+          155.2
+         ],
+         "waist": [
+          260.8,
+          187.2
+         ],
+         "sign": [
+          273.6,
+          132.0
+         ]
+        },
+        "in": "f_europe"
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Mais un attentat ne suffit pas à expliquer une guerre mondiale : il faut des tensions accumulées depuis longtemps.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_cle",
+        "text": "**Idée clé :** l'attentat est le déclencheur, pas la cause profonde. Les causes s'accumulent depuis des années."
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_cle",
+       "text": "le déclencheur, pas la cause profonde"
+      }
+     ]
+    },
+    {
+     "say": "Au programme : les rivalités, les armements, les alliances, le nationalisme.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_prog",
+        "text": "**Au programme**",
+        "aside": true
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "plan_c",
+        "items": [
+         "Les rivalités impérialistes",
+         "La course aux armements",
+         "Le système des alliances",
+         "Le nationalisme"
+        ],
+        "ordered": true,
+        "aside": true
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Deuxième idée : les grandes puissances se disputent le monde, c'est l'impérialisme.",
+     "do": [
+      {
+       "do": "section",
+       "title": "2. Les rivalités impérialistes"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_imp1",
+        "text": "**Définition :** l'impérialisme, c'est conquérir des colonies pour trouver **matières premières** et **marchés**."
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_imp1",
+       "text": "matières premières et marchés"
+      }
+     ]
+    },
+    {
+     "say": "Chaque puissance veut ses colonies, pour le profit et pour le prestige. Ces ambitions se heurtent.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "f_imp",
+        "w": 608.0,
+        "h": 456.0,
+        "with": "t_imp1",
+        "fit": 0.921,
+        "shift": [
+         0.0,
+         0.0
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "flimp_b1_b",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "rect",
+          "id": "flimp_b1_b__0",
+          "x": 48.0,
+          "y": 51.13,
+          "w": 192.37,
+          "h": 142.77,
+          "rx": 0.0
+         }
+        ],
+        "of": "flimp",
+        "in": "f_imp"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "flimp",
+        "in": "f_imp",
+        "type": "text",
+        "id": "flimp_b1",
+        "text": "Matières premières et marchés",
+        "at": {
+         "center": [
+          144.18,
+          122.51
+         ],
+         "w": 220.0
+        },
+        "size": "s"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "flimp_b2_b",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "rect",
+          "id": "flimp_b2_b__0",
+          "x": 348.36,
+          "y": 70.26,
+          "w": 248.36,
+          "h": 104.51,
+          "rx": 0.0
+         }
+        ],
+        "of": "flimp",
+        "in": "f_imp"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "flimp",
+        "in": "f_imp",
+        "type": "text",
+        "id": "flimp_b2",
+        "text": "Colonies : prestige et profit",
+        "at": {
+         "center": [
+          472.54,
+          122.51
+         ],
+         "w": 220.0
+        },
+        "size": "s"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "flimp_b3_b",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "rect",
+          "id": "flimp_b3_b__0",
+          "x": 188.06,
+          "y": 339.28,
+          "w": 240.6,
+          "h": 104.51,
+          "rx": 12.0
+         }
+        ],
+        "of": "flimp",
+        "in": "f_imp"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "flimp",
+        "in": "f_imp",
+        "type": "text",
+        "id": "flimp_b3",
+        "text": "Concurrence entre puissances",
+        "at": {
+         "center": [
+          308.36,
+          391.54
+         ],
+         "w": 220.0
+        },
+        "size": "s"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "flimp",
+        "in": "f_imp",
+        "width": 2.5,
+        "x1": 192.95,
+        "y1": 202.43,
+        "x2": 271.26,
+        "y2": 330.74,
+        "type": "arrow",
+        "id": "flimp_a0"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "flimp",
+        "in": "f_imp",
+        "type": "text",
+        "id": "flimp_a0_t",
+        "text": "alimente",
+        "at": {
+         "center": [
+          294.3,
+          228.63
+         ],
+         "w": 480.0
+        },
+        "size": "s"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "flimp",
+        "in": "f_imp",
+        "width": 2.5,
+        "x1": 435.44,
+        "y1": 183.3,
+        "x2": 345.46,
+        "y2": 330.74,
+        "type": "arrow",
+        "id": "flimp_a1"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "flimp",
+        "in": "f_imp",
+        "type": "text",
+        "id": "flimp_a1_t",
+        "text": "renforce",
+        "at": {
+         "center": [
+          451.61,
+          294.35
+         ],
+         "w": 480.0
+        },
+        "size": "s"
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Au Maroc, la France et l'Allemagne s'affrontent deux fois, en 1905 puis en 1911.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "l_maroc",
+        "items": [
+         "1905 : l'Allemagne défie la France au Maroc",
+         "1911 : un navire allemand arrive à Agadir"
+        ]
+       }
+      },
+      {
+       "do": "underline",
+       "id": "l_maroc",
+       "text": "Agadir"
+      }
+     ]
+    },
+    {
+     "say": "Ces crises creusent le fossé : chaque humiliation d'une puissance nourrit sa rancune envers l'autre.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_imp2",
+        "text": "**Idée clé :** une crise coloniale ne reste pas coloniale, elle nourrit la méfiance entre États."
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_imp2",
+       "text": "la méfiance entre États"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Troisième idée : depuis 1898, les grandes puissances construisent des armées et des flottes toujours plus puissantes.",
+     "do": [
+      {
+       "do": "section",
+       "title": "3. La course aux armements"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_arm1",
+        "text": "**Définition :** la course aux armements, c'est chaque État qui augmente ses forces parce que son voisin le fait."
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_arm1",
+       "text": "parce que son voisin le fait"
+      }
+     ]
+    },
+    {
+     "say": "Ce cercle se nourrit lui-même : une puissance réarme, sa rivale réarme à son tour, et la peur grandit.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "figure",
+        "id": "f_arm",
+        "w": 560.0,
+        "h": 629.0,
+        "with": "t_arm1",
+        "fit": 0.89,
+        "shift": [
+         0.0,
+         0.0
+        ]
+       }
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "flarm_b1_b",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "rect",
+          "id": "flarm_b1_b__0",
+          "x": 45.5,
+          "y": 51.13,
+          "w": 182.03,
+          "h": 104.51,
+          "rx": 0.0
+         }
+        ],
+        "of": "flarm",
+        "in": "f_arm"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "flarm",
+        "in": "f_arm",
+        "type": "text",
+        "id": "flarm_b1",
+        "text": "Allemagne : flotte",
+        "at": {
+         "center": [
+          136.51,
+          103.38
+         ],
+         "w": 220.0
+        },
+        "size": "s"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "flarm_b2_b",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "rect",
+          "id": "flarm_b2_b__0",
+          "x": 27.06,
+          "y": 281.9,
+          "w": 218.9,
+          "h": 104.51,
+          "rx": 0.0
+         }
+        ],
+        "of": "flarm",
+        "in": "f_arm"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "flarm",
+        "in": "f_arm",
+        "type": "text",
+        "id": "flarm_b2",
+        "text": "Royaume-Uni : cuirassés",
+        "at": {
+         "center": [
+          136.51,
+          334.15
+         ],
+         "w": 220.0
+        },
+        "size": "s"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "group",
+        "id": "flarm_b3_b",
+        "items": [
+         {
+          "width": 2.5,
+          "type": "rect",
+          "id": "flarm_b3_b__0",
+          "x": 20.0,
+          "y": 512.66,
+          "w": 233.02,
+          "h": 104.51,
+          "rx": 0.0
+         }
+        ],
+        "of": "flarm",
+        "in": "f_arm"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "flarm",
+        "in": "f_arm",
+        "type": "text",
+        "id": "flarm_b3",
+        "text": "France : service de 3 ans",
+        "at": {
+         "center": [
+          136.51,
+          564.92
+         ],
+         "w": 220.0
+        },
+        "size": "s"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "flarm",
+        "in": "f_arm",
+        "width": 2.5,
+        "x1": 136.51,
+        "y1": 165.64,
+        "x2": 136.51,
+        "y2": 271.9,
+        "type": "arrow",
+        "id": "flarm_a0"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "flarm",
+        "in": "f_arm",
+        "type": "text",
+        "id": "flarm_a0_t",
+        "text": "répond",
+        "at": {
+         "center": [
+          196.09,
+          218.77
+         ],
+         "w": 480.0
+        },
+        "size": "s"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "flarm",
+        "in": "f_arm",
+        "width": 2.5,
+        "x1": 136.51,
+        "y1": 396.41,
+        "x2": 136.51,
+        "y2": 502.66,
+        "type": "arrow",
+        "id": "flarm_a1"
+       },
+       "fade": true
+      },
+      {
+       "do": "draw",
+       "el": {
+        "of": "flarm",
+        "in": "f_arm",
+        "type": "text",
+        "id": "flarm_a1_t",
+        "text": "répond",
+        "at": {
+         "center": [
+          196.09,
+          449.54
+         ],
+         "w": 480.0
+        },
+        "size": "s"
+       },
+       "fade": true
+      }
+     ]
+    },
+    {
+     "say": "Les lois navales allemandes inquiètent Londres, qui lance le Dreadnought en 1906, un cuirassé plus puissant que tous les autres.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "l_arm",
+        "items": [
+         "1898 et 1900 : lois navales allemandes",
+         "1906 : le Dreadnought britannique",
+         "1913 : service militaire de trois ans en France"
+        ]
+       }
+      },
+      {
+       "do": "underline",
+       "id": "l_arm",
+       "text": "Dreadnought"
+      }
+     ]
+    },
+    {
+     "say": "Chacun pense se protéger, mais chaque hausse des dépenses fait monter la méfiance des autres.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_arm2",
+        "text": "**Idée clé :** réarmer pour se protéger rend la guerre plus probable, car chacun se sent menacé."
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_arm2",
+       "text": "rend la guerre plus probable"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Bonne question : cette étape répond à « pourquoi les armements comptent-ils parmi les causes ? ».",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "q1_t1",
+        "text": "**Pourquoi cette étape ?** Pour voir comment la course aux armements rend la guerre plus probable."
+       }
+      },
+      {
+       "do": "mark",
+       "id": "q1_t1",
+       "text": "rend la guerre plus probable"
+      }
+     ]
+    },
+    {
+     "say": "Quand chaque État réarme par peur, la moindre crise peut dégénérer, car tout le monde est déjà prêt à frapper.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "q1_t2",
+        "text": "Des armées prêtes à servir rendent la mobilisation rapide, donc une crise locale peut vite s'étendre."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "kind": "question",
+   "beats": [
+    {
+     "say": "Quatrième idée : les États se lient entre eux par des alliances. Une crise locale peut alors entraîner tout le monde.",
+     "do": [
+      {
+       "do": "section",
+       "title": "4. Le système des alliances"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_all1",
+        "text": "**Définition :** une alliance est un engagement à se porter secours en cas d'attaque."
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_all1",
+       "text": "se porter secours"
+      }
+     ]
+    },
+    {
+     "say": "À toi de répondre : en 1914, quels sont les deux blocs qui s'opposent en Europe ?",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_all2",
+        "text": "**Question :** quels blocs s'opposent en 1914 ?"
+       }
+      }
+     ]
+    }
+   ],
+   "question": {
+    "ask": "Quels blocs s'opposent en Europe en 1914 ?",
+    "answer": {
+     "type": "choice",
+     "index": 0
+    },
+    "choices": [
+     "Deux blocs rivaux",
+     "Une alliance unique",
+     "Aucune alliance"
+    ],
+    "hints": [
+     "Pense aux deux grands ensembles : la Triple Alliance d'un côté, la Triple Entente de l'autre."
+    ],
+    "solution": [
+     {
+      "say": "Oui : la Triple Alliance, avec l'Allemagne, l'Autriche-Hongrie et l'Italie, fait face à la Triple Entente.",
+      "do": [
+       {
+        "do": "draw",
+        "el": {
+         "type": "text",
+         "id": "t_all3",
+         "text": "Triple Alliance (Allemagne, Autriche-Hongrie, Italie) contre Triple Entente (France, Royaume-Uni, Russie)."
+        }
+       },
+       {
+        "do": "box",
+        "id": "t_all3"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Cinquième idée : le nationalisme, c'est la fierté de la nation, qui peut vite devenir un désir de domination.",
+     "do": [
+      {
+       "do": "section",
+       "title": "5. Le nationalisme"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_nat1",
+        "text": "**Définition :** le nationalisme exalte la nation, et il pousse à défendre son honneur contre les autres."
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_nat1",
+       "text": "défendre son honneur contre les autres"
+      }
+     ]
+    },
+    {
+     "say": "Dans les Balkans, la Serbie rêve d'unir les Slaves du Sud, ce qui inquiète directement l'Autriche-Hongrie.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_nat2",
+        "text": "Balkans : la Serbie veut unir les Slaves du Sud ; l'Autriche-Hongrie craint de perdre son empire."
+       }
+      }
+     ]
+    },
+    {
+     "say": "Les opinions publiques applaudissent les fiertés nationales, et les dirigeants ont du mal à reculer sans perdre leur popularité.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "l_nat",
+        "items": [
+         "Presse et opinion : valorisent la fierté nationale",
+         "Dirigeants : peu de marge pour reculer"
+        ]
+       }
+      },
+      {
+       "do": "underline",
+       "id": "l_nat",
+       "text": "peu de marge pour reculer"
+      }
+     ]
+    },
+    {
+     "say": "Idée clé : le nationalisme rend les crises plus dures à désamorcer, car reculer paraît une humiliation.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_nat3",
+        "text": "**Idée clé :** le nationalisme rend les crises plus difficiles à apaiser, car reculer paraît une humiliation."
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_nat3",
+       "text": "reculer paraît une humiliation"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Pour finir, retenons les quatre causes principales, qui se nourrissent les unes les autres.",
+     "do": [
+      {
+       "do": "section",
+       "title": "6. À retenir"
+      },
+      {
+       "do": "draw",
+       "el": {
+        "type": "list",
+        "id": "l_ret",
+        "items": [
+         "Les rivalités impérialistes",
+         "La course aux armements",
+         "Le système des alliances",
+         "Le nationalisme"
+        ],
+        "ordered": true
+       }
+      },
+      {
+       "do": "underline",
+       "id": "l_ret",
+       "text": "La course aux armements"
+      }
+     ]
+    },
+    {
+     "say": "L'attentat de Sarajevo n'est donc que l'étincelle : le feu couvait depuis des années.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "color": "#008343",
+        "role": "result",
+        "type": "math",
+        "id": "f_ret",
+        "tex": "\\text{attentat} \\Rightarrow \\text{crise} \\Rightarrow \\text{guerre}"
+       }
+      },
+      {
+       "do": "box",
+       "id": "f_ret"
+      }
+     ]
+    },
+    {
+     "say": "Retiens surtout cette chaîne : chaque cause alimente la suivante, jusqu'à la guerre générale.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t_ret",
+        "text": "**À retenir :** chaque cause alimente la suivante, jusqu'à la guerre générale."
+       }
+      },
+      {
+       "do": "mark",
+       "id": "t_ret",
+       "text": "chaque cause alimente la suivante"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

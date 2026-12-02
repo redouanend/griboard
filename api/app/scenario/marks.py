@@ -60,16 +60,20 @@ def _loose(text: str) -> tuple[str, list[int]]:
 
 def loose_piece(texts: list[str], piece: str) -> str | None:
     """The piece as written in the flat texts when it is found only by a loose comparison
-    (spaces, typographic quotes, `**` ignored); None if it is not found that way either."""
+    (spaces, typographic quotes, `**`, S11c: the case of the first letter ignored); None if it
+    is not found that way either."""
     target, _ = _loose(piece.replace(BOLD, ""))
     if not target:
         return None
-    for t in texts:
-        f = flat(t)
-        loose, pos = _loose(f)
-        i = loose.find(target)
-        if i >= 0:
-            return f[pos[i] : pos[i + len(target) - 1] + 1]
+    first = target[0]
+    targets = [target] + [c + target[1:] for c in (first.lower(), first.upper()) if c != first]
+    for wanted in targets:
+        for t in texts:
+            f = flat(t)
+            loose, pos = _loose(f)
+            i = loose.find(wanted)
+            if i >= 0:
+                return f[pos[i] : pos[i + len(wanted) - 1] + 1]
     return None
 
 
