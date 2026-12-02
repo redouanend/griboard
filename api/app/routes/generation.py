@@ -9,6 +9,13 @@ writes the header and step 1; POST /generation/fil/{id}/suite (JSON) the step af
 new one when the answer changed the game); POST /generation/fil/{id}/question a mini-step.
 Sessions live in this process (FIL_SESSIONS_MAX, idle for FIL_TTL_S: dropped).
 
+S11c, the voice: each step written (start, next, question) has its beats said in background
+(`app/voice/lesson.py`, voice `voix` of the start, default VOIX_LECON), unless the « Voix »
+setting is off (`voix_active`, at the start and on each /suite). GET /generation/fil/{id}/voix/
+{step} gives the audio of each beat (waits for it); GET /generation/fil/{id}/cout the text and
+voice cost of the lesson. TTS_PROVIDER=registre calls the voice's provider; any other value
+(fake) serves every voice with that provider.
+
 Models: GENERATION_MODE of .env. "simple": ROLE_SCENARIO alone; "cascade": ROLE_SCENARIO, then
 ROLE_ESCALADE when CASCADE_MODE is not "non"; "duo" (S08c): ROLE_ARCHITECTE writes the scene
 plan, ROLE_EXECUTANT the JSON (DUO_STRATEGIE), same events.
@@ -18,6 +25,7 @@ serves every model with that provider (development without keys).
 
 import logging
 from functools import lru_cache
+from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
@@ -39,6 +47,15 @@ from app.generation.prompts import LessonRequest
 from app.generation.queue import StudentBusy, StudentSlots
 from app.providers.llm import get_llm
 from app.providers.registry import ModelSpec, get_registry
+from app.providers.tts import get_tts
+from app.providers.voices import get_voices
+from app.voice.lesson import (
+    DEFAULT_CACHE_DIR,
+    DbCacheIndex,
+    LessonVoice,
+    MemoryTtsJournal,
+    VoiceCache,
+)
 
 router = APIRouter(prefix="/generation", tags=["generation"])
 log = logging.getLogger(__name__)
@@ -154,6 +171,9 @@ FIL_SESSIONS_MAX = 500
 
 class FilBody(LessonBody):
     fil_mode: Literal["interactif", "expose"] = "interactif"
+    # S11c: the voice of the lesson (registry name; None: VOIX_LECON) and the « Voix » setting
+    voix: str | None = Field(default=None, max_length=48)
+    voix_active: bool = True
 
 
 class FilEvent(BaseModel):
@@ -167,6 +187,7 @@ class SuiteBody(BaseModel):
     after: str = Field(max_length=40)
     events: list[FilEvent] = Field(default_factory=list, max_length=200)
     mode: Literal["interactif", "expose"] | None = None
+    voix_active: bool | None = None  # S11c: the « Voix » setting changed (next steps)
 
 
 class QuestionBody(BaseModel):
@@ -176,6 +197,41 @@ class QuestionBody(BaseModel):
 
 
 _FIL: dict[str, tuple[FilSession, FilGenerator]] = {}
+_VOICE: dict[str, LessonVoice] = {}
+_CACHES: dict[str, VoiceCache] = {}
+
+
+def voice_cache(settings: Settings) -> VoiceCache:
+    """One cache per folder and process (so that the same text said at once is said once)."""
+    folder = settings.voix_cache_dir or str(DEFAULT_CACHE_DIR)
+    if folder not in _CACHES:
+        index = None
+        if settings.database_url:
+            from app.db import get_sessionmaker
+
+            index = DbCacheIndex(get_sessionmaker())
+        _CACHES[folder] = VoiceCache(Path(folder), index)
+    return _CACHES[folder]
+
+
+def lesson_voice(
+    settings: Settings, name: str | None, lesson: str, student: str, enabled: bool
+) -> LessonVoice:
+    name = name or settings.voix_lecon
+    spec = get_voices(settings).get(name)
+    if spec is None:
+        raise HTTPException(422, f"Voix inconnue : {name!r}.")
+    override = settings.tts_provider.strip().lower()
+    tts = get_tts(provider=spec.provider if override == "registre" else override)
+    if settings.database_url:
+        from app.db import get_sessionmaker
+        from app.voice.journal import TtsDbJournal
+
+        journal = TtsDbJournal(get_sessionmaker())
+    else:
+        journal = MemoryTtsJournal()
+    student = "" if student == "anonyme" else student
+    return LessonVoice(spec, tts, voice_cache(settings), journal, lesson, student, enabled)
 
 
 def fil_generator_for(settings: Settings) -> FilGenerator:
@@ -203,8 +259,18 @@ def _forget_old() -> None:
     for key, (session, _) in list(_FIL.items()):
         if now - session.last_used > FIL_TTL_S:
             _FIL.pop(key, None)
+            _VOICE.pop(key, None)
     while len(_FIL) >= FIL_SESSIONS_MAX:
+        _VOICE.pop(next(iter(_FIL)), None)
         _FIL.pop(next(iter(_FIL)))
+
+
+def _say(session_id: str, answer: dict) -> dict:
+    """S11c: the step of an answer starts being said (when the voice is on)."""
+    voice = _VOICE.get(session_id)
+    if voice is not None and answer.get("type") == "step":
+        voice.prepare(answer["step"])
+    return answer
 
 
 def _fil(session_id: str) -> tuple[FilSession, FilGenerator]:
@@ -223,15 +289,23 @@ async def fil_start(body: FilBody) -> StreamingResponse:
         raise HTTPException(409, "Une leçon est déjà en cours d'écriture pour toi.")
     generator = fil_generator_for(settings)
     session = FilSession(request, body.fil_mode)
+    voice = lesson_voice(settings, body.voix, session.id, body.student, body.voix_active)
     _forget_old()
     _FIL[session.id] = (session, generator)
+    _VOICE[session.id] = voice
+    hello = {
+        "type": "session",
+        "id": session.id,
+        "mode": session.mode,
+        "voice": {"name": voice.spec.name, "active": voice.enabled, "pause": settings.voix_pause_s},
+    }
 
     async def stream():
-        yield sse({"type": "session", "id": session.id, "mode": session.mode})
+        yield sse(hello)
         try:
             async with slots.hold(body.student):
                 async for event in generator.start(session):
-                    yield sse(event)
+                    yield sse(_say(session.id, event))
         except StudentBusy:
             yield sse({"type": "end", "status": "echec", "reason": "busy"})
 
@@ -242,8 +316,11 @@ async def fil_start(body: FilBody) -> StreamingResponse:
 async def fil_next(session_id: str, body: SuiteBody) -> dict:
     session, generator = _fil(session_id)
     events = [event_of(e.model_dump()) for e in body.events]
+    voice = _VOICE.get(session_id)
+    if voice is not None and body.voix_active is not None:
+        voice.enabled = body.voix_active
     try:
-        return await generator.next_step(session, body.after, events, body.mode)
+        return _say(session_id, await generator.next_step(session, body.after, events, body.mode))
     except FilRequestError as err:
         raise HTTPException(422, str(err)) from err
     except FilError as err:
@@ -255,6 +332,32 @@ async def fil_question(session_id: str, body: QuestionBody) -> dict:
     session, generator = _fil(session_id)
     events = [event_of(e.model_dump()) for e in body.events]
     try:
-        return await generator.ask(session, body.after, body.text, events)
+        return _say(session_id, await generator.ask(session, body.after, body.text, events))
     except FilRequestError as err:
         raise HTTPException(422, str(err)) from err
+
+
+@router.get("/fil/{session_id}/voix/{step_id}")
+async def fil_voice(session_id: str, step_id: str) -> dict:
+    """S11c: the audio of each beat of a step (waits for the synthesis). `beats` and
+    `solution`: one entry per beat, {"url", "duration", "words"} or null (beat without sound).
+    `{"type": "none"}`: the step was not said (voice off)."""
+    _fil(session_id)
+    voice = _VOICE.get(session_id)
+    found = await voice.step_voice(step_id[:40]) if voice is not None else None
+    if found is None:
+        return {"type": "none", "step": step_id[:40]}
+    return {"type": "voice", **found}
+
+
+@router.get("/fil/{session_id}/cout")
+async def fil_cost(session_id: str) -> dict:
+    """S11c: the cost of the lesson so far, text and voice (base of the cost per student)."""
+    session, generator = _fil(session_id)
+    out = generator.summary(session)
+    voice = _VOICE.get(session_id)
+    if voice is not None:
+        out |= voice.summary()
+    out["text_cost_usd"] = out["cost_usd"]
+    out["total_cost_usd"] = round(out["cost_usd"] + out.get("voice_cost_usd", 0.0), 6)
+    return out

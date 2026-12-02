@@ -64,6 +64,12 @@ class Settings(BaseSettings):
     # docs/recette/voix; docker compose: /docs/recette/voix)
     voices_file: str = ""
     voix_dir: str = ""
+    # S11c, voice of the lessons: the voice by default (registry name; S11d: the tutor's),
+    # its cache folder (empty: api/voix-cache; docker compose: a volume), and the pause after
+    # a said beat (s, at 1x, sent to the player)
+    voix_lecon: str = "speechify-romain"
+    voix_cache_dir: str = ""
+    voix_pause_s: float = 0.3
     # Default budget of `cli voix echantillons`, in dollars
     voice_samples_budget_usd: float = 2.0
 

@@ -46,3 +46,4 @@ Thumbs.db
 web/e2e/.results/
 web/e2e/captures/
 web/playwright-report/
+api/voix-cache/

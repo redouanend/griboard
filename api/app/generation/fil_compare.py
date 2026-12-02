@@ -13,6 +13,10 @@ played). The forced format follows `format_force` (S08m: off); `--format-force` 
 `--sans-format-force` choose it, `--alterner-format` alternates (S08l compares the two).
 Files: `<out>/<slug>-fil[-sans-format]/NN-<name>.json` (the lesson as played), `fil.json`
 (figures), every call in `<out>/journal.jsonl`, `<out>/SYNTHESE-FIL.md`.
+S11c, `--voix <name>`: each step written is also said, as in the player (`LessonVoice`: every
+step answer, solutions included), within the same budget; audio in `<out>/voix-cache`, voice
+calls in `<out>/voix-journal.jsonl`; per lesson: minutes of speech, characters, voice cost,
+text cost and total cost per minute of lesson (audio + pause after each beat played).
 """
 
 import json
@@ -31,6 +35,8 @@ from app.generation.loop import LLMFor
 from app.providers.registry import Registry
 from app.scenario import recette
 from app.scenario.pace import lesson_min, pace_warnings
+from app.voice.journal import TtsJsonlJournal
+from app.voice.lesson import LessonVoice
 
 STUDENT_QUESTION = "Pourquoi fait-on cette étape ?"
 
@@ -58,6 +64,20 @@ class FilFigures:
     # S08m: question steps whose solution was not shown (the player gives them no room);
     # the recette prepares the lesson with it (`fil.sans_solution`), like the player
     sans_solution: list[str] = field(default_factory=list)
+    # S11c, `--voix`: the lesson said for real
+    voice: str = ""
+    speech_min: float = 0.0  # audio of the beats played
+    voice_chars: int = 0
+    voice_cost_usd: float = 0.0
+    said_min: float = 0.0  # lesson length with the voice: audio + pause after each beat played
+
+    @property
+    def total_usd(self) -> float:
+        return self.cost_usd + self.voice_cost_usd
+
+    @property
+    def per_minute(self) -> float:
+        return self.total_usd / self.said_min if self.said_min else 0.0
 
 
 def hidden_solutions(steps: list[Any], events: list[Event]) -> list[str]:
@@ -71,12 +91,20 @@ def _dump(model: Any) -> dict:
 
 
 async def play_lesson(
-    generator: FilGenerator, session: FilSession, *, speed: float = 1.0
+    generator: FilGenerator,
+    session: FilSession,
+    *,
+    speed: float = 1.0,
+    voice: LessonVoice | None = None,
+    pause_s: float = 0.3,
 ) -> FilFigures:
-    """Plays a lesson with the simulated student; `speed`: the player's speed (waits)."""
+    """Plays a lesson with the simulated student; `speed`: the player's speed (waits);
+    `voice` (S11c): every step answer is said, as by the lesson route."""
     t0 = time.monotonic()
     status, reason, first = "valide", "", 0.0
     async for ev in generator.start(session):
+        if voice is not None and ev["type"] == "step":
+            voice.prepare(ev["step"])
         if ev["type"] == "end":
             status = ev["status"]
             reason = ev.get("reason", "")
@@ -91,6 +119,8 @@ async def play_lesson(
     async def timed(coro, playing: str) -> dict:
         t = time.monotonic()
         out = await coro
+        if voice is not None and isinstance(out, dict) and out.get("type") == "step":
+            voice.prepare(out["step"])
         d = time.monotonic() - t
         delays.append(round(d, 3))
         item = next((p for p in session.header.plan if p.id == playing), None)
@@ -130,6 +160,7 @@ async def play_lesson(
         after = out["step"]["id"]
         # the step written becomes the one playing at the next turn (committed then)
     records = generator.records
+    said = await said_figures(voice, session.steps, events, pause_s) if voice else {}
     plan = {p.id: p.dur for p in session.header.plan} if session.header else {}
     header = session.header
     voice = lesson_min(header, session.steps) if header else 0.0
@@ -154,7 +185,35 @@ async def play_lesson(
         voice_min=round(voice, 2),
         warnings=warnings,
         sans_solution=hidden_solutions(session.steps, events),
+        **said,
     )
+
+
+async def said_figures(
+    voice: LessonVoice, steps: list[Any], events: list[Event], pause_s: float
+) -> dict:
+    """S11c: speech and lesson length of the beats played (solutions only when shown), and
+    what the whole voice of the lesson cost (steps thrown away included, as in the player)."""
+    await voice.drain()
+    shown = {e.step for e in events if e.kind == "solution"}
+    speech = 0.0
+    beats = 0
+    for step in steps:
+        found = await voice.step_voice(step.id)
+        if not found:
+            continue
+        played = found["beats"] + (found["solution"] if step.id in shown else [])
+        for beat in played:
+            if beat:
+                speech += beat["duration"]
+                beats += 1
+    return {
+        "voice": voice.spec.name,
+        "speech_min": round(speech / 60, 2),
+        "voice_chars": voice.chars,
+        "voice_cost_usd": round(voice.cost_usd, 6),
+        "said_min": round((speech + beats * pause_s) / 60, 2),
+    }
 
 
 def frequent_errors(records: list[CallRecord], top: int = 10) -> list[tuple[str, int]]:
@@ -185,6 +244,22 @@ def render(rows: list[tuple[str, FilFigures]], errors: list[tuple[str, int]] = (
             f" | {f.first_step_s:.2f} | {mean:.2f} | {max(f.waits_s, default=0.0):.2f}"
             f" | {f.minutes:.1f} | {f.voice_min:.1f} | {'oui' if f.forced else 'non'} |"
         )
+    said = [(name, f) for name, f in rows if f.voice]
+    if said:
+        out += [
+            "",
+            "## Leçons dites (S11c, `--voix`)",
+            "",
+            "| modèle | énoncé | voix | parole (min) | caractères | $ voix | $ texte | $ total"
+            " | durée dite (min) | $ / min de leçon |",
+            "|---|---|---|---|---|---|---|---|---|---|",
+        ]
+        for name, f in said:
+            out.append(
+                f"| {name} | {f.num:02d} | {f.voice} | {f.speech_min:.2f} | {f.voice_chars}"
+                f" | {f.voice_cost_usd:.4f} | {f.cost_usd:.4f} | {f.total_usd:.4f}"
+                f" | {f.said_min:.2f} | {f.per_minute:.4f} |"
+            )
     notes = [(name, f) for name, f in rows if f.warnings]
     if notes:
         out += ["", "## Avertissements de longueur", ""]
@@ -209,15 +284,21 @@ async def compare_fil(
     max_repairs: int = 2,
     fallback: str = "",
     say: Callable[[str], Any] = print,
+    voice_for: Callable[[str], LessonVoice] | None = None,
+    pause_s: float = 0.3,
 ) -> tuple[list[tuple[str, FilFigures]], bool]:
     """Plays every (model, statement); stops before a new lesson once the budget is spent.
 
     `forced`: None follows `format_force` in modeles.toml (S08m: off), True / False forces it.
     `alternate` (S08l): the statements alternate between the forced format (1st, 3rd...) and
-    no forced format (2nd, 4th...), in the order given, each in its own folder."""
+    no forced format (2nd, 4th...), in the order given, each in its own folder.
+    `voice_for(lesson id)` (S11c, `--voix`): the voice that says each lesson; its cost counts
+    in the budget."""
     statements = {s.num: s for s in recette.read_statements()}
     journal = JsonlJournal(out / "journal.jsonl")
     spent = sum(r.cost_usd for r in journal.records)
+    if voice_for is not None:
+        spent += TtsJsonlJournal(out / "voix-journal.jsonl").spent_usd
     backup = registry.get(fallback) if fallback else None
     rows: list[tuple[str, FilFigures]] = []
     complete = True
@@ -252,7 +333,8 @@ async def compare_fil(
             )
             session = FilSession(lesson_request(statements[num]))
             session.id = f"{slug}-{num:02d}"
-            figures = await play_lesson(generator, session)
+            voice = voice_for(session.id) if voice_for is not None else None
+            figures = await play_lesson(generator, session, voice=voice, pause_s=pause_s)
             figures.num, figures.file = num, file_name(num)
             if session.header is not None:
                 lesson = {
@@ -264,11 +346,17 @@ async def compare_fil(
                 )
             state[str(num)] = asdict(figures)
             state_file.write_text(json.dumps(state, indent=1), encoding="utf-8", newline="\n")
-            spent += figures.cost_usd
+            spent += figures.total_usd
             rows.append((slug, figures))
+            voiced = (
+                f", voix {figures.voice_cost_usd:.4f} $ ({figures.speech_min:.1f} min)"
+                if figures.voice
+                else ""
+            )
             say(
                 f"{slug} {num:02d}: {figures.status}, {figures.steps} étapes, "
-                f"{figures.discarded} jetée(s), {figures.cost_usd:.4f} $ (cumul {spent:.4f} $)"
+                f"{figures.discarded} jetée(s), {figures.cost_usd:.4f} $"
+                f"{voiced} (cumul {spent:.4f} $)"
             )
     write_synthesis(out)
     return rows, complete

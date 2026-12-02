@@ -1,7 +1,8 @@
 """Journal of the voice calls (S11): one record per synthesis, with its cost.
 
 Sinks: `TtsJsonlJournal` (CLI runs: `journal.jsonl` of the samples folder, read back to
-resume and to count what was spent) and `TtsDbJournal` (table `tts_calls`, migration 0004).
+resume and to count what was spent) and `TtsDbJournal` (table `tts_calls`, migration 0004;
+lesson and student: 0005).
 """
 
 import json
@@ -35,6 +36,8 @@ class TtsCallRecord:
     total_s: float = 0.0
     outcome: str = ""  # "ok" or "erreur"
     error: str = ""
+    lesson: str = ""  # S11c: lesson id (voice of a lesson)
+    student: str = ""  # S11c: student id, when there is one
     created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
@@ -87,6 +90,8 @@ class TtsCall(Base):
     total_s: Mapped[float] = mapped_column(Float, default=0.0)
     outcome: Mapped[str] = mapped_column(String(16))
     error: Mapped[str] = mapped_column(String(300), default="")
+    lesson: Mapped[str] = mapped_column(String(32), default="", index=True)
+    student: Mapped[str] = mapped_column(String(64), default="", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
