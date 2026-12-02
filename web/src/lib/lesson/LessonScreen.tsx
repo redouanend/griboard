@@ -28,6 +28,7 @@ import { runAfterAnswer, type Answered } from "./answer-flow";
 import { useVoiceClock } from "./useVoiceAudio";
 import { TutorCards } from "./TutorCards";
 import { situationOf, type Situation } from "./tutors";
+import { programmeView, TRANSITION_TAIL, withTransitions } from "./transitions";
 import type { VoiceMap } from "./voice";
 
 /** S08l: how long a lesson « au fil » may wait at the missing part before the stop card. */
@@ -65,6 +66,7 @@ export interface LiveHooks {
   /** S11c: the voice of the steps said so far, and the pause after a said beat (s). */
   voices?: VoiceMap;
   voicePause?: number;
+  voiceStepPause?: number; // S11f: pause after the last beat of a step (s)
   onVoice?: (on: boolean) => void; // the « Voix » setting (read at load, then each change)
   /** S11d: the spoken start is over (a gesture was made): the lesson starts by itself. */
   autoStart?: boolean;
@@ -154,7 +156,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const isLive = !!live;
   const liveReady = useMemo(() => {
     if (!isLive) return undefined;
-    const all = buildLesson(scenario, READING_CPS);
+    const all = withTransitions(buildLesson(scenario, READING_CPS), scenario, true); // S11f: same segments
     const cut = playableSteps ?? scenario.steps.length;
     if (liveDone && cut >= scenario.steps.length) return undefined;
     // S08k2: not past a step whose next one is being written again or prepared
@@ -164,9 +166,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const ready = liveReady ?? (delay?.kind === "temps" && !lateCame ? delay.from : undefined);
   const voiceOn = loaded && settings.voice;
   const voiceClock = useVoiceClock();
+  // S11f: the passages through the plan play while the camera follows the lesson
+  const [following, setFollowing] = useState(true);
   const p = usePlayer(scenario, {
     stepMode: settings.stepMode, onPerf: showFps ? setPerf : undefined, controlRef: control, ready,
-    voices: voiceOn ? live?.voices : undefined, voicePause: live?.voicePause, voiceClock,
+    voices: voiceOn ? live?.voices : undefined, voicePause: live?.voicePause, voiceStepPause: live?.voiceStepPause, voiceClock,
+    transitions: following,
   });
   const { seg, pos, state, status, lesson, setSpeed, setPlaying } = p;
   useEffect(() => {
@@ -228,7 +233,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // Camera of the notebook (cahier): follows the view of each beat; the student may scroll.
   // S08f: the move to the next beat and its figures' glides start in the pause before it; the
   // last beat of a section ends on a step back over it.
-  const shots = useMemo(() => (cahier ? cameraShots(lesson, cahier) : []), [cahier, lesson]);
+  const planView = useMemo(() => programmeView(scenario, prepared.layout ?? undefined, VIEW_W, VIEW_H), [scenario, prepared.layout]);
+  const shots = useMemo(
+    () => (cahier ? cameraShots(lesson, cahier, { view: planView, back: TRANSITION_TAIL }) : []),
+    [cahier, lesson, planView],
+  );
   const glides = useMemo(() => (cahier && prepared.layout ? figureGlides(lesson, prepared.layout) : new Map()), [cahier, prepared.layout, lesson]);
   const place = cahier ? placeOf(lesson, shots, pos.seg, pos.t) : pos.seg;
   const moves = useMemo(() => figureMoves(glides, place), [glides, place]);
@@ -236,6 +245,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const camera = useCamera(camTarget as [number, number, number, number], cahier?.height ?? VIEW_H, reduced);
   // S08j: the student moves the notebook like a map (drag, wheel, pinch); keys below
   usePanGestures(frameRef, cahier ? camera : undefined);
+  // the camera comes after the player (its target is the lesson's): its « Suivez-moi » state goes back
+  // to the player one render later
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- mirrors the camera's state
+  useEffect(() => setFollowing(!cahier || camera.follow), [cahier, camera.follow]);
 
   // Pause and resume (cahier): the lesson is kept in the browser for a later visit.
   // a lesson being written (live) is not kept: the next visit asks for a new one
@@ -545,7 +558,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const out: { key: string; who: "tuteur" | "eleve"; text: string }[] = [];
     for (let j = 0; j <= pos.seg; j++) {
       const sg = lesson[j];
-      if (sg.say && (sg.kind !== "solution" || p.shown.has(sg.stepId))) out.push({ key: `s${j}`, who: "tuteur", text: sg.say });
+      const skipped = sg.kind === "transition" && !sg.dur; // S11f: a passage not played (free navigation)
+      if (sg.say && !skipped && (sg.kind !== "solution" || p.shown.has(sg.stepId))) out.push({ key: `s${j}`, who: "tuteur", text: sg.say });
       log.forEach((l, k) => {
         if (l.seg === j) out.push({ key: `l${k}`, who: l.who, text: l.text });
       });
@@ -832,7 +846,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           aria-expanded={panel === "settings"} title="Réglages">⚙</button>
       </footer>
 
-      {panel === "settings" && <SettingsPanel settings={settings} set={set} onClose={() => setPanel("")} />}
+      {panel === "settings" && <SettingsPanel settings={settings} set={set} onClose={() => setPanel("")} onPreview={() => setPlaying(false)} />}
       {panel === "report" && <ReportPanel name={name} stepId={step.id} time={state.time} onClose={() => setPanel("")} />}
       {panel === "history" && (
         <aside className="panel history" aria-label="Historique">
@@ -863,7 +877,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   );
 }
 
-function SettingsPanel({ settings, set, onClose }: { settings: Settings; set: <K extends keyof Settings>(k: K, v: Settings[K]) => void; onClose: () => void }) {
+function SettingsPanel({ settings, set, onClose, onPreview }: {
+  settings: Settings; set: <K extends keyof Settings>(k: K, v: Settings[K]) => void; onClose: () => void; onPreview?: () => void;
+}) {
   return (
     <aside className="panel settings" aria-label="Réglages">
       <div className="panel-head"><h2>Réglages</h2><button className="icon-btn" onClick={onClose} aria-label="Fermer">×</button></div>
@@ -886,7 +902,7 @@ function SettingsPanel({ settings, set, onClose }: { settings: Settings; set: <K
       </label>
       <label className="check"><input type="checkbox" checked={settings.darkBoard} onChange={(e) => set("darkBoard", e.target.checked)} /> Tableau sombre</label>
       <label className="check"><input type="checkbox" data-setting="voice" checked={settings.voice} onChange={(e) => set("voice", e.target.checked)} /> Voix</label>
-      <TutorCards compact value={settings.tutor} onChange={(id) => set("tutor", id)} />
+      <TutorCards compact value={settings.tutor} onChange={(id) => set("tutor", id)} onPreview={onPreview} />
       <label className="check"><input type="checkbox" checked={settings.subtitles} onChange={(e) => set("subtitles", e.target.checked)} /> Sous-titres</label>
       <label className="check"><input type="checkbox" checked={settings.stepMode} onChange={(e) => set("stepMode", e.target.checked)} /> Pas à pas (chaque phrase attend « Suivant »)</label>
       <label className="check"><input type="checkbox" checked={settings.sound} onChange={(e) => set("sound", e.target.checked)} /> Bruit du feutre</label>

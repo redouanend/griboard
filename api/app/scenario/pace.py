@@ -10,7 +10,7 @@ S11f: the estimate follows the real voice. A beat lasts its words at the speed o
 (`mots_par_s` of config/voix.toml, WORDS_PER_S without voice) or the time its writing needs
 (clock.write_floor: the hand writes at most 14 characters a second), whichever is longer, plus
 the pause after it; a step ends on a longer pause, and each step but the first opens with the
-passage through the plan (≈ 2.5 s) when the lesson has its « Au programme ». The model is
+passage through the plan (≈ 3 s) when the lesson has its « Au programme ». The model is
 given counts it can follow (`WORDS_LENGTH`: words said for the whole lesson, computed from
 these times), not minutes.
 """
@@ -25,7 +25,7 @@ REFERENCE_WORDS_PER_S = 3.5  # S11f: speechify-romain, the voice of the default 
 BEAT_MIN_S = 3.0  # a beat with a very short line still takes time (drawing, pause)
 PAUSE_BEAT_S = 0.6  # S11f: pause after a beat (VOIX_PAUSE_S)
 PAUSE_STEP_S = 1.2  # S11f: pause at the end of a step (VOIX_PAUSE_ETAPE_S)
-TRANSITION_S = 2.5  # S11f: passage through the plan between two sections
+TRANSITION_S = 3.0  # S11f: passage through the plan (web transitions.ts: 0.9 + voice + 0.6)
 WORDS_PER_BEAT = 20  # S11f: what a beat says on average (1 or 2 sentences of 15 to 25 words)
 BEATS_PER_STEP = 5
 TARGET_MIN = {"exercise": (4.0, 6.0), "exam": (4.0, 6.0), "notion": (3.0, 5.0)}
@@ -50,7 +50,7 @@ def words_for(minutes: tuple[float, float], words_per_s: float = REFERENCE_WORDS
     return tuple(int(round(m * 60 / per / 10) * 10) for m in minutes)
 
 
-# S11f: words said aimed at, by length (court ≈ 260-510, moyen 510-680, long 680-1020)
+# S11f: words said aimed at, by length (court ≈ 250-500, moyen 500-670, long 670-1010)
 WORDS_LENGTH = {k: words_for(v) for k, v in TARGET_LENGTH.items()}
 WORDS_MODE = {k: words_for(v) for k, v in TARGET_MIN.items()}
 

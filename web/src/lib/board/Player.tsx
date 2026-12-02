@@ -58,7 +58,7 @@ export function Player(props: PlayerProps) {
           </select>
         </label>
         <span className="where">
-          Étape {seg.stepId} · {seg.kind === "solution" ? `solution ${seg.index + 1}` : seg.kind === "ask" ? "question" : `temps ${seg.index + 1}`}
+          Étape {seg.stepId} · {seg.kind === "solution" ? `solution ${seg.index + 1}` : seg.kind === "ask" ? "question" : seg.kind === "transition" ? "plan" : `temps ${seg.index + 1}`}
           {ended ? " · fin" : ""}
         </span>
       </div>

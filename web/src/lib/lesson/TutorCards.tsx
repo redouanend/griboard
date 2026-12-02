@@ -28,7 +28,21 @@ export function useTutors(): TutorList | null {
   return list;
 }
 
-export function TutorCards({ value, onChange, compact = false }: { value: string; onChange: (id: string) => void; compact?: boolean }) {
+/** S11f: one voice at a time: a preview first pauses the lesson (the student starts it again
+ * when they want), then says the tutor's presentation. */
+export async function previewTutor(
+  id: string,
+  io: { stop: () => void; pauseLesson?: () => void; fetchUrl: (id: string) => Promise<string | null>; play: (url: string) => Promise<unknown> },
+): Promise<void> {
+  io.stop();
+  io.pauseLesson?.();
+  const url = await io.fetchUrl(id);
+  if (url) await io.play(url);
+}
+
+export function TutorCards({ value, onChange, compact = false, onPreview }: {
+  value: string; onChange: (id: string) => void; compact?: boolean; onPreview?: () => void;
+}) {
   const list = useTutors();
   const audio = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState("");
@@ -36,13 +50,18 @@ export function TutorCards({ value, onChange, compact = false }: { value: string
   if (!list) return null;
   const chosen = chosenTutor(list, value);
   const preview = async (id: string) => {
-    audio.current ??= new Audio();
-    audio.current.pause();
+    const el = (audio.current ??= new Audio());
     setPlaying(id);
     try {
-      const res = await fetch(phraseUrl(id, "apercu"));
-      const body = (await res.json()) as { url?: unknown };
-      if (typeof body.url === "string") await playPhrase(audio.current, body.url);
+      await previewTutor(id, {
+        stop: () => el.pause(),
+        pauseLesson: onPreview,
+        fetchUrl: async (tid) => {
+          const body = (await (await fetch(phraseUrl(tid, "apercu"))).json()) as { url?: unknown };
+          return typeof body.url === "string" ? body.url : null;
+        },
+        play: (url) => playPhrase(el, url),
+      });
     } finally {
       setPlaying((p) => (p === id ? "" : p));
     }

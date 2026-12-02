@@ -343,7 +343,7 @@ def test_the_start_message_says_how_to_choose() -> None:
     msg = fil_start_message(LessonRequest("Un énoncé."), "interactif")
     assert "`length` selon la difficulté" in msg
     assert plan_need(_header("court")) == 4 and plan_need(_header(None)) == 7
-    assert "`length`" in system_prompt() and "260 à 510 mots" in system_prompt()
+    assert "`length`" in system_prompt() and "250 à 500 mots" in system_prompt()
 
 
 def test_a_step_of_2_beats_is_a_warning() -> None:
