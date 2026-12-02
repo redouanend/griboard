@@ -1,6 +1,6 @@
 // S08k2: a fake server of the lesson « au fil » (POST /generation/fil, …/suite, …/question) in the
 // browser, giving the steps of the « reservoir » example one by one (no model called).
-import { type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 const API = "http://localhost:8000";
 export type Ev = Record<string, unknown>;
@@ -124,3 +124,11 @@ export async function reservoir(page: Page): Promise<Raw> {
   return (await res.json()) as Raw;
 }
 
+
+/** S11h: a lesson « au fil » starts by itself after the gesture of the form (S11g2), else by
+ * its button: clicks « Lancer la leçon » only when it is there. */
+export async function begin(page: Page): Promise<void> {
+  const button = page.locator('[data-action="start"]');
+  await expect(button.or(page.locator(".lesson-frame[data-started]")).first()).toBeVisible({ timeout: 60_000 });
+  if (await button.isVisible()) await button.click();
+}

@@ -256,3 +256,34 @@ async def test_anthropic_complete_passes_an_explicit_timeout() -> None:
     llm.client = SimpleNamespace(messages=FakeMessages())
     await llm.complete(REQUEST)
     assert seen["timeout"] == anthropic_llm.NONSTREAMING_TIMEOUT_S
+
+
+def test_unknown_providers_reported_at_startup(caplog):
+    """S11h: a misspelled provider is one clear log line at startup, not a 500 later."""
+    from app.providers.check import report_unknown_providers, unknown_providers
+
+    assert (
+        unknown_providers(Settings(llm_provider="simule", tts_provider="fake", stt_provider="fake"))
+        == []
+    )
+    assert (
+        unknown_providers(
+            Settings(llm_provider="fake", tts_provider="registre", stt_provider="fake")
+        )
+        == []
+    )
+    with caplog.at_level("ERROR", logger="griboard.providers"):
+        problems = report_unknown_providers(Settings(tts_provider="register"))
+    assert len(problems) == 1 and "TTS_PROVIDER='register'" in problems[0]
+    assert "TTS_PROVIDER='register' is unknown" in caplog.text
+
+
+def test_app_startup_checks_providers(monkeypatch, caplog):
+    from fastapi.testclient import TestClient
+
+    import app.main as main
+
+    monkeypatch.setattr(main, "get_settings", lambda: Settings(llm_provider="nope"))
+    with caplog.at_level("ERROR", logger="griboard.providers"), TestClient(main.app) as client:
+        assert client.get("/health").status_code == 200
+    assert "LLM_PROVIDER='nope' is unknown" in caplog.text

@@ -5,7 +5,7 @@
 // late. Captures in e2e/captures/cahier-*.png (ignored by git).
 import { expect, test, type Page } from "@playwright/test";
 
-import { fakeFil, reservoir } from "./fil-fake";
+import { begin, fakeFil, reservoir } from "./fil-fake";
 
 const frame = (page: Page) => page.locator(".lesson-frame");
 const board = (page: Page) => page.locator(".lesson-frame svg.board");
@@ -403,14 +403,11 @@ test("notebook style (S08g): light paper even on a dark device, Caveat, bold, fe
   await expect(board(page).locator('[data-mark="box"] path')).toHaveCount(1);
 });
 
-test("handwritten formulas, cream paper and « Au programme » in the margin (S08i, reservoir)", async ({ page }) => {
+test("handwritten formulas and cream paper (S08i, reservoir)", async ({ page }) => {
+  // S11g2: « Au programme » is written by the player for the lessons « au fil » only (the
+  // example `reservoir` has none any more): its ticks are checked by the unit tests
   await open(page, "/lecon/reservoir?vitesse=10");
   await page.locator('[data-action="start"]').click();
-  // the programme: one card in the right-hand column, its first item highlighted
-  await playUntil(page, async (p) => (await p.locator("[data-aside-current='0']").count()) > 0);
-  await page.screenshot({ path: "e2e/captures/manuscrit-programme.png" });
-  // section 2 starts: item 1 ticked (traced with the title), item 2 highlighted
-  await playUntil(page, async (p) => (await p.locator("[data-aside-current='1']").count()) > 0 && (await p.locator("[data-aside-tick='0']").count()) > 0);
   // formulas: handwriting glyphs, fraction bars drawn with the felt pen
   await playUntil(page, async (p) => (await p.locator("svg.board path[data-hand]").count()) > 2);
   await page.waitForTimeout(1500);
@@ -420,12 +417,6 @@ test("handwritten formulas, cream paper and « Au programme » in the margin (S0
   await page.screenshot({ path: "e2e/captures/manuscrit-fin.png" });
   await page.evaluate(() => (window as unknown as { __cahier: { full: (on: boolean) => void } }).__cahier.full(true));
   const full = page.getByTestId("cahier-full");
-  await expect(full.locator("[data-aside-tick]")).toHaveCount(5); // every section done
-  // one card in the right-hand margin for the title and the list
-  await expect(full.locator("[data-aside='plan']")).toHaveCount(0);
-  const cardBox = (await full.locator("[data-aside='t_prog'] rect").last().boundingBox())!;
-  const textBox = (await full.locator("[data-el='t_enonce']").boundingBox())!;
-  expect(cardBox.x).toBeGreaterThan(textBox.x + textBox.width);
   const h = Math.ceil((await full.boundingBox())!.height);
   await page.setViewportSize({ width: 1600, height: Math.min(4000, h) });
   await full.screenshot({ path: "e2e/captures/manuscrit-plein.png" });
@@ -435,7 +426,7 @@ test("lesson « au fil » (S08k2): no hole after « À toi » and after a soluti
   const raw = await reservoir(page);
   await fakeFil(page, { raw });
   await open(page, "/lecon/nouvelle?enonce=x&vitesse=10");
-  await page.locator('[data-action="start"]').click();
+  await begin(page);
   await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
   await expect(frame(page)).toHaveAttribute("data-step", "s3");
   await page.locator('[data-action="continue"]').click(); // no solution

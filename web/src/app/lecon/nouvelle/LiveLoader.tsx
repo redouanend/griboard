@@ -35,7 +35,7 @@ import {
   FIL_START, filAnswer, filDone, filReducer, playable, type FilAction, type FilEvent, type FilMode,
 } from "@/lib/lesson/fil";
 import {
-  failureText, followStart, liveQuery, liveRequest, liveSession, loadKept, saveKept, type LiveRequest,
+  failureText, followStart, START_FAILED, startErrorText, liveQuery, liveRequest, liveSession, loadKept, saveKept, type LiveRequest,
 } from "@/lib/lesson/live";
 import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
@@ -186,7 +186,7 @@ export function LiveLoader() {
         }
       } catch (e) {
         const m = (e as Error).message;
-        setError(m === "expired" || m === EXPIRED ? EXPIRED : m === "busy" ? failureText("busy") : m === "cut" ? CUT : m);
+        setError(startErrorText(m, { expired: EXPIRED, [EXPIRED]: EXPIRED, cut: CUT }));
       }
     })();
   }, [req, resumed]);
@@ -197,6 +197,14 @@ export function LiveLoader() {
     if (id) saveKept(window.localStorage, id, { events: events.current, hidden: now.current.hidden });
   }, []);
   useEffect(() => keep(), [fil.hidden, keep]);
+
+  const pendingQuestion = useRef(""); // S11h: asked during the opening, sent when step 1 starts
+  /** A mini-step for the question `text` after the step `at`. */
+  const ask = (at: string, text: string) => {
+    void call(at, true, { question: text }); // the API adds the question to the events
+    events.current = [...events.current, { step: at, kind: "question", text }];
+    keep();
+  };
 
   /** The step after `after` (`mode`: the student changed it), or a mini-step for `question`. */
   const call = useCallback(async (after: string, hold: boolean, extra: { mode?: FilMode; question?: string } = {}) => {
@@ -298,6 +306,9 @@ export function LiveLoader() {
     return (
       <p className="lesson-loading" role="alert" data-testid="live-error">
         {error || failureText(fil.reason)}
+        {error === START_FAILED && (
+          <> <button type="button" className="text-btn" data-action="retry-start" onClick={() => window.location.reload()}>Réessayer</button></>
+        )}
         {error === EXPIRED && (
           // a full load: this loader keeps the lesson gone in its state
           // eslint-disable-next-line @next/next/no-location-assign-relative-destination
@@ -344,6 +355,7 @@ export function LiveLoader() {
         mode: fil.mode,
         onMode: (mode) => {
           dispatch({ type: "mode", mode });
+          // during the opening, step 1 asks for its next in the new mode when it starts
           void call(playing.current, true, { mode });
         },
         onStepStart: (stepId) => {
@@ -352,6 +364,9 @@ export function LiveLoader() {
           if (begun.current.has(stepId)) return;
           begun.current.add(stepId);
           void call(stepId, false);
+          const text = pendingQuestion.current;
+          pendingQuestion.current = "";
+          if (text) ask(stepId, text);
         },
         onEvent: (ev) => {
           events.current = [...events.current, ev];
@@ -364,10 +379,9 @@ export function LiveLoader() {
           void call(stepId, true);
         },
         onAsk: (text) => {
-          const at = playing.current;
-          void call(at, true, { question: text }); // the API adds the question to the events
-          events.current = [...events.current, { step: at, kind: "question", text }];
-          keep();
+          // S11h: a question asked during the opening waits for step 1 (it was lost)
+          if (!playing.current) pendingQuestion.current = text;
+          else ask(playing.current, text);
         },
       }} />
   );

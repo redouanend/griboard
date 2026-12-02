@@ -4,7 +4,7 @@
 // received are prepared by the real API (/scenario/preparer?partiel=1, with what was played).
 import { expect, test, type Page } from "@playwright/test";
 
-import { calls, fakeFil, release, reservoir, type Step } from "./fil-fake";
+import { begin, calls, fakeFil, release, reservoir, type Step } from "./fil-fake";
 
 const frame = (page: Page) => page.locator(".lesson-frame");
 
@@ -21,7 +21,7 @@ test("interactive: a step is asked when the one before starts; a wrong answer ge
   expect(start).toMatchObject({ kind: "start", statement: "Un réservoir conique se remplit…", fil_mode: "interactif" });
   await expect(page.locator('.fil-mode [data-mode="interactif"]')).toHaveAttribute("aria-pressed", "true");
 
-  await page.locator('[data-action="start"]').click();
+  await begin(page);
   // s1 starts: s2 is asked at once (one step ahead)
   await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "suite").map((c) => c.after)).toContain("s1");
   // the question of s3: a wrong choice; S11e: no « Continuer », the lesson goes on by itself
@@ -61,8 +61,9 @@ test("exposé: chosen in the form, changed in the top bar (the next step is aske
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   expect((await calls(page))[0]).toMatchObject({ kind: "start", fil_mode: "expose", mode: "exercise", level: "lycée" });
   await expect(page.locator('.fil-mode [data-mode="expose"]')).toHaveAttribute("aria-pressed", "true");
-  await page.locator('[data-action="start"]').click();
-  await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "suite").length).toBe(1);
+  await begin(page);
+  // S11g2: the opening (« Bonjour », « Au programme ») is said first, then s1 asks for s2
+  await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "suite").length, { timeout: 60_000 }).toBe(1);
   await page.locator('.fil-mode [data-mode="interactif"]').click();
   await expect(page.locator('.fil-mode [data-mode="interactif"]')).toHaveAttribute("aria-pressed", "true");
   await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "suite").pop()).toMatchObject({ after: "s1", mode: "interactif" });
@@ -75,7 +76,7 @@ test("« J'ai une question »: a mini-step after the step being played, then the
   await fakeFil(page, { raw, holdAfter: "q1" });
   await page.goto("/lecon/nouvelle?enonce=x&vitesse=10");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
-  await page.locator('[data-action="start"]').click();
+  await begin(page);
   await expect(frame(page)).toHaveAttribute("data-status", "playing", { timeout: 30_000 });
   await page.locator('[data-action="ask"]').click();
   const bar = page.getByTestId("answer-bar");
@@ -96,7 +97,7 @@ test("« Visualisation… » while the next step is written, then the lesson goe
   await fakeFil(page, { raw, holdAfter: "s1" });
   await page.goto("/lecon/nouvelle?enonce=x&vitesse=10");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
-  await page.locator('[data-action="start"]').click();
+  await begin(page);
   await expect(frame(page)).toHaveAttribute("data-status", "loading", { timeout: 60_000 });
   await expect(page.getByTestId("visualizing")).toBeVisible();
   await expect(page.getByText("Étape 1 sur 7")).toBeVisible(); // counted on the plan
@@ -127,7 +128,7 @@ test("a step that could not be written: « Réessayer la suite » asks for it ag
   await fakeFil(page, { raw, failAfter: "s1" });
   await page.goto("/lecon/nouvelle?enonce=x&vitesse=10");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
-  await page.locator('[data-action="start"]').click();
+  await begin(page);
   const card = page.getByTestId("live-stop");
   await expect(card).toBeVisible({ timeout: 120_000 });
   await expect(page.getByTestId("visualizing")).toHaveCount(0);
@@ -142,7 +143,7 @@ test("S08l: a step that does not come in time stops the lesson with the same car
   await fakeFil(page, { raw, holdAfter: "s1" });
   await page.goto("/lecon/nouvelle?enonce=x&vitesse=10&attente=1500"); // 45 s in real use
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
-  await page.locator('[data-action="start"]').click();
+  await begin(page);
   await expect(frame(page)).toHaveAttribute("data-status", "loading", { timeout: 60_000 });
   const card = page.getByTestId("live-stop");
   await expect(card).toBeVisible({ timeout: 30_000 });
@@ -164,7 +165,7 @@ test("S08l: a preparation that fails while the lesson waits shows the card", asy
   });
   await page.goto("/lecon/nouvelle?enonce=x&vitesse=10");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
-  await page.locator('[data-action="start"]').click();
+  await begin(page);
   await expect(frame(page)).toHaveAttribute("data-status", "loading", { timeout: 60_000 });
   await release(page); // s2 comes, its preparation fails
   const card = page.getByTestId("live-stop");
@@ -185,7 +186,7 @@ test("voice: each beat said lasts its audio and a short pause", async ({ page })
   await page.goto("/lecon/nouvelle?enonce=" + encodeURIComponent("Un réservoir conique se remplit…") + "&vitesse=4");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   expect((await calls(page))[0]).toMatchObject({ kind: "start", voix_active: true });
-  await page.locator('[data-action="start"]').click();
+  await begin(page);
   // audio (1 s) + pause (0.3 s from the fake session); S11f: the last beat of the step ends on
   // 1.2 s more, a beat that writes a lot lasts its writing (14 characters a second at most)
   await expect.poll(async () => {
@@ -205,7 +206,7 @@ test("voice: « Voix » off, nothing is said and the durations stay estimated", 
   await page.goto("/lecon/nouvelle?enonce=" + encodeURIComponent("Un réservoir conique se remplit…") + "&vitesse=10");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   expect((await calls(page))[0]).toMatchObject({ kind: "start", voix_active: false });
-  await page.locator('[data-action="start"]').click();
+  await begin(page);
   await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 60_000 });
   expect(await page.evaluate(() => (window as unknown as { __voix?: string[] }).__voix)).toBeUndefined();
   const durs = (await segments(page)).filter((s) => s.step === "s1" && s.kind === "beat").map((s) => s.dur);
@@ -218,7 +219,7 @@ test("S11g: a page loaded again takes up the lesson where it was, nothing writte
   await page.goto("/lecon/nouvelle?enonce=" + encodeURIComponent("Un réservoir conique se remplit…") + "&vitesse=10");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   await expect(page).toHaveURL(/session=t1/);
-  await page.locator('[data-action="start"]').click();
+  await begin(page);
   await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 60_000 });
   await page.reload();
   await expect(page.locator('[data-action="resume-lesson"]')).toBeVisible({ timeout: 60_000 });

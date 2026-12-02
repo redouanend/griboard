@@ -652,7 +652,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
 
       <main className="lesson-stage" data-bar={barShown ? "1" : "0"}
         style={{ "--bar-h": `${barShown ? barH : 0}px` } as CSSProperties}>
-        <div ref={frameRef} className="lesson-frame" data-board={state.board} data-status={status} data-seg={pos.seg}
+        <div ref={frameRef} className="lesson-frame" data-board={state.board} data-status={status} data-started={started ? "1" : undefined} data-seg={pos.seg}
           data-step={seg.stepId} data-time={state.time.toFixed(3)} data-layout={cahier ? "cahier" : "pages"}
           data-follow={cahier ? (camera.follow ? "1" : "0") : undefined}
           data-stack={stack.opened !== null ? "opened" : stack.unrolled ? "unrolled" : "rolled"}

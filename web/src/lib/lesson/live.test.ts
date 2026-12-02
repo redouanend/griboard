@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { failureText, LIVE_START, liveQuery, liveReducer, liveRequest, missingSteps, parseSse, partialScenario, readEvents, stoppedEarly, type LiveEvent, type LiveState } from "./live";
+import { failureText, LIVE_START, START_FAILED, startErrorText, liveQuery, liveReducer, liveRequest, missingSteps, parseSse, partialScenario, readEvents, stoppedEarly, type LiveEvent, type LiveState } from "./live";
 
 const sse = (ev: object) => `event: x\ndata: ${JSON.stringify(ev)}\n\n`;
 const header = { version: 1, lang: "fr", layout: "cahier", title: "T", mode: "exercise", plan: [{ id: "s1" }, { id: "s2" }] };
@@ -106,4 +106,11 @@ describe("a lesson stopped early (S08j)", () => {
     expect(n.get("arrets")).toBeNull(); // stops: « Mon exercice » only
     expect(n.get("niveau")).toBe("lycée");
   });
+});
+
+it("S11h: an error of the API or of the network at the start is said plainly", () => {
+  expect(startErrorText("erreur 500")).toBe(START_FAILED);
+  expect(startErrorText("Failed to fetch")).toBe(START_FAILED);
+  expect(startErrorText("busy")).toMatch(/déjà en cours/);
+  expect(startErrorText("expired", { expired: "E" })).toBe("E");
 });
