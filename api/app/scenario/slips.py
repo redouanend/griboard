@@ -4,7 +4,10 @@ messages of the control measure (comparaison-v5-fil3). Each fix is logged as a
 
 - `overlaps` written in a beat (or on a drawn element) instead of the step: moved to the step;
 - an element id with capitals (`appuiA`, `f_E`) or a doubled `__`: lower case, `__` -> `_`,
-  and the references to it in the step follow (a reference with capitals is lower-cased).
+  and the references to it in the step follow (a reference with capitals is lower-cased);
+- S11f: `near` / `side` / `gap` written on a text, a formula or a list instead of in its `at`
+  (measure comparaison-voix-s11d: `el{lbl_l}.near: Extra inputs are not permitted`): put in
+  `"at": {"near", "side", "gap"}`; dropped when the element already has its `at` or no `near`.
 """
 
 import re
@@ -25,6 +28,7 @@ def fix_slips(raw: Any) -> list[tuple[str, str, str]]:
         return []
     step_id = raw.get("id") if isinstance(raw.get("id"), str) else ""
     fixes = _lift_overlaps(raw, step_id)
+    fixes += _anchor_fields(raw, step_id)
     fixes += _normalize_ids(raw, step_id)
     return fixes
 
@@ -80,6 +84,32 @@ def _lift_overlaps(step: dict, step_id: str) -> list[tuple[str, str, str]]:
         step["overlaps"] += lifted
         where = f"element {el_id!r}" if el_id else "a beat"
         fixes.append((step_id, el_id, f"`overlaps` moved from {where} to the step"))
+    return fixes
+
+
+# --- anchor fields (S11f) ------------------------------------------------------------------
+
+ANCHOR_KEYS = ("near", "side", "gap")
+ANCHORED_TYPES = frozenset({"text", "math", "list"})  # the elements with an `at` (models.py)
+
+
+def _anchor_fields(step: dict, step_id: str) -> list[tuple[str, str, str]]:
+    fixes = []
+    for beat in _beats(step):
+        for act in beat.get("do") or []:
+            el = act.get("el") if isinstance(act, dict) else None
+            if not isinstance(el, dict) or el.get("type") not in ANCHORED_TYPES:
+                continue
+            stray = {k: el.pop(k) for k in ANCHOR_KEYS if k in el}
+            if not stray:
+                continue
+            el_id = el.get("id") if isinstance(el.get("id"), str) else ""
+            if "at" not in el and isinstance(stray.get("near"), str):
+                el["at"] = stray
+                fixes.append((step_id, el_id, "`near` / `side` / `gap` moved into `at`"))
+            else:
+                names = " / ".join(f"`{k}`" for k in stray)
+                fixes.append((step_id, el_id, f"{names} removed (not in `at`)"))
     return fixes
 
 

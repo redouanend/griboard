@@ -5,25 +5,25 @@
   "layout": "cahier",
   "title": "Réservoir conique : à quelle vitesse monte l'eau ?",
   "mode": "exercise",
-  "length": "long",
+  "length": "moyen",
   "plan": [
    {
     "id": "s1",
     "title": "Le problème",
     "kind": "explain",
-    "dur": 40
+    "dur": 35
    },
    {
     "id": "s2",
     "title": "L'eau monte",
     "kind": "explain",
-    "dur": 40
+    "dur": 35
    },
    {
     "id": "s3",
     "title": "Plus vite ou moins vite ?",
     "kind": "question",
-    "dur": 30
+    "dur": 25
    },
    {
     "id": "s4",
@@ -35,19 +35,19 @@
     "id": "s5",
     "title": "Volume, puis dérivée",
     "kind": "explain",
-    "dur": 45
+    "dur": 40
    },
    {
     "id": "s6",
     "title": "À toi de calculer",
     "kind": "question",
-    "dur": 60
+    "dur": 40
    },
    {
     "id": "s7",
     "title": "Conclusion",
     "kind": "explain",
-    "dur": 35
+    "dur": 30
    }
   ],
   "consts": [
@@ -85,7 +85,7 @@
    "kind": "explain",
    "beats": [
     {
-     "say": "On remplit d'eau un réservoir en forme de cône, pointe en bas : quatre mètres de haut, deux mètres de rayon.",
+     "say": "On remplit d'eau un réservoir en forme de cône, pointe en bas : quatre mètres de haut, deux mètres de rayon. C'est un grand entonnoir posé à l'envers.",
      "do": [
       {
        "do": "section",
@@ -141,7 +141,7 @@
      ]
     },
     {
-     "say": "Je note ses dimensions : quatre mètres de haut, et deux mètres de rayon en haut.",
+     "say": "Je note ses dimensions : quatre mètres de haut, et deux mètres de rayon en haut. Ce sont nos deux données fixes.",
      "do": [
       {
        "do": "draw",
@@ -203,7 +203,7 @@
      ]
     },
     {
-     "say": "Le robinet verse un demi mètre cube par minute. On cherche à quelle vitesse monte l'eau quand elle est à deux mètres.",
+     "say": "Le robinet verse un demi mètre cube par minute, toujours le même débit. On cherche à quelle vitesse monte l'eau quand elle est à deux mètres.",
      "do": [
       {
        "do": "draw",
@@ -247,7 +247,7 @@
      ]
     },
     {
-     "say": "Au programme : le problème, l'eau qui monte, le lien entre r et h, le volume et sa dérivée, puis la conclusion.",
+     "say": "Au programme : le problème, l'eau qui monte, le lien entre r et h, le volume et sa dérivée, puis la conclusion. On y va pas à pas.",
      "do": [
       {
        "do": "draw",
@@ -320,7 +320,7 @@
    "kind": "explain",
    "beats": [
     {
-     "say": "Ouvrons le robinet : l'eau remplit d'abord la pointe du cône.",
+     "say": "Ouvrons le robinet : l'eau remplit d'abord la pointe du cône, là où il est très étroit. Le niveau grimpe vite au fond.",
      "do": [
       {
        "do": "section",
@@ -397,7 +397,7 @@
      ]
     },
     {
-     "say": "À droite, je trace la hauteur de l'eau en fonction du temps.",
+     "say": "À droite, je trace la hauteur de l'eau en fonction du temps, minute après minute, pendant qu'elle monte.",
      "do": [
       {
        "do": "draw",
@@ -462,7 +462,7 @@
      ]
     },
     {
-     "say": "Regarde bien : au début l'eau monte vite, puis de plus en plus lentement.",
+     "say": "Regarde bien : au début l'eau monte vite, puis de plus en plus lentement, alors que le robinet ne change pas.",
      "do": [
       {
        "do": "clock",
@@ -476,7 +476,7 @@
      ]
     },
     {
-     "say": "La courbe s'aplatit : en haut, le cône est large, il faut beaucoup d'eau pour monter d'un centimètre.",
+     "say": "La courbe s'aplatit : en haut, le cône est large, il faut beaucoup d'eau pour monter d'un centimètre. Garde cette image en tête.",
      "do": [
       {
        "do": "draw",
@@ -664,7 +664,7 @@
    "kind": "question",
    "beats": [
     {
-     "say": "Petite question avant de calculer.",
+     "say": "Petite question avant de calculer, pour voir si l'image de la courbe t'a parlé. Réfléchis avant de répondre.",
      "do": [
       {
        "do": "set",
@@ -690,7 +690,7 @@
     ],
     "solution": [
      {
-      "say": "Elle diminue : la courbe s'aplatit, car chaque centimètre demande plus d'eau en haut du cône.",
+      "say": "Elle diminue : la courbe s'aplatit, car chaque centimètre demande plus d'eau en haut du cône. Le débit, lui, reste le même.",
       "do": [
        {
         "do": "strike",
@@ -721,7 +721,7 @@
    "kind": "explain",
    "beats": [
     {
-     "say": "Pour calculer, il faut le rayon r de la surface de l'eau, qui change avec la hauteur.",
+     "say": "Pour calculer, il faut le rayon r de la surface de l'eau, qui change avec la hauteur. Plus l'eau monte, plus la surface est large.",
      "do": [
       {
        "do": "section",
@@ -769,7 +769,7 @@
      ]
     },
     {
-     "say": "Donc r sur h égale deux sur quatre : r vaut la moitié de h.",
+     "say": "Les deux triangles sont semblables, donc r sur h égale deux sur quatre : r vaut la moitié de h, à tout instant. On peut le vérifier en haut : quatre mètres de haut, deux de rayon.",
      "do": [
       {
        "do": "draw",
@@ -850,7 +850,7 @@
    "kind": "explain",
    "beats": [
     {
-     "say": "Le volume d'un cône, c'est un tiers de pi r carré h.",
+     "say": "Le volume d'un cône, c'est un tiers de pi r carré h. C'est la formule du cours, on l'écrit telle quelle.",
      "do": [
       {
        "do": "section",
@@ -867,7 +867,7 @@
      ]
     },
     {
-     "say": "On remplace r par h sur deux : il ne reste que h, au cube.",
+     "say": "On remplace r par h sur deux : il ne reste que h, au cube. Le volume ne dépend plus que de la hauteur. C'est bien plus simple à dériver.",
      "do": [
       {
        "do": "draw",
@@ -881,7 +881,7 @@
      ]
     },
     {
-     "say": "On dérive par rapport au temps. Attention : h dépend du temps, donc on n'oublie pas dh sur dt.",
+     "say": "On dérive par rapport au temps. Attention : h dépend du temps, donc on n'oublie pas dh sur dt, comme pour une fonction composée.",
      "do": [
       {
        "do": "draw",
@@ -913,7 +913,7 @@
    "kind": "question",
    "beats": [
     {
-     "say": "À toi : dV sur dt, c'est le débit. Calcule dh sur dt quand l'eau est à deux mètres."
+     "say": "À toi : dV sur dt, c'est le débit, un demi mètre cube par minute. Calcule dh sur dt quand l'eau est à deux mètres. Prends ton temps, tout est au tableau."
     }
    ],
    "question": {
@@ -931,7 +931,7 @@
     ],
     "solution": [
      {
-      "say": "Avec h égal à deux, pi sur quatre fois quatre, ça fait pi.",
+      "say": "Avec h égal à deux, pi sur quatre fois quatre, ça fait pi. Il reste donc un demi égale pi fois dh sur dt.",
       "do": [
        {
         "do": "draw",
@@ -977,7 +977,7 @@
    "kind": "explain",
    "beats": [
     {
-     "say": "Conclusion : à deux mètres, l'eau monte d'environ seize centimètres par minute.",
+     "say": "Conclusion : à deux mètres, l'eau monte d'environ seize centimètres par minute. C'est la réponse à la question posée.",
      "do": [
       {
        "do": "section",
@@ -1007,7 +1007,7 @@
      ]
     },
     {
-     "say": "Sur la scène, c'est le moment où l'eau est à deux mètres, ce point de la courbe.",
+     "say": "Sur la scène, c'est le moment où l'eau est à deux mètres, ce point de la courbe, où la pente vaut seize centimètres par minute.",
      "do": [
       {
        "do": "animate",
@@ -1032,7 +1032,7 @@
      ]
     },
     {
-     "say": "Plus le cône se remplit, plus ce nombre baisse : c'est le ralentissement qu'on a vu.",
+     "say": "Plus le cône se remplit, plus ce nombre baisse : c'est le ralentissement qu'on a vu au début avec la courbe. Tu sais maintenant traiter ce genre de vitesse liée.",
      "do": [
       {
        "do": "animate",

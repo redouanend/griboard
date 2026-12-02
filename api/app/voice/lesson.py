@@ -193,6 +193,7 @@ class LessonVoice:
     series: str = "lecon"
     says: dict[str, tuple[list[str], list[str]]] = field(default_factory=dict)
     planned: asyncio.Event = field(default_factory=asyncio.Event)
+    announces: dict[str, str] = field(default_factory=dict)  # S11f: step id -> announce
     PLAN_WAIT_S = 120.0  # the header comes with the first answer of the model
 
     # --- S11d: spoken start, change of tutor -----------------------------------------------
@@ -225,17 +226,21 @@ class LessonVoice:
             with call_context(priority=Priority.VOICE):
                 self.tasks[step_id] = asyncio.create_task(self._step(step_id, beats, solution))
 
-    def prepare(self, step: Step | dict) -> None:
+    def prepare(self, step: Step | dict, announce: str = "") -> None:
         """Starts the synthesis of the beats of `step` (a step or its JSON); nothing when the
-        voice is off. A step written again (same id, other texts) is said again."""
+        voice is off. A step written again (same id, other texts) is said again. S11f:
+        `announce`, the sentence of the passage through the plan before the step (« Étape
+        suivante : … »), said with it (`announce` of its voice)."""
         if not self.enabled:
             return
         step_id, beats, solution = says_of(step)
-        signature = (tuple(beats), tuple(solution))
+        signature = (tuple(beats), tuple(solution), announce)
         if self.signatures.get(step_id) == signature:
             return
         self.signatures[step_id] = signature
         self.says[step_id] = (beats, solution)
+        if announce:
+            self.announces[step_id] = announce
         with call_context(priority=Priority.VOICE):
             task = asyncio.create_task(self._step(step_id, beats, solution))
         self.tasks[step_id] = task
@@ -259,8 +264,17 @@ class LessonVoice:
             await asyncio.gather(*self.tasks.values(), return_exceptions=True)
 
     async def _step(self, step_id: str, beats: list[str], solution: list[str]) -> dict:
-        said = await asyncio.gather(*(self.beat(step_id, s) for s in beats + solution))
-        return {"step": step_id, "beats": said[: len(beats)], "solution": said[len(beats) :]}
+        announce = self.announces.get(step_id, "")
+        texts = beats + solution + ([announce] if announce else [])
+        said = await asyncio.gather(*(self.beat(step_id, s) for s in texts))
+        out = {
+            "step": step_id,
+            "beats": said[: len(beats)],
+            "solution": said[len(beats) : len(beats) + len(solution)],
+        }
+        if announce:
+            out["announce"] = said[-1]
+        return out
 
     async def beat(self, step_id: str, say: str) -> dict | None:
         """One beat: {"url", "duration", "words"} (words of the `say`, or null: estimated by

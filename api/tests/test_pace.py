@@ -13,7 +13,8 @@ def test_a_beat_is_its_words_said_at_the_tutor_pace():
     raw = lesson([text("a")])
     raw["steps"][0]["beats"][0]["say"] = " ".join(["mot"] * 27)  # 27 words: 10 s
     step = Scenario.model_validate(raw).steps[0]
-    assert abs(step_s(step) - 10.0) < 0.01
+    # S11f: + the pause after the beat (0.6 s) and at the end of the step (1.2 s)
+    assert abs(step_s(step) - 11.8) < 0.01
 
 
 def test_a_short_lesson_gets_warnings_not_errors():

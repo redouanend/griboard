@@ -172,7 +172,7 @@ async def test_next_message_reminds_the_length_and_names_short_steps() -> None:
     _ = [e async for e in g.start(session)]
     expect = session.header.plan[1].id
     text = fil_next_message(session, "s1", expect)
-    assert "3 à 6 temps par étape" in text and "15 à 25 mots" in text
+    assert "4 à 6 temps de 1 ou 2 phrases" in text and "15 à 25 mots" in text
     short = len(session.steps[0].beats) < 3
     assert ("Trop court jusqu'ici (s1" in text) is short
     # a step of 1 beat: accepted, then named in the next message

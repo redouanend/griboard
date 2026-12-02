@@ -191,7 +191,12 @@ def client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
 def test_routes_say_the_steps(client) -> None:
     events = _start(client)
     hello = events[0]
-    assert hello["voice"] == {"name": "speechify-romain", "active": True, "pause": 0.3}
+    assert hello["voice"] == {
+        "name": "speechify-romain",
+        "active": True,
+        "pause": 0.6,
+        "step_pause": 1.2,
+    }
     sid = hello["id"]
     said = client.get(f"/generation/fil/{sid}/voix/s1").json()
     assert said["type"] == "voice" and said["beats"] and all(said["beats"])
@@ -199,7 +204,10 @@ def test_routes_say_the_steps(client) -> None:
     assert audio.status_code == 200 and audio.headers["content-type"] == "audio/wav"
     assert "immutable" in audio.headers["cache-control"]
     nxt = client.post(f"/generation/fil/{sid}/suite", json={"after": "s1"}).json()
-    assert client.get(f"/generation/fil/{sid}/voix/{nxt['step']['id']}").json()["type"] == "voice"
+    said2 = client.get(f"/generation/fil/{sid}/voix/{nxt['step']['id']}").json()
+    assert said2["type"] == "voice"
+    # S11f: « Étape suivante : … » said with every step of the plan but the first
+    assert "announce" not in said and said2["announce"]["url"]
     cost = client.get(f"/generation/fil/{sid}/cout").json()
     assert cost["voice_cost_usd"] > 0 and cost["voice_s"] > 0
     assert cost["total_cost_usd"] == pytest.approx(cost["text_cost_usd"] + cost["voice_cost_usd"])

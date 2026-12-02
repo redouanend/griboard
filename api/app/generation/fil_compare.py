@@ -34,8 +34,9 @@ from app.generation.journal import CallRecord, JsonlJournal
 from app.generation.loop import LLMFor
 from app.providers.registry import Registry
 from app.scenario import recette
-from app.scenario.pace import lesson_min, pace_warnings, target_label
+from app.scenario.pace import WORDS_PER_S, lesson_min, lesson_words, pace_warnings, target_label
 from app.scenario.pace import target as pace_target
+from app.scenario.pace import target_words as pace_words
 from app.voice.journal import TtsJsonlJournal
 from app.voice.lesson import LessonVoice
 
@@ -62,6 +63,8 @@ class FilFigures:
     forced: bool = True
     voice_min: float = 0.0  # S08l: estimated from the voice (app.scenario.pace)
     aimed: str = ""  # S11d: target of the plan, e.g. "court 1.5-3"
+    words_said: int = 0  # S11f: words of the steps of the plan (solutions included)
+    words_aimed: str = ""  # S11f: e.g. "260-510"
     warnings: list[str] = field(default_factory=list)  # length out of the targets
     # S08m: question steps whose solution was not shown (the player gives them no room);
     # the recette prepares the lesson with it (`fil.sans_solution`), like the player
@@ -106,7 +109,8 @@ async def play_lesson(
     *,
     speed: float = 1.0,
     voice: LessonVoice | None = None,
-    pause_s: float = 0.3,
+    pause_s: float = 0.6,
+    step_pause_s: float = 1.2,
 ) -> FilFigures:
     """Plays a lesson with the simulated student; `speed`: the player's speed (waits);
     `voice` (S11c): every step answer is said, as by the lesson route."""
@@ -170,11 +174,12 @@ async def play_lesson(
         after = out["step"]["id"]
         # the step written becomes the one playing at the next turn (committed then)
     records = generator.records
-    said = await said_figures(voice, session.steps, events, pause_s) if voice else {}
+    said = await said_figures(voice, session.steps, events, pause_s, step_pause_s) if voice else {}
     plan = {p.id: p.dur for p in session.header.plan} if session.header else {}
     header = session.header
-    voice = lesson_min(header, session.steps) if header else 0.0
-    warnings = pace_warnings(header, session.steps) if header and status == "valide" else []
+    wps = voice.spec.words_per_s if voice else WORDS_PER_S  # S11f: the speed of the voice
+    estimate = lesson_min(header, session.steps, wps) if header else 0.0
+    warnings = pace_warnings(header, session.steps, wps) if header and status == "valide" else []
     return FilFigures(
         num=0,
         file="",
@@ -192,8 +197,10 @@ async def play_lesson(
         waits_s=waits,
         minutes=round(sum(plan.get(s.id, 0.0) for s in session.steps) / 60, 2),
         forced=generator.spec.forced,
-        voice_min=round(voice, 2),
+        voice_min=round(estimate, 2),
         aimed=_aimed(header),
+        words_said=lesson_words(header, session.steps) if header else 0,
+        words_aimed="-".join(str(n) for n in pace_words(header)) if header else "",
         warnings=warnings,
         sans_solution=hidden_solutions(session.steps, events),
         **said,
@@ -201,7 +208,11 @@ async def play_lesson(
 
 
 async def said_figures(
-    voice: LessonVoice, steps: list[Any], events: list[Event], pause_s: float
+    voice: LessonVoice,
+    steps: list[Any],
+    events: list[Event],
+    pause_s: float,
+    step_pause_s: float = 1.2,
 ) -> dict:
     """S11c: speech and lesson length of the beats played (solutions only when shown), and
     what the whole voice of the lesson cost (steps thrown away included, as in the player)."""
@@ -209,10 +220,12 @@ async def said_figures(
     shown = {e.step for e in events if e.kind == "solution"}
     speech = 0.0
     beats = 0
+    said_steps = 0
     for step in steps:
         found = await voice.step_voice(step.id)
         if not found:
             continue
+        said_steps += 1
         played = found["beats"] + (found["solution"] if step.id in shown else [])
         for beat in played:
             if beat:
@@ -223,7 +236,7 @@ async def said_figures(
         "speech_min": round(speech / 60, 2),
         "voice_chars": voice.chars,
         "voice_cost_usd": round(voice.cost_usd, 6),
-        "said_min": round((speech + beats * pause_s) / 60, 2),
+        "said_min": round((speech + beats * pause_s + said_steps * step_pause_s) / 60, 2),
     }
 
 
@@ -243,8 +256,8 @@ def render(rows: list[tuple[str, FilFigures]], errors: list[tuple[str, int]] = (
         "",
         "| modèle | énoncé | statut | étapes | jetées | appels | reprises | escalades | $ |"
         " 1re étape (s) | délai moyen (s) | attente max (s) | durée plan (min)"
-        " | durée voix (min) | visée (min) | format forcé |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        " | durée voix (min) | visée (min) | mots dits | mots visés | format forcé |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for name, f in rows:
         mean = sum(f.delays_s) / len(f.delays_s) if f.delays_s else 0.0
@@ -254,6 +267,7 @@ def render(rows: list[tuple[str, FilFigures]], errors: list[tuple[str, int]] = (
             f" | {f.calls} | {f.repairs} | {f.escalations} | {f.cost_usd:.4f}"
             f" | {f.first_step_s:.2f} | {mean:.2f} | {max(f.waits_s, default=0.0):.2f}"
             f" | {f.minutes:.1f} | {f.voice_min:.1f} | {f.aimed or '-'}"
+            f" | {f.words_said} | {f.words_aimed or '-'}"
             f" | {'oui' if f.forced else 'non'} |"
         )
     said = [(name, f) for name, f in rows if f.voice]
@@ -297,7 +311,8 @@ async def compare_fil(
     fallback: str = "",
     say: Callable[[str], Any] = print,
     voice_for: Callable[[str], LessonVoice] | None = None,
-    pause_s: float = 0.3,
+    pause_s: float = 0.6,
+    step_pause_s: float = 1.2,
 ) -> tuple[list[tuple[str, FilFigures]], bool]:
     """Plays every (model, statement); stops before a new lesson once the budget is spent.
 
@@ -346,7 +361,9 @@ async def compare_fil(
             session = FilSession(lesson_request(statements[num]))
             session.id = f"{slug}-{num:02d}"
             voice = voice_for(session.id) if voice_for is not None else None
-            figures = await play_lesson(generator, session, voice=voice, pause_s=pause_s)
+            figures = await play_lesson(
+                generator, session, voice=voice, pause_s=pause_s, step_pause_s=step_pause_s
+            )
             figures.num, figures.file = num, file_name(num)
             if session.header is not None:
                 lesson = {
