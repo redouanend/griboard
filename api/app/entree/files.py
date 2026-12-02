@@ -31,6 +31,10 @@ BAD_CHARS = (
     "[" + chr(0xFFFD) + chr(0xE000) + "-" + chr(0xF8FF) + "]"
 )  # replacement / private-use (lost glyphs)
 
+FORMATS = (
+    "Format non pris en charge : envoie une photo (JPG, PNG, WebP, HEIC), un PDF, un document "
+    "Word (.docx), des diapositives (.pptx) ou un texte (.txt, .md)."
+)
 KINDS = {"jpeg": "image", "png": "image", "webp": "image", "heic": "image", "pdf": "pdf"}
 
 
@@ -51,15 +55,19 @@ class Page:
     image: ImagePart | None = None
     width: int = 0
     height: int = 0
-    reason: str = ""  # why the image is sent: "photo", "scan", "figure", "formules"
+    reason: str = ""  # why the image is sent: "photo", "scan", "figure", "formules", "image"
+    label: str = ""  # S10: what the page is (« diapositive 3 », « image intégrée »)
 
 
 @dataclass
 class Document:
-    kind: str  # "image" or "pdf"
+    kind: str  # "image", "pdf"; S10: "docx", "pptx", "texte", "web", "video"
     pages: list[Page] = field(default_factory=list)
     total_pages: int = 1
     thumbnail: bytes = b""  # JPEG
+    name: str = ""  # S10: the file name, the title of a web page or a video
+    url: str = ""  # S10: a web page or a video
+    unsure_formulas: int = 0  # S10: Word equations kept as linear text
 
     @property
     def images(self) -> int:
@@ -204,8 +212,13 @@ def _pdf_pages(data: bytes, chosen: str, max_pages: int) -> Document:
         pdf.close()
 
 
-def load(data: bytes, *, max_bytes: int, max_pages: int, pages: str = "") -> Document:
-    """The pages of an uploaded file, ready for the reading (see the module doc)."""
+def load(
+    data: bytes, *, max_bytes: int, max_pages: int, pages: str = "", name: str = ""
+) -> Document:
+    """The pages of an uploaded file, ready for the reading (see the module doc). S10: Word,
+    slides and text files too (`app/entree/office.py`)."""
+    from app.entree import office
+
     if not data:
         raise InputError(422, "Le fichier est vide.", "vide")
     if len(data) > max_bytes:
@@ -214,12 +227,18 @@ def load(data: bytes, *, max_bytes: int, max_pages: int, pages: str = "") -> Doc
             413, f"Ce fichier dépasse {mo} Mo. Choisis les pages de ton exercice.", "taille"
         )
     fmt = sniff(data)
+    if data.startswith(b"PK\x03\x04"):
+        fmt = office.zip_kind(data)
+        if fmt == "docx":
+            return office.docx(data, name)
+        if fmt == "pptx":
+            return office.pptx(data, name, pages)
+    elif not fmt:
+        text = office.text_of(data)
+        if text is not None:
+            return office.plain(text, name=name)
     if not fmt:
-        raise InputError(
-            415,
-            "Format non pris en charge : envoie une photo (JPG, PNG, WebP, HEIC) ou un PDF.",
-            "format",
-        )
+        raise InputError(415, FORMATS, "format")
     if KINDS[fmt] == "pdf":
         return _pdf_pages(data, pages, max_pages)
     img = _open_image(data, fmt)

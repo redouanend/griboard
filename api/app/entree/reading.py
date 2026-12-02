@@ -50,7 +50,12 @@ from app.scenario.tex import inline_formulas, tex_errors
 PROMPT_FILE = Path(__file__).resolve().parents[3] / "docs" / "PROMPT_LECTURE.md"
 READING_MARK = "Tu lis la photo, le scan ou le PDF d'un exercice"  # the simulated LLM knows it
 READ_MAX_TOKENS = 6000
-TRANSCRIBE = ("photo", "scan", "formules")  # pages whose text the model writes from the image
+TRANSCRIBE = (
+    "photo",
+    "scan",
+    "formules",
+    "image",
+)  # S10: "image" embedded in Word / slides  # pages whose text the model writes from the image
 COVERAGE_MIN = 0.95
 SOURCE_MAX = 40000  # characters of a course document given to a lesson « Une notion »
 CONTEXT_MAX = 1500  # characters before the first exercise added to its statement
@@ -143,12 +148,23 @@ def to_transcribe(page: Page) -> bool:
     return page.image is not None and page.reason in TRANSCRIBE
 
 
+KIND_NAMES = {  # S10
+    "image": "photo",
+    "pdf": "PDF",
+    "docx": "document Word",
+    "pptx": "diapositives",
+    "texte": "texte",
+    "web": "page web",
+    "video": "résumé d'une vidéo",
+}
+
+
 def reading_message(doc: Document) -> LLMMessage:
     """One user message: the page images, then every page (extracted text, data in tags)."""
     images = [p for p in doc.pages if p.image is not None]
     write = [p.number for p in doc.pages if to_transcribe(p)]
     kept = [p.number for p in doc.pages if p.text and not to_transcribe(p)]
-    lines = [f"Document : {len(doc.pages)} page(s)."]
+    lines = [f"Document : {KIND_NAMES.get(doc.kind, 'document')}, {len(doc.pages)} page(s)."]
     if images:
         lines.append("Images, dans l'ordre : pages " + ", ".join(str(p.number) for p in images))
     if kept:
@@ -162,11 +178,13 @@ def reading_message(doc: Document) -> LLMMessage:
         )
     lines.append("<document>")
     for p in doc.pages:
-        if to_transcribe(p):
+        if p.reason == "image":  # S10: embedded in a Word document or a slide
+            lines.append(f"[page {p.number} : image intégrée ({p.label or 'document'})]")
+        elif to_transcribe(p):
             help_ = " ; texte extrait imparfait, pour t'aider" if p.text else ""
             lines.append(f"[page {p.number} : image à recopier{help_}]")
         else:
-            lines.append(f"[page {p.number} : texte]")
+            lines.append(f"[page {p.number} : texte{', ' + p.label if p.label else ''}]")
         if p.text:
             lines.append(p.text.replace("</document>", "</ document>"))
     lines.append("</document>")

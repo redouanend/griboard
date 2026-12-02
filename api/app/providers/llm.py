@@ -13,10 +13,11 @@ from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
 from app.config import Settings, get_settings
-from app.providers.errors import UnknownProviderError
+from app.providers.errors import ProviderConfigError, UnknownProviderError
 from app.providers.limits import CallLimiter, RateWindow
 from app.providers.registry import ModelSpec, Usage
 
+VIDEO_PROVIDERS = ("gemini", "simule", "fake", "scripted")  # S10: providers that take a VideoPart
 IMAGE_TYPES = ("image/jpeg", "image/png", "image/webp", "image/gif")
 
 
@@ -38,11 +39,23 @@ def image_tokens(width: int, height: int) -> int:
 
 
 @dataclass(frozen=True)
+class VideoPart:
+    """S10: a public video given by its link (YouTube), read by the provider itself (Gemini:
+    `fileData.fileUri` + `videoMetadata`). Nothing is downloaded here."""
+
+    url: str
+    start_s: int = 0
+    end_s: int | None = None  # None: to the end
+    fps: float = 0.0  # frames per second read (0: the provider's default, 1)
+
+
+@dataclass(frozen=True)
 class LLMMessage:
     role: Literal["user", "assistant"]
     content: str
     # S09: images of a user message, sent before its text (the doc's advice)
     images: tuple[ImagePart, ...] = ()
+    videos: tuple[VideoPart, ...] = ()  # S10: Gemini only
 
 
 @dataclass(frozen=True)
@@ -62,6 +75,7 @@ class LLMRequest:
     # S11d: lines sent after the common system prompt (the tone of the tutor), with their own
     # cache point: the common part stays the same bytes for every tutor
     system_extra: str = ""
+    media_resolution: str = ""  # S10: Gemini generationConfig.mediaResolution (video frames)
 
     @property
     def full_system(self) -> str:
@@ -168,6 +182,8 @@ class LimitedLLM:
         self.name = inner.name
 
     async def complete(self, request: LLMRequest) -> LLMResponse:
+        if self.name not in VIDEO_PROVIDERS and any(m.videos for m in request.messages):
+            raise ProviderConfigError(f"{self.name} cannot read a video (S10: Gemini only)")
         return await self.limiter.call(lambda: self.inner.complete(request), _measure)
 
     def stream(self, request: LLMRequest) -> AsyncIterator[StreamItem]:

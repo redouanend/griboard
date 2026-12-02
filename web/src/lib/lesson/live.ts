@@ -255,7 +255,11 @@ export function saveKept(storage: Pick<Storage, "setItem">, id: string, kept: Li
 // --- S09: a photo or PDF of the exercise -----------------------------------------------------
 
 /** Accepted by POST /entree/lire (the API checks the content, not the name). */
-export const FILE_ACCEPT = "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,application/pdf,.pdf";
+export const FILE_ACCEPT =
+  "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,application/pdf,.pdf," +
+  ".docx,.pptx,.txt,.md,text/plain,text/markdown," + // S10: Word, slides, text
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document," +
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 export const FILE_MAX_MB = 20; // ENTREE_TAILLE_MAX_MO (the API has the last word)
 
 /** An exercise found in a document (event `choix` of /generation/fil). */
@@ -270,11 +274,111 @@ export interface LessonSource {
   title: string;
   thumbnail: string; // URL of the thumbnail ("" : none)
   doubt?: boolean;
+  kind?: string; // S10: "pdf", "docx", "pptx", "texte", "web", "video"…
+  name?: string; // the file name, the title of the page or the video
+  url?: string; // a web page or a video
+  minutes?: number; // a video: minutes of the student's time counted
 }
 
 export type UploadResult = { id: string } | { error: string; code: string };
 
 const UPLOAD_FAILED = "Le document n'a pas pu être envoyé. Réessaie.";
+
+async function answer(res: Response): Promise<UploadResult> {
+  const out = (await res.json().catch(() => ({}))) as { id?: unknown; detail?: unknown };
+  if (res.ok && typeof out.id === "string") return { id: out.id };
+  const detail = out.detail as { message?: unknown; code?: unknown } | string | undefined;
+  if (detail && typeof detail === "object" && typeof detail.message === "string") {
+    return { error: detail.message, code: String(detail.code ?? "") };
+  }
+  return { error: typeof detail === "string" ? detail : UPLOAD_FAILED, code: String(res.status) };
+}
+
+// --- S10: a link (web page or YouTube video) or a pasted text ---------------------------------
+
+const YOUTUBE = /^https?:\/\/([a-z0-9-]+\.)?(youtube\.com|youtu\.be|youtube-nocookie\.com)\//i;
+
+/** "video" for a YouTube link, "web" for another http(s) link, "" otherwise. */
+export function linkKind(link: string): "video" | "web" | "" {
+  const text = link.trim();
+  if (!/^https?:\/\/[^\s]+$/i.test(text)) return "";
+  return YOUTUBE.test(text) ? "video" : "web";
+}
+
+/** What a video will count, before it is launched (POST /entree/video). */
+export interface VideoInfo {
+  id: string;
+  url: string;
+  title: string;
+  duration_s: number | null;
+  cached: boolean;
+  counted_minutes: number;
+  needs_extract: boolean;
+}
+
+export type VideoInfoResult = VideoInfo | { error: string; code: string };
+
+export async function videoInfo(link: string, fetcher: typeof fetch = fetch): Promise<VideoInfoResult> {
+  try {
+    const res = await fetcher("/api/entree/video", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ lien: link.trim() }),
+    });
+    if (res.ok) return (await res.json()) as VideoInfo;
+    const out = await answer(res);
+    return "error" in out ? out : { error: UPLOAD_FAILED, code: String(res.status) };
+  } catch {
+    return { error: UPLOAD_FAILED, code: "reseau" };
+  }
+}
+
+/** « Cette vidéo comptera environ 4 min de ton temps. » (nothing for a video already read). */
+export function videoCountText(info: VideoInfo): string {
+  if (info.cached) return "Cette vidéo a déjà été lue : elle ne compte rien sur ton temps.";
+  const known = info.duration_s !== null;
+  const what = known ? "environ" : "jusqu'à";
+  return `Cette vidéo comptera ${what} ${info.counted_minutes} min de ton temps.`;
+}
+
+export function clockText(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = Math.floor(seconds % 60);
+  const mm = h ? String(m).padStart(2, "0") : String(m);
+  return `${h ? `${h}:` : ""}${mm}:${String(s).padStart(2, "0")}`;
+}
+
+/** A web page or a video to read (POST /entree/lien); the reading goes on while the lesson
+ * opens. A page that cannot be opened answers at once, with « colle le texte ». */
+export async function sendLink(
+  link: string,
+  extract: { debut?: string; fin?: string } = {},
+  fetcher: typeof fetch = fetch,
+): Promise<UploadResult> {
+  try {
+    const res = await fetcher("/api/entree/lien", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ lien: link.trim(), attendre: false, debut: extract.debut ?? "", fin: extract.fin ?? "" }),
+    });
+    return await answer(res);
+  } catch {
+    return { error: UPLOAD_FAILED, code: "reseau" };
+  }
+}
+
+/** A pasted text (a page or a transcription we could not open) read as a document. */
+export async function sendText(text: string, fetcher: typeof fetch = fetch): Promise<UploadResult> {
+  const form = new FormData();
+  form.append("texte", text);
+  form.append("attendre", "false");
+  try {
+    return await answer(await fetcher("/api/entree/lire", { method: "POST", body: form }));
+  } catch {
+    return { error: UPLOAD_FAILED, code: "reseau" };
+  }
+}
 
 /** Sends a photo / PDF to read; the reading goes on while the lesson opens (`attendre=false`).
  * The errors (size, pages, format) come back at once, in French. */
@@ -287,14 +391,7 @@ export async function uploadFile(file: File, pages = "", fetcher: typeof fetch =
   form.append("attendre", "false");
   if (pages.trim()) form.append("pages", pages.trim());
   try {
-    const res = await fetcher("/api/entree/lire", { method: "POST", body: form });
-    const out = (await res.json().catch(() => ({}))) as { id?: unknown; detail?: unknown };
-    if (res.ok && typeof out.id === "string") return { id: out.id };
-    const detail = out.detail as { message?: unknown; code?: unknown } | string | undefined;
-    if (detail && typeof detail === "object" && typeof detail.message === "string") {
-      return { error: detail.message, code: String(detail.code ?? "") };
-    }
-    return { error: typeof detail === "string" ? detail : UPLOAD_FAILED, code: String(res.status) };
+    return await answer(await fetcher("/api/entree/lire", { method: "POST", body: form }));
   } catch {
     return { error: UPLOAD_FAILED, code: "reseau" };
   }

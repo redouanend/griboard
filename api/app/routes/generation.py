@@ -399,6 +399,11 @@ def _source(session: FilSession, up: entree_store.Upload, index: int) -> dict:
         "title": ex.title,
         "thumbnail": f"/api/entree/{up.id}/vignette" if up.thumbnail else "",
         "doubt": up.result.reading.doubt.flag,
+        # S10: what the document is (a video: its title and link) and the time it counted
+        "kind": up.doc.kind if up.doc else "",
+        "name": up.doc.name if up.doc else "",
+        "url": up.doc.url if up.doc else "",
+        "minutes": up.minutes,
     }
 
 
@@ -443,6 +448,7 @@ async def _from_reading(
         )
     if not up.billed:
         up.billed = True
+        session.video_minutes = up.minutes  # S10: counted once, with the cost of the lesson
         for record in result.records:
             record = replace(record, lesson=session.id)
             generator.records.append(record)
@@ -640,6 +646,7 @@ async def fil_cost(session_id: str) -> dict:
     voice = _VOICE.get(session_id)
     if voice is not None:
         out |= voice.summary()
+    out["video_minutes"] = session.video_minutes  # S10: recorded, not enforced (block J)
     out["text_cost_usd"] = out["cost_usd"]
     out["total_cost_usd"] = round(out["cost_usd"] + out.get("voice_cost_usd", 0.0), 6)
     return out

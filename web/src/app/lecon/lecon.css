@@ -1388,3 +1388,32 @@
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
   background: #fff;
 }
+/* S10: a document without thumbnail (Word, slides, web page, video), the link field */
+.source-doc {
+  max-width: min(360px, 70vw);
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+.source-doc p {
+  margin: 0 0 6px;
+}
+.source-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.live-video {
+  display: grid;
+  gap: 4px;
+}
+.live-video p {
+  margin: 0;
+}
+.live-extract {
+  display: flex;
+  gap: 12px;
+}
+.live-extract input {
+  width: 7em;
+}

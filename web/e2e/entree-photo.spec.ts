@@ -1,4 +1,4 @@
-// S09: a photo or PDF of the exercise, through the real API (simulated model: LLM_PROVIDER=simule
+// S09 / S10: a photo, PDF, Word, slides, text or link, through the real API (simulated model: LLM_PROVIDER=simule
 // in playwright.config.ts, nothing paid). The files are made by the test: a PNG drawn on a
 // canvas, small PDFs written by hand. Never a real student's copy.
 import { expect, test, type Page } from "@playwright/test";
@@ -111,4 +111,58 @@ test("a file that is not a photo nor a PDF is refused in the form", async ({ pag
   await send(page, "notes.docx", "application/octet-stream", Buffer.from("PK\u0003\u0004 a word file"));
   await expect(page.getByTestId("file-error")).toContainText("Format non pris en charge");
   await expect(page).not.toHaveURL(/lecture=/);
+});
+
+// --- S10: Word, slides, text, links -------------------------------------------------------
+
+test("a text file: the button is « Fichier », the lesson shows the document name", async ({ page }) => {
+  await page.goto("/lecon/nouvelle");
+  await expect(page.locator("label.text-btn").first()).toHaveText(/^Fichier/);
+  await send(page, "exercice.md", "text/markdown", Buffer.from(`# Exercice\n\n${LONG}\nCalcule la distance en 2 heures.`));
+  await expect(page).toHaveURL(/lecture=/, { timeout: 30_000 });
+  await begin(page);
+  const card = page.getByTestId("source-card");
+  await expect(card).toBeVisible({ timeout: 60_000 });
+  await card.locator('[data-action="source-toggle"]').click();
+  await expect(card.getByTestId("source-doc")).toContainText("exercice.md");
+});
+
+test("a link to a private address is refused, the pasted text goes", async ({ page }) => {
+  await page.goto("/lecon/nouvelle");
+  await page.getByTestId("link").fill("http://127.0.0.1:8000/entree/x");
+  await page.locator('[data-action="live-start"]').click();
+  await expect(page.getByTestId("file-error")).toContainText("pas une page publique");
+  await expect(page.getByTestId("paste-text")).toBeVisible();
+  await page.getByTestId("paste-text").fill(`Exercice 1\n${LONG}\nCalcule la distance en 2 heures.`);
+  await page.locator('[data-action="live-start"]').click();
+  await expect(page).toHaveURL(/lecture=/, { timeout: 30_000 });
+});
+
+test("a YouTube link: the counted time before launching, an extract when long, the transcription as fallback", async ({ page }) => {
+  // the video metadata and Gemini are outside: answered here (nothing leaves the machine)
+  let long = false;
+  await page.route("**/api/entree/video", (route) => route.fulfill({
+    json: long
+      ? { id: "aaaaaaaaaaa", url: "https://www.youtube.com/watch?v=aaaaaaaaaaa", title: "Cours long", duration_s: 7200, cached: false, counted_minutes: 0, needs_extract: true }
+      : { id: "dQw4w9WgXcQ", url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", title: "La dérivée", duration_s: 1200, cached: false, counted_minutes: 4, needs_extract: false },
+  }));
+  await page.route("**/api/entree/lien", (route) => route.fulfill({
+    status: 422,
+    json: { detail: { code: "lecture", message: "Je n'ai pas pu regarder cette vidéo (privée, non répertoriée ou refusée). Colle la transcription de la vidéo ci-dessous." } },
+  }));
+  await page.goto("/lecon/nouvelle");
+  await page.getByTestId("link").fill("https://youtu.be/dQw4w9WgXcQ");
+  await expect(page.getByTestId("video-count")).toHaveText("Cette vidéo comptera environ 4 min de ton temps.");
+  await expect(page.getByTestId("video-info")).toContainText("La dérivée (20:00)");
+  long = true;
+  await page.getByTestId("link").fill("https://youtu.be/aaaaaaaaaaa");
+  await expect(page.getByTestId("video-start")).toBeVisible();
+  await expect(page.locator('[data-action="live-start"]')).toBeDisabled();
+  await page.getByTestId("video-start").fill("10:00");
+  await page.getByTestId("video-end").fill("40:00");
+  await page.locator('[data-action="live-start"]').click();
+  await expect(page.getByTestId("file-error")).toContainText("Colle la transcription");
+  await page.getByTestId("paste-text").fill(`Exercice 1\n${LONG}\nCalcule la distance en 2 heures.`);
+  await page.locator('[data-action="live-start"]').click();
+  await expect(page).toHaveURL(/lecture=/, { timeout: 30_000 });
 });

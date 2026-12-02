@@ -87,6 +87,16 @@ class Settings(BaseSettings):
     role_lecture: str = "haiku"
     entree_pages_max: int = 10
     entree_taille_max_mo: int = 20
+    # S10: Word / slides / text / web pages (40 000 characters, 30 slides: app/entree/office.py)
+    # and YouTube videos, read by ROLE_VIDEO (Gemini) at low resolution and few frames
+    role_video: str = "gemini-flash"
+    video_duree_max_min: int = 60
+    video_fps: float = 0.15
+    video_resolution: str = "MEDIA_RESOLUTION_LOW"
+    video_minutes_par_tranche: int = 1  # minutes of the student's time counted...
+    video_tranche_min: int = 5  # ...per slice of this many minutes of video read
+    video_cache_dir: str = "video-cache"
+    youtube_api_key: str = ""  # optional: the duration from the YouTube Data API
     # When the escalation model takes over: "reprises" (after the repairs of the first
     # model), "premiere_erreur" (at the first invalid draft) or "non" (no cascade)
     cascade_mode: str = "reprises"
