@@ -57,7 +57,9 @@ export type FilAction =
   | ({ type: "failed"; reason: string } & Answer)
   | ({ type: "dropped" } & Answer) // out of date: a later call gives the step
   | { type: "decided"; step: string; shown: boolean }
-  | { type: "mode"; mode: FilMode };
+  | { type: "mode"; mode: FilMode }
+  // S11g: a page loaded again takes up the lesson written so far (GET /generation/fil/{id})
+  | { type: "restore"; id: string; mode?: FilMode; header: Header | null; steps: Step[]; hidden?: string[]; started: boolean };
 
 const withPlan = (header: Header | null, plan?: PlanItem[]): Header | null =>
   header && plan && plan.length ? { ...header, plan: plan as Header["plan"] } : header;
@@ -117,6 +119,14 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
     }
     case "mode":
       return { ...state, mode: ev.mode };
+    case "restore": {
+      const ids = new Set(ev.steps.map((st) => st.id));
+      return {
+        ...state, id: ev.id, mode: ev.mode ?? state.mode, header: ev.header, steps: ev.steps,
+        hidden: (ev.hidden ?? []).filter((h) => ids.has(h)), position: null,
+        started: ev.started, status: ev.started ? "valide" : state.status, rev: state.rev + 1,
+      };
+    }
     default:
       return state;
   }

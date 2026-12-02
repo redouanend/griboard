@@ -198,11 +198,12 @@ class LessonVoice:
 
     # --- S11d: spoken start, change of tutor -----------------------------------------------
 
-    def start(self, voyons: str, statement: list[str]) -> None:
-        """« Voyons ça… » then the statement (one or two texts), said as one part `_debut`."""
+    def start(self, hello: str, statement: list[str]) -> None:
+        """S11g: « Bonjour … ! » (S11d: « Voyons ça… ») then the statement (one or two
+        texts), said as one part `_debut`."""
         if not self.enabled:
             return
-        self._part(START, [voyons, *statement])
+        self._part(START, [hello, *statement])
 
     def announce(self, plan: str) -> None:
         """The plan announced (`_plan`), once the header is there."""

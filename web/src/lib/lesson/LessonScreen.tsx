@@ -19,7 +19,7 @@ import { expectedAnswer } from "./answer";
 import { FeltSound, penActive } from "./felt";
 import { keyAction, panKey } from "./keys";
 import { usePanGestures } from "./pan";
-import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from "./settings";
+import { cleanName, DEFAULT_SETTINGS, loadSettings, NAME_MAX, saveSettings, type Settings } from "./settings";
 import { clearResume, loadResume, planStates, saveResume, type Delay, type Saved } from "./cahier";
 import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
@@ -54,6 +54,8 @@ export interface LiveHooks {
   done: boolean;
   stopped?: boolean;
   stallMs?: number; // S08l: waiting on « Visualisation… » longer than this shows the stop card
+  /** S11g: the lesson « au fil » is kept for a page loaded again under this name (its session). */
+  resumeKey?: string;
   onRetry?: () => void;
   onFinish?: () => void;
   playable?: number; // steps the player may play (the next ones are being written or prepared)
@@ -251,15 +253,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   useEffect(() => setFollowing(!cahier || camera.follow), [cahier, camera.follow]);
 
   // Pause and resume (cahier): the lesson is kept in the browser for a later visit.
-  // a lesson being written (live) is not kept: the next visit asks for a new one
-  const resumable = !!cahier && !live;
-  const [resume, setResume] = useState<Saved | null>(() => (resumable ? loadResume(window.localStorage, name, lesson.length) : null));
+  // S11g: a lesson « au fil » is kept under its session (a page loaded again takes it up)
+  const keptName = live ? (live.resumeKey ?? "") : name;
+  const resumable = !!cahier && !!keptName;
+  const [resume, setResume] = useState<Saved | null>(() => (resumable ? loadResume(window.localStorage, keptName, lesson.length) : null));
   useEffect(() => {
     if (!resumable || !started) return;
-    if (p.ended) clearResume(window.localStorage, name);
+    if (p.ended) clearResume(window.localStorage, keptName);
     else if (pos.seg > 0)
-      saveResume(window.localStorage, name, { seg: pos.seg, shown: [...p.shown], decided: [...p.decided], at: Date.now() });
-  }, [resumable, started, p.ended, pos.seg, p.shown, p.decided, name]);
+      saveResume(window.localStorage, keptName, { seg: pos.seg, shown: [...p.shown], decided: [...p.decided], at: Date.now() });
+  }, [resumable, started, p.ended, pos.seg, p.shown, p.decided, keptName]);
   // the plan stays folded (a small tab), and opens for a moment when a step is ticked
   const [planOpen, setPlanOpen] = useState(false);
   const [planFlash, setPlanFlash] = useState(false);
@@ -736,7 +739,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                   setResume(null);
                 }}>Reprendre</button>
                 <button className="text-btn" data-action="finish-lesson" onClick={() => {
-                  clearResume(window.localStorage, name);
+                  clearResume(window.localStorage, keptName);
                   setStarted(true);
                   p.finish();
                   setResume(null);
@@ -902,6 +905,10 @@ function SettingsPanel({ settings, set, onClose, onPreview }: {
       </label>
       <label className="check"><input type="checkbox" checked={settings.darkBoard} onChange={(e) => set("darkBoard", e.target.checked)} /> Tableau sombre</label>
       <label className="check"><input type="checkbox" data-setting="voice" checked={settings.voice} onChange={(e) => set("voice", e.target.checked)} /> Voix</label>
+      <label>Ton prénom
+        <input type="text" data-setting="name" maxLength={NAME_MAX} autoComplete="given-name" placeholder="Facultatif"
+          value={settings.name} onChange={(e) => set("name", e.target.value)} onBlur={(e) => set("name", cleanName(e.target.value))} />
+      </label>
       <TutorCards compact value={settings.tutor} onChange={(id) => set("tutor", id)} onPreview={onPreview} />
       <label className="check"><input type="checkbox" checked={settings.subtitles} onChange={(e) => set("subtitles", e.target.checked)} /> Sous-titres</label>
       <label className="check"><input type="checkbox" checked={settings.stepMode} onChange={(e) => set("stepMode", e.target.checked)} /> Pas à pas (chaque phrase attend « Suivant »)</label>

@@ -7,7 +7,15 @@ S08k, lesson « au fil »: POST /generation/fil (SSE: `session`, `wait`, `header
 writes the header and step 1; POST /generation/fil/{id}/suite (JSON) the step after `after`
 (asked when `after` starts playing, asked again once the student answered: the same step, or a
 new one when the answer changed the game); POST /generation/fil/{id}/question a mini-step.
-Sessions live in this process (FIL_SESSIONS_MAX, idle for FIL_TTL_S: dropped).
+Sessions live in this process (FIL_SESSIONS_MAX, idle for FIL_TTL_S: dropped; any request
+about a session keeps it alive).
+
+S11g, a pause that holds: the start (header + step 1) is written in background, apart from the
+connection; its events are kept (`_Feed`). POST /generation/fil follows them, GET
+/generation/fil/{id}/flux?depuis=N follows them again from the N-th (a stream cut: nothing is
+written again); both send a comment every FIL_HEARTBEAT_S while nothing comes. GET
+/generation/fil/{id} gives the lesson written so far (a page loaded again); 404 once the
+session is gone.
 
 S11c, the voice: each step written (start, next, question) has its beats said in background
 (`app/voice/lesson.py`, voice `voix` of the start, default VOIX_LECON), unless the « Voix »
@@ -23,7 +31,9 @@ LLM_PROVIDER=registre calls the providers of the registry; any other value (fake
 serves every model with that provider (development without keys).
 """
 
+import asyncio
 import logging
+import time
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
@@ -41,6 +51,7 @@ from app.generation.fil import (
     FilSession,
     event_of,
 )
+from app.generation.fil import _dump as dump_model
 from app.generation.journal import CallRecord, Journal, MemoryJournal
 from app.generation.progressive import ProgressiveGenerator, ResumeInvalid, check_resume, sse
 from app.generation.prompts import LessonRequest
@@ -56,7 +67,14 @@ from app.voice.lesson import (
     MemoryTtsJournal,
     VoiceCache,
 )
-from app.voice.tutors import Tutor, get_tutors, next_text, pick, plan_text, statement_texts
+from app.voice.tutors import (
+    Tutor,
+    get_tutors,
+    hello_text,
+    next_text,
+    plan_text,
+    statement_texts,
+)
 
 router = APIRouter(prefix="/generation", tags=["generation"])
 log = logging.getLogger(__name__)
@@ -168,6 +186,45 @@ async def lesson(body: LessonBody) -> StreamingResponse:
 
 FIL_TTL_S = 3600.0
 FIL_SESSIONS_MAX = 500
+FIL_HEARTBEAT_S = 15.0  # S11g: a comment while the stream is idle (proxies, browsers)
+
+
+class _Feed:
+    """S11g: the events of the start of a lesson, kept to be followed again."""
+
+    def __init__(self) -> None:
+        self.events: list[dict] = []
+        self.over = False
+        self.changed = asyncio.Event()
+        self.task: asyncio.Task | None = None
+
+    def add(self, event: dict) -> None:
+        self.events.append(event)
+        if event.get("type") == "end":
+            self.over = True
+        self.changed.set()
+
+    def close(self) -> None:
+        self.over = True
+        self.changed.set()
+
+    async def follow(self, since: int = 0, heartbeat: float | None = None):
+        """SSE text of the events from `since`, then of those to come, until the end."""
+        beat = FIL_HEARTBEAT_S if heartbeat is None else heartbeat
+        i = max(0, since)
+        while True:
+            while i < len(self.events):
+                yield sse(self.events[i])
+                i += 1
+            if self.over:
+                return
+            self.changed.clear()
+            if i < len(self.events) or self.over:
+                continue
+            try:
+                await asyncio.wait_for(self.changed.wait(), beat)
+            except TimeoutError:
+                yield ": ping\n\n"
 
 
 class FilBody(LessonBody):
@@ -177,6 +234,8 @@ class FilBody(LessonBody):
     voix_active: bool = True
     # S11d: the tutor (registry id; None: the default one); `voix`, when given, wins
     tuteur: str | None = Field(default=None, max_length=24)
+    # S11g: the student's first name, said at the start (« Bonjour … ! »), never sent to the model
+    prenom: str | None = Field(default=None, max_length=40)
 
 
 class TutorBody(BaseModel):
@@ -204,6 +263,7 @@ class QuestionBody(BaseModel):
 
 
 _FIL: dict[str, tuple[FilSession, FilGenerator]] = {}
+_FEEDS: dict[str, _Feed] = {}
 _VOICE: dict[str, LessonVoice] = {}
 _CACHES: dict[str, VoiceCache] = {}
 
@@ -272,15 +332,15 @@ def fil_generator_for(settings: Settings) -> FilGenerator:
 
 
 def _forget_old() -> None:
-    import time
-
     now = time.monotonic()
     for key, (session, _) in list(_FIL.items()):
         if now - session.last_used > FIL_TTL_S:
             _FIL.pop(key, None)
             _VOICE.pop(key, None)
+            _FEEDS.pop(key, None)
     while len(_FIL) >= FIL_SESSIONS_MAX:
         _VOICE.pop(next(iter(_FIL)), None)
+        _FEEDS.pop(next(iter(_FIL)), None)
         _FIL.pop(next(iter(_FIL)))
 
 
@@ -313,6 +373,7 @@ def _fil(session_id: str) -> tuple[FilSession, FilGenerator]:
     found = _FIL.get(session_id)
     if found is None:
         raise HTTPException(404, "Leçon inconnue ou expirée.")
+    found[0].last_used = time.monotonic()  # S11g: a lesson in use is kept
     return found
 
 
@@ -332,9 +393,8 @@ async def fil_start(body: FilBody) -> StreamingResponse:
     _forget_old()
     _FIL[session.id] = (session, generator)
     _VOICE[session.id] = voice
-    # S11d: the spoken start while step 1 is written: « Voyons ça… », the statement
-    voyons = tutor.relances["voyons"][pick(len(tutor.relances["voyons"]), None)]
-    voice.start(voyons, statement_texts(body.statement, tutor))
+    # S11d: the spoken start while step 1 is written; S11g: « Bonjour … ! », the statement
+    voice.start(hello_text(body.prenom), statement_texts(body.statement, tutor))
     hello = {
         "type": "session",
         "id": session.id,
@@ -348,18 +408,65 @@ async def fil_start(body: FilBody) -> StreamingResponse:
         "tutor": tutor.public(),
     }
 
-    async def stream():
-        yield sse(hello)
+    feed = _Feed()
+    feed.add(hello)
+    _FEEDS[session.id] = feed
+
+    async def write() -> None:
+        # S11g: apart from the connection: a stream cut does not stop (nor restart) it
         try:
             async with slots.hold(body.student):
                 async for event in generator.start(session):
                     if event.get("type") == "header":  # S11d: the plan announced
                         voice.announce(plan_text([p["title"] for p in event["header"]["plan"]]))
-                    yield sse(_say(session.id, event))
+                    feed.add(_say(session.id, event))
         except StudentBusy:
-            yield sse({"type": "end", "status": "echec", "reason": "busy"})
+            feed.add({"type": "end", "status": "echec", "reason": "busy"})
+        except Exception as err:  # noqa: BLE001 - the student sees a stop, never a hang
+            log.exception("fil start failed")
+            feed.add({"type": "end", "status": "echec", "reason": str(err)[:200]})
+        finally:
+            feed.close()
 
-    return StreamingResponse(stream(), media_type="text/event-stream")
+    feed.task = asyncio.create_task(write())
+    return StreamingResponse(feed.follow(), media_type="text/event-stream")
+
+
+@router.get("/fil/{session_id}/flux")
+async def fil_follow(session_id: str, depuis: int = 0) -> StreamingResponse:
+    """S11g: the events of the start again, from the `depuis`-th (0: the `session` one)."""
+    _fil(session_id)
+    feed = _FEEDS.get(session_id)
+    if feed is None:
+        raise HTTPException(404, "Leçon inconnue ou expirée.")
+    return StreamingResponse(feed.follow(depuis), media_type="text/event-stream")
+
+
+@router.get("/fil/{session_id}")
+async def fil_state(session_id: str) -> dict:
+    """S11g: the lesson written so far, to take it up again after the page was loaded again
+    (nothing is written again: the steps and their voices come from memory and the cache)."""
+    session, _ = _fil(session_id)
+    feed = _FEEDS.get(session_id)
+    hello = feed.events[0] if feed and feed.events else {}
+    steps = [dump_model(s) for s in session.steps]
+    if session.steps:  # the step written after the one being played, when it is there
+        pending = session.written.get(session.steps[-1].id)
+        if pending is not None and pending.task.done() and not pending.task.cancelled():
+            if pending.task.exception() is None:
+                steps.append(dump_model(pending.task.result()[0]))
+    return {
+        "type": "state",
+        "id": session.id,
+        "mode": session.mode,
+        "header": dump_model(session.header) if session.header else None,
+        "steps": steps,
+        "started": bool(feed and feed.over),
+        "events": len(feed.events) if feed else 0,
+        "voice": hello.get("voice"),
+        "tutor": hello.get("tutor"),
+        "statement": session.request.statement,
+    }
 
 
 @router.post("/fil/{session_id}/suite")
