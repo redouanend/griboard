@@ -73,15 +73,15 @@ _Clés créées et mises dans `.env` par Redouane le 02/12/2026._
 - [x] **Speechify** : compte API, clé dans `.env` (`SPEECHIFY_API_KEY=`), limite de dépense si possible.
 - [x] **Inworld** : compte API, clé dans `.env` (`INWORLD_API_KEY=`), limite de dépense si possible.
 - [ ] Vérifier pour chacun la politique de données (pas d'entraînement sur nos textes) et l'âge minimal des conditions (décision déjà prise : on teste quand même, fournisseurs remplaçables).
-- [ ] **Inworld** : la clé à mettre dans `.env` est la clé **Base64** copiée telle quelle depuis le portail (en-tête `Authorization: Basic …`), pas la paire clé / secret séparée.
-- [ ] **Vérifier les voix (gratuit, aucun caractère synthétisé)** : depuis `api/`,
+- [x] **Inworld** : la clé à mettre dans `.env` est la clé **Base64** copiée telle quelle depuis le portail (en-tête `Authorization: Basic …`), pas la paire clé / secret séparée.
+- [x] **Vérifier les voix (gratuit, aucun caractère synthétisé)** : depuis `api/`,
   `uv run python -m app.scenario.cli voix lister`
   Les voix du registre (`api/config/voix.toml`) sont marquées « <- dans voix.toml » ; une voix « ABSENTE » doit être remplacée dans `voix.toml` par une voix française de la liste (une grave, une aiguë par fournisseur). À vérifier surtout : Google (`fr-FR-Wavenet-B` / `-C`, `fr-FR-Neural2-G` / `-F`, de mémoire) et Inworld (`Alain` / `Hélène`, absentes de la documentation). Les prix Google (4 $ et 16 $ le million de caractères, quota gratuit mensuel) sont aussi de mémoire : la page n'a pas pu être lue en S11.
-- [ ] **Générer les échantillons** (≈ 0,15 $ estimé, plafond 2 $) : depuis `api/`,
+- [x] **Générer les échantillons** (≈ 0,15 $ estimé, plafond 2 $) : depuis `api/`,
   `uv run python -m app.scenario.cli voix echantillons --budget 2`
   → `docs/recette/voix/` : `audio/<code>.mp3|wav`, `echantillons.json` (liste sans les voix), `cle.json` (la clé), `couts.md` (coût réel, coût par minute de parole, horodatage des mots), `journal.jsonl`. Relancer la même commande reprend là où elle s'est arrêtée (budget compté sur tout le dossier). Une voix en erreur (identifiant refusé…) est sautée et nommée à la fin : corriger `voix.toml` puis relancer.
-- [ ] **Écouter et noter** : lancer l'API (`cd api; uv run uvicorn app.main:app --port 8000`) et le site (`cd web; npm run dev`), ouvrir `http://localhost:3000/dev/voix`, noter chaque échantillon (naturel, prononciation, envie d'écouter 5 min), « Exporter les notes (JSON) », puis « Révéler ». Claude peut écouter les mêmes fichiers.
-- [ ] **Leçon entière** pour les deux voix les mieux placées (≈ 0,02 à 0,03 $ par voix) : `uv run python -m app.scenario.cli voix echantillons --lecon reservoir --voix <voix1>,<voix2> --budget 2` (série « lecon-reservoir » sur `/dev/voix`).
+- [x] **Écouter et noter** : lancer l'API (`cd api; uv run uvicorn app.main:app --port 8000`) et le site (`cd web; npm run dev`), ouvrir `http://localhost:3000/dev/voix`, noter chaque échantillon (naturel, prononciation, envie d'écouter 5 min), « Exporter les notes (JSON) », puis « Révéler ». Claude peut écouter les mêmes fichiers.
+- [x] **Leçon entière** pour les deux voix les mieux placées (≈ 0,02 à 0,03 $ par voix) : `uv run python -m app.scenario.cli voix echantillons --lecon reservoir --voix <voix1>,<voix2> --budget 2` (série « lecon-reservoir » sur `/dev/voix`).
 
 ## Après S11c — Mesure réelle de la voix dans les leçons (≈ 0,10 $)
 
