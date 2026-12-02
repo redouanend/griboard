@@ -349,3 +349,30 @@ def test_guarded_client_refuses_localhost_for_real():
     with pytest.raises(web.WebError) as err:
         asyncio.run(web.fetch("http://localhost/"))
     assert err.value.code in ("adresse_privee", "dns")
+
+
+WIKIPEDIA_LIKE = """<!DOCTYPE html>
+<html class="client-nojs vector-feature-main-menu-pinned-disabled vector-sticky-header-enabled">
+<head><title>Dérivée — Wikipédia</title></head>
+<body class="skin-vector skin--responsive mediawiki">
+<div id="mw-navigation"><nav class="vector-main-menu">Accueil Portails Aide</nav></div>
+<main id="content" class="mw-body"><div id="mw-content-text" class="mw-body-content">
+<p>En mathématiques, la dérivée d'une fonction d'une variable réelle mesure l'ampleur du
+changement de la valeur de la fonction (valeur de sortie) par rapport à un petit changement de
+son argument (valeur d'entrée). Les calculs de dérivées sont un outil fondamental du calcul
+infinitésimal. Par exemple, la dérivée de la position d'un objet en mouvement par rapport au
+temps est la vitesse (instantanée) de l'objet.</p>
+<div class="vector-menu">Outils Modifier</div>
+</div></main>
+<footer id="footer">Mentions légales</footer>
+</body></html>"""
+
+
+def test_main_text_wikipedia_html_classes_do_not_hide_the_page():
+    """Measure of 03/12/2026: Wikipedia's <html> class "vector-feature-main-menu-..." matched
+    the menu pattern, the whole page was skipped ("Je n'ai pas trouvé de texte")."""
+    title, text = web.main_text(WIKIPEDIA_LIKE)
+    assert title.startswith("Dérivée")
+    assert "la dérivée d'une fonction" in text
+    assert "Accueil Portails" not in text and "Outils Modifier" not in text
+    assert "Mentions légales" not in text

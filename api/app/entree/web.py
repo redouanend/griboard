@@ -482,6 +482,9 @@ NOISE = (
     r"share|breadcrumbs?|comments?|newsletter|popup|modal|katex-html|mw-editsection|"
     r"noprint|related)($|[\s_-])"
 )
+# Never skipped for their classes: Wikipedia's <html> carries "vector-feature-main-menu-...",
+# which looked like a menu and hid the whole page (measure of 03/12/2026).
+WRAPPERS = {"html", "body", "main", "article"}
 NOISE_ROLES = {"navigation", "banner", "contentinfo", "complementary", "search", "dialog"}
 
 
@@ -529,7 +532,7 @@ class _Extractor(HTMLParser):
         if tag == "script" and a.get("type", "").startswith("math/tex"):
             self.tex, self.skip = [], 1
             return
-        noisy = (
+        noisy = tag not in WRAPPERS and (
             re.search(NOISE, f"{a.get('class', '')} {a.get('id', '')}", re.I)
             or (a.get("role") in NOISE_ROLES)
             or "hidden" in a
