@@ -290,3 +290,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - « Ton prénom » (réglages + formulaire) : « Bonjour {prénom} ! » au début du démarrage parlé.
 - Non faits (budget) : le tableau dès « Commencer » avec le « Au programme » écrit par le lecteur, la mesure du démarrage ; piste dans `ETAT.md` (« Reste de S11g »), session S11g2.
 - Tests : 801 pytest, 310 Vitest, Playwright `lecon-nouvelle` 13/13, `lecon-cahier` 15/15.
+
+## S11g2 — Directement au tableau, feutre plus doux (02/12/2026)
+- Feutre : volume ÷ 4, ≈ moitié sous la voix, curseur « Bruit du feutre » (0 = coupé).
+- Voix de l'étape 1 : chaque temps lu dans le flux et valide seul part en synthèse aussitôt (`StreamSplitter(beats=True)`, `LessonVoice.warm`, cache par empreinte, pas de double synthèse).
+- Directement au tableau : deux étapes ajoutées par le lecteur (`accueil` : « Bonjour {prénom} ! » ; `programme` : « Aujourd'hui, on voit … » + titre, « Au programme … » + liste en marge), textes et voix de l'API (`hello`, `start`, `_debut`, `_plan`) ; plus de lecture ni de fiche de l'énoncé ; plus d'écran d'attente. Prompt § 2 : l'étape 1 reformule l'énoncé ; « Au programme » retiré du prompt et de l'exemple `reservoir`.
+- Deux passages par le plan pour une étape à deux sections.
+- `comparer --fil` : table « Démarrage (S11g2) » ; en simulé, silence avant l'étape 1 ≈ 3–4,5 s (surtout en attendant l'en-tête).
+- Tests : 808 pytest, 316 Vitest ; Playwright non passé (arrêté faute de mémoire).

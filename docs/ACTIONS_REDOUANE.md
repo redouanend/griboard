@@ -74,6 +74,15 @@ _Les 4 tuteurs : Léa (`speechify-lea`, voix `lea-agent`), Hugo (`speechify-bapt
 - [ ] **Session expirée** : arrêter puis relancer l'API, recharger la page : message « Cette leçon n'est plus disponible : elle a expiré. », rien ne se relance.
 - [ ] Avec la vraie voix (`TTS_PROVIDER=registre`), vérifier aussi le « Bonjour <prénom> ! » (champ « Ton prénom » du formulaire ou des réglages).
 
+## Après S11g2 — Réécouter le démarrage au tableau (aucune dépense en simulé ; ≈ 0,01 $ par leçon avec la vraie voix)
+- [ ] Lancer l'API et le site comme dans « Après S11g » (`npm run build; npm run start`), puis `http://localhost:3000/lecon/nouvelle`, remplir « Ton prénom », « Lancer la leçon » :
+  - on est **tout de suite au tableau** (plus d'écran « Le tuteur prépare ta leçon… », sauf la place dans la file) ;
+  - « Bonjour {prénom} ! », puis « Aujourd'hui, on voit … » pendant que le titre s'écrit, puis « Au programme … » pendant que la liste s'écrit dans la marge, puis l'étape 1, qui **reformule l'énoncé** (l'énoncé n'est plus lu) ;
+  - le passage par le plan (coche, « Étape suivante : … ») entre deux sections.
+- [ ] **Feutre** : il doit être nettement plus discret (¼ du volume d'avant) et baisser quand le tuteur parle ; réglages → curseur « Bruit du feutre » (0 = coupé).
+- [ ] Avec la vraie voix (`TTS_PROVIDER=registre`, vraie clé), même parcours : dire si le silence entre « Bonjour » et « Aujourd'hui, on voit … » gêne (≈ 4 s en simulé).
+- [ ] Mesure réelle du démarrage (≈ 0,30 $, optionnelle, avec la mesure « Après S11f ») : `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --voix speechify-romain --budget 0.35 --sortie ..\docsecette\comparaison-voix-s11g2` puis lire la table « Démarrage (S11g2) » de `SYNTHESE-FIL.md` (en-tête, étape 1 prête, démarrage parlé, silence).
+
 ## Avant la mise en ligne — bloc L (S33–S35)
 
 - [x] **Nom du produit** choisi : **Griboard** (mascotte Gribou).

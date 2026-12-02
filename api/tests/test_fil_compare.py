@@ -62,7 +62,10 @@ async def test_compare_fil_plays_the_simulated_student(tmp_path: Path, forced: b
     assert spy.schemas[0] is False and any(spy.schemas[1:]) is forced
     lesson = json.loads((tmp_path / slug / f.file).read_text(encoding="utf-8"))
     assert [s["id"] for s in lesson["steps"]][3] == "q1"  # the mini-step after step 3
-    assert (tmp_path / "SYNTHESE-FIL.md").read_text(encoding="utf-8").count(f"| {slug} |") == 1
+    # one row in the main table, one in the start table (S11g2)
+    synthesis = (tmp_path / "SYNTHESE-FIL.md").read_text(encoding="utf-8")
+    assert synthesis.count(f"| {slug} |") == 2 and "## Démarrage (S11g2)" in synthesis
+    assert 0 <= f.header_s <= f.step1_s and f.start_said_s > 0
     assert (tmp_path / "journal.jsonl").exists()
     assert f.voice_min > 0  # S08l: length estimated from the voice
 

@@ -237,19 +237,22 @@ def test_the_spoken_start(client) -> None:
     assert hello["tutor"]["id"] == "lea" and hello["voice"]["name"] == "speechify-lea"
     sid = hello["id"]
     start = client.get(f"/generation/fil/{sid}/voix/_debut").json()
-    assert start["type"] == "voice" and len(start["beats"]) == 2 and all(start["beats"])
-    assert start["texts"][1] == "Un réservoir conique se remplit."
+    # S11g2: « Bonjour ! » only (the statement is explained by step 1 on the board)
+    assert start["type"] == "voice" and len(start["beats"]) == 1 and all(start["beats"])
+    assert start["texts"] == ["Bonjour !"]
     plan = client.get(f"/generation/fil/{sid}/voix/_plan").json()
-    assert plan["type"] == "voice" and len(plan["beats"]) == 1
+    # S11g2: « Aujourd'hui, on voit … » then « Au programme … »
+    assert plan["type"] == "voice" and len(plan["beats"]) == 2
+    assert plan["texts"][0].startswith("Aujourd'hui, on voit ")
     cost = client.get(f"/generation/fil/{sid}/cout").json()
     assert cost["voice_calls"] >= 3  # the start is counted in the lesson
 
 
-def test_a_long_statement_is_read_up_to_its_first_sentence(client) -> None:
+def test_a_long_statement_is_not_read(client) -> None:
     long = "Un réservoir conique se remplit d'eau. " + "On donne une donnée de plus. " * 20
     sid = _start(client, statement=long, tuteur="ines")[0]["id"]
     start = client.get(f"/generation/fil/{sid}/voix/_debut").json()
-    assert len(start["beats"]) == 3  # « Voyons ça », the first sentence, « Je lis le reste… »
+    assert len(start["beats"]) == 1  # S11g2: « Bonjour ! » only
 
 
 def test_the_tutor_changes_during_the_lesson(client) -> None:

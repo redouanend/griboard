@@ -1,0 +1,75 @@
+// S11g2: a lesson « au fil » starts on the board. The player adds two steps before the ones
+// the model writes:
+// - `accueil`: « Bonjour {prénom} ! » (the voice `_debut` of the API), the board still blank;
+//   it is there as soon as the session is, before the header (a provisional header);
+// - `programme`, once the header came: « Aujourd'hui, on voit … » while the title is written
+//   (bold, size l), then « Au programme … » while the plan is written in the margin (an aside
+//   list, one item per step of the plan: the passages through the plan of S11f use it).
+// Their texts come from the API (`hello` of the session, `start` of the header: the same as
+// the ones said). Their plan entries are hidden from the progress bar and the plan.
+import type { Scenario } from "@/lib/scenario/types";
+
+import type { FilState } from "./fil";
+
+type Header = Scenario["header"];
+type Step = Scenario["steps"][number];
+type PlanItem = Header["plan"][number];
+
+export const ACCUEIL = "accueil";
+export const PROGRAMME = "programme";
+export const OPENING = new Set([ACCUEIL, PROGRAMME]);
+const ITEMS_MAX = 8; // a list holds 8 items at most (ListEl)
+
+export interface OpeningTexts {
+  hello: string; // « Bonjour … ! » ("" : not known yet)
+  start: string[]; // « Aujourd'hui, on voit … », « Au programme … »
+}
+
+/** How many opening steps lead `steps` (0, 1 or 2). */
+export function openingCount(steps: readonly { id: string }[]): number {
+  let n = 0;
+  while (n < steps.length && OPENING.has(steps[n].id)) n++;
+  return n;
+}
+
+const item = (id: string, dur: number): PlanItem => ({ id, title: id === ACCUEIL ? "Accueil" : "Programme", kind: "explain", dur }) as PlanItem;
+const mini = (id: string) => id[0] === "q" && /^\d+$/.test(id.slice(1));
+
+function accueil(hello: string): Step {
+  return { id: ACCUEIL, kind: "explain", beats: [{ say: hello, do: [] }] } as unknown as Step;
+}
+
+function programme(header: Header, start: string[]): Step {
+  const items = header.plan.filter((p) => !mini(p.id)).map((p) => p.title).slice(0, ITEMS_MAX);
+  const [today, plan] = start;
+  const beats = [
+    { say: today || `Aujourd'hui, on voit : ${header.title}.`, do: [{ do: "draw", el: { type: "text", id: "g_titre", text: header.title, bold: true, size: "l" } }] },
+    {
+      say: plan || "Au programme.",
+      do: [
+        { do: "draw", el: { type: "text", id: "g_prog_t", text: "**Au programme**", aside: true } },
+        { do: "draw", el: { type: "list", id: "g_prog", ordered: true, items, aside: true } },
+      ],
+    },
+  ];
+  return { id: PROGRAMME, kind: "explain", beats } as unknown as Step;
+}
+
+/** The lesson to prepare: the opening steps, then the steps written so far. Null: nothing to
+ * show yet (no session). */
+export function openingScenario(
+  fil: FilState,
+  texts: OpeningTexts,
+  base: { mode: Header["mode"]; lang?: string },
+): (Scenario & { fil: { sans_solution: string[] } }) | null {
+  if (!texts.hello) return null;
+  const fil_ = { sans_solution: fil.hidden };
+  if (!fil.header) {
+    // the header is not there yet: the greeting alone, under a provisional header
+    const header = { version: 1, lang: base.lang ?? "fr", layout: "cahier", title: "Leçon", mode: base.mode, plan: [item(ACCUEIL, 2)] };
+    return { header, steps: [accueil(texts.hello)], fil: fil_ } as unknown as Scenario & { fil: { sans_solution: string[] } };
+  }
+  const header = { ...fil.header, plan: [item(ACCUEIL, 2), item(PROGRAMME, 10), ...fil.header.plan] } as Header;
+  const steps = [accueil(texts.hello), programme(fil.header, texts.start), ...fil.steps];
+  return { header, steps, fil: fil_ } as Scenario & { fil: { sans_solution: string[] } };
+}

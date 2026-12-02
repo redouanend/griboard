@@ -71,14 +71,20 @@ class StreamSplitter:
     Strings and escapes are tracked, so braces inside texts never count. A part that does not
     parse is repaired when `repair` is set and `repair_json` can (S08o: ("repaired",
     (kind, what)) comes just before it), else returned as ("bad", text); the split goes on.
+
+    S11g2: with `beats` set, each beat of a step's `beats` list is also returned as
+    ("beat", dict) as soon as it closes (before its step), when it parses as it is.
     """
 
-    def __init__(self, repair: bool = False) -> None:
+    def __init__(self, repair: bool = False, beats: bool = False) -> None:
         self.repair = repair  # S08o: au fil only
+        self.beats = beats  # S11g2: the beats of a step, before the step closes
         self.depth = 0
         self.in_string = False
         self.escape = False
         self.key = ""  # last key read at depth 1
+        self.step_key = ""  # S11g2: last key read at depth 3 (in a step)
+        self._beat: int | None = None
         self._key_chars: list[str] | None = None
         self._start: int | None = None  # where the current part starts in `text`
         self._kind = ""
@@ -100,13 +106,16 @@ class StreamSplitter:
                 elif ch == '"':
                     self.in_string = False
                     if self._key_chars is not None:
-                        self.key = "".join(self._key_chars)
+                        if self.depth == 1:
+                            self.key = "".join(self._key_chars)
+                        else:
+                            self.step_key = "".join(self._key_chars)
                         self._key_chars = None
                 continue
             if ch == '"':
                 self.in_string = True
-                if self.depth == 1:
-                    self._key_chars = []  # a key or a string value at the top level
+                if self.depth == 1 or (self.beats and self.depth == 3 and self._kind == "step"):
+                    self._key_chars = []  # a key or a string value at the top level (in a step)
                 continue
             if ch in "{[":
                 self.depth += 1
@@ -114,7 +123,25 @@ class StreamSplitter:
                     self._start, self._kind = i, "header"
                 elif ch == "{" and self.depth == 3 and self.key == "steps":
                     self._start, self._kind = i, "step"
+                    self.step_key = ""
+                elif (
+                    ch == "{"
+                    and self.beats
+                    and self.depth == 5
+                    and self._kind == "step"
+                    and self._start is not None
+                    and self.step_key == "beats"
+                ):
+                    self._beat = i
             elif ch in "}]":
+                if self._beat is not None and ch == "}" and self.depth == 5:
+                    try:
+                        beat = json.loads(self.text[self._beat : i + 1])
+                    except json.JSONDecodeError:
+                        beat = None
+                    if isinstance(beat, dict):
+                        out.append(("beat", beat))
+                    self._beat = None
                 if self._start is not None and (
                     (self._kind == "header" and self.depth == 2)
                     or (self._kind == "step" and self.depth == 3)

@@ -94,13 +94,19 @@ def has_programme(steps: Sequence[Step]) -> bool:
     return False
 
 
-def lesson_min(header: Header, steps: Sequence[Step], words_per_s: float = WORDS_PER_S) -> float:
+def lesson_min(
+    header: Header,
+    steps: Sequence[Step],
+    words_per_s: float = WORDS_PER_S,
+    programme: bool | None = None,
+) -> float:
     """Estimated length of the lesson (minutes), steps of the plan only, at the speed of the
-    voice (WORDS_PER_S without voice)."""
+    voice (WORDS_PER_S without voice). `programme`: the lesson has its « Au programme »
+    (S11g2: always au fil, written by the player); None: an aside list drawn by the model."""
     planned = {p.id for p in header.plan if not _mini(p.id)}
     mine = [s for s in steps if s.id in planned]
     total = sum(step_s(s, words_per_s) for s in mine)
-    if has_programme(steps):
+    if has_programme(steps) if programme is None else programme:
         total += TRANSITION_S * max(0, len(mine) - 1)
     return total / 60
 

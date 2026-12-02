@@ -11,7 +11,7 @@ import type { Box, Layout } from "@/lib/board/prepared";
 import type { Segment } from "@/lib/board/timing";
 import type { Scenario } from "@/lib/scenario/types";
 
-import type { VoiceMap } from "./voice";
+import type { BeatVoice, VoiceMap } from "./voice";
 
 export const TRANSITION_LEAD = 0.9; // s at 1x: camera to the plan, then the tick, before the voice
 export const TRANSITION_TAIL = 0.6; // s at 1x: the camera comes back after the voice
@@ -37,50 +37,76 @@ export function programme(scenario: Scenario): { id: string; step: number } | nu
   return null;
 }
 
-/** Indexes of the steps preceded by a passage: they open a section, after the first section
- * and once the « Au programme » is drawn. */
-export function transitionSteps(scenario: Scenario): number[] {
+/** A passage through the plan: before step `step`, at its beat `beat` (null: before the
+ * step's first segment); `title`: the section it opens when it is not the step's first one. */
+export interface Passage {
+  step: number;
+  beat: number | null;
+  title?: string;
+}
+
+/** The passages: before each section opened after the first one, once the « Au programme »
+ * is drawn. S11g2: a step that opens two sections has two passages (the second one before the
+ * beat that opens it, its text from the section's title). */
+export function passages(scenario: Scenario): Passage[] {
   const prog = programme(scenario);
   if (!prog) return [];
-  const out: number[] = [];
+  const out: Passage[] = [];
   let first = true;
   scenario.steps.forEach((step, s) => {
-    if (!acts(step).some((a) => a.do === "section")) return;
-    if (!first && s > prog.step) out.push(s);
-    first = false;
+    let inStep = 0;
+    step.beats.forEach((beat, b) => {
+      for (const act of beat.do ?? []) {
+        if (act.do !== "section") continue;
+        if (!first && s > prog.step)
+          out.push(inStep === 0 ? { step: s, beat: null } : { step: s, beat: b, title: (act as { title: string }).title.replace(/^\s*\d+[.)]\s*/, "") });
+        first = false;
+        inStep++;
+      }
+    });
   });
   return out;
 }
 
+/** Indexes of the steps preceded by a passage (see `passages`). */
+export function transitionSteps(scenario: Scenario): number[] {
+  return [...new Set(passages(scenario).map((x) => x.step))];
+}
+
 /** The lesson with its passages through the plan. `on`: the camera follows the lesson. */
 export function withTransitions(lesson: Segment[], scenario: Scenario, on: boolean, voices?: VoiceMap): Segment[] {
-  const steps = new Set(transitionSteps(scenario));
-  if (!steps.size) return lesson;
+  const all = passages(scenario);
+  if (!all.length) return lesson;
+  const atStart = new Set(all.filter((x) => x.beat === null).map((x) => x.step));
+  const atBeat = new Map(all.filter((x) => x.beat !== null).map((x) => [`${x.step}:${x.beat}`, x.title ?? ""]));
   const out: Segment[] = [];
   let last = -1;
-  for (const seg of lesson) {
-    if (seg.step !== last && steps.has(seg.step)) {
-      const id = seg.stepId;
-      const title = scenario.header.plan.find((p) => p.id === id)?.title ?? "";
-      const v = voices?.get(id);
-      const said = v && v !== "none" ? (v.announce ?? null) : null;
-      const dur = !on ? 0 : said ? TRANSITION_LEAD + said.duration + TRANSITION_TAIL : TRANSITION_SILENT;
-      const tick: [number, number] = on ? TICK : [0, 0];
-      const t: Segment = {
-        step: seg.step,
-        stepId: id,
-        kind: "transition",
-        index: 0,
-        say: nextText(title),
-        dur,
-        acts: [{ act: { do: "next-section" }, t0: tick[0], t1: tick[1] }],
-      };
-      if (on && said) {
-        t.audio = { url: said.url, duration: said.duration, at: TRANSITION_LEAD };
-        if (said.words) t.words = said.words.map((w) => ({ ...w, start: w.start + TRANSITION_LEAD, end: w.end + TRANSITION_LEAD }));
-      }
-      out.push(t);
+  const passage = (seg: Segment, title: string, said: BeatVoice | null): Segment => {
+    const dur = !on ? 0 : said ? TRANSITION_LEAD + said.duration + TRANSITION_TAIL : TRANSITION_SILENT;
+    const tick: [number, number] = on ? TICK : [0, 0];
+    const t: Segment = {
+      step: seg.step,
+      stepId: seg.stepId,
+      kind: "transition",
+      index: 0,
+      say: nextText(title),
+      dur,
+      acts: [{ act: { do: "next-section" }, t0: tick[0], t1: tick[1] }],
+    };
+    if (on && said) {
+      t.audio = { url: said.url, duration: said.duration, at: TRANSITION_LEAD };
+      if (said.words) t.words = said.words.map((w) => ({ ...w, start: w.start + TRANSITION_LEAD, end: w.end + TRANSITION_LEAD }));
     }
+    return t;
+  };
+  for (const seg of lesson) {
+    if (seg.step !== last && atStart.has(seg.step)) {
+      const title = scenario.header.plan.find((p) => p.id === seg.stepId)?.title ?? "";
+      const v = voices?.get(seg.stepId);
+      out.push(passage(seg, title, v && v !== "none" ? (v.announce ?? null) : null));
+    }
+    const key = `${seg.step}:${seg.index}`;
+    if (seg.kind === "beat" && atBeat.has(key)) out.push(passage(seg, atBeat.get(key)!, null)); // said without voice (S11g2)
     last = seg.step;
     out.push(seg);
   }

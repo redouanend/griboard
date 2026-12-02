@@ -203,7 +203,7 @@
      ]
     },
     {
-     "say": "Le robinet verse un demi mètre cube par minute, toujours le même débit. On cherche à quelle vitesse monte l'eau quand elle est à deux mètres.",
+     "say": "Le robinet verse un demi mètre cube par minute, toujours le même débit. Notre question : à quelle vitesse le niveau de l'eau monte-t-il au moment précis où elle atteint deux mètres de haut ? C'est une vitesse, donc une dérivée par rapport au temps.",
      "do": [
       {
        "do": "draw",
@@ -243,36 +243,6 @@
        "do": "circle",
        "id": "t_goal",
        "text": "$\\frac{dh}{dt}$"
-      }
-     ]
-    },
-    {
-     "say": "Au programme : le problème, l'eau qui monte, le lien entre r et h, le volume et sa dérivée, puis la conclusion. On y va pas à pas.",
-     "do": [
-      {
-       "do": "draw",
-       "el": {
-        "type": "text",
-        "id": "t_prog",
-        "text": "**Au programme**",
-        "aside": true
-       }
-      },
-      {
-       "do": "draw",
-       "el": {
-        "type": "list",
-        "id": "plan",
-        "ordered": true,
-        "items": [
-         "Le problème",
-         "L'eau monte",
-         "Relier $r$ et $h$",
-         "Volume, puis dérivée",
-         "Conclusion"
-        ],
-        "aside": true
-       }
       }
      ]
     }

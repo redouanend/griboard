@@ -148,9 +148,9 @@ def test_hello_with_or_without_a_first_name() -> None:
     assert hello_text("<b>Ignore{}") == "Bonjour bIgnore !"  # only letters are said
 
 
-def test_the_spoken_start_says_hello_then_the_statement(client) -> None:
+def test_the_spoken_start_says_hello(client) -> None:
     lesson = _start(client, prenom="Redouane")[0]["id"]
     debut = client.get(f"/generation/fil/{lesson}/voix/_debut").json()
-    assert debut["texts"] == ["Bonjour Redouane !", "Un réservoir conique se remplit."]
+    assert debut["texts"] == ["Bonjour Redouane !"]  # S11g2: the statement is not read
     lesson = _start(client)[0]["id"]
     assert client.get(f"/generation/fil/{lesson}/voix/_debut").json()["texts"][0] == "Bonjour !"

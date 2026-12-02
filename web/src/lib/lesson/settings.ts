@@ -2,6 +2,7 @@
 // unreadable or out-of-range value falls back to its default.
 import { FONTS, DEFAULT_FONT } from "@/lib/board/fonts";
 import { SPEEDS } from "@/lib/board/speeds";
+import { FELT_DEFAULT_LEVEL } from "./felt";
 
 export type ThemeSetting = "auto" | "light" | "dark";
 
@@ -10,7 +11,7 @@ export interface Settings {
   speed: number; // one of SPEEDS
   subtitles: boolean;
   stepMode: boolean; // each beat waits for "Suivant"
-  sound: boolean; // felt-pen noise while drawing
+  felt: number; // S11g2: volume of the felt-pen noise while drawing, 0..1 (0 = off)
   rough: number; // hand-drawn intensity, 0..1.5
   theme: ThemeSetting; // the interface (the board stays light paper, S08g)
   darkBoard: boolean; // "Tableau sombre": a dark board (the contrast checks of dark mode)
@@ -25,7 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   speed: 1,
   subtitles: true,
   stepMode: false,
-  sound: true,
+  felt: FELT_DEFAULT_LEVEL,
   rough: 1,
   theme: "auto",
   darkBoard: false,
@@ -61,9 +62,12 @@ export function sanitizeSettings(raw: unknown): Settings {
   // S08g: Caveat became the default; a font kept from before (the old default) follows it
   if (r.v !== SETTINGS_VERSION && r.font === OLD_DEFAULT_FONT) out.font = DEFAULT_FONT.key;
   if (typeof r.speed === "number" && SPEEDS.includes(r.speed)) out.speed = r.speed;
-  for (const k of ["subtitles", "stepMode", "sound", "thumbnails", "darkBoard", "voice"] as const) {
+  for (const k of ["subtitles", "stepMode", "thumbnails", "darkBoard", "voice"] as const) {
     if (typeof r[k] === "boolean") out[k] = r[k] as boolean;
   }
+  // S11g2: the slider replaced the box « Bruit du feutre » (a box left unticked: off)
+  if (typeof r.felt === "number" && Number.isFinite(r.felt) && r.felt >= 0 && r.felt <= 1) out.felt = r.felt;
+  else if (r.sound === false) out.felt = 0;
   if (typeof r.rough === "number" && Number.isFinite(r.rough) && r.rough >= 0 && r.rough <= 1.5) out.rough = r.rough;
   if (typeof r.tutor === "string" && /^[a-z]{0,24}$/.test(r.tutor)) out.tutor = r.tutor;
   if (typeof r.name === "string") out.name = cleanName(r.name);
