@@ -51,7 +51,8 @@ VIDEO_TOKENS_PER_S = 36  # S10: low resolution, 0.15 frame/s (70 tokens) + audio
 def reading_reply(message: str) -> str:
     """S09b, a simulated reading: the pages to copy from their image get a fixed statement (the
     images cannot be read here), and the text is cut at each « Exercice N » with markers (the
-    first words of each exercise), as the reading prompt asks."""
+    first words of each exercise), as the reading prompt asks. S10c: a part that starts with
+    « Cours » is a `cours` block."""
     m = re.search(r"<document>\n(.*)\n</document>", message, re.S)
     raw = m.group(1) if m else ""
     pages: list[dict] = []
@@ -70,8 +71,8 @@ def reading_reply(message: str) -> str:
         parts = [SIMULATED_EXERCISE]
         pages = pages or [{"page": 1, "text": SIMULATED_EXERCISE}]
     blocks = [
-        {
-            "kind": "exercice",
+        {  # S10c: a part that starts with « Cours » is a course (it asks nothing)
+            "kind": "cours" if p.startswith("Cours") else "exercice",
             "title": (p.splitlines()[0][:40] if len(parts) > 1 else "Exercice lu"),
             "start": " ".join(p.split()[:8]),
             "end": "",

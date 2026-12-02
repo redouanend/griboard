@@ -45,7 +45,7 @@ from pydantic import BaseModel, Field
 
 from app.config import Settings, get_settings
 from app.entree import store as entree_store
-from app.entree.reading import SOURCE_MAX, lesson_statement
+from app.entree.reading import SOURCE_MAX, document_title, lesson_statement
 from app.generation.duo import DuoGenerator
 from app.generation.fil import (
     FilError,
@@ -388,15 +388,23 @@ def _fil(session_id: str) -> tuple[FilSession, FilGenerator]:
     return found
 
 
-def _source(session: FilSession, up: entree_store.Upload, index: int) -> dict:
+def _source(
+    session: FilSession, up: entree_store.Upload, index: int, no_exercise: bool = False
+) -> dict:
     """S09: what the board shows of the document read (title, thumbnail), never the file."""
     assert up.result is not None
-    ex = up.result.reading.exercises[index]
+    reading = up.result.reading
+    notion = session.request.mode == "notion"
+    title = reading.exercises[index].title if reading.exercises and not notion else ""
     return {
         "type": "lecture",
         "lecture": up.id,
         "exercice": index,
-        "title": ex.title,
+        "title": title or document_title(reading),
+        # S10c: a lesson on the notion of the document (« Une notion », or « Mon exercice »
+        # on a document without exercise: `sans_exercice`, said at the start)
+        "notion": notion,
+        "sans_exercice": no_exercise,
         "thumbnail": f"/api/entree/{up.id}/vignette" if up.thumbnail else "",
         "doubt": up.result.reading.doubt.flag,
         # S10: what the document is (a video: its title and link) and the time it counted
@@ -405,6 +413,11 @@ def _source(session: FilSession, up: entree_store.Upload, index: int) -> dict:
         "url": up.doc.url if up.doc else "",
         "minutes": up.minutes,
     }
+
+
+def _no_exercise(session: FilSession) -> bool:
+    """S10c: « Mon exercice » on a document without exercise (said at the start)."""
+    return bool(session.source and session.source.get("sans_exercice"))
 
 
 async def _from_reading(
@@ -419,12 +432,15 @@ async def _from_reading(
         return {"type": "end", "status": "echec", "reason": "lecture", "message": READ_FAILED}
     reading = result.reading
     exercises = reading.exercises
-    if session.request.mode == "notion":
-        # S09b: a course document is not cut into exercises: its whole text is the source
+    no_exercise = session.request.mode != "notion" and not exercises
+    if session.request.mode == "notion" or not exercises:
+        # S09b: a course document is not cut into exercises: its whole text is the source;
+        # S10c: « Mon exercice » on a document without exercise (a course, a film) too
         source = reading.text or "\n\n".join(ex.statement for ex in exercises)
         session.request = replace(
             session.request,
-            statement=f"Explique la notion du document : {exercises[0].title}",
+            mode="notion",
+            statement=f"Explique la notion du document : {document_title(reading)}",
             source=source[:SOURCE_MAX],
         )
         index = 0
@@ -453,7 +469,7 @@ async def _from_reading(
             record = replace(record, lesson=session.id)
             generator.records.append(record)
             await generator.journal.add(record)
-    session.source = _source(session, up, index)
+    session.source = _source(session, up, index, no_exercise)
     return session.source
 
 
@@ -523,7 +539,9 @@ async def fil_start(body: FilBody) -> StreamingResponse:
                     if event.get("type") == "header":  # S11d: the plan announced
                         # S11g2: two beats of the step `programme` of the player
                         texts = start_texts(
-                            event["header"]["title"], [p["title"] for p in event["header"]["plan"]]
+                            event["header"]["title"],
+                            [p["title"] for p in event["header"]["plan"]],
+                            no_exercise=_no_exercise(session),
                         )
                         voice.announce(texts)
                         event = {**event, "start": texts}
@@ -577,7 +595,11 @@ async def fil_state(session_id: str) -> dict:
         "source": session.source or None,  # S09: the document read (title, thumbnail)
         "hello": hello.get("hello", ""),  # S11g2: the texts of the start said on the board
         "wait": hello.get("wait", ""),
-        "start": start_texts(session.header.title, [p.title for p in session.header.plan])
+        "start": start_texts(
+            session.header.title,
+            [p.title for p in session.header.plan],
+            no_exercise=_no_exercise(session),
+        )
         if session.header
         else [],
     }

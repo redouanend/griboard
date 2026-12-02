@@ -203,13 +203,18 @@ def next_text(title: str) -> str:
     return f"Étape suivante : {title}." if title else ""
 
 
-def start_texts(title: str, titles: list[str]) -> list[str]:
+NO_EXERCISE = "Je n'ai pas trouvé d'exercice dans ton document : je t'explique sa notion."
+
+
+def start_texts(title: str, titles: list[str], no_exercise: bool = False) -> list[str]:
     """S11g2: the start said on the board once the header came (`_plan`, two beats of the
     step `programme` the player adds): « Aujourd'hui, on voit … » while the title is written,
-    then « Au programme … » while the player writes the plan in the margin."""
+    then « Au programme … » while the player writes the plan in the margin. S10c: a document
+    without exercise (« Mon exercice »): NO_EXERCISE first, in the same beat."""
     out = []
     if title.strip():
-        out.append(f"Aujourd'hui, on voit {_lower_first(title.strip().rstrip('.'))}.")
+        today = f"Aujourd'hui, on voit {_lower_first(title.strip().rstrip('.'))}."
+        out.append(f"{NO_EXERCISE} {today}" if no_exercise else today)
     plan = plan_text(titles)
     if plan:
         out.append(plan if len([t for t in titles if t.strip()]) == 1 else f"Au programme. {plan}")

@@ -46,7 +46,17 @@ MAX_BYTES = 5 * 1024 * 1024
 TIMEOUT_S = 15.0
 PORTS = {"http": 80, "https": 443}
 TYPES = ("text/html", "application/xhtml+xml", "text/plain")
-USER_AGENT = "Mozilla/5.0 (compatible; Griboard/1.0; lecture de cours)"
+# S10c: the default of WEB_USER_AGENT, with a way to contact us
+USER_AGENT = "Griboard/1.0 (+https://griboard.ai; contact@griboard.ai) lecture de cours"
+
+
+def user_agent() -> str:
+    """S10c: the User-Agent sent (setting WEB_USER_AGENT), with a way to contact us."""
+    from app.config import get_settings
+
+    return get_settings().web_user_agent.strip() or USER_AGENT
+
+
 PASTE = "Colle le texte de la page ci-dessous."
 
 Resolver = Callable[[str, int], Awaitable[list[str]]]
@@ -208,7 +218,7 @@ async def _follow[T](
     resolver: Resolver,
     take: Callable[[httpx.Response, str], Awaitable[T]],
 ) -> T:
-    headers = {"user-agent": USER_AGENT, "accept": "text/html,text/plain;q=0.9,*/*;q=0.8"}
+    headers = {"user-agent": user_agent(), "accept": "text/html,text/plain;q=0.9,*/*;q=0.8"}
     for _ in range(MAX_REDIRECTS + 1):
         host, port = check_url(url)
         await checked_addresses(host, port, resolver)
@@ -219,8 +229,10 @@ async def _follow[T](
                     raise _fail("Cette page redirige nulle part.", "redirection")
                 url = urljoin(url, location)
                 continue
-            if res.status_code in (401, 403, 407):
-                raise _fail("Cette page demande une connexion ou refuse l'accès.", "acces")
+            if res.status_code in (401, 407):
+                raise _fail("Cette page demande une connexion.", "connexion")
+            if res.status_code == 403:  # S10c: a site that refuses robots (not a login)
+                raise _fail("Ce site refuse la lecture automatique de cette page.", "refus")
             if res.status_code == 404:
                 raise _fail("Cette page n'existe pas (erreur 404).", "introuvable")
             if res.status_code >= 400:

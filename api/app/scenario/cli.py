@@ -310,7 +310,7 @@ async def _compare_reading(args: argparse.Namespace, settings) -> int:
                         for x in (
                             "reprise" if result.retried else "",
                             f"escalade:{result.reason}" if result.escalated else "",
-                            "secours" if result.reading.fallback else "",
+                            f"secours {result.reading.fallback}" if result.reading.fallback else "",
                             note,
                             f"couverture {result.reading.coverage:.0%}",
                         )
@@ -331,7 +331,15 @@ async def _compare_reading(args: argparse.Namespace, settings) -> int:
                         "escalated": result.escalated,
                         "reason": result.reason,
                         "retried": result.retried,
-                        "calls": [asdict(r) for r in result.records],
+                        # S10c: the raw answer of each reading call (the video summary: "")
+                        "calls": [
+                            asdict(r) | {"raw": raw}
+                            for r, raw in zip(
+                                result.records,
+                                [""] * (len(result.records) - len(result.raws)) + result.raws,
+                                strict=True,
+                            )
+                        ],
                         "tokens_out": tokens_out,
                     },
                     ensure_ascii=False,

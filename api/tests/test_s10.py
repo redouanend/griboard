@@ -305,7 +305,8 @@ def test_too_many_redirects_and_errors():
         asyncio.run(web.fetch("https://a.test/0", client=_client(loop), resolver=resolver))
     assert err.value.code == "redirection"
     cases = {
-        "https://a.test/login": (httpx.Response(403, text="no"), "acces"),
+        "https://a.test/login": (httpx.Response(403, text="no"), "refus"),
+        "https://a.test/auth": (httpx.Response(401, text="no"), "connexion"),
         "https://a.test/pdf": (
             httpx.Response(200, headers={"content-type": "application/pdf"}, content=b"%PDF"),
             "type",

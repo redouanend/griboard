@@ -9,6 +9,9 @@
 - Counted time (S10b, decision of 02/12/2026): a flat LIEN_VIDEO_FORFAIT_MIN minutes of the
   student's time per video read, whatever its length; nothing for a video in the cache. Quotas
   come with block J: the minutes are only recorded with the cost of the lesson and shown.
+- S10c: an audio file bounded like a video (60 min at most, its first hour when longer): its
+  duration read in the file (MP3, WAV, M4A), an MP3 or WAV cut here, another format asked to
+  Gemini by its offsets (to confirm by a measure).
 - S10b: a video or audio file given by its link (`read_media`): downloaded by `web`, sent to
   Gemini through its file API (the adapter module), summed up like a YouTube video, then deleted
   at Gemini and here. The summary is kept per fingerprint of the file.
@@ -132,6 +135,12 @@ class Extract:
         end = self.end_s if self.end_s is not None else duration
         return None if end is None else max(0, end - self.start_s)
 
+    def whole(self, duration: int | None) -> bool:
+        """S10c: the extract is the whole file (known to be no longer than its end)."""
+        if self.start_s:
+            return False
+        return self.end_s is None or (duration is not None and self.end_s >= duration)
+
     @property
     def key(self) -> str:
         return f"{self.start_s}-{'' if self.end_s is None else self.end_s}"
@@ -239,7 +248,7 @@ class VideoCache:
 async def _json(url: str, **kw) -> dict:
     client = kw.pop("client", None) or web.guarded_client(kw.get("resolver", web.resolve))
     try:
-        res = await client.get(url, headers={"user-agent": web.USER_AGENT})
+        res = await client.get(url, headers={"user-agent": web.user_agent()})
         if res.status_code != 200:
             return {}
         return res.json()
@@ -442,6 +451,123 @@ def _mp4_box(fh, end: int, want: bytes) -> int | None:
     return None
 
 
+# --- S10c: an audio file bounded like a video -----------------------------------------------------
+
+# MPEG audio layer III: kbit/s by bitrate index, for MPEG-1 and for MPEG-2 / 2.5
+_MP3_RATES = {
+    1: (0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320),
+    2: (0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160),
+}
+_MP3_HZ = {3: (44100, 48000, 32000), 2: (22050, 24000, 16000), 0: (11025, 12000, 8000)}
+
+
+def _mp3_start(fh) -> int:
+    """Where the audio starts (after an ID3v2 tag)."""
+    head = fh.read(10)
+    if len(head) == 10 and head[:3] == b"ID3":
+        size = (head[6] << 21) | (head[7] << 14) | (head[8] << 7) | head[9]
+        return 10 + size + (10 if head[5] & 0x10 else 0)
+    return 0
+
+
+def mp3_seconds(path: Path) -> tuple[int, int] | None:
+    """The duration of an MP3 file and where its audio starts: the frame count of its Xing /
+    Info header (variable rate), else its size over the rate of its first frame."""
+    try:
+        size = path.stat().st_size
+        with path.open("rb") as fh:
+            start = _mp3_start(fh)
+            fh.seek(start)
+            data = fh.read(4096)
+    except OSError:
+        return None
+    for i in range(len(data) - 4):
+        b = data[i : i + 4]
+        if b[0] != 0xFF or (b[1] & 0xE0) != 0xE0 or (b[1] >> 1) & 3 != 1:  # layer III only
+            continue
+        version = (b[1] >> 3) & 3  # 3: MPEG-1, 2: MPEG-2, 0: MPEG-2.5
+        rate_i, hz_i = b[2] >> 4, (b[2] >> 2) & 3
+        if version == 1 or rate_i in (0, 15) or hz_i == 3:
+            continue
+        kbps = _MP3_RATES[1 if version == 3 else 2][rate_i]
+        hz = _MP3_HZ[version][hz_i]
+        mono = (b[3] >> 6) == 3
+        side = (17 if mono else 32) if version == 3 else (9 if mono else 17)
+        tag = data[i + 4 + side : i + 4 + side + 12]
+        if tag[:4] in (b"Xing", b"Info") and len(tag) == 12 and tag[7] & 1:
+            frames = struct.unpack(">I", tag[8:12])[0]
+            return round(frames * (1152 if version == 3 else 576) / hz), start + i
+        return round((size - start - i) * 8 / (kbps * 1000)), start + i
+    return None
+
+
+def wav_seconds(path: Path) -> tuple[int, int, int, int] | None:
+    """A WAV file: (duration, byte rate, block align, offset of the size of its `data`)."""
+    try:
+        with path.open("rb") as fh:
+            if fh.read(12)[8:12] != b"WAVE":
+                return None
+            rate = align = 0
+            while True:
+                head = fh.read(8)
+                if len(head) < 8:
+                    return None
+                kind, size = head[:4], struct.unpack("<I", head[4:])[0]
+                if kind == b"fmt ":
+                    fmt = fh.read(size)
+                    rate, align = struct.unpack("<I", fmt[8:12])[0], fmt[12] | fmt[13] << 8
+                    continue
+                if kind == b"data":
+                    if not rate:
+                        return None
+                    return round(size / rate), rate, max(1, align), fh.tell() - 4
+                fh.seek(size + (size & 1), 1)
+    except (OSError, IndexError, struct.error):
+        return None
+
+
+def audio_seconds(path: Path, mime_type: str) -> int | None:
+    """The duration of an audio file when its format tells it (MP3, WAV, M4A / MP4)."""
+    if mime_type in ("audio/mpeg", "audio/mp3"):
+        found = mp3_seconds(path)
+        return found[0] if found else None
+    if mime_type in ("audio/wav", "audio/x-wav", "audio/wave"):
+        wav = wav_seconds(path)
+        return wav[0] if wav else None
+    if mime_type in ("audio/mp4", "audio/m4a", "audio/x-m4a", "audio/aac"):
+        return mp4_seconds(path)
+    return None
+
+
+def cut_audio(path: Path, mime_type: str, seconds: int) -> bool:
+    """Keep only the first `seconds` of an MP3 or WAV file (in place, the local copy that is
+    deleted after the reading); False for another format (the extract is asked to Gemini)."""
+    if mime_type in ("audio/mpeg", "audio/mp3"):
+        found = mp3_seconds(path)
+        if not found or found[0] <= seconds:
+            return found is not None
+        duration, start = found
+        keep = start + (path.stat().st_size - start) * seconds // duration
+        with path.open("r+b") as fh:
+            fh.truncate(keep)  # a decoder skips the last partial frame
+        return True
+    wav = wav_seconds(path) if mime_type in ("audio/wav", "audio/x-wav", "audio/wave") else None
+    if wav is None:
+        return False
+    duration, rate, align, size_at = wav
+    if duration <= seconds:
+        return True
+    data = rate * seconds // align * align
+    with path.open("r+b") as fh:
+        fh.seek(size_at)
+        fh.write(struct.pack("<I", data))
+        end = size_at + 4 + data
+        fh.truncate(end)
+        fh.seek(4)
+        fh.write(struct.pack("<I", end - 8))
+    return True
+
+
 def media_extract(duration: int | None, start: str, end: str, rules: Rules) -> Extract:
     """The extract of a file: the student's choice, else the whole file up to the maximum (a
     longer or unknown one: its first VIDEO_DUREE_MAX_MIN minutes, said in the summary)."""
@@ -485,8 +611,17 @@ async def read_media(
     through its file API). The file is deleted at Gemini as soon as the summary is made (the
     caller deletes the local one)."""
     audio = mime_type.startswith("audio/")
-    duration = None if audio else await asyncio.to_thread(mp4_seconds, path)
-    extract = Extract(0, None) if audio else media_extract(duration, start, end, rules)
+    if audio:  # S10c: bounded like a video (was: sent whole)
+        duration = await asyncio.to_thread(audio_seconds, path, mime_type)
+    else:
+        duration = await asyncio.to_thread(mp4_seconds, path)
+    extract = media_extract(duration, start, end, rules)
+    clip = not audio
+    if audio and not extract.whole(duration):
+        # an MP3 or WAV cut here (its first part); another format: its offsets to Gemini
+        cut_here = extract.start_s == 0 and extract.end_s is not None
+        if not (cut_here and await asyncio.to_thread(cut_audio, path, mime_type, extract.end_s)):
+            clip = True
     key = f"file:{digest}"
     summary = cache.get(key, extract)
     records: list[CallRecord] = []
@@ -494,9 +629,8 @@ async def read_media(
         stored = await llm.upload_file(path, mime_type, name or "video")
         try:
             stored = await _active(llm, stored)
-            part = VideoPart(
-                stored.uri, extract.start_s, extract.end_s, rules.fps, mime_type, clip=not audio
-            )
+            fps = 0.0 if audio else rules.fps  # an audio file: offsets only, no frames
+            part = VideoPart(stored.uri, extract.start_s, extract.end_s, fps, mime_type, clip=clip)
             summary, records = await _summarize(
                 key, part, extract, title=name, duration=duration, spec=spec, llm=llm,
                 cache=cache, rules=rules, lesson=lesson,

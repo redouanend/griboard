@@ -98,6 +98,10 @@ class Settings(BaseSettings):
     lien_media_max_mo: int = 200  # S10b: a video or audio file given by its link
     lien_media_dir: str = ""  # S10b: where it waits while read ("": the temp folder)
     video_cache_dir: str = "video-cache"
+    # S10c: with a way to contact us (Wikimedia refuses a User-Agent without one)
+    web_user_agent: str = (
+        "Griboard/1.0 (+https://griboard.ai; contact@griboard.ai) lecture de cours"
+    )
     youtube_api_key: str = ""  # optional: the duration from the YouTube Data API
     # When the escalation model takes over: "reprises" (after the repairs of the first
     # model), "premiere_erreur" (at the first invalid draft) or "non" (no cascade)

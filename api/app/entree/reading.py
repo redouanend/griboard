@@ -38,7 +38,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import AliasChoices, BaseModel, Field, ValidationError
+from pydantic import AliasChoices, BaseModel, Field, ValidationError, field_validator
 
 from app.entree.files import Document, Page
 from app.entree.latex import convert
@@ -49,7 +49,12 @@ from app.scenario.tex import inline_formulas, tex_errors
 
 PROMPT_FILE = Path(__file__).resolve().parents[3] / "docs" / "PROMPT_LECTURE.md"
 READING_MARK = "Tu lis la photo, le scan ou le PDF d'un exercice"  # the simulated LLM knows it
-READ_MAX_TOKENS = 6000
+READ_MAX_TOKENS = 16000  # S10c: the ceiling; the limit of a document is `read_max_tokens`
+READ_TOKENS_BASE = 2500
+READ_TOKENS_UNIT = 1200  # per page, or per slice of READ_UNIT_CHARS characters of text
+READ_UNIT_CHARS = 3000
+RAW_MAX = 20000  # S10c: characters of a raw answer kept for `comparer`
+TRUNCATED = ("max_tokens", "length", "MAX_TOKENS")  # stop reasons of an answer cut short
 TRANSCRIBE = (
     "photo",
     "scan",
@@ -115,13 +120,21 @@ class Exercise(BaseModel):
 
 
 class Reading(BaseModel):
-    exercises: list[Exercise] = Field(min_length=1)
+    exercises: list[Exercise] = Field(default_factory=list)  # S10c: none in a course
     doubt: Doubt = Field(default_factory=Doubt)
     context: str = ""  # text before the first block (general instructions...)
     course: str = ""  # S09c: the `cours` blocks, source of the lessons « Mon exercice »
     text: str = ""  # the whole text of the document (source of a lesson « Une notion »)
+    title: str = ""  # S10c: what the document is about (its first block), for a notion
     coverage: float = 1.0  # part of the extracted characters kept in the exercises
-    fallback: bool = False  # the raw extracted text, the cut failed
+    # S10c: "" (the model's cut), "partiel" (its blocks kept, the text it left out put in
+    # them or in the course), "total" (no usable block: the whole text is one exercise)
+    fallback: Literal["", "partiel", "total"] = ""
+
+    @field_validator("fallback", mode="before")
+    @classmethod
+    def _old_fallback(cls, value: object) -> object:
+        return ("total" if value else "") if isinstance(value, bool) else value
 
 
 def lesson_statement(ex: Exercise, context: str = "") -> str:
@@ -252,12 +265,21 @@ def clean(text: str) -> str:
 class Assembled:
     text: str
     extracted: list[tuple[int, int]]  # spans of the text extracted by the code
+    pages: list[tuple[int, int, int]] = field(default_factory=list)  # (start, end, number)
+
+    def page_at(self, pos: int) -> int:
+        """The page of a position (the blank line after a page is still that page)."""
+        for a, b, n in self.pages:
+            if a <= pos < b + 2:
+                return n
+        return 0
 
 
 def assemble(doc: Document, answer: Answer) -> Assembled:
     written = {p.page: p.text.strip() for p in answer.pages if p.text.strip()}
     parts: list[str] = []
     extracted: list[tuple[int, int]] = []
+    pages: list[tuple[int, int, int]] = []
     pos = 0
     for p in doc.pages:
         if to_transcribe(p):
@@ -271,9 +293,10 @@ def assemble(doc: Document, answer: Answer) -> Assembled:
             pos += 2
         if own:
             extracted.append((pos, pos + len(piece)))
+        pages.append((pos, pos + len(piece), p.number))
         parts.append(piece)
         pos += len(piece)
-    return Assembled("\n\n".join(parts), extracted)
+    return Assembled("\n\n".join(parts), extracted, pages)
 
 
 def _normalized(text: str) -> tuple[str, list[int]]:
@@ -326,14 +349,33 @@ def _header_lines(text: str, spans: list[tuple[int, int]]) -> set[str]:
     return {line for line, n in seen.items() if n >= 2 and len(spans) >= 2}
 
 
-def _skipped(line: str, headers: set[str]) -> bool:
+LABEL = r"(?i)(diapositive|slide|page|p\.)?\s*\d+(\s*(/|sur|of)\s*\d+)?"
+TITLE_WORDS = 3  # S10c: a line of 3 words at most, without punctuation: a title (dressing)
+TITLE_CHARS = 30
+
+
+def _skipped(line: str, headers: set[str], titles: bool = True) -> bool:
+    """A line that belongs to no block by nature (S10c « habillage »): fewer than 4 letters or
+    digits, a running header or footer, a page number, the label « Diapositive N » the code
+    adds, and (`titles`) a short title alone on its line (« Exercices », « Définition »)."""
     s = line.strip()
     alnum = sum(c.isalnum() for c in s)
     return (
         alnum < 4
         or s in headers
-        or re.fullmatch(r"(?i)(page|p\.)?\s*\d+(\s*(/|sur|of)\s*\d+)?", s) is not None
+        or re.fullmatch(LABEL, s) is not None
+        or (
+            titles
+            and len(s) <= TITLE_CHARS
+            and len(s.split()) <= TITLE_WORDS
+            and re.search(r"[.,;:!?=()<>+×÷/]", s) is None
+        )
     )
+
+
+def _content(text: str, headers: set[str]) -> bool:
+    """Some text that is not dressing (a piece made only of dressing is left out)."""
+    return any(not _skipped(line, headers) for line in text.splitlines())
 
 
 def coverage(asm: Assembled, kept: list[tuple[int, int]]) -> float:
@@ -360,32 +402,56 @@ def _with_figures(text: str, figures: list[str]) -> str:
     return "\n\n".join(parts)
 
 
-def cut(doc: Document, answer: Answer) -> Reading:
+def _placed(find: _Finder, blocks: list[Marks]) -> list[tuple[int, Marks]]:
+    """Where each block starts, the blocks in the document's order. S10c: a start not found
+    after the previous block is searched in the whole text (a model may list the correction
+    of exercise 1 before exercise 2), then the blocks are sorted by position (stable). A start
+    never found: where the previous block starts (the first: 0)."""
+    out: list[tuple[int, Marks]] = []
+    lo = 0
+    for m in blocks:
+        found = find.find(m.start, lo, len(find.text))
+        if found is None:
+            found = find.find(m.start, 0, len(find.text))
+        pos = found if found is not None else lo
+        out.append((pos, m))
+        lo = pos
+    return sorted(out, key=lambda pm: pm[0])
+
+
+@dataclass
+class _Part:
+    """One block once cut: its text pieces (`fill` adds the text left out after it)."""
+
+    marks: Marks
+    pieces: list[str]
+    last: int  # where its text ends (its own correction included)
+    correction: str = ""
+
+
+def cut(doc: Document, answer: Answer, fill: bool = False) -> Reading:
     """The reading: the assembled text cut at the model's markers (see the module doc).
     S09c: each block has a kind; only the `exercice` blocks become exercises, the `cours`
     blocks the course of the document, a `correction` block joins its exercise, `autre` is
-    only counted in the coverage (computed on every block)."""
+    only counted in the coverage (computed on every block).
+    S10c: no `exercice` block: no exercise (the lesson explains the notion of the document).
+    `fill` (the partial fallback): the blocks are kept and each piece of text they left out
+    (dressing aside) goes into the block before it when on the same page (the rest of a
+    statement, of a course), else into the course; nothing is lost."""
     asm = assemble(doc, answer)
     text, find = asm.text, _Finder(asm.text)
-    blocks = answer.blocks
-    starts: list[int] = []
-    for m in blocks:
-        lo = starts[-1] if starts else 0
-        found = find.find(m.start, lo, len(text))
-        starts.append(found if found is not None else lo)
-    if starts and find.find(blocks[0].start, 0, len(text)) is None:
-        starts[0] = 0
+    placed = _placed(find, answer.blocks)
+    starts = [p for p, _ in placed]
+    if not text.strip():
+        raise ValueError("no text")
+    context_end = starts[0]
     # the text before the first block is kept only when the lesson gets it (short)
     kept = [(0, starts[0])] if len(text[: starts[0]].strip()) <= CONTEXT_MAX else []
-    exercises: list[Exercise] = []
-    corrections: list[list[str]] = []
-    course: list[str] = []
-    pending: list[tuple[int | None, str]] = []  # correction blocks: (exercise number, text)
-    for i, m in enumerate(blocks):
-        s = starts[i]
+    parts: list[_Part] = []
+    for i, (s, m) in enumerate(placed):
         bound = starts[i + 1] if i + 1 < len(starts) and starts[i + 1] > s else len(text)
         e = find.find(m.end, s, bound, end=True) if m.end else None
-        own_correction = ""
+        own_correction, last = "", 0
         if m.kind == "exercice" and m.correction is not None and m.correction.start:
             cs = find.find(m.correction.start, s, bound)
             if cs is not None:
@@ -393,34 +459,55 @@ def cut(doc: Document, answer: Answer) -> Reading:
                 ce = ce if ce is not None else bound
                 own_correction = text[cs:ce].strip()
                 kept.append((cs, ce))
+                last = ce
                 if e is None or e > cs:
                     e = cs
         e = e if e is not None and e > s else bound
         kept.append((s, e))
         body = text[s:e].strip() or text[s:bound].strip()
-        if not body:
-            continue
+        if body:
+            parts.append(_Part(m, [body], max(e, last), own_correction))
+    course_extra: list[str] = []
+    headers = _header_lines(text, asm.extracted)
+    if fill:
+        if not kept or kept[0] != (0, starts[0]):  # a long text before the first block
+            if _content(text[: starts[0]], headers):
+                course_extra.append(text[: starts[0]].strip())
+            kept.append((0, starts[0]))
+            context_end = 0
+        for a, b in _gaps(kept, starts[0], len(text)):
+            piece = text[a:b].strip()
+            if not _content(piece, headers):
+                continue
+            before = [p for p in parts if p.last <= a]
+            owner = max(before, key=lambda p: p.last) if before else None
+            same_page = owner is not None and asm.page_at(a) == asm.page_at(owner.last - 1)
+            if owner is not None and same_page and owner.marks.kind != "autre":
+                owner.pieces.append(piece)
+            else:
+                course_extra.append(piece)
+            kept.append((a, b))
+    exercises: list[Exercise] = []
+    corrections: list[list[str]] = []
+    course: list[str] = []
+    pending: list[tuple[int | None, str]] = []  # correction blocks: (exercise number, text)
+    for p in parts:
+        m, body = p.marks, "\n\n".join(p.pieces)
         if m.kind == "exercice":
             exercises.append(
                 Exercise(title=m.title, statement=body, data=m.data, figures=m.figures)
             )
-            corrections.append([own_correction] if own_correction else [])
+            corrections.append([p.correction] if p.correction else [])
         elif m.kind == "cours":
             course.append(_with_figures(body, m.figures))
         elif m.kind == "correction":
             number = m.exercise if m.exercise is not None else (len(exercises) or None)
             pending.append((number, body))
-    if not exercises:
-        # no exercise at all (a course, a sheet): the whole text is one exercise, as before
-        first = blocks[0]
-        body = text[starts[0] :].strip()
-        if not body:
-            raise ValueError("no exercise in the text")
-        figures = [f for m in blocks for f in m.figures]
-        exercises = [Exercise(title=first.title, statement=body, data=first.data, figures=figures)]
-        corrections, course = [[]], []
-        kept.append((starts[0], len(text)))
+    course += course_extra
     for number, body in pending:
+        if not exercises:  # S10c: a correction without exercise stays in the course
+            course.append(body)
+            continue
         k = min(max((number or 1) - 1, 0), len(exercises) - 1)
         corrections[k].append(body)
     exercises = [
@@ -430,15 +517,30 @@ def cut(doc: Document, answer: Answer) -> Reading:
     return Reading(
         exercises=exercises,
         doubt=answer.doubt,
-        context=text[: starts[0]].strip(),
+        context=text[:context_end].strip(),
         course="\n\n".join(course)[:SOURCE_MAX],
         text=text,
         coverage=round(coverage(asm, kept), 4),
+        fallback="partiel" if fill else "",
+        title=next((m.title for _, m in placed if m.kind == "cours"), placed[0][1].title),
     )
 
 
+def _gaps(kept: list[tuple[int, int]], lo: int, hi: int) -> list[tuple[int, int]]:
+    """The parts of text[lo:hi] outside every kept span."""
+    out: list[tuple[int, int]] = []
+    pos = lo
+    for a, b in sorted(kept):
+        if a > pos:
+            out.append((pos, min(a, hi)))
+        pos = max(pos, b)
+    if pos < hi:
+        out.append((pos, hi))
+    return [(a, b) for a, b in out if b > a]
+
+
 def raw_reading(doc: Document, answer: Answer | None, doubt: Doubt | None = None) -> Reading:
-    """The fallback: the whole assembled text as the statement of one exercise."""
+    """The total fallback: the whole assembled text as the statement of one exercise."""
     answer = answer or Answer(blocks=[Marks()])
     asm = assemble(doc, answer)
     if not asm.text.strip():
@@ -446,7 +548,12 @@ def raw_reading(doc: Document, answer: Answer | None, doubt: Doubt | None = None
     first = next((m for m in answer.blocks if m.kind == "exercice"), answer.blocks[0])
     ex = Exercise(title=first.title, statement=asm.text, data=first.data, figures=first.figures)
     return Reading(
-        exercises=[ex], doubt=doubt or answer.doubt, text=asm.text, coverage=1.0, fallback=True
+        exercises=[ex],
+        doubt=doubt or answer.doubt,
+        text=asm.text,
+        coverage=1.0,
+        fallback="total",
+        title=first.title,
     )
 
 
@@ -460,6 +567,9 @@ class ReadResult:
     escalated: bool = False
     reason: str = ""  # why the escalation model read again
     retried: bool = False  # Haiku tried again with the error message
+    # S10c: the raw answer of each call (same order as `records`; "" for a failed call),
+    # written by `comparer` only (never logged)
+    raws: list[str] = field(default_factory=list)
 
     @property
     def cost_usd(self) -> float:
@@ -476,7 +586,7 @@ LLMFor = Callable[[ModelSpec], Any]
 @dataclass
 class _Try:
     reading: Reading | None
-    problem: str  # "" / doute / format / latex / couverture / erreur
+    problem: str  # "" / doute / format / coupee / latex / couverture / erreur
     answer: Answer | None = None
     reply: str = ""
     messages: list[str] = field(default_factory=list)
@@ -492,6 +602,12 @@ def retry_message(attempt: _Try) -> str:
             f"({attempt.messages[0] if attempt.messages else ''}). Les blocs (exercices, cours, "
             "corrections, autres) doivent couvrir tout le texte, en-têtes et numéros de page "
             "à part : vérifie tes repères `start` et `end`, recopiés exactement du document."
+        )
+    elif attempt.problem == "coupee":
+        what = (
+            "Ta réponse a été coupée : elle dépassait la longueur permise. Raccourcis-la : "
+            "repères `start` et `end` de 6 mots au plus, chaque figure en une phrase, `data` "
+            "limité aux nombres utiles, rien dans `pages` pour une page déjà en texte."
         )
     else:
         what = f"Ta réponse n'est pas le JSON attendu ({'; '.join(attempt.messages)[:300]})."
@@ -542,6 +658,7 @@ class Reader:
         doc: Document,
         records: list[CallRecord],
         previous: _Try | None = None,
+        raws: list[str] | None = None,
     ) -> _Try:
         """One reading (a second try when `previous` is given: its answer and the error)."""
         assert self.llm_for is not None
@@ -552,18 +669,25 @@ class Reader:
                 LLMMessage("user", retry_message(previous)),
             ]
         request = request_for(spec, reading_prompt(), messages)
-        request = replace(request, max_tokens=min(request.max_tokens, READ_MAX_TOKENS))
+        request = replace(request, max_tokens=min(request.max_tokens, read_max_tokens(doc)))
         try:
             resp = await self.llm_for(spec).complete(request)
         except Exception as exc:  # noqa: BLE001 - a failed call is escalated, then reported
             records.append(self._record(lesson, spec, doc, None, "erreur", type(exc).__name__))
+            if raws is not None:
+                raws.append("")
             return _Try(None, "erreur")
+        if raws is not None:
+            raws.append(resp.text[:RAW_MAX])
         try:
             answer = converted(parse_answer(resp.text))
             reading = cut(doc, answer)
         except ValueError as exc:
-            records.append(self._record(lesson, spec, doc, resp, "invalide", "", [str(exc)]))
-            return _Try(None, "format", reply=resp.text, messages=[str(exc)])
+            cut_short = resp.stop_reason in TRUNCATED  # S10c: said to the model on the retry
+            message = ("réponse coupée à la limite : " if cut_short else "") + str(exc)
+            records.append(self._record(lesson, spec, doc, resp, "invalide", "", [message]))
+            problem = "coupee" if cut_short else "format"
+            return _Try(None, problem, reply=resp.text, messages=[message])
         attempt = _Try(reading, "", answer, resp.text)
         problems = latex_problems(answer)
         if problems:
@@ -579,37 +703,61 @@ class Reader:
 
     async def read(self, doc: Document, lesson: str = "") -> ReadResult:
         records: list[CallRecord] = []
-        tries = [await self._once(lesson, self.spec, doc, records)]
+        raws: list[str] = []
+        tries = [await self._once(lesson, self.spec, doc, records, raws=raws)]
         retried = False
-        if tries[-1].problem in ("latex", "format", "couverture"):
+        if tries[-1].problem in ("latex", "format", "coupee", "couverture"):
             records[-1].escalation_reason = "reprise:" + tries[-1].problem
-            tries.append(await self._once(lesson, self.spec, doc, records, tries[-1]))
+            tries.append(await self._once(lesson, self.spec, doc, records, tries[-1], raws))
             retried = True
         reason = tries[0].problem
         escalated = False
-        if tries[-1].problem in ("doute", "erreur", "latex", "format") and self.fallback:
+        if tries[-1].problem in ("doute", "erreur", "latex", "format", "coupee") and self.fallback:
             records[-1].escalation_reason = tries[-1].problem
             reason = tries[-1].problem
-            tries.append(await self._once(lesson, self.fallback, doc, records))
+            tries.append(await self._once(lesson, self.fallback, doc, records, raws=raws))
             escalated = True
         result = self._best(doc, tries)
-        return ReadResult(result, records, escalated, reason if escalated else "", retried)
+        return ReadResult(result, records, escalated, reason if escalated else "", retried, raws)
 
     def _best(self, doc: Document, tries: list[_Try]) -> Reading:
         """The last clean reading; else a reading with a doubt or a refused formula (step 1
         says the statement again on the board: the student sees a mistake); a coverage too
-        low: the raw extracted text."""
+        low (S10c): the model's blocks kept, the text they left out put in them or in the
+        course (`fallback` "partiel"); no usable block: the raw extracted text ("total")."""
         for want in (("",), ("doute",), ("latex",)):
             for t in reversed(tries):
                 if t.reading is not None and t.problem in want:
                     return t.reading
         covered = [t for t in tries if t.problem == "couverture" and t.answer is not None]
         last = covered[-1] if covered else None
+        if last is not None and last.answer is not None:
+            try:
+                partial = cut(doc, last.answer, fill=True)
+            except ValueError:
+                partial = None
+            if partial is not None and (partial.exercises or partial.course.strip()):
+                return partial
         try:
             return raw_reading(doc, last.answer if last else None)
         except ValueError:
             pass
         raise ReadingError(tries[-1].problem or "lecture")
+
+
+def read_max_tokens(doc: Document) -> int:
+    """S10c: the output limit of a reading, after the size of the document: READ_TOKENS_BASE,
+    plus READ_TOKENS_UNIT per page or per slice of READ_UNIT_CHARS characters (the larger),
+    READ_MAX_TOKENS at most."""
+    chars = sum(len(p.text) for p in doc.pages)
+    units = max(len(doc.pages), -(-chars // READ_UNIT_CHARS))
+    return min(READ_MAX_TOKENS, READ_TOKENS_BASE + READ_TOKENS_UNIT * units)
+
+
+def document_title(reading: Reading) -> str:
+    """S10c: what a document is about (a lesson on its notion)."""
+    first = reading.exercises[0].title if reading.exercises else ""
+    return (reading.title or first or "le document").strip()
 
 
 def exercise_titles(reading: Reading) -> list[str]:
