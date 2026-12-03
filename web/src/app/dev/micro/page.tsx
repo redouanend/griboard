@@ -5,7 +5,7 @@
 // lesson). The thresholds are kept in the browser and read by the lesson at its next start.
 import { useEffect, useRef, useState } from "react";
 
-import { DEFAULT_TUNING, readTuning, saveTuning, startVoiceWatch, type MicReading, type MicTuning, type VoiceWatch } from "@/lib/lesson/interrupt";
+import { clearTuning, DEFAULT_TUNING, readTuning, saveTuning, startVoiceWatch, type MicReading, type MicTuning, type VoiceWatch } from "@/lib/lesson/interrupt";
 import { listen, micKind, type Listening } from "@/lib/lesson/speech";
 
 const SCALE = 0.2; // the meter goes from 0 to this RMS
@@ -133,7 +133,7 @@ export default function Micro() {
           <input type="range" min={100} max={1000} step={50} value={tuning.minMs} onChange={(e) => change("minMs", Number(e.target.value))} />
         </label>
         <br />
-        <button onClick={() => { setTuning(DEFAULT_TUNING); saveTuning(DEFAULT_TUNING); }}>Valeurs par défaut</button>
+        <button onClick={() => { setTuning(DEFAULT_TUNING); clearTuning(); }}>Calibrage automatique</button>
       </p>
       <p style={{ color: "#666" }}>
         Repère : choisis un seuil au-dessus du pic quand tu te tais (bruit de la pièce), et en dessous du niveau quand tu parles normalement. Coche

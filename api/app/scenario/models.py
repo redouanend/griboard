@@ -1119,6 +1119,9 @@ class Header(_Model):
     # S11d: target length chosen by the model from the difficulty (pace.TARGET_LENGTH);
     # absent: the target of the mode
     length: Literal["court", "moyen", "long"] | None = None
+    # S13i: the student's level, found by the model from the statement and the document
+    # (French curricula); licence and master raise the length (prompts.level_header)
+    niveau: Literal["lycee", "prepa_bts_but", "licence", "master"] | None = None
     plan: list[PlanItem] = Field(min_length=1, max_length=20)
     vars: list[Var] = Field(default_factory=list, max_length=12)
     consts: list[Const] = Field(default_factory=list, max_length=20)

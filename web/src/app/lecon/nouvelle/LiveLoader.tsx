@@ -39,12 +39,15 @@ import {
   type FoundExercise, type LessonSource, type LinkInfo, type LiveRequest,
 } from "@/lib/lesson/live";
 import type { Judged } from "@/lib/lesson/answer-flow";
-import { askQuestion, GribouPicker, gribouUrl, readGribou, readSaid, Speaker, wordsOf, type GribouLine, type Said } from "@/lib/lesson/gribou";
+import { askQuestion, GribouPicker, markDelay, gribouUrl, readGribou, readSaid, Speaker, wordsOf, type GribouLine, type Said } from "@/lib/lesson/gribou";
 import type { Verdict } from "@/lib/lesson/answer-flow";
 import type { BlockAction, HandReply } from "@/lib/lesson/LessonScreen";
 import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
 import { TutorCards } from "@/lib/lesson/TutorCards";
+import { askNextAtStart } from "@/lib/lesson/ahead";
+import { checkName, NAME_REFUSED } from "@/lib/lesson/names";
+import { spoken } from "@/lib/lesson/spoken";
 import { phraseUrl, playPhrase, RelancePicker, type Situation, type Tutor } from "@/lib/lesson/tutors";
 import { readStepVoice, stepSig, voicedSteps, STEP_PAUSE, VOICE_PAUSE, type StepVoice } from "@/lib/lesson/voice";
 import type { Scenario } from "@/lib/scenario/types";
@@ -204,7 +207,7 @@ export function LiveLoader() {
         const first = () => fetch("/api/generation/fil", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ ...(req.lecture ? { lecture: req.lecture, exercice: req.exercice } : { statement: req.statement }), mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: settings.name || undefined }),
+          body: JSON.stringify({ ...(req.lecture ? { lecture: req.lecture, exercice: req.exercice } : { statement: req.statement }), mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: checkName(settings.name).name || undefined }),
         });
         // S11g: a cut stream is followed again (GET …/flux), never asked again
         const again = (id: string, n: number) => fetch(`/api/generation/fil/${id}/flux?depuis=${n}`);
@@ -350,31 +353,66 @@ export function LiveLoader() {
     const key = picker.current.key(tutor, situation);
     if (!key) return;
     // S11e: the lesson waits for the phrase; a phrase that does not come soon is not said
-    const res = await fetch(phraseUrl(tutor.id, key), { signal: AbortSignal.timeout(RELANCE_WAIT_MS) }).catch(() => null);
-    const body = (res && res.ok ? await res.json().catch(() => null) : null) as { url?: unknown } | null;
+    // S13i: asked in advance (`preload`) while Gribou reacts: taken from there
+    const early = preloaded.current.get(`relance:${situation}`);
+    preloaded.current.delete(`relance:${situation}`);
+    const body = (await (early ?? fetchPhrase(tutor.id, key))) as { url?: unknown; text?: unknown } | null;
     audio.current ??= typeof Audio === "undefined" ? null : new Audio();
-    if (audio.current && typeof body?.url === "string") await playPhrase(audio.current, body.url);
+    const el = audio.current;
+    const url = body?.url;
+    if (el && typeof url === "string") await spoken.around(typeof body?.text === "string" ? body.text : "", () => playPhrase(el, url, tutorStarts));
   };
+  const fetchPhrase = (tutorId: string, key: string) =>
+    fetch(phraseUrl(tutorId, key), { signal: AbortSignal.timeout(RELANCE_WAIT_MS) })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+  /** S13i: what the tutor says after Gribou's reaction, made ready while Gribou speaks (the
+   * phrase's address, and its sound in the browser cache): the tutor starts ≤ 300 ms after. */
+  const preloaded = useRef(new Map<string, Promise<unknown>>());
+  const warm = (url: string) => {
+    if (typeof Audio === "undefined") return;
+    const a = new Audio();
+    a.preload = "auto";
+    a.src = url;
+  };
+  const preload = (what: { url?: string; situation?: Situation }) => {
+    if (!voiceRef.current) return;
+    if (what.url) warm(what.url);
+    if (what.situation && tutor) {
+      const key = picker.current.key(tutor, what.situation);
+      if (!key) return;
+      const got = fetchPhrase(tutor.id, key).then((b: { url?: unknown } | null) => {
+        if (typeof b?.url === "string") warm(b.url);
+        return b;
+      });
+      preloaded.current.set(`relance:${what.situation}`, got);
+    }
+  };
+  const tutorStarts = () => markDelay("tutorStart", "reactionEnd", "reactionToTutor");
   /** S12: a sentence of the model (a relance, the answer to a raised hand), in the tutor's voice. */
-  const sayUrl = async (url: string) => {
+  const sayUrl = async (url: string, text = "") => {
     if (!voiceRef.current) return;
     audio.current ??= typeof Audio === "undefined" ? null : new Audio();
-    if (audio.current) await playPhrase(audio.current, url);
+    const el = audio.current;
+    if (el) await spoken.around(text, () => playPhrase(el, url, tutorStarts));
   };
   /** S12b: one line of Gribou: its sound (karaoke in the subtitle), or, voice off, read. */
-  const gribouSays = async (said: unknown, show: (l: GribouLine | null) => void) => {
+  const gribouSays = async (said: unknown, show: (l: GribouLine | null) => void, onStart?: () => void) => {
     const b = readSaid(said);
     if (!b) return;
     if (!voiceRef.current || !b.url || typeof Audio === "undefined") {
+      onStart?.();
       const t0 = performance.now();
       show({ text: b.text, words: null, clock: () => (performance.now() - t0) / 1000 });
       await new Promise((r) => window.setTimeout(r, Math.min(4000, 600 + b.text.length * 45)));
+      spoken.note(b.text); // S13i: read aloud by the student, it is still not an answer
       return;
     }
     gribouSpeaker.current ??= new Speaker(new Audio());
     const sp = gribouSpeaker.current;
     show({ text: b.text, words: wordsOf(b), clock: () => sp.time() }); // S13h: estimated (Gemini)
-    await sp.play(b.url);
+    const url = b.url;
+    await spoken.around(b.text, () => sp.play(url, onStart)); // S13i: never taken for the student
   };
   const fetchSaid = (url: string, ms: number) =>
     fetch(url, { signal: AbortSignal.timeout(ms) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -389,24 +427,40 @@ export function LiveLoader() {
       q = fetchSaid(`/api/generation/fil/${now.current.id}/gribou/${encodeURIComponent(stepId)}`, GRIBOU_QUESTION_WAIT_MS).then(readSaid);
       gribouQuestions.current.set(key, q);
     }
+    // S13i: its opening phrase too (address and sound): Gribou cuts in without a blank
+    if (!gribouEntries.current.has(stepId)) {
+      const k = gribouPick.current?.entry();
+      if (k) {
+        gribouEntries.current.set(stepId, fetchSaid(gribouUrl(k), RELANCE_WAIT_MS).then((raw) => {
+          const e = readSaid(raw);
+          if (e?.url && voiceRef.current) warm(e.url);
+          return raw;
+        }));
+      }
+    }
     return q;
   };
+  const gribouEntries = useRef(new Map<string, Promise<unknown>>());
   /** S12b: Gribou asks: an opening phrase (cached), then the question (made in advance); S13h:
    * not there ≈ 3 s after the opening phrase: the tutor says it. */
   const gribouAsk = async (stepId: string, show: (l: GribouLine | null) => void) => {
     const ready = gribouPrepare(stepId);
     await askQuestion(ready, {
       entry: async () => {
-        const key = gribouPick.current?.entry();
-        if (key) await gribouSays(await fetchSaid(gribouUrl(key), RELANCE_WAIT_MS), show);
+        let said = gribouEntries.current.get(stepId);
+        if (!said) {
+          const key = gribouPick.current?.entry();
+          said = key ? fetchSaid(gribouUrl(key), RELANCE_WAIT_MS) : Promise.resolve(null);
+        }
+        await gribouSays(await said, show, () => markDelay("gribouStart", "tutorEnd", "tutorToGribou"));
+        markDelay("entryEnd");
       },
       usable: (b) => !!b && (!voiceRef.current || !!b.url),
-      gribou: (b) => gribouSays(b, show),
-      tutor: async () => {
-        show(null);
-        const b = readSaid(await fetchSaid(`/api/generation/fil/${now.current.id}/gribou/${encodeURIComponent(stepId)}?par=tuteur`, RELANCE_WAIT_MS));
-        if (b?.url && voiceRef.current) await sayUrl(b.url);
-        else if (b) await gribouSays({ ...b, url: null }, show); // no sound at all: shown, to read
+      gribou: (b) => gribouSays(b, show, () => markDelay("questionStart", "entryEnd", "entryToQuestion")),
+      written: async () => {
+        // S13i: not ready: the question written in Gribou's bubble at once (no tutor, no wait)
+        const ask = now.current.steps.find((st) => st.id === stepId)?.question?.ask ?? "";
+        await gribouSays({ text: ask, url: null }, show, () => markDelay("questionStart", "entryEnd", "entryToQuestion"));
       },
       wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
     });
@@ -415,6 +469,7 @@ export function LiveLoader() {
   const gribouReact = async (verdict: Verdict, show: (l: GribouLine | null) => void) => {
     const key = gribouPick.current?.reaction(verdict);
     if (key) await gribouSays(await fetchSaid(gribouUrl(key), RELANCE_WAIT_MS), show);
+    markDelay("reactionEnd");
   };
   /** S12: the answer to the question of `stepId`, judged by the API (code, then the model). */
   const judge = async (stepId: string, text: string, attempt: number, gribou = false): Promise<Judged> => {
@@ -579,6 +634,7 @@ export function LiveLoader() {
         onSayUrl: sayUrl,
         onGribouAsk: gribouAsk,
         onGribouPrepare: (stepId) => void gribouPrepare(stepId),
+        onPreload: preload, // S13i
         onGribouReact: gribouReact,
         onGribouStop: () => gribouSpeaker.current?.stop(), // S13d: the student answers by voice
         onAway: () => audio.current?.pause(), // S13e: a phrase of the tutor stops too
@@ -605,6 +661,12 @@ export function LiveLoader() {
           const text = pendingQuestion.current;
           pendingQuestion.current = "";
           if (text) void handUp(text, "").then((r) => (r.voiceUrl ? sayUrl(r.voiceUrl) : undefined));
+          // S13i: step 2 asked as soon as step 1 starts (no wait between them)
+          const ids = now.current.steps.map((st) => st.id).filter((id) => !OPENING.has(id));
+          if (askNextAtStart(ids, stepId) && !begun.current.has(stepId)) {
+            begun.current.add(stepId);
+            void call(stepId, false);
+          }
         },
         // S13e: one step ahead, asked when ≈ 15 s are left in this one (S08k: when it started)
         onStepNearEnd: (stepId) => {
@@ -709,13 +771,14 @@ const MODES: { value: LiveRequest["mode"]; label: string }[] = [
 /** S08j: the small form of /lecon/nouvelle without parameters (the real home page comes later). */
 function LiveForm() {
   const router = useRouter();
-  const [req, setReq] = useState<LiveRequest>({ statement: "", mode: "exercise", level: "lycée", stops: "guide", deroule: "interactif" });
+  const [req, setReq] = useState<LiveRequest>({ statement: "", mode: "exercise", level: "", stops: "guide", deroule: "interactif" });
   const set = <K extends keyof LiveRequest>(k: K, v: LiveRequest[K]) => setReq((r) => ({ ...r, [k]: v }));
   const [tutorId, setTutorId] = useState(() => (typeof window === "undefined" ? "" : loadSettings(window.localStorage).tutor));
   const [name, setName] = useState(() => (typeof window === "undefined" ? "" : loadSettings(window.localStorage).name));
   const keepName = (value: string) => {
     setName(value);
-    saveSettings(window.localStorage, { ...loadSettings(window.localStorage), name: cleanName(value) });
+    // S13i: checked on what was typed (« h1tler » cleaned would become « htler »)
+    saveSettings(window.localStorage, { ...loadSettings(window.localStorage), name: checkName(value).refused ? "" : cleanName(value) });
   };
   const pickTutor = (id: string) => {
     setTutorId(id);
@@ -867,13 +930,6 @@ function LiveForm() {
             )}
           </div>
         )}
-        <label className="live-field small">
-          Niveau
-          <input name="niveau" list="live-levels" maxLength={40} value={req.level} onChange={(e) => set("level", e.target.value)} />
-          <datalist id="live-levels">
-            {["lycée", "terminale", "L1", "L2", "L3", "prépa", "master"].map((l) => <option key={l} value={l} />)}
-          </datalist>
-        </label>
         <fieldset className="live-modes">
           <legend>Déroulé</legend>
           <label className={req.deroule === "interactif" ? "on" : ""}>
@@ -889,6 +945,7 @@ function LiveForm() {
           Ton prénom <span>(facultatif)</span>
           <input name="prenom" data-setting="name" maxLength={NAME_MAX} autoComplete="given-name" value={name} onChange={(e) => keepName(e.target.value)} />
         </label>
+        {name.trim() && checkName(name).refused && <p className="note" role="status" data-testid="name-refused">{NAME_REFUSED}</p>}
         <TutorCards value={tutorId} onChange={pickTutor} />
         <button type="submit" className="live-go" data-action="live-start" disabled={!ready || sending}>{sending ? "Envoi…" : "Lancer la leçon"}</button>
       </form>

@@ -13,7 +13,7 @@ import type { WordTiming } from "./words";
 export const FINISH_MAX_S = 2; // the tutor ends its sentence (or reaches a pause) within this
 export const FADE_MS = 150; // else its voice fades out this fast
 export const HALF_VOLUME = 0.5; // the student already speaks: the tutor ends its sentence lower
-export const VOICE_MIN_MS = 300; // a voice: above the threshold this long
+export const VOICE_MIN_MS = 200; // a voice: above the threshold this long (S13i: 300 → 200 ms)
 export const VOICE_GAP_MS = 120; // a short dip below the threshold does not reset the count
 export const VOICE_LEVEL = 0.02; // RMS threshold (0..1) while the tutor is silent
 export const TUTOR_LEVEL_FACTOR = 2.5; // threshold × this while the tutor speaks
@@ -62,8 +62,8 @@ export class VoiceDetector {
   ) {}
 
   /** One measure (`rms` 0..1 at `now` ms); true once, when a voice is detected. */
-  feed(rms: number, now: number, tutorSpeaking: boolean): boolean {
-    const threshold = this.level * (tutorSpeaking ? this.factor : 1);
+  feed(rms: number, now: number, tutorSpeaking: boolean, given?: number): boolean {
+    const threshold = given ?? this.level * (tutorSpeaking ? this.factor : 1);
     if (rms >= threshold) {
       if (this.since < 0 || now - this.lastLoud > VOICE_GAP_MS) this.since = now;
       this.lastLoud = now;
@@ -80,6 +80,51 @@ export class VoiceDetector {
   reset(): void {
     this.since = -1;
     this.lastLoud = -1;
+  }
+}
+
+// S13i: the threshold calibrated on the room. The first ≈ 1 s of quiet readings (nothing of the
+// application playing) gives the background noise; the threshold is noise × QUIET_FACTOR
+// (bounded); while the application speaks, 2.5 × the noise + the echo measured (a slow average
+// of the level while it speaks). A tuning saved on /dev/micro overrides all this (development).
+export const CALIBRATE_MS = 1000;
+export const QUIET_FACTOR = 3;
+export const SPEAK_NOISE_FACTOR = 2.5;
+export const LEVEL_MIN = 0.006;
+export const LEVEL_MAX = 0.05;
+
+export class RoomLevel {
+  private quiet: number[] = [];
+  private noise = -1; // the background noise once calibrated
+  private echo = 0;
+
+  constructor(private readings = Math.round(CALIBRATE_MS / 50)) {}
+
+  get calibrated(): boolean {
+    return this.noise >= 0;
+  }
+
+  /** One reading; `speaking`: something of the application plays. */
+  feed(rms: number, speaking: boolean): void {
+    if (speaking) {
+      this.echo = this.echo ? this.echo * 0.95 + rms * 0.05 : rms;
+      return;
+    }
+    if (this.calibrated) return;
+    this.quiet.push(rms);
+    if (this.quiet.length >= this.readings) {
+      // the median of the quiet readings: a cough during the welcome does not count
+      const sorted = [...this.quiet].sort((a, b) => a - b);
+      this.noise = sorted[Math.floor(sorted.length / 2)];
+    }
+  }
+
+  /** The threshold now (`fallback`: before the calibration, the fixed one). */
+  threshold(speaking: boolean, fallback: MicTuning): number {
+    if (!this.calibrated) return fallback.level * (speaking ? fallback.factor : 1);
+    const quiet = Math.min(LEVEL_MAX, Math.max(LEVEL_MIN, this.noise * QUIET_FACTOR));
+    if (!speaking) return quiet;
+    return Math.max(quiet * 1.5, this.noise * SPEAK_NOISE_FACTOR + this.echo);
   }
 }
 
@@ -135,6 +180,15 @@ interface KeyStore {
 const inRange = (v: unknown, lo: number, hi: number): v is number => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
 
 /** The tuning kept in the browser, else the defaults (a bad value is ignored). */
+/** S13i: a tuning saved on /dev/micro (a manual override), else null (calibrated). */
+export function savedTuning(store: KeyStore | null = typeof localStorage === "undefined" ? null : localStorage): MicTuning | null {
+  try {
+    return store?.getItem(TUNING_KEY) ? readTuning(store) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function readTuning(store: KeyStore | null = typeof localStorage === "undefined" ? null : localStorage): MicTuning {
   try {
     const raw = JSON.parse(store?.getItem(TUNING_KEY) ?? "{}") as Partial<MicTuning>;
@@ -146,6 +200,11 @@ export function readTuning(store: KeyStore | null = typeof localStorage === "und
   } catch {
     return { ...DEFAULT_TUNING };
   }
+}
+
+/** S13i: back to the automatic calibration (no manual override kept). */
+export function clearTuning(store: Pick<Storage, "removeItem"> = localStorage): void {
+  store.removeItem(TUNING_KEY);
 }
 
 export function saveTuning(t: MicTuning, store: KeyStore = localStorage): void {
@@ -208,13 +267,16 @@ export interface WatchOptions {
   tuning?: MicTuning;
   onLevel?: (r: MicReading) => void; // each reading (50 ms)
   env?: WatchEnv;
+  speaking?: () => boolean; // S13i: any sound of the application plays (Gribou, relances…)
 }
 
 /** Continuous listening: a voice detected locally calls `onVoice` (nothing is sent). Rejects
  * when the microphone is refused. */
 export async function startVoiceWatch(onVoice: () => void, opts: WatchOptions = {}): Promise<VoiceWatch> {
   const env = opts.env ?? browserEnv();
-  const tuning = opts.tuning ?? readTuning();
+  const manual = opts.tuning ?? savedTuning(); // S13i: none: calibrated on the room
+  const tuning = manual ?? DEFAULT_TUNING;
+  const room = new RoomLevel();
   const stream = await env.getUserMedia(MIC_CONSTRAINTS);
   const ctx = env.newContext();
   const resume = () => {
@@ -233,8 +295,11 @@ export async function startVoiceWatch(onVoice: () => void, opts: WatchOptions = 
     if (ctx.state === "suspended") resume();
     analyser.getFloatTimeDomainData(buf);
     const level = rms(buf);
-    const voice = !paused && detector.feed(level, env.now(), tutor);
-    opts.onLevel?.({ rms: level, threshold: tuning.level * (tutor ? tuning.factor : 1), context: ctx.state, tutorSpeaking: tutor, paused, voice });
+    const loud = tutor || !!opts.speaking?.(); // S13i: Gribou's voice raises the threshold too
+    if (!paused && !manual) room.feed(level, loud);
+    const threshold = manual ? tuning.level * (loud ? tuning.factor : 1) : room.threshold(loud, tuning);
+    const voice = !paused && detector.feed(level, env.now(), loud, threshold);
+    opts.onLevel?.({ rms: level, threshold, context: ctx.state, tutorSpeaking: loud, paused, voice });
     if (voice) onVoice();
   }, 50);
   return {

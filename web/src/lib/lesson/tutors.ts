@@ -110,12 +110,13 @@ export function startOver(s: { debut: boolean; plan: boolean; header: boolean })
 }
 
 /** Plays one phrase; resolves when it ends, fails or is refused (no gesture yet). */
-export function playPhrase(audio: HTMLAudioElement, url: string): Promise<boolean> {
+export function playPhrase(audio: HTMLAudioElement, url: string, onStart?: () => void): Promise<boolean> {
   return new Promise((resolve) => {
     const done = (ok: boolean) => {
-      audio.onended = audio.onerror = null;
+      audio.onended = audio.onerror = audio.onplaying = null;
       resolve(ok);
     };
+    audio.onplaying = onStart ? () => onStart() : null; // S13i: the delays measured
     audio.onended = () => done(true);
     audio.onerror = () => done(false);
     audio.src = url;

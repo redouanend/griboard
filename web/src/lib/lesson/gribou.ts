@@ -77,16 +77,17 @@ export interface GribouLine {
 export class Speaker {
   private done: ((ok: boolean) => void) | null = null;
   constructor(private audio: HTMLAudioElement) {}
-  play(url: string): Promise<boolean> {
+  play(url: string, onStart?: () => void): Promise<boolean> {
     this.stop();
     return new Promise((resolve) => {
       const done = (ok: boolean) => {
         if (this.done !== done) return;
         this.done = null;
-        this.audio.onended = this.audio.onerror = null;
+        this.audio.onended = this.audio.onerror = this.audio.onplaying = null;
         resolve(ok);
       };
       this.done = done;
+      this.audio.onplaying = onStart ? () => onStart() : null; // S13i: the delays measured
       this.audio.onended = () => done(true);
       this.audio.onerror = () => done(false);
       this.audio.src = url;
@@ -138,30 +139,68 @@ export function wordsOf(s: Said): GribouLine["words"] {
   return s.duration > 0 ? estimateWordTimings(s.text, s.duration / SPEECH_SHARE) : null;
 }
 
-/** Gemini takes ≈ 5 s to make a phrase: the question is asked when its step arrives; at the
- * question, once the opening phrase is said, it is awaited at most this long, else the tutor
- * says it (never a long silence). */
-export const QUESTION_LATE_MS = 3000;
+/** Gemini takes ≈ 5 s to make a phrase: the question is asked when its step arrives. S13i:
+ * once the opening phrase is said, it is never awaited (Gribou cuts in, no blank): not there,
+ * Gribou goes on with the question written in its bubble (S13h waited ≈ 3 s, then the tutor). */
+export const QUESTION_LATE_MS = 0;
 
 export interface AskHooks {
-  entry: () => Promise<void>; // Gribou's opening phrase (cached)
+  entry: () => Promise<void>; // Gribou's opening phrase (cached, loaded in advance)
   usable: (s: Said | null) => boolean; // its sound is there (or the voice is off: read)
   gribou: (s: Said) => Promise<void>;
-  tutor: () => Promise<void>; // the tutor says the question instead
+  written: () => Promise<void>; // S13i: not ready: the question written in Gribou's bubble
   wait: (ms: number) => Promise<void>;
 }
 
-/** The opening phrase, then the question prepared in advance (`ready`): by Gribou if it came
- * in time, else by the tutor. Who said it. */
-export async function askQuestion(ready: Promise<Said | null>, h: AskHooks, late = QUESTION_LATE_MS): Promise<"gribou" | "tuteur"> {
+/** The opening phrase, then the question prepared in advance (`ready`): said by Gribou if it
+ * came in time, else shown written at once. How it was asked. */
+export async function askQuestion(ready: Promise<Said | null>, h: AskHooks, late = QUESTION_LATE_MS): Promise<"gribou" | "ecrit"> {
   let got: Said | null | undefined;
   void ready.then((s) => (got = s), () => (got = null));
   await h.entry();
-  const said = got !== undefined ? got : await Promise.race([ready.catch(() => null), h.wait(late).then(() => null)]);
+  const said = got !== undefined ? got : late > 0 ? await Promise.race([ready.catch(() => null), h.wait(late).then(() => null)]) : null;
   if (h.usable(said)) {
     await h.gribou(said!);
     return "gribou";
   }
-  await h.tutor();
-  return "tuteur";
+  await h.written();
+  return "ecrit";
+}
+
+// --- S13i: Gribou cuts in at the end of the tutor's sentence ---------------------------------
+
+/** Gribou stirs (moves toward the box, hops) this long before the tutor's last word ends. */
+export const GRIBOU_STIR_S = 0.8;
+
+/** Where we are in the last sentence of the tutor before the « À toi » of the same step:
+ * "stir" near its end, "ask" once its last word is said (Gribou cuts in, ≤ 150 ms), else "". */
+export function gribouCue(
+  seg: { kind: string; stepId: string } | undefined,
+  next: { kind: string; stepId: string } | undefined,
+  t: number,
+  words: { end: number }[],
+): "" | "stir" | "ask" {
+  if (!seg || !next || seg.kind !== "beat" || next.kind !== "ask" || next.stepId !== seg.stepId) return "";
+  const last = words.length ? words[words.length - 1].end : Infinity;
+  if (t >= last) return "ask";
+  return t >= last - GRIBOU_STIR_S ? "stir" : "";
+}
+
+/** S13i: the three delays of the cut-in, measured in the browser (shown in developer mode). */
+export interface GribouDelays {
+  tutorToGribou?: number; // ms: end of the tutor's last sentence → Gribou's voice
+  entryToQuestion?: number; // ms: end of the opening phrase → the question
+  reactionToTutor?: number; // ms: end of Gribou's reaction → the tutor's voice
+}
+export const gribouDelays: GribouDelays & { marks: Record<string, number> } = { marks: {} };
+const clock = () => (typeof performance === "undefined" ? Date.now() : performance.now());
+/** Marks an instant; `from` given: the delay since that mark is kept under `key`. */
+export function markDelay(name: string, from?: string, key?: keyof GribouDelays): void {
+  const t = clock();
+  gribouDelays.marks[name] = t;
+  const t0 = from ? gribouDelays.marks[from] : undefined;
+  if (key && t0 !== undefined) {
+    gribouDelays[key] = Math.round(t - t0);
+    delete gribouDelays.marks[from!];
+  }
 }

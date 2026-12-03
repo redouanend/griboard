@@ -68,7 +68,7 @@ describe("startVoiceWatch (S13d: the continuous listening fires)", () => {
     const w = await startVoiceWatch(() => heard++, { env });
     w.setTutorSpeaking(true);
     sim.amp = 0.3; // RMS ≈ 0.21, above 0.02 × 2.5
-    ticks(sim, 10, () => w.pause(false));
+    ticks(sim, 7, () => w.pause(false));
     expect(heard).toBe(1);
   });
 
@@ -129,11 +129,11 @@ describe("readTuning / saveTuning", () => {
   };
   it("defaults, saved values, bad values ignored", () => {
     const s = store();
-    expect(readTuning(s)).toEqual({ level: 0.02, factor: 2.5, minMs: 300 });
+    expect(readTuning(s)).toEqual({ level: 0.02, factor: 2.5, minMs: 200 });
     saveTuning({ level: 0.05, factor: 3, minMs: 250 }, s);
     expect(readTuning(s)).toEqual({ level: 0.05, factor: 3, minMs: 250 });
     s.setItem(TUNING_KEY, JSON.stringify({ level: -1, factor: "x", minMs: 9999 }));
-    expect(readTuning(s)).toEqual({ level: 0.02, factor: 2.5, minMs: 300 });
+    expect(readTuning(s)).toEqual({ level: 0.02, factor: 2.5, minMs: 200 });
     s.setItem(TUNING_KEY, "{oops");
     expect(readTuning(s).level).toBe(0.02);
   });

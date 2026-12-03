@@ -99,7 +99,7 @@ log = logging.getLogger(__name__)
 class LessonBody(BaseModel):
     statement: str = Field(min_length=1, max_length=20000)
     mode: Literal["exercise", "notion", "exam"] = "exercise"
-    level: str = Field(default="lycée", max_length=40)
+    level: str = Field(default="", max_length=40)  # S13i: empty: found by the model
     stops: Literal["guide", "explique"] = "explique"
     lang: str = Field(default="fr", pattern=r"^[a-z]{2}$")
     student: str = Field(default="anonyme", max_length=64)

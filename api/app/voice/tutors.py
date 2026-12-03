@@ -188,8 +188,9 @@ def _lower_first(title: str) -> str:
 def hello_text(name: str | None) -> str:
     """S11g: « Bonjour Redouane ! », or « Bonjour ! » without a first name. The name is only
     said (never sent to the model): letters, spaces, hyphens and apostrophes kept."""
-    clean = "".join(c for c in (name or "") if c.isalpha() or c in " -'")
-    clean = " ".join(clean.split())[:30].strip()
+    from app.safety.names import check_name  # S13i: a forbidden name is never said
+
+    clean, _ = check_name(name)
     return f"Bonjour {clean} !" if clean else "Bonjour !"
 
 

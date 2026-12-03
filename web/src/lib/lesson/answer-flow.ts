@@ -112,6 +112,7 @@ export function planVerdict(j: Judged, tries: Tries = NO_TRIES): VerdictPlan {
 export interface VerdictHooks {
   say: (s: Situation) => Promise<void> | void;
   gribou?: (v: Verdict) => Promise<void> | void; // S13h
+  preload?: (what: { url?: string; situation?: Situation }) => void; // S13i
   play: (url: string) => Promise<void> | void; // the model's relance
   wait: (ms: number) => Promise<void>;
   alive: () => boolean;
@@ -121,7 +122,11 @@ export interface VerdictHooks {
 
 /** Says the relance, then: tries again (the bar stays open), or goes on after a short pause. */
 export async function runVerdict(plan: VerdictPlan, h: VerdictHooks, stepMode = false): Promise<Next> {
-  if (plan.gribou && h.gribou) await h.gribou(plan.gribou);
+  // S13i: what the tutor says next is made ready while Gribou reacts (it starts ≤ 300 ms after)
+  if (plan.gribou && h.gribou) {
+    h.preload?.(plan.voiceUrl ? { url: plan.voiceUrl } : plan.say ? { situation: plan.say } : {});
+    await h.gribou(plan.gribou);
+  }
   if (plan.voiceUrl) await h.play(plan.voiceUrl);
   else if (plan.say) await h.say(plan.say);
   if (plan.next === "hint") h.hint();

@@ -33,7 +33,7 @@ STOPS = ("guide", "explique")
 class LessonRequest:
     statement: str
     mode: str = "exercise"
-    level: str = "lycée"
+    level: str = ""  # S13i: empty: found by the model (no field on the form)
     stops: str = "explique"  # Mon exercice only
     lang: str = "fr"
     # S09b: from a document read (app/entree/reading.py): the correction it holds (never shown,
@@ -101,17 +101,34 @@ SOURCE_EXERCISE = (
 )
 
 
+# S13i: « Une notion » then « Mon exercice » must give two different lessons (section 3 of the
+# prompt): the mode recalled in a sentence next to the statement
+MODE_REMINDERS = {
+    "exercise": (
+        "Mon exercice : une correction expliquée de CET exercice (Données / Cherché, méthode et "
+        "pourquoi, puis chaque question de l'énoncé dans l'ordre, une section par question, "
+        "calculs ligne par ligne, résultats encadrés avec unité, vérification, pièges)."
+    ),
+    "notion": (
+        "Une notion : un cours (intuition, définitions, propriétés, schéma, exemple "
+        "d'illustration, « À retenir »), sans résoudre d'exercice."
+    ),
+}
+
+
 def lesson_message(req: LessonRequest) -> str:
     lines = [
         "<enonce>",
         _escape(req.statement.strip()),
         "</enonce>",
         f"mode : {req.mode}",
-        f"niveau : {req.level}",
+        f"niveau : {req.level.strip() or LEVEL_FOUND}",
     ]
     if req.mode == "exercise":
         lines.append(f"arrêts : {req.stops}")
     lines.append(f"langue : {req.lang}")
+    if req.mode in MODE_REMINDERS:
+        lines.append(MODE_REMINDERS[req.mode])
     if req.source.strip():
         lines += [
             "<source>",
@@ -401,6 +418,31 @@ def fil_start_message(req: LessonRequest, mode: str) -> str:
         plan_long=MIN_PLAN_LENGTH["long"],
     )
     return lesson_message(req) + "\n\n" + start
+
+
+# S13i: the level is found by the model (no field on the form); licence and master go deeper,
+# hence longer: at least one notch up from what the model chose, `long` in master
+LEVEL_FOUND = "à déduire"
+LEVEL_MIN_LENGTH = {"licence": "moyen", "master": "long"}
+_LENGTHS = ("court", "moyen", "long")
+
+
+def level_length(niveau: str | None, length: str | None) -> str | None:
+    """The length for this level: licence at least `moyen`, master `long`."""
+    least = LEVEL_MIN_LENGTH.get(niveau or "")
+    if least is None:
+        return length
+    if length is None or _LENGTHS.index(length) < _LENGTHS.index(least):
+        return least
+    return length
+
+
+def level_header(header):
+    """The header with its length raised for its level (S13i)."""
+    length = level_length(getattr(header, "niveau", None), getattr(header, "length", None))
+    if length == getattr(header, "length", None):
+        return header
+    return header.model_copy(update={"length": length})
 
 
 def plan_need(header) -> int:

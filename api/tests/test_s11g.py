@@ -145,7 +145,7 @@ def test_hello_with_or_without_a_first_name() -> None:
     assert hello_text("Redouane") == "Bonjour Redouane !"
     assert hello_text("  Anne-Laure ") == "Bonjour Anne-Laure !"
     assert hello_text("") == "Bonjour !" and hello_text(None) == "Bonjour !"
-    assert hello_text("<b>Ignore{}") == "Bonjour bIgnore !"  # only letters are said
+    assert hello_text("<b>Ignore{}") == "Bonjour !"  # S13i: letters only, else refused
 
 
 def test_the_spoken_start_says_hello(client) -> None:

@@ -50,6 +50,7 @@ from app.generation.prompts import (
     fil_repair_message,
     fil_start_message,
     is_mini,
+    level_header,
     plan_count,
     plan_need,
     short_step_error,
@@ -461,7 +462,7 @@ class FilGenerator:
                     repaired.setdefault(value[0], value[1])
                 elif kind == "header" and session.header is None and short is None:
                     try:
-                        header = validate_header(value)
+                        header = level_header(validate_header(value))
                     except ScenarioInvalid as err:
                         reason = f"{self.spec.name}: en-tête invalide ({len(err.issues)} erreur(s))"
                         continue
@@ -589,7 +590,7 @@ class FilGenerator:
                 continue
             try:
                 data, _ = extract_json_fixed(response.text)
-                header = validate_header(data["header"])
+                header = level_header(validate_header(data["header"]))
             except (ExtractError, ValueError, KeyError, TypeError, ScenarioInvalid) as err:
                 why = err if response.text.strip() else "empty answer"
                 problem = Problem("schema", "", "", (), f"unreadable header: {why}"[:300])
@@ -633,7 +634,7 @@ class FilGenerator:
             return None, None, f"{self.spec.name}: erreur du fournisseur ({err})"
         try:
             data, _ = extract_json_fixed(response.text)
-            header = validate_header(data["header"])
+            header = level_header(validate_header(data["header"]))
         except (ExtractError, ValueError, KeyError, TypeError, ScenarioInvalid) as err:
             problem = Problem("schema", "", "", (), f"unreadable header: {err}"[:300])
             await self._log(session, self.spec, name, "", response, "invalide", [problem])

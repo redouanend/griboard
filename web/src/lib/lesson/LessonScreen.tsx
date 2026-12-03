@@ -32,8 +32,10 @@ import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
 import { Subtitle, subtitlePx } from "./Subtitle";
 import { NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type Verdict, type VerdictPlan } from "./answer-flow";
-import { gribouAsks, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
+import { gribouAsks, gribouCue, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
 import { useGribouVisit } from "./gribou-place";
+import { spoken as spokenLog } from "./spoken";
+import { checkName, NAME_REFUSED } from "./names";
 import { GribouFigure } from "./GribouFigure";
 import { GribouSubtitle } from "./GribouSubtitle";
 import { listen, micKind, type Listening } from "./speech";
@@ -107,7 +109,7 @@ export interface LiveHooks {
   onBlock?: (block: string, action: BlockAction, beat: number | null) => Promise<HandReply>;
   links?: Readonly<Record<string, string>>; // S13b: first element of a mini-step → its block
   onTranscribe?: (audio: Blob) => Promise<string>; // S12: the microphone fallback
-  onSayUrl?: (url: string) => Promise<void> | void; // S12: a sentence of the model, said
+  onSayUrl?: (url: string, text?: string) => Promise<void> | void; // S12: a sentence of the model, said
   /** S12b: Gribou says an opening phrase then the question of `stepId` (its own voice);
    * `show` puts its line in the subtitle (null: done). Resolves once said (or failed). */
   onGribouAsk?: (stepId: string, show: (line: GribouLine | null) => void) => Promise<void>;
@@ -115,6 +117,7 @@ export interface LiveHooks {
   onGribouReact?: (verdict: Verdict, show: (line: GribouLine | null) => void) => Promise<void>;
   /** S13h: a step with an « À toi » box arrived: Gribou's question is made now (≈ 5 s). */
   onGribouPrepare?: (stepId: string) => void;
+  onPreload?: (what: { url?: string; situation?: Situation }) => void; // S13i: ready while Gribou reacts
   onGribouStop?: () => void; // S13d: the student speaks: Gribou stops at once
   onAway?: () => void; // S13e: the student left the lesson (tab hidden, page left): phrases stop
 }
@@ -530,9 +533,22 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const [gribouLine, setGribouLine] = useState<GribouLine | null>(null);
   const gribouAsked = useRef(new Set<string>());
   const [visit, setVisit] = useState<string | null>(null); // S13h: Gribou by the box of this step
-  const gribouStep = p.waiting && step.question && gribouOn && started && !hand && handUp === null ? step.id : "";
+  // S13i: Gribou cuts in as the tutor's last word before the « À toi » ends (no pause, no
+  // passage through the plan between them); it stirs toward the box just before
+  const cue = gribouOn && started && status === "playing" && !hand && handUp === null
+    ? gribouCue(seg, lesson[pos.seg + 1], pos.t, wordTimingsOf(seg)) : "";
+  const gribouStep = (p.waiting || cue === "ask") && step.question && gribouOn && started && !hand && handUp === null ? step.id : "";
+  useEffect(() => {
+    if (cue === "ask") markDelay("tutorEnd");
+  }, [cue]);
+  useEffect(() => {
+    if (cue !== "stir" || !step.question || gribouAsked.current.has(step.id)) return;
+    setVisit(step.id);
+    setMood("ask");
+  }, [cue, step.id, step.question]);
   // back to its corner when the question is left (answered and resumed, another step, a hand)
-  const visitHere = visit !== null && visit === step.id && p.waiting && !hand && handUp === null;
+  const nearAsk = p.waiting || cue !== "" || (seg.kind === "ask" && seg.stepId === step.id);
+  const visitHere = visit !== null && visit === step.id && nearAsk && !hand && handUp === null;
   useEffect(() => {
     if (visit !== null && !visitHere) setVisit(null); // eslint-disable-line react-hooks/set-state-in-effect -- follows the lesson
   }, [visit, visitHere]);
@@ -621,7 +637,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         void runVerdict(plan, {
           say,
           gribou: react,
-          play: (url) => Promise.resolve(hooks.current?.onSayUrl?.(url)).catch(() => undefined),
+          preload: (w) => hooks.current?.onPreload?.(w),
+          play: (url) => Promise.resolve(hooks.current?.onSayUrl?.(url, plan.message ?? "")).catch(() => undefined),
           wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
           alive: () => flow.current === id && latest.current.waiting && latest.current.stepId === stepId,
           hint: () => hint(true),
@@ -862,7 +879,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const sendHand = (text: string, again = false) => {
     const h = handPlan.current;
     const said = lesson[h?.seg ?? pos.seg]?.say ?? "";
-    if (h?.trigger === "voice" && isEcho(text, said)) return falseAlarm(); // the tutor's own voice
+    // S13i: the tutor's own voice, or Gribou's, or a relance said in the last 3 s
+    if (h?.trigger === "voice" && (isEcho(text, said) || spokenLog.isEcho(text, said))) return falseAlarm();
     // S13d: asked « Tu as une question ? », the student has none after all: on
     if (h?.trigger === "raised" && isNothing(text)) {
       setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
@@ -882,7 +900,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       .then(async (r) => {
         setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: r.text }]);
         setHandReply(r.forme === "tableau" ? `${r.text} (au tableau à la fin de cette étape)` : r.forme === "autrement" ? "Je te le montre autrement." : r.text);
-        if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl)).catch(() => undefined);
+        if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl, r.text)).catch(() => undefined);
         else await new Promise((res) => window.setTimeout(res, 2500)); // time to read it
         // S13d: the check: « non » (or another question) → one more short explanation
         if (r.check && !again && handNow.current === "answering") {
@@ -899,7 +917,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         // S13d: the transition back to the lesson, then the sentence cut said again
         if (r.back?.text) {
           setHandReply(r.back.text);
-          if (r.back.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.back.voiceUrl)).catch(() => undefined);
+          if (r.back.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.back.voiceUrl, r.back.text)).catch(() => undefined);
           else await new Promise((res) => window.setTimeout(res, 1500));
         }
         setHandReply("");
@@ -956,7 +974,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       if (r.text) {
         setCutNote(r.text);
         setLog((l) => [...l, { seg: from, who: "tuteur", text: r.text }]);
-        if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl)).catch(() => undefined);
+        if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl, r.text)).catch(() => undefined);
         else await new Promise((res) => window.setTimeout(res, 2500));
       }
       setCutNote("");
@@ -1038,7 +1056,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         ...r, voices: ((window as unknown as { __griboardMic?: { voices: number } }).__griboardMic?.voices ?? 0) + (r.voice ? 1 : 0),
       };
     };
-    startVoiceWatch(() => voiceHeardRef.current(), { onLevel }).then(
+    startVoiceWatch(() => voiceHeardRef.current(), { onLevel, speaking: () => spokenLog.speaking() }).then(
       (got) => {
         if (gone) return got.stop();
         w = got;
@@ -1057,6 +1075,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const t = window.setTimeout(() => setListenNote(false), 7000);
     return () => window.clearTimeout(t);
   }, [listenNote]);
+  // S13i: the tutor's sentence joins the log of what the application says (echo of any voice)
+  const tutorSays = status === "playing" && settings.voice ? lesson[pos.seg]?.say ?? "" : "";
+  useEffect(() => (tutorSays ? spokenLog.start(tutorSays) : undefined), [tutorSays, pos.seg]);
   useEffect(() => {
     watch.current?.setTutorSpeaking(status === "playing");
     // S13d: paused while the recognition listens, a verdict is awaited, or the student types
@@ -1066,6 +1087,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const send = (spoken?: string) => {
     const text = (spoken ?? draft).trim();
     if (!text) return;
+    // S13i: a transcript that repeats what the application just said (Gribou's question, a
+    // relance, the tutor) is its own voice heard back: never the student's answer
+    if (spoken !== undefined && spokenLog.isEcho(text, lesson[pos.seg]?.say ?? "")) {
+      stopMic();
+      return;
+    }
     setDraft("");
     stopMic();
     if (hand === "checking" && checkDone.current) return checkDone.current(text); // S13d
@@ -1194,6 +1221,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setResume(null);
     p.finish();
   };
+  // S13i: developer mode (?dev=1): the three delays of Gribou's cut-in, live
+  const [devDelays, setDevDelays] = useState<string | null>(null);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("dev") !== "1") return;
+    const ms = (v?: number) => (v === undefined ? "–" : `${v} ms`);
+    const t = window.setInterval(() => setDevDelays(
+      `fin tuteur → Gribou ${ms(gribouDelays.tutorToGribou)} · fin Gribou → question ${ms(gribouDelays.entryToQuestion)} · réaction → tuteur ${ms(gribouDelays.reactionToTutor)}`,
+    ), 500);
+    return () => window.clearInterval(t);
+  }, []);
   const [gribouFolded, setGribouFolded] = useState(false); // S11h: Gribou, bottom left
   const gribouRef = useRef<HTMLButtonElement>(null);
   useGribouVisit(gribouRef, cahier ? visit : null, reduced); // S13h: Gribou joins the « À toi » box
@@ -1592,6 +1629,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         )}
       </main>
 
+      {devDelays && <div className="dev-delays" data-testid="dev-delays" style={{ position: "absolute", top: 4, left: "50%", transform: "translateX(-50%)", font: "12px monospace", background: "#fffc", padding: "2px 6px", zIndex: 50, pointerEvents: "none" }}>{devDelays}</div>}
       {cahier && (
         <button ref={gribouRef} className="gribou" data-folded={gribouFolded ? "1" : "0"} data-speaking={speaking ? "1" : "0"} data-mood={mood || undefined}
           data-away={visit ? "1" : undefined}
@@ -1701,6 +1739,7 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
   settings: Settings; set: <K extends keyof Settings>(k: K, v: Settings[K]) => void; onClose: () => void; onPreview?: () => void;
   onPanel?: (panel: "history" | "report") => void; // S11h: the secondary commands, on a phone
 }) {
+  const [nameRefused, setNameRefused] = useState(false); // S13i
   return (
     <aside className="panel settings" aria-label="Réglages">
       <div className="panel-head"><h2>Réglages</h2><button className="icon-btn" onClick={onClose} aria-label="Fermer">×</button></div>
@@ -1725,8 +1764,14 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
       <label className="check"><input type="checkbox" data-setting="voice" checked={settings.voice} onChange={(e) => set("voice", e.target.checked)} /> Voix</label>
       <label>Ton prénom
         <input type="text" data-setting="name" maxLength={NAME_MAX} autoComplete="given-name" placeholder="Facultatif"
-          value={settings.name} onChange={(e) => set("name", e.target.value)} onBlur={(e) => set("name", cleanName(e.target.value))} />
+          value={settings.name} onChange={(e) => set("name", e.target.value)} onBlur={(e) => {
+            // S13i: a forbidden name is never said nor written
+            const checked = checkName(e.target.value);
+            setNameRefused(checked.refused);
+            set("name", checked.refused ? "" : cleanName(checked.name));
+          }} />
       </label>
+      {nameRefused && <p className="note" role="status" data-testid="name-refused">{NAME_REFUSED}</p>}
       <TutorCards compact value={settings.tutor} onChange={(id) => { set("tutor", id); onTutorChange?.(); }} onPreview={onPreview} />
       {voiceNote && <p className="note" role="status" data-testid="voice-note">Nouvelle voix à la prochaine étape.</p>}
       <label className="check"><input type="checkbox" checked={settings.subtitles} onChange={(e) => set("subtitles", e.target.checked)} /> Sous-titres</label>

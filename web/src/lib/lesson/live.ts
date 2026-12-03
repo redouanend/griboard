@@ -93,7 +93,7 @@ export function stoppedEarly(state: LiveState): boolean {
 export interface LiveRequest {
   statement: string;
   mode: "exercise" | "notion" | "exam";
-  level: string;
+  level: string; // S13i: no field on the form any more: empty, the model finds it
   stops: "guide" | "explique";
   deroule: "interactif" | "expose"; // S08k2: lesson « au fil », stops and questions or not
   lecture?: string; // S09: a photo / PDF read by the API (POST /entree/lire), instead of `statement`
@@ -104,7 +104,7 @@ export interface LiveRequest {
 export function liveQuery(req: LiveRequest): string {
   const q = new URLSearchParams(req.lecture ? { lecture: req.lecture } : { enonce: req.statement.trim() });
   q.set("mode", req.mode);
-  q.set("niveau", req.level.trim() || "lycée");
+  if (req.level.trim()) q.set("niveau", req.level.trim()); // S13i: none: found by the model
   if (req.lecture && req.exercice !== undefined) q.set("exercice", String(req.exercice));
   if (req.mode === "exercise") q.set("arrets", req.stops);
   if (req.deroule === "expose") q.set("deroule", "expose");
@@ -126,7 +126,7 @@ export function liveRequest(params: URLSearchParams): LiveRequest | null {
     ...(reading && params.get("exercice") !== null && Number.isInteger(ex) && ex >= 0 && ex < 20 ? { exercice: ex } : {}),
     statement: statement.slice(0, 20000),
     mode: (MODES as readonly string[]).includes(mode) ? (mode as LiveRequest["mode"]) : "exercise",
-    level: (params.get("niveau") ?? "lycée").slice(0, 40) || "lycée",
+    level: (params.get("niveau") ?? "").slice(0, 40), // S13i: empty: found by the model
     stops: params.get("arrets") === "guide" ? "guide" : "explique",
     deroule: params.get("deroule") === "expose" ? "expose" : "interactif",
   };
@@ -416,4 +416,13 @@ export async function uploadFile(file: File, pages = "", fetcher: typeof fetch =
   } catch {
     return { error: UPLOAD_FAILED, code: "reseau" };
   }
+}
+
+/** S13i: what makes a new lesson: the request in the URL, without the session the loader
+ * writes there itself (a page loaded again keeps its lesson). */
+export function lessonKey(params: URLSearchParams): string {
+  const q = new URLSearchParams(params);
+  q.delete("session");
+  q.sort();
+  return q.toString();
 }

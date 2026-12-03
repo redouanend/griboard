@@ -59,7 +59,7 @@ test("exposé: chosen in the form, changed in the top bar (the next step is aske
   await form.locator('[data-action="live-start"]').click();
   await expect(page).toHaveURL(/deroule=expose/);
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
-  expect((await calls(page))[0]).toMatchObject({ kind: "start", fil_mode: "expose", mode: "exercise", level: "lycée" });
+  expect((await calls(page))[0]).toMatchObject({ kind: "start", fil_mode: "expose", mode: "exercise", level: "" });
   await expect(page.locator('.fil-mode [data-mode="expose"]')).toHaveAttribute("aria-pressed", "true");
   await begin(page);
   // S11g2: the opening (« Bonjour », « Au programme ») is said first, then s1 asks for s2
