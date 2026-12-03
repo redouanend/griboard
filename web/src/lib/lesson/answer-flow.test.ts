@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import type { Segment } from "@/lib/board/timing";
 
-import { afterAnswer, RESUME_PAUSE_MS, runAfterAnswer, type FlowHooks } from "./answer-flow";
+import {
+  afterAnswer, NO_TRIES, OFF_TOPIC, planVerdict, RESUME_PAUSE_MS, runAfterAnswer, runVerdict,
+  type FlowHooks, type Judged, type Verdict, type VerdictHooks,
+} from "./answer-flow";
 import { SOLUTION_TAIL, withVoice, type StepVoice } from "./voice";
 
 it("the last beat of a solution said ends on a longer pause (≈ 0.8 s)", () => {
@@ -81,5 +84,63 @@ describe("after an answer, the lesson goes on by itself (S11e)", () => {
     const { h, log } = hooks(() => ++n < 2);
     expect(await runAfterAnswer({ kind: "qcm", correct: true }, h)).toBe(false);
     expect(log).not.toContain("go:on");
+  });
+});
+
+describe("S12: the suite of a judged answer", () => {
+  const v = (verdict: Verdict | null, extra: Partial<Extract<Judged, { type: "verdict" }>> = {}): Judged => ({ type: "verdict", verdict, ...extra });
+
+  it("juste: a short relance, the lesson goes on without the solution", () => {
+    const p = planVerdict(v("juste"));
+    expect(p).toMatchObject({ say: "bonne", next: "continue", ok: true, correct: true });
+    expect(planVerdict(v("juste", { voice: { url: "/r.mp3" } }))).toMatchObject({ say: null, voiceUrl: "/r.mp3" });
+  });
+
+  it("presque: what is missing, one more try, then the solution", () => {
+    const first = planVerdict(v("presque", { missing: "Vérifie l'unité." }));
+    expect(first).toMatchObject({ say: "presque", next: "retry", message: "Vérifie l'unité.", correct: false });
+    expect(planVerdict(v("presque"), first.tries)).toMatchObject({ next: "solution" });
+  });
+
+  it("faux: a hint first, then the solution", () => {
+    const first = planVerdict(v("faux"));
+    expect(first).toMatchObject({ say: "erreur", next: "hint" });
+    expect(planVerdict(v("faux"), first.tries)).toMatchObject({ next: "solution", say: "solution" });
+    // presque then faux: a hint; faux again: the solution
+    const p = planVerdict(v("presque"));
+    const f = planVerdict(v("faux"), p.tries);
+    expect(f.next).toBe("hint");
+    expect(planVerdict(v("presque"), f.tries).next).toBe("solution");
+  });
+
+  it("hors sujet: « Revenons à la question… », the box stays open, no try used", () => {
+    const p = planVerdict(v("hors_sujet"));
+    expect(p).toMatchObject({ next: "retry", message: OFF_TOPIC, tries: NO_TRIES, correct: null });
+  });
+
+  it("not judged, or the cap reached: the solution, the lesson goes on", () => {
+    expect(planVerdict(v(null)).next).toBe("solution");
+    const cap = planVerdict({ type: "plafond", message: "On a beaucoup échangé : je continue la leçon." });
+    expect(cap).toMatchObject({ next: "solution", message: expect.stringContaining("je continue") });
+  });
+
+  it("runs: relance, then a hint and the bar stays, or a pause and on", async () => {
+    const log: string[] = [];
+    const h: VerdictHooks = {
+      say: (s) => void log.push(`say:${s}`),
+      play: (u) => void log.push(`play:${u}`),
+      wait: async (ms) => void log.push(`wait:${ms}`),
+      alive: () => true,
+      hint: () => void log.push("hint"),
+      go: (sol) => void log.push(sol ? "go:solution" : "go:on"),
+    };
+    expect(await runVerdict(planVerdict(v("faux")), h)).toBe("hint");
+    expect(log).toEqual(["say:erreur", "hint"]);
+    log.length = 0;
+    await runVerdict(planVerdict(v("juste", { voice: { url: "/b.mp3" } })), h);
+    expect(log).toEqual(["play:/b.mp3", `wait:${RESUME_PAUSE_MS}`, "go:on"]);
+    log.length = 0;
+    await runVerdict(planVerdict(v("juste")), h, true); // step by step: the student clicks
+    expect(log).toEqual(["say:bonne"]);
   });
 });

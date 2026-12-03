@@ -40,3 +40,88 @@ export async function runAfterAnswer(a: Answered, h: FlowHooks): Promise<boolean
   h.go(plan.solution);
   return true;
 }
+
+// --- S12: an answer judged by the API (POST /generation/fil/{id}/reponse) -------------------
+
+export type Verdict = "juste" | "presque" | "faux" | "hors_sujet";
+
+/** What the API said about an answer (`plafond`: ECHANGES_MAX reached, the lesson goes on). */
+export type Judged =
+  | { type: "verdict"; verdict: Verdict | null; by?: "code" | "modele"; missing?: string; relance?: string; voice?: { url?: string | null } | null }
+  | { type: "plafond"; message: string };
+
+/** The tries already used at a question: one more after « presque », a hint after the 1st
+ * « faux », the solution after the 2nd. « hors sujet » uses none. */
+export interface Tries {
+  presque: number;
+  faux: number;
+}
+export const NO_TRIES: Tries = { presque: 0, faux: 0 };
+
+export type Next = "continue" | "retry" | "hint" | "solution";
+
+export interface VerdictPlan {
+  say: Situation | null; // a cached relance, when the model's sentence has no voice
+  voiceUrl: string | null; // the model's relance, said in the tutor's voice
+  message: string; // shown in the answer bar
+  ok: boolean | null; // the bar's mark (null: none)
+  next: Next;
+  tries: Tries;
+  correct: boolean | null; // sent with the event (the next step knows it)
+}
+
+export const OFF_TOPIC = "Revenons à la question…";
+
+export function planVerdict(j: Judged, tries: Tries = NO_TRIES): VerdictPlan {
+  if (j.type === "plafond") return { say: null, voiceUrl: null, message: j.message, ok: null, next: "solution", tries, correct: null };
+  const voiceUrl = j.voice?.url ?? null;
+  const told = (j.relance ?? "").trim();
+  const missing = (j.missing ?? "").trim();
+  const base = { voiceUrl, correct: j.verdict === "juste" ? true : j.verdict === null ? null : false };
+  switch (j.verdict) {
+    case "juste":
+      return { ...base, say: voiceUrl ? null : "bonne", message: told || "Juste !", ok: true, next: "continue", tries };
+    case "presque": {
+      const t = { ...tries, presque: tries.presque + 1 };
+      const again = t.presque <= 1 && tries.faux === 0;
+      return {
+        ...base, say: voiceUrl ? null : again ? "presque" : "solution", tries: t, ok: false,
+        message: missing || told || "Presque !", next: again ? "retry" : "solution",
+      };
+    }
+    case "faux": {
+      const t = { ...tries, faux: tries.faux + 1 };
+      const first = t.faux === 1;
+      return {
+        ...base, say: voiceUrl ? null : first ? "erreur" : "solution", tries: t, ok: false,
+        message: missing || told || "Pas tout à fait.", next: first ? "hint" : "solution",
+      };
+    }
+    case "hors_sujet":
+      return { ...base, correct: null, say: voiceUrl ? null : "reprendre", message: told || OFF_TOPIC, ok: null, next: "retry", tries };
+    default: // not judged: the solution is shown (as before S12)
+      return { ...base, say: null, voiceUrl: null, message: "", ok: null, next: "solution", tries };
+  }
+}
+
+export interface VerdictHooks {
+  say: (s: Situation) => Promise<void> | void;
+  play: (url: string) => Promise<void> | void; // the model's relance
+  wait: (ms: number) => Promise<void>;
+  alive: () => boolean;
+  hint: () => void; // the next hint is shown (the student tries again)
+  go: (withSolution: boolean) => void;
+}
+
+/** Says the relance, then: tries again (the bar stays open), or goes on after a short pause. */
+export async function runVerdict(plan: VerdictPlan, h: VerdictHooks, stepMode = false): Promise<Next> {
+  if (plan.voiceUrl) await h.play(plan.voiceUrl);
+  else if (plan.say) await h.say(plan.say);
+  if (plan.next === "hint") h.hint();
+  if (plan.next === "retry" || plan.next === "hint" || stepMode) return plan.next;
+  if (!h.alive()) return plan.next;
+  await h.wait(RESUME_PAUSE_MS);
+  if (!h.alive()) return plan.next;
+  h.go(plan.next === "solution");
+  return plan.next;
+}

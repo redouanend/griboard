@@ -29,7 +29,8 @@ import { clearResume, loadResume, planStates, saveResume, type Delay, type Saved
 import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
 import { Subtitle } from "./Subtitle";
-import { runAfterAnswer, type Answered } from "./answer-flow";
+import { NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type VerdictPlan } from "./answer-flow";
+import { listen, micKind, type Listening } from "./speech";
 import { useVoiceClock } from "./useVoiceAudio";
 import { TutorCards } from "./TutorCards";
 import { situationOf, type Situation } from "./tutors";
@@ -81,7 +82,23 @@ export interface LiveHooks {
   /** A moment for a short phrase of the tutor; resolves once it was said (S11e: one voice at a
    * time, the lesson goes on after it). */
   onRelance?: (situation: Situation) => Promise<void> | void;
+  /** S12: an answer judged by the API (the code, then the exchange model). */
+  onJudge?: (stepId: string, text: string, attempt: number) => Promise<Judged>;
+  /** S12: a raised hand: a short spoken answer (its text and sound), then the lesson goes on. */
+  onHand?: (text: string) => Promise<HandReply>;
+  onTranscribe?: (audio: Blob) => Promise<string>; // S12: the microphone fallback
+  onSayUrl?: (url: string) => Promise<void> | void; // S12: a sentence of the model, said
 }
+
+export interface HandReply {
+  text: string;
+  voiceUrl: string | null;
+}
+
+/** S12: the tutor ends its sentence before the hand is taken (cut after this time). */
+export const HAND_FINISH_MS = 3000;
+/** S12: a raised hand with nothing said for this long: the lesson goes on. */
+export const HAND_IDLE_MS = 20_000;
 
 interface LogEntry {
   seg: number;
@@ -381,7 +398,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setWasStopped(stopped);
     if (!stopped) setBarClosed(false);
   }
-  const barShown = started && (barOpen || (stopped && (!barClosed || !!question)));
+  // S12: in Exposé the question box does not open the bar (the answer follows at once)
+  const exposeQuestion = live?.mode === "expose" && !!question;
+  const barShown = started && (barOpen || (!exposeQuestion && stopped && (!barClosed || !!question)));
   // The board shrinks (16:9, top, centred) so that the open bar sits under it, never over it.
   const [barEl, setBarEl] = useState<HTMLDivElement | null>(null);
   const [barH, setBarH] = useState(0);
@@ -440,10 +459,141 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setBarOpen(true);
   };
 
-  const send = () => {
-    const text = draft.trim();
+  // S12: the answer judged (code, then the exchange model): a relance, then on, one more
+  // try, a hint, or the solution
+  const tries = useRef<Record<string, Tries>>({});
+  const attempts = useRef<Record<string, number>>({});
+  const [judging, setJudging] = useState(false);
+  const [verdicts, setVerdicts] = useState<Record<string, VerdictPlan>>({});
+  const judgeAnswer = (stepId: string, text: string) => {
+    const id = ++flow.current;
+    const attempt = (attempts.current[stepId] ?? 0) + 1;
+    attempts.current[stepId] = attempt;
+    setJudging(true);
+    const failed: Judged = { type: "verdict", verdict: null };
+    void Promise.resolve(hooks.current?.onJudge?.(stepId, text, attempt) ?? failed)
+      .catch(() => failed)
+      .then((j) => {
+        setJudging(false);
+        if (flow.current !== id) return; // the student did something else meanwhile
+        const plan = planVerdict(j, tries.current[stepId] ?? NO_TRIES);
+        tries.current[stepId] = plan.tries;
+        setVerdicts((v) => ({ ...v, [stepId]: plan }));
+        if (plan.message) setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: plan.message }]);
+        const verdict = j.type === "verdict" && j.verdict ? j.verdict : undefined;
+        hooks.current?.onEvent?.({ step: stepId, kind: "reponse", text, correct: plan.correct, ...(verdict ? { verdict } : {}) });
+        if (plan.next === "continue" || plan.next === "solution") setAnswered((a) => ({ ...a, [stepId]: text }));
+        void runVerdict(plan, {
+          say,
+          play: (url) => Promise.resolve(hooks.current?.onSayUrl?.(url)).catch(() => undefined),
+          wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
+          alive: () => flow.current === id && latest.current.waiting && latest.current.stepId === stepId,
+          hint: () => hint(true),
+          go: (withSolution) => latest.current.decide(withSolution),
+        }, settings.stepMode);
+      });
+  };
+
+  // S12, the microphone: the browser's recognition, else a recording sent to the API
+  const [listening, setListening] = useState(false);
+  const [micError, setMicError] = useState("");
+  const mic = useRef<Listening | null>(null);
+  const sendRef = useRef<(text?: string) => void>(() => undefined);
+  const [micOk] = useState(() => micKind() !== "none");
+  const stopMic = () => {
+    mic.current?.cancel();
+    mic.current = null;
+    setListening(false);
+  };
+  const startMic = () => {
+    if (mic.current) {
+      mic.current.stop(); // what was heard is kept
+      return;
+    }
+    setMicError("");
+    p.setPlaying(false); // the tutor (and the felt pen) are silent while the student speaks
+    setListening(true);
+    mic.current = listen({
+      onText: (t) => setDraft(t),
+      onDone: (t, auto) => {
+        mic.current = null;
+        setListening(false);
+        setDraft(t);
+        if (auto && t && settings.micAuto) sendRef.current(t);
+      },
+      onError: (m) => {
+        mic.current = null;
+        setListening(false);
+        setMicError(m);
+      },
+      transcribe: (audio) => hooks.current?.onTranscribe?.(audio) ?? Promise.reject(new Error("no fallback")),
+      autoSend: settings.micAuto,
+    });
+  };
+  useEffect(() => () => mic.current?.cancel(), []);
+
+  // S12, the raised hand: the tutor ends its sentence (HAND_FINISH_MS at most), the lesson
+  // pauses, the bar opens with the microphone ready; a short spoken answer, then on
+  const [hand, setHand] = useState<"" | "waiting" | "open" | "answering">("");
+  const handSeg = useRef(-1);
+  const handTimer = useRef(0);
+  const canHand = !!live?.onHand;
+  const openHand = () => {
+    window.clearTimeout(handTimer.current);
+    p.setPlaying(false);
+    setAsking(false);
+    setHand("open");
+    setBarOpen(true);
+    if (micOk) startMic();
+  };
+  const raiseHand = () => {
+    if (!canHand || hand || p.waiting || !started) return;
+    unlockSound();
+    if (status !== "playing") return openHand();
+    setHand("waiting");
+    handSeg.current = pos.seg;
+    handTimer.current = window.setTimeout(openHand, HAND_FINISH_MS);
+  };
+  useEffect(() => {
+    if (hand === "waiting" && pos.seg !== handSeg.current) openHand();
+  }, [pos.seg, hand]); // eslint-disable-line react-hooks/exhaustive-deps -- the sentence ended
+  const closeHand = (resume = true) => {
+    window.clearTimeout(handTimer.current);
+    stopMic();
+    setHand("");
+    setBarOpen(false);
+    setDraft("");
+    if (resume) p.setPlaying(true);
+  };
+  useEffect(() => {
+    if (hand !== "open" || listening || draft.trim()) return;
+    const t = window.setTimeout(() => closeHand(), HAND_IDLE_MS);
+    return () => window.clearTimeout(t);
+  }, [hand, listening, draft]); // eslint-disable-line react-hooks/exhaustive-deps -- nothing said: on
+  useEffect(() => () => window.clearTimeout(handTimer.current), []);
+  const [handReply, setHandReply] = useState("");
+  const sendHand = (text: string) => {
+    setHand("answering");
+    setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
+    const failed: HandReply = { text: "Je n'ai pas bien saisi, on continue.", voiceUrl: null };
+    void Promise.resolve(hooks.current?.onHand?.(text) ?? failed)
+      .catch(() => failed)
+      .then(async (r) => {
+        setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: r.text }]);
+        setHandReply(r.text);
+        if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl)).catch(() => undefined);
+        else await new Promise((res) => window.setTimeout(res, 2500)); // time to read it
+        setHandReply("");
+        closeHand();
+      });
+  };
+
+  const send = (spoken?: string) => {
+    const text = (spoken ?? draft).trim();
     if (!text) return;
     setDraft("");
+    stopMic();
+    if (hand === "open" && live?.onHand) return sendHand(text);
     if (asking && live?.onAsk) {
       setAsking(false);
       setBarOpen(false);
@@ -454,10 +604,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         { seg: pos.seg, who: "tuteur", text: "Bonne question : je te réponds au tableau juste après cette étape." },
       ]);
       if (!question) p.setPlaying(true);
+    } else if (question && live?.onJudge) {
+      setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
+      judgeAnswer(step.id, text);
     } else if (question) {
       setAnswered((a) => ({ ...a, [step.id]: text }));
       setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
-      live?.onEvent?.({ step: step.id, kind: "reponse", text, correct: null }); // judged in S12
+      live?.onEvent?.({ step: step.id, kind: "reponse", text, correct: null }); // not judged
       if (!settings.stepMode) afterAnswer({ kind: "libre" }, step.id);
     } else {
       setLog((l) => [
@@ -476,8 +629,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     live?.onEvent?.({ step: step.id, kind: "indice" });
     if (!quiet) live?.onRelance?.("indice");
   };
+  useEffect(() => {
+    sendRef.current = send;
+  });
   const decideNow = (withSolution: boolean) => {
     flow.current++;
+    stopMic();
     setBarOpen(false);
     setAsking(false);
     p.decide(step.id, withSolution, !!live?.onDecide);
@@ -487,6 +644,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   useEffect(() => {
     latest.current = { waiting: p.waiting, stepId: seg.stepId, decide: decideNow };
   });
+  // S12, Exposé: the tutor does not stop to ask: the « À toi » box is played as a rhetorical
+  // question followed by its answer (the solution), the student may still raise a hand
+  const expose = live?.mode === "expose";
+  useEffect(() => {
+    if (expose && p.waiting && started && !settings.stepMode && !hand) latest.current.decide(true);
+  }, [expose, p.waiting, seg.stepId, started, hand]); // eslint-disable-line react-hooks/exhaustive-deps
   const decide = (withSolution: boolean) => {
     if (!withSolution) return decideNow(false);
     // « Voir la solution »: the relance is said, then the solution (one voice at a time)
@@ -582,6 +745,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     else if (a === "next") p.next();
     else if (a === "fullscreen") toggleFullscreen();
     else if (a === "subtitles") set("subtitles", !settings.subtitles);
+    else if (a === "hand") raiseHand();
   };
   useEffect(() => {
     keyRef.current = onKey;
@@ -864,20 +1028,35 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             {question && result && (
               <span className={result.correct ? "ok" : "ko"} role="status">{result.correct ? "Juste !" : "Pas tout à fait."}</span>
             )}
+            {question && verdicts[step.id] && (
+              <span className={verdicts[step.id].ok === true ? "ok" : verdicts[step.id].ok === false ? "ko" : "note"} role="status"
+                data-testid="verdict" data-next={verdicts[step.id].next}>{verdicts[step.id].message}</span>
+            )}
+            {question && judging && <span className="note" role="status" data-testid="judging">Je regarde ta réponse…</span>}
+            {hand === "answering" && (
+              <span className="note" role="status" data-testid="hand-reply">{handReply || "Je réfléchis…"}</span>
+            )}
             {question && !asking && answered[step.id] !== undefined ? (
-              <span className="expected" role="status">
-                Réponse attendue : <strong>{expectedAnswer(question)}</strong>
-                <span className="muted"> (la correction de ta réponse arrive bientôt)</span>
-              </span>
-            ) : (
+              verdicts[step.id]?.ok !== true && (
+                <span className="expected" role="status">
+                  Réponse attendue : <strong>{expectedAnswer(question)}</strong>
+                </span>
+              )
+            ) : hand === "answering" ? null : (
               <>
                 <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()}
-                  placeholder={asking ? "Ta question…" : question ? (question.choices ? "Clique un choix au tableau, ou écris ta réponse…" : "Ta réponse…") : "Pose une question…"}
-                  aria-label={asking || !question ? "Ta question" : "Ta réponse"} />
-                <button className="icon-btn" disabled title="Bientôt" aria-label="Micro (bientôt)">🎤</button>
-                <button className="text-btn primary" onClick={send} disabled={!draft.trim()}>Envoyer</button>
+                  placeholder={listening ? "Je t'écoute…" : hand ? "Dis ou écris ce que tu veux dire…" : asking ? "Ta question…" : question ? (question.choices ? "Clique un choix au tableau, ou écris ta réponse…" : "Ta réponse…") : "Pose une question…"}
+                  aria-label={asking || hand || !question ? "Ta question" : "Ta réponse"} disabled={judging} />
+                {(live?.onJudge || canHand) && micOk ? (
+                  <button className="icon-btn" data-action="mic" data-listening={listening ? "1" : "0"} onClick={startMic} disabled={judging}
+                    aria-pressed={listening} title={listening ? "Arrêter le micro" : "Parler"} aria-label={listening ? "Arrêter le micro" : "Parler au micro"}>🎤</button>
+                ) : (
+                  <button className="icon-btn" disabled title="Micro indisponible" aria-label="Micro indisponible">🎤</button>
+                )}
+                <button className="text-btn primary" data-action="send" onClick={() => send()} disabled={!draft.trim() || judging}>Envoyer</button>
               </>
             )}
+            {micError && <span className="ko" role="alert" data-testid="mic-error">{micError}</span>}
             {question && (
               <>
                 <button className="text-btn" onClick={() => hint()} disabled={(hints[step.id] ?? 0) >= question.hints.length}>Indice</button>
@@ -891,8 +1070,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                 )}
               </>
             )}
-            {!question && barOpen && (
-              <button className="text-btn" onClick={() => { setBarOpen(false); setAsking(false); void say("reprendre").then(() => p.setPlaying(true)); }}>Reprendre</button>
+            {!question && barOpen && hand !== "answering" && (
+              <button className="text-btn" data-action="bar-resume" onClick={() => {
+                if (hand) return closeHand();
+                stopMic(); setBarOpen(false); setAsking(false); void say("reprendre").then(() => p.setPlaying(true));
+              }}>Reprendre</button>
             )}
             {!question && !barOpen && (
               <button className="icon-btn" data-action="close-bar" onClick={() => setBarClosed(true)}
@@ -943,6 +1125,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         <span className="soon" title="Bientôt">
           <button className="text-btn" disabled aria-label="Explique-moi autrement (bientôt)">↺<span className="label"> Explique-moi autrement</span></button>
         </span>
+        {canHand && (
+          <button className="text-btn" data-action="hand" onClick={raiseHand} aria-pressed={!!hand} disabled={p.waiting || !started}
+            aria-label="Lever la main" title="Lever la main (H)">✋<span className="label"> {hand === "waiting" ? "Je finis ma phrase…" : "Lever la main"}</span></button>
+        )}
         {canAsk ? (
           <button className="text-btn" data-action="ask" onClick={ask} aria-label="J'ai une question" title="J'ai une question"
             aria-pressed={asking}>?<span className="label"> J&apos;ai une question</span></button>
@@ -1020,6 +1206,7 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel }: {
       <TutorCards compact value={settings.tutor} onChange={(id) => set("tutor", id)} onPreview={onPreview} />
       <label className="check"><input type="checkbox" checked={settings.subtitles} onChange={(e) => set("subtitles", e.target.checked)} /> Sous-titres</label>
       <label className="check"><input type="checkbox" checked={settings.stepMode} onChange={(e) => set("stepMode", e.target.checked)} /> Pas à pas (chaque phrase attend « Suivant »)</label>
+      <label className="check"><input type="checkbox" data-setting="micAuto" checked={settings.micAuto} onChange={(e) => set("micAuto", e.target.checked)} /> Micro : envoyer après un court silence</label>
       <label>Bruit du feutre : {settings.felt === 0 ? "coupé" : `${Math.round(settings.felt * 100)} %`}
         <input type="range" data-setting="felt" min={0} max={1} step={0.05} value={settings.felt}
           onChange={(e) => set("felt", Number(e.target.value))} />

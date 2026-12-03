@@ -17,6 +17,7 @@ export interface FilEvent {
   kind: "reponse" | "ne_sais_pas" | "indice" | "solution" | "question";
   text?: string;
   correct?: boolean | null;
+  verdict?: "juste" | "presque" | "faux" | "hors_sujet"; // S12: told to the next step
 }
 
 export interface FilState {

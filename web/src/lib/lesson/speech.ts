@@ -1,0 +1,208 @@
+// S12, the microphone of the answer bar. First the browser's speech recognition (Web Speech
+// API: Chrome, Edge, Safari; free, `fr-FR`, intermediate results shown while the student
+// speaks; sent after MIC_SILENCE_MS of silence when the setting allows it). Else (Firefox, or
+// the recognition refused for another reason than the permission), a short recording
+// (MediaRecorder, MIC_MAX_MS at most) sent to the API (POST /generation/fil/{id}/transcrire),
+// which calls the speech recognition provider. The audio is never kept.
+
+export const MIC_SILENCE_MS = 1500;
+export const MIC_MAX_MS = 60_000;
+export const MIC_DENIED = "Micro refusé : autorise-le dans ton navigateur, ou écris ta réponse.";
+export const MIC_FAILED = "Le micro n'a pas marché : écris ta réponse.";
+
+export type MicKind = "speech" | "recorder" | "none";
+
+// the parts of the Web Speech API used here (not in every TypeScript DOM library)
+interface RecognitionResult {
+  isFinal: boolean;
+  0: { transcript: string };
+}
+interface RecognitionEvent {
+  resultIndex: number;
+  results: ArrayLike<RecognitionResult>;
+}
+export interface Recognition {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((e: RecognitionEvent) => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+  abort(): void;
+}
+type RecognitionCtor = new () => Recognition;
+
+interface MicWindow {
+  SpeechRecognition?: RecognitionCtor;
+  webkitSpeechRecognition?: RecognitionCtor;
+  MediaRecorder?: unknown;
+  navigator?: { mediaDevices?: { getUserMedia?: unknown } };
+}
+
+function recognitionOf(w: MicWindow): RecognitionCtor | null {
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+/** What this browser offers. */
+export function micKind(w: MicWindow = globalThis as unknown as MicWindow): MicKind {
+  if (recognitionOf(w)) return "speech";
+  if (w.MediaRecorder && w.navigator?.mediaDevices?.getUserMedia) return "recorder";
+  return "none";
+}
+
+export interface ListenOptions {
+  onText: (text: string) => void; // what was heard so far (shown in the bar)
+  onDone: (text: string, auto: boolean) => void; // the student stopped (`auto`: silence)
+  onError: (message: string) => void;
+  /** The fallback: a recording sent to the API, its text back. */
+  transcribe: (audio: Blob) => Promise<string>;
+  autoSend?: boolean; // sent after the silence (Web Speech only)
+  silenceMs?: number;
+  maxMs?: number;
+}
+
+export interface Listening {
+  kind: MicKind;
+  stop: () => void; // the student clicks the microphone again: what was heard is kept
+  cancel: () => void; // the bar closes: nothing is sent
+}
+
+const join = (parts: string[]) => parts.join(" ").replace(/\s+/g, " ").trim();
+
+/** Starts listening; `w` is the window (tests give a fake one). */
+export function listen(opts: ListenOptions, w: MicWindow = globalThis as unknown as MicWindow): Listening {
+  const kind = micKind(w);
+  if (kind === "speech") return withRecognition(recognitionOf(w)!, opts, w);
+  if (kind === "recorder") return withRecorder(opts, w);
+  opts.onError(MIC_FAILED);
+  return { kind, stop: () => undefined, cancel: () => undefined };
+}
+
+function withRecognition(Ctor: RecognitionCtor, opts: ListenOptions, w: MicWindow): Listening {
+  const rec = new Ctor();
+  rec.lang = "fr-FR";
+  rec.continuous = true;
+  rec.interimResults = true;
+  const finals: string[] = [];
+  let interim = "";
+  let done = false;
+  let auto = false;
+  let fallback: Listening | null = null;
+  let silence: ReturnType<typeof setTimeout> | undefined;
+  const longest = setTimeout(() => rec.stop(), opts.maxMs ?? MIC_MAX_MS);
+  const finish = (send: boolean) => {
+    if (done) return;
+    done = true;
+    clearTimeout(silence);
+    clearTimeout(longest);
+    if (send) opts.onDone(join([...finals, interim]), auto);
+  };
+  rec.onresult = (e) => {
+    interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) finals.push(r[0].transcript);
+      else interim += r[0].transcript;
+    }
+    opts.onText(join([...finals, interim]));
+    clearTimeout(silence);
+    if (opts.autoSend !== false)
+      silence = setTimeout(() => {
+        auto = true;
+        rec.stop();
+      }, opts.silenceMs ?? MIC_SILENCE_MS);
+  };
+  rec.onerror = (e) => {
+    if (e.error === "no-speech" || e.error === "aborted") return; // onend follows
+    finish(false);
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") return opts.onError(MIC_DENIED);
+    // the browser's recognition failed (network, language): the recording, if any
+    if (micKind({ ...w, SpeechRecognition: undefined, webkitSpeechRecognition: undefined }) === "recorder") {
+      opts.onText("");
+      fallback = withRecorder(opts, w);
+    } else opts.onError(MIC_FAILED);
+  };
+  rec.onend = () => finish(true);
+  try {
+    rec.start();
+  } catch {
+    finish(false);
+    opts.onError(MIC_FAILED);
+  }
+  return {
+    kind: "speech",
+    stop: () => (fallback ? fallback.stop() : rec.stop()),
+    cancel: () => {
+      finish(false);
+      fallback?.cancel();
+      rec.abort();
+    },
+  };
+}
+
+interface Recorder {
+  state: string;
+  mimeType: string;
+  ondataavailable: ((e: { data: Blob }) => void) | null;
+  onstop: (() => void) | null;
+  start(): void;
+  stop(): void;
+}
+interface Track {
+  stop(): void;
+}
+interface Stream {
+  getTracks(): Track[];
+}
+
+function withRecorder(opts: ListenOptions, w: MicWindow): Listening {
+  let rec: Recorder | null = null;
+  let stream: Stream | null = null;
+  let cancelled = false;
+  let longest: ReturnType<typeof setTimeout> | undefined;
+  const release = () => {
+    clearTimeout(longest);
+    stream?.getTracks().forEach((t) => t.stop());
+  };
+  const getUserMedia = w.navigator!.mediaDevices!.getUserMedia as (c: { audio: boolean }) => Promise<Stream>;
+  void getUserMedia
+    .call(w.navigator!.mediaDevices, { audio: true })
+    .then((s) => {
+      stream = s;
+      if (cancelled) return release();
+      const Ctor = w.MediaRecorder as new (s: Stream) => Recorder;
+      rec = new Ctor(s);
+      const chunks: Blob[] = [];
+      rec.ondataavailable = (e) => chunks.push(e.data);
+      rec.onstop = () => {
+        release();
+        if (cancelled) return;
+        const audio = new Blob(chunks, { type: (rec?.mimeType || "audio/webm").split(";")[0] });
+        if (!audio.size) return opts.onDone("", false);
+        opts.onText("…");
+        opts.transcribe(audio).then(
+          (text) => opts.onDone(text.trim(), false),
+          () => opts.onError(MIC_FAILED),
+        );
+      };
+      rec.start();
+      longest = setTimeout(() => rec?.state === "recording" && rec.stop(), opts.maxMs ?? MIC_MAX_MS);
+    })
+    .catch((err: { name?: string }) => {
+      release();
+      opts.onError(err?.name === "NotAllowedError" || err?.name === "SecurityError" ? MIC_DENIED : MIC_FAILED);
+    });
+  return {
+    kind: "recorder",
+    stop: () => {
+      if (rec?.state === "recording") rec.stop();
+    },
+    cancel: () => {
+      cancelled = true;
+      if (rec?.state === "recording") rec.stop();
+      release();
+    },
+  };
+}

@@ -38,6 +38,8 @@ import {
   clockText, failureText, FILE_ACCEPT, followStart, isVideo, linkInfo, linkKind, linkLabel, sendLink, sendText, videoCountText, START_FAILED, startErrorText, liveQuery, liveRequest, liveSession, loadKept, saveKept, uploadFile,
   type FoundExercise, type LessonSource, type LinkInfo, type LiveRequest,
 } from "@/lib/lesson/live";
+import type { Judged } from "@/lib/lesson/answer-flow";
+import type { HandReply } from "@/lib/lesson/LessonScreen";
 import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
 import { TutorCards } from "@/lib/lesson/TutorCards";
@@ -324,6 +326,35 @@ export function LiveLoader() {
     audio.current ??= typeof Audio === "undefined" ? null : new Audio();
     if (audio.current && typeof body?.url === "string") await playPhrase(audio.current, body.url);
   };
+  /** S12: a sentence of the model (a relance, the answer to a raised hand), in the tutor's voice. */
+  const sayUrl = async (url: string) => {
+    if (!voiceRef.current) return;
+    audio.current ??= typeof Audio === "undefined" ? null : new Audio();
+    if (audio.current) await playPhrase(audio.current, url);
+  };
+  /** S12: the answer to the question of `stepId`, judged by the API (code, then the model). */
+  const judge = async (stepId: string, text: string, attempt: number): Promise<Judged> => {
+    const out = await post(`/api/generation/fil/${now.current.id}/reponse`, { step: stepId, text, attempt });
+    if (out.type === "plafond") return { type: "plafond", message: String(out.message ?? "") };
+    if (out.type !== "verdict") return { type: "verdict", verdict: null };
+    return out as unknown as Judged;
+  };
+  /** S12: a raised hand: what the student said, a short spoken answer (S13: oral or board). */
+  const handUp = async (text: string): Promise<HandReply> => {
+    const out = await post(`/api/generation/fil/${now.current.id}/main`, { after: playing.current, text });
+    const voice = out.voice as { url?: unknown } | null | undefined;
+    const said = String(out.type === "plafond" ? out.message : out.text ?? "");
+    return { text: said || "Je n'ai pas bien saisi, on continue.", voiceUrl: typeof voice?.url === "string" ? voice.url : null };
+  };
+  /** S12: the microphone fallback: the recording sent once to the API, never kept. */
+  const transcribe = async (audioBlob: Blob): Promise<string> => {
+    const form = new FormData();
+    form.append("audio", audioBlob, "reponse.webm");
+    const res = await fetch(`/api/generation/fil/${now.current.id}/transcrire`, { method: "POST", body: form });
+    const out = (await res.json().catch(() => ({}))) as { text?: unknown };
+    if (!res.ok) throw new Error("transcription");
+    return String(out.text ?? "");
+  };
 
   // S11h: nothing of the lesson written (no header): the failure is said, even if the greeting
   // (S11g2) is already on the board
@@ -369,6 +400,10 @@ export function LiveLoader() {
         autoStart: gesture,
         onTutor: (id) => void changeTutor(id),
         onRelance: (s) => relance(s),
+        onJudge: judge,
+        onHand: handUp,
+        onTranscribe: transcribe,
+        onSayUrl: sayUrl,
         onVoice: (on) => {
           voiceRef.current = on;
           setVoiceOn(on);
@@ -653,28 +688,15 @@ function LiveForm() {
             {["lycée", "terminale", "L1", "L2", "L3", "prépa", "master"].map((l) => <option key={l} value={l} />)}
           </datalist>
         </label>
-        {req.mode === "exercise" && (
-          <fieldset className="live-modes">
-            <legend>Arrêts</legend>
-            <label className={req.stops === "guide" ? "on" : ""}>
-              <input type="radio" name="arrets" value="guide" checked={req.stops === "guide"} onChange={() => set("stops", "guide")} />
-              Guide-moi <span>(un arrêt à chaque étape)</span>
-            </label>
-            <label className={req.stops === "explique" ? "on" : ""}>
-              <input type="radio" name="arrets" value="explique" checked={req.stops === "explique"} onChange={() => set("stops", "explique")} />
-              Explique-moi <span>(2 à 4 arrêts)</span>
-            </label>
-          </fieldset>
-        )}
         <fieldset className="live-modes">
           <legend>Déroulé</legend>
           <label className={req.deroule === "interactif" ? "on" : ""}>
             <input type="radio" name="deroule" value="interactif" checked={req.deroule === "interactif"} onChange={() => set("deroule", "interactif")} />
-            Interactif <span>(je réponds aux questions)</span>
+            Interactif <span>(le tuteur s&apos;arrête pour me poser des questions)</span>
           </label>
           <label className={req.deroule === "expose" ? "on" : ""}>
             <input type="radio" name="deroule" value="expose" checked={req.deroule === "expose"} onChange={() => set("deroule", "expose")} />
-            Exposé <span>(sans arrêt)</span>
+            Exposé <span>(sans arrêt : je lève la main quand je veux)</span>
           </label>
         </fieldset>
         <label className="live-field small">

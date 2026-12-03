@@ -511,6 +511,16 @@
   color: var(--ko);
   font-weight: 700;
 }
+/* S12: a neutral message (judging, off topic, the answer to a raised hand); the microphone on */
+.answer-bar .note {
+  color: var(--muted);
+  font-style: italic;
+}
+.answer-bar [data-action="mic"][data-listening="1"] {
+  background: var(--ko);
+  color: #fff;
+  border-radius: 50%;
+}
 .answer-bar .hint {
   flex-basis: 100%;
   font-size: 14px;
