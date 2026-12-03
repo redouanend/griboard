@@ -45,6 +45,7 @@ import type { BlockAction, HandReply } from "@/lib/lesson/LessonScreen";
 import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
 import { TutorCards } from "@/lib/lesson/TutorCards";
+import { askNextAtStart } from "@/lib/lesson/ahead";
 import { spoken } from "@/lib/lesson/spoken";
 import { phraseUrl, playPhrase, RelancePicker, type Situation, type Tutor } from "@/lib/lesson/tutors";
 import { readStepVoice, stepSig, voicedSteps, STEP_PAUSE, VOICE_PAUSE, type StepVoice } from "@/lib/lesson/voice";
@@ -659,6 +660,12 @@ export function LiveLoader() {
           const text = pendingQuestion.current;
           pendingQuestion.current = "";
           if (text) void handUp(text, "").then((r) => (r.voiceUrl ? sayUrl(r.voiceUrl) : undefined));
+          // S13i: step 2 asked as soon as step 1 starts (no wait between them)
+          const ids = now.current.steps.map((st) => st.id).filter((id) => !OPENING.has(id));
+          if (askNextAtStart(ids, stepId) && !begun.current.has(stepId)) {
+            begun.current.add(stepId);
+            void call(stepId, false);
+          }
         },
         // S13e: one step ahead, asked when ≈ 15 s are left in this one (S08k: when it started)
         onStepNearEnd: (stepId) => {

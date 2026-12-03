@@ -19,3 +19,9 @@ export function leftInStep(lesson: Pick<Segment, "stepId" | "dur">[], seg: numbe
 export function askNextNow(left: number, speed: number, ahead: number = AHEAD_S): boolean {
   return left / Math.max(speed, 0.1) <= ahead;
 }
+
+/** S13i: the step after step 1 is asked as soon as step 1 starts (no wait between step 1 and
+ * step 2, its voice made as soon as it arrives); the others keep the S13e rule. */
+export function askNextAtStart(lessonStepIds: string[], stepId: string): boolean {
+  return lessonStepIds[0] === stepId;
+}

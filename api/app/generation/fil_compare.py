@@ -71,6 +71,9 @@ class FilFigures:
     first_step_s: float
     delays_s: list[float] = field(default_factory=list)  # each step call
     waits_s: list[float] = field(default_factory=list)  # call longer than the step playing
+    # S13i: the real wait between two steps, as the player asks: the step after step 1 when
+    # step 1 starts, the others ≈ AHEAD_S (15 s) before the end of the step playing
+    between_s: list[float] = field(default_factory=list)
     minutes: float = 0.0
     forced: bool = True
     voice_min: float = 0.0  # S08l: estimated from the voice (app.scenario.pace)
@@ -186,6 +189,7 @@ async def play_lesson(
     await generator.drain()
     delays: list[float] = []
     waits: list[float] = []
+    between: list[float] = []
     events: list[Event] = []
     questions = 0
     after = session.steps[0].id if session.steps else ""
@@ -231,6 +235,8 @@ async def play_lesson(
             )
         return Event(step.id, "reponse", text, found.verdict == "juste", found.verdict)
 
+    first_id = session.steps[0].id if session.steps else ""
+
     async def timed(coro, playing: str) -> dict:
         t = time.monotonic()
         out = await coro
@@ -241,6 +247,7 @@ async def play_lesson(
         item = next((p for p in session.header.plan if p.id == playing), None)
         dur = (item.dur if item else 0.0) / speed
         waits.append(round(max(0.0, d - dur), 3))
+        between.append(between_wait(d, dur, first=playing == first_id))
         return out
 
     played = 0
@@ -335,6 +342,7 @@ async def play_lesson(
         first_step_s=round(first, 3),
         delays_s=delays,
         waits_s=waits,
+        between_s=between,
         minutes=round(sum(plan.get(s.id, 0.0) for s in session.steps) / 60, 2),
         forced=generator.spec.forced,
         voice_min=round(estimate, 2),
@@ -359,6 +367,25 @@ async def play_lesson(
         suite=intervened.suite if intervened else "",
         **said,
     )
+
+
+AHEAD_S = 15.0  # web/src/lib/lesson/ahead.ts: the next step asked ≈ 15 s before the end
+
+
+def between_wait(call_s: float, step_s: float, *, first: bool, ahead_s: float = AHEAD_S) -> float:
+    """S13i: the wait before the next step: the call minus the time it had. The step after
+    step 1 is asked as soon as step 1 starts (the whole step); the others when ≈ `ahead_s`
+    are left (all of a shorter step)."""
+    lead = step_s if first else min(step_s, ahead_s)
+    return round(max(0.0, call_s - lead), 3)
+
+
+def median(xs: list[float]) -> float:
+    s = sorted(xs)
+    if not s:
+        return 0.0
+    m = len(s) // 2
+    return s[m] if len(s) % 2 else (s[m - 1] + s[m]) / 2
 
 
 def start_silence(header_s: float, step1_s: float, hello_s: float, plan_s: float) -> float:
@@ -436,8 +463,9 @@ def render(rows: list[tuple[str, FilFigures]], errors: list[tuple[str, int]] = (
         "",
         "| modèle | énoncé | statut | étapes | jetées | appels | reprises | escalades | $ |"
         " 1re étape (s) | délai moyen (s) | attente max (s) | durée plan (min)"
-        " | durée voix (min) | visée (min) | mots dits | mots visés | format forcé |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        " | durée voix (min) | visée (min) | mots dits | mots visés | format forcé"
+        " | attente entre étapes méd / max (s) | attente 1→2 (s) |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     start = [
         "",
@@ -456,7 +484,9 @@ def render(rows: list[tuple[str, FilFigures]], errors: list[tuple[str, int]] = (
             f" | {f.first_step_s:.2f} | {mean:.2f} | {max(f.waits_s, default=0.0):.2f}"
             f" | {f.minutes:.1f} | {f.voice_min:.1f} | {f.aimed or '-'}"
             f" | {f.words_said} | {f.words_aimed or '-'}"
-            f" | {'oui' if f.forced else 'non'} |"
+            f" | {'oui' if f.forced else 'non'}"
+            f" | {median(f.between_s):.1f} / {max(f.between_s, default=0.0):.1f}"
+            f" | {f.between_s[0] if f.between_s else 0.0:.1f} |"
         )
     for name, f in rows:
         start.append(
