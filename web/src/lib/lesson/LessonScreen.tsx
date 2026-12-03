@@ -31,8 +31,9 @@ import { clearResume, loadResume, planStates, saveResume, type Delay, type Saved
 import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
 import { Subtitle, subtitlePx } from "./Subtitle";
-import { NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type VerdictPlan } from "./answer-flow";
-import { gribouAsks, type GribouLine, type Mood } from "./gribou";
+import { NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type Verdict, type VerdictPlan } from "./answer-flow";
+import { gribouAsks, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
+import { useGribouVisit } from "./gribou-place";
 import { GribouFigure } from "./GribouFigure";
 import { GribouSubtitle } from "./GribouSubtitle";
 import { listen, micKind, type Listening } from "./speech";
@@ -94,7 +95,7 @@ export interface LiveHooks {
    * time, the lesson goes on after it). */
   onRelance?: (situation: Situation) => Promise<void> | void;
   /** S12: an answer judged by the API (the code, then the exchange model). */
-  onJudge?: (stepId: string, text: string, attempt: number) => Promise<Judged>;
+  onJudge?: (stepId: string, text: string, attempt: number, gribou?: boolean) => Promise<Judged>; // S13h: Gribou asked
   /** S12: a raised hand: a short spoken answer (its text and sound), then the lesson goes on.
    * S13: any intervention (`sentence`: the one being said): oral, board (a mini-step after the
    * step) or refocus. */
@@ -110,6 +111,10 @@ export interface LiveHooks {
   /** S12b: Gribou says an opening phrase then the question of `stepId` (its own voice);
    * `show` puts its line in the subtitle (null: done). Resolves once said (or failed). */
   onGribouAsk?: (stepId: string, show: (line: GribouLine | null) => void) => Promise<void>;
+  /** S13h: Gribou's short reaction to a verdict (cached), before the tutor says the rest. */
+  onGribouReact?: (verdict: Verdict, show: (line: GribouLine | null) => void) => Promise<void>;
+  /** S13h: a step with an « À toi » box arrived: Gribou's question is made now (≈ 5 s). */
+  onGribouPrepare?: (stepId: string) => void;
   onGribouStop?: () => void; // S13d: the student speaks: Gribou stops at once
   onAway?: () => void; // S13e: the student left the lesson (tab hidden, page left): phrases stop
 }
@@ -510,9 +515,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S11e: one voice at a time: a relance is said in full before the lesson plays on
   const say = (s: Situation): Promise<void> =>
     Promise.resolve(hooks.current?.onRelance?.(s)).catch(() => undefined);
-  // S12b: Gribou asks the questions (Interactif, setting on): opening phrase + question; S13d:
-  // it no longer reacts to the answer (the tutor does: relance, what is missing, hint,
-  // solution) and is back at rest once the question is asked. Off: the tutor asks (S12).
+  // S12b: Gribou asks the questions (Interactif, setting on): opening phrase + question; S13h:
+  // it reacts to the verdict (cached), then the tutor says the rest (never a second « Bravo »).
+  // It joins the « À toi » box to ask, stays for the answer and its reaction, and goes back to
+  // its corner as the tutor resumes. Off: the tutor asks and reacts (S12).
   const gribouOn = !!live?.onGribouAsk && gribouAsks(live?.mode, settings.gribou);
   // S13 / S13d (declared here: Gribou waits for them): an intervention in progress, and the step
   // in which the hand was raised (null: hand down)
@@ -523,16 +529,41 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const [mood, setMood] = useState<Mood>("");
   const [gribouLine, setGribouLine] = useState<GribouLine | null>(null);
   const gribouAsked = useRef(new Set<string>());
+  const [visit, setVisit] = useState<string | null>(null); // S13h: Gribou by the box of this step
   const gribouStep = p.waiting && step.question && gribouOn && started && !hand && handUp === null ? step.id : "";
+  // back to its corner when the question is left (answered and resumed, another step, a hand)
+  const visitHere = visit !== null && visit === step.id && p.waiting && !hand && handUp === null;
+  useEffect(() => {
+    if (visit !== null && !visitHere) setVisit(null); // eslint-disable-line react-hooks/set-state-in-effect -- follows the lesson
+  }, [visit, visitHere]);
+  // S13h: the question is made as soon as its step is there (not when Gribou starts asking)
+  const gribouPrepared = useRef(new Set<string>());
+  useEffect(() => {
+    if (!gribouOn || !started) return;
+    for (const st of scenario.steps) {
+      if (!st.question || gribouPrepared.current.has(st.id)) continue;
+      gribouPrepared.current.add(st.id);
+      hooks.current?.onGribouPrepare?.(st.id);
+    }
+  }, [scenario.steps, gribouOn, started]);
   useEffect(() => {
     if (!gribouStep || gribouAsked.current.has(gribouStep)) return;
     gribouAsked.current.add(gribouStep);
+    setVisit(gribouStep);
     setMood("ask");
     void Promise.resolve(hooks.current?.onGribouAsk?.(gribouStep, setGribouLine)).catch(() => undefined).then(() => {
       setGribouLine(null);
       setMood((m) => (m === "ask" ? "" : m));
     });
   }, [gribouStep]);
+  // S13h: Gribou reacts (its face, a cached phrase), then goes back to its corner: the tutor resumes
+  const react = async (v: Verdict): Promise<void> => {
+    setMood(moodOf(v));
+    await Promise.resolve(hooks.current?.onGribouReact?.(v, setGribouLine)).catch(() => undefined);
+    setGribouLine(null);
+    setVisit(null);
+    window.setTimeout(() => setMood((m) => (m === "ask" ? m : "")), 600);
+  };
   // S11e: after an answer, the lesson goes on by itself (not in step-by-step mode); a flow
   // started earlier stops as soon as the student does something else (`flow` changes)
   const flow = useRef(0);
@@ -546,6 +577,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
       alive: () => flow.current === id && latest.current.waiting && latest.current.stepId === stepId,
       go: (withSolution) => latest.current.decide(withSolution),
+      ...(gribouOn && gribouAsked.current.has(stepId) ? { gribou: react } : {}),
     });
   };
   const chosen = p.choices[seg.stepId];
@@ -571,13 +603,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     attempts.current[stepId] = attempt;
     setJudging(true);
     const failed: Judged = { type: "verdict", verdict: null };
-    void Promise.resolve(hooks.current?.onJudge?.(stepId, text, attempt) ?? failed)
+    const asked = gribouOn && gribouAsked.current.has(stepId);
+    void Promise.resolve(hooks.current?.onJudge?.(stepId, text, attempt, asked) ?? failed)
       .catch(() => failed)
       .then((j) => {
         setJudging(false);
         if (flow.current !== id) return; // the student did something else meanwhile
         const judged = planVerdict(j, tries.current[stepId] ?? NO_TRIES);
-        const plan = judged;
+        const plan = asked ? withGribou(judged, j.type === "verdict" ? j.verdict : null) : judged;
+        if (!plan.gribou) setVisit(null); // not judged: no reaction, the tutor goes on
         tries.current[stepId] = plan.tries;
         setVerdicts((v) => ({ ...v, [stepId]: plan }));
         if (plan.message) setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: plan.message }]);
@@ -586,6 +620,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         if (plan.next === "continue" || plan.next === "solution") setAnswered((a) => ({ ...a, [stepId]: text }));
         void runVerdict(plan, {
           say,
+          gribou: react,
           play: (url) => Promise.resolve(hooks.current?.onSayUrl?.(url)).catch(() => undefined),
           wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
           alive: () => flow.current === id && latest.current.waiting && latest.current.stepId === stepId,
@@ -1160,6 +1195,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     p.finish();
   };
   const [gribouFolded, setGribouFolded] = useState(false); // S11h: Gribou, bottom left
+  const gribouRef = useRef<HTMLButtonElement>(null);
+  useGribouVisit(gribouRef, cahier ? visit : null, reduced); // S13h: Gribou joins the « À toi » box
   const play = () => {
     unlockSound();
     setStarted(true);
@@ -1556,7 +1593,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       </main>
 
       {cahier && (
-        <button className="gribou" data-folded={gribouFolded ? "1" : "0"} data-speaking={speaking ? "1" : "0"} data-mood={mood || undefined}
+        <button ref={gribouRef} className="gribou" data-folded={gribouFolded ? "1" : "0"} data-speaking={speaking ? "1" : "0"} data-mood={mood || undefined}
+          data-away={visit ? "1" : undefined}
           onClick={() => setGribouFolded(!gribouFolded)} aria-label={gribouFolded ? "Montrer Gribou" : "Replier Gribou"} title="Gribou">
           {mood === "ask" && <span className="gribou-bubble" aria-hidden="true">?</span>}
           <GribouFigure mood={mood} />

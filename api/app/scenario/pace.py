@@ -26,8 +26,9 @@ BEAT_MIN_S = 3.0  # a beat with a very short line still takes time (drawing, pau
 PAUSE_BEAT_S = 0.6  # S11f: pause after a beat (VOIX_PAUSE_S)
 PAUSE_STEP_S = 1.2  # S11f: pause at the end of a step (VOIX_PAUSE_ETAPE_S)
 # S13g: the passage as on screen (web transitions.ts: 1.7 s to the plan and the tick, the announce
-# shown 1 s or said, 1.1 s back): 3.8 s (S11f-S13f: 3 s)
-TRANSITION_S = 3.8  # S11f: passage through the plan
+# shown 1 s or said, 1.1 s back): 3.8 s (S11f-S13f: 3 s); S13h: 4.2 s, the announce said
+# (≈ 1.4 s of voice instead of 1 s shown)
+TRANSITION_S = 4.2  # S11f: passage through the plan (S13h: with the announce said)
 WORDS_PER_BEAT = 20  # S11f: what a beat says on average (1 or 2 sentences of 15 to 25 words)
 BEATS_PER_STEP = 5
 TARGET_MIN = {"exercise": (4.0, 6.0), "exam": (4.0, 6.0), "notion": (3.0, 5.0)}
@@ -52,7 +53,7 @@ def words_for(minutes: tuple[float, float], words_per_s: float = REFERENCE_WORDS
     return tuple(int(round(m * 60 / per / 10) * 10) for m in minutes)
 
 
-# S11f: words said aimed at, by length (S13g: court ≈ 250-490, moyen 490-660, long 660-980)
+# S11f: words said aimed at, by length (S13h: court ≈ 240-490, moyen 490-650, long 650-970)
 WORDS_LENGTH = {k: words_for(v) for k, v in TARGET_LENGTH.items()}
 WORDS_MODE = {k: words_for(v) for k, v in TARGET_MIN.items()}
 

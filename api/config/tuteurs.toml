@@ -125,9 +125,11 @@ question = ["Tu avais levé la main : tu as une question ?", "Je t'écoute, qu'e
 # questions », on by default). Another character, never a tutor: the same voice whatever the
 # tutor (config/voix.toml; provisional until Redouane chooses by ear, `cli voix gribou`).
 # - entree: said before the question (random, never the previous one); playful, never mocking.
-# - S13d: no reaction after the answer any more: the tutor reacts (relance, what is missing,
-#   hint, solution); Gribou is back at rest once the question is asked.
-# Pre-generated with `cli voix relances` (cache); the question itself is said on the fly.
+# - reactions (S13h, back after S13d): a short reaction right after the verdict (random, never
+#   the previous one), then the tutor says the rest (what is missing, hint, solution, the
+#   lesson), never a second « Bravo ». Complice and curious, never a doubt about the student.
+# Pre-generated with `cli voix relances` (cache); the question itself is said on the fly
+# (made as soon as its step arrives, S13h).
 [gribou]
 voix = "gribou2-gemini-puck"
 entree = [
@@ -144,3 +146,9 @@ entree = [
   "Tu me suis ? Alors dis-moi…",
   "Je parie que tu sais répondre à ça !",
 ]
+
+[gribou.reactions]
+juste = ["Trop fort !", "Yes, c'est ça !", "Bien joué !", "Exactement !", "Tu gères !", "Bravo !"]
+presque = ["Presque !", "Tu y es presque !", "Pas loin du tout !", "Ah, il manque un petit truc…", "Tout près !", "Hmm, c'est presque ça !"]
+faux = ["Hmm, pas tout à fait…", "Oups, pas cette fois !", "Pas grave, on regarde ensemble !", "Ah non, mais t'inquiète !", "Raté, mais c'est comme ça qu'on apprend !", "Pas encore !"]
+hors_sujet = ["Euh… on parlait de la question !", "Hé, revenons à la question !", "Hihi, c'est pas la question !", "Oups, on s'éloigne !", "Reviens, reviens !", "Concentre-toi sur la question !"]

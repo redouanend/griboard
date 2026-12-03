@@ -201,7 +201,7 @@ test("exposé: the question is not asked, its answer follows at once", async ({ 
   await expect(page.locator('[data-action="hand"]')).toBeVisible(); // the student may still raise a hand
 });
 
-test("S12b: Gribou asks the question (its mark in the subtitle); S13d: the tutor reacts, not Gribou", async ({ page }) => {
+test("S12b: Gribou asks the question (its mark in the subtitle); S13h: it joins the box, reacts, then goes back", async ({ page }) => {
   await atQuestion(page, [{ verdict: "juste", by: "code", missing: "", relance: "" }]);
   await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
   await expect(frame(page)).toHaveAttribute("data-step", "s3");
@@ -209,17 +209,35 @@ test("S12b: Gribou asks the question (its mark in the subtitle); S13d: the tutor
   await expect(page.locator(".gribou-bubble")).toBeVisible();
   await expect(page.getByTestId("gribou-subtitle")).toContainText("Gribou");
   await expect(page.getByTestId("gribou-subtitle")).toContainText("vitesse de montée", { timeout: 10_000 });
+  // S13h: by the « À toi » box, never on it, the answer bar, the subtitle nor the commands
+  const gribou = page.locator('.gribou[data-away="1"]');
+  await expect(gribou).toBeVisible();
+  await expect(gribou).not.toHaveAttribute("data-side", "coin");
+  await page.waitForTimeout(900); // the hop is over
   await page.screenshot({ path: "e2e/captures/gribou-question.png" });
+  // S13h: the question made as soon as the step was there, once
   expect(await page.evaluate(() => (window as unknown as { __gribou?: string[] }).__gribou)).toEqual(["s3"]);
-  // nothing hides the answer bar nor the commands
-  const g = (await page.locator(".gribou").boundingBox())!;
-  const b = (await bar(page).boundingBox())!;
-  expect(g.x + g.width <= b.x || g.y + g.height <= b.y).toBe(true);
-  await expect(page.locator(".gribou[data-mood]")).toHaveCount(0, { timeout: 15_000 }); // at rest once asked
+  const g = (await gribou.boundingBox())!;
+  const clear = (sel: string) =>
+    page.evaluate(([sel, g]) => [...document.querySelectorAll(sel)].every((e) => {
+      const r = e.getBoundingClientRect();
+      return r.width === 0 || g.x + g.width <= r.left || r.right <= g.x || g.y + g.height <= r.top || r.bottom <= g.y;
+    }), [sel, g] as const);
+  for (const sel of ['[data-el="ask:s3"] > rect', ".answer-bar", ".subtitle", ".chrome-pill"]) expect(await clear(sel), sel).toBe(true);
+  const box = (await page.locator('[data-el="ask:s3"] > rect').boundingBox())!;
+  const near = Math.max(box.x - (g.x + g.width), g.x - (box.x + box.width), box.y - (g.y + g.height), g.y - (box.y + box.height));
+  expect(near).toBeLessThan(40); // beside it
   await answer(page, "elle diminue");
-  await expect(page.getByTestId("gribou-subtitle")).toHaveCount(0); // no reaction of Gribou
+  // S13h: Gribou reacts (cached), then goes back to its corner as the tutor resumes
+  await expect(page.getByTestId("gribou-subtitle")).toContainText("Trop fort", { timeout: 10_000 });
+  await expect(page.locator(".gribou[data-away]")).toHaveCount(0, { timeout: 10_000 });
   await expect(frame(page)).not.toHaveAttribute("data-status", "waiting", { timeout: 15_000 });
-  await expect(page.locator(".gribou[data-mood]")).toHaveCount(0, { timeout: 5_000 }); // back at rest
+  await page.waitForTimeout(900);
+  const home = (await page.locator(".gribou").boundingBox())!;
+  expect(home.x).toBeLessThan(40);
+  expect(await page.evaluate(() => (window as unknown as { __gribouSaid?: string[] }).__gribouSaid)).toEqual(["entree", "juste"]);
+  const sent = (await calls(page)).filter((c) => c.kind === "reponse");
+  expect(sent[0].gribou).toBe(true); // the judge is told: no « Bravo » in the relance
 });
 
 test("S12b: setting « Gribou pose les questions » off, the tutor asks as in S12", async ({ page }) => {

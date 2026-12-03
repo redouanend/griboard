@@ -5,7 +5,7 @@
 // 2. the tutor says « Étape suivante : <title of the plan> » (said by the API with the step,
 //    `announce` of its voice; without voice the text is only shown);
 // 3. the camera comes back where the writing goes on (the view of the next beat).
-// About 4 s (pace.TRANSITION_S in Python: 3.8 s since S13g). It plays only when the lesson has its « Au programme » and the camera follows
+// About 4 s (pace.TRANSITION_S in Python: 4.2 s since S13h, the announce said). It plays only when the lesson has its « Au programme » and the camera follows
 // the lesson (« Suivez-moi »); otherwise the segment lasts 0 s (the tick is made at once).
 import { isMini, isPiece } from "./sync";
 import type { Box, Layout } from "@/lib/board/prepared";

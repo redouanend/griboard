@@ -264,6 +264,27 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] Dans **Firefox** : parler pendant que le tuteur parle → l'enregistrement part (secours Voxtral, ≈ 0,0035 $/min) et s'arrête seul après ≈ 1,5 s de silence ; le texte arrive dans la barre.
 - [ ] Noter dans le chat : seuils retenus sur `/dev/micro` (avec et sans casque), coupures intempestives par l'écho, phrases d'accueil trop répétitives, délai jusqu'à la réponse.
 
+## Après S13h — Gribou rejoint la question et réagit ; essai complet de l'écran de leçon (≈ 0,03 $ + une leçon)
+Regroupe les essais encore non cochés de « Après S12 » à « Après S13g » : cette liste suffit (les cases plus haut peuvent rester telles quelles).
+- [ ] `git pull` sur `main`, puis relancer l'API et le web (`docker compose up`, ou `uv run uvicorn …` + `npm run dev`) avec la vraie voix et le vrai modèle (`LLM_PROVIDER=registre`, `TTS_PROVIDER=registre`).
+- [ ] Pré-générer les phrases (celles déjà en cache sont sautées) :
+  - Gribou, voix `gribou2-gemini-puck` : 12 entrées (dont les 2 nouvelles) + 24 réactions, ≈ 0,02 $ : `cd api; uv run python -m app.scenario.cli voix relances --tuteur gribou --budget 0.03`
+  - les 4 tuteurs (« Je te montre au tableau… », « autrement », « Tu as une question ? »), < 0,01 $ : `uv run python -m app.scenario.cli voix relances --budget 0.02`
+- [ ] **Micro d'abord** : `http://localhost:3000/dev/micro` dans Chrome (seuil juste au-dessus du bruit quand tu te tais ; sans casque, la voix de l'ordinateur ne doit pas être détectée). Voir « Après S13d » pour le détail.
+- [ ] **Une leçon au fil dans Chrome**, Interactif, Gribou coché, sujet du saut à ski : « Un sauteur à ski quitte le tremplin à l'horizontale à 25 m/s, 20 m au-dessus de la piste d'arrivée (on néglige les frottements, g = 9,8 m/s²). Combien de temps dure le vol ? À quelle distance horizontale du tremplin atterrit-il ? » Réponses attendues : **t = √(2h/g) ≈ 2,0 s** ; **x = v·t ≈ 50 m**. À vérifier, dans l'ordre :
+  - [ ] Démarrage : tableau et « Bonjour … ! » en moins d'une seconde, puis « Aujourd'hui, on voit … ».
+  - [ ] Entre deux sections : la caméra va au « Au programme », coche, annonce (dite) l'étape suivante, revient ; si l'étape suivante n'est pas prête, elle **attend sur le programme**.
+  - [ ] Entourages des formules : plus de racine coupée, deux formules entourées l'une sous l'autre ne se touchent pas.
+  - [ ] **Gribou (S13h)** : à un « À toi », il **quitte son coin en sautillant** (≈ 0,7 s) et se pose **à côté de la bulle** (à droite, sinon à gauche, au-dessus ou en dessous), sans cacher la bulle, le sous-titre, la barre ni les commandes ; il dit une phrase d'entrée puis la question **sans long blanc** (la question est préparée dès l'arrivée de l'étape ; si elle n'est pas prête ≈ 3 s après l'entrée, c'est le tuteur qui la dit). Le sous-titre de Gribou avance mot à mot (estimé). Déplacer la caméra (glisser) : il suit la bulle.
+  - [ ] Répondre **juste** (« environ 2 secondes ») : Gribou réagit (« Trop fort ! »…, jamais deux fois la même de suite), puis le tuteur dit la suite **sans redire « Bravo »**, et Gribou **retourne dans son coin**. Puis **presque** (« 2 », sans unité), **faux** deux fois (« 5 s »), **hors sujet** (« t'aimes le ski ? ») : une réaction de Gribou à chaque fois, puis le tuteur (ce qui manque, indice, solution).
+  - [ ] Décocher « Gribou pose les questions » : le tuteur pose et réagit seul ; en **Exposé**, pas d'arrêt.
+  - [ ] Couper le tuteur **en parlant** (il s'arrête net, répond, redit la phrase coupée), **en écrivant** (il finit sa phrase), **main levée** (« Tu as une question ? » à la fin de l'étape) ; « ↺ Explique-moi autrement » et « Expliquer ça / Plus simple / Exemple » sur un bloc.
+  - [ ] Changer d'onglet : tout se tait, carte « Leçon en pause » au retour. Sur **téléphone** aussi : Gribou au-dessus ou en dessous de la bulle.
+  - [ ] Noter dans le chat : délai avant la question de Gribou, réactions qui sonnent faux, phrases trop répétées, coupures par l'écho.
+- [ ] Les deux mesures (≈ 0,10 $ chacune, Haiku) :
+  - `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --budget 0.12 --sortie ..\docs\recette\comparaison-s12` → table « Jugements (S12) » de `SYNTHESE-FIL.md` (≈ 0,0005 $ par jugement, délai < 2 s) ;
+  - `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02 --budget 0.15 --sortie ..\docs\recette\comparaison-s13` → table « Interventions (S13) » (hors sujet → `recentrer`, calcul → `tableau`, délai < 2–3 s).
+
 ## Cadre (dès que possible, avant de vendre)
 
 - [ ] Vérifier (avec un avocat ou un expert-comptable) qu'on peut lancer ce produit **dans la micro-entreprise Carrieretudes**, avec un **avenant à l'accord de cofondateurs, signé par Emilie et Lo**, qui dit qu'ils n'ont aucune part ni promesse sur ce produit. Objectif : ne pas créer de nouvelle structure.

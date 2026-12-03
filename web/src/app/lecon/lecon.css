@@ -1188,6 +1188,29 @@
   transform: rotate(-8deg);
   transition: transform 0.2s;
 }
+/* S13h: Gribou joins the « À toi » box (the move is the `translate` set by useGribouVisit),
+   small hops on the way; unfolded and fully visible while it is there */
+.lesson[data-layout="plein"] .gribou[data-trip="1"] svg {
+  animation: gribou-hop 0.23s ease-in-out 3;
+}
+.lesson[data-layout="plein"] .gribou.gribou[data-away="1"] {
+  z-index: 7;
+  opacity: 1;
+}
+.lesson[data-layout="plein"] .gribou[data-away="1"][data-folded="1"] {
+  width: 64px;
+  height: 64px;
+  padding: 4px;
+}
+.lesson[data-layout="plein"][data-compact="1"] .gribou[data-away="1"][data-folded="1"] {
+  width: 40px;
+  height: 40px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lesson[data-layout="plein"] .gribou[data-trip="1"] svg {
+    animation: none;
+  }
+}
 .gribou-bubble {
   position: absolute;
   right: -10px;
