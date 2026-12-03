@@ -139,6 +139,8 @@ class SampleRun:
         self.words_dir = self.out_dir / "mots"
         self.key_file = self.out_dir / "cle.json"
         self.journal = TtsJsonlJournal(self.out_dir / "journal.jsonl")
+        # S13e: the cap counts what this run spends, not what the folder spent before
+        self.spent_before = self.journal.spent_usd
         if self.key_file.exists():
             saved = json.loads(self.key_file.read_text(encoding="utf-8"))
             if bool(saved.get("simule")) != self.simulated:
@@ -183,16 +185,21 @@ class SampleRun:
         )
         (self.out_dir / "couts.md").write_text(costs_markdown(self), "utf-8")
 
+    @property
+    def spent_now(self) -> float:
+        """What this run spent (the cap); the folder's total stays in the journal."""
+        return self.journal.spent_usd - self.spent_before
+
     # --- calls -----------------------------------------------------------------------
 
     async def _call(
         self, spec: VoiceSpec, series: str, code: str, phrase: str, text: str
     ) -> TTSResult | None:
         guess = estimate(spec, text)
-        if self.journal.spent_usd + guess > self.budget_usd:
+        if self.spent_now + guess > self.budget_usd:
             raise BudgetReached(
-                f"budget : {self.journal.spent_usd:.4f} $ dépensés + {guess:.4f} $ estimés "
-                f"> {self.budget_usd:.2f} $"
+                f"budget : {self.spent_now:.4f} $ dépensés par ce lancement + {guess:.4f} $ "
+                f"estimés > {self.budget_usd:.2f} $ (dossier : {self.journal.spent_usd:.4f} $)"
             )
         record = TtsCallRecord(
             series, code, spec.name, spec.provider, spec.model, spec.voice, phrase, len(text)

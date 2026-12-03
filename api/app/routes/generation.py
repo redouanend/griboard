@@ -195,7 +195,7 @@ async def lesson(body: LessonBody) -> StreamingResponse:
         except StudentBusy:
             yield sse({"type": "end", "status": "echec", "reason": "busy"})
 
-    return StreamingResponse(stream(), media_type="text/event-stream")
+    return _event_stream(stream())
 
 
 # --- S08k: lesson « au fil » ---------------------------------------------------------------
@@ -203,6 +203,16 @@ async def lesson(body: LessonBody) -> StreamingResponse:
 FIL_TTL_S = 3600.0
 FIL_SESSIONS_MAX = 500
 FIL_HEARTBEAT_S = 15.0  # S11g: a comment while the stream is idle (proxies, browsers)
+
+
+# S13e: a proxy that compresses (the rewrites of Next in dev, gzip) held the whole stream
+# until its end: the board waited for the plan. `no-transform` keeps it uncompressed, each
+# event sent at once (X-Accel-Buffering: same for nginx-like proxies).
+SSE_HEADERS = {"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"}
+
+
+def _event_stream(events) -> StreamingResponse:
+    return StreamingResponse(events, media_type="text/event-stream", headers=SSE_HEADERS)
 
 
 class _Feed:
@@ -605,7 +615,7 @@ async def fil_start(body: FilBody) -> StreamingResponse:
             feed.close()
 
     feed.task = asyncio.create_task(write())
-    return StreamingResponse(feed.follow(), media_type="text/event-stream")
+    return _event_stream(feed.follow())
 
 
 @router.get("/fil/{session_id}/flux")
@@ -615,7 +625,7 @@ async def fil_follow(session_id: str, depuis: int = 0) -> StreamingResponse:
     feed = _FEEDS.get(session_id)
     if feed is None:
         raise HTTPException(404, "Leçon inconnue ou expirée.")
-    return StreamingResponse(feed.follow(depuis), media_type="text/event-stream")
+    return _event_stream(feed.follow(depuis))
 
 
 @router.get("/fil/{session_id}")

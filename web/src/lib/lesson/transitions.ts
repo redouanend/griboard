@@ -5,7 +5,7 @@
 // 2. the tutor says « Étape suivante : <title of the plan> » (said by the API with the step,
 //    `announce` of its voice; without voice the text is only shown);
 // 3. the camera comes back where the writing goes on (the view of the next beat).
-// About 3 s (pace.TRANSITION_S in Python). It plays only when the lesson has its « Au programme » and the camera follows
+// About 4 s (pace.TRANSITION_S in Python). It plays only when the lesson has its « Au programme » and the camera follows
 // the lesson (« Suivez-moi »); otherwise the segment lasts 0 s (the tick is made at once).
 import { isMini, isPiece } from "./sync";
 import type { Box, Layout } from "@/lib/board/prepared";
@@ -14,10 +14,15 @@ import type { Scenario } from "@/lib/scenario/types";
 
 import type { BeatVoice, VoiceMap } from "./voice";
 
-export const TRANSITION_LEAD = 0.9; // s at 1x: camera to the plan, then the tick, before the voice
-export const TRANSITION_TAIL = 0.6; // s at 1x: the camera comes back after the voice
-export const TRANSITION_SILENT = 3.0; // s at 1x: the passage without voice
-export const TICK: [number, number] = [0.4, 0.85]; // s into the passage: the tick is traced
+// S13e: the passage takes its time (seen in a real lesson: the camera had no time to reach the
+// plan, tick and come back before the next step began). Durations at 1x, in turn: the way to the
+// plan, a pause, the tick, the announce said in full, the way back, a pause; the next step
+// (voice and writing) never starts before the camera is back where the writing goes on.
+export const PASSAGE = { go: 0.8, hold: 0.4, tick: 0.5, back: 0.8, settle: 0.3, shown: 1.0 };
+export const TICK: [number, number] = [PASSAGE.go + PASSAGE.hold, PASSAGE.go + PASSAGE.hold + PASSAGE.tick]; // s into the passage
+export const TRANSITION_LEAD = TICK[1]; // s at 1x: camera to the plan, a pause, the tick, before the voice
+export const TRANSITION_TAIL = PASSAGE.back + PASSAGE.settle; // s at 1x: the camera comes back, then a pause
+export const TRANSITION_SILENT = TRANSITION_LEAD + PASSAGE.shown + TRANSITION_TAIL; // without voice: the text shown
 
 /** « Étape suivante : a. » from a title of the plan (tutors.next_text in Python). */
 export function nextText(title: string): string {

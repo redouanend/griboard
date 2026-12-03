@@ -371,6 +371,20 @@ def test_samples_budget_stops_cleanly(tmp_path: Path) -> None:
     assert 0 < len(run.key) < 12
 
 
+def test_samples_budget_counts_this_run_only(tmp_path: Path) -> None:
+    # S13e: a folder that already spent more than the cap: a new run still says its samples
+    first = fake_run(tmp_path, VOICES[:1])
+    asyncio.run(first.phrases())
+    spent = first.journal.spent_usd
+    again = fake_run(tmp_path, VOICES[1:], budget=spent * 0.9)
+    assert again.journal.spent_usd > again.budget_usd and again.spent_now == 0
+    with pytest.raises(samples.BudgetReached, match="ce lancement"):
+        asyncio.run(again.phrases())
+    again._save()
+    assert 0 < again.spent_now <= again.budget_usd
+    assert again.journal.spent_usd > spent
+
+
 def test_samples_simulated_and_real_never_mix(tmp_path: Path) -> None:
     asyncio.run(fake_run(tmp_path, VOICES[:1]).phrases({"relance": "Bien vu !"}))
     with pytest.raises(ValueError, match="simulés"):

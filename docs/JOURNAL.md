@@ -402,3 +402,14 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Message de 3 s en haut quand un réglage prend effet ; « Voici Léa » quand la nouvelle voix arrive.
 - Tests : 1010 pytest, 400 Vitest ; Playwright `micro` 2/2 (faux micro + fichier audio), `reponses` 11/11, `lecon-nouvelle` 17/17, `lecon-cahier` 17/17.
 - Écarts : écoute continue réservée aux leçons au fil (elle gênait la pause d'une leçon toute faite, cause exacte non trouvée) ; transition synthétisée après la réponse (≈ +0,5–1 s) ; une question pendant l'accueil reste gardée jusqu'à l'étape 1 (S11h) ; aucune dépense réelle.
+
+## S13e — Retours de l'essai réel (suite), en partie (03/12/2026)
+- Démarrage : cause trouvée par mesure (proxy `rewrites` de Next en dev qui compresse et retient le flux SSE jusqu'à sa fin) ; en-têtes `no-transform` / `X-Accel-Buffering` sur les flux ; e2e « plan en 8 s → tableau en < 1 s ».
+- Onglet caché ou page quittée : pause, feutre suspendu, micro relâché, Gribou et phrases arrêtés (`away.ts`, `FeltSound.stop`, `onAway`).
+- Passages par le programme : aller 0,8 / pause 0,4 / coche 0,5 / annonce / retour 0,8 / pause 0,3 s (`PASSAGE`).
+- Une étape d'avance demandée ≈ 15 s avant la fin de l'étape (`ahead.ts`, `onStepNearEnd`, `NEXT_PUBLIC_FIL_AVANCE_S`) ; plus de rangée de points dans le cahier.
+- Plafond des commandes de voix compté par lancement (`spent_now`).
+- ✋ seul (« J'ai une question (lever la main) »).
+- Tests : 1011 pytest, 406 Vitest ; Playwright `lecon-nouvelle` 19/19, `lecon-cahier` 17/17, `lecon-cone` 4/4.
+- Non faits (budget de la session) : nouvelle voix de Gribou, entourage des formules, restes de S13c, attente sur le programme, mesure `llm_calls`.
+

@@ -182,8 +182,8 @@ def _echantillons(args: argparse.Namespace) -> int:
         print(err)
         return 2
     print(
-        f"Échantillons dans {out} (plafond {budget:.2f} $, déjà dépensé "
-        f"{sample_run.journal.spent_usd:.4f} $)"
+        f"Échantillons dans {out} (plafond de ce lancement {budget:.2f} $ ; déjà dépensé "
+        f"dans le dossier {sample_run.journal.spent_usd:.4f} $)"
     )
     code = 0
     try:

@@ -21,6 +21,8 @@ import type { Scenario } from "@/lib/scenario/types";
 
 import { expectedAnswer } from "./answer";
 import { FeltSound, feltGain, penActive } from "./felt";
+import { askNextNow, leftInStep } from "./ahead";
+import { onAway, pageHidden } from "./away";
 import { OPENING, openingCount } from "./opening";
 import { keyAction, panKey } from "./keys";
 import { usePanGestures } from "./pan";
@@ -75,7 +77,8 @@ export interface LiveHooks {
   playable?: number; // steps the player may play (the next ones are being written or prepared)
   mode?: FilMode; // Interactif / Exposé, changeable in the top bar
   onMode?: (mode: FilMode) => void;
-  onStepStart?: (stepId: string) => void; // a step starts playing: the next one is asked
+  onStepStart?: (stepId: string) => void; // a step starts playing
+  onStepNearEnd?: (stepId: string) => void; // S13e: ≈ 15 s left in the step: the next one is asked
   onEvent?: (ev: FilEvent) => void; // an answer, a hint, « Je ne sais pas »
   onDecide?: (stepId: string, shown: boolean) => void; // the question is over (solution or not)
   onAsk?: (text: string) => void; // « J'ai une question »: a mini-step
@@ -108,6 +111,7 @@ export interface LiveHooks {
    * `show` puts its line in the subtitle (null: done). Resolves once said (or failed). */
   onGribouAsk?: (stepId: string, show: (line: GribouLine | null) => void) => Promise<void>;
   onGribouStop?: () => void; // S13d: the student speaks: Gribou stops at once
+  onAway?: () => void; // S13e: the student left the lesson (tab hidden, page left): phrases stop
 }
 
 export interface HandReply {
@@ -124,6 +128,7 @@ export type BlockAction = BlockActionName; // S13b
  * (« Tu as une question ? »); « hand »: « J'ai une question ». */
 export type Trigger = "hand" | "raised" | "typed" | "voice";
 const HEARD_KEY = "griboard.ecoute.dite"; // the listening sentence was shown once
+const HAND_LABEL = "J'ai une question (lever la main)"; // S13e: the one hand button
 
 /** S12: the tutor ends its sentence before the hand is taken (cut after this time). S13: the
  * stop point (`stopPoint`) is within 2 s; this is the safety net. */
@@ -370,10 +375,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const drawing = status === "playing" && penActive(state);
   // S11g2: lowered while the tutor speaks (a beat with a said text, the voice on)
   const speaking = drawing && settings.voice && !!seg.say && !p.waiting;
+  // S13e: the student left (another tab or page): paused, every sound stopped, the microphone
+  // released (the listening comes back with the tab); the card « Leçon en pause » on return
+  const [away, setAway] = useState(false);
   useEffect(() => {
-    felt.current?.set(feltGain(settings.felt, drawing, speaking));
-  }, [drawing, speaking, settings.felt]);
-  useEffect(() => () => felt.current?.close(), []);
+    felt.current?.set(away || pageHidden() ? 0 : feltGain(settings.felt, drawing, speaking));
+  }, [drawing, speaking, settings.felt, away]);
 
   // Previous boards: stack of thumbnails.
   const boards = useMemo(() => boardOfSegments(scenario, lesson), [scenario, lesson]);
@@ -474,6 +481,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     hooks.current = live;
   });
   const [asking, setAsking] = useState(false);
+  // S13e: the next step asked only when ≈ 15 s are left to play in this one (lib/lesson/ahead.ts)
+  const nearEnd = started && !!seg.stepId && askNextNow(leftInStep(lesson, pos.seg, pos.t), testSpeed ?? settings.speed);
+  useEffect(() => {
+    if (nearEnd) hooks.current?.onStepNearEnd?.(seg.stepId);
+  }, [nearEnd, seg.stepId]);
   useEffect(() => {
     if (started && seg.stepId) hooks.current?.onStepStart?.(seg.stepId);
     // S13d: the tutor changed during the lesson: its voice is heard from this step on
@@ -537,12 +549,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const said = situationOf("qcm", chosen.correct);
     if (said) void say(said);
   }, [chosen]); // eslint-disable-line react-hooks/exhaustive-deps
-  const canAsk = !!live?.onAsk;
-  const ask = () => {
-    p.setPlaying(false);
-    setAsking(true);
-    setBarOpen(true);
-  };
 
   // S12: the answer judged (code, then the exchange model): a relance, then on, one more
   // try, a hint, or the solution
@@ -595,6 +601,33 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     mic.current = null;
     setListening(false);
   };
+  const goneAway = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    goneAway.current = () => {
+      setAway(true);
+      p.setPlaying(false);
+      felt.current?.stop();
+      stopMic();
+      hooks.current?.onGribouStop?.();
+      hooks.current?.onAway?.();
+    };
+  });
+  useEffect(() => {
+    const off = onAway(() => goneAway.current());
+    const back = () => !pageHidden() && setAway(false);
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      off();
+      document.removeEventListener("visibilitychange", back);
+    };
+  }, []);
+  useEffect(() => () => {
+    // S13e: unmounted (another page): nothing goes on playing or listening
+    felt.current?.close();
+    mic.current?.cancel();
+    hooks.current?.onGribouStop?.();
+    hooks.current?.onAway?.();
+  }, []);
   const startMic = (keepPlaying = false) => {
     if (mic.current) {
       mic.current.stop(); // what was heard is kept
@@ -910,7 +943,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const [listenOff, setListenOff] = useState(false); // refused or unavailable: the rest works
   const [listenNote, setListenNote] = useState(false);
   const watch = useRef<VoiceWatch | null>(null);
-  const listenWanted = settings.listen && started && micOk && !listenOff && (canHand || !!live?.onJudge);
+  const listenWanted = settings.listen && started && micOk && !listenOff && !away && (canHand || !!live?.onJudge);
   useEffect(() => {
     listenOn.current = listenWanted;
   }, [listenWanted]);
@@ -1536,7 +1569,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         <button className="text-btn" data-action="skip" onClick={() => { setStarted(true); p.skip(); }} aria-label="Passer" title="Passer">
           ⤼<span className="label"> Passer</span>
         </button>
-        <nav className="progress" aria-label="Étapes">
+        {/* S13e: no row of dots in the notebook (the steps written ahead do not show): the
+            progress is in « Au programme » */}
+        {!cahier && <nav className="progress" aria-label="Étapes">
           {scenario.steps.map((s, i) => OPENING.has(s.id) || isPiece(s.id) ? null : (
             <button key={s.id} className="progress-step" data-state={i < inPlan.owner ? "done" : i === inPlan.owner ? "current" : "todo"}
               style={{ flexGrow: Math.max(1, progress[i]) }} onClick={() => { setStarted(true); p.goToStep(i); }}
@@ -1545,10 +1580,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
               <span className="track"><span className="fill" style={{ width: `${i < inPlan.owner ? 100 : i === seg.step ? stepShare * 100 : i === inPlan.owner ? 100 : 0}%` }} /></span>
             </button>
           ))}
-        </nav>
+        </nav>}
         </div>
         {!cahier && <>{speedSelect}{subtitlesButton}</>}
-        <div className="chrome-pill bottom-center" hidden={!!cahier && (barShown || (compact && !canAsk))}>
+        <div className="chrome-pill bottom-center" hidden={!!cahier && (barShown || (compact && !canHand))}>
         {canOther ? (
           <button className="text-btn" data-action="other" onClick={explainOther} disabled={p.waiting || !started || !!cutNote || !!hand}
             aria-label="Explique-moi autrement" title="Explique-moi autrement">↺<span className="label"> {cutNote ? cutNote : "Explique-moi autrement"}</span></button>
@@ -1565,18 +1600,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             aria-label={settings.listen && !listenOff ? "Couper le micro" : "Activer le micro"}>🎙️</button>
         )}
         {listenNote && <span className="note listen-note" role="status" data-testid="listen-note">{LISTEN_SENTENCE}</span>}
-        {canHand && (
+        {/* S13e: one button for the raised hand (« J'ai une question » was a duplicate) */}
+        {canHand ? (
           <button className="text-btn" data-action="hand" onClick={raiseHand} aria-pressed={handUp !== null} data-up={handUp !== null ? "1" : "0"}
             disabled={!started || (!!hand && handUp === null)}
-            aria-label={handUp !== null ? "Baisser la main" : "Lever la main"} title={handUp !== null ? "Main levée : je te donne la parole à la fin de l'étape (H pour la baisser)" : "Lever la main (H)"}>
-            ✋<span className="label"> {handUp !== null ? "Main levée" : "Lever la main"}</span></button>
-        )}
-        {canAsk ? (
-          <button className="text-btn" data-action="ask" onClick={ask} aria-label="J'ai une question" title="J'ai une question"
-            aria-pressed={asking}>?<span className="label"> J&apos;ai une question</span></button>
+            aria-label={handUp !== null ? "Baisser la main" : HAND_LABEL} title={handUp !== null ? "Main levée : je te donne la parole à la fin de l'étape (H pour la baisser)" : `${HAND_LABEL} (H)`}>
+            ✋<span className="label"> {handUp !== null ? "Main levée" : "J'ai une question"}</span></button>
         ) : (
           <span className="soon" title="Bientôt">
-            <button className="text-btn" disabled aria-label="J'ai une question (bientôt)">?<span className="label"> J&apos;ai une question</span></button>
+            <button className="text-btn" disabled aria-label={`${HAND_LABEL} (bientôt)`}>✋<span className="label"> J&apos;ai une question</span></button>
           </span>
         )}
         </div>

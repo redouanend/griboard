@@ -7,7 +7,7 @@ import { advance, buildLesson, splitBeat, WRITE_CPS, writeFloor, type Action, ty
 import type { Scenario } from "@/lib/scenario/types";
 
 import { previewTutor } from "./TutorCards";
-import { nextText, programmeView, TICK, TRANSITION_LEAD, TRANSITION_SILENT, TRANSITION_TAIL, transitionSteps, withTransitions } from "./transitions";
+import { nextText, PASSAGE, programmeView, TICK, TRANSITION_LEAD, TRANSITION_SILENT, TRANSITION_TAIL, transitionSteps, withTransitions } from "./transitions";
 import { stepSig, STEP_PAUSE, VOICE_PAUSE, withVoice, type StepVoice } from "./voice";
 
 const programme = { do: "draw", el: { type: "list", id: "prog", items: ["Le problème", "Le calcul", "La conclusion"], aside: true } };
@@ -98,6 +98,14 @@ describe("passage through the plan (S11f)", () => {
     expect(asideMarks(at(TICK[1]), 3)).toEqual({ ticks: [1], current: 1 });
     expect(seg.audio!.at).toBeGreaterThanOrEqual(TICK[1]); // 3. the announce after the tick
     expect(cameraAt(lesson, shots, i, seg.dur - 0.1)).toEqual([0, 2000, 1600, 900]); // 4. back
+    // S13e: each part takes its time: way 0.8 s, pause 0.4 s, tick 0.5 s, the announce in full,
+    // way back 0.8 s, pause 0.3 s: the next step begins only once the camera is back
+    expect(TICK[0]).toBeCloseTo(PASSAGE.go + PASSAGE.hold);
+    expect(TICK[1] - TICK[0]).toBeCloseTo(PASSAGE.tick);
+    expect(seg.audio!.at).toBeCloseTo(TICK[1]);
+    expect(seg.dur - (seg.audio!.at! + seg.audio!.duration)).toBeCloseTo(PASSAGE.back + PASSAGE.settle);
+    expect(cameraAt(lesson, shots, i, seg.audio!.at! + seg.audio!.duration - 0.05)).toEqual(view); // on the plan to the last word
+    expect(lesson[i + 1].stepId).toBe(seg.stepId); // then the step, from its first beat
     // the section title written next does not move the plan a second time
     const after = stateAt(scenario, lesson, { seg: i + 1, t: 5 }, new Set()).els.find((e) => e.id === "prog")!.aside!;
     expect(asideMarks(after, 3)).toEqual({ ticks: [1], current: 1 });

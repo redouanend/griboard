@@ -401,6 +401,9 @@ def test_routes_start_next_and_question(monkeypatch: pytest.MonkeyPatch) -> None
         body = {"statement": "Un réservoir conique se remplit.", "fil_mode": "interactif"}
         with client.stream("POST", "/generation/fil", json=body) as res:
             text = "".join(res.iter_text())
+            # S13e: never compressed nor buffered by a proxy (the board waited for the plan)
+            assert "no-transform" in res.headers["cache-control"]
+            assert res.headers["x-accel-buffering"] == "no"
         events = [json.loads(line[5:]) for line in text.splitlines() if line.startswith("data:")]
         assert [e["type"] for e in events] == ["session", "header", "step", "end"]
         sid = events[0]["id"]

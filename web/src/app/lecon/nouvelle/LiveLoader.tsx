@@ -548,6 +548,7 @@ export function LiveLoader() {
         onSayUrl: sayUrl,
         onGribouAsk: gribouAsk,
         onGribouStop: () => gribouSpeaker.current?.stop(), // S13d: the student answers by voice
+        onAway: () => audio.current?.pause(), // S13e: a phrase of the tutor stops too
         onVoice: (on) => {
           voiceRef.current = on;
           setVoiceOn(on);
@@ -568,15 +569,19 @@ export function LiveLoader() {
         onStepStart: (stepId) => {
           if (OPENING.has(stepId)) return; // S11g2: nothing is asked during the opening
           playing.current = stepId;
-          if (begun.current.has(stepId)) return;
-          begun.current.add(stepId);
-          // S13b: a mini-step that cut a step: its rest comes next (already there), the step
-          // after the rest is asked when the rest starts
-          if (now.current.steps.some((st) => st.id === `${stepId}t`)) return;
-          void call(stepId, false);
           const text = pendingQuestion.current;
           pendingQuestion.current = "";
           if (text) void handUp(text, "").then((r) => (r.voiceUrl ? sayUrl(r.voiceUrl) : undefined));
+        },
+        // S13e: one step ahead, asked when ≈ 15 s are left in this one (S08k: when it started)
+        onStepNearEnd: (stepId) => {
+          if (OPENING.has(stepId)) return; // S11g2: nothing is asked during the opening
+          if (begun.current.has(stepId)) return;
+          begun.current.add(stepId);
+          // S13b: a mini-step that cut a step: its rest comes next (already there), the step
+          // after the rest is asked when the rest nears its end
+          if (now.current.steps.some((st) => st.id === `${stepId}t`)) return;
+          void call(stepId, false);
         },
         onEvent: (ev) => {
           events.current = [...events.current, ev];
