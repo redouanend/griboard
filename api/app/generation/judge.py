@@ -53,6 +53,38 @@ JUDGE_SYSTEM = (
     "mot ou le nombre de l'élève : « 12, c'est le rayon, pas le diamètre »), jamais vexant ; "
     "si son prénom est donné, utilise-le de temps en temps, pas à chaque fois."
 )
+# S13h: Gribou (the mascot) asked the question and reacts right after the verdict (« Bravo ! »,
+# « Presque ! », cached): the tutor's relance goes straight to the rest, never a second reaction.
+JUDGE_GRIBOU = (
+    "Gribou, la mascotte, a posé la question et réagit juste avant toi (« Bravo ! », "
+    "« Presque ! », « Pas tout à fait… ») : ta relance ne commence **jamais** "
+    "par une réaction ni un compliment "
+    "(ni « Bravo », « Bien vu », « Exactement », « Presque », « Pas tout à fait ») ; dis "
+    "directement la suite : ce qui manque, une piste, ou ce qu'on en retient pour la suite."
+)
+# a reaction at the start of a relance (a whole clause), removed when Gribou already reacted
+_REACTION = (
+    r"(bravo|bien vu|bien joué|bien trouvé|très bien|trop fort|super|génial|parfait|excellent|"
+    r"exactement|oui|yes|c'est (?:bien |exactement |tout à fait )?(?:ça|juste)|bonne réponse|"
+    r"tout à fait|presque|tu y es presque|pas loin(?: du tout)?|tout près|pas tout à fait|"
+    r"pas encore|pas vraiment|hmm+|oups|raté|euh+|non|ah|oh|hé)"
+    r"(?:\s+(?-i:[A-ZÀ-Ý][\w-]+))?"  # « Bravo Léa ! »
+)
+_CLAUSE = r"\s*([^,!.…:;?]+)([,!.…:;]+)\s*"
+
+
+def without_reaction(relance: str) -> str:
+    """The relance without its leading reaction clauses (« Bravo ! Bien vu, et donc … » ->
+    « Et donc … »): Gribou already reacted. Empty when it was only a reaction."""
+    text = relance.strip()
+    while True:
+        m = re.match(_CLAUSE, text)
+        if not m or not re.fullmatch(_REACTION, m.group(1).strip(), re.IGNORECASE):
+            break
+        text = text[m.end() :]
+    return text[:1].upper() + text[1:] if text else ""
+
+
 INTERVENE_MARK = "L'élève intervient pendant la leçon"
 INTERVENE_SYSTEM = (
     INTERVENE_MARK + " (main levée, micro ou barre) et dit quelque chose à son tuteur. Le "
@@ -220,14 +252,23 @@ def _spoken(text: str) -> str:
 
 
 async def judge(
-    question, given: str, *, statement: str, spec: ModelSpec, llm, tone: str = ""
+    question,
+    given: str,
+    *,
+    statement: str,
+    spec: ModelSpec,
+    llm,
+    tone: str = "",
+    gribou: bool = False,
 ) -> Judgement:
-    """Code first; then one short call to the exchange model (priority LIVE)."""
+    """Code first; then one short call to the exchange model (priority LIVE). `gribou` (S13h):
+    Gribou asked and reacts first: the relance has no reaction of its own."""
     found = by_code(question, given)
     if found is not None:
         return found
+    system = JUDGE_SYSTEM + ("\n" + JUDGE_GRIBOU if gribou else "")
     request = request_for(
-        spec, JUDGE_SYSTEM, [LLMMessage("user", judge_message(statement, question, given))]
+        spec, system, [LLMMessage("user", judge_message(statement, question, given))]
     )
     request = _short(request, tone)
     t0 = time.monotonic()
@@ -246,7 +287,7 @@ async def judge(
         out.verdict,
         "modele",
         _spoken(out.ce_qui_manque) if out.verdict != "juste" else "",
-        _spoken(out.relance),
+        without_reaction(_spoken(out.relance)) if gribou else _spoken(out.relance),
         paid,
         time.monotonic() - t0,
         response.usage,

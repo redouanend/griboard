@@ -114,7 +114,7 @@ async def tutor_phrase(tutor_id: str, key: str) -> dict | JSONResponse:
 
 @router.get("/gribou")
 async def gribou() -> dict:
-    """Gribou's voice and how many opening phrases it has."""
+    """Gribou's voice and how many opening phrases and reactions (by verdict) it has."""
     from app.voice.gribou import get_gribou
 
     return get_gribou().public()
@@ -122,7 +122,7 @@ async def gribou() -> dict:
 
 @router.get("/gribou/dire/{key}", response_model=None)
 async def gribou_phrase(key: str) -> dict | JSONResponse:
-    """An opening phrase (`entree.<i>`) in Gribou's voice (S13d: no reaction any more),
+    """An opening phrase (`entree.<i>`) or a reaction (`<verdict>.<i>`, S13h) in Gribou's voice,
     the same whatever the tutor. From the cache (`cli voix relances`), else said now
     (priority 1). {"text", "url", "duration", "words"}; url null when it failed."""
     from app.routes.generation import lesson_voice

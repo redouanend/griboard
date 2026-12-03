@@ -427,3 +427,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Formule entourée sous une formule entourée : descend juste assez pour que les deux boucles gardent leur forme de départ (`_room_for_loops`) ; `data-loop-tighter` sur le SVG, vérifié en e2e.
 - Tests : 1018 pytest, 414 Vitest ; Playwright `entourage` 2/2, `lecon-nouvelle` 19/19.
 - Non fait (budget) : point 6 (restes de S13c : placement à côté du bloc, table « Autrement et actions »).
+
+## S13h — Gribou rejoint la question et réagit (03/12/2026, en partie)
+- Gribou réagit au verdict (6 phrases en cache par verdict, `[gribou.reactions]`), le tuteur dit la suite sans second « Bravo » (`withGribou`, consigne `JUDGE_GRIBOU` au juge, `without_reaction`).
+- Gribou quitte son coin en sautillant pour se poser à côté de la bulle « À toi » (à droite, à gauche, au-dessus ou en dessous, jamais sur l'interface), suit la caméra, revient quand la réaction est dite (`gribou-place.ts`).
+- Question de Gribou fabriquée dès l'arrivée de l'étape ; pas prête ≈ 3 s après l'entrée : le tuteur la dit (`?par=tuteur`) ; sous-titre estimé.
+- `TRANSITION_S` 4,2 s : cibles `court` 240-490, `moyen` 490-650, `long` 650-970.
+- `ACTIONS_REDOUANE.md` « Après S13h » : un seul essai complet regroupé (saut à ski) et les deux mesures.
+- Tests : 1022 pytest, 427 Vitest, Playwright `reponses` 10/10, `lecon-cahier` 17/17.
+- Non fait (budget) : point 5 (restes de S13c).

@@ -25,17 +25,23 @@ GRIBOU = gri.parse(RAW, set(get_voices()))
 def test_the_registry_of_gribou() -> None:
     assert len(GRIBOU.entries) >= 10 and GRIBOU.voice in get_voices()
     assert GRIBOU.phrase("entree.0") == "Attends ! Une question me trotte dans la tête…"
-    # S13d: Gribou no longer reacts after the answer (the tutor does)
-    assert GRIBOU.phrase("juste.0") is None and GRIBOU.phrase("entree.99") is None
-    assert len(GRIBOU.keys()) == len(set(GRIBOU.keys())) == 12
-    assert GRIBOU.public() == {"voice": GRIBOU.voice, "entree": 12}
+    # S13h: Gribou reacts again (6 phrases by verdict, cached), the tutor says the rest
+    assert GRIBOU.phrase("juste.0") == "Trop fort !" and GRIBOU.phrase("entree.99") is None
+    assert GRIBOU.phrase("hors_sujet.5") == "Concentre-toi sur la question !"
+    assert len(GRIBOU.keys()) == len(set(GRIBOU.keys())) == 12 + 4 * 6
+    assert GRIBOU.public() == {
+        "voice": GRIBOU.voice,
+        "entree": 12,
+        "reactions": {"juste": 6, "presque": 6, "faux": 6, "hors_sujet": 6},
+    }
 
 
 def test_a_broken_gribou_is_refused() -> None:
     for broken in (
         lambda r: r.pop("gribou"),
         lambda r: r["gribou"].update(entree=[]),
-        lambda r: r["gribou"].update(reactions={"juste": ["Trop fort !"]}),
+        lambda r: r["gribou"].update(reactions={"juste": ["Trop fort !"]}),  # verdicts missing
+        lambda r: r["gribou"]["reactions"].update(bof=["Bof"]),
         lambda r: r["gribou"].update(voix="inconnue"),
     ):
         raw = copy.deepcopy(RAW)
@@ -143,7 +149,9 @@ def test_route_gribou_phrases(client) -> None:
     assert client.get("/voix/gribou").json()["entree"] == 12
     said = client.get("/voix/gribou/dire/entree.3").json()
     assert said["text"] == "À toi de jouer !" and said["url"]
-    assert client.get("/voix/gribou/dire/presque.0").status_code == 404  # S13d: no reaction
+    assert client.get("/voix/gribou").json()["reactions"]["faux"] == 6
+    assert client.get("/voix/gribou/dire/presque.0").json()["text"] == "Presque !"  # S13h
+    assert client.get("/voix/gribou/dire/presque.6").status_code == 404
     assert client.get("/voix/gribou/dire/apercu").status_code == 404
 
 

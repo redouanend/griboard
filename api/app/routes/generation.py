@@ -301,6 +301,7 @@ class AnswerBody(BaseModel):
     step: str = Field(max_length=40)
     text: str = Field(min_length=1, max_length=1000)
     attempt: int = Field(default=1, ge=1, le=20)
+    gribou: bool = False  # S13h: Gribou asked and reacts first (no reaction in the relance)
 
 
 class HandBody(BaseModel):
@@ -798,6 +799,7 @@ async def fil_answer(session_id: str, body: AnswerBody) -> dict:
         spec=spec,
         llm=llm,
         tone=generator.tone,
+        gribou=body.gribou,
     )
     if found.by == "modele":
         await _log_exchange(session, generator, spec, body.step, "jugement", found)
@@ -1155,10 +1157,14 @@ async def fil_voice(session_id: str, step_id: str) -> dict:
 
 
 @router.get("/fil/{session_id}/gribou/{step_id}")
-async def fil_gribou(session_id: str, step_id: str) -> dict:
+async def fil_gribou(
+    session_id: str, step_id: str, par: Literal["gribou", "tuteur"] = "gribou"
+) -> dict:
     """S12b: the question of a step said by Gribou (its own voice, whatever the tutor):
     {"text", "url", "duration", "words"}; url null when the voice is off or it failed (the
-    question is on the board anyway). Its cost goes into the lesson's voice cost."""
+    question is on the board anyway). Its cost goes into the lesson's voice cost. S13h: asked
+    as soon as the step arrives (Gemini ≈ 5 s); `par=tuteur`: said by the tutor instead (Gribou's
+    was not ready in time)."""
     from app.voice.gribou import get_gribou, question_text
 
     session, _ = _fil(session_id)
@@ -1170,6 +1176,12 @@ async def fil_gribou(session_id: str, step_id: str) -> dict:
     lesson = _VOICE.get(session_id)
     if lesson is None or not lesson.enabled:
         return empty
+    if par == "tuteur":  # the tutor's own voice (its cost is already the lesson's)
+        try:
+            said = await lesson.beat(f"{step.id}-question", text)
+        except Exception:  # noqa: BLE001
+            said = None
+        return {"text": text, **(said or {"url": None, "duration": 0.0, "words": None})}
     settings = get_settings()
     voice = lesson_voice(settings, get_gribou(settings).voice, lesson.lesson, lesson.student, True)
     voice.journal, voice.priority, voice.series = lesson.journal, Priority.LIVE, "gribou"

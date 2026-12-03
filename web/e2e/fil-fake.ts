@@ -41,6 +41,14 @@ export async function fakeFil(page: Page, fake: Fake) {
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       if (url.includes("/api/scenario/preparer")) prep.push(JSON.parse(String(init?.body)));
+      // S13h: Gribou's cached phrases (opening, reaction by verdict), without sound
+      if (url.endsWith("/api/voix/gribou")) return json({ voice: "x", entree: 2, reactions: { juste: 2, presque: 2, faux: 2, hors_sujet: 2 } });
+      const phrase = url.match(/\/api\/voix\/gribou\/dire\/([a-z_]+)\.(\d+)$/);
+      if (phrase) {
+        w.__gribouSaid = ((w.__gribouSaid as string[] | undefined) ?? []).concat(phrase[1]);
+        const text = phrase[1] === "entree" ? "Hop ! Une question pour toi." : phrase[1] === "juste" ? "Trop fort !" : "Presque !";
+        return json({ text, url: null, duration: 0, words: null });
+      }
       if (!url.includes("/api/generation/fil")) return orig(input, init);
       const said = url.match(/\/voix\/([^/?]+)$/);
       if (said) {
@@ -65,10 +73,11 @@ export async function fakeFil(page: Page, fake: Fake) {
         const sol = (step?.question as { solution?: unknown[] } | undefined)?.solution ?? [];
         return json({ type: "voice", step: said[1], beats: (step?.beats ?? []).map(() => audio), solution: sol.map(() => audio) });
       }
-      const asked = url.match(/\/gribou\/([^/?]+)$/);
+      const asked = url.match(/\/gribou\/([^/?]+)(\?par=tuteur)?$/);
       if (asked) {
-        // S12b: the question said by Gribou (no sound here: its line is shown, then read)
-        w.__gribou = ((w.__gribou as string[] | undefined) ?? []).concat(asked[1]);
+        // S12b: the question said by Gribou (no sound here: its line is shown, then read);
+        // S13h: `?par=tuteur`, the tutor says it instead (Gribou's had no sound)
+        if (!asked[2]) w.__gribou = ((w.__gribou as string[] | undefined) ?? []).concat(asked[1]);
         return json({ text: "Quand le niveau monte, la vitesse de montée de l'eau…", url: null, duration: 0, words: null });
       }
       if (url.endsWith("/transcrire")) {
