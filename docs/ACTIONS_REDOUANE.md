@@ -183,6 +183,7 @@ Rien à payer pour le micro dans Chrome (reconnaissance du navigateur, gratuite)
 - [ ] Vérifier que « Griboard » est libre à l'INPI (classes éducation et logiciel) ; dépôt de marque si on le garde.
 - [ ] **Serveur** : VPS (dédié ou celui de Carrieretudes), DNS du domaine pointé dessus, accès SSH pour le déploiement.
 - [ ] **Textes juridiques** relus par un juriste : CGU, CGV, politique de confidentialité, mentions légales.
+- [ ] **Micro et mineurs** (décision après S12) : reconnaissance vocale locale du navigateur (`processLocally`) quand elle existe, sinon secours Voxtral (UE) ; vérifier dans la console Mistral le réglage d'entraînement / conservation ; l'écrire dans la politique de confidentialité.
 - [ ] **RGPD** : registre des traitements, sous-traitants listés (Anthropic, Google, Stripe, hébergeur, e-mails) et leurs contrats de traitement (DPA).
 - [ ] **Médiateur de la consommation** : celui de Carrieretudes étendu à ce site, ou un nouveau (obligatoire pour vendre à des particuliers en France).
 - [ ] Suivi des erreurs (ex. Sentry) et sauvegardes de la base.
