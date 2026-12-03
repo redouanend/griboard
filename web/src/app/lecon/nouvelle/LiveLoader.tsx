@@ -770,7 +770,7 @@ const MODES: { value: LiveRequest["mode"]; label: string }[] = [
 /** S08j: the small form of /lecon/nouvelle without parameters (the real home page comes later). */
 function LiveForm() {
   const router = useRouter();
-  const [req, setReq] = useState<LiveRequest>({ statement: "", mode: "exercise", level: "lycée", stops: "guide", deroule: "interactif" });
+  const [req, setReq] = useState<LiveRequest>({ statement: "", mode: "exercise", level: "", stops: "guide", deroule: "interactif" });
   const set = <K extends keyof LiveRequest>(k: K, v: LiveRequest[K]) => setReq((r) => ({ ...r, [k]: v }));
   const [tutorId, setTutorId] = useState(() => (typeof window === "undefined" ? "" : loadSettings(window.localStorage).tutor));
   const [name, setName] = useState(() => (typeof window === "undefined" ? "" : loadSettings(window.localStorage).name));
@@ -928,13 +928,6 @@ function LiveForm() {
             )}
           </div>
         )}
-        <label className="live-field small">
-          Niveau
-          <input name="niveau" list="live-levels" maxLength={40} value={req.level} onChange={(e) => set("level", e.target.value)} />
-          <datalist id="live-levels">
-            {["lycée", "terminale", "L1", "L2", "L3", "prépa", "master"].map((l) => <option key={l} value={l} />)}
-          </datalist>
-        </label>
         <fieldset className="live-modes">
           <legend>Déroulé</legend>
           <label className={req.deroule === "interactif" ? "on" : ""}>

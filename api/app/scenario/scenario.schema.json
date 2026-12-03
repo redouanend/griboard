@@ -2976,6 +2976,23 @@
           ],
           "default": null
         },
+        "niveau": {
+          "anyOf": [
+            {
+              "enum": [
+                "lycee",
+                "prepa_bts_but",
+                "licence",
+                "master"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "plan": {
           "items": {
             "$ref": "#/$defs/PlanItem"

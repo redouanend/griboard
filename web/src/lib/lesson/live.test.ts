@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { failureText, LIVE_START, START_FAILED, startErrorText, liveQuery, liveReducer, liveRequest, missingSteps, parseSse, partialScenario, readEvents, stoppedEarly, type LiveEvent, type LiveState } from "./live";
+import { failureText, lessonKey, LIVE_START, START_FAILED, startErrorText, liveQuery, liveReducer, liveRequest, missingSteps, parseSse, partialScenario, readEvents, stoppedEarly, type LiveEvent, type LiveState } from "./live";
 
 const sse = (ev: object) => `event: x\ndata: ${JSON.stringify(ev)}\n\n`;
 const header = { version: 1, lang: "fr", layout: "cahier", title: "T", mode: "exercise", plan: [{ id: "s1" }, { id: "s2" }] };
@@ -51,7 +51,7 @@ describe("liveRequest", () => {
     expect(liveRequest(new URLSearchParams("enonce=%20R%C3%A9soudre%202x%3D4&mode=bad&arrets=guide"))).toEqual({
       statement: "Résoudre 2x=4",
       mode: "exercise",
-      level: "lycée",
+      level: "", // S13i: found by the model
       stops: "guide",
       deroule: "interactif",
     });
@@ -104,7 +104,13 @@ describe("a lesson stopped early (S08j)", () => {
     const n = new URLSearchParams(liveQuery({ statement: "La dérivée", mode: "notion", level: " ", stops: "guide", deroule: "interactif" }));
     expect(n.get("deroule")).toBeNull(); // interactif: the default
     expect(n.get("arrets")).toBeNull(); // stops: « Mon exercice » only
-    expect(n.get("niveau")).toBe("lycée");
+    expect(n.get("niveau")).toBeNull(); // S13i: no level given: the model finds it
+  });
+
+  it("S13i: a new request is a new lesson (key), the session written in the URL is not", () => {
+    const a = lessonKey(new URLSearchParams("enonce=X&mode=notion"));
+    expect(lessonKey(new URLSearchParams("enonce=X&mode=exercise&arrets=guide"))).not.toBe(a);
+    expect(lessonKey(new URLSearchParams("mode=notion&enonce=X&session=abc"))).toBe(a);
   });
 });
 
