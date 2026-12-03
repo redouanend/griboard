@@ -37,6 +37,7 @@ class VoiceSpec:
     word_timings: bool = False
     words_per_s: float = DEFAULT_WORDS_PER_S  # S11f: measured speed (pace.py)
     style: str = ""
+    pitch: str = ""  # S12b: SSML pitch (`hauteur`), Speechify only (Gribou's voice)
     price_2027: str = ""
     price_date: str = ""
     source: str = ""
@@ -44,7 +45,7 @@ class VoiceSpec:
     def request(self, text: str, language: str = "fr-FR") -> TTSRequest:
         # Google takes the voice name only (the model is in it)
         model = None if self.provider == "google" else self.model
-        return TTSRequest(text, language, self.voice, model, self.style)
+        return TTSRequest(text, language, self.voice, model, self.style, self.pitch)
 
     @property
     def token_priced(self) -> bool:
@@ -95,6 +96,7 @@ def parse(data: dict) -> dict[str, VoiceSpec]:
             word_timings=bool(raw.get("horodatage", False)),
             words_per_s=float(raw.get("mots_par_s", default_wps)),
             style=raw.get("style", ""),
+            pitch=str(raw.get("hauteur", "")),
             price_2027=raw.get("prix_2027", ""),
             price_date=raw.get("date_prix", ""),
             source=raw.get("source", ""),

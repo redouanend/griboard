@@ -107,3 +107,33 @@ async def tutor_phrase(tutor_id: str, key: str) -> dict | JSONResponse:
     voice.priority, voice.series = Priority.LIVE, "relances"
     said = await voice.beat(key, text)
     return {"text": text, **(said or {"url": None, "duration": 0.0, "words": None})}
+
+
+# --- S12b: Gribou asks the questions -----------------------------------------------------------
+
+
+@router.get("/gribou")
+async def gribou() -> dict:
+    """Gribou's voice and how many opening phrases and reactions it has."""
+    from app.voice.gribou import get_gribou
+
+    return get_gribou().public()
+
+
+@router.get("/gribou/dire/{key}", response_model=None)
+async def gribou_phrase(key: str) -> dict | JSONResponse:
+    """An opening phrase (`entree.<i>`) or a reaction (`<verdict>.<i>`) in Gribou's voice,
+    the same whatever the tutor. From the cache (`cli voix relances`), else said now
+    (priority 1). {"text", "url", "duration", "words"}; url null when it failed."""
+    from app.routes.generation import lesson_voice
+    from app.voice.gribou import get_gribou
+
+    settings = get_settings()
+    found = get_gribou(settings)
+    text = found.phrase(key)
+    if text is None:
+        return JSONResponse({"detail": "unknown phrase"}, status_code=404)
+    voice = lesson_voice(settings, found.voice, "", "", True)
+    voice.priority, voice.series = Priority.LIVE, "gribou"
+    said = await voice.beat(f"gribou:{key}", text)
+    return {"text": text, **(said or {"url": None, "duration": 0.0, "words": None})}

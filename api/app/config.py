@@ -77,6 +77,8 @@ class Settings(BaseSettings):
     # (empty: `defaut` of the registry)
     tuteurs_file: str = ""
     tuteur_defaut: str = ""
+    # S12b: Gribou's voice (a name of config/voix.toml; empty: `[gribou] voix` of tuteurs.toml)
+    gribou_voix: str = ""
     # Default budget of `cli voix echantillons`, in dollars
     voice_samples_budget_usd: float = 2.0
 

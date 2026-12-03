@@ -852,6 +852,36 @@ async def fil_voice(session_id: str, step_id: str) -> dict:
     return {"type": "voice", **found}
 
 
+@router.get("/fil/{session_id}/gribou/{step_id}")
+async def fil_gribou(session_id: str, step_id: str) -> dict:
+    """S12b: the question of a step said by Gribou (its own voice, whatever the tutor):
+    {"text", "url", "duration", "words"}; url null when the voice is off or it failed (the
+    question is on the board anyway). Its cost goes into the lesson's voice cost."""
+    from app.voice.gribou import get_gribou, question_text
+
+    session, _ = _fil(session_id)
+    step = session.find_step(step_id[:40])
+    if step is None or step.question is None:
+        raise HTTPException(422, f"Pas de question à l'étape {step_id!r}.")
+    text = question_text(step.question.ask)
+    empty = {"text": text, "url": None, "duration": 0.0, "words": None}
+    lesson = _VOICE.get(session_id)
+    if lesson is None or not lesson.enabled:
+        return empty
+    settings = get_settings()
+    voice = lesson_voice(settings, get_gribou(settings).voice, lesson.lesson, lesson.student, True)
+    voice.journal, voice.priority, voice.series = lesson.journal, Priority.LIVE, "gribou"
+    try:
+        said = await voice.beat(f"{step.id}-gribou", text)
+    except Exception:  # noqa: BLE001
+        said = None
+    lesson.cost_usd += voice.cost_usd
+    lesson.chars += voice.chars
+    lesson.seconds += voice.seconds
+    lesson.calls += voice.calls
+    return {"text": text, **(said or {"url": None, "duration": 0.0, "words": None})}
+
+
 @router.get("/fil/{session_id}/cout")
 async def fil_cost(session_id: str) -> dict:
     """S11c: the cost of the lesson so far, text and voice (base of the cost per student)."""

@@ -23,6 +23,7 @@ class TTSRequest:
     voice: str | None = None  # None: the adapter's default voice
     model: str | None = None  # None: the adapter's default model
     style: str = ""  # delivery instruction, for the providers that take one (Gemini)
+    pitch: str = ""  # S12b: SSML pitch (« +30% »), for the providers that take it (Speechify)
 
 
 @dataclass(frozen=True)

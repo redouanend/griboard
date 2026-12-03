@@ -11,8 +11,11 @@ const bar = (page: Page) => page.getByTestId("answer-bar");
 test.use({ viewport: { width: 1280, height: 720 } });
 
 /** The lesson until the question of s3 (« augmente / diminue / reste la même »). */
-async function atQuestion(page: Page, verdicts: Ev[], extra: { deroule?: string } = {}) {
+async function atQuestion(page: Page, verdicts: Ev[], extra: { deroule?: string; gribou?: boolean } = {}) {
   const raw = await reservoir(page);
+  if (extra.gribou === false) {
+    await page.addInitScript(() => localStorage.setItem("griboard.reglages", JSON.stringify({ gribou: false })));
+  }
   await fakeFil(page, { raw, verdicts });
   const deroule = extra.deroule ? `&deroule=${extra.deroule}` : "";
   await page.goto("/lecon/nouvelle?enonce=" + encodeURIComponent("Un réservoir conique se remplit…") + `&vitesse=10${deroule}`);
@@ -127,4 +130,36 @@ test("exposé: the question is not asked, its answer follows at once", async ({ 
   expect(all.filter((c) => c.kind === "reponse")).toHaveLength(0);
   expect(all.filter((c) => c.kind === "suite" && c.after === "s3").pop()?.events).toContainEqual({ step: "s3", kind: "solution" });
   await expect(page.locator('[data-action="hand"]')).toBeVisible(); // the student may still raise a hand
+});
+
+test("S12b: Gribou asks the question (its mark in the subtitle), reacts, then the tutor goes on", async ({ page }) => {
+  await atQuestion(page, [{ verdict: "juste", by: "code", missing: "", relance: "" }]);
+  await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
+  await expect(frame(page)).toHaveAttribute("data-step", "s3");
+  await expect(page.locator('.gribou[data-mood="ask"]')).toBeVisible();
+  await expect(page.locator(".gribou-bubble")).toBeVisible();
+  await expect(page.getByTestId("gribou-subtitle")).toContainText("Gribou");
+  await expect(page.getByTestId("gribou-subtitle")).toContainText("vitesse de montée", { timeout: 10_000 });
+  await page.screenshot({ path: "e2e/captures/gribou-question.png" });
+  expect(await page.evaluate(() => (window as unknown as { __gribou?: string[] }).__gribou)).toEqual(["s3"]);
+  // nothing hides the answer bar nor the commands
+  const g = (await page.locator(".gribou").boundingBox())!;
+  const b = (await bar(page).boundingBox())!;
+  expect(g.x + g.width <= b.x || g.y + g.height <= b.y).toBe(true);
+  await answer(page, "elle diminue");
+  await expect(page.locator('.gribou[data-mood="happy"]')).toBeVisible({ timeout: 5_000 });
+  await expect(frame(page)).not.toHaveAttribute("data-status", "waiting", { timeout: 15_000 });
+  await expect(page.locator(".gribou[data-mood]")).toHaveCount(0, { timeout: 5_000 }); // back at rest
+});
+
+test("S12b: setting « Gribou pose les questions » off, the tutor asks as in S12", async ({ page }) => {
+  await atQuestion(page, [{ verdict: "juste", by: "code", missing: "", relance: "" }], { gribou: false });
+  await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
+  await expect(frame(page)).toHaveAttribute("data-step", "s3");
+  await page.waitForTimeout(1000);
+  await expect(page.locator(".gribou[data-mood]")).toHaveCount(0);
+  await expect(page.getByTestId("gribou-subtitle")).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __gribou?: string[] }).__gribou)).toBeUndefined();
+  await answer(page, "elle diminue");
+  await expect(frame(page)).not.toHaveAttribute("data-status", "waiting", { timeout: 15_000 });
 });

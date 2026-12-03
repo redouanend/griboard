@@ -188,6 +188,85 @@ horodatage = true
 date_prix = "2026-12-02"
 source = "https://speechify.ai/pricing"
 
+# S12b: candidate voices for Gribou (a child-like character, distinct from the tutors). Speechify
+# has no young voice in French (no age nor tag in GET /v1/voices, docs read on 03/12/2026): the
+# French voices raised with SSML `<prosody pitch>` (`hauteur`, Simba 3.x, tags not billed).
+# Chosen by ear (`cli voix gribou`, series « gribou » of /dev/voix); then `[gribou] voix` in
+# config/tuteurs.toml. augustin-agent: a staff pick of fr-FR in the docs, à vérifier with
+# `cli voix lister --fournisseur speechify`.
+
+[voix.gribou-lea-25]
+fournisseur = "speechify"
+modele = "simba-3.5"
+voix = "lea-agent"
+libelle = "Speechify Simba 3.5, Léa, hauteur +25%"
+timbre = "aigue"
+hauteur = "+25%"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-03"
+source = "https://speechify.ai/pricing"
+
+[voix.gribou-lea-45]
+fournisseur = "speechify"
+modele = "simba-3.5"
+voix = "lea-agent"
+libelle = "Speechify Simba 3.5, Léa, hauteur +45%"
+timbre = "aigue"
+hauteur = "+45%"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-03"
+source = "https://speechify.ai/pricing"
+
+[voix.gribou-isabelle-25]
+fournisseur = "speechify"
+modele = "simba-3.5"
+voix = "isabelle-agent"
+libelle = "Speechify Simba 3.5, Isabelle, hauteur +25%"
+timbre = "aigue"
+hauteur = "+25%"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-03"
+source = "https://speechify.ai/pricing"
+
+[voix.gribou-isabelle-45]
+fournisseur = "speechify"
+modele = "simba-3.5"
+voix = "isabelle-agent"
+libelle = "Speechify Simba 3.5, Isabelle, hauteur +45%"
+timbre = "aigue"
+hauteur = "+45%"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-03"
+source = "https://speechify.ai/pricing"
+
+[voix.gribou-baptiste-50]
+fournisseur = "speechify"
+modele = "simba-3.5"
+voix = "baptiste-agent"
+libelle = "Speechify Simba 3.5, Baptiste, hauteur +50%"
+timbre = "aigue"
+hauteur = "+50%"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-03"
+source = "https://speechify.ai/pricing"
+
+[voix.gribou-augustin-50]
+fournisseur = "speechify"
+modele = "simba-3.5"
+voix = "augustin-agent"
+libelle = "Speechify Simba 3.5, Augustin, hauteur +50%"
+timbre = "aigue"
+hauteur = "+50%"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-03"
+source = "https://speechify.ai/pricing"
+
 # --- Inworld TTS-2 Flash (INWORLD_API_KEY), docs read on 02/12/2026 ---
 # 15 $ / M characters on demand (10 $ with the Creator plan, 25 $ for TTS-2). French voice
 # ids not in the docs: à vérifier with `cli voix lister --fournisseur inworld`.

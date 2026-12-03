@@ -72,7 +72,8 @@ class Said:
 
 
 def fingerprint(spec: VoiceSpec, text: str) -> str:
-    key = f"{spec.provider}|{spec.model}|{spec.voice}|{normalized(text)}"
+    pitch = f"|{spec.pitch}" if spec.pitch else ""  # S12b: older hashes unchanged
+    key = f"{spec.provider}|{spec.model}|{spec.voice}{pitch}|{normalized(text)}"
     return hashlib.sha256(key.encode("utf-8")).hexdigest()[:32]
 
 

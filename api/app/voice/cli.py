@@ -6,7 +6,11 @@
   test phrases × each voice; `--lecon reservoir --voix a,b`: a whole lesson.
 - `voix relances [--tuteur x] [--budget 0.10] [--simule]` (S11d): the preview and the short
   phrases of each tutor said in advance into the lesson cache (≈ 0.05 $ for the four); a
-  phrase already cached is skipped; stops before going over the budget.
+  phrase already cached is skipped; stops before going over the budget. S12b: Gribou's opening
+  phrases and reactions too, in its own voice (`--tuteur gribou`: only them).
+- `voix gribou [--voix a,b | candidates] [--budget 0.05] [--sortie D] [--simule]` (S12b):
+  Gribou's candidate voices (the `gribou-*` of config/voix.toml) on four of its phrases, in
+  the samples folder, series « gribou » of /dev/voix (blind, like `echantillons`).
 """
 
 import argparse
@@ -33,10 +37,15 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     ech.add_argument("--simule", action="store_true", help="fake voices, no API call")
     ech.add_argument("--lecon", default="", help="a whole example lesson, e.g. reservoir")
     rel = vsub.add_parser("relances", help="tutors' phrases said in advance (cache)")
-    rel.add_argument("--tuteur", default="", help="one tutor id (default: the four)")
+    rel.add_argument("--tuteur", default="", help="one tutor id, or gribou (default: all)")
     rel.add_argument("--budget", type=float, default=0.10, help="dollars")
     rel.add_argument("--sortie", type=Path, default=None, help="cache folder")
     rel.add_argument("--simule", action="store_true", help="fake voice, no API call")
+    gri = vsub.add_parser("gribou", help="Gribou's candidate voices (blind samples)")
+    gri.add_argument("--voix", default="candidates", help="short names (default: gribou-*)")
+    gri.add_argument("--budget", type=float, default=0.05, help="dollars")
+    gri.add_argument("--sortie", type=Path, default=None)
+    gri.add_argument("--simule", action="store_true", help="fake voices, no API call")
 
 
 def run(args: argparse.Namespace) -> int:
@@ -44,6 +53,11 @@ def run(args: argparse.Namespace) -> int:
         return _lister(args)
     if args.voix_command == "relances":
         return asyncio.run(relances(args))
+    if args.voix_command == "gribou":
+        if args.voix == "candidates":
+            args.voix = ",".join(n for n in get_voices() if n.startswith("gribou-"))
+        args.lecon, args.serie = "", samples.GRIBOU_SERIES
+        return _echantillons(args)
     return _echantillons(args)
 
 
@@ -55,12 +69,15 @@ async def relances(args: argparse.Namespace, tts_for=None) -> int:
     from app.providers.limits import Priority
     from app.providers.tts import LimitedTTS
     from app.providers.voices import estimate
+    from app.voice.gribou import get_gribou
     from app.voice.lesson import DEFAULT_CACHE_DIR, LessonVoice, VoiceCache, fingerprint
     from app.voice.tutors import get_tutors
 
     settings = get_settings()
     found = get_tutors(settings)
-    ids = [args.tuteur] if args.tuteur else list(found.tutors)
+    gribou = get_gribou(settings)
+    with_gribou = args.tuteur in ("", "gribou")
+    ids = [] if args.tuteur == "gribou" else [args.tuteur] if args.tuteur else list(found.tutors)
     unknown = [i for i in ids if i not in found.tutors]
     if unknown:
         print(f"tuteurs inconnus : {', '.join(unknown)} (connus : {', '.join(found.tutors)})")
@@ -71,16 +88,22 @@ async def relances(args: argparse.Namespace, tts_for=None) -> int:
     cache = VoiceCache(folder)
     voices = get_voices(settings)
     spent, said, kept, code = 0.0, 0, 0, 0
-    for tid in ids:
-        tutor = found.tutors[tid]
-        spec = voices[tutor.voice]
+    # (id, name, voice, keys, text of a key, series): the tutors, then Gribou (S12b)
+    speakers = [
+        (t.id, t.name, t.voice, t.keys(), t.phrase, "relances")
+        for t in (found.tutors[i] for i in ids)
+    ]
+    if with_gribou:
+        speakers.append(("gribou", "Gribou", gribou.voice, gribou.keys(), gribou.phrase, "gribou"))
+    for tid, name, voice_name, keys, phrase_of, series in speakers:
+        spec = voices[voice_name]
         if tts_for is not None:
             tts: LimitedTTS = tts_for(spec)
         else:
             tts = build_tts(settings, "fake") if args.simule else get_tts(provider=spec.provider)
-        voice = LessonVoice(spec, tts, cache, priority=Priority.LIBRARY, series="relances")
-        for key in tutor.keys():
-            text = tutor.phrase(key) or ""
+        voice = LessonVoice(spec, tts, cache, priority=Priority.LIBRARY, series=series)
+        for key in keys:
+            text = phrase_of(key) or ""
             if cache.get(fingerprint(spec, text)) is not None:
                 kept += 1
                 continue
@@ -90,11 +113,11 @@ async def relances(args: argparse.Namespace, tts_for=None) -> int:
             before = voice.cost_usd
             if await voice.say(text, f"{tid}:{key}") is None:
                 code = 1
-                print(f"  {tutor.name} {key} : ERREUR")
+                print(f"  {name} {key} : ERREUR")
                 continue
             spent += voice.cost_usd - before
             said += 1
-        print(f"{tutor.name} ({spec.name}) : {len(tutor.keys())} phrases")
+        print(f"{name} ({spec.name}) : {len(keys)} phrases")
     print(f"Dites : {said}, déjà en cache : {kept}, dépensé : {spent:.4f} $ ; cache : {folder}")
     return code
 
@@ -168,7 +191,9 @@ def _echantillons(args: argparse.Namespace) -> int:
             phrases = samples.lesson_phrases(args.lecon)
             asyncio.run(sample_run.lesson(args.lecon, phrases))
         else:
-            asyncio.run(sample_run.phrases())
+            serie = getattr(args, "serie", samples.PHRASES_SERIES)
+            texts = samples.GRIBOU_PHRASES if serie == samples.GRIBOU_SERIES else None
+            asyncio.run(sample_run.phrases(texts, serie))
     except samples.BudgetReached as err:
         print(f"Arrêt : {err}")
         code = 3
