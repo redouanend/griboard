@@ -214,7 +214,7 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] **RGPD** : registre des traitements, sous-traitants listés (Anthropic, Google, Stripe, hébergeur, e-mails) et leurs contrats de traitement (DPA).
 - [ ] **Médiateur de la consommation** : celui de Carrieretudes étendu à ce site, ou un nouveau (obligatoire pour vendre à des particuliers en France).
 - [ ] Suivi des erreurs (ex. Sentry) et sauvegardes de la base.
-- [ ] **Speechify** : demander au support la limite de requêtes simultanées et par minute de notre formule (et celle des formules Pro / Scale) ; nécessaire pour le calcul de capacité de S15.
+- [x] ~~Speechify : demander les limites au support~~ : **publiées** dans leur doc (relevé du 03/12/2026, voir `docs/DECISIONS.md`, « Capacité de la voix ») ; rien à demander.
 - [ ] **Capacité** : monter le palier Anthropic (il dépend des achats de crédits cumulés) et demander à Google les hausses de quota Gemini (modèle et voix) au niveau visé par le test de charge ; vérifier les limites d'OpenRouter ; prévoir un VPS assez gros (et Redis).
 - [ ] Google Search Console pour le référencement.
 
