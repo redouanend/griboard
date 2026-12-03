@@ -129,7 +129,7 @@ question = ["Tu avais levé la main : tu as une question ?", "Je t'écoute, qu'e
 #   hint, solution); Gribou is back at rest once the question is asked.
 # Pre-generated with `cli voix relances` (cache); the question itself is said on the fly.
 [gribou]
-voix = "gribou-isabelle-25"
+voix = "gribou2-gemini-puck"
 entree = [
   "Oh là là, est-ce que t'as bien compris ?",
   "Je vais quand même vérifier que t'as bien compris…",
