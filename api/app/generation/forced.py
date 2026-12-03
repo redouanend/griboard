@@ -22,7 +22,7 @@ complexity limits):
 import copy
 import json
 from functools import lru_cache
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -54,6 +54,10 @@ class FilAnswer(BaseModel):
 
     step: Step
     plan: list[PlanItem] | None = Field(None, description="the whole plan, only when it changes")
+    # S13c: « Explique-moi autrement »: the approach taken (a second request avoids it)
+    approche: Literal["analogie", "schema", "exemple_chiffre", "petites_etapes"] | None = Field(
+        None, description="only for a mini-step « Autrement »: the approach taken"
+    )
 
 
 def _clean(node: Any) -> Any:

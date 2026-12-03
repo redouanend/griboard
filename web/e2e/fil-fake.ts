@@ -86,6 +86,10 @@ export async function fakeFil(page: Page, fake: Fake) {
         // S13b: « Explique-moi autrement » (the mini-step comes from …/intervention/etape)
         return json({ type: "intervention", forme: "autrement", dit: "", voice: null, suite: "garder", exchanges: 1, max: 30 });
       }
+      if (url.endsWith("/bloc")) {
+        // S13b: an action on a block: a mini-step on the board, linked to the block
+        return json({ type: "intervention", forme: "tableau", dit: "", near: body.block, voice: null, suite: "garder", exchanges: 1, max: 30 });
+      }
       if (url.endsWith("/main") || url.endsWith("/intervention")) {
         const dit = fake.hand ?? "Parce que le cône s'élargit vers le haut.";
         return json({ type: "intervention", forme: fake.forme ?? "orale", dit, voice: null, suite: "garder", exchanges: 1, max: 30 });
@@ -116,7 +120,7 @@ export async function fakeFil(page: Page, fake: Fake) {
         });
         return new Response(stream, { status: 200, headers: { "content-type": "text/event-stream" } });
       }
-      const intervened = [...log].reverse().find((c) => c.url.endsWith("/intervention") || c.url.endsWith("/autrement"));
+      const intervened = [...log].reverse().find((c) => c.url.endsWith("/intervention") || c.url.endsWith("/autrement") || c.url.endsWith("/bloc"));
       const after = String(url.endsWith("/intervention/etape") ? intervened?.body.after : body.after);
       if (url.endsWith("/question") || url.endsWith("/intervention/etape")) {
         const id = "q1";
@@ -125,16 +129,30 @@ export async function fakeFil(page: Page, fake: Fake) {
         plan = [...plan.slice(0, at), { id, title: "Ta question", kind: "explain", dur: 20 } as never, ...plan.slice(at)];
         const other = !!intervened?.url.endsWith("/autrement") && url.endsWith("/intervention/etape");
         if (other) plan = plan.map((p) => (p.id === id ? { ...p, title: "Autrement" } : p));
+        if (intervened?.url.endsWith("/bloc")) plan = plan.map((p) => (p.id === id ? { ...p, title: "Exemple" } : p));
         const step = { id, kind: "explain", beats: [{ say: "Bonne question : voici pourquoi.", do: [{ do: "draw", el: { type: "text", id: "q1_t", text: "Ta question : on regarde la pente." } }] }] };
         // S13b: « Autrement » cuts the step being played after its beat
         const cur = fake.raw.steps.find((st) => st.id === after) as { id: string; kind: string; beats: unknown[] } | undefined;
         const beat = intervened?.body.beat;
         if (other && cur && typeof beat === "number" && cur.kind === "explain" && beat < cur.beats.length - 1) {
-          const tail = { ...cur, id: "q1t", beats: cur.beats.slice(beat + 1) };
+          // S13c: as the API: an overlap goes with the part drawing its elements
+          const later = new Set<string>();
+          const walk = (n: unknown): void => {
+            if (Array.isArray(n)) n.forEach(walk);
+            else if (n && typeof n === "object") {
+              const o = n as Record<string, unknown>;
+              if (typeof o.id === "string" && "type" in o) later.add(o.id);
+              Object.values(o).forEach(walk);
+            }
+          };
+          (cur.beats.slice(beat + 1) as { do?: { do?: string; el?: unknown }[] }[]).forEach((b) => (b.do ?? []).forEach((a) => a.do === "draw" && walk(a.el)));
+          const ovs = ((cur as { overlaps?: { ids: string[] }[] }).overlaps ?? []);
+          const late = (o: { ids: string[] }) => o.ids.some((r) => later.has(r.split(".")[0]));
+          const tail = { ...cur, id: "q1t", beats: cur.beats.slice(beat + 1), overlaps: ovs.filter(late) };
           before.q1t = after;
           const at2 = plan.findIndex((p) => p.id === id) + 1;
           plan = [...plan.slice(0, at2), { id: "q1t", title: "Suite", kind: "explain", dur: 10 } as never, ...plan.slice(at2)];
-          return json({ type: "step", step, plan, split: { head: { ...cur, beats: cur.beats.slice(0, beat + 1) }, tail, beat } });
+          return json({ type: "step", step, plan, split: { head: { ...cur, beats: cur.beats.slice(0, beat + 1), overlaps: ovs.filter((o) => !late(o)) }, tail, beat } });
         }
         return json({ type: "step", step, plan });
       }

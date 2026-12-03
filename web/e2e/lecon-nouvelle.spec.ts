@@ -92,27 +92,98 @@ test("« J'ai une question »: a mini-step after the step being played, then the
   await page.screenshot({ path: "e2e/captures/fil-question.png" });
 });
 
-// S13b: fixme: the cut lesson (s1 head, q1, q1t) is not played: the player stays on the old s1
-// (preparation of the cut scenario to check, docs/ETAT.md « Reste de S13b »)
-test.fixme("« Explique-moi autrement »: the step is cut after the beat being played, the mini-step plays at once", async ({ page }) => {
+// S13c: the steps played, in turn (`id@time`): a mini-step at speed 10 lasts a fraction of a
+// second, too short for the polling of toHaveAttribute
+async function recordSteps(page: Page) {
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { __steps: string[] }).__steps = seen;
+    setInterval(() => {
+      const f = document.querySelector(".lesson-frame");
+      const id = f?.getAttribute("data-step");
+      if (id && (!seen.length || seen[seen.length - 1].split("@")[0] !== id)) seen.push(`${id}@${f?.getAttribute("data-time")}`);
+    }, 20);
+  });
+}
+const played = async (page: Page) => (await page.evaluate(() => (window as unknown as { __steps: string[] }).__steps)).map((s) => {
+  const [id, t] = s.split("@");
+  return { id, t: Number(t) };
+});
+
+test("« Explique-moi autrement »: the step is cut after the beat being played, the mini-step plays at once", async ({ page }) => {
   const raw = await reservoir(page);
-  await fakeFil(page, { raw, holdAfter: "q1t" });
+  await fakeFil(page, { raw, holdAfter: "q1t", voice: 1 });
+  await recordSteps(page);
   await page.goto("/lecon/nouvelle?enonce=x&vitesse=10");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   await begin(page);
   await expect(frame(page)).toHaveAttribute("data-step", "s1", { timeout: 30_000 });
   await expect(frame(page)).toHaveAttribute("data-status", "playing", { timeout: 30_000 });
   await page.locator('[data-action="other"]').click();
-  await expect.poll(async () => (await calls(page)).find((c) => c.kind === "autrement")).toMatchObject({ after: "s1" });
-  const asked = (await calls(page)).find((c) => c.kind === "autrement");
-  await expect(frame(page)).toHaveAttribute("data-step", "q1", { timeout: 60_000 });
-  await expect(page.getByTestId("step-label")).toContainText("Autrement");
-  if (typeof asked?.beat === "number") {
-    // cut between two beats: the rest of s1 comes after the mini-step
-    await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "suite").map((c) => c.after)).toContain("q1t");
-  }
+  await expect.poll(async () => (await calls(page)).find((c) => c.kind === "autrement")).toMatchObject({ after: "s1", beat: 0 });
+  // the head of s1 (its beat 0) ends, then q1 at once, then the rest q1t (s1 is not played again)
+  await expect.poll(async () => (await played(page)).map((p) => p.id), { timeout: 60_000 }).toEqual(["accueil", "programme", "s1", "q1", "q1t"]);
+  const steps = await played(page);
+  expect(steps.map((p) => p.t)).toEqual([...steps.map((p) => p.t)].sort((x, y) => x - y)); // nothing played again
+  await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "suite").map((c) => c.after)).toContain("q1t");
+  // the voice of s1 cut at the same beat: its rest is not asked again (q1, new, is)
+  const voiced = await page.evaluate(() => (window as unknown as { __voix?: string[] }).__voix ?? []);
+  expect(voiced).toContain("q1");
+  expect(voiced).not.toContain("q1t");
+  expect(voiced.filter((v) => v === "s1")).toHaveLength(1);
   await release(page);
   await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 60_000 });
+  // the plan shows the mini-step and the rest of the step
+  const prep = await page.evaluate(() => (window as unknown as { __prep: { header: { plan: { id: string; title: string }[] } }[] }).__prep);
+  const plan = prep[prep.length - 1].header.plan;
+  expect(plan.map((p) => p.id).slice(2, 6)).toEqual(["s1", "q1", "q1t", "s2"]);
+  expect(plan.find((p) => p.id === "q1")?.title).toBe("Autrement");
+});
+
+// S13b/S13c: the actions on a block of the notebook (hover → bar → « Exemple »)
+test("hover a block: its bar, « Exemple » gives a mini-step linked to the block", async ({ page }) => {
+  const raw = await reservoir(page);
+  await fakeFil(page, { raw, holdAfter: "q1" });
+  await page.goto("/lecon/nouvelle?enonce=x&vitesse=10");
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  await begin(page);
+  const text = page.locator(".lesson-frame [data-content='t_enonce']");
+  await expect(text).toBeVisible({ timeout: 30_000 });
+  await page.locator('[data-action="play"]').click(); // paused: the block stays under the mouse
+  await page.waitForTimeout(1600);
+  // back to the top of the notebook (the camera went down)
+  const f = (await frame(page).boundingBox())!;
+  await page.mouse.move(f.x + f.width / 2, f.y + f.height * 0.25);
+  await page.mouse.wheel(0, -3000);
+  await expect.poll(async () => (await text.boundingBox())!.y).toBeGreaterThan(f.y + 60);
+  const b = (await text.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 3, b.y + b.height / 2);
+  const bar = page.locator("[data-block-bar='t_enonce']");
+  await expect(bar.locator("[data-block-action]")).toHaveCount(3);
+  await page.screenshot({ path: "e2e/captures/fil-barre-bloc.png" });
+  await bar.locator("[data-block-action='exemple']").click();
+  await expect.poll(async () => (await calls(page)).find((c) => c.kind === "bloc")).toMatchObject({ block: "t_enonce", action: "exemple" });
+  const after = String((await calls(page)).find((c) => c.kind === "bloc")?.after);
+  await expect(frame(page)).toHaveAttribute("data-step", "q1", { timeout: 60_000 });
+  await expect(page.locator("[data-link='q1_t:t_enonce']")).toHaveCount(1);
+  await release(page);
+  const next = raw.steps[raw.steps.findIndex((st) => st.id === after) + 1].id;
+  await expect(frame(page)).toHaveAttribute("data-step", next, { timeout: 60_000 });
+});
+
+test("no action bar on a block during « À toi »", async ({ page }) => {
+  const raw = await reservoir(page);
+  await fakeFil(page, { raw });
+  await page.goto("/lecon/nouvelle?enonce=x&vitesse=10");
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  await begin(page);
+  await expect(page.getByTestId("answer-bar")).toBeVisible({ timeout: 90_000 });
+  // a figure of the notebook (the cone), well visible above the « À toi » box
+  const fig = page.locator(".lesson-frame [data-el='rim']");
+  const b = (await fig.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + 40);
+  await expect(page.locator("[data-block-frame='scene']")).toHaveCount(1);
+  await expect(page.locator("[data-block-action]")).toHaveCount(0);
 });
 
 test("« Visualisation… » while the next step is written, then the lesson goes on", async ({ page }) => {

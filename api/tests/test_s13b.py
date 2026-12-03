@@ -150,3 +150,60 @@ def test_route_actions_count_in_the_cap(client) -> None:  # noqa: F811
     assert capped["type"] == "plafond"
     cost = client.get(f"/generation/fil/{sid}/cout").json()
     assert [i["forme"] for i in cost["interventions"]] == ["autrement"] * 3
+
+
+def test_a_cut_step_keeps_each_overlap_with_the_part_drawing_its_elements(client) -> None:  # noqa: F811
+    """S13c: the head of a cut step does not declare overlaps with elements of the rest (the
+    reservoir s1: `radius` is drawn after the cut, `in` the figure drawn before it)."""
+    from pathlib import Path
+
+    from app.generation.fil import _split
+
+    raw = json.loads(
+        (Path(__file__).parents[1] / "app/scenario/exemples/reservoir.json").read_text("utf-8")
+    )
+    s1 = Step.model_validate(raw["steps"][0])
+    head, tail = _split(s1, "q1", 0)
+    radius = {"radius"}
+    assert all(not radius & set(ov.ids) for ov in head.overlaps)
+    assert [ov.ids for ov in tail.overlaps] == [("radius", "rim"), ("radius", "cone_r")]
+    assert len(head.overlaps) + len(tail.overlaps) == len(s1.overlaps)
+    mini = {
+        "id": "q1",
+        "kind": "explain",
+        "beats": [
+            {
+                "say": "Autrement dit.",
+                "do": [{"do": "draw", "el": {"type": "text", "id": "q1_t", "text": "2 + 3 = 5"}}],
+            }
+        ],
+    }
+    plan = raw["header"]["plan"]
+    item = {"title": "Autrement", "kind": "explain", "dur": 10}
+    raw["header"]["plan"] = [plan[0], {"id": "q1", **item}, {"id": "q1t", **item}, *plan[1:]]
+    cut = [
+        head.model_dump(mode="json", exclude_unset=True, by_alias=True),
+        mini,
+        tail.model_dump(mode="json", exclude_unset=True, by_alias=True),
+    ]
+    scenario = {"header": raw["header"], "steps": cut}
+    out = client.post("/scenario/preparer?partiel=1", json=scenario).json()
+    assert out["errors"] == [] and out["layout"] is not None
+    # the cut after the last beat but one: everything stays with the head
+    head2, tail2 = _split(s1, "q1", 1)
+    assert len(head2.overlaps) == len(s1.overlaps) and tail2.overlaps == []
+
+
+def test_the_forced_format_carries_the_approach() -> None:
+    """S13c: with a forced model, the answer of « Autrement » says its approach too."""
+    from app.generation.fil import APPROACHES
+    from app.generation.forced import answer_schema, decode, schema_cost
+
+    schema = answer_schema()
+    prop = schema["properties"]["approche"]
+    alts = prop.get("anyOf", [prop])
+    assert set(next(a["enum"] for a in alts if "enum" in a)) == set(APPROACHES)
+    assert "approche" not in schema.get("required", [])
+    assert schema_cost(schema)[0] <= 24  # optional parameters allowed by the API
+    answer = json.dumps(decode({"approche": "analogie", "step": {"id": "q1"}}))
+    assert approach_of(answer) == "analogie"

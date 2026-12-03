@@ -385,3 +385,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Lecteur : bouton « Autrement » (fin de phrase puis attente de la mini-étape), « J'ai une question » par l'intervention, barre d'actions au survol / appui long cachée pendant « À toi », trait vers le bloc, réducteur et voix coupés.
 - Tests : 1002 pytest, 388 Vitest, Playwright `lecon-nouvelle` 14/14 + 1 `fixme`.
 - Écarts : l'étape coupée ne se joue pas encore dans le lecteur (e2e en `fixme`) ; placement à côté du bloc non fait (trait seulement) ; table `comparer --fil` non faite ; pas d'e2e de la barre. Suite en S13c.
+
+## S13c — L'étape coupée jouée dans le lecteur (03/12/2026, en partie)
+- Cause du refus lue dans la réponse de `/scenario/preparer?partiel=1` : la tête de l'étape coupée gardait des chevauchements déclarés (`overlaps`) avec des éléments dessinés après la coupe (`radius`). `_split` répartit maintenant les chevauchements entre tête et reste ; le faux serveur des e2e aussi.
+- Lecteur : la coupe se joue (tête gardée, `q1` dès la fin du temps en cours, puis `q1t`) ; la voix de l'étape coupée n'est plus redemandée (`cutVoice`).
+- Format forcé : champ `approche`.
+- Tests : 1004 pytest (+2), 388 Vitest, Playwright `lecon-nouvelle` 17/17 : « Autrement » sorti du `fixme`, 2 tests de la barre d'actions.
+- Écarts : placement à côté du bloc et table `comparer --fil` non faits (budget de la session) : S13d.

@@ -117,6 +117,9 @@ export function LiveLoader() {
   const [voiceOn, setVoiceOn] = useState(true);
   const voiceRef = useRef(true);
   const askedVoice = useRef(new Map<string, string>());
+  // S13c: step -> the text of its part after a cut, whose voice is the old voice split (the
+  // board may still show the whole step for a render: it is not asked again meanwhile)
+  const cutVoice = useRef(new Map<string, string>());
   const voicesNow = useRef(voices);
   useEffect(() => {
     voicesNow.current = voices;
@@ -280,6 +283,12 @@ export function LiveLoader() {
     if (!voiceOn || !fil.id) return;
     for (const [stepId, sig] of sigs) {
       if (askedVoice.current.get(stepId) === sig) continue;
+      if (cutVoice.current.get(stepId) === sig) {
+        // S13c: the voice of a cut step, already split (the board caught up with the cut)
+        cutVoice.current.delete(stepId);
+        askedVoice.current.set(stepId, sig);
+        continue;
+      }
       askedVoice.current.set(stepId, sig);
       (async () => {
         let got: StepVoice | "none" = "none"; // a failure: the step plays without sound
@@ -437,13 +446,10 @@ export function LiveLoader() {
     if (body.type === "step" && split?.head && split.tail) {
       const sigs = { head: stepSig(split.head), tail: stepSig(split.tail) };
       const parts = splitVoice(voicesNow.current.get(at), split, sigs);
-      askedVoice.current.set(at, sigs.head);
-      askedVoice.current.set(split.tail.id, sigs.tail);
-      if (parts) setVoices((m) => new Map(m).set(at, parts.head).set(split.tail.id, parts.tail));
-      else {
-        askedVoice.current.delete(at); // asked again (said without sound if it does not match)
-        askedVoice.current.delete(split.tail.id);
-      }
+      if (parts) {
+        cutVoice.current.set(at, sigs.head).set(split.tail.id, sigs.tail);
+        setVoices((m) => new Map(m).set(at, parts.head).set(split.tail.id, parts.tail));
+      } // else: no voice yet: both parts are asked with their own text
     }
     const first = body.type === "step" && near ? firstDrawn(body.step as Scenario["steps"][number]) : null;
     if (first && near) setLinks((l) => ({ ...l, [first]: near }));
