@@ -38,6 +38,7 @@ serves every model with that provider (development without keys).
 """
 
 import asyncio
+import json
 import logging
 import time
 from dataclasses import replace
@@ -64,7 +65,7 @@ from app.generation.fil import _dump as dump_model
 from app.generation.journal import CallRecord, Journal, MemoryJournal
 from app.generation.judge import Decision, Judgement, decide, judge
 from app.generation.progressive import ProgressiveGenerator, ResumeInvalid, check_resume, sse
-from app.generation.prompts import LessonRequest
+from app.generation.prompts import LessonRequest, is_mini
 from app.generation.queue import StudentBusy, StudentSlots
 from app.providers.limits import Priority
 from app.providers.llm import get_llm
@@ -300,6 +301,23 @@ class HandBody(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
     sentence: str = Field(default="", max_length=400)
     events: list[FilEvent] = Field(default_factory=list, max_length=200)
+    beat: int | None = Field(default=None, ge=0, le=40)  # S13b: the beat being played (a cut)
+
+
+class OtherBody(BaseModel):
+    """S13b: « Explique-moi autrement » (button) during `after`, at its beat `beat`."""
+
+    after: str = Field(max_length=40)
+    beat: int | None = Field(default=None, ge=0, le=40)
+    sentence: str = Field(default="", max_length=400)
+    events: list[FilEvent] = Field(default_factory=list, max_length=200)
+
+
+class BlockBody(OtherBody):
+    """S13b: an action on the block `block` of the notebook (an element id)."""
+
+    action: Literal["expliquer", "simple", "exemple"]
+    block: str = Field(min_length=1, max_length=40)
 
 
 _FIL: dict[str, tuple[FilSession, FilGenerator]] = {}
@@ -407,7 +425,7 @@ def _announce(session_id: str, step: dict) -> str:
 
 
 def _mini_id(step_id: str) -> bool:
-    return step_id[:1] == "q" and step_id[1:].isdigit()
+    return is_mini(step_id)
 
 
 def _fil(session_id: str) -> tuple[FilSession, FilGenerator]:
@@ -829,14 +847,27 @@ async def fil_intervene(session_id: str, body: HandBody) -> dict:
     )
     events = [event_of(e.model_dump()) for e in body.events]
     playing = bool(session.steps) and session.steps[-1].id == body.after
-    if found.forme == "tableau" and playing:
-        old = _MINIS.pop(session_id, None)
-        if old is not None:
-            old.cancel()
-        _MINIS[session_id] = asyncio.create_task(
+    if found.forme == "autrement" and playing:  # S13b: the step explained another way, at once
+        _mini_task(
+            session_id,
+            generator,
+            session,
+            body.after,
+            body.text,
+            events,
+            "autrement",
+            beat=body.beat,
+        )
+        voice = None
+    elif found.forme == "autrement":
+        found.forme = "orale"
+        voice = await _spoken(session_id, f"int{session.exchanges}", said)
+    elif found.forme == "tableau" and playing:
+        _MINIS[session_id] = _replace_task(
+            session_id,
             generator.ask(
                 session, body.after, body.text, events, keep=found.suite == "garder", hint=said
-            )
+            ),
         )
         voice = None
     else:
@@ -852,6 +883,177 @@ async def fil_intervene(session_id: str, body: HandBody) -> dict:
         "exchanges": session.exchanges,
         "max": settings.echanges_max,
         "latency_s": round(found.latency_s, 3),
+    }
+
+
+def _replace_task(session_id: str, coro) -> asyncio.Task:
+    old = _MINIS.pop(session_id, None)
+    if old is not None:
+        old.cancel()
+    return asyncio.create_task(coro)
+
+
+def _mini_task(
+    session_id: str,
+    generator: FilGenerator,
+    session: FilSession,
+    after: str,
+    text: str,
+    events: list,
+    purpose: str,
+    *,
+    block: str = "",
+    beat: int | None = None,
+    hint: str = "",
+) -> None:
+    """S13b: a mini-step asked by the student (« Autrement », an action on a block): written in
+    background, the prepared step kept (the lesson goes on where it was), the step cut at the
+    beat being played when it can be (GET …/intervention/etape)."""
+    _MINIS[session_id] = _replace_task(
+        session_id,
+        generator.ask(
+            session,
+            after,
+            text,
+            events,
+            keep=True,
+            hint=hint,
+            purpose=purpose,
+            block=block,
+            cut=beat,
+        ),
+    )
+
+
+def block_content(session: FilSession, block_id: str) -> str | None:
+    """S13b: what a block of the notebook holds (the element drawn with this id and, for a
+    figure, the elements drawn in it), compact JSON: sent to the model as data."""
+    found: list[dict] = []
+    for step in session.steps:
+        for beat in step.beats:
+            for act in beat.do:
+                el = getattr(act, "el", None)
+                if el is None:
+                    continue
+                if (
+                    el.id == block_id
+                    or getattr(el, "in_", None) == block_id
+                    or (el.model_dump(by_alias=True).get("in") == block_id)
+                ):
+                    found.append(el.model_dump(by_alias=True, exclude_none=True))
+    if not found:
+        return None
+    return json.dumps(found, ensure_ascii=False)[:1500]
+
+
+def _beat_of(session: FilSession, after: str, beat: int | None) -> int | None:
+    return beat if session.steps and session.steps[-1].id == after else None
+
+
+@router.post("/fil/{session_id}/autrement")
+async def fil_other(session_id: str, body: OtherBody) -> dict:
+    """S13b: « Explique-moi autrement » (button): no decision call, a mini-step « Autrement »
+    (another approach than those taken for this step) written in background, played at once
+    (the step cut at the beat `beat`); counts in ECHANGES_MAX."""
+    session, generator = _fil(session_id)
+    over = _over(session)
+    if over is not None:
+        return over
+    if not session.steps or session.steps[-1].id != body.after:
+        raise HTTPException(422, f"{body.after!r} n'est pas l'étape en cours.")
+    events = [event_of(e.model_dump()) for e in body.events]
+    text = "Explique-moi autrement."
+    _mini_task(
+        session_id, generator, session, body.after, text, events, "autrement", beat=body.beat
+    )
+    session.interventions.append(
+        {"forme": "autrement", "suite": "garder", "ok": True, "latency_s": 0.0, "cost_usd": 0.0}
+    )
+    settings = get_settings()
+    return {
+        "type": "intervention",
+        "forme": "autrement",
+        "dit": "",
+        "voice": None,
+        "suite": "garder",
+        "exchanges": session.exchanges,
+        "max": settings.echanges_max,
+        "latency_s": 0.0,
+    }
+
+
+@router.post("/fil/{session_id}/bloc")
+async def fil_block(session_id: str, body: BlockBody) -> dict:
+    """S13b: an action on a block of the notebook. `expliquer`: the exchange model chooses an
+    oral answer or a mini-step; `simple` / `exemple`: a mini-step. The block's content goes as
+    data. The mini-step is played at once (the step cut at `beat`), near the block (`near`)."""
+    session, generator = _fil(session_id)
+    content = block_content(session, body.block)
+    if content is None:
+        raise HTTPException(422, f"Bloc inconnu : {body.block!r}.")
+    if not session.steps or session.steps[-1].id != body.after:
+        raise HTTPException(422, f"{body.after!r} n'est pas l'étape en cours.")
+    over = _over(session)
+    if over is not None:
+        return over
+    settings = get_settings()
+    events = [event_of(e.model_dump()) for e in body.events]
+    label = {"expliquer": "Explique-moi ça.", "simple": "Plus simple.", "exemple": "Un exemple."}
+    text = label[body.action]
+    forme, said, voice, latency, paid = "tableau", "", None, 0.0, 0.0
+    if body.action == "expliquer":
+        spec, llm = _exchange_model(settings)
+        plan = [p.title for p in session.header.plan] if session.header else []
+        title = next((p.title for p in session.header.plan if p.id == body.after), "")
+        found = await decide(
+            text,
+            statement=session.request.statement,
+            plan=plan,
+            step_title=title,
+            sentence=body.sentence,
+            spec=spec,
+            llm=llm,
+            tone=generator.tone,
+            block=content,
+        )
+        await _log_exchange(session, generator, spec, body.after, "bloc", found)
+        forme = "tableau" if found.forme in ("tableau", "autrement") else "orale"
+        said = found.dit or HAND_FAILED
+        latency, paid = found.latency_s, found.cost_usd
+        if forme == "orale":
+            voice = await _spoken(session_id, f"int{session.exchanges}", said)
+    if forme == "tableau":
+        _mini_task(
+            session_id,
+            generator,
+            session,
+            body.after,
+            text,
+            events,
+            body.action,
+            block=content,
+            beat=body.beat,
+            hint=said,
+        )
+    session.interventions.append(
+        {
+            "forme": body.action,
+            "suite": "garder",
+            "ok": True,
+            "latency_s": round(latency, 3),
+            "cost_usd": paid,
+        }
+    )
+    return {
+        "type": "intervention",
+        "forme": forme,
+        "dit": said,
+        "voice": voice,
+        "suite": "garder",
+        "near": body.block,
+        "exchanges": session.exchanges,
+        "max": settings.echanges_max,
+        "latency_s": round(latency, 3),
     }
 
 

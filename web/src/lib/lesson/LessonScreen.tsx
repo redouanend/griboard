@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 
-import { Board, type Theme } from "@/lib/board/Board";
+import { Board, type BlockActionName, type Theme } from "@/lib/board/Board";
 import {
   cameraAt, cameraShots, figureGlides, figureMoves, placeOf, screenEdges, screenView, useCamera, VIEW_H, VIEW_W, type Insets,
 } from "@/lib/board/camera";
@@ -34,6 +34,7 @@ import { gribouAsks, moodOf, withGribou, type GribouLine, type Mood } from "./gr
 import { GribouFigure } from "./GribouFigure";
 import { GribouSubtitle } from "./GribouSubtitle";
 import { listen, micKind, type Listening } from "./speech";
+import { blockBarOn } from "./blocks";
 import { FADE_MS, FALSE_ALARM_MS, HALF_VOLUME, isEcho, LISTEN_SENTENCE, startVoiceWatch, stopPoint, type StopPlan, type VoiceWatch } from "./interrupt";
 import { wordTimingsOf } from "./words";
 import { useVoiceClock } from "./useVoiceAudio";
@@ -92,7 +93,13 @@ export interface LiveHooks {
   /** S12: a raised hand: a short spoken answer (its text and sound), then the lesson goes on.
    * S13: any intervention (`sentence`: the one being said): oral, board (a mini-step after the
    * step) or refocus. */
-  onHand?: (text: string, sentence: string) => Promise<HandReply>;
+  onHand?: (text: string, sentence: string, beat?: number | null) => Promise<HandReply>;
+  /** S13b: « Explique-moi autrement » at the beat `beat` of the step being played: resolves
+   * once the mini-step « Autrement » is there (played at once). */
+  onOther?: (beat: number | null) => Promise<HandReply>;
+  /** S13b: an action on a block of the notebook (its element id). */
+  onBlock?: (block: string, action: BlockAction, beat: number | null) => Promise<HandReply>;
+  links?: Readonly<Record<string, string>>; // S13b: first element of a mini-step → its block
   onTranscribe?: (audio: Blob) => Promise<string>; // S12: the microphone fallback
   onSayUrl?: (url: string) => Promise<void> | void; // S12: a sentence of the model, said
   /** S12b: Gribou says an opening phrase then the question of `stepId` (its own voice);
@@ -105,8 +112,10 @@ export interface LiveHooks {
 export interface HandReply {
   text: string;
   voiceUrl: string | null;
-  forme?: "orale" | "tableau" | "recentrer"; // S13
+  forme?: "orale" | "tableau" | "recentrer" | "autrement"; // S13, S13b
 }
+
+export type BlockAction = BlockActionName; // S13b
 
 /** S13: what made the student interrupt. */
 export type Trigger = "hand" | "mic" | "typed" | "voice";
@@ -704,11 +713,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     handNow.current = "answering";
     setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
     const failed: HandReply = { text: "Je n'ai pas bien saisi, on continue.", voiceUrl: null };
-    void Promise.resolve(hooks.current?.onHand?.(text, said) ?? failed)
+    void Promise.resolve(hooks.current?.onHand?.(text, said, beatAt(h?.seg ?? pos.seg)) ?? failed)
       .catch(() => failed)
       .then(async (r) => {
         setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: r.text }]);
-        setHandReply(r.forme === "tableau" ? `${r.text} (au tableau à la fin de cette étape)` : r.text);
+        setHandReply(r.forme === "tableau" ? `${r.text} (au tableau à la fin de cette étape)` : r.forme === "autrement" ? "Je te le montre autrement." : r.text);
         if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl)).catch(() => undefined);
         else await new Promise((res) => window.setTimeout(res, 2500)); // time to read it
         setHandReply("");
@@ -716,6 +725,78 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         closeHand();
       });
   };
+
+  // S13b: « Explique-moi autrement » and the actions on a block: the tutor ends its sentence
+  // (as for an intervention: ≤ 2 s, else a pause, else a fade), the mini-step is asked at once
+  // and the lesson waits for it; the step being played is cut after its beat, the mini-step
+  // plays then the lesson goes on where it was.
+  const beatAt = (at: number): number | null => {
+    const sg = control.current?.segments()[at];
+    return sg && sg.kind === "beat" ? sg.index : null;
+  };
+  const [cutNote, setCutNote] = useState("");
+  const cutting = useRef<{ seg: number; plan: StopPlan | null; done: () => void } | null>(null);
+  const cutIn = (run: (beat: number | null) => Promise<HandReply>) => {
+    if (cutting.current || handNow.current || p.waiting || !started) return;
+    unlockSound();
+    setBarOpen(false);
+    setAsking(false);
+    const plan = status === "playing" ? stopPoint(wordTimingsOf(seg), pos.t) : null;
+    const from = pos.seg;
+    const stopped = new Promise<void>((resolve) => {
+      const done = () => {
+        if (cutting.current?.done !== done) return;
+        cutting.current = { seg: from, plan, done: () => undefined };
+        p.setPlaying(false);
+        voiceClock?.setVolume(1);
+        resolve();
+      };
+      cutting.current = { seg: from, plan, done };
+      if (!plan || plan.kind === "silence") return done();
+      if (plan.kind === "fondu") {
+        voiceClock?.fadeOut(FADE_MS);
+        window.setTimeout(done, FADE_MS);
+        return;
+      }
+      window.setTimeout(() => {
+        if (cutting.current?.done !== done) return; // the sentence ended
+        voiceClock?.fadeOut(FADE_MS);
+        window.setTimeout(done, FADE_MS);
+      }, HAND_FINISH_MS);
+    });
+    setCutNote("Je finis ma phrase…");
+    const failed: HandReply = { text: "Je n'ai pas pu préparer ça, on continue.", voiceUrl: null };
+    const asked = stopped.then(() => {
+      setCutNote("Je prépare…");
+      return Promise.resolve(run(beatAt(from))).catch(() => failed);
+    });
+    void asked.then(async (r) => {
+      if (r.text) {
+        setCutNote(r.text);
+        setLog((l) => [...l, { seg: from, who: "tuteur", text: r.text }]);
+        if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl)).catch(() => undefined);
+        else await new Promise((res) => window.setTimeout(res, 2500));
+      }
+      setCutNote("");
+      cutting.current = null;
+      voiceClock?.setVolume(1);
+      const start = plan && !plan.resumeNext ? control.current?.segments()[from]?.start : undefined;
+      if (plan && start !== undefined) {
+        control.current?.seekTime(start + plan.resumeAt); // the start of the sentence cut
+        window.setTimeout(() => p.setPlaying(true), 0);
+      } else p.setPlaying(true);
+    });
+  };
+  useEffect(() => {
+    const c = cutting.current;
+    if (c?.plan && (c.plan.kind === "fin" || c.plan.kind === "pause") && (pos.seg !== c.seg || pos.t >= c.plan.at)) c.done();
+  }, [pos.seg, pos.t]);
+  const canOther = !!live?.onOther;
+  const explainOther = () => cutIn((beat) => hooks.current?.onOther?.(beat) ?? Promise.reject(new Error("off")));
+  const blockAction = (block: string, action: BlockAction) =>
+    cutIn((beat) => hooks.current?.onBlock?.(block, action, beat) ?? Promise.reject(new Error("off")));
+  // S13b: no help on an answer awaited (« À toi » open), nor during an intervention
+  const blockActions = blockBarOn({ live: !!live?.onBlock, started, waiting: p.waiting, hand, cutting: !!cutNote }) ? blockAction : undefined;
 
   // S13, continuous listening (on by default, 🎙️ cuts it): a voice detected locally interrupts
   const [listenOff, setListenOff] = useState(false); // refused or unavailable: the rest works
@@ -760,6 +841,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setDraft("");
     stopMic();
     if ((hand === "open" || hand === "waiting") && live?.onHand) return sendHand(text);
+    if (asking && live?.onHand && started) {
+      // S13b: « J'ai une question » goes the way of any intervention (oral, board, refocus)
+      setAsking(false);
+      handPlan.current = { seg: pos.seg, plan: null, trigger: "hand" };
+      setHand("open");
+      handNow.current = "open";
+      return sendHand(text);
+    }
     if (asking && live?.onAsk) {
       setAsking(false);
       setBarOpen(false);
@@ -1077,7 +1166,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           <Board prepared={prepared} state={shownState} theme={boardTheme} font={font} rough={settings.rough}
             openNotes={p.openNotes} onToggleNote={p.toggleNote} onChoice={p.onChoice} choices={p.choices}
             shifts={p.shifts} onShift={p.onShift} probe={p.probe} camera={cahier ? camera : undefined}
-            pendingFigures={pendingFigures} figureMoves={cahier ? moves : undefined} reduced={reduced} />
+            pendingFigures={pendingFigures} figureMoves={cahier ? moves : undefined} reduced={reduced}
+            onBlockAction={blockActions} links={live?.links} />
 
           {cahier && !camera.follow && (
             <button className="follow-btn" data-action="follow" onClick={camera.backToLive} aria-label="Revenir au direct">
@@ -1296,9 +1386,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         </div>
         {!cahier && <>{speedSelect}{subtitlesButton}</>}
         <div className="chrome-pill bottom-center" hidden={!!cahier && (barShown || (compact && !canAsk))}>
-        <span className="soon" title="Bientôt">
-          <button className="text-btn" disabled aria-label="Explique-moi autrement (bientôt)">↺<span className="label"> Explique-moi autrement</span></button>
-        </span>
+        {canOther ? (
+          <button className="text-btn" data-action="other" onClick={explainOther} disabled={p.waiting || !started || !!cutNote || !!hand}
+            aria-label="Explique-moi autrement" title="Explique-moi autrement">↺<span className="label"> {cutNote ? cutNote : "Explique-moi autrement"}</span></button>
+        ) : (
+          <span className="soon" title="Bientôt">
+            <button className="text-btn" disabled aria-label="Explique-moi autrement (bientôt)">↺<span className="label"> Explique-moi autrement</span></button>
+          </span>
+        )}
+        {cutNote && <span className="note" role="status" data-testid="cut-note">{cutNote}</span>}
         {canHand && micOk && (
           <button className="icon-btn" data-action="listen" data-off={settings.listen && !listenOff ? "0" : "1"}
             onClick={() => { setListenOff(false); set("listen", !settings.listen); }} aria-pressed={settings.listen && !listenOff}

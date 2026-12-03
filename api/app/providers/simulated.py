@@ -202,6 +202,38 @@ def mini_step(sid: str) -> dict:
     }
 
 
+def other_step(sid: str, tried: str) -> dict:
+    """S13b, the simulated « Autrement »: two beats and a worked example with numbers; the
+    approach is the first one not taken yet."""
+    left = [
+        a for a in ("exemple_chiffre", "schema", "analogie", "petites_etapes") if a not in tried
+    ]
+    approach = left[0] if left else "petites_etapes"
+    return {
+        "approche": approach,
+        "step": {
+            "id": sid,
+            "kind": "explain",
+            "beats": [
+                {
+                    "say": "Reprenons cette idée autrement, avec un exemple tout simple.",
+                    "do": [
+                        {
+                            "do": "draw",
+                            "el": {
+                                "type": "text",
+                                "id": f"{sid}_a",
+                                "text": "Par exemple : 2 + 3 = 5.",
+                            },
+                        }
+                    ],
+                },
+                {"say": "Tu vois, c'est la même idée avec de petits nombres.", "do": []},
+            ],
+        },
+    }
+
+
 PAD_SAY = "Prenons un instant pour relire ce qui est au tableau et voir d'où vient chaque ligne."
 
 
@@ -299,7 +331,13 @@ class SimulatedLLM(_Paced):
             return json.dumps(
                 {"header": raw["header"], "steps": raw["steps"][:1]}, ensure_ascii=False
             )
-        m = re.search(r"mini-étape `(q\d+)`", last)
+        m = re.search(r"mini-étape\*\* `(q\d+)`", last)
+        if m and "**autrement**" in last:  # S13b
+            tried = re.search(r"Approches déjà prises[^:]*: ([^.]*)\.", last)
+            return json.dumps(
+                other_step(m.group(1), tried.group(1) if tried else ""), ensure_ascii=False
+            )
+        m = m or re.search(r"mini-étape `(q\d+)`", last)
         if m:
             return json.dumps({"step": mini_step(m.group(1))}, ensure_ascii=False)
         m = re.search(r"écris l'étape `([^`]+)`", last) or re.search(

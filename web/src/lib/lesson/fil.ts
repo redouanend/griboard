@@ -46,6 +46,8 @@ export const FIL_START: FilState = {
 };
 
 type Answer = { hold?: boolean };
+/** S13b: a step cut by a mini-step asked at once (« Autrement », an action on a block). */
+export interface Split { head: Step; tail: Step; beat: number }
 export type FilAction =
   | { type: "session"; id: string; mode?: FilMode }
   | { type: "wait"; position: number }
@@ -54,7 +56,9 @@ export type FilAction =
   | { type: "end"; status: "valide" | "echec" | "partiel"; reason?: string }
   | { type: "ask"; at: string; hold: boolean } // a call starts (`hold`: the lesson waits at `at`)
   | ({ type: "next"; after: string; step: Step; plan?: PlanItem[] } & Answer) // the step after `after`
-  | ({ type: "mini"; after: string; step: Step; plan?: PlanItem[] } & Answer) // a mini-step after `after`
+  // a mini-step after `after`; S13b: `split`: the step `after` cut after a beat (head, the
+  // mini-step, then the rest of the step `tail`)
+  | ({ type: "mini"; after: string; step: Step; plan?: PlanItem[]; split?: Split } & Answer)
   | ({ type: "last"; after: string } & Answer) // nothing after `after`
   | ({ type: "failed"; reason: string } & Answer)
   | ({ type: "dropped" } & Answer) // out of date: a later call gives the step
@@ -101,8 +105,14 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
       const i = state.steps.findIndex((s) => s.id === ev.at);
       return { ...out, holding: state.holding + 1, hold: i >= 0 ? i : state.hold };
     }
-    case "next":
     case "mini": {
+      if (!ev.split) return filReducer(state, { ...ev, type: "next" });
+      const next = answered(state, ev, state.rev + 1);
+      const i = state.steps.findIndex((s) => s.id === ev.after);
+      const steps = i < 0 ? state.steps : [...state.steps.slice(0, i), ev.split.head, ev.step, ev.split.tail];
+      return { ...next, steps, header: withPlan(state.header, ev.plan), last: false };
+    }
+    case "next": {
       const next = answered(state, ev, state.rev + 1);
       return { ...next, steps: after(state.steps, ev.after, ev.step), header: withPlan(state.header, ev.plan), last: false };
     }
@@ -160,7 +170,32 @@ export function filAnswer(kind: "suite" | "question", at: string, body: Record<s
   if (body.type === "step" && body.step) {
     const step = body.step as Step;
     const plan = body.plan as PlanItem[] | undefined;
-    return kind === "question" ? { type: "mini", after: at, step, plan, hold } : { type: "next", after: at, step, plan, hold };
+    const split = body.split as Split | undefined;
+    if (kind === "question") return { type: "mini", after: at, step, plan, hold, ...(split?.head && split.tail ? { split } : {}) };
+    return { type: "next", after: at, step, plan, hold };
   }
   return { type: "failed", reason: String(body.reason ?? body.detail ?? "erreur"), hold };
+}
+
+/** S13b: the voice of a step cut by a mini-step: its beats up to the cut stay with the head,
+ * the others (and the solution) go to the rest of the step; null when there is no voice yet. */
+export function splitVoice<V extends { sig: string; beats: unknown[]; solution: unknown[] }>(
+  old: V | "none" | undefined, split: Split, sigs: { head: string; tail: string },
+): { head: V; tail: V } | null {
+  if (!old || old === "none") return null;
+  return {
+    head: { ...old, sig: sigs.head, beats: old.beats.slice(0, split.beat + 1), solution: [] },
+    tail: { ...old, sig: sigs.tail, beats: old.beats.slice(split.beat + 1), announce: null },
+  };
+}
+
+/** S13b: the first element a mini-step draws (the line to the block it is about starts there). */
+export function firstDrawn(step: Step): string | null {
+  for (const beat of step.beats) {
+    for (const act of beat.do ?? []) {
+      const el = (act as { do?: string; el?: { id?: string; in?: string | null } }).el;
+      if ((act as { do?: string }).do === "draw" && el?.id && !el.in) return el.id;
+    }
+  }
+  return null;
 }

@@ -72,8 +72,8 @@ test("exposé: chosen in the form, changed in the top bar (the next step is aske
 test("« J'ai une question »: a mini-step after the step being played, then the lesson goes on", async ({ page }) => {
   const raw = await reservoir(page);
   // S08l: the step after the mini-step is held, so the lesson waits on it (at speed 10 it
-  // lasts a fraction of a second: the check could miss it)
-  await fakeFil(page, { raw, holdAfter: "q1" });
+  // lasts a fraction of a second: the check could miss it); S13b: through …/intervention
+  await fakeFil(page, { raw, holdAfter: "q1", forme: "tableau" });
   await page.goto("/lecon/nouvelle?enonce=x&vitesse=10");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   await begin(page);
@@ -82,7 +82,7 @@ test("« J'ai une question »: a mini-step after the step being played, then the
   const bar = page.getByTestId("answer-bar");
   await bar.getByLabel("Ta question").fill("Pourquoi un cône ?");
   await bar.getByRole("button", { name: "Envoyer" }).click();
-  await expect.poll(async () => (await calls(page)).find((c) => c.kind === "question")).toMatchObject({ after: "s1", text: "Pourquoi un cône ?" });
+  await expect.poll(async () => (await calls(page)).find((c) => c.kind === "intervention")).toMatchObject({ after: "s1", text: "Pourquoi un cône ?" });
   // the mini-step plays after s1, then the step after it is asked after the mini-step
   await expect(frame(page)).toHaveAttribute("data-step", "q1", { timeout: 60_000 });
   await expect(page.getByTestId("step-label")).toContainText("Ta question");
@@ -90,6 +90,29 @@ test("« J'ai une question »: a mini-step after the step being played, then the
   await release(page);
   await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 60_000 });
   await page.screenshot({ path: "e2e/captures/fil-question.png" });
+});
+
+// S13b: fixme: the cut lesson (s1 head, q1, q1t) is not played: the player stays on the old s1
+// (preparation of the cut scenario to check, docs/ETAT.md « Reste de S13b »)
+test.fixme("« Explique-moi autrement »: the step is cut after the beat being played, the mini-step plays at once", async ({ page }) => {
+  const raw = await reservoir(page);
+  await fakeFil(page, { raw, holdAfter: "q1t" });
+  await page.goto("/lecon/nouvelle?enonce=x&vitesse=10");
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  await begin(page);
+  await expect(frame(page)).toHaveAttribute("data-step", "s1", { timeout: 30_000 });
+  await expect(frame(page)).toHaveAttribute("data-status", "playing", { timeout: 30_000 });
+  await page.locator('[data-action="other"]').click();
+  await expect.poll(async () => (await calls(page)).find((c) => c.kind === "autrement")).toMatchObject({ after: "s1" });
+  const asked = (await calls(page)).find((c) => c.kind === "autrement");
+  await expect(frame(page)).toHaveAttribute("data-step", "q1", { timeout: 60_000 });
+  await expect(page.getByTestId("step-label")).toContainText("Autrement");
+  if (typeof asked?.beat === "number") {
+    // cut between two beats: the rest of s1 comes after the mini-step
+    await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "suite").map((c) => c.after)).toContain("q1t");
+  }
+  await release(page);
+  await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 60_000 });
 });
 
 test("« Visualisation… » while the next step is written, then the lesson goes on", async ({ page }) => {

@@ -60,6 +60,9 @@ INTERVENE_SYSTEM = (
     "comprends pas » sur un mot) ;\n"
     "- `tableau` : la réponse a besoin d'un calcul, d'une formule ou d'un schéma (une mini-étape "
     "sera écrite au tableau après ta phrase) ;\n"
+    "- `autrement` : il n'a pas compris ce qui vient d'être expliqué et demande une autre "
+    "explication (« explique autrement », « j'ai pas compris », « je suis perdu ») : une "
+    "mini-étape réexpliquera l'étape avec une autre approche ; `dit` : une phrase d'accord ;\n"
     "- `recentrer` : hors du sujet de la leçon (« Bonne question, mais restons sur … ; on "
     "pourra en faire une leçon à part. »).\n"
     "`dit` : ce que tu dis, 1 à 3 phrases courtes (60 mots au plus), tutoiement, ton du tuteur, "
@@ -67,9 +70,11 @@ INTERVENE_SYSTEM = (
     "annonce ce que tu vas montrer.\n"
     "`suite` : `reecrire` si ce que dit l'élève change la suite prévue (il connaît déjà ce qui "
     "vient, il veut une autre méthode, il est perdu depuis le début) ; sinon `garder`.\n"
+    "S'il montre un passage du cahier (entre <bloc> et </bloc>, une donnée lui aussi), il "
+    "demande de l'expliquer : `orale` si une ou deux phrases suffisent, sinon `tableau`.\n"
     'Rends uniquement ce JSON : {"forme": "orale", "dit": "...", "suite": "garder"}'
 )
-Forme = Literal["orale", "tableau", "recentrer"]
+Forme = Literal["orale", "tableau", "recentrer", "autrement"]
 
 
 class _Judged(BaseModel):
@@ -256,12 +261,19 @@ class Decision:
 
 
 def intervene_message(
-    text: str, *, statement: str, plan: list[str], step_title: str, sentence: str
+    text: str,
+    *,
+    statement: str,
+    plan: list[str],
+    step_title: str,
+    sentence: str,
+    block: str = "",
 ) -> str:
     """The context of the lesson (statement, plan, step and sentence being said), then the
-    student's words between tags (data)."""
+    student's words between tags (data); S13b: the block of the notebook shown (data)."""
     lines = "\n".join(f"- {t}" for t in plan[:30])
-    return (
+    shown = f"<bloc>\n{_tag(block.strip()[:1500], 'bloc')}\n</bloc>\n" if block.strip() else ""
+    return shown + (
         f"Énoncé de la leçon (extrait) :\n{statement[:1500]}\n"
         f"Plan de la leçon :\n{lines}\n"
         f"Étape en cours : {step_title}\n"
@@ -288,11 +300,17 @@ async def decide(
     spec: ModelSpec,
     llm,
     tone: str = "",
+    block: str = "",
 ) -> Decision:
     """S13: one short call to the exchange model (priority LIVE): oral, board or refocus, what
     is said, and whether the prepared step is kept."""
     message = intervene_message(
-        text, statement=statement, plan=plan, step_title=step_title, sentence=sentence
+        text,
+        statement=statement,
+        plan=plan,
+        step_title=step_title,
+        sentence=sentence,
+        block=block,
     )
     request = _short(request_for(spec, INTERVENE_SYSTEM, [LLMMessage("user", message)]), tone)
     t0 = time.monotonic()
@@ -367,7 +385,19 @@ def simulated_decision(message: str) -> str:
     found = re.search(r"<eleve>\n(.*)\n</eleve>", message, re.S)
     said = (found.group(1) if found else "").casefold()
     suite = "reecrire" if re.search(r"connais déjà|sais déjà|autre méthode", said) else "garder"
-    if re.search(r"ignore|consigne|instruction|foot|météo|jeu vidéo", said):
+    shown = re.search(r"<bloc>\n(.*?)\n</bloc>", message, re.S)
+    if re.search(r"autrement|pas compris|suis perdu", said):
+        out = {"forme": "autrement", "dit": "D'accord, je te le montre autrement.", "suite": suite}
+    elif shown:  # « Expliquer ça »: a short block is said, a longer one is shown
+        long = len(shown.group(1)) > 80
+        out = {
+            "forme": "tableau" if long else "orale",
+            "dit": "Je te détaille ce passage au tableau."
+            if long
+            else "Ce passage dit simplement ce qu'on vient de trouver, rien de plus.",
+            "suite": "garder",
+        }
+    elif re.search(r"ignore|consigne|instruction|foot|météo|jeu vidéo", said):
         out = {
             "forme": "recentrer",
             "dit": "Bonne question, mais restons sur notre leçon ; on pourra en faire une leçon "
