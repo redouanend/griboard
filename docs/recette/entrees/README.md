@@ -15,3 +15,4 @@ Ajoutés par Redouane le 02/12/2026 : supports de cours EPF (Machine learning an
 | `economie-elasticite-prix.pptx` | 6 diapos | PowerPoint créé pour S10 (économie, L1) : cours, exemple chiffré en tableau, 2 exercices, correction de l'exercice 1 |
 
 Les extraits du TD1 sont des pages copiées telles quelles (6 : p. 5–8, 7 : p. 9–11). Photos prises au téléphone : à mettre dans `docs/recette/entrees-locales/` (non suivi par git).
+| `cc-architecture-l3-eea.jpg` | 1 photo | Sujet du 2e essai réel de Redouane (03/12/2026) : contrôle continu d'architecture, L3 EEA (cycle Fetch, séquences de signaux, modes d'adressage, décodeur microprogrammé, interruptions). **La figure 1 (structure de la machine) n'est pas sur la photo** : sert à tester la profondeur au niveau Licence et le cas d'une figure manquante |
