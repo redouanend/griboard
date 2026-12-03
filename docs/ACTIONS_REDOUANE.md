@@ -201,9 +201,6 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] Refuser le micro (icône du cadenas → Micro → Bloquer, recharger) : l'écoute continue est coupée (🎙️ barré), ✋, 🎤 et la barre marchent toujours.
 - [ ] Mesure courte (≈ 0,10 $, Haiku) : `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02 --budget 0.15 --sortie ..\docs\recette\comparaison-s13` puis lire la table **« Interventions (S13) »** de `SYNTHESE-FIL.md` (énoncé 1 : hors sujet → `recentrer` ; énoncé 2 : calcul → `tableau` ; délai < 2–3 s ; suite `garder`).
 
-## Avant S13f — Clé ElevenLabs (facultatif, pour la nouvelle voix de Gribou)
-- [ ] Créer un compte sur elevenlabs.io (la formule gratuite suffit pour les échantillons : quota mensuel de caractères), créer une clé API (« API Keys »), la mettre dans `.env` : `ELEVENLABS_API_KEY=…`. Vérifier dans les réglages que nos textes ne servent pas à l'entraînement si l'option existe. Sans clé, les candidates ElevenLabs sont simplement sautées.
-
 ## Avant la mise en ligne — bloc L (S33–S35)
 
 - [ ] **Speechify** : avant le lancement, choisir la formule payante (Pro ou Scale : 12 ou 10 $ par million de caractères, à comparer avec leur prix mensuel fixe) ; vérifier que la formule gratuite n'interdit pas l'usage commercial ; demander un tarif de volume.
