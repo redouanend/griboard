@@ -50,5 +50,14 @@ body {
 }
 
 /* S13: the microphone of the continuous listening, cut: the icon crossed out */
-[data-action="listen"][data-off="1"] { opacity: 0.55; text-decoration: line-through; }
+[data-action="listen"][data-off="1"], [data-action="mic"][data-off="1"] { opacity: 0.55; text-decoration: line-through; }
+/* S13d: the raised hand stays visibly up until the tutor gives the floor */
+[data-action="hand"][data-up="1"] { background: #f4c542; color: #222; border-radius: 999px; }
+/* S13d: when a setting changed takes effect (a pill at the top, 3 s) */
+.setting-notice {
+  position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 40;
+  background: rgba(30, 30, 30, 0.88); color: #fff; padding: 6px 14px; border-radius: 999px;
+  font-size: 14px; pointer-events: none; animation: notice-in 0.2s ease-out;
+}
+@keyframes notice-in { from { opacity: 0; transform: translate(-50%, -6px); } }
 .listen-note { font-size: 0.85em; max-width: 26em; }

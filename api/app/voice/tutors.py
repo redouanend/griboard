@@ -32,6 +32,7 @@ SITUATIONS = (
     "accueil",  # S11h: the second sentence of the greeting
     "tableau",  # S13: said while a mini-step answering the student is written
     "autrement",  # S13b: said while « Autrement » (or an action on a block) is written
+    "question",  # S13d: « Tu as une question ? » once the step of a raised hand is over
 )
 # Before the lines of the tutor, after the common prompt: what the tone may change
 TONE_HEAD = (

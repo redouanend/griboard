@@ -85,7 +85,9 @@ test("« J'ai une question »: a mini-step after the step being played, then the
   await expect.poll(async () => (await calls(page)).find((c) => c.kind === "intervention")).toMatchObject({ after: "s1", text: "Pourquoi un cône ?" });
   // the mini-step plays after s1, then the step after it is asked after the mini-step
   await expect(frame(page)).toHaveAttribute("data-step", "q1", { timeout: 60_000 });
-  await expect(page.getByTestId("step-label")).toContainText("Ta question");
+  // S13d: a mini-step is not a step of the plan: the label stays on step 1, « · Question »
+  await expect(page.getByTestId("step-label")).toContainText("Étape 1 sur");
+  await expect(page.getByTestId("step-label")).toContainText("· Question");
   await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "suite").map((c) => c.after)).toContain("q1");
   await release(page);
   await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 60_000 });

@@ -7,7 +7,7 @@
 - `voix relances [--tuteur x] [--budget 0.10] [--simule]` (S11d): the preview and the short
   phrases of each tutor said in advance into the lesson cache (≈ 0.05 $ for the four); a
   phrase already cached is skipped; stops before going over the budget. S12b: Gribou's opening
-  phrases and reactions too, in its own voice (`--tuteur gribou`: only them).
+  phrases too (S13d: no reactions any more), in its own voice (`--tuteur gribou`: only them).
 - `voix gribou [--voix a,b | candidates] [--budget 0.05] [--sortie D] [--simule]` (S12b):
   Gribou's candidate voices (the `gribou-*` of config/voix.toml) on four of its phrases, in
   the samples folder, series « gribou » of /dev/voix (blind, like `echantillons`).

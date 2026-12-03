@@ -49,10 +49,10 @@ def test_the_registry_has_the_four_tutors() -> None:
     assert TUTORS.default == "samuel" and TUTORS.get(None).id == "samuel"
     for t in TUTORS.tutors.values():
         relances = sum(len(v) for v in t.relances.values())
-        assert 25 <= relances <= 41, (
+        assert 25 <= relances <= 44, (
             t.id,
             relances,
-        )  # S13: + 3 « tableau », S13b: + 3 « autrement »
+        )  # S13: + 3 « tableau », S13b: + 3 « autrement », S13d: + 3 « question »
         assert all(len(t.relances[s]) >= 3 for s in tut.SITUATIONS)
         assert t.presentation.startswith(("Salut", "Bonjour")) and t.name in t.presentation
 

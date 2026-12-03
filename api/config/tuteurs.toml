@@ -14,7 +14,9 @@
 #   erreur (wrong), ne_sais_pas (« Je ne sais pas »), indice (a hint shown), solution (the
 #   solution shown), prends_ton_temps, reprendre (« Prêt à reprendre ? » after a pause),
 #   voyons (« Voyons ça… », the very start of a lesson), accueil (S11h: said after « Bonjour
-#   {prénom} ! » while the lesson is written; no first name, so cached once per tutor).
+#   {prénom} ! » while the lesson is written; no first name, so cached once per tutor), tableau
+#   (S13), autrement (S13b), question (S13d: « Tu as une question ? » once the step of a raised
+#   hand is over).
 # - reste: said after the first sentence of a long statement.
 
 defaut = "samuel"
@@ -42,6 +44,7 @@ voyons = ["Voyons ça ensemble…", "Bon, regardons ça tranquillement…", "Voy
 accueil = ["Installe-toi tranquillement, je prépare le tableau…", "Prends une seconde pour t'installer, je prépare tout…", "On va regarder ça ensemble, je prépare le tableau…", "Je regarde ton exercice et je prépare le tableau…"]
 tableau = ["Je te montre au tableau…", "Bonne question, je te l'écris au tableau…", "Regardons ça au tableau…"]
 autrement = ["D'accord, je te le montre autrement…", "Pas de souci, essayons une autre façon…", "Reprenons ça autrement…"]
+question = ["Tu avais levé la main : tu as une question ?", "Je t'écoute, tu voulais me demander quelque chose ?", "J'ai vu ta main levée. Qu'est-ce que tu voulais dire ?"]
 
 [tuteur.hugo]
 nom = "Hugo"
@@ -66,6 +69,7 @@ voyons = ["Voyons ça !", "Ah, intéressant ! Voyons ça…", "Allez, voyons ça
 accueil = ["Installe-toi, je sors mes feutres !", "Super, un nouvel exercice ! Je prépare le tableau…", "Attrape un crayon, je prépare le tableau…", "Allez, je regarde ton exercice et j'arrive au tableau !"]
 tableau = ["Attends, je te montre ça au tableau !", "Bonne question ! Je l'écris au tableau…", "Allez, on regarde ça au tableau !"]
 autrement = ["OK, on essaie autrement !", "Pas de souci, je te le montre d'une autre façon !", "Allez, on prend un autre chemin !"]
+question = ["J'ai vu ta main ! Vas-y, c'est quoi ta question ?", "Ta main est levée : je t'écoute !", "Alors, tu voulais me demander quoi ?"]
 
 [tuteur.ines]
 nom = "Inès"
@@ -90,6 +94,7 @@ voyons = ["Voyons ça.", "Bien. Voyons ça…", "Regardons ça."]
 accueil = ["Je lis ton exercice, je prépare le tableau.", "Une seconde, je prépare le tableau.", "Je regarde ton énoncé et on commence.", "Installe-toi, je prépare l'essentiel."]
 tableau = ["Je te montre au tableau.", "Je l'écris au tableau.", "Regarde le tableau."]
 autrement = ["D'accord, autrement.", "Je te le montre autrement.", "Autre façon de voir."]
+question = ["Tu as une question ?", "Ta main est levée : je t'écoute.", "Une question ?"]
 
 [tuteur.samuel]
 nom = "Samuel"
@@ -114,13 +119,14 @@ voyons = ["Voyons ça…", "Bien, voyons ça ensemble…", "Regardons ça calmem
 accueil = ["Installe-toi, je prépare le tableau…", "Je lis ton exercice calmement, et je prépare le tableau…", "Prends le temps de t'installer, je prépare tout…", "On va comprendre ça ensemble. Je prépare le tableau…"]
 tableau = ["Je te montre au tableau…", "Regardons ça ensemble au tableau…", "Je t'écris ça au tableau…"]
 autrement = ["D'accord, je te l'explique autrement…", "Prenons ça par un autre bout…", "Voyons une autre façon de le dire…"]
+question = ["Tu avais levé la main : tu as une question ?", "Je t'écoute, qu'est-ce que tu voulais demander ?", "J'ai vu ta main. Vas-y, je t'écoute."]
 
 # S12b: Gribou, the mascot, asks the questions in Interactif (setting « Gribou pose les
 # questions », on by default). Another character, never a tutor: the same voice whatever the
 # tutor (config/voix.toml; provisional until Redouane chooses by ear, `cli voix gribou`).
 # - entree: said before the question (random, never the previous one); playful, never mocking.
-# - reactions: said after the verdict of the answer (juste, presque, faux, hors_sujet); what is
-#   missing (the model's relance), the hint and the solution are said by the tutor.
+# - S13d: no reaction after the answer any more: the tutor reacts (relance, what is missing,
+#   hint, solution); Gribou is back at rest once the question is asked.
 # Pre-generated with `cli voix relances` (cache); the question itself is said on the fly.
 [gribou]
 voix = "gribou-isabelle-25"
@@ -138,9 +144,3 @@ entree = [
   "Tu me suis ? Alors dis-moi…",
   "Je parie que tu sais répondre à ça !",
 ]
-
-[gribou.reactions]
-juste = ["Trop fort !", "Oui, c'est ça !", "Bravo, bien joué !", "Génial, t'as trouvé !", "Waouh, exactement !", "Super, c'est juste !"]
-presque = ["Presque ! Il manque un petit truc…", "Oh, t'y es presque !", "Pas loin, pas loin !", "Presque ! Encore un petit effort.", "Ah, c'est tout près !", "Presque bon ! Regarde bien…"]
-faux = ["Hmm, pas tout à fait.", "Oups, pas encore…", "Hmm, je ne crois pas.", "Pas tout à fait, mais on va voir !", "Ah, pas encore… on cherche !", "Hmm, regardons ça ensemble."]
-hors_sujet = ["Euh… on parlait de la question !", "Hé, revenons à la question !", "Euh, ça n'a rien à voir, non ?", "Attends, et la question alors ?", "Hihi, on s'égare ! Revenons-y.", "Euh… et ma question ?"]

@@ -3,14 +3,15 @@ questions » (on by default).
 
 Gribou is the mascot, another character than the tutor: its own voice (`[gribou] voix` of
 config/tuteurs.toml, or GRIBOU_VOIX), the same whatever the tutor. At an « À toi » box it says
-an opening phrase (`entree.<i>`) then the question (`question.ask` made speakable); after the
-verdict a short reaction (`<verdict>.<i>`). The opening phrases and the reactions are cached
-once (`cli voix relances`); the question is said on the fly (cache by fingerprint).
+an opening phrase (`entree.<i>`) then the question (`question.ask` made speakable). S13d: that is
+all: it no longer reacts after the verdict (the tutor does; the reactions were removed from the
+registry, their cached files are kept but no longer played). The opening phrases are cached once
+(`cli voix relances`); the question is said on the fly (cache by fingerprint).
 """
 
 import re
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
@@ -18,7 +19,6 @@ from app.config import Settings, get_settings
 from app.voice.speech import spoken_text
 from app.voice.tutors import DEFAULT_FILE
 
-VERDICTS = ("juste", "presque", "faux", "hors_sujet")
 ENTRY = "entree"
 
 
@@ -26,28 +26,19 @@ ENTRY = "entree"
 class Gribou:
     voice: str
     entries: tuple[str, ...]
-    reactions: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
     def phrase(self, key: str) -> str | None:
-        """The text of `entree.<i>` or `<verdict>.<i>` (None if unknown)."""
+        """The text of `entree.<i>` (None if unknown)."""
         group, _, index = key.partition(".")
-        variants = self.entries if group == ENTRY else self.reactions.get(group, ())
-        if not index.isdigit() or int(index) >= len(variants):
+        if group != ENTRY or not index.isdigit() or int(index) >= len(self.entries):
             return None
-        return variants[int(index)]
+        return self.entries[int(index)]
 
     def keys(self) -> list[str]:
-        out = [f"{ENTRY}.{i}" for i in range(len(self.entries))]
-        for verdict in VERDICTS:
-            out += [f"{verdict}.{i}" for i in range(len(self.reactions.get(verdict, ())))]
-        return out
+        return [f"{ENTRY}.{i}" for i in range(len(self.entries))]
 
     def public(self) -> dict:
-        return {
-            "voice": self.voice,
-            "entree": len(self.entries),
-            "reactions": {v: len(self.reactions.get(v, ())) for v in VERDICTS},
-        }
+        return {"voice": self.voice, "entree": len(self.entries)}
 
 
 def parse(data: dict, voices: set[str] | None = None, voice: str = "") -> Gribou:
@@ -57,17 +48,12 @@ def parse(data: dict, voices: set[str] | None = None, voice: str = "") -> Gribou
     entries = tuple(str(t) for t in raw.get("entree", ()))
     if not entries:
         raise ValueError("gribou: no opening phrase (entree)")
-    reactions = raw.get("reactions", {})
-    missing = [v for v in VERDICTS if not reactions.get(v)]
-    if missing:
-        raise ValueError(f"gribou: no reaction for {', '.join(missing)}")
-    unknown = sorted(set(reactions) - set(VERDICTS))
-    if unknown:
-        raise ValueError(f"gribou: unknown verdicts {', '.join(unknown)}")
+    if "reactions" in raw:
+        raise ValueError("gribou: no reactions any more (S13d: the tutor reacts to the answer)")
     chosen = voice or raw.get("voix", "")
     if voices is not None and chosen not in voices:
         raise ValueError(f"gribou: voice {chosen!r} not in voix.toml")
-    return Gribou(chosen, entries, {v: tuple(str(t) for t in reactions[v]) for v in VERDICTS})
+    return Gribou(chosen, entries)
 
 
 def load(path: Path | None = None, voices: set[str] | None = None, voice: str = "") -> Gribou:

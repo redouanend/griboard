@@ -7,6 +7,7 @@
 // 3. the camera comes back where the writing goes on (the view of the next beat).
 // About 3 s (pace.TRANSITION_S in Python). It plays only when the lesson has its « Au programme » and the camera follows
 // the lesson (« Suivez-moi »); otherwise the segment lasts 0 s (the tick is made at once).
+import { isMini, isPiece } from "./sync";
 import type { Box, Layout } from "@/lib/board/prepared";
 import type { Segment } from "@/lib/board/timing";
 import type { Scenario } from "@/lib/scenario/types";
@@ -54,7 +55,9 @@ export function passages(scenario: Scenario): Passage[] {
   const out: Passage[] = [];
   let first = true;
   scenario.steps.forEach((step, s) => {
-    let inStep = 0;
+    if (isMini(step.id)) return; // S13d: a mini-step is not a section of the plan
+    // S13d: the rest of a cut step (`q1t`) has no entry of its own in the plan: its title
+    let inStep = isPiece(step.id) ? 1 : 0;
     step.beats.forEach((beat, b) => {
       for (const act of beat.do ?? []) {
         if (act.do !== "section") continue;

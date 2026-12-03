@@ -151,6 +151,7 @@ class FilSession:
     # S13b: the approaches already taken by « Explique-moi autrement », by step
     approaches: dict[str, list[str]] = field(default_factory=dict)
     origin: dict[str, str] = field(default_factory=dict)  # a mini-step or a rest: its step
+    welcomes: list[str] = field(default_factory=list)  # S13d: said to the interventions
     stt_seconds: float = 0.0  # S12: speech sent to the microphone fallback
     stt_cost_usd: float = 0.0
 

@@ -35,6 +35,7 @@ export interface Recognition {
 type RecognitionCtor = new () => Recognition;
 
 interface MicWindow {
+  AudioContext?: new () => AudioContext;
   SpeechRecognition?: RecognitionCtor;
   webkitSpeechRecognition?: RecognitionCtor;
   MediaRecorder?: unknown;
@@ -58,9 +59,57 @@ export interface ListenOptions {
   onError: (message: string) => void;
   /** The fallback: a recording sent to the API, its text back. */
   transcribe: (audio: Blob) => Promise<string>;
-  autoSend?: boolean; // sent after the silence (Web Speech only)
+  autoSend?: boolean; // sent after the silence (S13d: the recording too)
   silenceMs?: number;
   maxMs?: number;
+  level?: number; // S13d: RMS threshold of the recording's own silence detection
+}
+
+/** S13d: the recording (Firefox) stops by itself after `silenceMs` without voice, once a voice
+ * was heard (or after twice that if nothing is heard): the same microphone as the continuous
+ * listening, triggered by the voice. Returns its cancel. */
+export function watchSilence(
+  stream: unknown,
+  w: MicWindow,
+  onSilence: () => void,
+  silenceMs = MIC_SILENCE_MS,
+  level = 0.02,
+): () => void {
+  const Ctx = w.AudioContext;
+  if (!Ctx) return () => undefined;
+  let ctx: AudioContext;
+  try {
+    ctx = new Ctx();
+    void ctx.resume?.().catch(() => undefined);
+  } catch {
+    return () => undefined;
+  }
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = 1024;
+  ctx.createMediaStreamSource(stream as MediaStream).connect(analyser);
+  const buf = new Float32Array(analyser.fftSize);
+  let heard = false;
+  let quiet = 0;
+  const id = setInterval(() => {
+    analyser.getFloatTimeDomainData(buf);
+    let sum = 0;
+    for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+    const loud = Math.sqrt(sum / buf.length) >= level;
+    if (loud) {
+      heard = true;
+      quiet = 0;
+      return;
+    }
+    quiet += 50;
+    if (quiet >= (heard ? silenceMs : 2 * silenceMs)) {
+      clearInterval(id);
+      onSilence();
+    }
+  }, 50);
+  return () => {
+    clearInterval(id);
+    void ctx.close().catch(() => undefined);
+  };
 }
 
 export interface Listening {
@@ -162,8 +211,11 @@ function withRecorder(opts: ListenOptions, w: MicWindow): Listening {
   let stream: Stream | null = null;
   let cancelled = false;
   let longest: ReturnType<typeof setTimeout> | undefined;
+  let noSilence = () => undefined as void;
+  let bySilence = false;
   const release = () => {
     clearTimeout(longest);
+    noSilence();
     stream?.getTracks().forEach((t) => t.stop());
   };
   const getUserMedia = w.navigator!.mediaDevices!.getUserMedia as (c: { audio: boolean }) => Promise<Stream>;
@@ -180,14 +232,19 @@ function withRecorder(opts: ListenOptions, w: MicWindow): Listening {
         release();
         if (cancelled) return;
         const audio = new Blob(chunks, { type: (rec?.mimeType || "audio/webm").split(";")[0] });
-        if (!audio.size) return opts.onDone("", false);
+        if (!audio.size) return opts.onDone("", bySilence);
         opts.onText("…");
         opts.transcribe(audio).then(
-          (text) => opts.onDone(text.trim(), false),
+          (text) => opts.onDone(text.trim(), bySilence),
           () => opts.onError(MIC_FAILED),
         );
       };
       rec.start();
+      if (opts.autoSend !== false)
+        noSilence = watchSilence(s, w, () => {
+          bySilence = true;
+          if (rec?.state === "recording") rec.stop();
+        }, opts.silenceMs ?? MIC_SILENCE_MS, opts.level);
       longest = setTimeout(() => rec?.state === "recording" && rec.stop(), opts.maxMs ?? MIC_MAX_MS);
     })
     .catch((err: { name?: string }) => {
