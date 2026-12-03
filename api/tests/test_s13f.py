@@ -5,6 +5,8 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
+
 from app.providers.google_tts import GoogleTTS
 from app.providers.tts import TTSRequest
 from app.providers.voices import GRIBOU_CHARS_PER_LESSON, get_voices, lesson_cost, price_text
@@ -89,3 +91,26 @@ def test_loop_extent_is_the_players() -> None:
             e = loop_extent(Rect(100, 200, w, h), level)
             assert [round(v, 3) for v in (e.x, e.y, e.w, e.h)] == list(ext)
     assert loop_start(Rect(0, 0, 40, 40)) == 0 and loop_start(Rect(0, 0, 620, 90)) == 1
+
+
+def test_s13g_two_circled_formulas_keep_round_loops() -> None:
+    """S13g: a circled block under a circled block comes down just enough for both loops to
+    keep their roundest shape without touching; an uncircled block does not move."""
+    from app.scenario.layout import BLOCK_GAP
+    from app.scenario.marks import loop_extent
+
+    from .test_cahier import lesson, placed
+
+    def math(el_id: str, tex: str) -> dict:
+        return {"do": "draw", "el": {"type": "math", "id": el_id, "tex": tex}}
+
+    f1 = math("f1", r"h = \frac{1}{2} g t^2 \text{ donc } t = \sqrt{\frac{2h}{g}}")
+    f2 = math("f2", r"t = \sqrt{\frac{2 \times 20}{9{,}8}} \approx 2{,}0\ \text{s}")
+    circled = placed(
+        lesson([f1], [{"do": "circle", "id": "f1"}], [f2], [{"do": "circle", "id": "f2"}])
+    )
+    a, b = circled.boxes["f1"], circled.boxes["f2"]
+    assert loop_extent(a).bottom <= loop_extent(b).y <= loop_extent(a).bottom + 1.5
+    assert b.y > a.bottom + BLOCK_GAP
+    plain = placed(lesson([f1], [{"do": "circle", "id": "f1"}], [f2]))
+    assert plain.boxes["f2"].y == pytest.approx(plain.boxes["f1"].bottom + BLOCK_GAP)

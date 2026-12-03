@@ -43,7 +43,7 @@ import { useVoiceClock } from "./useVoiceAudio";
 import { fetchTutors, TutorCards } from "./TutorCards";
 import { CHECK_MAX_MS, CHECK_MS, isNothing, NOTICE_MS, settingNotice, wantsMore } from "./intervene";
 import { situationOf, type Situation } from "./tutors";
-import { programmeView, TRANSITION_TAIL, withTransitions } from "./transitions";
+import { planAhead, programmeView, TICK, TRANSITION_TAIL, waitsOnPlan, withTransitions } from "./transitions";
 import { isPiece, planPlace } from "./sync";
 import type { VoiceMap } from "./voice";
 
@@ -335,7 +335,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const base = compact ? INSETS_COMPACT : INSETS;
     return { ...base, bottom: base.bottom + barExtra };
   }, [compact, barExtra]);
-  const beatView = cahier ? cameraAt(lesson, shots, pos.seg, pos.t) : ([0, 0, VIEW_W, VIEW_H] as const);
+  // S13g: waiting for a step that opens the next section, the camera waits on the « Au
+  // programme » (next item highlighted) until the step comes and its passage ticks it
+  const planWait = liveWaiting && following && planView ? waitsOnPlan(scenario, lesson[lesson.length - 1]?.stepId ?? "") : null;
+  const [waitedFor, setWaitedFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (planWait) setWaitedFor(planWait); // eslint-disable-line react-hooks/set-state-in-effect -- remembered for the passage
+  }, [planWait]);
+  const ahead = !!planWait || (!!waitedFor && seg?.kind === "transition" && seg.stepId === waitedFor && pos.t < TICK[1]);
+  const beatView = planWait && planView ? planView : cahier ? cameraAt(lesson, shots, pos.seg, pos.t) : ([0, 0, VIEW_W, VIEW_H] as const);
   const [bx, by, bw, bh] = beatView;
   // a new box only when a number changes (the camera starts a move on a new target)
   const camTarget = useMemo(
@@ -410,9 +418,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
 
   // Reduced motion: strokes and texts are traced faster (same lesson timing).
   const shownState = useMemo<BoardState>(() => {
-    if (!reduced) return state;
-    return { ...state, els: state.els.map((e) => (e.draw > 0 && e.draw < 1 && !e.isAsk ? { ...e, draw: Math.min(1, e.draw * 2.5) } : e)) };
-  }, [state, reduced]);
+    const st = ahead ? planAhead(state) : state;
+    if (!reduced) return st;
+    return { ...st, els: st.els.map((e) => (e.draw > 0 && e.draw < 1 && !e.isAsk ? { ...e, draw: Math.min(1, e.draw * 2.5) } : e)) };
+  }, [state, reduced, ahead]);
 
   // Frame size (subtitle lines are cut to its width).
   const [frameW, setFrameW] = useState(1280);

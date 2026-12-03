@@ -7,7 +7,7 @@ import { advance, buildLesson, splitBeat, WRITE_CPS, writeFloor, type Action, ty
 import type { Scenario } from "@/lib/scenario/types";
 
 import { previewTutor } from "./TutorCards";
-import { nextText, PASSAGE, programmeView, TICK, TRANSITION_LEAD, TRANSITION_SILENT, TRANSITION_TAIL, transitionSteps, withTransitions } from "./transitions";
+import { nextText, PASSAGE, planAhead, programmeView, TICK, TRANSITION_LEAD, TRANSITION_SILENT, TRANSITION_TAIL, transitionSteps, waitsOnPlan, withTransitions } from "./transitions";
 import { stepSig, STEP_PAUSE, VOICE_PAUSE, withVoice, type StepVoice } from "./voice";
 
 const programme = { do: "draw", el: { type: "list", id: "prog", items: ["Le problème", "Le calcul", "La conclusion"], aside: true } };
@@ -174,5 +174,42 @@ describe("S11g2: a step that opens two sections has two passages", () => {
     expect(second.dur).toBe(TRANSITION_SILENT);
     // without the camera, no time
     expect(withTransitions(buildLesson(two), two, false).filter((s) => s.kind === "transition").every((s) => s.dur === 0)).toBe(true);
+  });
+});
+
+describe("S13g: waiting on the plan for the next step", () => {
+  const upTo = (n: number, extraPlan: { id: string; title: string }[] = []) =>
+    ({ ...scenario, header: { ...scenario.header, plan: [...scenario.header.plan, ...extraPlan] }, steps: scenario.steps.slice(0, n) }) as unknown as Scenario;
+
+  it("waits on the « Au programme » when the missing step opens the next section", () => {
+    expect(waitsOnPlan(upTo(1), "s1")).toBe("s2");
+    expect(waitsOnPlan(upTo(2), "s2")).toBe("s3");
+    // the view waited on is the plan's card
+    expect(programmeView(upTo(1), layout, VIEW_W, VIEW_H)).toEqual([0, 1560 - VIEW_H / 2, VIEW_W, VIEW_H]);
+  });
+
+  it("not at the end of the plan, before a mini-step, nor when the step is already there", () => {
+    expect(waitsOnPlan(scenario, "s3")).toBeNull();
+    expect(waitsOnPlan(scenario, "s1")).toBeNull(); // s2 is written: no wait
+    const withMini = { ...upTo(1), header: { ...scenario.header, plan: [scenario.header.plan[0], { id: "q1", title: "Ta question" }, ...scenario.header.plan.slice(1)] } } as unknown as Scenario;
+    expect(waitsOnPlan(withMini, "s1")).toBeNull();
+    const noProg = { ...upTo(1), steps: [{ id: "s1", kind: "explain", beats: [{ say: "x", do: [{ do: "section", title: "1. A" }] }] }] } as unknown as Scenario;
+    expect(waitsOnPlan(noProg, "s1")).toBeNull();
+  });
+
+  it("the plan shows the next item highlighted, the finished one ticked, as after the passage's tick", () => {
+    const sc = upTo(1);
+    const lesson = withTransitions(buildLesson(sc), sc, true);
+    const end = stateAt(sc, lesson, { seg: lesson.length - 1, t: lesson[lesson.length - 1].dur }, new Set());
+    const before = end.els.find((e) => e.id === "prog")!.aside!;
+    const ahead = planAhead(end).els.find((e) => e.id === "prog")!.aside!;
+    expect(before.current).toBe(0);
+    expect(asideMarks(ahead, 3)).toEqual({ ticks: [1], current: 1 });
+    // once s2 comes, its passage ticks the same item: the state after the tick is the one shown while waiting
+    const full = upTo(2);
+    const l2 = withTransitions(buildLesson(full), full, true);
+    const k = l2.findIndex((s) => s.kind === "transition");
+    const afterTick = stateAt(full, l2, { seg: k, t: TICK[1] }, new Set()).els.find((e) => e.id === "prog")!.aside!;
+    expect(asideMarks(afterTick, 3)).toEqual(asideMarks(ahead, 3));
   });
 });

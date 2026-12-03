@@ -5,10 +5,11 @@
 // 2. the tutor says « Étape suivante : <title of the plan> » (said by the API with the step,
 //    `announce` of its voice; without voice the text is only shown);
 // 3. the camera comes back where the writing goes on (the view of the next beat).
-// About 4 s (pace.TRANSITION_S in Python). It plays only when the lesson has its « Au programme » and the camera follows
+// About 4 s (pace.TRANSITION_S in Python: 3.8 s since S13g). It plays only when the lesson has its « Au programme » and the camera follows
 // the lesson (« Suivez-moi »); otherwise the segment lasts 0 s (the tick is made at once).
 import { isMini, isPiece } from "./sync";
 import type { Box, Layout } from "@/lib/board/prepared";
+import type { BoardState } from "@/lib/board/state";
 import type { Segment } from "@/lib/board/timing";
 import type { Scenario } from "@/lib/scenario/types";
 
@@ -129,4 +130,31 @@ export function programmeView(scenario: Scenario, layout: Layout | undefined, vi
   const card = (lay as { aside?: Box }).aside ?? (lay as { box: Box }).box;
   const y = Math.max(0, Math.min(layout.cahier.height - viewH, card[1] + card[3] / 2 - viewH / 2));
   return [0, y, viewW, viewH];
+}
+
+/** S13g: a lesson « au fil » waits at the end of step `last` for the next one, not written yet.
+ * When that step opens the next section of the plan (a passage comes before it: a section is
+ * already open and the next item of the plan is a step of the plan, not a mini-step), its id:
+ * the camera waits on the « Au programme », the next item highlighted, instead of on the end of
+ * the step. Null otherwise. Each step of the plan opens one section (the « Au programme » lists
+ * the plan). */
+export function waitsOnPlan(scenario: Scenario, last: string): string | null {
+  const prog = programme(scenario);
+  const at = scenario.steps.findIndex((s) => s.id === last);
+  if (!prog || at < prog.step) return null;
+  const opened = scenario.steps.slice(0, at + 1).some((s) => !isMini(s.id) && acts(s).some((a) => a.do === "section"));
+  if (!opened) return null;
+  const plan = scenario.header.plan;
+  const owner = isPiece(last) && last.endsWith("t") ? last.slice(0, -1) : last; // `q1t`: after `q1`
+  const k = plan.findIndex((p) => p.id === owner);
+  const next = k >= 0 ? plan[k + 1] : undefined;
+  if (!next || isPiece(next.id) || scenario.steps.some((s) => s.id === next.id)) return null;
+  return next.id;
+}
+
+/** S13g: the board while the camera waits on the plan (see `waitsOnPlan`), until the tick of
+ * the passage: the « Au programme » shows the next item highlighted, the one before ticked. */
+export function planAhead(state: BoardState): BoardState {
+  if (!state.els.some((e) => e.aside)) return state;
+  return { ...state, els: state.els.map((e) => (e.aside && !e.aside.ended ? { ...e, aside: { ...e.aside, current: e.aside.current + 1, p: 1 } } : e)) };
 }

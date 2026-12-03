@@ -65,9 +65,9 @@ def test_writing_lengthens_a_beat_with_a_short_line() -> None:
 
 
 def test_words_aimed_by_length_follow_the_speed() -> None:
-    assert pace.WORDS_LENGTH["court"] == (250, 500)
-    assert pace.WORDS_LENGTH["moyen"] == (500, 670)
-    assert pace.WORDS_LENGTH["long"] == (670, 1010)
+    assert pace.WORDS_LENGTH["court"] == (250, 490)
+    assert pace.WORDS_LENGTH["moyen"] == (490, 660)
+    assert pace.WORDS_LENGTH["long"] == (660, 980)
     # the steps of each length can hold their words (4 to 6 beats of about 20 words)
     for length, (lo, hi) in pace.WORDS_LENGTH.items():
         smin, smax = pace.STEPS_LENGTH[length]
@@ -76,7 +76,7 @@ def test_words_aimed_by_length_follow_the_speed() -> None:
 
 def test_the_prompt_gives_the_words_of_each_length() -> None:
     text = system_prompt()
-    assert "250 à 500 mots" in text and "500 à 670 mots" in text and "670 à 1 010 mots" in text
+    assert "250 à 490 mots" in text and "490 à 660 mots" in text and "660 à 980 mots" in text
     assert "4 à 6 temps par étape" in text
 
 
@@ -101,9 +101,9 @@ def test_each_step_call_gives_its_share_of_words() -> None:
     text = fil_next_message(session, "s2", "s3")
     share = pace.step_words_aimed(session.header, session.steps, "s3")
     assert f"cette étape ≈ {share} mots dits" in text
-    assert f"Déjà dit : {said} mots en 2 étapes, pour 250 à 500 mots visés" in text
+    assert f"Déjà dit : {said} mots en 2 étapes, pour 250 à 490 mots visés" in text
     # what is left of the middle of the target, shared by the steps left (s3, s4, s5)
-    assert share == int(round(max(50, (375 - said) / 3) / 5) * 5)
+    assert share == int(round(max(50, (370 - said) / 3) / 5) * 5)
 
 
 def test_comparer_shows_words_said_and_aimed() -> None:

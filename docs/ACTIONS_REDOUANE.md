@@ -154,7 +154,7 @@ Les quatre commandes de la mesure « Après S10 » qui ont échoué, dans un nou
   - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.02 --sortie ../docs/recette/entrees-locales/lectures-s10c --lien https://www.maths-et-tiques.fr/telech/22DeriOO2.pdf`
   - Attendu : **plusieurs exercices** (pas 1), les « Méthode » rangées en cours ; les pages **ne partent plus toutes en image** (colonne Images ; une page avec un vrai graphique peut encore y aller) ; pas de réponse coupée (`stop_reason`) ou, sinon, une reprise « coupée » qui aboutit.
 - [ ] Le film du MIT (même lien qu'à la mesure S10, `…/films/aifilms/digitalFilms/4mp4/32-mathlab.mp4`) :
-  - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.01 --sortie ../docs/recette/entrees-locales/lectures-s10c --lien <le lien du .mp4>`
+  - `cd api; uv run python -m app.scenario.cli comparer --modeles haiku --budget 0.01 --sortie ../docs/recette/entrees-locales/lectures-s10c --lien "LIEN-DU-MP4"` (remplacer `LIEN-DU-MP4` par le lien du film)
   - Attendu : « (cache) » pour le résumé (déjà fait en S10 : coût vidéo 0 ; le résumé en cache a été écrit avec l'ancien prompt vidéo, la lecture suit le nouveau prompt de lecture) et **0 ex.** dans le tableau.
 - [ ] Dans le navigateur (`/lecon/nouvelle`, « Mon exercice ») avec le .mp4 ou un PDF de cours sans exercice : pas de carte de choix ; au tableau, « Je n'ai pas trouvé d'exercice dans ton document : je t'explique sa notion. Aujourd'hui, on voit … ».
 
@@ -234,7 +234,7 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 
 ## Après S13f — Nouvelle voix de Gribou (série « gribou2 », ≈ 0,05 $) puis essai de l'écran de leçon
 - [ ] Vérifier les voix Google (gratuit) : `cd api ; uv run python -m app.scenario.cli voix lister --fournisseur google` → `fr-FR-Chirp3-HD-Leda`, `fr-FR-Chirp3-HD-Puck` et `fr-FR-Neural2-F` doivent y être (sinon, corriger `voix` dans `api/config/voix.toml`). Inworld : `--fournisseur inworld`, pour voir s'il existe une voix française jeune (aucune connue : pas de candidate Inworld).
-- [ ] Échantillons : `uv run python -m app.scenario.cli voix gribou --serie gribou2` (8 voix × 4 phrases, plafond 0,05 $ ce lancement ; clés `GEMINI_API_KEY`, `GOOGLE_TTS_API_KEY`, `SPEECHIFY_API_KEY`).
+- [ ] Échantillons : `cd api; uv run python -m app.scenario.cli voix gribou --serie gribou2` (8 voix × 4 phrases, plafond 0,05 $ ce lancement ; clés `GEMINI_API_KEY`, `GOOGLE_TTS_API_KEY`, `SPEECHIFY_API_KEY`).
 - [ ] Écoute à l'aveugle sur `/dev/voix`, série « gribou2 », puis « Révéler » : prix officiel et coût par leçon de chaque voix (aussi dans `docs/recette/voix/couts.md`, « Coût par leçon de Gribou »). Choix : `[gribou] voix = "<nom>"` dans `api/config/tuteurs.toml`, puis `uv run python -m app.scenario.cli voix relances --tuteur gribou` (< 0,01 $).
 - [ ] Essai complet de l'écran de leçon dans Chrome (entourages des formules : plus de racine coupée).
 
@@ -286,7 +286,7 @@ _Clés créées et mises dans `.env` par Redouane le 02/12/2026._
   `uv run python -m app.scenario.cli voix echantillons --budget 2`
   → `docs/recette/voix/` : `audio/<code>.mp3|wav`, `echantillons.json` (liste sans les voix), `cle.json` (la clé), `couts.md` (coût réel, coût par minute de parole, horodatage des mots), `journal.jsonl`. Relancer la même commande reprend là où elle s'est arrêtée (budget compté sur tout le dossier). Une voix en erreur (identifiant refusé…) est sautée et nommée à la fin : corriger `voix.toml` puis relancer.
 - [x] **Écouter et noter** : lancer l'API (`cd api; uv run uvicorn app.main:app --port 8000`) et le site (`cd web; npm run dev`), ouvrir `http://localhost:3000/dev/voix`, noter chaque échantillon (naturel, prononciation, envie d'écouter 5 min), « Exporter les notes (JSON) », puis « Révéler ». Claude peut écouter les mêmes fichiers.
-- [x] **Leçon entière** pour les deux voix les mieux placées (≈ 0,02 à 0,03 $ par voix) : `uv run python -m app.scenario.cli voix echantillons --lecon reservoir --voix <voix1>,<voix2> --budget 2` (série « lecon-reservoir » sur `/dev/voix`).
+- [x] **Leçon entière** pour les deux voix les mieux placées (≈ 0,02 à 0,03 $ par voix) : `uv run python -m app.scenario.cli voix echantillons --lecon reservoir --voix VOIX1,VOIX2 --budget 2` (noms courts de `config/voix.toml`) (série « lecon-reservoir » sur `/dev/voix`).
 
 ## Après S11c — Mesure réelle de la voix dans les leçons (≈ 0,10 $)
 

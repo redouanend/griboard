@@ -418,3 +418,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Entourages : la cause était la géométrie (ellipse w/2 + 10 : coins hors de l'ellipse) ; boucles qui contiennent les coins, sur l'encre réelle des formules, resserrées entre voisines ; même calcul côté API ; contrôle dans le navigateur ; e2e `entourage` avec capture.
 - Tests : 1018 pytest, 412 Vitest, Playwright `entourage` 2/2, `lecon-cahier` (style) 1/1.
 - Non faits (budget) : décalage du bloc suivant, restes de S13c, attente sur le programme, mesure de l'avance, `TRANSITION_S`.
+
+## S13g — Derniers restes de l'écran de leçon (03/12/2026, en partie)
+- `ACTIONS_REDOUANE.md` : les 34 commandes `python -m app.scenario.cli` passent le vrai parseur ; deux espaces réservés `<…>` (refusés par PowerShell) remplacés, `cd api` ajouté à une commande.
+- Mesure de l'avance (journal `llm_calls`) : leçon simulée (7 étapes) arrêtée pendant s3 → s1 à s4 écrites, **1 étape écrite jamais jouée**, 0 jetée. Leçon réelle la plus récente avec journal (`comparaison-voix-s11f`, 4 leçons jouées jusqu'au bout, règle d'avance d'avant S13e) : **7 étapes écrites puis jetées** (2, 2, 2, 1 : la suivante réécrite après une question ou une réponse fausse), aucune laissée à la fin. L'impression de « 3 étapes perdues » venait des réécritures.
+- Attente sur le programme : quand l'étape qui manque ouvre la section suivante, la caméra attend sur le « Au programme », l'item suivant surligné (`waitsOnPlan`, `planAhead`) ; le passage qui suit coche sans retour en arrière.
+- `pace.TRANSITION_S` 3 → 3,8 s ; cibles de mots `court` 250-490, `moyen` 490-660, `long` 660-980 ; prompt mis à jour.
+- Formule entourée sous une formule entourée : descend juste assez pour que les deux boucles gardent leur forme de départ (`_room_for_loops`) ; `data-loop-tighter` sur le SVG, vérifié en e2e.
+- Tests : 1018 pytest, 414 Vitest ; Playwright `entourage` 2/2, `lecon-nouvelle` 19/19.
+- Non fait (budget) : point 6 (restes de S13c : placement à côté du bloc, table « Autrement et actions »).
