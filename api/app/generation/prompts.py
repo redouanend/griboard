@@ -316,6 +316,9 @@ FIL_ASK = (
     "tableau, "
     "à la suite du cahier, puis rend la main : la leçon reprend ensuite son plan. Si la question "
     "sort du sujet, dis-le en une phrase et reviens à la leçon.\n"
+    "Comme un vrai prof (S13d) : le premier temps reprend sa question avec ses mots (« Tu "
+    "demandais pourquoi … »), sans redire l'accueil déjà dit ; le dernier temps vérifie en une "
+    "phrase (« C'est plus clair ? ») et fait la transition (« Bon, je reprends. »).\n"
     'Rends uniquement le JSON {{"step": {{...}}}} (id `{expect}`). Pas de texte autour.'
 )
 # S13b: « Explique-moi autrement » and the actions on a block of the board

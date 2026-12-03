@@ -1,4 +1,5 @@
 // What the board shows at a moment of the lesson: a pure function of the position.
+import { isMini } from "@/lib/lesson/sync";
 import { evaluate, type Env } from "@/lib/scenario/expr";
 import type { Draw, Header, Mark, Question, Scenario } from "@/lib/scenario/types";
 
@@ -197,8 +198,11 @@ export function stateAt(
           const stepId = scenario.steps[seg.step].id;
           const k = sections.get(stepId) ?? 0;
           sections.set(stepId, k + 1);
-          // S11f: the passage through the plan has already moved the plan on
-          if (announced > 0) announced--;
+          // S11f: the passage through the plan has already moved the plan on; S13d: a title in
+          // a mini-step (`q1`) is not a section of the plan
+          if (isMini(stepId)) {
+            /* not counted */
+          } else if (announced > 0) announced--;
           else {
             section++;
             sectionP = p;

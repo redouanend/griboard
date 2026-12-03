@@ -231,6 +231,24 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
   - « J'ai une question » : réponse orale, au tableau ou recentrage (comme une intervention).
 - [ ] Mesure courte : 1 « Autrement » et 1 « Exemple » sur une leçon réelle (≈ 0,10 $), coût lu dans `/cout` (`interventions`).
 
+## Après S13d — Un seul micro, couper à l'oral, main levée, un tuteur qui réagit comme un prof : essai dans Chrome (≈ 0,05 $)
+- [ ] Pré-générer la nouvelle phrase « Tu as une question ? » des 4 tuteurs (12 phrases, < 0,01 $ ; celles déjà en cache sont sautées) : `cd api; uv run python -m app.scenario.cli voix relances --budget 0.02`
+- [ ] **Régler le micro d'abord** : `docker compose up` (ou `npm run dev`), puis ouvrir **`http://localhost:3000/dev/micro`** dans Chrome :
+  - « Démarrer le micro », accepter. La ligne **AudioContext** doit dire `running` (si `suspended` : cliquer dans la page).
+  - **Te taire** 5 s : regarder le **pic récent** (bruit de la pièce). **Parler** normalement : la barre doit passer **au-dessus du trait rouge** (le seuil) et « Voix détectée » se remplir ; « Reconnu » montre ce que Chrome a compris.
+  - Régler **Seuil** juste au-dessus du pic quand tu te tais ; cocher « Le tuteur parle » et lancer une vidéo à côté **sans casque** : la voix de l'ordinateur ne doit pas être détectée (sinon monter le **facteur**). Les réglages sont gardés dans le navigateur et lus par la leçon suivante.
+  - Pendant une leçon, la dernière mesure est aussi lisible dans la console (F12) : `window.__griboardMic` (niveau, seuil, état, `voices` = nombre de voix détectées).
+- [ ] Dans Chrome, une leçon « au fil » (Interactif), **avec casque** puis **sans casque** :
+  - [ ] **Parler** pendant que le tuteur parle : il **s'arrête net** (≈ 0,15 s), ce que tu dis s'écrit dans la barre, puis il répond : **un accueil** (« Bonne question ! »…, jamais deux fois le même de suite), **la réponse** avec tes mots, parfois **« C'est plus clair ? »** (répondre « non » → une autre explication courte ; « oui » ou rien pendant ≈ 4 s → on continue), **une transition** (« Bon, je reprends : … »), puis il **redit la phrase coupée**.
+  - [ ] **Écrire** (taper une lettre) : il finit sa phrase, répond, puis continue à la phrase suivante.
+  - [ ] **Lever la main** (✋ ou H) : il **ne s'arrête pas** ; le ✋ reste jaune « Main levée » ; à la **fin de l'étape** : « Tu as une question ? » ; parler ou écrire ta question ; puis recommencer et répondre « non » / « c'est bon » (ou ne rien dire 20 s) : la leçon continue. Recliquer sur ✋ avant la fin de l'étape la baisse.
+  - [ ] **Un seul micro** : plus de 🎤 dans la barre ; le 🎙️ (pilule du bas, et dans la barre) coupe et rallume le même micro ; pendant « À toi », **dire** ta réponse l'écrit dans la barre (Gribou s'arrête s'il parlait).
+  - [ ] **Gribou** pose la question (phrase d'entrée + question) puis **se tait** : c'est le **tuteur** qui réagit à ta réponse.
+  - [ ] **Après chaque interruption** (oral, écrit, main levée, « Autrement », action sur un bloc) : « Étape N sur M » en haut, le « Au programme » (section surlignée et cochée) et la voix correspondent ; une mini-étape affiche « Étape N · … · Question » sans changer N ni M.
+  - [ ] **Réglages en pleine leçon** : changer le mode, le tuteur, « Gribou pose les questions », la voix, le micro : un message de 3 s en haut dit **quand** ça prend effet ; pour le tuteur, « Voici Léa » (par exemple) quand sa voix arrive.
+- [ ] Dans **Firefox** : parler pendant que le tuteur parle → l'enregistrement part (secours Voxtral, ≈ 0,0035 $/min) et s'arrête seul après ≈ 1,5 s de silence ; le texte arrive dans la barre.
+- [ ] Noter dans le chat : seuils retenus sur `/dev/micro` (avec et sans casque), coupures intempestives par l'écho, phrases d'accueil trop répétitives, délai jusqu'à la réponse.
+
 ## Cadre (dès que possible, avant de vendre)
 
 - [ ] Vérifier (avec un avocat ou un expert-comptable) qu'on peut lancer ce produit **dans la micro-entreprise Carrieretudes**, avec un **avenant à l'accord de cofondateurs, signé par Emilie et Lo**, qui dit qu'ils n'ont aucune part ni promesse sur ce produit. Objectif : ne pas créer de nouvelle structure.

@@ -392,3 +392,13 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Format forcé : champ `approche`.
 - Tests : 1004 pytest (+2), 388 Vitest, Playwright `lecon-nouvelle` 17/17 : « Autrement » sorti du `fixme`, 2 tests de la barre d'actions.
 - Écarts : placement à côté du bloc et table `comparer --fil` non faits (budget de la session) : S13d.
+
+## S13d — Retours de l'essai réel : un seul micro, couper à l'oral, main levée en fin d'étape, un tuteur qui réagit comme un prof (03/12/2026)
+- Écoute continue : cause trouvée (`pause(false)` appelé à chaque rendu remettait le détecteur à zéro pendant que le tuteur parlait) ; `AudioContext` repris tout de suite et au geste suivant ; seuils réglables et gardés dans le navigateur ; page `/dev/micro` (niveau, pic, seuil, état, voix détectée, texte reconnu) ; mesure dans `window.__griboardMic`.
+- Trois façons d'intervenir : parler → arrêt net puis reprise au début de la phrase ; écrire → fin de phrase ; lever la main → fin de l'étape, « Tu as une question ? » (nouvelle situation des 4 tuteurs), « non » / 20 s → on continue. Un seul micro 🎙️ (🎤 retiré), transcription dans la barre pendant « À toi » et les interventions ; Firefox : enregistrement arrêté au silence.
+- Lecteur synchronisé : mini-étapes et restes ne comptent plus dans « Étape N sur M », les points, le plan ni le « Au programme » (`sync.ts`).
+- Gribou ne réagit plus après la réponse (lecteur, `tuteurs.toml`, `cli voix relances`, route) ; le tuteur réagit.
+- Intervention « comme un prof » : accueil varié (jamais le précédent), réponse avec les mots de l'élève, vérification « C'est plus clair ? » (≈ 4 s ; « non » → autre explication), transition dite à part ; relances et mini-étape au même ton.
+- Message de 3 s en haut quand un réglage prend effet ; « Voici Léa » quand la nouvelle voix arrive.
+- Tests : 1010 pytest, 400 Vitest ; Playwright `micro` 2/2 (faux micro + fichier audio), `reponses` 11/11, `lecon-nouvelle` 17/17, `lecon-cahier` 17/17.
+- Écarts : écoute continue réservée aux leçons au fil (elle gênait la pause d'une leçon toute faite, cause exacte non trouvée) ; transition synthétisée après la réponse (≈ +0,5–1 s) ; une question pendant l'accueil reste gardée jusqu'à l'étape 1 (S11h) ; aucune dépense réelle.

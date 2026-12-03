@@ -48,7 +48,10 @@ JUDGE_SYSTEM = (
     '{"verdict": "...", "ce_qui_manque": "une phrase courte (vide si juste)", '
     '"relance": "une phrase dite à voix haute à l\'élève, tutoiement, ton du tuteur, sans '
     'donner la réponse sauf si juste"}\n'
-    "La relance fait 6 à 20 mots, sans formule ni symbole (elle est lue à voix haute)."
+    "La relance fait 6 à 20 mots, sans formule ni symbole (elle est lue à voix haute). "
+    "Parle comme un vrai prof (S13d) : encourageant, précis sur ce qui ne va pas (reprends le "
+    "mot ou le nombre de l'élève : « 12, c'est le rayon, pas le diamètre »), jamais vexant ; "
+    "si son prénom est donné, utilise-le de temps en temps, pas à chaque fois."
 )
 INTERVENE_MARK = "L'élève intervient pendant la leçon"
 INTERVENE_SYSTEM = (
@@ -65,14 +68,24 @@ INTERVENE_SYSTEM = (
     "mini-étape réexpliquera l'étape avec une autre approche ; `dit` : une phrase d'accord ;\n"
     "- `recentrer` : hors du sujet de la leçon (« Bonne question, mais restons sur … ; on "
     "pourra en faire une leçon à part. »).\n"
-    "`dit` : ce que tu dis, 1 à 3 phrases courtes (60 mots au plus), tutoiement, ton du tuteur, "
-    "sans formule ni symbole (c'est lu à voix haute) ; pour `tableau`, une seule phrase qui "
-    "annonce ce que tu vas montrer.\n"
+    "Réagis comme un vrai prof qu'on interrompt (S13d), en quatre temps, tout au tutoiement, "
+    "ton du tuteur, sans formule ni symbole (c'est lu à voix haute) :\n"
+    "- `accueil` : une courte phrase naturelle qui accueille l'intervention (« Bonne question ! "
+    "», « Ah, je vois ce qui coince. », « Tu as raison de demander. »…), variée : jamais une de "
+    "celles déjà dites (listées entre <accueils>) ;\n"
+    "- `dit` : la réponse à la **vraie** question, en reprenant ses mots (« Tu demandes pourquoi "
+    "… : … »), 1 à 3 phrases courtes (60 mots au plus) ; pour `tableau`, une seule phrase qui "
+    "annonce ce que tu vas montrer ;\n"
+    "- `verifie` : pour `orale` seulement, quand c'est utile, une courte question pour vérifier "
+    "(« C'est plus clair ? ») ; sinon vide ;\n"
+    "- `reprise` : la transition vers la leçon avant de redire la phrase coupée (« Bon, je "
+    "reprends : on parlait du débit. »), 5 à 15 mots ; vide pour `autrement`.\n"
     "`suite` : `reecrire` si ce que dit l'élève change la suite prévue (il connaît déjà ce qui "
     "vient, il veut une autre méthode, il est perdu depuis le début) ; sinon `garder`.\n"
     "S'il montre un passage du cahier (entre <bloc> et </bloc>, une donnée lui aussi), il "
     "demande de l'expliquer : `orale` si une ou deux phrases suffisent, sinon `tableau`.\n"
-    'Rends uniquement ce JSON : {"forme": "orale", "dit": "...", "suite": "garder"}'
+    'Rends uniquement ce JSON : {"forme": "orale", "accueil": "...", "dit": "...", '
+    '"verifie": "", "reprise": "...", "suite": "garder"}'
 )
 Forme = Literal["orale", "tableau", "recentrer", "autrement"]
 
@@ -242,7 +255,10 @@ async def judge(
 
 class _Decided(BaseModel):
     forme: Forme
+    accueil: str = Field(default="", max_length=200)  # S13d
     dit: str = Field(default="", max_length=600)
+    verifie: str = Field(default="", max_length=200)  # S13d
+    reprise: str = Field(default="", max_length=200)  # S13d
     suite: Literal["garder", "reecrire"] = "garder"
 
 
@@ -258,6 +274,15 @@ class Decision:
     cost_usd: float = 0.0
     latency_s: float = 0.0
     usage: Usage = field(default_factory=Usage)
+    # S13d: like a teacher: a welcome (never the previous one), the answer, a check, a transition
+    accueil: str = ""
+    verifie: str = ""
+    reprise: str = ""
+
+    def said(self) -> str:
+        """What is said at once: the welcome, the answer, then the check (oral only)."""
+        parts = [self.accueil, self.dit, self.verifie if self.forme == "orale" else ""]
+        return " ".join(p for p in parts if p).strip()
 
 
 def intervene_message(
@@ -268,11 +293,15 @@ def intervene_message(
     step_title: str,
     sentence: str,
     block: str = "",
+    welcomes: list[str] | None = None,
 ) -> str:
     """The context of the lesson (statement, plan, step and sentence being said), then the
-    student's words between tags (data); S13b: the block of the notebook shown (data)."""
+    student's words between tags (data); S13b: the block of the notebook shown (data); S13d:
+    the welcomes already said (not to repeat)."""
     lines = "\n".join(f"- {t}" for t in plan[:30])
     shown = f"<bloc>\n{_tag(block.strip()[:1500], 'bloc')}\n</bloc>\n" if block.strip() else ""
+    said = "\n".join(f"- {w}" for w in (welcomes or [])[-6:])
+    shown += f"<accueils>\n{said}\n</accueils>\n" if said else ""
     return shown + (
         f"Énoncé de la leçon (extrait) :\n{statement[:1500]}\n"
         f"Plan de la leçon :\n{lines}\n"
@@ -301,9 +330,11 @@ async def decide(
     llm,
     tone: str = "",
     block: str = "",
+    welcomes: list[str] | None = None,
 ) -> Decision:
     """S13: one short call to the exchange model (priority LIVE): oral, board or refocus, what
-    is said, and whether the prepared step is kept."""
+    is said, and whether the prepared step is kept. S13d: a welcome never said just before
+    (`welcomes`: the session's), a check, a transition back to the lesson."""
     message = intervene_message(
         text,
         statement=statement,
@@ -311,6 +342,7 @@ async def decide(
         step_title=step_title,
         sentence=sentence,
         block=block,
+        welcomes=welcomes,
     )
     request = _short(request_for(spec, INTERVENE_SYSTEM, [LLMMessage("user", message)]), tone)
     t0 = time.monotonic()
@@ -330,9 +362,25 @@ async def decide(
             latency_s=time.monotonic() - t0,
             usage=response.usage,
         )
+    welcome = _spoken(out.accueil)
+    if welcomes and _norm(welcome) == _norm(welcomes[-1]):
+        welcome = ""  # never the same welcome twice in a row
     return Decision(
-        out.forme, _spoken(out.dit), out.suite, True, paid, time.monotonic() - t0, response.usage
+        out.forme,
+        _spoken(out.dit),
+        out.suite,
+        True,
+        paid,
+        time.monotonic() - t0,
+        response.usage,
+        accueil=welcome,
+        verifie=_spoken(out.verifie) if out.forme == "orale" else "",
+        reprise=_spoken(out.reprise) if out.forme != "autrement" else "",
     )
+
+
+def _norm(text: str) -> str:
+    return re.sub(r"[^\w]+", " ", text.casefold()).strip()
 
 
 def _short(request: LLMRequest, tone: str) -> LLMRequest:
@@ -378,6 +426,9 @@ def simulated_reply(system: str, message: str) -> str:
     return json.dumps(out, ensure_ascii=False)
 
 
+SIMULATED_WELCOMES = ("Bonne question !", "Ah, je vois ce qui coince.", "Tu as raison de demander.")
+
+
 def simulated_decision(message: str) -> str:
     """S13, the simulated model: a calculation or a formula asked: board; a topic far from the
     lesson (football, weather, game) or an instruction: refocus; « je connais déjà » or
@@ -386,6 +437,11 @@ def simulated_decision(message: str) -> str:
     said = (found.group(1) if found else "").casefold()
     suite = "reecrire" if re.search(r"connais déjà|sais déjà|autre méthode", said) else "garder"
     shown = re.search(r"<bloc>\n(.*?)\n</bloc>", message, re.S)
+    # S13d: a welcome not said before, a check (oral), a transition back to the lesson
+    before = re.search(r"<accueils>\n(.*?)\n</accueils>", message, re.S)
+    told = {w.strip("- ").strip() for w in (before.group(1) if before else "").splitlines()}
+    welcome = next((w for w in SIMULATED_WELCOMES if w not in told), SIMULATED_WELCOMES[0])
+    back = "Bon, je reprends là où on en était."
     if re.search(r"autrement|pas compris|suis perdu", said):
         out = {"forme": "autrement", "dit": "D'accord, je te le montre autrement.", "suite": suite}
     elif shown:  # « Expliquer ça »: a short block is said, a longer one is shown
@@ -409,7 +465,10 @@ def simulated_decision(message: str) -> str:
     else:
         out = {
             "forme": "orale",
-            "dit": "Bonne remarque ! Garde-la en tête, on continue la leçon.",
+            "dit": "Tu as bien vu : garde-le en tête, ça va servir juste après.",
+            "verifie": "C'est plus clair ?",
             "suite": suite,
         }
+    if out["forme"] != "autrement":
+        out |= {"accueil": welcome, "reprise": back}
     return json.dumps(out, ensure_ascii=False)

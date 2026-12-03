@@ -1,6 +1,7 @@
 // Lesson screen in "cahier" layout (S08e): the plan that ticks itself, the lesson kept for a
 // later visit ("Leçon en pause — Prêt à reprendre ?"), and the simulated generation delays of the
 // tests (?retard=…). Pure functions; the screen holds the state.
+import { isPiece } from "./sync";
 import type { Scenario } from "@/lib/scenario/types";
 
 import type { Segment } from "@/lib/board/timing";
@@ -12,9 +13,12 @@ export type PlanState = "done" | "current" | "todo";
 export function planStates(scenario: Scenario, lesson: Segment[], seg: number, ended: boolean): PlanState[] {
   const cur = lesson[seg]?.stepId;
   const index = new Map(scenario.steps.map((s, i) => [s.id, i]));
-  const curIndex = cur !== undefined ? (index.get(cur) ?? -1) : -1;
+  let curIndex = cur !== undefined ? (index.get(cur) ?? -1) : -1;
+  // S13d: a mini-step (or the rest of a cut step) belongs to the step of the plan before it
+  while (curIndex > 0 && isPiece(scenario.steps[curIndex].id)) curIndex--;
   return scenario.header.plan.map((entry) => {
     const i = index.get(entry.id);
+    if (isPiece(entry.id)) return "todo"; // not shown (S13d)
     if (i === undefined) return "todo";
     if (ended || i < curIndex) return "done";
     return i === curIndex ? "current" : "todo";

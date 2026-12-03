@@ -58,11 +58,12 @@ export class VoiceDetector {
   constructor(
     private level = VOICE_LEVEL,
     private minMs = VOICE_MIN_MS,
+    private factor = TUTOR_LEVEL_FACTOR,
   ) {}
 
   /** One measure (`rms` 0..1 at `now` ms); true once, when a voice is detected. */
   feed(rms: number, now: number, tutorSpeaking: boolean): boolean {
-    const threshold = this.level * (tutorSpeaking ? TUTOR_LEVEL_FACTOR : 1);
+    const threshold = this.level * (tutorSpeaking ? this.factor : 1);
     if (rms >= threshold) {
       if (this.since < 0 || now - this.lastLoud > VOICE_GAP_MS) this.since = now;
       this.lastLoud = now;
@@ -110,38 +111,137 @@ export function isEcho(heard: string, tutorSaid: string): boolean {
 }
 
 // --- browser glue --------------------------------------------------------------------------
+// S13d: the continuous listening did not fire in Chrome. Causes found: (1) the lesson screen
+// called `pause(false)` at every render (each frame of the karaoké while the tutor speaks), and
+// each call reset the detector: the 300 ms of voice were never reached; (2) the AudioContext,
+// created after the permission prompt, may stay « suspended » (Chrome's autoplay policy): the
+// analyser then reads zeros. Now `pause` resets only when it changes, the context is resumed at
+// once and at the next gesture, and the levels are readable (diagnostic panel, /dev/micro).
+
+/** The thresholds (Redouane tunes them on /dev/micro; kept in the browser). */
+export interface MicTuning {
+  level: number; // RMS threshold while the tutor is silent
+  factor: number; // × this while the tutor speaks
+  minMs: number; // above the threshold this long
+}
+export const TUNING_KEY = "griboard.micro.seuils";
+export const DEFAULT_TUNING: MicTuning = { level: VOICE_LEVEL, factor: TUTOR_LEVEL_FACTOR, minMs: VOICE_MIN_MS };
+
+interface KeyStore {
+  getItem(k: string): string | null;
+  setItem(k: string, v: string): void;
+}
+
+const inRange = (v: unknown, lo: number, hi: number): v is number => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
+
+/** The tuning kept in the browser, else the defaults (a bad value is ignored). */
+export function readTuning(store: KeyStore | null = typeof localStorage === "undefined" ? null : localStorage): MicTuning {
+  try {
+    const raw = JSON.parse(store?.getItem(TUNING_KEY) ?? "{}") as Partial<MicTuning>;
+    return {
+      level: inRange(raw.level, 0.001, 0.5) ? raw.level : DEFAULT_TUNING.level,
+      factor: inRange(raw.factor, 1, 10) ? raw.factor : DEFAULT_TUNING.factor,
+      minMs: inRange(raw.minMs, 50, 2000) ? raw.minMs : DEFAULT_TUNING.minMs,
+    };
+  } catch {
+    return { ...DEFAULT_TUNING };
+  }
+}
+
+export function saveTuning(t: MicTuning, store: KeyStore = localStorage): void {
+  store.setItem(TUNING_KEY, JSON.stringify(t));
+}
+
+/** One reading of the microphone (diagnostic panel). */
+export interface MicReading {
+  rms: number;
+  threshold: number;
+  context: string; // the AudioContext state: « running », « suspended »…
+  tutorSpeaking: boolean;
+  paused: boolean;
+  voice: boolean; // a voice was detected at this reading
+}
 
 export interface VoiceWatch {
   stop: () => void;
   setTutorSpeaking: (on: boolean) => void;
   pause: (on: boolean) => void; // while the recognition listens, no detection
+  stream: MediaStream | null; // the microphone already open (S13d: one microphone)
 }
 
 export const MIC_CONSTRAINTS = {
   audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
 } as const;
 
+/** What the voice watch uses from the browser (tests give fakes). */
+export interface WatchEnv {
+  getUserMedia: (c: typeof MIC_CONSTRAINTS) => Promise<MediaStream>;
+  newContext: () => AudioContext;
+  every: (fn: () => void, ms: number) => () => void; // a timer, and its cancel
+  now: () => number;
+  onGesture: (fn: () => void) => () => void; // the next pointer / key: resume the context
+}
+
+function browserEnv(): WatchEnv {
+  const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  return {
+    getUserMedia: (c) => navigator.mediaDevices.getUserMedia(c),
+    newContext: () => new Ctx(),
+    every: (fn, ms) => {
+      const id = window.setInterval(fn, ms);
+      return () => window.clearInterval(id);
+    },
+    now: () => performance.now(),
+    onGesture: (fn) => {
+      const opts = { capture: true } as const;
+      window.addEventListener("pointerdown", fn, opts);
+      window.addEventListener("keydown", fn, opts);
+      return () => {
+        window.removeEventListener("pointerdown", fn, opts);
+        window.removeEventListener("keydown", fn, opts);
+      };
+    },
+  };
+}
+
+export interface WatchOptions {
+  tuning?: MicTuning;
+  onLevel?: (r: MicReading) => void; // each reading (50 ms)
+  env?: WatchEnv;
+}
+
 /** Continuous listening: a voice detected locally calls `onVoice` (nothing is sent). Rejects
  * when the microphone is refused. */
-export async function startVoiceWatch(onVoice: () => void): Promise<VoiceWatch> {
-  const stream = await navigator.mediaDevices.getUserMedia(MIC_CONSTRAINTS);
-  const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  const ctx = new Ctx();
+export async function startVoiceWatch(onVoice: () => void, opts: WatchOptions = {}): Promise<VoiceWatch> {
+  const env = opts.env ?? browserEnv();
+  const tuning = opts.tuning ?? readTuning();
+  const stream = await env.getUserMedia(MIC_CONSTRAINTS);
+  const ctx = env.newContext();
+  const resume = () => {
+    if (ctx.state === "suspended") void ctx.resume().catch(() => undefined);
+  };
+  resume();
+  const noGesture = env.onGesture(resume);
   const analyser = ctx.createAnalyser();
   analyser.fftSize = 1024;
   ctx.createMediaStreamSource(stream).connect(analyser);
   const buf = new Float32Array(analyser.fftSize);
-  const detector = new VoiceDetector();
+  const detector = new VoiceDetector(tuning.level, tuning.minMs, tuning.factor);
   let tutor = false;
   let paused = false;
-  const timer = window.setInterval(() => {
-    if (paused) return;
+  const stopTimer = env.every(() => {
+    if (ctx.state === "suspended") resume();
     analyser.getFloatTimeDomainData(buf);
-    if (detector.feed(rms(buf), performance.now(), tutor)) onVoice();
+    const level = rms(buf);
+    const voice = !paused && detector.feed(level, env.now(), tutor);
+    opts.onLevel?.({ rms: level, threshold: tuning.level * (tutor ? tuning.factor : 1), context: ctx.state, tutorSpeaking: tutor, paused, voice });
+    if (voice) onVoice();
   }, 50);
   return {
+    stream,
     stop: () => {
-      window.clearInterval(timer);
+      stopTimer();
+      noGesture();
       stream.getTracks().forEach((tr) => tr.stop());
       void ctx.close().catch(() => undefined);
     },
@@ -149,6 +249,7 @@ export async function startVoiceWatch(onVoice: () => void): Promise<VoiceWatch> 
       tutor = on;
     },
     pause: (on) => {
+      if (on === paused) return; // S13d: called at every render; only a change resets
       paused = on;
       detector.reset();
     },

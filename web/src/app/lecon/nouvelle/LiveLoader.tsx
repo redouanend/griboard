@@ -38,7 +38,7 @@ import {
   clockText, failureText, FILE_ACCEPT, followStart, isVideo, linkInfo, linkKind, linkLabel, sendLink, sendText, videoCountText, START_FAILED, startErrorText, liveQuery, liveRequest, liveSession, loadKept, saveKept, uploadFile,
   type FoundExercise, type LessonSource, type LinkInfo, type LiveRequest,
 } from "@/lib/lesson/live";
-import type { Judged, Verdict } from "@/lib/lesson/answer-flow";
+import type { Judged } from "@/lib/lesson/answer-flow";
 import { GribouPicker, gribouUrl, readGribou, Speaker, type GribouLine } from "@/lib/lesson/gribou";
 import type { BlockAction, HandReply } from "@/lib/lesson/LessonScreen";
 import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
@@ -385,11 +385,6 @@ export function LiveLoader() {
     if (key) await gribouSays(await fetchSaid(gribouUrl(key), RELANCE_WAIT_MS), show);
     await gribouSays(await question, show);
   };
-  /** S12b: Gribou's reaction to a verdict (cached). */
-  const gribouReact = async (verdict: Verdict, show: (l: GribouLine | null) => void) => {
-    const key = gribouPick.current?.reaction(verdict);
-    if (key) await gribouSays(await fetchSaid(gribouUrl(key), RELANCE_WAIT_MS), show);
-  };
   /** S12: the answer to the question of `stepId`, judged by the API (code, then the model). */
   const judge = async (stepId: string, text: string, attempt: number): Promise<Judged> => {
     const out = await post(`/api/generation/fil/${now.current.id}/reponse`, { step: stepId, text, attempt });
@@ -433,7 +428,15 @@ export function LiveLoader() {
       await relance("tableau");
       return { text: said, voiceUrl: null, forme };
     }
-    return { text: said, voiceUrl: typeof voice?.url === "string" ? voice.url : null, forme };
+    // S13d: the check (said at the end of `dit`) and the transition back to the lesson
+    const back = out.reprise_voice as { url?: unknown } | null | undefined;
+    return {
+      text: said,
+      voiceUrl: typeof voice?.url === "string" ? voice.url : null,
+      forme,
+      check: typeof out.verifie === "string" && out.verifie ? out.verifie : undefined,
+      back: typeof out.reprise === "string" && out.reprise ? { text: out.reprise, voiceUrl: typeof back?.url === "string" ? back.url : null } : undefined,
+    };
   };
   /** S13b: a mini-step asked at once (« Autrement », an action on a block): fetched, the step
    * cut at the beat being played (its voice too), dispatched; resolves once it is there. */
@@ -544,7 +547,7 @@ export function LiveLoader() {
         onTranscribe: transcribe,
         onSayUrl: sayUrl,
         onGribouAsk: gribouAsk,
-        onGribouReact: gribouReact,
+        onGribouStop: () => gribouSpeaker.current?.stop(), // S13d: the student answers by voice
         onVoice: (on) => {
           voiceRef.current = on;
           setVoiceOn(on);

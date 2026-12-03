@@ -75,6 +75,8 @@ test("interactive: wrong twice, a hint then the solution; off topic keeps the bo
 });
 
 test("the microphone: what is heard fills the bar, sent after the silence", async ({ page }) => {
+  // S13d: one microphone: off here (no real microphone), the 🎙️ of the bar turns it on and listens
+  await page.addInitScript(() => localStorage.setItem("griboard.reglages", JSON.stringify({ listen: false })));
   await page.addInitScript(() => {
     class FakeRecognition {
       lang = "";
@@ -108,23 +110,53 @@ test("the microphone: what is heard fills the bar, sent after the silence", asyn
   expect((await calls(page)).filter((c) => c.kind === "reponse").map((c) => c.text)).toEqual(["elle diminue"]);
 });
 
-test("the raised hand: the bar opens, a short spoken answer, then the lesson goes on", async ({ page }) => {
+test("S13d, the raised hand: no interruption; at the end of the step « Tu as une question ? », then the answer", async ({ page }) => {
   await atQuestion(page, []);
   await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 120_000 });
   await expect(frame(page)).toHaveAttribute("data-status", "playing");
   await page.keyboard.press("h");
-  await expect(bar(page)).toBeVisible({ timeout: 5_000 }); // the sentence ended (3 s at most)
-  await expect(frame(page)).not.toHaveAttribute("data-status", "playing");
+  const hand = page.locator('[data-action="hand"]');
+  await expect(hand).toHaveAttribute("data-up", "1"); // raised, the tutor goes on
+  await expect(frame(page)).toHaveAttribute("data-status", "playing");
+  await expect(frame(page)).toHaveAttribute("data-step", "s2");
+  await expect(page.getByTestId("hand-ask")).toBeVisible({ timeout: 60_000 });
+  await expect(frame(page)).not.toHaveAttribute("data-step", "s2"); // the step was over
+  await expect(hand).toHaveAttribute("data-up", "0");
+  await expect(bar(page).locator("input")).toBeVisible({ timeout: 10_000 });
   await answer(page, "Pourquoi le cône ?");
   await expect(page.getByTestId("hand-reply")).toContainText("le cône s'élargit");
   await expect(frame(page)).toHaveAttribute("data-status", "playing", { timeout: 10_000 });
-  const hand = (await calls(page)).filter((c) => c.kind === "intervention");
-  expect(hand).toHaveLength(1);
-  expect(hand[0]).toMatchObject({ text: "Pourquoi le cône ?", after: "s2" });
-  expect(String((hand[0] as { sentence?: string }).sentence)).not.toBe(""); // the sentence being said
+  const sent = (await calls(page)).filter((c) => c.kind === "intervention");
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({ text: "Pourquoi le cône ?" });
+});
+
+test("S13d, the raised hand: « non » → the lesson goes on, nothing sent; lowered → nothing asked", async ({ page }) => {
+  await atQuestion(page, []);
+  await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 120_000 });
+  const hand = page.locator('[data-action="hand"]');
+  await hand.click();
+  await expect(hand).toHaveAttribute("data-up", "1");
+  await hand.click(); // lowered
+  await expect(hand).toHaveAttribute("data-up", "0");
+  await page.keyboard.press("h");
+  await expect(page.getByTestId("hand-ask")).toBeVisible({ timeout: 60_000 });
+  await expect(bar(page).locator("input")).toBeVisible({ timeout: 10_000 });
+  await answer(page, "Non, c'est bon");
+  await expect(bar(page).locator("input")).toBeHidden({ timeout: 10_000 });
+  expect((await calls(page)).filter((c) => c.kind === "intervention")).toHaveLength(0);
 });
 
 test("S13: a character typed interrupts; a question that needs a calculation gets a mini-step", async ({ page }) => {
+  // the steps played, in turn (a mini-step at speed 10 is too short for the polling)
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { __steps: string[] }).__steps = seen;
+    setInterval(() => {
+      const id = document.querySelector(".lesson-frame")?.getAttribute("data-step");
+      if (id && seen[seen.length - 1] !== id) seen.push(id);
+    }, 20);
+  });
   await atQuestion(page, [], { forme: "tableau", hand: "Je te montre le calcul au tableau." });
   await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 120_000 });
   await expect(frame(page)).toHaveAttribute("data-status", "playing");
@@ -136,19 +168,26 @@ test("S13: a character typed interrupts; a question that needs a calculation get
   await expect(page.getByTestId("hand-reply")).toContainText("au tableau");
   await expect(frame(page)).toHaveAttribute("data-status", "playing", { timeout: 10_000 });
   await expect.poll(async () => (await calls(page)).some((c) => c.kind === "etape"), { timeout: 10_000 }).toBe(true);
-  await expect(frame(page)).toHaveAttribute("data-step", "q1", { timeout: 120_000 }); // played after s2
+  await expect(frame(page)).toHaveAttribute("data-step", "s3", { timeout: 120_000 });
+  const steps = await page.evaluate(() => (window as unknown as { __steps: string[] }).__steps);
+  expect(steps.slice(steps.indexOf("s2"))).toEqual(["s2", "q1", "s3"]); // played after s2
   const suite = (await calls(page)).filter((c) => c.kind === "suite").pop() as { events?: { kind: string }[] };
   expect(suite.events?.some((e) => e.kind === "intervention")).toBe(true);
 });
 
-test("S13: the microphone button of the continuous listening is shown and remembered", async ({ page }) => {
+test("S13: the microphone button of the continuous listening is shown and remembered; S13d: a notice", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("griboard.reglages", JSON.stringify({ listen: false })));
   await atQuestion(page, []);
   await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 120_000 });
   const listen = page.locator('[data-action="listen"]');
   await expect(listen).toBeVisible();
-  await listen.click();
   await expect(listen).toHaveAttribute("data-off", "1");
-  expect(await page.evaluate(() => window.localStorage.getItem("griboard.reglages") ?? "")).toContain('"listen":false');
+  await listen.click();
+  await expect(page.getByTestId("setting-notice")).toContainText("Micro allumé");
+  expect(await page.evaluate(() => window.localStorage.getItem("griboard.reglages") ?? "")).toContain('"listen":true');
+  // S13d: a change of mode says when it takes effect
+  await page.locator('[data-mode="expose"]').click();
+  await expect(page.getByTestId("setting-notice")).toHaveText("Mode Exposé : dès la prochaine question");
 });
 
 test("exposé: the question is not asked, its answer follows at once", async ({ page }) => {
@@ -162,7 +201,7 @@ test("exposé: the question is not asked, its answer follows at once", async ({ 
   await expect(page.locator('[data-action="hand"]')).toBeVisible(); // the student may still raise a hand
 });
 
-test("S12b: Gribou asks the question (its mark in the subtitle), reacts, then the tutor goes on", async ({ page }) => {
+test("S12b: Gribou asks the question (its mark in the subtitle); S13d: the tutor reacts, not Gribou", async ({ page }) => {
   await atQuestion(page, [{ verdict: "juste", by: "code", missing: "", relance: "" }]);
   await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
   await expect(frame(page)).toHaveAttribute("data-step", "s3");
@@ -176,8 +215,9 @@ test("S12b: Gribou asks the question (its mark in the subtitle), reacts, then th
   const g = (await page.locator(".gribou").boundingBox())!;
   const b = (await bar(page).boundingBox())!;
   expect(g.x + g.width <= b.x || g.y + g.height <= b.y).toBe(true);
+  await expect(page.locator(".gribou[data-mood]")).toHaveCount(0, { timeout: 15_000 }); // at rest once asked
   await answer(page, "elle diminue");
-  await expect(page.locator('.gribou[data-mood="happy"]')).toBeVisible({ timeout: 5_000 });
+  await expect(page.getByTestId("gribou-subtitle")).toHaveCount(0); // no reaction of Gribou
   await expect(frame(page)).not.toHaveAttribute("data-status", "waiting", { timeout: 15_000 });
   await expect(page.locator(".gribou[data-mood]")).toHaveCount(0, { timeout: 5_000 }); // back at rest
 });

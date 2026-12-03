@@ -833,9 +833,12 @@ async def fil_intervene(session_id: str, body: HandBody) -> dict:
         spec=spec,
         llm=llm,
         tone=generator.tone,
+        welcomes=session.welcomes,
     )
     await _log_exchange(session, generator, spec, body.after, "intervention", found)
-    said = found.dit or HAND_FAILED
+    if found.accueil:
+        session.welcomes.append(found.accueil)
+    said = found.said() if found.dit else HAND_FAILED
     session.interventions.append(
         {
             "forme": found.forme,
@@ -862,6 +865,7 @@ async def fil_intervene(session_id: str, body: HandBody) -> dict:
     elif found.forme == "autrement":
         found.forme = "orale"
         voice = await _spoken(session_id, f"int{session.exchanges}", said)
+        found.reprise = ""
     elif found.forme == "tableau" and playing:
         _MINIS[session_id] = _replace_task(
             session_id,
@@ -874,11 +878,17 @@ async def fil_intervene(session_id: str, body: HandBody) -> dict:
         if found.suite == "reecrire":
             await generator.drop_prepared(session, body.after)
         voice = await _spoken(session_id, f"int{session.exchanges}", said)
+    # S13d: the transition back to the lesson, said before the sentence cut
+    reprise = found.reprise if found.forme != "autrement" else ""
+    back = await _spoken(session_id, f"int{session.exchanges}r", reprise) if reprise else None
     return {
         "type": "intervention",
         "forme": found.forme if playing or found.forme != "tableau" else "orale",
         "dit": said,
         "voice": voice,
+        "verifie": found.verifie,
+        "reprise": reprise,
+        "reprise_voice": back,
         "suite": found.suite,
         "exchanges": session.exchanges,
         "max": settings.echanges_max,
@@ -1015,10 +1025,13 @@ async def fil_block(session_id: str, body: BlockBody) -> dict:
             llm=llm,
             tone=generator.tone,
             block=content,
+            welcomes=session.welcomes,
         )
         await _log_exchange(session, generator, spec, body.after, "bloc", found)
         forme = "tableau" if found.forme in ("tableau", "autrement") else "orale"
-        said = found.dit or HAND_FAILED
+        if found.accueil:
+            session.welcomes.append(found.accueil)
+        said = found.said() if found.dit else HAND_FAILED
         latency, paid = found.latency_s, found.cost_usd
         if forme == "orale":
             voice = await _spoken(session_id, f"int{session.exchanges}", said)

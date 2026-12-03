@@ -24,20 +24,18 @@ GRIBOU = gri.parse(RAW, set(get_voices()))
 
 def test_the_registry_of_gribou() -> None:
     assert len(GRIBOU.entries) >= 10 and GRIBOU.voice in get_voices()
-    assert all(len(GRIBOU.reactions[v]) >= 5 for v in gri.VERDICTS)
     assert GRIBOU.phrase("entree.0") == "Oh là là, est-ce que t'as bien compris ?"
-    assert GRIBOU.phrase("juste.0") == "Trop fort !"
-    assert GRIBOU.phrase("faux.99") is None and GRIBOU.phrase("bonne.0") is None
-    assert len(GRIBOU.keys()) == len(set(GRIBOU.keys())) == 12 + 4 * 6
-    assert GRIBOU.public()["reactions"]["hors_sujet"] == 6
+    # S13d: Gribou no longer reacts after the answer (the tutor does)
+    assert GRIBOU.phrase("juste.0") is None and GRIBOU.phrase("entree.99") is None
+    assert len(GRIBOU.keys()) == len(set(GRIBOU.keys())) == 12
+    assert GRIBOU.public() == {"voice": GRIBOU.voice, "entree": 12}
 
 
 def test_a_broken_gribou_is_refused() -> None:
     for broken in (
         lambda r: r.pop("gribou"),
         lambda r: r["gribou"].update(entree=[]),
-        lambda r: r["gribou"]["reactions"].pop("presque"),
-        lambda r: r["gribou"]["reactions"].update(bravo=["x"]),
+        lambda r: r["gribou"].update(reactions={"juste": ["Trop fort !"]}),
         lambda r: r["gribou"].update(voix="inconnue"),
     ):
         raw = copy.deepcopy(RAW)
@@ -141,9 +139,9 @@ def _start(client, **extra) -> str:
 
 def test_route_gribou_phrases(client) -> None:
     assert client.get("/voix/gribou").json()["entree"] == 12
-    said = client.get("/voix/gribou/dire/presque.0").json()
-    assert said["text"] == "Presque ! Il manque un petit truc…" and said["url"]
-    assert client.get("/voix/gribou/dire/presque.9").status_code == 404
+    said = client.get("/voix/gribou/dire/entree.3").json()
+    assert said["text"] == "À toi de jouer !" and said["url"]
+    assert client.get("/voix/gribou/dire/presque.0").status_code == 404  # S13d: no reaction
     assert client.get("/voix/gribou/dire/apercu").status_code == 404
 
 
