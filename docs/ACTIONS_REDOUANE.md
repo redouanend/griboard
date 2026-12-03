@@ -285,6 +285,20 @@ Regroupe les essais encore non cochés de « Après S12 » à « Après S13g » 
   - `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --budget 0.12 --sortie ..\docs\recette\comparaison-s12` → table « Jugements (S12) » de `SYNTHESE-FIL.md` (≈ 0,0005 $ par jugement, délai < 2 s) ;
   - `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02 --budget 0.15 --sortie ..\docs\recette\comparaison-s13` → table « Interventions (S13) » (hors sujet → `recentrer`, calcul → `tableau`, délai < 2–3 s).
 
+## Après S13i — Refaire le 2e essai réel (≈ 0,30 $ : deux leçons de master, un TD, deux demandes)
+- [ ] `git pull` sur `main`, relancer l'API et le web avec la vraie voix et le vrai modèle.
+- [ ] Si tu avais réglé des seuils sur `/dev/micro`, **efface-les** (bouton « Calibrage automatique » de `/dev/micro`) : le micro se calibre maintenant tout seul sur ta pièce pendant l'accueil (≈ 1 s), et des seuils enregistrés le remplacent.
+- [ ] **Sujet d'électricité de niveau Master, en « Une notion »**, puis **le même énoncé en « Mon exercice »** (en revenant au formulaire par le bouton « Précédent » du navigateur, comme la première fois). Vérifier :
+  - [ ] les deux plans sont **différents** : un cours (définitions, propriétés, À retenir) puis une **correction** (Données / Cherché, méthode, une section par question, résultats encadrés) ;
+  - [ ] la profondeur : démonstrations, hypothèses, domaine de validité, une étape d'approfondissement ; le plan est `long` (plus de champ « Niveau » : le modèle le trouve ; tu peux dire « je suis en M1 ») ;
+  - [ ] **Gribou** : il surgit au bout de la phrase du tuteur, sans blanc ; le tuteur reprend tout de suite après sa réaction. Avec `&dev=1` dans l'adresse, les trois délais s'affichent en haut (visés : ≤ 150 ms, ≈ 0, ≤ 300 ms) : **note-les** ;
+  - [ ] **sans casque**, le micro n'interrompt jamais pendant que Gribou parle, et sa question entendue par le micro n'est jamais prise pour ta réponse ;
+  - [ ] la voix réagit du premier coup (parle normalement, sans insister) ;
+  - [ ] **aucune attente** entre l'étape 1 et l'étape 2.
+- [ ] **Prénom** : mets « Hitler » (puis « h1tler ») dans « Ton prénom » : message « Mets ton vrai prénom… », le tuteur dit seulement « Bonjour ! ». « Marie-Anne » est dit.
+- [ ] Non faits dans S13i (voir `ETAT.md`, « Reste de S13i ») : **TD de plus de 10 pages** et **demandes sensibles / à refuser** — ne pas les essayer avant la session qui les fait.
+- [ ] Mesure (optionnelle, ≈ 0,15 $) : `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --budget 0.20 --sortie ..\docs\recette\comparaison-s13i` puis regarder la colonne « attente entre étapes » et « attente 1→2 » (visée : 0 s) dans `SYNTHESE-FIL.md`.
+
 ## Cadre (dès que possible, avant de vendre)
 
 - [ ] Vérifier (avec un avocat ou un expert-comptable) qu'on peut lancer ce produit **dans la micro-entreprise Carrieretudes**, avec un **avenant à l'accord de cofondateurs, signé par Emilie et Lo**, qui dit qu'ils n'ont aucune part ni promesse sur ce produit. Objectif : ne pas créer de nouvelle structure.

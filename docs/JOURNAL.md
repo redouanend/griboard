@@ -436,3 +436,14 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `ACTIONS_REDOUANE.md` « Après S13h » : un seul essai complet regroupé (saut à ski) et les deux mesures.
 - Tests : 1022 pytest, 427 Vitest, Playwright `reponses` 10/10, `lecon-cahier` 17/17.
 - Non fait (budget) : point 5 (restes de S13c).
+
+## S13i — Retours du 2e essai réel (03/12/2026, en partie)
+- Écho : tout ce que dit l'application (tuteur, Gribou, relances) passe par `spoken.ts` : seuil relevé pendant que ça joue, transcription qui reprend un texte dit dans les 3 dernières secondes ignorée (intervention et réponse).
+- Gribou surgit au bout de la dernière phrase du tuteur avant « À toi » (`gribouCue`), se met en route 0,8 s avant ; phrase d'entrée et son préchargés à l'arrivée de l'étape ; question pas prête → écrite tout de suite ; relance du tuteur préparée pendant la réaction ; trois délais affichés en `?dev=1` (non mesurés en réel).
+- Étape 2 demandée dès le début de l'étape 1 ; `comparer --fil` : colonnes « attente entre étapes » (médiane / max) et « attente 1→2 ».
+- Niveau : champ du formulaire retiré (il envoyait « lycée » par défaut, même pour un sujet de master) ; `niveau` dans l'en-tête, trouvé par le modèle ; règles licence / master dans le prompt v5 ; longueur au moins `moyen` en licence, `long` en master (`level_header`).
+- « Une notion » puis « Mon exercice » = même plan : **cause** — revenir au formulaire puis relancer est une navigation côté client, le chargeur restait monté et déjà démarré, l'ancienne leçon restait. Chargeur remonté pour chaque demande (`LessonKey`) ; prompt réécrit par mode et rappel du mode dans le message.
+- Micro : calibrage sur la pièce (médiane de la 1re seconde calme), 200 ms de voix ; `/dev/micro` « Calibrage automatique ».
+- Prénom contrôlé (noms et mots interdits, variantes, lettres seulement) dans l'API et le navigateur.
+- Tests : 1030 pytest, 440 Vitest ; Playwright `reponses` (5 tests touchés) verts, `lecon-nouvelle` 19/19.
+- Non fait (budget) : point 7 (TD entier) et point 8b (contenus interdits), voir « Reste de S13i ».

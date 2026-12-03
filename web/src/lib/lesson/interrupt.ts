@@ -202,6 +202,11 @@ export function readTuning(store: KeyStore | null = typeof localStorage === "und
   }
 }
 
+/** S13i: back to the automatic calibration (no manual override kept). */
+export function clearTuning(store: Pick<Storage, "removeItem"> = localStorage): void {
+  store.removeItem(TUNING_KEY);
+}
+
 export function saveTuning(t: MicTuning, store: KeyStore = localStorage): void {
   store.setItem(TUNING_KEY, JSON.stringify(t));
 }

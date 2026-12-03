@@ -118,7 +118,8 @@ LEET = str.maketrans(
         "|": "i",
     }
 )
-ALLOWED = re.compile(r"^[^\W\d_]+(?:[ '\-’][^\W\d_]+)*$")
+# letters, then spaces, hyphens or apostrophes between them
+ALLOWED = r"^[^\W\d_]+(?:[ '\-’][^\W\d_]+)*$"
 
 
 def _plain(text: str) -> str:
@@ -141,6 +142,6 @@ def check_name(raw: str | None) -> tuple[str, bool]:
     name = " ".join((raw or "").split())
     if not name:
         return "", False
-    if len(name) > NAME_MAX or not ALLOWED.match(name) or blocked(name):
+    if len(name) > NAME_MAX or not re.match(ALLOWED, name) or blocked(name):
         return "", True
     return name, False
