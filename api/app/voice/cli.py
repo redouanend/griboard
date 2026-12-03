@@ -8,9 +8,11 @@
   phrases of each tutor said in advance into the lesson cache (≈ 0.05 $ for the four); a
   phrase already cached is skipped; stops before going over the budget. S12b: Gribou's opening
   phrases too (S13d: no reactions any more), in its own voice (`--tuteur gribou`: only them).
-- `voix gribou [--voix a,b | candidates] [--budget 0.05] [--sortie D] [--simule]` (S12b):
-  Gribou's candidate voices (the `gribou-*` of config/voix.toml) on four of its phrases, in
-  the samples folder, series « gribou » of /dev/voix (blind, like `echantillons`).
+- `voix gribou [--serie gribou|gribou2] [--voix a,b | candidates] [--budget 0.05] [--sortie D]
+  [--simule]` (S12b): Gribou's candidate voices (the `<serie>-*` of config/voix.toml) on four
+  of its phrases, in the samples folder, series « gribou » or « gribou2 » (S13f: other
+  providers) of /dev/voix (blind, like `echantillons`); price and cost per lesson after
+  « Révéler » and in couts.md.
 """
 
 import argparse
@@ -42,7 +44,8 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     rel.add_argument("--sortie", type=Path, default=None, help="cache folder")
     rel.add_argument("--simule", action="store_true", help="fake voice, no API call")
     gri = vsub.add_parser("gribou", help="Gribou's candidate voices (blind samples)")
-    gri.add_argument("--voix", default="candidates", help="short names (default: gribou-*)")
+    gri.add_argument("--voix", default="candidates", help="short names (default: <serie>-*)")
+    gri.add_argument("--serie", default="gribou", help="gribou (S12b) or gribou2 (S13f)")
     gri.add_argument("--budget", type=float, default=0.05, help="dollars")
     gri.add_argument("--sortie", type=Path, default=None)
     gri.add_argument("--simule", action="store_true", help="fake voices, no API call")
@@ -54,9 +57,13 @@ def run(args: argparse.Namespace) -> int:
     if args.voix_command == "relances":
         return asyncio.run(relances(args))
     if args.voix_command == "gribou":
+        args.serie = getattr(args, "serie", samples.GRIBOU_SERIES)
+        if args.serie not in samples.GRIBOU_SERIES_ALL:
+            print(f"série inconnue : {args.serie} ({', '.join(samples.GRIBOU_SERIES_ALL)})")
+            return 2
         if args.voix == "candidates":
-            args.voix = ",".join(n for n in get_voices() if n.startswith("gribou-"))
-        args.lecon, args.serie = "", samples.GRIBOU_SERIES
+            args.voix = ",".join(n for n in get_voices() if n.startswith(f"{args.serie}-"))
+        args.lecon = ""
         return _echantillons(args)
     return _echantillons(args)
 
@@ -192,7 +199,7 @@ def _echantillons(args: argparse.Namespace) -> int:
             asyncio.run(sample_run.lesson(args.lecon, phrases))
         else:
             serie = getattr(args, "serie", samples.PHRASES_SERIES)
-            texts = samples.GRIBOU_PHRASES if serie == samples.GRIBOU_SERIES else None
+            texts = samples.GRIBOU_PHRASES if serie in samples.GRIBOU_SERIES_ALL else None
             asyncio.run(sample_run.phrases(texts, serie))
     except samples.BudgetReached as err:
         print(f"Arrêt : {err}")

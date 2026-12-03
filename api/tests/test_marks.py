@@ -9,7 +9,7 @@ from app.scenario import ScenarioInvalid
 from app.scenario import validate_scenario as check_scenario
 from app.scenario.clock import action_weight
 from app.scenario.layout import TEXT_COL, TEXT_PAD
-from app.scenario.marks import PAD, extent, piece_error
+from app.scenario.marks import extent, piece_error
 from app.scenario.metrics import (
     BOLD_FAKE,
     CAHIER_SIZES_PX,
@@ -202,7 +202,10 @@ def test_extent_of_each_kind():
     from app.scenario.layout import Rect
 
     r = [Rect(100, 100, 200, 50)]
-    assert extent("circle", r) == Rect(100 - PAD["circle"][0], 100 - PAD["circle"][1], 220, 62)
+    # S13f: a loop contains the corners (marks.ts gives the same numbers, test_s13f.py)
+    c = extent("circle", r)
+    assert c.x < 100 and c.right > 300 and c.y < 100 and c.bottom > 150
+    assert c.w - 200 < 70 and c.h - 50 < 70
     t = extent("tick", r)
     assert t.x > 300 and t.w == t.h == 40
 

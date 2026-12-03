@@ -15,7 +15,7 @@ const TOL = 0.5;
 
 export interface BoxIssue {
   id: string;
-  kind: "shifted" | "overflow" | "overlap";
+  kind: "shifted" | "overflow" | "overlap" | "mark";
   msg: string;
   by: number; // px (largest overflow or shift)
 }
@@ -114,5 +114,69 @@ export function checkBoxes(
       }
     }
   }
+  issues.push(...checkMarks(svg));
   return { issues, checked: measured.map((m) => m.id) };
+}
+
+type P = [number, number];
+
+/** Point in a polygon (even-odd rule). */
+export function inside(pt: P, poly: P[]): boolean {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > pt[1] !== yj > pt[1] && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+
+/** Corners of a box that a closed loop does not contain. */
+export function cornersOutside(box: Box, poly: P[]): P[] {
+  const [x, y, w, h] = box;
+  const corners: P[] = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]];
+  return corners.filter((c) => !inside(c, poly));
+}
+
+/** S13f: a finished loop (circle mark) contains its element entirely: the boxes it was drawn
+ * round, and the rendered box of a whole formula (`data-content`), in screen coordinates. */
+export function checkMarks(svg: SVGSVGElement): BoxIssue[] {
+  const issues: BoxIssue[] = [];
+  for (const g of svg.querySelectorAll<SVGGElement>('[data-mark="circle"][data-mark-done]')) {
+    const ctm = g.getScreenCTM();
+    if (!ctm) continue;
+    const id = g.dataset.markOf ?? "";
+    const poly: P[] = [];
+    for (const path of g.querySelectorAll<SVGPathElement>("path")) {
+      const m = path.getScreenCTM() ?? ctm;
+      const len = path.getTotalLength();
+      // one turn of the loop (it goes a little past its start)
+      for (let i = 0; i <= 64; i++) {
+        const q = path.getPointAtLength((len * 0.97 * i) / 64);
+        poly.push([m.a * q.x + m.c * q.y + m.e, m.b * q.x + m.d * q.y + m.f]);
+      }
+      const boxes: Box[] = [];
+      try {
+        boxes.push(...(JSON.parse(g.dataset.markBoxes ?? "[]") as Box[]).map(([x, y, w, h]): Box => {
+          const p0 = [ctm.a * x + ctm.c * y + ctm.e, ctm.b * x + ctm.d * y + ctm.f];
+          const p1 = [ctm.a * (x + w) + ctm.c * (y + h) + ctm.e, ctm.b * (x + w) + ctm.d * (y + h) + ctm.f];
+          return [p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1]];
+        }));
+      } catch {
+        /* no boxes: only the rendered element */
+      }
+      const paths = g.querySelectorAll("path").length;
+      const node = svg.querySelector<SVGGraphicsElement>(`[data-content="${CSS.escape(id)}"]`);
+      if (paths === 1 && boxes.length === 1 && node?.closest("[data-kind=math]")) {
+        const r = node.getBoundingClientRect();
+        boxes.push([r.x, r.y, r.width, r.height]);
+      }
+      const out = boxes.flatMap((b) => cornersOutside(b, poly));
+      if (out.length) {
+        issues.push({ id, kind: "mark", by: out.length, msg: `l'entourage de « ${id} » coupe ${out.length} coin(s) de sa boîte` });
+      }
+      break; // one loop per path: checked one at a time below
+    }
+  }
+  return issues;
 }

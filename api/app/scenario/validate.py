@@ -55,7 +55,7 @@ from .layout import (
     place_near,
     reserved_areas,
 )
-from .marks import MARK_ROOM, extent, occurrences, prefix_width, spans
+from .marks import LOOP_ROOM, MARK_ROOM, extent, occurrences, prefix_width, spans
 from .metrics import (
     CAHIER_SIZES_PX,
     SIZES_PX,
@@ -519,10 +519,9 @@ class _Pass:
                 lay = self.mark_layout(act, i, label)
                 if lay is None:
                     continue
-                ext, fr = extent(act.do, lay["pieces"]), lay["frame"]
-                room = Rect(
-                    fr.x - MARK_ROOM, fr.y - MARK_ROOM, fr.w + 2 * MARK_ROOM, fr.h + 2 * MARK_ROOM
-                )
+                ext, fr = extent(act.do, lay["pieces"], bool(act.text)), lay["frame"]
+                slack = LOOP_ROOM if act.do == "circle" else MARK_ROOM
+                room = Rect(fr.x - slack, fr.y - slack, fr.w + 2 * slack, fr.h + 2 * slack)
                 out = max(
                     room.x - ext.x, ext.right - room.right, room.y - ext.y, ext.bottom - room.bottom
                 )

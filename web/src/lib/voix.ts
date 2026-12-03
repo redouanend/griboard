@@ -27,6 +27,18 @@ export interface KeyEntry {
   duree_s: number;
   cout_usd: number;
   mots_horodates: number;
+  prix?: string; // S13f: Gribou's series only
+  cout_lecon_usd?: number;
+}
+
+/** S13f: « 15 $ / million de caractères · ≈ 0,0045 $ par leçon (8 % d'une leçon) ». */
+export const LESSON_COST_USD = 0.06;
+export function lessonCostText(entry: Pick<KeyEntry, "prix" | "cout_lecon_usd">): string {
+  if (entry.cout_lecon_usd === undefined) return "";
+  const per = entry.cout_lecon_usd;
+  const share = Math.round((per / LESSON_COST_USD) * 100);
+  const warn = per > LESSON_COST_USD * 0.05 ? " ⚠ plus de 5 %" : "";
+  return `${entry.prix ? entry.prix + " · " : ""}≈ ${per.toFixed(4).replace(".", ",")} $ par leçon (${share} % d'une leçon${warn})`;
 }
 
 export function storageKey(simulated: boolean): string {
@@ -72,20 +84,21 @@ export interface VoiceScore {
   notes: number; // samples with at least one note
   moyennes: Record<Criterion, number | null>;
   total: number | null; // mean of the three means
+  cout?: string; // S13f: price and cost per lesson (Gribou's series)
 }
 
 /** Means per voice and criterion, best first (voices without notes last). */
 export function scores(samples: Sample[], notes: Notes, key: Record<string, KeyEntry>): VoiceScore[] {
-  const byVoice = new Map<string, { libelle: string; codes: string[] }>();
+  const byVoice = new Map<string, { libelle: string; cout: string; codes: string[] }>();
   for (const s of samples) {
     const entry = key[s.code];
     if (!entry) continue;
-    const v = byVoice.get(entry.voix) ?? { libelle: entry.libelle, codes: [] };
+    const v = byVoice.get(entry.voix) ?? { libelle: entry.libelle, cout: lessonCostText(entry), codes: [] };
     v.codes.push(s.code);
     byVoice.set(entry.voix, v);
   }
   const out: VoiceScore[] = [];
-  for (const [voix, { libelle, codes }] of byVoice) {
+  for (const [voix, { libelle, cout, codes }] of byVoice) {
     const moyennes = {} as Record<Criterion, number | null>;
     for (const { key: c } of CRITERIA) {
       const vals = codes.map((code) => notes[code]?.[c]).filter((v): v is number => typeof v === "number");
@@ -99,6 +112,7 @@ export function scores(samples: Sample[], notes: Notes, key: Record<string, KeyE
       notes: codes.filter((code) => Object.keys(notes[code] ?? {}).length > 0).length,
       moyennes,
       total: means.length ? means.reduce((a, b) => a + b, 0) / means.length : null,
+      ...(cout ? { cout } : {}),
     });
   }
   return out.sort((a, b) => (b.total ?? -1) - (a.total ?? -1) || a.voix.localeCompare(b.voix));

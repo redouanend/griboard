@@ -11,7 +11,7 @@ import { pressMoved } from "@/lib/lesson/blocks";
 
 import { checkBoxes, type BoxIssue } from "./check";
 import { prewarm, texToSvg } from "./math";
-import { FLUO, MARK_INK, MARK_WIDTH, boxPath, ellipsePath, fluoBand, seedOf as markSeed, shares, tickPath, underlinePath, unionBox } from "./marks";
+import { FLUO, MARK_INK, MARK_WIDTH, boxPath, ellipsePath, fitLoops, fluoBand, seedOf as markSeed, shares, tickPath, underlinePath, unionBox } from "./marks";
 import type { AskLayout, AxesLayout, Block, Box, ElLayout, FigureLayout, Layout, Line, ListLayout, MarkLayout, MathLayout, NoteLayout, Prepared, TextLayout } from "./prepared";
 import { roughD, roughWidth, seedOf } from "./rough";
 import { gridParts, inkBounds, partProgress, shapeParts, sidePoint, tickParts, type Part } from "./shapes";
@@ -436,12 +436,21 @@ function markPieces(m: MarkState, ml: MarkLayout, lay: ElLayout | undefined, el:
     const [x, y, , h] = boxOf(lay, shift);
     const svg = texToSvg(texLive(el.tex, c.env, c.lang), true, c.font.key);
     const sh = svg.h * lay.px;
-    return [[x + TEXT_PAD + mx, y + TEXT_PAD + Math.max(0, (h - 2 * TEXT_PAD - sh) / 2) + my, svg.w * lay.px, sh]];
+    const top = y + TEXT_PAD + Math.max(0, (h - 2 * TEXT_PAD - sh) / 2) + my;
+    // S13f: round the ink really drawn (a hand-drawn root can go past MathJax's box)
+    const [ix, iy, iw, ih] = svg.ink ?? [0, 0, svg.w, svg.h];
+    return [[x + TEXT_PAD + mx + ix * lay.px, top + iy * lay.px, iw * lay.px, ih * lay.px]];
   }
   return ml.pieces;
 }
 
-function MarkShape({ m, pieces, theme, opacity, tight }: { m: MarkState; pieces: Box[]; theme: Theme; opacity: number; tight: boolean }) {
+/** Boxes a circle mark goes round: a piece of a text cut by a line break, one loop per line;
+ * else one loop around it all. */
+function loopBoxes(m: MarkState, pieces: Box[]): Box[] {
+  return m.act.text ? pieces : [unionBox(pieces)];
+}
+
+function MarkShape({ m, pieces, theme, opacity, tight, levels }: { m: MarkState; pieces: Box[]; theme: Theme; opacity: number; tight: boolean; levels?: number[] }) {
   const kind = m.act.do;
   const seed = markSeed(m.key);
   if (kind === "mark") {
@@ -459,9 +468,9 @@ function MarkShape({ m, pieces, theme, opacity, tight }: { m: MarkState; pieces:
   }
   let paths: { d: string; len: number }[];
   if (kind === "circle") {
-    // a piece of a text cut by a line break: one ellipse per line; else one around it all
-    const boxes = m.act.text ? pieces : [unionBox(pieces)];
-    paths = boxes.map((b) => ({ d: ellipsePath(b, seed), len: b[2] + b[3] }));
+    // S13f: loops that contain the corners, tighter where two would touch (fitLoops)
+    const boxes = loopBoxes(m, pieces);
+    paths = boxes.map((b, i) => ({ d: ellipsePath(b, seed, levels?.[i]), len: b[2] + b[3] }));
   } else if (kind === "underline") {
     paths = pieces.map((b, i) => ({ d: underlinePath(b, seed + i, tight), len: b[2] }));
   } else if (kind === "box") {
@@ -472,7 +481,9 @@ function MarkShape({ m, pieces, theme, opacity, tight }: { m: MarkState; pieces:
   }
   const ks = shares(paths.map((p) => p.len), m.p);
   return (
-    <g data-mark={kind} data-mark-of={m.target} pointerEvents="none" opacity={opacity}>
+    <g data-mark={kind} data-mark-of={m.target} data-mark-done={m.p >= 1 ? "1" : undefined}
+      data-mark-boxes={kind === "circle" || kind === "box" ? JSON.stringify(kind === "box" ? [unionBox(pieces)] : loopBoxes(m, pieces)) : undefined}
+      pointerEvents="none" opacity={opacity}>
       {paths.map((p, i) => ks[i] > 0 && (
         <path key={i} d={p.d} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - ks[i]}
           stroke={m.act.color ?? MARK_INK[theme]} strokeWidth={MARK_WIDTH} strokeLinecap="round" strokeLinejoin="round"
@@ -1093,16 +1104,39 @@ export function Board(props: BoardProps) {
 
   // Felt-pen marks (S08g): the fluo under the texts, the other marks over them; a mark of a
   // figure glides with it (its drawings in the local frame, its texts in notebook coordinates)
+  const markPiecesOf = new Map<string, Box[]>();
+  for (const m of state.marks) {
+    const ml = layout.marks?.[m.key];
+    if (!ml || !shownEls.some((e) => e.id === m.target)) continue;
+    markPiecesOf.set(m.key, markPieces(m, ml, layout.els[m.target], byId.get(m.target), c, shifts[m.target], moves[m.target]));
+  }
+  // S13f: two loops on the board never touch (tighter loops where they would)
+  const loopOwners: [string, number][] = [];
+  const loopList: Box[] = [];
+  for (const m of state.marks) {
+    const pc = markPiecesOf.get(m.key);
+    if (m.act.do !== "circle" || !pc?.length) continue;
+    loopBoxes(m, pc).forEach((b, i) => {
+      loopOwners.push([m.key, i]);
+      loopList.push(b);
+    });
+  }
+  const loopLevels: Record<string, number[]> = {};
+  // a board of pages ends at its edges; the notebook has paper all round (S11h)
+  fitLoops(loopList, cahier ? undefined : [0, 0, 1600, 900]).forEach((lv, j) => {
+    const [key, i] = loopOwners[j];
+    (loopLevels[key] ??= [])[i] = lv;
+  });
   const markNodes = (fluo: boolean) =>
     state.marks.filter((m) => (m.act.do === "mark") === fluo).map((m) => {
       const ml = layout.marks?.[m.key];
       const target = shownEls.find((e) => e.id === m.target);
-      if (!ml || !target) return null;
+      const pieces = markPiecesOf.get(m.key);
+      if (!ml || !target || !pieces) return null;
       const lay = layout.els[m.target];
-      const pieces = markPieces(m, ml, lay, byId.get(m.target), c, shifts[m.target], moves[m.target]);
       // a line of text has room under its letters; an ink box (formula, drawing) is tight
       const tight = !(ml.spans && (lay?.kind === "text" || lay?.kind === "list"));
-      const shape = <MarkShape key={m.key} m={m} pieces={pieces} theme={theme} opacity={1 - target.erase} tight={tight} />;
+      const shape = <MarkShape key={m.key} m={m} pieces={pieces} theme={theme} opacity={1 - target.erase} tight={tight} levels={loopLevels[m.key]} />;
       const fig = ml.in;
       const figLay = fig ? (layout.els[fig] as FigureLayout | undefined) : undefined;
       const box = figLay?.box;

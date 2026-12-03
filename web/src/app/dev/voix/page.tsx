@@ -9,6 +9,7 @@ import {
   CRITERIA,
   exportJson,
   isComplete,
+  lessonCostText,
   parseNotes,
   scores,
   setNote,
@@ -119,6 +120,7 @@ export default function Voix() {
               {key?.[s.code] && (
                 <span data-testid="revealed" style={{ color: "#06705f" }}>
                   {key[s.code].libelle} · {key[s.code].duree_s.toFixed(1)} s · {key[s.code].mots_horodates ? "mots horodatés" : "sans horodatage"}
+                  {key[s.code].cout_lecon_usd !== undefined && <> · {lessonCostText(key[s.code])}</>}
                 </span>
               )}
             </div>
@@ -159,7 +161,7 @@ export default function Voix() {
           <table data-testid="ranking" style={{ borderCollapse: "collapse" }}>
             <thead>
               <tr>
-                {["Voix", "Notés", ...CRITERIA.map((c) => c.label), "Moyenne"].map((h) => (
+                {["Voix", "Notés", ...CRITERIA.map((c) => c.label), "Moyenne", ...(ranking.some((r) => r.cout) ? ["Coût"] : [])].map((h) => (
                   <th key={h} style={{ textAlign: "left", padding: "4px 10px", borderBottom: "1px solid #999" }}>
                     {h}
                   </th>
@@ -179,6 +181,7 @@ export default function Voix() {
                     </td>
                   ))}
                   <td style={{ padding: "4px 10px", fontWeight: 600 }}>{r.total?.toFixed(2) ?? "–"}</td>
+                  {ranking.some((x) => x.cout) && <td style={{ padding: "4px 10px" }}>{r.cout ?? "–"}</td>}
                 </tr>
               ))}
             </tbody>
