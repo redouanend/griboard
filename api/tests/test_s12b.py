@@ -24,7 +24,7 @@ GRIBOU = gri.parse(RAW, set(get_voices()))
 
 def test_the_registry_of_gribou() -> None:
     assert len(GRIBOU.entries) >= 10 and GRIBOU.voice in get_voices()
-    assert GRIBOU.phrase("entree.0") == "Oh là là, est-ce que t'as bien compris ?"
+    assert GRIBOU.phrase("entree.0") == "Attends ! Une question me trotte dans la tête…"
     # S13d: Gribou no longer reacts after the answer (the tutor does)
     assert GRIBOU.phrase("juste.0") is None and GRIBOU.phrase("entree.99") is None
     assert len(GRIBOU.keys()) == len(set(GRIBOU.keys())) == 12

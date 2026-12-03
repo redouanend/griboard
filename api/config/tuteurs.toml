@@ -131,8 +131,8 @@ question = ["Tu avais levé la main : tu as une question ?", "Je t'écoute, qu'e
 [gribou]
 voix = "gribou2-gemini-puck"
 entree = [
-  "Oh là là, est-ce que t'as bien compris ?",
-  "Je vais quand même vérifier que t'as bien compris…",
+  "Attends ! Une question me trotte dans la tête…",
+  "Oh, j'ai une idée de question !",
   "Attends, attends ! J'ai une question pour toi.",
   "À toi de jouer !",
   "Hé, j'ai une petite question !",

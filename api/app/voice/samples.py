@@ -65,7 +65,7 @@ GRIBOU_SERIES = "gribou"
 GRIBOU2_SERIES = "gribou2"
 GRIBOU_SERIES_ALL = (GRIBOU_SERIES, GRIBOU2_SERIES)
 GRIBOU_PHRASES: dict[str, str] = {
-    "entree": "Oh là là, est-ce que t'as bien compris ?",
+    "entree": "Attends ! Une question me trotte dans la tête…",
     "question": "Attends, attends ! Combien vaut dh sur dt quand h égale 2 mètres ?",
     "bravo": "Trop fort ! T'as trouvé du premier coup.",
     "presque": "Presque ! Il manque un petit truc…",
