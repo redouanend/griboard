@@ -1,5 +1,5 @@
 // S13f: a loop round a formula with a root and a fraction contains it entirely (corners
-// included), and two loops on neighbouring formulas do not touch. Capture in e2e/captures/.
+// included), and two loops on neighbouring formulas do not touch (S13g: nor get tighter). Capture in e2e/captures/.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -40,6 +40,9 @@ for (const font of ["Caveat", "Lexend"]) {
       expect(loop.y + loop.h).toBeGreaterThan(formula.y + formula.h);
     }
     expect(boxes[0].loop.y + boxes[0].loop.h).toBeLessThanOrEqual(boxes[1].loop.y + 0.5);
+    // S13g: the second formula comes down just enough: both loops keep their roundest shape
+    for (const id of ["f1", "f2"])
+      expect(await board.locator(`[data-mark="circle"][data-mark-of="${id}"]`).getAttribute("data-loop-tighter")).toBe("[0]");
     await board.screenshot({ path: `e2e/captures/entourage-${font}.png` });
   });
 }

@@ -55,7 +55,7 @@ from .layout import (
     place_near,
     reserved_areas,
 )
-from .marks import LOOP_ROOM, MARK_ROOM, extent, occurrences, prefix_width, spans
+from .marks import LOOP_ROOM, MARK_ROOM, extent, loop_extent, occurrences, prefix_width, spans
 from .metrics import (
     CAHIER_SIZES_PX,
     SIZES_PX,
@@ -219,6 +219,7 @@ class _Pass:
         self.shared = shared
         self.cache = shared.drawings
         self.boxes: dict[str, Rect] = {}  # zone-placed texts
+        self.circled: set[str] = set()  # S13g: texts circled in the lesson (cahier)
         self.zone_of: dict[str, tuple[int, str]] = {}
         self.sizes: dict[str, tuple[float, float]] = {}
         self.var_names = {v.name for v in self.header.vars}
@@ -547,6 +548,14 @@ class _Pass:
         beat: they come next to it when the two do not fit one view (CahierFlow.follow)."""
         flow = CahierFlow()
         self._section_needs()
+        # S13g: the texts circled somewhere in the lesson (a loop round the whole block)
+        self.circled = {
+            act.id
+            for step in self.s.steps
+            for beat in [*step.beats, *(step.question.solution if step.question else [])]
+            for act in beat.do or []
+            if getattr(act, "do", "") == "circle" and "." not in act.id
+        }
         concern = Concern(self.header)
         self.glides, self.about, self.evolve, self.changing = {}, [], [], []
         by_beat: dict[tuple[int, str], list[Drawn]] = {}
@@ -705,6 +714,7 @@ class _Pass:
             self.boxes[d.id] = box
             self.aside_cards[owner] = flow.placed[owner]
         else:
+            self._room_for_loops(flow, d.id, size)
             box = self.boxes[d.id] = flow.text(size)
         if wide > col_w + 0.5:
             self.report(
@@ -720,6 +730,18 @@ class _Pass:
                 d.step,
             )
         return "text", box
+
+    def _room_for_loops(self, flow: CahierFlow, eid: str, size: tuple[float, float]) -> None:
+        """S13g: two circled texts one under the other: the second one comes down just enough
+        for both loops to keep their roundest shape (`loop_start`) without touching (web:
+        fitLoops tightens them otherwise)."""
+        prev = flow.last_text
+        if eid not in self.circled or prev is None:
+            return
+        if not any(self.boxes.get(c) == prev for c in self.circled):
+            return
+        top = loop_extent(Rect(TEXT_COL[0], 0.0, *size)).y  # the loop's top, from the box's
+        flow.text_y = max(flow.text_y, loop_extent(prev).bottom - top + 1)
 
     def _place_note(self, flow: CahierFlow, d: Drawn) -> None:
         """A sticky note in cahier: its unfolded sheet, as a small figure of the figures column

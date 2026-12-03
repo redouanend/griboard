@@ -11,7 +11,7 @@ import { pressMoved } from "@/lib/lesson/blocks";
 
 import { checkBoxes, type BoxIssue } from "./check";
 import { prewarm, texToSvg } from "./math";
-import { FLUO, MARK_INK, MARK_WIDTH, boxPath, ellipsePath, fitLoops, fluoBand, seedOf as markSeed, shares, tickPath, underlinePath, unionBox } from "./marks";
+import { FLUO, MARK_INK, MARK_WIDTH, boxPath, ellipsePath, fitLoops, fluoBand, loopStart, seedOf as markSeed, shares, tickPath, underlinePath, unionBox } from "./marks";
 import type { AskLayout, AxesLayout, Block, Box, ElLayout, FigureLayout, Layout, Line, ListLayout, MarkLayout, MathLayout, NoteLayout, Prepared, TextLayout } from "./prepared";
 import { roughD, roughWidth, seedOf } from "./rough";
 import { gridParts, inkBounds, partProgress, shapeParts, sidePoint, tickParts, type Part } from "./shapes";
@@ -483,6 +483,7 @@ function MarkShape({ m, pieces, theme, opacity, tight, levels }: { m: MarkState;
   return (
     <g data-mark={kind} data-mark-of={m.target} data-mark-done={m.p >= 1 ? "1" : undefined}
       data-mark-boxes={kind === "circle" || kind === "box" ? JSON.stringify(kind === "box" ? [unionBox(pieces)] : loopBoxes(m, pieces)) : undefined}
+      data-loop-tighter={kind === "circle" ? JSON.stringify(loopBoxes(m, pieces).map((b, i) => (levels?.[i] ?? loopStart(b)) - loopStart(b))) : undefined}
       pointerEvents="none" opacity={opacity}>
       {paths.map((p, i) => ks[i] > 0 && (
         <path key={i} d={p.d} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - ks[i]}
