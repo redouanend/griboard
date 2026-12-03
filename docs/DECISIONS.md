@@ -336,3 +336,4 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - en « Une notion », jamais « l'exercice » ;
   - 1re question de Gribou trop lente (cache vide) → préchargement dès l'accueil.
   - Sessions : **S13j** (ces retours), puis **S13k** (TD entier, contenus interdits), puis S14.
+- **Plan par un modèle plus fort, à mesurer** (03/12/2026, idée de Redouane) : Sonnet écrit un plan riche (points clés, formules, figures, pièges par section), Haiku écrit les étapes au fil en le suivant. Coût estimé ≈ +0,006–0,01 $ par leçon (+10–15 %), risque : démarrage plus lent (couvert par l'accueil). **Session S13l** après S13k, sur **2 énoncés seulement** (choix de Redouane) : le contrôle d'architecture L3 en exercice et « Gradient descent » en notion ; notation à l'aveugle ; décision ensuite (peut-être seulement pour les niveaux Licence et Master).
