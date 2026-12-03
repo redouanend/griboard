@@ -69,7 +69,7 @@ test("exposé: chosen in the form, changed in the top bar (the next step is aske
   await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "suite").pop()).toMatchObject({ after: "s1", mode: "interactif" });
 });
 
-test("« J'ai une question »: a mini-step after the step being played, then the lesson goes on", async ({ page }) => {
+test("a typed question: a mini-step after the step being played, then the lesson goes on", async ({ page }) => {
   const raw = await reservoir(page);
   // S08l: the step after the mini-step is held, so the lesson waits on it (at speed 10 it
   // lasts a fraction of a second: the check could miss it); S13b: through …/intervention
@@ -78,11 +78,12 @@ test("« J'ai une question »: a mini-step after the step being played, then the
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   await begin(page);
   await expect(frame(page)).toHaveAttribute("data-status", "playing", { timeout: 30_000 });
-  await page.locator('[data-action="ask"]').click();
+  await expect(frame(page)).toHaveAttribute("data-step", "s1", { timeout: 30_000 }); // past the opening
+  await page.keyboard.press("c"); // S13e: no « J'ai une question » button: typing opens the bar
   const bar = page.getByTestId("answer-bar");
   await bar.getByLabel("Ta question").fill("Pourquoi un cône ?");
   await bar.getByRole("button", { name: "Envoyer" }).click();
-  await expect.poll(async () => (await calls(page)).find((c) => c.kind === "intervention")).toMatchObject({ after: "s1", text: "Pourquoi un cône ?" });
+  await expect.poll(async () => (await calls(page)).find((c) => c.kind === "intervention"), { timeout: 15_000 }).toMatchObject({ after: "s1", text: "Pourquoi un cône ?" });
   // the mini-step plays after s1, then the step after it is asked after the mini-step
   await expect(frame(page)).toHaveAttribute("data-step", "q1", { timeout: 60_000 });
   // S13d: a mini-step is not a step of the plan: the label stays on step 1, « · Question »
@@ -210,6 +211,56 @@ test("before the first step: the tutor prepares the lesson (place in the queue)"
   await expect(page.getByTestId("live-waiting")).toHaveText(/place 3/, { timeout: 60_000 });
   await release(page);
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+});
+
+test("S13e: the board at once, while the plan takes 8 s to be written", async ({ page }) => {
+  const raw = await reservoir(page);
+  await page.addInitScript(() => {
+    const w = window as unknown as { __boardAt?: number };
+    const t = setInterval(() => {
+      if (!document.querySelector(".lesson-frame")) return;
+      w.__boardAt = performance.now();
+      clearInterval(t);
+    }, 10);
+  });
+  await fakeFil(page, { raw, planDelay: 8000 });
+  await page.goto("/lecon/nouvelle?enonce=cone&vitesse=10");
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  const took = await page.evaluate(() => {
+    const w = window as unknown as { __boardAt: number; __filStartAt: number };
+    return w.__boardAt - w.__filStartAt;
+  });
+  expect(took).toBeLessThan(1000);
+  await expect(page.getByTestId("live-waiting")).toHaveCount(0);
+  await page.screenshot({ path: "e2e/captures/fil-demarrage.png" });
+  // then the plan comes, and the lesson goes on with it
+  await expect(frame(page)).toHaveAttribute("data-step", "s1", { timeout: 60_000 });
+});
+
+test("S13e: another tab while the tutor writes: the lesson pauses, « Leçon en pause » on return", async ({ page }) => {
+  const raw = await reservoir(page);
+  await fakeFil(page, { raw });
+  await page.goto("/lecon/nouvelle?enonce=cone");
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  await begin(page);
+  await expect(frame(page)).toHaveAttribute("data-status", "playing", { timeout: 30_000 });
+  const visibility = (state: "hidden" | "visible") =>
+    page.evaluate((state) => {
+      Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  await visibility("hidden");
+  await expect(frame(page)).toHaveAttribute("data-status", "paused");
+  await page.waitForTimeout(500);
+  await expect(frame(page)).toHaveAttribute("data-status", "paused"); // it does not start again by itself
+  await visibility("visible");
+  await expect(page.getByTestId("pause-card")).toBeVisible();
+  // another page: the lesson screen goes away, nothing keeps playing (no error either)
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await page.waitForTimeout(300);
+  expect(errors).toEqual([]);
 });
 
 test("a lesson that could not be written says so", async ({ page }) => {

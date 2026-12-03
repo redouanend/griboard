@@ -95,6 +95,13 @@ export class FeltSound {
     }
   }
 
+  /** S13e: the student left the lesson (another tab or page): silent and suspended (no noise
+   * that would go on forever while the clock of the board is stopped); `unlock` resumes it. */
+  stop(): void {
+    this.set(0);
+    if (this.ctx?.state === "running") void this.ctx.suspend();
+  }
+
   close(): void {
     this.set(0);
     void this.ctx?.close();

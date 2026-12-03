@@ -21,6 +21,7 @@ export interface Fake {
   verdicts?: Ev[]; // S12: what POST …/reponse answers, in turn (then « juste »)
   hand?: string; // S12: the text of POST …/main (a raised hand); S13: …/intervention
   forme?: "orale" | "tableau" | "recentrer"; // S13: the form chosen by POST …/intervention
+  planDelay?: number; // S13e: the header (the plan) comes this many ms after the session
 }
 
 /** Replaces fetch for /api/generation/fil*: a fake server of the lesson « au fil ». */
@@ -102,13 +103,26 @@ export async function fakeFil(page: Page, fake: Fake) {
       }
       if (url.endsWith("/api/generation/fil")) {
         if (fake.startStatus) return new Response("Internal Server Error", { status: fake.startStatus });
+        w.__filStartAt = performance.now(); // S13e: the click, for the time to the board
         const evs: Ev[] = [{ type: "session", id: "t1", mode: body.fil_mode }];
         if (fake.wait) evs.push({ type: "wait", position: fake.wait });
         if (fake.startFails) evs.push({ type: "end", status: "echec", reason: "timeout" });
         else evs.push({ type: "header", header: fake.raw.header }, { type: "step", step: fake.raw.steps[0], plan }, { type: "end", status: "valide" });
         const text = evs.map((ev) => `event: ${ev.type}\ndata: ${JSON.stringify(ev)}\n\n`).join("");
-        if (!fake.wait) return new Response(text, { status: 200, headers: { "content-type": "text/event-stream" } });
         const enc = new TextEncoder();
+        if (fake.planDelay) {
+          const [first, ...rest] = text.split(/(?<=\n\n)/);
+          const stream = new ReadableStream<Uint8Array>({
+            async start(c) {
+              c.enqueue(enc.encode(first));
+              await new Promise((r) => setTimeout(r, fake.planDelay));
+              c.enqueue(enc.encode(rest.join("")));
+              c.close();
+            },
+          });
+          return new Response(stream, { status: 200, headers: { "content-type": "text/event-stream" } });
+        }
+        if (!fake.wait) return new Response(text, { status: 200, headers: { "content-type": "text/event-stream" } });
         const [first, ...rest] = text.split(/(?<=\n\n)/);
         const stream = new ReadableStream<Uint8Array>({
           async start(c) {
