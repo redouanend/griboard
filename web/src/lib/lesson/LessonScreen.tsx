@@ -34,6 +34,7 @@ import { Subtitle, subtitlePx } from "./Subtitle";
 import { NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type Verdict, type VerdictPlan } from "./answer-flow";
 import { gribouAsks, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
 import { useGribouVisit } from "./gribou-place";
+import { spoken as spokenLog } from "./spoken";
 import { GribouFigure } from "./GribouFigure";
 import { GribouSubtitle } from "./GribouSubtitle";
 import { listen, micKind, type Listening } from "./speech";
@@ -107,7 +108,7 @@ export interface LiveHooks {
   onBlock?: (block: string, action: BlockAction, beat: number | null) => Promise<HandReply>;
   links?: Readonly<Record<string, string>>; // S13b: first element of a mini-step → its block
   onTranscribe?: (audio: Blob) => Promise<string>; // S12: the microphone fallback
-  onSayUrl?: (url: string) => Promise<void> | void; // S12: a sentence of the model, said
+  onSayUrl?: (url: string, text?: string) => Promise<void> | void; // S12: a sentence of the model, said
   /** S12b: Gribou says an opening phrase then the question of `stepId` (its own voice);
    * `show` puts its line in the subtitle (null: done). Resolves once said (or failed). */
   onGribouAsk?: (stepId: string, show: (line: GribouLine | null) => void) => Promise<void>;
@@ -621,7 +622,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         void runVerdict(plan, {
           say,
           gribou: react,
-          play: (url) => Promise.resolve(hooks.current?.onSayUrl?.(url)).catch(() => undefined),
+          play: (url) => Promise.resolve(hooks.current?.onSayUrl?.(url, plan.message ?? "")).catch(() => undefined),
           wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
           alive: () => flow.current === id && latest.current.waiting && latest.current.stepId === stepId,
           hint: () => hint(true),
@@ -862,7 +863,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const sendHand = (text: string, again = false) => {
     const h = handPlan.current;
     const said = lesson[h?.seg ?? pos.seg]?.say ?? "";
-    if (h?.trigger === "voice" && isEcho(text, said)) return falseAlarm(); // the tutor's own voice
+    // S13i: the tutor's own voice, or Gribou's, or a relance said in the last 3 s
+    if (h?.trigger === "voice" && (isEcho(text, said) || spokenLog.isEcho(text, said))) return falseAlarm();
     // S13d: asked « Tu as une question ? », the student has none after all: on
     if (h?.trigger === "raised" && isNothing(text)) {
       setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
@@ -882,7 +884,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       .then(async (r) => {
         setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: r.text }]);
         setHandReply(r.forme === "tableau" ? `${r.text} (au tableau à la fin de cette étape)` : r.forme === "autrement" ? "Je te le montre autrement." : r.text);
-        if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl)).catch(() => undefined);
+        if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl, r.text)).catch(() => undefined);
         else await new Promise((res) => window.setTimeout(res, 2500)); // time to read it
         // S13d: the check: « non » (or another question) → one more short explanation
         if (r.check && !again && handNow.current === "answering") {
@@ -899,7 +901,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         // S13d: the transition back to the lesson, then the sentence cut said again
         if (r.back?.text) {
           setHandReply(r.back.text);
-          if (r.back.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.back.voiceUrl)).catch(() => undefined);
+          if (r.back.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.back.voiceUrl, r.back.text)).catch(() => undefined);
           else await new Promise((res) => window.setTimeout(res, 1500));
         }
         setHandReply("");
@@ -956,7 +958,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       if (r.text) {
         setCutNote(r.text);
         setLog((l) => [...l, { seg: from, who: "tuteur", text: r.text }]);
-        if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl)).catch(() => undefined);
+        if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl, r.text)).catch(() => undefined);
         else await new Promise((res) => window.setTimeout(res, 2500));
       }
       setCutNote("");
@@ -1038,7 +1040,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         ...r, voices: ((window as unknown as { __griboardMic?: { voices: number } }).__griboardMic?.voices ?? 0) + (r.voice ? 1 : 0),
       };
     };
-    startVoiceWatch(() => voiceHeardRef.current(), { onLevel }).then(
+    startVoiceWatch(() => voiceHeardRef.current(), { onLevel, speaking: () => spokenLog.speaking() }).then(
       (got) => {
         if (gone) return got.stop();
         w = got;
@@ -1057,6 +1059,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const t = window.setTimeout(() => setListenNote(false), 7000);
     return () => window.clearTimeout(t);
   }, [listenNote]);
+  // S13i: the tutor's sentence joins the log of what the application says (echo of any voice)
+  const tutorSays = status === "playing" && settings.voice ? lesson[pos.seg]?.say ?? "" : "";
+  useEffect(() => (tutorSays ? spokenLog.start(tutorSays) : undefined), [tutorSays, pos.seg]);
   useEffect(() => {
     watch.current?.setTutorSpeaking(status === "playing");
     // S13d: paused while the recognition listens, a verdict is awaited, or the student types
@@ -1066,6 +1071,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const send = (spoken?: string) => {
     const text = (spoken ?? draft).trim();
     if (!text) return;
+    // S13i: a transcript that repeats what the application just said (Gribou's question, a
+    // relance, the tutor) is its own voice heard back: never the student's answer
+    if (spoken !== undefined && spokenLog.isEcho(text, lesson[pos.seg]?.say ?? "")) {
+      stopMic();
+      return;
+    }
     setDraft("");
     stopMic();
     if (hand === "checking" && checkDone.current) return checkDone.current(text); // S13d

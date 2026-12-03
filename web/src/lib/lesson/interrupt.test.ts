@@ -49,14 +49,14 @@ describe("VoiceDetector (S13: local voice detection)", () => {
     return levels.map((l, i) => d.feed(l, i * stepMs, tutor));
   };
 
-  it("detects a voice above the threshold for 300 ms, once", () => {
-    const out = run(Array(10).fill(0.05));
-    expect(out.indexOf(true)).toBe(6); // 0 → 300 ms
+  it("detects a voice above the threshold for 200 ms, once (S13i: was 300 ms)", () => {
+    const out = run(Array(8).fill(0.05));
+    expect(out.indexOf(true)).toBe(4); // 0 → 200 ms
     expect(out.filter(Boolean)).toHaveLength(1);
   });
 
-  it("ignores a short noise (a click, a cough under 300 ms)", () => {
-    expect(run([0.2, 0.2, 0.2, 0, 0, 0, 0, 0, 0.2, 0.2]).some(Boolean)).toBe(false);
+  it("ignores a short noise (a click, a cough under 200 ms)", () => {
+    expect(run([0.2, 0.2, 0, 0, 0, 0, 0, 0.2, 0.2]).some(Boolean)).toBe(false);
   });
 
   it("forgives a short dip inside a word", () => {

@@ -240,6 +240,42 @@ test("S12b: Gribou asks the question (its mark in the subtitle); S13h: it joins 
   expect(sent[0].gribou).toBe(true); // the judge is told: no « Bravo » in the relance
 });
 
+test("S13i: the microphone hears Gribou's question back: never taken for the student's answer", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("griboard.reglages", JSON.stringify({ listen: false })));
+  await page.addInitScript(() => {
+    class FakeRecognition {
+      lang = "";
+      continuous = false;
+      interimResults = false;
+      onresult: ((e: unknown) => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        // the loudspeaker replays Gribou's question into the microphone
+        setTimeout(() => this.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: "quand le niveau monte la vitesse de montée de l'eau" } }] }), 200);
+      }
+      stop() {
+        setTimeout(() => this.onend?.(), 10);
+      }
+      abort() {
+        this.onend?.();
+      }
+    }
+    (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = FakeRecognition;
+  });
+  await atQuestion(page, [{ verdict: "juste", by: "code", missing: "", relance: "" }]);
+  await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
+  await expect(page.getByTestId("gribou-subtitle")).toContainText("vitesse de montée", { timeout: 10_000 });
+  await expect(page.getByTestId("gribou-subtitle")).toHaveCount(0, { timeout: 10_000 }); // said
+  await bar(page).locator('[data-action="mic"]').click();
+  await page.waitForTimeout(2500);
+  expect((await calls(page)).filter((c) => c.kind === "reponse")).toHaveLength(0);
+  await expect(frame(page)).toHaveAttribute("data-status", "waiting");
+  await answer(page, "elle diminue");
+  await expect(frame(page)).not.toHaveAttribute("data-status", "waiting", { timeout: 15_000 });
+  expect((await calls(page)).filter((c) => c.kind === "reponse").map((c) => c.text)).toEqual(["elle diminue"]);
+});
+
 test("S12b: setting « Gribou pose les questions » off, the tutor asks as in S12", async ({ page }) => {
   await atQuestion(page, [{ verdict: "juste", by: "code", missing: "", relance: "" }], { gribou: false });
   await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });

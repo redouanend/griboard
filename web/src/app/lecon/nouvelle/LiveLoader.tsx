@@ -45,6 +45,7 @@ import type { BlockAction, HandReply } from "@/lib/lesson/LessonScreen";
 import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
 import { TutorCards } from "@/lib/lesson/TutorCards";
+import { spoken } from "@/lib/lesson/spoken";
 import { phraseUrl, playPhrase, RelancePicker, type Situation, type Tutor } from "@/lib/lesson/tutors";
 import { readStepVoice, stepSig, voicedSteps, STEP_PAUSE, VOICE_PAUSE, type StepVoice } from "@/lib/lesson/voice";
 import type { Scenario } from "@/lib/scenario/types";
@@ -351,15 +352,18 @@ export function LiveLoader() {
     if (!key) return;
     // S11e: the lesson waits for the phrase; a phrase that does not come soon is not said
     const res = await fetch(phraseUrl(tutor.id, key), { signal: AbortSignal.timeout(RELANCE_WAIT_MS) }).catch(() => null);
-    const body = (res && res.ok ? await res.json().catch(() => null) : null) as { url?: unknown } | null;
+    const body = (res && res.ok ? await res.json().catch(() => null) : null) as { url?: unknown; text?: unknown } | null;
     audio.current ??= typeof Audio === "undefined" ? null : new Audio();
-    if (audio.current && typeof body?.url === "string") await playPhrase(audio.current, body.url);
+    const el = audio.current;
+    const url = body?.url;
+    if (el && typeof url === "string") await spoken.around(typeof body?.text === "string" ? body.text : "", () => playPhrase(el, url));
   };
   /** S12: a sentence of the model (a relance, the answer to a raised hand), in the tutor's voice. */
-  const sayUrl = async (url: string) => {
+  const sayUrl = async (url: string, text = "") => {
     if (!voiceRef.current) return;
     audio.current ??= typeof Audio === "undefined" ? null : new Audio();
-    if (audio.current) await playPhrase(audio.current, url);
+    const el = audio.current;
+    if (el) await spoken.around(text, () => playPhrase(el, url));
   };
   /** S12b: one line of Gribou: its sound (karaoke in the subtitle), or, voice off, read. */
   const gribouSays = async (said: unknown, show: (l: GribouLine | null) => void) => {
@@ -369,12 +373,14 @@ export function LiveLoader() {
       const t0 = performance.now();
       show({ text: b.text, words: null, clock: () => (performance.now() - t0) / 1000 });
       await new Promise((r) => window.setTimeout(r, Math.min(4000, 600 + b.text.length * 45)));
+      spoken.note(b.text); // S13i: read aloud by the student, it is still not an answer
       return;
     }
     gribouSpeaker.current ??= new Speaker(new Audio());
     const sp = gribouSpeaker.current;
     show({ text: b.text, words: wordsOf(b), clock: () => sp.time() }); // S13h: estimated (Gemini)
-    await sp.play(b.url);
+    const url = b.url;
+    await spoken.around(b.text, () => sp.play(url)); // S13i: never taken for the student
   };
   const fetchSaid = (url: string, ms: number) =>
     fetch(url, { signal: AbortSignal.timeout(ms) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -405,7 +411,7 @@ export function LiveLoader() {
       tutor: async () => {
         show(null);
         const b = readSaid(await fetchSaid(`/api/generation/fil/${now.current.id}/gribou/${encodeURIComponent(stepId)}?par=tuteur`, RELANCE_WAIT_MS));
-        if (b?.url && voiceRef.current) await sayUrl(b.url);
+        if (b?.url && voiceRef.current) await sayUrl(b.url, b.text);
         else if (b) await gribouSays({ ...b, url: null }, show); // no sound at all: shown, to read
       },
       wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
