@@ -1,0 +1,82 @@
+{
+ "header": {
+  "version": 1,
+  "lang": "fr",
+  "layout": "cahier",
+  "title": "Test",
+  "mode": "notion",
+  "plan": [
+   {
+    "id": "s1",
+    "title": "Test",
+    "kind": "explain",
+    "dur": 30
+   }
+  ]
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "kind": "explain",
+   "beats": [
+    {
+     "say": "Et voilà.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "text",
+        "id": "t0",
+        "text": "On lâche le skieur du tremplin."
+       }
+      }
+     ]
+    },
+    {
+     "say": "Et voilà.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f1",
+        "tex": "h = \\frac{1}{2} g t^2 \\text{ donc } t = \\sqrt{\\frac{2h}{g}}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Et voilà.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "f1"
+      }
+     ]
+    },
+    {
+     "say": "Et voilà.",
+     "do": [
+      {
+       "do": "draw",
+       "el": {
+        "type": "math",
+        "id": "f2",
+        "tex": "t = \\sqrt{\\frac{2 \\times 20}{9{,}8}} \\approx 2{,}0\\ \\text{s}"
+       }
+      }
+     ]
+    },
+    {
+     "say": "Et voilà.",
+     "do": [
+      {
+       "do": "circle",
+       "id": "f2"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

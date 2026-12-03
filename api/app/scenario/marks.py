@@ -12,6 +12,7 @@ left out). A mark may go a little beyond its target (it never counts as an overl
 stay in its figure or its column (MARK_ROOM px of slack).
 """
 
+import math
 import re
 from typing import Any
 
@@ -24,6 +25,16 @@ PAD = {"circle": (10, 6), "box": (8, 8), "underline": (4, 8), "mark": (6, 0), "t
 TICK_GAP = 6  # between the end of the line and the tick
 TICK_MAX = 40  # size of the tick (at most; 0.8 x the line height)
 MARK_ROOM = 12  # slack around the frame a mark must stay in (column, figure, board)
+# S13f: a loop (circle) contains the corners of its box (web: board/marks.ts, LOOPS): a true
+# ellipse with half-axes √2·w/2 and √2·h/2 when it goes LOOP_SIDE_MAX px beyond the box at
+# most, else a rounder loop (superellipse, n = 4) with the same smallest gap on all sides; the
+# player tightens two loops that would touch (n = 6, 24), so the first level is the largest.
+# A loop may go a little further out of its column than the other marks (LOOP_ROOM).
+LOOPS = ((2, 6.0), (4, 6.0), (6, 4.0), (24, 1.0))
+LOOP_SIDE_MAX = 24
+LOOP_GROW_IN, LOOP_GROW_OUT, LOOP_TILT = 2.5, 6.5, 0.012
+MARK_WIDTH = 3.2
+LOOP_ROOM = 24
 
 
 def flat(text: str) -> str:
@@ -181,8 +192,54 @@ def prefix_width(raw: str, upto: int, px: float, live, bold: bool) -> float:
     return w
 
 
-def extent(kind: str, pieces: list[Rect]) -> Rect:
-    """Box of the ink of a mark around its pieces."""
+def loop_start(box: Rect) -> int:
+    return 0 if box.w / 2 * (math.sqrt(2) - 1) + LOOPS[0][1] <= LOOP_SIDE_MAX else 1
+
+
+def loop_gap(half_w: float, half_h: float, n: int) -> float:
+    """Smallest gap d with (W/(W+d))^n + (H/(H+d))^n <= 1 (marks.ts, loopGap)."""
+    if n == 2:
+        return 0.0
+    lo, hi = 0.0, max(half_w, half_h, 1.0)
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        if (half_w / (half_w + mid)) ** n + (half_h / (half_h + mid)) ** n > 1:
+            lo = mid
+        else:
+            hi = mid
+    return hi
+
+
+def loop_extent(box: Rect, level: int | None = None) -> Rect:
+    """Box of the ink of a loop round `box` (marks.ts, loopExtent)."""
+    n, pad = LOOPS[loop_start(box) if level is None else level]
+    hw, hh = max(1.0, box.w / 2), max(1.0, box.h / 2)
+    d = loop_gap(hw, hh, n)
+    a0 = (hw * math.sqrt(2) if n == 2 else hw + d) + pad + LOOP_GROW_IN
+    b0 = (hh * math.sqrt(2) if n == 2 else hh + d) + pad + LOOP_GROW_IN
+    tilt = min(LOOP_TILT, 2 / (a0 + LOOP_GROW_OUT))
+    a = a0 + tilt * (b0 + LOOP_GROW_OUT)
+    b = b0 + tilt * (a0 + LOOP_GROW_OUT)
+    ex = a + LOOP_GROW_OUT + tilt * (b + LOOP_GROW_OUT) + MARK_WIDTH / 2
+    ey = b + LOOP_GROW_OUT + tilt * (a + LOOP_GROW_OUT) + MARK_WIDTH / 2
+    cx, cy = box.x + box.w / 2, box.y + box.h / 2
+    return Rect(cx - ex, cy - ey, 2 * ex, 2 * ey)
+
+
+def _union(rects: list[Rect]) -> Rect:
+    x0, y0 = min(r.x for r in rects), min(r.y for r in rects)
+    x1, y1 = max(r.right for r in rects), max(r.bottom for r in rects)
+    return Rect(x0, y0, x1 - x0, y1 - y0)
+
+
+def extent(kind: str, pieces: list[Rect], per_line: bool = False) -> Rect:
+    """Box of the ink of a mark around its pieces (`per_line`: one loop per piece, a piece of
+    a text cut by a line break)."""
+    if kind == "circle":
+        # the player tightens a loop near the edge of the paper (fitLoops): the room check
+        # takes the tightest loop that still contains the corners
+        level = len(LOOPS) - 1
+        return _union([loop_extent(p, level) for p in (pieces if per_line else [_union(pieces)])])
     if kind == "tick":
         last = pieces[-1]
         s = min(TICK_MAX, 0.8 * last.h)

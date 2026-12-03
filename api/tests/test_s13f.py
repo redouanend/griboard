@@ -73,3 +73,19 @@ def test_gribou2_samples_with_their_cost(tmp_path: Path) -> None:
     assert "## Coût par leçon de Gribou" in costs and "gribou2-gemini-leda" in costs
     bad = argparse.Namespace(**{**vars(args), "serie": "gribou3"})
     assert run(bad) == 2
+
+
+def test_loop_extent_is_the_players() -> None:
+    """Same numbers as board/marks.ts loopExtent (printed by Vitest on 03/12/2026)."""
+    from app.scenario.layout import Rect
+    from app.scenario.marks import loop_extent, loop_start
+
+    web = {
+        (40, 40): [(74.071, 174.071, 91.859, 91.859), (78.679, 178.679, 82.641, 82.641)],
+        (620, 90): [(-45.709, 160.759, 911.418, 168.482), (62.096, 159.035, 695.809, 171.93)],
+    }
+    for (w, h), want in web.items():
+        for level, ext in enumerate(want):
+            e = loop_extent(Rect(100, 200, w, h), level)
+            assert [round(v, 3) for v in (e.x, e.y, e.w, e.h)] == list(ext)
+    assert loop_start(Rect(0, 0, 40, 40)) == 0 and loop_start(Rect(0, 0, 620, 90)) == 1

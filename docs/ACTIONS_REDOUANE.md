@@ -232,6 +232,12 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
   - « J'ai une question » : réponse orale, au tableau ou recentrage (comme une intervention).
 - [ ] Mesure courte : 1 « Autrement » et 1 « Exemple » sur une leçon réelle (≈ 0,10 $), coût lu dans `/cout` (`interventions`).
 
+## Après S13f — Nouvelle voix de Gribou (série « gribou2 », ≈ 0,05 $) puis essai de l'écran de leçon
+- [ ] Vérifier les voix Google (gratuit) : `cd api ; uv run python -m app.cli voix lister --fournisseur google` → `fr-FR-Chirp3-HD-Leda`, `fr-FR-Chirp3-HD-Puck` et `fr-FR-Neural2-F` doivent y être (sinon, corriger `voix` dans `api/config/voix.toml`). Inworld : `--fournisseur inworld`, pour voir s'il existe une voix française jeune (aucune connue : pas de candidate Inworld).
+- [ ] Échantillons : `uv run python -m app.cli voix gribou --serie gribou2` (8 voix × 4 phrases, plafond 0,05 $ ce lancement ; clés `GEMINI_API_KEY`, `GOOGLE_TTS_API_KEY`, `SPEECHIFY_API_KEY`).
+- [ ] Écoute à l'aveugle sur `/dev/voix`, série « gribou2 », puis « Révéler » : prix officiel et coût par leçon de chaque voix (aussi dans `docs/recette/voix/couts.md`, « Coût par leçon de Gribou »). Choix : `[gribou] voix = "<nom>"` dans `api/config/tuteurs.toml`, puis `uv run python -m app.cli voix relances --tuteur gribou` (< 0,01 $).
+- [ ] Essai complet de l'écran de leçon dans Chrome (entourages des formules : plus de racine coupée).
+
 ## Après S13e — Démarrage, son, passages : essai dans Chrome (0 $ hors leçon)
 - [ ] Relancer `docker compose up` (ou `npm run dev` + l'API) pour prendre le correctif du flux.
 - [ ] Une leçon au fil : au clic, le tableau et « Bonjour … ! » en moins d'une seconde, puis la phrase d'attente, puis « Aujourd'hui, on voit … ».

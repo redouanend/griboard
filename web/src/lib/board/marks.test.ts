@@ -8,7 +8,9 @@ import { DEFAULT_SETTINGS, SETTINGS_KEY, loadSettings, saveSettings } from "@/li
 import type { Scenario } from "@/lib/scenario/types";
 
 import { BOLD_FAKE, DEFAULT_FONT, FONTS, INK, textWidth } from "./fonts";
-import { PAD, TICK_MAX, ellipsePath, fluoBand, shares, tickBox, underlinePath, unionBox } from "./marks";
+import { cornersOutside } from "./check";
+import { texToSvg } from "./math";
+import { LOOPS, PAD, TICK_MAX, ellipsePath, fitLoops, fluoBand, loopExtent, loopStart, shares, tickBox, underlinePath, unionBox } from "./marks";
 import { markKey, stateAt } from "./state";
 import { beatWeights, buildLesson, type Action } from "./timing";
 import { layoutRuns, plainText, prefixWidth, splitRuns } from "./text";
@@ -54,7 +56,8 @@ describe("marks geometry", () => {
     expect(Math.hypot(first[0] - last[0], first[1] - last[1])).toBeGreaterThan(4); // not closed
     const xs = pts.map((p) => p[0]);
     expect(Math.min(...xs)).toBeLessThan(100); // around the piece, a little beyond it
-    expect(Math.max(...xs)).toBeLessThan(400 + PAD.circle[0] * 1.3);
+    const ext = loopExtent(piece, loopStart(piece));
+    expect(Math.max(...xs)).toBeLessThan(ext[0] + ext[2]);
     expect(ellipsePath(piece, 7)).toBe(d); // the same mark is drawn the same way
   });
 
@@ -133,5 +136,68 @@ describe("notebook style", () => {
     expect(loadSettings(s)).toMatchObject({ font: "Caveat", darkBoard: true });
     saveSettings(s, { ...DEFAULT_SETTINGS, font: "ShadowsIntoLightTwo" });
     expect(loadSettings(s).font).toBe("ShadowsIntoLightTwo"); // chosen after S08g: kept
+  });
+});
+
+describe("S13f: loops round their whole box", () => {
+  const poly = (d: string) => d.slice(1).split(" L").map((p) => p.split(" ").map(Number) as [number, number]);
+  const boxes: [number, number, number, number][] = [
+    [100, 200, 40, 40], // a word
+    [100, 200, 90, 30],
+    [100, 200, 300, 50],
+    [100, 200, 620, 90], // « h = ½ g t² donc t = √(2h/g) »
+    [100, 200, 900, 40],
+  ];
+
+  it("contains the four corners at every level and every seed, close to the box", () => {
+    for (const b of boxes)
+      for (let level = 0; level < LOOPS.length; level++)
+        for (const seed of [1, 7, 42, 999, 5000]) {
+          const pts = poly(ellipsePath(b, seed, level)).slice(0, -3); // one turn
+          expect(cornersOutside(b, pts), `${b} level ${level} seed ${seed}`).toEqual([]);
+          const xs = pts.map((p) => p[0]);
+          const ys = pts.map((p) => p[1]);
+          const [ex, ey, ew, eh] = loopExtent(b, level);
+          expect(Math.min(...xs)).toBeGreaterThanOrEqual(ex);
+          expect(Math.max(...xs)).toBeLessThanOrEqual(ex + ew);
+          expect(Math.min(...ys)).toBeGreaterThanOrEqual(ey);
+          expect(Math.max(...ys)).toBeLessThanOrEqual(ey + eh);
+        }
+  });
+
+  it("is a true ellipse with half-axes ≥ √2·w/2 on a short piece, a rounder one on a long formula", () => {
+    expect(loopStart([0, 0, 40, 30])).toBe(0);
+    const [, , ew, eh] = loopExtent([0, 0, 40, 30], 0);
+    expect(ew).toBeGreaterThanOrEqual(40 * Math.SQRT2);
+    expect(eh).toBeGreaterThanOrEqual(30 * Math.SQRT2);
+    expect(loopStart([0, 0, 620, 90])).toBe(1);
+    const wide = loopExtent([0, 0, 620, 90], 1);
+    expect(wide[2] - 620).toBeLessThan(80); // ≈ 30 px each side, not 130 like a √2 ellipse
+  });
+
+  it("tightens two loops on neighbouring lines so that they do not touch", () => {
+    const a: [number, number, number, number] = [100, 200, 620, 90];
+    const b: [number, number, number, number] = [100, 330, 500, 60];
+    const levels = fitLoops([a, b]);
+    const [p, q] = [loopExtent(a, levels[0]), loopExtent(b, levels[1])];
+    expect(p[1] + p[3]).toBeLessThanOrEqual(q[1]);
+    expect(Math.max(...levels)).toBeGreaterThan(1);
+    expect(fitLoops([a, [100, 800, 300, 50]])).toEqual([1, 1]); // far apart: unchanged
+    // at the top of the paper, a loop tightens rather than leave it
+    const top: [number, number, number, number] = [28, 28, 600, 110];
+    const [lv] = fitLoops([top], [0, 0, 1600, Infinity]);
+    expect(lv).toBeGreaterThan(1);
+    expect(loopExtent(top, lv)[1]).toBeGreaterThanOrEqual(0);
+  });
+
+  it("measures the ink of a hand-drawn root, not only MathJax's box", () => {
+    const svg = texToSvg("h = \frac{1}{2} g t^2 \text{ donc } t = \sqrt{\frac{2h}{g}}", true, "Caveat");
+    expect(svg.ink).toBeDefined();
+    const [x, y, w, h] = svg.ink!;
+    expect(x).toBeLessThanOrEqual(0);
+    expect(y).toBeLessThanOrEqual(0);
+    expect(x + w).toBeGreaterThanOrEqual(svg.w - 1e-6);
+    expect(y + h).toBeGreaterThanOrEqual(svg.h - 1e-6);
+    expect(w).toBeLessThan(svg.w * 1.3);
   });
 });

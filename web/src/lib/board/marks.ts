@@ -37,26 +37,116 @@ export function unionBox(pieces: Box[]): Box {
   return [x0, y0, x1 - x0, y1 - y0];
 }
 
-/** Hand-drawn ellipse around a box that does not quite close: it starts at the upper left,
- * goes round once and stops a little past its start, slightly outside it. */
-export function ellipsePath(box: Box, seed: number): string {
+/* S13f: a loop around a box must contain the box's corners, not only its sides (the ellipse
+ * with half-axes w/2 + 10 and h/2 + 6 cut the root at the end of « t = √(2h/g) »). A loop is
+ * a superellipse |x/a|^n + |y/b|^n = 1 drawn by hand. Level 0: a true ellipse (n = 2) with
+ * half-axes √2·w/2 and √2·h/2, when it goes LOOP_SIDE_MAX px beyond the box at most (a short
+ * piece); else level 1, a rounder loop (n = 4) with the same gap d on all sides, the smallest
+ * that contains the corners: (W/(W+d))^n + (H/(H+d))^n = 1 (W, H: half sizes). Levels 2 and 3
+ * (n = 6, 24) are tighter, for two loops that would touch (`fitLoops`). The same numbers are
+ * in api/app/scenario/marks.py (LOOPS). */
+export const LOOPS: { n: number; pad: number }[] = [
+  { n: 2, pad: 6 },
+  { n: 4, pad: 6 },
+  { n: 6, pad: 4 },
+  { n: 24, pad: 1 },
+];
+export const LOOP_SIDE_MAX = 24; // px beyond the box on each side for a true ellipse
+// The hand-drawn loop spirals out from GROW_IN px inside its radii to GROW_OUT px outside
+// (a fixed width, not a share: a long formula would get a very wide loop), and tilts a little
+const GROW_IN = 2.5;
+const GROW_OUT = 6.5;
+const TILT = 0.012;
+
+/** Smallest gap d with (W/(W+d))^n + (H/(H+d))^n <= 1 (bisection). */
+export function loopGap(W: number, H: number, n: number): number {
+  if (n === 2) return 0; // level 0 is the √2 ellipse
+  const over = (d: number) => Math.pow(W / (W + d), n) + Math.pow(H / (H + d), n) > 1;
+  let lo = 0;
+  let hi = Math.max(W, H, 1);
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (over(mid)) lo = mid;
+    else hi = mid;
+  }
+  return hi;
+}
+
+/** The first level a box can take (0 if a true ellipse stays close to the box, else 1). */
+export function loopStart(box: Box): number {
+  return (box[2] / 2) * (Math.SQRT2 - 1) + LOOPS[0].pad <= LOOP_SIDE_MAX ? 0 : 1;
+}
+
+/** Shape of the loop at a level: exponent and half-axes, the spiral and tilt included. */
+export function loopFit(box: Box, level: number): { n: number; a: number; b: number; tilt: number } {
+  const { n, pad } = LOOPS[Math.max(0, Math.min(LOOPS.length - 1, level))];
+  const [W, H] = [Math.max(1, box[2] / 2), Math.max(1, box[3] / 2)];
+  const d = loopGap(W, H, n);
+  const a0 = (n === 2 ? W * Math.SQRT2 : W + d) + pad + GROW_IN;
+  const b0 = (n === 2 ? H * Math.SQRT2 : H + d) + pad + GROW_IN;
+  // a long loop tilts less: its ends move 2 px at most
+  const tilt = Math.min(TILT, 2 / (a0 + GROW_OUT));
+  return { n, a: a0 + tilt * (b0 + GROW_OUT), b: b0 + tilt * (a0 + GROW_OUT), tilt };
+}
+
+/** Box of the ink of a loop at a level (what must not touch another loop). */
+export function loopExtent(box: Box, level: number): Box {
+  const { a, b, tilt } = loopFit(box, level);
+  const ex = a + GROW_OUT + tilt * (b + GROW_OUT) + MARK_WIDTH / 2;
+  const ey = b + GROW_OUT + tilt * (a + GROW_OUT) + MARK_WIDTH / 2;
+  const cx = box[0] + box[2] / 2;
+  const cy = box[1] + box[3] / 2;
+  return [cx - ex, cy - ey, 2 * ex, 2 * ey];
+}
+
+const touch = (p: Box, q: Box) => p[0] < q[0] + q[2] && q[0] < p[0] + p[2] && p[1] < q[1] + q[3] && q[1] < p[1] + p[3];
+
+const outside = (p: Box, paper: Box) => p[0] < paper[0] || p[1] < paper[1] || p[0] + p[2] > paper[0] + paper[2] || p[1] + p[3] > paper[1] + paper[3];
+
+/** Level of each loop (in drawing order) so that no two touch and none leaves the paper: a
+ * loop takes the first level from its start whose ink touches none of the loops before it and
+ * stays on `paper` (the last level if none). */
+export function fitLoops(boxes: Box[], paper: Box = [-Infinity, -Infinity, Infinity, Infinity]): number[] {
+  const levels: number[] = [];
+  const inks: Box[] = [];
+  for (const box of boxes) {
+    let level = loopStart(box);
+    const bad = (lv: number) => outside(loopExtent(box, lv), paper) || inks.some((o) => touch(loopExtent(box, lv), o));
+    while (level < LOOPS.length - 1 && bad(level)) level++;
+    // a loop before that touches this one at its last level tightens too
+    inks.forEach((o, j) => {
+      while (levels[j] < LOOPS.length - 1 && touch(loopExtent(box, level), inks[j])) {
+        levels[j]++;
+        inks[j] = loopExtent(boxes[j], levels[j]);
+      }
+    });
+    levels.push(level);
+    inks.push(loopExtent(box, level));
+  }
+  return levels;
+}
+
+const pw = (v: number, e: number) => Math.sign(v) * Math.pow(Math.abs(v), e);
+
+/** Hand-drawn loop around a box that does not quite close: it starts at the upper left, goes
+ * round once and stops a little past its start, slightly outside it (S13f: corners inside). */
+export function ellipsePath(box: Box, seed: number, level = loopStart(box)): string {
   const [x, y, w, h] = box;
-  const [dx, dy] = PAD.circle;
+  const { n: exp, a: rx, b: ry, tilt: most } = loopFit(box, level);
   const cx = x + w / 2;
   const cy = y + h / 2;
-  const rx = w / 2 + dx;
-  const ry = h / 2 + dy;
-  const n = 48;
+  const n = exp > 2 ? 72 : 48;
   const start = (-150 + 10 * jitter(seed, 0)) * (Math.PI / 180);
   const sweep = (2 * Math.PI * (370 + 8 * jitter(seed, 1))) / 360;
-  const tilt = 0.03 * jitter(seed, 2);
+  const tilt = most * jitter(seed, 2);
   const pts: string[] = [];
   for (let i = 0; i <= n; i++) {
     const k = i / n;
-    const a = start + sweep * k;
-    const grow = 0.97 + 0.07 * k + 0.012 * jitter(seed, i + 3); // spirals out: the ends do not meet
-    const ex = rx * grow * Math.cos(a);
-    const ey = ry * grow * Math.sin(a);
+    const t = start + sweep * k;
+    // spirals out: the ends do not meet; -GROW_IN <= grow <= GROW_OUT (px)
+    const grow = -GROW_IN + 1 + 7 * k + jitter(seed, i + 3);
+    const ex = (rx + grow) * pw(Math.cos(t), 2 / exp);
+    const ey = (ry + grow) * pw(Math.sin(t), 2 / exp);
     pts.push(`${r2(cx + ex - ey * tilt)} ${r2(cy + ey + ex * tilt)}`);
   }
   return `M${pts[0]} L${pts.slice(1).join(" L")}`;

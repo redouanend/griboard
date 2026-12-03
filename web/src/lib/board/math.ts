@@ -97,6 +97,9 @@ export interface MathSvg {
   h: number; // em
   ascent: number; // em above the baseline
   error: boolean;
+  /** S13f: the ink drawn, viewBox included ([x, y, w, h] in em from the viewBox's top left):
+   * a hand-drawn root or fraction bar can go past the viewBox (marks go round this). */
+  ink?: [number, number, number, number];
 }
 
 type Doc = ReturnType<typeof mathjax.document>;
@@ -136,8 +139,17 @@ export function texToSvg(tex: string, display: boolean, font?: string): MathSvg 
   const svg = a.firstChild(node) as LiteNode;
   if (hand) handDraw(svg, seedOf(tex));
   const viewBox = a.getAttribute(svg, "viewBox") ?? "0 0 0 0";
-  const [, minY, w, h] = viewBox.split(/\s+/).map(Number);
+  const [minX, minY, w, h] = viewBox.split(/\s+/).map(Number);
   const html = a.outerHTML(node);
+  const drawn = inkBox(svg);
+  let ink: MathSvg["ink"];
+  if (drawn) {
+    const x0 = Math.min(minX, drawn[0]);
+    const y0 = Math.min(minY, drawn[1]);
+    const x1 = Math.max(minX + w, drawn[2]);
+    const y1 = Math.max(minY + h, drawn[3]);
+    ink = [(x0 - minX) / 1000, (y0 - minY) / 1000, (x1 - x0) / 1000, (y1 - y0) / 1000];
+  }
   const out: MathSvg = {
     inner: a.innerHTML(svg),
     viewBox,
@@ -145,6 +157,7 @@ export function texToSvg(tex: string, display: boolean, font?: string): MathSvg 
     h: h / 1000,
     ascent: -minY / 1000,
     error: html.includes("data-mjx-error") || html.includes("merror"),
+    ink,
   };
   if (cache.size > 4000) cache.clear(); // live values in formulas: one entry per value shown
   cache.set(key, out);

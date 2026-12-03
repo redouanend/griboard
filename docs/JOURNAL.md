@@ -413,3 +413,8 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Tests : 1011 pytest, 406 Vitest ; Playwright `lecon-nouvelle` 19/19, `lecon-cahier` 17/17, `lecon-cone` 4/4.
 - Non faits (budget de la session) : nouvelle voix de Gribou, entourage des formules, restes de S13c, attente sur le programme, mesure `llm_calls`.
 
+## S13f — Voix de Gribou (gribou2), entourer une formule (03/12/2026, en partie)
+- Série « gribou2 » : 8 candidates Gemini (avec style), Google (Chirp 3 HD, Neural2 + 4 demi-tons), Speechify Léa ; pas d'ElevenLabs. Prix et coût par leçon dans `couts.md` et sur `/dev/voix` après « Révéler » : toutes les voix dépassent 5 % d'une leçon (0,0045 à 0,009 $).
+- Entourages : la cause était la géométrie (ellipse w/2 + 10 : coins hors de l'ellipse) ; boucles qui contiennent les coins, sur l'encre réelle des formules, resserrées entre voisines ; même calcul côté API ; contrôle dans le navigateur ; e2e `entourage` avec capture.
+- Tests : 1018 pytest, 412 Vitest, Playwright `entourage` 2/2, `lecon-cahier` (style) 1/1.
+- Non faits (budget) : décalage du bloc suivant, restes de S13c, attente sur le programme, mesure de l'avance, `TRANSITION_S`.

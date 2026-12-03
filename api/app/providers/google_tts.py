@@ -18,7 +18,7 @@ from app.providers.tts import TTSRequest, TTSResult, VoiceInfo
 DEFAULT_VOICE = "fr-FR-Wavenet-G"
 # S13f: pitch in semitones (`hauteur = "+4st"`), audioConfig.pitch in [-20, 20]; WaveNet and
 # Neural2 only (Chirp 3 HD voices ignore or refuse it)
-PITCH = re.compile(r"([+-]?\d+(?:\.\d+)?)st")
+PITCH = r"([+-]?\d+(?:\.\d+)?)st"
 
 
 class GoogleTTS:
@@ -47,7 +47,7 @@ class GoogleTTS:
         parts = voice.split("-")
         language = "-".join(parts[:2]) if len(parts) >= 3 else request.language
         audio: dict = {"audioEncoding": "MP3"}
-        found = PITCH.fullmatch(request.pitch or "")
+        found = re.fullmatch(PITCH, request.pitch or "")
         if found and "Chirp" not in voice:
             audio["pitch"] = max(-20.0, min(20.0, float(found.group(1))))
         return {
