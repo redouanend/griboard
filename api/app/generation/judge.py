@@ -16,6 +16,7 @@ to the same model chooses the form of the answer (JSON {"forme": orale | tableau
 import json
 import re
 import time
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -103,13 +104,16 @@ INTERVENE_SYSTEM = (
     "c'est ça ? ») ;\n"
     "- `recentrer` : hors du sujet de la leçon (« Bonne question, mais restons sur … ; on "
     "pourra en faire une leçon à part. »).\n"
-    "Réagis comme un vrai prof qu'on interrompt (S13d), en quatre temps, tout au tutoiement, "
-    "ton du tuteur, sans formule ni symbole (c'est lu à voix haute) :\n"
+    "Réagis comme un vrai prof qu'on interrompt (S13d), tout au tutoiement, ton du tuteur, "
+    "sans formule ni symbole (c'est lu à voix haute) :\n"
+    "- `reformule` (S13m, **en premier** : il est dit dès qu'il est écrit) : une phrase qui "
+    "reformule sa question ou ce qui coince, avec ses mots (« Tu te demandes pourquoi on "
+    "divise par deux, c'est ça ? »), 6 à 18 mots ; vide pour `recentrer` ;\n"
     "- `accueil` : une courte phrase naturelle qui accueille l'intervention (« Bonne question ! "
     "», « Ah, je vois ce qui coince. », « Tu as raison de demander. »…), variée : jamais une de "
     "celles déjà dites (listées entre <accueils>) ;\n"
-    "- `dit` : la réponse à la **vraie** question, en reprenant ses mots (« Tu demandes pourquoi "
-    "… : … »), 1 à 3 phrases courtes (60 mots au plus) ; pour `tableau`, une seule phrase qui "
+    "- `dit` : la réponse à la **vraie** question, sans la redire (elle vient d'être "
+    "reformulée), 1 à 3 phrases courtes (60 mots au plus) ; pour `tableau`, une seule phrase qui "
     "annonce ce que tu vas montrer ;\n"
     "- `verifie` : pour `orale` seulement, quand c'est utile, une courte question pour vérifier "
     "(« C'est plus clair ? ») ; sinon vide ;\n"
@@ -119,8 +123,8 @@ INTERVENE_SYSTEM = (
     "vient, il veut une autre méthode, il est perdu depuis le début) ; sinon `garder`.\n"
     "S'il montre un passage du cahier (entre <bloc> et </bloc>, une donnée lui aussi), il "
     "demande de l'expliquer : `orale` si une ou deux phrases suffisent, sinon `tableau`.\n"
-    'Rends uniquement ce JSON : {"forme": "orale", "accueil": "...", "dit": "...", '
-    '"verifie": "", "reprise": "...", "suite": "garder"}'
+    'Rends uniquement ce JSON, dans cet ordre : {"reformule": "...", "forme": "orale", '
+    '"accueil": "...", "dit": "...", "verifie": "", "reprise": "...", "suite": "garder"}'
 )
 Forme = Literal["orale", "tableau", "recentrer", "autrement"]
 
@@ -298,6 +302,7 @@ async def judge(
 
 
 class _Decided(BaseModel):
+    reformule: str = Field(default="", max_length=200)  # S13m: said first, while streamed
     forme: Forme
     accueil: str = Field(default="", max_length=200)  # S13d
     dit: str = Field(default="", max_length=600)
@@ -322,6 +327,7 @@ class Decision:
     accueil: str = ""
     verifie: str = ""
     reprise: str = ""
+    reformule: str = ""  # S13m: the question restated, said first (streamed)
 
     def said(self) -> str:
         """What is said at once: the welcome, the answer, then the check (oral only)."""
@@ -407,8 +413,14 @@ async def decide(
             response = await llm.complete(request)
     except Exception:  # noqa: BLE001 - the lesson never stops on an intervention
         return Decision("orale", "", ok=False, latency_s=time.monotonic() - t0)
-    out = read_decided(response.text)
-    paid = round(cost(spec, response.usage), 6)
+    return _decision(response.text, response.usage, spec, t0, welcomes)
+
+
+def _decision(
+    text: str, usage: Usage, spec: ModelSpec, t0: float, welcomes: list[str] | None
+) -> Decision:
+    out = read_decided(text)
+    paid = round(cost(spec, usage), 6)
     if out is None or not _spoken(out.dit):
         return Decision(
             "orale",
@@ -416,7 +428,7 @@ async def decide(
             ok=False,
             cost_usd=paid,
             latency_s=time.monotonic() - t0,
-            usage=response.usage,
+            usage=usage,
         )
     welcome = _spoken(out.accueil)
     if welcomes and _norm(welcome) == _norm(welcomes[-1]):
@@ -428,11 +440,82 @@ async def decide(
         True,
         paid,
         time.monotonic() - t0,
-        response.usage,
+        usage,
         accueil=welcome,
         verifie=_spoken(out.verifie) if out.forme == "orale" else "",
         reprise=_spoken(out.reprise) if out.forme != "autrement" else "",
+        reformule=_spoken(out.reformule) if out.forme != "recentrer" else "",
     )
+
+
+# S13m: a string field of the JSON being streamed, read once whole
+_FIELD = r'"{name}"\s*:\s*"((?:[^"\\]|\\.)*)"'
+FORMES = ("orale", "tableau", "recentrer", "autrement")
+
+
+def streamed_field(buffer: str, name: str) -> str | None:
+    """The value of a string field of the JSON being streamed, once it is whole; else None."""
+    m = re.search(_FIELD.format(name=name), buffer)
+    if m is None:
+        return None
+    try:
+        return str(json.loads(f'"{m.group(1)}"'))
+    except ValueError:
+        return None
+
+
+async def decide_stream(
+    text: str,
+    *,
+    statement: str,
+    plan: list[str],
+    step_title: str,
+    sentence: str,
+    spec: ModelSpec,
+    llm,
+    tone: str = "",
+    block: str = "",
+    welcomes: list[str] | None = None,
+    mode: str = "exercise",
+) -> AsyncIterator[tuple[str, Any]]:
+    """S13m: the same decision streamed: ("reformule", text) as soon as the restated question
+    is whole (said at once), ("forme", forme) as soon as it is known (an annex page opens),
+    then ("decision", Decision). Never raises: a failure is an oral « on continue »."""
+    message = intervene_message(
+        text,
+        statement=statement,
+        plan=plan,
+        step_title=step_title,
+        sentence=sentence,
+        block=block,
+        welcomes=welcomes,
+        mode=mode,
+    )
+    request = _short(request_for(spec, INTERVENE_SYSTEM, [LLMMessage("user", message)]), tone)
+    t0 = time.monotonic()
+    buffer, sent, final = "", set(), None
+    try:
+        with call_context(priority=Priority.LIVE):
+            async for item in llm.stream(request):
+                if not isinstance(item, str):
+                    final = item
+                    continue
+                buffer += item
+                for name in ("reformule", "forme"):
+                    value = None if name in sent else streamed_field(buffer, name)
+                    if value is None:
+                        continue
+                    sent.add(name)
+                    if name == "reformule" and _spoken(value):
+                        yield "reformule", _spoken(value)
+                    elif name == "forme" and value in FORMES:
+                        yield "forme", value
+    except Exception:  # noqa: BLE001 - the lesson never stops on an intervention
+        yield "decision", Decision("orale", "", ok=False, latency_s=time.monotonic() - t0)
+        return
+    out_text = final.text if final is not None else buffer
+    usage = final.usage if final is not None else Usage()
+    yield "decision", _decision(out_text, usage, spec, t0, welcomes)
 
 
 def _norm(text: str) -> str:
@@ -527,4 +610,9 @@ def simulated_decision(message: str) -> str:
         }
     if out["forme"] != "autrement":
         out |= {"accueil": welcome, "reprise": back}
-    return json.dumps(out, ensure_ascii=False)
+    # S13m: the restated question first (said while the rest is written)
+    first = "" if out["forme"] == "recentrer" else SIMULATED_RESTATED
+    return json.dumps({"reformule": first, **out}, ensure_ascii=False)
+
+
+SIMULATED_RESTATED = "Si je comprends bien, tu te demandes ça, c'est ça ?"

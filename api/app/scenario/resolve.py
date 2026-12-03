@@ -51,6 +51,7 @@ from .layout import (
     TEXT_PAD,
     TITLE_SLANT,
     TITLE_TILT,
+    VIEW_H,
     VIEW_ZOOM_OUT,
     WIDE_COL,
     Rect,
@@ -287,6 +288,16 @@ class _Resolver:
                 "camera": self._camera(),
                 "blocks": self._blocks(els),
             }
+            if self.p.annexes:  # S13m: the annex pages, their title from the plan
+                titles = {item.id: item.title for item in self.s.header.plan}
+                out["cahier"]["annexes"] = [
+                    {
+                        "step": a["step"],
+                        "title": titles.get(a["step"], "Ta question"),
+                        "box": _rect(Rect(0, a["y"], CAHIER_W, max(a["h"], VIEW_H))),
+                    }
+                    for a in self.p.annexes
+                ]
         return out
 
     def _marks(self) -> dict[str, Any]:
@@ -394,7 +405,18 @@ class _Resolver:
         base: Rect | None = None  # last full-width view at zoom 1 (a text comes back to it)
         last = -1  # order of the last element drawn so far
         section: Rect | None = None  # what the current section shows so far
+        pages = {a["step"]: a["y"] for a in p.annexes}
+        page: str | None = None  # S13m: the annex page being shown
+        saved: tuple | None = None  # the notebook's views when the annex page opened
         for k, (i, label, actions) in enumerate(labels):
+            sid = self.s.steps[i].id
+            if sid in pages and sid != page:  # an annex page opens: its top first
+                if saved is None:
+                    saved = (view, base, section)
+                page, section = sid, None
+                view = base = Rect(0, pages[sid], CAHIER_W, VIEW_H)
+            elif sid not in pages and saved is not None:  # back exactly where it was
+                (view, base, section), saved, page = saved, None, None
             drawn = touched.get((i, label), [])
             queue = iter(drawn)  # one drawn element per draw or section, in action order
             written = [] if actions else list(drawn)  # the "À toi" box of a question

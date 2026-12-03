@@ -1511,3 +1511,99 @@
   cursor: pointer; white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 }
 .block-bar button:hover, .block-bar button:focus-visible { background: #2A9D8F; color: #fff; outline: none; }
+
+/* S13m: an annex page opens over the notebook, then closes back on it */
+@keyframes annex-open {
+  from { opacity: 0.15; transform: translateY(4%) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes annex-close {
+  from { opacity: 0.2; transform: scale(1.03); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes annex-write {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.lesson-frame[data-annex-move="open"] .board { animation: annex-open 0.45s ease-out; }
+.lesson-frame[data-annex-move="close"] .board { animation: annex-close 0.4s ease-out; }
+@keyframes annex-ink {
+  from { opacity: 0; transform: translateX(-12px); }
+}
+.lesson-frame[data-annex="1"] .annex-title { animation: annex-ink 0.6s ease-out 0.2s both; }
+@media (prefers-reduced-motion: reduce) {
+  .lesson-frame[data-annex-move] .board, .lesson-frame .annex-title { animation: none; }
+}
+.annex-stack {
+  position: absolute;
+  left: 1.6%;
+  top: 2%;
+  z-index: 4;
+  font-size: 0.9rem;
+}
+.lesson[data-layout="plein"] .annex-stack { top: calc(76px + env(safe-area-inset-top)); }
+.annex-stack-btn {
+  padding: 6px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--pill);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+.annex-stack ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--pill);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
+}
+.annex-stack li button {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* S13m: the annex page opened at once, its title written, while its content is written */
+.annex-pending {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 3% 4%;
+  background: #fbf8f1;
+  box-shadow: inset 0 0 0 1px var(--line);
+  animation: annex-open 0.45s ease-out;
+  pointer-events: none;
+}
+.lesson[data-theme="dark"] .annex-pending { background: #1e232a; }
+.annex-pending-title {
+  color: var(--accent);
+  font-size: clamp(1.6rem, 3.2vw, 2.6rem);
+  border-bottom: 3px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  animation: annex-write 0.8s ease-out 0.2s both;
+}
+.annex-thinking { display: flex; gap: 8px; margin-top: 4%; }
+.annex-thinking i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.3;
+  animation: annex-dot 1.2s ease-in-out infinite;
+}
+.annex-thinking i:nth-child(2) { animation-delay: 0.2s; }
+.annex-thinking i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes annex-dot { 50% { opacity: 1; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .annex-pending, .annex-pending-title, .annex-thinking i { animation: none; }
+}

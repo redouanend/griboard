@@ -3,6 +3,7 @@
 Virtual board: 1600 x 900 virtual pixels, origin top-left, y pointing down.
 """
 
+import re
 from dataclasses import dataclass
 
 BOARD_W = 1600
@@ -239,13 +240,27 @@ def figure_zone(w: float, fit: float, large: bool | str) -> tuple[str, float]:
     return "figures", min(fit, FIGURE_COL[1] / w)
 
 
-class CahierFlow:
-    """Cursors of the three zones (S08n): where the next block of each one goes."""
+# S13m: the annex boards. A mini-step of an intervention (`q1`, not the rest `q1t`) is laid out
+# on a page of its own, far below the notebook (the camera jumps there and comes back), with
+# room at its top for its title (« Ta question », « Autrement »…) written by the player.
+ANNEX_RE = r"q\d+"
+ANNEX_Y0 = 100_000.0  # first annex page, far below any notebook
+ANNEX_TITLE_H = 110.0  # room for the title at the top of a page
+ANNEX_GAP = 2 * 900.0  # between two annex pages
 
-    def __init__(self) -> None:
-        self.text_y = float(MARGIN)  # next free y of `calculs`
-        self.fig_y = float(MARGIN)  # next free y of `figures`
-        self.side_y = float(MARGIN)  # next free y of `marge`
+
+def is_annex(step_id: str) -> bool:
+    return re.fullmatch(ANNEX_RE, step_id) is not None
+
+
+class CahierFlow:
+    """Cursors of the three zones (S08n): where the next block of each one goes. S13m: `top`:
+    where the page starts (an annex page)."""
+
+    def __init__(self, top: float = 0.0) -> None:
+        self.text_y = top + MARGIN  # next free y of `calculs`
+        self.fig_y = top + MARGIN  # next free y of `figures`
+        self.side_y = top + MARGIN  # next free y of `marge`
         self.last_text: Rect | None = None  # last block of `calculs`
         self.started = False
         self.placed: dict[str, Rect] = {}  # figure, card or note -> where it is now (it glides)

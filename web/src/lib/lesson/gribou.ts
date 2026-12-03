@@ -200,6 +200,9 @@ export interface GribouDelays {
   speechToText?: number; // → the text sent
   speechToVoice?: number; // → the first sound of the tutor (its cached « D'accord… »)
   speechToAnswer?: number; // → the real answer (said, or on the board)
+  speechToRestated?: number; // S13m: → the question restated (first sentence of the stream)
+  clickToBoard?: number; // S13m: « C'est parti » → the board on screen
+  clickToContent?: number; // S13m: → the first sentence of the lesson's content (after the opening)
   firstGribou?: number; // the first question of the lesson: end of the tutor → Gribou's voice
 }
 export const gribouDelays: GribouDelays & { marks: Record<string, number> } = { marks: {} };

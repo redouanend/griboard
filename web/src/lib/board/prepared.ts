@@ -117,11 +117,19 @@ export interface Block {
   box: Box;
 }
 
+/** S13m: an annex page: a mini-step (`q1`) on a page of its own, its title from the plan. */
+export interface Annex {
+  step: string;
+  title: string;
+  box: Box;
+}
+
 export interface Cahier {
   height: number;
   // S08n: three zones (`text` = calculs, `figures`, `marge`); `wide` = figures + marge
   columns: { text: [number, number]; figures: [number, number]; marge?: [number, number]; wide?: [number, number]; full: [number, number] };
   camera: CameraBeat[];
+  annexes?: Annex[]; // S13m: the annex pages (a mini-step of an intervention on a page of its own)
   blocks: Block[];
 }
 

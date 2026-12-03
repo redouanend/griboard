@@ -32,7 +32,7 @@ def _decide(reply: dict, welcomes: list[str] | None = None):
 
 
 def test_the_prompts_ask_for_a_teacher() -> None:
-    for word in ("`accueil`", "`verifie`", "`reprise`", "reprenant ses mots", "<accueils>"):
+    for word in ("`accueil`", "`verifie`", "`reprise`", "avec ses mots", "<accueils>"):
         assert word in INTERVENE_SYSTEM
     assert "précis sur ce qui ne va pas" in JUDGE_SYSTEM
     assert "C'est plus clair ?" in FIL_ASK and "{" not in FIL_ASK.replace("{{", "").replace(

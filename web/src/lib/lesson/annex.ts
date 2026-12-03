@@ -1,0 +1,23 @@
+// S13m: the annex boards. A mini-step of an intervention (« Ta question », « Autrement », an
+// action on a block) is laid out by the API on a page of its own: it opens over the notebook,
+// the tutor explains on it, it closes and the camera is back where it was. The pages already
+// played are kept in « Tes questions » (a small stack in a corner) to be seen again.
+import type { Annex, Cahier } from "@/lib/board/prepared";
+import type { Segment } from "@/lib/board/timing";
+
+/** The short animation of the board when the camera goes on or off an annex page. */
+export function annexAnim(was: boolean, now: boolean): "none" | "open" | "close" {
+  if (was === now) return "none";
+  return now ? "open" : "close";
+}
+
+/** The annex pages already played (their step is over at segment `seg`), in order. */
+export function keptAnnexes(annexes: Cahier["annexes"], lesson: Segment[], seg: number): Annex[] {
+  if (!annexes?.length) return [];
+  const last = new Map<string, number>();
+  lesson.forEach((s, i) => last.set(s.stepId, i));
+  return annexes.filter((a) => {
+    const end = last.get(a.step);
+    return end !== undefined && end < seg;
+  });
+}
