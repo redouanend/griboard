@@ -6,13 +6,13 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { fillLive, namesOf, type Env } from "@/lib/scenario/expr";
 import type { Axes, Note, Question, Scenario } from "@/lib/scenario/types";
 
-import { GLIDE_S, moveOffset, movedBox, type Camera, type FigureMove } from "./camera";
+import { GLIDE_S, inAnnex, moveOffset, movedBox, type Camera, type FigureMove } from "./camera";
 import { pressMoved } from "@/lib/lesson/blocks";
 
 import { checkBoxes, type BoxIssue } from "./check";
 import { prewarm, texToSvg } from "./math";
 import { FLUO, MARK_INK, MARK_WIDTH, boxPath, ellipsePath, fitLoops, fluoBand, loopStart, seedOf as markSeed, shares, tickPath, underlinePath, unionBox } from "./marks";
-import type { AskLayout, AxesLayout, Block, Box, ElLayout, FigureLayout, Layout, Line, ListLayout, MarkLayout, MathLayout, NoteLayout, Prepared, TextLayout } from "./prepared";
+import type { Annex, AskLayout, AxesLayout, Block, Box, ElLayout, FigureLayout, Layout, Line, ListLayout, MarkLayout, MathLayout, NoteLayout, Prepared, TextLayout } from "./prepared";
 import { roughD, roughWidth, seedOf } from "./rough";
 import { gridParts, inkBounds, partProgress, shapeParts, sidePoint, tickParts, type Part } from "./shapes";
 import { asideMarks, headerEnv, type BoardState, type ElState, type Element, type MarkState } from "./state";
@@ -1251,7 +1251,7 @@ export function Board(props: BoardProps) {
   const bg = BOARD_BG[theme];
   // S08j: zoomed out or pulled past an edge, the student sees where the notebook ends
   // the whole notebook without a camera (full-height capture); the camera sets its own view
-  const paperH = cahier ? Math.max(900, cahier.height, ...cahier.camera.map((k) => k.view[1] + k.view[3])) + 900 : 900;
+  const paperH = cahier ? Math.max(900, cahier.height, ...cahier.camera.filter((k) => !inAnnex(k.view)).map((k) => k.view[1] + k.view[3])) + 900 : 900;
   const viewBox = cahier && !cam ? `0 0 1600 ${Math.max(900, cahier.height)}` : "0 0 1600 900";
   return (
     <svg ref={setSvg} viewBox={viewBox} preserveAspectRatio="xMidYMid meet" className="board" role="img"
@@ -1283,6 +1283,9 @@ export function Board(props: BoardProps) {
       <g ref={rootRef}>
         {/* S11h: in full screen the paper goes on at the sides (a wide screen, zoomed out) */}
         <rect x={cam ? -PAPER_SIDE : 0} y={0} width={cam ? 1600 + 2 * PAPER_SIDE : 1600} height={paperH} fill={bg} />
+        {cam && cahier?.annexes?.map((a) => (
+          <AnnexPage key={a.step} annex={a} font={c.font.family} theme={theme} side={PAPER_SIDE} />
+        ))}
         {dev && !cahier && <DevZones layout={layout} board={state.board} />}
         {cahier && pending && [...pending].filter((f) => drawnIds.has(f)).map((f) => {
           const box = (layout.els[f] as FigureLayout | undefined)?.box;
@@ -1307,6 +1310,25 @@ export function Board(props: BoardProps) {
         </text>}
       </g>
     </svg>
+  );
+}
+
+/** S13m: an annex page: fresh paper over the notebook's background, its title written with the
+ * felt pen at its top (« Ta question », « Autrement »…), underlined. */
+function AnnexPage({ annex, font, theme, side }: { annex: Annex; font: string; theme: Theme; side: number }) {
+  const [, y, , h] = annex.box;
+  return (
+    <g data-annex={annex.step} pointerEvents="none">
+      <rect x={-side} y={y - 900} width={1600 + 2 * side} height={h + 1800} fill={OUTSIDE_BG[theme]} />
+      <rect x={6} y={y + 8} width={1600 - 6} height={h} rx={8} fill="#000" opacity={0.08} />
+      <rect x={0} y={y} width={1600} height={h} rx={8} fill={BOARD_BG[theme]} />
+      <g className="annex-title">
+        <text x={60} y={y + 72} fontFamily={`"${font}"`} fontSize={52} fill={BRAND} data-annex-title={annex.title}>
+          {annex.title}
+        </text>
+        <path d={`M58 ${y + 90} q 180 -8 ${Math.max(200, annex.title.length * 26)} -2`} stroke={BRAND} strokeWidth={4} strokeLinecap="round" fill="none" opacity={0.6} />
+      </g>
+    </g>
   );
 }
 

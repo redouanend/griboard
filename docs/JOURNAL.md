@@ -456,3 +456,8 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Tests : 1037 pytest (7 nouveaux), 445 Vitest ; Playwright `micro` 2/2, `reponses` 11/11, `lecon-nouvelle` 19/19.
 - Non fait (budget) : point 4 (tableau annexe), streaming de Haiku et reformulation en premier (point 2), mesure du démarrage (point 5).
 
+## S13m — Tableau annexe, réponse en streaming, démarrage mesuré (04/12/2026)
+- Point 1 : une mini-étape d'intervention (`q1`) est mise en page par l'API sur une page à part loin sous le cahier (`ANNEX_Y0`), la caméra de l'API ouvre la page puis rend la vue d'avant ; `cahier.annexes` ; navigateur : papier et titre au feutre, saut de caméra, animation d'ouverture et de fermeture, déplacements bornés à la page, caméra remise en direct à l'ouverture ; pile « Tes questions (N) » ; plus de trait vers le bloc ; prompts des mini-étapes : rien du cahier visé.
+- Point 2 : `POST …/intervention/flux` (NDJSON) : `forme`, puis `reformule` (texte et voix faite pendant que Haiku continue), puis la réponse ; `reformule` en premier dans le JSON de décision ; page « en attente » ouverte dès que la forme est connue (titre, trois points) ; délai « → reformulation » en `?dev=1`.
+- Point 3 : « démarrage : clic → tableau · → contenu » en `?dev=1` (le mode développeur suit du formulaire à la leçon). Plan préparé pendant la lecture : pas fait.
+- Tests : 1043 pytest (9 nouveaux dans `test_s13m.py`, 1 adapté dans `test_s13d.py`), 451 Vitest (6 nouveaux) ; Playwright `lecon-nouvelle` 19/19 (« Autrement » instable sous charge, vert seul), `reponses` 11/11, `micro` 2/2. `test_duo::test_etapes_shows_the_first_step_sooner_than_bloc` échoue sur cette machine avec ou sans S13m.

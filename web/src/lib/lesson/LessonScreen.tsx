@@ -9,8 +9,9 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSS
 
 import { Board, type BlockActionName, type Theme } from "@/lib/board/Board";
 import {
-  cameraAt, cameraShots, figureGlides, figureMoves, placeOf, screenEdges, screenView, useCamera, VIEW_H, VIEW_W, type Insets,
+  cameraAt, cameraShots, figureGlides, figureMoves, inAnnex, placeOf, screenEdges, screenView, useCamera, VIEW_H, VIEW_W, type Insets,
 } from "@/lib/board/camera";
+import { annexAnim, keptAnnexes } from "@/lib/lesson/annex";
 import { DEFAULT_FONT, FONTS } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import { SPEEDS } from "@/lib/board/speeds";
@@ -108,6 +109,7 @@ export interface LiveHooks {
   /** S13b: an action on a block of the notebook (its element id). */
   onBlock?: (block: string, action: BlockAction, beat: number | null) => Promise<HandReply>;
   links?: Readonly<Record<string, string>>; // S13b: first element of a mini-step → its block
+  annexWait?: { title: string; n: number } | null; // S13m: an annex page opened while it is written
   onTranscribe?: (audio: Blob) => Promise<string>; // S12: the microphone fallback
   onSayUrl?: (url: string, text?: string) => Promise<void> | void; // S12: a sentence of the model, said
   /** S12b: Gribou says an opening phrase then the question of `stepId` (its own voice);
@@ -358,7 +360,30 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     () => (cahier ? screenView([bx, by, bw, bh], screen, insets) : ([bx, by, bw, bh] as [number, number, number, number])),
     [cahier, screen, insets, bx, by, bw, bh],
   );
-  const camera = useCamera(camTarget, cahier?.height ?? VIEW_H, reduced, cahier ? screenEdges(screen, insets) : undefined);
+  // S13m: the annex pages (a mini-step on a page of its own): the student moves inside them
+  const pages = useMemo(() => cahier?.annexes?.map((a) => a.box) ?? [], [cahier]);
+  const camera = useCamera(camTarget, cahier?.height ?? VIEW_H, reduced, cahier ? screenEdges(screen, insets) : undefined, pages);
+  // S13m: an annex page opens over the notebook (short animation), then closes back on it
+  const onAnnex = !!cahier && inAnnex([bx, by, bw, bh]);
+  const [annexMove, setAnnexMove] = useState<"none" | "open" | "close">("none");
+  const [wasOnAnnex, setWasOnAnnex] = useState(onAnnex);
+  if (wasOnAnnex !== onAnnex) {
+    setWasOnAnnex(onAnnex);
+    setAnnexMove(annexAnim(wasOnAnnex, onAnnex));
+  }
+  // the answer to the student is shown, even if the notebook was moved away (« Suivez-moi »)
+  const backToLive = camera.backToLive;
+  useEffect(() => {
+    if (annexMove === "open") backToLive();
+  }, [annexMove, backToLive]);
+  const kept = cahier ? keptAnnexes(cahier.annexes, lesson, pos.seg) : [];
+  // S13m: the page opens at once (its title written) while its content is written; it gives way
+  // to the real page when the camera gets there
+  const wait = live?.annexWait ?? null;
+  const [annexUsed, setAnnexUsed] = useState(0);
+  if (wait && onAnnex && annexUsed !== wait.n) setAnnexUsed(wait.n);
+  const annexPending = !!cahier && !!wait && wait.n !== annexUsed && !onAnnex ? wait.title : null;
+  const [keptOpen, setKeptOpen] = useState(false);
   // S08j: the student moves the notebook like a map (drag, wheel, pinch); keys below
   usePanGestures(frameRef, cahier ? camera : undefined);
   // the camera comes after the player (its target is the lesson's): its « Suivez-moi » state goes back
@@ -541,6 +566,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   useEffect(() => {
     if (cue === "ask") markDelay("tutorEnd");
   }, [cue]);
+  // S13m: the start measured (?dev=1): the click on the form → the board, → the first content
+  useEffect(() => markDelay("board", "click", "clickToBoard", true), []);
+  const contentNow = started && status === "playing" && pos.seg < lesson.length && seg.step >= openingCount(scenario.steps);
+  useEffect(() => {
+    if (contentNow && gribouDelays.clickToContent === undefined) markDelay("content", "click", "clickToContent", true);
+  }, [contentNow]);
   useEffect(() => {
     if (cue !== "stir" || !step.question || gribouAsked.current.has(step.id)) return;
     setVisit(step.id);
@@ -1286,7 +1317,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const ms = (v?: number) => (v === undefined ? "–" : `${v} ms`);
     const t = window.setInterval(() => setDevDelays(
       `fin tuteur → Gribou ${ms(gribouDelays.tutorToGribou)} · fin Gribou → question ${ms(gribouDelays.entryToQuestion)} · réaction → tuteur ${ms(gribouDelays.reactionToTutor)}` +
-      ` · fin de parole → texte ${ms(gribouDelays.speechToText)} · → 1re voix ${ms(gribouDelays.speechToVoice)} · → réponse ${ms(gribouDelays.speechToAnswer)} · 1re phrase de Gribou ${ms(gribouDelays.firstGribou)}`,
+      ` · fin de parole → texte ${ms(gribouDelays.speechToText)} · → 1re voix ${ms(gribouDelays.speechToVoice)} · → reformulation ${ms(gribouDelays.speechToRestated)} · → réponse ${ms(gribouDelays.speechToAnswer)} · 1re phrase de Gribou ${ms(gribouDelays.firstGribou)}` +
+      ` · démarrage : clic → tableau ${ms(gribouDelays.clickToBoard)} · → contenu ${ms(gribouDelays.clickToContent)}`,
     ), 500);
     return () => window.clearInterval(t);
   }, []);
@@ -1496,6 +1528,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           data-step={seg.stepId} data-time={state.time.toFixed(3)} data-layout={cahier ? "cahier" : "pages"}
           data-follow={cahier ? (camera.follow ? "1" : "0") : undefined}
           data-stack={stack.opened !== null ? "opened" : stack.unrolled ? "unrolled" : "rolled"}
+          data-annex={onAnnex ? "1" : "0"} data-annex-move={annexMove}
           style={cahier ? { touchAction: "none" } : undefined}>
           <Board prepared={prepared} state={shownState} theme={boardTheme} font={font} rough={settings.rough}
             openNotes={p.openNotes} onToggleNote={p.toggleNote} onChoice={p.onChoice} choices={p.choices}
@@ -1503,6 +1536,35 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             pendingFigures={pendingFigures} figureMoves={cahier ? moves : undefined} reduced={reduced}
             onBlockAction={blockActions} links={live?.links} />
 
+          {annexPending && (
+            <div className="annex-pending" data-testid="annex-pending" role="status">
+              <span className="annex-pending-title" style={{ fontFamily: `"${font.family}"` }}>{annexPending}</span>
+              <span className="annex-thinking" aria-label="Le tuteur prépare la page"><i /><i /><i /></span>
+            </div>
+          )}
+          {kept.length > 0 && (
+            <div className="annex-stack" data-testid="annex-stack" data-open={keptOpen ? "1" : "0"}>
+              <button type="button" className="annex-stack-btn" data-action="annexes" aria-expanded={keptOpen}
+                onClick={() => setKeptOpen((o) => !o)}>
+                Tes questions ({kept.length})
+              </button>
+              {keptOpen && (
+                <ul>
+                  {kept.map((a, i) => (
+                    <li key={a.step}>
+                      <button type="button" data-annex-open={a.step}
+                        onClick={() => {
+                          setKeptOpen(false);
+                          camera.look(screenView([0, a.box[1], VIEW_W, VIEW_H], screen, insets));
+                        }}>
+                        {i + 1}. {a.title}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
           {cahier && !camera.follow && (
             <button className="follow-btn" data-action="follow" onClick={camera.backToLive} aria-label="Revenir au direct">
               ⤓ Suivez-moi

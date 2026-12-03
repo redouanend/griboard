@@ -29,6 +29,9 @@ from .content import content
 from .follow import Concern, beat_labels
 from .layout import (
     ANCHOR_MAX_W,
+    ANNEX_GAP,
+    ANNEX_TITLE_H,
+    ANNEX_Y0,
     ASIDE_TEXT_W,
     BLOCK_GAP,
     BOARD,
@@ -51,6 +54,7 @@ from .layout import (
     content_size,
     default_zones,
     figure_zone,
+    is_annex,
     place_in_zone,
     place_near,
     reserved_areas,
@@ -236,6 +240,8 @@ class _Pass:
         self.shown: dict[str, float] = {}  # figure -> its reduction as placed (S08l, S08n)
         self.section_needs: dict[str, tuple[str, float]] = {}  # S08n, see _section_needs
         self.height = BOARD.h  # notebook height
+        self.extent = BOARD.h  # S13m: the notebook and its annex pages below it
+        self.annexes: list[dict[str, Any]] = []  # S13m: {"step", "y", "h"}: one page each
         # figure -> [(beat index, new box, scale)] (S08f: glides; S08f2: rows)
         self.glides: dict[str, list[tuple[int, Rect, float]]] = {}
         self.about: list[list[str]] = []  # per beat (follow.beat_labels): figures it is about
@@ -381,7 +387,7 @@ class _Pass:
         if fig is not None and fig in self.figures:
             return self.figures[fig], fig
         if self.cahier:
-            return Rect(0, 0, CAHIER_W, self.height), None
+            return Rect(0, 0, CAHIER_W, self.extent), None
         return BOARD, None
 
     # -- felt-pen marks (S08g) --
@@ -499,7 +505,7 @@ class _Pass:
             col = FULL_COL if d.id in self.tl.sections else TEXT_COL
             if getattr(d.el, "aside", False):  # its card in `marge` (S08n)
                 col = MARGE_COL
-            frame = Rect(col[0], 0, col[1], self.height)
+            frame = Rect(col[0], 0, col[1], self.extent)
         else:
             frame, _ = self.frame(d.id)
         return {
@@ -570,6 +576,8 @@ class _Pass:
         hidden = fil.hidden if fil else frozenset()
         ask: tuple[int, Rect, float, Rect | None] | None = None  # step, box, text_y, last_text
         kept: CahierFlow | None = None  # the flow before a hidden solution
+        main: CahierFlow | None = None  # S13m: the notebook's flow while an annex page is laid out
+        page_y = ANNEX_Y0  # S13m: top of the next annex page
         for k, (i, label, actions) in enumerate(beats + [(-1, "", [])]):
             self.beat_k = k
             ds = by_beat.get((i, label), []) if i >= 0 else sorted(left, key=lambda d: d.order)
@@ -582,6 +590,16 @@ class _Pass:
                 if abs(flow.text_y - ask[2]) < 0.5:
                     flow.text_y, flow.last_text = ask[1].y, ask[3]
                 ask = None
+            # S13m: a mini-step of an intervention on an annex page of its own; the notebook
+            # goes on after it as if it were not there
+            sid = self.step_id(i) if i >= 0 else ""
+            if main is not None and sid != self.annexes[-1]["step"]:
+                self.annexes[-1]["h"] = flow.bottom - page_y
+                page_y = flow.bottom + ANNEX_GAP
+                flow, main = main, None
+            if main is None and i >= 0 and is_annex(sid):
+                main, flow = flow, CahierFlow(top=page_y + ANNEX_TITLE_H)
+                self.annexes.append({"step": sid, "y": page_y, "h": 0.0})
             before = [f for f in flow.placed if f in self.figures]
             for d in ds:
                 self._figure_of(d)
@@ -609,7 +627,11 @@ class _Pass:
                 if anchor is not None:
                     for fid, box in flow.follow(evolve, anchor).items():
                         self.glides.setdefault(fid, []).append((k, box, flow.scale[fid]))
+        if main is not None:  # (the sentinel closes the last page; kept for safety)
+            self.annexes[-1]["h"] = flow.bottom - page_y
+            flow = main
         self.height = flow.bottom
+        self.extent = max([self.height] + [a["y"] + a["h"] for a in self.annexes])
 
     def _section_needs(self) -> None:
         """S08n: for each section title, the zone of its first figure, aside or note and how far

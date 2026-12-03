@@ -285,6 +285,14 @@ Regroupe les essais encore non cochés de « Après S12 » à « Après S13g » 
   - `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --budget 0.12 --sortie ..\docs\recette\comparaison-s12` → table « Jugements (S12) » de `SYNTHESE-FIL.md` (≈ 0,0005 $ par jugement, délai < 2 s) ;
   - `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02 --budget 0.15 --sortie ..\docs\recette\comparaison-s13` → table « Interventions (S13) » (hors sujet → `recentrer`, calcul → `tableau`, délai < 2–3 s).
 
+## Après S13m — Tableau annexe, reformulation, délais (≈ 0,15 $)
+- [ ] `git pull` sur `main`, relancer l'API et le web avec la vraie voix et le vrai modèle, `&dev=1` dans l'adresse de la leçon.
+- [ ] **Une question qui demande un schéma** (« tu peux me montrer le calcul ? ») : le tuteur dit « D'accord… », **reformule ta question** (« Tu te demandes…, c'est ça ? »), une **page neuve** s'ouvre tout de suite par-dessus le cahier avec son titre « Ta question » écrit au feutre et trois petits points, puis il explique et dessine dessus ; à la fin, la page se referme et le cahier revient **exactement où il était**, la leçon reprend.
+- [ ] **« Je comprends pas »** : même chose avec une page « Autrement ». Puis le bouton **« Tes questions (N) »** en haut à gauche : un clic sur une page la montre à nouveau, « Suivez-moi » revient à la leçon. Note si le bouton gêne quelque chose (sur téléphone aussi).
+- [ ] Une action sur un bloc (survol → « Exemple ») : page « Exemple », plus de trait vers le bloc.
+- [ ] **Délais** (ligne `?dev=1`) : « → 1re voix » (visé < 1,5 s), **« → reformulation »** (nouveau, visé ≈ 2 s), « → réponse » (visé < 3 s) : **note-les**. Jamais plus d'≈ 1 s de silence ?
+- [ ] **Démarrage** (ouvre le formulaire par `/lecon/nouvelle?dev=1` : le mode développeur suit jusqu'à la leçon) : « clic → tableau » (visé < 1 s) et « → contenu » (visé < 5 s), **une fois sans document, une fois avec une photo** : note les quatre nombres.
+
 ## Après S13j — Refaire l'essai complet (≈ 0,30 $)
 - [ ] `git pull` sur `main`, relancer l'API et le web avec la vraie voix et le vrai modèle, `&dev=1` dans l'adresse de la leçon.
 - [ ] (Conseillé, ≈ 0,01 $) Fabriquer les nouvelles phrases « D'accord… » des tuteurs et les phrases d'accueil réécrites : `cd api; uv run python -m app.scenario.cli voix relances --budget 0.05` (sinon elles se fabriquent au premier usage, ≈ 5 s).

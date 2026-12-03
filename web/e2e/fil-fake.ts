@@ -100,6 +100,17 @@ export async function fakeFil(page: Page, fake: Fake) {
         // S13b: an action on a block: a mini-step on the board, linked to the block
         return json({ type: "intervention", forme: "tableau", dit: "", near: body.block, voice: null, suite: "garder", exchanges: 1, max: 30 });
       }
+      if (url.endsWith("/intervention/flux")) {
+        // S13m: the decision streamed: the question restated, then the answer (one JSON a line)
+        const dit = fake.hand ?? "Parce que le cône s'élargit vers le haut.";
+        const forme = fake.forme ?? "orale";
+        const lines = [
+          { type: "forme", forme },
+          { type: "reformule", text: "Tu te demandes pourquoi, c'est ça ?", voice: null },
+          { type: "intervention", forme, dit, voice: null, suite: "garder", exchanges: 1, max: 30 },
+        ];
+        return new Response(lines.map((l) => JSON.stringify(l)).join("\n") + "\n", { status: 200, headers: { "content-type": "application/x-ndjson" } });
+      }
       if (url.endsWith("/main") || url.endsWith("/intervention")) {
         const dit = fake.hand ?? "Parce que le cône s'élargit vers le haut.";
         return json({ type: "intervention", forme: fake.forme ?? "orale", dit, voice: null, suite: "garder", exchanges: 1, max: 30 });
@@ -143,7 +154,7 @@ export async function fakeFil(page: Page, fake: Fake) {
         });
         return new Response(stream, { status: 200, headers: { "content-type": "text/event-stream" } });
       }
-      const intervened = [...log].reverse().find((c) => c.url.endsWith("/intervention") || c.url.endsWith("/autrement") || c.url.endsWith("/bloc"));
+      const intervened = [...log].reverse().find((c) => c.url.endsWith("/intervention") || c.url.endsWith("/intervention/flux") || c.url.endsWith("/autrement") || c.url.endsWith("/bloc"));
       const after = String(url.endsWith("/intervention/etape") ? intervened?.body.after : body.after);
       if (url.endsWith("/question") || url.endsWith("/intervention/etape")) {
         const id = "q1";
@@ -197,7 +208,7 @@ export async function fakeFil(page: Page, fake: Fake) {
 
 export const calls = async (page: Page) =>
   (await page.evaluate(() => (window as unknown as { __fil: { url: string; body: Ev }[] }).__fil)).map((c) => ({
-    kind: (["question", "suite", "reponse", "main", "intervention", "etape", "transcrire", "autrement", "bloc"].find((k) => c.url.endsWith(`/${k}`)) ?? "start"),
+    kind: c.url.endsWith("/intervention/flux") ? "intervention" : (["question", "suite", "reponse", "main", "intervention", "etape", "transcrire", "autrement", "bloc"].find((k) => c.url.endsWith(`/${k}`)) ?? "start"),
     ...c.body,
   })) as (Ev & { kind: string; after?: string; events?: Ev[] })[];
 export const release = (page: Page) => page.evaluate(() => (window as unknown as { __filRelease: () => void }).__filRelease());

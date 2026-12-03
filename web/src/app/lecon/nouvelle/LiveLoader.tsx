@@ -32,7 +32,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { clearWidths, loadFonts } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import {
-  FIL_START, filAnswer, filDone, filReducer, firstDrawn, playable, splitVoice, type FilAction, type FilEvent, type FilMode, type Split,
+  FIL_START, filAnswer, filDone, filReducer, playable, splitVoice, type FilAction, type FilEvent, type FilMode, type Split,
 } from "@/lib/lesson/fil";
 import {
   clockText, failureText, FILE_ACCEPT, followStart, isVideo, linkInfo, linkKind, linkLabel, sendLink, sendText, videoCountText, START_FAILED, startErrorText, liveQuery, liveRequest, liveSession, loadKept, saveKept, uploadFile,
@@ -81,6 +81,48 @@ async function post(url: string, body: object): Promise<Record<string, unknown>>
   return out;
 }
 
+/** S13m: a POST answered line by line (one JSON object each): `onLine` for each one, the last
+ * one returned (the answer); an error or nothing: {type: "error"}. */
+async function postLines(url: string, body: object, onLine: (line: Record<string, unknown>) => void): Promise<Record<string, unknown>> {
+  try {
+    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok || !res.body) return { type: "error", reason: `erreur ${res.status}`, status: res.status };
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = "";
+    let last: Record<string, unknown> = { type: "error", reason: "vide" };
+    const take = (text: string) => {
+      if (!text.trim()) return;
+      try {
+        last = JSON.parse(text) as Record<string, unknown>;
+      } catch {
+        return;
+      }
+      onLine(last);
+    };
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += value;
+      let nl = buffer.indexOf("\n");
+      while (nl >= 0) {
+        take(buffer.slice(0, nl));
+        buffer = buffer.slice(nl + 1);
+        nl = buffer.indexOf("\n");
+      }
+    }
+    take(buffer);
+    return last;
+  } catch (e) {
+    return { type: "error", reason: (e as Error).message };
+  }
+}
+
+/** S13m: the developer mode (?dev=1) kept from the form to the lesson (the start measured). */
+const devTail = () => (new URLSearchParams(window.location.search).get("dev") === "1" ? "&dev=1" : "");
+
+/** S13m: the title of the annex page of an action on a block (as MINI_TITLES, fil.py). */
+const BLOCK_TITLES: Record<BlockAction, string> = { expliquer: "Expliquer ça", simple: "Plus simple", exemple: "Exemple" };
+
 export function LiveLoader() {
   const [fil, dispatch] = useReducer(filReducer, FIL_START);
   const [prepared, setPrepared] = useState<Ready | null>(null);
@@ -116,6 +158,9 @@ export function LiveLoader() {
   const latest = useRef(new Map<string, number>());
   // S11c: the voice of the steps (by id), the texts each was asked for, the setting
   const [voices, setVoices] = useState<ReadonlyMap<string, StepVoice | "none">>(new Map());
+  // S13m: an annex page opened at once (its title), while its content is written
+  const [annexWait, setAnnexWaitState] = useState<{ title: string; n: number } | null>(null);
+  const setAnnexWait = (title: string | null) => setAnnexWaitState((w) => (title ? { title, n: (w?.n ?? 0) + 1 } : null));
   const [voicePause, setVoicePause] = useState(VOICE_PAUSE);
   const [voiceStepPause, setVoiceStepPause] = useState(STEP_PAUSE);
   const [voiceOn, setVoiceOn] = useState(true);
@@ -128,7 +173,6 @@ export function LiveLoader() {
   useEffect(() => {
     voicesNow.current = voices;
   }, [voices]);
-  const [links, setLinks] = useState<Record<string, string>>({}); // S13b: mini-step → its block
   // S11d: the tutor, the spoken start, the relances
   const tutorRef = useRef("");
   const [tutor, setTutor] = useState<Tutor | null>(null);
@@ -506,10 +550,27 @@ export function LiveLoader() {
     }
     // S13j: a short cached « D'accord… » at once while the model decides: never a blank
     const hook = relance("ecoute", () => markDelay("voice", "speechEnd", "speechToVoice", true));
-    const out = await post(`/api/generation/fil/${now.current.id}/intervention`, {
+    // S13m: the decision streamed: the question restated said as soon as it comes (after the
+    // « D'accord… »), an annex page opened as soon as the answer goes on the board
+    let first: Promise<void> = Promise.resolve();
+    const out = await postLines(`/api/generation/fil/${now.current.id}/intervention/flux`, {
       after: at, text, sentence: sentence.slice(0, 400), events: events.current, beat,
+    }, (line) => {
+      if (line.type === "forme" && (line.forme === "tableau" || line.forme === "autrement")) {
+        setAnnexWait(line.forme === "autrement" ? "Autrement" : "Ta question");
+      }
+      if (line.type === "reformule" && typeof line.text === "string") {
+        const said = line.text;
+        const url = (line.voice as { url?: unknown } | null | undefined)?.url;
+        first = hook.then(async () => {
+          markDelay("restated", "speechEnd", "speechToRestated", true);
+          if (typeof url === "string") await sayUrl(url, said);
+        });
+      }
     });
     await hook;
+    await first;
+    if (!(out.type === "intervention" && (out.forme === "tableau" || out.forme === "autrement"))) setAnnexWait(null);
     if (out.type === "intervention" && out.forme === "autrement" && at) {
       // S13b: said « explique autrement »: the same way as the button
       events.current = [...events.current, { step: at, kind: "intervention", text, reply: "" }];
@@ -541,8 +602,9 @@ export function LiveLoader() {
     };
   };
   /** S13b: a mini-step asked at once (« Autrement », an action on a block): fetched, the step
-   * cut at the beat being played (its voice too), dispatched; resolves once it is there. */
-  const miniNow = async (at: string, near?: string): Promise<void> => {
+   * cut at the beat being played (its voice too), dispatched; resolves once it is there. S13m:
+   * it is played on an annex page (laid out by the API), no more a line to its block. */
+  const miniNow = async (at: string): Promise<void> => {
     dispatch({ type: "ask", at, hold: true });
     const body = await fetch(`/api/generation/fil/${now.current.id}/intervention/etape`)
       .then(async (res) => (res.ok ? ((await res.json()) as Record<string, unknown>) : { type: "error", reason: `erreur ${res.status}` }))
@@ -556,14 +618,15 @@ export function LiveLoader() {
         setVoices((m) => new Map(m).set(at, parts.head).set(split.tail.id, parts.tail));
       } // else: no voice yet: both parts are asked with their own text
     }
-    const first = body.type === "step" && near ? firstDrawn(body.step as Scenario["steps"][number]) : null;
-    if (first && near) setLinks((l) => ({ ...l, [first]: near }));
+    if (body.type !== "step") setAnnexWait(null); // no page after all
     dispatch(filAnswer("question", at, body, true));
   };
   /** S13b: « Explique-moi autrement » (button), at the beat being played. */
   const other = async (beat: number | null): Promise<HandReply> => {
     const at = playing.current;
+    setAnnexWait("Autrement");
     const out = await post(`/api/generation/fil/${now.current.id}/autrement`, { after: at, beat, events: events.current });
+    if (out.type !== "intervention") setAnnexWait(null);
     if (out.type === "plafond") return { text: String(out.message ?? ""), voiceUrl: null };
     if (out.type !== "intervention") return { text: "Je n'ai pas pu préparer ça, on continue.", voiceUrl: null };
     events.current = [...events.current, { step: at, kind: "intervention", text: "Explique-moi autrement.", reply: "" }];
@@ -584,7 +647,8 @@ export function LiveLoader() {
       const voice = out.voice as { url?: unknown } | null | undefined;
       return { text: said, voiceUrl: typeof voice?.url === "string" ? voice.url : null, forme: "orale" };
     }
-    await Promise.all([relance(action === "simple" ? "autrement" : "tableau"), miniNow(at, block)]);
+    setAnnexWait(BLOCK_TITLES[action]);
+    await Promise.all([relance(action === "simple" ? "autrement" : "tableau"), miniNow(at)]);
     return { text: "", voiceUrl: null, forme: "tableau" };
   };
   /** S12: the microphone fallback: the recording sent once to the API, never kept. */
@@ -637,6 +701,7 @@ export function LiveLoader() {
         done: done && said >= n, stopped, playable: Math.min(filPlayable, said),
         voices: voiceOn ? voices : undefined,
         voicePause,
+        annexWait,
         voiceStepPause,
         autoStart: gesture,
         onTutor: (id) => void changeTutor(id),
@@ -645,7 +710,6 @@ export function LiveLoader() {
         onHand: handUp,
         onOther: other,
         onBlock,
-        links,
         onTranscribe: transcribe,
         onSayUrl: sayUrl,
         onGribouAsk: gribouAsk,
@@ -854,9 +918,10 @@ function LiveForm() {
       <form className="live-form" data-testid="live-form" onSubmit={async (e) => {
         e.preventDefault();
         if (!ready || sending) return;
+        markDelay("click"); // S13m: the start measured from here (?dev=1)
         const pasted = askPaste && !!paste.trim();
         if (!file && !kind && !pasted) {
-          router.push(`/lecon/nouvelle?${liveQuery(req)}`);
+          router.push(`/lecon/nouvelle?${liveQuery(req)}${devTail()}`);
           return;
         }
         setSending(true);
@@ -868,7 +933,7 @@ function LiveForm() {
           if (!file && !pasted && out.code !== "duree_max") setAskPaste(true); // S10: « colle le texte »
           return;
         }
-        router.push(`/lecon/nouvelle?${liveQuery({ ...req, lecture: out.id })}`);
+        router.push(`/lecon/nouvelle?${liveQuery({ ...req, lecture: out.id })}${devTail()}`);
       }}>
         <h1>Nouvelle leçon</h1>
         <fieldset className="live-modes">

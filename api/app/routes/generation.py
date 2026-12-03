@@ -63,7 +63,7 @@ from app.generation.fil import (
 )
 from app.generation.fil import _dump as dump_model
 from app.generation.journal import CallRecord, Journal, MemoryJournal
-from app.generation.judge import Decision, Judgement, decide, judge
+from app.generation.judge import Decision, Judgement, decide, decide_stream, judge
 from app.generation.progressive import ProgressiveGenerator, ResumeInvalid, check_resume, sse
 from app.generation.prompts import LessonRequest, is_mini
 from app.generation.queue import StudentBusy, StudentSlots
@@ -834,22 +834,91 @@ async def fil_intervene(session_id: str, body: HandBody) -> dict:
         return over
     settings = get_settings()
     spec, llm = _exchange_model(settings)
+    found = await decide(body.text, **_decide_args(session, generator, body, spec, llm))
+    return await _answered(session_id, session, generator, body, spec, found)
+
+
+def _decide_args(session: FilSession, generator: FilGenerator, body: HandBody, spec, llm) -> dict:
     plan = [p.title for p in session.header.plan] if session.header else []
     title = ""
     if session.header is not None:
         title = next((p.title for p in session.header.plan if p.id == body.after), "")
-    found = await decide(
-        body.text,
-        statement=session.request.statement,
-        plan=plan,
-        step_title=title,
-        sentence=body.sentence,
-        spec=spec,
-        llm=llm,
-        tone=generator.tone,
-        welcomes=session.welcomes,
-        mode=session.request.mode,
-    )
+    return {
+        "statement": session.request.statement,
+        "plan": plan,
+        "step_title": title,
+        "sentence": body.sentence,
+        "spec": spec,
+        "llm": llm,
+        "tone": generator.tone,
+        "welcomes": session.welcomes,
+        "mode": session.request.mode,
+    }
+
+
+@router.post("/fil/{session_id}/intervention/flux")
+async def fil_intervene_stream(session_id: str, body: HandBody) -> StreamingResponse:
+    """S13m: the same intervention, the decision streamed (one JSON object per line):
+    {"type": "reformule", "text", "voice"} as soon as the restated question is whole (its voice
+    made while the model goes on), {"type": "forme", "forme"} as soon as it is known (an annex
+    page opens at once), then the same answer as POST …/intervention (or "plafond")."""
+    session, generator = _fil(session_id)
+    over = _over(session)
+
+    async def lines():
+        if over is not None:
+            yield json.dumps(over, ensure_ascii=False) + "\n"
+            return
+        spec, llm = _exchange_model(get_settings())
+        args = _decide_args(session, generator, body, spec, llm)
+        queue: asyncio.Queue[tuple[str, Any]] = asyncio.Queue()
+
+        async def restated(text: str) -> None:  # its voice made while the model goes on
+            voice = await _spoken(session_id, f"int{session.exchanges}q", text)
+            await queue.put(("reformule", {"type": "reformule", "text": text, "voice": voice}))
+
+        async def model() -> None:
+            async for kind, value in decide_stream(body.text, **args):
+                if kind == "reformule":
+                    tasks.append(asyncio.create_task(restated(value)))
+                else:
+                    await queue.put((kind, value))
+
+        tasks: list[asyncio.Task] = []
+        reading = asyncio.create_task(model())
+        found: Decision | None = None
+        try:
+            while found is None:
+                kind, value = await queue.get()
+                if kind == "decision":
+                    found = value
+                elif kind == "forme":
+                    yield json.dumps({"type": "forme", "forme": value}) + "\n"
+                else:
+                    yield json.dumps(value, ensure_ascii=False) + "\n"
+            for task in tasks:  # the restated question always comes before the answer
+                await task
+            while not queue.empty():
+                _, value = queue.get_nowait()
+                yield json.dumps(value, ensure_ascii=False) + "\n"
+        finally:
+            reading.cancel()
+        out = await _answered(session_id, session, generator, body, spec, found)
+        yield json.dumps(out, ensure_ascii=False) + "\n"
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson", headers=SSE_HEADERS)
+
+
+async def _answered(
+    session_id: str,
+    session: FilSession,
+    generator: FilGenerator,
+    body: HandBody,
+    spec,
+    found: Decision,
+) -> dict:
+    """S13: what is done with the decision (said, refocus, a mini-step) and its answer."""
+    settings = get_settings()
     await _log_exchange(session, generator, spec, body.after, "intervention", found)
     if found.accueil:
         session.welcomes.append(found.accueil)

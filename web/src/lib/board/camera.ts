@@ -19,6 +19,23 @@ export const LOOK_LEAD = 1.5; // s at 1x: a far figure is shown first at the end
 const PX_PER_S = 1400; // move speed between the two (virtual px per second)
 const BAND = 450; // drawn region steps (virtual px): the rendered range changes rarely
 
+// S13m: the annex boards. A mini-step of an intervention is laid out by the API on a page of
+// its own far below the notebook (ANNEX_Y0, as api/app/scenario/layout.py): the camera jumps
+// there (no long move), stays inside the page, and comes back where it was.
+export const ANNEX_Y0 = 100_000;
+
+/** A view on an annex page (not on the notebook). */
+export const inAnnex = (v: Box): boolean => v[1] + v[3] / 2 >= ANNEX_Y0 / 2;
+
+/** The annex page (its box) a view is on, if any: the last one starting above its middle. */
+export function pageOf(v: Box, pages: readonly Box[]): Box | null {
+  if (!inAnnex(v)) return null;
+  const mid = v[1] + v[3] / 2;
+  const above = pages.filter((p) => p[1] - VIEW_H <= mid);
+  if (above.length) return above.reduce((a, b) => (b[1] > a[1] ? b : a)); // the last one above
+  return pages.length ? pages.reduce((a, b) => (b[1] < a[1] ? b : a)) : null; // pulled above the first
+}
+
 /** Label of a segment in the API's camera list. */
 export function beatLabel(seg: Pick<Segment, "kind" | "index">): string {
   if (seg.kind === "transition") return "transition"; // S11f: no view of its own from the API
@@ -52,8 +69,12 @@ function firstWrite(seg: Segment): number {
  * nothing keeps the view); the first view before anything is written is the top. */
 export function cameraShots(lesson: Segment[], cahier: Cahier, plan?: { view: Box | null; back: number }): Shot[] {
   const by = new Map(cahier.camera.map((c) => [`${c.step}|${c.beat}`, c]));
+  const annex = new Set((cahier.annexes ?? []).map((a) => a.step));
   let cur: Box = [0, 0, VIEW_W, VIEW_H];
+  let main: Box = cur; // S13m: the notebook's view while an annex page is shown
   return lesson.map((seg) => {
+    if (!inAnnex(cur)) main = cur;
+    else if (!annex.has(seg.stepId)) cur = main; // the page closed: back exactly where it was
     // S11f: a passage through the plan shows the « Au programme », then comes back
     if (seg.kind === "transition") return plan?.view && seg.dur > 0 ? { view: plan.view, back: plan.back } : { view: cur };
     const c = by.get(`${seg.stepId}|${beatLabel(seg)}`);
@@ -212,6 +233,16 @@ export function elasticView(v: Box, height: number, edges: Edges = NO_EDGES): Bo
   return [elasticAxis(v[0], b.x, v[2]), elasticAxis(v[1], b.y, v[3]), v[2], v[3]];
 }
 
+/** S13m: the same in the notebook or, on an annex page, inside that page. */
+function paged(f: (v: Box, height: number, edges: Edges) => Box, v: Box, height: number, edges: Edges, pages: readonly Box[]): Box {
+  const pg = pageOf(v, pages);
+  if (!pg) return f(v, height, edges);
+  const local = f([v[0], v[1] - pg[1], v[2], v[3]], pg[3], edges);
+  return [local[0], local[1] + pg[1], local[2], local[3]];
+}
+export const clampPaged = (v: Box, height: number, edges: Edges, pages: readonly Box[]) => paged(clampView, v, height, edges, pages);
+export const elasticPaged = (v: Box, height: number, edges: Edges, pages: readonly Box[]) => paged(elasticView, v, height, edges, pages);
+
 // --- S11h: the notebook in full screen ----------------------------------------------------------
 
 /** Screen px covered by the floating controls on each side (pills, Gribou, answer bar). */
@@ -298,6 +329,7 @@ export function mixView(a: Box, b: Box, p: number): Box {
 
 /** Duration of a camera move (seconds): longer for a longer way, never a jump. */
 export function moveDuration(a: Box, b: Box): number {
+  if (inAnnex(a) !== inAnnex(b)) return 0; // S13m: an annex page opens or closes: a cut
   const d = Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
   if (d < 0.5) return 0;
   return Math.min(MAX_MOVE, Math.max(MIN_MOVE, d / PX_PER_S));
@@ -311,6 +343,7 @@ export function renderRange(view: Box): [number, number] {
   return [Math.max(0, y0), y1];
 }
 
+const NO_PAGES: readonly Box[] = [];
 const sameBox = (a: Box, b: Box) => a.every((x, i) => Math.abs(x - b[i]) < 0.01);
 
 export interface Camera {
@@ -334,11 +367,13 @@ export interface Camera {
   toBoard: (clientX: number, clientY: number) => [number, number];
   /** Virtual px per screen px. */
   scale: () => number;
+  /** S13m: show this view (an annex page kept in « Tes questions »): leaves the live view. */
+  look: (v: Box) => void;
 }
 
 /** Camera controller: eases the view towards `target` (follow mode), or shows where the
  * student moved it (free mode). `reduced`: prefers-reduced-motion (shorter moves, no coast). */
-export function useCamera(target: Box, height: number, reduced = false, edges: Edges = NO_EDGES): Camera {
+export function useCamera(target: Box, height: number, reduced = false, edges: Edges = NO_EDGES, pages: readonly Box[] = NO_PAGES): Camera {
   const [edgeTop, edgeBottom] = edges;
   const svgRef = useRef<SVGSVGElement | null>(null);
   const cur = useRef<Box>(target);
@@ -397,6 +432,8 @@ export function useCamera(target: Box, height: number, reduced = false, edges: E
     [apply],
   );
 
+  const clampIn = useCallback((v: Box) => clampPaged(v, height, [edgeTop, edgeBottom], pages), [height, edgeTop, edgeBottom, pages]);
+
   // a gesture of the student: the camera stops following; the free view starts where it is
   const takeOver = useCallback((): Box => {
     cancelAnimationFrame(raf.current);
@@ -408,32 +445,32 @@ export function useCamera(target: Box, height: number, reduced = false, edges: E
 
   const panBy = useCallback(
     (dx: number, dy: number) => {
-      const v = clampView(takeOver(), height, [edgeTop, edgeBottom]);
-      free.current = clampView([v[0] + dx, v[1] + dy, v[2], v[3]], height, [edgeTop, edgeBottom]);
+      const v = clampIn(takeOver());
+      free.current = clampIn([v[0] + dx, v[1] + dy, v[2], v[3]]);
       apply(free.current);
     },
-    [takeOver, apply, height, edgeTop, edgeBottom],
+    [takeOver, apply, clampIn],
   );
   const stepBy = useCallback(
     (dx: number, dy: number) => {
-      const v = clampView(takeOver(), height, [edgeTop, edgeBottom]);
-      free.current = clampView([v[0] + dx, v[1] + dy, v[2], v[3]], height, [edgeTop, edgeBottom]);
+      const v = clampIn(takeOver());
+      free.current = clampIn([v[0] + dx, v[1] + dy, v[2], v[3]]);
       animate(free.current, 0.3);
     },
-    [takeOver, animate, height, edgeTop, edgeBottom],
+    [takeOver, animate, clampIn],
   );
   const drag = useCallback(
     (dx: number, dy: number) => {
       const v = takeOver();
       free.current = [v[0] + dx, v[1] + dy, v[2], v[3]];
-      apply(elasticView(free.current, height, [edgeTop, edgeBottom]));
+      apply(elasticPaged(free.current, height, [edgeTop, edgeBottom], pages));
     },
-    [takeOver, apply, height, edgeTop, edgeBottom],
+    [takeOver, apply, height, edgeTop, edgeBottom, pages],
   );
   const release = useCallback(
     (vx: number, vy: number) => {
       const raw = free.current ?? cur.current;
-      const inside = clampView(raw, height, [edgeTop, edgeBottom]);
+      const inside = clampIn(raw);
       free.current = inside;
       if (!sameBox(raw, inside)) {
         animate(inside, 0.35); // pulled past an edge: springs back
@@ -449,7 +486,7 @@ export function useCamera(target: Box, height: number, reduced = false, edges: E
         vel = step.vel;
         const v = free.current ?? cur.current;
         const want: Box = [v[0] + step.d[0], v[1] + step.d[1], v[2], v[3]];
-        const next = clampView(want, height, [edgeTop, edgeBottom]);
+        const next = clampIn(want);
         if (next[0] !== want[0]) vel = [0, vel[1]]; // an edge stops the coast on its axis
         if (next[1] !== want[1]) vel = [vel[0], 0];
         free.current = next;
@@ -458,22 +495,31 @@ export function useCamera(target: Box, height: number, reduced = false, edges: E
       };
       raf.current = requestAnimationFrame(tick);
     },
-    [animate, apply, height, reduced, edgeTop, edgeBottom],
+    [animate, apply, reduced, clampIn],
   );
   const zoomAt = useCallback(
     (factor: number, px: number, py: number, soft = false) => {
-      const v = clampView(takeOver(), height, [edgeTop, edgeBottom]);
-      free.current = clampView(zoomView(v, factor, px, py), height, [edgeTop, edgeBottom]);
+      const v = clampIn(takeOver());
+      free.current = clampIn(zoomView(v, factor, px, py));
       if (soft) animate(free.current, 0.25);
       else apply(free.current);
     },
-    [takeOver, animate, apply, height, edgeTop, edgeBottom],
+    [takeOver, animate, apply, clampIn],
   );
   const backToLive = useCallback(() => {
     free.current = null;
     setFollow(true);
     lastTarget.current = null;
   }, []);
+
+  const look = useCallback(
+    (v: Box) => {
+      takeOver();
+      free.current = v;
+      animate(v);
+    },
+    [takeOver, animate],
+  );
 
   const view = useCallback(() => cur.current, []);
   const toBoard = useCallback((cx: number, cy: number): [number, number] => {
@@ -487,7 +533,7 @@ export function useCamera(target: Box, height: number, reduced = false, edges: E
     return m && m.a > 0 ? 1 / m.a : cur.current[2] / Math.max(1, svgRef.current?.clientWidth ?? VIEW_W);
   }, []);
   return useMemo(
-    () => ({ attach, follow, backToLive, range, view, panBy, stepBy, drag, release, zoomAt, toBoard, scale }),
-    [attach, follow, backToLive, range, view, panBy, stepBy, drag, release, zoomAt, toBoard, scale],
+    () => ({ attach, follow, backToLive, range, view, panBy, stepBy, drag, release, zoomAt, toBoard, scale, look }),
+    [attach, follow, backToLive, range, view, panBy, stepBy, drag, release, zoomAt, toBoard, scale, look],
   );
 }
