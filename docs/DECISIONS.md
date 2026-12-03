@@ -299,3 +299,4 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - Défauts constatés : écoute continue qui ne se déclenche pas, lecteur et programme décalés après une interruption, écran « Le tuteur prépare ta leçon… » long au démarrage, bruit du feutre qui continue sur une autre page, passages par le programme trop rapides.
   - **Voix de Gribou** : Isabelle +25 % ne plaît pas en vrai → **chercher chez d'autres fournisseurs** de vraies voix jeunes ou légères (ElevenLabs, Gemini, Inworld, Google), écoute à l'aveugle.
   - Sessions **S13d** (interaction) puis **S13e** (démarrage, son, transitions, voix de Gribou), avant S14.
+- **Avance de génération** (03/12/2026, Redouane) : vers la fin, trop d'étapes semblent générées d'avance (≈ 3 perdues si l'élève arrête). Décidé : **jamais plus d'une étape d'avance**, demandée quand il reste ≈ 15 s dans l'étape en cours ; la **rangée de points des étapes** de la pilule du bas est retirée. Dans S13e.
