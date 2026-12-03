@@ -6,7 +6,9 @@ billed characters (`billable_characters_count`).
 """
 
 import base64
+import re
 from typing import Any
+from xml.sax.saxutils import escape
 
 import httpx2 as httpx
 
@@ -17,6 +19,16 @@ from app.providers.tts import TTSRequest, TTSResult, VoiceInfo, WordTiming
 
 DEFAULT_MODEL = "simba-3.5"
 DEFAULT_VOICE = "romain-agent"
+# S12b: SSML pitch, applied by Simba 3.x (docs.speechify.ai, SSML, read on 03/12/2026): a
+# named value or a percentage from -83% to +100%; the tags are not billed
+PITCH = r"(x-low|low|medium|default|high|x-high|[+-]?\d{1,3}%)"
+
+
+def ssml_input(text: str, pitch: str) -> str:
+    """The text, or the text in `<speak><prosody pitch>` when a valid pitch is given."""
+    if not pitch or not re.fullmatch(PITCH, pitch):
+        return text
+    return f'<speak><prosody pitch="{pitch}">{escape(text)}</prosody></speak>'
 
 
 def words_of(marks: dict[str, Any] | None) -> list[WordTiming]:
@@ -58,7 +70,7 @@ class SpeechifyTTS:
     @staticmethod
     def body(request: TTSRequest) -> dict:
         return {
-            "input": request.text,
+            "input": ssml_input(request.text, request.pitch),
             "voice_id": request.voice or DEFAULT_VOICE,
             "audio_format": "mp3",
             "model": request.model or DEFAULT_MODEL,

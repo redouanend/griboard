@@ -106,3 +106,33 @@ prends_ton_temps = ["Prends ton temps, comprendre compte plus que la vitesse.", 
 reprendre = ["On peut reprendre quand tu veux.", "Reprenons calmement.", "On continue."]
 voyons = ["Voyons ça…", "Bien, voyons ça ensemble…", "Regardons ça calmement…"]
 accueil = ["Installe-toi, je prépare le tableau…", "Je lis ton exercice calmement, et je prépare le tableau…", "Prends le temps de t'installer, je prépare tout…", "On va comprendre ça ensemble. Je prépare le tableau…"]
+
+# S12b: Gribou, the mascot, asks the questions in Interactif (setting « Gribou pose les
+# questions », on by default). Another character, never a tutor: the same voice whatever the
+# tutor (config/voix.toml; provisional until Redouane chooses by ear, `cli voix gribou`).
+# - entree: said before the question (random, never the previous one); playful, never mocking.
+# - reactions: said after the verdict of the answer (juste, presque, faux, hors_sujet); what is
+#   missing (the model's relance), the hint and the solution are said by the tutor.
+# Pre-generated with `cli voix relances` (cache); the question itself is said on the fly.
+[gribou]
+voix = "gribou-isabelle-45"
+entree = [
+  "Oh là là, est-ce que t'as bien compris ?",
+  "Je vais quand même vérifier que t'as bien compris…",
+  "Attends, attends ! J'ai une question pour toi.",
+  "À toi de jouer !",
+  "Hé, j'ai une petite question !",
+  "Voyons voir si tu as bien suivi…",
+  "Moi, j'ai envie de te poser une question.",
+  "Petite pause : c'est ton tour !",
+  "Allez, on vérifie ensemble ?",
+  "Hop ! Une question pour toi.",
+  "Tu me suis ? Alors dis-moi…",
+  "Je parie que tu sais répondre à ça !",
+]
+
+[gribou.reactions]
+juste = ["Trop fort !", "Oui, c'est ça !", "Bravo, bien joué !", "Génial, t'as trouvé !", "Waouh, exactement !", "Super, c'est juste !"]
+presque = ["Presque ! Il manque un petit truc…", "Oh, t'y es presque !", "Pas loin, pas loin !", "Presque ! Encore un petit effort.", "Ah, c'est tout près !", "Presque bon ! Regarde bien…"]
+faux = ["Hmm, pas tout à fait.", "Oups, pas encore…", "Hmm, je ne crois pas.", "Pas tout à fait, mais on va voir !", "Ah, pas encore… on cherche !", "Hmm, regardons ça ensemble."]
+hors_sujet = ["Euh… on parlait de la question !", "Hé, revenons à la question !", "Euh, ça n'a rien à voir, non ?", "Attends, et la question alors ?", "Hihi, on s'égare ! Revenons-y.", "Euh… et ma question ?"]

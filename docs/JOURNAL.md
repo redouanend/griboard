@@ -362,3 +362,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `comparer --fil` : table « Jugements (S12) » (élève qui répond en phrase).
 - Tests : 972 pytest (17 dans `test_judge.py`), 358 Vitest, Playwright `reponses` 5/5, `lecon-nouvelle` 14/14, `lecon-cahier` 17/17.
 - Écarts : le QCM cliqué reste corrigé dans le navigateur (même règle que `check_answer`, sans appel) ; en Exposé la question n'est pas reformulée en « Que vaut … ? C'est … » à l'oral : l'encadré s'affiche et la solution est dite ; le choix de « Gribou pose les questions » et de la voix reste en S12b.
+
+## S12b — Gribou pose les questions, avec sa propre voix (03/12/2026)
+- Registre `[gribou]` dans `config/tuteurs.toml` (`app/voice/gribou.py`) : voix (ou `GRIBOU_VOIX`), 12 phrases d'entrée, 6 réactions par verdict ; même voix quel que soit le tuteur.
+- Doc Speechify lue : pas de voix jeune en français ; `<prosody pitch>` appliqué par Simba 3.5, balises non facturées. Champ `hauteur` dans `voix.toml`, SSML dans l'adaptateur Speechify, empreinte du cache avec la hauteur. 6 candidates `gribou-*` (Léa, Isabelle +25 / +45 %, Baptiste, Augustin +50 %), provisoire `gribou-isabelle-45`.
+- `cli voix gribou` (échantillons à l'aveugle, série « gribou » de `/dev/voix`) ; `cli voix relances` pré-génère les 36 phrases de Gribou. Routes `GET /voix/gribou`, `GET /voix/gribou/dire/{clé}`, `GET /generation/fil/{id}/gribou/{étape}` (la question, formules en mots, coût dans la leçon).
+- Lecteur : réglage « Gribou pose les questions (Interactif) », activé par défaut ; entrée + question par Gribou, sa réaction au verdict, puis le tuteur reprend (ce qui manque, solution) ; Gribou dessiné en code (repos, question, content, perplexe), sautille et grandit à 1,15×, bulle « ? » ; sous-titre marqué « Gribou ». Coupé ou Exposé : comme S12.
+- Tests : 982 pytest (10 dans `test_s12b.py`), 367 Vitest (9 dans `gribou.test.ts`), Playwright `reponses` 7/7, `lecon-nouvelle` 14/14, `lecon-cahier` 17/17.
+- Écarts : la question de Gribou s'ajoute (≈ +1 % de voix) au lieu de remplacer celle du tuteur, qui ne la disait pas ; échantillons et phrases ≈ 0,016 $ et 0,015 $ (prompt : ≈ 0,01 $ chacun) ; aucune dépense réelle pendant la session.

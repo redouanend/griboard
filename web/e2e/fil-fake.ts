@@ -63,6 +63,12 @@ export async function fakeFil(page: Page, fake: Fake) {
         const sol = (step?.question as { solution?: unknown[] } | undefined)?.solution ?? [];
         return json({ type: "voice", step: said[1], beats: (step?.beats ?? []).map(() => audio), solution: sol.map(() => audio) });
       }
+      const asked = url.match(/\/gribou\/([^/?]+)$/);
+      if (asked) {
+        // S12b: the question said by Gribou (no sound here: its line is shown, then read)
+        w.__gribou = ((w.__gribou as string[] | undefined) ?? []).concat(asked[1]);
+        return json({ text: "Quand le niveau monte, la vitesse de montée de l'eau…", url: null, duration: 0, words: null });
+      }
       if (url.endsWith("/transcrire")) {
         // S12: the microphone fallback (a recording): its text
         log.push({ url, body: { audio: init?.body instanceof FormData } });

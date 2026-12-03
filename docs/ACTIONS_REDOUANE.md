@@ -174,6 +174,17 @@ Rien à payer pour le micro dans Chrome (reconnaissance du navigateur, gratuite)
   puis lire la table « Jugements (S12) » de `SYNTHESE-FIL.md` : jugements, par le modèle, $ jugements (visé ≈ 0,0005 $ chacun), délai moyen et max (visé < 2 s sans la voix), verdicts.
 - [ ] Facultatif, le secours du micro en vrai (Firefox) : créer une clé sur https://console.mistral.ai (Voxtral Mini Transcribe 3, 0,0035 $ par minute de parole ; les conditions commerciales de Mistral disent qu'elles n'entraînent pas leurs modèles sur nos données sauf accord, à vérifier dans la console : réglage d'entraînement / conservation), la mettre dans `.env` (`MISTRAL_API_KEY=…`, `STT_PROVIDER=mistral`), puis répondre au micro dans **Firefox** (cliquer 🎤, parler, recliquer 🎤).
 
+## Après S12b — La voix de Gribou, puis une leçon où Gribou pose les questions (≈ 0,03 $)
+
+Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans sa liste) : les 6 candidates sont des voix françaises montées en hauteur (SSML `prosody pitch`, appliqué par Simba 3.5, balises non facturées). Voix provisoire : `gribou-isabelle-45`.
+- [ ] Vérifier que la voix `augustin-agent` existe (gratuit) : `cd api; uv run python -m app.scenario.cli voix lister --fournisseur speechify` (sinon, retirer `[voix.gribou-augustin-50]` de `api/config/voix.toml`).
+- [ ] Générer les échantillons (6 voix × 4 phrases, ≈ 0,016 $) : `cd api; uv run python -m app.scenario.cli voix gribou --budget 0.05`
+- [ ] Écouter `/dev/voix`, série **« gribou »**, à l'aveugle : noter chaque voix (enfantine sans être agaçante, distincte des 4 tuteurs, compréhensible), puis « Révéler ».
+- [ ] Mettre la voix choisie dans `api/config/tuteurs.toml` (`[gribou] voix = "gribou-…"`) ou dans `.env` (`GRIBOU_VOIX=gribou-…`). Pour une hauteur entre deux candidates : copier une entrée `[voix.gribou-…]` de `voix.toml` et changer `hauteur` (de `-83%` à `+100%`).
+- [ ] Pré-générer les phrases de Gribou (12 entrées + 24 réactions, ≈ 0,015 $ ; une phrase déjà en cache est sautée) : `cd api; uv run python -m app.scenario.cli voix relances --tuteur gribou --budget 0.03`
+- [ ] Dans **Chrome**, `/lecon/nouvelle`, « Mon exercice », **Interactif**, réglage **« Gribou pose les questions (Interactif) »** coché (par défaut) : à chaque « À toi », Gribou (en bas à gauche) grandit, sautille, une bulle « ? », dit une phrase d'entrée puis la question (sous-titre marqué « Gribou » en turquoise) ; répondre juste (Gribou content : « Trop fort ! »), presque, faux (Gribou perplexe), puis le tuteur reprend (ce qui manque, indice, solution) dans **sa** voix. Changer de tuteur : la voix de Gribou ne change pas.
+- [ ] Décocher le réglage : le tuteur pose les questions comme après S12 ; en **Exposé**, rien ne change. Noter le délai avant la question de Gribou (la question est synthétisée pendant la phrase d'entrée).
+
 ## Avant la mise en ligne — bloc L (S33–S35)
 
 - [ ] **Speechify** : avant le lancement, choisir la formule payante (Pro ou Scale : 12 ou 10 $ par million de caractères, à comparer avec leur prix mensuel fixe) ; vérifier que la formule gratuite n'interdit pas l'usage commercial ; demander un tarif de volume.

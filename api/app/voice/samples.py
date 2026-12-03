@@ -51,6 +51,14 @@ PHRASES: dict[str, str] = {
     ),
 }
 PHRASES_SERIES = "phrases"
+# S12b: Gribou's candidate voices, on four of its phrases (series « gribou » of /dev/voix)
+GRIBOU_SERIES = "gribou"
+GRIBOU_PHRASES: dict[str, str] = {
+    "entree": "Oh là là, est-ce que t'as bien compris ?",
+    "question": "Attends, attends ! Combien vaut dh sur dt quand h égale 2 mètres ?",
+    "bravo": "Trop fort ! T'as trouvé du premier coup.",
+    "presque": "Presque ! Il manque un petit truc…",
+}
 
 
 class BudgetReached(Exception):
@@ -217,7 +225,9 @@ class SampleRun:
             if r.voice == spec.name
             and r.series == series
             and r.outcome == "ok"
-            and (r.phrase == phrase or (series != PHRASES_SERIES and r.phrase.startswith(phrase)))
+            and (
+                r.phrase == phrase or (series.startswith("lecon-") and r.phrase.startswith(phrase))
+            )
         ]
         return {
             "fichier": file,
@@ -244,16 +254,18 @@ class SampleRun:
             for w in result.words
         ]
 
-    async def phrases(self, phrases: dict[str, str] | None = None) -> None:
+    async def phrases(
+        self, phrases: dict[str, str] | None = None, series: str = PHRASES_SERIES
+    ) -> None:
         phrases = phrases or PHRASES
         for spec in self.voices:
             for phrase, text in phrases.items():
                 if spec.name in self.failed:
                     break
-                if self._find(PHRASES_SERIES, spec.name, phrase):
+                if self._find(series, spec.name, phrase):
                     continue
                 code = self._new_code()
-                result = await self._call(spec, PHRASES_SERIES, code, phrase, text)
+                result = await self._call(spec, series, code, phrase, text)
                 if result is None:
                     continue
                 file = f"{code}.{_extension(result.mime_type)}"
@@ -264,7 +276,7 @@ class SampleRun:
                     (self.words_dir / f"{code}.json").write_text(
                         json.dumps(self._write_words(code, result), ensure_ascii=False), "utf-8"
                     )
-                self.key[code] = self._entry(spec, PHRASES_SERIES, phrase, text, file)
+                self.key[code] = self._entry(spec, series, phrase, text, file)
                 self._save()
                 self.log(f"  {spec.name} / {phrase} : {result.duration_s:.1f} s")
 

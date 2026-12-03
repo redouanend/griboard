@@ -28,12 +28,15 @@ export interface FlowHooks {
   wait: (ms: number) => Promise<void>;
   alive: () => boolean; // still at the same question (the student did nothing else meanwhile)
   go: (withSolution: boolean) => void; // decide and play on
+  gribou?: (v: Verdict) => Promise<void> | void; // S12b: Gribou asked: it reacts instead
 }
 
 /** Says the relance, waits RESUME_PAUSE_MS, then goes on (nothing if the student moved). */
 export async function runAfterAnswer(a: Answered, h: FlowHooks): Promise<boolean> {
   const plan = afterAnswer(a);
-  if (plan.say) await h.say(plan.say);
+  // S12b: a clicked choice when Gribou asked: Gribou reacts (« Trop fort ! », « Hmm… »)
+  if (a.kind === "qcm" && h.gribou) await h.gribou(a.correct ? "juste" : "faux");
+  else if (plan.say) await h.say(plan.say);
   if (!h.alive()) return false;
   await h.wait(RESUME_PAUSE_MS);
   if (!h.alive()) return false;
@@ -68,6 +71,7 @@ export interface VerdictPlan {
   next: Next;
   tries: Tries;
   correct: boolean | null; // sent with the event (the next step knows it)
+  gribou?: Verdict; // S12b: Gribou reacts first (`withGribou`)
 }
 
 export const OFF_TOPIC = "Revenons à la question…";
@@ -106,6 +110,7 @@ export function planVerdict(j: Judged, tries: Tries = NO_TRIES): VerdictPlan {
 
 export interface VerdictHooks {
   say: (s: Situation) => Promise<void> | void;
+  gribou?: (v: Verdict) => Promise<void> | void; // S12b
   play: (url: string) => Promise<void> | void; // the model's relance
   wait: (ms: number) => Promise<void>;
   alive: () => boolean;
@@ -115,6 +120,7 @@ export interface VerdictHooks {
 
 /** Says the relance, then: tries again (the bar stays open), or goes on after a short pause. */
 export async function runVerdict(plan: VerdictPlan, h: VerdictHooks, stepMode = false): Promise<Next> {
+  if (plan.gribou && h.gribou) await h.gribou(plan.gribou);
   if (plan.voiceUrl) await h.play(plan.voiceUrl);
   else if (plan.say) await h.say(plan.say);
   if (plan.next === "hint") h.hint();
