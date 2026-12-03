@@ -940,9 +940,47 @@ def _split(step: Step, mini: str, cut: int | None) -> tuple[Step, Step] | None:
     (same id) and the rest (`{mini}t`); None when there is no rest or the step asks a question."""
     if cut is None or step.kind != "explain" or not 0 <= cut < len(step.beats) - 1:
         return None
-    head = step.model_copy(update={"beats": step.beats[: cut + 1]})
-    tail = step.model_copy(update={"id": f"{mini}t", "beats": step.beats[cut + 1 :], "board": None})
+    beats = _dump(step)["beats"]
+    now, later = _drawn_ids(beats[: cut + 1]), _drawn_ids(beats[cut + 1 :])
+    # S13c: a declared overlap goes with the part that draws its last element (the beats only
+    # refer to what is drawn already, so the overlaps are the only forward references)
+    head_ov, tail_ov = [], []
+    for ov in step.overlaps:
+        (tail_ov if any(_drawn_in(ref, now, later) for ref in ov.ids) else head_ov).append(ov)
+    head = step.model_copy(update={"beats": step.beats[: cut + 1], "overlaps": head_ov})
+    rest = {"id": f"{mini}t", "beats": step.beats[cut + 1 :], "board": None, "overlaps": tail_ov}
+    tail = step.model_copy(update=rest)
     return head, tail
+
+
+def _drawn_ids(beats: list[dict]) -> set[str]:
+    """The ids of the elements drawn in these beats (figure children included)."""
+    out: set[str] = set()
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            if isinstance(node.get("id"), str) and "type" in node:
+                out.add(node["id"])
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    for beat in beats:
+        for act in beat.get("do") or []:
+            if act.get("do") == "draw":
+                walk(act.get("el"))
+    return out
+
+
+def _drawn_in(ref: str, head: set[str], ids: set[str]) -> bool:
+    """`ref` names one of the elements `ids`, a part of one (`tree.leaf`) or a piece of an
+    engine or a symbol developed later (`tree_leaf`), and none of the elements `head`."""
+    root = ref.split(".")[0]
+    if root in ids:
+        return True
+    return root not in head and any(root.startswith(f"{i}_") for i in ids)
 
 
 def _fits(split: tuple[Step, Step], mini: Step, header: Header, before: list[Step]) -> bool:

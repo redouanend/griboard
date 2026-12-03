@@ -225,7 +225,7 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 ## Après S13b — « Explique-moi autrement » et actions sur un bloc : essai dans Chrome, mesure courte (≈ 0,10 $)
 - [ ] Pré-générer les nouvelles phrases d'attente « D'accord, je te le montre autrement… » des 4 tuteurs (12 phrases, < 0,01 $ ; celles déjà en cache sont sautées) : `cd api; uv run python -m app.scenario.cli voix relances --budget 0.02`
 - [ ] Essai dans Chrome, sur ordinateur puis sur téléphone (`docker compose up`, une leçon « au fil ») :
-  - « ↺ Explique-moi autrement » pendant une étape `explain`, **deux fois de suite** : la 2e approche doit différer (voir `/cout` ou le journal). **Point connu** : la coupe de l'étape entre deux temps ne se joue pas encore dans le lecteur (test e2e en `fixme`, voir `docs/ETAT.md`, « Reste de S13b ») ; noter ce que vous voyez.
+  - « ↺ Explique-moi autrement » pendant une étape `explain`, **deux fois de suite** : la 2e approche doit différer (voir `/cout` ou le journal). Depuis S13c, l'étape est coupée après le temps en cours : la mini-étape vient tout de suite (après la phrase en cours), puis la suite de l'étape ; vérifier que rien n'est rejoué et que la voix correspond.
   - Dire « j'ai pas compris » ou « explique autrement » : même chose que le bouton.
   - Survol (ordinateur) ou appui long (téléphone) d'un **texte**, d'une **formule** et d'une **figure** : la barre « Expliquer ça · Plus simple · Exemple » ; essayer les trois ; la barre ne vient pas pendant « À toi ».
   - « J'ai une question » : réponse orale, au tableau ou recentrage (comme une intervention).
