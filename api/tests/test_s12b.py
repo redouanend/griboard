@@ -48,7 +48,9 @@ def test_a_broken_gribou_is_refused() -> None:
 def test_gribou_has_its_own_voice_whatever_the_tutor() -> None:
     tutor_voices = {t.voice for t in get_tutors().tutors.values()}
     spec = get_voices()[GRIBOU.voice]
-    assert spec.pitch  # raised: never the exact voice of a tutor
+    # its own voice: a raised tutor voice or another voice (Gemini Puck, 03/12/2026), never the
+    # exact voice of a tutor
+    assert GRIBOU.voice not in tutor_voices
     assert all(
         fingerprint(spec, "Trop fort !") != fingerprint(get_voices()[v], "Trop fort !")
         for v in tutor_voices
