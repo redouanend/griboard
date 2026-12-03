@@ -323,3 +323,28 @@ describe("VoiceClock: the sound leads the time", () => {
     expect(s.els[0].heard.get("a")!.every((c) => c === 1)).toBe(true);
   });
 });
+
+describe("S13: the tutor's volume", () => {
+  it("is halved while the student speaks, back to full after, and applies to the next audio", () => {
+    const s = sim();
+    const { clock, follow } = fixed(s);
+    clock.setVolume(0.5);
+    follow({ url: "/a.mp3", duration: 2 }, 0, 0, 0.016);
+    expect(s.els.every((a) => (a as AudioEl).volume === 0.5)).toBe(true);
+    clock.setVolume(1);
+    expect(s.els.every((a) => (a as AudioEl).volume === 1)).toBe(true);
+  });
+
+  it("fades out then pauses (a sentence cut)", async () => {
+    const s = sim();
+    const { clock, follow } = fixed(s);
+    follow({ url: "/a.mp3", duration: 2 }, 0, 0, 0.016);
+    clock.fadeOut(30);
+    await new Promise((r) => setTimeout(r, 80));
+    const a = s.els[0] as AudioEl;
+    expect(a.volume).toBe(0);
+    expect(a.paused).toBe(true);
+    clock.setVolume(1);
+    expect(a.volume).toBe(1);
+  });
+});

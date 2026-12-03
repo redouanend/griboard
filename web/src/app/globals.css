@@ -48,3 +48,7 @@ body {
 .api-status[data-status="ok"] {
   color: var(--accent);
 }
+
+/* S13: the microphone of the continuous listening, cut: the icon crossed out */
+[data-action="listen"][data-off="1"] { opacity: 0.55; text-decoration: line-through; }
+.listen-note { font-size: 0.85em; max-width: 26em; }

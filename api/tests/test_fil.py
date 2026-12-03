@@ -204,12 +204,16 @@ async def test_expose_mode_has_no_question_step() -> None:
     assert out["step"]["id"] == "s3" and out["step"]["kind"] == "question"
 
 
-async def test_mode_change_rewrites_the_prepared_step() -> None:
+async def test_mode_change_keeps_the_prepared_step() -> None:
+    """S13: the player applies the new mode at once; the prepared step keeps its text (no
+    new call), the steps written after it are written in the new mode."""
     g, session, _ = await started()
     await g.next_step(session, "s1", [])
     await g.next_step(session, "s2", [])  # s3 (question) prepared
+    calls = len(g.records)
     out = await g.next_step(session, "s2", [], mode="expose")
-    assert out["rewritten"] and out["step"]["kind"] == "explain"
+    assert not out["rewritten"] and out["step"]["id"] == "s3" and len(g.records) == calls
+    assert session.mode == "expose"
 
 
 async def test_question_inserts_a_mini_step() -> None:

@@ -30,6 +30,7 @@ SITUATIONS = (
     "reprendre",
     "voyons",
     "accueil",  # S11h: the second sentence of the greeting
+    "tableau",  # S13: said while a mini-step answering the student is written
 )
 # Before the lines of the tutor, after the common prompt: what the tone may change
 TONE_HEAD = (

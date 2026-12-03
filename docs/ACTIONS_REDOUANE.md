@@ -185,6 +185,22 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] Dans **Chrome**, `/lecon/nouvelle`, « Mon exercice », **Interactif**, réglage **« Gribou pose les questions (Interactif) »** coché (par défaut) : à chaque « À toi », Gribou (en bas à gauche) grandit, sautille, une bulle « ? », dit une phrase d'entrée puis la question (sous-titre marqué « Gribou » en turquoise) ; répondre juste (Gribou content : « Trop fort ! »), presque, faux (Gribou perplexe), puis le tuteur reprend (ce qui manque, indice, solution) dans **sa** voix. Changer de tuteur : la voix de Gribou ne change pas.
 - [ ] Décocher le réglage : le tuteur pose les questions comme après S12 ; en **Exposé**, rien ne change. Noter le délai avant la question de Gribou (la question est synthétisée pendant la phrase d'entrée).
 
+## Après S13 — L'élève coupe le tuteur : essai dans Chrome avec et sans casque, puis mesure courte (≈ 0,10 $)
+
+- [ ] Pré-générer la phrase d'attente « Je te montre au tableau… » des 4 tuteurs (12 phrases, < 0,01 $ ; une phrase déjà en cache est sautée) : `cd api; uv run python -m app.scenario.cli voix relances --budget 0.02`
+- [ ] Dans **Chrome**, `/lecon/nouvelle`, « Mon exercice », voix activée. Au lancement, la phrase « Tu peux me couper en parlant à tout moment… » s'affiche puis Chrome demande le micro : **accepter**.
+- [ ] **Avec casque** puis **sans casque** (haut-parleurs), à chaque fois :
+  - [ ] **Couper en parlant** pendant que le tuteur parle : il finit sa phrase (≤ 2 s, voix baissée de moitié pendant que tu parles) ou s'arrête à une virgule, sinon sa voix s'éteint en ≈ 0,15 s ; ce que tu as dit pendant ce temps est bien dans la barre (noter si le **début** de ta phrase manque).
+  - [ ] **Fausse alerte** : tousser ou taper sur la table ; la leçon doit continuer (rien d'entendu en 2 s). Sans casque : le tuteur ne doit **pas** se couper lui-même (écho) ; noter combien de fois il le fait sur une étape.
+  - [ ] **Couper le micro** (🎙️ dans la pilule du bas, barré quand coupé) : parler ne coupe plus ; recharger la page : le réglage est gardé.
+  - [ ] **Question à l'oral pendant l'écriture** au tableau : l'écriture en cours se termine, le feutre s'arrête.
+  - [ ] **Question qui demande un calcul** (« Tu peux me montrer comment on calcule le volume ? ») : réponse « Je te montre… », phrase d'attente en cache, puis une mini-étape « Ta question » au tableau **à la fin de l'étape en cours**, puis la suite.
+  - [ ] **Question hors sujet** (« Tu as vu le match hier ? ») : « Bonne question, mais restons sur… », la leçon reprend.
+  - [ ] Taper une lettre au clavier pendant que le tuteur parle : il finit sa phrase, la barre s'ouvre avec la lettre.
+  - [ ] Changer **Interactif → Exposé** en pleine étape : la question suivante de l'étape n'arrête plus ; changer de **tuteur** : « Nouvelle voix à la prochaine étape. »
+- [ ] Refuser le micro (icône du cadenas → Micro → Bloquer, recharger) : l'écoute continue est coupée (🎙️ barré), ✋, 🎤 et la barre marchent toujours.
+- [ ] Mesure courte (≈ 0,10 $, Haiku) : `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02 --budget 0.15 --sortie ..\docs\recette\comparaison-s13` puis lire la table **« Interventions (S13) »** de `SYNTHESE-FIL.md` (énoncé 1 : hors sujet → `recentrer` ; énoncé 2 : calcul → `tableau` ; délai < 2–3 s ; suite `garder`).
+
 ## Avant la mise en ligne — bloc L (S33–S35)
 
 - [ ] **Speechify** : avant le lancement, choisir la formule payante (Pro ou Scale : 12 ou 10 $ par million de caractères, à comparer avec leur prix mensuel fixe) ; vérifier que la formule gratuite n'interdit pas l'usage commercial ; demander un tarif de volume.

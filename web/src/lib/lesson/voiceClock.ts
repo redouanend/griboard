@@ -21,6 +21,7 @@ export interface AudioEl {
   readonly readyState: number;
   playbackRate: number;
   preload: string;
+  volume?: number; // S13: lowered while the student speaks, faded out on a cut
   play(): Promise<void>;
   pause(): void;
   addEventListener(type: string, fn: () => void): void;
@@ -125,6 +126,30 @@ export class VoiceClock {
     if (!on && !this.audio.paused) this.audio.pause();
   }
 
+  /** S13: the volume of the tutor's voice (1: full; HALF_VOLUME while the student speaks). */
+  setVolume(volume: number): void {
+    clearInterval(this.fading);
+    this.volume = volume;
+    for (const a of this.els) a.volume = volume;
+  }
+
+  /** S13: the voice fades out in `ms` (a sentence cut), then pauses; the volume comes back
+   * with `setVolume`. */
+  fadeOut(ms: number): void {
+    clearInterval(this.fading);
+    const a = this.audio;
+    const from = a.volume ?? this.volume;
+    const t0 = Date.now();
+    this.fading = setInterval(() => {
+      const k = Math.min(1, (Date.now() - t0) / Math.max(1, ms));
+      a.volume = from * (1 - k);
+      if (k >= 1) {
+        clearInterval(this.fading);
+        a.pause();
+      }
+    }, 16);
+  }
+
   setSpeed(speed: number): void {
     this.speed = speed;
     for (const a of this.els) a.playbackRate = speed;
@@ -145,6 +170,9 @@ export class VoiceClock {
       a.src = "";
     }
   }
+
+  private volume = 1;
+  private fading: ReturnType<typeof setInterval> | undefined;
 
   private quiet(): void {
     this.pass = "";
@@ -169,6 +197,7 @@ export class VoiceClock {
     if (a.readyState >= 1) a.currentTime = at;
     else if (at > 0) this.seekTo = at; // put in place once its metadata came
     a.playbackRate = this.speed;
+    a.volume = this.volume;
     this.phase = "wait";
     this.waitFrom = now;
     if (this.on) this.start();

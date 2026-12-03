@@ -9,8 +9,8 @@ import pytest
 
 from app.generation.judge import (
     JUDGE_SYSTEM,
-    answer_hand,
     by_code,
+    decide,
     judge,
     judge_message,
     read_judged,
@@ -149,11 +149,20 @@ def test_simulated_model_judges() -> None:
 
 
 def test_hand_answer() -> None:
-    llm = ScriptedLLM(replies=[json.dumps({"reponse": "Parce que le cône s'élargit."})])
+    reply = {"forme": "orale", "dit": "Parce que le cône s'élargit.", "suite": "garder"}
+    llm = ScriptedLLM(replies=[json.dumps(reply)])
     out = run(
-        answer_hand("Pourquoi ?", statement=STATEMENT, step_title="Le débit", spec=SPEC, llm=llm)
+        decide(
+            "Pourquoi ?",
+            statement=STATEMENT,
+            plan=[],
+            step_title="Le débit",
+            sentence="",
+            spec=SPEC,
+            llm=llm,
+        )
     )
-    assert out.text == "Parce que le cône s'élargit." and out.cost_usd > 0
+    assert out.dit == "Parce que le cône s'élargit." and out.cost_usd > 0 and out.ok
     assert "<eleve>\nPourquoi ?\n</eleve>" in llm.requests[0].messages[0].content
 
 
@@ -196,7 +205,7 @@ def test_route_answer_hand_and_cap(client) -> None:
     ).json()
     assert wrong["verdict"] == "faux"
     hand = client.post(f"/generation/fil/{sid}/main", json={"after": "s3", "text": "Pourquoi ?"})
-    assert hand.json()["type"] == "oral" and hand.json()["text"]
+    assert hand.json()["type"] == "intervention" and hand.json()["dit"]
     capped = client.post(f"/generation/fil/{sid}/reponse", json={"step": "s3", "text": "b"})
     assert capped.json()["type"] == "plafond" and "je continue" in capped.json()["message"]
     assert (

@@ -34,6 +34,8 @@ import { gribouAsks, moodOf, withGribou, type GribouLine, type Mood } from "./gr
 import { GribouFigure } from "./GribouFigure";
 import { GribouSubtitle } from "./GribouSubtitle";
 import { listen, micKind, type Listening } from "./speech";
+import { FADE_MS, FALSE_ALARM_MS, HALF_VOLUME, isEcho, LISTEN_SENTENCE, startVoiceWatch, stopPoint, type StopPlan, type VoiceWatch } from "./interrupt";
+import { wordTimingsOf } from "./words";
 import { useVoiceClock } from "./useVoiceAudio";
 import { TutorCards } from "./TutorCards";
 import { situationOf, type Situation } from "./tutors";
@@ -87,8 +89,10 @@ export interface LiveHooks {
   onRelance?: (situation: Situation) => Promise<void> | void;
   /** S12: an answer judged by the API (the code, then the exchange model). */
   onJudge?: (stepId: string, text: string, attempt: number) => Promise<Judged>;
-  /** S12: a raised hand: a short spoken answer (its text and sound), then the lesson goes on. */
-  onHand?: (text: string) => Promise<HandReply>;
+  /** S12: a raised hand: a short spoken answer (its text and sound), then the lesson goes on.
+   * S13: any intervention (`sentence`: the one being said): oral, board (a mini-step after the
+   * step) or refocus. */
+  onHand?: (text: string, sentence: string) => Promise<HandReply>;
   onTranscribe?: (audio: Blob) => Promise<string>; // S12: the microphone fallback
   onSayUrl?: (url: string) => Promise<void> | void; // S12: a sentence of the model, said
   /** S12b: Gribou says an opening phrase then the question of `stepId` (its own voice);
@@ -101,9 +105,15 @@ export interface LiveHooks {
 export interface HandReply {
   text: string;
   voiceUrl: string | null;
+  forme?: "orale" | "tableau" | "recentrer"; // S13
 }
 
-/** S12: the tutor ends its sentence before the hand is taken (cut after this time). */
+/** S13: what made the student interrupt. */
+export type Trigger = "hand" | "mic" | "typed" | "voice";
+const HEARD_KEY = "griboard.ecoute.dite"; // the listening sentence was shown once
+
+/** S12: the tutor ends its sentence before the hand is taken (cut after this time). S13: the
+ * stop point (`stopPoint`) is within 2 s; this is the safety net. */
 export const HAND_FINISH_MS = 3000;
 /** S12: a raised hand with nothing said for this long: the lesson goes on. */
 export const HAND_IDLE_MS = 20_000;
@@ -174,6 +184,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   }, [voiceKey]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the setting changes
   // S11d: another tutor during the lesson (the loader asks the API, the next beats change voice)
   const tutorKey = loaded ? settings.tutor : null;
+  const [voiceNote, setVoiceNote] = useState(false); // S13: the voice changes at the next step
+  useEffect(() => {
+    if (!voiceNote) return;
+    const t = window.setTimeout(() => setVoiceNote(false), 4000);
+    return () => window.clearTimeout(t);
+  }, [voiceNote]);
   useEffect(() => {
     if (tutorKey !== null) live?.onTutor?.(tutorKey);
   }, [tutorKey]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the setting changes
@@ -533,19 +549,24 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const [micError, setMicError] = useState("");
   const mic = useRef<Listening | null>(null);
   const sendRef = useRef<(text?: string) => void>(() => undefined);
+  // S13: what made the student interrupt, where the tutor stops; a voice that said nothing
+  const handPlan = useRef<{ seg: number; plan: StopPlan | null; trigger: Trigger } | null>(null);
+  const heardNothing = useRef<() => void>(() => undefined);
   const [micOk] = useState(() => micKind() !== "none");
   const stopMic = () => {
     mic.current?.cancel();
     mic.current = null;
     setListening(false);
   };
-  const startMic = () => {
+  const startMic = (keepPlaying = false) => {
     if (mic.current) {
       mic.current.stop(); // what was heard is kept
       return;
     }
     setMicError("");
-    p.setPlaying(false); // the tutor (and the felt pen) are silent while the student speaks
+    // the tutor (and the felt pen) are silent while the student speaks; S13: a voice heard, the
+    // tutor first ends its sentence (lower)
+    if (!keepPlaying) p.setPlaying(false);
     setListening(true);
     mic.current = listen({
       onText: (t) => setDraft(t),
@@ -553,6 +574,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         mic.current = null;
         setListening(false);
         setDraft(t);
+        if (!t.trim() && handPlan.current?.trigger === "voice") return heardNothing.current(); // S13: nothing said
         if (auto && t && settings.micAuto) sendRef.current(t);
       },
       onError: (m) => {
@@ -566,68 +588,178 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   };
   useEffect(() => () => mic.current?.cancel(), []);
 
-  // S12, the raised hand: the tutor ends its sentence (HAND_FINISH_MS at most), the lesson
-  // pauses, the bar opens with the microphone ready; a short spoken answer, then on
+  // S12, the raised hand; S13: any intervention (✋, H, 🎤, a character typed, a voice heard).
+  // The tutor ends its sentence (or reaches a pause) within 2 s, else fades out; then the bar
+  // opens; the answer is oral, on the board (a mini-step after the step) or a refocus; the lesson
+  // resumes at the next sentence, or at the start of the sentence cut.
   const [hand, setHand] = useState<"" | "waiting" | "open" | "answering">("");
-  const handSeg = useRef(-1);
+  const handNow = useRef<typeof hand>("");
   const handTimer = useRef(0);
+  const alarmTimer = useRef(0);
+  const draftNow = useRef("");
+  useEffect(() => {
+    handNow.current = hand;
+    draftNow.current = draft;
+  }, [hand, draft]);
   const canHand = !!live?.onHand;
   const openHand = () => {
+    if (handNow.current !== "" && handNow.current !== "waiting") return;
     window.clearTimeout(handTimer.current);
     p.setPlaying(false);
+    voiceClock?.setVolume(1);
     setAsking(false);
     setHand("open");
+    handNow.current = "open";
     setBarOpen(true);
-    if (micOk) startMic();
+    const trigger = handPlan.current?.trigger;
+    if (micOk && !mic.current && (trigger === "hand" || trigger === "mic")) startMic();
   };
-  const raiseHand = () => {
-    if (!canHand || hand || p.waiting || !started) return;
+  const interrupt = (trigger: Trigger, typed = "") => {
+    if (!canHand || handNow.current || p.waiting || !started) return;
     unlockSound();
-    if (status !== "playing") return openHand();
+    if (typed) setDraft(typed);
+    if (trigger === "voice") {
+      startMic(true); // what the student says while the tutor ends its sentence is kept
+      window.clearTimeout(alarmTimer.current);
+      alarmTimer.current = window.setTimeout(() => {
+        if (!draftNow.current.trim() && handPlan.current?.trigger === "voice") heardNothing.current();
+      }, FALSE_ALARM_MS);
+    }
+    if (status !== "playing") {
+      handPlan.current = { seg: pos.seg, plan: null, trigger };
+      return openHand();
+    }
+    const plan = stopPoint(wordTimingsOf(seg), pos.t);
+    handPlan.current = { seg: pos.seg, plan, trigger };
     setHand("waiting");
-    handSeg.current = pos.seg;
-    handTimer.current = window.setTimeout(openHand, HAND_FINISH_MS);
+    handNow.current = "waiting";
+    if (plan.kind === "silence") return openHand();
+    if (plan.kind === "fondu") {
+      voiceClock?.fadeOut(FADE_MS);
+      handTimer.current = window.setTimeout(openHand, FADE_MS);
+      return;
+    }
+    if (trigger === "voice") voiceClock?.setVolume(HALF_VOLUME); // the student already speaks
+    handTimer.current = window.setTimeout(() => {
+      voiceClock?.fadeOut(FADE_MS);
+      window.setTimeout(openHand, FADE_MS);
+    }, HAND_FINISH_MS);
   };
+  const raiseHand = () => interrupt("hand");
+  const interruptRef = useRef(interrupt);
   useEffect(() => {
-    if (hand === "waiting" && pos.seg !== handSeg.current) openHand();
-  }, [pos.seg, hand]); // eslint-disable-line react-hooks/exhaustive-deps -- the sentence ended
+    interruptRef.current = interrupt;
+  });
+  useEffect(() => {
+    const h = handPlan.current;
+    if (hand === "waiting" && h?.plan && (pos.seg !== h.seg || pos.t >= h.plan.at)) openHand();
+  }, [pos.seg, pos.t, hand]); // eslint-disable-line react-hooks/exhaustive-deps -- the sentence ended
   const closeHand = (resume = true) => {
     window.clearTimeout(handTimer.current);
+    window.clearTimeout(alarmTimer.current);
     stopMic();
+    voiceClock?.setVolume(1);
+    const was = handNow.current;
+    const h = handPlan.current;
+    handPlan.current = null;
     setHand("");
+    handNow.current = "";
     setBarOpen(false);
     setDraft("");
-    if (resume) p.setPlaying(true);
+    if (!resume || was === "waiting") return; // still playing: the lesson simply goes on
+    const start = h?.plan && !h.plan.resumeNext ? control.current?.segments()[h.seg]?.start : undefined;
+    if (h?.plan && start !== undefined) {
+      control.current?.seekTime(start + h.plan.resumeAt); // the start of the sentence cut
+      window.setTimeout(() => p.setPlaying(true), 0);
+    } else p.setPlaying(true);
   };
+  /** S13: a voice heard but nothing recognised (or the tutor's own voice): the lesson goes on. */
+  const falseAlarm = () => {
+    if (handNow.current === "answering") return;
+    closeHand(true);
+  };
+  useEffect(() => {
+    heardNothing.current = falseAlarm;
+  });
   useEffect(() => {
     if (hand !== "open" || listening || draft.trim()) return;
     const t = window.setTimeout(() => closeHand(), HAND_IDLE_MS);
     return () => window.clearTimeout(t);
   }, [hand, listening, draft]); // eslint-disable-line react-hooks/exhaustive-deps -- nothing said: on
-  useEffect(() => () => window.clearTimeout(handTimer.current), []);
+  useEffect(() => () => {
+    window.clearTimeout(handTimer.current);
+    window.clearTimeout(alarmTimer.current);
+  }, []);
   const [handReply, setHandReply] = useState("");
   const sendHand = (text: string) => {
+    const h = handPlan.current;
+    const said = lesson[h?.seg ?? pos.seg]?.say ?? "";
+    if (h?.trigger === "voice" && isEcho(text, said)) return falseAlarm(); // the tutor's own voice
+    if (handNow.current === "waiting") {
+      window.clearTimeout(handTimer.current);
+      p.setPlaying(false);
+    }
+    window.clearTimeout(alarmTimer.current);
     setHand("answering");
+    handNow.current = "answering";
     setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
     const failed: HandReply = { text: "Je n'ai pas bien saisi, on continue.", voiceUrl: null };
-    void Promise.resolve(hooks.current?.onHand?.(text) ?? failed)
+    void Promise.resolve(hooks.current?.onHand?.(text, said) ?? failed)
       .catch(() => failed)
       .then(async (r) => {
         setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: r.text }]);
-        setHandReply(r.text);
+        setHandReply(r.forme === "tableau" ? `${r.text} (au tableau à la fin de cette étape)` : r.text);
         if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl)).catch(() => undefined);
         else await new Promise((res) => window.setTimeout(res, 2500)); // time to read it
         setHandReply("");
+        handNow.current = "open";
         closeHand();
       });
   };
+
+  // S13, continuous listening (on by default, 🎙️ cuts it): a voice detected locally interrupts
+  const [listenOff, setListenOff] = useState(false); // refused or unavailable: the rest works
+  const [listenNote, setListenNote] = useState(false);
+  const watch = useRef<VoiceWatch | null>(null);
+  const listenWanted = settings.listen && started && canHand && micOk && !listenOff;
+  useEffect(() => {
+    if (!listenWanted || typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) return;
+    let gone = false;
+    let w: VoiceWatch | null = null;
+    if (!window.localStorage.getItem(HEARD_KEY)) {
+      setListenNote(true); // eslint-disable-line react-hooks/set-state-in-effect -- said once, before the permission
+      window.localStorage.setItem(HEARD_KEY, "1");
+    }
+    startVoiceWatch(() => interruptRef.current("voice")).then(
+      (got) => {
+        if (gone) return got.stop();
+        w = got;
+        watch.current = got;
+      },
+      () => !gone && setListenOff(true),
+    );
+    return () => {
+      gone = true;
+      w?.stop();
+      watch.current = null;
+    };
+  }, [listenWanted]);
+  useEffect(() => {
+    if (!listenNote) return;
+    const t = window.setTimeout(() => setListenNote(false), 7000);
+    return () => window.clearTimeout(t);
+  }, [listenNote]);
+  useEffect(() => {
+    watch.current?.setTutorSpeaking(status === "playing");
+    watch.current?.pause(listening || !!hand || barOpen || p.waiting);
+  });
 
   const send = (spoken?: string) => {
     const text = (spoken ?? draft).trim();
     if (!text) return;
     setDraft("");
     stopMic();
-    if (hand === "open" && live?.onHand) return sendHand(text);
+    if ((hand === "open" || hand === "waiting") && live?.onHand) return sendHand(text);
     if (asking && live?.onAsk) {
       setAsking(false);
       setBarOpen(false);
@@ -771,6 +903,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       return;
     }
     const a = keyAction(e);
+    const inField = !!(e.target as HTMLElement | null)?.closest?.("input, textarea, select");
+    if (!a && !inField && !barShown && e.key.length === 1 && /\p{L}|\d/u.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      return interrupt("typed", e.key); // S13: a character typed: the tutor ends its sentence, the bar opens
+    }
     if (!a) return;
     if (a === "toggle" && (e.target as HTMLElement | null)?.tagName === "BUTTON") return; // the button clicks itself
     e.preventDefault();
@@ -1081,11 +1218,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
               )
             ) : hand === "answering" ? null : (
               <>
-                <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()}
+                <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} autoFocus={!!hand}
                   placeholder={listening ? "Je t'écoute…" : hand ? "Dis ou écris ce que tu veux dire…" : asking ? "Ta question…" : question ? (question.choices ? "Clique un choix au tableau, ou écris ta réponse…" : "Ta réponse…") : "Pose une question…"}
                   aria-label={asking || hand || !question ? "Ta question" : "Ta réponse"} disabled={judging} />
                 {(live?.onJudge || canHand) && micOk ? (
-                  <button className="icon-btn" data-action="mic" data-listening={listening ? "1" : "0"} onClick={startMic} disabled={judging}
+                  <button className="icon-btn" data-action="mic" data-listening={listening ? "1" : "0"} onClick={() => startMic()} disabled={judging}
                     aria-pressed={listening} title={listening ? "Arrêter le micro" : "Parler"} aria-label={listening ? "Arrêter le micro" : "Parler au micro"}>🎤</button>
                 ) : (
                   <button className="icon-btn" disabled title="Micro indisponible" aria-label="Micro indisponible">🎤</button>
@@ -1162,6 +1299,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         <span className="soon" title="Bientôt">
           <button className="text-btn" disabled aria-label="Explique-moi autrement (bientôt)">↺<span className="label"> Explique-moi autrement</span></button>
         </span>
+        {canHand && micOk && (
+          <button className="icon-btn" data-action="listen" data-off={settings.listen && !listenOff ? "0" : "1"}
+            onClick={() => { setListenOff(false); set("listen", !settings.listen); }} aria-pressed={settings.listen && !listenOff}
+            title={settings.listen && !listenOff ? "Couper le micro" : listenOff ? "Micro refusé : l'écoute continue est coupée" : "Activer le micro (me couper en parlant)"}
+            aria-label={settings.listen && !listenOff ? "Couper le micro" : "Activer le micro"}>🎙️</button>
+        )}
+        {listenNote && <span className="note listen-note" role="status" data-testid="listen-note">{LISTEN_SENTENCE}</span>}
         {canHand && (
           <button className="text-btn" data-action="hand" onClick={raiseHand} aria-pressed={!!hand} disabled={p.waiting || !started}
             aria-label="Lever la main" title="Lever la main (H)">✋<span className="label"> {hand === "waiting" ? "Je finis ma phrase…" : "Lever la main"}</span></button>
@@ -1179,6 +1323,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       </footer>
 
       {panel === "settings" && <SettingsPanel settings={settings} set={set} onClose={() => setPanel("")} onPreview={() => setPlaying(false)}
+        voiceNote={voiceNote} onTutorChange={() => started && live?.onTutor && setVoiceNote(true)}
         onPanel={cahier && compact ? setPanel : undefined} />}
       {panel === "report" && <ReportPanel name={name} stepId={step.id} time={state.time} onClose={() => setPanel("")} />}
       {panel === "history" && (
@@ -1210,7 +1355,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   );
 }
 
-function SettingsPanel({ settings, set, onClose, onPreview, onPanel }: {
+function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, onTutorChange }: {
+  voiceNote?: boolean; // S13: « Nouvelle voix à la prochaine étape. »
+  onTutorChange?: () => void;
   settings: Settings; set: <K extends keyof Settings>(k: K, v: Settings[K]) => void; onClose: () => void; onPreview?: () => void;
   onPanel?: (panel: "history" | "report") => void; // S11h: the secondary commands, on a phone
 }) {
@@ -1240,7 +1387,8 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel }: {
         <input type="text" data-setting="name" maxLength={NAME_MAX} autoComplete="given-name" placeholder="Facultatif"
           value={settings.name} onChange={(e) => set("name", e.target.value)} onBlur={(e) => set("name", cleanName(e.target.value))} />
       </label>
-      <TutorCards compact value={settings.tutor} onChange={(id) => set("tutor", id)} onPreview={onPreview} />
+      <TutorCards compact value={settings.tutor} onChange={(id) => { set("tutor", id); onTutorChange?.(); }} onPreview={onPreview} />
+      {voiceNote && <p className="note" role="status" data-testid="voice-note">Nouvelle voix à la prochaine étape.</p>}
       <label className="check"><input type="checkbox" checked={settings.subtitles} onChange={(e) => set("subtitles", e.target.checked)} /> Sous-titres</label>
       <label className="check"><input type="checkbox" checked={settings.stepMode} onChange={(e) => set("stepMode", e.target.checked)} /> Pas à pas (chaque phrase attend « Suivant »)</label>
       <label className="check"><input type="checkbox" data-setting="gribou" checked={settings.gribou} onChange={(e) => set("gribou", e.target.checked)} /> Gribou pose les questions (Interactif)</label>
