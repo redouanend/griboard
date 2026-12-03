@@ -285,6 +285,17 @@ Regroupe les essais encore non cochés de « Après S12 » à « Après S13g » 
   - `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --budget 0.12 --sortie ..\docs\recette\comparaison-s12` → table « Jugements (S12) » de `SYNTHESE-FIL.md` (≈ 0,0005 $ par jugement, délai < 2 s) ;
   - `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02 --budget 0.15 --sortie ..\docs\recette\comparaison-s13` → table « Interventions (S13) » (hors sujet → `recentrer`, calcul → `tableau`, délai < 2–3 s).
 
+## Après S13j — Refaire l'essai complet (≈ 0,30 $)
+- [ ] `git pull` sur `main`, relancer l'API et le web avec la vraie voix et le vrai modèle, `&dev=1` dans l'adresse de la leçon.
+- [ ] (Conseillé, ≈ 0,01 $) Fabriquer les nouvelles phrases « D'accord… » des tuteurs et les phrases d'accueil réécrites : `cd api; uv run python -m app.scenario.cli voix relances --budget 0.05` (sinon elles se fabriquent au premier usage, ≈ 5 s).
+- [ ] **Parler pour couper**, sans insister : le tuteur continue tant que rien n'est reconnu, puis s'arrête dès tes premiers mots ; plus de texte en bas pendant que tu parles (seulement « Je t'écoute… ») ; ta phrase est dans l'historique. Sans casque : il ne se coupe pas tout seul sur sa propre voix.
+- [ ] **Délais** (ligne `?dev=1` en haut) : « fin de parole → texte », « → 1re voix » (le « D'accord… », visé < 1,5 s), « → réponse » (visé < 3 s), « 1re phrase de Gribou » : **note-les**.
+- [ ] **« Je comprends pas »** à l'étape 2 ou plus loin (c'est là que ça ne marchait pas) : le tuteur dit « D'accord… », puis une phrase, puis une mini-étape « Autrement » se joue **tout de suite**, avant la suite de la leçon.
+- [ ] **Une question qui demande un schéma** (« tu peux me montrer le calcul ? ») : la mini-étape se joue tout de suite après le temps en cours (pas encore de tableau annexe : voir « Reste de S13j »).
+- [ ] **Une notion**, puis **Mon exercice** : en Notion, jamais « l'exercice » (accueil, réponses, relances).
+- [ ] **Photo d'un TD avec plusieurs exercices** : un seul « Bonjour » ; après la carte, « Parfait, on attaque l'exercice N ! ».
+- [ ] **Première question de Gribou** : pas plus lente que les suivantes.
+
 ## Après S13i — Refaire le 2e essai réel (≈ 0,30 $ : deux leçons de master, un TD, deux demandes)
 - [ ] `git pull` sur `main`, relancer l'API et le web avec la vraie voix et le vrai modèle.
 - [ ] Si tu avais réglé des seuils sur `/dev/micro`, **efface-les** (bouton « Calibrage automatique » de `/dev/micro`) : le micro se calibre maintenant tout seul sur ta pièce pendant l'accueil (≈ 1 s), et des seuils enregistrés le remplacent.

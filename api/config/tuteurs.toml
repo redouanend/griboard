@@ -16,7 +16,8 @@
 #   voyons (« Voyons ça… », the very start of a lesson), accueil (S11h: said after « Bonjour
 #   {prénom} ! » while the lesson is written; no first name, so cached once per tutor), tableau
 #   (S13), autrement (S13b), question (S13d: « Tu as une question ? » once the step of a raised
-#   hand is over).
+#   hand is over), ecoute (S13j: « D'accord… » at once after the student spoke, while the
+#   answer is prepared: never a blank).
 # - reste: said after the first sentence of a long statement.
 
 defaut = "samuel"
@@ -41,10 +42,11 @@ solution = ["Regardons la solution ensemble, tranquillement.", "Voici comment on
 prends_ton_temps = ["Prends ton temps, il n'y a aucune urgence.", "Tu as tout le temps qu'il faut.", "Réfléchis tranquillement, je t'attends."]
 reprendre = ["Prêt à reprendre ? On continue doucement.", "On reprend quand tu veux.", "C'est reparti, à ton rythme."]
 voyons = ["Voyons ça ensemble…", "Bon, regardons ça tranquillement…", "Voyons ça…"]
-accueil = ["Installe-toi tranquillement, je prépare le tableau…", "Prends une seconde pour t'installer, je prépare tout…", "On va regarder ça ensemble, je prépare le tableau…", "Je regarde ton exercice et je prépare le tableau…"]
+accueil = ["Installe-toi tranquillement, je prépare le tableau…", "Prends une seconde pour t'installer, je prépare tout…", "On va regarder ça ensemble, je prépare le tableau…", "Je regarde ça et je prépare le tableau…"]
 tableau = ["Je te montre au tableau…", "Bonne question, je te l'écris au tableau…", "Regardons ça au tableau…"]
 autrement = ["D'accord, je te le montre autrement…", "Pas de souci, essayons une autre façon…", "Reprenons ça autrement…"]
 question = ["Tu avais levé la main : tu as une question ?", "Je t'écoute, tu voulais me demander quelque chose ?", "J'ai vu ta main levée. Qu'est-ce que tu voulais dire ?"]
+ecoute = ["D'accord…", "Je vois…", "Hmm, d'accord…", "Oui, je t'écoute…"]
 
 [tuteur.hugo]
 nom = "Hugo"
@@ -66,10 +68,11 @@ solution = ["Allez, on regarde la solution !", "Place à la solution, ouvre gran
 prends_ton_temps = ["Prends ton temps, le tableau ne va pas s'envoler !", "Pas de stress, réfléchis tranquille.", "Tu as tout ton temps, je ne bouge pas."]
 reprendre = ["Prêt à repartir ? C'est parti !", "Allez, on relance la machine !", "On reprend, accroche-toi !"]
 voyons = ["Voyons ça !", "Ah, intéressant ! Voyons ça…", "Allez, voyons ça…"]
-accueil = ["Installe-toi, je sors mes feutres !", "Super, un nouvel exercice ! Je prépare le tableau…", "Attrape un crayon, je prépare le tableau…", "Allez, je regarde ton exercice et j'arrive au tableau !"]
+accueil = ["Installe-toi, je sors mes feutres !", "Super, c'est parti ! Je prépare le tableau…", "Attrape un crayon, je prépare le tableau…", "Allez, je regarde ça et j'arrive au tableau !"]
 tableau = ["Attends, je te montre ça au tableau !", "Bonne question ! Je l'écris au tableau…", "Allez, on regarde ça au tableau !"]
 autrement = ["OK, on essaie autrement !", "Pas de souci, je te le montre d'une autre façon !", "Allez, on prend un autre chemin !"]
 question = ["J'ai vu ta main ! Vas-y, c'est quoi ta question ?", "Ta main est levée : je t'écoute !", "Alors, tu voulais me demander quoi ?"]
+ecoute = ["Ah, OK !", "Je vois…", "Ah d'accord…", "Hmm, OK…"]
 
 [tuteur.ines]
 nom = "Inès"
@@ -91,10 +94,11 @@ solution = ["Voici la solution.", "La solution, étape par étape.", "Regarde la
 prends_ton_temps = ["Prends le temps de bien poser le calcul.", "Réfléchis, puis réponds.", "Prends ton temps."]
 reprendre = ["On reprend.", "On continue ?", "On y retourne."]
 voyons = ["Voyons ça.", "Bien. Voyons ça…", "Regardons ça."]
-accueil = ["Je lis ton exercice, je prépare le tableau.", "Une seconde, je prépare le tableau.", "Je regarde ton énoncé et on commence.", "Installe-toi, je prépare l'essentiel."]
+accueil = ["Je lis ta demande, je prépare le tableau.", "Une seconde, je prépare le tableau.", "Je regarde ça et on commence.", "Installe-toi, je prépare l'essentiel."]
 tableau = ["Je te montre au tableau.", "Je l'écris au tableau.", "Regarde le tableau."]
 autrement = ["D'accord, autrement.", "Je te le montre autrement.", "Autre façon de voir."]
 question = ["Tu as une question ?", "Ta main est levée : je t'écoute.", "Une question ?"]
+ecoute = ["D'accord.", "Je vois.", "Entendu.", "Hmm."]
 
 [tuteur.samuel]
 nom = "Samuel"
@@ -116,10 +120,11 @@ solution = ["Voyons la solution, et surtout pourquoi elle marche.", "Voici la so
 prends_ton_temps = ["Prends ton temps, comprendre compte plus que la vitesse.", "Rien ne presse, réfléchis calmement.", "Prends le temps qu'il faut."]
 reprendre = ["On peut reprendre quand tu veux.", "Reprenons calmement.", "On continue."]
 voyons = ["Voyons ça…", "Bien, voyons ça ensemble…", "Regardons ça calmement…"]
-accueil = ["Installe-toi, je prépare le tableau…", "Je lis ton exercice calmement, et je prépare le tableau…", "Prends le temps de t'installer, je prépare tout…", "On va comprendre ça ensemble. Je prépare le tableau…"]
+accueil = ["Installe-toi, je prépare le tableau…", "Je regarde ça calmement, et je prépare le tableau…", "Prends le temps de t'installer, je prépare tout…", "On va comprendre ça ensemble. Je prépare le tableau…"]
 tableau = ["Je te montre au tableau…", "Regardons ça ensemble au tableau…", "Je t'écris ça au tableau…"]
 autrement = ["D'accord, je te l'explique autrement…", "Prenons ça par un autre bout…", "Voyons une autre façon de le dire…"]
 question = ["Tu avais levé la main : tu as une question ?", "Je t'écoute, qu'est-ce que tu voulais demander ?", "J'ai vu ta main. Vas-y, je t'écoute."]
+ecoute = ["D'accord…", "Je vois…", "Hmm, je comprends…", "Oui…"]
 
 # S12b: Gribou, the mascot, asks the questions in Interactif (setting « Gribou pose les
 # questions », on by default). Another character, never a tutor: the same voice whatever the

@@ -17,7 +17,9 @@ export const VOICE_MIN_MS = 200; // a voice: above the threshold this long (S13i
 export const VOICE_GAP_MS = 120; // a short dip below the threshold does not reset the count
 export const VOICE_LEVEL = 0.02; // RMS threshold (0..1) while the tutor is silent
 export const TUTOR_LEVEL_FACTOR = 2.5; // threshold × this while the tutor speaks
-export const FALSE_ALARM_MS = 2000; // nothing recognised this long after a voice: back to the lesson
+// S13j: no false-alarm wait any more: the voice starts the recognition (the tutor goes on), the
+// first words that are not an echo interrupt; the end of the speech: this long without new words
+export const SPEECH_END_MS = 600;
 export const LISTEN_SENTENCE = "Tu peux me couper en parlant à tout moment. Tu peux couper ton micro avec 🎙️.";
 
 export type StopKind = "fin" | "pause" | "fondu" | "silence";
@@ -142,6 +144,11 @@ const norm = (s: string) =>
     .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+
+/** S13j: the words of a transcript after the part already found to be an echo (`from`). */
+export function freshWords(transcript: string, from = 0): string {
+  return transcript.slice(from).replace(/\s+/g, " ").trim();
+}
 
 /** The transcript repeats the tutor's sentence word for word (the tutor's own voice heard). */
 export function isEcho(heard: string, tutorSaid: string): boolean {
