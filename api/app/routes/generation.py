@@ -24,6 +24,12 @@ setting is off (`voix_active`, at the start and on each /suite). GET /generation
 voice cost of the lesson. TTS_PROVIDER=registre calls the voice's provider; any other value
 (fake) serves every voice with that provider.
 
+S12, answering the tutor: POST /generation/fil/{id}/reponse judges an answer (the code, then
+ROLE_ECHANGES for a sentence: juste / presque / faux / hors_sujet, the model's relance said in the
+lesson's voice); POST /generation/fil/{id}/main answers a raised hand (short, spoken only, until
+S13); both count in ECHANGES_MAX. POST /generation/fil/{id}/transcrire: the microphone fallback
+(STT_PROVIDER), the audio never kept.
+
 Models: GENERATION_MODE of .env. "simple": ROLE_SCENARIO alone; "cascade": ROLE_SCENARIO, then
 ROLE_ESCALADE when CASCADE_MODE is not "non"; "duo" (S08c): ROLE_ARCHITECTE writes the scene
 plan, ROLE_EXECUTANT the JSON (DUO_STRATEGIE), same events.
@@ -39,7 +45,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -56,11 +62,14 @@ from app.generation.fil import (
 )
 from app.generation.fil import _dump as dump_model
 from app.generation.journal import CallRecord, Journal, MemoryJournal
+from app.generation.judge import HandAnswer, Judgement, answer_hand, judge
 from app.generation.progressive import ProgressiveGenerator, ResumeInvalid, check_resume, sse
 from app.generation.prompts import LessonRequest
 from app.generation.queue import StudentBusy, StudentSlots
+from app.providers.limits import Priority
 from app.providers.llm import get_llm
 from app.providers.registry import ModelSpec, get_registry
+from app.providers.stt import STTRequest, get_stt
 from app.providers.tts import get_tts
 from app.providers.voices import get_voices
 from app.routes.entree import READ_FAILED
@@ -81,6 +90,8 @@ from app.voice.tutors import (
 )
 
 router = APIRouter(prefix="/generation", tags=["generation"])
+PLAFOND_TEXT = "On a beaucoup échangé : je continue la leçon."
+HAND_FAILED = "Je n'ai pas bien saisi, on continue et tu pourras me redemander."
 log = logging.getLogger(__name__)
 
 
@@ -256,6 +267,7 @@ class FilEvent(BaseModel):
     kind: Literal["reponse", "ne_sais_pas", "indice", "solution", "question"]
     text: str = Field(default="", max_length=1000)
     correct: bool | None = None
+    verdict: Literal["juste", "presque", "faux", "hors_sujet"] | None = None  # S12
 
 
 class SuiteBody(BaseModel):
@@ -269,6 +281,21 @@ class QuestionBody(BaseModel):
     after: str = Field(max_length=40)
     text: str = Field(min_length=1, max_length=1000)
     events: list[FilEvent] = Field(default_factory=list, max_length=200)
+
+
+class AnswerBody(BaseModel):
+    """S12: the student's answer to the question of `step` (its `attempt`-th, from 1)."""
+
+    step: str = Field(max_length=40)
+    text: str = Field(min_length=1, max_length=1000)
+    attempt: int = Field(default=1, ge=1, le=20)
+
+
+class HandBody(BaseModel):
+    """S12: what the student said after raising a hand during `after`."""
+
+    after: str = Field(default="", max_length=40)
+    text: str = Field(min_length=1, max_length=1000)
 
 
 _FIL: dict[str, tuple[FilSession, FilGenerator]] = {}
@@ -647,6 +674,171 @@ async def fil_question(session_id: str, body: QuestionBody) -> dict:
         raise HTTPException(422, str(err)) from err
 
 
+def _exchange_model(settings: Settings):
+    """S12: the exchange model (ROLE_ECHANGES) and its provider (adaptation module)."""
+    spec = get_registry(settings).get(settings.role_echanges)
+    override = settings.llm_provider.strip().lower()
+    return spec, get_llm(provider=spec.provider if override == "registre" else override)
+
+
+async def _log_exchange(
+    session: FilSession,
+    generator: FilGenerator,
+    spec: ModelSpec,
+    step: str,
+    label: str,
+    found: Judgement | HandAnswer,
+) -> None:
+    """The cost of a judgement / raised hand joins the lesson's (journal, /cout)."""
+    usage = found.usage
+    ok = found.verdict is not None if isinstance(found, Judgement) else bool(found.text)
+    record = CallRecord(
+        lesson=session.id,
+        role="echanges",
+        model=spec.name,
+        model_id=spec.id,
+        attempt=label,
+        step=step,
+        input_tokens=usage.input_tokens,
+        cache_read_tokens=usage.cache_read_tokens,
+        cache_write_tokens=usage.cache_write_tokens,
+        output_tokens=usage.output_tokens,
+        thinking_tokens=usage.thinking_tokens,
+        cost_usd=found.cost_usd,
+        ttft_s=round(found.latency_s, 3),
+        total_s=round(found.latency_s, 3),
+        outcome="valide" if ok else "echec",
+    )
+    generator.records.append(record)
+    await generator.journal.add(record)
+
+
+async def _spoken(session_id: str, key: str, text: str) -> dict | None:
+    """A sentence of the model said at once in the lesson's voice (priority LIVE); None when
+    the voice is off or the synthesis failed (the text is shown anyway)."""
+    voice = _VOICE.get(session_id)
+    if voice is None or not voice.enabled or not text:
+        return None
+    before = voice.priority
+    voice.priority = Priority.LIVE
+    try:
+        return await voice.beat(key, text)
+    except Exception:  # noqa: BLE001
+        return None
+    finally:
+        voice.priority = before
+
+
+def _over(session: FilSession) -> dict | None:
+    """S12: ECHANGES_MAX reached: « je continue la leçon » (nothing asked to the model)."""
+    limit = get_settings().echanges_max
+    if session.exchanges >= limit:
+        return {
+            "type": "plafond",
+            "exchanges": session.exchanges,
+            "max": limit,
+            "message": PLAFOND_TEXT,
+        }
+    session.exchanges += 1
+    return None
+
+
+@router.post("/fil/{session_id}/reponse")
+async def fil_answer(session_id: str, body: AnswerBody) -> dict:
+    """S12: the answer judged, by the code (choice, number, expression), else by the exchange
+    model. {"type": "verdict", "verdict", "by", "missing", "relance", "voice", "exchanges",
+    "max"}; verdict null: not judged (the solution is shown); {"type": "plafond"} past
+    ECHANGES_MAX."""
+    session, generator = _fil(session_id)
+    step = session.find_step(body.step)
+    if step is None or step.question is None:
+        raise HTTPException(422, f"Pas de question à l'étape {body.step!r}.")
+    over = _over(session)
+    if over is not None:
+        return over
+    settings = get_settings()
+    spec, llm = _exchange_model(settings)
+    found = await judge(
+        step.question,
+        body.text,
+        statement=session.request.statement,
+        spec=spec,
+        llm=llm,
+        tone=generator.tone,
+    )
+    if found.by == "modele":
+        await _log_exchange(session, generator, spec, body.step, "jugement", found)
+    voice = None
+    if found.relance:
+        voice = await _spoken(session_id, f"{body.step}-r{body.attempt}", found.relance)
+    return {
+        "type": "verdict",
+        **found.public(),
+        "voice": voice,
+        "exchanges": session.exchanges,
+        "max": settings.echanges_max,
+    }
+
+
+@router.post("/fil/{session_id}/main")
+async def fil_hand(session_id: str, body: HandBody) -> dict:
+    """S12: a raised hand: a short spoken answer (S13: oral or board), then the lesson goes
+    on. {"type": "oral", "text", "voice"} or {"type": "plafond"}."""
+    session, generator = _fil(session_id)
+    over = _over(session)
+    if over is not None:
+        return over
+    spec, llm = _exchange_model(get_settings())
+    title = ""
+    if session.header is not None:
+        title = next((p.title for p in session.header.plan if p.id == body.after), "")
+    found = await answer_hand(
+        body.text,
+        statement=session.request.statement,
+        step_title=title,
+        spec=spec,
+        llm=llm,
+        tone=generator.tone,
+    )
+    await _log_exchange(session, generator, spec, body.after, "main", found)
+    text = found.text or HAND_FAILED
+    voice = await _spoken(session_id, f"main{session.exchanges}", text)
+    return {"type": "oral", "text": text, "voice": voice, "latency_s": round(found.latency_s, 3)}
+
+
+AUDIO_TYPES = ("audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav")
+AUDIO_MAX_BYTES = 4 * 1024 * 1024  # 60 s of speech in Opus is ≈ 0.5 MB
+
+
+@router.post("/fil/{session_id}/transcrire")
+async def fil_transcribe(
+    session_id: str,
+    audio: UploadFile = File(...),  # noqa: B008 - FastAPI form parameter
+) -> dict:
+    """S12, fallback of the microphone (the browser has no speech recognition): a short
+    recording (MICRO_MAX_S) sent to STT_PROVIDER through the adaptation module. The audio is
+    read in memory, sent once, never kept nor logged. {"text", "seconds", "cost_usd"}."""
+    session, _ = _fil(session_id)
+    mime = (audio.content_type or "").split(";")[0].strip().lower()
+    if mime not in AUDIO_TYPES:
+        raise HTTPException(415, "Format audio non pris en charge.")
+    data = await audio.read(AUDIO_MAX_BYTES + 1)
+    if not data:
+        raise HTTPException(422, "Enregistrement vide.")
+    if len(data) > AUDIO_MAX_BYTES:
+        raise HTTPException(413, "Enregistrement trop long.")
+    try:
+        found = await get_stt().transcribe(STTRequest(audio=data, mime_type=mime, language="fr"))
+    except Exception as err:  # noqa: BLE001 - the student can still type
+        log.warning("transcription failed: %s", type(err).__name__)
+        raise HTTPException(502, "La transcription a échoué : écris ta réponse.") from None
+    finally:
+        del data
+    session.stt_seconds += found.seconds
+    session.stt_cost_usd += found.cost_usd
+    return {"text": found.text, "seconds": found.seconds, "cost_usd": found.cost_usd}
+
+
 @router.get("/fil/{session_id}/voix/{step_id}")
 async def fil_voice(session_id: str, step_id: str) -> dict:
     """S11c: the audio of each beat of a step (waits for the synthesis). `beats` and
@@ -670,5 +862,11 @@ async def fil_cost(session_id: str) -> dict:
         out |= voice.summary()
     out["video_minutes"] = session.video_minutes  # S10: recorded, not enforced (block J)
     out["text_cost_usd"] = out["cost_usd"]
-    out["total_cost_usd"] = round(out["cost_usd"] + out.get("voice_cost_usd", 0.0), 6)
+    # S12: the exchanges (judgements, raised hands) and the microphone fallback
+    out["exchanges"] = session.exchanges
+    out["stt_seconds"] = round(session.stt_seconds, 1)
+    out["stt_cost_usd"] = round(session.stt_cost_usd, 6)
+    out["total_cost_usd"] = round(
+        out["cost_usd"] + out.get("voice_cost_usd", 0.0) + session.stt_cost_usd, 6
+    )
     return out

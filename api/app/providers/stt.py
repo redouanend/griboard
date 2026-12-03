@@ -1,6 +1,7 @@
 """Speech recognition (STT) interface, fake implementation and factory.
 
-Real adapters arrive with the voice features (S11 or later).
+S12: `mistral` (Voxtral, app/providers/mistral_stt.py), the fallback of the microphone when the
+browser has no speech recognition; `fake` in the tests.
 """
 
 from collections.abc import Callable
@@ -24,6 +25,8 @@ class STTRequest:
 class STTResult:
     text: str
     language: str
+    seconds: float = 0.0  # audio billed
+    cost_usd: float = 0.0
 
 
 class STTProvider(Protocol):
@@ -55,8 +58,15 @@ class LimitedSTT:
         return await self.limiter.call(lambda: self.inner.transcribe(request))
 
 
+def _mistral(settings: Settings) -> STTProvider:
+    from app.providers.mistral_stt import MistralSTT
+
+    return MistralSTT(settings.mistral_api_key, settings.mistral_base_url)
+
+
 _FACTORIES: dict[str, Callable[[Settings], STTProvider]] = {
     "fake": lambda settings: FakeSTT(),
+    "mistral": _mistral,
 }
 
 

@@ -33,8 +33,9 @@ from typing import Any
 from app.generation.compare import file_name, lesson_request, targets
 from app.generation.fil import Event, FilGenerator, FilSession
 from app.generation.journal import CallRecord, JsonlJournal
+from app.generation.judge import Judgement, expected_text, judge
 from app.generation.loop import LLMFor
-from app.providers.registry import Registry
+from app.providers.registry import ModelSpec, Registry
 from app.scenario import recette
 from app.scenario.pace import WORDS_PER_S, lesson_min, lesson_words, pace_warnings, target_label
 from app.scenario.pace import target as pace_target
@@ -44,6 +45,10 @@ from app.voice.lesson import LessonVoice
 from app.voice.tutors import get_tutors, hello_text, start_texts, wait_text
 
 STUDENT_QUESTION = "Pourquoi fait-on cette étape ?"
+# S12: the simulated student answers the questions in a sentence (judged by the code when it
+# can, else by the exchange model): the expected answer, then a wrong one
+STUDENT_RIGHT = "Je pense que c'est {expected}."
+STUDENT_WRONG = "Je dirais que ça ne change rien."
 
 
 @dataclass
@@ -85,10 +90,16 @@ class FilFigures:
     step1_s: float = 0.0
     start_said_s: float = 0.0
     silence_s: float = 0.0
+    # S12: answers judged (code or exchange model): how many by the model, their cost, delay
+    judged: int = 0
+    judged_model: int = 0
+    judge_cost_usd: float = 0.0
+    judge_s: list[float] = field(default_factory=list)
+    verdicts: list[str] = field(default_factory=list)
 
     @property
     def total_usd(self) -> float:
-        return self.cost_usd + self.voice_cost_usd
+        return self.cost_usd + self.voice_cost_usd + self.judge_cost_usd
 
     @property
     def per_minute(self) -> float:
@@ -121,6 +132,7 @@ async def play_lesson(
     voice: LessonVoice | None = None,
     pause_s: float = 0.6,
     step_pause_s: float = 1.2,
+    exchange: tuple[ModelSpec, Any] | None = None,
 ) -> FilFigures:
     """Plays a lesson with the simulated student; `speed`: the player's speed (waits);
     `voice` (S11c): every step answer is said, as by the lesson route (S11g2: with the spoken
@@ -166,6 +178,46 @@ async def play_lesson(
     events: list[Event] = []
     questions = 0
     after = session.steps[0].id if session.steps else ""
+    judged: list[Judgement] = []
+
+    async def judged_answer(step, right: bool) -> Event:
+        """S12: the student's sentence, judged (`exchange`: the model of ROLE_ECHANGES)."""
+        text = (
+            STUDENT_RIGHT.format(expected=expected_text(step.question)) if right else STUDENT_WRONG
+        )
+        if exchange is None:
+            return Event(step.id, "reponse", text, right)
+        spec, llm = exchange
+        found = await judge(
+            step.question,
+            text,
+            statement=session.request.statement,
+            spec=spec,
+            llm=llm,
+            tone=generator.tone,
+        )
+        judged.append(found)
+        if found.by == "modele":
+            await generator.journal.add(
+                CallRecord(
+                    lesson=session.id,
+                    role="echanges",
+                    model=spec.name,
+                    model_id=spec.id,
+                    attempt="jugement",
+                    step=step.id,
+                    input_tokens=found.usage.input_tokens,
+                    cache_read_tokens=found.usage.cache_read_tokens,
+                    cache_write_tokens=found.usage.cache_write_tokens,
+                    output_tokens=found.usage.output_tokens,
+                    thinking_tokens=found.usage.thinking_tokens,
+                    cost_usd=found.cost_usd,
+                    ttft_s=round(found.latency_s, 3),
+                    total_s=round(found.latency_s, 3),
+                    outcome="valide" if found.verdict else "echec",
+                )
+            )
+        return Event(step.id, "reponse", text, found.verdict == "juste", found.verdict)
 
     async def timed(coro, playing: str) -> dict:
         t = time.monotonic()
@@ -187,10 +239,10 @@ async def play_lesson(
         if step.question is not None:
             questions += 1
             if questions == 1:
-                events.append(Event(step.id, "reponse", "la bonne réponse", True))
+                events.append(await judged_answer(step, True))
             else:
                 events += [
-                    Event(step.id, "reponse", "une réponse fausse", False),
+                    await judged_answer(step, False),
                     Event(step.id, "ne_sais_pas"),
                     Event(step.id, "solution"),
                 ]
@@ -244,6 +296,11 @@ async def play_lesson(
         step1_s=round(step1_s, 3),
         start_said_s=round(start_said, 2),
         silence_s=round(start_silence(header_s, step1_s, hello_s, start_said - hello_s), 2),
+        judged=len(judged),
+        judged_model=sum(1 for j in judged if j.by == "modele"),
+        judge_cost_usd=round(sum(j.cost_usd for j in judged), 6),
+        judge_s=[round(j.latency_s, 3) for j in judged if j.by == "modele"],
+        verdicts=[f"{j.verdict or 'non_juge'}:{j.by}" for j in judged],
         **said,
     )
 
@@ -353,6 +410,25 @@ def render(rows: list[tuple[str, FilFigures]], errors: list[tuple[str, int]] = (
     if silences:
         start += ["", f"Silence moyen avant l'étape 1 : {sum(silences) / len(silences):.1f} s."]
     out += start
+    judged = [(name, f) for name, f in rows if f.judged]
+    if judged:
+        out += [
+            "",
+            "## Jugements (S12)",
+            "",
+            "Élève : phrase avec la réponse attendue à la 1re question, phrase fausse à la 2e.",
+            "",
+            "| modèle | énoncé | jugements | par le modèle | $ jugements | délai moyen (s)"
+            " | délai max (s) | verdicts |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
+        for name, f in judged:
+            mean = sum(f.judge_s) / len(f.judge_s) if f.judge_s else 0.0
+            out.append(
+                f"| {name} | {f.num:02d} | {f.judged} | {f.judged_model}"
+                f" | {f.judge_cost_usd:.5f} | {mean:.2f} | {max(f.judge_s, default=0.0):.2f}"
+                f" | {', '.join(f.verdicts)} |"
+            )
     said = [(name, f) for name, f in rows if f.voice]
     if said:
         out += [
@@ -396,6 +472,7 @@ async def compare_fil(
     voice_for: Callable[[str], LessonVoice] | None = None,
     pause_s: float = 0.6,
     step_pause_s: float = 1.2,
+    exchange: str = "haiku",
 ) -> tuple[list[tuple[str, FilFigures]], bool]:
     """Plays every (model, statement); stops before a new lesson once the budget is spent.
 
@@ -410,6 +487,8 @@ async def compare_fil(
     if voice_for is not None:
         spent += TtsJsonlJournal(out / "voix-journal.jsonl").spent_usd
     backup = registry.get(fallback) if fallback else None
+    # S12: the answers of the simulated student are judged (empty `exchange`: not judged)
+    judging = (registry.get(exchange), llm_for(registry.get(exchange))) if exchange else None
     rows: list[tuple[str, FilFigures]] = []
     complete = True
     for target in targets(registry, names):
@@ -445,7 +524,12 @@ async def compare_fil(
             session.id = f"{slug}-{num:02d}"
             voice = voice_for(session.id) if voice_for is not None else None
             figures = await play_lesson(
-                generator, session, voice=voice, pause_s=pause_s, step_pause_s=step_pause_s
+                generator,
+                session,
+                voice=voice,
+                pause_s=pause_s,
+                step_pause_s=step_pause_s,
+                exchange=judging,
             )
             figures.num, figures.file = num, file_name(num)
             if session.header is not None:

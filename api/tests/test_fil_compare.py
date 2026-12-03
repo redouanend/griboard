@@ -64,7 +64,11 @@ async def test_compare_fil_plays_the_simulated_student(tmp_path: Path, forced: b
     assert [s["id"] for s in lesson["steps"]][3] == "q1"  # the mini-step after step 3
     # one row in the main table, one in the start table (S11g2)
     synthesis = (tmp_path / "SYNTHESE-FIL.md").read_text(encoding="utf-8")
-    assert synthesis.count(f"| {slug} |") == 2 and "## Démarrage (S11g2)" in synthesis
+    assert synthesis.count(f"| {slug} |") == 3 and "## Démarrage (S11g2)" in synthesis
+    # S12: the two answers judged (a sentence: the code cannot read it, the model judges)
+    assert "## Jugements (S12)" in synthesis
+    assert f.judged == 2 and f.judged_model >= 1 and f.judge_cost_usd > 0
+    assert len(f.verdicts) == 2 and f.verdicts[1].startswith("faux")
     assert 0 <= f.header_s <= f.step1_s and f.start_said_s > 0
     assert (tmp_path / "journal.jsonl").exists()
     assert f.voice_min > 0  # S08l: length estimated from the voice

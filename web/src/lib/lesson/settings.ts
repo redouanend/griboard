@@ -19,6 +19,7 @@ export interface Settings {
   voice: boolean; // S11c « Voix »: the tutor speaks (off: estimated durations, nothing said)
   tutor: string; // S11d: id of the tutor ("": the default one of the API)
   name: string; // S11g « Ton prénom » (optional): « Bonjour {name} ! » (the account gives it, bloc J)
+  micAuto: boolean; // S12: the microphone sends the answer after a short silence
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -34,6 +35,7 @@ export const DEFAULT_SETTINGS: Settings = {
   voice: true,
   tutor: "",
   name: "",
+  micAuto: true,
 };
 
 export const NAME_MAX = 30;
@@ -62,7 +64,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   // S08g: Caveat became the default; a font kept from before (the old default) follows it
   if (r.v !== SETTINGS_VERSION && r.font === OLD_DEFAULT_FONT) out.font = DEFAULT_FONT.key;
   if (typeof r.speed === "number" && SPEEDS.includes(r.speed)) out.speed = r.speed;
-  for (const k of ["subtitles", "stepMode", "thumbnails", "darkBoard", "voice"] as const) {
+  for (const k of ["subtitles", "stepMode", "thumbnails", "darkBoard", "voice", "micAuto"] as const) {
     if (typeof r[k] === "boolean") out[k] = r[k] as boolean;
   }
   // S11g2: the slider replaced the box « Bruit du feutre » (a box left unticked: off)

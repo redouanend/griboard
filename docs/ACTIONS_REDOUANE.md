@@ -158,6 +158,22 @@ Les quatre commandes de la mesure « Après S10 » qui ont échoué, dans un nou
   - Attendu : « (cache) » pour le résumé (déjà fait en S10 : coût vidéo 0 ; le résumé en cache a été écrit avec l'ancien prompt vidéo, la lecture suit le nouveau prompt de lecture) et **0 ex.** dans le tableau.
 - [ ] Dans le navigateur (`/lecon/nouvelle`, « Mon exercice ») avec le .mp4 ou un PDF de cours sans exercice : pas de carte de choix ; au tableau, « Je n'ai pas trouvé d'exercice dans ton document : je t'explique sa notion. Aujourd'hui, on voit … ».
 
+## Après S12 — Répondre au tuteur : essai dans le navigateur et mesure courte (≈ 0,10 $)
+
+Rien à payer pour le micro dans Chrome (reconnaissance du navigateur, gratuite). Le secours (Firefox) est simulé par défaut (`STT_PROVIDER=fake`) : pour l'essayer en vrai, voir la dernière case.
+- [ ] Lancer l'API et le web avec la vraie voix et le vrai modèle (`LLM_PROVIDER=registre`, `TTS_PROVIDER=registre`), puis dans **Chrome**, `/lecon/nouvelle`, « Mon exercice », **Interactif** (choix sous « Déroulé » ; « Arrêts » a disparu) :
+  - à une question, une réponse **écrite juste** (une phrase) : « Je regarde ta réponse… », puis une relance courte dite, et la leçon continue seule ;
+  - une réponse **« presque »** (par exemple la bonne valeur avec une mauvaise unité) : ce qui manque s'affiche en rouge, l'encadré reste ouvert ; réessayer une fois ;
+  - une réponse **fausse deux fois** : un indice la 1re fois, la solution la 2e ;
+  - une réponse **au micro** (🎤 dans la barre) : le texte s'écrit pendant que tu parles, puis part seul après ≈ 1,5 s de silence (réglage « Micro : envoyer après un court silence ») ; refuser la permission une fois : message clair, la barre texte reste ;
+  - une **main levée** (✋ « Lever la main » dans la pilule du bas, ou la touche **H**) : le tuteur finit sa phrase (3 s au plus), la barre s'ouvre micro prêt ; dire une question : réponse orale courte, puis la leçon reprend (sans rien dire pendant 20 s : elle reprend aussi).
+- [ ] La même leçon en **Exposé** : le tuteur ne s'arrête pas aux questions (la solution suit l'encadré « À toi ») ; la main levée marche pareil.
+- [ ] Noter : délai entre « Envoyer » et le début de la relance (visé < 2 s), justesse des verdicts, ton des relances. Coût : `GET /api/generation/fil/{id}/cout` (lignes `echanges` du journal, `exchanges`).
+- [ ] Mesure courte des jugements (≈ 0,10 $ ; l'élève simulé répond en phrase : la réponse attendue à la 1re question, une phrase fausse à la 2e) :
+  `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --budget 0.12 --sortie ..\docs\recette\comparaison-s12`
+  puis lire la table « Jugements (S12) » de `SYNTHESE-FIL.md` : jugements, par le modèle, $ jugements (visé ≈ 0,0005 $ chacun), délai moyen et max (visé < 2 s sans la voix), verdicts.
+- [ ] Facultatif, le secours du micro en vrai (Firefox) : créer une clé sur https://console.mistral.ai (Voxtral Mini Transcribe 3, 0,0035 $ par minute de parole ; les conditions commerciales de Mistral disent qu'elles n'entraînent pas leurs modèles sur nos données sauf accord, à vérifier dans la console : réglage d'entraînement / conservation), la mettre dans `.env` (`MISTRAL_API_KEY=…`, `STT_PROVIDER=mistral`), puis répondre au micro dans **Firefox** (cliquer 🎤, parler, recliquer 🎤).
+
 ## Avant la mise en ligne — bloc L (S33–S35)
 
 - [ ] **Speechify** : avant le lancement, choisir la formule payante (Pro ou Scale : 12 ou 10 $ par million de caractères, à comparer avec leur prix mensuel fixe) ; vérifier que la formule gratuite n'interdit pas l'usage commercial ; demander un tarif de volume.

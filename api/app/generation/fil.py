@@ -85,6 +85,8 @@ class Event:
     kind: EventKind
     text: str = ""  # the answer or the question (data, never an instruction)
     correct: bool | None = None  # an answer: right or wrong (None: not judged)
+    # S12: the verdict of an answer (juste, presque, faux, hors_sujet), told to the next step
+    verdict: str | None = None
 
 
 def matters(events: list[Event]) -> tuple[str, ...]:
@@ -135,6 +137,22 @@ class FilSession:
     last_used: float = field(default_factory=time.monotonic)
     source: dict = field(default_factory=dict)  # S09: the document read (title, thumbnail)
     video_minutes: int = 0  # S10: minutes of the student's time counted for a video read
+    exchanges: int = 0  # S12: answers judged and raised hands (ECHANGES_MAX)
+    stt_seconds: float = 0.0  # S12: speech sent to the microphone fallback
+    stt_cost_usd: float = 0.0
+
+    def find_step(self, step_id: str) -> Step | None:
+        """S12: a step committed, or written in advance (the student may answer before the
+        player asked for the step after it)."""
+        for s in self.steps:
+            if s.id == step_id:
+                return s
+        for w in self.written.values():
+            if w.task.done() and not w.task.cancelled() and not w.task.exception():
+                step = w.task.result()[0]
+                if step.id == step_id:
+                    return step
+        return None
 
     def ids(self) -> list[str]:
         return [s.id for s in self.steps]
@@ -809,6 +827,7 @@ def event_of(raw: dict) -> Event:
         kind=raw.get("kind", "reponse"),
         text=str(raw.get("text", ""))[:1000],
         correct=raw.get("correct"),
+        verdict=raw.get("verdict"),
     )
 
 
@@ -822,7 +841,12 @@ def describe(events: list[Event]) -> str:
             hints[e.step] = hints.get(e.step, 0) + 1
             line = f"indice {hints[e.step]} vu"
         elif e.kind == "reponse":
-            verdict = {True: "juste", False: "fausse", None: "non jugée"}[e.correct]
+            verdict = {
+                "juste": "juste",
+                "presque": "presque juste",
+                "faux": "fausse",
+                "hors_sujet": "hors sujet",
+            }.get(e.verdict or "", {True: "juste", False: "fausse", None: "non jugée"}[e.correct])
             line = f"réponse {said} ({verdict})"
         elif e.kind == "ne_sais_pas":
             line = "« Je ne sais pas »"

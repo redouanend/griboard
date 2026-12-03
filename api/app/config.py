@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     google_tts_api_key: str = ""
     speechify_api_key: str = ""
     inworld_api_key: str = ""
+    mistral_api_key: str = ""  # S12: Voxtral, fallback of the microphone (STT_PROVIDER=mistral)
 
     # Provider selection: "fake" until the real adapters land (S08, S11)
     llm_provider: str = "fake"
@@ -58,6 +59,7 @@ class Settings(BaseSettings):
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     google_tts_base_url: str = "https://texttospeech.googleapis.com"
     speechify_base_url: str = "https://api.speechify.ai"
+    mistral_base_url: str = "https://api.mistral.ai"
     inworld_base_url: str = "https://api.inworld.ai"
 
     # Voice registry (empty: api/config/voix.toml) and voice samples folder (empty: the repo's
@@ -83,6 +85,8 @@ class Settings(BaseSettings):
     role_scenario: str = "haiku"
     role_escalade: str = "sonnet-bas"  # S08o: low effort, cheaper and sooner
     role_echanges: str = "haiku"
+    # S12: exchanges of a lesson (answers judged, raised hands) before « je continue la leçon »
+    echanges_max: int = 30
     # S09: the reading of a photo / PDF (ROLE_ESCALADE reads again on a doubt), and its limits
     role_lecture: str = "haiku"
     entree_pages_max: int = 10

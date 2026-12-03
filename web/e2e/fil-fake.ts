@@ -18,6 +18,8 @@ export interface Fake {
   voice?: number; // S11c: each beat said, this many seconds of silence (default: no voice)
   state?: number; // S11g: GET …/fil/t1 (a page loaded again) gives this many steps
   gone?: boolean; // S11g: GET …/fil/t1 answers 404 (the lesson expired)
+  verdicts?: Ev[]; // S12: what POST …/reponse answers, in turn (then « juste »)
+  hand?: string; // S12: the text of POST …/main (a raised hand)
 }
 
 /** Replaces fetch for /api/generation/fil*: a fake server of the lesson « au fil ». */
@@ -61,8 +63,21 @@ export async function fakeFil(page: Page, fake: Fake) {
         const sol = (step?.question as { solution?: unknown[] } | undefined)?.solution ?? [];
         return json({ type: "voice", step: said[1], beats: (step?.beats ?? []).map(() => audio), solution: sol.map(() => audio) });
       }
+      if (url.endsWith("/transcrire")) {
+        // S12: the microphone fallback (a recording): its text
+        log.push({ url, body: { audio: init?.body instanceof FormData } });
+        return json({ text: "la hauteur monte", seconds: 2, cost_usd: 0 });
+      }
       const body = JSON.parse(String(init?.body ?? "{}")) as Ev;
       log.push({ url, body });
+      if (url.endsWith("/reponse")) {
+        const queue = (fake.verdicts ??= []);
+        const out = queue.shift() ?? { verdict: "juste", by: "code", missing: "", relance: "" };
+        return json(out.type === "plafond" ? out : { type: "verdict", voice: null, exchanges: 1, max: 30, ...out });
+      }
+      if (url.endsWith("/main")) {
+        return json({ type: "oral", text: fake.hand ?? "Parce que le cône s'élargit vers le haut.", voice: null });
+      }
       if (/\/api\/generation\/fil\/t1$/.test(url)) {
         // S11g: the lesson written so far, for a page loaded again
         if (fake.gone) return new Response(JSON.stringify({ detail: "Leçon inconnue ou expirée." }), { status: 404 });
@@ -116,7 +131,7 @@ export async function fakeFil(page: Page, fake: Fake) {
 
 export const calls = async (page: Page) =>
   (await page.evaluate(() => (window as unknown as { __fil: { url: string; body: Ev }[] }).__fil)).map((c) => ({
-    kind: c.url.endsWith("/question") ? "question" : c.url.endsWith("/suite") ? "suite" : "start",
+    kind: (["question", "suite", "reponse", "main", "transcrire"].find((k) => c.url.endsWith(`/${k}`)) ?? "start"),
     ...c.body,
   })) as (Ev & { kind: string; after?: string; events?: Ev[] })[];
 export const release = (page: Page) => page.evaluate(() => (window as unknown as { __filRelease: () => void }).__filRelease());

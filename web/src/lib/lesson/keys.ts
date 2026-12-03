@@ -3,7 +3,7 @@
 // Notebook (cahier, S08j): up / down arrows, Page up / Page down and Shift + left / right move
 // it; + and - zoom (panKey).
 
-export type KeyAction = "toggle" | "prev" | "next" | "fullscreen" | "subtitles";
+export type KeyAction = "toggle" | "prev" | "next" | "fullscreen" | "subtitles" | "hand";
 
 export interface KeyLike {
   key: string;
@@ -37,6 +37,9 @@ export function keyAction(e: KeyLike): KeyAction | null {
     case "s":
     case "S":
       return "subtitles";
+    case "h":
+    case "H":
+      return "hand"; // S12: the raised hand
     default:
       return null;
   }
