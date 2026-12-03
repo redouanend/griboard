@@ -176,7 +176,7 @@ Rien à payer pour le micro dans Chrome (reconnaissance du navigateur, gratuite)
 
 ## Après S12b — La voix de Gribou, puis une leçon où Gribou pose les questions (≈ 0,03 $)
 
-Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans sa liste) : les 6 candidates sont des voix françaises montées en hauteur (SSML `prosody pitch`, appliqué par Simba 3.5, balises non facturées). Voix provisoire : `gribou-isabelle-45`.
+Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans sa liste) : les 6 candidates sont des voix françaises montées en hauteur (SSML `prosody pitch`, appliqué par Simba 3.5, balises non facturées). Voix choisie par Redouane le 03/12/2026 : `gribou-isabelle-25`.
 - [ ] Vérifier que la voix `augustin-agent` existe (gratuit) : `cd api; uv run python -m app.scenario.cli voix lister --fournisseur speechify` (sinon, retirer `[voix.gribou-augustin-50]` de `api/config/voix.toml`).
 - [ ] Générer les échantillons (6 voix × 4 phrases, ≈ 0,016 $) : `cd api; uv run python -m app.scenario.cli voix gribou --budget 0.05`
 - [ ] Écouter `/dev/voix`, série **« gribou »**, à l'aveugle : noter chaque voix (enfantine sans être agaçante, distincte des 4 tuteurs, compréhensible), puis « Révéler ».

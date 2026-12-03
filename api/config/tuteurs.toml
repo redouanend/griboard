@@ -123,7 +123,7 @@ autrement = ["D'accord, je te l'explique autrement…", "Prenons ça par un autr
 #   missing (the model's relance), the hint and the solution are said by the tutor.
 # Pre-generated with `cli voix relances` (cache); the question itself is said on the fly.
 [gribou]
-voix = "gribou-isabelle-45"
+voix = "gribou-isabelle-25"
 entree = [
   "Oh là là, est-ce que t'as bien compris ?",
   "Je vais quand même vérifier que t'as bien compris…",
