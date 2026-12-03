@@ -25,7 +25,8 @@ REFERENCE_WORDS_PER_S = 3.5  # S11f: speechify-romain, the voice of the default 
 BEAT_MIN_S = 3.0  # a beat with a very short line still takes time (drawing, pause)
 PAUSE_BEAT_S = 0.6  # S11f: pause after a beat (VOIX_PAUSE_S)
 PAUSE_STEP_S = 1.2  # S11f: pause at the end of a step (VOIX_PAUSE_ETAPE_S)
-TRANSITION_S = 3.0  # S11f: passage through the plan (web transitions.ts: 0.9 + voice + 0.6)
+# S13e: the passage lasts 1.7 + voice + 1.1 s in the web; kept at 3 here (word targets unchanged)
+TRANSITION_S = 3.0  # S11f: passage through the plan
 WORDS_PER_BEAT = 20  # S11f: what a beat says on average (1 or 2 sentences of 15 to 25 words)
 BEATS_PER_STEP = 5
 TARGET_MIN = {"exercise": (4.0, 6.0), "exam": (4.0, 6.0), "notion": (3.0, 5.0)}

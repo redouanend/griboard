@@ -231,6 +231,14 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
   - « J'ai une question » : réponse orale, au tableau ou recentrage (comme une intervention).
 - [ ] Mesure courte : 1 « Autrement » et 1 « Exemple » sur une leçon réelle (≈ 0,10 $), coût lu dans `/cout` (`interventions`).
 
+## Après S13e — Démarrage, son, passages : essai dans Chrome (0 $ hors leçon)
+- [ ] Relancer `docker compose up` (ou `npm run dev` + l'API) pour prendre le correctif du flux.
+- [ ] Une leçon au fil : au clic, le tableau et « Bonjour … ! » en moins d'une seconde, puis la phrase d'attente, puis « Aujourd'hui, on voit … ».
+- [ ] Pendant que le tuteur écrit, changer d'onglet : plus aucun son (voix, feutre, Gribou) ; au retour, carte « Leçon en pause ».
+- [ ] Entre deux sections : la caméra va au « Au programme », coche, annonce « Étape suivante : … », revient, puis la suite commence.
+- [ ] Arrêter une leçon vers la fin : au plus une étape écrite d'avance (journal `llm_calls`).
+- La clé ElevenLabs et les échantillons `gribou2` attendent la session qui fera la nouvelle voix de Gribou (S13f).
+
 ## Après S13d — Un seul micro, couper à l'oral, main levée, un tuteur qui réagit comme un prof : essai dans Chrome (≈ 0,05 $)
 - [ ] Pré-générer la nouvelle phrase « Tu as une question ? » des 4 tuteurs (12 phrases, < 0,01 $ ; celles déjà en cache sont sautées) : `cd api; uv run python -m app.scenario.cli voix relances --budget 0.02`
 - [ ] **Régler le micro d'abord** : `docker compose up` (ou `npm run dev`), puis ouvrir **`http://localhost:3000/dev/micro`** dans Chrome :
