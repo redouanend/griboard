@@ -60,7 +60,9 @@ from app.scenario.report import Fix, Problem
 from app.scenario.validate import validate_step
 
 FilMode = Literal["interactif", "expose"]
-EventKind = Literal["reponse", "ne_sais_pas", "indice", "solution", "question"]
+# S13: "intervention": what the student said during the lesson and the tutor's spoken answer
+# (told to the next step; it does not throw the prepared step away by itself)
+EventKind = Literal["reponse", "ne_sais_pas", "indice", "solution", "question", "intervention"]
 MINI_DUR = 20.0  # plan duration of a mini-step (s)
 # S08o: output cap of one call (thinking included), below the model's own `max_tokens`: a
 # step answer is far shorter, and a long escalation costs and waits less
@@ -87,6 +89,7 @@ class Event:
     correct: bool | None = None  # an answer: right or wrong (None: not judged)
     # S12: the verdict of an answer (juste, presque, faux, hors_sujet), told to the next step
     verdict: str | None = None
+    reply: str = ""  # S13: an intervention: what the tutor answered
 
 
 def matters(events: list[Event]) -> tuple[str, ...]:
@@ -138,6 +141,8 @@ class FilSession:
     source: dict = field(default_factory=dict)  # S09: the document read (title, thumbnail)
     video_minutes: int = 0  # S10: minutes of the student's time counted for a video read
     exchanges: int = 0  # S12: answers judged and raised hands (ECHANGES_MAX)
+    # S13: each intervention: form chosen, next step kept or not, latency, cost (comparer)
+    interventions: list[dict] = field(default_factory=list)
     stt_seconds: float = 0.0  # S12: speech sent to the microphone fallback
     stt_cost_usd: float = 0.0
 
@@ -736,7 +741,8 @@ class FilGenerator:
         nxt = session.plan_after(after)
         if nxt is None:
             return {"type": "end"}
-        signature = (session.mode, matters(events))
+        # S13: a mode change applies at once in the player; the prepared step keeps its text
+        signature = matters(events)
         old = session.written.get(after)
         rewritten = False
         if old is not None and old.signature != signature:
@@ -774,7 +780,18 @@ class FilGenerator:
 
     # --- the student's question: a mini-step -----------------------------------------------
 
-    async def ask(self, session: FilSession, after: str, text: str, events: list[Event]) -> dict:
+    async def ask(
+        self,
+        session: FilSession,
+        after: str,
+        text: str,
+        events: list[Event],
+        keep: bool = False,
+        hint: str = "",
+    ) -> dict:
+        """A mini-step answering the student on the board, inserted after `after`. S13: `keep`:
+        the step prepared after `after` is kept (played after the mini-step); `hint`: the
+        sentence the tutor said to announce it."""
         session.last_used = time.monotonic()
         if session.header is None:
             raise FilRequestError("lesson not started")
@@ -783,6 +800,11 @@ class FilGenerator:
             raise FilRequestError(f"{after!r} is not the step being played")
         session.events = [*events, Event(after, "question", text)]
         old = session.written.pop(after, None)
+        if old is not None and keep:
+            kept = old
+            old = None
+        else:
+            kept = None
         if old is not None:  # the step prepared after `after` comes after the mini-step now
             old.task.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
@@ -798,18 +820,34 @@ class FilGenerator:
         plan.insert(at, PlanItem(id=mini, title="Ta question", kind="explain", dur=MINI_DUR))
         before = session.header
         session.header = before.model_copy(update={"plan": plan})
-        user = LLMMessage("user", fil_ask_message(session, after, mini, text))
+        user = LLMMessage("user", fil_ask_message(session, after, mini, text, hint))
         try:
             step, header, answer = await self._write(
                 session, [*session.turns, user], mini, "question"
             )
         except FilError as err:
             session.header = before
+            if kept is not None:
+                session.written[after] = kept
             return {"type": "error", "reason": str(err)}
         session.header = header
         session.steps.append(step)
         session.turns += [user, LLMMessage("assistant", answer)]
+        if kept is not None:  # S13: played after the mini-step, its plan keeps the mini-step
+            session.written[mini] = Written(matters(events), _with_minis(kept.task, session))
         return {"type": "step", "step": _dump(step), "plan": [_dump(p) for p in header.plan]}
+
+    async def drop_prepared(self, session: FilSession, after: str) -> bool:
+        """S13: the intervention changed the game: the step prepared after `after` is thrown
+        away (written again by the next call, with the intervention told)."""
+        old = session.written.pop(after, None)
+        if old is None:
+            return False
+        old.task.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await old.task
+        session.discarded += 1
+        return True
 
     def summary(self, session: FilSession) -> dict:
         return {
@@ -821,6 +859,29 @@ class FilGenerator:
         }
 
 
+def _with_minis(task: asyncio.Task, session: FilSession) -> asyncio.Task:
+    """S13: a step prepared before a mini-step was inserted: its header (plan) gets the
+    mini-steps of the lesson back when it is played."""
+
+    async def patched():
+        step, header, user, text = await task
+        current = session.header
+        if current is None:
+            return step, header, user, text
+        ids = [p.id for p in header.plan]
+        plan = list(header.plan)
+        for i, item in enumerate(current.plan):
+            if item.id in ids or not (item.id[:1] == "q" and item.id[1:].isdigit()):
+                continue
+            prev = current.plan[i - 1].id if i else ""
+            at = next((k + 1 for k, p in enumerate(plan) if p.id == prev), len(plan))
+            plan.insert(at, item)
+            ids.insert(at, item.id)
+        return step, header.model_copy(update={"plan": plan}), user, text
+
+    return asyncio.ensure_future(patched())
+
+
 def event_of(raw: dict) -> Event:
     return Event(
         step=str(raw.get("step", ""))[:40],
@@ -828,6 +889,7 @@ def event_of(raw: dict) -> Event:
         text=str(raw.get("text", ""))[:1000],
         correct=raw.get("correct"),
         verdict=raw.get("verdict"),
+        reply=str(raw.get("reply", "") or "")[:600],
     )
 
 
@@ -852,6 +914,9 @@ def describe(events: list[Event]) -> str:
             line = "« Je ne sais pas »"
         elif e.kind == "solution":
             line = "solution montrée"
+        elif e.kind == "intervention":
+            answer = json.dumps(e.reply, ensure_ascii=False)
+            line = f"intervention de l'élève : {said} ; le tuteur a répondu : {answer}"
         else:
             line = f"question posée : {said}"
         by_step.setdefault(e.step, []).append(line)

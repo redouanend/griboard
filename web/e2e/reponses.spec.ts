@@ -11,12 +11,14 @@ const bar = (page: Page) => page.getByTestId("answer-bar");
 test.use({ viewport: { width: 1280, height: 720 } });
 
 /** The lesson until the question of s3 (« augmente / diminue / reste la même »). */
-async function atQuestion(page: Page, verdicts: Ev[], extra: { deroule?: string; gribou?: boolean } = {}) {
+async function atQuestion(
+  page: Page, verdicts: Ev[], extra: { deroule?: string; gribou?: boolean; forme?: "orale" | "tableau" | "recentrer"; hand?: string } = {},
+) {
   const raw = await reservoir(page);
   if (extra.gribou === false) {
     await page.addInitScript(() => localStorage.setItem("griboard.reglages", JSON.stringify({ gribou: false })));
   }
-  await fakeFil(page, { raw, verdicts });
+  await fakeFil(page, { raw, verdicts, forme: extra.forme, hand: extra.hand });
   const deroule = extra.deroule ? `&deroule=${extra.deroule}` : "";
   await page.goto("/lecon/nouvelle?enonce=" + encodeURIComponent("Un réservoir conique se remplit…") + `&vitesse=10${deroule}`);
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
@@ -116,9 +118,37 @@ test("the raised hand: the bar opens, a short spoken answer, then the lesson goe
   await answer(page, "Pourquoi le cône ?");
   await expect(page.getByTestId("hand-reply")).toContainText("le cône s'élargit");
   await expect(frame(page)).toHaveAttribute("data-status", "playing", { timeout: 10_000 });
-  const hand = (await calls(page)).filter((c) => c.kind === "main");
+  const hand = (await calls(page)).filter((c) => c.kind === "intervention");
   expect(hand).toHaveLength(1);
-  expect(hand[0]).toMatchObject({ text: "Pourquoi le cône ?" });
+  expect(hand[0]).toMatchObject({ text: "Pourquoi le cône ?", after: "s2" });
+  expect(String((hand[0] as { sentence?: string }).sentence)).not.toBe(""); // the sentence being said
+});
+
+test("S13: a character typed interrupts; a question that needs a calculation gets a mini-step", async ({ page }) => {
+  await atQuestion(page, [], { forme: "tableau", hand: "Je te montre le calcul au tableau." });
+  await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 120_000 });
+  await expect(frame(page)).toHaveAttribute("data-status", "playing");
+  await page.keyboard.press("c"); // the first character of the question opens the bar
+  await expect(bar(page)).toBeVisible({ timeout: 5_000 });
+  await expect(bar(page).locator("input")).toHaveValue("c");
+  await bar(page).locator("input").fill("Comment on calcule le volume ?");
+  await bar(page).locator('[data-action="send"]').click();
+  await expect(page.getByTestId("hand-reply")).toContainText("au tableau");
+  await expect(frame(page)).toHaveAttribute("data-status", "playing", { timeout: 10_000 });
+  await expect.poll(async () => (await calls(page)).some((c) => c.kind === "etape"), { timeout: 10_000 }).toBe(true);
+  await expect(frame(page)).toHaveAttribute("data-step", "q1", { timeout: 120_000 }); // played after s2
+  const suite = (await calls(page)).filter((c) => c.kind === "suite").pop() as { events?: { kind: string }[] };
+  expect(suite.events?.some((e) => e.kind === "intervention")).toBe(true);
+});
+
+test("S13: the microphone button of the continuous listening is shown and remembered", async ({ page }) => {
+  await atQuestion(page, []);
+  await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 120_000 });
+  const listen = page.locator('[data-action="listen"]');
+  await expect(listen).toBeVisible();
+  await listen.click();
+  await expect(listen).toHaveAttribute("data-off", "1");
+  expect(await page.evaluate(() => window.localStorage.getItem("griboard.reglages") ?? "")).toContain('"listen":false');
 });
 
 test("exposé: the question is not asked, its answer follows at once", async ({ page }) => {

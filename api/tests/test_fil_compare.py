@@ -53,18 +53,20 @@ async def test_compare_fil_plays_the_simulated_student(tmp_path: Path, forced: b
     slug, f = rows[0]
     assert slug == ("haiku-fil" if forced else "haiku-fil-sans-format")
     assert f.status == "valide" and f.forced is forced
-    # right answer at the 1st question: kept; wrong + « Je ne sais pas » at the 2nd and the
-    # question at the 3rd step: two prepared steps thrown away, one mini-step
-    assert f.minis == 1 and f.discarded == 2
+    # right answer at the 1st question: kept; wrong + « Je ne sais pas » at the 2nd: thrown
+    # away; S13: lesson 1 (odd): an intervention off the topic, refocused (no mini-step)
+    assert f.minis == 0 and f.discarded == 1
+    assert f.forme == "recentrer" and f.suite == "garder" and f.intervene_cost_usd > 0
     assert f.cost_usd > 0 and f.calls >= f.steps and len(f.delays_s) == len(f.waits_s) > 0
     assert f.minutes > 0
     # the start is never forced; the steps are, unless --sans-format-force
     assert spy.schemas[0] is False and any(spy.schemas[1:]) is forced
     lesson = json.loads((tmp_path / slug / f.file).read_text(encoding="utf-8"))
-    assert [s["id"] for s in lesson["steps"]][3] == "q1"  # the mini-step after step 3
-    # one row in the main table, one in the start table (S11g2)
+    assert "q1" not in [s["id"] for s in lesson["steps"]]
+    # one row in the main table, the start table (S11g2), the judgements, the interventions
     synthesis = (tmp_path / "SYNTHESE-FIL.md").read_text(encoding="utf-8")
-    assert synthesis.count(f"| {slug} |") == 3 and "## Démarrage (S11g2)" in synthesis
+    assert synthesis.count(f"| {slug} |") == 4 and "## Démarrage (S11g2)" in synthesis
+    assert "## Interventions (S13)" in synthesis and "hors sujet | recentrer" in synthesis
     # S12: the two answers judged (a sentence: the code cannot read it, the model judges)
     assert "## Jugements (S12)" in synthesis
     assert f.judged == 2 and f.judged_model >= 1 and f.judge_cost_usd > 0
@@ -72,6 +74,27 @@ async def test_compare_fil_plays_the_simulated_student(tmp_path: Path, forced: b
     assert 0 <= f.header_s <= f.step1_s and f.start_said_s > 0
     assert (tmp_path / "journal.jsonl").exists()
     assert f.voice_min > 0  # S08l: length estimated from the voice
+
+
+async def test_compare_fil_intervention_with_a_calculation(tmp_path: Path) -> None:
+    """S13: an even lesson: the student asks for a calculation: a mini-step on the board after
+    step 3, the prepared step kept."""
+    rows, complete = await compare_fil(
+        get_registry(),
+        ["haiku"],
+        [2],
+        tmp_path,
+        budget_usd=1.0,
+        llm_for=_Spy(),
+        say=lambda _: None,
+    )
+    assert complete
+    slug, f = rows[0]
+    assert f.status == "valide" and f.forme == "tableau" and f.minis == 1 and f.suite == "garder"
+    lesson = json.loads((tmp_path / slug / f.file).read_text(encoding="utf-8"))
+    assert [s["id"] for s in lesson["steps"]][3] == "q1"  # the mini-step after step 3
+    synthesis = (tmp_path / "SYNTHESE-FIL.md").read_text(encoding="utf-8")
+    assert "| calcul | tableau |" in synthesis
 
 
 async def test_compare_fil_alternates_the_forced_format(tmp_path: Path) -> None:

@@ -274,9 +274,9 @@ class SimulatedLLM(_Paced):
         first = request.messages[0].content if request.messages else ""
         last = request.messages[-1].content if request.messages else ""
         system = request.system or ""
-        from app.generation.judge import HAND_MARK, JUDGE_MARK, simulated_reply
+        from app.generation.judge import INTERVENE_MARK, JUDGE_MARK, simulated_reply
 
-        if JUDGE_MARK in system or HAND_MARK in system:  # S12: an answer judged, a raised hand
+        if JUDGE_MARK in system or INTERVENE_MARK in system:  # S12-S13: judged, intervention
             return simulated_reply(system, last)
         if VIDEO_MARK in system:
             return VIDEO_SUMMARY

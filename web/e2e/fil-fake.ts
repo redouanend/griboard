@@ -19,7 +19,8 @@ export interface Fake {
   state?: number; // S11g: GET …/fil/t1 (a page loaded again) gives this many steps
   gone?: boolean; // S11g: GET …/fil/t1 answers 404 (the lesson expired)
   verdicts?: Ev[]; // S12: what POST …/reponse answers, in turn (then « juste »)
-  hand?: string; // S12: the text of POST …/main (a raised hand)
+  hand?: string; // S12: the text of POST …/main (a raised hand); S13: …/intervention
+  forme?: "orale" | "tableau" | "recentrer"; // S13: the form chosen by POST …/intervention
 }
 
 /** Replaces fetch for /api/generation/fil*: a fake server of the lesson « au fil ». */
@@ -81,8 +82,9 @@ export async function fakeFil(page: Page, fake: Fake) {
         const out = queue.shift() ?? { verdict: "juste", by: "code", missing: "", relance: "" };
         return json(out.type === "plafond" ? out : { type: "verdict", voice: null, exchanges: 1, max: 30, ...out });
       }
-      if (url.endsWith("/main")) {
-        return json({ type: "oral", text: fake.hand ?? "Parce que le cône s'élargit vers le haut.", voice: null });
+      if (url.endsWith("/main") || url.endsWith("/intervention")) {
+        const dit = fake.hand ?? "Parce que le cône s'élargit vers le haut.";
+        return json({ type: "intervention", forme: fake.forme ?? "orale", dit, voice: null, suite: "garder", exchanges: 1, max: 30 });
       }
       if (/\/api\/generation\/fil\/t1$/.test(url)) {
         // S11g: the lesson written so far, for a page loaded again
@@ -110,8 +112,9 @@ export async function fakeFil(page: Page, fake: Fake) {
         });
         return new Response(stream, { status: 200, headers: { "content-type": "text/event-stream" } });
       }
-      const after = String(body.after);
-      if (url.endsWith("/question")) {
+      const intervened = [...log].reverse().find((c) => c.url.endsWith("/intervention"));
+      const after = String(url.endsWith("/intervention/etape") ? intervened?.body.after : body.after);
+      if (url.endsWith("/question") || url.endsWith("/intervention/etape")) {
         const id = "q1";
         before[id] = after;
         const at = plan.findIndex((p) => p.id === after) + 1;
@@ -137,7 +140,7 @@ export async function fakeFil(page: Page, fake: Fake) {
 
 export const calls = async (page: Page) =>
   (await page.evaluate(() => (window as unknown as { __fil: { url: string; body: Ev }[] }).__fil)).map((c) => ({
-    kind: (["question", "suite", "reponse", "main", "transcrire"].find((k) => c.url.endsWith(`/${k}`)) ?? "start"),
+    kind: (["question", "suite", "reponse", "main", "intervention", "etape", "transcrire"].find((k) => c.url.endsWith(`/${k}`)) ?? "start"),
     ...c.body,
   })) as (Ev & { kind: string; after?: string; events?: Ev[] })[];
 export const release = (page: Page) => page.evaluate(() => (window as unknown as { __filRelease: () => void }).__filRelease());

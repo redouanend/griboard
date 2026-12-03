@@ -1,0 +1,156 @@
+// S13: the student interrupts at any time. Pure helpers (tested with simulated signals) and
+// the browser glue of the continuous listening:
+// - `stopPoint`: where the tutor stops: the end of its sentence if it ends within FINISH_MAX_S,
+//   else the next natural pause (comma…) within FINISH_MAX_S, else a short fade now; and where
+//   the lesson resumes (the next sentence, or the start of the sentence cut);
+// - `VoiceDetector`: a voice heard locally (energy above a threshold for VOICE_MIN_MS; a higher
+//   threshold while the tutor speaks): nothing is sent while the student does not speak;
+// - `isEcho`: the transcript repeats the tutor's sentence: the tutor's own voice, ignored;
+// - `startVoiceWatch`: getUserMedia (echo cancellation) + AnalyserNode, calls `onVoice`.
+
+import type { WordTiming } from "./words";
+
+export const FINISH_MAX_S = 2; // the tutor ends its sentence (or reaches a pause) within this
+export const FADE_MS = 150; // else its voice fades out this fast
+export const HALF_VOLUME = 0.5; // the student already speaks: the tutor ends its sentence lower
+export const VOICE_MIN_MS = 300; // a voice: above the threshold this long
+export const VOICE_GAP_MS = 120; // a short dip below the threshold does not reset the count
+export const VOICE_LEVEL = 0.02; // RMS threshold (0..1) while the tutor is silent
+export const TUTOR_LEVEL_FACTOR = 2.5; // threshold × this while the tutor speaks
+export const FALSE_ALARM_MS = 2000; // nothing recognised this long after a voice: back to the lesson
+export const LISTEN_SENTENCE = "Tu peux me couper en parlant à tout moment. Tu peux couper ton micro avec 🎙️.";
+
+export type StopKind = "fin" | "pause" | "fondu" | "silence";
+
+export interface StopPlan {
+  kind: StopKind;
+  at: number; // seconds into the segment: the voice stops here
+  resumeAt: number; // seconds into the segment: the lesson resumes here
+  resumeNext: boolean; // the sentence was finished: the lesson simply goes on
+}
+
+const SENTENCE_END = /[.!?…]["»)\]]*$/;
+const PAUSE = /[,;:—–]["»)\]]*$/;
+
+/** Where the tutor stops when the student wants to speak at `t` (seconds into the segment). */
+export function stopPoint(words: WordTiming[], t: number, maxS = FINISH_MAX_S): StopPlan {
+  if (!words.length || t >= words[words.length - 1].end) return { kind: "silence", at: t, resumeAt: t, resumeNext: true };
+  // the sentence being said starts after the last sentence end already said
+  let start = 0;
+  for (let i = 0; i < words.length; i++) if (words[i].end <= t && SENTENCE_END.test(words[i].word)) start = i + 1;
+  const sentenceStart = start < words.length ? Math.min(words[start].start, t) : t;
+  const ahead = words.map((w, i) => ({ w, i })).filter(({ w }) => w.end > t && w.end - t <= maxS);
+  const end = ahead.find(({ w, i }) => SENTENCE_END.test(w.word) || i === words.length - 1);
+  if (end) {
+    const next = words[end.i + 1];
+    return { kind: "fin", at: end.w.end, resumeAt: next ? next.start : end.w.end, resumeNext: true };
+  }
+  const pause = ahead.find(({ w }) => PAUSE.test(w.word));
+  if (pause) return { kind: "pause", at: pause.w.end, resumeAt: sentenceStart, resumeNext: false };
+  return { kind: "fondu", at: t, resumeAt: sentenceStart, resumeNext: false };
+}
+
+/** A voice heard: energy above the threshold for VOICE_MIN_MS (short dips forgiven). */
+export class VoiceDetector {
+  private since = -1; // ms: start of the loud run
+  private lastLoud = -1;
+
+  constructor(
+    private level = VOICE_LEVEL,
+    private minMs = VOICE_MIN_MS,
+  ) {}
+
+  /** One measure (`rms` 0..1 at `now` ms); true once, when a voice is detected. */
+  feed(rms: number, now: number, tutorSpeaking: boolean): boolean {
+    const threshold = this.level * (tutorSpeaking ? TUTOR_LEVEL_FACTOR : 1);
+    if (rms >= threshold) {
+      if (this.since < 0 || now - this.lastLoud > VOICE_GAP_MS) this.since = now;
+      this.lastLoud = now;
+      if (now - this.since >= this.minMs) {
+        this.reset();
+        return true;
+      }
+      return false;
+    }
+    if (this.lastLoud >= 0 && now - this.lastLoud > VOICE_GAP_MS) this.since = -1;
+    return false;
+  }
+
+  reset(): void {
+    this.since = -1;
+    this.lastLoud = -1;
+  }
+}
+
+/** RMS of a frame of samples (-1..1). */
+export function rms(samples: ArrayLike<number>): number {
+  let sum = 0;
+  for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
+  return samples.length ? Math.sqrt(sum / samples.length) : 0;
+}
+
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+/** The transcript repeats the tutor's sentence word for word (the tutor's own voice heard). */
+export function isEcho(heard: string, tutorSaid: string): boolean {
+  const h = norm(heard);
+  const said = norm(tutorSaid);
+  if (!h || !said) return false;
+  const words = h.split(" ");
+  if (words.length < 2) return ` ${said} `.includes(` ${h} `) && h.length >= 4;
+  if (` ${said} `.includes(` ${h} `)) return true;
+  const known = new Set(said.split(" "));
+  return words.filter((w) => known.has(w)).length / words.length >= 0.85;
+}
+
+// --- browser glue --------------------------------------------------------------------------
+
+export interface VoiceWatch {
+  stop: () => void;
+  setTutorSpeaking: (on: boolean) => void;
+  pause: (on: boolean) => void; // while the recognition listens, no detection
+}
+
+export const MIC_CONSTRAINTS = {
+  audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+} as const;
+
+/** Continuous listening: a voice detected locally calls `onVoice` (nothing is sent). Rejects
+ * when the microphone is refused. */
+export async function startVoiceWatch(onVoice: () => void): Promise<VoiceWatch> {
+  const stream = await navigator.mediaDevices.getUserMedia(MIC_CONSTRAINTS);
+  const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  const ctx = new Ctx();
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = 1024;
+  ctx.createMediaStreamSource(stream).connect(analyser);
+  const buf = new Float32Array(analyser.fftSize);
+  const detector = new VoiceDetector();
+  let tutor = false;
+  let paused = false;
+  const timer = window.setInterval(() => {
+    if (paused) return;
+    analyser.getFloatTimeDomainData(buf);
+    if (detector.feed(rms(buf), performance.now(), tutor)) onVoice();
+  }, 50);
+  return {
+    stop: () => {
+      window.clearInterval(timer);
+      stream.getTracks().forEach((tr) => tr.stop());
+      void ctx.close().catch(() => undefined);
+    },
+    setTutorSpeaking: (on) => {
+      tutor = on;
+    },
+    pause: (on) => {
+      paused = on;
+      detector.reset();
+    },
+  };
+}

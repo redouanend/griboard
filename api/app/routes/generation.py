@@ -62,7 +62,7 @@ from app.generation.fil import (
 )
 from app.generation.fil import _dump as dump_model
 from app.generation.journal import CallRecord, Journal, MemoryJournal
-from app.generation.judge import HandAnswer, Judgement, answer_hand, judge
+from app.generation.judge import Decision, Judgement, decide, judge
 from app.generation.progressive import ProgressiveGenerator, ResumeInvalid, check_resume, sse
 from app.generation.prompts import LessonRequest
 from app.generation.queue import StudentBusy, StudentSlots
@@ -264,10 +264,11 @@ class TutorBody(BaseModel):
 
 class FilEvent(BaseModel):
     step: str = Field(max_length=40)
-    kind: Literal["reponse", "ne_sais_pas", "indice", "solution", "question"]
+    kind: Literal["reponse", "ne_sais_pas", "indice", "solution", "question", "intervention"]
     text: str = Field(default="", max_length=1000)
     correct: bool | None = None
     verdict: Literal["juste", "presque", "faux", "hors_sujet"] | None = None  # S12
+    reply: str = Field(default="", max_length=600)  # S13: the tutor's answer to an intervention
 
 
 class SuiteBody(BaseModel):
@@ -292,10 +293,13 @@ class AnswerBody(BaseModel):
 
 
 class HandBody(BaseModel):
-    """S12: what the student said after raising a hand during `after`."""
+    """S12: what the student said after raising a hand during `after`. S13: any intervention
+    (hand, microphone, a sentence typed, a voice heard), with the sentence being said."""
 
     after: str = Field(default="", max_length=40)
     text: str = Field(min_length=1, max_length=1000)
+    sentence: str = Field(default="", max_length=400)
+    events: list[FilEvent] = Field(default_factory=list, max_length=200)
 
 
 _FIL: dict[str, tuple[FilSession, FilGenerator]] = {}
@@ -374,6 +378,7 @@ def _forget_old() -> None:
             _FIL.pop(key, None)
             _VOICE.pop(key, None)
             _FEEDS.pop(key, None)
+            _MINIS.pop(key, None)
     while len(_FIL) >= FIL_SESSIONS_MAX:
         _VOICE.pop(next(iter(_FIL)), None)
         _FEEDS.pop(next(iter(_FIL)), None)
@@ -687,11 +692,11 @@ async def _log_exchange(
     spec: ModelSpec,
     step: str,
     label: str,
-    found: Judgement | HandAnswer,
+    found: Judgement | Decision,
 ) -> None:
     """The cost of a judgement / raised hand joins the lesson's (journal, /cout)."""
     usage = found.usage
-    ok = found.verdict is not None if isinstance(found, Judgement) else bool(found.text)
+    ok = found.verdict is not None if isinstance(found, Judgement) else found.ok
     record = CallRecord(
         lesson=session.id,
         role="echanges",
@@ -780,30 +785,102 @@ async def fil_answer(session_id: str, body: AnswerBody) -> dict:
     }
 
 
-@router.post("/fil/{session_id}/main")
-async def fil_hand(session_id: str, body: HandBody) -> dict:
-    """S12: a raised hand: a short spoken answer (S13: oral or board), then the lesson goes
-    on. {"type": "oral", "text", "voice"} or {"type": "plafond"}."""
+# S13: the mini-steps being written after an intervention « tableau », by lesson
+_MINIS: dict[str, asyncio.Task] = {}
+
+
+@router.post("/fil/{session_id}/intervention")
+async def fil_intervene(session_id: str, body: HandBody) -> dict:
+    """S13: the student intervenes; the exchange model chooses the answer: `orale` (said),
+    `recentrer` (said, back to the lesson) or `tableau` (a sentence, then a mini-step written in
+    background: GET /fil/{id}/intervention/etape). `suite`: the prepared step kept or written
+    again. {"type": "intervention", "forme", "dit", "voice", "suite", "exchanges", "max",
+    "latency_s"} or {"type": "plafond"}."""
     session, generator = _fil(session_id)
     over = _over(session)
     if over is not None:
         return over
-    spec, llm = _exchange_model(get_settings())
+    settings = get_settings()
+    spec, llm = _exchange_model(settings)
+    plan = [p.title for p in session.header.plan] if session.header else []
     title = ""
     if session.header is not None:
         title = next((p.title for p in session.header.plan if p.id == body.after), "")
-    found = await answer_hand(
+    found = await decide(
         body.text,
         statement=session.request.statement,
+        plan=plan,
         step_title=title,
+        sentence=body.sentence,
         spec=spec,
         llm=llm,
         tone=generator.tone,
     )
-    await _log_exchange(session, generator, spec, body.after, "main", found)
-    text = found.text or HAND_FAILED
-    voice = await _spoken(session_id, f"main{session.exchanges}", text)
-    return {"type": "oral", "text": text, "voice": voice, "latency_s": round(found.latency_s, 3)}
+    await _log_exchange(session, generator, spec, body.after, "intervention", found)
+    said = found.dit or HAND_FAILED
+    session.interventions.append(
+        {
+            "forme": found.forme,
+            "suite": found.suite,
+            "ok": found.ok,
+            "latency_s": round(found.latency_s, 3),
+            "cost_usd": found.cost_usd,
+        }
+    )
+    events = [event_of(e.model_dump()) for e in body.events]
+    playing = bool(session.steps) and session.steps[-1].id == body.after
+    if found.forme == "tableau" and playing:
+        old = _MINIS.pop(session_id, None)
+        if old is not None:
+            old.cancel()
+        _MINIS[session_id] = asyncio.create_task(
+            generator.ask(
+                session, body.after, body.text, events, keep=found.suite == "garder", hint=said
+            )
+        )
+        voice = None
+    else:
+        if found.suite == "reecrire":
+            await generator.drop_prepared(session, body.after)
+        voice = await _spoken(session_id, f"int{session.exchanges}", said)
+    return {
+        "type": "intervention",
+        "forme": found.forme if playing or found.forme != "tableau" else "orale",
+        "dit": said,
+        "voice": voice,
+        "suite": found.suite,
+        "exchanges": session.exchanges,
+        "max": settings.echanges_max,
+        "latency_s": round(found.latency_s, 3),
+    }
+
+
+@router.get("/fil/{session_id}/intervention/etape")
+async def fil_intervention_step(session_id: str) -> dict:
+    """S13: the mini-step of the last intervention « tableau » (validated, repaired, escalated
+    like a step), inserted in the plan after the step being played; {"type": "error"} when it
+    was refused (the lesson goes on)."""
+    _fil(session_id)
+    task = _MINIS.get(session_id)
+    if task is None:
+        raise HTTPException(404, "Pas de mini-étape en cours.")
+    try:
+        found = await asyncio.shield(task)
+    except FilRequestError as err:
+        found = {"type": "error", "reason": str(err)}
+    except asyncio.CancelledError:
+        if task.cancelled():
+            return {"type": "stale"}
+        raise
+    if _MINIS.get(session_id) is task:
+        _MINIS.pop(session_id, None)
+    return _say(session_id, found)
+
+
+@router.post("/fil/{session_id}/main")
+async def fil_hand(session_id: str, body: HandBody) -> dict:
+    """S12 raised hand; S13: the same path as any intervention."""
+    return await fil_intervene(session_id, body)
 
 
 AUDIO_TYPES = ("audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav")
@@ -894,6 +971,7 @@ async def fil_cost(session_id: str) -> dict:
     out["text_cost_usd"] = out["cost_usd"]
     # S12: the exchanges (judgements, raised hands) and the microphone fallback
     out["exchanges"] = session.exchanges
+    out["interventions"] = list(session.interventions)  # S13
     out["stt_seconds"] = round(session.stt_seconds, 1)
     out["stt_cost_usd"] = round(session.stt_cost_usd, 6)
     out["total_cost_usd"] = round(

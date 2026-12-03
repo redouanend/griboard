@@ -383,12 +383,31 @@ export function LiveLoader() {
     if (out.type !== "verdict") return { type: "verdict", verdict: null };
     return out as unknown as Judged;
   };
-  /** S12: a raised hand: what the student said, a short spoken answer (S13: oral or board). */
-  const handUp = async (text: string): Promise<HandReply> => {
-    const out = await post(`/api/generation/fil/${now.current.id}/main`, { after: playing.current, text });
+  /** S12: a raised hand; S13: any intervention. The tutor chooses: oral (said now), refocus
+   * (said now) or board: a cached « Je te montre au tableau… », then a mini-step written in
+   * background, played after the step being played. What was said joins the events. */
+  const handUp = async (text: string, sentence: string): Promise<HandReply> => {
+    const at = playing.current;
+    const out = await post(`/api/generation/fil/${now.current.id}/intervention`, {
+      after: at, text, sentence: sentence.slice(0, 400), events: events.current,
+    });
     const voice = out.voice as { url?: unknown } | null | undefined;
-    const said = String(out.type === "plafond" ? out.message : out.text ?? "");
-    return { text: said || "Je n'ai pas bien saisi, on continue.", voiceUrl: typeof voice?.url === "string" ? voice.url : null };
+    const said = String(out.type === "plafond" ? out.message : out.dit ?? "") || "Je n'ai pas bien saisi, on continue.";
+    const forme = out.forme === "tableau" || out.forme === "recentrer" ? out.forme : "orale";
+    if (out.type === "intervention") {
+      events.current = [...events.current, { step: at, kind: "intervention", text, reply: said }];
+      keep();
+    }
+    if (out.type === "intervention" && forme === "tableau" && at) {
+      dispatch({ type: "ask", at, hold: true }); // the step waits for its mini-step
+      void fetch(`/api/generation/fil/${now.current.id}/intervention/etape`)
+        .then(async (res) => (res.ok ? ((await res.json()) as Record<string, unknown>) : { type: "error", reason: `erreur ${res.status}` }))
+        .catch((e: Error) => ({ type: "error", reason: e.message }))
+        .then((body) => dispatch(filAnswer("question", at, body, true)));
+      await relance("tableau");
+      return { text: said, voiceUrl: null, forme };
+    }
+    return { text: said, voiceUrl: typeof voice?.url === "string" ? voice.url : null, forme };
   };
   /** S12: the microphone fallback: the recording sent once to the API, never kept. */
   const transcribe = async (audioBlob: Blob): Promise<string> => {

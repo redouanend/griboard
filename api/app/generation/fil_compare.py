@@ -33,7 +33,7 @@ from typing import Any
 from app.generation.compare import file_name, lesson_request, targets
 from app.generation.fil import Event, FilGenerator, FilSession
 from app.generation.journal import CallRecord, JsonlJournal
-from app.generation.judge import Judgement, expected_text, judge
+from app.generation.judge import Decision, Judgement, decide, expected_text, judge
 from app.generation.loop import LLMFor
 from app.providers.registry import ModelSpec, Registry
 from app.scenario import recette
@@ -45,6 +45,10 @@ from app.voice.lesson import LessonVoice
 from app.voice.tutors import get_tutors, hello_text, start_texts, wait_text
 
 STUDENT_QUESTION = "Pourquoi fait-on cette étape ?"
+# S13: the simulated student intervenes once per lesson: a question that needs a calculation
+# (even lessons), or one off the topic (odd lessons)
+STUDENT_CALC = "Tu peux me montrer comment on fait le calcul ?"
+STUDENT_OFF = "Au fait, tu as vu le match de foot hier ?"
 # S12: the simulated student answers the questions in a sentence (judged by the code when it
 # can, else by the exchange model): the expected answer, then a wrong one
 STUDENT_RIGHT = "Je pense que c'est {expected}."
@@ -96,10 +100,16 @@ class FilFigures:
     judge_cost_usd: float = 0.0
     judge_s: list[float] = field(default_factory=list)
     verdicts: list[str] = field(default_factory=list)
+    # S13: the intervention: what was asked, the form chosen, its delay and cost, next step kept
+    asked: str = ""
+    forme: str = ""
+    intervene_s: float = 0.0
+    intervene_cost_usd: float = 0.0
+    suite: str = ""
 
     @property
     def total_usd(self) -> float:
-        return self.cost_usd + self.voice_cost_usd + self.judge_cost_usd
+        return self.cost_usd + self.voice_cost_usd + self.judge_cost_usd + self.intervene_cost_usd
 
     @property
     def per_minute(self) -> float:
@@ -133,6 +143,7 @@ async def play_lesson(
     pause_s: float = 0.6,
     step_pause_s: float = 1.2,
     exchange: tuple[ModelSpec, Any] | None = None,
+    intervention: str = STUDENT_CALC,
 ) -> FilFigures:
     """Plays a lesson with the simulated student; `speed`: the player's speed (waits);
     `voice` (S11c): every step answer is said, as by the lesson route (S11g2: with the spoken
@@ -179,6 +190,7 @@ async def play_lesson(
     questions = 0
     after = session.steps[0].id if session.steps else ""
     judged: list[Judgement] = []
+    intervened: Decision | None = None
 
     async def judged_answer(step, right: bool) -> Event:
         """S12: the student's sentence, judged (`exchange`: the model of ROLE_ECHANGES)."""
@@ -247,7 +259,46 @@ async def play_lesson(
                     Event(step.id, "solution"),
                 ]
             out = await timed(generator.next_step(session, after, events), after)
-        if played == 3 and out.get("type") == "step":
+        if played == 3 and out.get("type") == "step" and exchange is not None:
+            # S13: an intervention, as by the route: the exchange model chooses the form
+            spec, llm = exchange
+            plan_titles = [p.title for p in session.header.plan]
+            title = next((p.title for p in session.header.plan if p.id == after), "")
+            decision = await decide(
+                intervention,
+                statement=session.request.statement,
+                plan=plan_titles,
+                step_title=title,
+                sentence="",
+                spec=spec,
+                llm=llm,
+                tone=generator.tone,
+            )
+            intervened = decision
+            if decision.forme != "tableau":
+                events.append(Event(after, "intervention", intervention, reply=decision.dit))
+                if decision.suite == "reecrire":  # the prepared step, written again
+                    await generator.drop_prepared(session, after)
+                    out = await timed(generator.next_step(session, after, events), after)
+            else:
+                asked = await timed(
+                    generator.ask(
+                        session,
+                        after,
+                        intervention,
+                        events,
+                        keep=decision.suite == "garder",
+                        hint=decision.dit,
+                    ),
+                    after,
+                )
+                events.append(Event(after, "intervention", intervention, reply=decision.dit))
+                if asked.get("type") != "step":
+                    status, reason = "echec", asked.get("reason", "")
+                    break
+                after = asked["step"]["id"]
+                continue
+        if played == 3 and out.get("type") == "step" and exchange is None:
             asked = await timed(generator.ask(session, after, STUDENT_QUESTION, events), after)
             events.append(Event(after, "question", STUDENT_QUESTION))
             if asked.get("type") != "step":
@@ -301,6 +352,11 @@ async def play_lesson(
         judge_cost_usd=round(sum(j.cost_usd for j in judged), 6),
         judge_s=[round(j.latency_s, 3) for j in judged if j.by == "modele"],
         verdicts=[f"{j.verdict or 'non_juge'}:{j.by}" for j in judged],
+        asked=intervention if intervened else "",
+        forme=(intervened.forme if intervened.ok else "echec") if intervened else "",
+        intervene_s=round(intervened.latency_s, 3) if intervened else 0.0,
+        intervene_cost_usd=intervened.cost_usd if intervened else 0.0,
+        suite=intervened.suite if intervened else "",
         **said,
     )
 
@@ -429,6 +485,24 @@ def render(rows: list[tuple[str, FilFigures]], errors: list[tuple[str, int]] = (
                 f" | {f.judge_cost_usd:.5f} | {mean:.2f} | {max(f.judge_s, default=0.0):.2f}"
                 f" | {', '.join(f.verdicts)} |"
             )
+    intervened = [(name, f) for name, f in rows if f.forme]
+    if intervened:
+        out += [
+            "",
+            "## Interventions (S13)",
+            "",
+            "Élève : une intervention par leçon après la 3e étape (un calcul demandé aux énoncés "
+            "pairs, une question hors sujet aux impairs).",
+            "",
+            "| modèle | énoncé | intervention | forme | délai (s) | $ | suite |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        for name, f in intervened:
+            kind = "calcul" if f.asked == STUDENT_CALC else "hors sujet"
+            out.append(
+                f"| {name} | {f.num:02d} | {kind} | {f.forme} | {f.intervene_s:.2f}"
+                f" | {f.intervene_cost_usd:.5f} | {f.suite} |"
+            )
     said = [(name, f) for name, f in rows if f.voice]
     if said:
         out += [
@@ -530,6 +604,7 @@ async def compare_fil(
                 pause_s=pause_s,
                 step_pause_s=step_pause_s,
                 exchange=judging,
+                intervention=STUDENT_CALC if num % 2 == 0 else STUDENT_OFF,
             )
             figures.num, figures.file = num, file_name(num)
             if session.header is not None:

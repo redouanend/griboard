@@ -14,10 +14,11 @@ export type FilMode = "interactif" | "expose";
 /** What the student did at a step (sent with each call; texts are data for the model). */
 export interface FilEvent {
   step: string;
-  kind: "reponse" | "ne_sais_pas" | "indice" | "solution" | "question";
+  kind: "reponse" | "ne_sais_pas" | "indice" | "solution" | "question" | "intervention";
   text?: string;
   correct?: boolean | null;
   verdict?: "juste" | "presque" | "faux" | "hors_sujet"; // S12: told to the next step
+  reply?: string; // S13: an intervention: what the tutor answered
 }
 
 export interface FilState {
