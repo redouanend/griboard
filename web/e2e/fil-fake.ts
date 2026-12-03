@@ -82,6 +82,10 @@ export async function fakeFil(page: Page, fake: Fake) {
         const out = queue.shift() ?? { verdict: "juste", by: "code", missing: "", relance: "" };
         return json(out.type === "plafond" ? out : { type: "verdict", voice: null, exchanges: 1, max: 30, ...out });
       }
+      if (url.endsWith("/autrement")) {
+        // S13b: « Explique-moi autrement » (the mini-step comes from …/intervention/etape)
+        return json({ type: "intervention", forme: "autrement", dit: "", voice: null, suite: "garder", exchanges: 1, max: 30 });
+      }
       if (url.endsWith("/main") || url.endsWith("/intervention")) {
         const dit = fake.hand ?? "Parce que le cône s'élargit vers le haut.";
         return json({ type: "intervention", forme: fake.forme ?? "orale", dit, voice: null, suite: "garder", exchanges: 1, max: 30 });
@@ -112,14 +116,26 @@ export async function fakeFil(page: Page, fake: Fake) {
         });
         return new Response(stream, { status: 200, headers: { "content-type": "text/event-stream" } });
       }
-      const intervened = [...log].reverse().find((c) => c.url.endsWith("/intervention"));
+      const intervened = [...log].reverse().find((c) => c.url.endsWith("/intervention") || c.url.endsWith("/autrement"));
       const after = String(url.endsWith("/intervention/etape") ? intervened?.body.after : body.after);
       if (url.endsWith("/question") || url.endsWith("/intervention/etape")) {
         const id = "q1";
         before[id] = after;
         const at = plan.findIndex((p) => p.id === after) + 1;
         plan = [...plan.slice(0, at), { id, title: "Ta question", kind: "explain", dur: 20 } as never, ...plan.slice(at)];
+        const other = !!intervened?.url.endsWith("/autrement") && url.endsWith("/intervention/etape");
+        if (other) plan = plan.map((p) => (p.id === id ? { ...p, title: "Autrement" } : p));
         const step = { id, kind: "explain", beats: [{ say: "Bonne question : voici pourquoi.", do: [{ do: "draw", el: { type: "text", id: "q1_t", text: "Ta question : on regarde la pente." } }] }] };
+        // S13b: « Autrement » cuts the step being played after its beat
+        const cur = fake.raw.steps.find((st) => st.id === after) as { id: string; kind: string; beats: unknown[] } | undefined;
+        const beat = intervened?.body.beat;
+        if (other && cur && typeof beat === "number" && cur.kind === "explain" && beat < cur.beats.length - 1) {
+          const tail = { ...cur, id: "q1t", beats: cur.beats.slice(beat + 1) };
+          before.q1t = after;
+          const at2 = plan.findIndex((p) => p.id === id) + 1;
+          plan = [...plan.slice(0, at2), { id: "q1t", title: "Suite", kind: "explain", dur: 10 } as never, ...plan.slice(at2)];
+          return json({ type: "step", step, plan, split: { head: { ...cur, beats: cur.beats.slice(0, beat + 1) }, tail, beat } });
+        }
         return json({ type: "step", step, plan });
       }
       if (fake.holdAfter === after) await new Promise((r) => (w.__filRelease = r));
@@ -140,7 +156,7 @@ export async function fakeFil(page: Page, fake: Fake) {
 
 export const calls = async (page: Page) =>
   (await page.evaluate(() => (window as unknown as { __fil: { url: string; body: Ev }[] }).__fil)).map((c) => ({
-    kind: (["question", "suite", "reponse", "main", "intervention", "etape", "transcrire"].find((k) => c.url.endsWith(`/${k}`)) ?? "start"),
+    kind: (["question", "suite", "reponse", "main", "intervention", "etape", "transcrire", "autrement", "bloc"].find((k) => c.url.endsWith(`/${k}`)) ?? "start"),
     ...c.body,
   })) as (Ev & { kind: string; after?: string; events?: Ev[] })[];
 export const release = (page: Page) => page.evaluate(() => (window as unknown as { __filRelease: () => void }).__filRelease());

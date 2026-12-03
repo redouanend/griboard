@@ -222,6 +222,15 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] Comptes TikTok et Instagram du produit.
 - [ ] Contacts avec des écoles et des BDE (démo, offre de lancement).
 
+## Après S13b — « Explique-moi autrement » et actions sur un bloc : essai dans Chrome, mesure courte (≈ 0,10 $)
+- [ ] Pré-générer les nouvelles phrases d'attente « D'accord, je te le montre autrement… » des 4 tuteurs (12 phrases, < 0,01 $ ; celles déjà en cache sont sautées) : `cd api; uv run python -m app.scenario.cli voix relances --budget 0.02`
+- [ ] Essai dans Chrome, sur ordinateur puis sur téléphone (`docker compose up`, une leçon « au fil ») :
+  - « ↺ Explique-moi autrement » pendant une étape `explain`, **deux fois de suite** : la 2e approche doit différer (voir `/cout` ou le journal). **Point connu** : la coupe de l'étape entre deux temps ne se joue pas encore dans le lecteur (test e2e en `fixme`, voir `docs/ETAT.md`, « Reste de S13b ») ; noter ce que vous voyez.
+  - Dire « j'ai pas compris » ou « explique autrement » : même chose que le bouton.
+  - Survol (ordinateur) ou appui long (téléphone) d'un **texte**, d'une **formule** et d'une **figure** : la barre « Expliquer ça · Plus simple · Exemple » ; essayer les trois ; la barre ne vient pas pendant « À toi ».
+  - « J'ai une question » : réponse orale, au tableau ou recentrage (comme une intervention).
+- [ ] Mesure courte : 1 « Autrement » et 1 « Exemple » sur une leçon réelle (≈ 0,10 $), coût lu dans `/cout` (`interventions`).
+
 ## Cadre (dès que possible, avant de vendre)
 
 - [ ] Vérifier (avec un avocat ou un expert-comptable) qu'on peut lancer ce produit **dans la micro-entreprise Carrieretudes**, avec un **avenant à l'accord de cofondateurs, signé par Emilie et Lo**, qui dit qu'ils n'ont aucune part ni promesse sur ce produit. Objectif : ne pas créer de nouvelle structure.

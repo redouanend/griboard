@@ -378,3 +378,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `comparer --fil` : une intervention par leçon (calcul / hors sujet), table « Interventions (S13) ».
 - Tests : 993 pytest (`test_s13.py` 10), 381 Vitest (`interrupt.test.ts` 12, `voiceClock` +2), Playwright `reponses` 9/9, `lecon-nouvelle` 14/14.
 - Écarts : mini-étape jouée à la fin de l'étape en cours (pas au milieu) ; pas de tampon circulaire d'≈ 1 s (le premier mot peut manquer) ; `processLocally` non activé ; « J'ai une question » garde son chemin ; aucune dépense réelle.
+
+## S13b — « Explique-moi autrement » et actions sur un bloc (03/12/2026, en partie)
+- API : `ask` généralisé (`question`, `autrement`, `expliquer`, `simple`, `exemple`), approches cumulées par étape d'origine, contrôle « Autrement » (2 à 5 temps, figure ou nombre), coupe d'une étape `explain` entre deux temps (`qNt`) validée des deux côtés ; routes `…/autrement`, `…/bloc` ; forme `autrement` dans la décision ; contenu du bloc en donnée ; tout compte dans `ECHANGES_MAX`.
+- Phrases d'attente `autrement` pour les 4 tuteurs.
+- Lecteur : bouton « Autrement » (fin de phrase puis attente de la mini-étape), « J'ai une question » par l'intervention, barre d'actions au survol / appui long cachée pendant « À toi », trait vers le bloc, réducteur et voix coupés.
+- Tests : 1002 pytest, 388 Vitest, Playwright `lecon-nouvelle` 14/14 + 1 `fixme`.
+- Écarts : l'étape coupée ne se joue pas encore dans le lecteur (e2e en `fixme`) ; placement à côté du bloc non fait (trait seulement) ; table `comparer --fil` non faite ; pas d'e2e de la barre. Suite en S13c.

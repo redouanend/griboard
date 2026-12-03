@@ -32,7 +32,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { clearWidths, loadFonts } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import {
-  FIL_START, filAnswer, filDone, filReducer, playable, type FilAction, type FilEvent, type FilMode,
+  FIL_START, filAnswer, filDone, filReducer, firstDrawn, playable, splitVoice, type FilAction, type FilEvent, type FilMode, type Split,
 } from "@/lib/lesson/fil";
 import {
   clockText, failureText, FILE_ACCEPT, followStart, isVideo, linkInfo, linkKind, linkLabel, sendLink, sendText, videoCountText, START_FAILED, startErrorText, liveQuery, liveRequest, liveSession, loadKept, saveKept, uploadFile,
@@ -40,7 +40,7 @@ import {
 } from "@/lib/lesson/live";
 import type { Judged, Verdict } from "@/lib/lesson/answer-flow";
 import { GribouPicker, gribouUrl, readGribou, Speaker, type GribouLine } from "@/lib/lesson/gribou";
-import type { HandReply } from "@/lib/lesson/LessonScreen";
+import type { BlockAction, HandReply } from "@/lib/lesson/LessonScreen";
 import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
 import { TutorCards } from "@/lib/lesson/TutorCards";
@@ -117,6 +117,11 @@ export function LiveLoader() {
   const [voiceOn, setVoiceOn] = useState(true);
   const voiceRef = useRef(true);
   const askedVoice = useRef(new Map<string, string>());
+  const voicesNow = useRef(voices);
+  useEffect(() => {
+    voicesNow.current = voices;
+  }, [voices]);
+  const [links, setLinks] = useState<Record<string, string>>({}); // S13b: mini-step → its block
   // S11d: the tutor, the spoken start, the relances
   const tutorRef = useRef("");
   const [tutor, setTutor] = useState<Tutor | null>(null);
@@ -386,11 +391,23 @@ export function LiveLoader() {
   /** S12: a raised hand; S13: any intervention. The tutor chooses: oral (said now), refocus
    * (said now) or board: a cached « Je te montre au tableau… », then a mini-step written in
    * background, played after the step being played. What was said joins the events. */
-  const handUp = async (text: string, sentence: string): Promise<HandReply> => {
+  const handUp = async (text: string, sentence: string, beat: number | null = null): Promise<HandReply> => {
     const at = playing.current;
+    if (!at) {
+      // S11h: asked during the opening: sent when step 1 starts
+      pendingQuestion.current = text;
+      return { text: "Je te réponds dès le début de la leçon.", voiceUrl: null };
+    }
     const out = await post(`/api/generation/fil/${now.current.id}/intervention`, {
-      after: at, text, sentence: sentence.slice(0, 400), events: events.current,
+      after: at, text, sentence: sentence.slice(0, 400), events: events.current, beat,
     });
+    if (out.type === "intervention" && out.forme === "autrement" && at) {
+      // S13b: said « explique autrement »: the same way as the button
+      events.current = [...events.current, { step: at, kind: "intervention", text, reply: "" }];
+      keep();
+      await Promise.all([relance("autrement"), miniNow(at)]);
+      return { text: String(out.dit ?? ""), voiceUrl: null, forme: "autrement" };
+    }
     const voice = out.voice as { url?: unknown } | null | undefined;
     const said = String(out.type === "plafond" ? out.message : out.dit ?? "") || "Je n'ai pas bien saisi, on continue.";
     const forme = out.forme === "tableau" || out.forme === "recentrer" ? out.forme : "orale";
@@ -408,6 +425,56 @@ export function LiveLoader() {
       return { text: said, voiceUrl: null, forme };
     }
     return { text: said, voiceUrl: typeof voice?.url === "string" ? voice.url : null, forme };
+  };
+  /** S13b: a mini-step asked at once (« Autrement », an action on a block): fetched, the step
+   * cut at the beat being played (its voice too), dispatched; resolves once it is there. */
+  const miniNow = async (at: string, near?: string): Promise<void> => {
+    dispatch({ type: "ask", at, hold: true });
+    const body = await fetch(`/api/generation/fil/${now.current.id}/intervention/etape`)
+      .then(async (res) => (res.ok ? ((await res.json()) as Record<string, unknown>) : { type: "error", reason: `erreur ${res.status}` }))
+      .catch((e: Error) => ({ type: "error", reason: e.message }) as Record<string, unknown>);
+    const split = body.split as Split | undefined;
+    if (body.type === "step" && split?.head && split.tail) {
+      const sigs = { head: stepSig(split.head), tail: stepSig(split.tail) };
+      const parts = splitVoice(voicesNow.current.get(at), split, sigs);
+      askedVoice.current.set(at, sigs.head);
+      askedVoice.current.set(split.tail.id, sigs.tail);
+      if (parts) setVoices((m) => new Map(m).set(at, parts.head).set(split.tail.id, parts.tail));
+      else {
+        askedVoice.current.delete(at); // asked again (said without sound if it does not match)
+        askedVoice.current.delete(split.tail.id);
+      }
+    }
+    const first = body.type === "step" && near ? firstDrawn(body.step as Scenario["steps"][number]) : null;
+    if (first && near) setLinks((l) => ({ ...l, [first]: near }));
+    dispatch(filAnswer("question", at, body, true));
+  };
+  /** S13b: « Explique-moi autrement » (button), at the beat being played. */
+  const other = async (beat: number | null): Promise<HandReply> => {
+    const at = playing.current;
+    const out = await post(`/api/generation/fil/${now.current.id}/autrement`, { after: at, beat, events: events.current });
+    if (out.type === "plafond") return { text: String(out.message ?? ""), voiceUrl: null };
+    if (out.type !== "intervention") return { text: "Je n'ai pas pu préparer ça, on continue.", voiceUrl: null };
+    events.current = [...events.current, { step: at, kind: "intervention", text: "Explique-moi autrement.", reply: "" }];
+    keep();
+    await Promise.all([relance("autrement"), miniNow(at)]);
+    return { text: "", voiceUrl: null, forme: "autrement" };
+  };
+  /** S13b: an action on a block of the notebook (« Expliquer ça », « Plus simple », « Exemple »). */
+  const onBlock = async (block: string, action: BlockAction, beat: number | null): Promise<HandReply> => {
+    const at = playing.current;
+    const out = await post(`/api/generation/fil/${now.current.id}/bloc`, { after: at, block, action, beat, events: events.current });
+    if (out.type === "plafond") return { text: String(out.message ?? ""), voiceUrl: null };
+    if (out.type !== "intervention") return { text: "Je n'ai pas pu préparer ça, on continue.", voiceUrl: null };
+    const said = String(out.dit ?? "");
+    events.current = [...events.current, { step: at, kind: "intervention", text: `(${action}) ${block}`, reply: said }];
+    keep();
+    if (out.forme === "orale") {
+      const voice = out.voice as { url?: unknown } | null | undefined;
+      return { text: said, voiceUrl: typeof voice?.url === "string" ? voice.url : null, forme: "orale" };
+    }
+    await Promise.all([relance(action === "simple" ? "autrement" : "tableau"), miniNow(at, block)]);
+    return { text: "", voiceUrl: null, forme: "tableau" };
   };
   /** S12: the microphone fallback: the recording sent once to the API, never kept. */
   const transcribe = async (audioBlob: Blob): Promise<string> => {
@@ -465,6 +532,9 @@ export function LiveLoader() {
         onRelance: (s) => relance(s),
         onJudge: judge,
         onHand: handUp,
+        onOther: other,
+        onBlock,
+        links,
         onTranscribe: transcribe,
         onSayUrl: sayUrl,
         onGribouAsk: gribouAsk,
@@ -491,10 +561,13 @@ export function LiveLoader() {
           playing.current = stepId;
           if (begun.current.has(stepId)) return;
           begun.current.add(stepId);
+          // S13b: a mini-step that cut a step: its rest comes next (already there), the step
+          // after the rest is asked when the rest starts
+          if (now.current.steps.some((st) => st.id === `${stepId}t`)) return;
           void call(stepId, false);
           const text = pendingQuestion.current;
           pendingQuestion.current = "";
-          if (text) ask(stepId, text);
+          if (text) void handUp(text, "").then((r) => (r.voiceUrl ? sayUrl(r.voiceUrl) : undefined));
         },
         onEvent: (ev) => {
           events.current = [...events.current, ev];
@@ -507,7 +580,8 @@ export function LiveLoader() {
           void call(stepId, true);
         },
         onAsk: (text) => {
-          // S11h: a question asked during the opening waits for step 1 (it was lost)
+          // S11h: a question asked during the opening waits for step 1 (it was lost); S13b:
+          // otherwise « J'ai une question » goes the way of any intervention (onHand)
           if (!playing.current) pendingQuestion.current = text;
           else ask(playing.current, text);
         },

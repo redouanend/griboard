@@ -28,6 +28,7 @@ the student did.
 import asyncio
 import contextlib
 import json
+import re
 import time
 import uuid
 from collections.abc import AsyncIterator, Callable
@@ -39,12 +40,16 @@ from app.generation.forced import answer_schema, decode
 from app.generation.journal import CallRecord, Journal, MemoryJournal, error_messages
 from app.generation.loop import LLMFor, _llm_for_real, compact
 from app.generation.prompts import (
+    BLOCK_ACTIONS,
     LessonRequest,
     fil_ask_message,
+    fil_block_message,
     fil_header_repair_message,
     fil_next_message,
+    fil_other_message,
     fil_repair_message,
     fil_start_message,
+    is_mini,
     plan_count,
     plan_need,
     short_step_error,
@@ -143,6 +148,9 @@ class FilSession:
     exchanges: int = 0  # S12: answers judged and raised hands (ECHANGES_MAX)
     # S13: each intervention: form chosen, next step kept or not, latency, cost (comparer)
     interventions: list[dict] = field(default_factory=list)
+    # S13b: the approaches already taken by « Explique-moi autrement », by step
+    approaches: dict[str, list[str]] = field(default_factory=dict)
+    origin: dict[str, str] = field(default_factory=dict)  # a mini-step or a rest: its step
     stt_seconds: float = 0.0  # S12: speech sent to the microphone fallback
     stt_cost_usd: float = 0.0
 
@@ -317,6 +325,7 @@ class FilGenerator:
         first: tuple[Any, list | None, Any] | None = None,
         first_repaired: list[str] = (),
         first_spec: ModelSpec | None = None,
+        check: Callable[[Step], str] | None = None,
     ) -> tuple[Step, Header, str]:
         """The step `expect` (validated), the header to use with it, the answer text.
         `first`: an answer already read (start: from the stream), `first_repaired`: the JSON
@@ -380,6 +389,8 @@ class FilGenerator:
                     report = validate_step(raw, header, session.steps)
                     report.fixes[:0] = _json_fixes(expect, repaired)
                     short = short_step_error(report.step) if report.ok else ""
+                    if report.ok and not short and check is not None:
+                        short = check(report.step)  # S13b: « Autrement » (beats, figure)
                     if short:  # S08o: a step of the plan with fewer than 3 beats is repaired
                         report.errors.append(Problem("length", expect, "", (), short))
                         report.ok = False
@@ -788,10 +799,17 @@ class FilGenerator:
         events: list[Event],
         keep: bool = False,
         hint: str = "",
+        purpose: str = "question",
+        block: str = "",
+        cut: int | None = None,
     ) -> dict:
         """A mini-step answering the student on the board, inserted after `after`. S13: `keep`:
         the step prepared after `after` is kept (played after the mini-step); `hint`: the
-        sentence the tutor said to announce it."""
+        sentence the tutor said to announce it. S13b: `purpose`: `question`, `autrement` (the
+        step `after` explained with another approach than those already taken) or an action on
+        a block (`expliquer`, `simple`, `exemple`; `block`: its content, data); `cut`: the beat
+        of `after` being played: an `explain` step is cut after it (the mini-step plays at once,
+        the rest of the step `{mini}t` after it), else the mini-step comes after the step."""
         session.last_used = time.monotonic()
         if session.header is None:
             raise FilRequestError("lesson not started")
@@ -812,30 +830,78 @@ class FilGenerator:
             session.discarded += 1
         session.minis += 1
         mini = f"q{session.minis}"
-        while any(p.id == mini for p in session.header.plan):
+        while any(p.id in (mini, f"{mini}t") for p in session.header.plan):
             session.minis += 1
             mini = f"q{session.minis}"
+        current = session.steps[-1]
+        item = next(p for p in session.header.plan if p.id == after)
+        split = _split(current, mini, cut)
         plan = list(session.header.plan)
         at = [p.id for p in plan].index(after) + 1
-        plan.insert(at, PlanItem(id=mini, title="Ta question", kind="explain", dur=MINI_DUR))
+        title = MINI_TITLES.get(purpose, "Ta question")
+        plan.insert(at, PlanItem(id=mini, title=title, kind="explain", dur=MINI_DUR))
+        if split is not None:
+            plan.insert(at + 1, PlanItem(id=split[1].id, title=item.title, kind="explain", dur=10))
         before = session.header
         session.header = before.model_copy(update={"plan": plan})
-        user = LLMMessage("user", fil_ask_message(session, after, mini, text, hint))
+        target = session.origin.get(after, after)  # « Autrement » again: the same step
+        approaches = session.approaches.get(target, [])
+        if purpose == "autrement":
+            title = next((p.title for p in plan if p.id == target), item.title)
+            message = fil_other_message(target, title, mini, approaches, hint)
+            check = other_error
+        elif purpose in BLOCK_ACTIONS:
+            message = fil_block_message(purpose, block, mini, hint)
+            check = None
+        else:
+            message = fil_ask_message(session, after, mini, text, hint)
+            check = None
+        user = LLMMessage("user", message)
+        if split is not None:
+            session.steps[-1] = split[0]  # validated against what is on the board at the cut
         try:
             step, header, answer = await self._write(
-                session, [*session.turns, user], mini, "question"
+                session, [*session.turns, user], mini, purpose, check=check
             )
         except FilError as err:
             session.header = before
+            session.steps[-1] = current
             if kept is not None:
                 session.written[after] = kept
             return {"type": "error", "reason": str(err)}
+        session.steps[-1] = current
+        if split is not None and not _fits(split, step, header, session.steps[:-1]):
+            # the rest of the step does not go on after the mini-step: no cut
+            header = header.model_copy(
+                update={"plan": [p for p in header.plan if p.id != split[1].id]}
+            )
+            ok = validate_step(_dump(step), header, session.steps).ok
+            if not ok:
+                session.header = before
+                if kept is not None:
+                    session.written[after] = kept
+                return {"type": "error", "reason": f"step {mini}: does not fit after {after}"}
+            split = None
         session.header = header
-        session.steps.append(step)
+        if split is not None:
+            session.steps[-1:] = [split[0], step, split[1]]
+        else:
+            session.steps.append(step)
         session.turns += [user, LLMMessage("assistant", answer)]
+        if purpose == "autrement":
+            session.approaches[target] = [*approaches, approach_of(answer)]
+            session.origin[mini] = target
+        if split is not None:
+            session.origin[split[1].id] = target
+        last = split[1].id if split is not None else mini
         if kept is not None:  # S13: played after the mini-step, its plan keeps the mini-step
-            session.written[mini] = Written(matters(events), _with_minis(kept.task, session))
-        return {"type": "step", "step": _dump(step), "plan": [_dump(p) for p in header.plan]}
+            session.written[last] = Written(matters(events), _with_minis(kept.task, session))
+        out = {"type": "step", "step": _dump(step), "plan": [_dump(p) for p in header.plan]}
+        if split is not None:
+            out["split"] = {"head": _dump(split[0]), "tail": _dump(split[1]), "beat": cut}
+        if purpose == "autrement":
+            out["approche"] = session.approaches[target][-1]
+        return out
 
     async def drop_prepared(self, session: FilSession, after: str) -> bool:
         """S13: the intervention changed the game: the step prepared after `after` is thrown
@@ -859,6 +925,59 @@ class FilGenerator:
         }
 
 
+MINI_TITLES = {
+    "question": "Ta question",
+    "autrement": "Autrement",
+    "expliquer": "Expliquer ça",
+    "simple": "Plus simple",
+    "exemple": "Exemple",
+}
+APPROACHES = ("analogie", "schema", "exemple_chiffre", "petites_etapes")
+
+
+def _split(step: Step, mini: str, cut: int | None) -> tuple[Step, Step] | None:
+    """S13b: an `explain` step cut after its beat `cut` (the mini-step goes between): the head
+    (same id) and the rest (`{mini}t`); None when there is no rest or the step asks a question."""
+    if cut is None or step.kind != "explain" or not 0 <= cut < len(step.beats) - 1:
+        return None
+    head = step.model_copy(update={"beats": step.beats[: cut + 1]})
+    tail = step.model_copy(update={"id": f"{mini}t", "beats": step.beats[cut + 1 :], "board": None})
+    return head, tail
+
+
+def _fits(split: tuple[Step, Step], mini: Step, header: Header, before: list[Step]) -> bool:
+    """The rest of the step is valid after the mini-step (same elements, no clash)."""
+    return validate_step(_dump(split[1]), header, [*before, split[0], mini]).ok
+
+
+def other_error(step: Step) -> str:
+    """S13b: « Autrement »: 2 to 5 beats, at least a figure or a number on the board."""
+    count = len(step.beats)
+    if not 2 <= count <= 5:
+        return f"step `{step.id}` has {count} beat(s): « Autrement » has 2 to 5"
+    drawn = [
+        a.get("el") or {}
+        for b in _dump(step)["beats"]
+        for a in b.get("do", [])
+        if a.get("do") == "draw"
+    ]
+    figure = any(el.get("type") not in ("text", "math", "list", None) for el in drawn)
+    number = any(re.search(r"\d", json.dumps(el, ensure_ascii=False)) for el in drawn)
+    if figure or number:
+        return ""
+    return f"step `{step.id}`: « Autrement » shows a figure or a worked example with numbers"
+
+
+def approach_of(answer: str) -> str:
+    """The approach the model says it took (`approche`), `autre` when unreadable."""
+    try:
+        raw, _ = extract_json_fixed(answer)
+    except Exception:  # noqa: BLE001
+        return "autre"
+    found = str(raw.get("approche", "")) if isinstance(raw, dict) else ""
+    return found if found in APPROACHES else "autre"
+
+
 def _with_minis(task: asyncio.Task, session: FilSession) -> asyncio.Task:
     """S13: a step prepared before a mini-step was inserted: its header (plan) gets the
     mini-steps of the lesson back when it is played."""
@@ -871,7 +990,7 @@ def _with_minis(task: asyncio.Task, session: FilSession) -> asyncio.Task:
         ids = [p.id for p in header.plan]
         plan = list(header.plan)
         for i, item in enumerate(current.plan):
-            if item.id in ids or not (item.id[:1] == "q" and item.id[1:].isdigit()):
+            if item.id in ids or not is_mini(item.id):
                 continue
             prev = current.plan[i - 1].id if i else ""
             at = next((k + 1 for k, p in enumerate(plan) if p.id == prev), len(plan))

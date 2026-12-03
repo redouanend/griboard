@@ -41,6 +41,7 @@ reprendre = ["Prêt à reprendre ? On continue doucement.", "On reprend quand tu
 voyons = ["Voyons ça ensemble…", "Bon, regardons ça tranquillement…", "Voyons ça…"]
 accueil = ["Installe-toi tranquillement, je prépare le tableau…", "Prends une seconde pour t'installer, je prépare tout…", "On va regarder ça ensemble, je prépare le tableau…", "Je regarde ton exercice et je prépare le tableau…"]
 tableau = ["Je te montre au tableau…", "Bonne question, je te l'écris au tableau…", "Regardons ça au tableau…"]
+autrement = ["D'accord, je te le montre autrement…", "Pas de souci, essayons une autre façon…", "Reprenons ça autrement…"]
 
 [tuteur.hugo]
 nom = "Hugo"
@@ -64,6 +65,7 @@ reprendre = ["Prêt à repartir ? C'est parti !", "Allez, on relance la machine 
 voyons = ["Voyons ça !", "Ah, intéressant ! Voyons ça…", "Allez, voyons ça…"]
 accueil = ["Installe-toi, je sors mes feutres !", "Super, un nouvel exercice ! Je prépare le tableau…", "Attrape un crayon, je prépare le tableau…", "Allez, je regarde ton exercice et j'arrive au tableau !"]
 tableau = ["Attends, je te montre ça au tableau !", "Bonne question ! Je l'écris au tableau…", "Allez, on regarde ça au tableau !"]
+autrement = ["OK, on essaie autrement !", "Pas de souci, je te le montre d'une autre façon !", "Allez, on prend un autre chemin !"]
 
 [tuteur.ines]
 nom = "Inès"
@@ -87,6 +89,7 @@ reprendre = ["On reprend.", "On continue ?", "On y retourne."]
 voyons = ["Voyons ça.", "Bien. Voyons ça…", "Regardons ça."]
 accueil = ["Je lis ton exercice, je prépare le tableau.", "Une seconde, je prépare le tableau.", "Je regarde ton énoncé et on commence.", "Installe-toi, je prépare l'essentiel."]
 tableau = ["Je te montre au tableau.", "Je l'écris au tableau.", "Regarde le tableau."]
+autrement = ["D'accord, autrement.", "Je te le montre autrement.", "Autre façon de voir."]
 
 [tuteur.samuel]
 nom = "Samuel"
@@ -110,6 +113,7 @@ reprendre = ["On peut reprendre quand tu veux.", "Reprenons calmement.", "On con
 voyons = ["Voyons ça…", "Bien, voyons ça ensemble…", "Regardons ça calmement…"]
 accueil = ["Installe-toi, je prépare le tableau…", "Je lis ton exercice calmement, et je prépare le tableau…", "Prends le temps de t'installer, je prépare tout…", "On va comprendre ça ensemble. Je prépare le tableau…"]
 tableau = ["Je te montre au tableau…", "Regardons ça ensemble au tableau…", "Je t'écris ça au tableau…"]
+autrement = ["D'accord, je te l'explique autrement…", "Prenons ça par un autre bout…", "Voyons une autre façon de le dire…"]
 
 # S12b: Gribou, the mascot, asks the questions in Interactif (setting « Gribou pose les
 # questions », on by default). Another character, never a tutor: the same voice whatever the

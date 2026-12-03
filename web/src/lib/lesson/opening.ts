@@ -37,7 +37,7 @@ export function openingCount(steps: readonly { id: string }[]): number {
 }
 
 const item = (id: string, dur: number): PlanItem => ({ id, title: id === ACCUEIL ? "Accueil" : "Programme", kind: "explain", dur }) as PlanItem;
-const mini = (id: string) => id[0] === "q" && /^\d+$/.test(id.slice(1));
+const mini = (id: string) => /^q\d+t?$/.test(id); // S13b: `q1t`, the rest of a step cut by `q1`
 
 function accueil(hello: string, wait = ""): Step {
   const beats = [{ say: hello, do: [] }, ...(wait ? [{ say: wait, do: [] }] : [])];

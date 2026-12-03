@@ -7,6 +7,8 @@ import { fillLive, namesOf, type Env } from "@/lib/scenario/expr";
 import type { Axes, Note, Question, Scenario } from "@/lib/scenario/types";
 
 import { GLIDE_S, moveOffset, movedBox, type Camera, type FigureMove } from "./camera";
+import { pressMoved } from "@/lib/lesson/blocks";
+
 import { checkBoxes, type BoxIssue } from "./check";
 import { prewarm, texToSvg } from "./math";
 import { FLUO, MARK_INK, MARK_WIDTH, boxPath, ellipsePath, fluoBand, seedOf as markSeed, shares, tickPath, underlinePath, unionBox } from "./marks";
@@ -24,6 +26,14 @@ export interface ChoiceResult {
   index: number;
   correct: boolean;
 }
+
+export type BlockActionName = "expliquer" | "simple" | "exemple";
+export const BLOCK_ACTIONS: readonly { action: BlockActionName; label: string }[] = [
+  { action: "expliquer", label: "Expliquer ça" },
+  { action: "simple", label: "Plus simple" },
+  { action: "exemple", label: "Exemple" },
+];
+export const LONG_PRESS_MS = 450; // S13b: a long press on a phone shows the bar
 
 export interface BoardProps {
   prepared: Prepared & { scenario: Scenario };
@@ -49,6 +59,10 @@ export interface BoardProps {
   /** S08f, S08f2: where each figure that moved is now (x, y, reduction); one soft transition. */
   figureMoves?: Readonly<Record<string, FigureMove>>;
   reduced?: boolean; // prefers-reduced-motion: shorter glides
+  /** S13b: the actions on a block of the notebook (bar over its frame); undefined: no bar. */
+  onBlockAction?: (block: string, action: BlockActionName) => void;
+  /** S13b: a mini-step about a block: its first element → the block (a line joins them). */
+  links?: Readonly<Record<string, string>>;
 }
 
 interface Ctx {
@@ -719,16 +733,50 @@ function PendingFigure({ id, box, dark }: { id: string; box: Box; dark: boolean 
 
 /** Frame around a whole block of the notebook, on hover or touch (S08e); the place of the
  * future action bar (S13) is kept above it. */
-function BlockFrame({ block }: { block: Block }) {
+const BAR_W = 420;
+const BAR_H = 44;
+
+function BlockFrame({ block, onAction }: { block: Block; onAction?: (block: string, action: BlockActionName) => void }) {
   const [x, y, w, h] = block.box;
   const pad = 8;
   return (
     <g data-block-frame={block.id} data-block-kind={block.kind} pointerEvents="none">
-      <rect data-block-bar={block.id} x={x - pad} y={y - pad - 48} width={Math.min(360, w + 2 * pad)} height={40} fill="none" />
+      {onAction ? (
+        // S13b: the actions on the block, over its frame
+        <foreignObject data-block-bar={block.id} x={x - pad} y={y - pad - BAR_H - 6} width={BAR_W} height={BAR_H} pointerEvents="auto">
+          <div className="block-bar" role="toolbar" aria-label="Actions sur ce passage">
+            {BLOCK_ACTIONS.map((a) => (
+              <button key={a.action} type="button" data-block-action={a.action}
+                onPointerDown={(ev) => ev.stopPropagation()} onPointerUp={(ev) => ev.stopPropagation()}
+                onClick={(ev) => { ev.stopPropagation(); onAction(block.id, a.action); }}>{a.label}</button>
+            ))}
+          </div>
+        </foreignObject>
+      ) : (
+        <rect data-block-bar={block.id} x={x - pad} y={y - pad - 48} width={Math.min(360, w + 2 * pad)} height={40} fill="none" />
+      )}
       <rect x={x - pad} y={y - pad} width={w + 2 * pad} height={h + 2 * pad} rx={10} fill="none"
         stroke={BRAND} strokeWidth={1.5} strokeDasharray="6 6" strokeOpacity={0.8} />
     </g>
   );
+}
+
+/** S13b: a dashed line from a mini-step (its first element) to the block it is about. */
+function BlockLinks({ links, blocks, drawn, at }: {
+  links: Readonly<Record<string, string>>; blocks: Block[]; drawn: ReadonlySet<string>; at: (b: Block) => Box;
+}) {
+  const byId = new Map(blocks.map((b) => [b.id, b]));
+  const lines = Object.entries(links).flatMap(([from, to]) => {
+    const a = byId.get(from);
+    const b = byId.get(to);
+    if (!a || !b || !drawn.has(from) || !drawn.has(to)) return [];
+    const [ax, ay, , ah] = at(a);
+    const [bx, by, , bh] = at(b);
+    const x = Math.min(ax, bx) - 24;
+    const d = `M${ax - 6} ${ay + ah / 2} C${x} ${ay + ah / 2} ${x} ${by + bh / 2} ${bx - 6} ${by + bh / 2}`;
+    return [<path key={from} data-link={`${from}:${to}`} d={d} fill="none" stroke={BRAND} strokeWidth={2} strokeDasharray="5 6" strokeOpacity={0.7} />];
+  });
+  return <g pointerEvents="none">{lines}</g>;
 }
 
 /** Around the notebook (cahier), seen when the student zooms out or pulls past an edge. */
@@ -1075,6 +1123,12 @@ export function Board(props: BoardProps) {
     return movedBox(box, figureMoves[id]);
   };
   const [hovered, setHovered] = useState<string | null>(null);
+  // S13b: a long press (phone) shows the frame and its bar; a move cancels it
+  const press = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const cancelPress = () => {
+    if (press.current) window.clearTimeout(press.current.timer);
+    press.current = null;
+  };
   const drawnIds = useMemo(() => new Set(state.els.filter((e) => e.draw > 0).map((e) => e.id)), [state.els]);
   const blockAt = (ev: { clientX: number; clientY: number }): string | null => {
     const svg = svgRef.current;
@@ -1082,6 +1136,11 @@ export function Board(props: BoardProps) {
     if (!svg || !m || !cahier) return null;
     const pt = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m.inverse());
     const pad = 8;
+    const shown = hovered ? cahier.blocks.find((b) => b.id === hovered) : undefined;
+    if (shown && props.onBlockAction) {
+      const [bx, by] = shown.kind === "figure" ? shifted(shown.id, shown.box) : shown.box;
+      if (pt.x >= bx - pad && pt.x <= bx - pad + BAR_W && pt.y >= by - pad - BAR_H - 6 && pt.y <= by - pad) return shown.id;
+    }
     for (let i = cahier.blocks.length - 1; i >= 0; i--) {
       const b = cahier.blocks[i];
       if (!drawnIds.has(b.id)) continue;
@@ -1163,12 +1222,28 @@ export function Board(props: BoardProps) {
     <svg ref={setSvg} viewBox={viewBox} preserveAspectRatio="xMidYMid meet" className="board" role="img"
       aria-label={cahier ? "Cahier" : "Tableau"} data-layout={cahier ? "cahier" : "pages"}
       style={{ width: "100%", height: "auto", display: "block", background: cam ? OUTSIDE_BG[theme] : bg }}
-      onPointerMove={cahier ? (ev) => ev.pointerType === "mouse" && setHovered(blockAt(ev)) : undefined}
+      onPointerMove={cahier ? (ev) => {
+        if (ev.pointerType === "mouse") return setHovered(blockAt(ev));
+        const pr = press.current;
+        if (pr && pressMoved(pr, { x: ev.clientX, y: ev.clientY })) cancelPress(); // a pan
+      } : undefined}
       onPointerLeave={cahier ? (ev) => ev.pointerType === "mouse" && setHovered(null) : undefined}
+      onPointerDown={cahier ? (ev) => {
+        if (ev.pointerType === "mouse") return;
+        cancelPress();
+        const at = { clientX: ev.clientX, clientY: ev.clientY };
+        press.current = { x: ev.clientX, y: ev.clientY, timer: window.setTimeout(() => {
+          press.current = null;
+          setHovered(blockAt(at));
+        }, LONG_PRESS_MS) };
+      } : undefined}
+      onPointerCancel={cahier ? cancelPress : undefined}
       onPointerUp={cahier ? (ev) => {
         if (ev.pointerType === "mouse") return;
-        const id = blockAt(ev);
-        setHovered((h) => (h === id ? null : id));
+        if (press.current) {
+          cancelPress(); // a short tap: the frame goes (the bar only comes with a long press)
+          if (blockAt(ev) !== hovered) setHovered(null);
+        }
       } : undefined}>
       <g ref={rootRef}>
         {/* S11h: in full screen the paper goes on at the sides (a wide screen, zoomed out) */}
@@ -1182,7 +1257,8 @@ export function Board(props: BoardProps) {
         {body.filter((b) => !b.note).map((b) => b.node)}
         {markNodes(false)}
         {body.filter((b) => b.note).map((b) => b.node)}
-        {hoverBlock && <BlockFrame block={hoverBlock} />}
+        {cahier && props.links && <BlockLinks links={props.links} blocks={cahier.blocks} drawn={drawnIds} at={(b) => (b.kind === "figure" ? shifted(b.id, b.box) : b.box)} />}
+        {hoverBlock && <BlockFrame block={hoverBlock} onAction={props.onBlockAction} />}
         <g ref={tipRef} visibility="hidden" pointerEvents="none">
           <g transform="rotate(-35)">
             <rect x={-5} y={-46} width={10} height={36} rx={3} fill={BRAND} opacity={0.9} />
