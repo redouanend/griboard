@@ -35,6 +35,7 @@ import { NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type 
 import { gribouAsks, gribouCue, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
 import { useGribouVisit } from "./gribou-place";
 import { spoken as spokenLog } from "./spoken";
+import { checkName, NAME_REFUSED } from "./names";
 import { GribouFigure } from "./GribouFigure";
 import { GribouSubtitle } from "./GribouSubtitle";
 import { listen, micKind, type Listening } from "./speech";
@@ -1738,6 +1739,7 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
   settings: Settings; set: <K extends keyof Settings>(k: K, v: Settings[K]) => void; onClose: () => void; onPreview?: () => void;
   onPanel?: (panel: "history" | "report") => void; // S11h: the secondary commands, on a phone
 }) {
+  const [nameRefused, setNameRefused] = useState(false); // S13i
   return (
     <aside className="panel settings" aria-label="Réglages">
       <div className="panel-head"><h2>Réglages</h2><button className="icon-btn" onClick={onClose} aria-label="Fermer">×</button></div>
@@ -1762,8 +1764,14 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
       <label className="check"><input type="checkbox" data-setting="voice" checked={settings.voice} onChange={(e) => set("voice", e.target.checked)} /> Voix</label>
       <label>Ton prénom
         <input type="text" data-setting="name" maxLength={NAME_MAX} autoComplete="given-name" placeholder="Facultatif"
-          value={settings.name} onChange={(e) => set("name", e.target.value)} onBlur={(e) => set("name", cleanName(e.target.value))} />
+          value={settings.name} onChange={(e) => set("name", e.target.value)} onBlur={(e) => {
+            // S13i: a forbidden name is never said nor written
+            const checked = checkName(e.target.value);
+            setNameRefused(checked.refused);
+            set("name", checked.refused ? "" : cleanName(checked.name));
+          }} />
       </label>
+      {nameRefused && <p className="note" role="status" data-testid="name-refused">{NAME_REFUSED}</p>}
       <TutorCards compact value={settings.tutor} onChange={(id) => { set("tutor", id); onTutorChange?.(); }} onPreview={onPreview} />
       {voiceNote && <p className="note" role="status" data-testid="voice-note">Nouvelle voix à la prochaine étape.</p>}
       <label className="check"><input type="checkbox" checked={settings.subtitles} onChange={(e) => set("subtitles", e.target.checked)} /> Sous-titres</label>

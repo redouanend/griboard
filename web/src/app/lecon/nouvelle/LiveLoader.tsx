@@ -46,6 +46,7 @@ import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } fr
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
 import { TutorCards } from "@/lib/lesson/TutorCards";
 import { askNextAtStart } from "@/lib/lesson/ahead";
+import { checkName, NAME_REFUSED } from "@/lib/lesson/names";
 import { spoken } from "@/lib/lesson/spoken";
 import { phraseUrl, playPhrase, RelancePicker, type Situation, type Tutor } from "@/lib/lesson/tutors";
 import { readStepVoice, stepSig, voicedSteps, STEP_PAUSE, VOICE_PAUSE, type StepVoice } from "@/lib/lesson/voice";
@@ -206,7 +207,7 @@ export function LiveLoader() {
         const first = () => fetch("/api/generation/fil", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ ...(req.lecture ? { lecture: req.lecture, exercice: req.exercice } : { statement: req.statement }), mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: settings.name || undefined }),
+          body: JSON.stringify({ ...(req.lecture ? { lecture: req.lecture, exercice: req.exercice } : { statement: req.statement }), mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: checkName(settings.name).name || undefined }),
         });
         // S11g: a cut stream is followed again (GET …/flux), never asked again
         const again = (id: string, n: number) => fetch(`/api/generation/fil/${id}/flux?depuis=${n}`);
@@ -776,7 +777,8 @@ function LiveForm() {
   const [name, setName] = useState(() => (typeof window === "undefined" ? "" : loadSettings(window.localStorage).name));
   const keepName = (value: string) => {
     setName(value);
-    saveSettings(window.localStorage, { ...loadSettings(window.localStorage), name: cleanName(value) });
+    // S13i: checked on what was typed (« h1tler » cleaned would become « htler »)
+    saveSettings(window.localStorage, { ...loadSettings(window.localStorage), name: checkName(value).refused ? "" : cleanName(value) });
   };
   const pickTutor = (id: string) => {
     setTutorId(id);
@@ -943,6 +945,7 @@ function LiveForm() {
           Ton prénom <span>(facultatif)</span>
           <input name="prenom" data-setting="name" maxLength={NAME_MAX} autoComplete="given-name" value={name} onChange={(e) => keepName(e.target.value)} />
         </label>
+        {name.trim() && checkName(name).refused && <p className="note" role="status" data-testid="name-refused">{NAME_REFUSED}</p>}
         <TutorCards value={tutorId} onChange={pickTutor} />
         <button type="submit" className="live-go" data-action="live-start" disabled={!ready || sending}>{sending ? "Envoi…" : "Lancer la leçon"}</button>
       </form>

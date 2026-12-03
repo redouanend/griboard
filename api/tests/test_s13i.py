@@ -114,3 +114,29 @@ async def test_same_statement_two_modes_two_plans():
         plans.append([p.title for p in s.header.plan])
         assert s.header.mode == mode
     assert plans[0] != plans[1]
+
+
+# --- point 8a: the first name -----------------------------------------------------------------
+from app.safety.names import check_name  # noqa: E402
+from app.voice.tutors import hello_text  # noqa: E402
+
+
+def test_first_name_checked_before_it_is_said():
+    for bad in (
+        "Hitler",
+        "h1tler",
+        "H i t l e r",
+        "HÎTLER",
+        "connard",
+        "Pute",
+        "fdp",
+        "Marie salope",
+    ):
+        assert check_name(bad) == ("", True), bad
+        assert hello_text(bad) == "Bonjour !"
+    for good in ("Marie-Anne", "N'Golo", "Redouane", "Nazira", "Constance", "Anaïs"):
+        assert check_name(good) == (good, False), good
+    assert hello_text("Marie-Anne") == "Bonjour Marie-Anne !"
+    assert check_name("") == ("", False)
+    assert check_name("Jean2") == ("", True)  # letters only
+    assert check_name("A" * 31) == ("", True)

@@ -177,3 +177,18 @@ describe("no wait between step 1 and step 2 (S13i)", () => {
     expect(askNextAtStart([], "s1")).toBe(false);
   });
 });
+
+import { checkName } from "./names";
+
+describe("the first name (S13i)", () => {
+  it("refuses forbidden names and their variants; keeps real ones", () => {
+    for (const bad of ["Hitler", "h1tler", "H i t l e r", "HÎTLER", "connard", "Pute", "fdp", "Marie salope", "Jean2"]) {
+      expect(checkName(bad), bad).toEqual({ name: "", refused: true });
+    }
+    for (const good of ["Marie-Anne", "N'Golo", "Redouane", "Nazira", "Constance", "Anaïs"]) {
+      expect(checkName(good), good).toEqual({ name: good, refused: false });
+    }
+    expect(checkName("  ")).toEqual({ name: "", refused: false });
+    expect(checkName("A".repeat(31)).refused).toBe(true);
+  });
+});
