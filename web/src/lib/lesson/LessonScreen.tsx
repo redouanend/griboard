@@ -32,7 +32,7 @@ import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
 import { Subtitle, subtitlePx } from "./Subtitle";
 import { NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type Verdict, type VerdictPlan } from "./answer-flow";
-import { gribouAsks, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
+import { gribouAsks, gribouCue, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
 import { useGribouVisit } from "./gribou-place";
 import { spoken as spokenLog } from "./spoken";
 import { GribouFigure } from "./GribouFigure";
@@ -116,6 +116,7 @@ export interface LiveHooks {
   onGribouReact?: (verdict: Verdict, show: (line: GribouLine | null) => void) => Promise<void>;
   /** S13h: a step with an « À toi » box arrived: Gribou's question is made now (≈ 5 s). */
   onGribouPrepare?: (stepId: string) => void;
+  onPreload?: (what: { url?: string; situation?: Situation }) => void; // S13i: ready while Gribou reacts
   onGribouStop?: () => void; // S13d: the student speaks: Gribou stops at once
   onAway?: () => void; // S13e: the student left the lesson (tab hidden, page left): phrases stop
 }
@@ -531,9 +532,22 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const [gribouLine, setGribouLine] = useState<GribouLine | null>(null);
   const gribouAsked = useRef(new Set<string>());
   const [visit, setVisit] = useState<string | null>(null); // S13h: Gribou by the box of this step
-  const gribouStep = p.waiting && step.question && gribouOn && started && !hand && handUp === null ? step.id : "";
+  // S13i: Gribou cuts in as the tutor's last word before the « À toi » ends (no pause, no
+  // passage through the plan between them); it stirs toward the box just before
+  const cue = gribouOn && started && status === "playing" && !hand && handUp === null
+    ? gribouCue(seg, lesson[pos.seg + 1], pos.t, wordTimingsOf(seg)) : "";
+  const gribouStep = (p.waiting || cue === "ask") && step.question && gribouOn && started && !hand && handUp === null ? step.id : "";
+  useEffect(() => {
+    if (cue === "ask") markDelay("tutorEnd");
+  }, [cue]);
+  useEffect(() => {
+    if (cue !== "stir" || !step.question || gribouAsked.current.has(step.id)) return;
+    setVisit(step.id);
+    setMood("ask");
+  }, [cue, step.id, step.question]);
   // back to its corner when the question is left (answered and resumed, another step, a hand)
-  const visitHere = visit !== null && visit === step.id && p.waiting && !hand && handUp === null;
+  const nearAsk = p.waiting || cue !== "" || (seg.kind === "ask" && seg.stepId === step.id);
+  const visitHere = visit !== null && visit === step.id && nearAsk && !hand && handUp === null;
   useEffect(() => {
     if (visit !== null && !visitHere) setVisit(null); // eslint-disable-line react-hooks/set-state-in-effect -- follows the lesson
   }, [visit, visitHere]);
@@ -622,6 +636,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         void runVerdict(plan, {
           say,
           gribou: react,
+          preload: (w) => hooks.current?.onPreload?.(w),
           play: (url) => Promise.resolve(hooks.current?.onSayUrl?.(url, plan.message ?? "")).catch(() => undefined),
           wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
           alive: () => flow.current === id && latest.current.waiting && latest.current.stepId === stepId,
@@ -1205,6 +1220,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setResume(null);
     p.finish();
   };
+  // S13i: developer mode (?dev=1): the three delays of Gribou's cut-in, live
+  const [devDelays, setDevDelays] = useState<string | null>(null);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("dev") !== "1") return;
+    const ms = (v?: number) => (v === undefined ? "–" : `${v} ms`);
+    const t = window.setInterval(() => setDevDelays(
+      `fin tuteur → Gribou ${ms(gribouDelays.tutorToGribou)} · fin Gribou → question ${ms(gribouDelays.entryToQuestion)} · réaction → tuteur ${ms(gribouDelays.reactionToTutor)}`,
+    ), 500);
+    return () => window.clearInterval(t);
+  }, []);
   const [gribouFolded, setGribouFolded] = useState(false); // S11h: Gribou, bottom left
   const gribouRef = useRef<HTMLButtonElement>(null);
   useGribouVisit(gribouRef, cahier ? visit : null, reduced); // S13h: Gribou joins the « À toi » box
@@ -1603,6 +1628,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         )}
       </main>
 
+      {devDelays && <div className="dev-delays" data-testid="dev-delays" style={{ position: "absolute", top: 4, left: "50%", transform: "translateX(-50%)", font: "12px monospace", background: "#fffc", padding: "2px 6px", zIndex: 50, pointerEvents: "none" }}>{devDelays}</div>}
       {cahier && (
         <button ref={gribouRef} className="gribou" data-folded={gribouFolded ? "1" : "0"} data-speaking={speaking ? "1" : "0"} data-mood={mood || undefined}
           data-away={visit ? "1" : undefined}

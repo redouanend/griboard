@@ -121,3 +121,49 @@ describe("RoomLevel: the threshold calibrated (S13i)", () => {
     expect(r.threshold(true, DEFAULT_TUNING)).toBeGreaterThan(r.threshold(false, DEFAULT_TUNING));
   });
 });
+
+import { gribouCue, gribouDelays, GRIBOU_STIR_S, markDelay } from "./gribou";
+import { runVerdict, type VerdictPlan } from "./answer-flow";
+
+describe("Gribou cuts in at the end of the tutor's sentence (S13i)", () => {
+  const beat = { kind: "beat", stepId: "s3" };
+  const ask = { kind: "ask", stepId: "s3" };
+  const words = [{ end: 0.5 }, { end: 1.2 }, { end: 2.4 }];
+
+  it("stirs just before the last word ends, asks as soon as it is said (not after the pause)", () => {
+    expect(gribouCue(beat, ask, 1.0, words)).toBe("");
+    expect(gribouCue(beat, ask, 2.4 - GRIBOU_STIR_S + 0.05, words)).toBe("stir");
+    expect(gribouCue(beat, ask, 2.4, words)).toBe("ask"); // 0 ms after the end of the tutor
+    expect(gribouCue(beat, ask, 2.45, words)).toBe("ask");
+  });
+
+  it("only the last sentence before the « À toi » of the same step", () => {
+    expect(gribouCue(beat, { kind: "beat", stepId: "s3" }, 3, words)).toBe("");
+    expect(gribouCue(beat, { kind: "ask", stepId: "s4" }, 3, words)).toBe("");
+    expect(gribouCue(beat, undefined, 3, words)).toBe("");
+    expect(gribouCue({ kind: "solution", stepId: "s3" }, ask, 3, words)).toBe("");
+  });
+
+  it("the delays are measured between marks", () => {
+    markDelay("tutorEnd");
+    markDelay("gribouStart", "tutorEnd", "tutorToGribou");
+    expect(gribouDelays.tutorToGribou).toBeGreaterThanOrEqual(0);
+    expect(gribouDelays.tutorToGribou).toBeLessThan(150);
+  });
+
+  it("the tutor's next phrase is made ready while Gribou reacts, before it ends", async () => {
+    const order: string[] = [];
+    const plan = { gribou: "juste", voiceUrl: "/v.mp3", say: null, next: "continue" } as unknown as VerdictPlan;
+    await runVerdict(plan, {
+      say: () => undefined,
+      gribou: async () => void order.push("gribou"),
+      preload: (w) => void order.push(`preload:${w.url}`),
+      play: (u) => void order.push(`play:${u}`),
+      wait: async () => undefined,
+      alive: () => false,
+      hint: () => undefined,
+      go: () => undefined,
+    });
+    expect(order).toEqual(["preload:/v.mp3", "gribou", "play:/v.mp3"]);
+  });
+});

@@ -130,7 +130,7 @@ describe("S13h: Gribou's question made in advance", () => {
       entry: async () => void said.push("entree"),
       usable: (s) => !!s?.url,
       gribou: async (s) => void said.push(`gribou:${s.text}`),
-      tutor: async () => void said.push("tuteur"),
+      written: async () => void said.push("ecrit"),
       wait: (ms) => {
         waited.push(ms);
         return new Promise((r) => setTimeout(r, 5));
@@ -147,18 +147,17 @@ describe("S13h: Gribou's question made in advance", () => {
     expect(waited).toEqual([]); // no wait
   });
 
-  it("a little late: waited for at most ≈ 3 s after the opening phrase", async () => {
+  it("S13i: not ready right after the opening phrase: never awaited, shown written at once", async () => {
     const waited: number[] = [];
     const late = new Promise<Said>((r) => setTimeout(() => r(Q), 1));
-    const { w } = await run(late, waited);
-    expect(w).toBe("gribou");
-    expect(waited).toEqual([3000]);
+    const { w, said } = await run(late, waited);
+    expect(w).toBe("ecrit");
+    expect(said).toEqual(["entree", "ecrit"]);
+    expect(waited).toEqual([]);
   });
 
-  it("too late, failed or without sound: the tutor says it (never a long silence)", async () => {
-    const never = new Promise<Said | null>(() => undefined);
-    expect((await run(never)).w).toBe("tuteur");
-    expect((await run(Promise.reject(new Error("x")))).said).toEqual(["entree", "tuteur"]);
-    expect((await run(Promise.resolve({ ...Q, url: null }))).w).toBe("tuteur");
+  it("failed or without sound: written too (never a silence, never the tutor's fetch)", async () => {
+    expect((await run(Promise.reject(new Error("x")))).said).toEqual(["entree", "ecrit"]);
+    expect((await run(Promise.resolve({ ...Q, url: null }))).w).toBe("ecrit");
   });
 });

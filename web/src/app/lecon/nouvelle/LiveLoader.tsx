@@ -39,7 +39,7 @@ import {
   type FoundExercise, type LessonSource, type LinkInfo, type LiveRequest,
 } from "@/lib/lesson/live";
 import type { Judged } from "@/lib/lesson/answer-flow";
-import { askQuestion, GribouPicker, gribouUrl, readGribou, readSaid, Speaker, wordsOf, type GribouLine, type Said } from "@/lib/lesson/gribou";
+import { askQuestion, GribouPicker, markDelay, gribouUrl, readGribou, readSaid, Speaker, wordsOf, type GribouLine, type Said } from "@/lib/lesson/gribou";
 import type { Verdict } from "@/lib/lesson/answer-flow";
 import type { BlockAction, HandReply } from "@/lib/lesson/LessonScreen";
 import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
@@ -351,25 +351,55 @@ export function LiveLoader() {
     const key = picker.current.key(tutor, situation);
     if (!key) return;
     // S11e: the lesson waits for the phrase; a phrase that does not come soon is not said
-    const res = await fetch(phraseUrl(tutor.id, key), { signal: AbortSignal.timeout(RELANCE_WAIT_MS) }).catch(() => null);
-    const body = (res && res.ok ? await res.json().catch(() => null) : null) as { url?: unknown; text?: unknown } | null;
+    // S13i: asked in advance (`preload`) while Gribou reacts: taken from there
+    const early = preloaded.current.get(`relance:${situation}`);
+    preloaded.current.delete(`relance:${situation}`);
+    const body = (await (early ?? fetchPhrase(tutor.id, key))) as { url?: unknown; text?: unknown } | null;
     audio.current ??= typeof Audio === "undefined" ? null : new Audio();
     const el = audio.current;
     const url = body?.url;
-    if (el && typeof url === "string") await spoken.around(typeof body?.text === "string" ? body.text : "", () => playPhrase(el, url));
+    if (el && typeof url === "string") await spoken.around(typeof body?.text === "string" ? body.text : "", () => playPhrase(el, url, tutorStarts));
   };
+  const fetchPhrase = (tutorId: string, key: string) =>
+    fetch(phraseUrl(tutorId, key), { signal: AbortSignal.timeout(RELANCE_WAIT_MS) })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+  /** S13i: what the tutor says after Gribou's reaction, made ready while Gribou speaks (the
+   * phrase's address, and its sound in the browser cache): the tutor starts ≤ 300 ms after. */
+  const preloaded = useRef(new Map<string, Promise<unknown>>());
+  const warm = (url: string) => {
+    if (typeof Audio === "undefined") return;
+    const a = new Audio();
+    a.preload = "auto";
+    a.src = url;
+  };
+  const preload = (what: { url?: string; situation?: Situation }) => {
+    if (!voiceRef.current) return;
+    if (what.url) warm(what.url);
+    if (what.situation && tutor) {
+      const key = picker.current.key(tutor, what.situation);
+      if (!key) return;
+      const got = fetchPhrase(tutor.id, key).then((b: { url?: unknown } | null) => {
+        if (typeof b?.url === "string") warm(b.url);
+        return b;
+      });
+      preloaded.current.set(`relance:${what.situation}`, got);
+    }
+  };
+  const tutorStarts = () => markDelay("tutorStart", "reactionEnd", "reactionToTutor");
   /** S12: a sentence of the model (a relance, the answer to a raised hand), in the tutor's voice. */
   const sayUrl = async (url: string, text = "") => {
     if (!voiceRef.current) return;
     audio.current ??= typeof Audio === "undefined" ? null : new Audio();
     const el = audio.current;
-    if (el) await spoken.around(text, () => playPhrase(el, url));
+    if (el) await spoken.around(text, () => playPhrase(el, url, tutorStarts));
   };
   /** S12b: one line of Gribou: its sound (karaoke in the subtitle), or, voice off, read. */
-  const gribouSays = async (said: unknown, show: (l: GribouLine | null) => void) => {
+  const gribouSays = async (said: unknown, show: (l: GribouLine | null) => void, onStart?: () => void) => {
     const b = readSaid(said);
     if (!b) return;
     if (!voiceRef.current || !b.url || typeof Audio === "undefined") {
+      onStart?.();
       const t0 = performance.now();
       show({ text: b.text, words: null, clock: () => (performance.now() - t0) / 1000 });
       await new Promise((r) => window.setTimeout(r, Math.min(4000, 600 + b.text.length * 45)));
@@ -380,7 +410,7 @@ export function LiveLoader() {
     const sp = gribouSpeaker.current;
     show({ text: b.text, words: wordsOf(b), clock: () => sp.time() }); // S13h: estimated (Gemini)
     const url = b.url;
-    await spoken.around(b.text, () => sp.play(url)); // S13i: never taken for the student
+    await spoken.around(b.text, () => sp.play(url, onStart)); // S13i: never taken for the student
   };
   const fetchSaid = (url: string, ms: number) =>
     fetch(url, { signal: AbortSignal.timeout(ms) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -395,24 +425,40 @@ export function LiveLoader() {
       q = fetchSaid(`/api/generation/fil/${now.current.id}/gribou/${encodeURIComponent(stepId)}`, GRIBOU_QUESTION_WAIT_MS).then(readSaid);
       gribouQuestions.current.set(key, q);
     }
+    // S13i: its opening phrase too (address and sound): Gribou cuts in without a blank
+    if (!gribouEntries.current.has(stepId)) {
+      const k = gribouPick.current?.entry();
+      if (k) {
+        gribouEntries.current.set(stepId, fetchSaid(gribouUrl(k), RELANCE_WAIT_MS).then((raw) => {
+          const e = readSaid(raw);
+          if (e?.url && voiceRef.current) warm(e.url);
+          return raw;
+        }));
+      }
+    }
     return q;
   };
+  const gribouEntries = useRef(new Map<string, Promise<unknown>>());
   /** S12b: Gribou asks: an opening phrase (cached), then the question (made in advance); S13h:
    * not there ≈ 3 s after the opening phrase: the tutor says it. */
   const gribouAsk = async (stepId: string, show: (l: GribouLine | null) => void) => {
     const ready = gribouPrepare(stepId);
     await askQuestion(ready, {
       entry: async () => {
-        const key = gribouPick.current?.entry();
-        if (key) await gribouSays(await fetchSaid(gribouUrl(key), RELANCE_WAIT_MS), show);
+        let said = gribouEntries.current.get(stepId);
+        if (!said) {
+          const key = gribouPick.current?.entry();
+          said = key ? fetchSaid(gribouUrl(key), RELANCE_WAIT_MS) : Promise.resolve(null);
+        }
+        await gribouSays(await said, show, () => markDelay("gribouStart", "tutorEnd", "tutorToGribou"));
+        markDelay("entryEnd");
       },
       usable: (b) => !!b && (!voiceRef.current || !!b.url),
-      gribou: (b) => gribouSays(b, show),
-      tutor: async () => {
-        show(null);
-        const b = readSaid(await fetchSaid(`/api/generation/fil/${now.current.id}/gribou/${encodeURIComponent(stepId)}?par=tuteur`, RELANCE_WAIT_MS));
-        if (b?.url && voiceRef.current) await sayUrl(b.url, b.text);
-        else if (b) await gribouSays({ ...b, url: null }, show); // no sound at all: shown, to read
+      gribou: (b) => gribouSays(b, show, () => markDelay("questionStart", "entryEnd", "entryToQuestion")),
+      written: async () => {
+        // S13i: not ready: the question written in Gribou's bubble at once (no tutor, no wait)
+        const ask = now.current.steps.find((st) => st.id === stepId)?.question?.ask ?? "";
+        await gribouSays({ text: ask, url: null }, show, () => markDelay("questionStart", "entryEnd", "entryToQuestion"));
       },
       wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
     });
@@ -421,6 +467,7 @@ export function LiveLoader() {
   const gribouReact = async (verdict: Verdict, show: (l: GribouLine | null) => void) => {
     const key = gribouPick.current?.reaction(verdict);
     if (key) await gribouSays(await fetchSaid(gribouUrl(key), RELANCE_WAIT_MS), show);
+    markDelay("reactionEnd");
   };
   /** S12: the answer to the question of `stepId`, judged by the API (code, then the model). */
   const judge = async (stepId: string, text: string, attempt: number, gribou = false): Promise<Judged> => {
@@ -585,6 +632,7 @@ export function LiveLoader() {
         onSayUrl: sayUrl,
         onGribouAsk: gribouAsk,
         onGribouPrepare: (stepId) => void gribouPrepare(stepId),
+        onPreload: preload, // S13i
         onGribouReact: gribouReact,
         onGribouStop: () => gribouSpeaker.current?.stop(), // S13d: the student answers by voice
         onAway: () => audio.current?.pause(), // S13e: a phrase of the tutor stops too
