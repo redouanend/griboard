@@ -447,3 +447,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Prénom contrôlé (noms et mots interdits, variantes, lettres seulement) dans l'API et le navigateur.
 - Tests : 1030 pytest, 440 Vitest ; Playwright `reponses` (5 tests touchés) verts, `lecon-nouvelle` 19/19.
 - Non fait (budget) : point 7 (TD entier) et point 8b (contenus interdits), voir « Reste de S13i ».
+
+## S13j — Retours de l'essai complet (03/12/2026, en partie)
+- Point 3, **cause trouvée** : l'API ne « validait » l'étape jouée qu'à la demande de l'étape suivante (≈ 15 s avant sa fin) ; avant, `playing` était faux : « je comprends pas » devenait un simple « D'accord » dit, une question au tableau une phrase d'annonce, et « Autrement » renvoyait 422. `FilGenerator.playing` valide l'étape préparée (intervention, Autrement, bloc). Et « je comprends pas » était classé `orale` par le prompt : toujours `autrement` maintenant. Une réponse au tableau se joue tout de suite après le temps en cours (plus à la fin de l'étape), sans « je reprends » avant.
+- Point 1 : écoute « sonde » : la voix lance la reconnaissance sans couper le tuteur ; les premiers mots qui ne sont pas un écho coupent ; plus d'attente de 2 s ; transcription non affichée pendant qu'on parle.
+- Point 2 (en partie) : fin de parole après 600 ms sans nouveau mot, « D'accord… » en cache (situation `ecoute`) pendant que Haiku décide, délais en `?dev=1`.
+- Points 5, 6, 7 : un seul « Bonjour » (après la carte : « Parfait, on attaque l'exercice N ! ») ; phrases d'accueil sans « exercice », mode rappelé aux interventions et au prompt Notion ; phrases de Gribou et « D'accord… » préchargés au début.
+- Tests : 1037 pytest (7 nouveaux), 445 Vitest ; Playwright `micro` 2/2, `reponses` 11/11, `lecon-nouvelle` 19/19.
+- Non fait (budget) : point 4 (tableau annexe), streaming de Haiku et reformulation en premier (point 2), mesure du démarrage (point 5).
+

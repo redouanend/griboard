@@ -33,6 +33,7 @@ SITUATIONS = (
     "tableau",  # S13: said while a mini-step answering the student is written
     "autrement",  # S13b: said while « Autrement » (or an action on a block) is written
     "question",  # S13d: « Tu as une question ? » once the step of a raised hand is over
+    "ecoute",  # S13j: « D'accord… » at once after the student spoke, while the model decides
 )
 # Before the lines of the tutor, after the common prompt: what the tone may change
 TONE_HEAD = (
@@ -192,6 +193,12 @@ def hello_text(name: str | None) -> str:
 
     clean, _ = check_name(name)
     return f"Bonjour {clean} !" if clean else "Bonjour !"
+
+
+def chosen_text(exercise: int) -> str:
+    """S13j: the lesson of an exercise picked on the card « J'ai trouvé N exercices »: the
+    student was already greeted (one « Bonjour » per lesson), the tutor goes straight on."""
+    return f"Parfait, on attaque l'exercice {exercise + 1} !"
 
 
 def wait_text(tutor: Tutor, rng: random.Random | None = None) -> str:

@@ -45,6 +45,11 @@ export class GribouPicker {
   reaction(v: Verdict): string | null {
     return this.pick(v, this.info.reactions[v] ?? 0);
   }
+  /** S13j: every phrase of Gribou (preloaded at the start of the lesson). */
+  keys(): string[] {
+    const all = (group: string, n: number) => Array.from({ length: n }, (_, i) => `${group}.${i}`);
+    return [...all("entree", this.info.entree), ...Object.entries(this.info.reactions).flatMap(([v, n]) => all(v, n ?? 0))];
+  }
 }
 
 export function gribouUrl(key: string): string {
@@ -191,16 +196,22 @@ export interface GribouDelays {
   tutorToGribou?: number; // ms: end of the tutor's last sentence → Gribou's voice
   entryToQuestion?: number; // ms: end of the opening phrase → the question
   reactionToTutor?: number; // ms: end of Gribou's reaction → the tutor's voice
+  // S13j: an intervention by voice, from the end of the student's speech (its last words)
+  speechToText?: number; // → the text sent
+  speechToVoice?: number; // → the first sound of the tutor (its cached « D'accord… »)
+  speechToAnswer?: number; // → the real answer (said, or on the board)
+  firstGribou?: number; // the first question of the lesson: end of the tutor → Gribou's voice
 }
 export const gribouDelays: GribouDelays & { marks: Record<string, number> } = { marks: {} };
 const clock = () => (typeof performance === "undefined" ? Date.now() : performance.now());
 /** Marks an instant; `from` given: the delay since that mark is kept under `key`. */
-export function markDelay(name: string, from?: string, key?: keyof GribouDelays): void {
+export function markDelay(name: string, from?: string, key?: keyof GribouDelays, keep = false): void {
   const t = clock();
   gribouDelays.marks[name] = t;
   const t0 = from ? gribouDelays.marks[from] : undefined;
   if (key && t0 !== undefined) {
     gribouDelays[key] = Math.round(t - t0);
-    delete gribouDelays.marks[from!];
+    if (key === "tutorToGribou" && gribouDelays.firstGribou === undefined) gribouDelays.firstGribou = gribouDelays[key];
+    if (!keep) delete gribouDelays.marks[from!];
   }
 }

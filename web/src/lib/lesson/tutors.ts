@@ -4,7 +4,7 @@
 // written. Pure helpers here; the sound is one <audio> element (`playPhrase`).
 
 export const SITUATIONS = [
-  "bonne", "presque", "erreur", "ne_sais_pas", "indice", "solution", "prends_ton_temps", "reprendre", "voyons", "tableau", "autrement", "question",
+  "bonne", "presque", "erreur", "ne_sais_pas", "indice", "solution", "prends_ton_temps", "reprendre", "voyons", "tableau", "autrement", "question", "ecoute",
 ] as const;
 export type Situation = (typeof SITUATIONS)[number];
 

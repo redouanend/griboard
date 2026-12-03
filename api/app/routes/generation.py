@@ -83,6 +83,7 @@ from app.voice.lesson import (
 )
 from app.voice.tutors import (
     Tutor,
+    chosen_text,
     get_tutors,
     hello_text,
     next_text,
@@ -562,7 +563,8 @@ async def fil_start(body: FilBody) -> StreamingResponse:
     generator.on_beat = voice.warm  # S11g2: the beats of step 1 said as they come
     # S11d: the spoken start while step 1 is written; S11g: « Bonjour … ! »; S11g2: no
     # statement read (step 1 explains it), the texts go to the player (its step `accueil`)
-    greeting = hello_text(body.prenom)
+    # S13j: one « Bonjour » per lesson: after the card of the exercises, no second greeting
+    greeting = hello_text(body.prenom) if body.exercice is None else chosen_text(body.exercice)
     # S11h: a second sentence while the lesson is written (cached per tutor, no first name)
     wait = wait_text(tutor)
     voice.start(greeting, [wait] if wait else None)
@@ -846,6 +848,7 @@ async def fil_intervene(session_id: str, body: HandBody) -> dict:
         llm=llm,
         tone=generator.tone,
         welcomes=session.welcomes,
+        mode=session.request.mode,
     )
     await _log_exchange(session, generator, spec, body.after, "intervention", found)
     if found.accueil:
@@ -861,7 +864,7 @@ async def fil_intervene(session_id: str, body: HandBody) -> dict:
         }
     )
     events = [event_of(e.model_dump()) for e in body.events]
-    playing = bool(session.steps) and session.steps[-1].id == body.after
+    playing = generator.playing(session, body.after)  # S13j: committed if prepared
     if found.forme == "autrement" and playing:  # S13b: the step explained another way, at once
         _mini_task(
             session_id,
@@ -882,7 +885,13 @@ async def fil_intervene(session_id: str, body: HandBody) -> dict:
         _MINIS[session_id] = _replace_task(
             session_id,
             generator.ask(
-                session, body.after, body.text, events, keep=found.suite == "garder", hint=said
+                session,
+                body.after,
+                body.text,
+                events,
+                keep=found.suite == "garder",
+                hint=said,
+                cut=body.beat,  # S13j: answered at once, after the beat being played
             ),
         )
         voice = None
@@ -981,7 +990,7 @@ async def fil_other(session_id: str, body: OtherBody) -> dict:
     over = _over(session)
     if over is not None:
         return over
-    if not session.steps or session.steps[-1].id != body.after:
+    if not generator.playing(session, body.after):  # S13j: committed if prepared
         raise HTTPException(422, f"{body.after!r} n'est pas l'étape en cours.")
     events = [event_of(e.model_dump()) for e in body.events]
     text = "Explique-moi autrement."
@@ -1010,11 +1019,11 @@ async def fil_block(session_id: str, body: BlockBody) -> dict:
     oral answer or a mini-step; `simple` / `exemple`: a mini-step. The block's content goes as
     data. The mini-step is played at once (the step cut at `beat`), near the block (`near`)."""
     session, generator = _fil(session_id)
-    content = block_content(session, body.block)
+    if not generator.playing(session, body.after):  # S13j: committed if prepared
+        raise HTTPException(422, f"{body.after!r} n'est pas l'étape en cours.")
+    content = block_content(session, body.block)  # after the commit: its blocks count
     if content is None:
         raise HTTPException(422, f"Bloc inconnu : {body.block!r}.")
-    if not session.steps or session.steps[-1].id != body.after:
-        raise HTTPException(422, f"{body.after!r} n'est pas l'étape en cours.")
     over = _over(session)
     if over is not None:
         return over
@@ -1038,6 +1047,7 @@ async def fil_block(session_id: str, body: BlockBody) -> dict:
             tone=generator.tone,
             block=content,
             welcomes=session.welcomes,
+            mode=session.request.mode,
         )
         await _log_exchange(session, generator, spec, body.after, "bloc", found)
         forme = "tableau" if found.forme in ("tableau", "autrement") else "orale"

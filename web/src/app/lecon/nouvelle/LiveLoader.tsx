@@ -348,7 +348,7 @@ export function LiveLoader() {
     setVoiceGen((g) => g + 1);
   };
   /** S11d: a short phrase of the tutor, in its voice (cached; said at once when missing). */
-  const relance = async (situation: Situation) => {
+  const relance = async (situation: Situation, onStart: () => void = tutorStarts) => {
     if (!voiceRef.current || !tutor) return;
     const key = picker.current.key(tutor, situation);
     if (!key) return;
@@ -360,7 +360,7 @@ export function LiveLoader() {
     audio.current ??= typeof Audio === "undefined" ? null : new Audio();
     const el = audio.current;
     const url = body?.url;
-    if (el && typeof url === "string") await spoken.around(typeof body?.text === "string" ? body.text : "", () => playPhrase(el, url, tutorStarts));
+    if (el && typeof url === "string") await spoken.around(typeof body?.text === "string" ? body.text : "", () => playPhrase(el, url, onStart));
   };
   const fetchPhrase = (tutorId: string, key: string) =>
     fetch(phraseUrl(tutorId, key), { signal: AbortSignal.timeout(RELANCE_WAIT_MS) })
@@ -416,6 +416,22 @@ export function LiveLoader() {
   };
   const fetchSaid = (url: string, ms: number) =>
     fetch(url, { signal: AbortSignal.timeout(ms) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  // S13j: the first cut-in of Gribou was slow (its phrases not yet made: Gemini ≈ 5 s): all its
+  // phrases (opening, reactions) and the tutor's « D'accord… » are fetched at the start of the
+  // lesson, during the welcome, and their sound loaded in the browser
+  const warmedAll = useRef(false);
+  useEffect(() => {
+    if (warmedAll.current || !fil.id || !voiceOn || !tutor) return;
+    const keys = gribouPick.current?.keys() ?? [];
+    if (!keys.length) return;
+    warmedAll.current = true;
+    for (const key of keys)
+      void fetchSaid(gribouUrl(key), GRIBOU_QUESTION_WAIT_MS).then((raw) => {
+        const e = readSaid(raw);
+        if (e?.url) warm(e.url);
+      });
+    preload({ situation: "ecoute" });
+  });
   /** S13h: Gribou's question made as soon as its step arrives (Gemini ≈ 5 s; cache by
    * fingerprint on the API side), not during its opening phrase. */
   const gribouQuestions = useRef(new Map<string, Promise<Said | null>>());
@@ -488,9 +504,12 @@ export function LiveLoader() {
       pendingQuestion.current = text;
       return { text: "Je te réponds dès le début de la leçon.", voiceUrl: null };
     }
+    // S13j: a short cached « D'accord… » at once while the model decides: never a blank
+    const hook = relance("ecoute", () => markDelay("voice", "speechEnd", "speechToVoice", true));
     const out = await post(`/api/generation/fil/${now.current.id}/intervention`, {
       after: at, text, sentence: sentence.slice(0, 400), events: events.current, beat,
     });
+    await hook;
     if (out.type === "intervention" && out.forme === "autrement" && at) {
       // S13b: said « explique autrement »: the same way as the button
       events.current = [...events.current, { step: at, kind: "intervention", text, reply: "" }];
@@ -506,12 +525,9 @@ export function LiveLoader() {
       keep();
     }
     if (out.type === "intervention" && forme === "tableau" && at) {
-      dispatch({ type: "ask", at, hold: true }); // the step waits for its mini-step
-      void fetch(`/api/generation/fil/${now.current.id}/intervention/etape`)
-        .then(async (res) => (res.ok ? ((await res.json()) as Record<string, unknown>) : { type: "error", reason: `erreur ${res.status}` }))
-        .catch((e: Error) => ({ type: "error", reason: e.message }))
-        .then((body) => dispatch(filAnswer("question", at, body, true)));
-      await relance("tableau");
+      // S13j: answered at once (the step cut after the beat being played), never after the
+      // step: before, the lesson went on and the answer came much later
+      await Promise.all([relance("tableau"), miniNow(at)]);
       return { text: said, voiceUrl: null, forme };
     }
     // S13d: the check (said at the end of `dit`) and the transition back to the lesson

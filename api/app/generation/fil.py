@@ -721,6 +721,19 @@ class FilGenerator:
         session.turns += [user, LLMMessage("assistant", text)]
         session.written.pop(last, None)
 
+    def playing(self, session: FilSession, after: str) -> bool:
+        """S13j: `after` is the step being played. The browser asks the step after it only
+        ≈ 15 s before its end: until then, the step it plays (prepared) was not committed, and
+        an intervention was answered as if the student spoke about an older step (« je
+        comprends pas » became a mere « D'accord » said, never explained). Commits it now."""
+        if not session.steps:
+            return False
+        try:
+            self._commit(session, after)
+        except FilRequestError:
+            return False  # not written yet: the browser cannot be playing it
+        return session.steps[-1].id == after
+
     async def _next(self, session: FilSession, after: str, user: LLMMessage, expect: str):
         step, header, text = await self._write(session, [*session.turns, user], expect, "suite")
         return (

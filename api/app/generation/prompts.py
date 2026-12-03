@@ -111,7 +111,9 @@ MODE_REMINDERS = {
     ),
     "notion": (
         "Une notion : un cours (intuition, définitions, propriétés, schéma, exemple "
-        "d'illustration, « À retenir »), sans résoudre d'exercice."
+        "d'illustration, « À retenir »), sans résoudre d'exercice. Dans tout ce que tu dis "
+        "(`say`, titres, annonces, relances), jamais « l'exercice » : dis « la notion », « ce "
+        "cours » ou nomme la notion."
     ),
 }
 
