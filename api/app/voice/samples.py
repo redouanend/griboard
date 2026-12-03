@@ -18,7 +18,15 @@ from pathlib import Path
 from app.providers.audio import _skip_id3, wav_from_pcm
 from app.providers.errors import ProviderError
 from app.providers.tts import LimitedTTS, TTSResult
-from app.providers.voices import VoiceSpec, cost, estimate
+from app.providers.voices import (
+    GRIBOU_CHARS_PER_LESSON,
+    LESSON_COST_USD,
+    VoiceSpec,
+    cost,
+    estimate,
+    lesson_cost,
+    price_text,
+)
 from app.voice.journal import TtsCallRecord, TtsJsonlJournal
 
 REPO = Path(__file__).resolve().parents[3]
@@ -53,6 +61,9 @@ PHRASES: dict[str, str] = {
 PHRASES_SERIES = "phrases"
 # S12b: Gribou's candidate voices, on four of its phrases (series « gribou » of /dev/voix)
 GRIBOU_SERIES = "gribou"
+# S13f: same phrases, real light or young voices of other providers (`gribou2-*`)
+GRIBOU2_SERIES = "gribou2"
+GRIBOU_SERIES_ALL = (GRIBOU_SERIES, GRIBOU2_SERIES)
 GRIBOU_PHRASES: dict[str, str] = {
     "entree": "Oh là là, est-ce que t'as bien compris ?",
     "question": "Attends, attends ! Combien vaut dh sur dt quand h égale 2 mètres ?",
@@ -236,7 +247,11 @@ class SampleRun:
                 r.phrase == phrase or (series.startswith("lecon-") and r.phrase.startswith(phrase))
             )
         ]
+        extra = {}
+        if series in GRIBOU_SERIES_ALL:  # S13f: shown after « Révéler »
+            extra = {"prix": price_text(spec), "cout_lecon_usd": round(lesson_cost(spec), 5)}
         return {
+            **extra,
             "fichier": file,
             "serie": series,
             "phrase": phrase,
@@ -376,8 +391,48 @@ def costs_markdown(run: SampleRun) -> str:
             f"| {timed} | {wait:.2f} |"
         )
     lines += ["", f"**Total : {total:.4f} $** (plafond {run.budget_usd:.2f} $)", ""]
+    lines += gribou_costs(run)
     if run.failed:
         lines += ["## Voix en erreur", ""]
         lines += [f"- `{v}` : {msg}" for v, msg in sorted(run.failed.items())]
         lines.append("")
     return "\n".join(lines)
+
+
+def gribou_costs(run: SampleRun) -> list[str]:
+    """S13f: official price and cost per lesson of each Gribou voice of the folder."""
+    prefixes = tuple(f"{s}-" for s in GRIBOU_SERIES_ALL)
+    names = sorted(
+        {r.voice for r in run.journal.records if r.series in GRIBOU_SERIES_ALL}
+        | {v.name for v in run.voices if v.name.startswith(prefixes)}
+    )
+    specs = {v.name: v for v in run.voices}
+    if not names:
+        return []
+    from app.providers.voices import get_voices
+
+    try:
+        registry = get_voices()
+    except Exception:  # noqa: BLE001 - a missing registry only hides the table
+        registry = {}
+    threshold = LESSON_COST_USD * 0.05
+    lines = [
+        "## Coût par leçon de Gribou",
+        "",
+        f"_≈ {GRIBOU_CHARS_PER_LESSON} caractères de questions dites au fil par leçon (phrases "
+        f"d'entrée en cache non comptées) ; une leçon coûte ≈ {LESSON_COST_USD:.2f} $. "
+        f"⚠ : plus de 5 % d'une leçon (≈ {threshold:.3f} $)._",
+        "",
+        "| Voix | Prix officiel | Coût par leçon ($) | Part d'une leçon |",
+        "|---|---|---:|---:|",
+    ]
+    for name in names:
+        spec = specs.get(name) or registry.get(name)
+        if spec is None:
+            continue
+        per = lesson_cost(spec)
+        flag = " ⚠" if per > threshold else ""
+        lines.append(
+            f"| {name} | {price_text(spec)} | {per:.4f}{flag} | {per / LESSON_COST_USD:.0%} |"
+        )
+    return [*lines, ""]

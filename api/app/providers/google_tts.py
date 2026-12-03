@@ -6,6 +6,7 @@ SSML tags would be billed): they will come from an alignment.
 """
 
 import base64
+import re
 
 import httpx2 as httpx
 
@@ -15,6 +16,9 @@ from app.providers.errors import ProviderConfigError
 from app.providers.tts import TTSRequest, TTSResult, VoiceInfo
 
 DEFAULT_VOICE = "fr-FR-Wavenet-G"
+# S13f: pitch in semitones (`hauteur = "+4st"`), audioConfig.pitch in [-20, 20]; WaveNet and
+# Neural2 only (Chirp 3 HD voices ignore or refuse it)
+PITCH = re.compile(r"([+-]?\d+(?:\.\d+)?)st")
 
 
 class GoogleTTS:
@@ -42,10 +46,14 @@ class GoogleTTS:
         voice = request.voice or DEFAULT_VOICE
         parts = voice.split("-")
         language = "-".join(parts[:2]) if len(parts) >= 3 else request.language
+        audio: dict = {"audioEncoding": "MP3"}
+        found = PITCH.fullmatch(request.pitch or "")
+        if found and "Chirp" not in voice:
+            audio["pitch"] = max(-20.0, min(20.0, float(found.group(1))))
         return {
             "input": {"text": request.text},
             "voice": {"languageCode": language, "name": voice},
-            "audioConfig": {"audioEncoding": "MP3"},
+            "audioConfig": audio,
         }
 
     async def synthesize(self, request: TTSRequest) -> TTSResult:

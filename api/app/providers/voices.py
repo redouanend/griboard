@@ -37,7 +37,7 @@ class VoiceSpec:
     word_timings: bool = False
     words_per_s: float = DEFAULT_WORDS_PER_S  # S11f: measured speed (pace.py)
     style: str = ""
-    pitch: str = ""  # S12b: SSML pitch (`hauteur`), Speechify only (Gribou's voice)
+    pitch: str = ""  # `hauteur`: SSML pitch (Speechify, S12b) or « +4st » (Google, S13f)
     price_2027: str = ""
     price_date: str = ""
     source: str = ""
@@ -61,6 +61,28 @@ def cost(spec: VoiceSpec, text: str, result: TTSResult) -> float:
             inp * spec.input_per_million_tokens + out * spec.output_per_million_tokens
         ) / 1_000_000
     return (result.billed_chars or len(text)) * spec.per_million_chars / 1_000_000
+
+
+# S13f: Gribou says ≈ 300 characters of questions on the fly per lesson (its opening phrases
+# are cached, not counted); a lesson costs ≈ 0.06 $ (docs/recette/comparaison-voix)
+GRIBOU_CHARS_PER_LESSON = 300
+LESSON_COST_USD = 0.06
+
+
+def price_text(spec: VoiceSpec) -> str:
+    """The official price of a voice, as written in the registry."""
+    if spec.token_priced:
+        per_min = spec.tokens_per_second * 60 * spec.output_per_million_tokens / 1_000_000
+        return (
+            f"{spec.input_per_million_tokens:g} $ / {spec.output_per_million_tokens:g} $ par "
+            f"million de tokens (≈ {per_min:.4f} $ / min de parole)"
+        )
+    return f"{spec.per_million_chars:g} $ / million de caractères"
+
+
+def lesson_cost(spec: VoiceSpec, chars: int = GRIBOU_CHARS_PER_LESSON) -> float:
+    """Dollars of Gribou's questions in one lesson with this voice (estimate, S13f)."""
+    return estimate(spec, "x" * chars)
 
 
 def estimate(spec: VoiceSpec, text: str) -> float:

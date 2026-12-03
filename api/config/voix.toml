@@ -267,6 +267,120 @@ horodatage = true
 date_prix = "2026-12-03"
 source = "https://speechify.ai/pricing"
 
+# S13f: series « gribou2 », real light or young voices from other providers (Redouane did not
+# like Isabelle +25 % in a real lesson; decided on 03/12/2026: no ElevenLabs, too expensive per
+# character). Gemini: the youngest-sounding prebuilt voices with the style asked in `style`.
+# Google: Chirp 3 HD (same voice names as Gemini, no pitch, price from memory: 30 $ / M
+# characters, à vérifier) and Neural2-F raised by 4 semitones (`hauteur = "+4st"`). Speechify:
+# Léa without pitch (the pitch may be what sounded fake). Inworld: no young French voice known
+# (Alain, Hélène only; `cli voix lister --fournisseur inworld` before adding one).
+# Voice ids à vérifier with `cli voix lister --fournisseur google` (free) before the run.
+
+[voix.gribou2-gemini-leda]
+fournisseur = "gemini"
+modele = "gemini-3.8-flash-tts"
+voix = "Leda"
+libelle = "Gemini 3.8 Flash TTS, Leda (Youthful), style enfant malicieux"
+timbre = "aigue"
+entree_par_million_tokens = 0.50
+sortie_par_million_tokens = 9.00
+tokens_par_seconde = 25
+prix_2027 = "1 $ / 18 $ par million de tokens"
+horodatage = false
+style = "Dis-le comme un enfant malicieux de dix ans, curieux et enjoué : voix légère, vive, qui sourit."
+date_prix = "2026-12-02"
+source = "https://ai.google.dev/gemini-api/docs/pricing"
+
+[voix.gribou2-gemini-puck]
+fournisseur = "gemini"
+modele = "gemini-3.8-flash-tts"
+voix = "Puck"
+libelle = "Gemini 3.8 Flash TTS, Puck (Upbeat), style enfant malicieux"
+timbre = "aigue"
+entree_par_million_tokens = 0.50
+sortie_par_million_tokens = 9.00
+tokens_par_seconde = 25
+prix_2027 = "1 $ / 18 $ par million de tokens"
+horodatage = false
+style = "Dis-le comme un enfant malicieux de dix ans, curieux et enjoué : voix légère, vive, qui sourit."
+date_prix = "2026-12-02"
+source = "https://ai.google.dev/gemini-api/docs/pricing"
+
+[voix.gribou2-gemini-laomedeia]
+fournisseur = "gemini"
+modele = "gemini-3.8-flash-tts"
+voix = "Laomedeia"
+libelle = "Gemini 3.8 Flash TTS, Laomedeia (Upbeat), style enfant malicieux"
+timbre = "aigue"
+entree_par_million_tokens = 0.50
+sortie_par_million_tokens = 9.00
+tokens_par_seconde = 25
+prix_2027 = "1 $ / 18 $ par million de tokens"
+horodatage = false
+style = "Dis-le comme un enfant malicieux de dix ans, curieux et enjoué : voix légère, vive, qui sourit."
+date_prix = "2026-12-02"
+source = "https://ai.google.dev/gemini-api/docs/pricing"
+
+[voix.gribou2-gemini-fenrir]
+fournisseur = "gemini"
+modele = "gemini-3.8-flash-tts"
+voix = "Fenrir"
+libelle = "Gemini 3.8 Flash TTS, Fenrir (Excitable), style enfant malicieux"
+timbre = "aigue"
+entree_par_million_tokens = 0.50
+sortie_par_million_tokens = 9.00
+tokens_par_seconde = 25
+prix_2027 = "1 $ / 18 $ par million de tokens"
+horodatage = false
+style = "Dis-le comme un enfant malicieux de dix ans, curieux et enjoué : voix légère, vive, qui sourit."
+date_prix = "2026-12-02"
+source = "https://ai.google.dev/gemini-api/docs/pricing"
+
+[voix.gribou2-google-chirp3-leda]
+fournisseur = "google"
+modele = "chirp3"
+voix = "fr-FR-Chirp3-HD-Leda"
+libelle = "Google Chirp 3 HD, fr-FR-Chirp3-HD-Leda"
+timbre = "aigue"
+par_million_caracteres = 30.0
+horodatage = false
+date_prix = "2026-12-03 (à vérifier)"
+source = "https://cloud.google.com/text-to-speech/pricing"
+
+[voix.gribou2-google-chirp3-puck]
+fournisseur = "google"
+modele = "chirp3"
+voix = "fr-FR-Chirp3-HD-Puck"
+libelle = "Google Chirp 3 HD, fr-FR-Chirp3-HD-Puck"
+timbre = "aigue"
+par_million_caracteres = 30.0
+horodatage = false
+date_prix = "2026-12-03 (à vérifier)"
+source = "https://cloud.google.com/text-to-speech/pricing"
+
+[voix.gribou2-google-neural2-f-4st]
+fournisseur = "google"
+modele = "neural2"
+voix = "fr-FR-Neural2-F"
+libelle = "Google Cloud Neural2, fr-FR-Neural2-F, hauteur +4 demi-tons"
+timbre = "aigue"
+hauteur = "+4st"
+par_million_caracteres = 16.0
+horodatage = false
+date_prix = "2026-12-03 (à vérifier)"
+source = "https://cloud.google.com/text-to-speech/pricing"
+
+[voix.gribou2-speechify-lea]
+fournisseur = "speechify"
+modele = "simba-3.5"
+voix = "lea-agent"
+libelle = "Speechify Simba 3.5, Léa, sans hauteur"
+timbre = "aigue"
+par_million_caracteres = 15.0
+horodatage = true
+date_prix = "2026-12-03"
+source = "https://speechify.ai/pricing"
+
 # --- Inworld TTS-2 Flash (INWORLD_API_KEY), docs read on 02/12/2026 ---
 # 15 $ / M characters on demand (10 $ with the Creator plan, 25 $ for TTS-2). French voice
 # ids not in the docs: à vérifier with `cli voix lister --fournisseur inworld`.

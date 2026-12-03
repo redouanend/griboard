@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { exportJson, isComplete, parseNotes, scores, setNote, storageKey, type KeyEntry, type Sample } from "./voix";
+import { exportJson, isComplete, lessonCostText, parseNotes, scores, setNote, storageKey, type KeyEntry, type Sample } from "./voix";
 
 const sample = (code: string, phrase = "calcul"): Sample => ({ code, fichier: `${code}.mp3`, serie: "phrases", phrase, texte: "…" });
 const entry = (voix: string): KeyEntry => ({
@@ -56,5 +56,15 @@ describe("voice notes", () => {
     const open = JSON.parse(exportJson(samples, notes, { a1: entry("a"), b1: entry("b") }));
     expect(open.notes[0].voix).toBe("a");
     expect(open.classement).toHaveLength(2);
+  });
+
+  it("S13f: shows the price and the cost per lesson of a Gribou voice, flagged above 5 %", () => {
+    expect(lessonCostText({})).toBe("");
+    const cheap = lessonCostText({ prix: "4 $ / million de caractères", cout_lecon_usd: 0.0012 });
+    expect(cheap).toBe("4 $ / million de caractères · ≈ 0,0012 $ par leçon (2 % d'une leçon)");
+    expect(lessonCostText({ cout_lecon_usd: 0.0062 })).toContain("⚠ plus de 5 %");
+    const ranked = scores([sample("g1")], {}, { g1: { ...entry("g"), prix: "p", cout_lecon_usd: 0.0045 } });
+    expect(ranked[0].cout).toContain("0,0045 $");
+    expect(scores([sample("a1")], {}, { a1: entry("a") })[0].cout).toBeUndefined();
   });
 });
