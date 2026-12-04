@@ -31,12 +31,43 @@ def _programme(header: dict, start: list[str]) -> dict:
         "id": "programme",
         "kind": "explain",
         "beats": [
-            {"say": today or f"Aujourd'hui, on voit : {title}.", "do": [{"do": "draw", "el": {"type": "text", "id": "g_titre", "text": title, "bold": True, "size": "l"}}]},
+            {
+                "say": today or f"Aujourd'hui, on voit : {title}.",
+                "do": [
+                    {
+                        "do": "draw",
+                        "el": {
+                            "type": "text",
+                            "id": "g_titre",
+                            "text": title,
+                            "bold": True,
+                            "size": "l",
+                        },
+                    }
+                ],
+            },
             {
                 "say": plan or "Au programme.",
                 "do": [
-                    {"do": "draw", "el": {"type": "text", "id": "g_prog_t", "text": "**Au programme**", "aside": True}},
-                    {"do": "draw", "el": {"type": "list", "id": "g_prog", "ordered": True, "items": items, "aside": True}},
+                    {
+                        "do": "draw",
+                        "el": {
+                            "type": "text",
+                            "id": "g_prog_t",
+                            "text": "**Au programme**",
+                            "aside": True,
+                        },
+                    },
+                    {
+                        "do": "draw",
+                        "el": {
+                            "type": "list",
+                            "id": "g_prog",
+                            "ordered": True,
+                            "items": items,
+                            "aside": True,
+                        },
+                    },
                 ],
             },
         ],
@@ -49,15 +80,36 @@ def _opening(name: str | None, doc_title: str, header: dict | None, no_exercise:
     wait = max(waits, key=len)  # the longest variant
     hello = hello_text(name)
     if header is None:  # provisional header: the title of the document, clipped as opening.ts does
-        prov = {"version": 1, "lang": "fr", "layout": "cahier", "title": doc_title[:TITLE_MAX].strip() or "Leçon", "mode": "notion", "plan": [_plan_item("accueil", "Accueil")]}
+        prov = {
+            "version": 1,
+            "lang": "fr",
+            "layout": "cahier",
+            "title": doc_title[:TITLE_MAX].strip() or "Leçon",
+            "mode": "notion",
+            "plan": [_plan_item("accueil", "Accueil")],
+        }
         return {"header": prov, "steps": [_accueil(hello, wait)]}
-    start = start_texts(header["title"], [p["title"] for p in header["plan"]], no_exercise=no_exercise, objectifs=header.get("objectifs"))
-    full = {**header, "plan": [_plan_item("accueil", "Accueil"), _plan_item("programme", "Programme"), *header["plan"]]}
+    start = start_texts(
+        header["title"],
+        [p["title"] for p in header["plan"]],
+        no_exercise=no_exercise,
+        objectifs=header.get("objectifs"),
+    )
+    full = {
+        **header,
+        "plan": [
+            _plan_item("accueil", "Accueil"),
+            _plan_item("programme", "Programme"),
+            *header["plan"],
+        ],
+    }
     return {"header": full, "steps": [_accueil(hello, wait), _programme(header, start)]}
 
 
 LONG80 = "une partie au titre vraiment très long qui remplit tout ce que le format permet !!"[:80]
-LONG_GOAL = ("la sous-notion au nom particulièrement long, celle qui remplit tout le champ" + "x" * 10)[:80]
+LONG_GOAL = (
+    "la sous-notion au nom particulièrement long, celle qui remplit tout le champ" + "x" * 10
+)[:80]
 
 
 def _header(title: str, n_plan: int, goals: int) -> dict:
@@ -80,7 +132,12 @@ def _header(title: str, n_plan: int, goals: int) -> dict:
         ("Marie-Ève", "", _header("Anticonstitutionnellement : " * 5, 8, 8), True),
         ("Jean-Baptiste-Alexandre Dupont", "", _header("Les " + "réseaux " * 14, 8, 0), False),
         (None, "", _header("Un titre", 1, 8), True),
-        (None, "", _header("Un titre", 30, 1), False),  # a long plan with many questions (mini-steps)
+        (
+            None,
+            "",
+            _header("Un titre", 30, 1),
+            False,
+        ),  # a long plan with many questions (mini-steps)
         (None, "", _header("A", 2, 0), False),
     ],
 )
