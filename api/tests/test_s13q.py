@@ -130,3 +130,25 @@ async def test_a_closed_annex_page_cancels_its_mini_step_and_keeps_the_plan() ->
         await task
     assert [p.id for p in session.header.plan] == plan
     assert [s.id for s in session.steps] == steps
+
+
+async def test_a_failed_wait_sentence_never_mutes_the_hello(tmp_path) -> None:
+    """S13q, point 5 (1 bis of S13o): « Bonjour » and the wait sentence are synthesized one by
+    one; one failing leaves the other with its sound."""
+    from app.providers.tts import FakeTTS, TTSRequest
+    from app.providers.voices import get_voices
+    from app.voice.lesson import LessonVoice, MemoryTtsJournal, VoiceCache
+    from tests.test_s11d import limited as limited_tts
+
+    class FailsOnWait(FakeTTS):
+        async def synthesize(self, request: TTSRequest):
+            if "prépare" in request.text:
+                raise RuntimeError("provider down")
+            return await super().synthesize(request)
+
+    spec = get_voices()["speechify-romain"]
+    v = LessonVoice(spec, limited_tts(FailsOnWait()), VoiceCache(tmp_path), MemoryTtsJournal())
+    v.start("Bonjour Ana !", ["Installe-toi, je prépare le tableau."])
+    got = await v.step_voice("_debut")
+    assert got["beats"][0] is not None and got["beats"][0]["url"]
+    assert got["beats"][1] is None

@@ -150,6 +150,8 @@ export type BlockAction = BlockActionName; // S13b
  * (« Tu as une question ? »); « hand »: « J'ai une question ». */
 export type Trigger = "hand" | "raised" | "typed" | "voice";
 const HEARD_KEY = "griboard.ecoute.dite"; // the listening sentence was shown once
+const DUCK_MS = 1500; // S13q: a voice heard lowers the tutor's voice this long (no words: back up)
+const SENTINEL_RETRIES = 5; // S13q: the continuous recognition failing: started again this often
 const HAND_LABEL = "J'ai une question (lever la main)"; // S13e: the one hand button
 
 /** S12: the tutor ends its sentence before the hand is taken (cut after this time). S13: the
@@ -812,7 +814,17 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     hooks.current?.onGribouStop?.();
     hooks.current?.onAway?.();
   }, []);
+  const probing = useRef(false); // the recognition listens without the tutor stopped (S13j, S13q)
+  /** S13q: the continuous recognition gives way to any other use of the microphone. */
+  const dropSentinel = () => {
+    if (!probing.current || !mic.current) return;
+    probing.current = false;
+    mic.current.cancel();
+    mic.current = null;
+  };
+  const micBusy = () => !!mic.current && !probing.current;
   const startMic = (keepPlaying = false) => {
+    dropSentinel();
     if (mic.current) {
       mic.current.stop(); // what was heard is kept
       return;
@@ -869,7 +881,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setBarOpen(true);
     // S13d: one microphone: it listens when the student was asked (raised hand) or spoke
     const trigger = handPlan.current?.trigger;
-    if (micOk && !mic.current && listenOn.current && trigger === "raised") startMic();
+    if (micOk && !micBusy() && listenOn.current && trigger === "raised") startMic();
   };
   const interrupt = (trigger: Trigger, typed = ""): boolean => {
     if (!canHand || handNow.current || p.waiting || !started) return false;
@@ -915,7 +927,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S13j: a voice heard (energy) starts the recognition without stopping the tutor; as soon as
   // it gives words that are not an echo of what the application just said, the intervention
   // goes (the tutor stops). Only echo heard, or nothing: nothing happens, nothing is shown.
-  const probing = useRef(false);
+  const sentinelFails = useRef(0);
+  const [sentinelGen, setSentinelGen] = useState(0);
   const probe = () => {
     probing.current = true;
     let echoUpTo = 0; // the part of the transcript that was the application's own voice
@@ -931,6 +944,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           return;
         }
         probing.current = false;
+        sentinelFails.current = 0;
         setDraft(words);
         if (interruptRef.current("voice")) setListening(true);
         else {
@@ -943,16 +957,19 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         probing.current = false;
         mic.current = null;
         setListening(false);
-        if (was) return; // only echo, or nothing: the lesson simply went on
+        // only echo, or nothing: the lesson simply went on (S13q: the listening starts again)
+        if (was) return setSentinelGen((n) => n + 1);
         const words = fresh(t);
         setDraft(words);
         if (!words.trim()) return heardNothing.current();
         if (auto && settingsRef.current.micAuto) sendRef.current(words);
       },
       onError: () => {
+        const was = probing.current;
         probing.current = false;
         mic.current = null;
         setListening(false);
+        if (was && ++sentinelFails.current <= SENTINEL_RETRIES) window.setTimeout(() => setSentinelGen((n) => n + 1), 1000);
       },
       transcribe: (audio) => hooks.current?.onTranscribe?.(audio) ?? Promise.reject(new Error("no fallback")),
       autoSend: true,
@@ -1044,7 +1061,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       setHand("checking");
       handNow.current = "checking";
       setDraft("");
-      if (micOk && listenOn.current && !mic.current) startMic();
+      if (micOk && listenOn.current && !micBusy()) startMic();
       const tick = () => {
         // the student is speaking or typing: a little longer
         const busy = !!draftNow.current.trim();
@@ -1195,7 +1212,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (listenOff) {
       // refused or unavailable before: asked again; the browser's recognition may still listen
       setListenOff(false);
-      if (micOk && (barOpen || question || hand) && !mic.current) startMic();
+      if (micOk && (barOpen || question || hand) && !micBusy()) startMic();
       return;
     }
     if (settings.listen) {
@@ -1204,9 +1221,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       return;
     }
     setSetting("listen", true);
-    if (micOk && (barOpen || question || hand) && !mic.current) startMic();
+    if (micOk && (barOpen || question || hand) && !micBusy()) startMic();
   };
   const voiceHeard = () => {
+    // S13q: the recognition already listens (it decides on the words): the tutor's voice only
+    // goes lower while a voice is heard
+    if (mic.current && probing.current) return duck();
     if (mic.current) return; // already listening
     const h = handNow.current;
     if (h === "open" || h === "checking") return startMic(); // the bar listens
@@ -1218,6 +1238,29 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     }
     probe();
   };
+  const [micLive, setMicLive] = useState(false); // S13q: the microphone is open (permission given)
+  const duckTimer = useRef<number | undefined>(undefined);
+  const duck = () => {
+    if (!voiceClock || handNow.current) return;
+    voiceClock.setVolume(HALF_VOLUME);
+    window.clearTimeout(duckTimer.current);
+    duckTimer.current = window.setTimeout(() => !handNow.current && voiceClock?.setVolume(1), DUCK_MS);
+  };
+  // S13q, point 4 of S13o: the browser's recognition listens during the whole lesson while the
+  // tutor speaks (it handles the echo itself), not only once our detector heard a voice above a
+  // threshold raised by the tutor's voice: the student is heard while the tutor speaks
+  const probeRef = useRef(probe);
+  useEffect(() => {
+    probeRef.current = probe;
+  });
+  const sentinelOn = listenWanted && micLive && micKind() === "speech" && status === "playing" && !hand && !judging && !listening;
+  useEffect(() => {
+    if (!sentinelOn) {
+      dropSentinel();
+      return;
+    }
+    if (!mic.current) probeRef.current();
+  }, [sentinelOn, sentinelGen]);
   const voiceHeardRef = useRef(voiceHeard);
   useEffect(() => {
     voiceHeardRef.current = voiceHeard;
@@ -1244,6 +1287,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         if (gone) return got.stop();
         w = got;
         watch.current = got;
+        setMicLive(true);
       },
       () => !gone && setListenOff(true),
     );
@@ -1251,6 +1295,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       gone = true;
       w?.stop();
       watch.current = null;
+      setMicLive(false);
     };
   }, [listenWanted, micRestarts]);
   useEffect(() => {

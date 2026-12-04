@@ -43,6 +43,8 @@ async function fakeRecognition(page: Page) {
       start() {
         const w = window as unknown as { __recognitions?: number };
         w.__recognitions = (w.__recognitions ?? 0) + 1;
+        // S13q: the recognition listens all along: the student speaks once (not at each start)
+        if (w.__recognitions > 1) return;
         setTimeout(() => this.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: "Pourquoi le cône ?" } }] }), 200);
       }
       stop() {

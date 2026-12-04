@@ -215,8 +215,11 @@ test("S12b: Gribou asks the question (its mark in the subtitle); S13h: it joins 
   await expect(gribou).not.toHaveAttribute("data-side", "coin");
   await page.waitForTimeout(900); // the hop is over
   await page.screenshot({ path: "e2e/captures/gribou-question.png" });
-  // S13h: the question made as soon as the step was there, once
-  expect(await page.evaluate(() => (window as unknown as { __gribou?: string[] }).__gribou)).toEqual(["s3"]);
+  // S13h: the question made as soon as the step was there; S13p: asked once more when it came
+  // without sound (the fake gives none), never more
+  const made = (await page.evaluate(() => (window as unknown as { __gribou?: string[] }).__gribou)) ?? [];
+  expect([...new Set(made)]).toEqual(["s3"]);
+  expect(made.length).toBeLessThanOrEqual(2);
   const g = (await gribou.boundingBox())!;
   const clear = (sel: string) =>
     page.evaluate(([sel, g]) => [...document.querySelectorAll(sel)].every((e) => {
