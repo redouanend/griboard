@@ -217,7 +217,9 @@ def next_text(title: str) -> str:
 NO_EXERCISE = "Je n'ai pas trouvé d'exercice dans ton document : je t'explique sa notion."
 
 
-def start_texts(title: str, titles: list[str], no_exercise: bool = False) -> list[str]:
+def start_texts(
+    title: str, titles: list[str], no_exercise: bool = False, objectifs: list[str] | None = None
+) -> list[str]:
     """S11g2: the start said on the board once the header came (`_plan`, two beats of the
     step `programme` the player adds): « Aujourd'hui, on voit … » while the title is written,
     then « Au programme … » while the player writes the plan in the margin. S10c: a document
@@ -225,6 +227,11 @@ def start_texts(title: str, titles: list[str], no_exercise: bool = False) -> lis
     out = []
     if title.strip():
         today = f"Aujourd'hui, on voit {_lower_first(title.strip().rstrip('.'))}."
+        # S13p: the objectives the model completed the request with, announced with the title
+        goals = [_lower_first(g.strip().rstrip(".")) for g in (objectifs or []) if g.strip()]
+        if goals:
+            listed = goals[0] if len(goals) == 1 else f"{', '.join(goals[:-1])} et {goals[-1]}"
+            today = f"{today[:-1]} : {listed}."
         out.append(f"{NO_EXERCISE} {today}" if no_exercise else today)
     plan = plan_text(titles)
     if plan:

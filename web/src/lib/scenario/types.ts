@@ -21,6 +21,10 @@ export interface Header {
   length?: ("court" | "moyen" | "long") | null;
   niveau?: ("lycee" | "prepa_bts_but" | "licence" | "master") | null;
   /**
+   * @maxItems 8
+   */
+  objectifs?: string[];
+  /**
    * @minItems 1
    * @maxItems 20
    */

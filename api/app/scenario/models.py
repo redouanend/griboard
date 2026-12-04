@@ -1122,6 +1122,10 @@ class Header(_Model):
     # S13i: the student's level, found by the model from the statement and the document
     # (French curricula); licence and master raise the length (prompts.level_header)
     niveau: Literal["lycee", "prepa_bts_but", "licence", "master"] | None = None
+    # S13p: the request completed by the model (4 to 7 sub-notions a good lesson of this level
+    # covers, in order; for an exercise, what each question asks to know how to do): the plan
+    # covers them, the tutor announces them
+    objectifs: list[_text(80)] = Field(default_factory=list, max_length=8)
     plan: list[PlanItem] = Field(min_length=1, max_length=20)
     vars: list[Var] = Field(default_factory=list, max_length=12)
     consts: list[Const] = Field(default_factory=list, max_length=20)

@@ -605,6 +605,7 @@ async def fil_start(body: FilBody) -> StreamingResponse:
                             event["header"]["title"],
                             [p["title"] for p in event["header"]["plan"]],
                             no_exercise=_no_exercise(session),
+                            objectifs=event["header"].get("objectifs") or [],
                         )
                         voice.announce(texts)
                         event = {**event, "start": texts}
@@ -662,6 +663,7 @@ async def fil_state(session_id: str) -> dict:
             session.header.title,
             [p.title for p in session.header.plan],
             no_exercise=_no_exercise(session),
+            objectifs=session.header.objectifs,
         )
         if session.header
         else [],

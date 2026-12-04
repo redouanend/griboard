@@ -2993,6 +2993,15 @@
           ],
           "default": null
         },
+        "objectifs": {
+          "items": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "type": "array"
+        },
         "plan": {
           "items": {
             "$ref": "#/$defs/PlanItem"
