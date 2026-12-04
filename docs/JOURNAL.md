@@ -474,3 +474,13 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Point 0 : vitesse ×1,25 ; mini-étape au tableau qui n'écrit rien reprise, réponse orale si la page n'arrive pas ; pas de question « À toi » pendant une page annexe.
 - Non faits : points 1 à 8 (budget).
 - Tests : pytest 1051 (4 nouveaux, 1 remplacé dans `test_engines.py`, fixture `test_judge.client` sur une seule boucle), Vitest 454 (2 nouveaux) ; Playwright `lecon-nouvelle` 18/19 en série, « Autrement » vert seul.
+
+## S13p — Reste de S13o : démarrage, feutre, Gribou à l'oral, micro, objectifs (04/12/2026)
+- Point 0 : pas de journal de l'essai ; e2e `s13p.spec.ts` : une réponse au tableau annexe écrit des traits visibles dans l'annexe pendant la voix, puis 4 étapes sans gel ni carte d'arrêt (tâche la plus longue 69 ms).
+- 1 bis : phrases d'attente `accueil` du tuteur, variées et en cache, quand le plan ou l'étape 1 tardent (e2e avec plan retardé de 9 s).
+- 2 : bruit du feutre qui suit le trait (`strokeAt` : frottement par lettre, silence sur les espaces et levers, plus doux sur la ponctuation, variation par lettre ; rampe courte).
+- 3 : question de Gribou redemandée si elle revient sans son ; voix de secours `gribou-isabelle-25` côté API (`voix_secours`).
+- 4 : la voix de l'élève par-dessus le tuteur n'est plus apprise comme écho ; seuil pendant la voix borné (×2,5 le seuil calme) ; micro rouvert seul si son flux s'arrête.
+- 5 : réponse à une question en 2 ou 3 temps. 7 : `objectifs` dans l'en-tête, annoncés dans « Aujourd'hui, on voit … », règle du prompt.
+- Non faits : 6, 8, et une partie de 1 bis, 4, 5 (voir ETAT).
+- Tests : pytest 1054, Vitest 460 ; Playwright `s13p` 2/2, `micro` 2/2.

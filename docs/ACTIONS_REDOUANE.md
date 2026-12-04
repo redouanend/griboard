@@ -285,6 +285,18 @@ Regroupe les essais encore non cochés de « Après S12 » à « Après S13g » 
   - `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --budget 0.12 --sortie ..\docs\recette\comparaison-s12` → table « Jugements (S12) » de `SYNTHESE-FIL.md` (≈ 0,0005 $ par jugement, délai < 2 s) ;
   - `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02 --budget 0.15 --sortie ..\docs\recette\comparaison-s13` → table « Interventions (S13) » (hors sujet → `recentrer`, calcul → `tableau`, délai < 2–3 s).
 
+## Après S13p — Essai complet : démarrage, feutre, Gribou à l'oral, parler par-dessus, CNN (≈ 0,15 $)
+- [ ] `git pull` sur `main`, relancer l'API et le web avec la vraie voix et le vrai modèle, `&dev=1` dans l'adresse de la leçon.
+- [ ] **Démarrage** : après « Bonjour », si le plan tarde, le tuteur enchaîne **plusieurs phrases d'attente différentes** (≈ 1 s de silence au plus). Note « clic → tableau » et « → contenu » (ligne `?dev=1`), une fois sans document, une fois avec une photo.
+- [ ] **Toute une leçon sans arrêt** (« un cours sur les CNN », « Une notion ») ; si une carte d'arrêt ou un gel apparaît : copie la raison (sous la carte, console F12 `[griboard] leçon arrêtée`, terminal de l'API `lesson stopped in the browser`).
+- [ ] **« Un cours sur les CNN »** : « Aujourd'hui, on voit … » annonce les objectifs (convolution, filtre, pas, padding, pooling…) et le plan les couvre ; la leçon n'est pas plus courte qu'une demande précise.
+- [ ] **Bruit du feutre** : il suit l'écriture (petits frottements par lettre, silence entre les mots), plus de bruit continu.
+- [ ] **Gribou à l'oral** : sa question est **dite** (sa voix, ou une voix de secours plus aiguë si Gemini échoue ; dans ce cas le terminal de l'API dit `gribou question …: no sound with the voice …`).
+- [ ] **Parler par-dessus le tuteur**, avec et sans casque : il s'arrête dès tes premiers mots ; sans casque, il ne se coupe pas tout seul. Si ça ne marche pas, ouvre `/dev/micro` pendant qu'une leçon parle dans un autre onglet et note « niveau » et « seuil » quand tu parles.
+- [ ] **Micro débranché / rebranché** (ou pris par une autre appli) : l'écoute reprend seule, sans couper / remettre 🎙️.
+- [ ] **Question au tableau** : la page annexe s'écrit pendant la voix, réponse en 2 ou 3 temps ; note « → réponse » et le délai jusqu'au premier tracé.
+- [ ] Pas encore faits (inutile de les retester) : page annexe en fenêtre fermable (croix, Échap), tableaux écrits par lignes, animation sur une figure d'une étape précédente.
+
 ## Après S13o — Arrêt « 12 actions » corrigé, ×1,25, page annexe (≈ 0,15 $)
 - [ ] `git pull` sur `main`, relancer l'API et le web avec la vraie voix et le vrai modèle, `&dev=1` dans l'adresse de la leçon.
 - [ ] **Toute une leçon sans arrêt** (« un cours sur les CNN », « Une notion ») : plus de carte « mise en page échouée … at most 12 actions per beat ». Si une carte d'arrêt apparaît quand même, sa raison est écrite dessous, dans la console (F12, `[griboard] leçon arrêtée`) et dans le terminal de l'API (`lesson stopped in the browser`) ; copie-la. Un gel : ligne `lesson stopped in the browser (gel)`.
