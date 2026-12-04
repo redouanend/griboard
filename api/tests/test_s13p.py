@@ -37,13 +37,20 @@ def test_the_request_completed_objectives_announced() -> None:
 
     goals = ["la convolution", "le filtre", "le pas", "le padding", "le pooling"]
     head = Header.model_validate(
-        {"version": 1, "lang": "fr", "title": "Les CNN", "mode": "notion", "objectifs": goals,
-         "plan": [{"id": "s1", "title": "La convolution", "kind": "explain", "dur": 60}]}
+        {
+            "version": 1,
+            "lang": "fr",
+            "title": "Les CNN",
+            "mode": "notion",
+            "objectifs": goals,
+            "plan": [{"id": "s1", "title": "La convolution", "kind": "explain", "dur": 60}],
+        }
     )
     assert head.objectifs == goals
     today = start_texts(head.title, ["La convolution"], objectifs=head.objectifs)[0]
     assert today == (
-        "Aujourd'hui, on voit les CNN : la convolution, le filtre, le pas, le padding et le pooling."
+        "Aujourd'hui, on voit les CNN : "
+        "la convolution, le filtre, le pas, le padding et le pooling."
     )
     rule = PROMPT_FILE.read_text(encoding="utf-8")
     assert '"objectifs"' in rule and "jamais** une raison de faire court" in rule

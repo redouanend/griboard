@@ -73,7 +73,8 @@ def parse(data: dict, voices: set[str] | None = None, voice: str = "") -> Gribou
     backup = str(raw.get("voix_secours", ""))
     if backup and voices is not None and backup not in voices:
         raise ValueError(f"gribou: backup voice {backup!r} not in voix.toml")
-    return Gribou(chosen, entries, {v: tuple(str(t) for t in reactions[v]) for v in VERDICTS}, backup)
+    said = {v: tuple(str(t) for t in reactions[v]) for v in VERDICTS}
+    return Gribou(chosen, entries, said, backup)
 
 
 def load(path: Path | None = None, voices: set[str] | None = None, voice: str = "") -> Gribou:
