@@ -17,7 +17,7 @@ these times), not minutes.
 
 from collections.abc import Sequence
 
-from .clock import write_floor
+from .clock import with_writing, write_floor
 from .models import Beat, Draw, Header, Step
 
 WORDS_PER_S = 2.7  # without voice (the old estimate)
@@ -78,7 +78,7 @@ def step_words(step: Step) -> int:
 
 def beat_s(beat: Beat, words_per_s: float = WORDS_PER_S) -> float:
     voice = words(beat) / words_per_s
-    return max(BEAT_MIN_S, max(voice, write_floor(list(beat.do))) + PAUSE_BEAT_S)
+    return max(BEAT_MIN_S, with_writing(voice, write_floor(list(beat.do))) + PAUSE_BEAT_S)
 
 
 def step_s(step: Step, words_per_s: float = WORDS_PER_S) -> float:

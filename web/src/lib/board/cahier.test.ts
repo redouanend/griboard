@@ -151,11 +151,10 @@ describe("livelier camera and figures that follow (S08f)", () => {
     expect(placeOf(lesson, shots, i1 - 1, d)).toBe(i1);
   });
 
-  it("steps back over the section at the end of its last beat, then the next section", () => {
+  it("S13n: no step back at the end of a section (only the final view of the lesson)", () => {
     const d = lesson[i2].dur;
     expect(cameraAt(lesson, shots, i2, 0.5 * d)).toEqual(v(200));
-    expect(cameraAt(lesson, shots, i2, d - STEP_BACK / 2)).toEqual([-89, 0, 1778, 1000]);
-    expect(placeOf(lesson, shots, i2, d)).toBe(i2); // no early move after a step back
+    expect(cameraAt(lesson, shots, i2, d - STEP_BACK / 2)).not.toEqual([-89, 0, 1778, 1000]);
     expect(leadsInto(lesson, at("s3", "question"))).toBe(false); // a question waits for the student
   });
 

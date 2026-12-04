@@ -9,7 +9,7 @@ from app.generation.loop import LessonRequest
 from app.generation.prompts import fil_next_message, system_prompt
 from app.providers.voices import DEFAULT_WORDS_PER_S, get_voices, parse
 from app.scenario import pace
-from app.scenario.clock import WRITE_CPS, write_floor
+from app.scenario.clock import MUTE_MAX_S, WRITE_CPS, write_floor
 from app.scenario.models import Scenario
 from app.scenario.slips import fix_slips
 from app.voice.tutors import next_text
@@ -58,7 +58,10 @@ def test_writing_lengthens_a_beat_with_a_short_line() -> None:
     texts = [a for a in beat.do if getattr(a, "do", "") == "draw" and a.el.type == "text"]
     assert all(len(a.el.text) / WRITE_CPS <= floor for a in texts if not a.fade)
     short = beat.model_copy(update={"say": "Oui."})
-    assert pace.beat_s(short, 3.5) >= floor + pace.PAUSE_BEAT_S
+    # S13n: longer than its voice, but never more than MUTE_MAX_S of silent writing
+    voice = pace.beat_s(short, 3.5) - pace.PAUSE_BEAT_S
+    assert voice >= min(floor, MUTE_MAX_S) - 0.01
+    assert voice <= floor
 
 
 # --- 2. counts for the model -------------------------------------------------------------------

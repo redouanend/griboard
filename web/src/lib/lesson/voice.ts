@@ -8,7 +8,7 @@
 // - `voicedSteps`: how many steps may play (a step whose voice is not there yet waits, like a
 //   step not written yet);
 // - `audioCommand`: what the <audio> element must do at a given moment of the player.
-import { splitBeat, writeFloor, type Action, type Segment } from "@/lib/board/timing";
+import { splitBeat, withWriting, writeFloor, type Action, type Segment } from "@/lib/board/timing";
 
 import { estimateWordTimings, type WordTiming } from "./words";
 
@@ -74,7 +74,7 @@ export function withVoice(lesson: Segment[], voices: VoiceMap | undefined, pause
     const lastOfStep = seg.kind === "beat" && lesson[i + 1]?.stepId !== seg.stepId;
     const acts0 = seg.acts.map((a) => a.act as Action);
     // S11f: a beat whose writing needs more than its voice lasts longer (the tutor is silent)
-    const said = Math.max(beat.duration + pause, writeFloor(acts0));
+    const said = withWriting(beat.duration + pause, writeFloor(acts0)); // S13n: ≤ 1.5 s silent
     const dur = said + (lastOfSolution ? SOLUTION_TAIL : 0) + (lastOfStep ? stepPause : 0);
     const acts = splitBeat(acts0, dur - (lastOfStep ? stepPause : 0)); // the pause stays silent
     const words = beat.words && beat.words.length ? beat.words : estimateWordTimings(seg.say, beat.duration / 0.9);

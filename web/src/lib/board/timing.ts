@@ -12,6 +12,15 @@ export const ASK_DUR = 0.8; // the "À toi" box fades in
 /** S11f: characters the hand writes per second at most (a formula: 0.6 per LaTeX character);
  * a beat whose writing needs more than its voice lasts longer (clock.WRITE_CPS in Python). */
 export const WRITE_CPS = 14;
+/** S13n: the writing that outlasts the voice is silent: at most this long (s at 1x), the hand
+ * writes faster beyond (a table, a long text: never ≈ 40 s of silent writing; clock.MUTE_MAX_S). */
+export const MUTE_MAX = 1.5;
+
+/** S13n: a beat lasts its voice, longer when its writing needs it, but never more than MUTE_MAX
+ * of silent writing (the writing then goes faster to end in time). */
+export function withWriting(said: number, floor: number): number {
+  return Math.max(said, Math.min(floor, said + MUTE_MAX));
+}
 
 /** Duration of a beat at 1x, in seconds, from the length of its sentence. */
 export function beatDuration(say: string, cps = READING_CPS): number {
@@ -153,7 +162,7 @@ export function buildLesson(scenario: Scenario, cps = READING_CPS): Segment[] {
   const out: Segment[] = [];
   scenario.steps.forEach((step, s) => {
     const beat = (kind: Segment["kind"], b: Beat, index: number) => {
-      const dur = Math.max(beatDuration(b.say, cps), writeFloor(b.do ?? []));
+      const dur = withWriting(beatDuration(b.say, cps), writeFloor(b.do ?? []));
       out.push({ step: s, stepId: step.id, kind, index, say: b.say, dur, acts: splitBeat(b.do ?? [], dur) });
     };
     step.beats.forEach((b, i) => beat("beat", b, i));

@@ -345,12 +345,12 @@ test("each beat: the figure looked at, or the block written and the figures that
   }
   await expect(frame(page)).toHaveAttribute("data-follow", "1"); // no "Suivez-moi" without a gesture
   expect(checked).toBeGreaterThan(15);
-  // the step back at the end of a section
-  const end = segs.find((s) => by.get(`${s.step}|${label(s)}`)?.overview)!;
+  // S13n: no more step back at the end of a section (only at the end of the lesson)
+  const end = segs.find((s) => by.get(`${s.step}|${label(s)}`)?.overview && s !== segs[segs.length - 1])!;
   await page.evaluate((t) => (window as unknown as { __player: { seekTime: (t: number) => void } }).__player.seekTime(t), end.start + end.dur - 0.05);
   await page.waitForTimeout(1500);
   const vb = ((await board(page).getAttribute("viewBox")) ?? "").split(" ").map(Number);
-  expect(vb[2]).toBeGreaterThan(width); // zoomed out
+  expect(vb[2]).toBeLessThanOrEqual(width + 1); // the same zoom
   await page.screenshot({ path: "e2e/captures/suit-fin-section.png" });
 });
 
@@ -472,7 +472,7 @@ test("the notebook is laid out with the student's font, again when it changes (S
 });
 
 test("S11h: the notebook fills the window, the controls float in pills, a pause shows its card", async ({ page }) => {
-  await open(page);
+  await open(page, "/lecon/cone-cahier?vitesse=3"); // S13n: shorter beats, still playing after 4 s
   // edge to edge: no bars, no 16:9 frame; the view has the window's proportions
   const box = (await frame(page).boundingBox())!;
   expect(box).toMatchObject({ x: 0, y: 0, width: 1280, height: 720 });
