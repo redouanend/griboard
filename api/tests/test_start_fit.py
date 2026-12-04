@@ -4,7 +4,8 @@ from app.voice.tutors import start_texts
 
 
 def test_long_objectives_are_dropped_to_fit():
-    goals = [f"la sous-notion numéro {i} avec un intitulé vraiment très long pour le test" for i in range(7)]
+    long = "avec un intitulé vraiment très long pour le test"
+    goals = [f"la sous-notion numéro {i} {long}" for i in range(7)]
     texts = start_texts("Les réseaux de neurones convolutifs", ["a", "b"], objectifs=goals)
     assert all(len(t) <= 400 for t in texts)
     assert texts[0].startswith("Aujourd'hui, on voit les réseaux de neurones convolutifs")
