@@ -52,3 +52,13 @@ describe("S13q: the opening steps fit the format", () => {
     expect(s!.header.title.length).toBeLessThanOrEqual(120);
   });
 });
+
+describe("S13q: the notebook view behind an annex page", () => {
+  it("is the last shot not on an annex page", async () => {
+    const { mainViewAt } = await import("./annex");
+    const isAnnex = (v: readonly number[]) => v[1] >= 50_000;
+    const shots = [{ view: [0, 0, 1600, 900] }, { view: [0, 400, 1600, 900] }, { view: [0, 100_000, 1600, 900] }, { view: [0, 100_300, 1600, 900] }] as { view: [number, number, number, number] }[];
+    expect(mainViewAt(shots, 3, isAnnex)).toEqual([0, 400, 1600, 900]);
+    expect(mainViewAt(shots, 0, isAnnex)).toEqual([0, 0, 1600, 900]);
+  });
+});

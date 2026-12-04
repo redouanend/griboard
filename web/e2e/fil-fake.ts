@@ -23,6 +23,8 @@ export interface Fake {
   forme?: "orale" | "tableau" | "recentrer"; // S13: the form chosen by POST …/intervention
   planDelay?: number; // S13e: the header (the plan) comes this many ms after the session
   tutor?: Record<string, unknown>; // S13p: the tutor of the session (its relances counted)
+  miniBeats?: number; // S13q: the mini-step q1 has this many beats (default 1)
+  miniHold?: boolean; // S13q: …/intervention/etape waits until DELETE (the page closed): « stale »
 }
 
 /** Replaces fetch for /api/generation/fil*: a fake server of the lesson « au fil ». */
@@ -85,6 +87,12 @@ export async function fakeFil(page: Page, fake: Fake) {
         // S12: the microphone fallback (a recording): its text
         log.push({ url, body: { audio: init?.body instanceof FormData } });
         return json({ text: "la hauteur monte", seconds: 2, cost_usd: 0 });
+      }
+      if (init?.method === "DELETE") {
+        // S13q: the annex page closed: the mini-step being written is cancelled
+        log.push({ url, body: { cancel: true } });
+        (w.__miniCancel as (() => void) | undefined)?.();
+        return json({ cancelled: true });
       }
       const body = JSON.parse(String(init?.body ?? "{}")) as Ev;
       log.push({ url, body });
@@ -157,6 +165,10 @@ export async function fakeFil(page: Page, fake: Fake) {
       }
       const intervened = [...log].reverse().find((c) => c.url.endsWith("/intervention") || c.url.endsWith("/intervention/flux") || c.url.endsWith("/autrement") || c.url.endsWith("/bloc"));
       const after = String(url.endsWith("/intervention/etape") ? intervened?.body.after : body.after);
+      if (url.endsWith("/intervention/etape") && fake.miniHold) {
+        await new Promise<void>((r) => (w.__miniCancel = r));
+        return json({ type: "stale" });
+      }
       if (url.endsWith("/question") || url.endsWith("/intervention/etape")) {
         const id = "q1";
         before[id] = after;
@@ -165,7 +177,8 @@ export async function fakeFil(page: Page, fake: Fake) {
         const other = !!intervened?.url.endsWith("/autrement") && url.endsWith("/intervention/etape");
         if (other) plan = plan.map((p) => (p.id === id ? { ...p, title: "Autrement" } : p));
         if (intervened?.url.endsWith("/bloc")) plan = plan.map((p) => (p.id === id ? { ...p, title: "Exemple" } : p));
-        const step = { id, kind: "explain", beats: [{ say: "Bonne question : voici pourquoi.", do: [{ do: "draw", el: { type: "text", id: "q1_t", text: "Ta question : on regarde la pente." } }] }] };
+        const extra = Array.from({ length: Math.max(0, (fake.miniBeats ?? 1) - 1) }, (_, i) => ({ say: `Et encore un point, le numéro ${i + 2}.`, do: [{ do: "draw", el: { type: "text", id: `q1_t${i + 2}`, text: `Point ${i + 2} : la pente compte.` } }] }));
+        const step = { id, kind: "explain", beats: [{ say: "Bonne question : voici pourquoi.", do: [{ do: "draw", el: { type: "text", id: "q1_t", text: "Ta question : on regarde la pente." } }] }, ...extra] };
         // S13b: « Autrement » cuts the step being played after its beat
         const cur = fake.raw.steps.find((st) => st.id === after) as { id: string; kind: string; beats: unknown[] } | undefined;
         const beat = intervened?.body.beat;
@@ -209,7 +222,7 @@ export async function fakeFil(page: Page, fake: Fake) {
 
 export const calls = async (page: Page) =>
   (await page.evaluate(() => (window as unknown as { __fil: { url: string; body: Ev }[] }).__fil)).map((c) => ({
-    kind: c.url.endsWith("/intervention/flux") ? "intervention" : (["question", "suite", "reponse", "main", "intervention", "etape", "transcrire", "autrement", "bloc"].find((k) => c.url.endsWith(`/${k}`)) ?? "start"),
+    kind: c.body.cancel ? "annuler" : c.url.endsWith("/intervention/flux") ? "intervention" : (["question", "suite", "reponse", "main", "intervention", "etape", "transcrire", "autrement", "bloc"].find((k) => c.url.endsWith(`/${k}`)) ?? "start"),
     ...c.body,
   })) as (Ev & { kind: string; after?: string; events?: Ev[] })[];
 export const release = (page: Page) => page.evaluate(() => (window as unknown as { __filRelease: () => void }).__filRelease());

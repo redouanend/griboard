@@ -9,13 +9,15 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSS
 
 import { Board, type BlockActionName, type Theme } from "@/lib/board/Board";
 import {
-  cameraAt, cameraShots, figureGlides, figureMoves, inAnnex, placeOf, screenEdges, screenView, useCamera, VIEW_H, VIEW_W, type Insets,
+  cameraAt, cameraShots, figureGlides, fixedCamera, figureMoves, inAnnex, placeOf, screenEdges, screenView, useCamera, VIEW_H, VIEW_W, type Insets,
 } from "@/lib/board/camera";
-import { annexAnim, keptAnnexes } from "@/lib/lesson/annex";
+import { annexAnim, keptAnnexes, mainViewAt } from "@/lib/lesson/annex";
 import { DEFAULT_FONT, FONTS } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import { SPEEDS, speedLabel } from "@/lib/board/speeds";
 import { stateAt, type BoardState } from "@/lib/board/state";
+
+const NO_NOTES: ReadonlySet<string> = new Set();
 import { buildLesson, READING_CPS } from "@/lib/board/timing";
 import { usePlayer, type Perf, type PlayerControl } from "@/lib/board/usePlayer";
 import type { Scenario } from "@/lib/scenario/types";
@@ -119,6 +121,7 @@ export interface LiveHooks {
   onBlock?: (block: string, action: BlockAction, beat: number | null) => Promise<HandReply>;
   links?: Readonly<Record<string, string>>; // S13b: first element of a mini-step → its block
   annexWait?: { title: string; n: number } | null; // S13m: an annex page opened while it is written
+  closeAnnex?: () => void; // S13q: the student closed the annex page: its mini-step is cancelled
   onTranscribe?: (audio: Blob) => Promise<string>; // S12: the microphone fallback
   onSayUrl?: (url: string, text?: string) => Promise<void> | void; // S12: a sentence of the model, said
   /** S12b: Gribou says an opening phrase then the question of `stepId` (its own voice);
@@ -398,7 +401,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (planWait) setWaitedFor(planWait); // eslint-disable-line react-hooks/set-state-in-effect -- remembered for the passage
   }, [planWait]);
   const ahead = !!planWait || (!!waitedFor && seg?.kind === "transition" && seg.stepId === waitedFor && pos.t < TICK[1]);
-  const beatView = planWait && planView ? planView : cahier ? cameraAt(lesson, shots, pos.seg, pos.t) : ([0, 0, VIEW_W, VIEW_H] as const);
+  // S13q: an annex page closed by the student: the camera is back on the notebook at once
+  const [closedAnnex, setClosedAnnex] = useState<ReadonlySet<string>>(() => new Set());
+  const mainView = useMemo(() => (cahier ? mainViewAt(shots, pos.seg, inAnnex) : null), [cahier, shots, pos.seg]);
+  const liveView = planWait && planView ? planView : cahier ? cameraAt(lesson, shots, pos.seg, pos.t) : ([0, 0, VIEW_W, VIEW_H] as const);
+  const beatView = closedAnnex.has(seg?.stepId ?? "") && mainView ? mainView : liveView;
   const [bx, by, bw, bh] = beatView;
   // a new box only when a number changes (the camera starts a move on a new target)
   const camTarget = useMemo(
@@ -429,6 +436,25 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   if (wait && onAnnex && annexUsed !== wait.n) setAnnexUsed(wait.n);
   const annexPending = !!cahier && !!wait && wait.n !== annexUsed && !onAnnex ? wait.title : null;
   const [keptOpen, setKeptOpen] = useState(false);
+  // S13q: the annex page is a window over the notebook, dimmed behind it (frozen as it was)
+  const backView = mainView ? screenView(mainView, screen, insets) : null;
+  const backKey = backView?.join(",") ?? "";
+  const backCam = useMemo(() => (backKey ? fixedCamera(backKey.split(",").map(Number) as [number, number, number, number]) : null), [backKey]);
+  /** S13q: the cross, Escape or a click outside: the page stops at once (voice and writing),
+   * its mini-step still written is cancelled, the lesson goes on where it was. */
+  const closeRef = useRef<() => void>(() => undefined);
+  const closeAnnexPage = () => {
+    if (annexPending) setAnnexUsed(wait?.n ?? 0);
+    if (onAnnex && seg) {
+      const pages = new Set((cahier?.annexes ?? []).map((a) => a.step));
+      setClosedAnnex((c) => new Set(c).add(seg.stepId));
+      p.leave(pages);
+    }
+    live?.closeAnnex?.();
+  };
+  useEffect(() => {
+    closeRef.current = closeAnnexPage;
+  });
   // S08j: the student moves the notebook like a map (drag, wheel, pinch); keys below
   usePanGestures(frameRef, cahier ? camera : undefined);
   // the camera comes after the player (its target is the lesson's): its « Suivez-moi » state goes back
@@ -505,6 +531,19 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (!reduced) return st;
     return { ...st, els: st.els.map((e) => (e.draw > 0 && e.draw < 1 && !e.isAsk ? { ...e, draw: Math.min(1, e.draw * 2.5) } : e)) };
   }, [state, reduced, ahead]);
+  // S13q: the notebook as it was when the annex page opened, dimmed behind the window; a click
+  // on it closes the page
+  const [frozen, setFrozen] = useState<BoardState | null>(null);
+  if (onAnnex && !frozen) setFrozen(shownState); // the annex elements are far below: not in view
+  if (!onAnnex && frozen) setFrozen(null);
+  const backdrop = useMemo(
+    () => (frozen && backCam ? (
+      <div className="annex-backdrop" data-testid="annex-backdrop" aria-hidden="true" onClick={() => closeRef.current()}>
+        <Board prepared={prepared} state={frozen} theme={boardTheme} font={font} rough={settings.rough} openNotes={NO_NOTES} shifts={{}} camera={backCam} />
+      </div>
+    ) : null),
+    [frozen, backCam, prepared, boardTheme, font, settings.rough],
+  );
 
   // Frame size (subtitle lines are cut to its width).
   const [frameW, setFrameW] = useState(1280);
@@ -1396,6 +1435,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // Keyboard shortcuts.
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
   const onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && (onAnnex || annexPending)) {
+      e.preventDefault();
+      closeAnnexPage();
+      return;
+    }
     // cahier: keys move and zoom the notebook (a gesture of the student: "Suivez-moi")
     const move = cahier && !(e.target as HTMLElement | null)?.closest?.("input, textarea, select") ? panKey(e) : null;
     if (move) {
@@ -1585,12 +1629,17 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           data-stack={stack.opened !== null ? "opened" : stack.unrolled ? "unrolled" : "rolled"}
           data-annex={onAnnex ? "1" : "0"} data-annex-move={annexMove}
           style={cahier ? { touchAction: "none" } : undefined}>
+          {backdrop}
           <Board prepared={prepared} state={shownState} theme={boardTheme} font={font} rough={settings.rough}
             openNotes={p.openNotes} onToggleNote={p.toggleNote} onChoice={p.onChoice} choices={p.choices}
             shifts={p.shifts} onShift={p.onShift} probe={p.probe} camera={cahier ? camera : undefined}
             pendingFigures={pendingFigures} figureMoves={cahier ? moves : undefined} reduced={reduced}
             onBlockAction={blockActions} links={live?.links} />
 
+          {(onAnnex || annexPending) && (
+            <button type="button" className="annex-close" data-action="close-annex" aria-label="Fermer la page" title="Fermer (Échap)"
+              onClick={closeAnnexPage}>×</button>
+          )}
           {annexPending && (
             <div className="annex-pending" data-testid="annex-pending" role="status">
               <span className="annex-pending-title" style={{ fontFamily: `"${font.family}"` }}>{annexPending}</span>

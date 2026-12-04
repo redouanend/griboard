@@ -38,6 +38,7 @@ serves every model with that provider (development without keys).
 """
 
 import asyncio
+import contextlib
 import json
 import logging
 import time
@@ -1209,6 +1210,21 @@ async def fil_intervention_step(session_id: str) -> dict:
     if _MINIS.get(session_id) is task:
         _MINIS.pop(session_id, None)
     return _say(session_id, found)
+
+
+@router.delete("/fil/{session_id}/intervention/etape")
+async def fil_intervention_cancel(session_id: str) -> dict:
+    """S13q: the student closed the annex page before its mini-step was written: the call is
+    cancelled (nothing more is paid), the plan is as before; the lesson goes on."""
+    _fil(session_id)
+    task = _MINIS.pop(session_id, None)
+    if task is None or task.done():
+        return {"cancelled": False}
+    task.cancel()
+    with contextlib.suppress(asyncio.CancelledError, Exception):
+        await task
+    log.info("annex page closed by the student: mini-step cancelled (%s)", session_id)
+    return {"cancelled": True}
 
 
 @router.post("/fil/{session_id}/main")

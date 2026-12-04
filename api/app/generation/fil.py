@@ -888,11 +888,14 @@ class FilGenerator:
             step, header, answer = await self._write(
                 session, [*session.turns, user], mini, purpose, check=check
             )
-        except FilError as err:
+        except (FilError, asyncio.CancelledError) as err:
+            # S13q: cancelled too (the student closed the annex page): the plan as before
             session.header = before
             session.steps[-1] = current
             if kept is not None:
                 session.written[after] = kept
+            if isinstance(err, asyncio.CancelledError):
+                raise
             return {"type": "error", "reason": str(err)}
         session.steps[-1] = current
         if split is not None and not _fits(split, step, header, session.steps[:-1]):

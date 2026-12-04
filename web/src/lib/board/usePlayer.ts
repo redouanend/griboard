@@ -307,6 +307,17 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
     const ask = lesson.findIndex((s, j) => j > pos.seg && j < n && s.kind === "ask" && !decided.has(s.stepId));
     goTo(ask >= 0 ? ask : n);
   };
+  /** S13q: leave the steps `ids` at once (an annex page closed by the student): the next
+   * segment of another step, or the end of the last segment while the next one is written. */
+  const leave = (ids: ReadonlySet<string>) => {
+    const n = lesson.findIndex((s, j) => j > pos.seg && !ids.has(s.stepId));
+    if (n >= 0) return goTo(n);
+    const last = lesson.length - 1;
+    if (last < 0) return;
+    jump({ seg: last, t: lesson[last].dur });
+    setStepPause(false);
+    setBeatPause(false);
+  };
   /** Jump to the first segment of step `s` (progress bar). */
   const goToStep = (s: number) => {
     const j = lesson.findIndex((sg) => sg.step === s);
@@ -345,7 +356,7 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
   return {
     lesson, tracks, pos, seg, state, probe, speed, setSpeed, playing, setPlaying, togglePlay,
     waiting, ended, stepPause, beatPause, status, shown, decided, choices, openNotes, toggleNote,
-    shifts, onShift, restart, next, prev, resume, decide, skip, goTo, goToStep, onChoice, seekTime,
+    shifts, onShift, restart, next, prev, resume, decide, skip, goTo, goToStep, leave, onChoice, seekTime,
     restore, finish, nextMissing, voiceWait,
   };
 }

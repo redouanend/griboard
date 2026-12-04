@@ -1525,8 +1525,8 @@
   from { clip-path: inset(0 100% 0 0); }
   to { clip-path: inset(0 0 0 0); }
 }
-.lesson-frame[data-annex-move="open"] .board { animation: annex-open 0.45s ease-out; }
-.lesson-frame[data-annex-move="close"] .board { animation: annex-close 0.4s ease-out; }
+.lesson-frame[data-annex-move="open"] > .board { animation: annex-open 0.45s ease-out; }
+.lesson-frame[data-annex-move="close"] > .board { animation: annex-close 0.4s ease-out; }
 @keyframes annex-ink {
   from { opacity: 0; transform: translateX(-12px); }
 }
@@ -1606,4 +1606,44 @@
 @keyframes annex-dot { 50% { opacity: 1; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) {
   .annex-pending, .annex-pending-title, .annex-thinking i { animation: none; }
+}
+
+/* S13q: the annex page is a window (≈ 66 %) over the notebook, dimmed behind it; full screen on
+   a phone held upright. The cross, Escape or a click outside closes it. */
+.lesson-frame[data-annex="1"] > svg.board {
+  position: relative;
+  z-index: 2;
+  scale: 0.66;
+  border-radius: 14px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+}
+.annex-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: pointer;
+  overflow: hidden;
+}
+.annex-backdrop > svg.board { filter: brightness(0.45) saturate(0.7); }
+.annex-close {
+  position: absolute;
+  z-index: 5;
+  top: 18%;
+  right: 18%;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent, #2A9D8F);
+  background: #fffdf7;
+  color: #1f2a2c;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.annex-close:hover, .annex-close:focus-visible { background: #2A9D8F; color: #fff; outline: none; }
+@media (orientation: portrait) and (max-width: 640px) {
+  .lesson-frame[data-annex="1"] > svg.board { scale: 1; border-radius: 0; }
+  .annex-backdrop { display: none; }
+  .annex-close { top: 12px; right: 12px; }
 }

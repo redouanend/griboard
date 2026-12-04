@@ -549,3 +549,23 @@ export function useCamera(target: Box, height: number, reduced = false, edges: E
     [attach, follow, backToLive, range, view, panBy, stepBy, drag, release, zoomAt, toBoard, scale, look],
   );
 }
+
+/** S13q: a camera that never moves (the notebook dimmed behind an annex page window). */
+export function fixedCamera(v: Box): Camera {
+  const noop = () => undefined;
+  return {
+    attach: (svg) => svg?.setAttribute("viewBox", v.join(" ")),
+    follow: true,
+    backToLive: noop,
+    range: [v[1] - v[3], v[1] + 2 * v[3]],
+    view: () => v,
+    panBy: noop,
+    stepBy: noop,
+    drag: noop,
+    release: noop,
+    zoomAt: noop,
+    toBoard: () => [v[0], v[1]],
+    scale: () => 1,
+    look: noop,
+  };
+}

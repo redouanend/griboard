@@ -598,6 +598,8 @@ export function LiveLoader() {
       // S13j: answered at once (the step cut after the beat being played), never after the
       // step: before, the lesson went on and the answer came much later
       const [, shown] = await Promise.all([relance("tableau"), miniNow(at)]);
+      // S13q: the student closed the page before it came: nothing more is said
+      if (annexClosed.current) return { text: "", voiceUrl: null, forme };
       // S13o: no page after all (refused, error): said aloud, never a voice over an empty page
       if (!shown) return { text: `Je te l'explique à l'oral. ${said}`, voiceUrl: typeof voice?.url === "string" ? voice.url : null, forme: "orale" };
       return { text: said, voiceUrl: null, forme };
@@ -616,6 +618,7 @@ export function LiveLoader() {
    * cut at the beat being played (its voice too), dispatched; resolves once it is there. S13m:
    * it is played on an annex page (laid out by the API), no more a line to its block. */
   const miniNow = async (at: string): Promise<boolean> => {
+    annexClosed.current = false;
     dispatch({ type: "ask", at, hold: true });
     const body = await fetch(`/api/generation/fil/${now.current.id}/intervention/etape`)
       .then(async (res) => (res.ok ? ((await res.json()) as Record<string, unknown>) : { type: "error", reason: `erreur ${res.status}` }))
@@ -632,6 +635,14 @@ export function LiveLoader() {
     if (body.type !== "step") setAnnexWait(null); // no page after all
     dispatch(filAnswer("question", at, body, true));
     return body.type === "step";
+  };
+  /** S13q: the student closed the annex page: the mini-step being written is cancelled by the
+   * API (nothing more is paid); the lesson goes on (the player leaves the page). */
+  const annexClosed = useRef(false);
+  const closeAnnex = () => {
+    annexClosed.current = true;
+    setAnnexWait(null);
+    void fetch(`/api/generation/fil/${now.current.id}/intervention/etape`, { method: "DELETE" }).catch(() => undefined);
   };
   /** S13b: « Explique-moi autrement » (button), at the beat being played. */
   const other = async (beat: number | null): Promise<HandReply> => {
@@ -720,6 +731,7 @@ export function LiveLoader() {
         voices: voiceOn ? voices : undefined,
         voicePause,
         annexWait,
+        closeAnnex,
         voiceStepPause,
         autoStart: gesture,
         onTutor: (id) => void changeTutor(id),

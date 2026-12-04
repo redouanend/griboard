@@ -97,3 +97,36 @@ def test_every_wait_sentence_of_every_tutor_fits_a_beat() -> None:
         for kind, texts in tutor.relances.items():
             for text in texts:
                 assert 0 < len(text) <= 400, (tutor, kind, text)
+
+
+async def test_a_closed_annex_page_cancels_its_mini_step_and_keeps_the_plan() -> None:
+    """S13q, point 1: the student closes the page while its mini-step is written: the call is
+    cancelled, the plan and the steps are as before."""
+    import asyncio
+
+    from app.generation.fil import FilGenerator, FilSession
+    from app.providers.simulated import ScriptedLLM
+    from tests.test_fil import RAW
+    from tests.test_generation import HAIKU, REQUEST, dumps, limited
+
+    llm = ScriptedLLM(replies=[dumps({"header": RAW["header"], "steps": [RAW["steps"][0]]})])
+    g = FilGenerator(HAIKU, llm_for=lambda s: limited(llm), system="SYSTEM")
+    session = FilSession(REQUEST)
+    _ = [e async for e in g.start(session)]
+    plan = [p.id for p in session.header.plan]
+    steps = [s.id for s in session.steps]
+    started = asyncio.Event()
+
+    async def hang(*args, **kwargs):
+        started.set()
+        await asyncio.Event().wait()
+
+    g._write = hang  # the model writing, never done
+    task = asyncio.create_task(g.ask(session, "s1", "pourquoi ?", [], cut=0))
+    await started.wait()
+    assert [p.id for p in session.header.plan] != plan  # the mini-step is in the plan meanwhile
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert [p.id for p in session.header.plan] == plan
+    assert [s.id for s in session.steps] == steps
