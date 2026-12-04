@@ -285,6 +285,15 @@ Regroupe les essais encore non cochés de « Après S12 » à « Après S13g » 
   - `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --budget 0.12 --sortie ..\docs\recette\comparaison-s12` → table « Jugements (S12) » de `SYNTHESE-FIL.md` (≈ 0,0005 $ par jugement, délai < 2 s) ;
   - `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02 --budget 0.15 --sortie ..\docs\recette\comparaison-s13` → table « Interventions (S13) » (hors sujet → `recentrer`, calcul → `tableau`, délai < 2–3 s).
 
+## Après S13q — Essai complet, avec la page annexe qui se ferme et l'écoute continue (≈ 0,15 $)
+- [ ] `git pull` sur `main`, relancer l'API et le web avec la vraie voix et le vrai modèle, `&dev=1` dans l'adresse de la leçon.
+- [ ] **Démarrage** : « Bonjour » dit tout de suite, puis des phrases d'attente variées si le plan tarde ; note « clic → tableau » et « → contenu » (ligne `?dev=1`), sans document et avec une photo.
+- [ ] **Toute une leçon sans arrêt**, longue (« un cours sur les CNN », niveau licence) **avec 4 ou 5 questions** pendant la leçon (avant S13q, plan + ouverture + mini-étapes plafonnés à 20 pouvaient l'arrêter). Si une carte d'arrêt apparaît : copie la raison (sous la carte, console F12 `[griboard] leçon arrêtée`, terminal de l'API `lesson stopped in the browser`).
+- [ ] **Page annexe en fenêtre** : une question au tableau ouvre une fenêtre (≈ 2/3 de l'écran) par-dessus le cahier assombri. **Ferme-la en cours d'écriture** (croix, puis une autre fois Échap, puis un clic sur le cahier autour) : la voix et l'écriture s'arrêtent net, la leçon reprend où elle était, la page est dans « Tes questions (N) ». Ferme-la aussi **avant qu'elle s'écrive** (titre seul) : le terminal de l'API dit `annex page closed by the student: mini-step cancelled`. Sur téléphone tenu droit : plein écran.
+- [ ] **Parler par-dessus le tuteur, sans casque puis avec** : il s'arrête dès tes premiers mots (< 0,5 s), sa voix baisse dès que tu commences ; il ne se coupe pas tout seul sur sa propre voix. Note si Chrome affiche l'icône micro en continu (normal : la reconnaissance écoute toute la leçon).
+- [ ] **Gribou à l'oral**, **bruit du feutre**, **objectifs** annoncés : comme « Après S13p ».
+- [ ] Pas encore faits (inutile de les retester) : page annexe en streaming (premier temps joué avant la fin), tableaux écrits par lignes, animation sur une figure d'une étape précédente.
+
 ## Après S13p — Essai complet : démarrage, feutre, Gribou à l'oral, parler par-dessus, CNN (≈ 0,15 $)
 - [ ] `git pull` sur `main`, relancer l'API et le web avec la vraie voix et le vrai modèle, `&dev=1` dans l'adresse de la leçon.
 - [ ] **Démarrage** : après « Bonjour », si le plan tarde, le tuteur enchaîne **plusieurs phrases d'attente différentes** (≈ 1 s de silence au plus). Note « clic → tableau » et « → contenu » (ligne `?dev=1`), une fois sans document, une fois avec une photo.

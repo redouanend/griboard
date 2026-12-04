@@ -484,3 +484,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - 5 : réponse à une question en 2 ou 3 temps. 7 : `objectifs` dans l'en-tête, annoncés dans « Aujourd'hui, on voit … », règle du prompt.
 - Non faits : 6, 8, et une partie de 1 bis, 4, 5 (voir ETAT).
 - Tests : pytest 1054, Vitest 460 ; Playwright `s13p` 2/2, `micro` 2/2.
+
+## S13q — Reste de S13p : ouvertures contrôlées, page annexe en fenêtre, écoute continue (04/12/2026)
+- Point 0 : pas de journal d'essai donné ; rien à corriger d'abord.
+- 0 bis : test des ouvertures extrêmes par la vraie préparation (`test_s13q.py`). **Trouvé** : `header.plan` et `steps` plafonnés à 20, or le navigateur ajoute 2 étapes d'ouverture et chaque question 1 ou 2 mini-étapes : une leçon longue avec des questions pouvait s'arrêter (« at most 20 items »). Plafond porté à 48 (`STEPS_MAX`, le prompt borne toujours le modèle à 4–10 étapes) ; titre d'un document lu coupé à 120 caractères dans l'en-tête provisoire (`opening.ts`). Toutes les phrases en cache des tuteurs tiennent dans un temps.
+- 1 : page annexe en fenêtre (≈ 66 %, cahier figé et assombri derrière, plein écran sur téléphone droit) ; croix, Échap, clic dehors : `leave` du lecteur saute la mini-étape, caméra rendue au cahier, `DELETE …/intervention/etape` annule l'appel en cours (plan remis comme avant). E2e `s13q.spec.ts` 2/2 (fermée en ≈ 120 ms).
+- 2 : reconnaissance « sentinelle » active pendant toute la voix du tuteur (micro ouvert), décision sur les mots (écho ignoré), relancée à sa fin ; le détecteur ne fait que baisser la voix 1,5 s. E2e `s13q-ecoute.spec.ts` : tuteur arrêté 88 ms après les premiers mots.
+- 5 (1 bis de S13o) : « Bonjour » et la phrase d'attente sont déjà synthétisés un par un ; un échec de l'une ne rend pas l'autre muette (test).
+- Non faits : 3 (annexe en streaming), 4 (tableaux par lignes, animation sur figure existante), chiffres du démarrage, plan pendant la lecture.
+- Tests : pytest 1067, Vitest 462 ; Playwright `s13q` 2/2, `s13q-ecoute` 1/1, `micro` 2/2, `reponses` 10/11 (Gribou S12b instable, échoue aussi sur `main`).
