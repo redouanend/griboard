@@ -680,7 +680,33 @@ async def fil_next(session_id: str, body: SuiteBody) -> dict:
     except FilRequestError as err:
         raise HTTPException(422, str(err)) from err
     except FilError as err:
+        # S13n: the reason a lesson stops, in the API log too (lesson and step)
+        log.warning(
+            "fil %s: the step after %s could not be written: %s", session_id, body.after, err
+        )
         return {"type": "error", "reason": str(err)}
+
+
+class IncidentBody(BaseModel):
+    """S13n: why a lesson stopped in the browser (shown on its card), kept in the API log."""
+
+    kind: str = Field(max_length=20)
+    reason: str = Field(max_length=500)
+    step: str = Field("", max_length=40)
+
+
+@router.post("/fil/{session_id}/incident", status_code=204)
+async def fil_incident(session_id: str, body: IncidentBody) -> None:
+    """S13n: the browser reports a stop (`echec`, `preparation`, `delai`); logged, nothing else.
+    The text is data written by the browser: one line, cut, never interpreted."""
+    flat = " ".join(body.reason.split())
+    log.warning(
+        "fil %s: lesson stopped in the browser (%s) at %s: %s",
+        session_id[:40],
+        body.kind,
+        body.step or "-",
+        flat,
+    )
 
 
 @router.post("/fil/{session_id}/tuteur")

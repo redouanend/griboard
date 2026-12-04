@@ -93,6 +93,15 @@ def _written(act) -> float:
     return 0.0
 
 
+MUTE_MAX_S = 1.5  # S13n: at most this much silent writing per beat (timing.MUTE_MAX in TS)
+
+
+def with_writing(said: float, floor: float) -> float:
+    """S13n: a beat lasts its voice, longer when its writing needs it, never more than
+    MUTE_MAX_S of silent writing (the hand writes faster beyond)."""
+    return max(said, min(floor, said + MUTE_MAX_S))
+
+
 def write_floor(actions: list, cps: float = WRITE_CPS) -> float:
     """Shortest beat (s at 1x) in which no text is written faster than `cps` (S11f): each
     action gets ACTIVE * its weight share of the beat."""
@@ -149,7 +158,7 @@ def build_lesson(scenario: Scenario) -> list[Segment]:
     out: list[Segment] = []
 
     def beat(step_id: str, kind: str, b: Beat) -> None:
-        dur = max(beat_duration(b.say), write_floor(b.do))
+        dur = with_writing(beat_duration(b.say), write_floor(b.do))
         weights = beat_weights(b.do)
         total = sum(weights)
         t = 0.0

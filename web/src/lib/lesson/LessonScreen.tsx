@@ -49,6 +49,8 @@ import { CHECK_MAX_MS, CHECK_MS, isNothing, NOTICE_MS, settingNotice, wantsMore 
 import { situationOf, type Situation } from "./tutors";
 import { planAhead, programmeView, TICK, TRANSITION_TAIL, waitsOnPlan, withTransitions } from "./transitions";
 import { isPiece, planPlace } from "./sync";
+import { watchFreeze } from "./freeze";
+import { delayText, reportStop, stopLine, type StopReason } from "./stop";
 import type { VoiceMap } from "./voice";
 
 /** S08l: how long a lesson « au fil » may wait at the missing part before the stop card. */
@@ -73,6 +75,8 @@ export interface LessonScreenProps {
 export interface LiveHooks {
   done: boolean;
   stopped?: boolean;
+  stopWhy?: StopReason; // S13n: which case stopped it, and its exact reason
+  lessonId?: string; // S13n: the session, for the API log
   stallMs?: number; // S08l: waiting on « Visualisation… » longer than this shows the stop card
   /** S11g: the lesson « au fil » is kept for a page loaded again under this name (its session). */
   resumeKey?: string;
@@ -309,6 +313,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // that does not come) stops there too, with the same card
   const liveWaiting = !!live && started && status === "loading";
   const [stalled, setStalled] = useState(false);
+  // S13n: ?dev=1, the whole reason on the stop card (only shown in the browser, after the start)
+  const [devMode] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("dev") === "1");
   const [retries, setRetries] = useState(0);
   const stallMs = live?.stallMs ?? LIVE_STALL_MS;
   useEffect(() => {
@@ -325,6 +331,20 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     live?.onRetry?.();
   };
   const liveStop = (!!live?.stopped || stalled) && liveWaiting; // at the missing part, not before
+  // S13n: the case and its exact reason, on the card, in the console and in the API log
+  const stopWhy: StopReason | null = !liveStop ? null : { ...(live?.stopped && live.stopWhy ? live.stopWhy : { kind: "delai", reason: delayText(stallMs) }), step: scenario.steps[seg.step]?.id };
+  const stopKey = stopWhy ? `${stopWhy.kind}|${stopWhy.reason}|${retries}` : "";
+  useEffect(() => {
+    if (stopKey && stopWhy) reportStop(live?.lessonId, stopWhy);
+  }, [stopKey]); // eslint-disable-line react-hooks/exhaustive-deps -- once per stop
+  // S13n: a page that freezes (4th case) is written in the API log by a worker
+  const freezeInfo = useRef("");
+  const freezeNow = `étape ${scenario.steps[seg.step]?.id ?? "?"} · temps ${pos.seg} · ${status}`;
+  useEffect(() => {
+    freezeInfo.current = freezeNow;
+  }, [freezeNow]);
+  const lessonId = live?.lessonId;
+  useEffect(() => (lessonId ? watchFreeze(lessonId, () => freezeInfo.current) : undefined), [lessonId]);
   const visualizing = started && !liveStop && (p.nextMissing || status === "loading" || p.voiceWait || (lateFigureDrawn && !figureCame));
 
   // Camera of the notebook (cahier): follows the view of each beat; the student may scroll.
@@ -1636,6 +1656,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             <div className="resume-card live-stop" role="dialog" aria-label="Leçon arrêtée" data-testid="live-stop">
               <p className="resume-title">Gribou n&apos;a pas pu finir ce tableau.</p>
               <p>Ce que tu as vu reste là, et rien n&apos;est décompté pour la suite.</p>
+              {stopWhy && (
+                <p className="live-stop-why" data-testid="live-stop-why" data-stop-kind={stopWhy.kind} style={{ fontSize: 12, opacity: 0.7, wordBreak: "break-word" }}>
+                  {stopLine(stopWhy, devMode)}
+                </p>
+              )}
               <div className="resume-actions">
                 <button className="text-btn primary" data-action="retry-live" onClick={retryLive}>Réessayer la suite</button>
                 <button className="text-btn" data-action="finish-live" onClick={() => live?.onFinish?.()}>Terminer la leçon</button>

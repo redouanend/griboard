@@ -72,21 +72,33 @@ export function cameraShots(lesson: Segment[], cahier: Cahier, plan?: { view: Bo
   const annex = new Set((cahier.annexes ?? []).map((a) => a.step));
   let cur: Box = [0, 0, VIEW_W, VIEW_H];
   let main: Box = cur; // S13m: the notebook's view while an annex page is shown
-  return lesson.map((seg) => {
+  return lesson.map((seg, i) => {
     if (!inAnnex(cur)) main = cur;
     else if (!annex.has(seg.stepId)) cur = main; // the page closed: back exactly where it was
     // S11f: a passage through the plan shows the « Au programme », then comes back
-    if (seg.kind === "transition") return plan?.view && seg.dur > 0 ? { view: plan.view, back: plan.back } : { view: cur };
+    // S13n: at the same zoom (the camera glides to it, no more step back)
+    if (seg.kind === "transition") return plan?.view && seg.dur > 0 ? { view: sameZoom(plan.view, cur), back: plan.back } : { view: cur };
     const c = by.get(`${seg.stepId}|${beatLabel(seg)}`);
     if (c) cur = c.view;
     const shot: Shot = { view: cur };
-    if (c?.overview) shot.overview = c.overview;
+    // S13n: no step back at the end of a section, but the final view of the lesson
+    if (c?.overview && i === lesson.length - 1) shot.overview = c.overview;
     if (c?.look) {
       shot.look = c.look;
       shot.lookUntil = Math.max(0, firstWrite(seg) - moveDuration(c.look, cur));
     }
     return shot;
   });
+}
+
+/** S13n: a view of the size of `cur` (its zoom) centred on `target` (kept inside the page's
+ * width). */
+export function sameZoom(target: Box, cur: Box): Box {
+  const [tx, ty, tw, th] = target;
+  const [, , w, h] = cur;
+  if (w >= tw && h >= th && w <= tw * 1.01) return target;
+  const x = Math.max(0, Math.min(VIEW_W - w, tx + tw / 2 - w / 2));
+  return [x, Math.max(0, ty + th / 2 - h / 2), w, h];
 }
 
 export function cameraTargets(lesson: Segment[], cahier: Cahier): Box[] {

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cameraAt, cameraShots } from "@/lib/board/camera";
 import type { Box, Cahier, Layout } from "@/lib/board/prepared";
 import { asideMarks, stateAt } from "@/lib/board/state";
-import { advance, buildLesson, splitBeat, WRITE_CPS, writeFloor, type Action, type Segment } from "@/lib/board/timing";
+import { advance, beatDuration, buildLesson, MUTE_MAX, splitBeat, withWriting, WRITE_CPS, writeFloor, type Action, type Segment } from "@/lib/board/timing";
 import type { Scenario } from "@/lib/scenario/types";
 
 import { previewTutor } from "./TutorCards";
@@ -56,11 +56,18 @@ describe("pauses and writing (S11f)", () => {
     expect(text.length / (slot.t1 - slot.t0)).toBeCloseTo(WRITE_CPS);
     // without voice, and with a short voice: the beat lasts the writing
     const sc = { ...scenario, steps: [{ id: "s1", kind: "explain", beats: [{ say: "Oui.", do: acts }] }] } as unknown as Scenario;
-    expect(buildLesson(sc)[0].dur).toBeCloseTo(floor);
+    // S13n: but never more than MUTE_MAX of silent writing (the hand writes faster beyond)
+    expect(buildLesson(sc)[0].dur).toBeCloseTo(beatDuration("Oui.") + MUTE_MAX);
     const v = new Map<string, StepVoice>([["s1", { sig: stepSig(sc.steps[0] as never), beats: [{ url: "/o.mp3", duration: 0.5, words: null }], solution: [] }]]);
     const said = withVoice(buildLesson(sc), v);
-    expect(said[0].dur).toBeCloseTo(floor + STEP_PAUSE);
+    expect(said[0].dur).toBeCloseTo(0.5 + VOICE_PAUSE + MUTE_MAX + STEP_PAUSE);
     expect(said[0].audio?.duration).toBe(0.5); // the tutor is silent while the hand finishes
+  });
+
+  it("S13n: a short writing longer than its voice still lengthens the beat (under MUTE_MAX)", () => {
+    expect(withWriting(2, 2.8)).toBeCloseTo(2.8);
+    expect(withWriting(2, 40)).toBeCloseTo(2 + MUTE_MAX); // a table: ≈ 40 s → 1.5 s of silence
+    expect(withWriting(3, 1)).toBe(3);
   });
 });
 

@@ -461,3 +461,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Point 2 : `POST …/intervention/flux` (NDJSON) : `forme`, puis `reformule` (texte et voix faite pendant que Haiku continue), puis la réponse ; `reformule` en premier dans le JSON de décision ; page « en attente » ouverte dès que la forme est connue (titre, trois points) ; délai « → reformulation » en `?dev=1`.
 - Point 3 : « démarrage : clic → tableau · → contenu » en `?dev=1` (le mode développeur suit du formulaire à la leçon). Plan préparé pendant la lecture : pas fait.
 - Tests : 1043 pytest (9 nouveaux dans `test_s13m.py`, 1 adapté dans `test_s13d.py`), 451 Vitest (6 nouveaux) ; Playwright `lecon-nouvelle` 19/19 (« Autrement » instable sous charge, vert seul), `reponses` 11/11, `micro` 2/2. `test_duo::test_etapes_shows_the_first_step_sooner_than_bloc` échoue sur cette machine avec ou sans S13m.
+
+## S13n — Arrêts expliqués, écriture muette plafonnée, plus de dézoom (04/12/2026)
+- Point 1 : la carte d'arrêt dit le cas et la raison exacte (`stop.ts`), console et journal de l'API (`POST …/incident`) ; « Réessayer » refait la mise en page quand c'est elle qui a échoué ; guetteur de gel dans un *worker* (`freeze.ts`). Gel non reproduit en simulé (tableau 4 × 4 en étape 1, étape 2 demandée au début, avec et sans voix : tâche la plus longue ≤ 70 ms).
+- Point 5 : au plus 1,5 s d'écriture muette par temps (`withWriting`, `clock.with_writing`) ; fixtures `vars.json` régénérées. Prompt v5 : dire ce qui s'écrit longtemps, grille en figure, processus animé sur la figure existante.
+- Point 3 : « Au programme » au même zoom, plus de recul de fin de section.
+- Non faits : points 2, 4, 6, 7, 8, 10, 11 et la partie format du 9 (budget).
+- Tests : pytest 1047 (3 nouveaux dans `test_s13n.py`, 1 adapté dans `test_s11f.py`), Vitest 452 (1 nouveau, 2 adaptés) ; Playwright `s13n` 2/2, `lecon-nouvelle` 19/19 (« Autrement » instable en série, vert seul), `lecon-cahier` 17/17 (2 adaptés : recul de fin de section retiré, vitesse 3 pour les pilules calmes).

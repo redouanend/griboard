@@ -50,6 +50,7 @@ import { checkName, NAME_REFUSED } from "@/lib/lesson/names";
 import { spoken } from "@/lib/lesson/spoken";
 import { phraseUrl, playPhrase, RelancePicker, type Situation, type Tutor } from "@/lib/lesson/tutors";
 import { readStepVoice, stepSig, voicedSteps, STEP_PAUSE, VOICE_PAUSE, type StepVoice } from "@/lib/lesson/voice";
+import { prepErrorText, type StopReason } from "@/lib/lesson/stop";
 import type { Scenario } from "@/lib/scenario/types";
 
 import "@/lib/board/fonts.css";
@@ -134,7 +135,8 @@ export function LiveLoader() {
   const v = Number(params.get("vitesse"));
   const speed = Number.isFinite(v) && v > 0 ? v : undefined;
   const [finished, setFinished] = useState(false); // « Terminer la leçon » after a stop
-  const [prepFailed, setPrepFailed] = useState(false); // S08l: a later preparation failed
+  const [prepTry, setPrepTry] = useState(0); // S13n: « Réessayer » prepares the same steps again
+  const [prepFailed, setPrepFailed] = useState(""); // S08l: a later preparation failed (S13n: its error)
   // S08n: the student's board font, the notebook's lines are cut with it (read in the browser)
   const [font, setFont] = useState<string | null>(null);
   useEffect(() => {
@@ -368,17 +370,18 @@ export function LiveLoader() {
           body: JSON.stringify(scenario),
         });
         const body = await res.json();
-        if (!res.ok || !body.scenario || !body.layout) throw new Error(body.detail ?? `erreur ${res.status}`);
+        // S13n: the HTTP code and the validator's first problem, never thrown away
+        if (!res.ok || !body.scenario || !body.layout) throw new Error(prepErrorText(res.status, body));
         if (seq <= applied.current) return;
         applied.current = seq;
         setPrepared({ ...body, rev });
-        setPrepFailed(false);
+        setPrepFailed("");
       } catch (e) {
         if (!applied.current) setError((e as Error).message);
-        else if (seq === asked.current) setPrepFailed(true); // the lesson may wait for it
+        else if (seq === asked.current) setPrepFailed((e as Error).message || "préparation : erreur"); // the lesson may wait for it
       }
     })();
-  }, [fil.rev, font, opening]); // eslint-disable-line react-hooks/exhaustive-deps -- the steps of this revision
+  }, [fil.rev, font, opening, prepTry]); // eslint-disable-line react-hooks/exhaustive-deps -- the steps of this revision
 
   /** S11d: another tutor during the lesson: its voice for the steps not begun yet. */
   const changeTutor = async (id: string) => {
@@ -689,7 +692,13 @@ export function LiveLoader() {
     );
   }
   const n = prepared.scenario.steps.length;
-  const stopped = (!!fil.error || prepFailed) && !finished;
+  const stopped = (!!fil.error || !!prepFailed) && !finished;
+  // S13n: which case stopped it, and its exact reason
+  const stopWhy: StopReason | undefined = fil.error
+    ? { kind: "echec", reason: fil.error }
+    : prepFailed
+      ? { kind: "preparation", reason: prepFailed }
+      : undefined;
   const lead = openingCount(prepared.scenario.steps); // S11g2: the opening steps
   const done = finished || filDone(fil, n - lead, prepared.rev);
   const filPlayable = finished ? n : lead + playable(fil, n - lead, prepared.rev);
@@ -698,7 +707,7 @@ export function LiveLoader() {
     <>
     <LessonScreen name="nouvelle" prepared={prepared} testSpeed={speed} onFont={setFont}
       live={{
-        done: done && said >= n, stopped, playable: Math.min(filPlayable, said),
+        done: done && said >= n, stopped, stopWhy, lessonId: fil.id || undefined, playable: Math.min(filPlayable, said),
         voices: voiceOn ? voices : undefined,
         voicePause,
         annexWait,
@@ -725,7 +734,13 @@ export function LiveLoader() {
         stallMs,
         resumeKey: fil.id ? `fil-${fil.id}` : undefined,
         onRetry: () => {
-          setPrepFailed(false);
+          // S13n: the case that stopped it is retried: the layout again, or the step again
+          if (prepFailed && !fil.error) {
+            setPrepFailed("");
+            setPrepTry((t) => t + 1);
+            return;
+          }
+          setPrepFailed("");
           void call(playing.current, true);
         },
         onFinish: () => setFinished(true),

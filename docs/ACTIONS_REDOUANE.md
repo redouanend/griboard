@@ -285,6 +285,14 @@ Regroupe les essais encore non cochés de « Après S12 » à « Après S13g » 
   - `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --budget 0.12 --sortie ..\docs\recette\comparaison-s12` → table « Jugements (S12) » de `SYNTHESE-FIL.md` (≈ 0,0005 $ par jugement, délai < 2 s) ;
   - `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02 --budget 0.15 --sortie ..\docs\recette\comparaison-s13` → table « Interventions (S13) » (hors sujet → `recentrer`, calcul → `tableau`, délai < 2–3 s).
 
+## Après S13n — Arrêts expliqués, écriture muette, sans dézoom (≈ 0,15 $)
+- [ ] `git pull` sur `main`, relancer l'API et le web avec la vraie voix et le vrai modèle, `&dev=1` dans l'adresse de la leçon.
+- [ ] **Toute une leçon sans erreur** (le cours sur les CNN, « Une notion ») : si « Gribou n'a pas pu finir ce tableau » apparaît, la **raison** est écrite en petit sous le message (en entier avec `&dev=1`) ; note-la. Elle est aussi dans la console du navigateur (F12, ligne `[griboard] leçon arrêtée`) et dans le terminal de l'API (ligne `lesson stopped in the browser`).
+- [ ] **Si la page se fige** : attends 10 s, puis regarde le terminal de l'API : une ligne `lesson stopped in the browser (gel)` dit l'étape et l'état ; copie-la pour la session suivante.
+- [ ] **Passages par le « Au programme »** : la caméra glisse au même zoom, plus de dézoom ; plus de recul en fin de section.
+- [ ] **Écriture sans voix** : un tableau ou un long texte ne s'écrit plus en silence plus de ≈ 1,5 s.
+- [ ] Le reste des retours (son du feutre, Gribou à l'oral, parler par-dessus le tuteur, page annexe plus petite, cours plus complet) n'est **pas encore fait** : inutile de le retester.
+
 ## Après S13m — Tableau annexe, reformulation, délais (≈ 0,15 $)
 - [ ] `git pull` sur `main`, relancer l'API et le web avec la vraie voix et le vrai modèle, `&dev=1` dans l'adresse de la leçon.
 - [ ] **Une question qui demande un schéma** (« tu peux me montrer le calcul ? ») : le tuteur dit « D'accord… », **reformule ta question** (« Tu te demandes…, c'est ça ? »), une **page neuve** s'ouvre tout de suite par-dessus le cahier avec son titre « Ta question » écrit au feutre et trois petits points, puis il explique et dessine dessus ; à la fin, la page se referme et le cahier revient **exactement où il était**, la leçon reprend.
