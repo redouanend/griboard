@@ -229,14 +229,37 @@ def start_texts(
         today = f"Aujourd'hui, on voit {_lower_first(title.strip().rstrip('.'))}."
         # S13p: the objectives the model completed the request with, announced with the title
         goals = [_lower_first(g.strip().rstrip(".")) for g in (objectifs or []) if g.strip()]
-        if goals:
+        lead = f"{NO_EXERCISE} " if no_exercise else ""
+        # hotfix after S13p: a beat says SAY_FIT characters at most; the objectives that do
+        # not fit are left out of the sentence (the plan still covers them)
+        while goals:
             listed = goals[0] if len(goals) == 1 else f"{', '.join(goals[:-1])} et {goals[-1]}"
-            today = f"{today[:-1]} : {listed}."
-        out.append(f"{NO_EXERCISE} {today}" if no_exercise else today)
+            with_goals = f"{today[:-1]} : {listed}."
+            if len(lead + with_goals) <= SAY_FIT:
+                today = with_goals
+                break
+            goals = goals[:-1]
+        out.append(_fit(lead + today))
     plan = plan_text(titles)
     if plan:
-        out.append(plan if len([t for t in titles if t.strip()]) == 1 else f"Au programme. {plan}")
+        plan = plan if len([t for t in titles if t.strip()]) == 1 else f"Au programme. {plan}"
+        out.append(plan if len(plan) <= SAY_FIT else f"Au programme : {len([t for t in titles if t.strip()])} parties, je les écris dans la marge.")
     return out
+
+
+SAY_FIT = 390  # Beat.say holds 400 characters at most (scenario.models), with a margin
+
+
+def _fit(text: str) -> str:
+    """A text cut at its last sentence or word end before SAY_FIT characters."""
+    if len(text) <= SAY_FIT:
+        return text
+    head = text[:SAY_FIT]
+    cut = max(head.rfind(". "), head.rfind("! "), head.rfind("? "))
+    if cut < SAY_FIT // 3:
+        cut = head.rfind(" ")
+        return head[:cut].rstrip(" ,:;") + "."
+    return head[: cut + 1]
 
 
 def plan_text(titles: list[str]) -> str:
