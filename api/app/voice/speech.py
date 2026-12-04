@@ -111,7 +111,8 @@ def spoken_text(say: str) -> str:
         text = re.sub(rf"(?<=[\w)]){sym}", f" {word}", text)
     text = re.sub(r"(?<=\S)\s\*\s(?=\S)", " fois ", text)  # a * b
     text = re.sub(r"\s+([,.;:!?…)])", r"\1", text)  # no space added before punctuation
-    return re.sub(r"\s+", " ", text).strip()
+    text = re.sub(r"\s+", " ", text).strip()
+    return text if re.search(r"\w", text) else ""  # S13o: "…" (a silent beat): nothing to read
 
 
 def normalized(text: str) -> str:

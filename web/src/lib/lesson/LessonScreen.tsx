@@ -14,7 +14,7 @@ import {
 import { annexAnim, keptAnnexes } from "@/lib/lesson/annex";
 import { DEFAULT_FONT, FONTS } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
-import { SPEEDS } from "@/lib/board/speeds";
+import { SPEEDS, speedLabel } from "@/lib/board/speeds";
 import { stateAt, type BoardState } from "@/lib/board/state";
 import { buildLesson, READING_CPS } from "@/lib/board/timing";
 import { usePlayer, type Perf, type PlayerControl } from "@/lib/board/usePlayer";
@@ -1452,7 +1452,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const speedSelect = (
     <select className="speed" value={p.speed} onChange={(e) => { const v = Number(e.target.value); setSpeed(v); if (SPEEDS.includes(v)) set("speed", v); }}
       aria-label="Vitesse" title="Vitesse">
-      {[...new Set([...SPEEDS, p.speed])].sort((a, b) => a - b).map((s) => <option key={s} value={s}>{s.toString().replace(".", ",")}×</option>)}
+      {[...new Set([...SPEEDS, p.speed])].sort((a, b) => a - b).map((s) => <option key={s} value={s}>{speedLabel(s)}</option>)}
     </select>
   );
   const subtitlesButton = (
@@ -1896,7 +1896,7 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
       </label>
       <label>Vitesse
         <select value={settings.speed} onChange={(e) => set("speed", Number(e.target.value))}>
-          {SPEEDS.map((s) => <option key={s} value={s}>{s.toString().replace(".", ",")}×</option>)}
+          {SPEEDS.map((s) => <option key={s} value={s}>{speedLabel(s)}</option>)}
         </select>
       </label>
       <label>Thème

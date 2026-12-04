@@ -233,6 +233,8 @@ def expand_use(use: dict, local: dict[str, dict], path: str) -> dict:
     }
     if "in" in use:  # cahier: the figure it is drawn in
         group["in"] = use["in"]
+    if isinstance(use.get("of"), str):  # S13o: a piece of an engine (a crowd's person)
+        group["of"] = use["of"]
     return group
 
 

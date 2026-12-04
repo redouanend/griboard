@@ -10,7 +10,7 @@ import type { Prepared } from "./prepared";
 import type { BoardFont } from "./text";
 import { usePlayer, type Perf, type PlayerControl } from "./usePlayer";
 
-import { SPEEDS } from "./speeds";
+import { SPEEDS, speedLabel } from "./speeds";
 
 export type { Perf, PlayerControl } from "./usePlayer";
 
@@ -54,7 +54,7 @@ export function Player(props: PlayerProps) {
         <label>
           Vitesse{" "}
           <select value={speed} onChange={(e) => p.setSpeed(Number(e.target.value))} aria-label="Vitesse">
-            {speeds.map((s) => <option key={s} value={s}>{s.toString().replace(".", ",")}×</option>)}
+            {speeds.map((s) => <option key={s} value={s}>{speedLabel(s)}</option>)}
           </select>
         </label>
         <span className="where">

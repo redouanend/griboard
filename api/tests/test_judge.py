@@ -180,7 +180,8 @@ def client(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("ECHANGES_MAX", "3")
     get_settings.cache_clear()
     try:
-        yield TestClient(app)
+        with TestClient(app) as c:  # S13o: one event loop for all the requests (tasks ahead)
+            yield c
     finally:
         get_settings.cache_clear()
 

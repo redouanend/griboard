@@ -62,6 +62,7 @@ from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for
 from app.providers.registry import ModelSpec, Usage, cost
 from app.scenario.check import ScenarioInvalid, validate_header
 from app.scenario.models import Beat, Header, PlanItem, Step
+from app.scenario.prepare import preparation_problems
 from app.scenario.report import Fix, Problem
 from app.scenario.validate import validate_step
 
@@ -396,6 +397,12 @@ class FilGenerator:
                     if short:  # S08o: a step of the plan with fewer than 3 beats is repaired
                         report.errors.append(Problem("length", expect, "", (), short))
                         report.ok = False
+                    if report.ok:  # S13o: what /scenario/preparer will do with it, the same
+                        refused = await asyncio.to_thread(
+                            _refused, header, [*session.steps, report.step]
+                        )
+                        report.errors += refused
+                        report.ok = not refused
                     if report.ok:
                         await self._log(
                             session, who, name, expect, response, "valide", fixes=len(report.fixes)
@@ -670,6 +677,9 @@ class FilGenerator:
         report = validate_step(raw_step, session.header, [])
         if not report.ok or short_step_error(report.step):
             return False
+        # S13o: refused by the preparation: read to the end and repaired like any step
+        if await asyncio.to_thread(_refused, session.header, [report.step]):
+            return False
         step = report.step
         session.steps.append(step)
         session.turns = [
@@ -891,6 +901,7 @@ class FilGenerator:
                 update={"plan": [p for p in header.plan if p.id != split[1].id]}
             )
             ok = validate_step(_dump(step), header, session.steps).ok
+            ok = ok and not _refused(header, [*session.steps, step])  # S13o
             if not ok:
                 session.header = before
                 if kept is not None:
@@ -1000,7 +1011,13 @@ def _drawn_in(ref: str, head: set[str], ids: set[str]) -> bool:
 
 def _fits(split: tuple[Step, Step], mini: Step, header: Header, before: list[Step]) -> bool:
     """The rest of the step is valid after the mini-step (same elements, no clash)."""
-    return validate_step(_dump(split[1]), header, [*before, split[0], mini]).ok
+    steps = [*before, split[0], mini, split[1]]
+    return validate_step(_dump(split[1]), header, steps[:-1]).ok and not _refused(header, steps)
+
+
+def _refused(header: Header, steps: list[Step]) -> list[Problem]:
+    """S13o: what /scenario/preparer would refuse in these steps, sent as the browser does."""
+    return preparation_problems(_dump(header), [_dump(s) for s in steps])
 
 
 def other_error(step: Step) -> str:

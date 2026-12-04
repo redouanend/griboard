@@ -208,9 +208,31 @@ def test_a_local_id_clashing_with_a_part_is_refused():
     assert any("also a part name" in m for m in errors(scenario([draw(el)])))
 
 
-def test_written_actions_are_limited_before_expansion():
-    acts = [draw(case("tv"))] + [{"do": "set", "var": "k", "value": 0}] * 12
-    assert any("at most 12 actions" in m for m in errors(scenario(acts)))
+def test_a_beat_of_15_actions_is_split_into_beats_that_play():
+    """S13o: no more « at most 12 actions per beat »: the beat is cut, the first part keeps
+    the sentence, the next ones are silent; an engine (a table) is never cut."""
+    acts = [draw(case("tv"))] + [{"do": "set", "var": "k", "value": i} for i in range(14)]
+    raw = scenario(acts)
+    raw["header"]["vars"] = [{"name": "k", "init": 0, "min": 0, "max": 20}]
+    report = validate_scenario(raw, fix=False)
+    assert report.ok, [e.msg for e in report.errors]
+    beats = report.scenario.steps[0].beats
+    assert [b.say for b in beats] == ["Voici.", "…"]
+    assert [a.value for a in beats[1].do] == [11, 12, 13]  # 1 table + 11 sets, then 3 sets
+    table = [a for a in beats[0].do if getattr(getattr(a, "el", None), "of", None) == "tv"]
+    assert table and not [a for a in beats[1].do if getattr(getattr(a, "el", None), "of", None) == "tv"]
+
+
+def test_a_validated_lesson_sent_back_as_is_is_still_valid():
+    """S13o: the cause of a stop of 04/12: the browser sends the steps already expanded to
+    /scenario/preparer, where the pieces of an engine counted as written actions."""
+    raw = showcase()
+    first = validate_scenario(raw, fix=False)
+    assert first.ok
+    dumped = first.scenario.model_dump(mode="json", exclude_unset=True, by_alias=True)
+    again = validate_scenario(dumped, fix=False)
+    assert again.ok, [e.msg for e in again.errors][:3]
+    assert len(again.scenario.steps[0].beats) == len(first.scenario.steps[0].beats)
 
 
 # --- Reveal part by part --------------------------------------------------------------------

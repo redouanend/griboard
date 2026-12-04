@@ -13,10 +13,10 @@ from app.config import get_settings
 from app.scenario.check import ScenarioInvalid, validate_header
 from app.scenario.check import validate_scenario as check_scenario
 from app.scenario.library import catalogue
-from app.scenario.metrics import DEFAULT_FONT, FONT_KEYS, student_font
+from app.scenario.metrics import DEFAULT_FONT, FONT_KEYS
+from app.scenario.prepare import prepare_scenario
 from app.scenario.recette import SCENARIOS_DIR, scenario_files, with_fil
-from app.scenario.resolve import font_metrics, resolve_layout
-from app.scenario.timeline import Played, playing
+from app.scenario.timeline import Played
 from app.scenario.validate import Report, _schema_report, validate_scenario, validate_step
 
 MAX_BYTES = 512 * 1024  # largest scenario accepted
@@ -110,13 +110,7 @@ def _prepare(
 ) -> dict[str, Any]:
     if font not in FONT_KEYS:
         raise _BadRequest(422, f"'police' is one of {', '.join(FONT_KEYS)}")
-    with playing(_played(raw)), student_font(font):
-        report = validate_scenario(raw, complete=not partial)
-        out = report.full()
-        layout = resolve_layout(report.scenario) if report.scenario is not None else None
-    out["layout"] = layout
-    out["metrics"] = font_metrics()
-    return out
+    return prepare_scenario(raw, partial, font, _played(raw))  # S13o: also run by the fil
 
 
 @router.post("/preparer")

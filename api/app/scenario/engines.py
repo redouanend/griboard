@@ -118,8 +118,7 @@ class Built:
             )
         if self.color and "color" not in el and el["type"] != "group":
             el["color"] = self.color
-        if el["type"] != "use":
-            el["of"] = self.eid
+        el["of"] = self.eid  # S13o: a `use` too (its group keeps it, see library.expand)
         self.els.append(el)
         self.boxes[el["id"]] = list(box)
         for p in parts:
@@ -1540,6 +1539,8 @@ def expand_engines(raw_steps: Any, known: dict[str, list[str]] | None = None) ->
     """
     if not isinstance(raw_steps, list):
         return
+    for step in raw_steps:
+        split_long_beats(step)  # S13o: no more "at most 12 actions per beat"
     reg = _Engines(known)
     for si, step in enumerate(raw_steps):
         if not isinstance(step, dict):
@@ -1548,8 +1549,6 @@ def expand_engines(raw_steps: Any, known: dict[str, list[str]] | None = None) ->
         for bp, beat in _beats(step, sp):
             if not isinstance(beat, dict) or not isinstance(beat.get("do"), list):
                 continue
-            if written_actions(beat["do"]) > ACTIONS_MAX:
-                raise SymbolError(f"{bp}.do", f"at most {ACTIONS_MAX} actions per beat")
             beat["do"] = _expand_beat(reg, flatten_figures(beat["do"], f"{bp}.do"), f"{bp}.do", si)
         # texts placed near an engine or one of its parts
         for bp, beat in _beats(step, sp):
@@ -1574,14 +1573,68 @@ def expand_engines(raw_steps: Any, known: dict[str, list[str]] | None = None) ->
                     at["near"] = ids[0]
 
 
+# S13o: the sentence of a beat cut by split_long_beats continues silently: the voice does not
+# read it (voice.speech.spoken_text: no letter), the player writes it in MUTE_MAX at most.
+SILENT_SAY = "…"
+
+
+def _units(actions: list) -> list[list]:
+    """The actions of a beat in units never cut: an action and the items drawn in it."""
+    units: list[list] = []
+    for a in actions:
+        el = a.get("el") if isinstance(a, dict) else None
+        inside = isinstance(el, dict) and el.get("in")
+        if inside and units:
+            units[-1].append(a)
+        else:
+            units.append([a])
+    return units
+
+
+def split_long_beats(step: Any) -> None:
+    """S13o: a beat of more than ACTIONS_MAX written actions becomes consecutive beats, in
+    place: the first keeps its `say`, the next ones are silent (SILENT_SAY). A figure, a
+    table or any engine is one action: never cut in two."""
+    if not isinstance(step, dict):
+        return
+    q = step.get("question")
+    lists = [step.get("beats"), q.get("solution") if isinstance(q, dict) else None]
+    for beats in lists:
+        if not isinstance(beats, list):
+            continue
+        out: list = []
+        for beat in beats:
+            acts = beat.get("do") if isinstance(beat, dict) else None
+            if not isinstance(acts, list) or written_actions(acts) <= ACTIONS_MAX:
+                out.append(beat)
+                continue
+            chunks: list[list] = [[]]
+            for unit in _units(acts):
+                if written_actions(chunks[-1] + unit) > ACTIONS_MAX and chunks[-1]:
+                    chunks.append([])
+                chunks[-1].extend(unit)
+            out.append({**beat, "do": chunks[0]})
+            out += [{"say": SILENT_SAY, "do": c} for c in chunks[1:]]
+        beats[:] = out
+
+
 def written_actions(actions: list) -> int:
     """Actions as written, the items of a figure left out (S11c: a saved lesson holds its
     figures already flattened, one draw per item with `"in"`, and is validated again)."""
-    return sum(
-        1
-        for a in actions
-        if not (isinstance(a, dict) and isinstance(a.get("el"), dict) and a["el"].get("in"))
-    )
+    # S13o: the pieces of an engine (`"of"`, in a step sent back already expanded, as the
+    # browser does for /scenario/preparer) count as one action, as the engine written
+    count = 0
+    engines: set[str] = set()
+    for a in actions:
+        el = a.get("el") if isinstance(a, dict) else None
+        if isinstance(el, dict) and el.get("in"):
+            continue
+        if isinstance(el, dict) and isinstance(el.get("of"), str):
+            if el["of"] in engines:
+                continue
+            engines.add(el["of"])
+        count += 1
+    return count
 
 
 def flatten_figures(actions: list, path: str) -> list:
