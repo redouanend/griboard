@@ -243,7 +243,9 @@ def start_texts(
     plan = plan_text(titles)
     if plan:
         plan = plan if len([t for t in titles if t.strip()]) == 1 else f"Au programme. {plan}"
-        out.append(plan if len(plan) <= SAY_FIT else f"Au programme : {len([t for t in titles if t.strip()])} parties, je les écris dans la marge.")
+        n = len([t for t in titles if t.strip()])
+        short = f"Au programme : {n} parties, je les écris dans la marge."
+        out.append(plan if len(plan) <= SAY_FIT else short)
     return out
 
 
