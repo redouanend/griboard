@@ -22,6 +22,30 @@ export function penActive(state: BoardState): boolean {
   return state.els.some((e) => e.draw > 0 && e.draw < 1 && !e.fade && !e.isAsk && e.erase === 0);
 }
 
+/** S13p: how hard the pen rubs at this instant, 0..1 (the noise follows the stroke, not a
+ * global duration): in a text, a small rub per letter, silence on the spaces and when the
+ * pen lifts between two letters, softer on a dot or a comma; a slight variation from letter
+ * to letter; any other stroke (a line, a curve, a figure) rubs evenly, lifting at its end. */
+export function penStroke(state: BoardState): number {
+  const on = state.els.filter((e) => e.draw > 0 && e.draw < 1 && !e.fade && !e.isAsk && e.erase === 0);
+  if (!on.length) return 0;
+  return Math.max(...on.map((e) => strokeAt((e.el as { type?: string; text?: unknown }).type === "text" ? String((e.el as { text?: unknown }).text ?? "") : null, e.draw)));
+}
+
+/** The rub at `p` (0..1) of a text being written (`text`), or of another stroke (null). */
+export function strokeAt(text: string | null, p: number): number {
+  if (text === null || !text.length) return p > 0.97 ? 0.3 : 1;
+  const at = p * text.length;
+  const i = Math.min(text.length - 1, Math.floor(at));
+  const frac = at - i;
+  const c = text[i];
+  if (/\s/.test(c)) return 0; // between two words: the pen is lifted
+  if (frac > 0.82) return 0.15; // lifted between two letters
+  const jitter = 0.85 + 0.3 * (((i * 2654435761) >>> 0) % 1000) / 1000; // the same each time
+  const base = /[.,;:'’·]/.test(c) ? 0.35 : /[$\{}^_]/.test(c) ? 0.5 : 1;
+  return Math.min(1, base * jitter * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, frac / 0.82))));
+}
+
 type AudioCtor = typeof AudioContext;
 
 export class FeltSound {
@@ -80,14 +104,15 @@ export class FeltSound {
 
   /** Move the noise to `gain` (see feltGain): 30 ms ramp to start or stop (no click), a slower
    * one (0.25 s) when only the level changes (the voice starts or ends: it comes back gently). */
-  set(gain: number): void {
+  set(gain: number, follow = false): void {
     if (!this.ctx || !this.gain || gain === this.target) return;
     const was = this.target;
     this.target = gain;
     const now = this.ctx.currentTime;
     const g = this.gain.gain;
     g.cancelScheduledValues(now);
-    g.setTargetAtTime(gain, now, was > 0 && gain > 0 ? 0.25 : 0.03);
+    // S13p: `follow`, the stroke itself changes (a letter, a space): a short ramp that keeps up
+    g.setTargetAtTime(gain, now, follow ? 0.015 : was > 0 && gain > 0 ? 0.25 : 0.03);
     if (this.depth) {
       this.depth.gain.setTargetAtTime(gain * 0.3, now, 0.03);
       if (gain > 0 && was === 0) this.depth.connect(g);

@@ -21,7 +21,7 @@ import { usePlayer, type Perf, type PlayerControl } from "@/lib/board/usePlayer"
 import type { Scenario } from "@/lib/scenario/types";
 
 import { expectedAnswer } from "./answer";
-import { FeltSound, feltGain, penActive } from "./felt";
+import { FeltSound, feltGain, penActive, penStroke } from "./felt";
 import { askNextNow, leftInStep } from "./ahead";
 import { onAway, pageHidden } from "./away";
 import { OPENING, openingCount } from "./opening";
@@ -464,9 +464,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S13e: the student left (another tab or page): paused, every sound stopped, the microphone
   // released (the listening comes back with the tab); the card « Leçon en pause » on return
   const [away, setAway] = useState(false);
+  // S13p: the noise follows the stroke (a rub per letter, silent on spaces), in tenths
+  const rub = drawing ? Math.round(penStroke(state) * 10) / 10 : 0;
+  const wasSpeaking = useRef(speaking);
   useEffect(() => {
-    felt.current?.set(away || pageHidden() ? 0 : feltGain(settings.felt, drawing, speaking));
-  }, [drawing, speaking, settings.felt, away]);
+    const follow = wasSpeaking.current === speaking;
+    wasSpeaking.current = speaking;
+    felt.current?.set(away || pageHidden() ? 0 : feltGain(settings.felt, drawing, speaking) * rub, follow);
+  }, [drawing, speaking, settings.felt, away, rub]);
 
   // Previous boards: stack of thumbnails.
   const boards = useMemo(() => boardOfSegments(scenario, lesson), [scenario, lesson]);
