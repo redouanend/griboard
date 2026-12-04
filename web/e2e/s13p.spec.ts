@@ -58,3 +58,24 @@ test("S13p: an answer on the annex page draws visible strokes there while it is 
   console.log(`longest task after the annex page: ${Math.round(long)} ms`);
   expect(long).toBeLessThan(2000);
 });
+
+test("S13p: the plan late at the start: the tutor says waiting phrases from its cache", async ({ page }) => {
+  const raw = await reservoir(page);
+  const ines = await (await page.request.get("http://localhost:8000/voix/tuteurs")).json().catch(() => null);
+  const tutor = (ines?.tutors ?? ines ?? []).find?.((t: { id: string }) => t.id === "ines") ?? { id: "ines", name: "Inès", gender: "f", color: "#7a4", relances: { accueil: 4 } };
+  await fakeFil(page, { raw, planDelay: 9000, voice: 1, tutor });
+  const asked: string[] = [];
+  page.on("request", (r) => {
+    const m = r.url().match(/\/api\/voix\/tuteurs\/[^/]+\/dire\/(accueil\.\d+)/);
+    if (m) asked.push(m[1]);
+  });
+  await page.goto("/lecon/nouvelle?enonce=x&vitesse=1");
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  await begin(page);
+  await expect.poll(() => asked.length, { timeout: 20_000 }).toBeGreaterThanOrEqual(2);
+  expect(new Set(asked).size).toBe(asked.length > 1 ? asked.length : 1); // never twice the same in a row
+  await expect(frame(page)).toHaveAttribute("data-step", "s1", { timeout: 60_000 });
+  const before = asked.length;
+  await page.waitForTimeout(5000);
+  expect(asked.length).toBe(before); // over once the lesson goes on
+});

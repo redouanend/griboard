@@ -55,6 +55,11 @@ import type { VoiceMap } from "./voice";
 
 /** S08l: how long a lesson « au fil » may wait at the missing part before the stop card. */
 export const LIVE_STALL_MS = 45_000;
+// S13p: waiting phrases at the start (the plan or step 1 late): the first after ≈ 1 s of
+// silence, then one every few seconds, a few at most
+export const WAIT_PHRASE_FIRST_MS = 900;
+export const WAIT_PHRASE_GAP_MS = 3500;
+export const WAIT_PHRASES_MAX = 3;
 
 export interface LessonScreenProps {
   name: string; // example name (URL)
@@ -325,6 +330,26 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       setStalled(false);
     };
   }, [liveWaiting, stallMs, retries]);
+  // S13p: at the start, the plan or step 1 late after « Bonjour »: never more than ≈ 1 s of
+  // silence; the tutor says waiting phrases from its cache, a different one each time
+  const atOpening = liveWaiting && OPENING.has(scenario.steps[seg.step]?.id ?? "");
+  useEffect(() => {
+    if (!atOpening) return;
+    let on = true;
+    let id = 0;
+    const next = (n: number, ms: number) => {
+      if (n >= WAIT_PHRASES_MAX) return;
+      id = window.setTimeout(async () => {
+        await Promise.resolve(live?.onRelance?.("accueil")).catch(() => undefined);
+        if (on) next(n + 1, WAIT_PHRASE_GAP_MS);
+      }, ms);
+    };
+    next(0, WAIT_PHRASE_FIRST_MS);
+    return () => {
+      on = false;
+      window.clearTimeout(id);
+    };
+  }, [atOpening]); // eslint-disable-line react-hooks/exhaustive-deps -- once per wait
   const retryLive = () => {
     setStalled(false);
     setRetries((r) => r + 1);

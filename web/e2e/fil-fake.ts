@@ -22,6 +22,7 @@ export interface Fake {
   hand?: string; // S12: the text of POST …/main (a raised hand); S13: …/intervention
   forme?: "orale" | "tableau" | "recentrer"; // S13: the form chosen by POST …/intervention
   planDelay?: number; // S13e: the header (the plan) comes this many ms after the session
+  tutor?: Record<string, unknown>; // S13p: the tutor of the session (its relances counted)
 }
 
 /** Replaces fetch for /api/generation/fil*: a fake server of the lesson « au fil ». */
@@ -124,7 +125,7 @@ export async function fakeFil(page: Page, fake: Fake) {
       if (url.endsWith("/api/generation/fil")) {
         if (fake.startStatus) return new Response("Internal Server Error", { status: fake.startStatus });
         w.__filStartAt = performance.now(); // S13e: the click, for the time to the board
-        const evs: Ev[] = [{ type: "session", id: "t1", mode: body.fil_mode }];
+        const evs: Ev[] = [{ type: "session", id: "t1", mode: body.fil_mode, ...(fake.tutor ? { tutor: fake.tutor } : {}) }];
         if (fake.wait) evs.push({ type: "wait", position: fake.wait });
         if (fake.startFails) evs.push({ type: "end", status: "echec", reason: "timeout" });
         else evs.push({ type: "header", header: fake.raw.header }, { type: "step", step: fake.raw.steps[0], plan }, { type: "end", status: "valide" });
