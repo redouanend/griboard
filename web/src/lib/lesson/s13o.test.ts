@@ -11,3 +11,15 @@ describe("S13o: speed ×1,25", () => {
     expect(speedLabel(2)).toBe("2×");
   });
 });
+
+import { mayAskNow } from "./gribou";
+
+describe("S13o: no question about the notebook during an annex page", () => {
+  const base = { on: true, started: true, playing: true, hand: "", handUp: null, onAnnex: false, annexPending: null };
+  it("waits while the annex page is open or being written, then asks", () => {
+    expect(mayAskNow(base)).toBe(true);
+    expect(mayAskNow({ ...base, onAnnex: true })).toBe(false);
+    expect(mayAskNow({ ...base, annexPending: "Ta question" })).toBe(false);
+    expect(mayAskNow({ ...base, hand: "answering" })).toBe(false);
+  });
+});

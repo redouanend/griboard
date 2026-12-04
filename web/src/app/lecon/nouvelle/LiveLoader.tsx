@@ -591,7 +591,9 @@ export function LiveLoader() {
     if (out.type === "intervention" && forme === "tableau" && at) {
       // S13j: answered at once (the step cut after the beat being played), never after the
       // step: before, the lesson went on and the answer came much later
-      await Promise.all([relance("tableau"), miniNow(at)]);
+      const [, shown] = await Promise.all([relance("tableau"), miniNow(at)]);
+      // S13o: no page after all (refused, error): said aloud, never a voice over an empty page
+      if (!shown) return { text: `Je te l'explique à l'oral. ${said}`, voiceUrl: typeof voice?.url === "string" ? voice.url : null, forme: "orale" };
       return { text: said, voiceUrl: null, forme };
     }
     // S13d: the check (said at the end of `dit`) and the transition back to the lesson
@@ -607,7 +609,7 @@ export function LiveLoader() {
   /** S13b: a mini-step asked at once (« Autrement », an action on a block): fetched, the step
    * cut at the beat being played (its voice too), dispatched; resolves once it is there. S13m:
    * it is played on an annex page (laid out by the API), no more a line to its block. */
-  const miniNow = async (at: string): Promise<void> => {
+  const miniNow = async (at: string): Promise<boolean> => {
     dispatch({ type: "ask", at, hold: true });
     const body = await fetch(`/api/generation/fil/${now.current.id}/intervention/etape`)
       .then(async (res) => (res.ok ? ((await res.json()) as Record<string, unknown>) : { type: "error", reason: `erreur ${res.status}` }))
@@ -623,6 +625,7 @@ export function LiveLoader() {
     }
     if (body.type !== "step") setAnnexWait(null); // no page after all
     dispatch(filAnswer("question", at, body, true));
+    return body.type === "step";
   };
   /** S13b: « Explique-moi autrement » (button), at the beat being played. */
   const other = async (beat: number | null): Promise<HandReply> => {

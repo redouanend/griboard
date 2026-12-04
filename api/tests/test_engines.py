@@ -220,7 +220,9 @@ def test_a_beat_of_15_actions_is_split_into_beats_that_play():
     assert [b.say for b in beats] == ["Voici.", "…"]
     assert [a.value for a in beats[1].do] == [11, 12, 13]  # 1 table + 11 sets, then 3 sets
     table = [a for a in beats[0].do if getattr(getattr(a, "el", None), "of", None) == "tv"]
-    assert table and not [a for a in beats[1].do if getattr(getattr(a, "el", None), "of", None) == "tv"]
+    assert table and not [
+        a for a in beats[1].do if getattr(getattr(a, "el", None), "of", None) == "tv"
+    ]
 
 
 def test_a_validated_lesson_sent_back_as_is_is_still_valid():

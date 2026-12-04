@@ -218,3 +218,10 @@ export function markDelay(name: string, from?: string, key?: keyof GribouDelays,
     if (!keep) delete gribouDelays.marks[from!];
   }
 }
+
+/** S13o: Gribou (or the tutor) may ask about the notebook now: never while an intervention is
+ * going on, nor while an annex page is open or being written (the question waits for the
+ * camera to be back on the notebook). */
+export function mayAskNow(s: { on: boolean; started: boolean; playing: boolean; hand: string; handUp: string | null; onAnnex: boolean; annexPending: string | null }): boolean {
+  return s.on && s.started && s.playing && !s.hand && s.handUp === null && !s.onAnnex && !s.annexPending;
+}

@@ -33,7 +33,7 @@ import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
 import { Subtitle, subtitlePx } from "./Subtitle";
 import { NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type Verdict, type VerdictPlan } from "./answer-flow";
-import { gribouAsks, gribouCue, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
+import { gribouAsks, gribouCue, mayAskNow, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
 import { useGribouVisit } from "./gribou-place";
 import { spoken as spokenLog } from "./spoken";
 import { checkName, NAME_REFUSED } from "./names";
@@ -580,9 +580,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const [visit, setVisit] = useState<string | null>(null); // S13h: Gribou by the box of this step
   // S13i: Gribou cuts in as the tutor's last word before the « À toi » ends (no pause, no
   // passage through the plan between them); it stirs toward the box just before
-  const cue = gribouOn && started && status === "playing" && !hand && handUp === null
+  // S13o: never a question about the notebook while an annex page is open or being written:
+  // it waits for the camera to be back on the notebook
+  const mayAsk = mayAskNow({ on: gribouOn, started, playing: status === "playing", hand, handUp, onAnnex, annexPending });
+  const cue = mayAsk
     ? gribouCue(seg, lesson[pos.seg + 1], pos.t, wordTimingsOf(seg)) : "";
-  const gribouStep = (p.waiting || cue === "ask") && step.question && gribouOn && started && !hand && handUp === null ? step.id : "";
+  const gribouStep = (p.waiting || cue === "ask") && step.question && mayAskNow({ on: gribouOn, started, playing: true, hand, handUp, onAnnex, annexPending }) ? step.id : "";
   useEffect(() => {
     if (cue === "ask") markDelay("tutorEnd");
   }, [cue]);

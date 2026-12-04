@@ -47,3 +47,16 @@ def test_the_steps_of_the_simulated_lesson_can_be_prepared_as_sent() -> None:
         preparation_problems(dump(report.scenario.header), [dump(s) for s in report.scenario.steps])
         == []
     )
+
+
+def test_an_annex_answer_that_writes_nothing_is_repaired() -> None:
+    """S13o: the voice explained over an empty annex page: such a mini-step is refused."""
+    from app.generation.fil import board_error
+    from app.scenario.validate import validate_scenario
+
+    step = validate_scenario(RAW).scenario.steps[0]
+    assert board_error(step) == ""
+    silent = step.model_copy(
+        update={"beats": [b.model_copy(update={"do": []}) for b in step.beats]}
+    )
+    assert "write on it while you speak" in board_error(silent)

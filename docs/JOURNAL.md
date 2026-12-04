@@ -468,3 +468,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Point 3 : « Au programme » au même zoom, plus de recul de fin de section.
 - Non faits : points 2, 4, 6, 7, 8, 10, 11 et la partie format du 9 (budget).
 - Tests : pytest 1047 (3 nouveaux dans `test_s13n.py`, 1 adapté dans `test_s11f.py`), Vitest 452 (1 nouveau, 2 adaptés) ; Playwright `s13n` 2/2, `lecon-nouvelle` 19/19 (« Autrement » instable en série, vert seul), `lecon-cahier` 17/17 (2 adaptés : recul de fin de section retiré, vitesse 3 pour les pilules calmes).
+
+## S13o — Arrêt « 12 actions » corrigé à la source, vitesse ×1,25, page annexe jamais muette (04/12/2026)
+- Ajout prioritaire de Redouane : cause réelle d'un arrêt (`at most 12 actions per beat` à la préparation) : les étapes renvoyées déjà développées comptaient chaque pièce de moteur ; corrigé (`of` sur les pièces, groupes de symboles compris), découpage des temps trop chargés en temps muets, même fonction de préparation dans le fil avec reprise.
+- Point 0 : vitesse ×1,25 ; mini-étape au tableau qui n'écrit rien reprise, réponse orale si la page n'arrive pas ; pas de question « À toi » pendant une page annexe.
+- Non faits : points 1 à 8 (budget).
+- Tests : pytest 1051 (4 nouveaux, 1 remplacé dans `test_engines.py`, fixture `test_judge.client` sur une seule boucle), Vitest 454 (2 nouveaux) ; Playwright `lecon-nouvelle` 18/19 en série, « Autrement » vert seul.

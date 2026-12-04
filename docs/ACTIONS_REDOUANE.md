@@ -285,6 +285,14 @@ Regroupe les essais encore non cochés de « Après S12 » à « Après S13g » 
   - `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --budget 0.12 --sortie ..\docs\recette\comparaison-s12` → table « Jugements (S12) » de `SYNTHESE-FIL.md` (≈ 0,0005 $ par jugement, délai < 2 s) ;
   - `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02 --budget 0.15 --sortie ..\docs\recette\comparaison-s13` → table « Interventions (S13) » (hors sujet → `recentrer`, calcul → `tableau`, délai < 2–3 s).
 
+## Après S13o — Arrêt « 12 actions » corrigé, ×1,25, page annexe (≈ 0,15 $)
+- [ ] `git pull` sur `main`, relancer l'API et le web avec la vraie voix et le vrai modèle, `&dev=1` dans l'adresse de la leçon.
+- [ ] **Toute une leçon sans arrêt** (« un cours sur les CNN », « Une notion ») : plus de carte « mise en page échouée … at most 12 actions per beat ». Si une carte d'arrêt apparaît quand même, sa raison est écrite dessous, dans la console (F12, `[griboard] leçon arrêtée`) et dans le terminal de l'API (`lesson stopped in the browser`) ; copie-la. Un gel : ligne `lesson stopped in the browser (gel)`.
+- [ ] **Vitesse ×1,25** dans la pastille et dans les réglages ; elle reste après rechargement.
+- [ ] **Question au tableau** (« Tu peux me montrer le calcul ? ») : la page annexe **s'écrit** pendant que le tuteur parle ; si elle n'arrive pas, la bulle dit « Je te l'explique à l'oral » et la voix répond.
+- [ ] Pendant la page annexe, **Gribou ne pose pas** la question du cahier ; elle vient après le retour sur le cahier.
+- [ ] Pas encore faits (inutile de les retester) : démarrage, bruit du feutre, Gribou à l'oral, parler par-dessus le tuteur, page annexe en fenêtre fermable, « un cours sur les CNN » plus complet.
+
 ## Après S13n — Arrêts expliqués, écriture muette, sans dézoom (≈ 0,15 $)
 - [ ] `git pull` sur `main`, relancer l'API et le web avec la vraie voix et le vrai modèle, `&dev=1` dans l'adresse de la leçon.
 - [ ] **Toute une leçon sans erreur** (le cours sur les CNN, « Une notion ») : si « Gribou n'a pas pu finir ce tableau » apparaît, la **raison** est écrite en petit sous le message (en entier avec `&dev=1`) ; note-la. Elle est aussi dans la console du navigateur (F12, ligne `[griboard] leçon arrêtée`) et dans le terminal de l'API (ligne `lesson stopped in the browser`).

@@ -877,10 +877,10 @@ class FilGenerator:
             check = other_error
         elif purpose in BLOCK_ACTIONS:
             message = fil_block_message(purpose, block, mini, hint)
-            check = None
+            check = board_error
         else:
             message = fil_ask_message(session, after, mini, text, hint)
-            check = None
+            check = board_error
         user = LLMMessage("user", message)
         if split is not None:
             session.steps[-1] = split[0]  # validated against what is on the board at the cut
@@ -1018,6 +1018,21 @@ def _fits(split: tuple[Step, Step], mini: Step, header: Header, before: list[Ste
 def _refused(header: Header, steps: list[Step]) -> list[Problem]:
     """S13o: what /scenario/preparer would refuse in these steps, sent as the browser does."""
     return preparation_problems(_dump(header), [_dump(s) for s in steps])
+
+
+def board_error(step: Step) -> str:
+    """S13o: an answer on an annex page writes while it is said: never a voice over an empty
+    page (essai du 04/12). Its first beat writes, and at least half of its beats."""
+    writes = [
+        any(a.get("do") in ("draw", "section") for a in b.get("do", []))
+        for b in _dump(step)["beats"]
+    ]
+    if writes and writes[0] and 2 * sum(writes) >= len(writes):
+        return ""
+    return (
+        f"step `{step.id}` is shown on a page of its own: write on it while you speak "
+        "(a `draw` in the first beat, and in at least half of the beats)"
+    )
 
 
 def other_error(step: Step) -> str:
