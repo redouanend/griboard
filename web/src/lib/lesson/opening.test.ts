@@ -45,3 +45,10 @@ describe("S11g2: the lesson starts on the board", () => {
     expect(passages(sc)).toEqual([{ step: 3, beat: null }]);
   });
 });
+
+describe("S13q: the opening steps fit the format", () => {
+  it("the title of a long document is clipped in the provisional header", () => {
+    const s = openingScenario(FIL_START, { hello: "Bonjour !", start: [], title: "Un document au titre interminable ".repeat(10) }, { mode: "notion" });
+    expect(s!.header.title.length).toBeLessThanOrEqual(120);
+  });
+});

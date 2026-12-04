@@ -3006,7 +3006,7 @@
           "items": {
             "$ref": "#/$defs/PlanItem"
           },
-          "maxItems": 20,
+          "maxItems": 48,
           "minItems": 1,
           "type": "array"
         },
@@ -6260,7 +6260,7 @@
       "items": {
         "$ref": "#/$defs/Step"
       },
-      "maxItems": 20,
+      "maxItems": 48,
       "minItems": 1,
       "type": "array"
     }

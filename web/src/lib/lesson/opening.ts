@@ -21,6 +21,7 @@ export const ACCUEIL = "accueil";
 export const PROGRAMME = "programme";
 export const OPENING = new Set([ACCUEIL, PROGRAMME]);
 const ITEMS_MAX = 8; // a list holds 8 items at most (ListEl)
+const TITLE_MAX = 120; // Header.title (S13q: the title of a document read can be longer)
 
 export interface OpeningTexts {
   hello: string; // « Bonjour … ! » ("" : not known yet)
@@ -71,7 +72,7 @@ export function openingScenario(
   const fil_ = { sans_solution: fil.hidden };
   if (!fil.header) {
     // the header is not there yet: the greeting alone, under a provisional header
-    const header = { version: 1, lang: base.lang ?? "fr", layout: "cahier", title: texts.title || "Leçon", mode: base.mode, plan: [item(ACCUEIL, 2)] };
+    const header = { version: 1, lang: base.lang ?? "fr", layout: "cahier", title: texts.title?.slice(0, TITLE_MAX).trim() || "Leçon", mode: base.mode, plan: [item(ACCUEIL, 2)] };
     return { header, steps: [accueil(texts.hello, texts.wait)], fil: fil_ } as unknown as Scenario & { fil: { sans_solution: string[] } };
   }
   const header = { ...fil.header, plan: [item(ACCUEIL, 2), item(PROGRAMME, 10), ...fil.header.plan] } as Header;

@@ -31,6 +31,7 @@ from .layout import (
 
 SCHEMA_VERSION = 1
 ACTIONS_MAX = 12  # actions written per beat
+STEPS_MAX = 48  # steps of a lesson and entries of its plan (S13q)
 EXPANDED_MAX = 400  # actions per beat once the engines are expanded into pieces
 PATH_PATTERN = r"^[MLHVCSQTAZmlhvcsqtaz0-9 ,.\-]+$"
 
@@ -1126,7 +1127,9 @@ class Header(_Model):
     # covers, in order; for an exercise, what each question asks to know how to do): the plan
     # covers them, the tutor announces them
     objectifs: list[_text(80)] = Field(default_factory=list, max_length=8)
-    plan: list[PlanItem] = Field(min_length=1, max_length=20)
+    # S13q: room for the 2 opening steps of the player and the mini-steps of the questions
+    # (the model writes 4 to 10 steps, prompt rule); 20 stopped a long lesson with questions
+    plan: list[PlanItem] = Field(min_length=1, max_length=STEPS_MAX)
     vars: list[Var] = Field(default_factory=list, max_length=12)
     consts: list[Const] = Field(default_factory=list, max_length=20)
     defs: list[Def] = Field(default_factory=list, max_length=20)
@@ -1149,7 +1152,7 @@ class Header(_Model):
 
 class Scenario(_Model):
     header: Header
-    steps: list[Step] = Field(min_length=1, max_length=20)
+    steps: list[Step] = Field(min_length=1, max_length=STEPS_MAX)
 
 
 def _unique(values: list[str], what: str) -> None:

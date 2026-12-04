@@ -4,7 +4,7 @@ export interface Scenario {
   header: Header;
   /**
    * @minItems 1
-   * @maxItems 20
+   * @maxItems 48
    */
   steps: [Step, ...Step[]];
 }
@@ -26,7 +26,7 @@ export interface Header {
   objectifs?: string[];
   /**
    * @minItems 1
-   * @maxItems 20
+   * @maxItems 48
    */
   plan: [PlanItem, ...PlanItem[]];
   /**
