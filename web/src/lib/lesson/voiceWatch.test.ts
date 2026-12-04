@@ -138,3 +138,40 @@ describe("readTuning / saveTuning", () => {
     expect(readTuning(s).level).toBe(0.02);
   });
 });
+
+describe("S13p: heard while the tutor speaks, the microphone opened again", () => {
+  it("the student's voice over the tutor is never learned as echo: heard during the voice", async () => {
+    const { sim, env } = fakeEnv();
+    let heard = 0;
+    let loud = false;
+    const w = await startVoiceWatch(() => heard++, { env, speaking: () => loud });
+    sim.amp = 0.004; // the quiet room: calibrated
+    ticks(sim, 25);
+    loud = true;
+    w.setTutorSpeaking(true);
+    sim.amp = 0.006; // what the echo cancellation leaves of the tutor
+    ticks(sim, 40);
+    expect(heard).toBe(0);
+    sim.amp = 0.05; // the student speaks over the tutor (RMS ≈ 0.035), for 3 s
+    ticks(sim, 60);
+    expect(heard).toBeGreaterThan(0);
+  });
+
+  it("a stream that ends calls onLost (once), a stop on purpose does not", async () => {
+    const { env } = fakeEnv();
+    const listeners: Record<string, () => void> = {};
+    const track = { muted: false, stop: () => undefined, addEventListener: (k: string, f: () => void) => (listeners[k] = f) };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] };
+    env.getUserMedia = () => Promise.resolve(stream as unknown as MediaStream);
+    let lost = 0;
+    const w = await startVoiceWatch(() => undefined, { env, onLost: () => lost++ });
+    listeners.ended();
+    listeners.ended();
+    expect(lost).toBe(1);
+    const w2 = await startVoiceWatch(() => undefined, { env, onLost: () => lost++ });
+    w2.stop();
+    listeners.ended();
+    expect(lost).toBe(1);
+    w.stop();
+  });
+});

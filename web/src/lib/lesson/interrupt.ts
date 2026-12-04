@@ -94,6 +94,7 @@ export const QUIET_FACTOR = 3;
 export const SPEAK_NOISE_FACTOR = 2.5;
 export const LEVEL_MIN = 0.006;
 export const LEVEL_MAX = 0.05;
+export const SPEAK_CAP = 2.5; // S13p: the threshold while the application speaks, × the quiet one at most
 
 export class RoomLevel {
   private quiet: number[] = [];
@@ -109,6 +110,9 @@ export class RoomLevel {
   /** One reading; `speaking`: something of the application plays. */
   feed(rms: number, speaking: boolean): void {
     if (speaking) {
+      // S13p: only what stays under the threshold is echo: the student's voice over the tutor
+      // is never learned as echo (it raised the threshold until nothing was heard)
+      if (this.calibrated && this.echo && rms >= this.speakingThreshold()) return;
       this.echo = this.echo ? this.echo * 0.95 + rms * 0.05 : rms;
       return;
     }
@@ -126,7 +130,14 @@ export class RoomLevel {
     if (!this.calibrated) return fallback.level * (speaking ? fallback.factor : 1);
     const quiet = Math.min(LEVEL_MAX, Math.max(LEVEL_MIN, this.noise * QUIET_FACTOR));
     if (!speaking) return quiet;
-    return Math.max(quiet * 1.5, this.noise * SPEAK_NOISE_FACTOR + this.echo);
+    return this.speakingThreshold();
+  }
+
+  /** S13p: while the application speaks, bounded: never more than SPEAK_CAP × the quiet one
+   * (the browser's echo cancellation removes most of the tutor's voice already). */
+  private speakingThreshold(): number {
+    const quiet = Math.min(LEVEL_MAX, Math.max(LEVEL_MIN, this.noise * QUIET_FACTOR));
+    return Math.min(quiet * SPEAK_CAP, LEVEL_MAX, Math.max(quiet * 1.5, this.noise * SPEAK_NOISE_FACTOR + this.echo));
   }
 }
 
@@ -275,6 +286,7 @@ export interface WatchOptions {
   onLevel?: (r: MicReading) => void; // each reading (50 ms)
   env?: WatchEnv;
   speaking?: () => boolean; // S13i: any sound of the application plays (Gribou, relances…)
+  onLost?: () => void; // S13p: the microphone stream ended or went mute: the caller opens it again
 }
 
 /** Continuous listening: a voice detected locally calls `onVoice` (nothing is sent). Rejects
@@ -295,11 +307,24 @@ export async function startVoiceWatch(onVoice: () => void, opts: WatchOptions = 
   analyser.fftSize = 1024;
   ctx.createMediaStreamSource(stream).connect(analyser);
   const buf = new Float32Array(analyser.fftSize);
+  // S13p: a stream that stops (device unplugged, another tab took it, muted by the system) is
+  // opened again by the caller, without the student cutting and turning the microphone back on
+  let lost = false;
+  const lose = () => {
+    if (lost) return;
+    lost = true;
+    opts.onLost?.();
+  };
+  (stream.getAudioTracks?.() ?? []).forEach((tr) => {
+    tr.addEventListener?.("ended", lose);
+    tr.addEventListener?.("mute", () => setTimeout(() => tr.muted && lose(), 1500));
+  });
   const detector = new VoiceDetector(tuning.level, tuning.minMs, tuning.factor);
   let tutor = false;
   let paused = false;
   const stopTimer = env.every(() => {
     if (ctx.state === "suspended") resume();
+    if (ctx.state === "closed") return lose();
     analyser.getFloatTimeDomainData(buf);
     const level = rms(buf);
     const loud = tutor || !!opts.speaking?.(); // S13i: Gribou's voice raises the threshold too
@@ -312,6 +337,7 @@ export async function startVoiceWatch(onVoice: () => void, opts: WatchOptions = 
   return {
     stream,
     stop: () => {
+      lost = true; // stopped on purpose: never reported as lost
       stopTimer();
       noGesture();
       stream.getTracks().forEach((tr) => tr.stop());

@@ -1183,6 +1183,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   useEffect(() => {
     voiceHeardRef.current = voiceHeard;
   });
+  const [micRestarts, setMicRestarts] = useState(0);
   useEffect(() => {
     if (!listenWanted || typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) return;
     let gone = false;
@@ -1198,7 +1199,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         ...r, voices: ((window as unknown as { __griboardMic?: { voices: number } }).__griboardMic?.voices ?? 0) + (r.voice ? 1 : 0),
       };
     };
-    startVoiceWatch(() => voiceHeardRef.current(), { onLevel, speaking: () => spokenLog.speaking() }).then(
+    const onLost = () => !gone && setMicRestarts((n) => n + 1); // S13p: opened again at once
+    startVoiceWatch(() => voiceHeardRef.current(), { onLevel, speaking: () => spokenLog.speaking(), onLost }).then(
       (got) => {
         if (gone) return got.stop();
         w = got;
@@ -1211,7 +1213,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       w?.stop();
       watch.current = null;
     };
-  }, [listenWanted]);
+  }, [listenWanted, micRestarts]);
   useEffect(() => {
     if (!listenNote) return;
     const t = window.setTimeout(() => setListenNote(false), 7000);
