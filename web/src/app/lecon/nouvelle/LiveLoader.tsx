@@ -489,6 +489,12 @@ export function LiveLoader() {
     if (!q) {
       q = fetchSaid(`/api/generation/fil/${now.current.id}/gribou/${encodeURIComponent(stepId)}`, GRIBOU_QUESTION_WAIT_MS).then(readSaid);
       gribouQuestions.current.set(key, q);
+      // S13p: checked when it comes: no sound (an error, a delay) is asked again at the
+      // question (never a failure kept for good), its sound warmed in the browser
+      void q.then((got) => {
+        if (!got?.url) gribouQuestions.current.delete(key);
+        else if (voiceRef.current) warm(got.url);
+      });
     }
     // S13i: its opening phrase too (address and sound): Gribou cuts in without a blank
     if (!gribouEntries.current.has(stepId)) {

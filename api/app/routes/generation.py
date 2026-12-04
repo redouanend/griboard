@@ -1288,16 +1288,23 @@ async def fil_gribou(
             said = None
         return {"text": text, **(said or {"url": None, "duration": 0.0, "words": None})}
     settings = get_settings()
-    voice = lesson_voice(settings, get_gribou(settings).voice, lesson.lesson, lesson.student, True)
-    voice.journal, voice.priority, voice.series = lesson.journal, Priority.LIVE, "gribou"
-    try:
-        said = await voice.beat(f"{step.id}-gribou", text)
-    except Exception:  # noqa: BLE001
-        said = None
-    lesson.cost_usd += voice.cost_usd
-    lesson.chars += voice.chars
-    lesson.seconds += voice.seconds
-    lesson.calls += voice.calls
+    gribou = get_gribou(settings)
+    said = None
+    # S13p: Gribou's own voice, then its backup voice (a question always said, never only shown)
+    for name in [gribou.voice, *([gribou.backup] if gribou.backup else [])]:
+        voice = lesson_voice(settings, name, lesson.lesson, lesson.student, True)
+        voice.journal, voice.priority, voice.series = lesson.journal, Priority.LIVE, "gribou"
+        try:
+            said = await voice.beat(f"{step.id}-gribou", text)
+        except Exception:  # noqa: BLE001
+            said = None
+        lesson.cost_usd += voice.cost_usd
+        lesson.chars += voice.chars
+        lesson.seconds += voice.seconds
+        lesson.calls += voice.calls
+        if said is not None:
+            break
+        log.warning("gribou question %s/%s: no sound with the voice %s", session_id, step.id, name)
     return {"text": text, **(said or {"url": None, "duration": 0.0, "words": None})}
 
 

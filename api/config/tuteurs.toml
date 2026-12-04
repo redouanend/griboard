@@ -137,6 +137,8 @@ ecoute = ["D'accord…", "Je vois…", "Hmm, je comprends…", "Oui…"]
 # (made as soon as its step arrives, S13h).
 [gribou]
 voix = "gribou2-gemini-puck"
+# S13p: the question said with this voice when Gribou's own (Gemini) fails or is late
+voix_secours = "gribou-isabelle-25"
 entree = [
   "Attends ! Une question me trotte dans la tête…",
   "Oh, j'ai une idée de question !",

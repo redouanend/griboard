@@ -29,6 +29,7 @@ class Gribou:
     voice: str
     entries: tuple[str, ...]
     reactions: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    backup: str = ""  # S13p: the voice of the question when Gribou's own fails or is late
 
     def phrase(self, key: str) -> str | None:
         """The text of `entree.<i>` or `<verdict>.<i>` (None if unknown)."""
@@ -69,7 +70,10 @@ def parse(data: dict, voices: set[str] | None = None, voice: str = "") -> Gribou
     chosen = voice or raw.get("voix", "")
     if voices is not None and chosen not in voices:
         raise ValueError(f"gribou: voice {chosen!r} not in voix.toml")
-    return Gribou(chosen, entries, {v: tuple(str(t) for t in reactions[v]) for v in VERDICTS})
+    backup = str(raw.get("voix_secours", ""))
+    if backup and voices is not None and backup not in voices:
+        raise ValueError(f"gribou: backup voice {backup!r} not in voix.toml")
+    return Gribou(chosen, entries, {v: tuple(str(t) for t in reactions[v]) for v in VERDICTS}, backup)
 
 
 def load(path: Path | None = None, voices: set[str] | None = None, voice: str = "") -> Gribou:
