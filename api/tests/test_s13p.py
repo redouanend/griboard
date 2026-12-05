@@ -48,9 +48,6 @@ def test_the_request_completed_objectives_announced() -> None:
     )
     assert head.objectifs == goals
     today = start_texts(head.title, ["La convolution"], objectifs=head.objectifs)[0]
-    assert today == (
-        "Aujourd'hui, on voit les CNN : "
-        "la convolution, le filtre, le pas, le padding et le pooling."
-    )
+    assert today == "Aujourd'hui, on voit les CNN."  # S13r: the title alone, short
     rule = PROMPT_FILE.read_text(encoding="utf-8")
     assert '"objectifs"' in rule and "jamais** une raison de faire court" in rule

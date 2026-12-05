@@ -11,9 +11,9 @@ def test_long_objectives_are_dropped_to_fit():
     assert texts[0].startswith("Aujourd'hui, on voit les réseaux de neurones convolutifs")
 
 
-def test_short_objectives_are_kept():
+def test_objectives_are_no_longer_said():  # S13r: the title alone (they go in the plan)
     texts = start_texts("Les CNN", ["a", "b"], objectifs=["la convolution", "le pooling"])
-    assert texts[0] == "Aujourd'hui, on voit les CNN : la convolution et le pooling."
+    assert texts[0] == "Aujourd'hui, on voit les CNN."
 
 
 def test_long_plan_and_no_exercise_fit():

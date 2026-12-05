@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FINISH_MAX_S, isEcho, rms, stopPoint, TUTOR_LEVEL_FACTOR, VOICE_LEVEL, VoiceDetector } from "./interrupt";
+import { FINISH_MAX_S, isEcho, soundsOf, stretchDistance, rms, stopPoint, TUTOR_LEVEL_FACTOR, VOICE_LEVEL, VoiceDetector } from "./interrupt";
 import type { WordTiming } from "./words";
 
 /** Words of 0.3 s each, one after the other, from 0. */
@@ -86,5 +86,27 @@ describe("isEcho (S13: the tutor's own voice heard)", () => {
     expect(isEcho("pourquoi un tiers ?", said)).toBe(false);
     expect(isEcho("je comprends pas le volume", said)).toBe(false);
     expect(isEcho("", said)).toBe(false);
+  });
+});
+
+describe("isEcho S13r: the tutor misheard (sounds alike)", () => {
+  const said = "Aujourd'hui, on voit l'effet Doppler.";
+  it("takes the misheard tutor for an echo", () => {
+    for (const h of ["on voit les fêtes", "on voit les fêtes de pleins", "aujourd'hui on voit les fêtes de plaire", "on voit l'effet doppler"]) {
+      expect(isEcho(h, said), h).toBe(true);
+    }
+    expect(isEcho("le volume du cone vos un tiers", "Le volume du cône vaut un tiers de la base fois la hauteur.")).toBe(true);
+  });
+  it("never takes the student for an echo", () => {
+    const cone = "Le volume du cône vaut un tiers de la base fois la hauteur.";
+    for (const h of ["pourquoi un tiers ?", "je comprends pas le volume", "tu m'entends ?", "c'est quoi l'effet doppler", "attends je comprends pas pourquoi la base"]) {
+      expect(isEcho(h, cone), h).toBe(false);
+    }
+    for (const h of ["tu m'entends ?", "c'est quoi une onde", "pourquoi le son change", "attends répète"]) {
+      expect(isEcho(h, said), h).toBe(false);
+    }
+  });
+  it("gives the same sound to « l'effet » and « les fêtes »", () => {
+    expect(stretchDistance(soundsOf("l'effet").join(""), soundsOf("les fêtes").join(""))).toBeLessThanOrEqual(2);
   });
 });

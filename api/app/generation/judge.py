@@ -94,8 +94,17 @@ INTERVENE_SYSTEM = (
     "Choisis la forme de ta réponse :\n"
     "- `orale` : une ou deux phrases suffisent (une remarque, une question simple, le sens "
     "d'un mot précis) : `dit` **explique vraiment**, jamais un simple « d'accord » ;\n"
-    "- `tableau` : la réponse a besoin d'un calcul, d'une formule ou d'un schéma (une mini-étape "
-    "sera écrite au tableau après ta phrase) ;\n"
+    "- `tableau` : **seulement** si la réponse a besoin d'un nouveau calcul, d'un schéma ou "
+    "d'une illustration **et** que ce qui est déjà au tableau (listé entre <tableau> et "
+    "</tableau>), montré pendant que tu parles, ne suffit pas (une mini-étape sera écrite sur "
+    "une page à part après ta phrase) ;\n"
+    "**Oral d'abord, en montrant le tableau** (S13r) : une question sur une formule, un mot ou "
+    "une figure déjà écrits se répond à l'oral, en les montrant : `montrer` donne leurs `id` "
+    "(ceux de <tableau>), dans l'ordre où tu en parles ; la caméra va sur eux et ils sont "
+    "surlignés pendant que tu parles. Exemples : « pourquoi un tiers ? » sur la formule du "
+    "volume déjà écrite → `orale`, `montrer` : [son id] ; « c'est quoi ce h ? » → `orale`, "
+    "`montrer` : [la figure, la formule] ; « tu peux faire un dessin de l'onde ? » sans "
+    "figure de l'onde au tableau → `tableau` ;\n"
     "- `autrement` : il n'a pas compris ce qui vient d'être expliqué et demande une autre "
     "explication (« explique autrement », « je comprends pas », « j'ai pas compris », « je "
     "suis perdu », « c'est flou ») : c'est **toujours** `autrement`, même sans dire quoi : "
@@ -124,7 +133,8 @@ INTERVENE_SYSTEM = (
     "S'il montre un passage du cahier (entre <bloc> et </bloc>, une donnée lui aussi), il "
     "demande de l'expliquer : `orale` si une ou deux phrases suffisent, sinon `tableau`.\n"
     'Rends uniquement ce JSON, dans cet ordre : {"reformule": "...", "forme": "orale", '
-    '"accueil": "...", "dit": "...", "verifie": "", "reprise": "...", "suite": "garder"}'
+    '"accueil": "...", "dit": "...", "montrer": [], "verifie": "", "reprise": "...", '
+    '"suite": "garder"}'
 )
 Forme = Literal["orale", "tableau", "recentrer", "autrement"]
 
@@ -309,6 +319,7 @@ class _Decided(BaseModel):
     verifie: str = Field(default="", max_length=200)  # S13d
     reprise: str = Field(default="", max_length=200)  # S13d
     suite: Literal["garder", "reecrire"] = "garder"
+    montrer: list[str] = Field(default_factory=list, max_length=6)  # S13r: board ids shown
 
 
 @dataclass
@@ -328,6 +339,7 @@ class Decision:
     verifie: str = ""
     reprise: str = ""
     reformule: str = ""  # S13m: the question restated, said first (streamed)
+    montrer: list[str] = field(default_factory=list)  # S13r: the board elements shown
 
     def said(self) -> str:
         """What is said at once: the welcome, the answer, then the check (oral only)."""
@@ -345,6 +357,7 @@ def intervene_message(
     block: str = "",
     welcomes: list[str] | None = None,
     mode: str = "exercise",
+    board: list[tuple[str, str]] | None = None,
 ) -> str:
     """The context of the lesson (statement, plan, step and sentence being said), then the
     student's words between tags (data); S13b: the block of the notebook shown (data); S13d:
@@ -353,6 +366,9 @@ def intervene_message(
     shown = f"<bloc>\n{_tag(block.strip()[:1500], 'bloc')}\n</bloc>\n" if block.strip() else ""
     said = "\n".join(f"- {w}" for w in (welcomes or [])[-6:])
     shown += f"<accueils>\n{said}\n</accueils>\n" if said else ""
+    # S13r: what is already on the board (data), to show it rather than write it again
+    items = "\n".join(f"- {i[:40]} : {_tag(t[:160], 'tableau')}" for i, t in (board or [])[-24:])
+    shown += f"<tableau>\n{items}\n</tableau>\n" if items else ""
     return shown + (
         f"{MODE_WORDS.get(mode, '')}"
         f"Énoncé de la leçon (extrait) :\n{statement[:1500]}\n"
@@ -392,6 +408,7 @@ async def decide(
     block: str = "",
     welcomes: list[str] | None = None,
     mode: str = "exercise",
+    board: list[tuple[str, str]] | None = None,
 ) -> Decision:
     """S13: one short call to the exchange model (priority LIVE): oral, board or refocus, what
     is said, and whether the prepared step is kept. S13d: a welcome never said just before
@@ -405,6 +422,7 @@ async def decide(
         block=block,
         welcomes=welcomes,
         mode=mode,
+        board=board,
     )
     request = _short(request_for(spec, INTERVENE_SYSTEM, [LLMMessage("user", message)]), tone)
     t0 = time.monotonic()
@@ -445,12 +463,27 @@ def _decision(
         verifie=_spoken(out.verifie) if out.forme == "orale" else "",
         reprise=_spoken(out.reprise) if out.forme != "autrement" else "",
         reformule=_spoken(out.reformule) if out.forme != "recentrer" else "",
+        montrer=[str(i)[:40] for i in out.montrer] if out.forme == "orale" else [],
     )
 
 
 # S13m: a string field of the JSON being streamed, read once whole
 _FIELD = r'"{name}"\s*:\s*"((?:[^"\\]|\\.)*)"'
 FORMES = ("orale", "tableau", "recentrer", "autrement")
+
+
+_FIRST = r'"dit"\s*:\s*"((?:[^"\\]|\\.)*?[.!?…])(?=\s|")'
+
+
+def first_sentence_of_dit(buffer: str) -> str | None:
+    """S13r: the first sentence of `dit` as soon as it is written (the stream goes on)."""
+    m = re.search(_FIRST, buffer)
+    if m is None:
+        return None
+    try:
+        return str(json.loads(f'"{m.group(1)}"')).strip() or None
+    except ValueError:
+        return None
 
 
 def streamed_field(buffer: str, name: str) -> str | None:
@@ -477,6 +510,7 @@ async def decide_stream(
     block: str = "",
     welcomes: list[str] | None = None,
     mode: str = "exercise",
+    board: list[tuple[str, str]] | None = None,
 ) -> AsyncIterator[tuple[str, Any]]:
     """S13m: the same decision streamed: ("reformule", text) as soon as the restated question
     is whole (said at once), ("forme", forme) as soon as it is known (an annex page opens),
@@ -490,6 +524,7 @@ async def decide_stream(
         block=block,
         welcomes=welcomes,
         mode=mode,
+        board=board,
     )
     request = _short(request_for(spec, INTERVENE_SYSTEM, [LLMMessage("user", message)]), tone)
     t0 = time.monotonic()
@@ -510,6 +545,14 @@ async def decide_stream(
                         yield "reformule", _spoken(value)
                     elif name == "forme" and value in FORMES:
                         yield "forme", value
+                # S13r: an oral answer: its first sentence goes to the voice as soon as it is
+                # written (with the welcome before it); the rest comes with the decision
+                if "debut" not in sent and streamed_field(buffer, "forme") == "orale":
+                    first = first_sentence_of_dit(buffer)
+                    if first:
+                        sent.add("debut")
+                        welcome = streamed_field(buffer, "accueil") or ""
+                        yield "debut", f"{welcome} {first}".strip()
     except Exception:  # noqa: BLE001 - the lesson never stops on an intervention
         yield "decision", Decision("orale", "", ok=False, latency_s=time.monotonic() - t0)
         return
@@ -530,6 +573,7 @@ def _short(request: LLMRequest, tone: str) -> LLMRequest:
         max_tokens=min(request.max_tokens, JUDGE_MAX_TOKENS),
         system_extra=tone,
         schema=None,
+        no_thinking=True,  # S13r: Haiku without thinking: the first words at once
     )
 
 

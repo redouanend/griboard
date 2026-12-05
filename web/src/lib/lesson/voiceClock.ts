@@ -11,6 +11,7 @@
 //   came: never because the file came late;
 // - the audio of the next beat is loaded beforehand in a second element (`preload`).
 // One voice at a time: a relance or the spoken start is said while the lesson waits.
+import { floor } from "./floor";
 
 /** What the clock uses of an <audio> element (a fake one in the tests). */
 export interface AudioEl {
@@ -99,6 +100,7 @@ export class VoiceClock {
       else if (now - this.waitFrom >= VOICE_WAIT_MS) {
         this.phase = "silent";
         a.pause();
+        this.dropFloor();
       } else {
         if (a.paused && this.on) this.start();
         return t;
@@ -107,6 +109,7 @@ export class VoiceClock {
     if (this.phase === "play") {
       if (a.ended) {
         this.phase = "done";
+        this.dropFloor();
         return Math.max(t, beat.duration);
       }
       if (a.paused && this.on) this.start(); // back from a pause: goes on where it was
@@ -124,6 +127,7 @@ export class VoiceClock {
   setOn(on: boolean): void {
     this.on = on;
     if (!on && !this.audio.paused) this.audio.pause();
+    if (!on) this.dropFloor();
   }
 
   /** S13: the volume of the tutor's voice (1: full; HALF_VOLUME while the student speaks). */
@@ -146,6 +150,7 @@ export class VoiceClock {
       if (k >= 1) {
         clearInterval(this.fading);
         a.pause();
+        this.dropFloor();
       }
     }, 16);
   }
@@ -169,6 +174,7 @@ export class VoiceClock {
       a.pause();
       a.src = "";
     }
+    this.dropFloor();
   }
 
   private volume = 1;
@@ -178,6 +184,7 @@ export class VoiceClock {
     this.pass = "";
     this.phase = "done";
     if (!this.audio.paused) this.audio.pause();
+    this.dropFloor();
   }
 
   private begin(beat: VoicedBeat, t: number, now: number): void {
@@ -203,7 +210,23 @@ export class VoiceClock {
     if (this.on) this.start();
   }
 
+  // S13r: the step's voice holds the floor while it plays; another voice (a relance, Gribou,
+  // an answer) pauses it, and it never starts while another one speaks (it waits, then goes on)
+  private holder = { stop: () => this.yieldFloor() };
+  private release: (() => void) | null = null;
+  private yieldFloor(): void {
+    this.release = null;
+    clearInterval(this.fading);
+    for (const a of this.els) if (!a.paused) a.pause();
+  }
+  private dropFloor(): void {
+    this.release?.();
+    this.release = null;
+  }
+
   private start(): void {
+    if (floor.busy(this.holder)) return;
+    this.release ??= floor.claim(this.holder);
     const pass = this.pass;
     this.audio.play().catch(() => {
       if (this.pass === pass && this.phase === "wait") this.phase = "silent"; // refused: silent beat

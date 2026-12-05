@@ -4,6 +4,7 @@
 // boards, the felt-pen noise, the settings panel and the "Tourne ton téléphone" screen.
 // S11h: a notebook (cahier) fills the whole window, edge to edge: no bars, the controls float
 // over the paper in pills (data-layout="plein"); the lessons in pages keep their 16:9 frame.
+import { slower } from "./chat";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 
@@ -142,6 +143,9 @@ export interface HandReply {
   forme?: "orale" | "tableau" | "recentrer" | "autrement"; // S13, S13b
   check?: string; // S13d: « C'est plus clair ? » (said at the end of `text`): the student may answer
   back?: { text: string; voiceUrl: string | null }; // S13d: « Bon, je reprends : … »
+  said?: boolean; // S13r: already said aloud (a cached phrase of small talk): no wait
+  slower?: boolean; // S13r: « plus lentement »: the lesson one speed lower
+  hold?: boolean; // S13r: « attends »: the lesson stays paused, the student goes on
 }
 
 export type BlockAction = BlockActionName; // S13b
@@ -778,7 +782,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const mic = useRef<Listening | null>(null);
   const sendRef = useRef<(text?: string) => void>(() => undefined);
   // S13: what made the student interrupt, where the tutor stops; a voice that said nothing
-  const handPlan = useRef<{ seg: number; plan: StopPlan | null; trigger: Trigger } | null>(null);
+  const handPlan = useRef<{ seg: number; plan: StopPlan | null; trigger: Trigger; cutAt?: number } | null>(null);
   const heardNothing = useRef<() => void>(() => undefined);
   const [micOk] = useState(() => micKind() !== "none");
   const listenOn = useRef(false); // S13d: the microphone is on (🎙️): it may listen
@@ -897,7 +901,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     }
     // S13d: the student speaks: the tutor stops at once (a fade), and says the sentence again
     const plan = stopPoint(wordTimingsOf(seg), pos.t, trigger === "voice" ? 0 : undefined);
-    handPlan.current = { seg: pos.seg, plan, trigger };
+    handPlan.current = { seg: pos.seg, plan, trigger, cutAt: pos.t };
     setHand("waiting");
     handNow.current = "waiting";
     if (plan.kind === "silence") {
@@ -1012,7 +1016,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const h = handPlan.current;
     if (hand === "waiting" && h?.plan && (pos.seg !== h.seg || pos.t >= h.plan.at)) openHand();
   }, [pos.seg, pos.t, hand]); // eslint-disable-line react-hooks/exhaustive-deps -- the sentence ended
-  const closeHand = (resume = true) => {
+  const closeHand = (resume = true, whereCut = false) => {
     window.clearTimeout(handTimer.current);
     stopMic();
     voiceClock?.setVolume(1);
@@ -1026,7 +1030,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setDraft("");
     if (!resume || was === "waiting") return; // still playing: the lesson simply goes on
     const start = h?.plan && !h.plan.resumeNext ? control.current?.segments()[h.seg]?.start : undefined;
-    if (h?.plan && start !== undefined) {
+    // S13r: the tutor's own voice taken for the student: it goes on where it was cut, never
+    // from the start of the sentence again
+    const segStart = control.current?.segments()[h?.seg ?? -1]?.start;
+    if (whereCut && h?.cutAt !== undefined && segStart !== undefined) {
+      control.current?.seekTime(segStart + h.cutAt);
+      window.setTimeout(() => p.setPlaying(true), 0);
+    } else if (h?.plan && start !== undefined) {
       control.current?.seekTime(start + h.plan.resumeAt); // the start of the sentence cut
       window.setTimeout(() => p.setPlaying(true), 0);
     } else p.setPlaying(true);
@@ -1034,7 +1044,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   /** S13: a voice heard but nothing recognised (or the tutor's own voice): the lesson goes on. */
   const falseAlarm = () => {
     if (handNow.current === "answering" || handNow.current === "checking") return;
-    closeHand(true);
+    closeHand(true, true);
   };
   useEffect(() => {
     heardNothing.current = falseAlarm;
@@ -1098,6 +1108,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         const board = r.forme === "tableau" || r.forme === "autrement";
         markDelay("answer", "speechEnd", "speechToAnswer", true);
         setHandReply(board ? r.text || "Je te le montre au tableau." : r.text);
+        if (r.slower) set("speed", slower(settingsRef.current.speed, SPEEDS));
+        if (r.said) {
+          if (r.text) await new Promise((res) => window.setTimeout(res, 300));
+          setHandReply("");
+          handNow.current = "open";
+          return closeHand(!r.hold, !r.text); // S13r: nothing said (an echo during the opening): where it was
+        }
         if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl, r.text)).catch(() => undefined);
         else await new Promise((res) => window.setTimeout(res, board ? 800 : 2500)); // time to read it
         // S13d: the check: « non » (or another question) → one more short explanation
@@ -1456,7 +1473,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const ms = (v?: number) => (v === undefined ? "–" : `${v} ms`);
     const t = window.setInterval(() => setDevDelays(
       `fin tuteur → Gribou ${ms(gribouDelays.tutorToGribou)} · fin Gribou → question ${ms(gribouDelays.entryToQuestion)} · réaction → tuteur ${ms(gribouDelays.reactionToTutor)}` +
-      ` · fin de parole → texte ${ms(gribouDelays.speechToText)} · → 1re voix ${ms(gribouDelays.speechToVoice)} · → reformulation ${ms(gribouDelays.speechToRestated)} · → réponse ${ms(gribouDelays.speechToAnswer)} · 1re phrase de Gribou ${ms(gribouDelays.firstGribou)}` +
+      ` · fin de parole → texte ${ms(gribouDelays.speechToText)} · → 1re voix ${ms(gribouDelays.speechToVoice)} · → reformulation ${ms(gribouDelays.speechToRestated)} · → 1re phrase de la réponse ${ms(gribouDelays.speechToFirstAnswer)} · → réponse ${ms(gribouDelays.speechToAnswer)} · 1re phrase de Gribou ${ms(gribouDelays.firstGribou)}` +
       ` · démarrage : clic → tableau ${ms(gribouDelays.clickToBoard)} · → contenu ${ms(gribouDelays.clickToContent)}`,
     ), 500);
     return () => window.clearInterval(t);

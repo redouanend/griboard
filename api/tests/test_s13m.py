@@ -133,12 +133,13 @@ def test_route_streams_the_restated_question_then_the_answer(client) -> None:  #
     body = {"after": "s1", "text": "Pourquoi on garde ça en tête ?"}
     with client.stream("POST", url, json=body) as res:
         lines = [json.loads(x) for x in "".join(res.iter_text()).splitlines() if x.strip()]
-    kinds = [x["type"] for x in lines]
+    kinds = [x["type"] for x in lines if x["type"] != "debut"]  # S13r: the first sentence
     assert kinds == ["forme", "reformule", "intervention"] or kinds == [
         "reformule",
         "forme",
         "intervention",
     ]
+    assert [x["type"] for x in lines][-1] == "intervention"
     assert lines[-1]["forme"] == "orale" and lines[-1]["dit"]
     assert "c'est ça" not in lines[-1]["dit"]  # said first, not again
     # off the subject: nothing restated

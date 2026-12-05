@@ -4,7 +4,7 @@
 // ECHO_WINDOW_MS (or being said) is the application's own voice, never the student.
 import { isEcho } from "./interrupt";
 
-export const ECHO_WINDOW_MS = 3000;
+export const ECHO_WINDOW_MS = 4000; // S13r: 4 s (was 3)
 
 interface Line {
   text: string;

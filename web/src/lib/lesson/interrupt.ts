@@ -161,7 +161,70 @@ export function freshWords(transcript: string, from = 0): string {
   return transcript.slice(from).replace(/\s+/g, " ").trim();
 }
 
-/** The transcript repeats the tutor's sentence word for word (the tutor's own voice heard). */
+// S13r: the recognition misheard the tutor's own voice (« on voit les fêtes » for « on voit
+// l'effet Doppler »): an exact comparison let it through as the student. Now a transcript is an
+// echo if it *sounds like* a part of what was said: words normalised, a simple French phonetic
+// key (silent endings, nasals, « eau » / « au », « l'effet » ≈ « les fêtes »…), then either
+// ≥ 60 % of its words found (as sounds) in what was said, or its sounds close to a stretch of
+// what was said (edit distance ≤ ECHO_SOUND_RATIO of its length).
+export const ECHO_WORD_SHARE = 0.6;
+export const ECHO_SOUND_RATIO = 0.4;
+
+const VOWELS = "aeiouyAEIOU";
+/** A rough French phonetic key of one word (upper case: nasal vowels). */
+export function soundOf(word: string): string {
+  let w = norm(word).replace(/ /g, "");
+  if (!w) return "";
+  w = w
+    .replace(/^h/, "")
+    .replace(/ph/g, "f")
+    .replace(/qu/g, "k")
+    .replace(/gu(?=[ei])/g, "g")
+    .replace(/c(?=[eiy])/g, "s")
+    .replace(/g(?=[eiy])/g, "j")
+    .replace(/ch/g, "C")
+    .replace(/(?<=[aeiouy])s(?=[aeiouy])/g, "z")
+    .replace(/eaux?|aux?|au/g, "o")
+    .replace(/oi/g, "wa")
+    .replace(/ou/g, "u")
+    .replace(/^([ldmtsc])es$/, "$1E")
+    .replace(/(er|ez|et)$/, "E")
+    .replace(/[stdxzp]+$/, "")
+    .replace(/(ain|ein|in|im|un|um|yn)(?![aeiouy])/g, "I")
+    .replace(/(an|am|en|em)(?![aeiouy])/g, "A")
+    .replace(/(on|om)(?![aeiouy])/g, "O")
+    .replace(/ai|ei/g, "E")
+    .replace(/c|q/g, "k")
+    .replace(/h/g, "")
+    .replace(/y/g, "i")
+    .replace(/(.)\1+/g, "$1")
+    .replace(/^e(?=[^aeiouAEIO][aeiouAEIO])/, "E"); // « effet », « essai »: an é
+  if (w.length > 2 && w.endsWith("e") && !VOWELS.includes(w[w.length - 2] ?? "")) w = w.slice(0, -1);
+  return w;
+}
+
+/** The phonetic words of a text (an elided article joins its word: « l'effet » → « lefe »). */
+export function soundsOf(text: string): string[] {
+  return norm(text.replace(/\b([ldjnsmtc]|qu)['’]\s*/gi, "$1"))
+    .split(" ")
+    .map(soundOf)
+    .filter(Boolean);
+}
+
+/** The smallest edit distance between `a` and any stretch of `b`. */
+export function stretchDistance(a: string, b: string): number {
+  let prev = new Array<number>(b.length + 1).fill(0);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return Math.min(...prev);
+}
+
+/** The transcript repeats (or sounds like) a part of what the application said. */
 export function isEcho(heard: string, tutorSaid: string): boolean {
   const h = norm(heard);
   const said = norm(tutorSaid);
@@ -170,7 +233,17 @@ export function isEcho(heard: string, tutorSaid: string): boolean {
   if (words.length < 2) return ` ${said} `.includes(` ${h} `) && h.length >= 4;
   if (` ${said} `.includes(` ${h} `)) return true;
   const known = new Set(said.split(" "));
-  return words.filter((w) => known.has(w)).length / words.length >= 0.85;
+  if (words.filter((w) => known.has(w)).length / words.length >= 0.85) return true;
+  // S13r: as sounds
+  const hs = soundsOf(heard);
+  const ss = soundsOf(tutorSaid);
+  if (hs.length >= 4) {
+    const knownS = new Set(ss);
+    if (hs.filter((w) => knownS.has(w)).length / hs.length >= ECHO_WORD_SHARE) return true;
+  }
+  const a = hs.join("");
+  if (a.length < 8) return false;
+  return stretchDistance(a, ss.join("")) <= ECHO_SOUND_RATIO * a.length;
 }
 
 // --- browser glue --------------------------------------------------------------------------

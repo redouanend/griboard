@@ -80,6 +80,9 @@ class LLMRequest:
     max_tokens: int = 1024
     effort: str = ""  # Anthropic output_config.effort
     thinking: str = ""  # Gemini thinkingLevel
+    # S13r: no thinking at all (Anthropic `thinking: disabled`, accepted by Haiku 5.5 at effort
+    # high or below): the first words come at once (the start of a lesson, an intervention)
+    no_thinking: bool = False
     temperature: float | None = None
     json: bool = False  # a JSON text answer is expected
     cache_system: bool = True  # the system prompt is a fixed prefix: cache it

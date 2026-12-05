@@ -47,6 +47,13 @@ tableau = ["Je te montre au tableau…", "Bonne question, je te l'écris au tabl
 autrement = ["D'accord, je te le montre autrement…", "Pas de souci, essayons une autre façon…", "Reprenons ça autrement…"]
 question = ["Tu avais levé la main : tu as une question ?", "Je t'écoute, tu voulais me demander quelque chose ?", "J'ai vu ta main levée. Qu'est-ce que tu voulais dire ?"]
 ecoute = ["D'accord…", "Je vois…", "Hmm, d'accord…", "Oui, je t'écoute…"]
+# S13r: the small talk of a conversation, answered at once without the model
+entendu = ["Oui, je t'entends !", "Oui, je t'entends bien.", "Oui, je t'entends très bien."]
+attends = ["Oui ? Je t'écoute.", "D'accord, j'attends. Je t'écoute.", "Oui, vas-y."]
+repete = ["Je répète.", "D'accord, je le redis.", "Bien sûr, je répète."]
+lentement = ["D'accord, je vais plus doucement.", "Pas de souci, je ralentis.", "D'accord, plus lentement."]
+merci = ["Avec plaisir !", "Je t'en prie !", "De rien, on continue."]
+bonne_question = ["Bonne question…", "Ah, bonne question…", "Je regarde ça…"]
 
 [tuteur.hugo]
 nom = "Hugo"
@@ -73,6 +80,13 @@ tableau = ["Attends, je te montre ça au tableau !", "Bonne question ! Je l'écr
 autrement = ["OK, on essaie autrement !", "Pas de souci, je te le montre d'une autre façon !", "Allez, on prend un autre chemin !"]
 question = ["J'ai vu ta main ! Vas-y, c'est quoi ta question ?", "Ta main est levée : je t'écoute !", "Alors, tu voulais me demander quoi ?"]
 ecoute = ["Ah, OK !", "Je vois…", "Ah d'accord…", "Hmm, OK…"]
+# S13r: the small talk of a conversation, answered at once without the model
+entendu = ["Oui, je t'entends !", "Oui, je t'entends bien.", "Oui, je t'entends très bien."]
+attends = ["Oui ? Je t'écoute.", "D'accord, j'attends. Je t'écoute.", "Oui, vas-y."]
+repete = ["Je répète.", "D'accord, je le redis.", "Bien sûr, je répète."]
+lentement = ["D'accord, je vais plus doucement.", "Pas de souci, je ralentis.", "D'accord, plus lentement."]
+merci = ["Avec plaisir !", "Je t'en prie !", "De rien, on continue."]
+bonne_question = ["Bonne question…", "Ah, bonne question…", "Je regarde ça…"]
 
 [tuteur.ines]
 nom = "Inès"
@@ -99,6 +113,13 @@ tableau = ["Je te montre au tableau.", "Je l'écris au tableau.", "Regarde le ta
 autrement = ["D'accord, autrement.", "Je te le montre autrement.", "Autre façon de voir."]
 question = ["Tu as une question ?", "Ta main est levée : je t'écoute.", "Une question ?"]
 ecoute = ["D'accord.", "Je vois.", "Entendu.", "Hmm."]
+# S13r: the small talk of a conversation, answered at once without the model
+entendu = ["Oui, je t'entends !", "Oui, je t'entends bien.", "Oui, je t'entends très bien."]
+attends = ["Oui ? Je t'écoute.", "D'accord, j'attends. Je t'écoute.", "Oui, vas-y."]
+repete = ["Je répète.", "D'accord, je le redis.", "Bien sûr, je répète."]
+lentement = ["D'accord, je vais plus doucement.", "Pas de souci, je ralentis.", "D'accord, plus lentement."]
+merci = ["Avec plaisir !", "Je t'en prie !", "De rien, on continue."]
+bonne_question = ["Bonne question…", "Ah, bonne question…", "Je regarde ça…"]
 
 [tuteur.samuel]
 nom = "Samuel"
@@ -125,6 +146,13 @@ tableau = ["Je te montre au tableau…", "Regardons ça ensemble au tableau…",
 autrement = ["D'accord, je te l'explique autrement…", "Prenons ça par un autre bout…", "Voyons une autre façon de le dire…"]
 question = ["Tu avais levé la main : tu as une question ?", "Je t'écoute, qu'est-ce que tu voulais demander ?", "J'ai vu ta main. Vas-y, je t'écoute."]
 ecoute = ["D'accord…", "Je vois…", "Hmm, je comprends…", "Oui…"]
+# S13r: the small talk of a conversation, answered at once without the model
+entendu = ["Oui, je t'entends !", "Oui, je t'entends bien.", "Oui, je t'entends très bien."]
+attends = ["Oui ? Je t'écoute.", "D'accord, j'attends. Je t'écoute.", "Oui, vas-y."]
+repete = ["Je répète.", "D'accord, je le redis.", "Bien sûr, je répète."]
+lentement = ["D'accord, je vais plus doucement.", "Pas de souci, je ralentis.", "D'accord, plus lentement."]
+merci = ["Avec plaisir !", "Je t'en prie !", "De rien, on continue."]
+bonne_question = ["Bonne question…", "Ah, bonne question…", "Je regarde ça…"]
 
 # S12b: Gribou, the mascot, asks the questions in Interactif (setting « Gribou pose les
 # questions », on by default). Another character, never a tutor: the same voice whatever the

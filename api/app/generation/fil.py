@@ -35,6 +35,7 @@ from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
+from app.config import get_settings
 from app.generation.extract import ExtractError, StreamSplitter, extract_json_fixed
 from app.generation.forced import answer_schema, decode
 from app.generation.journal import CallRecord, Journal, MemoryJournal, error_messages
@@ -434,6 +435,8 @@ class FilGenerator:
             splitter = StreamSplitter(repair=True, beats=self.on_beat is not None)
             try:
                 req = self._request(self.spec, [user], forced=False, cap=START_MAX_TOKENS)
+                if get_settings().debut_sans_reflexion:  # S13r: the header at once
+                    req = replace(req, no_thinking=True)
                 async for item in llm.stream(req):
                     if isinstance(item, LLMResponse):
                         await parts.put(("final", item))

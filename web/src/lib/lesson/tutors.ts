@@ -1,3 +1,4 @@
+import { floor } from "./floor";
 // S11d: the four tutors (GET /api/voix/tuteurs), their phrases said in their voice
 // (GET /api/voix/tuteurs/{id}/dire/{key}: the card preview, the relances), and the spoken start
 // of a lesson « au fil » (« Voyons ça… », the statement, the plan) played while step 1 is
@@ -5,6 +6,8 @@
 
 export const SITUATIONS = [
   "bonne", "presque", "erreur", "ne_sais_pas", "indice", "solution", "prends_ton_temps", "reprendre", "voyons", "accueil", "tableau", "autrement", "question", "ecoute",
+  // S13r: small talk answered without the model, and the reaction to a question
+  "entendu", "attends", "repete", "lentement", "merci", "bonne_question",
 ] as const;
 export type Situation = (typeof SITUATIONS)[number];
 
@@ -112,10 +115,22 @@ export function startOver(s: { debut: boolean; plan: boolean; header: boolean })
 /** Plays one phrase; resolves when it ends, fails or is refused (no gesture yet). */
 export function playPhrase(audio: HTMLAudioElement, url: string, onStart?: () => void): Promise<boolean> {
   return new Promise((resolve) => {
+    let release = () => {};
+    let over = false;
     const done = (ok: boolean) => {
+      if (over) return;
+      over = true;
+      release();
       audio.onended = audio.onerror = audio.onplaying = null;
       resolve(ok);
     };
+    // S13r: one voice at a time: this phrase stops any other, and is stopped by the next
+    release = floor.claim({
+      stop: () => {
+        audio.pause();
+        done(false);
+      },
+    });
     audio.onplaying = onStart ? () => onStart() : null; // S13i: the delays measured
     audio.onended = () => done(true);
     audio.onerror = () => done(false);

@@ -12,6 +12,7 @@
 import base64
 import time
 from collections.abc import AsyncIterator
+from dataclasses import replace
 from typing import Any
 
 import anthropic
@@ -113,6 +114,11 @@ class AnthropicLLM:
                     extra["cache_control"] = {"type": "ephemeral"}
                 params["system"].append(extra)
         output: dict[str, Any] = {}
+        # S13r: only Haiku 5.5 accepts `disabled` (Opus / Sonnet 5.5 refuse it: low effort there)
+        if request.no_thinking and "haiku" in (request.model or ""):
+            params["thinking"] = {"type": "disabled"}
+            if request.effort in ("xhigh", "max"):
+                request = replace(request, effort="high")
         if request.effort:
             output["effort"] = request.effort
         if request.schema is not None:  # S08k forced format: structured outputs

@@ -4,6 +4,7 @@
 // verdict it reacts in a few words (cached); then the tutor says the rest (what is missing, the
 // hint, the solution, the lesson), never a second « Bravo ».
 // Off, or in Exposé: the tutor asks and reacts, as in S12.
+import { floor } from "./floor";
 import { nextVariant } from "./tutors";
 import type { Verdict, VerdictPlan } from "./answer-flow";
 import { estimateWordTimings, SPEECH_SHARE } from "./words";
@@ -85,13 +86,16 @@ export class Speaker {
   play(url: string, onStart?: () => void): Promise<boolean> {
     this.stop();
     return new Promise((resolve) => {
+      let release = () => {};
       const done = (ok: boolean) => {
         if (this.done !== done) return;
         this.done = null;
+        release();
         this.audio.onended = this.audio.onerror = this.audio.onplaying = null;
         resolve(ok);
       };
       this.done = done;
+      release = floor.claim({ stop: () => this.stop() }); // S13r: one voice at a time
       this.audio.onplaying = onStart ? () => onStart() : null; // S13i: the delays measured
       this.audio.onended = () => done(true);
       this.audio.onerror = () => done(false);
@@ -201,6 +205,7 @@ export interface GribouDelays {
   speechToVoice?: number; // → the first sound of the tutor (its cached « D'accord… »)
   speechToAnswer?: number; // → the real answer (said, or on the board)
   speechToRestated?: number; // S13m: → the question restated (first sentence of the stream)
+  speechToFirstAnswer?: number; // S13r: → the first sentence of the real answer (streamed)
   clickToBoard?: number; // S13m: « C'est parti » → the board on screen
   clickToContent?: number; // S13m: → the first sentence of the lesson's content (after the opening)
   firstGribou?: number; // the first question of the lesson: end of the tutor → Gribou's voice

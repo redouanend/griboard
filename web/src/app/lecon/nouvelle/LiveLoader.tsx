@@ -25,6 +25,7 @@
 // added by the player (lib/lesson/opening.ts): `accueil` (« Bonjour … ! », voice `_debut`),
 // then, once the header came, `programme` (« Aujourd'hui, on voit … » and the title, « Au
 // programme … » and the plan in the margin, voice `_plan`); step 1 explains the statement.
+import { reactionTo, smallTalk } from "@/lib/lesson/chat";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
@@ -318,6 +319,7 @@ export function LiveLoader() {
   }, []);
 
   const pendingQuestion = useRef(""); // S11h: asked during the opening, sent when step 1 starts
+  const openingAnswered = useRef(false); // S13r: one answer during the opening, never a loop
   /** A mini-step for the question `text` after the step `at`. */
   const ask = (at: string, text: string) => {
     void call(at, true, { question: text }); // the API adds the question to the events
@@ -395,10 +397,10 @@ export function LiveLoader() {
     setVoiceGen((g) => g + 1);
   };
   /** S11d: a short phrase of the tutor, in its voice (cached; said at once when missing). */
-  const relance = async (situation: Situation, onStart: () => void = tutorStarts) => {
-    if (!voiceRef.current || !tutor) return;
+  const relance = async (situation: Situation, onStart: () => void = tutorStarts): Promise<string> => {
+    if (!voiceRef.current || !tutor) return "";
     const key = picker.current.key(tutor, situation);
-    if (!key) return;
+    if (!key) return "";
     // S11e: the lesson waits for the phrase; a phrase that does not come soon is not said
     // S13i: asked in advance (`preload`) while Gribou reacts: taken from there
     const early = preloaded.current.get(`relance:${situation}`);
@@ -407,7 +409,9 @@ export function LiveLoader() {
     audio.current ??= typeof Audio === "undefined" ? null : new Audio();
     const el = audio.current;
     const url = body?.url;
-    if (el && typeof url === "string") await spoken.around(typeof body?.text === "string" ? body.text : "", () => playPhrase(el, url, onStart));
+    const text = typeof body?.text === "string" ? body.text : "";
+    if (el && typeof url === "string") await spoken.around(text, () => playPhrase(el, url, onStart));
+    return text;
   };
   const fetchPhrase = (tutorId: string, key: string) =>
     fetch(phraseUrl(tutorId, key), { signal: AbortSignal.timeout(RELANCE_WAIT_MS) })
@@ -478,6 +482,7 @@ export function LiveLoader() {
         if (e?.url) warm(e.url);
       });
     preload({ situation: "ecoute" });
+    for (const situation of ["entendu", "bonne_question"] as const) preload({ situation }); // S13r
   });
   /** S13h: Gribou's question made as soon as its step arrives (Gemini ≈ 5 s; cache by
    * fingerprint on the API side), not during its opening phrase. */
@@ -552,13 +557,25 @@ export function LiveLoader() {
    * background, played after the step being played. What was said joins the events. */
   const handUp = async (text: string, sentence: string, beat: number | null = null): Promise<HandReply> => {
     const at = playing.current;
-    if (!at) {
-      // S11h: asked during the opening: sent when step 1 starts
-      pendingQuestion.current = text;
-      return { text: "Je te réponds dès le début de la leçon.", voiceUrl: null };
+    const reacted = () => markDelay("voice", "speechEnd", "speechToVoice", true);
+    // S13r: « tu m'entends ? », « répète », « plus lentement »…: a cached phrase at once, no model
+    const talk = smallTalk(text);
+    if (talk) {
+      const said = await relance(talk, reacted);
+      return { text: said, voiceUrl: null, said: true, slower: talk === "lentement", hold: talk === "attends" };
     }
-    // S13j: a short cached « D'accord… » at once while the model decides: never a blank
-    const hook = relance("ecoute", () => markDelay("voice", "speechEnd", "speechToVoice", true));
+    if (!at) {
+      // S11h: asked during the opening: sent when step 1 starts. S13r: answered once only (it
+      // was « Je te réponds dès le début de la leçon » at each echo of the tutor)
+      pendingQuestion.current = pendingQuestion.current ? `${pendingQuestion.current} ${text}` : text;
+      if (openingAnswered.current) return { text: "", voiceUrl: null, said: true };
+      openingAnswered.current = true;
+      const said = await relance(reactionTo(text), reacted);
+      return { text: `${said} J'y réponds dès qu'on commence.`.trim(), voiceUrl: null, said: !!said };
+    }
+    // S13j: a short cached « D'accord… » at once while the model decides: never a blank.
+    // S13r: « Bonne question… » for a question
+    const hook = relance(reactionTo(text), reacted);
     // S13m: the decision streamed: the question restated said as soon as it comes (after the
     // « D'accord… »), an annex page opened as soon as the answer goes on the board
     let first: Promise<void> = Promise.resolve();
@@ -573,6 +590,16 @@ export function LiveLoader() {
         const url = (line.voice as { url?: unknown } | null | undefined)?.url;
         first = hook.then(async () => {
           markDelay("restated", "speechEnd", "speechToRestated", true);
+          if (typeof url === "string") await sayUrl(url, said);
+        });
+      }
+      // S13r: the first sentence of an oral answer, said as soon as it is written (after the
+      // restated question); the answer's own voice is then the rest only
+      if (line.type === "debut" && typeof line.text === "string") {
+        const said = line.text;
+        const url = (line.voice as { url?: unknown } | null | undefined)?.url;
+        first = first.then(async () => {
+          markDelay("firstAnswer", "speechEnd", "speechToFirstAnswer", true);
           if (typeof url === "string") await sayUrl(url, said);
         });
       }
@@ -735,7 +762,7 @@ export function LiveLoader() {
         voiceStepPause,
         autoStart: gesture,
         onTutor: (id) => void changeTutor(id),
-        onRelance: (s) => relance(s),
+        onRelance: async (s) => void (await relance(s)),
         onJudge: judge,
         onHand: handUp,
         onOther: other,

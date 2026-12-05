@@ -1,6 +1,7 @@
 // S11e: the two defects heard in a lesson « au fil » (beginnings cut, a phrase said again at the
 // end), reproduced with a fake <audio> element whose file comes late, then fixed by VoiceClock.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeEach } from "vitest";
+import { floor } from "./floor";
 
 import type { Segment } from "@/lib/board/timing";
 
@@ -182,6 +183,8 @@ function fixed(sim: Sim, preload = true) {
 }
 
 const sim = (o: Partial<Sim> = {}): Sim => ({ now: 0, load: 500, loadMs: {}, real: {}, els: [], ...o });
+
+beforeEach(() => floor.reset()); // S13r: one floor for the page, shared by the tests
 
 describe("S11c (before the fix): the defects heard", () => {
   it("a file that comes 500 ms late has its beginning cut", () => {

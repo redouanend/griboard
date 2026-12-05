@@ -87,6 +87,9 @@ class Settings(BaseSettings):
     role_scenario: str = "haiku"
     role_escalade: str = "sonnet-bas"  # S08o: low effort, cheaper and sooner
     role_echanges: str = "haiku"
+    # S13r: the start of a lesson (header + step 1) without thinking (Haiku): the header came
+    # at 16.5 s, after the thinking; off: the model thinks first (adaptive, its effort)
+    debut_sans_reflexion: bool = True
     # S12: exchanges of a lesson (answers judged, raised hands) before « je continue la leçon »
     echanges_max: int = 30
     # S09: the reading of a photo / PDF (ROLE_ESCALADE reads again on a doubt), and its limits

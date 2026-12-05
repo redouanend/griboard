@@ -285,6 +285,15 @@ Regroupe les essais encore non cochés de « Après S12 » à « Après S13g » 
   - `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --budget 0.12 --sortie ..\docs\recette\comparaison-s12` → table « Jugements (S12) » de `SYNTHESE-FIL.md` (≈ 0,0005 $ par jugement, délai < 2 s) ;
   - `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02 --budget 0.15 --sortie ..\docs\recette\comparaison-s13` → table « Interventions (S13) » (hors sujet → `recentrer`, calcul → `tableau`, délai < 2–3 s).
 
+## Après S13r — Essai sans casque : écho, « tu m'entends ? », première phrase (≈ 0,10 $)
+- [ ] Lancer l'API par `uv run python serve.py` (boucle Selector sous Windows), le web par `npm run dev`, ouvrir une leçon « Une notion » avec `?dev=1`, **PC sans casque**.
+- [ ] Laisser parler le tuteur sans rien dire pendant l'ouverture et l'étape 1 : **aucune** intervention ne doit partir (le micro entend le tuteur, l'anti-écho le reconnaît même mal transcrit) ; la phrase « Aujourd'hui, on voit … » ne doit **jamais** reprendre au début ; jamais deux voix à la fois.
+- [ ] Dire « tu m'entends ? » : réponse « Oui, je t'entends ! » sans attente ; « répète », « plus lentement » (la vitesse baisse d'un cran), « attends » (la leçon reste en pause), « merci ».
+- [ ] Poser une vraie question pendant l'ouverture : une seule réponse (« Bonne question… J'y réponds dès qu'on commence. »), puis plus rien jusqu'à l'étape 1.
+- [ ] Poser une question pendant l'étape 1 : relever dans la barre `?dev=1` « → 1re voix », « → reformulation », « → 1re phrase de la réponse », « → réponse ».
+- [ ] Noter le moment où le titre s'écrit (plan reçu) : l'objectif était bien avant 16,5 s (début sans réflexion, `DEBUT_SANS_REFLEXION=true`) ; dire si le plan paraît moins bon (sinon on garde).
+- [ ] La page `/dev/live` (Gemini Live) n'est **pas** encore faite : rien à écouter.
+
 ## Après S13q — Essai complet, avec la page annexe qui se ferme et l'écoute continue (≈ 0,15 $)
 - [ ] `git pull` sur `main`, relancer l'API et le web avec la vraie voix et le vrai modèle, `&dev=1` dans l'adresse de la leçon.
 - [ ] **Démarrage** : « Bonjour » dit tout de suite, puis des phrases d'attente variées si le plan tarde ; note « clic → tableau » et « → contenu » (ligne `?dev=1`), sans document et avec une photo.

@@ -306,6 +306,13 @@ class AnswerBody(BaseModel):
     gribou: bool = False  # S13h: Gribou asked and reacts first (no reaction in the relance)
 
 
+class BoardItem(BaseModel):
+    """S13r: one element already on the board: its id and its text (a formula in LaTeX)."""
+
+    id: str = Field(max_length=60)
+    texte: str = Field(default="", max_length=400)
+
+
 class HandBody(BaseModel):
     """S12: what the student said after raising a hand during `after`. S13: any intervention
     (hand, microphone, a sentence typed, a voice heard), with the sentence being said."""
@@ -315,6 +322,8 @@ class HandBody(BaseModel):
     sentence: str = Field(default="", max_length=400)
     events: list[FilEvent] = Field(default_factory=list, max_length=200)
     beat: int | None = Field(default=None, ge=0, le=40)  # S13b: the beat being played (a cut)
+    # S13r: what is on the board (id, its text), to show it while answering orally (data)
+    tableau: list[BoardItem] = Field(default_factory=list, max_length=60)
 
 
 class OtherBody(BaseModel):
@@ -882,6 +891,7 @@ def _decide_args(session: FilSession, generator: FilGenerator, body: HandBody, s
         "tone": generator.tone,
         "welcomes": session.welcomes,
         "mode": session.request.mode,
+        "board": [(b.id, b.texte) for b in body.tableau],
     }
 
 
@@ -906,10 +916,19 @@ async def fil_intervene_stream(session_id: str, body: HandBody) -> StreamingResp
             voice = await _spoken(session_id, f"int{session.exchanges}q", text)
             await queue.put(("reformule", {"type": "reformule", "text": text, "voice": voice}))
 
+        spoken_first: list[str] = []
+
+        async def first(text: str) -> None:  # S13r: the first sentence's voice, at once
+            spoken_first.append(text)
+            voice = await _spoken(session_id, f"int{session.exchanges}d", text)
+            await queue.put(("debut", {"type": "debut", "text": text, "voice": voice}))
+
         async def model() -> None:
             async for kind, value in decide_stream(body.text, **args):
                 if kind == "reformule":
                     tasks.append(asyncio.create_task(restated(value)))
+                elif kind == "debut":
+                    tasks.append(asyncio.create_task(first(value)))
                 else:
                     await queue.put((kind, value))
 
@@ -932,7 +951,8 @@ async def fil_intervene_stream(session_id: str, body: HandBody) -> StreamingResp
                 yield json.dumps(value, ensure_ascii=False) + "\n"
         finally:
             reading.cancel()
-        out = await _answered(session_id, session, generator, body, spec, found)
+        said_first = spoken_first[0] if spoken_first else ""
+        out = await _answered(session_id, session, generator, body, spec, found, said_first)
         yield json.dumps(out, ensure_ascii=False) + "\n"
 
     return StreamingResponse(lines(), media_type="application/x-ndjson", headers=SSE_HEADERS)
@@ -945,6 +965,7 @@ async def _answered(
     body: HandBody,
     spec,
     found: Decision,
+    said_first: str = "",
 ) -> dict:
     """S13: what is done with the decision (said, refocus, a mini-step) and its answer."""
     settings = get_settings()
@@ -996,7 +1017,13 @@ async def _answered(
     else:
         if found.suite == "reecrire":
             await generator.drop_prepared(session, body.after)
-        voice = await _spoken(session_id, f"int{session.exchanges}", said)
+        # S13r: its first sentence already said (streamed): only the rest is voiced
+        rest = said
+        if said_first and said.startswith(said_first):
+            rest = said[len(said_first) :].strip()
+        else:
+            said_first = ""
+        voice = await _spoken(session_id, f"int{session.exchanges}", rest) if rest else None
     # S13d: the transition back to the lesson, said before the sentence cut
     reprise = found.reprise if found.forme != "autrement" else ""
     back = await _spoken(session_id, f"int{session.exchanges}r", reprise) if reprise else None
@@ -1005,6 +1032,8 @@ async def _answered(
         "forme": found.forme if playing or found.forme != "tableau" else "orale",
         "dit": said,
         "voice": voice,
+        "debut": said_first,  # S13r: said already (streamed): `voice` is the rest
+        "montrer": found.montrer,  # S13r: the board elements shown while it is said
         "verifie": found.verifie,
         "reprise": reprise,
         "reprise_voice": back,

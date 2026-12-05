@@ -34,6 +34,13 @@ SITUATIONS = (
     "autrement",  # S13b: said while « Autrement » (or an action on a block) is written
     "question",  # S13d: « Tu as une question ? » once the step of a raised hand is over
     "ecoute",  # S13j: « D'accord… » at once after the student spoke, while the model decides
+    # S13r: small talk answered without the model, and the reaction to a question
+    "entendu",
+    "attends",
+    "repete",
+    "lentement",
+    "merci",
+    "bonne_question",
 )
 # Before the lines of the tutor, after the common prompt: what the tone may change
 TONE_HEAD = (
@@ -227,18 +234,10 @@ def start_texts(
     out = []
     if title.strip():
         today = f"Aujourd'hui, on voit {_lower_first(title.strip().rstrip('.'))}."
-        # S13p: the objectives the model completed the request with, announced with the title
-        goals = [_lower_first(g.strip().rstrip(".")) for g in (objectifs or []) if g.strip()]
+        # S13r: short (the title alone): the objectives are no longer said in one long
+        # sentence (« au début il dit une longue phrase et n'écrit que le titre »)
+        del objectifs
         lead = f"{NO_EXERCISE} " if no_exercise else ""
-        # hotfix after S13p: a beat says SAY_FIT characters at most; the objectives that do
-        # not fit are left out of the sentence (the plan still covers them)
-        while goals:
-            listed = goals[0] if len(goals) == 1 else f"{', '.join(goals[:-1])} et {goals[-1]}"
-            with_goals = f"{today[:-1]} : {listed}."
-            if len(lead + with_goals) <= SAY_FIT:
-                today = with_goals
-                break
-            goals = goals[:-1]
         out.append(_fit(lead + today))
     plan = plan_text(titles)
     if plan:
