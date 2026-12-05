@@ -35,9 +35,17 @@ export function smallTalk(text: string): SmallTalk | null {
 
 const QUESTION = /\?|^(pourquoi|comment|c est quoi|qu est ce|quel|quelle|quels|quelles|est ce que|combien|ou |quand|a quoi|ca veut dire)/;
 
-/** The reaction said at once while the model answers. */
+// S13s: « je comprends pas » (the tutor will explain otherwise), a disagreement (« mais non »,
+// « c'est faux », « je suis pas d'accord »): their own reaction, chosen in the browser at once
+const LOST = /(je |j )?(ne )?(comprends|comprend|capte|pige|suis perdu|vois pas)( (pas|rien|plus))|(pas|rien) compris|je suis perdue?|c est pas clair|j y arrive pas/;
+const DISAGREE = /^(mais )?(non|nan)( |$)|c est faux|c est pas (ca|vrai|juste)|pas d accord|tu (t es trompe|te trompes)|il y a une erreur|je crois pas|je pense pas/;
+
+/** The reaction said at once (≤ 0.5 s, from the tutor's cache) while the model answers. */
 export function reactionTo(text: string): Situation {
-  return QUESTION.test(plain(text)) ? "bonne_question" : "ecoute";
+  const t = plain(text);
+  if (LOST.test(t)) return "autrement";
+  if (DISAGREE.test(t)) return "voyons";
+  return QUESTION.test(t) ? "bonne_question" : "ecoute";
 }
 
 /** S13r: the lesson's speed one notch lower (« plus lentement »), never below 0.75. */

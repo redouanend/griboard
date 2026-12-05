@@ -24,7 +24,7 @@ describe("S13r: small talk answered without the model", () => {
   it("reacts « Bonne question… » to a question, « D'accord… » otherwise", () => {
     expect(reactionTo("pourquoi le son change")).toBe("bonne_question");
     expect(reactionTo("c'est quoi une onde")).toBe("bonne_question");
-    expect(reactionTo("je comprends pas")).toBe("ecoute");
+    expect(reactionTo("je comprends pas")).toBe("autrement"); // S13s: its own reaction
   });
   it("slows down one notch, never below 0.75", () => {
     expect(slower(1, [0.5, 0.75, 1, 1.25])).toBe(0.75);
