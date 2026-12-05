@@ -440,6 +440,17 @@ export function LiveLoader() {
     }
   };
   const tutorStarts = () => markDelay("tutorStart", "reactionEnd", "reactionToTutor");
+  /** S13s: the hook on the subject (written at the click by the API), said once if it comes in
+   * time; false: the caller says one generic sentence instead. */
+  const hook = async (): Promise<boolean> => {
+    if (!voiceRef.current || !fil.id) return false;
+    const got = (await fetch(`/api/generation/fil/${fil.id}/accroche?attente=1.2`, { signal: AbortSignal.timeout(RELANCE_WAIT_MS) })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)) as { text?: unknown; url?: unknown } | null;
+    if (typeof got?.url !== "string" || typeof got.text !== "string" || !got.text) return false;
+    await sayUrl(got.url, got.text);
+    return true;
+  };
   /** S12: a sentence of the model (a relance, the answer to a raised hand), in the tutor's voice. */
   const sayUrl = async (url: string, text = "") => {
     if (!voiceRef.current) return;
@@ -763,6 +774,7 @@ export function LiveLoader() {
         autoStart: gesture,
         onTutor: (id) => void changeTutor(id),
         onRelance: async (s) => void (await relance(s)),
+        onHook: hook,
         onJudge: judge,
         onHand: handUp,
         onOther: other,

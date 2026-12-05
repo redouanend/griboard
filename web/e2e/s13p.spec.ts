@@ -59,7 +59,7 @@ test("S13p: an answer on the annex page draws visible strokes there while it is 
   expect(long).toBeLessThan(2000);
 });
 
-test("S13p: the plan late at the start: the tutor says waiting phrases from its cache", async ({ page }) => {
+test("S13s: the plan late at the start: ONE waiting sentence (the hook, or one generic), then silence", async ({ page }) => {
   const raw = await reservoir(page);
   const ines = await (await page.request.get("http://localhost:8000/voix/tuteurs")).json().catch(() => null);
   const tutor = (ines?.tutors ?? ines ?? []).find?.((t: { id: string }) => t.id === "ines") ?? { id: "ines", name: "Inès", gender: "f", color: "#7a4", relances: { accueil: 4 } };
@@ -72,10 +72,32 @@ test("S13p: the plan late at the start: the tutor says waiting phrases from its 
   await page.goto("/lecon/nouvelle?enonce=x&vitesse=1");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   await begin(page);
-  await expect.poll(() => asked.length, { timeout: 20_000 }).toBeGreaterThanOrEqual(2);
-  expect(new Set(asked).size).toBe(asked.length > 1 ? asked.length : 1); // never twice the same in a row
+  // no hook from the fake API: one generic sentence, never a 2nd one in the 9 s of waiting
+  await expect.poll(() => asked.length, { timeout: 20_000 }).toBe(1);
   await expect(frame(page)).toHaveAttribute("data-step", "s1", { timeout: 60_000 });
-  const before = asked.length;
-  await page.waitForTimeout(5000);
-  expect(asked.length).toBe(before); // over once the lesson goes on
+  expect(asked.length).toBe(1);
+});
+
+test("S13s: the hook on the subject ready: said instead of the generic sentence", async ({ page }) => {
+  const raw = await reservoir(page);
+  const tutor = { id: "ines", name: "Inès", gender: "f", color: "#7a4", relances: { accueil: 4 } };
+  const n = 4000; // 0.5 s of silence at 8 kHz
+  const wav = Buffer.alloc(44 + n * 2);
+  wav.write("RIFF", 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(n * 2, 40);
+  const hook = { text: "Tu as déjà vu un réservoir se remplir ?", url: `data:audio/wav;base64,${wav.toString("base64")}`, duration: 0.5 };
+  await fakeFil(page, { raw, planDelay: 6000, voice: 1, tutor, hook });
+  const hooks = () => page.evaluate(() => (window as unknown as { __hooks?: number }).__hooks ?? 0);
+  const asked: string[] = [];
+  page.on("request", (r) => {
+    if (/\/dire\/accueil\.\d+/.test(r.url())) asked.push(r.url());
+  });
+  await page.goto("/lecon/nouvelle?enonce=x&vitesse=1");
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  await begin(page);
+  await expect.poll(hooks, { timeout: 20_000 }).toBe(1);
+  await expect(frame(page)).toHaveAttribute("data-step", "s1", { timeout: 60_000 });
+  expect(await hooks()).toBe(1);
+  expect(asked).toEqual([]);
 });

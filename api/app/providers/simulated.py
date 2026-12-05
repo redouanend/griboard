@@ -310,6 +310,10 @@ class SimulatedLLM(_Paced):
 
         if JUDGE_MARK in system or INTERVENE_MARK in system:  # S12-S13: judged, intervention
             return simulated_reply(system, last)
+        from app.generation.hook import HOOK_MARK, simulated_hook
+
+        if HOOK_MARK in system:  # S13s: the hook on the subject
+            return simulated_hook(last)
         if VIDEO_MARK in system:
             return VIDEO_SUMMARY
         if READING_MARK in system:

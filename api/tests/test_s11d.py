@@ -242,12 +242,10 @@ def test_the_spoken_start(client) -> None:
     assert hello["tutor"]["id"] == "lea" and hello["voice"]["name"] == "speechify-lea"
     sid = hello["id"]
     start = client.get(f"/generation/fil/{sid}/voix/_debut").json()
-    # S11g2: no statement read (step 1 explains it on the board); S11h: « Bonjour ! » then a
-    # sentence of the tutor while the lesson is written (sent to the player as `wait`)
-    assert start["type"] == "voice" and len(start["beats"]) == 2 and all(start["beats"])
-    lea = get_tutors().get("lea")
-    assert start["texts"][0] == "Bonjour !" and start["texts"][1] in lea.relances["accueil"]
-    assert hello["wait"] == start["texts"][1] and "Redouane" not in hello["wait"]
+    # S11g2: no statement read (step 1 explains it on the board); S13s: « Bonjour ! » alone,
+    # the hook on the subject (or one generic sentence) is asked by the browser if needed
+    assert start["type"] == "voice" and len(start["beats"]) == 1 and all(start["beats"])
+    assert start["texts"] == ["Bonjour !"] and hello["wait"] == ""
     plan = client.get(f"/generation/fil/{sid}/voix/_plan").json()
     # S11g2: « Aujourd'hui, on voit … » then « Au programme … »
     assert plan["type"] == "voice" and len(plan["beats"]) == 2
@@ -260,8 +258,8 @@ def test_a_long_statement_is_not_read(client) -> None:
     long = "Un réservoir conique se remplit d'eau. " + "On donne une donnée de plus. " * 20
     sid = _start(client, statement=long, tuteur="ines")[0]["id"]
     start = client.get(f"/generation/fil/{sid}/voix/_debut").json()
-    # S11g2: not read; S11h: « Bonjour ! » and the tutor's sentence, nothing of the statement
-    assert len(start["beats"]) == 2
+    # S11g2: not read; S13s: « Bonjour ! » alone, nothing of the statement
+    assert len(start["beats"]) == 1
     assert not any("réservoir" in t for t in start["texts"])
 
 

@@ -89,7 +89,6 @@ from app.voice.tutors import (
     hello_text,
     next_text,
     start_texts,
-    wait_text,
 )
 
 router = APIRouter(prefix="/generation", tags=["generation"])
@@ -138,10 +137,10 @@ def chain_for(settings: Settings) -> list[ModelSpec]:
 
 def journal_for(settings: Settings) -> Journal:
     if settings.database_url:
-        from app.db import get_sessionmaker
+        from app.db import Deferred, get_sessionmaker
         from app.generation.journal import DbJournal
 
-        return SafeJournal(DbJournal(get_sessionmaker()))
+        return Deferred(SafeJournal(DbJournal(get_sessionmaker())))
     return MemoryJournal()
 
 
@@ -354,9 +353,9 @@ def voice_cache(settings: Settings) -> VoiceCache:
     if folder not in _CACHES:
         index = None
         if settings.database_url:
-            from app.db import get_sessionmaker
+            from app.db import Deferred, get_sessionmaker
 
-            index = DbCacheIndex(get_sessionmaker())
+            index = Deferred(DbCacheIndex(get_sessionmaker()))
         _CACHES[folder] = VoiceCache(Path(folder), index)
     return _CACHES[folder]
 
@@ -371,10 +370,10 @@ def lesson_voice(
     override = settings.tts_provider.strip().lower()
     tts = get_tts(provider=spec.provider if override == "registre" else override)
     if settings.database_url:
-        from app.db import get_sessionmaker
+        from app.db import Deferred, get_sessionmaker
         from app.voice.journal import TtsDbJournal
 
-        journal = TtsDbJournal(get_sessionmaker())
+        journal = Deferred(TtsDbJournal(get_sessionmaker()))
     else:
         journal = MemoryTtsJournal()
     student = "" if student == "anonyme" else student
@@ -575,9 +574,12 @@ async def fil_start(body: FilBody) -> StreamingResponse:
     # statement read (step 1 explains it), the texts go to the player (its step `accueil`)
     # S13j: one « Bonjour » per lesson: after the card of the exercises, no second greeting
     greeting = hello_text(body.prenom) if body.exercice is None else chosen_text(body.exercice)
-    # S11h: a second sentence while the lesson is written (cached per tutor, no first name)
-    wait = wait_text(tutor)
-    voice.start(greeting, [wait] if wait else None)
+    # S13s: no generic second sentence any more: the hook on the subject (one call without
+    # thinking, sent now) is said if the board is late, or one generic sentence, never both
+    wait = ""
+    voice.start(greeting)
+    if upload is None and voice.enabled:
+        _HOOKS[session.id] = asyncio.create_task(_hook(session, voice, tutor.tone()))
     hello = {
         "type": "session",
         "id": session.id,
@@ -630,6 +632,43 @@ async def fil_start(body: FilBody) -> StreamingResponse:
 
     feed.task = asyncio.create_task(write())
     return _event_stream(feed.follow())
+
+
+_HOOKS: dict[str, asyncio.Task] = {}
+HOOK_PART = "_accroche"
+
+
+async def _hook(session: FilSession, voice: LessonVoice, tone: str) -> dict:
+    """S13s: the hook written then said in the lesson's voice: {"text", "url", "duration",
+    "write_s"}; {"text": ""} when it failed."""
+    from app.generation.hook import make_hook
+
+    spec, llm = _exchange_model(get_settings())
+    text, took = await make_hook(llm, spec, session.request.statement, session.request.mode, tone)
+    said = await _spoken(session.id, HOOK_PART, text) if text else None
+    if said is None:
+        return {"text": ""}
+    return {
+        "text": text,
+        "url": said["url"],
+        "duration": said["duration"],
+        "write_s": round(took, 3),
+    }
+
+
+@router.get("/fil/{session_id}/accroche")
+async def fil_hook(session_id: str, attente: float = 1.2) -> dict:
+    """S13s: the hook on the subject, once: waited for `attente` s at most (then {"text": ""}:
+    the browser says one generic sentence instead)."""
+    _fil(session_id)
+    task = _HOOKS.pop(session_id, None)
+    if task is None:
+        return {"text": ""}
+    try:
+        return await asyncio.wait_for(asyncio.shield(task), max(0.0, min(attente, 3.0)))
+    except Exception:  # noqa: BLE001 - late or failed: never said after the generic one
+        task.cancel()
+        return {"text": ""}
 
 
 @router.get("/fil/{session_id}/flux")

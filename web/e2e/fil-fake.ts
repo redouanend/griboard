@@ -25,6 +25,7 @@ export interface Fake {
   tutor?: Record<string, unknown>; // S13p: the tutor of the session (its relances counted)
   miniBeats?: number; // S13q: the mini-step q1 has this many beats (default 1)
   miniHold?: boolean; // S13q: …/intervention/etape waits until DELETE (the page closed): « stale »
+  hook?: { text: string; url: string; duration: number }; // S13s: …/accroche (default: none)
 }
 
 /** Replaces fetch for /api/generation/fil*: a fake server of the lesson « au fil ». */
@@ -53,6 +54,10 @@ export async function fakeFil(page: Page, fake: Fake) {
         return json({ text, url: null, duration: 0, words: null });
       }
       if (!url.includes("/api/generation/fil")) return orig(input, init);
+      if (/\/accroche(\?|$)/.test(url)) {
+        w.__hooks = ((w.__hooks as number | undefined) ?? 0) + 1;
+        return json(fake.hook ?? { text: "" });
+      }
       const said = url.match(/\/voix\/([^/?]+)$/);
       if (said) {
         // S11c: GET …/voix/{step}, apart from the calls that write the lesson
