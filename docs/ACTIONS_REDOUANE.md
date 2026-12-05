@@ -64,7 +64,7 @@ _Les 4 tuteurs : Léa (`speechify-lea`, voix `lea-agent`), Hugo (`speechify-bapt
 ## Après S11g — Tester la pause longue et le rechargement (aucune dépense en simulé)
 - [ ] Lancer l'API et le site **sans le rechargement à chaud**, pour ne tester que le produit :
   ```powershell
-  cd api; $env:LLM_PROVIDER="simule"; $env:TTS_PROVIDER="fake"; uv run uvicorn app.main:app --port 8000
+  cd api; $env:LLM_PROVIDER="simule"; $env:TTS_PROVIDER="fake"; uv run python serve.py
   # autre terminal
   cd web; npm run build; npm run start
   ```
@@ -266,7 +266,7 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 
 ## Après S13h — Gribou rejoint la question et réagit ; essai complet de l'écran de leçon (≈ 0,03 $ + une leçon)
 Regroupe les essais encore non cochés de « Après S12 » à « Après S13g » : cette liste suffit (les cases plus haut peuvent rester telles quelles).
-- [ ] `git pull` sur `main`, puis relancer l'API et le web (`docker compose up`, ou `uv run uvicorn …` + `npm run dev`) avec la vraie voix et le vrai modèle (`LLM_PROVIDER=registre`, `TTS_PROVIDER=registre`).
+- [ ] `git pull` sur `main`, puis relancer l'API et le web (`docker compose up`, ou `uv run python serve.py` + `npm run dev`) avec la vraie voix et le vrai modèle (`LLM_PROVIDER=registre`, `TTS_PROVIDER=registre`).
 - [ ] Pré-générer les phrases (celles déjà en cache sont sautées) :
   - Gribou, voix `gribou2-gemini-puck` : 12 entrées (dont les 2 nouvelles) + 24 réactions, ≈ 0,02 $ : `cd api; uv run python -m app.scenario.cli voix relances --tuteur gribou --budget 0.03`
   - les 4 tuteurs (« Je te montre au tableau… », « autrement », « Tu as une question ? »), < 0,01 $ : `uv run python -m app.scenario.cli voix relances --budget 0.02`
@@ -376,7 +376,7 @@ _Clés créées et mises dans `.env` par Redouane le 02/12/2026._
 - [x] **Générer les échantillons** (≈ 0,15 $ estimé, plafond 2 $) : depuis `api/`,
   `uv run python -m app.scenario.cli voix echantillons --budget 2`
   → `docs/recette/voix/` : `audio/<code>.mp3|wav`, `echantillons.json` (liste sans les voix), `cle.json` (la clé), `couts.md` (coût réel, coût par minute de parole, horodatage des mots), `journal.jsonl`. Relancer la même commande reprend là où elle s'est arrêtée (budget compté sur tout le dossier). Une voix en erreur (identifiant refusé…) est sautée et nommée à la fin : corriger `voix.toml` puis relancer.
-- [x] **Écouter et noter** : lancer l'API (`cd api; uv run uvicorn app.main:app --port 8000`) et le site (`cd web; npm run dev`), ouvrir `http://localhost:3000/dev/voix`, noter chaque échantillon (naturel, prononciation, envie d'écouter 5 min), « Exporter les notes (JSON) », puis « Révéler ». Claude peut écouter les mêmes fichiers.
+- [x] **Écouter et noter** : lancer l'API (`cd api; uv run python serve.py`) et le site (`cd web; npm run dev`), ouvrir `http://localhost:3000/dev/voix`, noter chaque échantillon (naturel, prononciation, envie d'écouter 5 min), « Exporter les notes (JSON) », puis « Révéler ». Claude peut écouter les mêmes fichiers.
 - [x] **Leçon entière** pour les deux voix les mieux placées (≈ 0,02 à 0,03 $ par voix) : `uv run python -m app.scenario.cli voix echantillons --lecon reservoir --voix VOIX1,VOIX2 --budget 2` (noms courts de `config/voix.toml`) (série « lecon-reservoir » sur `/dev/voix`).
 
 ## Après S11c — Mesure réelle de la voix dans les leçons (≈ 0,10 $)

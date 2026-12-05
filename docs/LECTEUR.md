@@ -197,7 +197,7 @@ Page `/lecon/<exemple>` (`cone`, `pont`, `gradient`, `probas`, `histoire`) : `we
 ### Mesurer la fluidité sur un téléphone
 Le téléphone et le PC sur le même Wi-Fi :
 1. Adresse IP du PC : `ipconfig` dans PowerShell, ligne « Adresse IPv4 » de la carte Wi-Fi (par ex. `192.168.1.20`).
-2. API : `cd api ; uv run uvicorn app.main:app --port 8000` (elle reste sur le PC : le site la joint par `localhost`).
+2. API : `cd api ; uv run python serve.py` (elle reste sur le PC : le site la joint par `localhost`).
 3. Site, au choix :
    - **build de production (mesure fiable)** : `cd web ; npm run build ; npm run start -- -H 0.0.0.0` ;
    - mode dev : `cd web ; $env:DEV_ORIGINS = "192.168.1.20" ; npm run dev -- -H 0.0.0.0` (sans `DEV_ORIGINS`, Next refuse les ressources de dev demandées depuis une autre adresse ; le mode dev est nettement plus lent).

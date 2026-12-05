@@ -54,7 +54,7 @@ Prérequis : `uv` et Node.js 24. Deux terminaux :
 
 ```powershell
 # Terminal 1 : API sur http://localhost:8000
-cd api; uv sync; uv run uvicorn app.main:app --reload --port 8000
+cd api; uv sync; uv run python serve.py
 ```
 
 ```powershell
