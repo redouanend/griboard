@@ -502,3 +502,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - 2 (en partie) : cause probable de l'en-tête à 16,5 s : la réflexion adaptative de Haiku passe avant l'en-tête (journal S11f : 2 000 à 4 900 jetons de sortie pour en-tête + étape 1) ; démarrage sans réflexion (`DEBUT_SANS_REFLEXION=true`) ; phrase du titre courte (objectifs plus dits). Accroche sur le sujet : **pas faite**.
 - Non faits : accroche (2), mesures simulées (2, 3), côté navigateur de 3 bis, résultats provisoires stables 300 ms (3), `/dev/live` et estimation de coût (4), point 5.
 
+## S13s — 05/12/2026 (faite en partie)
+- 0 : aucun retour « Après S13r » (rien de coché) : rien à traiter.
+- 0 bis : **la base ne ralentit plus une leçon** (`api/app/db.py`) : `connect_timeout` 2 s, `pool_timeout` 2 s ; après un échec la base est **mise de côté 2 min** (aucune tentative, un seul message `database unreachable … set aside`) ; journal des appels, journal de la voix et index du cache passent par `Deferred` : écrits en tâche de fond, aucune route n'attend la base. Tests : base qui pend 3 s par écriture → voix + journal en < 1 s (le test échoue sans le correctif).
+- 0 ter : **une seule phrase d'attente** au début (plus l'enchaînement S13p 0,9 s puis 3,5 s ×3, plus la 2e phrase S11h « Installe-toi… » après « Bonjour ») ; ensuite silence avec le signe « visualizing ». Entre les étapes, aucune phrase d'attente n'était dite par le navigateur (seulement à l'ouverture) : rien à retirer.
+- 2 : **accroche sur le sujet** (`api/app/generation/hook.py`) : appel Haiku sans réflexion lancé au clic (160 jetons max, 2,5 s max, énoncé en donnée), dit dans la voix de la leçon (`_accroche`) ; le navigateur la demande après ≈ 0,9 s de silence (`GET …/accroche?attente=1.2`), sinon une phrase générique : **jamais les deux**. Mesure simulée chiffrée : pas faite.
+- 0 quater (en partie) : réaction immédiate choisie selon ce qui est dit : « je comprends pas » → `autrement`, désaccord → `voyons`, question → `bonne_question`, sinon `ecoute` (déjà en cache pour chaque tuteur). Texte, main levée et clic : non vérifiés un par un.
+- Non faits : 1 (oral d'abord côté navigateur), 3 (résultats provisoires), 4 (`/dev/live` Gemini Live, Gribou en direct, trois tons, prix Google) : budget de la session.
+- e2e `s13p` « freeze » (S13p, page annexe puis 4 étapes) échoue aussi **sans** les changements de S13s : préexistant, à regarder.
+

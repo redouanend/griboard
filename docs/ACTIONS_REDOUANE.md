@@ -285,6 +285,13 @@ Regroupe les essais encore non cochés de « Après S12 » à « Après S13g » 
   - `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --budget 0.12 --sortie ..\docs\recette\comparaison-s12` → table « Jugements (S12) » de `SYNTHESE-FIL.md` (≈ 0,0005 $ par jugement, délai < 2 s) ;
   - `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02 --budget 0.15 --sortie ..\docs\recette\comparaison-s13` → table « Interventions (S13) » (hors sujet → `recentrer`, calcul → `tableau`, délai < 2–3 s).
 
+## Après S13s — Essai sans casque : démarrage, accroche, réactions (≈ 0,10 $)
+- [ ] `git pull` sur `main`, API par `uv run python serve.py`, web par `npm run dev`, leçon « Une notion » avec `?dev=1`, **PC sans casque**. Essayer aussi **sans Docker** (base arrêtée) : la leçon doit être aussi rapide (un seul message `database unreachable` dans le terminal de l'API).
+- [ ] **Démarrage** : « Bonjour » tout de suite ; si le tableau tarde, **une seule** phrase : l'accroche sur le sujet (2–3 phrases concrètes) ou, à défaut, une phrase d'attente ; ensuite silence avec le petit signe « je prépare » ; jamais une 2e phrase. Dire si l'accroche donne envie et ne contredit pas le cours.
+- [ ] **Réactions** : « je comprends pas » → « … autrement… », « mais non, c'est faux » → « Voyons ça… », une question → « Bonne question… », une remarque → « D'accord… » ; relever « → 1re voix » dans la barre `?dev=1`.
+- [ ] Question sur un élément déjà au tableau, « tu m'entends ? » : comme « Après S13r » (le côté navigateur de « montrer » n'est **pas** encore fait).
+- [ ] `/dev/live` n'est **pas** encore faite : rien à écouter.
+
 ## Après S13r — Essai sans casque : écho, « tu m'entends ? », première phrase (≈ 0,10 $)
 - [ ] Lancer l'API par `uv run python serve.py` (boucle Selector sous Windows), le web par `npm run dev`, ouvrir une leçon « Une notion » avec `?dev=1`, **PC sans casque**.
 - [ ] Laisser parler le tuteur sans rien dire pendant l'ouverture et l'étape 1 : **aucune** intervention ne doit partir (le micro entend le tuteur, l'anti-écho le reconnaît même mal transcrit) ; la phrase « Aujourd'hui, on voit … » ne doit **jamais** reprendre au début ; jamais deux voix à la fois.
