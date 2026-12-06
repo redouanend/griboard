@@ -285,6 +285,13 @@ Regroupe les essais encore non cochés de « Après S12 » à « Après S13g » 
   - `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --budget 0.12 --sortie ..\docs\recette\comparaison-s12` → table « Jugements (S12) » de `SYNTHESE-FIL.md` (≈ 0,0005 $ par jugement, délai < 2 s) ;
   - `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02 --budget 0.15 --sortie ..\docs\recette\comparaison-s13` → table « Interventions (S13) » (hors sujet → `recentrer`, calcul → `tableau`, délai < 2–3 s).
 
+## Après S13t — Écoute de Gribou en direct (≤ 0,30 $)
+- [ ] `git pull` sur `main`, API par `uv run python serve.py`, web par `npm run dev`. `GEMINI_API_KEY` déjà dans `.env`.
+- [ ] Ouvrir `http://localhost:3000/dev/live` (si « connexion impossible à /live/ws » : mettre `NEXT_PUBLIC_LIVE_WS_URL=ws://localhost:8000/live/ws` dans `web/.env.local` et relancer le web).
+- [ ] Pour chacun des **trois tons** (« Copain » Puck, « Premier de la classe » Sadaltager, « Prof » Charon) : « 🎙️ Parler à Gribou », poser une question sur le tableau, « J'ai fini » ; essayer aussi « Automatique ». Dire quel ton garder (et si une autre voix Gemini irait mieux).
+- [ ] Relever « fin de parole → 1er son » et le coût de chaque échange (colonne « Coût », total en bas) ; ne pas dépasser ≈ 0,30 $ en tout.
+- [ ] Dans une leçon (« Une notion », Réglages) : cocher **« Gribou répond en direct (essai) »**, choisir le ton, poser une question **à l'oral** : Gribou vient près du tableau (« Gribou te répond »), répond, dit « Je laisse … continuer ! », retourne dans son coin, le tuteur reprend. Dire si le changement de voix paraît naturel.
+
 ## Après S13s — Essai sans casque : démarrage, accroche, réactions (≈ 0,10 $)
 - [ ] `git pull` sur `main`, API par `uv run python serve.py`, web par `npm run dev`, leçon « Une notion » avec `?dev=1`, **PC sans casque**. Essayer aussi **sans Docker** (base arrêtée) : la leçon doit être aussi rapide (un seul message `database unreachable` dans le terminal de l'API).
 - [ ] **Démarrage** : « Bonjour » tout de suite ; si le tableau tarde, **une seule** phrase : l'accroche sur le sujet (2–3 phrases concrètes) ou, à défaut, une phrase d'attente ; ensuite silence avec le petit signe « je prépare » ; jamais une 2e phrase. Dire si l'accroche donne envie et ne contredit pas le cours.
