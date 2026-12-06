@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     llm_max_concurrency: int = 4
     tts_max_concurrency: int = 4
     stt_max_concurrency: int = 4
+    # S13t: Gemini Live (Gribou answers live): exchanges in flight, model, cap of one exchange
+    live_max_concurrency: int = 4
+    live_model: str = "gemini-4-live"
+    live_max_s: float = 60.0
     provider_timeout_s: float = 60.0
     provider_max_retries: int = 3
     provider_backoff_base_s: float = 0.5

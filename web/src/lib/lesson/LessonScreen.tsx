@@ -30,7 +30,7 @@ import { onAway, pageHidden } from "./away";
 import { OPENING, openingCount } from "./opening";
 import { keyAction, panKey } from "./keys";
 import { usePanGestures } from "./pan";
-import { cleanName, DEFAULT_SETTINGS, loadSettings, NAME_MAX, saveSettings, type Settings } from "./settings";
+import { cleanName, DEFAULT_SETTINGS, GRIBOU_TONES, loadSettings, NAME_MAX, saveSettings, type GribouTone, type Settings } from "./settings";
 import { clearResume, loadResume, planStates, saveResume, type Delay, type Saved } from "./cahier";
 import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
@@ -40,6 +40,7 @@ import { gribouAsks, gribouCue, mayAskNow, gribouDelays, markDelay, moodOf, with
 import { useGribouVisit } from "./gribou-place";
 import { spoken as spokenLog } from "./spoken";
 import { checkName, NAME_REFUSED } from "./names";
+import { openLiveText, type LiveExchangeHandle } from "./gemini-live";
 import { GribouFigure } from "./GribouFigure";
 import { GribouSubtitle } from "./GribouSubtitle";
 import { listen, micKind, type Listening } from "./speech";
@@ -1076,7 +1077,55 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       };
       timer = window.setTimeout(tick, CHECK_MS);
     });
-  const sendHand = (text: string, again = false) => {
+  // S13t: « Gribou répond en direct » (off by default): to a spoken intervention, Gribou comes
+  // near the board (« Gribou te répond »), answers aloud through Gemini Live with its tone and
+  // voice, then says « Je laisse … continuer ! », goes back to its corner and the tutor resumes.
+  // Any failure: the tutor answers as usual.
+  const [gribouLive, setGribouLive] = useState<"" | "near" | "speaking">("");
+  const liveExchange = useRef<LiveExchangeHandle | null>(null);
+  const tutorName = useRef("");
+  useEffect(() => {
+    if (!settings.gribouLive) return;
+    void fetchTutors().then((list) => { tutorName.current = list?.tutors.find((t) => t.id === settings.tutor)?.name ?? ""; });
+  }, [settings.gribouLive, settings.tutor]);
+  useEffect(() => () => liveExchange.current?.cancel(), []);
+  const gribouAnswers = (text: string, at: number) => {
+    setLog((l) => [...l, { seg: at, who: "eleve", text }]);
+    setGribouLive("near");
+    setHandReply("Gribou te répond…");
+    let failed = false;
+    let said = "";
+    const lines = lesson.slice(Math.max(0, at - 8), at + 1).map((b) => ({ texte: b.say ?? "" })).filter((b) => b.texte);
+    liveExchange.current = openLiveText(
+      { ton: settingsRef.current.gribouTon, sujet: prepared.scenario.header.title, tuteur: tutorName.current || "le tuteur", tableau: lines },
+      text,
+      {
+        onFirstSound: () => markDelay("answer", "speechEnd", "speechToAnswer", true),
+        onSpeaking: (on) => {
+          if (on) return setGribouLive("speaking");
+          if (failed) return;
+          liveExchange.current = null;
+          setGribouLive("");
+          setHandReply("");
+          if (said) setLog((l) => [...l, { seg: at, who: "tuteur", text: `Gribou : ${said}` }]);
+          if (handNow.current === "answering") closeHand();
+        },
+        onSaid: (t) => {
+          said += t;
+          setHandReply(said);
+        },
+        onError: () => {
+          if (failed || said) return;
+          failed = true;
+          liveExchange.current?.cancel();
+          liveExchange.current = null;
+          setGribouLive("");
+          sendHand(text, false, true);
+        },
+      },
+    );
+  };
+  const sendHand = (text: string, again = false, noLive = false) => {
     const h = handPlan.current;
     const said = lesson[h?.seg ?? pos.seg]?.say ?? "";
     // S13i: the tutor's own voice, or Gribou's, or a relance said in the last 3 s
@@ -1092,7 +1141,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     }
     setHand("answering");
     handNow.current = "answering";
-    setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
+    if (!noLive && !again && settingsRef.current.gribouLive && h?.trigger === "voice") return gribouAnswers(text, pos.seg);
+    if (!noLive) setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
     markDelay("sent", "speechEnd", "speechToText", true);
     const failed: HandReply = { text: "Je n'ai pas bien saisi, on continue.", voiceUrl: null };
     void Promise.resolve(hooks.current?.onHand?.(text, said, beatAt(h?.seg ?? pos.seg)) ?? failed)
@@ -1920,9 +1970,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       {devDelays && <div className="dev-delays" data-testid="dev-delays" style={{ position: "absolute", top: 4, left: "50%", transform: "translateX(-50%)", font: "12px monospace", background: "#fffc", padding: "2px 6px", zIndex: 50, pointerEvents: "none" }}>{devDelays}</div>}
       {cahier && (
         <button ref={gribouRef} className="gribou" data-folded={gribouFolded ? "1" : "0"} data-speaking={speaking ? "1" : "0"} data-mood={mood || undefined}
-          data-away={visit ? "1" : undefined}
+          data-away={visit ? "1" : undefined} data-live={gribouLive || undefined}
           onClick={() => setGribouFolded(!gribouFolded)} aria-label={gribouFolded ? "Montrer Gribou" : "Replier Gribou"} title="Gribou">
           {mood === "ask" && <span className="gribou-bubble" aria-hidden="true">?</span>}
+          {gribouLive && <span className="gribou-live-bubble" data-testid="gribou-live-bubble">Gribou te répond</span>}
           <GribouFigure mood={mood} />
         </button>
       )}
@@ -2065,6 +2116,14 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
       <label className="check"><input type="checkbox" checked={settings.subtitles} onChange={(e) => set("subtitles", e.target.checked)} /> Sous-titres</label>
       <label className="check"><input type="checkbox" checked={settings.stepMode} onChange={(e) => set("stepMode", e.target.checked)} /> Pas à pas (chaque phrase attend « Suivant »)</label>
       <label className="check"><input type="checkbox" data-setting="gribou" checked={settings.gribou} onChange={(e) => set("gribou", e.target.checked)} /> Gribou pose les questions (Interactif)</label>
+      <label className="check"><input type="checkbox" data-setting="gribouLive" checked={settings.gribouLive} onChange={(e) => set("gribouLive", e.target.checked)} /> Gribou répond en direct (essai)</label>
+      {settings.gribouLive && (
+        <label>Ton de Gribou
+          <select data-setting="gribouTon" value={settings.gribouTon} onChange={(e) => set("gribouTon", e.target.value as GribouTone)}>
+            {GRIBOU_TONES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+          </select>
+        </label>
+      )}
       <label className="check"><input type="checkbox" data-setting="micAuto" checked={settings.micAuto} onChange={(e) => set("micAuto", e.target.checked)} /> Micro : envoyer après un court silence</label>
       <label>Bruit du feutre : {settings.felt === 0 ? "coupé" : `${Math.round(settings.felt * 100)} %`}
         <input type="range" data-setting="felt" min={0} max={1} step={0.05} value={settings.felt}
