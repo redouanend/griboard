@@ -5,9 +5,9 @@ import base64
 import json
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.main import app
 from app.providers.errors import ProviderHTTPError
 from app.providers.gemini_live import (
     GeminiLive,
@@ -16,7 +16,12 @@ from app.providers.gemini_live import (
 )
 from app.providers.limits import CallLimiter
 from app.routes.live import live_adapter
+from app.routes.live import router as live_router
 from app.voice.gribou_live import get_tones, instructions
+
+# S13u: the /live route is not mounted by the real app unless LIVE_ENABLED=true
+app = FastAPI()
+app.include_router(live_router)
 
 PCM_OUT = b"\x01\x00" * 24_000  # 1 s at 24 kHz
 
@@ -224,3 +229,9 @@ def test_route_ws_text_turn_from_the_lesson() -> None:
         assert turn["turnComplete"] and turn["turns"][0]["parts"][0]["text"] == "pourquoi 2x ?"
     finally:
         app.dependency_overrides.clear()
+
+
+def test_live_route_not_mounted_by_default() -> None:
+    from app.main import app as real_app
+
+    assert TestClient(real_app).get("/live/tons").status_code == 404

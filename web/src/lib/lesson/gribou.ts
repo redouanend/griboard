@@ -26,8 +26,21 @@ export function readGribou(raw: unknown): GribouInfo | null {
 }
 
 /** Gribou asks in Interactif with the setting on (Exposé: no stop, so no Gribou asking). */
-export function gribouAsks(mode: string | undefined, setting: boolean): boolean {
-  return setting && mode === "interactif";
+export function gribouAsks(
+  mode: string | undefined,
+  setting: boolean | { gribou: boolean; gribouChoisi: boolean },
+  niveau?: string | null,
+): boolean {
+  if (mode !== "interactif") return false;
+  if (typeof setting === "boolean") return setting;
+  // S13u: the student's own choice wins; otherwise Gribou asks in lycée (or level unknown),
+  // the tutor asks in higher education (prépa / BTS / BUT, licence, master)
+  return setting.gribouChoisi ? setting.gribou : gribouByLevel(niveau);
+}
+
+/** S13u: who asks by default: Gribou in lycée (or when the model gave no level). */
+export function gribouByLevel(niveau?: string | null): boolean {
+  return !niveau || niveau === "lycee";
 }
 
 /** Picks `entree.<i>` and `<verdict>.<i>`, never the variant said just before. */

@@ -22,16 +22,10 @@ export interface Settings {
   micAuto: boolean; // S12: the microphone sends the answer after a short silence
   listen: boolean; // S13: continuous listening (the student cuts the tutor by speaking); 🎙️
   gribou: boolean; // S12b « Gribou pose les questions » (Interactif; off: the tutor asks)
-  gribouLive: boolean; // S13t « Gribou répond en direct » (Gemini Live; off by default)
-  gribouTon: GribouTone; // S13t: Gribou's tone (and Gemini voice) when it answers live
+  // S13u: true once the student ticked or unticked « Gribou pose les questions »; until then
+  // Gribou asks by level (lycée: Gribou; higher education: the tutor), see gribou.ts gribouAsks
+  gribouChoisi: boolean;
 }
-
-export type GribouTone = "copain" | "premier" | "prof";
-export const GRIBOU_TONES: { id: GribouTone; label: string }[] = [
-  { id: "copain", label: "Copain" },
-  { id: "premier", label: "Premier de la classe" },
-  { id: "prof", label: "Prof" },
-];
 
 export const DEFAULT_SETTINGS: Settings = {
   font: DEFAULT_FONT.key,
@@ -49,8 +43,7 @@ export const DEFAULT_SETTINGS: Settings = {
   micAuto: true,
   listen: true,
   gribou: true,
-  gribouLive: false,
-  gribouTon: "copain",
+  gribouChoisi: false,
 };
 
 export const NAME_MAX = 30;
@@ -79,7 +72,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   // S08g: Caveat became the default; a font kept from before (the old default) follows it
   if (r.v !== SETTINGS_VERSION && r.font === OLD_DEFAULT_FONT) out.font = DEFAULT_FONT.key;
   if (typeof r.speed === "number" && SPEEDS.includes(r.speed)) out.speed = r.speed;
-  for (const k of ["subtitles", "stepMode", "thumbnails", "darkBoard", "voice", "micAuto", "gribou", "listen", "gribouLive"] as const) {
+  for (const k of ["subtitles", "stepMode", "thumbnails", "darkBoard", "voice", "micAuto", "gribou", "listen", "gribouChoisi"] as const) {
     if (typeof r[k] === "boolean") out[k] = r[k] as boolean;
   }
   // S11g2: the slider replaced the box « Bruit du feutre » (a box left unticked: off)
@@ -88,7 +81,8 @@ export function sanitizeSettings(raw: unknown): Settings {
   if (typeof r.rough === "number" && Number.isFinite(r.rough) && r.rough >= 0 && r.rough <= 1.5) out.rough = r.rough;
   if (typeof r.tutor === "string" && /^[a-z]{0,24}$/.test(r.tutor)) out.tutor = r.tutor;
   if (typeof r.name === "string") out.name = cleanName(r.name);
-  if (GRIBOU_TONES.some((t) => t.id === r.gribouTon)) out.gribouTon = r.gribouTon as GribouTone;
+  // S13u: before the choice was recorded, only « off » could be the student's own (on was the default)
+  if (typeof r.gribouChoisi !== "boolean" && r.gribou === false) out.gribouChoisi = true;
   if (r.theme === "auto" || r.theme === "light" || r.theme === "dark") out.theme = r.theme;
   return out;
 }

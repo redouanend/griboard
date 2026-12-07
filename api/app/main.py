@@ -26,7 +26,8 @@ app.include_router(scenario_router)
 app.include_router(generation_router)
 app.include_router(voix_router)
 app.include_router(entree_router)
-app.include_router(live_router)
+if get_settings().live_enabled:  # S13u: Gemini Live kept but off (LIVE_ENABLED=false)
+    app.include_router(live_router)
 
 
 @app.get("/health")

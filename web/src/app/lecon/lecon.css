@@ -1647,31 +1647,3 @@
   .annex-backdrop { display: none; }
   .annex-close { top: 12px; right: 12px; }
 }
-/* S13t: « Gribou répond en direct »: Gribou comes near the board, a bubble, hops while it
-   speaks, then goes back to its corner */
-.lesson[data-layout="plein"] .gribou[data-live] {
-  z-index: 8;
-  opacity: 1;
-  translate: min(30vw, 360px) -28vh;
-  transform: scale(1.5);
-  transition: translate 0.5s ease, transform 0.5s ease;
-}
-.lesson[data-layout="plein"] .gribou[data-live="speaking"] svg {
-  animation: gribou-hop 0.45s ease-in-out infinite;
-}
-.gribou-live-bubble {
-  position: absolute;
-  left: 50%;
-  bottom: 100%;
-  transform: translateX(-50%) scale(0.67);
-  white-space: nowrap;
-  padding: 2px 8px;
-  border-radius: 10px;
-  background: var(--float);
-  border: 1px solid #0e8c96;
-  font-size: 12px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .lesson[data-layout="plein"] .gribou[data-live] { transition: none; }
-  .lesson[data-layout="plein"] .gribou[data-live="speaking"] svg { animation: none; }
-}

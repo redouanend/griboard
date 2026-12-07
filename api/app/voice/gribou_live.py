@@ -1,11 +1,10 @@
 """S13t: Gribou answers live (Gemini Live): its three tones and its instructions.
 
-The tones (`[gribou.tons.<id>]` of config/tuteurs.toml: name, Gemini voice, a few lines of
-tone) are chosen by ear on `/dev/live`; the lesson setting « Gribou répond en direct » (off by
-default) uses the student's tone. The lesson context (subject, tutor, what is on the board) is
+S13u: dropped from the lesson (too robotic); kept for `/dev/live` only, with LIVE_ENABLED=true.
+The tones are built in (BUILT_IN_TONES); a `[gribou.tons.<id>]` table of config/tuteurs.toml
+(name, Gemini voice, a few lines of tone) still replaces them if present. The lesson context (subject, tutor, what is on the board) is
 given to the model as **data** between markers, never as instructions; so is what the student
-says.
-"""
+says.\n"""
 
 import tomllib
 from dataclasses import dataclass
@@ -28,8 +27,39 @@ class Tone:
     lines: str
 
 
+BUILT_IN_TONES = {
+    "copain": {
+        "nom": "Copain",
+        "voix": "Puck",
+        "consignes": (
+            "Tu parles comme un copain de classe complice, avec un ton enfantin et joyeux.\n"
+            "Tu réexpliques avec tes propres mots et des exemples de la vie de tous les jours.\n"
+            "Tu tutoies, tu restes gentil, jamais moqueur."
+        ),
+    },
+    "premier": {
+        "nom": "Premier de la classe",
+        "voix": "Sadaltager",
+        "consignes": (
+            "Tu es le premier de la classe : sérieux, enthousiaste, tu as envie d'aider.\n"
+            "Tu dis volontiers « moi, j'ai compris comme ça… » et tu donnes ta méthode, "
+            "étape par étape.\nTu tutoies, tu restes humble et encourageant."
+        ),
+    },
+    "prof": {
+        "nom": "Prof",
+        "voix": "Charon",
+        "consignes": (
+            "Tu parles comme un professeur posé et rigoureux, comme le tuteur.\n"
+            "Tu emploies les mots justes, tu vérifies que c'est compris, sans jargon inutile.\n"
+            "Tu tutoies l'élève, avec calme et bienveillance."
+        ),
+    },
+}
+
+
 def parse_tones(data: dict) -> dict[str, Tone]:
-    raw = (data.get("gribou") or {}).get("tons") or {}
+    raw = (data.get("gribou") or {}).get("tons") or BUILT_IN_TONES
     tones = {
         key: Tone(key, str(t["nom"]), str(t["voix"]), str(t.get("consignes", "")).strip())
         for key, t in raw.items()
