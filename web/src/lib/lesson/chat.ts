@@ -40,12 +40,30 @@ const QUESTION = /\?|^(pourquoi|comment|c est quoi|qu est ce|quel|quelle|quels|q
 const LOST = /(je |j )?(ne )?(comprends|comprend|capte|pige|suis perdu|vois pas)( (pas|rien|plus))|(pas|rien) compris|je suis perdue?|c est pas clair|j y arrive pas/;
 const DISAGREE = /^(mais )?(non|nan)( |$)|c est faux|c est pas (ca|vrai|juste)|pas d accord|tu (t es trompe|te trompes)|il y a une erreur|je crois pas|je pense pas/;
 
-/** The reaction said at once (≤ 0.5 s, from the tutor's cache) while the model answers. */
-export function reactionTo(text: string): Situation {
-  const t = plain(text);
+// S13w: a reaction is said only when it fits what was said. A sentence too short, cut (it ends
+// on a word that calls for more) or only noise: no cached reaction (the answer comes directly).
+const NOISE = /^((euh|heu|hum|hm+|mm+h?|ah|oh|bah|ben|bon|hein|eh|he) ?)+\??$/;
+const UNFINISHED = / (le|la|les|l|un|une|des|du|de|d|que|qu|et|mais|ou|donc|car|parce|si|a|au|aux|en|pour|par|avec|sur|dans|est|c|ce|cette|ces|mon|ton|son|je|j|tu|il|elle|on|ne|n|qui|quand|comme)$/;
+
+/** The reaction said at once (≤ 0.5 s, from the tutor's cache) while the model answers; null:
+ * none fits for sure (S13w: never « Bonne question » by default). */
+export function reactionTo(text: string): Situation | null {
+  const t = plain(text).trim();
+  if (!t || NOISE.test(t)) return null;
   if (LOST.test(t)) return "autrement";
   if (DISAGREE.test(t)) return "voyons";
-  return QUESTION.test(t) ? "bonne_question" : "ecoute";
+  const body = t.replace(/ ?\?$/, "");
+  const words = body.split(" ").length;
+  if (UNFINISHED.test(` ${body}`)) return null; // a sentence cut
+  if (QUESTION.test(t)) return words >= 3 ? "bonne_question" : null;
+  return words >= 4 ? "ecoute" : null; // a remark
+}
+
+const OPENING = (s: string) => plain(s).split(" ").filter(Boolean).slice(0, 2).join(" ");
+/** S13w: `sentence` starts like the reaction just said (« Bonne question » twice). */
+export function repeatsReaction(reaction: string, sentence: string): boolean {
+  const r = OPENING(reaction);
+  return !!r && r.split(" ").length === 2 && OPENING(sentence) === r;
 }
 
 /** S13r: the lesson's speed one notch lower (« plus lentement »), never below 0.75. */

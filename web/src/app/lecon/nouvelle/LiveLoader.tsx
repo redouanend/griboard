@@ -25,7 +25,7 @@
 // added by the player (lib/lesson/opening.ts): `accueil` (« Bonjour … ! », voice `_debut`),
 // then, once the header came, `programme` (« Aujourd'hui, on voit … » and the title, « Au
 // programme … » and the plan in the margin, voice `_plan`); step 1 explains the statement.
-import { reactionTo, smallTalk } from "@/lib/lesson/chat";
+import { reactionTo, repeatsReaction, smallTalk } from "@/lib/lesson/chat";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
@@ -166,7 +166,11 @@ export function LiveLoader() {
   const [voices, setVoices] = useState<ReadonlyMap<string, StepVoice | "none">>(new Map());
   // S13m: an annex page opened at once (its title), while its content is written
   const [annexWait, setAnnexWaitState] = useState<{ title: string; n: number } | null>(null);
-  const setAnnexWait = (title: string | null) => setAnnexWaitState((w) => (title ? { title, n: (w?.n ?? 0) + 1 } : null));
+  const annexWaitNow = useRef(false);
+  const setAnnexWait = (title: string | null) => {
+    annexWaitNow.current = !!title;
+    setAnnexWaitState((w) => (title ? { title, n: (w?.n ?? 0) + 1 } : null));
+  };
   const [voicePause, setVoicePause] = useState(VOICE_PAUSE);
   const [voiceStepPause, setVoiceStepPause] = useState(STEP_PAUSE);
   const [voiceOn, setVoiceOn] = useState(true);
@@ -611,12 +615,15 @@ export function LiveLoader() {
       pendingQuestion.current = pendingQuestion.current ? `${pendingQuestion.current} ${text}` : text;
       if (openingAnswered.current) return { text: "", voiceUrl: null, said: true };
       openingAnswered.current = true;
-      const said = await relance(reactionTo(text), reacted);
+      const fits = reactionTo(text);
+      const said = fits ? await relance(fits, reacted) : "";
       return { text: `${said} J'y réponds dès qu'on commence.`.trim(), voiceUrl: null, said: !!said };
     }
     // S13j: a short cached « D'accord… » at once while the model decides: never a blank.
     // S13r: « Bonne question… » for a question
-    const hook = relance(reactionTo(text), reacted);
+    // S13w: only a reaction that fits what was said; none for sure: the answer comes directly
+    const fits = reactionTo(text);
+    const hook = fits ? relance(fits, reacted) : Promise.resolve("");
     // S13m: the decision streamed: the question restated said as soon as it comes (after the
     // « D'accord… »), an annex page opened as soon as the answer goes on the board
     let first: Promise<void> = Promise.resolve();
@@ -629,9 +636,10 @@ export function LiveLoader() {
       if (line.type === "reformule" && typeof line.text === "string") {
         const said = line.text;
         const url = (line.voice as { url?: unknown } | null | undefined)?.url;
-        first = hook.then(async () => {
+        first = hook.then(async (reaction) => {
           markDelay("restated", "speechEnd", "speechToRestated", true);
-          if (typeof url === "string") await sayUrl(url, said);
+          // S13w: never « Bonne question » twice: a restated question that opens like the reaction is not said
+          if (typeof url === "string" && !repeatsReaction(reaction, said)) await sayUrl(url, said);
         });
       }
       // S13r: the first sentence of an oral answer, said as soon as it is written (after the
@@ -833,6 +841,9 @@ export function LiveLoader() {
         onHush: () => {
           // S13u: the student spoke over the answer: it stops, nothing more of it is said
           handGen.current++;
+          // S13w: an annex page still empty (the answer cut was to go on the board): closed, its
+          // mini-step cancelled by the API: the board never stays empty behind a cut
+          if (annexWaitNow.current && !annexClosed.current) closeAnnex();
           audio.current?.pause();
           gribouSpeaker.current?.stop();
         },

@@ -21,6 +21,8 @@ export interface Fake {
   verdicts?: Ev[]; // S12: what POST …/reponse answers, in turn (then « juste »)
   hand?: string; // S12: the text of POST …/main (a raised hand); S13: …/intervention
   forme?: "orale" | "tableau" | "recentrer"; // S13: the form chosen by POST …/intervention
+  check?: string; // S13w: the oral answer ends with this check (« C'est plus clair ? »)
+  back?: string; // S13w: the transition back to the lesson (« Je reprends : … »)
   show?: boolean; // S13v: the oral answer shows the first formula of the board sent (`montrer`)
   planDelay?: number; // S13e: the header (the plan) comes this many ms after the session
   tutor?: Record<string, unknown>; // S13p: the tutor of the session (its relances counted)
@@ -125,7 +127,7 @@ export async function fakeFil(page: Page, fake: Fake) {
         const lines = [
           { type: "forme", forme },
           { type: "reformule", text: "Tu te demandes pourquoi, c'est ça ?", voice: null },
-          { type: "intervention", forme, dit, voice: null, suite: "garder", exchanges: 1, max: 30, montrer: shown },
+          { type: "intervention", forme, dit, voice: null, suite: "garder", exchanges: 1, max: 30, montrer: shown, verifie: fake.check, reprise: fake.back },
         ];
         return new Response(lines.map((l) => JSON.stringify(l)).join("\n") + "\n", { status: 200, headers: { "content-type": "application/x-ndjson" } });
       }

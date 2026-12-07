@@ -41,12 +41,13 @@ import { resumeAnswer, RESUME_ASK_S } from "./resume-ask";
 import { gribouAsks, gribouByLevel, gribouCue, mayAskNow, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
 import { useGribouVisit } from "./gribou-place";
 import { spoken as spokenLog } from "./spoken";
+import { CutFlow } from "./cutflow";
 import { checkName, NAME_REFUSED } from "./names";
 import { GribouFigure } from "./GribouFigure";
 import { GribouSubtitle } from "./GribouSubtitle";
 import { listen, micKind, type Listening } from "./speech";
 import { blockBarOn } from "./blocks";
-import { FADE_MS, HALF_VOLUME, isEcho, LISTEN_SENTENCE, freshWords, SPEECH_END_MS, startVoiceWatch, stopPoint, type MicReading, type StopPlan, type VoiceWatch } from "./interrupt";
+import { BargeGate, CUT_MIN_MS, FADE_MS, HALF_VOLUME, isEcho, LISTEN_SENTENCE, SPEECH_END_MS, startVoiceWatch, stopPoint, type MicReading, type StopPlan, type VoiceWatch } from "./interrupt";
 import { wordTimingsOf } from "./words";
 import { useVoiceClock } from "./useVoiceAudio";
 import { fetchTutors, TutorCards } from "./TutorCards";
@@ -601,6 +602,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const [panel, setPanel] = useState<"" | "settings" | "report" | "history">("");
   const [barOpen, setBarOpen] = useState(false);
   const [draft, setDraft] = useState("");
+  // S13w: what the student says is never written in the bar (it only serves to type): kept
+  // here, sent at the end of the speech, shown in the history only
+  const [voiced, setVoiced] = useState("");
+  const pending = draft.trim() || voiced.trim();
+  // S13w: the fixed sequence after a cut (cutflow.ts): one state, one answer at a time
+  const [cutFlow] = useState(() => new CutFlow());
   const [log, setLog] = useState<LogEntry[]>([]);
   const [answered, setAnswered] = useState<Record<string, string>>({});
   const [hints, setHints] = useState<Record<string, number>>({});
@@ -863,6 +870,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     (w.__griboardBarge ??= []).push({ t: Math.round(performance.now()), what, detail });
     console.debug(`[barge] ${what}`, detail);
   };
+  useEffect(() => {
+    if (devMode) (window as unknown as { __griboardFlow?: unknown }).__griboardFlow = cutFlow.log;
+  }, [devMode, cutFlow]);
   /** S13q: the continuous recognition gives way to any other use of the microphone. */
   const dropSentinel = () => {
     if (!probing.current || !mic.current) return;
@@ -871,7 +881,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     mic.current = null;
   };
   const micBusy = () => !!mic.current && !probing.current;
-  const startMic = (keepPlaying = false) => {
+  const startMic = (keepPlaying = false, silenceMs?: number) => {
     dropSentinel();
     if (mic.current) {
       mic.current.stop(); // what was heard is kept
@@ -886,15 +896,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       onText: (t) => {
         markDelay("speechEnd"); // S13j: the last words heard ≈ the end of the speech
         studentTalks(t);
-        setDraft(t);
+        setVoiced(t);
       },
-      onDone: (t, auto) => {
+      onDone: (t) => {
         mic.current = null;
         setListening(false);
         studentDone();
-        setDraft(t);
+        setVoiced(t);
         if (!t.trim() && handPlan.current?.trigger === "voice") return heardNothing.current(); // S13: nothing said
-        if (auto && t && settings.micAuto) sendRef.current(t);
+        if (t.trim()) sendRef.current(t); // S13w: sent, never left in the bar
       },
       onError: (m) => {
         mic.current = null;
@@ -904,6 +914,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       },
       transcribe: (audio) => hooks.current?.onTranscribe?.(audio) ?? Promise.reject(new Error("no fallback")),
       autoSend: settings.micAuto,
+      silenceMs,
     });
   };
   useEffect(() => () => mic.current?.cancel(), []);
@@ -918,8 +929,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const draftNow = useRef("");
   useEffect(() => {
     handNow.current = hand;
-    draftNow.current = draft;
-  }, [hand, draft]);
+    draftNow.current = pending;
+  }, [hand, pending]);
   const canHand = !!live?.onHand;
   const openHand = () => {
     if (handNow.current !== "" && handNow.current !== "waiting") return;
@@ -937,6 +948,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const interrupt = (trigger: Trigger, typed = ""): boolean => {
     if (!canHand || handNow.current || p.waiting || !started) return false;
     unlockSound();
+    cutFlow.cut(); // S13w: silence first
     if (typed) setDraft(typed);
     // S13j: a voice interrupts once words were recognised (`probe`): its microphone listens on;
     // no false-alarm wait any more
@@ -980,57 +992,81 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // goes (the tutor stops). Only echo heard, or nothing: nothing happens, nothing is shown.
   const sentinelFails = useRef(0);
   const [sentinelGen, setSentinelGen] = useState(0);
+  const gate = useRef(new BargeGate());
+  const gateTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(gateTimer.current), []);
   const probe = () => {
     probing.current = true;
-    let echoUpTo = 0; // the part of the transcript that was the application's own voice
-    const fresh = (t: string) => freshWords(t, echoUpTo);
-    mic.current = listen({
-      onText: (t) => {
-        markDelay("speechEnd");
-        if (!probing.current) {
-          studentTalks(fresh(t));
-          return setDraft(fresh(t));
-        }
-        const words = fresh(t);
+    gate.current.reset();
+    let echo: string[] = []; // the start of the transcript that was the application's own voice
+    let last = "";
+    // S13w: the echo is removed first (spoken.ts): what is the application's own voice, even
+    // misheard, is never shown nor sent, and leaves no trace
+    const fresh = (t: string) => {
+      const all = t.trim().split(/\s+/).filter(Boolean);
+      if (!echo.every((w, i) => all[i] === w)) echo = []; // the transcript started again
+      const rest = all.slice(echo.length).join(" ");
+      const words = spokenLog.student(rest, saidRef.current);
+      if (!words && rest) {
+        bargeLog("echo", rest);
+        echo = all;
+      }
+      return words;
+    };
+    const onText = (t: string) => {
+      last = t;
+      const words = fresh(t);
+      window.clearTimeout(gateTimer.current);
+      if (!probing.current) {
         if (!words) return;
-        if (spokenLog.isEcho(words, saidRef.current)) {
-          bargeLog("echo", words);
-          echoUpTo = t.length;
-          return;
-        }
-        probing.current = false;
-        sentinelFails.current = 0;
-        studentTalks(words); // S13u: every voice stops at once, and stays silent while he speaks
-        // S13u: a voice during an answer cuts the answer: what he says now is the new question
-        if (handNow.current === "answering") {
-          bargeLog("cut answer", words);
-          cutAnswerRef.current(words);
-          setListening(true);
-          return;
-        }
-        setDraft(words);
-        if (interruptRef.current("voice")) {
-          bargeLog("cut", words);
-          setListening(true);
-        } else {
-          bargeLog("refused", `hand=${handNow.current} waiting=${latest.current.waiting} ${words}`);
-          mic.current?.cancel();
-          mic.current = null;
-          studentDone();
-        }
-      },
-      onDone: (t, auto) => {
+        markDelay("speechEnd");
+        studentTalks(words);
+        return setVoiced(words);
+      }
+      if (!words) return gate.current.reset();
+      // S13w: less sensitive: 2 words, or one that stays ≈ 600 ms; « euh », a cough: never
+      if (!gate.current.feed(words, performance.now())) {
+        bargeLog("wait", words);
+        gateTimer.current = window.setTimeout(() => probing.current && mic.current && onText(last), CUT_MIN_MS + 20);
+        return;
+      }
+      markDelay("speechEnd");
+      probing.current = false;
+      sentinelFails.current = 0;
+      studentTalks(words); // S13u: every voice stops at once, and stays silent while he speaks
+      // S13u: a voice during an answer cuts the answer: what he says now is the new question
+      if (handNow.current === "answering") {
+        bargeLog("cut answer", words);
+        cutAnswerRef.current(words);
+        setListening(true);
+        return;
+      }
+      if (interruptRef.current("voice")) {
+        bargeLog("cut", words);
+        setVoiced(words);
+        setListening(true);
+      } else {
+        bargeLog("refused", `hand=${handNow.current} waiting=${latest.current.waiting} ${words}`);
+        mic.current?.cancel();
+        mic.current = null;
+        studentDone();
+      }
+    };
+    mic.current = listen({
+      onText,
+      onDone: (t) => {
         const was = probing.current;
         probing.current = false;
         mic.current = null;
         setListening(false);
         studentDone();
         // only echo, or nothing: the lesson simply went on (S13q: the listening starts again)
+        window.clearTimeout(gateTimer.current);
         if (was) return setSentinelGen((n) => n + 1);
         const words = fresh(t);
-        setDraft(words);
+        setVoiced(words);
         if (!words.trim()) return heardNothing.current();
-        if (auto && settingsRef.current.micAuto) sendRef.current(words);
+        sendRef.current(words); // S13w: sent, never left in the bar
       },
       onError: () => {
         const was = probing.current;
@@ -1094,6 +1130,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setRaisedAsk(false);
     setBarOpen(false);
     setDraft("");
+    setVoiced("");
+    cutFlow.end(); // S13w: the only way back to the lesson
     if (!resume || was === "waiting") return; // still playing: the lesson simply goes on
     const start = h?.plan && !h.plan.resumeNext ? control.current?.segments()[h.seg]?.start : undefined;
     // S13r: the tutor's own voice taken for the student: it goes on where it was cut, never
@@ -1116,10 +1154,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     heardNothing.current = falseAlarm;
   });
   useEffect(() => {
-    if (hand !== "open" || listening || draft.trim()) return;
+    if (hand !== "open" || listening || pending) return;
     const t = window.setTimeout(() => closeHand(), HAND_IDLE_MS);
     return () => window.clearTimeout(t);
-  }, [hand, listening, draft]); // eslint-disable-line react-hooks/exhaustive-deps -- nothing said: on
+  }, [hand, listening, pending]); // eslint-disable-line react-hooks/exhaustive-deps -- nothing said: on
   useEffect(() => () => window.clearTimeout(handTimer.current), []);
   // S13d: « C'est plus clair ? »: what the student answers (typed or said), "" when nothing
   const checkDone = useRef<((text: string) => void) | null>(null);
@@ -1137,7 +1175,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       setHand("checking");
       handNow.current = "checking";
       setDraft("");
-      if (micOk && listenOn.current && !micBusy()) startMic();
+      setVoiced("");
+      if (micOk && listenOn.current && !micBusy()) startMic(false, SPEECH_END_MS); // S13w: « oui » is enough
       const tick = () => {
         // the student is speaking or typing: a little longer
         const busy = !!draftNow.current.trim();
@@ -1148,11 +1187,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     });
   // S13u: each answer has its number; a voice that cuts it (see `probe`) bumps it: whatever the
   // cut answer still had to say (its sentences, « C'est plus clair ? », the way back) is dropped
-  const answerGen = useRef(0);
   const asked = useRef<{ text: string; replied: boolean } | null>(null);
   const draftPrefix = useRef(""); // the first part of a question cut before any reply
   const cutAnswer = (words: string) => {
-    answerGen.current++;
+    cutFlow.cut(); // S13w: replaces the answer being said (never added to it)
     pointStop.current(); // S13v: nothing pointed at any more
     hooks.current?.onHush?.();
     window.clearTimeout(handTimer.current);
@@ -1164,7 +1202,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setHand("open");
     handNow.current = "open";
     setBarOpen(true);
-    setDraft(before + words);
+    setVoiced(before + words);
     draftPrefix.current = before;
   };
   const cutAnswerRef = useRef(cutAnswer);
@@ -1214,8 +1252,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     }
     setHand("answering");
     handNow.current = "answering";
-    const gen = ++answerGen.current;
-    const cut = () => gen !== answerGen.current; // S13u: the student spoke over this answer
+    const gen = cutFlow.begin();
+    cutFlow.to(gen, "reaction");
+    const cut = () => !cutFlow.live(gen); // S13u: the student spoke over this answer
     const mine = { text, replied: false };
     asked.current = mine;
     setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
@@ -1228,6 +1267,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         // S13v: an oral answer about what is on the board: shown while it is said
         if (r.show?.length && r.forme !== "tableau" && r.forme !== "autrement") pointAt(r.show, r.text);
         mine.replied = true;
+        cutFlow.to(gen, "answer");
         setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: r.text }]);
         // S13j: on the board (« tableau », « autrement »), the answer plays at once, right after
         // the beat being played (its cached sentence was said): no wait, no « je reprends »
@@ -1246,7 +1286,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         else await new Promise((res) => window.setTimeout(res, board ? 800 : 2500)); // time to read it
         if (cut()) return;
         // S13d: the check: « non » (or another question) → one more short explanation
-        if (r.check && !again && handNow.current === "answering") {
+        if (r.check && !again && handNow.current === "answering" && cutFlow.to(gen, "check")) {
           const answer = await awaitCheck();
           if ((handNow.current as string) !== "checking") return; // closed meanwhile
           if (answer && wantsMore(answer)) {
@@ -1259,7 +1299,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         }
         pointStop.current(); // S13v: back on the lesson before « je reprends »
         // S13d: the transition back to the lesson, then the sentence cut said again
-        if (r.back?.text && !board) {
+        if (r.back?.text && !board && cutFlow.to(gen, "back")) {
           setHandReply(r.back.text);
           if (r.back.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.back.voiceUrl, r.back.text)).catch(() => undefined);
           else await new Promise((res) => window.setTimeout(res, 1500));
@@ -1469,7 +1509,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   useEffect(() => {
     watch.current?.setTutorSpeaking(status === "playing");
     // S13d: paused while the recognition listens, a verdict is awaited, or the student types
-    watch.current?.pause(listening || judging || (!!draft.trim() && !listening));
+    watch.current?.pause(listening || judging || (!!pending && !listening));
   });
 
   // S13u: « On reprend ? » at the end of an annex page: a 5 s countdown; « Attends » (button,
@@ -1495,7 +1535,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     }
     void hooks.current?.onRelance?.("reprendre"); // « Prêt à reprendre ? … »
   }, [resumeAsk]);
-  const resumeBusy = resumeHeld || listening || !!draft.trim();
+  const resumeBusy = resumeHeld || listening || !!pending;
   useEffect(() => {
     if (!resumeAsk || resumeBusy) return;
     if (resumeLeft <= 0) return resumeRef.current();
@@ -1510,12 +1550,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       const r = resumeAnswer(text);
       if (r === "go") {
         setDraft("");
+        setVoiced("");
         stopMic();
         return resumeNow();
       }
       setResumeHeld(true);
       if (r === "hold") {
         setDraft("");
+        setVoiced("");
         stopMic();
         return;
       }
@@ -1524,9 +1566,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     // relance, the tutor) is its own voice heard back: never the student's answer
     if (spoken !== undefined && spokenLog.isEcho(text, lesson[pos.seg]?.say ?? "")) {
       stopMic();
+      setVoiced("");
+      if (hand === "open" && handPlan.current?.trigger === "voice") heardNothing.current(); // S13w: no trace
       return;
     }
     setDraft("");
+    setVoiced("");
     stopMic();
     if (hand === "checking" && checkDone.current) return checkDone.current(text); // S13d
     if ((hand === "open" || hand === "waiting") && live?.onHand) return sendHand(text);
@@ -2072,7 +2117,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
               )
             ) : hand === "answering" ? null : (
               <>
-                <input value={listening ? "" : draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} autoFocus={!!hand}
+                <input value={listening ? "" : draft} data-heard={voiced ? "1" : "0"} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} autoFocus={!!hand}
                   placeholder={listening ? "Je t'écoute…" : hand ? "Dis ou écris ce que tu veux dire…" : asking ? "Ta question…" : question ? (question.choices ? "Clique un choix au tableau, ou écris ta réponse…" : "Ta réponse…") : "Pose une question…"}
                   aria-label={asking || hand || !question ? "Ta question" : "Ta réponse"} disabled={judging} />
                 {/* S13d: one microphone: the same 🎙️ as the pill (barred when off; a click turns it on) */}

@@ -532,3 +532,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Réaction en cache dès le clic sur une action (`onReact`, `clickToReaction`).
 - Speechify en streaming : existe, sans temps des mots ; non branché.
 - Points 3 (e2e), 4 et 5 non faits (budget) : voir `docs/ETAT.md`, « Reste de S13v ».
+
+## S13w — 07/12/2026 (en partie)
+- Écho de l'essai sans casque : cause trouvée et reproduite (`s13w.test.ts`) : un premier mot mal reconnu coupait, puis plus de filtre ; filtre « sac de mots » qui jetait les questions de l'élève. Filtre en ordre (`orderedMatches`, `studentWords`), appliqué avant tout affichage.
+- Coupure moins sensible (`BargeGate` : 2 mots ou un mot tenu 600 ms, jamais « euh »).
+- Suite fixe après une coupure (`cutflow.ts`), journal `__griboardFlow`.
+- À l'oral, rien dans la barre (`voiced`), « Je t'écoute… » seulement.
+- Réaction en cache seulement si elle colle (`reactionTo` → `null`), reformulation non dite si elle répète la réaction.
+- e2e `s13w.spec.ts` : la boucle cible, délais mesurés.
+- Points 4 (API) et 5 non faits (budget) : voir `docs/ETAT.md`, « Reste de S13w ».
