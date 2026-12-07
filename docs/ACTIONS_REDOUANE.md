@@ -218,6 +218,9 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] **Capacité** : monter le palier Anthropic (il dépend des achats de crédits cumulés) et demander à Google les hausses de quota Gemini (modèle et voix) au niveau visé par le test de charge ; vérifier les limites d'OpenRouter ; prévoir un VPS assez gros (et Redis).
 - [ ] Google Search Console pour le référencement.
 
+- [ ] **Brevets** (2 min) : chercher « ThetaWave » et « ahaboard » sur https://worldwide.espacenet.com/patent/search?q=thetawave et https://patents.google.com/?assignee=thetawave (sites non lisibles par Claude). Un dépôt récent n'est publié qu'environ 18 mois après : refaire la recherche avant le lancement et le signaler à l'avocat.
+- [ ] **Avocat** : relire l'interface (libellés reformulés en S14), les CGU, et vérifier marque (« Griboard » vs « ahaboard » à l'INPI et à l'EUIPO) et parasitisme.
+
 ## Lancement
 
 - [ ] Comptes TikTok et Instagram du produit.
