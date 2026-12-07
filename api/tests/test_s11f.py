@@ -1,6 +1,8 @@
 """S11f: lesson length and pace (voice speed, counts given to the model, slips of labels)."""
 
 import json
+
+import pytest
 from pathlib import Path
 
 from app.generation.fil import FilSession
@@ -26,7 +28,8 @@ def _example(name: str) -> Scenario:
 
 def test_the_registry_gives_the_measured_speed() -> None:
     voices = get_voices()
-    assert voices["speechify-romain"].words_per_s == 3.5
+    # S13u: measured at the normal rate (3.5), said at « +15% »: the new 1×
+    assert voices["speechify-romain"].words_per_s == pytest.approx(3.5 * 1.15)
     assert voices["gemini-lite-zephyr"].words_per_s < 3
     # a voice not measured takes the default of the file, else the code's
     raw = {"fournisseur": "fake", "modele": "m", "voix": "v"}

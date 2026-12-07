@@ -24,11 +24,20 @@ DEFAULT_VOICE = "romain-agent"
 PITCH = r"(x-low|low|medium|default|high|x-high|[+-]?\d{1,3}%)"
 
 
-def ssml_input(text: str, pitch: str) -> str:
-    """The text, or the text in `<speak><prosody pitch>` when a valid pitch is given."""
-    if not pitch or not re.fullmatch(PITCH, pitch):
+# S13u: SSML rate (docs.speechify.ai, SSML guide, read on 07/12/2026): named or -50% to +9900%
+RATE = r"(x-slow|slow|medium|fast|x-fast|[+-]?\d{1,4}%)"
+
+
+def ssml_input(text: str, pitch: str, rate: str = "") -> str:
+    """The text, or the text in `<speak><prosody …>` when a valid pitch or rate is given."""
+    attrs = []
+    if pitch and re.fullmatch(PITCH, pitch):
+        attrs.append(f'pitch="{pitch}"')
+    if rate and re.fullmatch(RATE, rate):
+        attrs.append(f'rate="{rate}"')
+    if not attrs:
         return text
-    return f'<speak><prosody pitch="{pitch}">{escape(text)}</prosody></speak>'
+    return f'<speak><prosody {" ".join(attrs)}>{escape(text)}</prosody></speak>'
 
 
 def words_of(marks: dict[str, Any] | None) -> list[WordTiming]:
@@ -70,7 +79,7 @@ class SpeechifyTTS:
     @staticmethod
     def body(request: TTSRequest) -> dict:
         return {
-            "input": ssml_input(request.text, request.pitch),
+            "input": ssml_input(request.text, request.pitch, request.rate),
             "voice_id": request.voice or DEFAULT_VOICE,
             "audio_format": "mp3",
             "model": request.model or DEFAULT_MODEL,

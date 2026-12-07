@@ -73,6 +73,8 @@ class Said:
 
 def fingerprint(spec: VoiceSpec, text: str) -> str:
     pitch = f"|{spec.pitch}" if spec.pitch else ""  # S12b: older hashes unchanged
+    # S13u: the rate is in the key: a sentence cached at the old rate is never served again
+    pitch += f"|rate:{spec.rate}" if spec.rate else ""
     # S13f: two Gemini voices that differ by their style only are two voices
     style = f"|style:{hashlib.sha256(spec.style.encode()).hexdigest()[:8]}" if spec.style else ""
     key = f"{spec.provider}|{spec.model}|{spec.voice}{pitch}{style}|{normalized(text)}"

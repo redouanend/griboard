@@ -15,6 +15,10 @@
 # the text / audio seconds), times 0.88 (Romain: 3.97 on the samples, 3.49 in the lessons).
 # A voice not measured takes mots_par_s_defaut. Used by app/scenario/pace.py (lesson length).
 mots_par_s_defaut = 3.5
+# S13u: the lesson's base pace, faster than before (≈ 1.15 × the old 1×), by Speechify's own
+# speaking rate (SSML prosody rate, not billed); a voice's `debit` replaces it. The measured
+# `mots_par_s` are at the normal rate: they are multiplied by this factor.
+debit_speechify = "+15%"
 
 # --- Gemini 3.8 Flash TTS (GEMINI_API_KEY), docs and prices read on 02/12/2026 ---
 # 2026: 0.50 $ / M input tokens, 9 $ / M audio tokens (25 tokens/s, 0.0135 $ per minute);

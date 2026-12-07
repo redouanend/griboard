@@ -47,3 +47,12 @@ describe("S13u never a voice over the student", () => {
     expect(late).toBe(1);
   });
 });
+
+import { BASE_PACE, SPEEDS } from "../board/speeds";
+
+describe("S13u faster base pace", () => {
+  it("the new 1× is ≈ 1.15 × the old one, the speeds stay true ratios", () => {
+    expect(BASE_PACE).toBeCloseTo(1.15);
+    expect(SPEEDS).toEqual(expect.arrayContaining([0.75, 1, 1.25, 1.5]));
+  });
+});
