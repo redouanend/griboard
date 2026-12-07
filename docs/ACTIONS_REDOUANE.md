@@ -285,6 +285,9 @@ Regroupe les essais encore non cochés de « Après S12 » à « Après S13g » 
   - `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --budget 0.12 --sortie ..\docs\recette\comparaison-s12` → table « Jugements (S12) » de `SYNTHESE-FIL.md` (≈ 0,0005 $ par jugement, délai < 2 s) ;
   - `uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02 --budget 0.15 --sortie ..\docs\recette\comparaison-s13` → table « Interventions (S13) » (hors sujet → `recentrer`, calcul → `tableau`, délai < 2–3 s).
 
+## Réseau (07/12/2026)
+- [x] Le wifi habituel de Redouane bloque `api.anthropic.com` (connexion coupée pendant la négociation TLS ; Google passe) : les leçons échouaient avec « Le tuteur n'a pas réussi à écrire cette leçon ». Essais à faire en partage de connexion (téléphone) ou sur un autre réseau. Test rapide : `curl.exe -s -o NUL -w "%{http_code}`n" https://api.anthropic.com/v1/models` doit répondre `401`.
+
 ## Après S13t — Écoute de Gribou en direct (≤ 0,30 $)
 - [ ] `git pull` sur `main`, API par `uv run python serve.py`, web par `npm run dev`. `GEMINI_API_KEY` déjà dans `.env`.
 - [ ] Ouvrir `http://localhost:3000/dev/live` (si « connexion impossible à /live/ws » : mettre `NEXT_PUBLIC_LIVE_WS_URL=ws://localhost:8000/live/ws` dans `web/.env.local` et relancer le web).
