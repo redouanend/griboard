@@ -402,10 +402,10 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - **fin de leçon** : une carte de fin où **l'élève choisit** parmi ce qui existe : quiz, fiche de révision (tableau en PDF), exercice suivant (si le document en a plusieurs, S13k) ; quiz et fiche ne sont **pas encore faits ni testés** (bloc K) : la carte n'affiche que les choix disponibles.
 - **Marges de la leçon** (07/12/2026, Redouane) :
   - **marge de droite** : inchangée (« Au programme » en `aside`, notes) ;
-  - **marge de gauche** : Gribou y épingle, au plus 3 éléments visibles (punaise qui tombe, petite animation), un clic ramène au moment de la leçon :
+  - ~~**marge de gauche**~~ **marge de droite** (changé le 07/12 à 16 h 37 : pas de marge de gauche) : Gribou y épingle, **seulement là où la marge est libre** (pas de schéma, de figure ni de bloc `aside` à cette hauteur ; sinon l’épingle attend ou ne vient pas), au plus 3 éléments visibles (punaise qui tombe, petite animation), un clic ramène au moment de la leçon :
     - **l'énoncé punaisé** : un bout de l'exercice (photo ou PDF), repliable ;
     - **post-it « Ta question »** : la question de l'élève quand il interrompt, barrée une fois répondue ;
     - **mots nouveaux** : un terme technique avec sa définition en une ligne, à sa première apparition ;
   - pas de post-it « À retenir » ;
-  - **écran étroit** : la marge de gauche est cachée.
+  - **écran étroit** : les épingles sont cachées.
 - **Modèle pour le bloc H** (07/12/2026, Redouane) : **Fable** (`/model`) pour H1, le moteur de circuits sur grille ; pour H4 (pictogrammes dessinés dans le chat), test à l'aveugle d'un lot de 10 dessiné par Opus et par Fable, Fable seulement s'il est nettement meilleur ; Opus pour le reste du bloc.
