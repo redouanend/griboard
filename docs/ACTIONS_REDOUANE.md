@@ -294,6 +294,12 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
   - CGU, CGV et confidentialité (15 ans et plus, données d'élèves, sous-traitants), relues si possible par l'avocat.
 - [ ] **Voix** : si Pocket TTS ne passe pas l'écoute de SV1, choisir la formule payante de Speechify (usage commercial).
 
+## Marketing (en parallèle du code)
+- [ ] **Maintenant** : réserver les comptes TikTok, Instagram et YouTube au nom de Griboard.
+- [ ] **M0** : relire et valider le document de stratégie marketing (fait avec Claude dans le chat).
+- [ ] **M1, après S14** : filmer les démonstrations sur le vrai produit (écran, sans visage d'élève mineur sans accord écrit des parents).
+- [ ] **M3** : contacter 5 à 10 micro-influenceurs (5 000 à 100 000 abonnés) ; contrat d'affiliation, mention « partenariat » obligatoire.
+
 ## Lancement
 
 - [ ] Comptes TikTok et Instagram du produit.

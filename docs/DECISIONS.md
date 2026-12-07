@@ -460,3 +460,9 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - le juridique : CGU, CGV, confidentialité, 15 ans et plus, médiateur de la consommation, activité de la micro-entreprise.
 
   Le reste des blocs J à L (export MP4, Mon examen, test de charge complet) vient après.
+- **Ordre souple** (07/12, 23 h 47, Redouane) : les blocs après la bêta (K, H, I, reste de J, EN, reste de L) passent selon l'avancement ; ce qui est prêt entre dans la bêta, même déjà ouverte.
+- **Marketing en parallèle du code** (proposé le 07/12) :
+  - **M0, maintenant, dans le chat** : document de stratégie (positionnement, cibles élève et parent, canaux, calendrier jusqu'au bac 2027, indicateurs, budget de test) ; réserver les comptes TikTok, Instagram et YouTube ;
+  - **M1, après S14** : vidéos de démonstration filmées sur le vrai produit, 20 à 30 courtes ; accroches ; textes des pages ;
+  - **M2, pendant B0** : page d'accueil publique (élève), page parents, liste d'attente, mesure d'audience ;
+  - **M3, à l'ouverture de B1** : 2 à 3 vidéos par jour, micro-influenceurs avec mention « partenariat », affiliation.
