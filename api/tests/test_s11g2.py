@@ -119,7 +119,7 @@ def test_start_texts() -> None:
 
     assert start_texts("Le réservoir conique", ["Le problème", "Volume", "Conclusion"]) == [
         "Aujourd'hui, on voit le réservoir conique.",
-        "Au programme. D'abord, le problème. Puis volume. Enfin, conclusion.",
+        "On va voir trois choses : le problème, volume et conclusion.",
     ]
     assert start_texts("Dérivée", ["QCM final"]) == [
         "Aujourd'hui, on voit dérivée.",

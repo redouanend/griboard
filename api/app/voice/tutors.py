@@ -241,10 +241,7 @@ def start_texts(
         out.append(_fit(lead + today))
     plan = plan_text(titles)
     if plan:
-        plan = plan if len([t for t in titles if t.strip()]) == 1 else f"Au programme. {plan}"
-        n = len([t for t in titles if t.strip()])
-        short = f"Au programme : {n} parties, je les écris dans la marge."
-        out.append(plan if len(plan) <= SAY_FIT else short)
+        out.append(plan)
     return out
 
 
@@ -263,16 +260,43 @@ def _fit(text: str) -> str:
     return head[: cut + 1]
 
 
+_COUNTS = ("", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix")
+PLAN_SAID_MAX = 6  # parts named aloud; the others are « et la suite » (all are written)
+
+
+def _short_title(title: str, words: int = 0) -> str:
+    """A title as it is said in the list of the plan: without its parenthesis nor what
+    follows « : » ; `words`: cut after that many words."""
+    short = re.split(r"\s*[:(;–—]\s*|\s+-\s+", title.strip().rstrip("."), maxsplit=1)[0].strip()
+    short = short or title.strip().rstrip(".")
+    if words:
+        short = " ".join(short.split()[:words]).rstrip(" ,")
+    return _lower_first(short)
+
+
 def plan_text(titles: list[str]) -> str:
-    """« D'abord, a. Puis b, c et d. Enfin, e. » from the titles of the plan."""
-    titles = [_lower_first(t) for t in titles if t.strip()]
+    """S13z: « On va voir quatre choses : a, b, c et d. », said while the plan is written.
+    Always the parts themselves, in one short sentence: titles too long are shortened
+    (the hotfix of 04/12 said « N parties, je les écris dans la marge » instead, as soon as
+    the list was over a beat: the programme was no longer said)."""
+    titles = [t for t in titles if t.strip()]
     if not titles:
         return ""
     if len(titles) == 1:
-        return f"Au programme : {titles[0]}."
-    out = f"D'abord, {titles[0]}."
-    middle = titles[1:-1]
-    if middle:
-        joined = middle[0] if len(middle) == 1 else ", ".join(middle[:-1]) + " et " + middle[-1]
-        out += f" Puis {joined}."
-    return out + f" Enfin, {titles[-1]}."
+        return f"Au programme : {_lower_first(titles[0].strip().rstrip('.'))}."
+    n = len(titles)
+    count = _COUNTS[n] if n < len(_COUNTS) else str(n)
+    said, rest = titles[:PLAN_SAID_MAX], n > PLAN_SAID_MAX
+    for words in (0, 8, 5, 3):
+        names = [_short_title(t, words) for t in said]
+        if rest:
+            joined = ", ".join(names) + ", et la suite"
+        else:
+            joined = ", ".join(names[:-1]) + " et " + names[-1]
+        text = f"On va voir {count} choses : {joined}."
+        if len(text) <= PLAN_SAY_FIT:
+            break
+    return text
+
+
+PLAN_SAY_FIT = 260  # a short sentence: about 15 s said, the time the plan is written
