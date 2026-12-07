@@ -2,6 +2,14 @@
 
 Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers. Chaque ligne dit **avant quelle session** elle doit être faite. Claude rappelle la prochaine action avant de donner le prompt concerné. Cocher quand c'est fait.
 
+## Après S13u — Essai sans casque (≈ 0,05 $)
+- [ ] `docker compose up`, une leçon « Mon exercice » au lycée (Gribou pose les questions) puis une en licence (le tuteur les pose ; la case « Gribou pose les questions » reste modifiable).
+- [ ] Sans casque, couper le tuteur 3 fois en parlant (pendant une étape, pendant une réponse) : il se tait dès tes premiers mots et reste muet tant que tu parles ; avec `?dev=1`, la console montre `[barge] cut`, `cut answer`, ou `echo` / `refused` si une parole n'a pas coupé (me copier ces lignes).
+- [ ] « tu m'entends ? », une question sur un élément déjà au tableau, le démarrage, les réactions.
+- [ ] La vitesse : le nouveau 1× (débit Speechify +15 %) sonne-t-il naturel ? Sinon, `debit_speechify = ""` dans `api/config/voix.toml`.
+- [ ] « Fais-le au tableau » : tableau annexe, puis « On reprend ? » avec 5 s, « Attends » le garde ouvert.
+- [ ] L'énoncé 19 (placement de pôles) : `det(sI − (A − BK))`, développement et identification écrits.
+
 ## Avant S01 — Fondations
 
 - [x] Créer le dépôt GitHub privé `redouanend/griboard` (fait le 29/11/2026 ; docs de départ poussées par Claude).
