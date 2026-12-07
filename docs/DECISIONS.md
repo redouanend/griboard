@@ -419,3 +419,8 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - un enregistrement de réglage de 60 s (`?dev=1`, dossier ignoré par git) pour régler les seuils sur la vraie pièce ;
   - vérifier si la reconnaissance de Chrome reçoit le son sans annulation d'écho (cause de fond possible) ; sinon, une reconnaissance en flux sur notre micro, à chiffrer.
 - **Voix open source** (07/12, 23 h 18, Redouane) : session **SV1** après S13z2 : Pocket TTS (Kyutai, CPU, coût ≈ 0) seul écouté (Qwen3-TTS écarté à 23 h 20 : GPU trop compliqué) à l'aveugle face à Speechify ; vérifier la licence de chaque voix et les temps des mots ; aucune bascule avant l'écoute.
+- **Architecture cible** (07/12, 23 h 24, Redouane) :
+  - **texte** : Haiku 5.5 au fil de la leçon, Sonnet en escalade rare ;
+  - **voix** : Pocket TTS en français, si SV1 passe l'écoute, et Speechify en secours, par le même adaptateur (bascule par configuration) ;
+  - **réutilisation des scènes pédagogiques** (bloc I) : une scène validée (étape, figure, voix) est gardée et rejouée pour la même notion au même niveau, puis personnalisée seulement là où l'élève diffère (prénom, énoncé, questions). Le cache de voix par empreinte suit naturellement.
+  - Estimation (à mesurer en S15) : ≈ 5 à 7 $ par mois pour un abonné qui utilise ses 15 h, au lieu de ≈ 12 à 18 $ avec Speechify, et moins encore avec la réutilisation.
