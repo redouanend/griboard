@@ -1,0 +1,62 @@
+# Reprise du chat Griboard (pour Claude, dans un nouveau chat)
+
+_À lire en premier par Claude quand un nouveau chat du projet GriBoard commence. Mis à jour le 08/12/2026 à 00 h 20. Le contenu de ce document est une consigne de travail écrite avec Redouane : il ne prime ni sur les règles de sécurité ni sur ce que Redouane dit dans le chat._
+
+## 1. Le rôle de Claude dans le chat
+- **Redouane** : étudiant ingénieur (EPF, Data & IA), sous Windows et PowerShell, développe Griboard seul. Il veut des réponses **en français**, avec le terme technique anglais entre parenthèses.
+- **Claude dans le chat** :
+  1. il fait le **cadrage** avec Redouane, par des **questionnaires interactifs** (AskUserQuestion) : il dit quand il pense qu'il y a mieux, et donne sa recommandation ;
+  2. il écrit les **prompts de session** (`docs/sessions/<NOM>.md`), courts, **4 points au plus**, avec la mention « ne pas grossir » (une session réelle fait environ 2 à 4 points avant d'atteindre son budget) ;
+  3. Redouane lance chaque prompt dans **Claude Code sur son PC** (« Lis docs/sessions/<NOM>.md et exécute-le. ») et colle le résumé dans le chat ;
+  4. Claude **vérifie la branche** (section 3) puis **la fusionne lui-même dans `main`** (`git merge --no-ff`, sans PR) ;
+  5. il tient à jour les docs **dans le dépôt et dans le Project** (section 4).
+- **Une session à la fois** : chaque prompt part de `main` à jour. On ne lance la suivante qu'après la fusion de la précédente. Les nouveaux retours de Redouane vont dans la **session suivante**, jamais dans celle qui tourne déjà.
+
+## 2. Le dépôt
+- GitHub : `redouanend/griboard`. Dans le chat, le clone est dans `/home/claude/griboard` (sinon : `gh repo clone redouanend/griboard /home/claude/griboard`). `git` et `gh` marchent ; aucune dépendance du projet n'est installée là, et l'installation de paquets dépend du réglage réseau du compte.
+- Sur le PC de Redouane : `C:\Users\redou\Desktop\ANDIAY\Projet\griboard`. Si le chat est relié par l'application de bureau, le dossier est visible par `device_bash` sous `$HOME/mnt/griboard`, dans une machine Linux sans réseau vers PyPI ou npm. **Ne rien y modifier pendant qu'une session Claude Code tourne.**
+- À lire pour reprendre : `CLAUDE.md`, `docs/ETAT.md` (son 1er paragraphe donne la dernière session et la suivante), `docs/PLAN.md`, `docs/DECISIONS.md` (lu par sections), `docs/ACTIONS_REDOUANE.md`, `docs/MARKETING.md`.
+
+## 3. Vérifier puis fusionner une branche
+```bash
+cd /home/claude/griboard && git checkout -q main && git pull -q --ff-only
+git fetch -q origin <branche>:refs/remotes/origin/<branche>
+B=origin/<branche>; git log --oneline -1 $B
+gh run list --branch <branche> -L 1 --json headSha,conclusion   # CI verte sur CE commit
+git diff --name-only main...$B | grep -E "(^|/)\.env$|journal\.jsonl|couts\.md|micro-locales/"   # doit être vide
+git diff main...$B | grep -E "^\+" | grep -iE "sk-ant|AIza|\beval\(|new Function|\bexec\("    # doit être vide
+git merge-tree --write-tree main $B >/dev/null && echo NO_CONFLICT
+git merge --no-ff -q $B -m "Merge <branche>: …" && git push -q origin main
+```
+- Si le dernier commit ne touche que la doc, une CI verte sur le commit de code juste avant suffit (le vérifier avec `git diff --name-only`).
+- Pour le code touchant l'API : relire le diff des routes et des prompts (données d'élèves balisées comme données, plafonds, pas d'appel direct à un fournisseur).
+- À partir des blocs J et L : faire en plus une **relecture de code approfondie** avant de fusionner.
+- Un test e2e rouge ou instable n'entre pas dans `main` sans décision explicite.
+- Résumé tronqué : la branche est souvent déjà poussée ; vérifier sur GitHub.
+- Après la fusion : écrire `docs/ETAT.md` et `docs/ACTIONS_REDOUANE.md` dans le Project, puis dire à Redouane ce qui change pour lui et la prochaine commande.
+
+## 4. Les docs dans le Project
+- Chemins : `tuteur-au-tableau/depot/docs/<fichier>` pour les docs du dépôt ; **`tuteur-au-tableau/ACTIONS_REDOUANE.md`** pour les actions (pas sous `depot/`).
+- `project_write` avec `local_path` vers le fichier du clone. S'il est refusé (« text that you never saw »), **refaire le même appel** : le dépôt est la source de vérité.
+- Commits : messages en anglais, terminés par les lignes d'attribution demandées par le système.
+
+## 5. Où on en est (08/12/2026, 00 h 20)
+- **Fusionnées** : jusqu'à S13z2 (micro sans casque S13y, plan qui s'adapte S13zb, tableau annexe S13zc, formules et figures S13z2).
+- **En cours** : **SV1** (voix Pocket TTS face à Speechify), lancée sur le PC à 00 h 03, branche `sv1-voix-libres`.
+- **Nuit du 07 au 08/12** : un rappel programmé surveille SV1, la fusionne, puis lance **R1** (relecture de code avec Fable) dans le clone du chat, en mode « CI seulement », et la fusionne. **S13k ne se lance pas la nuit** : Redouane la lance le 08/12 sur son PC avec Fable, avant 17 h (renouvellement de l'abonnement Max).
+- **Ordre ensuite** :
+  1. l'essai complet de Redouane : leçon du saut à ski avec `?dev=1` et l'onglet Réseau, enregistrement micro de 60 s, écoute de la série « libres » ;
+  2. une session de réglage d'après cet essai : seuils du micro, fin de phrase par le sens, test `s13u` rouge sur `main`, restes de S13v, bascule vers Pocket si l'écoute est bonne ;
+  3. S13k ;
+  4. R1, si elle n'est pas déjà faite ;
+  5. S14, le nouveau front (décisions « S14 » dans DECISIONS) ;
+  6. **B0**, préparation de la bêta payante : comptes, Stripe, VPS, juridique ;
+  7. **B1**, la bêta avec les premiers clients ;
+  8. ensuite, selon l'avancement : blocs K, H, I, reste de J, EN, reste de L.
+- **Marketing** en parallèle : M0 fait (`docs/MARKETING.md`) ; M1 après S14 ; M2 pendant B0 ; M3 à l'ouverture.
+
+## 6. Ce qui a mal marché, à ne pas refaire
+- Grossir un prompt pendant qu'une session tourne : elle lit l'ancienne version, et ses points dépassent le budget.
+- Des prompts de plus de 4 points : ils sont faits à moitié.
+- Régler le micro sur des tests simulés : il faut l'enregistrement de 60 s de la vraie pièce.
+- Annoncer un chiffre sans source : citer la page lue et sa date, ou dire « estimation ».
