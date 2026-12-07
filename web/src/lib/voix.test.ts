@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { exportJson, isComplete, lessonCostText, parseNotes, scores, setNote, storageKey, type KeyEntry, type Sample } from "./voix";
+import { exportJson, isComplete, lessonCostText, parseNotes, priceText, scores, setNote, storageKey, timingsText, type KeyEntry, type Sample } from "./voix";
 
 const sample = (code: string, phrase = "calcul"): Sample => ({ code, fichier: `${code}.mp3`, serie: "phrases", phrase, texte: "…" });
 const entry = (voix: string): KeyEntry => ({
@@ -66,5 +66,15 @@ describe("voice notes", () => {
     const ranked = scores([sample("g1")], {}, { g1: { ...entry("g"), prix: "p", cout_lecon_usd: 0.0045 } });
     expect(ranked[0].cout).toContain("0,0045 $");
     expect(scores([sample("a1")], {}, { a1: entry("a") })[0].cout).toBeUndefined();
+  });
+
+  it("SV1: a local voice shows 0 $, its compute time per second of audio and estimated timings", () => {
+    const local = { ...entry("p"), prix: "0 $ (calcul local)", calcul_par_s: 0.234, horodatage: "estimé" as const, mots_horodates: 9 };
+    expect(priceText(local)).toBe("0 $ (calcul local) · 0,23 s de calcul par s de son");
+    expect(timingsText(local)).toBe("mots horodatés (estimés)");
+    expect(timingsText({ mots_horodates: 9, horodatage: "natif" })).toBe("mots horodatés");
+    expect(timingsText({ mots_horodates: 0 })).toBe("sans horodatage");
+    expect(priceText({ prix: "15 $ / million de caractères" })).toBe("15 $ / million de caractères");
+    expect(scores([sample("p1")], {}, { p1: local })[0].cout).toContain("0 $ (calcul local)");
   });
 });

@@ -411,3 +411,33 @@ horodatage = true
 mots_par_s = 2.4
 date_prix = "2026-12-02"
 source = "https://inworld.ai/pricing"
+
+# --- SV1: Pocket TTS (Kyutai, open source), computed on our CPU: 0 $, no provider ----------
+# `uv sync --extra voix-libres`; facts, licences, speed: docs/recherche/voix-libres.md (read on
+# 08/12/2026). Code MIT, weights CC-BY 4.0 (credit Kyutai). No word timings from the model:
+# estimated in proportion to the letters (horodatage = false). Heard blind first (series
+# « libres » of /dev/voix, `cli voix libres`); not a lesson voice before that.
+# estelle: the only predefined French voice, a Kyutai recording declared CC0 (commercial use ok).
+[voix.pocket-estelle]
+fournisseur = "pocket"
+modele = "pocket-tts-french"
+voix = "estelle"
+libelle = "Pocket TTS (Kyutai), Estelle"
+timbre = "aigue"
+horodatage = false
+date_prix = "2026-12-08"
+source = "https://huggingface.co/kyutai/tts-voices"
+
+# A French reader of the CML-TTS corpus (CC BY 4.0, commercial use ok with credit), cloned from
+# its cleaned recording: needs the gated weights (accept the terms of kyutai/pocket-tts on
+# Hugging Face, then `hf auth login`). Timbre à vérifier à l'écoute (another file of
+# kyutai/tts-voices/cml-tts/fr/ if it sounds like Estelle).
+[voix.pocket-cml-fr]
+fournisseur = "pocket"
+modele = "pocket-tts-french"
+voix = "hf://kyutai/tts-voices/cml-tts/fr/10087_11650_000028-0002_enhanced.wav"
+libelle = "Pocket TTS (Kyutai), voix CML-TTS française clonée"
+timbre = "à vérifier"
+horodatage = false
+date_prix = "2026-12-08"
+source = "https://huggingface.co/kyutai/tts-voices/tree/main/cml-tts/fr"

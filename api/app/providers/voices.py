@@ -21,6 +21,8 @@ CHARS_PER_TOKEN = 4  # French text, rough
 ESTIMATE_CHARS_PER_SECOND = 11.0
 # S11f: words said per second of a voice not measured (mots_par_s_defaut of the file wins)
 DEFAULT_WORDS_PER_S = 3.5
+# SV1: voices computed on our own machine (no provider, no price): 0 $ per call
+LOCAL_PROVIDERS = ("fake", "pocket")
 
 
 def rate_factor(rate: str) -> float:
@@ -56,6 +58,10 @@ class VoiceSpec:
         return TTSRequest(text, language, self.voice, model, self.style, self.pitch, self.rate)
 
     @property
+    def local(self) -> bool:
+        return self.provider in LOCAL_PROVIDERS
+
+    @property
     def token_priced(self) -> bool:
         return self.output_per_million_tokens > 0
 
@@ -79,6 +85,8 @@ LESSON_COST_USD = 0.06
 
 def price_text(spec: VoiceSpec) -> str:
     """The official price of a voice, as written in the registry."""
+    if spec.local and not spec.per_million_chars:
+        return "0 $ (calcul local)"
     if spec.token_priced:
         per_min = spec.tokens_per_second * 60 * spec.output_per_million_tokens / 1_000_000
         return (
@@ -136,7 +144,7 @@ def parse(data: dict) -> dict[str, VoiceSpec]:
         )
         if spec.token_priced and not spec.tokens_per_second:
             raise ValueError(f"voice {name!r}: tokens_par_seconde is required")
-        if not spec.token_priced and not spec.per_million_chars and provider != "fake":
+        if not spec.token_priced and not spec.per_million_chars and not spec.local:
             raise ValueError(f"voice {name!r}: no price")
         if spec.rate:
             # the measured pace (mots_par_s) was at the normal rate

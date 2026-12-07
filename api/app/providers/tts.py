@@ -2,7 +2,8 @@
 
 Real adapters (S11), one module each: `gemini_tts` (Gemini 3.8 Flash / Flash-Lite TTS),
 `google_tts` (Google Cloud Text-to-Speech, WaveNet and Neural2), `speechify_tts` (Simba)
-and `inworld_tts` (TTS-2). The voice registry (`config/voix.toml`, `voices.py`) names the
+and `inworld_tts` (TTS-2); SV1: `pocket_tts` (Kyutai Pocket TTS, open source, on our CPU,
+optional dependency `voix-libres`). The voice registry (`config/voix.toml`, `voices.py`) names the
 provider, model, voice and price of each voice; every call goes through `LimitedTTS`.
 """
 
@@ -109,6 +110,14 @@ class LimitedTTS:
     async def voices(self, language: str = "fr-FR") -> list[VoiceInfo]:
         return await self.limiter.call(lambda: self.inner.voices(language))
 
+    async def warm(self) -> None:
+        """SV1: load a local model before the first call (no-op for the remote providers).
+        Not a provider call (nothing leaves the machine), so not under the call limits: the
+        first load may download the weights, longer than the call timeout."""
+        warm = getattr(self.inner, "warm", None)
+        if warm is not None:
+            await warm()
+
 
 def _gemini(settings: Settings) -> TTSProvider:
     from app.providers.gemini_tts import GeminiTTS
@@ -128,6 +137,12 @@ def _speechify(settings: Settings) -> TTSProvider:
     return SpeechifyTTS(settings.speechify_api_key, settings.speechify_base_url)
 
 
+def _pocket(settings: Settings) -> TTSProvider:
+    from app.providers.pocket_tts import PocketTTS
+
+    return PocketTTS(settings.pocket_tts_langue)
+
+
 def _inworld(settings: Settings) -> TTSProvider:
     from app.providers.inworld_tts import InworldTTS
 
@@ -140,6 +155,7 @@ _FACTORIES: dict[str, Callable[[Settings], TTSProvider]] = {
     "google": _google,
     "speechify": _speechify,
     "inworld": _inworld,
+    "pocket": _pocket,
 }
 PROVIDERS = tuple(_FACTORIES)
 

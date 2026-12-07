@@ -22,6 +22,13 @@ dependencies = [
     "python-multipart>=0.0.34",
 ]
 
+# SV1: open-source voices computed on our CPU (Pocket TTS, PyTorch: heavy, kept out of the API
+# image and of the CI). `uv sync --extra voix-libres`.
+[project.optional-dependencies]
+voix-libres = [
+    "pocket-tts>=4.0",
+]
+
 [dependency-groups]
 dev = [
     "pytest>=8.3",

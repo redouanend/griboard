@@ -67,6 +67,9 @@ class Settings(BaseSettings):
     speechify_base_url: str = "https://api.speechify.ai"
     mistral_base_url: str = "https://api.mistral.ai"
     inworld_base_url: str = "https://api.inworld.ai"
+    # SV1: Pocket TTS (Kyutai, open source, on our CPU; `uv sync --extra voix-libres`): the
+    # language of the model loaded ("french", or "french_24l": 24 layers, slower preview)
+    pocket_tts_langue: str = "french"
 
     # Voice registry (empty: api/config/voix.toml) and voice samples folder (empty: the repo's
     # docs/recette/voix; docker compose: /docs/recette/voix)

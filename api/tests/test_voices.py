@@ -270,8 +270,8 @@ def test_voice_lists() -> None:
 def test_registry_file_is_complete() -> None:
     voices = load()
     providers = {v.provider for v in voices.values()}
-    assert providers == {"gemini", "google", "speechify", "inworld"}
-    for provider in providers:
+    assert providers == {"gemini", "google", "speechify", "inworld", "pocket"}  # SV1: pocket
+    for provider in providers - {"pocket"}:  # SV1: Pocket's second timbre is heard first
         timbres = {v.timbre for v in voices.values() if v.provider == provider}
         assert timbres == {"grave", "aigue"}, provider
     assert all(v.word_timings for v in voices.values() if v.provider in ("speechify", "inworld"))

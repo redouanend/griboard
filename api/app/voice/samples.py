@@ -71,6 +71,22 @@ GRIBOU_PHRASES: dict[str, str] = {
     "presque": "Presque ! Il manque un petit truc…",
 }
 
+# SV1: open-source voices computed on our machine (Pocket TTS), heard blind against Speechify
+# Léa and Romain: the tutors' phrases plus three hard ones (series « libres » of /dev/voix)
+LIBRES_SERIES = "libres"
+LIBRES_PHRASES: dict[str, str] = {
+    **PHRASES,
+    "formule": "U indice p moins 3x au carré.",
+    "anglais": "Regarde le gradient descent et le learning rate : ce sont les deux réglages clés.",
+    "cours": (
+        "Une suite géométrique de raison q, c'est une suite où l'on passe d'un terme au "
+        "suivant en multipliant toujours par le même nombre q ; si q est compris entre "
+        "moins un et un, les termes se rapprochent de zéro, et la somme de tous les termes, "
+        "même s'il y en a une infinité, reste finie : elle vaut le premier terme divisé par "
+        "un moins q."
+    ),
+}
+
 
 class BudgetReached(Exception):
     pass
@@ -250,6 +266,14 @@ class SampleRun:
         extra = {}
         if series in GRIBOU_SERIES_ALL:  # S13f: shown after « Révéler »
             extra = {"prix": price_text(spec), "cout_lecon_usd": round(lesson_cost(spec), 5)}
+        if series == LIBRES_SERIES:  # SV1: price, word timings and compute time per audio s
+            audio_s = sum(r.duration_s for r in calls)
+            extra = {
+                "prix": price_text(spec),
+                "horodatage": "natif" if spec.word_timings else "estimé",
+            }
+            if spec.local and audio_s:
+                extra["calcul_par_s"] = round(sum(r.total_s for r in calls) / audio_s, 3)
         return {
             **extra,
             "fichier": file,
@@ -287,9 +311,11 @@ class SampleRun:
                 if self._find(series, spec.name, phrase):
                     continue
                 code = self._new_code()
+                start = time.monotonic()
                 result = await self._call(spec, series, code, phrase, text)
                 if result is None:
                     continue
+                spent_s = time.monotonic() - start
                 file = f"{code}.{_extension(result.mime_type)}"
                 self.audio_dir.mkdir(parents=True, exist_ok=True)
                 (self.audio_dir / file).write_bytes(result.audio)
@@ -300,7 +326,10 @@ class SampleRun:
                     )
                 self.key[code] = self._entry(spec, series, phrase, text, file)
                 self._save()
-                self.log(f"  {spec.name} / {phrase} : {result.duration_s:.1f} s")
+                ratio = ""
+                if spec.local and result.duration_s:  # SV1: compute s per s of audio
+                    ratio = f" (calcul {spent_s:.1f} s, {spent_s / result.duration_s:.2f} s/s)"
+                self.log(f"  {spec.name} / {phrase} : {result.duration_s:.1f} s{ratio}")
 
     async def lesson(self, name: str, phrases: dict[str, str]) -> None:
         series = f"lecon-{name}"
@@ -392,11 +421,39 @@ def costs_markdown(run: SampleRun) -> str:
         )
     lines += ["", f"**Total : {total:.4f} $** (plafond {run.budget_usd:.2f} $)", ""]
     lines += gribou_costs(run)
+    lines += local_compute(run)
     if run.failed:
         lines += ["## Voix en erreur", ""]
         lines += [f"- `{v}` : {msg}" for v, msg in sorted(run.failed.items())]
         lines.append("")
     return "\n".join(lines)
+
+
+def local_compute(run: SampleRun) -> list[str]:
+    """SV1: compute time per second of audio of the voices computed on this machine."""
+    local = {v.name for v in run.voices if v.local and v.provider != "fake"}
+    rows: dict[str, list[TtsCallRecord]] = {}
+    for r in run.journal.records:
+        if r.outcome == "ok" and (r.voice in local or r.provider == "pocket"):
+            rows.setdefault(r.voice, []).append(r)
+    if not rows:
+        return []
+    lines = [
+        "## Calcul local (voix libres)",
+        "",
+        "_Coût : 0 $ (calcul sur cette machine). Temps de calcul par seconde de son : moins "
+        "de 1, la voix va plus vite que le temps réel. Le modèle est chargé avant "
+        "le premier appel (non compté)._",
+        "",
+        "| Voix | Appels | Parole (s) | Calcul (s) | Calcul par s de son |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for voice, recs in sorted(rows.items()):
+        audio_s = sum(r.duration_s for r in recs)
+        calc_s = sum(r.total_s for r in recs)
+        ratio = calc_s / audio_s if audio_s else 0.0
+        lines.append(f"| {voice} | {len(recs)} | {audio_s:.1f} | {calc_s:.1f} | {ratio:.3f} |")
+    return [*lines, ""]
 
 
 def gribou_costs(run: SampleRun) -> list[str]:
