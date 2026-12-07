@@ -54,6 +54,7 @@ export default function Micro() {
         },
         {
           tuning,
+          dev: true,
           onLevel: (r) => {
             setReading(r);
             setPeak((p) => Math.max(r.rms, p * 0.97));

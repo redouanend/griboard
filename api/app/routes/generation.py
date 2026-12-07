@@ -324,6 +324,8 @@ class HandBody(BaseModel):
     beat: int | None = Field(default=None, ge=0, le=40)  # S13b: the beat being played (a cut)
     # S13r: what is on the board (id, its text), to show it while answering orally (data)
     tableau: list[BoardItem] = Field(default_factory=list, max_length=60)
+    # S13y: prepared from provisional words while the student still speaks (may be thrown away)
+    early: bool = False
 
 
 class OtherBody(BaseModel):
@@ -857,6 +859,56 @@ def _over(session: FilSession) -> dict | None:
     return None
 
 
+# S13y: the calls cancelled (the student went on speaking: the answer prepared is thrown away)
+# do not count in the student's ECHANGES_MAX exchanges; they have their own guards
+INTERVENTION_CALLS_MAX = 60  # intervention calls started per lesson, cancelled ones included
+CANCELLED_PER_QUESTION = 3  # prepared answers thrown away in a row: no more is prepared early
+
+
+def _intervention_gate(session: FilSession, early: bool) -> dict | None:
+    """S13y: the stream of an intervention may start (None), else what is answered instead.
+    The exchange itself is counted when the answer is whole (`_over` counted it at the start)."""
+    limit = get_settings().echanges_max
+    if session.exchanges >= limit or session.intervention_calls >= INTERVENTION_CALLS_MAX:
+        return {
+            "type": "plafond",
+            "exchanges": session.exchanges,
+            "max": limit,
+            "message": PLAFOND_TEXT,
+        }
+    if early and session.cancelled_run >= CANCELLED_PER_QUESTION:
+        return {"type": "refus"}  # asked again at the end of the speech, with the final words
+    session.intervention_calls += 1
+    return None
+
+
+def _log_cancelled(session: FilSession, generator: FilGenerator, step: str, why: str) -> None:
+    """S13y: a cancelled intervention in the cost journal (its tokens, if any were paid before
+    the abort, are not known: the line records the call, not a cost)."""
+    session.cancelled += 1
+    session.cancelled_run += 1
+    spec = get_registry(get_settings()).get(get_settings().role_echanges)
+    generator.records.append(
+        CallRecord(
+            lesson=session.id,
+            role="echanges",
+            model=spec.name,
+            model_id=spec.id,
+            attempt=f"intervention annulée ({why})",
+            step=step,
+            outcome="annule",
+        )
+    )
+    log.info(
+        "intervention cancelled (%s): %d cancelled, %d calls, %d exchanges (%s)",
+        why,
+        session.cancelled,
+        session.intervention_calls,
+        session.exchanges,
+        session.id,
+    )
+
+
 @router.post("/fil/{session_id}/reponse")
 async def fil_answer(session_id: str, body: AnswerBody) -> dict:
     """S12: the answer judged, by the code (choice, number, expression), else by the exchange
@@ -942,25 +994,43 @@ async def fil_intervene_stream(session_id: str, body: HandBody) -> StreamingResp
     made while the model goes on), {"type": "forme", "forme"} as soon as it is known (an annex
     page opens at once), then the same answer as POST …/intervention (or "plafond")."""
     session, generator = _fil(session_id)
-    over = _over(session)
+    over = _intervention_gate(session, body.early)
+    call = session.intervention_calls  # S13y: names the voices of this call (never reused)
+    mini_before = _MINIS.get(session_id)
 
     async def lines():
         if over is not None:
             yield json.dumps(over, ensure_ascii=False) + "\n"
             return
+        done = False
+        try:
+            async for line in answer():
+                yield line
+            done = True
+        finally:
+            if not done:
+                # S13y: aborted by the browser: not one of the student's exchanges, and the
+                # mini-step this call may have started is cancelled (nothing more is paid)
+                task = _MINIS.get(session_id)
+                if task is not None and task is not mini_before:
+                    _MINIS.pop(session_id, None)
+                    task.cancel()
+                _log_cancelled(session, generator, body.after, "coupée")
+
+    async def answer():
         spec, llm = _exchange_model(get_settings())
         args = _decide_args(session, generator, body, spec, llm)
         queue: asyncio.Queue[tuple[str, Any]] = asyncio.Queue()
 
         async def restated(text: str) -> None:  # its voice made while the model goes on
-            voice = await _spoken(session_id, f"int{session.exchanges}q", text)
+            voice = await _spoken(session_id, f"intc{call}q", text)
             await queue.put(("reformule", {"type": "reformule", "text": text, "voice": voice}))
 
         spoken_first: list[str] = []
 
         async def first(text: str) -> None:  # S13r: the first sentence's voice, at once
             spoken_first.append(text)
-            voice = await _spoken(session_id, f"int{session.exchanges}d", text)
+            voice = await _spoken(session_id, f"intc{call}d", text)
             await queue.put(("debut", {"type": "debut", "text": text, "voice": voice}))
 
         async def model() -> None:
@@ -992,6 +1062,9 @@ async def fil_intervene_stream(session_id: str, body: HandBody) -> StreamingResp
         finally:
             reading.cancel()
         said_first = spoken_first[0] if spoken_first else ""
+        session.exchanges += 1  # S13y: counted once the answer is whole
+        if not body.early:
+            session.cancelled_run = 0
         out = await _answered(session_id, session, generator, body, spec, found, said_first)
         yield json.dumps(out, ensure_ascii=False) + "\n"
 
@@ -1281,6 +1354,24 @@ async def fil_intervention_step(session_id: str) -> dict:
     return _say(session_id, found)
 
 
+@router.post("/fil/{session_id}/intervention/jetee")
+async def fil_intervention_thrown(session_id: str) -> dict:
+    """S13y: an answer prepared while the student spoke, whole, then thrown away by the browser
+    (the sentence went on): it is not one of the student's exchanges, and the mini-step it
+    started is cancelled, as when an annex page is closed (S13q)."""
+    session, generator = _fil(session_id)
+    task = _MINIS.pop(session_id, None)
+    mini = task is not None and not task.done()
+    if mini:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await task
+    if session.exchanges > 0:
+        session.exchanges -= 1
+    _log_cancelled(session, generator, "", "jetée")
+    return {"cancelled": mini, "exchanges": session.exchanges}
+
+
 @router.delete("/fil/{session_id}/intervention/etape")
 async def fil_intervention_cancel(session_id: str) -> dict:
     """S13q: the student closed the annex page before its mini-step was written: the call is
@@ -1408,6 +1499,8 @@ async def fil_cost(session_id: str) -> dict:
     # S12: the exchanges (judgements, raised hands) and the microphone fallback
     out["exchanges"] = session.exchanges
     out["interventions"] = list(session.interventions)  # S13
+    out["intervention_calls"] = session.intervention_calls  # S13y
+    out["interventions_cancelled"] = session.cancelled
     out["stt_seconds"] = round(session.stt_seconds, 1)
     out["stt_cost_usd"] = round(session.stt_cost_usd, 6)
     out["total_cost_usd"] = round(

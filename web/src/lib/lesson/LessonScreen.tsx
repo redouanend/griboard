@@ -40,14 +40,16 @@ import { floor } from "./floor";
 import { resumeAnswer, RESUME_ASK_S } from "./resume-ask";
 import { gribouAsks, gribouByLevel, gribouCue, mayAskNow, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
 import { useGribouVisit } from "./gribou-place";
-import { spoken as spokenLog } from "./spoken";
+import { spoken as spokenLog, studentFilter } from "./spoken";
+import { downloadRecording, startMicRecording, type MicRecorder } from "./micRecord";
+import { RECORD_MS } from "./micReplay";
 import { CutFlow } from "./cutflow";
 import { checkName, NAME_REFUSED } from "./names";
 import { GribouFigure } from "./GribouFigure";
 import { GribouSubtitle } from "./GribouSubtitle";
 import { listen, micKind, type Listening } from "./speech";
 import { blockBarOn } from "./blocks";
-import { BargeGate, CUT_MIN_MS, FADE_MS, HALF_VOLUME, isEcho, LISTEN_SENTENCE, SPEECH_END_MS, startVoiceWatch, stopPoint, type MicReading, type StopPlan, type VoiceWatch } from "./interrupt";
+import { BargeGate, CUT_MIN_MS, meaningful, FADE_MS, HALF_VOLUME, isEcho, LISTEN_SENTENCE, SPEECH_END_MS, speechEndMs, startVoiceWatch, stopPoint, type MicReading, type StopPlan, type VoiceWatch } from "./interrupt";
 import { wordTimingsOf } from "./words";
 import { useVoiceClock } from "./useVoiceAudio";
 import { fetchTutors, TutorCards } from "./TutorCards";
@@ -142,6 +144,7 @@ export interface LiveHooks {
   onGribouPrepare?: (stepId: string) => void;
   onPreload?: (what: { url?: string; situation?: Situation }) => void; // S13i: ready while Gribou reacts
   onGribouStop?: () => void; // S13d: the student speaks: Gribou stops at once
+  onForget?: () => void; // S13y: the intervention is over or cancelled: an answer still prepared is dropped
   onHush?: () => void; // S13u: the student spoke over an answer: what it still had to say is dropped
   onAway?: () => void; // S13e: the student left the lesson (tab hidden, page left): phrases stop
 }
@@ -163,6 +166,8 @@ export type BlockAction = BlockActionName; // S13b
 /** S13: what made the student interrupt. S13d: « raised »: the step of a raised hand is over
  * (« Tu as une question ? »); « hand »: « J'ai une question ». */
 export type Trigger = "hand" | "raised" | "typed" | "voice";
+export const PTT_HOLD_MS = 300; // S13y: Space (or the microphone) held this long: push to talk
+const TRACK_KEY = "griboard.micro.piste"; // S13y: "0": the recognition opens its own capture
 const HEARD_KEY = "griboard.ecoute.dite"; // the listening sentence was shown once
 const DUCK_MS = 1500; // S13q: a voice heard lowers the tutor's voice this long (no words: back up)
 const SENTINEL_RETRIES = 5; // S13q: the continuous recognition failing: started again this often
@@ -793,7 +798,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           say,
           gribou: react,
           preload: (w) => hooks.current?.onPreload?.(w),
-          play: (url) => Promise.resolve(hooks.current?.onSayUrl?.(url, plan.message ?? "")).catch(() => undefined),
+          play: (url) => Promise.resolve(hooks.current?.onSayUrl?.(url, plan.said || plan.message || "")).catch(() => undefined),
           wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
           alive: () => flow.current === id && latest.current.waiting && latest.current.stepId === stepId,
           hint: () => hint(true),
@@ -806,7 +811,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const [listening, setListening] = useState(false);
   const [micError, setMicError] = useState("");
   const mic = useRef<Listening | null>(null);
-  const sendRef = useRef<(text?: string) => void>(() => undefined);
+  // S13y: the tuning recording (?dev=1), the number of each recognition, our microphone track
+  const tape = useRef<MicRecorder | null>(null);
+  const recN = useRef(0);
+  const trackRef = useRef<() => unknown>(() => null);
+  const sendRef = useRef<(text?: string, open?: boolean) => void>(() => undefined);
   // S13: what made the student interrupt, where the tutor stops; a voice that said nothing
   const handPlan = useRef<{ seg: number; plan: StopPlan | null; trigger: Trigger; cutAt?: number } | null>(null);
   const heardNothing = useRef<() => void>(() => undefined);
@@ -853,7 +862,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (!words.trim()) return;
     floor.studentSpeaks(true);
     window.clearTimeout(talkTimer.current);
-    talkTimer.current = window.setTimeout(() => floor.studentSpeaks(false), SPEECH_END_MS);
+    talkTimer.current = window.setTimeout(() => floor.studentSpeaks(false), speechEndMs(words));
     heardRef.current(words);
   };
   const studentDone = () => {
@@ -867,7 +876,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const bargeLog = (what: string, detail = "") => {
     if (!devMode) return;
     const w = window as unknown as { __griboardBarge?: { t: number; what: string; detail: string }[] };
-    (w.__griboardBarge ??= []).push({ t: Math.round(performance.now()), what, detail });
+    const m = (window as unknown as { __griboardMic?: MicReading }).__griboardMic;
+    const log = (w.__griboardBarge ??= []);
+    // S13x: the last 200 events, each with the level and the threshold of that moment
+    log.push({ t: Math.round(performance.now()), what, detail: `${detail}${m ? ` | rms=${m.rms.toFixed(4)} seuil=${m.threshold.toFixed(4)} tuteur=${m.tutorSpeaking ? 1 : 0}` : ""}` });
+    if (log.length > 200) log.shift();
+    tape.current?.event(what, detail);
     console.debug(`[barge] ${what}`, detail);
   };
   useEffect(() => {
@@ -881,7 +895,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     mic.current = null;
   };
   const micBusy = () => !!mic.current && !probing.current;
-  const startMic = (keepPlaying = false, silenceMs?: number) => {
+  const startMic = (keepPlaying = false, silenceMs?: number, open = false) => {
     dropSentinel();
     if (mic.current) {
       mic.current.stop(); // what was heard is kept
@@ -892,30 +906,45 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     // tutor first ends its sentence (lower)
     if (!keepPlaying) p.setPlaying(false);
     setListening(true);
-    mic.current = listen({
-      onText: (t) => {
+    // S13y: the same echo filter as the cut (the correction of an answer, Gribou's reaction,
+    // « C'est plus clair ? » heard back through the microphone are never the student's answer);
+    // `open` (Space held, the microphone pressed): no filter
+    const mine = open ? (t: string) => t.trim() : studentFilter(spokenLog, () => saidRef.current, (rest) => bargeLog("echo", rest));
+    const n = ++recN.current;
+    let over = false;
+    const heard = listen({
+      onText: (raw) => {
+        tape.current?.heard(raw, n);
+        const t = mine(raw);
+        if (!t) return;
         markDelay("speechEnd"); // S13j: the last words heard ≈ the end of the speech
         studentTalks(t);
         setVoiced(t);
       },
-      onDone: (t) => {
+      onDone: (raw) => {
+        const t = mine(raw);
+        over = true;
         mic.current = null;
         setListening(false);
         studentDone();
         setVoiced(t);
         if (!t.trim() && handPlan.current?.trigger === "voice") return heardNothing.current(); // S13: nothing said
-        if (t.trim()) sendRef.current(t); // S13w: sent, never left in the bar
+        if (t.trim()) sendRef.current(t, open); // S13w: sent, never left in the bar
       },
       onError: (m) => {
+        over = true;
         mic.current = null;
         setListening(false);
         studentDone();
         setMicError(m);
       },
       transcribe: (audio) => hooks.current?.onTranscribe?.(audio) ?? Promise.reject(new Error("no fallback")),
-      autoSend: settings.micAuto,
+      autoSend: open ? false : settings.micAuto,
       silenceMs,
+      track: trackRef.current(),
     });
+    // S13y: a recognition that failed at once left a dead object here: nothing listened any more
+    mic.current = over ? null : heard;
   };
   useEffect(() => () => mic.current?.cancel(), []);
 
@@ -945,14 +974,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const trigger = handPlan.current?.trigger;
     if (micOk && !micBusy() && listenOn.current && trigger === "raised") startMic();
   };
-  const interrupt = (trigger: Trigger, typed = ""): boolean => {
+  const interrupt = (trigger: Trigger, typed = "", listenOn = true): boolean => {
     if (!canHand || handNow.current || p.waiting || !started) return false;
     unlockSound();
     cutFlow.cut(); // S13w: silence first
     if (typed) setDraft(typed);
     // S13j: a voice interrupts once words were recognised (`probe`): its microphone listens on;
     // no false-alarm wait any more
-    if (trigger === "voice" && !mic.current) startMic(true);
+    if (trigger === "voice" && !mic.current && listenOn) startMic(true);
     if (status !== "playing") {
       handPlan.current = { seg: pos.seg, plan: null, trigger };
       openHand();
@@ -980,6 +1009,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     return true;
   };
   const interruptRef = useRef(interrupt);
+  const sendHandRef = useRef<(heard: string) => void>(() => undefined);
   const saidRef = useRef("");
   const settingsRef = useRef(settings);
   useEffect(() => {
@@ -998,23 +1028,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const probe = () => {
     probing.current = true;
     gate.current.reset();
-    let echo: string[] = []; // the start of the transcript that was the application's own voice
     let last = "";
     // S13w: the echo is removed first (spoken.ts): what is the application's own voice, even
     // misheard, is never shown nor sent, and leaves no trace
-    const fresh = (t: string) => {
-      const all = t.trim().split(/\s+/).filter(Boolean);
-      if (!echo.every((w, i) => all[i] === w)) echo = []; // the transcript started again
-      const rest = all.slice(echo.length).join(" ");
-      const words = spokenLog.student(rest, saidRef.current);
-      if (!words && rest) {
-        bargeLog("echo", rest);
-        echo = all;
-      }
-      return words;
-    };
+    const fresh = studentFilter(spokenLog, () => saidRef.current, (rest) => bargeLog("echo", rest));
+    const n = ++recN.current;
+    let over = false;
     const onText = (t: string) => {
       last = t;
+      tape.current?.heard(t, n);
       const words = fresh(t);
       window.clearTimeout(gateTimer.current);
       if (!probing.current) {
@@ -1025,7 +1047,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       }
       if (!words) return gate.current.reset();
       // S13w: less sensitive: 2 words, or one that stays ≈ 600 ms; « euh », a cough: never
-      if (!gate.current.feed(words, performance.now())) {
+      // S13x: 3 words while the tutor speaks
+      if (!gate.current.feed(words, performance.now(), spokenLog.speaking())) {
         bargeLog("wait", words);
         gateTimer.current = window.setTimeout(() => probing.current && mic.current && onText(last), CUT_MIN_MS + 20);
         return;
@@ -1050,11 +1073,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         mic.current?.cancel();
         mic.current = null;
         studentDone();
+        setSentinelGen((n) => n + 1); // S13x: refused: the listening starts again (it stayed dead)
       }
     };
-    mic.current = listen({
+    const heard = listen({
       onText,
       onDone: (t) => {
+        over = true;
         const was = probing.current;
         probing.current = false;
         mic.current = null;
@@ -1062,13 +1087,28 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         studentDone();
         // only echo, or nothing: the lesson simply went on (S13q: the listening starts again)
         window.clearTimeout(gateTimer.current);
-        if (was) return setSentinelGen((n) => n + 1);
         const words = fresh(t);
+        if (was) {
+          // S13y: a sentence of the student that did not cut while he spoke (fewer than 3
+          // words over the tutor's voice) is never thrown away: it cuts now, and is answered
+          if (meaningful(words).length) {
+            const answering = handNow.current === "answering";
+            if (answering) cutAnswerRef.current(words);
+            if (answering || interruptRef.current("voice", "", false)) {
+              bargeLog("cut late", words);
+              sentinelFails.current = 0;
+              return sendHandRef.current(words);
+            }
+            bargeLog("refused", `hand=${handNow.current} waiting=${latest.current.waiting} ${words}`);
+          }
+          return setSentinelGen((n) => n + 1);
+        }
         setVoiced(words);
         if (!words.trim()) return heardNothing.current();
         sendRef.current(words); // S13w: sent, never left in the bar
       },
       onError: () => {
+        over = true;
         const was = probing.current;
         probing.current = false;
         mic.current = null;
@@ -1080,7 +1120,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       transcribe: (audio) => hooks.current?.onTranscribe?.(audio) ?? Promise.reject(new Error("no fallback")),
       autoSend: true,
       silenceMs: SPEECH_END_MS,
+      endMs: speechEndMs, // S13x: longer when the sentence visibly goes on
+      track: trackRef.current(),
+      noFallback: true, // S13y: an error is retried, never a 60 s recording in its place
     });
+    mic.current = over ? null : heard; // S13y: failed at once: not a dead object (see startMic)
   };
   // S13d: the raised hand does not interrupt: the step ends, then « Tu as une question ? »;
   // the ✋ stays raised until then (a second click lowers it)
@@ -1121,6 +1165,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const closeHand = (resume = true, whereCut = false) => {
     window.clearTimeout(handTimer.current);
     stopMic();
+    hooks.current?.onForget?.(); // S13y: prepared from provisional words, never asked for: cancelled
     voiceClock?.setVolume(1);
     const was = handNow.current;
     const h = handPlan.current;
@@ -1310,6 +1355,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         closeHand();
       });
   };
+  useEffect(() => {
+    sendHandRef.current = (heard) => sendHand(heard);
+  });
 
   // S13b: « Explique-moi autrement » and the actions on a block: the tutor ends its sentence
   // (as for an intervention: ≤ 2 s, else a pause, else a fade), the mini-step is asked at once
@@ -1402,6 +1450,30 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const [listenOff, setListenOff] = useState(false); // refused or unavailable: the rest works
   const [listenNote, setListenNote] = useState(false);
   const watch = useRef<VoiceWatch | null>(null);
+  useEffect(() => {
+    // S13y: the recognition listens to our own track (echo cancellation), when the browser takes it
+    trackRef.current = () => {
+      if (window.localStorage.getItem(TRACK_KEY) === "0") return null;
+      const tr = watch.current?.stream?.getAudioTracks?.()[0];
+      return tr && tr.readyState === "live" ? tr : null;
+    };
+  }, []);
+  // S13y: « Enregistrer 60 s » (?dev=1): see micRecord.ts
+  const [recLeft, setRecLeft] = useState(0);
+  const recordMic = () => {
+    if (tape.current) return tape.current.stop();
+    const t0 = Date.now();
+    const tick = window.setInterval(() => setRecLeft(Math.max(1, Math.ceil((RECORD_MS - (Date.now() - t0)) / 1000))), 500);
+    setRecLeft(RECORD_MS / 1000);
+    tape.current = startMicRecording(watch.current?.stream ?? null, spokenLog, (rec) => {
+      window.clearInterval(tick);
+      tape.current = null;
+      setRecLeft(0);
+      (window as unknown as { __griboardRecording?: unknown }).__griboardRecording = rec;
+      downloadRecording(rec);
+    });
+  };
+  useEffect(() => () => tape.current?.stop(), []);
   const listenWanted = settings.listen && started && micOk && !listenOff && !away && (canHand || !!live?.onJudge);
   useEffect(() => {
     listenOn.current = listenWanted;
@@ -1437,6 +1509,56 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     }
     probe();
   };
+  // S13y: Space held (or the microphone pressed) opens the listening with no echo filter and
+  // no threshold; released, what was said is sent. The way out when the hands-free cut fails.
+  const pttOn = useRef(false);
+  const pttStart = () => {
+    if (!micOk || !started || pttOn.current) return;
+    unlockSound();
+    dropSentinel();
+    mic.current?.cancel();
+    mic.current = null;
+    if (handNow.current === "answering") cutAnswerRef.current("");
+    else if (!handNow.current && !latest.current.waiting && canHand) interruptRef.current("voice", "", false);
+    // not « a voice heard »: what is said now is never looked at as an echo
+    if (handPlan.current?.trigger === "voice") handPlan.current = { ...handPlan.current, trigger: "hand" };
+    pttOn.current = true;
+    bargeLog("push to talk");
+    startMic(false, undefined, true);
+  };
+  const pttEnd = () => {
+    if (!pttOn.current) return;
+    pttOn.current = false;
+    bargeLog("push to talk: sent");
+    mic.current?.stop(); // what was heard is sent (startMic, `open`)
+  };
+  const hold = useRef<{ timer: number; on: boolean } | null>(null);
+  const holdStart = () => {
+    if (hold.current) return;
+    const h = { on: false, timer: 0 };
+    h.timer = window.setTimeout(() => {
+      h.on = true;
+      pttStart();
+    }, PTT_HOLD_MS);
+    hold.current = h;
+  };
+  /** Released: true when it was a hold (sent), false for a short press (the usual action). */
+  const holdEnd = (): boolean => {
+    const h = hold.current;
+    if (!h) return false;
+    hold.current = null;
+    window.clearTimeout(h.timer);
+    if (h.on) pttEnd();
+    return h.on;
+  };
+  const micHeld = useRef(false); // the click that follows a hold of the microphone does nothing
+  const micHold = {
+    onPointerDown: holdStart,
+    onPointerUp: () => {
+      micHeld.current = holdEnd();
+    },
+    onPointerLeave: () => void holdEnd(),
+  };
   const [micLive, setMicLive] = useState(false); // S13q: the microphone is open (permission given)
   const duckTimer = useRef<number | undefined>(undefined);
   const duck = () => {
@@ -1460,7 +1582,19 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       return;
     }
     if (!mic.current) probeRef.current();
-  }, [sentinelOn, sentinelGen]);
+    // S13x: the listening always starts again. It stayed dead after a cut refused or an answer
+    // cancelled (the recognition dropped while this effect had nothing to run again), and for
+    // good after SENTINEL_RETRIES errors: looked at every second (every 10 s once it fails)
+    let n = 0;
+    const id = window.setInterval(() => {
+      n++;
+      if (mic.current) return;
+      if (sentinelFails.current > SENTINEL_RETRIES && n % 10) return;
+      bargeLog("listen again");
+      probeRef.current();
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [sentinelOn, sentinelGen]); // eslint-disable-line react-hooks/exhaustive-deps -- the journal is not a dependency
   const voiceHeardRef = useRef(voiceHeard);
   useEffect(() => {
     voiceHeardRef.current = voiceHeard;
@@ -1477,12 +1611,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     // S13d: the last reading stays readable in the console (window.__griboardMic): level,
     // threshold, AudioContext state, paused, voice — the panel /dev/micro shows them live
     const onLevel = (r: MicReading) => {
+      tape.current?.level(r);
       (window as unknown as { __griboardMic?: MicReading & { voices: number } }).__griboardMic = {
         ...r, voices: ((window as unknown as { __griboardMic?: { voices: number } }).__griboardMic?.voices ?? 0) + (r.voice ? 1 : 0),
       };
     };
     const onLost = () => !gone && setMicRestarts((n) => n + 1); // S13p: opened again at once
-    startVoiceWatch(() => voiceHeardRef.current(), { onLevel, speaking: () => spokenLog.speaking(), onLost }).then(
+    startVoiceWatch(() => voiceHeardRef.current(), { onLevel, speaking: () => spokenLog.speaking(), onLost, dev: devMode }).then(
       (got) => {
         if (gone) return got.stop();
         w = got;
@@ -1497,7 +1632,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       watch.current = null;
       setMicLive(false);
     };
-  }, [listenWanted, micRestarts]);
+  }, [listenWanted, micRestarts]); // eslint-disable-line react-hooks/exhaustive-deps -- devMode never changes
   useEffect(() => {
     if (!listenNote) return;
     const t = window.setTimeout(() => setListenNote(false), 7000);
@@ -1542,7 +1677,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const t = window.setTimeout(() => setResumeLeft((n) => n - 1), 1000);
     return () => window.clearTimeout(t);
   }, [resumeAsk, resumeBusy, resumeLeft]);
-  const send = (spoken?: string) => {
+  const send = (spoken?: string, open = false) => {
     const text = (spoken ?? draft).trim();
     if (!text) return;
     if (resumeAsk && !hand) {
@@ -1564,7 +1699,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     }
     // S13i: a transcript that repeats what the application just said (Gribou's question, a
     // relance, the tutor) is its own voice heard back: never the student's answer
-    if (spoken !== undefined && spokenLog.isEcho(text, lesson[pos.seg]?.say ?? "")) {
+    if (spoken !== undefined && !open && spokenLog.isEcho(text, lesson[pos.seg]?.say ?? "")) {
       stopMic();
       setVoiced("");
       if (hand === "open" && handPlan.current?.trigger === "voice") heardNothing.current(); // S13w: no trace
@@ -1746,6 +1881,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     }
     const a = keyAction(e);
     const inField = !!(e.target as HTMLElement | null)?.closest?.("input, textarea, select");
+    // S13y: Space held: push to talk; a short press plays / pauses as before (on release)
+    if (a === "toggle" && micOk && started && (e.target as HTMLElement | null)?.tagName !== "BUTTON") {
+      e.preventDefault();
+      if (!e.repeat) holdStart();
+      return;
+    }
     if (!a && !inField && !barShown && e.key.length === 1 && /\p{L}|\d/u.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       return interrupt("typed", e.key); // S13: a character typed: the tutor ends its sentence, the bar opens
@@ -1760,13 +1901,26 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     else if (a === "subtitles") set("subtitles", !settings.subtitles);
     else if (a === "hand") raiseHand();
   };
+  const keyUpRef = useRef<(lost?: boolean) => void>(() => undefined);
   useEffect(() => {
     keyRef.current = onKey;
+    keyUpRef.current = (lost = false) => {
+      const held = !!hold.current;
+      if (!holdEnd() && held && !lost) play(); // a short press of Space
+    };
   });
   useEffect(() => {
     const on = (e: KeyboardEvent) => keyRef.current(e);
+    const up = (e: KeyboardEvent) => (e.key === " " || e.key === "Spacebar") && keyUpRef.current();
+    const blur = () => keyUpRef.current(true);
     window.addEventListener("keydown", on);
-    return () => window.removeEventListener("keydown", on);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keydown", on);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", blur);
+    };
   }, []);
 
   // Progress by steps (weight: duration of the beats of each step, solutions left out).
@@ -2123,7 +2277,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                 {/* S13d: one microphone: the same 🎙️ as the pill (barred when off; a click turns it on) */}
                 {micOk && (
                   <button className="icon-btn" data-action="mic" data-listening={listening ? "1" : "0"} data-off={listenWanted ? "0" : "1"}
-                    onClick={toggleListen} disabled={judging} aria-pressed={listenWanted}
+                    {...micHold} onClick={() => (micHeld.current ? (micHeld.current = false) : toggleListen())} disabled={judging} aria-pressed={listenWanted}
                     title={listening ? "Je t'écoute" : listenWanted ? "Couper le micro" : "Allumer le micro"}
                     aria-label={listenWanted ? "Couper le micro" : "Allumer le micro"}>🎙️</button>
                 )}
@@ -2162,6 +2316,20 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       </main>
 
       {devDelays && <div className="dev-delays" data-testid="dev-delays" style={{ position: "absolute", top: 4, left: "50%", transform: "translateX(-50%)", font: "12px monospace", background: "#fffc", padding: "2px 6px", zIndex: 50, pointerEvents: "none" }}>{devDelays}</div>}
+      {devMode && started && (
+        // S13x: the journal of the cuts, readable without the console
+        <button type="button" data-testid="dev-copy-barge" style={{ position: "absolute", top: 24, left: "50%", transform: "translateX(-50%)", font: "12px monospace", zIndex: 50 }}
+          onClick={(e) => {
+            const log = (window as unknown as { __griboardBarge?: { t: number; what: string; detail: string }[] }).__griboardBarge ?? [];
+            const text = log.map((l) => `${l.t}\t${l.what}\t${l.detail}`).join("\n") || "(journal vide)";
+            const b = e.currentTarget;
+            void navigator.clipboard?.writeText(text).then(() => { b.textContent = `Copié (${log.length} lignes)`; }, () => { b.textContent = "Copie refusée"; });
+          }}>Copier le journal</button>
+      )}
+      {devMode && (
+        <button type="button" data-testid="dev-record-mic" style={{ position: "absolute", top: 24, left: "calc(50% + 110px)", font: "12px monospace", zIndex: 50 }}
+          onClick={recordMic}>{recLeft ? `Enregistrement… ${recLeft} s (arrêter)` : "Enregistrer 60 s"}</button>
+      )}
       {cahier && (
         <button ref={gribouRef} className="gribou" data-folded={gribouFolded ? "1" : "0"} data-speaking={speaking ? "1" : "0"} data-mood={mood || undefined}
           data-away={visit ? "1" : undefined}
@@ -2212,7 +2380,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         {cutNote && <span className="note" role="status" data-testid="cut-note">{cutNote}</span>}
         {canHand && micOk && (
           <button className="icon-btn" data-action="listen" data-off={settings.listen && !listenOff ? "0" : "1"}
-            onClick={toggleListen} aria-pressed={settings.listen && !listenOff}
+            {...micHold} onClick={() => (micHeld.current ? (micHeld.current = false) : toggleListen())} aria-pressed={settings.listen && !listenOff}
             title={settings.listen && !listenOff ? "Couper le micro" : listenOff ? "Micro refusé : l'écoute continue est coupée" : "Activer le micro (me couper en parlant)"}
             aria-label={settings.listen && !listenOff ? "Couper le micro" : "Activer le micro"}>🎙️</button>
         )}

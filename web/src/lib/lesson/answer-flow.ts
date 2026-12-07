@@ -67,6 +67,7 @@ export type Next = "continue" | "retry" | "hint" | "solution";
 export interface VerdictPlan {
   say: Situation | null; // a cached relance, when the model's sentence has no voice
   voiceUrl: string | null; // the model's relance, said in the tutor's voice
+  said?: string; // S13y: the sentence that voice says (the echo filter must know it, not `message`)
   message: string; // shown in the answer bar
   ok: boolean | null; // the bar's mark (null: none)
   next: Next;
@@ -82,7 +83,7 @@ export function planVerdict(j: Judged, tries: Tries = NO_TRIES): VerdictPlan {
   const voiceUrl = j.voice?.url ?? null;
   const told = (j.relance ?? "").trim();
   const missing = (j.missing ?? "").trim();
-  const base = { voiceUrl, correct: j.verdict === "juste" ? true : j.verdict === null ? null : false };
+  const base = { voiceUrl, said: told, correct: j.verdict === "juste" ? true : j.verdict === null ? null : false };
   switch (j.verdict) {
     case "juste":
       return { ...base, say: voiceUrl ? null : "bonne", message: told || "Juste !", ok: true, next: "continue", tries };

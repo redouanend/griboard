@@ -151,6 +151,12 @@ class FilSession:
     exchanges: int = 0  # S12: answers judged and raised hands (ECHANGES_MAX)
     # S13: each intervention: form chosen, next step kept or not, latency, cost (comparer)
     interventions: list[dict] = field(default_factory=list)
+    # S13y: every intervention call started (cap of its own), those cancelled (aborted by the
+    # browser, or prepared then thrown away: never counted in `exchanges`), and the run of
+    # cancelled calls since the last answer asked for good
+    intervention_calls: int = 0
+    cancelled: int = 0
+    cancelled_run: int = 0
     # S13b: the approaches already taken by « Explique-moi autrement », by step
     approaches: dict[str, list[str]] = field(default_factory=dict)
     origin: dict[str, str] = field(default_factory=dict)  # a mini-step or a rest: its step
