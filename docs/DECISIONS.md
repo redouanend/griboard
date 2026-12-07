@@ -433,3 +433,16 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
     - coupure du tuteur en moins de 200 ms après les premiers mots reconnus (la voix baisse dès que le micro entend quelqu'un) ;
     - animations à 60 images/s ;
   - mesurés dans R1 et en S15 (`?dev=1`, `comparer --fil`).
+- **Stratégie, après l'avis de ChatGPT** (07/12, 23 h 35, Redouane) :
+  - **cible** : on garde le lycée **et** le supérieur, toutes matières ;
+  - **prix** : **tester 9,99 / 12,99 / 14,99 €** par mois au lancement (prix d'appel), au lieu de lancer directement Major à 24,99 € ; l'écart de coût dépend de Pocket TTS (SV1) et de la mesure de S15 ; grille définitive après le test ;
+  - **gratuit** : inchangé, 30 min une fois puis 20 min par semaine ;
+  - **message public** : « Ton prof particulier, à tout moment ». On vend un résultat, pas l'IA ; la page montre en 10 s la différence avec ChatGPT (il dessine et explique au tableau) ;
+  - **tuteurs** : chacun garde sa personnalité et sa voix, et reçoit **une méthode pédagogique** à lui (par exemple Léa pas à pas, Hugo par la méthode et les exercices types, Inès par l'image et l'intuition, Samuel par la démonstration). On change de tuteur quand on ne comprend pas. À intégrer au prompt avec S14 ;
+  - **croissance**, à placer dans les blocs J et K :
+    - **partage d'une leçon par lien**, sans compte, plus un extrait vidéo avec le nom du site ;
+    - **espace parent** : bilan de la semaine, sans les conversations privées ;
+    - **pages SEO avec une vraie leçon gratuite** par chapitre, 100 très bonnes pages d'abord ;
+    - le suivi de progression par notion n'est pas retenu pour l'instant ;
+  - **marque** : Griboard, avec Gribou en mascotte (sans infantiliser) ;
+  - **calendrier** : **bêta privée dès que l'oral est fiable**, après S14 et R1, avec 30 à 50 testeurs (Generation IA, lycéens), avant les comptes et Stripe. On ne peaufine plus des mois sans vrais élèves.
