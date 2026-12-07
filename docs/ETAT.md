@@ -510,6 +510,7 @@ _Dernière mise à jour : 07/12/2026, **S13w faite en partie** (couper le tuteur
 - **Point 3** : si la **1re phrase de la réponse** (`debut`) commence comme la réaction, elle est quand même dite (seule la reformulation est sautée) : à régler dans le prompt de l'intervention (`accueil`, `judge.py`). Pas de « Hmm… » neutre (pas de nouvelle phrase à synthétiser) : silence puis la réponse.
 - **Point 4** (réponse préparée puis jetée : mini-étape annulée côté API, appels annulés hors des 30 échanges, garde-fou 3 par question / 60 par leçon dans le journal du coût) : **pas fait** (budget) ; rien de changé dans `api/`.
 - **Point 5** (restes de S13v : e2e des réactions immédiates, « freeze » de `s13p.spec.ts`, « Escape » de `s13q.spec.ts`, « On reprend ? » par tuteur) : **pas fait**.
+- e2e `lecon-nouvelle.spec.ts` « hover a block… « Exemple » gives a mini-step on an annex page » : **rouge, déjà rouge sur `main`** avant S13w (`data-annex` reste à 0) ; « Explique-moi autrement » : un échec isolé dans le fichier entier, passe seul. À regarder.
 - Réglage « Micro : envoyer après un court silence » décoché : la phrase dite est envoyée quand l'élève reclique le micro (elle ne va plus dans la barre).
 
 ## Reste de S13v
