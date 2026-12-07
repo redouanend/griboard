@@ -242,6 +242,16 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
     },
     [jump],
   );
+  // S13zc: a step added once the lesson is over (a question asked after the end, answered on
+  // an annex page): it is played; before, the player stayed ended and the page never came
+  const length = useRef(lesson.length);
+  useEffect(() => {
+    const before = length.current;
+    length.current = lesson.length;
+    if (!ended || lesson.length <= before || before <= 0) return;
+    goTo(before);
+    setPlaying(true);
+  }, [lesson.length, ended, goTo]);
 
   const restart = () => {
     setShown(new Set());

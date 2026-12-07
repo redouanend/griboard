@@ -30,8 +30,8 @@ test("S13q: the annex page is a window; Escape stops it at once and the lesson g
   await expect(page.getByTestId("annex-backdrop")).toBeVisible();
   const win = await frame(page).locator(":scope > svg.board").boundingBox();
   const all = await frame(page).boundingBox();
-  expect(win!.width / all!.width).toBeGreaterThan(0.55);
-  expect(win!.width / all!.width).toBeLessThan(0.75);
+  expect(win!.width / all!.width).toBeGreaterThan(0.8); // S13zc: ≈ 85 %
+  expect(win!.width / all!.width).toBeLessThan(0.9);
   await page.screenshot({ path: "e2e/captures/s13q-annexe-fenetre.png" });
   await expect(page.locator('[data-action="close-annex"]')).toBeVisible();
   const t0 = Date.now();

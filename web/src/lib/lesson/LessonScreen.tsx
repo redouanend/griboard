@@ -450,6 +450,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   useEffect(() => {
     if (annexMove === "open") backToLive();
   }, [annexMove, backToLive]);
+  // S13zc: a step played on an annex page brings the camera back to the live view (the student
+  // had moved the notebook, e.g. to point at a block: the page never opened)
+  const annexStep = !!cahier && annexIds.has(seg?.stepId ?? "") && !closedAnnex.has(seg?.stepId ?? "");
+  useEffect(() => {
+    if (annexStep) backToLive();
+  }, [annexStep, backToLive]);
   const kept = cahier ? keptAnnexes(cahier.annexes, lesson, pos.seg) : [];
   // S13m: the page opens at once (its title written) while its content is written; it gives way
   // to the real page when the camera gets there
@@ -1656,6 +1662,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const resumeNow = () => {
     setResumeHeld(false);
     setResumeLeft(RESUME_ASK_S);
+    // S13zc: the page is over: the camera goes back to the notebook even when the lesson waits
+    // for what follows, or ends again (a question after the end); never asked twice
+    if (seg) {
+      setClosedAnnex((c) => new Set(c).add(seg.stepId));
+      closedRef.current = new Set(closedRef.current).add(seg.stepId);
+    }
     p.resume();
   };
   const resumeRef = useRef(resumeNow);
@@ -1670,6 +1682,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     }
     void hooks.current?.onRelance?.("reprendre"); // « Prêt à reprendre ? … »
   }, [resumeAsk]);
+  // S13zc: the student writes (a key in the bar) or speaks: the countdown is cancelled, not
+  // only paused (it started again when the bar was emptied)
+  if (resumeAsk && !resumeHeld && (listening || !!pending)) setResumeHeld(true);
   const resumeBusy = resumeHeld || listening || !!pending;
   useEffect(() => {
     if (!resumeAsk || resumeBusy) return;
@@ -1736,6 +1751,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
       live?.onEvent?.({ step: step.id, kind: "reponse", text, correct: null }); // not judged
       if (!settings.stepMode) afterAnswer({ kind: "libre" }, step.id);
+    } else if (live?.onHand && started) {
+      // S13zc: a question typed in the bar shown at a pause (the end of an annex page, the end
+      // of the lesson) goes the way of any intervention; before, it did nothing
+      handPlan.current = { seg: pos.seg, plan: null, trigger: "hand" };
+      setHand("open");
+      handNow.current = "open";
+      return sendHand(text);
     } else {
       setLog((l) => [
         ...l,
@@ -2097,6 +2119,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
               onClick={closeAnnexPage}>×</button>
           )}
           {annexPending && (
+            // S13zc: the notebook dimmed at the same time as the page, never a dark screen first
+            <div className="annex-dim" data-testid="annex-dim" aria-hidden="true" onClick={closeAnnexPage} />
+          )}
+          {annexPending && (
             <div className="annex-pending" data-testid="annex-pending" role="status">
               <span className="annex-pending-title" style={{ fontFamily: `"${font.family}"` }}>{annexPending}</span>
               <span className="annex-thinking" aria-label="Le tuteur prépare la page"><i /><i /><i /></span>
@@ -2271,7 +2297,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
               )
             ) : hand === "answering" ? null : (
               <>
-                <input value={listening ? "" : draft} data-heard={voiced ? "1" : "0"} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} autoFocus={!!hand}
+                <input value={listening ? "" : draft} data-heard={voiced ? "1" : "0"} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => (e.key === "Enter" ? send() : resumeAsk && setResumeHeld(true))} autoFocus={!!hand}
                   placeholder={listening ? "Je t'écoute…" : hand ? "Dis ou écris ce que tu veux dire…" : asking ? "Ta question…" : question ? (question.choices ? "Clique un choix au tableau, ou écris ta réponse…" : "Ta réponse…") : "Pose une question…"}
                   aria-label={asking || hand || !question ? "Ta question" : "Ta réponse"} disabled={judging} />
                 {/* S13d: one microphone: the same 🎙️ as the pill (barred when off; a click turns it on) */}

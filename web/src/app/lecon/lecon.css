@@ -1513,10 +1513,6 @@
 .block-bar button:hover, .block-bar button:focus-visible { background: #2A9D8F; color: #fff; outline: none; }
 
 /* S13m: an annex page opens over the notebook, then closes back on it */
-@keyframes annex-open {
-  from { opacity: 0.15; transform: translateY(4%) scale(0.96); }
-  to { opacity: 1; transform: none; }
-}
 @keyframes annex-close {
   from { opacity: 0.2; transform: scale(1.03); }
   to { opacity: 1; transform: none; }
@@ -1525,7 +1521,13 @@
   from { clip-path: inset(0 100% 0 0); }
   to { clip-path: inset(0 0 0 0); }
 }
-.lesson-frame[data-annex-move="open"] > .board { animation: annex-open 0.45s ease-out; }
+/* S13zc: the window opens without fading in (over the dimmed notebook, a fade showed a dark
+   screen first): only a small growth */
+@keyframes annex-pop {
+  from { transform: scale(0.97); }
+  to { transform: none; }
+}
+.lesson-frame[data-annex-move="open"] > .board { animation: annex-pop 0.3s ease-out; }
 .lesson-frame[data-annex-move="close"] > .board { animation: annex-close 0.4s ease-out; }
 @keyframes annex-ink {
   from { opacity: 0; transform: translateX(-12px); }
@@ -1574,16 +1576,25 @@
 /* S13m: the annex page opened at once, its title written, while its content is written */
 .annex-pending {
   position: absolute;
-  inset: 0;
+  inset: 7.5%;
   z-index: 3;
+  border-radius: 14px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   padding: 3% 4%;
   background: #fbf8f1;
-  box-shadow: inset 0 0 0 1px var(--line);
-  animation: annex-open 0.45s ease-out;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+  animation: annex-pop 0.3s ease-out;
   pointer-events: none;
+}
+/* S13zc: the notebook dimmed under the page being written, as under the page itself */
+.annex-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgba(16, 18, 20, 0.55);
+  cursor: pointer;
 }
 .lesson[data-theme="dark"] .annex-pending { background: #1e232a; }
 .annex-pending-title {
@@ -1608,12 +1619,12 @@
   .annex-pending, .annex-pending-title, .annex-thinking i { animation: none; }
 }
 
-/* S13q: the annex page is a window (≈ 66 %) over the notebook, dimmed behind it; full screen on
+/* S13q: the annex page is a window (≈ 85 % since S13zc) over the notebook, dimmed behind it; full screen on
    a phone held upright. The cross, Escape or a click outside closes it. */
 .lesson-frame[data-annex="1"] > svg.board {
   position: relative;
   z-index: 2;
-  scale: 0.66;
+  scale: 0.85;
   border-radius: 14px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
 }
@@ -1628,8 +1639,8 @@
 .annex-close {
   position: absolute;
   z-index: 5;
-  top: 18%;
-  right: 18%;
+  top: calc(7.5% + 10px);
+  right: calc(7.5% + 10px);
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -1644,7 +1655,8 @@
 .annex-close:hover, .annex-close:focus-visible { background: #2A9D8F; color: #fff; outline: none; }
 @media (orientation: portrait) and (max-width: 640px) {
   .lesson-frame[data-annex="1"] > svg.board { scale: 1; border-radius: 0; }
-  .annex-backdrop { display: none; }
+  .annex-backdrop, .annex-dim { display: none; }
+  .annex-pending { inset: 0; border-radius: 0; }
   .annex-close { top: 12px; right: 12px; }
 }
 
@@ -1652,7 +1664,7 @@
 .resume-ask {
   position: absolute;
   left: 50%;
-  bottom: 16px;
+  bottom: calc(7.5% + 16px); /* S13zc: inside the annex window, never over the answer bar */
   transform: translateX(-50%);
   display: flex;
   gap: 8px;

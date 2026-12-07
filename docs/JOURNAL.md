@@ -570,3 +570,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Point 1 (sans e2e) : règle « la demande au mot près » (exemple U_p) dans le prompt, énoncé de recette 20 ; champ `plan` de la réponse d'intervention ; `FilGenerator.replan` réécrit la suite du plan (ids des étapes jamais jouées repris, étape préparée jetée) et met en tête de l'étape suivante un temps écrit par le code qui barre les lignes inutiles du « Au programme » (`strike` avec `items`, nouveau champ du schéma) et écrit les nouvelles dans une 2e liste de marge ; le navigateur garde les premières lignes du programme, redemande l'étape suivante et lit les coches à travers les listes en sautant les lignes barrées.
 - Non fait (budget) : e2e du point 1, points 2 à 4. Voir « Reste de S13zb » dans `ETAT.md`.
 - Tests : pytest 1116 verts (3 nouveaux) ; Vitest 551 verts (4 nouveaux) ; aucun e2e lancé.
+
+## S13zc — 07/12/2026
+- Branche `s13zc-lecon`. Fin de S13zb, points 1 à 4 faits.
+- e2e du plan qui s'adapte (« non, à partir de U_p ») : vert sans correction du code.
+- Page annexe : ≈ 85 % de l'écran ; page et assombrissement ensemble (plus de fondu depuis le noir, page d'attente à la même taille avec un voile) ; « On reprend ? » dans la fenêtre (il recouvrait la barre), annulé par une touche, du texte ou l'écoute ; la fin de page attend « On reprend ? » même si la suite n'est pas écrite.
+- Une question écrite à une pause (fin de page annexe, fin de leçon) passe par l'intervention (avant : « Bientôt… », rien d'envoyé) ; après la fin, une étape ajoutée est jouée, puis la leçon se termine à nouveau.
+- Test « Exemple » réparé (titre compté deux fois à cause du cahier figé derrière la fenêtre).
+- Tests : Vitest 552 verts ; e2e `s13zc` (3), `s13q` (2), `lecon-nouvelle` (19) verts ; `s13u` rouge déjà sur `main` (micro). Reste : voir « Reste de S13zc » dans `ETAT.md`.
