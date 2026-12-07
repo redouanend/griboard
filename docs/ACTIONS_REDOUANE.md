@@ -2,6 +2,14 @@
 
 Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers. Chaque ligne dit **avant quelle session** elle doit être faite. Claude rappelle la prochaine action avant de donner le prompt concerné. Cocher quand c'est fait.
 
+## Après S13z2 — Formules dites et écrites, schémas (≈ 0,20 $)
+Leçons réelles (`docker compose up`, puis http://localhost:3000/lecon/nouvelle), voix Speechify.
+- [ ] **Formule avec des moins et des indices**, à écouter : « Une notion » : « somme des termes d'une suite géométrique de U_p à U_n », puis « Mon exercice » : « Résoudre −3x + 5 = −10 ». Attendu : « u pé », « u enne » (jamais « up » à l'anglaise), « moins 3x », « moins 10 » ; aucun moins oublié.
+- [ ] **« k fois m » écrit** : « Mon exercice » : « Un ressort de raideur k porte une masse m ; exprime k fois m puis la période T = 2π√(m/k) ». Au tableau : « k·m », jamais « km ». Aucune leçon ne dit ni n'écrit « etc. » ni « ainsi de suite ».
+- [ ] **« Quelle est la capitale du Sénégal ? »** (« Une notion ») : la silhouette du Sénégal, Dakar sur la côte, le drapeau vert-jaune-rouge avec l'étoile ; au moins 2 figures.
+- [ ] **« Les figures de notes »** (« Une notion ») : la portée et la ronde, la blanche, la noire, la croche dessinées avec leur durée.
+- [ ] (Facultatif) **Schéma de situation** : « Mon exercice » : « Un skieur quitte un tremplin de 40 m de haut à 25 m/s. Où atterrit-il ? ». L'étape 1 dessine le tremplin avec 40 m et 25 m/s ; la trajectoire et le point d'atterrissage s'ajoutent sur **le même** schéma.
+
 ## Après S13zb et S13zc — Le plan qui s'adapte, la page annexe, les questions après la fin (≈ 0,15 $)
 Une leçon réelle (`docker compose up`, puis http://localhost:3000/lecon/nouvelle).
 - [ ] « Une notion » : « somme des termes d'une suite géométrique dont le premier terme est Up ». Le plan doit partir de U_p (somme de U_p à U_n), jamais de U_0.

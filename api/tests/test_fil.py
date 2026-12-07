@@ -381,7 +381,8 @@ def test_prompt_size_and_fil_section() -> None:
 
     text = system_prompt()
     assert "Leçon au fil" in text
-    assert len(text) / 3.2 < 10500 * 1.6  # rough guard; the exact count is in docs
+    # rough guard; the exact count is in docs (S13z2: follows the 12 000 limit of S13zb)
+    assert len(text) / 3.2 < 12000 * 1.6
     assert "{events}" in FIL_NEXT
 
 

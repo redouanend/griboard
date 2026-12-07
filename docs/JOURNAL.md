@@ -578,3 +578,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Une question écrite à une pause (fin de page annexe, fin de leçon) passe par l'intervention (avant : « Bientôt… », rien d'envoyé) ; après la fin, une étape ajoutée est jouée, puis la leçon se termine à nouveau.
 - Test « Exemple » réparé (titre compté deux fois à cause du cahier figé derrière la fenêtre).
 - Tests : Vitest 552 verts ; e2e `s13zc` (3), `s13q` (2), `lecon-nouvelle` (19) verts ; `s13u` rouge déjà sur `main` (micro). Reste : voir « Reste de S13zc » dans `ETAT.md`.
+
+## S13z2 — 07/12/2026
+- Branche `s13z2-formules`. Points 1 à 4 faits.
+- Voix : les signes moins sont toujours dits (« moins 3x », « a moins b ») et les indices à la française (« U_p » → « u pé », jamais « up ») dans le texte envoyé à Speechify, questions de Gribou comprises.
+- Validateur : « k fois m » écrit « km » refusé (« k·m ») ; « etc. », « ainsi de suite », « et tout » refusés à l'écrit et à l'oral ; reprise ciblée.
+- Figures : au moins 2 par leçon au fil (l'étape qui ne peut plus attendre en demande une) ; `schema_situation` dans l'en-tête, l'étape 1 dessine alors le schéma de la situation, la résolution se déroule dessus (exemple du saut à ski) ; règles géographie (silhouette, capitale, drapeau) et musique (portée, figures de notes) ; énoncés 21 et 22.
+- Tests : pytest 1146 verts (30 nouveaux), Vitest 552 verts ; aucun e2e (aucune page changée). Reste : voir « Reste de S13z2 » dans `ETAT.md`.

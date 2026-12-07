@@ -499,6 +499,55 @@ def short_step_error(step) -> str:
     return FIL_SHORT_STEP.format(step=step.id, count=count, need=MIN_BEATS_ERROR)
 
 
+FIGURES_MIN = 2  # S13z2: at least 2 figures in a lesson (Redouane, 07/12)
+
+
+def figure_count(steps) -> int:
+    """Figures a list of steps draws (solutions included)."""
+
+    def walk(node) -> int:
+        if isinstance(node, dict):
+            return (node.get("type") == "figure") + sum(walk(v) for v in node.values())
+        if isinstance(node, list):
+            return sum(walk(v) for v in node)
+        return 0
+
+    return sum(walk(s.model_dump(mode="json", include={"beats", "question"})) for s in steps)
+
+
+def figures_needed(header, steps, expect: str) -> bool:
+    """S13z2: the step `expect` must draw a figure: the lesson cannot reach FIGURES_MIN
+    figures otherwise (the steps of the plan left after it, mini-steps apart)."""
+    if header.layout != "cahier" or _mini(expect):
+        return False
+    ids = [p.id for p in header.plan if not _mini(p.id)]
+    left = len(ids) - ids.index(expect) - 1 if expect in ids else 0
+    drawn = figure_count([s for s in steps if s.id != expect])
+    return drawn + left < FIGURES_MIN
+
+
+def figure_error(header, previous, step) -> str:
+    """S13z2: the error of a step that should draw a figure and draws none, '' if none: the
+    first step of a science exercise whose situation can be drawn (`schema_situation`), or a
+    step without which the lesson ends with fewer than FIGURES_MIN figures."""
+    if header.layout != "cahier" or figure_count([step]):
+        return ""
+    first = next((p.id for p in header.plan if not _mini(p.id)), None)
+    if header.schema_situation and step.id == first:
+        return (
+            f"situation_schema: step `{step.id}` is the first step and `schema_situation` is"
+            " true: draw the schema of the situation (a figure) with the data of the statement"
+            " written on it; the resolution goes on over it"
+        )
+    if figures_needed(header, previous, step.id):
+        return (
+            f"too_few_figures: the lesson has {figure_count(previous)} figure(s) and needs at"
+            f" least {FIGURES_MIN}: step `{step.id}` draws one where it helps (a schema, a graph,"
+            " an engine, a map)"
+        )
+    return ""
+
+
 def beat_count(step) -> int:
     """Beats said in a step, the solution of its question included (as in pace.step_s)."""
     return len(step.beats) + (len(step.question.solution) if step.question else 0)
@@ -532,6 +581,11 @@ def fil_next_message(session, after: str, expect: str) -> str:
             f" Trop court jusqu'ici ({', '.join(short)} : moins de {MIN_BEATS} temps) :"
             " développe davantage les étapes suivantes."
             if short
+            else ""
+        )
+        + (
+            f" La leçon a moins de {FIGURES_MIN} figures : cette étape en dessine une."
+            if figures_needed(session.header, session.steps, expect)
             else ""
         ),
         expect=expect,

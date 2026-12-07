@@ -111,7 +111,7 @@ def test_trial_scenario_is_valid_without_fixes():
 
 def test_statements_are_read_from_enonces():
     statements = recette.read_statements()
-    assert [s.num for s in statements] == list(range(1, 21))
+    assert [s.num for s in statements] == list(range(1, 23))
     assert statements[0].text.startswith("Résoudre 3x + 5 = 20")
 
 
@@ -158,8 +158,8 @@ def test_recette_on_an_empty_or_missing_folder(tmp_path):
             == 0
         )
         text = out.read_text(encoding="utf-8")
-        assert "**0 scénario(s) sur 20**" in text
-        assert text.count("| absent |") == 20
+        assert "**0 scénario(s) sur 22**" in text
+        assert text.count("| absent |") == 22
 
 
 def test_usage_counts_engines_and_symbols_of_nodes():

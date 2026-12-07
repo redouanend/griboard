@@ -1130,6 +1130,9 @@ class Header(_Model):
     # covers, in order; for an exercise, what each question asks to know how to do): the plan
     # covers them, the tutor announces them
     objectifs: list[_text(80)] = Field(default_factory=list, max_length=8)
+    # S13z2: a science exercise whose situation can be drawn (a ski jump, a circuit): its
+    # first step draws the schema, the resolution goes on over it (check.py)
+    schema_situation: bool = False
     # S13q: room for the 2 opening steps of the player and the mini-steps of the questions
     # (the model writes 4 to 10 steps, prompt rule); 20 stopped a long lesson with questions
     plan: list[PlanItem] = Field(min_length=1, max_length=STEPS_MAX)

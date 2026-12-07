@@ -13,6 +13,7 @@
 """
 
 import asyncio
+import copy
 import hashlib
 import json
 import re
@@ -252,7 +253,33 @@ def _long_enough(raw: dict) -> dict:
         title = "Pour aller plus loin"
         header["plan"].append({"id": sid, "title": title, "kind": "explain", "dur": 40})
         steps.append({"id": sid, "kind": "explain", "beats": [{"say": PAD_SAY}] * MIN_BEATS})
+    _two_figures(raw)
     return raw
+
+
+PAD_FIGURE = {
+    "type": "figure",
+    "id": "f_pad",
+    "w": 320,
+    "h": 220,
+    "items": [
+        {"type": "circle", "id": "pad_c", "cx": 160, "cy": 110, "r": 70, "color": "#34495E"},
+        {"type": "line", "id": "pad_l", "x1": 40, "y1": 200, "x2": 280, "y2": 200},
+    ],
+}
+
+
+def _two_figures(raw: dict) -> None:
+    """S13z2: a lesson au fil draws at least 2 figures (prompts.figure_error): a simulated
+    cahier lesson with fewer gets a small one in its last step."""
+    from app.generation.prompts import FIGURES_MIN
+
+    header, steps = raw["header"], raw["steps"]
+    drawn = json.dumps(steps).count('"type": "figure"')
+    if header.get("layout") != "cahier" or drawn >= FIGURES_MIN or not steps:
+        return
+    beat = steps[-1]["beats"][0]
+    beat["do"] = [*beat.get("do", []), {"do": "draw", "el": copy.deepcopy(PAD_FIGURE)}]
 
 
 def _pad(step: dict) -> dict:

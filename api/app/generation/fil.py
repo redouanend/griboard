@@ -43,6 +43,7 @@ from app.generation.loop import LLMFor, _llm_for_real, compact
 from app.generation.prompts import (
     BLOCK_ACTIONS,
     LessonRequest,
+    figure_error,
     fil_ask_message,
     fil_block_message,
     fil_header_repair_message,
@@ -407,6 +408,8 @@ class FilGenerator:
                     short = short_step_error(report.step) if report.ok else ""
                     if report.ok and not short and check is not None:
                         short = check(report.step)  # S13b: « Autrement » (beats, figure)
+                    if report.ok and not short:  # S13z2: situation schema, 2 figures at least
+                        short = figure_error(header, session.steps, report.step)
                     if short:  # S08o: a step of the plan with fewer than 3 beats is repaired
                         report.errors.append(Problem("length", expect, "", (), short))
                         report.ok = False
@@ -694,6 +697,8 @@ class FilGenerator:
             return False
         report = validate_step(raw_step, session.header, [])
         if not report.ok or short_step_error(report.step):
+            return False
+        if figure_error(session.header, [], report.step):  # S13z2
             return False
         # S13o: refused by the preparation: read to the end and repaired like any step
         if await asyncio.to_thread(_refused, session.header, [report.step]):

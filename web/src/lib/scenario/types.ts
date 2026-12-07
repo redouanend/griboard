@@ -24,6 +24,7 @@ export interface Header {
    * @maxItems 8
    */
   objectifs?: string[];
+  schema_situation?: boolean;
   /**
    * @minItems 1
    * @maxItems 48

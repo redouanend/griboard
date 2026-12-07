@@ -2,7 +2,9 @@
 
 - `spoken_text(say)`: the `say` of a beat as the voice should read it: Markdown marks left
   out, common symbols and units read in French (π, ≈, ×, %, m³/min…). What it cannot read is
-  left as written (it never invents a reading).
+  left as written (it never invents a reading). S13z2: minus signs are always said
+  (« −3x » -> « moins 3x », « a - b » -> « a moins b ») and subscripts are spelled the
+  French way (« U_p » -> « u pé », never the English « up »).
 - `align_words(say, timings)`: the word timings of the voice (words of the spoken text) put
   back on the words of the `say` as written (the subtitle shows the `say`). None when the
   alignment fails (the player then estimates the timings over the audio duration).
@@ -89,6 +91,60 @@ _SYMBOLS = [
 _POWERS = [("²", "au carré"), ("³", "au cube")]
 
 
+# --- formulas: minus signs and subscripts (S13z2) ---------------------------------------
+
+# French names of the letters, spelled so that the voice reads them the French way
+LETTER_NAMES = {
+    "a": "a", "b": "bé", "c": "cé", "d": "dé", "e": "e", "f": "effe", "g": "gé",
+    "h": "hache", "i": "i", "j": "ji", "k": "ka", "l": "elle", "m": "emme", "n": "enne",
+    "o": "o", "p": "pé", "q": "ku", "r": "erre", "s": "esse", "t": "té", "u": "u", "v": "vé",
+    "w": "double vé", "x": "ix", "y": "i grec", "z": "zède",
+}  # fmt: skip
+_SUBSCRIPT_CHARS = str.maketrans("₀₁₂₃₄₅₆₇₈₉ₐₑₒₓₕₖₗₘₙₚₛₜᵢⱼ₊₋", "0123456789aeoxhklmnpstij+-")
+_SUBSCRIPT_RUN = _rx(r"(?<![A-Za-zÀ-ÿ])([A-Za-z])([₀-₉ₐₑₒₓₕₖₗₘₙₚₛₜᵢⱼ₊₋]+)")
+# a single-letter base and its subscript: U_p, U_{n+1}, x_0, R_A (CH_4 is left alone)
+_SUBSCRIPT = _rx(r"(?<![A-Za-zÀ-ÿ\\])([A-Za-z])_(?:\{([^{}]{1,24})\}|([A-Za-z0-9]))")
+_LONE_LETTER = _rx(r"(?<![A-Za-zÀ-ÿ'’])([A-Za-z])(?![A-Za-zÀ-ÿ'’])")
+_MINUS_SIGN = "−"  # U+2212, the minus sign of formulas
+
+
+def _letter(char: str) -> str:
+    return LETTER_NAMES.get(char.lower(), char)
+
+
+def _subscript(base: str, sub: str) -> str:
+    sub = sub.strip()
+    if re.fullmatch(r"[A-Za-z]|\d+", sub):
+        return f" {_letter(base)} {_letter(sub) if sub.isalpha() else sub} "
+    inner = minus_spoken(sub).replace("+", " plus ")
+    inner = _LONE_LETTER.sub(lambda m: _letter(m[1]), inner)
+    return f" {_letter(base)} indice {inner} "
+
+
+def subscripts_spoken(text: str) -> str:
+    """« U_p » -> « u pé », « U_{n+1} » -> « u indice enne plus 1 », « k₁ » -> « ka 1 »."""
+    text = _SUBSCRIPT_RUN.sub(lambda m: f"{m[1]}_{{{m[2].translate(_SUBSCRIPT_CHARS)}}}", text)
+    return _SUBSCRIPT.sub(lambda m: _subscript(m[1], m[2] or m[3]), text)
+
+
+def minus_spoken(text: str, *, formula: bool = False) -> str:
+    """Every minus sign of a formula said « moins ». In a formula (`formula`: inside $…$)
+    every « - » is a minus; in plain text only those that cannot be a hyphen: « − », « a - b »,
+    « -3x » after a space or a bracket, « x-3 », « 2x-y » (never « peut-être », « a-t-il »)."""
+    text = text.replace(_MINUS_SIGN, " moins ")
+    if formula:
+        return text.replace("-", " moins ")
+    text = re.sub(r"(?<=\S)\s+-\s+(?=\S)", " moins ", text)  # a - b
+    text = re.sub(r"(^|[\s(\[=+×*/:;,])-(?=[\d(]|[A-Za-z](?![A-Za-zÀ-ÿ'’-]))", r"\1moins ", text)
+    # x-3, 2x-y, (a+b)-c: a minus between two operands written without spaces
+    operand = r"(?:(?<![A-Za-zÀ-ÿ])[A-Za-z]|\d|\))"
+    return re.sub(rf"({operand})-(?=\d|[A-Za-z](?![A-Za-zÀ-ÿ'’-]))", r"\1 moins ", text)
+
+
+def _formula(match: re.Match) -> str:
+    return minus_spoken(match.group(1), formula=True)
+
+
 def _unit(match: re.Match) -> str:
     number, unit = match.group(1), match.group(2)
     one, many = _UNIT_NAMES[unit]
@@ -102,6 +158,9 @@ def _unit(match: re.Match) -> str:
 def spoken_text(say: str) -> str:
     """The text the voice reads for `say` (see the module docstring)."""
     text = unicodedata.normalize("NFC", say)
+    text = re.sub(r"^\s*[-*]\s+", "", text, flags=re.M)  # a Markdown list bullet, not a minus
+    text = re.sub(r"\$([^$]*)\$", lambda m: f"${_formula(m)}$", text)  # S13z2
+    text = subscripts_spoken(minus_spoken(text))
     for pattern, repl in _MARKDOWN:
         text = pattern.sub(repl, text)
     text = _UNIT_RE.sub(_unit, text)
