@@ -59,6 +59,10 @@ def circle(el_id: str, cx: float = 100, cy: float = 100, r: float = 40, **kw) ->
     return {"type": "circle", "id": el_id, "cx": cx, "cy": cy, "r": r, **kw}
 
 
+# S13z: a figure never holds an empty rectangle alone
+DOT = {"type": "circle", "id": "c0", "cx": 60, "cy": 60, "r": 10}
+
+
 def placed(raw: dict) -> _Pass:
     return _Pass(check_scenario(raw), 0, _Shared())
 
@@ -284,7 +288,7 @@ def test_drawing_too_large_for_any_figure_is_an_error():
     raw = lesson(
         [
             text("a"),
-            figure("f", [{"type": "rect", "id": "r1", "x": 10, "y": 10, "w": "x", "h": 50}]),
+            figure("f", [{"type": "rect", "id": "r1", "x": 10, "y": 10, "w": "x", "h": 50}, DOT]),
         ],
         [{"do": "animate", "var": "x", "to": 990, "dur": 2}],
         vars_=[{"name": "x", "init": 100, "min": 0, "max": 1000}],

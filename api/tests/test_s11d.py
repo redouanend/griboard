@@ -310,7 +310,7 @@ def test_the_texts_of_the_start() -> None:
     long = "Première phrase ici. " + "x" * 450
     assert tut.statement_texts(long, ines) == ["Première phrase ici.", ines.rest]
     assert tut.plan_text(["Le problème", "Relier r et h", "Volume", "Conclusion"]) == (
-        "D'abord, le problème. Puis relier r et h et volume. Enfin, conclusion."
+        "On va voir quatre choses : le problème, relier r et h, volume et conclusion."
     )
     assert tut.plan_text(["QCM final"]) == "Au programme : QCM final."
     assert tut.plan_text([]) == ""

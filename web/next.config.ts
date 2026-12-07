@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // the dev indicator sat over the lesson controls (bottom left); errors are still shown
   devIndicators: false,
+  // S13z: the dev proxy of /api/* gave up after 30 s (its default) with a bare 500 while a
+  // step was still being written; production (Caddy) does not go through it
+  experimental: { proxyTimeout: 180_000 },
   // phone on the same Wi-Fi (docs/LECTEUR.md): the PC's address, e.g. DEV_ORIGINS=192.168.1.20
   allowedDevOrigins: (process.env.DEV_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
   async rewrites() {

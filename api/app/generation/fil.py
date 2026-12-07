@@ -815,6 +815,11 @@ class FilGenerator:
         except FilError as err:
             session.written.pop(after, None)
             return {"type": "error", "reason": str(err)}
+        except Exception:
+            # S13z: any other failure (provider, bug): the failed task is not kept, so that
+            # the next call writes the step again instead of failing on the same task
+            session.written.pop(after, None)
+            raise
         return {
             "type": "step",
             "step": _dump(step),

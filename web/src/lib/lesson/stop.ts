@@ -42,3 +42,14 @@ export function reportStop(lessonId: string | undefined, r: StopReason, post: ty
     body: JSON.stringify({ kind: r.kind, reason: r.reason.slice(0, 500), step: (r.step ?? "").slice(0, 40) }),
   }).catch(() => undefined);
 }
+
+/** S13z: a passing failure of the next step, tried again unseen: kept in the console and the
+ * API log (kind `relance`), never shown. */
+export function reportRetry(lessonId: string, reason: string, step: string, post: typeof fetch = fetch): void {
+  console.warn(`[griboard] étape après ${step} : nouvel essai (${reason})`);
+  void post(`/api/generation/fil/${encodeURIComponent(lessonId)}/incident`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ kind: "relance", reason: reason.slice(0, 500), step: step.slice(0, 40) }),
+  }).catch(() => undefined);
+}

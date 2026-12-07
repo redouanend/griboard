@@ -739,6 +739,13 @@ async def fil_next(session_id: str, body: SuiteBody) -> dict:
             "fil %s: the step after %s could not be written: %s", session_id, body.after, err
         )
         return {"type": "error", "reason": str(err)}
+    except Exception as err:  # noqa: BLE001 - S13z: never a bare 500, the cause is logged
+        # the type of the failure (provider overload, timeout, a bug) with its traceback;
+        # the browser tries once more by itself before showing the card
+        log.exception(
+            "fil %s: the step after %s failed (%s)", session_id, body.after, type(err).__name__
+        )
+        return {"type": "error", "reason": f"{type(err).__name__}: {str(err)[:160]}"}
 
 
 class IncidentBody(BaseModel):

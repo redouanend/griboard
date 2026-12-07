@@ -556,3 +556,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `?dev=1` : « Enregistrer 60 s », fichier à ranger dans `docs/recette/micro-locales/` (ignoré par git) ; `npm run micro:rejeu`. Espace maintenu (ou 🎙️ appuyé) : écoute sans filtre, envoi au relâchement.
 - API : appels d'intervention annulés hors des 30 échanges, 60 appels par leçon, 3 réponses jetées par question, mini-étape d'une réponse jetée annulée, ligne « annule » dans le journal du coût ; prompt : la réponse ne recommence pas comme la réaction.
 - Tests : pytest 1104 verts (5 nouveaux) ; Vitest 544 verts (15 nouveaux + 3 du rejeu) ; e2e `s13w` 10 verts de suite, `s13y` (3 tests) vert. Voxtral temps réel non branché (trop cher pour le plafond) : chiffres dans `ETAT.md`.
+
+## S13z — 07/12/2026
+- Branche `s13z-lecon`. Faite en partie : points 1 à 3 ; point 4 non reproduit ; points 5 à 8 non commencés (budget de tokens).
+- Programme redit : « On va voir quatre choses : … » ; cause : le correctif du 04/12 le remplaçait par « N parties, je les écris dans la marge » dès que les titres étaient longs.
+- Figures : `empty_figure` (rectangle seul ou figure sans rien) et `same_figure` (deux figures identiques) refusées par le validateur ; règle du prompt pour la grille de pixels, le filtre, la carte de caractéristiques et le pooling.
+- Étape suivante : un échec passager est retenté une fois sans rien montrer (carte après 2 échecs) ; exception de `/suite` journalisée avec son type ; relais de dev de Next à 180 s.
+- Un lancement = une génération : e2e `s13z-lancement.spec.ts` vert sans correction ; cause du double lancement non trouvée.
+- Tests : pytest 1113 verts (9 nouveaux) ; Vitest 547 verts (3 nouveaux) ; e2e `s13n` 3 verts, `s13z-lancement` 1 vert. Reste : voir « Reste de S13z » dans `ETAT.md`.
