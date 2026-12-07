@@ -63,6 +63,8 @@ export interface BoardProps {
   onBlockAction?: (block: string, action: BlockActionName) => void;
   /** S13b: a mini-step about a block: its first element → the block (a line joins them). */
   links?: Readonly<Record<string, string>>;
+  /** S13v: the blocks pointed at while the tutor answers orally (a frame, nothing written). */
+  pointed?: readonly string[];
 }
 
 interface Ctx {
@@ -1297,6 +1299,15 @@ export function Board(props: BoardProps) {
         {body.filter((b) => b.note).map((b) => b.node)}
         {cahier && props.links && <BlockLinks links={props.links} blocks={cahier.blocks} drawn={drawnIds} at={(b) => (b.kind === "figure" ? shifted(b.id, b.box) : b.box)} />}
         {hoverBlock && <BlockFrame block={hoverBlock} onAction={props.onBlockAction} />}
+        {cahier && props.pointed?.map((id) => {
+          const b = cahier.blocks.find((x) => x.id === id);
+          if (!b) return null;
+          const [x, y, w, h] = b.kind === "figure" ? shifted(b.id, b.box) : b.box;
+          return (
+            <rect key={id} data-pointed={id} className="pointed" x={x - 12} y={y - 10} width={w + 24} height={h + 20} rx={14}
+              fill="#FFE066" fillOpacity={0.18} stroke={BRAND} strokeWidth={2.5} strokeOpacity={0.85} pointerEvents="none" />
+          );
+        })}
         <g ref={tipRef} visibility="hidden" pointerEvents="none">
           <g transform="rotate(-35)">
             <rect x={-5} y={-46} width={10} height={36} rx={3} fill={BRAND} opacity={0.9} />

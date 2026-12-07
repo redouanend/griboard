@@ -2,6 +2,14 @@
 
 Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers. Chaque ligne dit **avant quelle session** elle doit être faite. Claude rappelle la prochaine action avant de donner le prompt concerné. Cocher quand c'est fait.
 
+## Après S13v — Essai sans casque, avec `?dev=1` (≈ 0,05 $)
+- [ ] `docker compose up`, une leçon avec `?dev=1` à la fin de l'adresse, **sans casque**.
+- [ ] Une question sur une formule déjà au tableau (« c'est quoi ce h ? ») : réponse à l'oral, la caméra va sur la formule, un cadre jaune autour, **aucune page annexe** ; la caméra revient sur la leçon à la fin.
+- [ ] Relever en `?dev=1` les délais fin de parole → 1re voix (`speechToVoice`) et → réponse (`speechToFirstAnswer`, `speechToAnswer`).
+- [ ] Une longue question avec une pause au milieu : **une seule réponse**, rien dit tant que tu parles.
+- [ ] Une question tapée, la main levée (H), puis un clic sur « Expliquer ça » / « Plus simple » / « Exemple » / « Autrement » : une phrase en cache tout de suite (délai `clickToReaction` pour le clic, visé < 0,3 s).
+- [ ] Dire à Claude si un appel « préparé » a fait une réponse à côté (journal de l'API : plusieurs interventions pour une même question).
+
 ## Après S13u — Essai sans casque (≈ 0,05 $)
 - [ ] `docker compose up`, une leçon « Mon exercice » au lycée (Gribou pose les questions) puis une en licence (le tuteur les pose ; la case « Gribou pose les questions » reste modifiable).
 - [ ] Sans casque, couper le tuteur 3 fois en parlant (pendant une étape, pendant une réponse) : il se tait dès tes premiers mots et reste muet tant que tu parles ; avec `?dev=1`, la console montre `[barge] cut`, `cut answer`, ou `echo` / `refused` si une parole n'a pas coupé (me copier ces lignes).

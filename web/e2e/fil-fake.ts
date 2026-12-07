@@ -21,6 +21,7 @@ export interface Fake {
   verdicts?: Ev[]; // S12: what POST …/reponse answers, in turn (then « juste »)
   hand?: string; // S12: the text of POST …/main (a raised hand); S13: …/intervention
   forme?: "orale" | "tableau" | "recentrer"; // S13: the form chosen by POST …/intervention
+  show?: boolean; // S13v: the oral answer shows the first formula of the board sent (`montrer`)
   planDelay?: number; // S13e: the header (the plan) comes this many ms after the session
   tutor?: Record<string, unknown>; // S13p: the tutor of the session (its relances counted)
   miniBeats?: number; // S13q: the mini-step q1 has this many beats (default 1)
@@ -32,7 +33,7 @@ export interface Fake {
 export async function fakeFil(page: Page, fake: Fake) {
   await page.addInitScript((fake: Fake) => {
     const w = window as unknown as Record<string, unknown>;
-    const log: { url: string; body: Ev }[] = [];
+    const log: { url: string; body: Ev; signal?: AbortSignal }[] = [];
     const prep: Ev[] = [];
     w.__fil = log;
     w.__prep = prep;
@@ -100,7 +101,7 @@ export async function fakeFil(page: Page, fake: Fake) {
         return json({ cancelled: true });
       }
       const body = JSON.parse(String(init?.body ?? "{}")) as Ev;
-      log.push({ url, body });
+      log.push({ url, body, signal: init?.signal ?? undefined }); // S13v: a prepared call may be aborted
       if (url.endsWith("/reponse")) {
         const queue = (fake.verdicts ??= []);
         const out = queue.shift() ?? { verdict: "juste", by: "code", missing: "", relance: "" };
@@ -118,10 +119,13 @@ export async function fakeFil(page: Page, fake: Fake) {
         // S13m: the decision streamed: the question restated, then the answer (one JSON a line)
         const dit = fake.hand ?? "Parce que le cône s'élargit vers le haut.";
         const forme = fake.forme ?? "orale";
+        const board = (body.tableau ?? []) as { id: string; type: string; texte: string }[];
+        const isFormula = (b: { type: string; texte: string }) => b.type === "formule" || b.texte.includes("$");
+        const shown = fake.show ? board.filter(isFormula).slice(0, 1).map((b) => b.id) : [];
         const lines = [
           { type: "forme", forme },
           { type: "reformule", text: "Tu te demandes pourquoi, c'est ça ?", voice: null },
-          { type: "intervention", forme, dit, voice: null, suite: "garder", exchanges: 1, max: 30 },
+          { type: "intervention", forme, dit, voice: null, suite: "garder", exchanges: 1, max: 30, montrer: shown },
         ];
         return new Response(lines.map((l) => JSON.stringify(l)).join("\n") + "\n", { status: 200, headers: { "content-type": "application/x-ndjson" } });
       }
@@ -226,7 +230,8 @@ export async function fakeFil(page: Page, fake: Fake) {
 }
 
 export const calls = async (page: Page) =>
-  (await page.evaluate(() => (window as unknown as { __fil: { url: string; body: Ev }[] }).__fil)).map((c) => ({
+  (await page.evaluate(() => (window as unknown as { __fil: { url: string; body: Ev; signal?: AbortSignal }[] }).__fil.map((c) => ({ url: c.url, body: c.body, aborted: !!c.signal?.aborted })))).map((c) => ({
+    aborted: c.aborted, // S13v: a call prepared from the provisional words, then dropped
     kind: c.body.cancel ? "annuler" : c.url.endsWith("/intervention/flux") ? "intervention" : (["question", "suite", "reponse", "main", "intervention", "etape", "transcrire", "autrement", "bloc"].find((k) => c.url.endsWith(`/${k}`)) ?? "start"),
     ...c.body,
   })) as (Ev & { kind: string; after?: string; events?: Ev[] })[];

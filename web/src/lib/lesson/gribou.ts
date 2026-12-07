@@ -222,6 +222,7 @@ export interface GribouDelays {
   clickToBoard?: number; // S13m: « C'est parti » → the board on screen
   clickToContent?: number; // S13m: → the first sentence of the lesson's content (after the opening)
   firstGribou?: number; // the first question of the lesson: end of the tutor → Gribou's voice
+  clickToReaction?: number; // S13v: a click on an action → its cached phrase (aim: < 300 ms)
 }
 export const gribouDelays: GribouDelays & { marks: Record<string, number> } = { marks: {} };
 const clock = () => (typeof performance === "undefined" ? Date.now() : performance.now());

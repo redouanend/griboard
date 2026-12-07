@@ -526,3 +526,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - « Expliquer ça » sur un calcul : chaque passage, une ligne par opération, la règle à côté. Règle « méthode complète » + exemple du placement de pôles (prompt ≈ 10 800 tokens, plafond du test porté à 11 000) ; énoncé 19 (retour d'état).
 - Points 1 à 4 non faits (budget) : voir `docs/ETAT.md`, « Reste de S13u ».
 
+## S13v — 07/12/2026 (en partie)
+- Oral d'abord côté navigateur : `boardItems` envoie les éléments dessinés (id, type, texte court ; textes d'une figure joints à la figure) avec l'intervention ; `montrer` → caméra sur chaque bloc, dans l'ordre, cadre temporaire (`data-pointed`), retour au direct à la fin ou si l'élève reparle. API : `type` dans `BoardItem` et dans `<tableau>` ; simulateur : question sur un élément du tableau → `orale` + `montrer`.
+- Réponse préparée dès les résultats provisoires (`early.ts`) : envoi après 300 ms de mots stables, annulé si la phrase continue, rejouée (`Tape`) à la fin de parole seulement si le texte final est le même (`sameQuestion`) ; recollage des deux morceaux gardé (`composed`).
+- Réaction en cache dès le clic sur une action (`onReact`, `clickToReaction`).
+- Speechify en streaming : existe, sans temps des mots ; non branché.
+- Points 3 (e2e), 4 et 5 non faits (budget) : voir `docs/ETAT.md`, « Reste de S13v ».

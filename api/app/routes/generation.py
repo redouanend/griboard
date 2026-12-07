@@ -310,6 +310,7 @@ class BoardItem(BaseModel):
 
     id: str = Field(max_length=60)
     texte: str = Field(default="", max_length=400)
+    type: str = Field(default="", max_length=20)  # S13v: formule, texte, figure, liste…
 
 
 class HandBody(BaseModel):
@@ -930,7 +931,7 @@ def _decide_args(session: FilSession, generator: FilGenerator, body: HandBody, s
         "tone": generator.tone,
         "welcomes": session.welcomes,
         "mode": session.request.mode,
-        "board": [(b.id, b.texte) for b in body.tableau],
+        "board": [(b.id, b.texte, b.type) for b in body.tableau],
     }
 
 
