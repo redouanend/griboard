@@ -25,3 +25,25 @@ describe("S13u Gribou asks by level", () => {
     expect(sanitizeSettings({ gribou: true, gribouChoisi: true }).gribouChoisi).toBe(true);
   });
 });
+
+import { VoiceFloor } from "./floor";
+
+describe("S13u never a voice over the student", () => {
+  it("the student speaking stops every voice and none starts until he is done", async () => {
+    const f = new VoiceFloor();
+    let stopped = 0;
+    f.claim({ stop: () => stopped++ });
+    f.studentSpeaks(true);
+    expect(stopped).toBe(1);
+    expect(f.busy()).toBe(true);
+    let late = 0;
+    f.claim({ stop: () => late++ });
+    await Promise.resolve();
+    expect(late).toBe(1); // stopped right after it claimed
+    f.studentSpeaks(false);
+    expect(f.busy()).toBe(false);
+    f.claim({ stop: () => late++ });
+    await Promise.resolve();
+    expect(late).toBe(1);
+  });
+});

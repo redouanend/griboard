@@ -19,7 +19,7 @@ export const VOICE_LEVEL = 0.02; // RMS threshold (0..1) while the tutor is sile
 export const TUTOR_LEVEL_FACTOR = 2.5; // threshold × this while the tutor speaks
 // S13j: no false-alarm wait any more: the voice starts the recognition (the tutor goes on), the
 // first words that are not an echo interrupt; the end of the speech: this long without new words
-export const SPEECH_END_MS = 600;
+export const SPEECH_END_MS = 700; // S13u: the student is done after ≈ 0.7 s of silence (was 600 ms)
 export const LISTEN_SENTENCE = "Tu peux me couper en parlant à tout moment. Tu peux couper ton micro avec 🎙️.";
 
 export type StopKind = "fin" | "pause" | "fondu" | "silence";

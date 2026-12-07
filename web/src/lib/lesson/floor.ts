@@ -10,9 +10,41 @@ export interface Holder {
 
 export class VoiceFloor {
   private holders = new Set<Holder>();
+  private student = false;
+
+  /** S13u: the student speaks (words recognised, not an echo): every voice stops at once and
+   * none starts (a phrase is stopped as soon as it claims, the step's voice waits) until the
+   * student is done. Never a voice over the student. */
+  studentSpeaks(on: boolean): void {
+    this.student = on;
+    if (!on) return;
+    for (const h of [...this.holders]) {
+      this.holders.delete(h);
+      try {
+        h.stop();
+      } catch {
+        /* a voice already gone */
+      }
+    }
+  }
+
+  get studentSpeaking(): boolean {
+    return this.student;
+  }
 
   /** `holder` starts speaking: every other voice stops. Returns the release. */
   claim(holder: Holder): () => void {
+    if (this.student) {
+      // stopped right after its start (the caller sets the source and plays first)
+      queueMicrotask(() => {
+        try {
+          holder.stop();
+        } catch {
+          /* gone */
+        }
+      });
+      return () => undefined;
+    }
     for (const h of [...this.holders]) {
       if (h === holder) continue;
       this.holders.delete(h);
@@ -30,6 +62,7 @@ export class VoiceFloor {
 
   /** Another voice than `holder` holds the floor. */
   busy(holder?: Holder): boolean {
+    if (this.student) return true;
     for (const h of this.holders) if (h !== holder) return true;
     return false;
   }
@@ -37,6 +70,7 @@ export class VoiceFloor {
   /** Tests: nobody holds the floor. */
   reset(): void {
     this.holders.clear();
+    this.student = false;
   }
 
   /** How many voices hold the floor (at most one). */
