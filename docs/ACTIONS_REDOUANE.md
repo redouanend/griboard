@@ -505,3 +505,15 @@ _Texte (Haiku au fil, élève simulé) + voix Speechify Romain dite pour de vrai
   → `docs/recette/comparaison-voix/SYNTHESE-FIL.md`, section « Leçons dites » : par leçon, minutes de parole, caractères, coût voix, coût texte, coût total et **coût par minute de leçon** (audio + 0,3 s après chaque temps joué). Audio dans `comparaison-voix/voix-cache/`, appels voix dans `voix-journal.jsonl`. La commande reprend là où elle s'est arrêtée ; elle s'arrête avant une nouvelle leçon si le budget est atteint.
 - [ ] (Facultatif) un 4e énoncé, notion : ajouter `,09` à `--enonces` et passer `--budget 0.20`.
 - [ ] Pour entendre une leçon dans le lecteur avec la vraie voix : dans `.env`, `TTS_PROVIDER=registre` (et `LLM_PROVIDER=registre`), relancer l'API, ouvrir `http://localhost:3000/lecon/nouvelle` ; « Voix » dans les réglages coupe la synthèse pour les étapes suivantes. Remettre `TTS_PROVIDER=fake` ensuite pour ne plus rien payer.
+
+## Après SV1 — Écouter Pocket TTS (voix libre, gratuite) face à Speechify
+
+_Pocket TTS (Kyutai) tourne sur le PC, sans GPU : 0 $. Faits et licences : `docs/recherche/voix-libres.md`._
+
+- [ ] (Pour la 2e voix, clonée d'un lecteur français du corpus CML-TTS, CC BY 4.0) sur https://huggingface.co/kyutai/pocket-tts, accepter les conditions (le modèle est « gated »), puis `uv run hf auth login` depuis `api/` (jeton en lecture). Sans cela, seule Estelle est générée ; l'autre voix est notée en erreur.
+- [ ] Depuis `api/` (PowerShell) : `uv sync --extra voix-libres` (télécharge PyTorch, plusieurs centaines de Mo), puis
+  `uv run python -m app.scenario.cli voix libres`
+  (gratuit, quelques minutes de CPU ; le premier lancement télécharge le modèle français, ≈ 220 Mo). Chaque échantillon affiche son temps de calcul par seconde de son ; tableau « Calcul local » dans `docs/recette/voix/couts.md`.
+- [ ] Les références Speechify Léa et Romain dans la même série (payant, ≈ 0,04 $, plafond 0,10 $) : `uv run python -m app.scenario.cli voix libres --reference`.
+- [ ] L'écoute à l'aveugle : `http://localhost:3000/dev/voix`, série « libres », noter (naturel, prononciation, envie d'écouter 5 min), puis « Révéler » (prix, horodatage estimé ou natif, calcul par seconde de son). Me dire : remplaçable ou non, et quelle voix.
+- [ ] Après l'écoute : revenir à l'environnement léger avec `uv sync` (retire PyTorch).

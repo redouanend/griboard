@@ -585,3 +585,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Validateur : « k fois m » écrit « km » refusé (« k·m ») ; « etc. », « ainsi de suite », « et tout » refusés à l'écrit et à l'oral ; reprise ciblée.
 - Figures : au moins 2 par leçon au fil (l'étape qui ne peut plus attendre en demande une) ; `schema_situation` dans l'en-tête, l'étape 1 dessine alors le schéma de la situation, la résolution se déroule dessus (exemple du saut à ski) ; règles géographie (silhouette, capitale, drapeau) et musique (portée, figures de notes) ; énoncés 21 et 22.
 - Tests : pytest 1146 verts (30 nouveaux), Vitest 552 verts ; aucun e2e (aucune page changée). Reste : voir « Reste de S13z2 » dans `ETAT.md`.
+
+## SV1 — 08/12/2026
+- Branche `sv1-voix-libres`. Points 1 à 4 faits.
+- Recherche Pocket TTS (Kyutai) : `docs/recherche/voix-libres.md`. Estelle est la seule voix française prédéfinie utilisable commercialement (CC0). La 2e voix est clonée d'un lecteur CML-TTS (CC BY 4.0, dépôt « gated »). Le modèle ne donne pas le temps des mots.
+- Adaptateur `pocket` (CPU, 0 $), dépendance facultative `voix-libres`, temps des mots estimés ; série « libres » de `/dev/voix` (9 phrases dont formule, termes anglais, phrase longue) ; commande `cli voix libres` avec le temps de calcul par seconde de son ; Speechify Léa et Romain avec `--reference` (≈ 0,04 $).
+- Tests : pytest 1154 verts, Vitest `voix` 6 verts, e2e `voix.spec.ts` vert. Modèle réel non lancé ici (écoute de Redouane : « Après SV1 »).

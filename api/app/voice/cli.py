@@ -13,6 +13,11 @@
   of its phrases, in the samples folder, series « gribou » or « gribou2 » (S13f: other
   providers) of /dev/voix (blind, like `echantillons`); price and cost per lesson after
   « Révéler » and in couts.md.
+- `voix libres [--voix a,b | pocket] [--reference] [--budget 0.10] [--sortie D] [--simule]`
+  (SV1): the open-source voices computed on this PC (the `pocket-*` of config/voix.toml, 0 $),
+  on the tutors' phrases plus three hard ones, series « libres » of /dev/voix (blind), with the
+  compute time per second of audio. `--reference` adds Speechify Léa and Romain to the series
+  (real cost, ≈ 0.04 $). Needs `uv sync --extra voix-libres` (not with `--simule`).
 """
 
 import argparse
@@ -49,6 +54,17 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     gri.add_argument("--budget", type=float, default=0.05, help="dollars")
     gri.add_argument("--sortie", type=Path, default=None)
     gri.add_argument("--simule", action="store_true", help="fake voices, no API call")
+    lib = vsub.add_parser("libres", help="open-source voices on this PC (SV1, blind samples)")
+    lib.add_argument("--voix", default="pocket", help="short names (default: pocket-*)")
+    lib.add_argument(
+        "--reference", action="store_true", help="also Speechify Léa and Romain (≈ 0.04 $)"
+    )
+    lib.add_argument("--budget", type=float, default=0.10, help="dollars (Speechify only)")
+    lib.add_argument("--sortie", type=Path, default=None)
+    lib.add_argument("--simule", action="store_true", help="fake voices, no model")
+
+
+LIBRES_REFERENCE = ("speechify-lea", "speechify-romain")
 
 
 def run(args: argparse.Namespace) -> int:
@@ -64,6 +80,13 @@ def run(args: argparse.Namespace) -> int:
         if args.voix == "candidates":
             args.voix = ",".join(n for n in get_voices() if n.startswith(f"{args.serie}-"))
         args.lecon = ""
+        return _echantillons(args)
+    if args.voix_command == "libres":
+        args.serie, args.lecon = samples.LIBRES_SERIES, ""
+        if args.voix == "pocket":
+            args.voix = ",".join(n for n in get_voices() if n.startswith("pocket-"))
+        if args.reference:
+            args.voix = ",".join([args.voix, *LIBRES_REFERENCE])
         return _echantillons(args)
     return _echantillons(args)
 
@@ -200,11 +223,14 @@ def _echantillons(args: argparse.Namespace) -> int:
         else:
             serie = getattr(args, "serie", samples.PHRASES_SERIES)
             texts = samples.GRIBOU_PHRASES if serie in samples.GRIBOU_SERIES_ALL else None
+            if serie == samples.LIBRES_SERIES:
+                texts = samples.LIBRES_PHRASES
+                _warm(sample_run, tts_for)
             asyncio.run(sample_run.phrases(texts, serie))
     except samples.BudgetReached as err:
         print(f"Arrêt : {err}")
         code = 3
-    except FileNotFoundError as err:
+    except (FileNotFoundError, ProviderError) as err:
         print(err)
         return 2
     sample_run._save()
@@ -216,3 +242,10 @@ def _echantillons(args: argparse.Namespace) -> int:
         print("Voix en erreur : " + ", ".join(sorted(sample_run.failed)))
         code = code or 1
     return code
+
+
+def _warm(sample_run: samples.SampleRun, tts_for) -> None:
+    """SV1: load the local models before the first sample (its time is not counted)."""
+    for provider in sorted({v.provider for v in sample_run.voices if v.local}):
+        print(f"Chargement du modèle {provider} (le premier lancement le télécharge)…")
+        asyncio.run(tts_for(provider).warm())

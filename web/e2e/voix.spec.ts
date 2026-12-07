@@ -26,9 +26,16 @@ const samples = [
   { code: "0a0a0a", fichier: "0a0a0a.wav", serie: "phrases", phrase: "calcul", texte: "dh sur dt vaut…" },
   { code: "1b1b1b", fichier: "1b1b1b.wav", serie: "phrases", phrase: "calcul", texte: "dh sur dt vaut…" },
   { code: "2c2c2c", fichier: "2c2c2c.wav", serie: "lecon-reservoir", phrase: "reservoir", texte: "On remplit…" },
+  { code: "3d3d3d", fichier: "3d3d3d.wav", serie: "libres", phrase: "formule", texte: "U indice p moins 3x au carré." },
 ];
 const entry = (voix: string, libelle: string) => ({ voix, libelle, fournisseur: "x", modele: "m", timbre: "grave", duree_s: 1, cout_usd: 0, mots_horodates: 0 });
-const key = { simule: true, echantillons: { "0a0a0a": entry("a", "Voix A"), "1b1b1b": entry("b", "Voix B"), "2c2c2c": entry("a", "Voix A") } };
+const key = {
+  simule: true,
+  echantillons: {
+    "0a0a0a": entry("a", "Voix A"), "1b1b1b": entry("b", "Voix B"), "2c2c2c": entry("a", "Voix A"),
+    "3d3d3d": { ...entry("p", "Pocket TTS, Voix P"), fournisseur: "pocket", mots_horodates: 6, horodatage: "estimé", prix: "0 $ (calcul local)", calcul_par_s: 0.31 },
+  },
+};
 
 test("samples are rated blind, kept, exported and revealed", async ({ page }) => {
   await page.route("**/api/voix/echantillons?simule=1", (r) => r.fulfill({ json: { echantillons: samples } }));
@@ -69,4 +76,11 @@ test("samples are rated blind, kept, exported and revealed", async ({ page }) =>
 
   await page.getByLabel("Série").selectOption("lecon-reservoir");
   await expect(rows).toHaveCount(1);
+
+  // SV1: the open-source voices, 0 $, compute time per second of audio, estimated timings
+  await page.getByLabel("Série").selectOption("libres");
+  await expect(rows).toHaveCount(1);
+  await expect(page.getByTestId("revealed")).toContainText("Pocket TTS, Voix P");
+  await expect(page.getByTestId("revealed")).toContainText("mots horodatés (estimés)");
+  await expect(page.getByTestId("revealed")).toContainText("0 $ (calcul local) · 0,31 s de calcul par s de son");
 });

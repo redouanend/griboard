@@ -9,11 +9,12 @@ import {
   CRITERIA,
   exportJson,
   isComplete,
-  lessonCostText,
+  priceText,
   parseNotes,
   scores,
   setNote,
   storageKey,
+  timingsText,
   type Criterion,
   type KeyEntry,
   type Notes,
@@ -119,8 +120,8 @@ export default function Voix() {
               </span>
               {key?.[s.code] && (
                 <span data-testid="revealed" style={{ color: "#06705f" }}>
-                  {key[s.code].libelle} · {key[s.code].duree_s.toFixed(1)} s · {key[s.code].mots_horodates ? "mots horodatés" : "sans horodatage"}
-                  {key[s.code].cout_lecon_usd !== undefined && <> · {lessonCostText(key[s.code])}</>}
+                  {key[s.code].libelle} · {key[s.code].duree_s.toFixed(1)} s · {timingsText(key[s.code])}
+                  {priceText(key[s.code]) && <> · {priceText(key[s.code])}</>}
                 </span>
               )}
             </div>

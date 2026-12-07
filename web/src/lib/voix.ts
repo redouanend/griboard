@@ -29,6 +29,8 @@ export interface KeyEntry {
   mots_horodates: number;
   prix?: string; // S13f: Gribou's series only
   cout_lecon_usd?: number;
+  horodatage?: "natif" | "estimé"; // SV1: series « libres »
+  calcul_par_s?: number; // SV1: compute seconds per second of audio (local voices)
 }
 
 /** S13f: « 15 $ / million de caractères · ≈ 0,0045 $ par leçon (8 % d'une leçon) ». */
@@ -39,6 +41,20 @@ export function lessonCostText(entry: Pick<KeyEntry, "prix" | "cout_lecon_usd">)
   const share = Math.round((per / LESSON_COST_USD) * 100);
   const warn = per > LESSON_COST_USD * 0.05 ? " ⚠ plus de 5 %" : "";
   return `${entry.prix ? entry.prix + " · " : ""}≈ ${per.toFixed(4).replace(".", ",")} $ par leçon (${share} % d'une leçon${warn})`;
+}
+
+/** SV1: the price of a sample after « Révéler »: per lesson (Gribou), or the price and the
+ * compute time per second of audio (local voices, « libres »). */
+export function priceText(entry: Pick<KeyEntry, "prix" | "cout_lecon_usd" | "calcul_par_s">): string {
+  if (entry.cout_lecon_usd !== undefined) return lessonCostText(entry);
+  const calc = entry.calcul_par_s !== undefined ? `${entry.calcul_par_s.toFixed(2).replace(".", ",")} s de calcul par s de son` : "";
+  return [entry.prix ?? "", calc].filter(Boolean).join(" · ");
+}
+
+/** « mots horodatés », « mots horodatés (estimés) » or « sans horodatage ». */
+export function timingsText(entry: Pick<KeyEntry, "mots_horodates" | "horodatage">): string {
+  if (!entry.mots_horodates) return "sans horodatage";
+  return entry.horodatage === "estimé" ? "mots horodatés (estimés)" : "mots horodatés";
 }
 
 export function storageKey(simulated: boolean): string {
@@ -93,7 +109,7 @@ export function scores(samples: Sample[], notes: Notes, key: Record<string, KeyE
   for (const s of samples) {
     const entry = key[s.code];
     if (!entry) continue;
-    const v = byVoice.get(entry.voix) ?? { libelle: entry.libelle, cout: lessonCostText(entry), codes: [] };
+    const v = byVoice.get(entry.voix) ?? { libelle: entry.libelle, cout: priceText(entry), codes: [] };
     v.codes.push(s.code);
     byVoice.set(entry.voix, v);
   }
