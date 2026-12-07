@@ -564,3 +564,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Étape suivante : un échec passager est retenté une fois sans rien montrer (carte après 2 échecs) ; exception de `/suite` journalisée avec son type ; relais de dev de Next à 180 s.
 - Un lancement = une génération : e2e `s13z-lancement.spec.ts` vert sans correction ; cause du double lancement non trouvée.
 - Tests : pytest 1113 verts (9 nouveaux) ; Vitest 547 verts (3 nouveaux) ; e2e `s13n` 3 verts, `s13z-lancement` 1 vert. Reste : voir « Reste de S13z » dans `ETAT.md`.
+
+## S13zb — 07/12/2026
+- Point 0 : limite du prompt du scénario à 12 000 jetons sans exemples.
+- Point 1 (sans e2e) : règle « la demande au mot près » (exemple U_p) dans le prompt, énoncé de recette 20 ; champ `plan` de la réponse d'intervention ; `FilGenerator.replan` réécrit la suite du plan (ids des étapes jamais jouées repris, étape préparée jetée) et met en tête de l'étape suivante un temps écrit par le code qui barre les lignes inutiles du « Au programme » (`strike` avec `items`, nouveau champ du schéma) et écrit les nouvelles dans une 2e liste de marge ; le navigateur garde les premières lignes du programme, redemande l'étape suivante et lit les coches à travers les listes en sautant les lignes barrées.
+- Non fait (budget) : e2e du point 1, points 2 à 4. Voir « Reste de S13zb » dans `ETAT.md`.
+- Tests : pytest 1116 verts (3 nouveaux) ; Vitest 551 verts (4 nouveaux) ; aucun e2e lancé.

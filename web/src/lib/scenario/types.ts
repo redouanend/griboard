@@ -1411,6 +1411,7 @@ export interface Strike {
    * @maxItems 12
    */
   ids: [string, ...string[]];
+  items?: number[] | null;
 }
 /**
  * Felt-pen emphasis traced while the sentence is said, that stays on the board (until the

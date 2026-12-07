@@ -911,6 +911,9 @@ class Strike(_Model):
 
     do: Literal["strike"]
     ids: list[Id] = Field(min_length=1, max_length=12)
+    # S13zb: items of a list only (rank from 0; one list in `ids`): lines of the « Au
+    # programme » that the student's wish made useless
+    items: list[Annotated[int, Field(ge=0, le=7)]] | None = None
 
 
 MARK_KINDS = ("circle", "underline", "mark", "box", "tick")

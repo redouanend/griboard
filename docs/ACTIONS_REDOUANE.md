@@ -2,6 +2,12 @@
 
 Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers. Chaque ligne dit **avant quelle session** elle doit être faite. Claude rappelle la prochaine action avant de donner le prompt concerné. Cocher quand c'est fait.
 
+## Après S13zb — Le plan qui s'adapte (≈ 0,10 $)
+Une leçon réelle (`docker compose up`, puis http://localhost:3000/lecon/nouvelle).
+- [ ] « Une notion » : « somme des termes d'une suite géométrique dont le premier terme est Up ». Le plan doit partir de U_p (somme de U_p à U_n), jamais de U_0.
+- [ ] Une autre leçon dont le plan part de U_0 (« somme des termes d'une suite géométrique ») ; pendant l'étape 1, dire ou écrire « non, je veux à partir de Up ». Attendu : « D'accord, on part de U_p : je change la suite du programme. », puis au début de l'étape suivante les lignes inutiles du « Au programme » **barrées** et les nouvelles **écrites dessous**, et l'étape suivante part bien de U_p. **L'étape en cours va jusqu'au bout** avant (limite connue).
+- **Pas encore fait (S13zb arrêtée au budget)** : tableau annexe (fond noir, taille, question en fin de page, « On reprend ? »), questions après la fin de la leçon, test rouge « Exemple » : rien à essayer.
+
 ## Après S13z — Programme dit, figures pleines (≈ 0,15 $)
 
 _S13z n'a fait que ses points 1 à 3 : seuls ces essais ont du neuf. Le plan qui s'adapte (« à partir de Up »), le tableau annexe et les questions après la fin de la leçon viendront avec la suite de S13z._
