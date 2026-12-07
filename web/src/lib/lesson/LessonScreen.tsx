@@ -55,6 +55,7 @@ import { situationOf, type Situation } from "./tutors";
 import { planAhead, programmeView, TICK, TRANSITION_TAIL, waitsOnPlan, withTransitions } from "./transitions";
 import { isPiece, planPlace } from "./sync";
 import { watchFreeze } from "./freeze";
+import { boardItems, pointedBlocks, pointTimes, spokenMs, type BoardItem } from "./pointing";
 import { delayText, reportStop, stopLine, type StopReason } from "./stop";
 import type { VoiceMap } from "./voice";
 
@@ -117,7 +118,7 @@ export interface LiveHooks {
   /** S12: a raised hand: a short spoken answer (its text and sound), then the lesson goes on.
    * S13: any intervention (`sentence`: the one being said): oral, board (a mini-step after the
    * step) or refocus. */
-  onHand?: (text: string, sentence: string, beat?: number | null) => Promise<HandReply>;
+  onHand?: (text: string, sentence: string, beat?: number | null, board?: BoardItem[]) => Promise<HandReply>; // S13v: board
   /** S13b: « Explique-moi autrement » at the beat `beat` of the step being played: resolves
    * once the mini-step « Autrement » is there (played at once). */
   onOther?: (beat: number | null) => Promise<HandReply>;
@@ -150,6 +151,7 @@ export interface HandReply {
   said?: boolean; // S13r: already said aloud (a cached phrase of small talk): no wait
   slower?: boolean; // S13r: « plus lentement »: the lesson one speed lower
   hold?: boolean; // S13r: « attends »: the lesson stays paused, the student goes on
+  show?: string[]; // S13v: the board elements pointed at while it is said (oral first)
 }
 
 export type BlockAction = BlockActionName; // S13b
@@ -546,6 +548,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S13q: the notebook as it was when the annex page opened, dimmed behind the window; a click
   // on it closes the page
   const [frozen, setFrozen] = useState<BoardState | null>(null);
+  // S13v: what is drawn (sent with an intervention) and the blocks pointed at while answering
+  const elsNow = useRef(shownState.els);
+  elsNow.current = shownState.els;
+  const [pointed, setPointed] = useState<string[]>([]);
   if (onAnnex && !frozen) setFrozen(shownState); // the annex elements are far below: not in view
   if (!onAnnex && frozen) setFrozen(null);
   const backdrop = useMemo(
@@ -1138,6 +1144,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const draftPrefix = useRef(""); // the first part of a question cut before any reply
   const cutAnswer = (words: string) => {
     answerGen.current++;
+    pointStop.current(); // S13v: nothing pointed at any more
     hooks.current?.onHush?.();
     window.clearTimeout(handTimer.current);
     // cut before any reply came: the student was not done, both parts make one question
@@ -1155,6 +1162,31 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   useEffect(() => {
     cutAnswerRef.current = cutAnswer;
   });
+  // S13v: oral first: the camera on each element named by the answer, in order, while it is
+  // said, a frame round it; both gone when the answer ends (or the student speaks over it)
+  const pointRun = useRef(0);
+  const pointStop = useRef<() => void>(() => undefined);
+  const pointAt = (ids: readonly string[], text: string) => {
+    pointStop.current();
+    const run = ++pointRun.current;
+    const blocks = cahier ? pointedBlocks(ids, elsNow.current, cahier.blocks) : [];
+    if (!blocks.length) return;
+    const look = (b: (typeof blocks)[number]) => {
+      if (run !== pointRun.current) return;
+      setPointed([b.id]);
+      const cy = b.box[1] + b.box[3] / 2;
+      camera.look(screenView([0, Math.max(0, cy - VIEW_H / 2), VIEW_W, VIEW_H], screen, insets));
+    };
+    const timers = pointTimes(blocks.length, spokenMs(text)).map((at, i) => window.setTimeout(() => look(blocks[i]), at));
+    pointStop.current = () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      pointStop.current = () => undefined;
+      if (run !== pointRun.current) return;
+      pointRun.current++;
+      setPointed([]);
+      camera.backToLive();
+    };
+  };
   const sendHand = (heard: string, again = false) => {
     const h = handPlan.current;
     const text = draftPrefix.current && !heard.startsWith(draftPrefix.current) ? draftPrefix.current + heard : heard;
@@ -1180,10 +1212,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
     markDelay("sent", "speechEnd", "speechToText", true);
     const failed: HandReply = { text: "Je n'ai pas bien saisi, on continue.", voiceUrl: null };
-    void Promise.resolve(hooks.current?.onHand?.(text, said, beatAt(h?.seg ?? pos.seg)) ?? failed)
+    void Promise.resolve(hooks.current?.onHand?.(text, said, beatAt(h?.seg ?? pos.seg), boardItems(elsNow.current)) ?? failed)
       .catch(() => failed)
       .then(async (r) => {
         if (cut()) return;
+        // S13v: an oral answer about what is on the board: shown while it is said
+        if (r.show?.length && r.forme !== "tableau" && r.forme !== "autrement") pointAt(r.show, r.text);
         mine.replied = true;
         setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: r.text }]);
         // S13j: on the board (« tableau », « autrement »), the answer plays at once, right after
@@ -1214,6 +1248,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           setHand("answering");
           handNow.current = "answering";
         }
+        pointStop.current(); // S13v: back on the lesson before « je reprends »
         // S13d: the transition back to the lesson, then the sentence cut said again
         if (r.back?.text && !board) {
           setHandReply(r.back.text);
@@ -1828,7 +1863,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             openNotes={p.openNotes} onToggleNote={p.toggleNote} onChoice={p.onChoice} choices={p.choices}
             shifts={p.shifts} onShift={p.onShift} probe={p.probe} camera={cahier ? camera : undefined}
             pendingFigures={pendingFigures} figureMoves={cahier ? moves : undefined} reduced={reduced}
-            onBlockAction={blockActions} links={live?.links} />
+            onBlockAction={blockActions} links={live?.links} pointed={pointed} />
 
           {resumeAsk && (
               <div className="resume-ask" role="status" data-testid="resume-ask">

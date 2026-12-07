@@ -43,6 +43,7 @@ import type { Judged } from "@/lib/lesson/answer-flow";
 import { askQuestion, GribouPicker, markDelay, gribouUrl, readGribou, readSaid, Speaker, wordsOf, type GribouLine, type Said } from "@/lib/lesson/gribou";
 import type { Verdict } from "@/lib/lesson/answer-flow";
 import type { BlockAction, HandReply } from "@/lib/lesson/LessonScreen";
+import type { BoardItem } from "@/lib/lesson/pointing";
 import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
 import { TutorCards } from "@/lib/lesson/TutorCards";
@@ -568,7 +569,7 @@ export function LiveLoader() {
   /** S12: a raised hand; S13: any intervention. The tutor chooses: oral (said now), refocus
    * (said now) or board: a cached « Je te montre au tableau… », then a mini-step written in
    * background, played after the step being played. What was said joins the events. */
-  const handUp = async (text: string, sentence: string, beat: number | null = null): Promise<HandReply> => {
+  const handUp = async (text: string, sentence: string, beat: number | null = null, board: BoardItem[] = []): Promise<HandReply> => {
     const at = playing.current;
     // S13u: the student spoke over this answer (onHush): its sentences still to come are dropped
     const gen = handGen.current;
@@ -597,6 +598,7 @@ export function LiveLoader() {
     let first: Promise<void> = Promise.resolve();
     const out = await postLines(`/api/generation/fil/${now.current.id}/intervention/flux`, {
       after: at, text, sentence: sentence.slice(0, 400), events: events.current, beat,
+      tableau: board.slice(-60), // S13v: what is drawn (data), to show it while answering orally
     }, (line) => {
       if (line.type === "forme" && (line.forme === "tableau" || line.forme === "autrement")) {
         setAnnexWait(line.forme === "autrement" ? "Autrement" : "Ta question");
@@ -653,6 +655,7 @@ export function LiveLoader() {
       text: said,
       voiceUrl: typeof voice?.url === "string" ? voice.url : null,
       forme,
+      show: Array.isArray(out.montrer) ? out.montrer.filter((x): x is string => typeof x === "string") : undefined,
       check: typeof out.verifie === "string" && out.verifie ? out.verifie : undefined,
       back: typeof out.reprise === "string" && out.reprise ? { text: out.reprise, voiceUrl: typeof back?.url === "string" ? back.url : null } : undefined,
     };

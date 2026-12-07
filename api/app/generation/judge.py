@@ -358,7 +358,7 @@ def intervene_message(
     block: str = "",
     welcomes: list[str] | None = None,
     mode: str = "exercise",
-    board: list[tuple[str, str]] | None = None,
+    board: list[tuple[str, ...]] | None = None,
 ) -> str:
     """The context of the lesson (statement, plan, step and sentence being said), then the
     student's words between tags (data); S13b: the block of the notebook shown (data); S13d:
@@ -368,7 +368,12 @@ def intervene_message(
     said = "\n".join(f"- {w}" for w in (welcomes or [])[-6:])
     shown += f"<accueils>\n{said}\n</accueils>\n" if said else ""
     # S13r: what is already on the board (data), to show it rather than write it again
-    items = "\n".join(f"- {i[:40]} : {_tag(t[:160], 'tableau')}" for i, t in (board or [])[-24:])
+    # S13v: each element with its type (formule, texte, figure…) when the browser gives it
+    items = "\n".join(
+        f"- {b[0][:40]}{f' ({b[2][:20]})' if len(b) > 2 and b[2] else ''} : "
+        f"{_tag(b[1][:160], 'tableau')}"
+        for b in (board or [])[-24:]
+    )
     shown += f"<tableau>\n{items}\n</tableau>\n" if items else ""
     return shown + (
         f"{MODE_WORDS.get(mode, '')}"
@@ -409,7 +414,7 @@ async def decide(
     block: str = "",
     welcomes: list[str] | None = None,
     mode: str = "exercise",
-    board: list[tuple[str, str]] | None = None,
+    board: list[tuple[str, ...]] | None = None,
 ) -> Decision:
     """S13: one short call to the exchange model (priority LIVE): oral, board or refocus, what
     is said, and whether the prepared step is kept. S13d: a welcome never said just before
@@ -511,7 +516,7 @@ async def decide_stream(
     block: str = "",
     welcomes: list[str] | None = None,
     mode: str = "exercise",
-    board: list[tuple[str, str]] | None = None,
+    board: list[tuple[str, ...]] | None = None,
 ) -> AsyncIterator[tuple[str, Any]]:
     """S13m: the same decision streamed: ("reformule", text) as soon as the restated question
     is whole (said at once), ("forme", forme) as soon as it is known (an annex page opens),
@@ -644,6 +649,14 @@ def simulated_decision(message: str) -> str:
             "à part.",
             "suite": "garder",
         }
+    elif on_board := _shown_ids(message, said):  # S13v: about what is already written: oral
+        out = {
+            "forme": "orale",
+            "dit": "Regarde cette formule : chaque lettre y garde le sens qu'on lui a donné.",
+            "montrer": on_board,
+            "verifie": "C'est plus clair ?",
+            "suite": suite,
+        }
     elif re.search(r"calcul|formule|montre|schéma|comment on trouve", said):
         out = {"forme": "tableau", "dit": "Je te montre le calcul au tableau.", "suite": suite}
     else:
@@ -658,6 +671,32 @@ def simulated_decision(message: str) -> str:
     # S13m: the restated question first (said while the rest is written)
     first = "" if out["forme"] == "recentrer" else SIMULATED_RESTATED
     return json.dumps({"reformule": first, **out}, ensure_ascii=False)
+
+
+def _shown_ids(message: str, said: str) -> list[str]:
+    """S13v, the simulated model: a question on « cette formule », « ce h »… with elements on
+    the board (<tableau>): the ids of those named (a word of theirs said), else of the last
+    formula; none for a calculation or a drawing asked (`tableau`)."""
+    board = re.search(r"<tableau>\n(.*?)\n</tableau>", message, re.S)
+    if not board or re.search(r"calcul|montre|schéma|dessin|écris|au tableau", said):
+        return []
+    if not re.search(r"cette formule|la formule|ce \w+ ?\?|c'est quoi|veut dire|pourquoi", said):
+        return []
+    items = re.findall(r"^- (\S+)(?: \((\w+)\))? : (.*)$", board.group(1), re.M)
+    words = set(re.findall(r"\w+", said))
+    named = [i for i, _, t in items if words & set(re.findall(r"\w+", t.casefold())) - _COMMON]
+    if named:
+        return named[:3]
+    formulas = [i for i, kind, _ in items if kind == "formule"]
+    if not items:
+        return []
+    return formulas[-1:] or [items[-1][0]]
+
+
+_COMMON = {
+    "de", "la", "le", "les", "un", "une", "et", "est", "on", "a", "à", "du", "des", "en",
+    "c", "l", "d", "s", "qu", "ce", "cette", "quoi", "pourquoi", "formule",
+}  # fmt: skip
 
 
 SIMULATED_RESTATED = "Si je comprends bien, tu te demandes ça, c'est ça ?"

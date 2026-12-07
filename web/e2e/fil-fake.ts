@@ -21,6 +21,7 @@ export interface Fake {
   verdicts?: Ev[]; // S12: what POST …/reponse answers, in turn (then « juste »)
   hand?: string; // S12: the text of POST …/main (a raised hand); S13: …/intervention
   forme?: "orale" | "tableau" | "recentrer"; // S13: the form chosen by POST …/intervention
+  show?: boolean; // S13v: the oral answer shows the first formula of the board sent (`montrer`)
   planDelay?: number; // S13e: the header (the plan) comes this many ms after the session
   tutor?: Record<string, unknown>; // S13p: the tutor of the session (its relances counted)
   miniBeats?: number; // S13q: the mini-step q1 has this many beats (default 1)
@@ -118,10 +119,13 @@ export async function fakeFil(page: Page, fake: Fake) {
         // S13m: the decision streamed: the question restated, then the answer (one JSON a line)
         const dit = fake.hand ?? "Parce que le cône s'élargit vers le haut.";
         const forme = fake.forme ?? "orale";
+        const board = (body.tableau ?? []) as { id: string; type: string; texte: string }[];
+        const isFormula = (b: { type: string; texte: string }) => b.type === "formule" || b.texte.includes("$");
+        const shown = fake.show ? board.filter(isFormula).slice(0, 1).map((b) => b.id) : [];
         const lines = [
           { type: "forme", forme },
           { type: "reformule", text: "Tu te demandes pourquoi, c'est ça ?", voice: null },
-          { type: "intervention", forme, dit, voice: null, suite: "garder", exchanges: 1, max: 30 },
+          { type: "intervention", forme, dit, voice: null, suite: "garder", exchanges: 1, max: 30, montrer: shown },
         ];
         return new Response(lines.map((l) => JSON.stringify(l)).join("\n") + "\n", { status: 200, headers: { "content-type": "application/x-ndjson" } });
       }
