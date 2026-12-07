@@ -19,7 +19,12 @@ def _decided(text: str, board: list[tuple[str, ...]] | None) -> dict:
 
 def test_the_type_of_each_element_is_in_the_message() -> None:
     msg = intervene_message(
-        "x", statement="s", plan=[], step_title="t", sentence="", board=[("f1", "V = B h", "formule")]
+        "x",
+        statement="s",
+        plan=[],
+        step_title="t",
+        sentence="",
+        board=[("f1", "V = B h", "formule")],
     )
     assert "- f1 (formule) : V = B h" in msg
 
