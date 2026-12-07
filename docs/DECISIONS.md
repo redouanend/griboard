@@ -418,4 +418,4 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - la voix mains libres avec garde-fous : 3 mots qui ne sont pas ceux du tuteur, fin de parole entre 1,2 et 1,5 s (plus longue sur une phrase pas finie), Espace pour parler en secours ;
   - un enregistrement de réglage de 60 s (`?dev=1`, dossier ignoré par git) pour régler les seuils sur la vraie pièce ;
   - vérifier si la reconnaissance de Chrome reçoit le son sans annulation d'écho (cause de fond possible) ; sinon, une reconnaissance en flux sur notre micro, à chiffrer.
-- **Voix open source** (07/12, 23 h 18, Redouane) : session **SV1** après S13z2 : Pocket TTS (Kyutai, CPU, coût ≈ 0) et Qwen3-TTS (Apache-2.0, GPU) écoutés à l'aveugle face à Speechify ; vérifier la licence de chaque voix et les temps des mots ; aucune bascule avant l'écoute.
+- **Voix open source** (07/12, 23 h 18, Redouane) : session **SV1** après S13z2 : Pocket TTS (Kyutai, CPU, coût ≈ 0) seul écouté (Qwen3-TTS écarté à 23 h 20 : GPU trop compliqué) à l'aveugle face à Speechify ; vérifier la licence de chaque voix et les temps des mots ; aucune bascule avant l'écoute.
