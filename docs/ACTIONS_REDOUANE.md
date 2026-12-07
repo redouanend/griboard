@@ -283,6 +283,17 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] **Brevets** (2 min) : chercher « ThetaWave » et « ahaboard » sur https://worldwide.espacenet.com/patent/search?q=thetawave et https://patents.google.com/?assignee=thetawave (sites non lisibles par Claude). Un dépôt récent n'est publié qu'environ 18 mois après : refaire la recherche avant le lancement et le signaler à l'avocat.
 - [ ] **Avocat** : relire l'interface (libellés reformulés en S14), les CGU, et vérifier marque (« Griboard » vs « ahaboard » à l'INPI et à l'EUIPO) et parasitisme.
 
+## Avant B0 — Bêta avec les premiers clients (décision du 07/12/2026)
+- [ ] **VPS** (Hetzner ou Scaleway, ≈ 10 à 40 € par mois, dans l'UE) et accès SSH.
+- [ ] **Nom de domaine** (griboard.ai ou .fr) pointé sur le VPS.
+- [ ] **Stripe** : compte en mode test, produits aux prix de test (9,99 / 12,99 / 14,99 €), clé et secret du webhook ; passage en live le jour J.
+- [ ] **Connexion Google** (écran de consentement OAuth, client « Application web ») et service d'**e-mails** (domaine vérifié).
+- [ ] **Juridique avant d'encaisser** :
+  - vérifier que la micro-entreprise couvre ce service (activité, TVA, plafonds) ;
+  - médiateur de la consommation ;
+  - CGU, CGV et confidentialité (15 ans et plus, données d'élèves, sous-traitants), relues si possible par l'avocat.
+- [ ] **Voix** : si Pocket TTS ne passe pas l'écoute de SV1, choisir la formule payante de Speechify (usage commercial).
+
 ## Lancement
 
 - [ ] Comptes TikTok et Instagram du produit.

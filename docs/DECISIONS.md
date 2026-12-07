@@ -446,3 +446,17 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
     - le suivi de progression par notion n'est pas retenu pour l'instant ;
   - **marque** : Griboard, avec Gribou en mascotte (sans infantiliser) ;
   - **calendrier** : **bêta privée dès que l'oral est fiable**, après S14 et R1, avec 30 à 50 testeurs (Generation IA, lycéens), avant les comptes et Stripe. On ne peaufine plus des mois sans vrais élèves.
+- **Bêta avec les premiers clients** (07/12, 23 h 43, Redouane) : la bêta est **ouverte avec le plan gratuit et des abonnements payants** (prix de test 9,99 / 12,99 / 14,99 €), pas une bêta privée gratuite. Elle demande donc avant l'ouverture :
+  - l'essentiel du bloc J :
+    - comptes Google + e-mail ;
+    - quota de temps compté ;
+    - Stripe Checkout et portail client ;
+    - offre gratuite (30 min puis 20 min par semaine) ;
+  - l'essentiel du bloc L :
+    - VPS, domaine, HTTPS ;
+    - limites par compte et par adresse IP, plafond global de dépense ;
+    - suivi des erreurs, sauvegardes ;
+    - « Signaler un problème » ;
+  - le juridique : CGU, CGV, confidentialité, 15 ans et plus, médiateur de la consommation, activité de la micro-entreprise.
+
+  Le reste des blocs J à L (export MP4, Mon examen, test de charge complet) vient après.
