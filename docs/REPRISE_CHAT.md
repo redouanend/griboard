@@ -43,7 +43,13 @@ git merge --no-ff -q $B -m "Merge <branche>: …" && git push -q origin main
 ## 5. Où on en est (08/12/2026, 00 h 20)
 - **Fusionnées** : jusqu'à S13z2 (micro sans casque S13y, plan qui s'adapte S13zb, tableau annexe S13zc, formules et figures S13z2).
 - **En cours** : **SV1** (voix Pocket TTS face à Speechify), lancée sur le PC à 00 h 03, branche `sv1-voix-libres`.
-- **Nuit du 07 au 08/12** : un rappel programmé surveille SV1, la fusionne, puis lance **R1** (relecture de code avec Fable) dans le clone du chat, en mode « CI seulement », et la fusionne. **S13k ne se lance pas la nuit** : Redouane la lance le 08/12 sur son PC avec Fable, avant 17 h (renouvellement de l'abonnement Max).
+- **Nuit du 07 au 08/12** : Redouane dort et a demandé que **le nouveau chat** fasse en autonomie :
+  1. surveiller SV1 (rappels programmés dans ce chat, toutes les 25 min) et la fusionner quand elle est poussée ;
+  2. lancer **R1** avec un agent en arrière-plan, modèle **fable**, dans le clone du chat, puis la vérifier et la fusionner (relecture de code approfondie). Si l'installation des paquets marche, faire tourner les tests ; sinon, mode « CI seulement » (point 5 de R1) ;
+  3. **ne pas lancer S13k la nuit** : Redouane la lance le 08/12, avec Fable, avant 17 h (renouvellement de l'abonnement Max) ;
+  4. envoyer un court bilan à chaque fusion.
+
+  L'ancien chat a encore un rappel programmé vers 00 h 41, qu'il n'a pas pu supprimer : il doit ne rien faire. Il n'y a donc pas de risque de double fusion, mais vérifier `git log origin/main` avant toute fusion.
 - **Ordre ensuite** :
   1. l'essai complet de Redouane : leçon du saut à ski avec `?dev=1` et l'onglet Réseau, enregistrement micro de 60 s, écoute de la série « libres » ;
   2. une session de réglage d'après cet essai : seuils du micro, fin de phrase par le sens, test `s13u` rouge sur `main`, restes de S13v, bascule vers Pocket si l'écoute est bonne ;
