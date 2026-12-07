@@ -34,7 +34,7 @@ export interface PlayerControl {
 export interface PlayerOptions {
   autoplay?: boolean;
   initialSpeed?: number;
-  pauseAtStepEnd?: boolean; // the end-to-end test takes a capture at the end of each step
+  pauseAtStepEnd?: boolean | ((stepId: string) => boolean); // e2e captures; S13u: annex pages
   stepMode?: boolean; // each beat waits for "Suivant" (step-by-step setting)
   onPerf?: (perf: Perf) => void;
   controlRef?: { current: PlayerControl | null };

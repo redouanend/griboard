@@ -201,7 +201,7 @@ export function prevSegment(lesson: Segment[], i: number, shown: ReadonlySet<str
 export interface AdvanceRules {
   shown: ReadonlySet<string>; // steps whose solution is played
   decided: ReadonlySet<string>; // questions answered (the lesson goes on after their box)
-  pauseAtStepEnd?: boolean;
+  pauseAtStepEnd?: boolean | ((stepId: string) => boolean); // S13u: or only after these steps
   pauseAtBeatEnd?: boolean; // step-by-step mode: every beat waits for "Suivant"
   overtime?: number; // a motion still running at the end of the lesson: played to its end
   /** Segments generated so far (progressive generation): the next one waits. Live generation
@@ -232,7 +232,8 @@ export function advance(
       return { pos: { seg: i, t: cur.dur + overtime }, stop: "end" };
     }
     if (rules.ready !== undefined && next >= rules.ready) return { pos: { seg: i, t: cur.dur }, stop: "gen" };
-    if (rules.pauseAtStepEnd && lesson[next].step !== cur.step) return { pos: { seg: i, t: cur.dur }, stop: "step" };
+    const atEnd = rules.pauseAtStepEnd;
+    if (atEnd && lesson[next].step !== cur.step && (atEnd === true || atEnd(cur.stepId))) return { pos: { seg: i, t: cur.dur }, stop: "step" };
     if (rules.pauseAtBeatEnd && cur.kind !== "ask" && cur.dur > 0) return { pos: { seg: i, t: cur.dur }, stop: "beat" };
     t -= cur.dur;
     i = next;

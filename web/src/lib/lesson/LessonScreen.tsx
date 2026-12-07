@@ -37,6 +37,7 @@ import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackRe
 import { Subtitle, subtitlePx } from "./Subtitle";
 import { NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type Verdict, type VerdictPlan } from "./answer-flow";
 import { floor } from "./floor";
+import { resumeAnswer, RESUME_ASK_S } from "./resume-ask";
 import { gribouAsks, gribouByLevel, gribouCue, mayAskNow, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
 import { useGribouVisit } from "./gribou-place";
 import { spoken as spokenLog } from "./spoken";
@@ -287,7 +288,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const voiceClock = useVoiceClock();
   // S11f: the passages through the plan play while the camera follows the lesson
   const [following, setFollowing] = useState(true);
+  // S13u: the end of an annex page waits for « On reprend ? » (see `resumeAsk`)
+  const annexIds = useMemo(() => new Set(cahier?.annexes?.map((a) => a.step) ?? []), [cahier]);
+  const closedRef = useRef<ReadonlySet<string>>(new Set()); // pages closed by the student: no question
+  const atAnnexEnd = useCallback((stepId: string) => annexIds.has(stepId) && !closedRef.current.has(stepId), [annexIds]);
   const p = usePlayer(scenario, {
+    pauseAtStepEnd: atAnnexEnd,
     stepMode: settings.stepMode, onPerf: showFps ? setPerf : undefined, controlRef: control, ready,
     voices: voiceOn ? live?.voices : undefined, voicePause: live?.voicePause, voiceStepPause: live?.voiceStepPause, voiceClock,
     transitions: following,
@@ -453,6 +459,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (onAnnex && seg) {
       const pages = new Set((cahier?.annexes ?? []).map((a) => a.step));
       setClosedAnnex((c) => new Set(c).add(seg.stepId));
+      closedRef.current = new Set(closedRef.current).add(seg.stepId);
       p.leave(pages);
     }
     live?.closeAnnex?.();
@@ -1128,6 +1135,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // cut answer still had to say (its sentences, « C'est plus clair ? », the way back) is dropped
   const answerGen = useRef(0);
   const asked = useRef<{ text: string; replied: boolean } | null>(null);
+  const draftPrefix = useRef(""); // the first part of a question cut before any reply
   const cutAnswer = (words: string) => {
     answerGen.current++;
     hooks.current?.onHush?.();
@@ -1144,13 +1152,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     draftPrefix.current = before;
   };
   const cutAnswerRef = useRef(cutAnswer);
-  const draftPrefix = useRef("");
   useEffect(() => {
     cutAnswerRef.current = cutAnswer;
   });
-  const sendHand = (text: string, again = false) => {
+  const sendHand = (heard: string, again = false) => {
     const h = handPlan.current;
-    if (draftPrefix.current && !text.startsWith(draftPrefix.current)) text = draftPrefix.current + text;
+    const text = draftPrefix.current && !heard.startsWith(draftPrefix.current) ? draftPrefix.current + heard : heard;
     draftPrefix.current = "";
     const said = lesson[h?.seg ?? pos.seg]?.say ?? "";
     // S13i: the tutor's own voice, or Gribou's, or a relance said in the last 3 s
@@ -1409,9 +1416,54 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     watch.current?.pause(listening || judging || (!!draft.trim() && !listening));
   });
 
+  // S13u: « On reprend ? » at the end of an annex page: a 5 s countdown; « Attends » (button,
+  // said or typed), or the student speaking or typing, keeps the page open (no countdown); « On
+  // reprend », « oui »… or the end of the countdown close it and the lesson goes on
+  const resumeAsk = p.stepPause && onAnnex && !hand;
+  const [resumeLeft, setResumeLeft] = useState(RESUME_ASK_S);
+  const [resumeHeld, setResumeHeld] = useState(false);
+  const resumeNow = () => {
+    setResumeHeld(false);
+    setResumeLeft(RESUME_ASK_S);
+    p.resume();
+  };
+  const resumeRef = useRef(resumeNow);
+  useEffect(() => {
+    resumeRef.current = resumeNow;
+  });
+  useEffect(() => {
+    if (!resumeAsk) {
+      setResumeHeld(false); // eslint-disable-line react-hooks/set-state-in-effect -- a new question next time
+      setResumeLeft(RESUME_ASK_S);
+      return;
+    }
+    void hooks.current?.onRelance?.("reprendre"); // « Prêt à reprendre ? … »
+  }, [resumeAsk]);
+  const resumeBusy = resumeHeld || listening || !!draft.trim();
+  useEffect(() => {
+    if (!resumeAsk || resumeBusy) return;
+    if (resumeLeft <= 0) return resumeRef.current();
+    const t = window.setTimeout(() => setResumeLeft((n) => n - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [resumeAsk, resumeBusy, resumeLeft]);
   const send = (spoken?: string) => {
     const text = (spoken ?? draft).trim();
     if (!text) return;
+    if (resumeAsk && !hand) {
+      // S13u: the answer to « On reprend ? »; anything else is a question (the page stays open)
+      const r = resumeAnswer(text);
+      if (r === "go") {
+        setDraft("");
+        stopMic();
+        return resumeNow();
+      }
+      setResumeHeld(true);
+      if (r === "hold") {
+        setDraft("");
+        stopMic();
+        return;
+      }
+    }
     // S13i: a transcript that repeats what the application just said (Gribou's question, a
     // relance, the tutor) is its own voice heard back: never the student's answer
     if (spoken !== undefined && spokenLog.isEcho(text, lesson[pos.seg]?.say ?? "")) {
@@ -1778,6 +1830,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             pendingFigures={pendingFigures} figureMoves={cahier ? moves : undefined} reduced={reduced}
             onBlockAction={blockActions} links={live?.links} />
 
+          {resumeAsk && (
+              <div className="resume-ask" role="status" data-testid="resume-ask">
+                <span>On reprend ?{resumeBusy ? "" : ` ${resumeLeft} s`}</span>
+                <button type="button" data-action="resume-wait" onClick={() => setResumeHeld(true)}>Attends</button>
+                <button type="button" data-action="resume-go" onClick={resumeNow}>On reprend</button>
+              </div>
+          )}
           {(onAnnex || annexPending) && (
             <button type="button" className="annex-close" data-action="close-annex" aria-label="Fermer la page" title="Fermer (Échap)"
               onClick={closeAnnexPage}>×</button>

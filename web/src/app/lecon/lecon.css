@@ -1647,3 +1647,20 @@
   .annex-backdrop { display: none; }
   .annex-close { top: 12px; right: 12px; }
 }
+
+/* S13u: « On reprend ? » at the end of an annex page (5 s countdown, « Attends ») */
+.resume-ask {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--float);
+  box-shadow: 0 2px 8px #0003;
+  z-index: 12;
+}
+.resume-ask button { border-radius: 999px; padding: 4px 12px; }

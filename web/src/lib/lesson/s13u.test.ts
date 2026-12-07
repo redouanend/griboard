@@ -56,3 +56,14 @@ describe("S13u faster base pace", () => {
     expect(SPEEDS).toEqual(expect.arrayContaining([0.75, 1, 1.25, 1.5]));
   });
 });
+
+import { resumeAnswer, RESUME_ASK_S } from "./resume-ask";
+
+describe("S13u « On reprend ? »", () => {
+  it("5 s; « oui », « vas-y », « c'est bon » go on; « attends », « non », « une autre question » hold", () => {
+    expect(RESUME_ASK_S).toBe(5);
+    for (const t of ["Oui", "vas-y", "C'est bon !", "ok on reprend"]) expect(resumeAnswer(t)).toBe("go");
+    for (const t of ["attends", "Non", "j'ai une autre question", "non c'est pas bon"]) expect(resumeAnswer(t)).toBe("hold");
+    expect(resumeAnswer("pourquoi le cône ?")).toBeNull();
+  });
+});
