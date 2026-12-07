@@ -30,17 +30,18 @@ import { onAway, pageHidden } from "./away";
 import { OPENING, openingCount } from "./opening";
 import { keyAction, panKey } from "./keys";
 import { usePanGestures } from "./pan";
-import { cleanName, DEFAULT_SETTINGS, GRIBOU_TONES, loadSettings, NAME_MAX, saveSettings, type GribouTone, type Settings } from "./settings";
+import { cleanName, DEFAULT_SETTINGS, loadSettings, NAME_MAX, saveSettings, type Settings } from "./settings";
 import { clearResume, loadResume, planStates, saveResume, type Delay, type Saved } from "./cahier";
 import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
 import { Subtitle, subtitlePx } from "./Subtitle";
 import { NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type Verdict, type VerdictPlan } from "./answer-flow";
-import { gribouAsks, gribouCue, mayAskNow, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
+import { floor } from "./floor";
+import { resumeAnswer, RESUME_ASK_S } from "./resume-ask";
+import { gribouAsks, gribouByLevel, gribouCue, mayAskNow, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
 import { useGribouVisit } from "./gribou-place";
 import { spoken as spokenLog } from "./spoken";
 import { checkName, NAME_REFUSED } from "./names";
-import { openLiveText, type LiveExchangeHandle } from "./gemini-live";
 import { GribouFigure } from "./GribouFigure";
 import { GribouSubtitle } from "./GribouSubtitle";
 import { listen, micKind, type Listening } from "./speech";
@@ -136,6 +137,7 @@ export interface LiveHooks {
   onGribouPrepare?: (stepId: string) => void;
   onPreload?: (what: { url?: string; situation?: Situation }) => void; // S13i: ready while Gribou reacts
   onGribouStop?: () => void; // S13d: the student speaks: Gribou stops at once
+  onHush?: () => void; // S13u: the student spoke over an answer: what it still had to say is dropped
   onAway?: () => void; // S13e: the student left the lesson (tab hidden, page left): phrases stop
 }
 
@@ -253,6 +255,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const newTutor = useRef<string | null>(null); // « Voici Léa » once its voice is heard
   const setSetting = <K extends keyof Settings>(k: K, v: Settings[K]) => {
     set(k, v);
+    if (k === "gribou") set("gribouChoisi", true); // S13u: the student's choice wins over the level
     if (!started) return;
     showNotice(settingNotice(k, v, { gribouAsks: live?.mode === "interactif" }));
     if (k === "tutor" && live?.onTutor) newTutor.current = String(v);
@@ -285,7 +288,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const voiceClock = useVoiceClock();
   // S11f: the passages through the plan play while the camera follows the lesson
   const [following, setFollowing] = useState(true);
+  // S13u: the end of an annex page waits for « On reprend ? » (see `resumeAsk`)
+  const annexIds = useMemo(() => new Set(cahier?.annexes?.map((a) => a.step) ?? []), [cahier]);
+  const closedRef = useRef<ReadonlySet<string>>(new Set()); // pages closed by the student: no question
+  const atAnnexEnd = useCallback((stepId: string) => annexIds.has(stepId) && !closedRef.current.has(stepId), [annexIds]);
   const p = usePlayer(scenario, {
+    pauseAtStepEnd: atAnnexEnd,
     stepMode: settings.stepMode, onPerf: showFps ? setPerf : undefined, controlRef: control, ready,
     voices: voiceOn ? live?.voices : undefined, voicePause: live?.voicePause, voiceStepPause: live?.voiceStepPause, voiceClock,
     transitions: following,
@@ -451,6 +459,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (onAnnex && seg) {
       const pages = new Set((cahier?.annexes ?? []).map((a) => a.step));
       setClosedAnnex((c) => new Set(c).add(seg.stepId));
+      closedRef.current = new Set(closedRef.current).add(seg.stepId);
       p.leave(pages);
     }
     live?.closeAnnex?.();
@@ -639,7 +648,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // it reacts to the verdict (cached), then the tutor says the rest (never a second « Bravo »).
   // It joins the « À toi » box to ask, stays for the answer and its reaction, and goes back to
   // its corner as the tutor resumes. Off: the tutor asks and reacts (S12).
-  const gribouOn = !!live?.onGribouAsk && gribouAsks(live?.mode, settings.gribou);
+  const gribouOn = !!live?.onGribouAsk && gribouAsks(live?.mode, settings, scenario.header.niveau);
   // S13 / S13d (declared here: Gribou waits for them): an intervention in progress, and the step
   // in which the hand was raised (null: hand down)
   const [hand, setHand] = useState<"" | "waiting" | "open" | "answering" | "checking">("");
@@ -816,6 +825,29 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     hooks.current?.onAway?.();
   }, []);
   const probing = useRef(false); // the recognition listens without the tutor stopped (S13j, S13q)
+  // S13u: while the student speaks (words recognised, echo excluded) no voice plays: the floor is
+  // the student's until SPEECH_END_MS without new words; journal in ?dev=1 (window.__griboardBarge)
+  const talkTimer = useRef<number | undefined>(undefined);
+  const studentTalks = (words: string) => {
+    if (!words.trim()) return;
+    floor.studentSpeaks(true);
+    window.clearTimeout(talkTimer.current);
+    talkTimer.current = window.setTimeout(() => floor.studentSpeaks(false), SPEECH_END_MS);
+  };
+  const studentDone = () => {
+    window.clearTimeout(talkTimer.current);
+    floor.studentSpeaks(false);
+  };
+  useEffect(() => () => {
+    window.clearTimeout(talkTimer.current);
+    floor.studentSpeaks(false);
+  }, []);
+  const bargeLog = (what: string, detail = "") => {
+    if (!devMode) return;
+    const w = window as unknown as { __griboardBarge?: { t: number; what: string; detail: string }[] };
+    (w.__griboardBarge ??= []).push({ t: Math.round(performance.now()), what, detail });
+    console.debug(`[barge] ${what}`, detail);
+  };
   /** S13q: the continuous recognition gives way to any other use of the microphone. */
   const dropSentinel = () => {
     if (!probing.current || !mic.current) return;
@@ -838,11 +870,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     mic.current = listen({
       onText: (t) => {
         markDelay("speechEnd"); // S13j: the last words heard ≈ the end of the speech
+        studentTalks(t);
         setDraft(t);
       },
       onDone: (t, auto) => {
         mic.current = null;
         setListening(false);
+        studentDone();
         setDraft(t);
         if (!t.trim() && handPlan.current?.trigger === "voice") return heardNothing.current(); // S13: nothing said
         if (auto && t && settings.micAuto) sendRef.current(t);
@@ -850,6 +884,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       onError: (m) => {
         mic.current = null;
         setListening(false);
+        studentDone();
         setMicError(m);
       },
       transcribe: (audio) => hooks.current?.onTranscribe?.(audio) ?? Promise.reject(new Error("no fallback")),
@@ -937,20 +972,36 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     mic.current = listen({
       onText: (t) => {
         markDelay("speechEnd");
-        if (!probing.current) return setDraft(fresh(t));
+        if (!probing.current) {
+          studentTalks(fresh(t));
+          return setDraft(fresh(t));
+        }
         const words = fresh(t);
         if (!words) return;
         if (spokenLog.isEcho(words, saidRef.current)) {
+          bargeLog("echo", words);
           echoUpTo = t.length;
           return;
         }
         probing.current = false;
         sentinelFails.current = 0;
+        studentTalks(words); // S13u: every voice stops at once, and stays silent while he speaks
+        // S13u: a voice during an answer cuts the answer: what he says now is the new question
+        if (handNow.current === "answering") {
+          bargeLog("cut answer", words);
+          cutAnswerRef.current(words);
+          setListening(true);
+          return;
+        }
         setDraft(words);
-        if (interruptRef.current("voice")) setListening(true);
-        else {
+        if (interruptRef.current("voice")) {
+          bargeLog("cut", words);
+          setListening(true);
+        } else {
+          bargeLog("refused", `hand=${handNow.current} waiting=${latest.current.waiting} ${words}`);
           mic.current?.cancel();
           mic.current = null;
+          studentDone();
         }
       },
       onDone: (t, auto) => {
@@ -958,6 +1009,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         probing.current = false;
         mic.current = null;
         setListening(false);
+        studentDone();
         // only echo, or nothing: the lesson simply went on (S13q: the listening starts again)
         if (was) return setSentinelGen((n) => n + 1);
         const words = fresh(t);
@@ -970,6 +1022,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         probing.current = false;
         mic.current = null;
         setListening(false);
+        studentDone();
+        bargeLog("recognition error", `probing=${was}`);
         if (was && ++sentinelFails.current <= SENTINEL_RETRIES) window.setTimeout(() => setSentinelGen((n) => n + 1), 1000);
       },
       transcribe: (audio) => hooks.current?.onTranscribe?.(audio) ?? Promise.reject(new Error("no fallback")),
@@ -1077,56 +1131,34 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       };
       timer = window.setTimeout(tick, CHECK_MS);
     });
-  // S13t: « Gribou répond en direct » (off by default): to a spoken intervention, Gribou comes
-  // near the board (« Gribou te répond »), answers aloud through Gemini Live with its tone and
-  // voice, then says « Je laisse … continuer ! », goes back to its corner and the tutor resumes.
-  // Any failure: the tutor answers as usual.
-  const [gribouLive, setGribouLive] = useState<"" | "near" | "speaking">("");
-  const liveExchange = useRef<LiveExchangeHandle | null>(null);
-  const tutorName = useRef("");
-  useEffect(() => {
-    if (!settings.gribouLive) return;
-    void fetchTutors().then((list) => { tutorName.current = list?.tutors.find((t) => t.id === settings.tutor)?.name ?? ""; });
-  }, [settings.gribouLive, settings.tutor]);
-  useEffect(() => () => liveExchange.current?.cancel(), []);
-  const gribouAnswers = (text: string, at: number) => {
-    setLog((l) => [...l, { seg: at, who: "eleve", text }]);
-    setGribouLive("near");
-    setHandReply("Gribou te répond…");
-    let failed = false;
-    let said = "";
-    const lines = lesson.slice(Math.max(0, at - 8), at + 1).map((b) => ({ texte: b.say ?? "" })).filter((b) => b.texte);
-    liveExchange.current = openLiveText(
-      { ton: settingsRef.current.gribouTon, sujet: prepared.scenario.header.title, tuteur: tutorName.current || "le tuteur", tableau: lines },
-      text,
-      {
-        onFirstSound: () => markDelay("answer", "speechEnd", "speechToAnswer", true),
-        onSpeaking: (on) => {
-          if (on) return setGribouLive("speaking");
-          if (failed) return;
-          liveExchange.current = null;
-          setGribouLive("");
-          setHandReply("");
-          if (said) setLog((l) => [...l, { seg: at, who: "tuteur", text: `Gribou : ${said}` }]);
-          if (handNow.current === "answering") closeHand();
-        },
-        onSaid: (t) => {
-          said += t;
-          setHandReply(said);
-        },
-        onError: () => {
-          if (failed || said) return;
-          failed = true;
-          liveExchange.current?.cancel();
-          liveExchange.current = null;
-          setGribouLive("");
-          sendHand(text, false, true);
-        },
-      },
-    );
+  // S13u: each answer has its number; a voice that cuts it (see `probe`) bumps it: whatever the
+  // cut answer still had to say (its sentences, « C'est plus clair ? », the way back) is dropped
+  const answerGen = useRef(0);
+  const asked = useRef<{ text: string; replied: boolean } | null>(null);
+  const draftPrefix = useRef(""); // the first part of a question cut before any reply
+  const cutAnswer = (words: string) => {
+    answerGen.current++;
+    hooks.current?.onHush?.();
+    window.clearTimeout(handTimer.current);
+    // cut before any reply came: the student was not done, both parts make one question
+    const before = asked.current && !asked.current.replied ? `${asked.current.text} ` : "";
+    asked.current = null;
+    setHandReply("");
+    handPlan.current = { seg: pos.seg, plan: null, trigger: "voice" };
+    setHand("open");
+    handNow.current = "open";
+    setBarOpen(true);
+    setDraft(before + words);
+    draftPrefix.current = before;
   };
-  const sendHand = (text: string, again = false, noLive = false) => {
+  const cutAnswerRef = useRef(cutAnswer);
+  useEffect(() => {
+    cutAnswerRef.current = cutAnswer;
+  });
+  const sendHand = (heard: string, again = false) => {
     const h = handPlan.current;
+    const text = draftPrefix.current && !heard.startsWith(draftPrefix.current) ? draftPrefix.current + heard : heard;
+    draftPrefix.current = "";
     const said = lesson[h?.seg ?? pos.seg]?.say ?? "";
     // S13i: the tutor's own voice, or Gribou's, or a relance said in the last 3 s
     if (h?.trigger === "voice" && (isEcho(text, said) || spokenLog.isEcho(text, said))) return falseAlarm();
@@ -1141,13 +1173,18 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     }
     setHand("answering");
     handNow.current = "answering";
-    if (!noLive && !again && settingsRef.current.gribouLive && h?.trigger === "voice") return gribouAnswers(text, pos.seg);
-    if (!noLive) setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
+    const gen = ++answerGen.current;
+    const cut = () => gen !== answerGen.current; // S13u: the student spoke over this answer
+    const mine = { text, replied: false };
+    asked.current = mine;
+    setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
     markDelay("sent", "speechEnd", "speechToText", true);
     const failed: HandReply = { text: "Je n'ai pas bien saisi, on continue.", voiceUrl: null };
     void Promise.resolve(hooks.current?.onHand?.(text, said, beatAt(h?.seg ?? pos.seg)) ?? failed)
       .catch(() => failed)
       .then(async (r) => {
+        if (cut()) return;
+        mine.replied = true;
         setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: r.text }]);
         // S13j: on the board (« tableau », « autrement »), the answer plays at once, right after
         // the beat being played (its cached sentence was said): no wait, no « je reprends »
@@ -1157,12 +1194,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         if (r.slower) set("speed", slower(settingsRef.current.speed, SPEEDS));
         if (r.said) {
           if (r.text) await new Promise((res) => window.setTimeout(res, 300));
+          if (cut()) return;
           setHandReply("");
           handNow.current = "open";
           return closeHand(!r.hold, !r.text); // S13r: nothing said (an echo during the opening): where it was
         }
         if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl, r.text)).catch(() => undefined);
         else await new Promise((res) => window.setTimeout(res, board ? 800 : 2500)); // time to read it
+        if (cut()) return;
         // S13d: the check: « non » (or another question) → one more short explanation
         if (r.check && !again && handNow.current === "answering") {
           const answer = await awaitCheck();
@@ -1181,6 +1220,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           if (r.back.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.back.voiceUrl, r.back.text)).catch(() => undefined);
           else await new Promise((res) => window.setTimeout(res, 1500));
         }
+        if (cut()) return;
         setHandReply("");
         handNow.current = "open";
         closeHand();
@@ -1316,7 +1356,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   useEffect(() => {
     probeRef.current = probe;
   });
-  const sentinelOn = listenWanted && micLive && micKind() === "speech" && status === "playing" && !hand && !judging && !listening;
+  // S13u: it also listens while an answer is said (« answering »): a voice then cuts the answer
+  const sentinelOn = listenWanted && micLive && micKind() === "speech" && ((status === "playing" && !hand) || hand === "answering") && !judging && !listening;
   useEffect(() => {
     if (!sentinelOn) {
       dropSentinel();
@@ -1375,9 +1416,54 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     watch.current?.pause(listening || judging || (!!draft.trim() && !listening));
   });
 
+  // S13u: « On reprend ? » at the end of an annex page: a 5 s countdown; « Attends » (button,
+  // said or typed), or the student speaking or typing, keeps the page open (no countdown); « On
+  // reprend », « oui »… or the end of the countdown close it and the lesson goes on
+  const resumeAsk = p.stepPause && onAnnex && !hand;
+  const [resumeLeft, setResumeLeft] = useState(RESUME_ASK_S);
+  const [resumeHeld, setResumeHeld] = useState(false);
+  const resumeNow = () => {
+    setResumeHeld(false);
+    setResumeLeft(RESUME_ASK_S);
+    p.resume();
+  };
+  const resumeRef = useRef(resumeNow);
+  useEffect(() => {
+    resumeRef.current = resumeNow;
+  });
+  useEffect(() => {
+    if (!resumeAsk) {
+      setResumeHeld(false); // eslint-disable-line react-hooks/set-state-in-effect -- a new question next time
+      setResumeLeft(RESUME_ASK_S);
+      return;
+    }
+    void hooks.current?.onRelance?.("reprendre"); // « Prêt à reprendre ? … »
+  }, [resumeAsk]);
+  const resumeBusy = resumeHeld || listening || !!draft.trim();
+  useEffect(() => {
+    if (!resumeAsk || resumeBusy) return;
+    if (resumeLeft <= 0) return resumeRef.current();
+    const t = window.setTimeout(() => setResumeLeft((n) => n - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [resumeAsk, resumeBusy, resumeLeft]);
   const send = (spoken?: string) => {
     const text = (spoken ?? draft).trim();
     if (!text) return;
+    if (resumeAsk && !hand) {
+      // S13u: the answer to « On reprend ? »; anything else is a question (the page stays open)
+      const r = resumeAnswer(text);
+      if (r === "go") {
+        setDraft("");
+        stopMic();
+        return resumeNow();
+      }
+      setResumeHeld(true);
+      if (r === "hold") {
+        setDraft("");
+        stopMic();
+        return;
+      }
+    }
     // S13i: a transcript that repeats what the application just said (Gribou's question, a
     // relance, the tutor) is its own voice heard back: never the student's answer
     if (spoken !== undefined && spokenLog.isEcho(text, lesson[pos.seg]?.say ?? "")) {
@@ -1744,6 +1830,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             pendingFigures={pendingFigures} figureMoves={cahier ? moves : undefined} reduced={reduced}
             onBlockAction={blockActions} links={live?.links} />
 
+          {resumeAsk && (
+              <div className="resume-ask" role="status" data-testid="resume-ask">
+                <span>On reprend ?{resumeBusy ? "" : ` ${resumeLeft} s`}</span>
+                <button type="button" data-action="resume-wait" onClick={() => setResumeHeld(true)}>Attends</button>
+                <button type="button" data-action="resume-go" onClick={resumeNow}>On reprend</button>
+              </div>
+          )}
           {(onAnnex || annexPending) && (
             <button type="button" className="annex-close" data-action="close-annex" aria-label="Fermer la page" title="Fermer (Échap)"
               onClick={closeAnnexPage}>×</button>
@@ -1970,10 +2063,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       {devDelays && <div className="dev-delays" data-testid="dev-delays" style={{ position: "absolute", top: 4, left: "50%", transform: "translateX(-50%)", font: "12px monospace", background: "#fffc", padding: "2px 6px", zIndex: 50, pointerEvents: "none" }}>{devDelays}</div>}
       {cahier && (
         <button ref={gribouRef} className="gribou" data-folded={gribouFolded ? "1" : "0"} data-speaking={speaking ? "1" : "0"} data-mood={mood || undefined}
-          data-away={visit ? "1" : undefined} data-live={gribouLive || undefined}
+          data-away={visit ? "1" : undefined}
           onClick={() => setGribouFolded(!gribouFolded)} aria-label={gribouFolded ? "Montrer Gribou" : "Replier Gribou"} title="Gribou">
           {mood === "ask" && <span className="gribou-bubble" aria-hidden="true">?</span>}
-          {gribouLive && <span className="gribou-live-bubble" data-testid="gribou-live-bubble">Gribou te répond</span>}
           <GribouFigure mood={mood} />
         </button>
       )}
@@ -2039,7 +2131,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         {!cahier && settingsButton}
       </footer>
 
-      {panel === "settings" && <SettingsPanel settings={settings} set={setSetting} onClose={() => setPanel("")} onPreview={() => setPlaying(false)}
+      {panel === "settings" && <SettingsPanel settings={settings} set={setSetting} gribouDefault={gribouByLevel(scenario.header.niveau)} onClose={() => setPanel("")} onPreview={() => setPlaying(false)}
         voiceNote={voiceNote} onTutorChange={() => started && live?.onTutor && setVoiceNote(true)}
         onPanel={cahier && compact ? setPanel : undefined} />}
       {panel === "report" && <ReportPanel name={name} stepId={step.id} time={state.time} onClose={() => setPanel("")} />}
@@ -2072,7 +2164,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   );
 }
 
-function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, onTutorChange }: {
+function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, onTutorChange, gribouDefault = true }: {
+  gribouDefault?: boolean; // S13u: who asks by level until the student chooses
   voiceNote?: boolean; // S13: « Nouvelle voix à la prochaine étape. »
   onTutorChange?: () => void;
   settings: Settings; set: <K extends keyof Settings>(k: K, v: Settings[K]) => void; onClose: () => void; onPreview?: () => void;
@@ -2115,15 +2208,7 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
       {voiceNote && <p className="note" role="status" data-testid="voice-note">Nouvelle voix à la prochaine étape.</p>}
       <label className="check"><input type="checkbox" checked={settings.subtitles} onChange={(e) => set("subtitles", e.target.checked)} /> Sous-titres</label>
       <label className="check"><input type="checkbox" checked={settings.stepMode} onChange={(e) => set("stepMode", e.target.checked)} /> Pas à pas (chaque phrase attend « Suivant »)</label>
-      <label className="check"><input type="checkbox" data-setting="gribou" checked={settings.gribou} onChange={(e) => set("gribou", e.target.checked)} /> Gribou pose les questions (Interactif)</label>
-      <label className="check"><input type="checkbox" data-setting="gribouLive" checked={settings.gribouLive} onChange={(e) => set("gribouLive", e.target.checked)} /> Gribou répond en direct (essai)</label>
-      {settings.gribouLive && (
-        <label>Ton de Gribou
-          <select data-setting="gribouTon" value={settings.gribouTon} onChange={(e) => set("gribouTon", e.target.value as GribouTone)}>
-            {GRIBOU_TONES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-          </select>
-        </label>
-      )}
+      <label className="check"><input type="checkbox" data-setting="gribou" checked={settings.gribouChoisi ? settings.gribou : gribouDefault} onChange={(e) => set("gribou", e.target.checked)} /> Gribou pose les questions (Interactif)</label>
       <label className="check"><input type="checkbox" data-setting="micAuto" checked={settings.micAuto} onChange={(e) => set("micAuto", e.target.checked)} /> Micro : envoyer après un court silence</label>
       <label>Bruit du feutre : {settings.felt === 0 ? "coupé" : `${Math.round(settings.felt * 100)} %`}
         <input type="range" data-setting="felt" min={0} max={1} step={0.05} value={settings.felt}

@@ -13,6 +13,7 @@ import { checkChoice } from "./qcm";
 import { stateAt, type Position } from "./state";
 import { advance, buildLesson, nextSegment, prevSegment, READING_CPS } from "./timing";
 import { buildTracks, lessonTime, probeTimes } from "./vars";
+import { BASE_PACE } from "./speeds";
 
 export interface Perf {
   fps: number;
@@ -33,7 +34,7 @@ export interface PlayerControl {
 export interface PlayerOptions {
   autoplay?: boolean;
   initialSpeed?: number;
-  pauseAtStepEnd?: boolean; // the end-to-end test takes a capture at the end of each step
+  pauseAtStepEnd?: boolean | ((stepId: string) => boolean); // e2e captures; S13u: annex pages
   stepMode?: boolean; // each beat waits for "Suivant" (step-by-step setting)
   onPerf?: (perf: Perf) => void;
   controlRef?: { current: PlayerControl | null };
@@ -121,7 +122,7 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
         raf = requestAnimationFrame(tick);
         return;
       }
-      const dt = ((now - last) / 1000) * speed;
+      const dt = ((now - last) / 1000) * speed * BASE_PACE; // S13u: the new 1×
       const pf = perf.current;
       pf.n++;
       pf.worst = Math.max(pf.worst, now - last);

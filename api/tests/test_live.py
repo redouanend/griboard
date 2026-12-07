@@ -109,8 +109,8 @@ async def test_simulated_comparison_writes_cahier_lessons_with_minutes(tmp_path)
     assert complete and "| sonnet | 1 |" in synth and "| haiku | 2 |" in synth
 
 
-def test_every_statement_means_the_18_of_enonces():
+def test_every_statement_means_the_19_of_enonces():
     from app.scenario.cli import _nums
 
-    assert _nums("tous") == list(range(1, 19))
+    assert _nums("tous") == list(range(1, 20))
     assert _nums("02,04") == [2, 4]

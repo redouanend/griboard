@@ -2,7 +2,13 @@
 // One exchange is opened only while the student speaks: the microphone is sent as PCM 16 bits
 // 16 kHz, Gribou's voice comes back as PCM 16 bits 24 kHz and is played as it arrives. The
 // delay « fin de parole → 1er son » and the cost of each exchange are measured.
-import type { GribouTone } from "./settings";
+// S13u: Gemini Live is dropped from the lesson; its tones only serve /dev/live (LIVE_ENABLED)
+export type GribouTone = "copain" | "premier" | "prof";
+export const GRIBOU_TONES: { id: GribouTone; label: string }[] = [
+  { id: "copain", label: "Copain" },
+  { id: "premier", label: "Premier de la classe" },
+  { id: "prof", label: "Prof" },
+];
 
 export const IN_RATE = 16_000;
 export const OUT_RATE = 24_000;

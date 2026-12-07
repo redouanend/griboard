@@ -24,6 +24,7 @@ class TTSRequest:
     model: str | None = None  # None: the adapter's default model
     style: str = ""  # delivery instruction, for the providers that take one (Gemini)
     pitch: str = ""  # S12b: SSML pitch (« +30% »), for the providers that take it (Speechify)
+    rate: str = ""  # S13u: SSML speaking rate (« +15% »), Speechify only
 
 
 @dataclass(frozen=True)

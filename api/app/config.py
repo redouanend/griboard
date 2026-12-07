@@ -36,7 +36,9 @@ class Settings(BaseSettings):
     llm_max_concurrency: int = 4
     tts_max_concurrency: int = 4
     stt_max_concurrency: int = 4
-    # S13t: Gemini Live (Gribou answers live): exchanges in flight, model, cap of one exchange
+    # S13t: Gemini Live (Gribou answers live): exchanges in flight, model, cap of one exchange.
+    # S13u: dropped from the lesson (too robotic); `/live` is mounted only when LIVE_ENABLED=true.
+    live_enabled: bool = False
     live_max_concurrency: int = 4
     live_model: str = "gemini-4-live"
     live_max_s: float = 60.0

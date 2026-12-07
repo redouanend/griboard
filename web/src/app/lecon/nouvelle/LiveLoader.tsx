@@ -451,8 +451,10 @@ export function LiveLoader() {
     await sayUrl(got.url, got.text);
     return true;
   };
+  const handGen = useRef(0);
+  const sayUrl = (url: string, text = "") => sayTutor(url, text);
   /** S12: a sentence of the model (a relance, the answer to a raised hand), in the tutor's voice. */
-  const sayUrl = async (url: string, text = "") => {
+  const sayTutor = async (url: string, text = "") => {
     if (!voiceRef.current) return;
     audio.current ??= typeof Audio === "undefined" ? null : new Audio();
     const el = audio.current;
@@ -568,6 +570,9 @@ export function LiveLoader() {
    * background, played after the step being played. What was said joins the events. */
   const handUp = async (text: string, sentence: string, beat: number | null = null): Promise<HandReply> => {
     const at = playing.current;
+    // S13u: the student spoke over this answer (onHush): its sentences still to come are dropped
+    const gen = handGen.current;
+    const sayUrl = (url: string, said = "") => (gen === handGen.current ? sayTutor(url, said) : Promise.resolve());
     const reacted = () => markDelay("voice", "speechEnd", "speechToVoice", true);
     // S13r: « tu m'entends ? », « répète », « plus lentement »…: a cached phrase at once, no model
     const talk = smallTalk(text);
@@ -786,6 +791,12 @@ export function LiveLoader() {
         onPreload: preload, // S13i
         onGribouReact: gribouReact,
         onGribouStop: () => gribouSpeaker.current?.stop(), // S13d: the student answers by voice
+        onHush: () => {
+          // S13u: the student spoke over the answer: it stops, nothing more of it is said
+          handGen.current++;
+          audio.current?.pause();
+          gribouSpeaker.current?.stop();
+        },
         onAway: () => audio.current?.pause(), // S13e: a phrase of the tutor stops too
         onVoice: (on) => {
           voiceRef.current = on;

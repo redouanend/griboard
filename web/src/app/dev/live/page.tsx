@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { exchangeCost, lessonLiveEstimate, openLiveExchange, PRICE_IN_MIN, PRICE_OUT_MIN, type LiveExchangeHandle } from "@/lib/lesson/gemini-live";
 import { GribouFigure } from "@/lib/lesson/GribouFigure";
 import { startVoiceWatch, type VoiceWatch } from "@/lib/lesson/interrupt";
-import { GRIBOU_TONES, type GribouTone } from "@/lib/lesson/settings";
+import { GRIBOU_TONES, type GribouTone } from "@/lib/lesson/gemini-live";
 import { listen, type Listening } from "@/lib/lesson/speech";
 
 const VOICES: Record<GribouTone, string> = { copain: "Puck", premier: "Sadaltager", prof: "Charon" };

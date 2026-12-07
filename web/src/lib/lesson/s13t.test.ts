@@ -29,11 +29,9 @@ describe("S13t Gemini Live", () => {
     expect(liveUrl({ protocol: "http:", host: "localhost:3000" })).toBe("ws://localhost:3000/api/live/ws");
   });
 
-  it("« Gribou répond en direct » is off by default, tone Copain", () => {
-    expect(DEFAULT_SETTINGS.gribouLive).toBe(false);
-    expect(DEFAULT_SETTINGS.gribouTon).toBe("copain");
-    expect(sanitizeSettings({ gribouLive: true, gribouTon: "prof" })).toMatchObject({ gribouLive: true, gribouTon: "prof" });
-    expect(sanitizeSettings({ gribouTon: "pirate" }).gribouTon).toBe("copain");
+  it("S13u: « Gribou répond en direct » left the lesson settings", () => {
+    expect("gribouLive" in DEFAULT_SETTINGS).toBe(false);
+    expect("gribouLive" in sanitizeSettings({ gribouLive: true, gribouTon: "prof" })).toBe(false);
   });
 });
 

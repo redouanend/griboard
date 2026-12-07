@@ -6,8 +6,9 @@ the call (budget guard of `cli voix echantillons`).
 """
 
 import math
+import re
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 
@@ -20,6 +21,12 @@ CHARS_PER_TOKEN = 4  # French text, rough
 ESTIMATE_CHARS_PER_SECOND = 11.0
 # S11f: words said per second of a voice not measured (mots_par_s_defaut of the file wins)
 DEFAULT_WORDS_PER_S = 3.5
+
+
+def rate_factor(rate: str) -> float:
+    """S13u: « +15% » → 1.15; a named or invalid rate → 1."""
+    found = re.fullmatch(r"([+-]\d{1,4})%", rate or "")
+    return 1 + int(found.group(1)) / 100 if found else 1.0
 
 
 @dataclass(frozen=True)
@@ -38,6 +45,7 @@ class VoiceSpec:
     words_per_s: float = DEFAULT_WORDS_PER_S  # S11f: measured speed (pace.py)
     style: str = ""
     pitch: str = ""  # `hauteur`: SSML pitch (Speechify, S12b) or « +4st » (Google, S13f)
+    rate: str = ""  # S13u `debit`: SSML speaking rate (Speechify), « +15% »: the new 1×
     price_2027: str = ""
     price_date: str = ""
     source: str = ""
@@ -45,7 +53,7 @@ class VoiceSpec:
     def request(self, text: str, language: str = "fr-FR") -> TTSRequest:
         # Google takes the voice name only (the model is in it)
         model = None if self.provider == "google" else self.model
-        return TTSRequest(text, language, self.voice, model, self.style, self.pitch)
+        return TTSRequest(text, language, self.voice, model, self.style, self.pitch, self.rate)
 
     @property
     def token_priced(self) -> bool:
@@ -100,6 +108,8 @@ def estimate(spec: VoiceSpec, text: str) -> float:
 def parse(data: dict) -> dict[str, VoiceSpec]:
     voices = {}
     default_wps = float(data.get("mots_par_s_defaut", DEFAULT_WORDS_PER_S))
+    # S13u: the lesson's base pace is faster (≈ 1.15 × the old 1×) by the voice's own rate
+    default_rate = str(data.get("debit_speechify", ""))
     for name, raw in data.get("voix", {}).items():
         provider = raw["fournisseur"]
         if provider not in PROVIDERS:
@@ -119,6 +129,7 @@ def parse(data: dict) -> dict[str, VoiceSpec]:
             words_per_s=float(raw.get("mots_par_s", default_wps)),
             style=raw.get("style", ""),
             pitch=str(raw.get("hauteur", "")),
+            rate=str(raw.get("debit", default_rate if provider == "speechify" else "")),
             price_2027=raw.get("prix_2027", ""),
             price_date=raw.get("date_prix", ""),
             source=raw.get("source", ""),
@@ -127,6 +138,9 @@ def parse(data: dict) -> dict[str, VoiceSpec]:
             raise ValueError(f"voice {name!r}: tokens_par_seconde is required")
         if not spec.token_priced and not spec.per_million_chars and provider != "fake":
             raise ValueError(f"voice {name!r}: no price")
+        if spec.rate:
+            # the measured pace (mots_par_s) was at the normal rate
+            spec = replace(spec, words_per_s=spec.words_per_s * rate_factor(spec.rate))
         if spec.words_per_s <= 0:
             raise ValueError(f"voice {name!r}: mots_par_s must be positive")
         voices[name] = spec
