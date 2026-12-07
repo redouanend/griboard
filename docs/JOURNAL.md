@@ -591,3 +591,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Recherche Pocket TTS (Kyutai) : `docs/recherche/voix-libres.md`. Estelle est la seule voix française prédéfinie utilisable commercialement (CC0). La 2e voix est clonée d'un lecteur CML-TTS (CC BY 4.0, dépôt « gated »). Le modèle ne donne pas le temps des mots.
 - Adaptateur `pocket` (CPU, 0 $), dépendance facultative `voix-libres`, temps des mots estimés ; série « libres » de `/dev/voix` (9 phrases dont formule, termes anglais, phrase longue) ; commande `cli voix libres` avec le temps de calcul par seconde de son ; Speechify Léa et Romain avec `--reference` (≈ 0,04 $).
 - Tests : pytest 1154 verts, Vitest `voix` 6 verts, e2e `voix.spec.ts` vert. Modèle réel non lancé ici (écoute de Redouane : « Après SV1 »).
+
+## R1 — 08/12/2026
+- Branche `r1-revue`. Revue de code, nettoyage et vitesse : rapport `docs/revue/R1.md` (5 problèmes les plus graves, points par gravité, code mort, découpage proposé, tests instables, objectifs de délais, mesure simulée, 5 gains de vitesse).
+- Corrections sûres : une leçon quitte la mémoire avec ses tâches (annulées) et c'est la leçon inactive qui part au plafond ; 300 transcriptions au plus par leçon ; minuteurs de l'appui long et du volume annulés au démontage ; `test_duo` au chronomètre stabilisé (meilleur de 3).
+- Rien supprimé : Gemini Live, le duo de S08c, la leçon en pages fixes et les voix essayées sont des propositions à trancher.
+- Mesure simulée : en-tête 2,5 s, étape 1 à 10,3 s, étape à froid 8,5 s + 2 s de voix.
+- Tests : pytest 1157 verts (3 nouveaux), Vitest 553 verts ; aucun e2e (pas de navigateur dans l'espace de la session). Reste : voir « Reste de R1 » dans `ETAT.md`.
