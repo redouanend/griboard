@@ -400,3 +400,11 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - **« Mes tableaux » ouvert en grand** : **liste par date**, les plus récents d'abord, filtre par matière et par mode, recherche ;
   - **écran de leçon** : ajouter un **mode focus** (un bouton cache toutes les pilules : tableau et sous-titre seulement) ; **pas de barre de progression** (rappel du 03/12 : la rangée de points des étapes a été retirée) ;
   - **fin de leçon** : une carte de fin où **l'élève choisit** parmi ce qui existe : quiz, fiche de révision (tableau en PDF), exercice suivant (si le document en a plusieurs, S13k) ; quiz et fiche ne sont **pas encore faits ni testés** (bloc K) : la carte n'affiche que les choix disponibles.
+- **Marges de la leçon** (07/12/2026, Redouane) :
+  - **marge de droite** : inchangée (« Au programme » en `aside`, notes) ;
+  - **marge de gauche** : Gribou y épingle, au plus 3 éléments visibles (punaise qui tombe, petite animation), un clic ramène au moment de la leçon :
+    - **l'énoncé punaisé** : un bout de l'exercice (photo ou PDF), repliable ;
+    - **post-it « Ta question »** : la question de l'élève quand il interrompt, barrée une fois répondue ;
+    - **mots nouveaux** : un terme technique avec sa définition en une ligne, à sa première apparition ;
+  - pas de post-it « À retenir » ;
+  - **écran étroit** : la marge de gauche est cachée.
