@@ -466,3 +466,9 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - **M1, après S14** : vidéos de démonstration filmées sur le vrai produit, 20 à 30 courtes ; accroches ; textes des pages ;
   - **M2, pendant B0** : page d'accueil publique (élève), page parents, liste d'attente, mesure d'audience ;
   - **M3, à l'ouverture de B1** : 2 à 3 vidéos par jour, micro-influenceurs avec mention « partenariat », affiliation.
+
+## Voix libres après SV1 (08/12/2026)
+- Écoute à l'aveugle de la série « libres » (note « naturel » sur 5) : Speechify Léa 5,0, Romain 5,0 ; Pocket TTS Estelle 4,0 ; Pocket voix clonée CML-TTS 2,8.
+- **Speechify reste la voix des leçons.** Pocket TTS **Estelle** (CC0, 0 $, calcul sur le CPU du serveur) devient la **voix de secours** quand Speechify échoue, et la voix pour essayer le plan gratuit.
+- La voix clonée `pocket-cml-fr` est retirée : note basse, et les conditions de `kyutai/pocket-tts` interdisent le clonage d'une voix sans le consentement explicite de la personne.
+- Avant d'utiliser Estelle en production : un calcul à la fois par processus et 0,4 à 0,6 s de calcul par seconde de son sur le PC de Redouane : mesurer la capacité du VPS ; temps des mots estimés (pas d'alignement) ; crédit CC-BY de Kyutai dans les mentions.
