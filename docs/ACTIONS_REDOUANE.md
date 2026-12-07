@@ -2,11 +2,16 @@
 
 Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers. Chaque ligne dit **avant quelle session** elle doit être faite. Claude rappelle la prochaine action avant de donner le prompt concerné. Cocher quand c'est fait.
 
-## Après S13zb — Le plan qui s'adapte (≈ 0,10 $)
+## Après S13zb et S13zc — Le plan qui s'adapte, la page annexe, les questions après la fin (≈ 0,15 $)
 Une leçon réelle (`docker compose up`, puis http://localhost:3000/lecon/nouvelle).
 - [ ] « Une notion » : « somme des termes d'une suite géométrique dont le premier terme est Up ». Le plan doit partir de U_p (somme de U_p à U_n), jamais de U_0.
 - [ ] Une autre leçon dont le plan part de U_0 (« somme des termes d'une suite géométrique ») ; pendant l'étape 1, dire ou écrire « non, je veux à partir de Up ». Attendu : « D'accord, on part de U_p : je change la suite du programme. », puis au début de l'étape suivante les lignes inutiles du « Au programme » **barrées** et les nouvelles **écrites dessous**, et l'étape suivante part bien de U_p. **L'étape en cours va jusqu'au bout** avant (limite connue).
-- **Pas encore fait (S13zb arrêtée au budget)** : tableau annexe (fond noir, taille, question en fin de page, « On reprend ? »), questions après la fin de la leçon, test rouge « Exemple » : rien à essayer.
+- [ ] **Page annexe** (S13zc) : pendant une leçon, poser une question qui donne une réponse au tableau (« Et si le réservoir était un cylindre ? »).
+  - **Taille** : la fenêtre prend ≈ 85 % de l'écran (avant ≈ 66 %).
+  - **Pas d'écran noir** : la page (ou « Ta question » pendant qu'elle s'écrit) et l'assombrissement du cahier apparaissent **ensemble** ; plus de grand fond noir d'abord.
+  - **Une question posée à la fin** : quand « On reprend ? » s'affiche, écrire une question dans la barre et l'envoyer : le tuteur **répond** (avant : rien ne se passait).
+  - **Une saisie pendant « On reprend ? »** : taper une seule lettre dans la barre (ou commencer à parler) : le compte à rebours **disparaît et ne revient pas**, la page reste ouverte. « On reprend ? » est maintenant **dans** la fenêtre (avant, il recouvrait la barre de saisie).
+- [ ] **Une question après la fin de la leçon** : laisser la leçon aller au bout, puis écrire une question dans la barre « Pose une question… » (ou la dire) : réponse orale ; puis une question qui demande un tableau : la page annexe s'ouvre, « On reprend ? » à sa fin, puis retour au cahier, leçon finie.
 
 ## Après S13z — Programme dit, figures pleines (≈ 0,15 $)
 

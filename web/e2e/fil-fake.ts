@@ -23,6 +23,7 @@ export interface Fake {
   verdicts?: Ev[]; // S12: what POST …/reponse answers, in turn (then « juste »)
   hand?: string; // S12: the text of POST …/main (a raised hand); S13: …/intervention
   forme?: "orale" | "tableau" | "recentrer"; // S13: the form chosen by POST …/intervention
+  formes?: ("orale" | "tableau" | "recentrer")[]; // S13zc: the forms of the interventions in turn (then `forme`)
   check?: string; // S13w: the oral answer ends with this check (« C'est plus clair ? »)
   back?: string; // S13w: the transition back to the lesson (« Je reprends : … »)
   show?: boolean; // S13v: the oral answer shows the first formula of the board sent (`montrer`)
@@ -31,6 +32,7 @@ export interface Fake {
   miniBeats?: number; // S13q: the mini-step q1 has this many beats (default 1)
   miniHold?: boolean; // S13q: …/intervention/etape waits until DELETE (the page closed): « stale »
   hook?: { text: string; url: string; duration: number }; // S13s: …/accroche (default: none)
+  replan?: { plan: { id: string; title: string; kind: string; dur: number }[]; steps: Step[] }; // S13zc: the intervention rewrites the plan: these steps follow the one played
 }
 
 /** Replaces fetch for /api/generation/fil*: a fake server of the lesson « au fil ». */
@@ -41,7 +43,8 @@ export async function fakeFil(page: Page, fake: Fake) {
     const prep: Ev[] = [];
     w.__fil = log;
     w.__prep = prep;
-    const ids = fake.raw.steps.map((s) => s.id);
+    let all = fake.raw.steps;
+    let ids = all.map((s) => s.id);
     let plan = fake.raw.header.plan;
     const before: Record<string, string> = {}; // mini-step -> the step it follows
     let failed = 0;
@@ -82,7 +85,7 @@ export async function fakeFil(page: Page, fake: Fake) {
         let bin = "";
         bytes.forEach((b) => (bin += String.fromCharCode(b)));
         const audio = { url: `data:audio/wav;base64,${btoa(bin)}`, duration: seconds, words: null };
-        const step = fake.raw.steps.find((x) => x.id === said[1]) ?? Object.values(fake.rewrite ?? {}).find((x) => x.id === said[1]);
+        const step = all.find((x) => x.id === said[1]) ?? Object.values(fake.rewrite ?? {}).find((x) => x.id === said[1]);
         const sol = (step?.question as { solution?: unknown[] } | undefined)?.solution ?? [];
         return json({ type: "voice", step: said[1], beats: (step?.beats ?? []).map(() => audio), solution: sol.map(() => audio) });
       }
@@ -122,14 +125,23 @@ export async function fakeFil(page: Page, fake: Fake) {
       if (url.endsWith("/intervention/flux")) {
         // S13m: the decision streamed: the question restated, then the answer (one JSON a line)
         const dit = fake.hand ?? "Parce que le cône s'élargit vers le haut.";
-        const forme = fake.forme ?? "orale";
+        const forme = fake.formes?.shift() ?? fake.forme ?? "orale";
         const board = (body.tableau ?? []) as { id: string; type: string; texte: string }[];
         const isFormula = (b: { type: string; texte: string }) => b.type === "formule" || b.texte.includes("$");
         const shown = fake.show ? board.filter(isFormula).slice(0, 1).map((b) => b.id) : [];
+        // S13zc: the plan rewritten from the step played (as `FilGenerator.replan`)
+        let replanned: unknown = null;
+        if (fake.replan && typeof body.after === "string") {
+          const at = ids.indexOf(body.after) + 1;
+          all = [...all.slice(0, at), ...fake.replan.steps];
+          ids = all.map((s) => s.id);
+          plan = [...plan.slice(0, plan.findIndex((p) => p.id === body.after) + 1), ...fake.replan.plan];
+          replanned = { plan, struck: [] };
+        }
         const lines = [
           { type: "forme", forme },
           { type: "reformule", text: "Tu te demandes pourquoi, c'est ça ?", voice: null },
-          { type: "intervention", forme, dit, voice: null, suite: "garder", exchanges: 1, max: 30, montrer: shown, verifie: fake.check, reprise: fake.back },
+          { type: "intervention", forme, dit, voice: null, suite: replanned ? "reecrire" : "garder", exchanges: 1, max: 30, montrer: shown, verifie: fake.check, reprise: fake.back, plan: replanned },
         ];
         return new Response(lines.map((l) => JSON.stringify(l)).join("\n") + "\n", { status: 200, headers: { "content-type": "application/x-ndjson" } });
       }
@@ -229,7 +241,7 @@ export async function fakeFil(page: Page, fake: Fake) {
       const events = (body.events ?? []) as Ev[];
       const wrong = events.some((e) => e.step === after && (e.correct === false || e.kind === "ne_sais_pas"));
       if (wrong && fake.rewrite?.[after]) return json({ type: "step", step: fake.rewrite[after], plan, rewritten: true, discarded: 1 });
-      return json({ type: "step", step: fake.raw.steps[ids.indexOf(next)], plan, rewritten: false, discarded: 0 });
+      return json({ type: "step", step: all[ids.indexOf(next)], plan, rewritten: false, discarded: 0 });
     };
   }, fake);
 }

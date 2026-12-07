@@ -225,6 +225,10 @@ export function advance(
     const cur = lesson[i];
     if (cur.kind === "ask" && !rules.decided.has(cur.stepId)) return { pos: { seg: i, t: cur.dur }, stop: "ask" };
     const next = nextSegment(lesson, i, rules.shown);
+    // S13zc: the end of an annex page waits for « On reprend ? » even when what follows is not
+    // written yet, or after the end of the lesson (only the steps named, never step by step)
+    const annexEnd = rules.pauseAtStepEnd;
+    if (typeof annexEnd === "function" && annexEnd(cur.stepId) && (next < 0 || lesson[next].step !== cur.step)) return { pos: { seg: i, t: cur.dur }, stop: "step" };
     if (next < 0) {
       // live generation: the end of what was received is not the end of the lesson
       if (rules.ready !== undefined && rules.ready >= lesson.length) return { pos: { seg: i, t: cur.dur }, stop: "gen" };

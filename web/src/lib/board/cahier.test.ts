@@ -274,4 +274,17 @@ describe("plan, pause and resume, delays", () => {
     expect(a.pos).toEqual({ seg: last, t: lesson[last].dur });
     expect(advance(lesson, a.pos, 0.1, { ...rules, ready: undefined }).stop).toBe("end");
   });
+
+  it("S13zc: the end of an annex page waits for « On reprend ? », even before the next step or after the end", () => {
+    const last = lesson.length - 1;
+    const page = lesson[last].stepId;
+    const rules = { shown: new Set<string>(), decided: new Set<string>(), pauseAtStepEnd: (id: string) => id === page };
+    const end = advance(lesson, { seg: last, t: 0 }, 1e3, rules);
+    expect(end.stop).toBe("step");
+    expect(end.pos).toEqual({ seg: last, t: lesson[last].dur });
+    expect(advance(lesson, { seg: last, t: 0 }, 1e3, { ...rules, ready: lesson.length }).stop).toBe("step");
+    // the page closed (« On reprend »): the lesson ends; step by step (true) never pauses at the end
+    expect(advance(lesson, end.pos, 0.1, { ...rules, pauseAtStepEnd: () => false }).stop).toBe("end");
+    expect(advance(lesson, end.pos, 0.1, { ...rules, pauseAtStepEnd: true }).stop).toBe("end");
+  });
 });
