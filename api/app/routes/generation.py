@@ -413,18 +413,27 @@ def fil_generator_for(settings: Settings) -> FilGenerator:
     )
 
 
+def _drop(key: str) -> None:
+    """R1: a lesson leaves the memory with everything kept for it; its answer and its hook
+    still being written are cancelled (nobody can read them any more)."""
+    _FIL.pop(key, None)
+    _VOICE.pop(key, None)
+    _FEEDS.pop(key, None)
+    for tasks in (_MINIS, _HOOKS):
+        task = tasks.pop(key, None)
+        if task is not None and not task.done():
+            task.cancel()
+
+
 def _forget_old() -> None:
     now = time.monotonic()
     for key, (session, _) in list(_FIL.items()):
         if now - session.last_used > FIL_TTL_S:
-            _FIL.pop(key, None)
-            _VOICE.pop(key, None)
-            _FEEDS.pop(key, None)
-            _MINIS.pop(key, None)
+            _drop(key)
     while len(_FIL) >= FIL_SESSIONS_MAX:
-        _VOICE.pop(next(iter(_FIL)), None)
-        _FEEDS.pop(next(iter(_FIL)), None)
-        _FIL.pop(next(iter(_FIL)))
+        # R1: the lesson idle for the longest time leaves, not the first one created (it
+        # may still be played)
+        _drop(min(_FIL, key=lambda k: _FIL[k][0].last_used))
 
 
 def _say(session_id: str, answer: dict) -> dict:
@@ -1407,6 +1416,7 @@ async def fil_hand(session_id: str, body: HandBody) -> dict:
 
 AUDIO_TYPES = ("audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav")
 AUDIO_MAX_BYTES = 4 * 1024 * 1024  # 60 s of speech in Opus is ≈ 0.5 MB
+TRANSCRIPTIONS_MAX = 300  # R1: recordings sent to the transcription per lesson
 
 
 @router.post("/fil/{session_id}/transcrire")
@@ -1418,6 +1428,8 @@ async def fil_transcribe(
     recording (MICRO_MAX_S) sent to STT_PROVIDER through the adaptation module. The audio is
     read in memory, sent once, never kept nor logged. {"text", "seconds", "cost_usd"}."""
     session, _ = _fil(session_id)
+    if session.stt_calls >= TRANSCRIPTIONS_MAX:  # R1: a paid route never without a ceiling
+        raise HTTPException(429, "Trop d'enregistrements pour cette leçon : écris ta réponse.")
     mime = (audio.content_type or "").split(";")[0].strip().lower()
     if mime not in AUDIO_TYPES:
         raise HTTPException(415, "Format audio non pris en charge.")
@@ -1426,6 +1438,7 @@ async def fil_transcribe(
         raise HTTPException(422, "Enregistrement vide.")
     if len(data) > AUDIO_MAX_BYTES:
         raise HTTPException(413, "Enregistrement trop long.")
+    session.stt_calls += 1
     try:
         found = await get_stt().transcribe(STTRequest(audio=data, mime_type=mime, language="fr"))
     except Exception as err:  # noqa: BLE001 - the student can still type

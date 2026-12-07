@@ -169,6 +169,7 @@ class FilSession:
     replan: dict | None = None
     stt_seconds: float = 0.0  # S12: speech sent to the microphone fallback
     stt_cost_usd: float = 0.0
+    stt_calls: int = 0  # R1: recordings sent, failed ones included (TRANSCRIPTIONS_MAX)
 
     def find_step(self, step_id: str) -> Step | None:
         """S12: a step committed, or written in advance (the student may answer before the

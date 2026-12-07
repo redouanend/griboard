@@ -1573,6 +1573,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     window.clearTimeout(duckTimer.current);
     duckTimer.current = window.setTimeout(() => !handNow.current && voiceClock?.setVolume(1), DUCK_MS);
   };
+  // R1: unmounted (another page): a key still held never opens the microphone afterwards, and
+  // the volume is not set again on a voice that is gone
+  useEffect(() => () => {
+    window.clearTimeout(hold.current?.timer);
+    hold.current = null;
+    window.clearTimeout(duckTimer.current);
+  }, []);
   // S13q, point 4 of S13o: the browser's recognition listens during the whole lesson while the
   // tutor speaks (it handles the echo itself), not only once our detector heard a voice above a
   // threshold raised by the tutor's voice: the student is heard while the tutor speaks
