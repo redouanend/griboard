@@ -10,6 +10,7 @@
     "test": "vitest run",
     "gen:types": "node scripts/gen-types.mjs",
     "measure:math": "node scripts/measure-math.mjs",
+    "micro:rejeu": "node scripts/micro-rejeu.mjs",
     "e2e": "playwright test"
   },
   "dependencies": {

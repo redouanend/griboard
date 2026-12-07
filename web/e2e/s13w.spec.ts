@@ -53,7 +53,11 @@ async function fakeMic(page: Page) {
         w.__rec = this;
       }
       stop() {
-        setTimeout(() => this.onend?.(), 10);
+        // S13y: once ended, a recognition hears nothing more (the test spoke into a dead one)
+        setTimeout(() => {
+          if (w.__rec === this) w.__rec = null;
+          this.onend?.();
+        }, 10);
       }
       abort() {
         if (w.__rec === this) w.__rec = null;
@@ -72,6 +76,8 @@ async function fakeMic(page: Page) {
 
 /** The student speaks for ≈ 1.5 s (a growing transcript every 250 ms); returns when he spoke. */
 async function speak(page: Page, words: string[]): Promise<{ from: number; to: number }> {
+  // S13y: the recognition listens (it starts again after each end of speech)
+  await expect.poll(() => page.evaluate(() => !!(window as unknown as { __rec?: unknown }).__rec), { timeout: 10_000 }).toBe(true);
   const from = await page.evaluate(() => {
     (window as unknown as { __saidAt?: number }).__saidAt = undefined;
     return performance.now();
@@ -92,7 +98,7 @@ const plays = (page: Page, from: number, to: number) =>
 const pausedAfter = (page: Page, t: number) =>
   page.evaluate((from) => (window as unknown as W).__media.some((m) => m.ev === "pause" && m.t >= from), t);
 
-const CUT_WAIT_MS = 1600; // longer than CUT_MIN_MS and the end of the speech (S13x: 1.3 s)
+const CUT_WAIT_MS = 2300; // longer than CUT_MIN_MS and the end of the speech (S13x: 1.3 s; 2 s after « euh »)
 
 const recognitions = (page: Page) => page.evaluate(() => (window as unknown as W).__recognitions ?? 0);
 
@@ -142,11 +148,15 @@ test("the tutor's echo and a cough do nothing; a question: silence, one answer, 
   await expect.poll(() => page.evaluate(() => !!(window as unknown as { __rec?: unknown }).__rec), { timeout: 10_000 }).toBe(true);
   const before = await frameState(page);
   const q = await speak(page, ["Attends,", "pourquoi", "le", "cône", "?"]);
+  // S13y: measured on the cut itself (the fixed sequence starts: « silence »), not on a pause of
+  // the audio element: between two sentences nothing plays, there is nothing to pause
   const cutMs = await page.evaluate((from) => {
-    const p = (window as unknown as W).__media.find((m) => m.ev === "pause" && m.t >= from);
-    return p ? p.t - from : -1;
+    const m = ((window as unknown as { __griboardFlow?: { phase: string; t: number }[] }).__griboardFlow ?? []).find((x) => x.phase === "silence" && x.t >= from);
+    return m ? m.t - from : -1;
   }, q.from);
   expect(cutMs).toBeGreaterThanOrEqual(0);
+  expect((await frameState(page)).status).not.toBe("playing");
+  const cutAt = await frameState(page); // S13y: where the tutor was cut (the lesson is stopped)
   expect(cutMs).toBeLessThan(500 + 300); // S13x: 3 words over the tutor's voice; the 3rd comes 500 ms after the 1st: < 300 ms after it
   expect(await plays(page, q.from + 600, q.to)).toBe(0);
   expect(await bar(page)).toBe(""); // what he says is never written in the bar
@@ -163,8 +173,13 @@ test("the tutor's echo and a cough do nothing; a question: silence, one answer, 
   // the lesson resumes at the start of the sentence cut: same segment, not after where it was cut
   await expect.poll(async () => (await frameState(page)).status, { timeout: 10_000 }).toBe("playing");
   const after = await frameState(page);
-  expect(after.seg).toBe(before.seg);
-  expect(after.time).toBeLessThanOrEqual(before.time + 0.5);
+  // S13y: compared with where it was cut (the 3rd word comes ≈ 0.5 s after `before`: a sentence
+  // may have started meanwhile, the test was red each time it did)
+  expect(cutAt.seg).toBeGreaterThanOrEqual(before.seg);
+  // cut in the silence that ends a segment: nothing to say again, the next segment starts
+  expect(after.seg - cutAt.seg).toBeLessThanOrEqual(1);
+  expect(after.seg).toBeGreaterThanOrEqual(cutAt.seg);
+  if (after.seg === cutAt.seg) expect(after.time).toBeLessThanOrEqual(cutAt.time + 1.2); // read up to 1 s after it resumed (poll)
   expect(await interventions(page)).toBe(1);
   expect(await bar(page)).toBe("");
 

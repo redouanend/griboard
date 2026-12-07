@@ -269,7 +269,29 @@ export function orderedMatches(a: string[], b: string[]): number[] {
   return best;
 }
 
-/** The transcript repeats (or sounds like) a part of what the application said. */
+/** S13y: the longest run of consecutive words of `a` found as consecutive words of `b`. */
+export function longestRun(a: string[], b: string[]): number {
+  let best = 0;
+  let prev = new Array<number>(b.length + 1).fill(0);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = new Array<number>(b.length + 1).fill(0);
+    for (let j = 1; j <= b.length; j++) {
+      if (a[i - 1] && a[i - 1] === b[j - 1]) {
+        cur[j] = prev[j - 1]! + 1;
+        if (cur[j]! > best) best = cur[j]!;
+      }
+    }
+    prev = cur;
+  }
+  return best;
+}
+
+export const ECHO_RUN = 3; // S13y: an echo follows what was said for at least this many words
+
+/** The transcript repeats (or sounds like) a part of what the application said. S13y: only a
+ * run of words in the same order as what was said (ECHO_RUN consecutive words, or the whole
+ * transcript when it is shorter); a common word alone (« cône », « filtre ») in a sentence of
+ * the student never makes it an echo. */
 export function isEcho(heard: string, tutorSaid: string): boolean {
   const h = norm(heard);
   const said = norm(tutorSaid);
@@ -277,17 +299,21 @@ export function isEcho(heard: string, tutorSaid: string): boolean {
   const words = h.split(" ");
   if (words.length < 2) return ` ${said} `.includes(` ${h} `) && h.length >= 4;
   if (` ${said} `.includes(` ${h} `)) return true;
-  // S13w: the same words in the same order (was: anywhere in what was said)
-  if (orderedMatches(words, said.split(" "))[words.length]! / words.length >= 0.85) return true;
+  const saidWords = said.split(" ");
   // S13r: as sounds
   const hs = soundsOf(heard);
   const ss = soundsOf(tutorSaid);
+  // shorter than ECHO_RUN: the whole transcript, in order (the tests below)
+  const follows = words.length < ECHO_RUN || longestRun(words, saidWords) >= ECHO_RUN || longestRun(hs, ss) >= ECHO_RUN;
+  // S13w: the same words in the same order (was: anywhere in what was said)
+  if (follows && orderedMatches(words, saidWords)[words.length]! / words.length >= 0.85) return true;
   // S13w: a word of someone who asks (« pourquoi », « attends », « je »…) that the application
   // did not say: the student about the tutor's sentence, unless nearly all the rest follows it
-  const known = new Set(said.split(" "));
+  const known = new Set(saidWords);
   const asking = words.some((w) => ASKING.has(w) && !known.has(w));
   const share = asking ? ECHO_ASKING_SHARE : ECHO_WORD_SHARE;
-  if (hs.length >= 4 && orderedMatches(hs, ss)[hs.length]! / hs.length >= share) return true;
+  if (follows && hs.length >= 4 && orderedMatches(hs, ss)[hs.length]! / hs.length >= share) return true;
+  // misheard words: the sounds of the whole transcript close to one stretch of what was said
   const a = hs.join("");
   if (a.length < 8) return false;
   return stretchDistance(a, ss.join("")) <= (asking ? ECHO_SOUND_RATIO / 2 : ECHO_SOUND_RATIO) * a.length;

@@ -52,3 +52,6 @@ api/video-cache/
 
 # S09: Redouane's own photos / PDF and their readings (never in git)
 docs/recette/entrees-locales/
+
+# S13y: tuning recordings of the microphone (real voices): never pushed
+docs/recette/micro-locales/

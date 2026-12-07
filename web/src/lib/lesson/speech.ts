@@ -28,7 +28,7 @@ export interface Recognition {
   onresult: ((e: RecognitionEvent) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
-  start(): void;
+  start(track?: unknown): void; // S13y: Chrome ≥ 135 takes a MediaStreamTrack
   stop(): void;
   abort(): void;
 }
@@ -64,7 +64,21 @@ export interface ListenOptions {
   endMs?: (heard: string) => number; // S13x: the silence that ends the speech, from the words so far
   maxMs?: number;
   level?: number; // S13d: RMS threshold of the recording's own silence detection
+  /** S13y: our own microphone track (getUserMedia with echo cancellation): the recognition
+   * listens to it rather than opening its own capture, which has no echo cancellation we
+   * control (it transcribed the tutor's voice). Ignored by a browser that does not take it. */
+  track?: unknown;
+  /** S13y: the continuous listening never falls back to a 60 s recording sent to the API (a
+   * « network » error left the listening dead for up to a minute): it reports the error. */
+  noFallback?: boolean;
 }
+
+// S13y: this browser's recognition refused our track once: its own capture from then on
+let trackRefused = false;
+export const recognitionOnTrack = () => !trackRefused;
+export const resetTrackRefused = () => {
+  trackRefused = false;
+};
 
 /** S13d: the recording (Firefox) stops by itself after `silenceMs` without voice, once a voice
  * was heard (or after twice that if nothing is heard): the same microphone as the continuous
@@ -140,6 +154,8 @@ function withRecognition(Ctor: RecognitionCtor, opts: ListenOptions, w: MicWindo
   let done = false;
   let auto = false;
   let fallback: Listening | null = null;
+  const own = opts.track && !trackRefused ? opts.track : null;
+  let got = false; // a result came
   let silence: ReturnType<typeof setTimeout> | undefined;
   const longest = setTimeout(() => rec.stop(), opts.maxMs ?? MIC_MAX_MS);
   const finish = (send: boolean) => {
@@ -150,6 +166,8 @@ function withRecognition(Ctor: RecognitionCtor, opts: ListenOptions, w: MicWindo
     if (send) opts.onDone(join([...finals, interim]), auto);
   };
   rec.onresult = (e) => {
+    if (done) return; // S13y: a result after the end is for nobody
+    got = true;
     interim = "";
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const r = e.results[i];
@@ -168,6 +186,8 @@ function withRecognition(Ctor: RecognitionCtor, opts: ListenOptions, w: MicWindo
     if (e.error === "no-speech" || e.error === "aborted") return; // onend follows
     finish(false);
     if (e.error === "not-allowed" || e.error === "service-not-allowed") return opts.onError(MIC_DENIED);
+    if (own && !got) trackRefused = true; // not with our track: the next one opens its own capture
+    if (opts.noFallback) return opts.onError(MIC_FAILED);
     // the browser's recognition failed (network, language): the recording, if any
     if (micKind({ ...w, SpeechRecognition: undefined, webkitSpeechRecognition: undefined }) === "recorder") {
       opts.onText("");
@@ -175,11 +195,23 @@ function withRecognition(Ctor: RecognitionCtor, opts: ListenOptions, w: MicWindo
     } else opts.onError(MIC_FAILED);
   };
   rec.onend = () => finish(true);
-  try {
-    rec.start();
-  } catch {
+  const failed = () => {
     finish(false);
     opts.onError(MIC_FAILED);
+  };
+  try {
+    if (own) rec.start(own);
+    else rec.start();
+  } catch {
+    if (!own) failed();
+    else {
+      trackRefused = true;
+      try {
+        rec.start();
+      } catch {
+        failed();
+      }
+    }
   }
   return {
     kind: "speech",

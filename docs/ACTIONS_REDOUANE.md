@@ -2,6 +2,22 @@
 
 Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers. Chaque ligne dit **avant quelle session** elle doit être faite. Claude rappelle la prochaine action avant de donner le prompt concerné. Cocher quand c'est fait.
 
+## Après S13y — Le micro sans casque : enregistrement de 60 s, puis l'essai (≈ 0,15 $)
+
+_Lancer l'API (`cd api; uv run python serve.py`) et le site (`cd web; npm run dev`), Chrome, **sans casque**, volume habituel._
+
+- [ ] **Enregistrement de réglage (60 s)** : ouvrir une leçon avec `?dev=1` à la fin de l'adresse (ex. `http://localhost:3000/lecon/nouvelle?dev=1`), micro allumé. Quand le tuteur parle, cliquer **« Enregistrer 60 s »** (en haut, à côté de « Copier le journal »). Pendant la minute : ≈ 20 s sans parler, puis 2 ou 3 vraies questions, dont une qui reprend un mot du tuteur. À la fin, le navigateur télécharge `micro-AAAAMMJJ-HHMMSS.json` (le son du micro, les niveaux, ce que le tuteur a dit, ce que la reconnaissance a entendu, le journal `[barge]`).
+- [ ] **Ranger le fichier** dans `docs\recette\micro-locales\` (dossier **ignoré par git** : il contient ta voix, il n'est jamais poussé). Rien n'est envoyé ailleurs.
+- [ ] **Rejouer** : `cd web; npm run micro:rejeu -- ..\docs\recette\micro-locales\micro-AAAAMMJJ-HHMMSS.json` → une ligne par décision (voix détectée, écho écarté, attend, coupe), le bruit de fond, le seuil, et le niveau de l'écho du tuteur dans le micro. Ajouter `--audio` pour écrire le son à côté (à écouter : **entend-on le tuteur ?** Si oui, l'annulation d'écho ne suffit pas). Coller la sortie dans le chat : c'est sur elle que les seuils seront réglés.
+- [ ] **Essai sans casque**, leçon en mode Interactif avec `?dev=1` :
+  - 2 min sans parler : **aucune coupure** ;
+  - « j'ai pas compris… (pause d'une demi-seconde) …pourquoi … » : **une seule réponse**, sur la phrase entière ;
+  - 3 vraies questions, dont une qui reprend un mot que le tuteur vient de dire ;
+  - une question « À toi » : répondre faux exprès, laisser le tuteur corriger : **il ne se prend pas pour toi** (rien n'est envoyé pendant sa correction) ;
+  - si la coupure à la voix ne marche pas : **maintenir Espace** (ou appuyer longtemps sur 🎙️), parler, relâcher : la phrase part telle quelle ;
+  - à la fin : **« Copier le journal »**, coller dans le chat.
+- [ ] Si la reconnaissance n'entend plus rien du tout depuis S13y (elle écoute maintenant **notre** micro, avec annulation d'écho, quand Chrome l'accepte) : dans la console, `localStorage.setItem("griboard.micro.piste", "0")`, recharger, et le dire dans le chat.
+
 ## Après S13w — Essai sans casque : couper le tuteur (≈ 0,15 $)
 
 - [ ] Ouvrir `http://localhost:3000/lecon/nouvelle?dev=1`, **sans casque**, console du navigateur ouverte (F12), lancer une leçon avec la voix.

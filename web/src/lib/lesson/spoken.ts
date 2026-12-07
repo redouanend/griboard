@@ -14,6 +14,7 @@ interface Line {
 export class SpokenLog {
   private lines: Line[] = [];
   private playing = 0;
+  private watchers = new Set<(line: object, text: string, ended: boolean) => void>();
 
   constructor(private now: () => number = () => (typeof performance === "undefined" ? Date.now() : performance.now())) {}
 
@@ -22,12 +23,14 @@ export class SpokenLog {
     const line: Line = { text, end: Infinity };
     this.lines.push(line);
     this.playing++;
+    for (const f of this.watchers) f(line, text, false);
     let ended = false;
     return () => {
       if (ended) return;
       ended = true;
       this.playing--;
       line.end = this.now();
+      for (const f of this.watchers) f(line, text, true);
       this.prune();
     };
   }
@@ -37,6 +40,12 @@ export class SpokenLog {
     if (!text) return;
     this.lines.push({ text, end: this.now() + ECHO_WINDOW_MS });
     this.prune();
+  }
+
+  /** S13y: told of each sound that starts and ends (the tuning recording); returns its cancel. */
+  watch(f: (line: object, text: string, ended: boolean) => void): () => void {
+    this.watchers.add(f);
+    return () => void this.watchers.delete(f);
   }
 
   /** Something of the application is playing now. */
@@ -75,6 +84,25 @@ export class SpokenLog {
     const t = this.now();
     this.lines = this.lines.filter((l) => t - l.end <= ECHO_WINDOW_MS * 2);
   }
+}
+
+/** S13y: the one echo filter of every path of the microphone (the cut during a step, the answer
+ * to « À toi », the correction, Gribou's reaction, an annex page, « C'est plus clair ? »). Give
+ * it each transcript of one recognition (growing); it returns the student's words: the start
+ * already found to be the application's own voice stays removed, whatever comes after. */
+export function studentFilter(log: SpokenLog, alsoSaid: () => string = () => "", onEcho?: (words: string) => void): (transcript: string) => string {
+  let echo: string[] = []; // the start of the transcript that was the application's own voice
+  return (transcript) => {
+    const all = transcript.trim().split(/\s+/).filter(Boolean);
+    if (!echo.every((w, i) => all[i] === w)) echo = []; // the transcript started again
+    const rest = all.slice(echo.length).join(" ");
+    const words = log.student(rest, alsoSaid());
+    if (!words && rest) {
+      onEcho?.(rest);
+      echo = all;
+    }
+    return words;
+  };
 }
 
 /** One log for the page (the lesson screen and the loader share it). */

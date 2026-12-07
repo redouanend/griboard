@@ -5,6 +5,7 @@
 // lesson's cap: the API counts it when it starts) and prepared again. Pure, tested by Vitest.
 
 export const STABLE_MS = 300;
+export const EARLY_MAX_DROPS = 3; // S13y: answers thrown away for one question; then no more is prepared
 const NEGATIONS = new Set(["pas", "ne", "n", "non", "jamais", "plus", "rien", "sans"]);
 
 /** The words of a sentence, lower case, without punctuation (« L'aire ? » → l, aire). */
@@ -29,12 +30,14 @@ export class Tape<L, R> {
   private lines: L[] = [];
   private listeners = new Set<(line: L) => void>();
   readonly result: Promise<R>;
+  done = false; // S13y: the stream came whole (the API counted it, a mini-step may be written)
 
   constructor(start: (push: (line: L) => void) => Promise<R>) {
     this.result = start((line) => {
       this.lines.push(line);
       for (const f of this.listeners) f(line);
     });
+    void this.result.then(() => (this.done = true), () => undefined);
   }
 
   play(onLine: (line: L) => void): Promise<R> {
@@ -60,11 +63,13 @@ export class EarlyAnswer<T> {
   private pending: { text: string; value: T; abort: AbortController } | null = null;
   calls = 0; // started (each one counts in the cap)
   dropped = 0; // aborted: the sentence went on, changed, or the final text differed
+  private run = 0; // S13y: dropped since the last end of speech
 
   constructor(
     private start: (text: string, signal: AbortSignal) => T,
     private timers: Timers = WINDOW_TIMERS,
     private stableMs = STABLE_MS,
+    private onDrop: (value: T) => void = () => undefined, // S13y: thrown away (the API is told)
   ) {}
 
   /** The words recognised so far (provisional): prepared once stable for `stableMs`. */
@@ -76,7 +81,7 @@ export class EarlyAnswer<T> {
     // the sentence goes on or changes: what was prepared is for another sentence
     if (this.pending && wordsOf(this.pending.text).join(" ") !== wordsOf(now).join(" ")) this.drop();
     this.timer = this.timers.set(() => {
-      if (this.pending) return;
+      if (this.pending || this.run >= EARLY_MAX_DROPS) return;
       const abort = new AbortController();
       this.calls++;
       this.pending = { text: this.last, value: this.start(this.last, abort.signal), abort };
@@ -90,10 +95,12 @@ export class EarlyAnswer<T> {
     const p = this.pending;
     this.pending = null;
     this.last = "";
+    this.run = 0;
     if (!p) return null;
     if (sameQuestion(p.text, final)) return p.value;
     p.abort.abort();
     this.dropped++;
+    this.onDrop(p.value);
     return null;
   }
 
@@ -102,12 +109,16 @@ export class EarlyAnswer<T> {
     this.timers.clear(this.timer);
     this.last = "";
     this.drop();
+    this.run = 0;
   }
 
   private drop(): void {
     if (!this.pending) return;
     this.pending.abort.abort();
+    const value = this.pending.value;
     this.pending = null;
     this.dropped++;
+    this.run++;
+    this.onDrop(value);
   }
 }

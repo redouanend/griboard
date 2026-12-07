@@ -547,3 +547,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Micro : bruit de fond suivi en continu, réglage de `/dev/micro` ignoré en leçon hors `?dev=1`, seuil à peine relevé quand le tuteur parle.
 - Coupure : fin de parole 1,3 s (2 s si la phrase continue), 3 mots pour couper le tuteur qui parle, écoute toujours relancée, journal copiable en `?dev=1`.
 - Tests : Vitest 529 verts (dont 8 nouveaux) ; e2e `s13w.spec.ts` instable (1 vert sur 3), les autres e2e de coupure non lancés. Reste : voir « Reste de S13x » dans `ETAT.md`.
+
+## S13y — 07/12/2026
+- Branche `s13y-micro` (depuis `s13x-retours`, non fusionnée). Le micro : coupure fiable sans casque, écho sur tous les chemins, réglage sur la vraie pièce.
+- Écho : seulement une suite d'au moins 3 mots consécutifs du tuteur (ou la phrase entière si elle est plus courte) ; un filtre unique (`studentFilter`) pour les deux entrées du micro (coupure, et « À toi » / correction / Gribou / page annexe / « C'est plus clair ? ») ; la correction dite est connue du filtre (c'était le texte affiché, pas le texte dit).
+- Une phrase qui n'a pas coupé pendant que l'élève parlait coupe à la fin de parole (jamais jetée). Écoute morte : 3 causes corrigées (objet mort après un échec immédiat, repli sur un enregistrement de 60 s après une erreur réseau, résultat après la fin).
+- La reconnaissance de Chrome écoute notre piste micro (`start(piste)`, annulation d'écho) quand le navigateur l'accepte ; sinon sa propre capture.
+- `?dev=1` : « Enregistrer 60 s », fichier à ranger dans `docs/recette/micro-locales/` (ignoré par git) ; `npm run micro:rejeu`. Espace maintenu (ou 🎙️ appuyé) : écoute sans filtre, envoi au relâchement.
+- API : appels d'intervention annulés hors des 30 échanges, 60 appels par leçon, 3 réponses jetées par question, mini-étape d'une réponse jetée annulée, ligne « annule » dans le journal du coût ; prompt : la réponse ne recommence pas comme la réaction.
+- Tests : pytest 1104 verts (5 nouveaux) ; Vitest 544 verts (15 nouveaux + 3 du rejeu) ; e2e `s13w` 10 verts de suite, `s13y` (3 tests) vert. Voxtral temps réel non branché (trop cher pour le plafond) : chiffres dans `ETAT.md`.

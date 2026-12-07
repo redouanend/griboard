@@ -580,14 +580,19 @@ export function LiveLoader() {
   const earlyAnswer = () =>
     (early.current ??= new EarlyAnswer((text, signal) => {
       const c = earlyCtx.current;
-      return askTape(text, c.sentence, c.beat, c.board, signal);
+      return askTape(text, c.sentence, c.beat, c.board, signal, true);
+    }, undefined, undefined, (tape) => {
+      // S13y: prepared whole, then thrown away: not one of the student's exchanges, and the
+      // mini-step it started is cancelled (a call still running is aborted: the API sees it)
+      if (tape.done) void fetch(`/api/generation/fil/${now.current.id}/intervention/jetee`, { method: "POST" }).catch(() => undefined);
     }));
   /** S13v: the intervention asked, its lines recorded (played at the end of the speech). */
-  const askTape = (text: string, sentence: string, beat: number | null, board: BoardItem[], signal?: AbortSignal) => {
+  const askTape = (text: string, sentence: string, beat: number | null, board: BoardItem[], signal?: AbortSignal, early = false) => {
     const at = playing.current;
     return new Tape<Record<string, unknown>, Record<string, unknown>>((push) => postLines(`/api/generation/fil/${now.current.id}/intervention/flux`, {
       after: at, text, sentence: sentence.slice(0, 400), events: events.current, beat,
       tableau: board.slice(-60), // S13v: what is drawn (data), to show it while answering orally
+      early, // S13y: prepared from provisional words (may be thrown away)
     }, push, signal));
   };
   /** S13v: the student's provisional words (not an echo, no question « À toi » awaited): the
@@ -629,7 +634,7 @@ export function LiveLoader() {
     let first: Promise<void> = Promise.resolve();
     // S13v: prepared while the student spoke (same final words), else asked now
     const tape = earlyAnswer().take(text) ?? askTape(text, sentence, beat, board);
-    const out = await tape.play((line) => {
+    const onLine = (line: Record<string, unknown>) => {
       if (line.type === "forme" && (line.forme === "tableau" || line.forme === "autrement")) {
         setAnnexWait(line.forme === "autrement" ? "Autrement" : "Ta question");
       }
@@ -652,7 +657,10 @@ export function LiveLoader() {
           if (typeof url === "string") await sayUrl(url, said);
         });
       }
-    });
+    };
+    let out = await tape.play(onLine);
+    // S13y: too many answers thrown away for this question: asked now, with the final words
+    if (out.type === "refus") out = await askTape(text, sentence, beat, board).play(onLine);
     await hook;
     await first;
     if (!(out.type === "intervention" && (out.forme === "tableau" || out.forme === "autrement"))) setAnnexWait(null);
@@ -828,6 +836,7 @@ export function LiveLoader() {
         onJudge: judge,
         onHand: handUp,
         onHeard: heard,
+        onForget: () => early.current?.reset(), // S13y: a cut cancelled: nothing prepared goes on
         onReact: react,
         onOther: other,
         onBlock,
