@@ -414,3 +414,7 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - schémas : **une figure par section dès maintenant** (silhouette de pays, drapeau en formes, portée et notes) ; fonds de carte et notation musicale complets dans le bloc H ;
   - à l'oral, ne jamais oublier « moins », et dire « U p » ou « U indice p » (jamais « up » à l'anglaise) ; à l'écrit, « k·m » et jamais « km » ; jamais « etc. », « ainsi de suite », « et tout » ;
   - session **S13x**, après S13w.
+- **Couper le tuteur sans casque** (07/12, 18 h 20, Redouane) :
+  - la voix mains libres avec garde-fous : 3 mots qui ne sont pas ceux du tuteur, fin de parole entre 1,2 et 1,5 s (plus longue sur une phrase pas finie), Espace pour parler en secours ;
+  - un enregistrement de réglage de 60 s (`?dev=1`, dossier ignoré par git) pour régler les seuils sur la vraie pièce ;
+  - vérifier si la reconnaissance de Chrome reçoit le son sans annulation d'écho (cause de fond possible) ; sinon, une reconnaissance en flux sur notre micro, à chiffrer.
