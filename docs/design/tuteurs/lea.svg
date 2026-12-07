@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" width="140" height="140" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="70" cy="70" r="62" fill="#FBEAF0"/>
+<path d="M38 66 C36 36 58 26 72 28 C92 30 104 44 101 70 C99 86 104 100 108 106 C96 108 90 100 92 88" fill="#B4637A" stroke="#1f2a2a" stroke-width="2.5"/>
+<path d="M38 66 C34 84 36 100 30 108 C42 108 48 98 47 88" fill="#B4637A" stroke="#1f2a2a" stroke-width="2.5"/>
+<ellipse cx="70" cy="74" rx="25" ry="29" fill="#FFF3E6" stroke="#1f2a2a" stroke-width="2.5"/>
+<path d="M46 62 C54 48 70 44 92 56" fill="none" stroke="#1f2a2a" stroke-width="2.5"/>
+<path d="M58 72 q3 -3 6 0 M76 72 q3 -3 6 0" fill="none" stroke="#1f2a2a" stroke-width="2.5"/>
+<path d="M61 88 q9 7 18 0" fill="none" stroke="#1f2a2a" stroke-width="2.5"/>
+<path d="M48 104 C52 120 88 120 92 104" fill="#D4537E" stroke="#1f2a2a" stroke-width="2.5"/>
+<rect x="88" y="104" width="20" height="18" rx="3" fill="#fff" stroke="#1f2a2a" stroke-width="2.2"/><path d="M108 108 q8 3 0 9" fill="none" stroke="#1f2a2a" stroke-width="2.2"/><path d="M94 100 q2 -4 0 -7 M101 100 q2 -4 0 -7" fill="none" stroke="#B4637A" stroke-width="1.8"/>
+</svg>
