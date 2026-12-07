@@ -408,3 +408,4 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
     - **mots nouveaux** : un terme technique avec sa définition en une ligne, à sa première apparition ;
   - pas de post-it « À retenir » ;
   - **écran étroit** : la marge de gauche est cachée.
+- **Modèle pour le bloc H** (07/12/2026, Redouane) : **Fable** (`/model`) pour H1, le moteur de circuits sur grille ; pour H4 (pictogrammes dessinés dans le chat), test à l'aveugle d'un lot de 10 dessiné par Opus et par Fable, Fable seulement s'il est nettement meilleur ; Opus pour le reste du bloc.
