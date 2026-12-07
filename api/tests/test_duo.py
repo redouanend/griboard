@@ -305,8 +305,11 @@ async def test_etapes_shows_the_first_step_sooner_than_bloc() -> None:
         assert end["status"] == "valide"
         return end["first_step_s"], end["total_s"]
 
-    etapes, bloc = await first_step("etapes"), await first_step("bloc")
-    assert etapes[0] < bloc[0]
+    # R1: the best of 3 runs each: the gap is ≈ 30 ms at this scale, one slow run of the
+    # event loop (a full suite, a busy machine) made the comparison fail
+    etapes = min([(await first_step("etapes"))[0] for _ in range(3)])
+    bloc = min([(await first_step("bloc"))[0] for _ in range(3)])
+    assert etapes < bloc
 
 
 # --- comparison and CLI -------------------------------------------------------------------
