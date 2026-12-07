@@ -2,7 +2,7 @@
 // reactions —, relances, waiting phrases) goes through this log. While any of it plays, the
 // voice watch raises its threshold; a transcript that repeats something said in the last
 // ECHO_WINDOW_MS (or being said) is the application's own voice, never the student.
-import { isEcho } from "./interrupt";
+import { isEcho, studentWords } from "./interrupt";
 
 export const ECHO_WINDOW_MS = 4000; // S13r: 4 s (was 3)
 
@@ -53,6 +53,12 @@ export class SpokenLog {
   /** The transcript repeats something the application just said. */
   isEcho(heard: string, alsoSaid = ""): boolean {
     return [alsoSaid, ...this.recent()].some((s) => s && isEcho(heard, s));
+  }
+
+  /** S13w: the student's words in a transcript (the application's own voice removed; "" when
+   * it is only echo). Nothing of a transcript is shown or sent before this. */
+  student(heard: string, alsoSaid = ""): string {
+    return studentWords(heard, [alsoSaid, ...this.recent()]);
   }
 
   /** Wraps a play: marked as speaking from start to end. */

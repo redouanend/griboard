@@ -1,0 +1,181 @@
+import path from "node:path";
+
+import { expect, test, type Page } from "@playwright/test";
+
+import { begin, calls, fakeFil, reservoir } from "./fil-fake";
+
+const frame = (page: Page) => page.locator(".lesson-frame");
+
+// S13w: the target loop, without a headset (simulated): the tutor's own voice comes back through
+// the microphone (nothing happens, nothing in the bar), a cough and « euh » (nothing), then a
+// real question: silence at once, one answer, the check, « Je reprends », the sentence cut said
+// again. Each delay is measured; red when a criterion is not met. The recognition is simulated
+// (`__say`), as in s13u.spec.ts.
+test.use({
+  viewport: { width: 1280, height: 720 },
+  permissions: ["microphone"],
+  launchOptions: {
+    args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${path.resolve(__dirname, "fixtures", "voix-simulee.wav")}`],
+  },
+});
+
+type W = {
+  __media: { ev: string; t: number }[];
+  __saidAt: number;
+  __recognitions?: number;
+  __say: (t: string) => boolean;
+};
+
+async function fakeMic(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    const media: { ev: string; t: number }[] = [];
+    w.__media = media;
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      media.push({ ev: "play", t: performance.now() });
+      return play.call(this);
+    };
+    const pause = HTMLMediaElement.prototype.pause;
+    HTMLMediaElement.prototype.pause = function () {
+      media.push({ ev: "pause", t: performance.now() });
+      return pause.call(this);
+    };
+    class FakeRecognition {
+      lang = "";
+      continuous = false;
+      interimResults = false;
+      onresult: ((e: unknown) => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        w.__recognitions = ((w.__recognitions as number | undefined) ?? 0) + 1;
+        w.__rec = this;
+      }
+      stop() {
+        setTimeout(() => this.onend?.(), 10);
+      }
+      abort() {
+        if (w.__rec === this) w.__rec = null;
+        this.onend?.();
+      }
+    }
+    w.SpeechRecognition = FakeRecognition;
+    w.__say = (text: string) => {
+      const rec = w.__rec as FakeRecognition | null;
+      w.__saidAt ??= performance.now();
+      rec?.onresult?.({ resultIndex: 0, results: [{ isFinal: false, 0: { transcript: text } }] });
+      return !!rec;
+    };
+  });
+}
+
+/** The student speaks for ≈ 1.5 s (a growing transcript every 250 ms); returns when he spoke. */
+async function speak(page: Page, words: string[]): Promise<{ from: number; to: number }> {
+  const from = await page.evaluate(() => {
+    (window as unknown as { __saidAt?: number }).__saidAt = undefined;
+    return performance.now();
+  });
+  let said = "";
+  for (const word of words) {
+    said = said ? `${said} ${word}` : word;
+    expect(await page.evaluate((t) => (window as unknown as W).__say(t), said), said).toBe(true);
+    await page.waitForTimeout(250);
+  }
+  const to = await page.evaluate(() => performance.now());
+  return { from, to };
+}
+
+const plays = (page: Page, from: number, to: number) =>
+  page.evaluate(([a, b]) => (window as unknown as W).__media.filter((m) => m.ev === "play" && m.t > a && m.t < b).length, [from, to]);
+
+const pausedAfter = (page: Page, t: number) =>
+  page.evaluate((from) => (window as unknown as W).__media.some((m) => m.ev === "pause" && m.t >= from), t);
+
+const CUT_WAIT_MS = 900; // longer than CUT_MIN_MS and the end of the speech
+
+const recognitions = (page: Page) => page.evaluate(() => (window as unknown as W).__recognitions ?? 0);
+
+
+type Mark = { gen: number; phase: string; t: number };
+const frameState = (page: Page) =>
+  page.evaluate(() => {
+    const f = document.querySelector(".lesson-frame") as HTMLElement;
+    return { status: f.dataset.status, seg: Number(f.dataset.seg), time: Number(f.dataset.time) };
+  });
+const bar = (page: Page) =>
+  page.evaluate(() => [...document.querySelectorAll<HTMLInputElement>("input[data-heard]")].map((i) => i.value).join("|"));
+const barge = (page: Page) => page.evaluate(() => ((window as unknown as { __griboardBarge?: { what: string }[] }).__griboardBarge ?? []).map((l) => l.what));
+const interventions = async (page: Page) => (await calls(page)).filter((c) => c.kind === "intervention" && !c.aborted).length;
+
+test("the tutor's echo and a cough do nothing; a question: silence, one answer, check, back, the sentence again", async ({ page }) => {
+  await fakeMic(page);
+  const raw = await reservoir(page);
+  await fakeFil(page, { raw, voice: 2, check: "C'est plus clair ?", back: "Je reprends : on regardait le cône." });
+  await page.goto("/lecon/nouvelle?enonce=x&vitesse=1&deroule=expose&dev=1");
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  await begin(page);
+  await expect(frame(page)).toHaveAttribute("data-step", "s1", { timeout: 60_000 });
+  await expect.poll(() => recognitions(page), { timeout: 10_000 }).toBeGreaterThan(0);
+  const lastIsPlay = () => page.evaluate(() => (window as unknown as W).__media.at(-1)?.ev);
+  await expect.poll(lastIsPlay, { timeout: 20_000 }).toBe("play");
+
+  // 1. without a headset: the tutor's sentence comes back through the microphone, a word misheard
+  const said = (raw.steps.find((s) => s.id === "s1")?.beats.map((b) => b.say ?? "").join(" ") ?? "").split(/\s+/).filter(Boolean);
+  expect(said.length).toBeGreaterThan(5);
+  const echo = await speak(page, ["comme", ...said.slice(1, 7)]);
+  await page.waitForTimeout(CUT_WAIT_MS);
+  expect((await frameState(page)).status).toBe("playing");
+  expect(await pausedAfter(page, echo.from)).toBe(false);
+  expect(await bar(page)).toBe("");
+  // 2. a cough, « euh »: never a cut
+  await speak(page, ["euh"]);
+  await page.waitForTimeout(CUT_WAIT_MS);
+  await speak(page, ["hum", "euh"]);
+  await page.waitForTimeout(CUT_WAIT_MS);
+  expect((await frameState(page)).status).toBe("playing");
+  expect(await barge(page)).not.toContain("cut");
+  expect(await interventions(page)).toBe(0);
+  expect(await bar(page)).toBe("");
+
+  // 3. a real question: silence < 300 ms after the first words
+  await expect.poll(() => page.evaluate(() => !!(window as unknown as { __rec?: unknown }).__rec), { timeout: 10_000 }).toBe(true);
+  const before = await frameState(page);
+  const q = await speak(page, ["Attends,", "pourquoi", "le", "cône", "?"]);
+  const cutMs = await page.evaluate((from) => {
+    const p = (window as unknown as W).__media.find((m) => m.ev === "pause" && m.t >= from);
+    return p ? p.t - from : -1;
+  }, q.from);
+  expect(cutMs).toBeGreaterThanOrEqual(0);
+  expect(cutMs).toBeLessThan(250 + 300); // the 2nd word comes 250 ms after the 1st: < 300 ms after it
+  expect(await plays(page, q.from + 600, q.to)).toBe(0);
+  expect(await bar(page)).toBe(""); // what he says is never written in the bar
+  await expect(page.locator("input[data-heard]").first()).toHaveAttribute("placeholder", "Je t'écoute…");
+  // one answer, to this question
+  await expect(page.getByTestId("hand-reply")).toContainText("s'élargit", { timeout: 10_000 });
+  expect(await bar(page)).toBe("");
+  // « C'est plus clair ? » — « oui » is enough
+  const flowLog = () => page.evaluate(() => (window as unknown as { __griboardFlow?: Mark[] }).__griboardFlow ?? []);
+  await expect.poll(async () => (await flowLog()).at(-1)?.phase, { timeout: 10_000 }).toBe("check");
+  await expect.poll(() => page.evaluate(() => !!(window as unknown as { __rec?: unknown }).__rec), { timeout: 3_000 }).toBe(true);
+  const yes = await speak(page, ["oui"]);
+  await expect(page.getByTestId("hand-reply")).toContainText("Je reprends", { timeout: 3_000 });
+  // the lesson resumes at the start of the sentence cut: same segment, not after where it was cut
+  await expect.poll(async () => (await frameState(page)).status, { timeout: 10_000 }).toBe("playing");
+  const after = await frameState(page);
+  expect(after.seg).toBe(before.seg);
+  expect(after.time).toBeLessThanOrEqual(before.time + 0.5);
+  expect(await interventions(page)).toBe(1);
+  expect(await bar(page)).toBe("");
+
+  // the fixed sequence, once, in order, and its delays
+  const all = await flowLog();
+  const marks = all.filter((m) => m.gen === all.at(-1)?.gen);
+  expect(marks.map((m) => m.phase)).toEqual(["silence", "reaction", "answer", "check", "back", "lesson"]);
+  const at = (phase: string) => marks.find((m) => m.phase === phase)!.t;
+  expect(at("silence") - q.from).toBeLessThan(250 + 300);
+  expect(at("reaction") - q.to).toBeLessThan(1000); // end of the speech (0.7 s) → the tutor takes over
+  expect(at("answer") - at("reaction")).toBeLessThan(1000);
+  expect(at("back") - yes.to).toBeLessThan(1000); // « oui » → « Je reprends »
+  expect(new Set(all.map((m) => m.gen)).size).toBe(1);
+});

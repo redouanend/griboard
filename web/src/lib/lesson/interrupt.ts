@@ -169,6 +169,8 @@ export function freshWords(transcript: string, from = 0): string {
 // what was said (edit distance ≤ ECHO_SOUND_RATIO of its length).
 export const ECHO_WORD_SHARE = 0.6;
 export const ECHO_SOUND_RATIO = 0.4;
+export const ECHO_ASKING_SHARE = 0.8;
+const ASKING = new Set("pourquoi comment attends attend attendez quoi stop pardon je j comprends compris peux".split(" "));
 
 const VOWELS = "aeiouyAEIOU";
 /** A rough French phonetic key of one word (upper case: nasal vowels). */
@@ -224,6 +226,29 @@ export function stretchDistance(a: string, b: string): number {
   return Math.min(...prev);
 }
 
+/** S13w: how many words of each start of `a` (row k: its first k words) are found, in order, in
+ * a stretch of `b` about as long as `a`. A bag of words (S13r) took the student's question for
+ * an echo as soon as it reused common words of a long sentence of the tutor. */
+export function orderedMatches(a: string[], b: string[]): number[] {
+  const n = a.length;
+  const best = new Array<number>(n + 1).fill(0);
+  if (!n || !b.length) return best;
+  const size = n + 2;
+  for (let start = 0; start < Math.max(1, b.length - size + 1); start++) {
+    const win = b.slice(start, start + size);
+    let prev = new Array<number>(win.length + 1).fill(0);
+    for (let i = 1; i <= n; i++) {
+      const cur = [0];
+      for (let j = 1; j <= win.length; j++) {
+        cur[j] = a[i - 1] && a[i - 1] === win[j - 1] ? prev[j - 1]! + 1 : Math.max(prev[j]!, cur[j - 1]!);
+      }
+      if (cur[win.length]! > best[i]!) best[i] = cur[win.length]!;
+      prev = cur;
+    }
+  }
+  return best;
+}
+
 /** The transcript repeats (or sounds like) a part of what the application said. */
 export function isEcho(heard: string, tutorSaid: string): boolean {
   const h = norm(heard);
@@ -232,18 +257,80 @@ export function isEcho(heard: string, tutorSaid: string): boolean {
   const words = h.split(" ");
   if (words.length < 2) return ` ${said} `.includes(` ${h} `) && h.length >= 4;
   if (` ${said} `.includes(` ${h} `)) return true;
-  const known = new Set(said.split(" "));
-  if (words.filter((w) => known.has(w)).length / words.length >= 0.85) return true;
+  // S13w: the same words in the same order (was: anywhere in what was said)
+  if (orderedMatches(words, said.split(" "))[words.length]! / words.length >= 0.85) return true;
   // S13r: as sounds
   const hs = soundsOf(heard);
   const ss = soundsOf(tutorSaid);
-  if (hs.length >= 4) {
-    const knownS = new Set(ss);
-    if (hs.filter((w) => knownS.has(w)).length / hs.length >= ECHO_WORD_SHARE) return true;
-  }
+  // S13w: a word of someone who asks (« pourquoi », « attends », « je »…) that the application
+  // did not say: the student about the tutor's sentence, unless nearly all the rest follows it
+  const known = new Set(said.split(" "));
+  const asking = words.some((w) => ASKING.has(w) && !known.has(w));
+  const share = asking ? ECHO_ASKING_SHARE : ECHO_WORD_SHARE;
+  if (hs.length >= 4 && orderedMatches(hs, ss)[hs.length]! / hs.length >= share) return true;
   const a = hs.join("");
   if (a.length < 8) return false;
-  return stretchDistance(a, ss.join("")) <= ECHO_SOUND_RATIO * a.length;
+  return stretchDistance(a, ss.join("")) <= (asking ? ECHO_SOUND_RATIO / 2 : ECHO_SOUND_RATIO) * a.length;
+}
+
+// S13w: a cut asks for words recognised that are not an echo: at least CUT_MIN_WORDS words, or
+// one word that stays CUT_MIN_MS; a cough, a noise or « euh » never cut.
+export const CUT_MIN_WORDS = 2;
+export const CUT_MIN_MS = 600;
+const FILLERS = new Set("euh heu he eh hum hm hmm mm mmh ah oh ouh bah ben beh bon hein pff pfff tss".split(" "));
+
+/** The words that count (no « euh », no « hum »). */
+export function meaningful(text: string): string[] {
+  return norm(text).split(" ").filter((w) => w && !FILLERS.has(w));
+}
+
+/** S13w: what the student said in a transcript, the application's own voice removed: nothing
+ * when it is all echo; when it starts with an echo (≥ 3 words that follow what was said) and
+ * goes on with other words, only those. Applied before anything is shown or sent. */
+export function studentWords(heard: string, said: readonly string[]): string {
+  const tokens = heard.trim().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return "";
+  const any = (t: string) => said.some((s) => !!s && isEcho(t, s));
+  const whole = any(tokens.join(" "));
+  const keys = tokens.map((t) => soundsOf(t).join(""));
+  let k = 0;
+  let score = 0;
+  for (const s of said) {
+    if (!s) continue;
+    const rows = orderedMatches(keys, soundsOf(s));
+    for (let i = 3; i <= tokens.length; i++) {
+      const m = rows[i]!;
+      if (m >= 3 && m / i >= 0.8 && 2 * m - i > score) {
+        score = 2 * m - i;
+        k = i;
+      }
+    }
+  }
+  const tail = tokens.slice(k).join(" ");
+  if (!tail) return "";
+  if (whole && (k === 0 || meaningful(tail).length < CUT_MIN_WORDS || any(tail))) return "";
+  if (k > 0 && any(tail)) return "";
+  return tail;
+}
+
+/** S13w: the words heard cut the tutor (see CUT_MIN_WORDS). `feed` at each transcript, and again
+ * CUT_MIN_MS later with the transcript of that moment. */
+export class BargeGate {
+  private since = -1;
+
+  feed(fresh: string, now: number): boolean {
+    const n = meaningful(fresh).length;
+    if (!n) {
+      this.since = -1;
+      return false;
+    }
+    if (this.since < 0) this.since = now;
+    return n >= CUT_MIN_WORDS || now - this.since >= CUT_MIN_MS;
+  }
+
+  reset(): void {
+    this.since = -1;
+  }
 }
 
 // --- browser glue --------------------------------------------------------------------------
