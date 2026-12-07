@@ -2,9 +2,10 @@
 
 S13u: dropped from the lesson (too robotic); kept for `/dev/live` only, with LIVE_ENABLED=true.
 The tones are built in (BUILT_IN_TONES); a `[gribou.tons.<id>]` table of config/tuteurs.toml
-(name, Gemini voice, a few lines of tone) still replaces them if present. The lesson context (subject, tutor, what is on the
-board) is given to the model as **data** between markers, never as instructions; so is what the student
-says.\n"""
+(name, Gemini voice, a few lines of tone) still replaces them if present. The lesson context
+(subject, tutor, what is on the board) is given to the model as **data** between markers,
+never as instructions; so is what the student says.
+"""
 
 import tomllib
 from dataclasses import dataclass
