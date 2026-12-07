@@ -510,7 +510,7 @@ _Texte (Haiku au fil, élève simulé) + voix Speechify Romain dite pour de vrai
 
 _Pocket TTS (Kyutai) tourne sur le PC, sans GPU : 0 $. Faits et licences : `docs/recherche/voix-libres.md`._
 
-- [ ] (En cours le 08/12 ; connexion : `uvx --from huggingface_hub hf auth login`, car `hf` n'est installé qu'avec `--extra voix-libres`) (Pour la 2e voix, clonée d'un lecteur français du corpus CML-TTS, CC BY 4.0) sur https://huggingface.co/kyutai/pocket-tts, accepter les conditions (le modèle est « gated »), puis `uv run hf auth login` depuis `api/` (jeton en lecture). Sans cela, seule Estelle est générée ; l'autre voix est notée en erreur.
+- [x] (Fait le 08/12 : conditions acceptées, jeton en lecture enregistré ; connexion : `uvx --from huggingface_hub hf auth login`, car `hf` n'est installé qu'avec `--extra voix-libres`) (Pour la 2e voix, clonée d'un lecteur français du corpus CML-TTS, CC BY 4.0) sur https://huggingface.co/kyutai/pocket-tts, accepter les conditions (le modèle est « gated »), puis `uv run hf auth login` depuis `api/` (jeton en lecture). Sans cela, seule Estelle est générée ; l'autre voix est notée en erreur.
 - [ ] Depuis `api/` (PowerShell) : `uv sync --extra voix-libres` (télécharge PyTorch, plusieurs centaines de Mo), puis
   `uv run python -m app.scenario.cli voix libres`
   (gratuit, quelques minutes de CPU ; le premier lancement télécharge le modèle français, ≈ 220 Mo). Chaque échantillon affiche son temps de calcul par seconde de son ; tableau « Calcul local » dans `docs/recette/voix/couts.md`.

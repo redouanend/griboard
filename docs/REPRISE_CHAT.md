@@ -42,7 +42,7 @@ git merge --no-ff -q $B -m "Merge <branche>: …" && git push -q origin main
 
 ## 5. Où on en est (08/12/2026, 00 h 50)
 - **Fusionnées** : jusqu'à S13z2, puis **SV1** (voix Pocket TTS, 00 h 30) et **R1** (revue de code `docs/revue/R1.md`, faite par Fable dans le chat, 00 h 50).
-- **En cours** : rien. Hugging Face : conditions de `kyutai/pocket-tts` à accepter / jeton en cours de mise en place par Redouane (`uvx --from huggingface_hub hf auth login`).
+- **En cours** : rien. Hugging Face prêt (conditions acceptées, jeton en lecture enregistré le 08/12).
 - **Nuit du 07 au 08/12** : Redouane dort et a demandé que **le nouveau chat** fasse en autonomie :
   1. surveiller SV1 (rappels programmés dans ce chat, toutes les 25 min) et la fusionner quand elle est poussée ;
   2. lancer **R1** avec un agent en arrière-plan, modèle **fable**, dans le clone du chat, puis la vérifier et la fusionner (relecture de code approfondie). Si l'installation des paquets marche, faire tourner les tests ; sinon, mode « CI seulement » (point 5 de R1) ;
