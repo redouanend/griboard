@@ -17,7 +17,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from app.config import Settings, get_settings
-from app.voice.speech import spoken_text
+from app.voice.speech import minus_spoken, spoken_text, subscripts_spoken
 from app.voice.tutors import DEFAULT_FILE
 
 VERDICTS = ("juste", "presque", "faux", "hors_sujet")
@@ -126,6 +126,7 @@ def _math_words(tex: str) -> str:
         out = re.sub(re.escape(cmd) + r"(?![a-zA-Z])", lambda _m, w=_WORDS[cmd]: w, out)
     out = re.sub(r"\\(left|right|,|;|!|quad|mathrm|text|operatorname)", " ", out)
     out = re.sub(r"\\([a-zA-Z]+)", r"\1", out)  # \alpha -> alpha
+    out = subscripts_spoken(minus_spoken(out, formula=True))  # S13z2
     out = out.replace("=", " égale ").replace("+", " plus ")
     return re.sub(r"[{}_]", " ", out)
 

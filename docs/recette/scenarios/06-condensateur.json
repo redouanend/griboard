@@ -187,7 +187,7 @@
         {
           "say": "Sa solution, qui part de zéro, contient une exponentielle ; tau, égal à R fois C, s'appelle la constante de temps.",
           "do": [
-            {"do": "draw", "el": {"type": "text", "id": "f_sol", "text": "$u_C(t) = E\\,(1 - e^{-t/\\tau})$ avec $\\tau = RC$", "at": {"zone": "calc2"}, "color": "#008343", "role": "result"}},
+            {"do": "draw", "el": {"type": "text", "id": "f_sol", "text": "$u_C(t) = E\\,(1 - e^{-t/\\tau})$ avec $\\tau = R \\cdot C$", "at": {"zone": "calc2"}, "color": "#008343", "role": "result"}},
             {"do": "highlight", "id": "f_sol"}
           ]
         }
@@ -205,7 +205,7 @@
         }
       ],
       "question": {
-        "ask": "Calcule $\\tau = RC$, en secondes.",
+        "ask": "Calcule $\\tau = R \\cdot C$, en secondes.",
         "at": {"zone": "q2"},
         "answer": {"type": "number", "value": 0.1, "tol": 0.005, "unit": "s", "expr": "R * C"},
         "hints": ["Convertis d'abord : 1 kΩ = 1000 Ω et 100 µF = 0,0001 F.", "Il reste à multiplier 1000 par 0,0001."],
@@ -219,7 +219,7 @@
           {
             "say": "Donc tau vaut zéro virgule un seconde, c'est-à-dire cent millisecondes.",
             "do": [
-              {"do": "draw", "el": {"type": "text", "id": "s_tau", "text": "$\\tau$ = RC = 0,1 s = 100 ms", "at": {"zone": "sol2"}, "color": "#008343", "role": "result", "checks": [{"expr": "R * C", "value": 0.1}, {"expr": "R * C * 1000", "value": 100}]}}
+              {"do": "draw", "el": {"type": "text", "id": "s_tau", "text": "$\\tau$ = R·C = 0,1 s = 100 ms", "at": {"zone": "sol2"}, "color": "#008343", "role": "result", "checks": [{"expr": "R * C", "value": 0.1}, {"expr": "R * C * 1000", "value": 100}]}}
             ]
           }
         ]

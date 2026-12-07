@@ -3002,6 +3002,10 @@
           "maxItems": 8,
           "type": "array"
         },
+        "schema_situation": {
+          "default": false,
+          "type": "boolean"
+        },
         "plan": {
           "items": {
             "$ref": "#/$defs/PlanItem"

@@ -539,11 +539,53 @@ def _mark(ctx: _Ctx, path: str, act: Mark) -> None:
         ctx.err(f"{path}.text", f"{msg} ({act.id!r})")
 
 
+# S13z2: a list is ended or announced (« par exemple »), never left open
+_rx = re.compile  # patterns only (no Python evaluation anywhere)
+_ETC = _rx(
+    r"\betc\b\.?|\bet\s+c(?:æ|ae|e)tera\b|\bainsi\s+de\s+suite\b|\bet\s+tout\s*(?=[.,;:!?…)]|$)",
+    re.I,
+)
+# S13z2: « k fois m » said: two letters multiplied, written k·m (never km, read « kilomètre »)
+_TIMES = _rx(r"(?<![\wÀ-ÿ'’])([A-Za-z])\s+fois\s+([A-Za-z])(?![\wÀ-ÿ'’])")
+_WRITTEN_KEYS = {"text", "tex", "items", "lines", "title", "label", "head", "cells"}
+
+
+def _written(node: Any, key: str | None = None) -> list[str]:
+    """Every text a beat writes (blocks, figure labels, engine cells), from its dump."""
+    if isinstance(node, str):
+        return [node] if key in _WRITTEN_KEYS else []
+    if isinstance(node, dict):
+        return [s for k, v in node.items() for s in _written(v, k)]
+    if isinstance(node, list):
+        return [s for v in node for s in _written(v, key)]
+    return []
+
+
+def _style(ctx: _Ctx, bpath: str, beat: Beat) -> None:
+    texts = _written([a.model_dump(mode="json") for a in beat.do])
+    for where, text in [("say", beat.say)] + [("do", t) for t in texts]:
+        if m := _ETC.search(text):
+            ctx.err(
+                f"{bpath}.{where}",
+                f"etc_style: {m.group(0).strip()!r} in {text[:60]!r}: end the list,"
+                " or say « par exemple » before it (never « etc. », « ainsi de suite »)",
+            )
+    for a, b in {(m[1], m[2]) for m in _TIMES.finditer(beat.say)}:
+        glued = _rx(rf"(?<![A-Za-z\\]){re.escape(a)}{re.escape(b)}(?![A-Za-z])")
+        if any(glued.search(t) for t in texts):
+            ctx.err(
+                f"{bpath}.do",
+                f"product_letters: the voice says « {a} fois {b} » and the board writes {a}{b}"
+                f" (read as a unit): write {a}·{b} (LaTeX {a} \\cdot {b})",
+            )
+
+
 def _beats(ctx: _Ctx, path: str, beats: list[Beat]) -> None:
     for b, beat in enumerate(beats):
         bpath = f"{path}[{b}]"
         if not beat.say.strip():
             ctx.err(f"{bpath}.say", "a beat must say something")
+        _style(ctx, bpath, beat)
         for a, act in enumerate(beat.do):
             apath = f"{bpath}.do[{a}]"
             if isinstance(act, Draw):
