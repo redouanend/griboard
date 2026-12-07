@@ -108,7 +108,7 @@ test("three times the student speaks: three stops, never a voice over him", asyn
   const one = await speak(page, ["Attends,", "pourquoi", "le", "cône", "?"]);
   expect(await pausedAfter(page, one.from)).toBe(true);
   expect(await plays(page, one.from + 200, one.to)).toBe(0);
-  await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "intervention").length, { timeout: 15_000 }).toBe(1);
+  await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "intervention" && !c.aborted).length, { timeout: 15_000 }).toBe(1);
 
   // 2. during the answer (read 2.5 s, no voice in the fake): the sentinel listens again, the
   // answer is cut
@@ -116,7 +116,7 @@ test("three times the student speaks: three stops, never a voice over him", asyn
   await expect.poll(() => page.evaluate(() => !!(window as unknown as { __rec?: unknown }).__rec), { timeout: 2_000 }).toBe(true);
   const two = await speak(page, ["Non,", "attends,", "je", "voulais", "dire", "le", "rayon"]);
   expect(await plays(page, two.from + 200, two.to)).toBe(0);
-  await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "intervention").length, { timeout: 15_000 }).toBe(2);
+  await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "intervention" && !c.aborted).length, { timeout: 15_000 }).toBe(2);
   const log = await page.evaluate(() => (window as unknown as { __griboardBarge?: { what: string }[] }).__griboardBarge ?? []);
   expect(log.some((l) => l.what === "cut answer")).toBe(true);
 
@@ -126,5 +126,5 @@ test("three times the student speaks: three stops, never a voice over him", asyn
   const three = await speak(page, ["Et", "la", "hauteur", "?"]);
   expect(await pausedAfter(page, three.from)).toBe(true);
   expect(await plays(page, three.from + 200, three.to)).toBe(0);
-  await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "intervention").length, { timeout: 15_000 }).toBe(3);
+  await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "intervention" && !c.aborted).length, { timeout: 15_000 }).toBe(3);
 });

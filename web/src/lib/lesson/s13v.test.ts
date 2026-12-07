@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Block } from "@/lib/board/prepared";
 import type { ElState } from "@/lib/board/state";
+import { actionReaction } from "./blocks";
+import { reactionTo } from "./chat";
+import { EarlyAnswer, sameQuestion, Tape } from "./early";
 import { boardItems, pointedBlocks, pointTimes, POINT_MIN_MS, spokenMs } from "./pointing";
 
 const el = (id: string, e: Record<string, unknown>, more: Partial<ElState> = {}): ElState =>
@@ -45,5 +48,81 @@ describe("S13v: the elements pointed at while the tutor answers", () => {
     expect(pointTimes(2, 6000)).toEqual([0, 3000]);
     expect(pointTimes(3, 1000)).toEqual([0, POINT_MIN_MS, 2 * POINT_MIN_MS]);
     expect(spokenMs("un deux trois quatre cinq six sept huit neuf dix onze douze treize")).toBe(5000);
+  });
+});
+
+describe("S13v: the answer prepared from the provisional results", () => {
+  const timers = { set: (f: () => void, ms: number) => setTimeout(f, ms) as unknown as number, clear: (id: number) => clearTimeout(id) };
+  it("the same question: same words, or one word recognised otherwise (never a negation)", () => {
+    expect(sameQuestion("pourquoi on divise par trois", "Pourquoi on divise par trois ?")).toBe(true);
+    expect(sameQuestion("pourquoi on divise par trois", "pourquoi on divise par 3")).toBe(true);
+    expect(sameQuestion("pourquoi on divise par trois", "pourquoi on divise par trois ici")).toBe(false); // went on
+    expect(sameQuestion("c'est pas la hauteur", "c'est la la hauteur")).toBe(false); // a negation
+    expect(sameQuestion("et h", "et r")).toBe(false); // too short for one word changed
+  });
+  it("a tape plays the lines already there, then the next ones, then its result", async () => {
+    let push: (l: number) => void = () => undefined;
+    let end: (r: string) => void = () => undefined;
+    const tape = new Tape<number, string>((p) => { push = p; return new Promise((r) => (end = r)); });
+    push(1);
+    const seen: number[] = [];
+    const done = tape.play((l) => seen.push(l));
+    push(2);
+    end("fin");
+    expect(await done).toBe("fin");
+    expect(seen).toEqual([1, 2]);
+  });
+  it("sent after 300 ms of stable words; the sentence goes on: aborted, sent again; taken at the end", () => {
+    vi.useFakeTimers();
+    const started: { text: string; signal: AbortSignal }[] = [];
+    const early = new EarlyAnswer((text, signal) => (started.push({ text, signal }), text), timers);
+    early.heard("pourquoi on");
+    vi.advanceTimersByTime(200);
+    early.heard("pourquoi on divise"); // still speaking: nothing sent yet
+    vi.advanceTimersByTime(299);
+    expect(started).toHaveLength(0);
+    vi.advanceTimersByTime(1);
+    expect(started.map((s) => s.text)).toEqual(["pourquoi on divise"]);
+    early.heard("pourquoi on divise par trois"); // a pause in the middle, then it went on
+    expect(started[0].signal.aborted).toBe(true);
+    vi.advanceTimersByTime(300);
+    expect(started.map((s) => s.text)).toEqual(["pourquoi on divise", "pourquoi on divise par trois"]);
+    expect(early.take("Pourquoi on divise par trois ?")).toBe("pourquoi on divise par trois");
+    expect([early.calls, early.dropped]).toEqual([2, 1]); // both count in the cap
+    vi.useRealTimers();
+  });
+  it("the final text differs: the prepared answer is dropped (and aborted)", () => {
+    vi.useFakeTimers();
+    const signals: AbortSignal[] = [];
+    const early = new EarlyAnswer((t, s) => (signals.push(s), t), timers);
+    early.heard("c'est quoi le rayon");
+    vi.advanceTimersByTime(300);
+    expect(early.take("c'est quoi le rayon du cône en bas")).toBeNull();
+    expect(signals[0].aborted).toBe(true);
+    expect(early.take("x")).toBeNull(); // nothing left
+    vi.useRealTimers();
+  });
+  it("simulated delays: end of speech → cached reaction and → first sentence of the answer", () => {
+    // model + voice of the first sentence ≈ 1.6 s; end of speech detected 0.7 s after the last
+    // words; the last words stable from the start of that silence: prepared 0.3 s in
+    const MODEL_MS = 1600, END_MS = 700, REACTION_MS = 120;
+    const before = END_MS + MODEL_MS; // S13u: sent at the end of the speech
+    const after = END_MS + Math.max(0, MODEL_MS - (END_MS - 300)); // S13v: sent 0.3 s after the last words
+    expect(END_MS + REACTION_MS).toBeLessThan(1000); // the cached « D'accord… »
+    expect(before - after).toBe(400);
+    expect(after).toBe(1900);
+  });
+});
+
+describe("S13v: an immediate reaction, from the cache, for each way in", () => {
+  it("an action: its phrase at the click (« Autrement » and « Plus simple »: another way)", () => {
+    expect(actionReaction("autrement")).toBe("autrement");
+    expect(actionReaction("simple")).toBe("autrement");
+    expect(actionReaction("expliquer")).toBe("tableau");
+    expect(actionReaction("exemple")).toBe("tableau");
+  });
+  it("a typed question or a raised hand: a cached reaction chosen without the model", () => {
+    expect(reactionTo("Pourquoi on divise par trois ?")).toBeTruthy();
+    expect(reactionTo("je comprends pas")).toBeTruthy();
   });
 });

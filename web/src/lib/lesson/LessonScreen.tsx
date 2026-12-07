@@ -119,6 +119,9 @@ export interface LiveHooks {
    * S13: any intervention (`sentence`: the one being said): oral, board (a mini-step after the
    * step) or refocus. */
   onHand?: (text: string, sentence: string, beat?: number | null, board?: BoardItem[]) => Promise<HandReply>; // S13v: board
+  /** S13v: the student's provisional words (an intervention prepared before the end of speech). */
+  onReact?: (what: BlockAction | "autrement") => void; // S13v: a click on an action: said at once
+  onHeard?: (text: string, sentence: string, beat: number | null, board: BoardItem[]) => void;
   /** S13b: « Explique-moi autrement » at the beat `beat` of the step being played: resolves
    * once the mini-step « Autrement » is there (played at once). */
   onOther?: (beat: number | null) => Promise<HandReply>;
@@ -550,8 +553,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const [frozen, setFrozen] = useState<BoardState | null>(null);
   // S13v: what is drawn (sent with an intervention) and the blocks pointed at while answering
   const elsNow = useRef(shownState.els);
-  elsNow.current = shownState.els;
+  useEffect(() => {
+    elsNow.current = shownState.els;
+  }, [shownState.els]);
   const [pointed, setPointed] = useState<string[]>([]);
+  const pointRun = useRef(0);
+  const pointStop = useRef<() => void>(() => undefined);
   if (onAnnex && !frozen) setFrozen(shownState); // the annex elements are far below: not in view
   if (!onAnnex && frozen) setFrozen(null);
   const backdrop = useMemo(
@@ -834,11 +841,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S13u: while the student speaks (words recognised, echo excluded) no voice plays: the floor is
   // the student's until SPEECH_END_MS without new words; journal in ?dev=1 (window.__griboardBarge)
   const talkTimer = useRef<number | undefined>(undefined);
+  const heardRef = useRef<(words: string) => void>(() => undefined); // S13v: set below
   const studentTalks = (words: string) => {
     if (!words.trim()) return;
     floor.studentSpeaks(true);
     window.clearTimeout(talkTimer.current);
     talkTimer.current = window.setTimeout(() => floor.studentSpeaks(false), SPEECH_END_MS);
+    heardRef.current(words);
   };
   const studentDone = () => {
     window.clearTimeout(talkTimer.current);
@@ -1164,8 +1173,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   });
   // S13v: oral first: the camera on each element named by the answer, in order, while it is
   // said, a frame round it; both gone when the answer ends (or the student speaks over it)
-  const pointRun = useRef(0);
-  const pointStop = useRef<() => void>(() => undefined);
   const pointAt = (ids: readonly string[], text: string) => {
     pointStop.current();
     const run = ++pointRun.current;
@@ -1187,9 +1194,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       camera.backToLive();
     };
   };
+  /** S13u: the first part of a question cut before any reply, joined to what is heard now. */
+  const composed = (heard: string) => (draftPrefix.current && !heard.startsWith(draftPrefix.current) ? draftPrefix.current + heard : heard);
   const sendHand = (heard: string, again = false) => {
     const h = handPlan.current;
-    const text = draftPrefix.current && !heard.startsWith(draftPrefix.current) ? draftPrefix.current + heard : heard;
+    const text = composed(heard);
     draftPrefix.current = "";
     const said = lesson[h?.seg ?? pos.seg]?.say ?? "";
     // S13i: the tutor's own voice, or Gribou's, or a relance said in the last 3 s
@@ -1270,11 +1279,23 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const sg = control.current?.segments()[at];
     return sg && sg.kind === "beat" ? sg.index : null;
   };
+  // S13v: an intervention (not an answer to « À toi » nor to « C'est plus clair ? »): prepared
+  // from the provisional words
+  useEffect(() => {
+    heardRef.current = (words: string) => {
+      if (p.waiting || handNow.current === "checking") return;
+      const h = handPlan.current;
+      hooks.current?.onHeard?.(composed(words), lesson[h?.seg ?? pos.seg]?.say ?? "", beatAt(h?.seg ?? pos.seg), boardItems(elsNow.current));
+    };
+  });
   const [cutNote, setCutNote] = useState("");
   const cutting = useRef<{ seg: number; plan: StopPlan | null; done: () => void } | null>(null);
-  const cutIn = (run: (beat: number | null) => Promise<HandReply>) => {
+  const cutIn = (run: (beat: number | null) => Promise<HandReply>, what: BlockAction | "autrement") => {
     if (cutting.current || handNow.current || p.waiting || !started) return;
     unlockSound();
+    // S13v: a cached phrase at once (it takes the floor: the tutor stops), the API asked after
+    markDelay("click");
+    hooks.current?.onReact?.(what);
     setBarOpen(false);
     setAsking(false);
     const plan = status === "playing" ? stopPoint(wordTimingsOf(seg), pos.t) : null;
@@ -1328,9 +1349,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (c?.plan && (c.plan.kind === "fin" || c.plan.kind === "pause") && (pos.seg !== c.seg || pos.t >= c.plan.at)) c.done();
   }, [pos.seg, pos.t]);
   const canOther = !!live?.onOther;
-  const explainOther = () => cutIn((beat) => hooks.current?.onOther?.(beat) ?? Promise.reject(new Error("off")));
+  const explainOther = () => cutIn((beat) => hooks.current?.onOther?.(beat) ?? Promise.reject(new Error("off")), "autrement");
   const blockAction = (block: string, action: BlockAction) =>
-    cutIn((beat) => hooks.current?.onBlock?.(block, action, beat) ?? Promise.reject(new Error("off")));
+    cutIn((beat) => hooks.current?.onBlock?.(block, action, beat) ?? Promise.reject(new Error("off")), action);
   // S13b: no help on an answer awaited (« À toi » open), nor during an intervention
   const blockActions = blockBarOn({ live: !!live?.onBlock, started, waiting: p.waiting, hand, cutting: !!cutNote }) ? blockAction : undefined;
 

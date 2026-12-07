@@ -33,7 +33,7 @@ export interface Fake {
 export async function fakeFil(page: Page, fake: Fake) {
   await page.addInitScript((fake: Fake) => {
     const w = window as unknown as Record<string, unknown>;
-    const log: { url: string; body: Ev }[] = [];
+    const log: { url: string; body: Ev; signal?: AbortSignal }[] = [];
     const prep: Ev[] = [];
     w.__fil = log;
     w.__prep = prep;
@@ -101,7 +101,7 @@ export async function fakeFil(page: Page, fake: Fake) {
         return json({ cancelled: true });
       }
       const body = JSON.parse(String(init?.body ?? "{}")) as Ev;
-      log.push({ url, body });
+      log.push({ url, body, signal: init?.signal ?? undefined }); // S13v: a prepared call may be aborted
       if (url.endsWith("/reponse")) {
         const queue = (fake.verdicts ??= []);
         const out = queue.shift() ?? { verdict: "juste", by: "code", missing: "", relance: "" };
@@ -230,7 +230,8 @@ export async function fakeFil(page: Page, fake: Fake) {
 }
 
 export const calls = async (page: Page) =>
-  (await page.evaluate(() => (window as unknown as { __fil: { url: string; body: Ev }[] }).__fil)).map((c) => ({
+  (await page.evaluate(() => (window as unknown as { __fil: { url: string; body: Ev; signal?: AbortSignal }[] }).__fil.map((c) => ({ url: c.url, body: c.body, aborted: !!c.signal?.aborted })))).map((c) => ({
+    aborted: c.aborted, // S13v: a call prepared from the provisional words, then dropped
     kind: c.body.cancel ? "annuler" : c.url.endsWith("/intervention/flux") ? "intervention" : (["question", "suite", "reponse", "main", "intervention", "etape", "transcrire", "autrement", "bloc"].find((k) => c.url.endsWith(`/${k}`)) ?? "start"),
     ...c.body,
   })) as (Ev & { kind: string; after?: string; events?: Ev[] })[];

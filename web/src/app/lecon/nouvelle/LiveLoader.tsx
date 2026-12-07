@@ -44,6 +44,8 @@ import { askQuestion, GribouPicker, markDelay, gribouUrl, readGribou, readSaid, 
 import type { Verdict } from "@/lib/lesson/answer-flow";
 import type { BlockAction, HandReply } from "@/lib/lesson/LessonScreen";
 import type { BoardItem } from "@/lib/lesson/pointing";
+import { EarlyAnswer, Tape } from "@/lib/lesson/early";
+import { actionReaction } from "@/lib/lesson/blocks";
 import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
 import { TutorCards } from "@/lib/lesson/TutorCards";
@@ -86,9 +88,9 @@ async function post(url: string, body: object): Promise<Record<string, unknown>>
 
 /** S13m: a POST answered line by line (one JSON object each): `onLine` for each one, the last
  * one returned (the answer); an error or nothing: {type: "error"}. */
-async function postLines(url: string, body: object, onLine: (line: Record<string, unknown>) => void): Promise<Record<string, unknown>> {
+async function postLines(url: string, body: object, onLine: (line: Record<string, unknown>) => void, signal?: AbortSignal): Promise<Record<string, unknown>> {
   try {
-    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
     if (!res.ok || !res.body) return { type: "error", reason: `erreur ${res.status}`, status: res.status };
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer = "";
@@ -569,6 +571,28 @@ export function LiveLoader() {
   /** S12: a raised hand; S13: any intervention. The tutor chooses: oral (said now), refocus
    * (said now) or board: a cached « Je te montre au tableau… », then a mini-step written in
    * background, played after the step being played. What was said joins the events. */
+  const earlyCtx = useRef<{ sentence: string; beat: number | null; board: BoardItem[] }>({ sentence: "", beat: null, board: [] });
+  const early = useRef<EarlyAnswer<Tape<Record<string, unknown>, Record<string, unknown>>> | null>(null);
+  const earlyAnswer = () =>
+    (early.current ??= new EarlyAnswer((text, signal) => {
+      const c = earlyCtx.current;
+      return askTape(text, c.sentence, c.beat, c.board, signal);
+    }));
+  /** S13v: the intervention asked, its lines recorded (played at the end of the speech). */
+  const askTape = (text: string, sentence: string, beat: number | null, board: BoardItem[], signal?: AbortSignal) => {
+    const at = playing.current;
+    return new Tape<Record<string, unknown>, Record<string, unknown>>((push) => postLines(`/api/generation/fil/${now.current.id}/intervention/flux`, {
+      after: at, text, sentence: sentence.slice(0, 400), events: events.current, beat,
+      tableau: board.slice(-60), // S13v: what is drawn (data), to show it while answering orally
+    }, push, signal));
+  };
+  /** S13v: the student's provisional words (not an echo, no question « À toi » awaited): the
+   * intervention prepared once they are stable (early.ts); never small talk nor the opening. */
+  const heard = (text: string, sentence: string, beat: number | null, board: BoardItem[]) => {
+    if (!playing.current || smallTalk(text) || text.trim().split(/\s+/).length < 2) return;
+    earlyCtx.current = { sentence, beat, board };
+    earlyAnswer().heard(text);
+  };
   const handUp = async (text: string, sentence: string, beat: number | null = null, board: BoardItem[] = []): Promise<HandReply> => {
     const at = playing.current;
     // S13u: the student spoke over this answer (onHush): its sentences still to come are dropped
@@ -596,10 +620,9 @@ export function LiveLoader() {
     // S13m: the decision streamed: the question restated said as soon as it comes (after the
     // « D'accord… »), an annex page opened as soon as the answer goes on the board
     let first: Promise<void> = Promise.resolve();
-    const out = await postLines(`/api/generation/fil/${now.current.id}/intervention/flux`, {
-      after: at, text, sentence: sentence.slice(0, 400), events: events.current, beat,
-      tableau: board.slice(-60), // S13v: what is drawn (data), to show it while answering orally
-    }, (line) => {
+    // S13v: prepared while the student spoke (same final words), else asked now
+    const tape = earlyAnswer().take(text) ?? askTape(text, sentence, beat, board);
+    const out = await tape.play((line) => {
       if (line.type === "forme" && (line.forme === "tableau" || line.forme === "autrement")) {
         setAnnexWait(line.forme === "autrement" ? "Autrement" : "Ta question");
       }
@@ -690,6 +713,17 @@ export function LiveLoader() {
     setAnnexWait(null);
     void fetch(`/api/generation/fil/${now.current.id}/intervention/etape`, { method: "DELETE" }).catch(() => undefined);
   };
+  /** S13v: a click on an action: its cached phrase said at once (before the API answers); the
+   * mini-step then waits for it rather than saying a second one. */
+  const reacted = useRef<Promise<string> | null>(null);
+  const react = (what: BlockAction | "autrement") => {
+    reacted.current = relance(actionReaction(what), () => markDelay("actionVoice", "click", "clickToReaction", true));
+  };
+  const reactedOr = (situation: "autrement" | "tableau") => {
+    const said = reacted.current ?? relance(situation);
+    reacted.current = null;
+    return said;
+  };
   /** S13b: « Explique-moi autrement » (button), at the beat being played. */
   const other = async (beat: number | null): Promise<HandReply> => {
     const at = playing.current;
@@ -700,7 +734,7 @@ export function LiveLoader() {
     if (out.type !== "intervention") return { text: "Je n'ai pas pu préparer ça, on continue.", voiceUrl: null };
     events.current = [...events.current, { step: at, kind: "intervention", text: "Explique-moi autrement.", reply: "" }];
     keep();
-    await Promise.all([relance("autrement"), miniNow(at)]);
+    await Promise.all([reactedOr("autrement"), miniNow(at)]);
     return { text: "", voiceUrl: null, forme: "autrement" };
   };
   /** S13b: an action on a block of the notebook (« Expliquer ça », « Plus simple », « Exemple »). */
@@ -717,7 +751,7 @@ export function LiveLoader() {
       return { text: said, voiceUrl: typeof voice?.url === "string" ? voice.url : null, forme: "orale" };
     }
     setAnnexWait(BLOCK_TITLES[action]);
-    await Promise.all([relance(action === "simple" ? "autrement" : "tableau"), miniNow(at)]);
+    await Promise.all([reactedOr(actionReaction(action)), miniNow(at)]);
     return { text: "", voiceUrl: null, forme: "tableau" };
   };
   /** S12: the microphone fallback: the recording sent once to the API, never kept. */
@@ -785,6 +819,8 @@ export function LiveLoader() {
         onHook: hook,
         onJudge: judge,
         onHand: handUp,
+        onHeard: heard,
+        onReact: react,
         onOther: other,
         onBlock,
         onTranscribe: transcribe,
