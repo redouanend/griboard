@@ -1,9 +1,9 @@
 """S11f: lesson length and pace (voice speed, counts given to the model, slips of labels)."""
 
 import json
+from pathlib import Path
 
 import pytest
-from pathlib import Path
 
 from app.generation.fil import FilSession
 from app.generation.fil_compare import FilFigures, render

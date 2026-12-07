@@ -17,7 +17,8 @@ def test_speechify_voices_get_the_new_base_rate() -> None:
 
 
 def test_ssml_pitch_and_rate_together_and_invalid_rate_ignored() -> None:
-    assert ssml_input("a", "+30%", "+15%") == '<speak><prosody pitch="+30%" rate="+15%">a</prosody></speak>'
+    both = '<speak><prosody pitch="+30%" rate="+15%">a</prosody></speak>'
+    assert ssml_input("a", "+30%", "+15%") == both
     assert ssml_input("a", "", "vite") == "a"
     assert SpeechifyTTS.body(TTSRequest("a"))["input"] == "a"
 

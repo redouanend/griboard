@@ -37,7 +37,7 @@ def ssml_input(text: str, pitch: str, rate: str = "") -> str:
         attrs.append(f'rate="{rate}"')
     if not attrs:
         return text
-    return f'<speak><prosody {" ".join(attrs)}>{escape(text)}</prosody></speak>'
+    return f"<speak><prosody {' '.join(attrs)}>{escape(text)}</prosody></speak>"
 
 
 def words_of(marks: dict[str, Any] | None) -> list[WordTiming]:
