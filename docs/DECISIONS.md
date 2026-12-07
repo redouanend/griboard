@@ -411,7 +411,7 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - **Modèle pour le bloc H** (07/12/2026, Redouane) : **Fable** (`/model`) pour H1, le moteur de circuits sur grille ; pour H4 (pictogrammes dessinés dans le chat), test à l'aveugle d'un lot de 10 dessiné par Opus et par Fable, Fable seulement s'il est nettement meilleur ; Opus pour le reste du bloc.
 - **Retours de l'essai du 07/12 (2)** (Redouane) :
   - l'intention de l'élève : **adapter sans demander** ; le plan suit la demande au mot près, et une correction en cours fait barrer les lignes inutiles du « Au programme », qui sont remplacées ;
-  - schémas : **une figure par section dès maintenant** (silhouette de pays, drapeau en formes, portée et notes) ; fonds de carte et notation musicale complets dans le bloc H ;
+  - schémas : ~~une figure par section~~ **pas de quota** (22 h 24 : une figure là où elle aide ; silhouette de pays, drapeau en formes, portée et notes) ; **en exercice de sciences, l'étape 1 dessine le schéma de la situation et la résolution se déroule dessus**, avec des allers-retours ; fonds de carte et notation musicale complets dans le bloc H ;
   - à l'oral, ne jamais oublier « moins », et dire « U p » ou « U indice p » (jamais « up » à l'anglaise) ; à l'écrit, « k·m » et jamais « km » ; jamais « etc. », « ainsi de suite », « et tout » ;
   - session **S13x**, après S13w.
 - **Couper le tuteur sans casque** (07/12, 18 h 20, Redouane) :
