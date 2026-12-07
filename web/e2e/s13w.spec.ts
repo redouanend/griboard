@@ -92,7 +92,7 @@ const plays = (page: Page, from: number, to: number) =>
 const pausedAfter = (page: Page, t: number) =>
   page.evaluate((from) => (window as unknown as W).__media.some((m) => m.ev === "pause" && m.t >= from), t);
 
-const CUT_WAIT_MS = 900; // longer than CUT_MIN_MS and the end of the speech
+const CUT_WAIT_MS = 1600; // longer than CUT_MIN_MS and the end of the speech (S13x: 1.3 s)
 
 const recognitions = (page: Page) => page.evaluate(() => (window as unknown as W).__recognitions ?? 0);
 
@@ -147,7 +147,7 @@ test("the tutor's echo and a cough do nothing; a question: silence, one answer, 
     return p ? p.t - from : -1;
   }, q.from);
   expect(cutMs).toBeGreaterThanOrEqual(0);
-  expect(cutMs).toBeLessThan(250 + 300); // the 2nd word comes 250 ms after the 1st: < 300 ms after it
+  expect(cutMs).toBeLessThan(500 + 300); // S13x: 3 words over the tutor's voice; the 3rd comes 500 ms after the 1st: < 300 ms after it
   expect(await plays(page, q.from + 600, q.to)).toBe(0);
   expect(await bar(page)).toBe(""); // what he says is never written in the bar
   await expect(page.locator("input[data-heard]").first()).toHaveAttribute("placeholder", "Je t'écoute…");
@@ -173,9 +173,9 @@ test("the tutor's echo and a cough do nothing; a question: silence, one answer, 
   const marks = all.filter((m) => m.gen === all.at(-1)?.gen);
   expect(marks.map((m) => m.phase)).toEqual(["silence", "reaction", "answer", "check", "back", "lesson"]);
   const at = (phase: string) => marks.find((m) => m.phase === phase)!.t;
-  expect(at("silence") - q.from).toBeLessThan(250 + 300);
-  expect(at("reaction") - q.to).toBeLessThan(1000); // end of the speech (0.7 s) → the tutor takes over
+  expect(at("silence") - q.from).toBeLessThan(500 + 300); // S13x: the 3rd word
+  expect(at("reaction") - q.to).toBeLessThan(1600); // end of the speech (S13x: 1.3 s) → the tutor takes over
   expect(at("answer") - at("reaction")).toBeLessThan(1000);
-  expect(at("back") - yes.to).toBeLessThan(1000); // « oui » → « Je reprends »
+  expect(at("back") - yes.to).toBeLessThan(1600); // « oui », end of the speech (1.3 s) → « Je reprends »
   expect(new Set(all.map((m) => m.gen)).size).toBe(1);
 });

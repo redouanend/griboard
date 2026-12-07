@@ -19,7 +19,21 @@ export const VOICE_LEVEL = 0.02; // RMS threshold (0..1) while the tutor is sile
 export const TUTOR_LEVEL_FACTOR = 2.5; // threshold × this while the tutor speaks
 // S13j: no false-alarm wait any more: the voice starts the recognition (the tutor goes on), the
 // first words that are not an echo interrupt; the end of the speech: this long without new words
-export const SPEECH_END_MS = 700; // S13u: the student is done after ≈ 0.7 s of silence (was 600 ms)
+export const SPEECH_END_MS = 1300; // S13x: 0.7 s cut a long sentence at its first pause
+export const SPEECH_END_LONG_MS = 2000; // the sentence visibly goes on (« et », « parce que », an opener)
+const DANGLING = /(^|\s)(et|mais|parce que|parce qu|donc|genre|euh|heu|car|que|qu|si|ou|pourquoi|comment|quand|de|du|des|le|la|les|un|une|a|au|pour|avec|sur|dans|c est|est ce que)$/;
+const OPENERS = /^(non )?(mais )?(j ai|je n ai|j avais) (toujours |vraiment )?pas (bien |tout )?compris$|^(non )?(mais )?je (ne )?comprends (toujours |vraiment )?pas$|^(attends|en fait|du coup|alors|moi|je veux dire|je voulais dire)$/;
+
+/** S13x: the silence that ends the student's speech, from the words heard so far: longer when
+ * the sentence ends on a word that calls for more, on a word cut, or is a short opener that
+ * usually goes on (« j'ai pas compris… pourquoi le filtre fait trois sur trois »). */
+export function speechEndMs(heard: string): number {
+  const raw = heard.trim();
+  if (!raw) return SPEECH_END_MS;
+  if (/[-–—…]$|\.\.\.$/.test(raw)) return SPEECH_END_LONG_MS;
+  const t = raw.toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  return DANGLING.test(t) || OPENERS.test(t) ? SPEECH_END_LONG_MS : SPEECH_END_MS;
+} // S13u: the student is done after ≈ 0.7 s of silence (was 600 ms)
 export const LISTEN_SENTENCE = "Tu peux me couper en parlant à tout moment. Tu peux couper ton micro avec 🎙️.";
 
 export type StopKind = "fin" | "pause" | "fondu" | "silence";
@@ -91,37 +105,51 @@ export class VoiceDetector {
 // of the level while it speaks). A tuning saved on /dev/micro overrides all this (development).
 export const CALIBRATE_MS = 1000;
 export const QUIET_FACTOR = 3;
-export const SPEAK_NOISE_FACTOR = 2.5;
 export const LEVEL_MIN = 0.006;
 export const LEVEL_MAX = 0.05;
-export const SPEAK_CAP = 2.5; // S13p: the threshold while the application speaks, × the quiet one at most
+// S13x: while the application speaks the threshold is hardly raised (it was × 2.5, with the echo
+// measured on top: a normal voice on a laptop microphone stayed under it). What tells the
+// student from the tutor is the words recognised and the echo filter, not the energy.
+export const SPEAK_CAP = 1.5;
+export const NOISE_BUCKET = 20; // S13x: readings (≈ 1 s) of one bucket of the sliding minimum
+export const NOISE_BUCKETS = 8; // the noise is the lowest bucket of the last ≈ 8 s of quiet
 
 export class RoomLevel {
   private quiet: number[] = [];
-  private noise = -1; // the background noise once calibrated
-  private echo = 0;
+  private first = -1; // the median of the first second
+  private bucket: number[] = [];
+  private lows: number[] = []; // the minimum of each of the last buckets
 
   constructor(private readings = Math.round(CALIBRATE_MS / 50)) {}
 
   get calibrated(): boolean {
-    return this.noise >= 0;
+    return this.first >= 0;
   }
 
-  /** One reading; `speaking`: something of the application plays. */
+  /** The background noise now: followed all along (S13x), so a calibration made while a sound
+   * played, or a room that got quieter or louder, is corrected within a few seconds. */
+  get noise(): number {
+    if (this.lows.length) return Math.min(...this.lows);
+    return this.first;
+  }
+
+  /** One reading; `speaking`: something of the application plays (never learned as noise). */
   feed(rms: number, speaking: boolean): void {
-    if (speaking) {
-      // S13p: only what stays under the threshold is echo: the student's voice over the tutor
-      // is never learned as echo (it raised the threshold until nothing was heard)
-      if (this.calibrated && this.echo && rms >= this.speakingThreshold()) return;
-      this.echo = this.echo ? this.echo * 0.95 + rms * 0.05 : rms;
-      return;
+    if (speaking || !(rms > 0)) return; // zeros: the audio context is suspended
+    if (!this.calibrated) {
+      this.quiet.push(rms);
+      if (this.quiet.length >= this.readings) {
+        // the median of the quiet readings: a cough during the welcome does not count
+        const sorted = [...this.quiet].sort((a, b) => a - b);
+        this.first = sorted[Math.floor(sorted.length / 2)];
+      }
     }
-    if (this.calibrated) return;
-    this.quiet.push(rms);
-    if (this.quiet.length >= this.readings) {
-      // the median of the quiet readings: a cough during the welcome does not count
-      const sorted = [...this.quiet].sort((a, b) => a - b);
-      this.noise = sorted[Math.floor(sorted.length / 2)];
+    // the sliding minimum: the student speaking for a second or two never raises it
+    this.bucket.push(rms);
+    if (this.bucket.length >= NOISE_BUCKET) {
+      this.lows.push(Math.min(...this.bucket));
+      this.bucket = [];
+      if (this.lows.length > NOISE_BUCKETS) this.lows.shift();
     }
   }
 
@@ -129,15 +157,7 @@ export class RoomLevel {
   threshold(speaking: boolean, fallback: MicTuning): number {
     if (!this.calibrated) return fallback.level * (speaking ? fallback.factor : 1);
     const quiet = Math.min(LEVEL_MAX, Math.max(LEVEL_MIN, this.noise * QUIET_FACTOR));
-    if (!speaking) return quiet;
-    return this.speakingThreshold();
-  }
-
-  /** S13p: while the application speaks, bounded: never more than SPEAK_CAP × the quiet one
-   * (the browser's echo cancellation removes most of the tutor's voice already). */
-  private speakingThreshold(): number {
-    const quiet = Math.min(LEVEL_MAX, Math.max(LEVEL_MIN, this.noise * QUIET_FACTOR));
-    return Math.min(quiet * SPEAK_CAP, LEVEL_MAX, Math.max(quiet * 1.5, this.noise * SPEAK_NOISE_FACTOR + this.echo));
+    return speaking ? Math.min(LEVEL_MAX, quiet * SPEAK_CAP) : quiet;
   }
 }
 
@@ -276,6 +296,7 @@ export function isEcho(heard: string, tutorSaid: string): boolean {
 // S13w: a cut asks for words recognised that are not an echo: at least CUT_MIN_WORDS words, or
 // one word that stays CUT_MIN_MS; a cough, a noise or « euh » never cut.
 export const CUT_MIN_WORDS = 2;
+export const CUT_MIN_WORDS_SPEAKING = 3; // S13x: while the tutor speaks, 3 words that are not its own
 export const CUT_MIN_MS = 600;
 const FILLERS = new Set("euh heu he eh hum hm hmm mm mmh ah oh ouh bah ben beh bon hein pff pfff tss".split(" "));
 
@@ -318,13 +339,15 @@ export function studentWords(heard: string, said: readonly string[]): string {
 export class BargeGate {
   private since = -1;
 
-  feed(fresh: string, now: number): boolean {
+  feed(fresh: string, now: number, tutorSpeaking = false): boolean {
     const n = meaningful(fresh).length;
     if (!n) {
       this.since = -1;
       return false;
     }
     if (this.since < 0) this.since = now;
+    // S13x: over the tutor's voice, one word that stays is not enough (a misheard echo)
+    if (tutorSpeaking) return n >= CUT_MIN_WORDS_SPEAKING;
     return n >= CUT_MIN_WORDS || now - this.since >= CUT_MIN_MS;
   }
 
@@ -446,6 +469,7 @@ export interface WatchOptions {
   onLevel?: (r: MicReading) => void; // each reading (50 ms)
   env?: WatchEnv;
   speaking?: () => boolean; // S13i: any sound of the application plays (Gribou, relances…)
+  dev?: boolean; // S13x: a tuning saved on /dev/micro applies (never in a lesson without ?dev=1)
   onLost?: () => void; // S13p: the microphone stream ended or went mute: the caller opens it again
 }
 
@@ -453,7 +477,9 @@ export interface WatchOptions {
  * when the microphone is refused. */
 export async function startVoiceWatch(onVoice: () => void, opts: WatchOptions = {}): Promise<VoiceWatch> {
   const env = opts.env ?? browserEnv();
-  const manual = opts.tuning ?? savedTuning(); // S13i: none: calibrated on the room
+  // S13i: none: calibrated on the room. S13x: a tuning saved on /dev/micro is for development
+  // only (`dev`): in a lesson it replaced the calibration with a threshold 30 × the noise
+  const manual = opts.tuning ?? (opts.dev ? savedTuning() : null);
   const tuning = manual ?? DEFAULT_TUNING;
   const room = new RoomLevel();
   const stream = await env.getUserMedia(MIC_CONSTRAINTS);

@@ -47,7 +47,7 @@ import { GribouFigure } from "./GribouFigure";
 import { GribouSubtitle } from "./GribouSubtitle";
 import { listen, micKind, type Listening } from "./speech";
 import { blockBarOn } from "./blocks";
-import { BargeGate, CUT_MIN_MS, FADE_MS, HALF_VOLUME, isEcho, LISTEN_SENTENCE, SPEECH_END_MS, startVoiceWatch, stopPoint, type MicReading, type StopPlan, type VoiceWatch } from "./interrupt";
+import { BargeGate, CUT_MIN_MS, FADE_MS, HALF_VOLUME, isEcho, LISTEN_SENTENCE, SPEECH_END_MS, speechEndMs, startVoiceWatch, stopPoint, type MicReading, type StopPlan, type VoiceWatch } from "./interrupt";
 import { wordTimingsOf } from "./words";
 import { useVoiceClock } from "./useVoiceAudio";
 import { fetchTutors, TutorCards } from "./TutorCards";
@@ -853,7 +853,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (!words.trim()) return;
     floor.studentSpeaks(true);
     window.clearTimeout(talkTimer.current);
-    talkTimer.current = window.setTimeout(() => floor.studentSpeaks(false), SPEECH_END_MS);
+    talkTimer.current = window.setTimeout(() => floor.studentSpeaks(false), speechEndMs(words));
     heardRef.current(words);
   };
   const studentDone = () => {
@@ -867,7 +867,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const bargeLog = (what: string, detail = "") => {
     if (!devMode) return;
     const w = window as unknown as { __griboardBarge?: { t: number; what: string; detail: string }[] };
-    (w.__griboardBarge ??= []).push({ t: Math.round(performance.now()), what, detail });
+    const m = (window as unknown as { __griboardMic?: MicReading }).__griboardMic;
+    const log = (w.__griboardBarge ??= []);
+    // S13x: the last 200 events, each with the level and the threshold of that moment
+    log.push({ t: Math.round(performance.now()), what, detail: `${detail}${m ? ` | rms=${m.rms.toFixed(4)} seuil=${m.threshold.toFixed(4)} tuteur=${m.tutorSpeaking ? 1 : 0}` : ""}` });
+    if (log.length > 200) log.shift();
     console.debug(`[barge] ${what}`, detail);
   };
   useEffect(() => {
@@ -1025,7 +1029,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       }
       if (!words) return gate.current.reset();
       // S13w: less sensitive: 2 words, or one that stays ≈ 600 ms; « euh », a cough: never
-      if (!gate.current.feed(words, performance.now())) {
+      // S13x: 3 words while the tutor speaks
+      if (!gate.current.feed(words, performance.now(), spokenLog.speaking())) {
         bargeLog("wait", words);
         gateTimer.current = window.setTimeout(() => probing.current && mic.current && onText(last), CUT_MIN_MS + 20);
         return;
@@ -1050,6 +1055,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         mic.current?.cancel();
         mic.current = null;
         studentDone();
+        setSentinelGen((n) => n + 1); // S13x: refused: the listening starts again (it stayed dead)
       }
     };
     mic.current = listen({
@@ -1080,6 +1086,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       transcribe: (audio) => hooks.current?.onTranscribe?.(audio) ?? Promise.reject(new Error("no fallback")),
       autoSend: true,
       silenceMs: SPEECH_END_MS,
+      endMs: speechEndMs, // S13x: longer when the sentence visibly goes on
     });
   };
   // S13d: the raised hand does not interrupt: the step ends, then « Tu as une question ? »;
@@ -1460,7 +1467,19 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       return;
     }
     if (!mic.current) probeRef.current();
-  }, [sentinelOn, sentinelGen]);
+    // S13x: the listening always starts again. It stayed dead after a cut refused or an answer
+    // cancelled (the recognition dropped while this effect had nothing to run again), and for
+    // good after SENTINEL_RETRIES errors: looked at every second (every 10 s once it fails)
+    let n = 0;
+    const id = window.setInterval(() => {
+      n++;
+      if (mic.current) return;
+      if (sentinelFails.current > SENTINEL_RETRIES && n % 10) return;
+      bargeLog("listen again");
+      probeRef.current();
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [sentinelOn, sentinelGen]); // eslint-disable-line react-hooks/exhaustive-deps -- the journal is not a dependency
   const voiceHeardRef = useRef(voiceHeard);
   useEffect(() => {
     voiceHeardRef.current = voiceHeard;
@@ -1482,7 +1501,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       };
     };
     const onLost = () => !gone && setMicRestarts((n) => n + 1); // S13p: opened again at once
-    startVoiceWatch(() => voiceHeardRef.current(), { onLevel, speaking: () => spokenLog.speaking(), onLost }).then(
+    startVoiceWatch(() => voiceHeardRef.current(), { onLevel, speaking: () => spokenLog.speaking(), onLost, dev: devMode }).then(
       (got) => {
         if (gone) return got.stop();
         w = got;
@@ -1497,7 +1516,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       watch.current = null;
       setMicLive(false);
     };
-  }, [listenWanted, micRestarts]);
+  }, [listenWanted, micRestarts]); // eslint-disable-line react-hooks/exhaustive-deps -- devMode never changes
   useEffect(() => {
     if (!listenNote) return;
     const t = window.setTimeout(() => setListenNote(false), 7000);
@@ -2162,6 +2181,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       </main>
 
       {devDelays && <div className="dev-delays" data-testid="dev-delays" style={{ position: "absolute", top: 4, left: "50%", transform: "translateX(-50%)", font: "12px monospace", background: "#fffc", padding: "2px 6px", zIndex: 50, pointerEvents: "none" }}>{devDelays}</div>}
+      {devMode && started && (
+        // S13x: the journal of the cuts, readable without the console
+        <button type="button" data-testid="dev-copy-barge" style={{ position: "absolute", top: 24, left: "50%", transform: "translateX(-50%)", font: "12px monospace", zIndex: 50 }}
+          onClick={(e) => {
+            const log = (window as unknown as { __griboardBarge?: { t: number; what: string; detail: string }[] }).__griboardBarge ?? [];
+            const text = log.map((l) => `${l.t}\t${l.what}\t${l.detail}`).join("\n") || "(journal vide)";
+            const b = e.currentTarget;
+            void navigator.clipboard?.writeText(text).then(() => { b.textContent = `Copié (${log.length} lignes)`; }, () => { b.textContent = "Copie refusée"; });
+          }}>Copier le journal</button>
+      )}
       {cahier && (
         <button ref={gribouRef} className="gribou" data-folded={gribouFolded ? "1" : "0"} data-speaking={speaking ? "1" : "0"} data-mood={mood || undefined}
           data-away={visit ? "1" : undefined}

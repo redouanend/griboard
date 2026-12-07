@@ -61,6 +61,7 @@ export interface ListenOptions {
   transcribe: (audio: Blob) => Promise<string>;
   autoSend?: boolean; // sent after the silence (S13d: the recording too)
   silenceMs?: number;
+  endMs?: (heard: string) => number; // S13x: the silence that ends the speech, from the words so far
   maxMs?: number;
   level?: number; // S13d: RMS threshold of the recording's own silence detection
 }
@@ -161,7 +162,7 @@ function withRecognition(Ctor: RecognitionCtor, opts: ListenOptions, w: MicWindo
       silence = setTimeout(() => {
         auto = true;
         rec.stop();
-      }, opts.silenceMs ?? MIC_SILENCE_MS);
+      }, opts.endMs?.(join([...finals, interim])) ?? opts.silenceMs ?? MIC_SILENCE_MS);
   };
   rec.onerror = (e) => {
     if (e.error === "no-speech" || e.error === "aborted") return; // onend follows

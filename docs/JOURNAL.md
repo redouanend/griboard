@@ -541,3 +541,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Réaction en cache seulement si elle colle (`reactionTo` → `null`), reformulation non dite si elle répète la réaction.
 - e2e `s13w.spec.ts` : la boucle cible, délais mesurés.
 - Points 4 (API) et 5 non faits (budget) : voir `docs/ETAT.md`, « Reste de S13w ».
+
+## S13x (début) — 07/12/2026
+- Branche `s13x-retours`. Le prompt avait grossi sur `origin/main` (point 0 bis prioritaire) ; arrêt au budget de tokens après une partie du 0 bis.
+- Micro : bruit de fond suivi en continu, réglage de `/dev/micro` ignoré en leçon hors `?dev=1`, seuil à peine relevé quand le tuteur parle.
+- Coupure : fin de parole 1,3 s (2 s si la phrase continue), 3 mots pour couper le tuteur qui parle, écoute toujours relancée, journal copiable en `?dev=1`.
+- Tests : Vitest 529 verts (dont 8 nouveaux) ; e2e `s13w.spec.ts` instable (1 vert sur 3), les autres e2e de coupure non lancés. Reste : voir « Reste de S13x » dans `ETAT.md`.

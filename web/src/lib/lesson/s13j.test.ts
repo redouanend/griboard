@@ -11,7 +11,7 @@ describe("S13j", () => {
     const heard = "on divise par deux attends pourquoi";
     expect(freshWords(heard, "on divise par deux".length)).toBe("attends pourquoi");
     expect(freshWords("  bonjour   toi ")).toBe("bonjour toi");
-    expect(SPEECH_END_MS).toBeLessThanOrEqual(700);
+    expect(SPEECH_END_MS).toBeLessThanOrEqual(1500); // S13x: 1.2 to 1.5 s (0.7 s cut long sentences)
   });
 
   it("an echo of the tutor is ignored, the student's words are not", () => {
