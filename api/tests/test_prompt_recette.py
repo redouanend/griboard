@@ -40,11 +40,12 @@ def test_prompt_is_up_to_date():
     assert cli(["index", "--check"]) == 0
 
 
-def test_prompt_size_without_examples_stays_under_10700_tokens():
+def test_prompt_size_without_examples_stays_under_11000_tokens():
     # v2 (recette of S07): measured extents and layout rules added; the prompt is cached
     sizes = prompt.prompt_sizes(prompt.PROMPT_FILE.read_text(encoding="utf-8"))
-    # v4 ~ 9 490, v5 (cahier) ~ 9 075; S13p: + `objectifs` (≈ 10 570), the prompt is cached
-    assert sizes["tokens_without_examples"] < 10700
+    # v4 ~ 9 490, v5 (cahier) ~ 9 075; S13p: + `objectifs` (≈ 10 570); S13u: + complete method
+    # rule with its pole placement example (≈ 10 800); the prompt is cached
+    assert sizes["tokens_without_examples"] < 11000
     assert sizes["tokens"] > sizes["tokens_without_examples"]
 
 
@@ -110,7 +111,7 @@ def test_trial_scenario_is_valid_without_fixes():
 
 def test_statements_are_read_from_enonces():
     statements = recette.read_statements()
-    assert [s.num for s in statements] == list(range(1, 19))
+    assert [s.num for s in statements] == list(range(1, 20))
     assert statements[0].text.startswith("Résoudre 3x + 5 = 20")
 
 
@@ -157,8 +158,8 @@ def test_recette_on_an_empty_or_missing_folder(tmp_path):
             == 0
         )
         text = out.read_text(encoding="utf-8")
-        assert "**0 scénario(s) sur 18**" in text
-        assert text.count("| absent |") == 18
+        assert "**0 scénario(s) sur 19**" in text
+        assert text.count("| absent |") == 19
 
 
 def test_usage_counts_engines_and_symbols_of_nodes():

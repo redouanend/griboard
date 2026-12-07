@@ -36,3 +36,22 @@ def test_cache_key_includes_the_rate() -> None:
     from dataclasses import replace
 
     assert fingerprint(spec, "Bonjour") != fingerprint(replace(spec, rate=""), "Bonjour")
+
+
+def test_scenario_prompt_has_the_complete_method_rule_and_example() -> None:
+    from app.generation.prompts import BLOCK_ACTIONS, MODE_REMINDERS
+    from app.scenario.prompt import PROMPT_FILE
+
+    text = PROMPT_FILE.read_text("utf-8")
+    assert "Méthode complète" in text and "chaque étape de la méthode demandée est écrite" in text
+    assert "det(sI − (A − BK))" in text and "identifier" in text  # pole placement example
+    assert "calcul intermédiaire qui porte la méthode" in MODE_REMINDERS["exercise"]
+    # « Expliquer ça » on a calculation: every passage, the rule next to it
+    assert "détaille chaque passage" in BLOCK_ACTIONS["expliquer"][1]
+
+
+def test_intervention_prompt_annex_rule() -> None:
+    from app.generation.judge import INTERVENE_SYSTEM
+
+    assert "tout calcul à plusieurs étapes" in INTERVENE_SYSTEM
+    assert "fais-le au tableau" in INTERVENE_SYSTEM

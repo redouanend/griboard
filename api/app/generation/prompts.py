@@ -107,7 +107,10 @@ MODE_REMINDERS = {
     "exercise": (
         "Mon exercice : une correction expliquée de CET exercice (Données / Cherché, méthode et "
         "pourquoi, puis chaque question de l'énoncé dans l'ordre, une section par question, "
-        "calculs ligne par ligne, résultats encadrés avec unité, vérification, pièges)."
+        "calculs ligne par ligne, résultats encadrés avec unité, vérification, pièges). Chaque "
+        "étape de la méthode demandée est écrite au tableau (mise en équation, calcul "
+        "intermédiaire qui porte la méthode, identification, résultat) : seules les petites "
+        "simplifications peuvent être regroupées."
     ),
     "notion": (
         "Une notion : un cours (intuition, définitions, propriétés, schéma, exemple "
@@ -369,7 +372,14 @@ FIL_BLOCK = (
     + 'Rends uniquement le JSON {{"step": {{...}}}} (id `{expect}`). Pas de texte autour.'
 )
 BLOCK_ACTIONS = {
-    "expliquer": ("Explique-moi ça", "explique ce qu'il dit et d'où il vient."),
+    # S13u: « Expliquer ça » on a calculation: every passage detailed (only on demand)
+    "expliquer": (
+        "Explique-moi ça",
+        "explique ce qu'il dit et d'où il vient. Si c'est un calcul, **détaille chaque passage** : "
+        "une ligne `math` par opération (rien de regroupé), la règle utilisée écrite à côté en "
+        "petit texte (« on développe », « on factorise par s », « produit en croix »…), du "
+        "début au résultat du passage.",
+    ),
     "simple": (
         "Plus simple",
         "reformule-le avec des mots simples et une image (un petit schéma ou une analogie "
