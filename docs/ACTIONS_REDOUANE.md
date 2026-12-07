@@ -296,7 +296,8 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 
 ## Marketing (en parallèle du code)
 - [ ] **Maintenant** : réserver les comptes TikTok, Instagram et YouTube au nom de Griboard.
-- [ ] **M0** : relire et valider le document de stratégie marketing (fait avec Claude dans le chat).
+- [ ] **M0** : relire et valider `docs/MARKETING.md` (budget 0 à 500 € selon les revenus, ton complice, lycéens + étudiants + parents).
+- [ ] Trouver **1 ou 2 personnes d'aide** (tournage, publication) avec un cadre clair (bénévolat déclaré, stage ou rémunération), pour que les publications continuent pendant le stage.
 - [ ] **M1, après S14** : filmer les démonstrations sur le vrai produit (écran, sans visage d'élève mineur sans accord écrit des parents).
 - [ ] **M3** : contacter 5 à 10 micro-influenceurs (5 000 à 100 000 abonnés) ; contrat d'affiliation, mention « partenariat » obligatoire.
 
