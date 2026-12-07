@@ -4,7 +4,7 @@ from app.scenario.layout import FIGURE_FIT_MIN, FIGURE_MAX_H, FIGURE_MAX_W, Rect
 from app.scenario.resolve import resolve_layout
 from app.scenario.validate import validate_scenario
 
-from .test_cahier import circle, figure, lesson, text
+from .test_cahier import DOT, circle, figure, lesson, text
 
 
 def label(el_id: str, words: str, at: dict, **kw) -> dict:
@@ -27,7 +27,7 @@ def el_of(report, el_id: str):
 def test_drawing_beyond_the_largest_figure_is_reduced_with_its_figure():
     # 700 x 640 of drawings: more than a column figure (600 x 560), less than 600/0.7
     big = {"type": "rect", "id": "r1", "x": 20, "y": 20, "w": 680, "h": 620}
-    raw = lesson([text("a"), figure("f", [big], w=400, h=300, **{"with": "a"})])
+    raw = lesson([text("a"), figure("f", [big, DOT], w=400, h=300, **{"with": "a"})])
     report = validate_scenario(raw)
     assert report.ok, report.errors
     fix = next(f for f in report.fixes if f.id == "f")
@@ -46,7 +46,7 @@ def test_drawing_beyond_the_largest_figure_is_reduced_with_its_figure():
 def test_drawing_too_large_even_reduced_stays_an_error():
     big = {"type": "rect", "id": "r1", "x": 10, "y": 10, "w": "x", "h": 100}
     raw = lesson(
-        [text("a"), figure("f", [big], w=400, h=300)],
+        [text("a"), figure("f", [big, DOT], w=400, h=300)],
         [{"do": "animate", "var": "x", "to": 990, "dur": 2}],
         vars_=[{"name": "x", "init": 100, "min": 0, "max": 1000}],
     )
@@ -57,7 +57,7 @@ def test_drawing_too_large_even_reduced_stays_an_error():
 
 def test_reduced_figure_is_valid_again_as_written():
     big = {"type": "rect", "id": "r1", "x": 20, "y": 20, "w": 680, "h": 300}
-    raw = lesson([text("a"), figure("f", [big], w=400, h=300)])
+    raw = lesson([text("a"), figure("f", [big, DOT], w=400, h=300)])
     fixed = validate_scenario(raw).scenario.model_dump(mode="json", by_alias=True)
     again = validate_scenario(fixed)
     assert again.ok and not again.fixes

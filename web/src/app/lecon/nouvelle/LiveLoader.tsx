@@ -54,7 +54,8 @@ import { checkName, NAME_REFUSED } from "@/lib/lesson/names";
 import { spoken } from "@/lib/lesson/spoken";
 import { phraseUrl, playPhrase, RelancePicker, type Situation, type Tutor } from "@/lib/lesson/tutors";
 import { readStepVoice, stepSig, voicedSteps, STEP_PAUSE, VOICE_PAUSE, type StepVoice } from "@/lib/lesson/voice";
-import { prepErrorText, type StopReason } from "@/lib/lesson/stop";
+import { twice } from "@/lib/lesson/retry";
+import { prepErrorText, reportRetry, type StopReason } from "@/lib/lesson/stop";
 import type { Scenario } from "@/lib/scenario/types";
 
 import "@/lib/board/fonts.css";
@@ -317,7 +318,9 @@ export function LiveLoader() {
       ? { after, text: extra.question, events: events.current }
       : { after, events: events.current, voix_active: voiceRef.current, ...(extra.mode ? { mode: extra.mode } : {}) };
     try {
-      const out = await post(`/api/generation/fil/${id}/${kind}`, body);
+      const send = () => post(`/api/generation/fil/${id}/${kind}`, body);
+      // S13z: a passing failure of the next step (500, network) is tried again once, unseen
+      const out = kind === "suite" ? await twice(send, { onRetry: (reason) => reportRetry(id, reason, after) }) : await send();
       if (out.status === 404) setError(EXPIRED); // S11g: never started again by itself
       dispatch(filAnswer(kind, after, out, hold, latest.current.get(after) !== seq));
     } catch (e) {

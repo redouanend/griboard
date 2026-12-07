@@ -6,6 +6,7 @@ and plain coordinates outside the reserved areas.
 """
 
 import copy
+import json
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -137,6 +138,9 @@ class _Ctx:
     texts: dict[str, list[str]] = field(default_factory=dict)  # text / list -> its texts (marks)
     # S08o: small slips fixed here: (step id, element id, what was done), kept in the report
     fixes: list[tuple[str, str, str]] = field(default_factory=list)
+    # S13z: figure id -> (step that made it, its path, what was drawn in it during that step)
+    drawn_in: dict[str, tuple[str, str, list]] = field(default_factory=dict)
+    shown: dict[tuple, str] = field(default_factory=dict)  # what a figure shows -> its id
 
     @property
     def cahier(self) -> bool:
@@ -329,6 +333,8 @@ def _in(ctx: _Ctx, path: str, el) -> str | None:
         return None
     _ref(ctx, f"{path}.in", fig, want="figure")
     ctx.in_of[el.id] = fig
+    if fig in ctx.drawn_in and ctx.drawn_in[fig][0] == ctx.step_id:
+        ctx.drawn_in[fig][2].append(el)
     return fig
 
 
@@ -347,6 +353,45 @@ def _figure(ctx: _Ctx, path: str, el: Figure) -> None:
         FIGURE_MAX_H / FIGURE_FIT_MIN,
     )
     _register(ctx, path, el.id, el.type)
+    ctx.drawn_in[el.id] = (ctx.step_id, path, [])
+
+
+FRAMES = frozenset({"rect"})  # a frame: it shows nothing by itself
+_LOOK = {"id", "in_", "of", "color", "role", "width", "dash", "fill", "fill_opacity", "fill2"}
+
+
+def _figures_show(ctx: _Ctx) -> None:
+    """S13z: at the end of a step, each figure it made shows something: not a frame alone
+    (« image = grille de pixels » drawn as an empty rectangle), and not the same drawing as
+    another figure of the lesson (colors and ids apart)."""
+    for fig, (step, path, els) in ctx.drawn_in.items():
+        if step != ctx.step_id:
+            continue
+        if len(els) <= 2 and all(e.type in FRAMES for e in els):
+            ctx.err(
+                path,
+                f"empty_figure: figure {fig!r} shows "
+                + ("nothing" if not els else "only an empty rectangle")
+                + ": draw its content in this step (the cells of the grid and a few values,"
+                " labels, arrows, an engine), or remove the figure",
+            )
+            continue
+        if len(els) < 3:  # a drawing of one or two strokes: too little to compare
+            continue
+        look = tuple(
+            sorted(
+                json.dumps(e.model_dump(mode="json", exclude=_LOOK), sort_keys=True, default=str)
+                for e in els
+            )
+        )
+        if look in ctx.shown:
+            ctx.err(
+                path,
+                f"same_figure: figure {fig!r} is the same drawing as figure {ctx.shown[look]!r}:"
+                " show something else (other values, the next stage), or point at the first one",
+            )
+        else:
+            ctx.shown[look] = fig
 
 
 def _shape(
@@ -397,6 +442,9 @@ def _element(ctx: _Ctx, path: str, el) -> None:
     fig = _in(ctx, path, el)
     if el.type in TEXT_TYPES:
         _place(ctx, f"{path}.at", el.at, fig)
+        near = ctx.in_of.get(el.at.near) if fig is None and isinstance(el.at, Anchor) else None
+        if near in ctx.drawn_in and ctx.drawn_in[near][0] == ctx.step_id:
+            ctx.drawn_in[near][2].append(el)  # S13z: a label near a drawing of the figure
         if getattr(el, "aside", False):
             if not ctx.cahier:
                 ctx.err(f"{path}.aside", '`aside` needs header.layout "cahier"')
@@ -570,6 +618,7 @@ def _step(ctx: _Ctx, path: str, step: Step) -> None:
         for j, ref in enumerate(ov.ids):
             if ref not in ctx.elements:
                 ctx.err(f"{opath}.ids[{j}]", f"unknown element {ref!r}")
+    _figures_show(ctx)
     ctx.step_index += 1
 
 
