@@ -510,10 +510,11 @@ _Texte (Haiku au fil, élève simulé) + voix Speechify Romain dite pour de vrai
 
 _Pocket TTS (Kyutai) tourne sur le PC, sans GPU : 0 $. Faits et licences : `docs/recherche/voix-libres.md`._
 
-- [ ] (Pour la 2e voix, clonée d'un lecteur français du corpus CML-TTS, CC BY 4.0) sur https://huggingface.co/kyutai/pocket-tts, accepter les conditions (le modèle est « gated »), puis `uv run hf auth login` depuis `api/` (jeton en lecture). Sans cela, seule Estelle est générée ; l'autre voix est notée en erreur.
+- [x] (Fait le 08/12 : conditions acceptées ; connexion : `uvx --from huggingface_hub hf auth login`, car `hf` n'est installé qu'avec `--extra voix-libres`) (Pour la 2e voix, clonée d'un lecteur français du corpus CML-TTS, CC BY 4.0) sur https://huggingface.co/kyutai/pocket-tts, accepter les conditions (le modèle est « gated »), puis `uv run hf auth login` depuis `api/` (jeton en lecture). Sans cela, seule Estelle est générée ; l'autre voix est notée en erreur.
 - [ ] Depuis `api/` (PowerShell) : `uv sync --extra voix-libres` (télécharge PyTorch, plusieurs centaines de Mo), puis
   `uv run python -m app.scenario.cli voix libres`
   (gratuit, quelques minutes de CPU ; le premier lancement télécharge le modèle français, ≈ 220 Mo). Chaque échantillon affiche son temps de calcul par seconde de son ; tableau « Calcul local » dans `docs/recette/voix/couts.md`.
 - [ ] Les références Speechify Léa et Romain dans la même série (payant, ≈ 0,04 $, plafond 0,10 $) : `uv run python -m app.scenario.cli voix libres --reference`.
 - [ ] L'écoute à l'aveugle : `http://localhost:3000/dev/voix`, série « libres », noter (naturel, prononciation, envie d'écouter 5 min), puis « Révéler » (prix, horodatage estimé ou natif, calcul par seconde de son). Me dire : remplaçable ou non, et quelle voix.
 - [ ] Après l'écoute : revenir à l'environnement léger avec `uv sync` (retire PyTorch).
+- [ ] **Avant de mettre `pocket-cml-fr` dans le produit** : les conditions de `kyutai/pocket-tts` interdisent le clonage de voix sans consentement explicite et licite de la personne ; la licence CC BY 4.0 du corpus CML-TTS ne le prouve pas. Pour l'écoute, aucun souci ; pour le produit, vérifier ce point ou garder seulement Estelle (CC0).
