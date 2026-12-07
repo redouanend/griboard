@@ -111,7 +111,7 @@ Une action ne désigne qu'un élément **déjà dessiné et pas effacé**.
 - **Un circuit, un montage, un appareil se dessine avec ses symboles** (`lib:` ou `header.symbols`), fils et branchements compris, **jamais une boîte de texte** qui les énumère.
 - **Chaque idée clé se voit sur le dessin** : l'opération se fait sur la scène, un algorithme laisse sa trace, un flux se dessine sur le schéma, l'histoire a sa carte et sa frise.
 - **Ce qui s'écrit longtemps se dit** : un tableau ou un long texte s'écrit pendant un `say` qui le commente, jamais sans voix. Une grille de valeurs (pixels, filtre) est une **figure** aux cases colorées, pas un `table`.
-- **Jamais de figure vide** (`empty_figure`) : jamais un rectangle seul ; le contenu vient à la même étape. Une **grille de pixels** : ses cases et quelques valeurs (0, 255, 128…) ; un **filtre** : ses 9 poids ; une **carte de caractéristiques** : ses valeurs, zones fortes plus foncées ; le **pooling** : l'entrée 4 × 4 chiffrée, une flèche, la sortie 2 × 2.
+- **Jamais de figure vide** (`empty_figure`) : jamais un rectangle seul. Une **grille de pixels** : ses cases et quelques valeurs (0, 255, 128…) ; un **filtre** : ses 9 poids ; une **carte de caractéristiques** : ses valeurs, zones fortes plus foncées ; le **pooling** : l'entrée 4 × 4 chiffrée, une flèche, la sortie 2 × 2.
 - **Deux figures de même forme montrent des choses différentes** (autres valeurs, étape suivante), sinon une seule (`same_figure`).
 - **Un processus se montre en mouvement** (convolution, parcours, descente de gradient) : réutilise la figure déjà dessinée et anime dessus un élément lié à une variable (cadre qui glisse sur la grille, point qui descend la courbe).
 - **Couleurs par rôle**, cohérentes dans toute la leçon : structure `#34495E`, eau `#1A77B2` (remplissage `#AED6F1`), force `#C0392B`, résultat `#008343`, inconnue `#8E44AD`, mise en garde `#B05B00`, secondaire `#5D6D7E`. Le texte courant est à l'encre noire par défaut : ne colore un texte que pour son rôle. Contraste sur le fond `#FAFAF7` : **4,5:1 pour un texte**, 3:1 pour un trait ; `#2E86C1`, `#7F8C8D` vont aux traits et remplissages, pas aux textes ; jamais `#FAFAF7` ni blanc pour un dessin. Ne donne jamais deux couleurs (le code calcule la version sombre).
@@ -136,7 +136,7 @@ Une action ne désigne qu'un élément **déjà dessiné et pas effacé**.
 | `unknown element`, `was erased`, `only exists in the solution` | Désigne seulement un élément déjà dessiné, pas effacé, pas dans une solution. |
 | `'…' is not in the text` | Le morceau d'une mise en valeur se copie tel quel du texte, sans les `**`. |
 | `out_of_figure` | Agrandis la figure (dans sa taille maximale), ou rapproche le dessin ; compte les débordements des repères et l'emprise des symboles et moteurs. |
-| `empty_figure`, `same_figure` | Dessine dans la figure, à la même étape, ce qu'elle montre (cases, valeurs, étiquettes) ; figures identiques : change la seconde ou retire-la. |
+| `empty_figure`, `same_figure` | Dessine dans la figure, à la même étape, ce qu'elle montre (cases, valeurs) ; figures identiques : change ou retire la seconde. |
 | `overlap 'a' and 'b'` (dans une figure) | Déplace du nombre de px suggéré ; si c'est voulu (étiquette sur une courbe, eau dans un récipient), déclare-le dans `overlaps`. Pendant un mouvement : place les textes hors de la trajectoire. |
 | `column` | Un bloc trop large pour sa zone (calculs 624, marge 320) : coupe la formule en deux lignes. |
 | `calc 'id' says 26, computed 25` | Corrige le nombre, ou affiche-le en `{{…}}`. |

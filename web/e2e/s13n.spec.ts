@@ -2,7 +2,7 @@
 // must never freeze, and a step 2 that fails once is asked again by « Réessayer la suite ».
 import { expect, test, type Page } from "@playwright/test";
 
-import { begin, fakeFil, reservoir, type Raw } from "./fil-fake";
+import { begin, calls, fakeFil, reservoir, type Raw } from "./fil-fake";
 
 const frame = (page: Page) => page.locator(".lesson-frame");
 
@@ -53,4 +53,19 @@ test("S13n: step 2 fails once: the card says why, « Réessayer » asks for it a
   await card.locator('[data-action="retry-live"]').click();
   await expect(card).toHaveCount(0);
   await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 60_000 });
+});
+
+test("S13z: a passing 500 on step 2, then a success: no card, the lesson goes on", async ({ page }) => {
+  const raw = withTable(await reservoir(page));
+  await fakeFil(page, { raw, failAfter: "s1", failTimes: 1, failStatus: 500 });
+  await page.goto("/lecon/nouvelle?enonce=x&vitesse=10&dev=1");
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  await begin(page);
+  let card = 0;
+  const watch = setInterval(() => void page.getByTestId("live-stop").count().then((n) => (card += n)).catch(() => undefined), 200);
+  await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 120_000 });
+  clearInterval(watch);
+  expect(card).toBe(0);
+  // asked twice (the failure, then the unseen retry), never by the student
+  expect((await calls(page)).filter((c) => c.kind === "suite" && c.after === "s1")).toHaveLength(2);
 });

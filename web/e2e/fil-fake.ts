@@ -12,7 +12,9 @@ export interface Fake {
   wait?: number; // place in the queue before the header
   startFails?: boolean;
   startStatus?: number; // S11h: POST …/fil answers this HTTP error (e.g. 500: a provider misspelled)
-  failAfter?: string; // the first /suite after this step fails (« Réessayer la suite »)
+  failAfter?: string; // the first /suite calls after this step fail (« Réessayer la suite »)
+  failTimes?: number; // S13z: how many of them fail (default 2: the call and its unseen retry); 1 with `failStatus`: a passing 500
+  failStatus?: number; // S13z: they fail with this HTTP error instead of an error answer
   rewrite?: Record<string, Step>; // after -> the next step, written again after a wrong answer
   holdAfter?: string; // /suite after this step waits for window.__filRelease()
   voice?: number; // S11c: each beat said, this many seconds of silence (default: no voice)
@@ -42,7 +44,7 @@ export async function fakeFil(page: Page, fake: Fake) {
     const ids = fake.raw.steps.map((s) => s.id);
     let plan = fake.raw.header.plan;
     const before: Record<string, string> = {}; // mini-step -> the step it follows
-    let failed = false;
+    let failed = 0;
     const orig = window.fetch.bind(window);
     const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200, headers: { "content-type": "application/json" } });
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -216,8 +218,9 @@ export async function fakeFil(page: Page, fake: Fake) {
         return json({ type: "step", step, plan });
       }
       if (fake.holdAfter === after) await new Promise((r) => (w.__filRelease = r));
-      if (fake.failAfter === after && !failed) {
-        failed = true;
+      if (fake.failAfter === after && failed < (fake.failTimes ?? 2)) {
+        failed += 1;
+        if (fake.failStatus) return new Response("Internal Server Error", { status: fake.failStatus });
         return json({ type: "error", reason: "step refused after the repairs" });
       }
       const from = before[after] ?? after;

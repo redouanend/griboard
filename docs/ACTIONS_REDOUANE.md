@@ -2,6 +2,15 @@
 
 Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers. Chaque ligne dit **avant quelle session** elle doit être faite. Claude rappelle la prochaine action avant de donner le prompt concerné. Cocher quand c'est fait.
 
+## Après S13z — Programme dit, figures pleines (≈ 0,15 $)
+
+_S13z n'a fait que ses points 1 à 3 : seuls ces essais ont du neuf. Le plan qui s'adapte (« à partir de Up »), le tableau annexe et les questions après la fin de la leçon viendront avec la suite de S13z._
+
+- [ ] Lancer « un cours sur les CNN ». Le tuteur doit **dire les parties** pendant qu'elles s'écrivent (« On va voir six choses : … »), et non « six parties, je les écris dans la marge ».
+- [ ] Dans la même leçon, regarder les figures : la grille de pixels a ses cases et quelques valeurs, la carte de caractéristiques a ses valeurs ou ses zones fortes, le pooling montre l'entrée 4 × 4 et la sortie 2 × 2. **Noter toute figure encore vide ou deux figures qui se ressemblent** (capture).
+- [ ] Si la carte « Gribou n'a pas pu finir ce tableau » revient : copier la ligne `fil … failed (…)` du terminal de l'API (elle donne maintenant le type de l'erreur).
+- [ ] Si une leçon « s'arrête et repart », ou si deux leçons partent pour une question : ouvrir l'onglet Réseau (F12) **avant** de lancer, et noter combien de `POST /api/generation/fil` il y a ; garder la console. Sans cela la cause reste introuvable (non reproduite en test).
+
 ## Après S13y — Le micro sans casque : enregistrement de 60 s, puis l'essai (≈ 0,15 $)
 
 _Lancer l'API (`cd api; uv run python serve.py`) et le site (`cd web; npm run dev`), Chrome, **sans casque**, volume habituel._
