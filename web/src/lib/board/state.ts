@@ -20,6 +20,7 @@ export interface ElState {
   erase: number; // 0..1: fading out (1: gone)
   hl: { color: string | null; p: number } | null;
   strike: number; // 0..1: struck through so far (cahier)
+  itemStrike?: { items: number[]; p: number }; // S13zb: lines of a list struck (« Au programme »)
   aside?: AsideProgress; // an aside list (S08i): where the lesson is in its items
 }
 
@@ -31,12 +32,23 @@ export interface AsideProgress {
   current: number; // index of the section in progress (-1: none yet)
   p: number; // 0..1: title of that section written so far
   ended: boolean;
+  // S13zb: the section rank of each item (null: a line struck by a change of plan); the
+  // « Au programme » may then be several lists, read in order. Absent: the item's own index
+  ranks?: (number | null)[];
 }
 
 /** Items of an aside list ticked (and the progress of the last tick) and the item in progress. */
 export function asideMarks(a: AsideProgress, items: number): { ticks: number[]; current: number | null } {
   const ticks: number[] = [];
   const done = a.ended ? a.current + 1 : a.current;
+  if (a.ranks) {
+    for (let k = 0; k < items; k++) {
+      const r = a.ranks[k];
+      ticks.push(r === null || r === undefined || r >= done ? 0 : a.ended || r < done - 1 ? 1 : a.p);
+    }
+    const at = a.ranks.indexOf(a.current);
+    return { ticks, current: !a.ended && a.current >= 0 && at >= 0 && at < items ? at : null };
+  }
   for (let k = 0; k < Math.min(done, items); k++) ticks.push(a.ended || k < done - 1 ? 1 : a.p);
   const current = !a.ended && a.current >= 0 && a.current < items ? a.current : null;
   return { ticks, current };
@@ -226,7 +238,9 @@ export function stateAt(
         case "strike":
           for (const id of act.ids) {
             const e = els.get(id);
-            if (e) e.strike = p;
+            const items = (act as { items?: number[] | null }).items;
+            if (e && items) e.itemStrike = { items: [...new Set([...(e.itemStrike?.items ?? []), ...items])], p };
+            else if (e) e.strike = p;
           }
           break;
         case "erase":
@@ -262,8 +276,13 @@ export function stateAt(
     }
   }
   if (ended) endStep(els);
-  for (const e of els.values()) {
-    if ((e.el as { aside?: boolean }).aside && (e.el as Element).type === "list") e.aside = { current: section, p: sectionP, ended };
+  // S13zb: a change of plan strikes lines and writes a new list: ranks read across the lists
+  const asides = [...els.values()].filter((e) => (e.el as { aside?: boolean }).aside && (e.el as Element).type === "list").sort((x, y) => x.order - y.order);
+  const struck = asides.some((e) => e.itemStrike);
+  let rank = 0;
+  for (const e of asides) {
+    e.aside = { current: section, p: sectionP, ended };
+    if (struck) e.aside.ranks = (e.el as { items: string[] }).items.map((_, k) => (e.itemStrike?.items.includes(k) ? null : rank++));
   }
   const seg = lesson[pos.seg];
   return {

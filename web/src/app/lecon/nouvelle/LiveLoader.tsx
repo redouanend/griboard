@@ -680,6 +680,13 @@ export function LiveLoader() {
     if (out.type === "intervention") {
       events.current = [...events.current, { step: at, kind: "intervention", text, reply: said }];
       keep();
+      // S13zb: the plan rewritten: the steps received after `at` are thrown away, the new next
+      // step (its first beat strikes the useless lines and writes the new ones) asked at once
+      const replanned = out.plan as { plan?: unknown } | null | undefined;
+      if (at && Array.isArray(replanned?.plan) && replanned.plan.length) {
+        dispatch({ type: "replan", after: at, plan: replanned.plan as never });
+        void call(at, true);
+      }
     }
     if (out.type === "intervention" && forme === "tableau" && at) {
       // S13j: answered at once (the step cut after the beat being played), never after the

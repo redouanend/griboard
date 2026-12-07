@@ -45,8 +45,10 @@ function accueil(hello: string, wait = ""): Step {
   return { id: ACCUEIL, kind: "explain", beats } as unknown as Step;
 }
 
-function programme(header: Header, start: string[]): Step {
-  const items = header.plan.filter((p) => !mini(p.id)).map((p) => p.title).slice(0, ITEMS_MAX);
+function programme(header: Header, start: string[], first?: readonly PlanItem[]): Step {
+  // S13zb: the plan as it was first written: a change of plan strikes lines and writes the new
+  // ones under them (a beat of the API at the start of the next step), never rewrites this list
+  const items = (first ?? header.plan).filter((p) => !mini(p.id)).map((p) => p.title).slice(0, ITEMS_MAX);
   const [today, plan] = start;
   const beats = [
     { say: today || `Aujourd'hui, on voit : ${header.title}.`, do: [{ do: "draw", el: { type: "text", id: "g_titre", text: header.title, bold: true, size: "l" } }] },
@@ -76,6 +78,6 @@ export function openingScenario(
     return { header, steps: [accueil(texts.hello, texts.wait)], fil: fil_ } as unknown as Scenario & { fil: { sans_solution: string[] } };
   }
   const header = { ...fil.header, plan: [item(ACCUEIL, 2), item(PROGRAMME, 10), ...fil.header.plan] } as Header;
-  const steps = [accueil(texts.hello, texts.wait), programme(fil.header, texts.start), ...fil.steps];
+  const steps = [accueil(texts.hello, texts.wait), programme(fil.header, texts.start, fil.first), ...fil.steps];
   return { header, steps, fil: fil_ } as Scenario & { fil: { sans_solution: string[] } };
 }

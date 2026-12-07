@@ -136,11 +136,16 @@ INTERVENE_SYSTEM = (
     "reprends : on parlait du débit. »), 5 à 15 mots ; vide pour `autrement`.\n"
     "`suite` : `reecrire` si ce que dit l'élève change la suite prévue (il connaît déjà ce qui "
     "vient, il veut une autre méthode, il est perdu depuis le début) ; sinon `garder`.\n"
+    "`plan` (S13zb) : si l'élève montre qu'il voulait **autre chose** que ce que prévoit le "
+    "programme (« non, je veux à partir de U_p », « je voulais la version continue »), la "
+    "**nouvelle suite** du programme : les titres des étapes qui restent (2 à 6, 60 "
+    "caractères au plus) ; `suite` est alors `reecrire` et `dit` le dit en une phrase (« "
+    "D'accord, on part de U_p : je change la suite du programme. ») ; sinon [].\n"
     "S'il montre un passage du cahier (entre <bloc> et </bloc>, une donnée lui aussi), il "
     "demande de l'expliquer : `orale` si une ou deux phrases suffisent, sinon `tableau`.\n"
     'Rends uniquement ce JSON, dans cet ordre : {"reformule": "...", "forme": "orale", '
     '"accueil": "...", "dit": "...", "montrer": [], "verifie": "", "reprise": "...", '
-    '"suite": "garder"}'
+    '"suite": "garder", "plan": []}'
 )
 Forme = Literal["orale", "tableau", "recentrer", "autrement"]
 
@@ -326,6 +331,7 @@ class _Decided(BaseModel):
     reprise: str = Field(default="", max_length=200)  # S13d
     suite: Literal["garder", "reecrire"] = "garder"
     montrer: list[str] = Field(default_factory=list, max_length=6)  # S13r: board ids shown
+    plan: list[str] = Field(default_factory=list, max_length=8)  # S13zb: the new rest of the plan
 
 
 @dataclass
@@ -346,6 +352,7 @@ class Decision:
     reprise: str = ""
     reformule: str = ""  # S13m: the question restated, said first (streamed)
     montrer: list[str] = field(default_factory=list)  # S13r: the board elements shown
+    plan: list[str] = field(default_factory=list)  # S13zb: titles of the new rest of the plan
 
     def said(self) -> str:
         """What is said at once: the welcome, the answer, then the check (oral only)."""
@@ -475,6 +482,9 @@ def _decision(
         reprise=_spoken(out.reprise) if out.forme != "autrement" else "",
         reformule=_spoken(out.reformule) if out.forme != "recentrer" else "",
         montrer=[str(i)[:40] for i in out.montrer] if out.forme == "orale" else [],
+        plan=[t for t in (_spoken(str(x))[:80] for x in out.plan) if t][:6]
+        if out.forme in ("orale", "tableau")
+        else [],
     )
 
 
@@ -636,7 +646,16 @@ def simulated_decision(message: str) -> str:
     told = {w.strip("- ").strip() for w in (before.group(1) if before else "").splitlines()}
     welcome = next((w for w in SIMULATED_WELCOMES if w not in told), SIMULATED_WELCOMES[0])
     back = "Bon, je reprends là où on en était."
-    if re.search(r"autrement|pas compris|comprends? pas|suis perdu|c'est flou", said):
+    if wish := re.search(r"(?:non|je veux|je voulais)\b.*?à partir de (\S+)", said):
+        # S13zb: the student wanted something else: the rest of the plan rewritten
+        start = wish.group(1).strip(" ,.!?").upper()
+        out = {
+            "forme": "orale",
+            "dit": f"D'accord, on part de {start} : je change la suite du programme.",
+            "suite": "reecrire",
+            "plan": [f"La somme à partir de {start}", f"Le calcul à partir de {start}", "Bilan"],
+        }
+    elif re.search(r"autrement|pas compris|comprends? pas|suis perdu|c'est flou", said):
         out = {"forme": "autrement", "dit": "D'accord, je te le montre autrement.", "suite": suite}
     elif shown:  # « Expliquer ça »: a short block is said, a longer one is shown
         long = len(shown.group(1)) > 80

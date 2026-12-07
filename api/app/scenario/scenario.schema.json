@@ -4882,6 +4882,22 @@
           "maxItems": 12,
           "minItems": 1,
           "type": "array"
+        },
+        "items": {
+          "anyOf": [
+            {
+              "items": {
+                "maximum": 7,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [

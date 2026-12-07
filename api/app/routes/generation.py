@@ -1104,6 +1104,7 @@ async def _answered(
     )
     events = [event_of(e.model_dump()) for e in body.events]
     playing = generator.playing(session, body.after)  # S13j: committed if prepared
+    replanned: dict | None = None
     if found.forme == "autrement" and playing:  # S13b: the step explained another way, at once
         _mini_task(
             session_id,
@@ -1117,6 +1118,7 @@ async def _answered(
         )
         voice = None
     elif found.forme == "autrement":
+        replanned = None
         found.forme = "orale"
         voice = await _spoken(session_id, f"int{session.exchanges}", said)
         found.reprise = ""
@@ -1135,7 +1137,9 @@ async def _answered(
         )
         voice = None
     else:
-        if found.suite == "reecrire":
+        # S13zb: the student wanted something else: the rest of the plan rewritten
+        replanned = await generator.replan(session, body.after, found.plan) if found.plan else None
+        if replanned is None and found.suite == "reecrire":
             await generator.drop_prepared(session, body.after)
         # S13r: its first sentence already said (streamed): only the rest is voiced
         rest = said
@@ -1158,6 +1162,7 @@ async def _answered(
         "reprise": reprise,
         "reprise_voice": back,
         "suite": found.suite,
+        "plan": replanned,  # S13zb: {"plan", "struck"}: the plan rewritten, or None
         "exchanges": session.exchanges,
         "max": settings.echanges_max,
         "latency_s": round(found.latency_s, 3),

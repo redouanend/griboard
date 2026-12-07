@@ -161,6 +161,11 @@ class FilSession:
     approaches: dict[str, list[str]] = field(default_factory=dict)
     origin: dict[str, str] = field(default_factory=dict)  # a mini-step or a rest: its step
     welcomes: list[str] = field(default_factory=list)  # S13d: said to the interventions
+    # S13zb: the « Au programme » lists of the board (the player's `g_prog`, then one per
+    # change of plan) with the plan ids of their items, and the beat that strikes the useless
+    # lines and writes the new ones, put at the start of the step `before`
+    programme: list[tuple[str, list[str]]] = field(default_factory=list)
+    replan: dict | None = None
     stt_seconds: float = 0.0  # S12: speech sent to the microphone fallback
     stt_cost_usd: float = 0.0
 
@@ -317,7 +322,8 @@ class FilGenerator:
             return session.header, "the plan changes steps already written"
         if len(items) <= len(done) or items[len(done)].id != expect:
             return session.header, f"the plan must go on with step {expect!r}"
-        need = plan_need(session.header)
+        # S13zb: a plan the student made shorter (replan) is the floor, never lengthened
+        need = min(plan_need(session.header), plan_count(session.header.plan))
         if plan_count(items) < need:  # S08o: never shorter than the shortest plan
             return session.header, (
                 f"the plan has {plan_count(items)} steps: at least {need} (mini-steps excepted)"
@@ -424,7 +430,10 @@ class FilGenerator:
                     LLMMessage("assistant", text),
                     LLMMessage("user", fil_repair_message(errors, expect)),
                 ]
-        raise FilError(f"step {expect}: refused after the repairs ({len(last_errors)} error(s))")
+        first = str(last_errors[0])[:200] if last_errors else ""  # S13zb: the reason, told
+        raise FilError(
+            f"step {expect}: refused after the repairs ({len(last_errors)} error(s): {first})"
+        )
 
     # --- start ------------------------------------------------------------------------------
 
@@ -755,6 +764,11 @@ class FilGenerator:
 
     async def _next(self, session: FilSession, after: str, user: LLMMessage, expect: str):
         step, header, text = await self._write(session, [*session.turns, user], expect, "suite")
+        pending = session.replan
+        if pending and pending["before"] == expect:  # S13zb: written by the code, trusted
+            beat = type(step.beats[0]).model_validate(pending["beat"])
+            step = step.model_copy(update={"beats": [beat, *step.beats]})
+            session.replan = None
         return (
             step,
             header,
@@ -945,6 +959,57 @@ class FilGenerator:
         if purpose == "autrement":
             out["approche"] = session.approaches[target][-1]
         return out
+
+    async def replan(self, session: FilSession, after: str, titles: list[str]) -> dict | None:
+        """S13zb: the student wanted something else: the plan after `after` is replaced by
+        `titles` (steps prepared for it thrown away). The next step starts with a beat that
+        strikes the lines of the « Au programme » made useless and writes the new ones under
+        them. Returns {"plan", "struck"} or None (nothing to change)."""
+        if session.header is None or not titles:
+            return None
+        plan = list(session.header.plan)
+        ids = [p.id for p in plan]
+        if after not in ids:
+            return None
+        at = ids.index(after) + 1
+        while at < len(plan) and is_mini(plan[at].id):
+            at += 1  # a mini-step (or the rest of a cut step) right after stays
+        old = [p for p in plan[at:] if not is_mini(p.id)]
+        await self.drop_prepared(session, after)
+        used = {int(m.group(1)) for i in ids if (m := re.fullmatch(r"s(\d+)", i))}
+        n = max(used, default=0)
+        new: list[PlanItem] = []
+        for k, title in enumerate(titles[:6]):
+            # the ids of the old steps (never played, their prepared steps thrown away: the
+            # same as a step written again), then new ones
+            if k < len(old):
+                pid, kind = old[k].id, old[k].kind
+            else:
+                n += 1
+                pid, kind = f"s{n}", "explain"
+            new.append(PlanItem(id=pid, title=title[:80], kind=kind, dur=40.0))
+        session.header = session.header.model_copy(update={"plan": [*plan[:at], *new]})
+        if not session.programme:  # the player's list: the plan of the header, minis aside
+            first = [i for i in session.kinds if not is_mini(i)][:8]
+            session.programme = [("g_prog", first)]
+        session.kinds.update({p.id: p.kind for p in new})
+        gone = {p.id for p in old}
+        acts: list[dict] = []
+        struck: list[dict] = []
+        for li, (list_id, items) in enumerate(session.programme):
+            ranks = [k for k, i in enumerate(items) if i in gone]
+            if ranks:
+                acts.append({"do": "strike", "ids": [list_id], "items": ranks})
+                struck.append({"id": list_id, "items": ranks})
+                # a line struck is struck once: its id may come back in a new list
+                session.programme[li] = (list_id, ["" if i in gone else i for i in items])
+        list_id = f"g_prog{len(session.programme) + 1}"
+        session.programme.append((list_id, [p.id for p in new]))
+        el = {"type": "list", "id": list_id, "ordered": True, "aside": True}
+        acts.append({"do": "draw", "el": el | {"items": [p.title for p in new]}})
+        say = "Je barre ce qui ne sert plus et j'écris la nouvelle suite du programme."
+        session.replan = {"before": new[0].id, "beat": {"say": say, "do": acts}}
+        return {"plan": [_dump(p) for p in session.header.plan], "struck": struck}
 
     async def drop_prepared(self, session: FilSession, after: str) -> bool:
         """S13: the intervention changed the game: the step prepared after `after` is thrown

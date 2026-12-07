@@ -202,6 +202,9 @@ def _open_board(ctx: _Ctx, path: str, step: Step) -> None:
     ctx.zones = zones
 
 
+PLAYER_PROGRAMME = "g_prog"  # S13zb: the « Au programme » list the player writes (opening.ts)
+
+
 def _ref(ctx: _Ctx, path: str, ref: str, *, want: str | None = None) -> None:
     """A reference to an element drawn before, still on the board."""
     el = ctx.elements.get(ref)
@@ -560,9 +563,20 @@ def _beats(ctx: _Ctx, path: str, beats: list[Beat]) -> None:
             elif isinstance(act, Strike):
                 if not ctx.cahier:
                     ctx.err(apath, 'strike needs header.layout "cahier"')
+                if act.items is not None and len(act.ids) != 1:
+                    ctx.err(f"{apath}.items", "strike of list items: one list in `ids`")
                 for i, ref in enumerate(act.ids):
+                    if (
+                        act.items is not None
+                        and ref == PLAYER_PROGRAMME
+                        and ref not in ctx.elements
+                    ):
+                        continue  # S13zb: the player's « Au programme », drawn by the browser
                     _ref(ctx, f"{apath}.ids[{i}]", ref)
                     got = ctx.elements.get(ref)
+                    if act.items is not None and got is not None:
+                        if got.type != "list":
+                            ctx.err(f"{apath}.items", "items: the element struck is a list")
                     if got is not None and got.type not in TEXT_TYPES:
                         ctx.err(f"{apath}.ids[{i}]", f"strike crosses out texts, not a {got.type}")
             elif isinstance(act, Highlight | PointAt):

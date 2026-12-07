@@ -38,6 +38,7 @@ export interface FilState {
   holdRev: number; // ... and until a preparation of this revision is there
   error: string; // a step could not be written (« Réessayer la suite »)
   rev: number; // each change of what is laid out (steps, plan, hidden solutions)
+  first?: PlanItem[]; // S13zb: the plan of the header, as the « Au programme » wrote it
 }
 
 export const FIL_START: FilState = {
@@ -64,6 +65,9 @@ export type FilAction =
   | ({ type: "dropped" } & Answer) // out of date: a later call gives the step
   | { type: "decided"; step: string; shown: boolean }
   | { type: "mode"; mode: FilMode }
+  // S13zb: the student wanted something else: the plan after `after` rewritten, the steps
+  // received after it thrown away (the next one is asked again)
+  | { type: "replan"; after: string; plan: PlanItem[] }
   // S11g: a page loaded again takes up the lesson written so far (GET /generation/fil/{id})
   | { type: "restore"; id: string; mode?: FilMode; header: Header | null; steps: Step[]; hidden?: string[]; started: boolean };
 
@@ -93,7 +97,7 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
     case "wait":
       return { ...state, position: ev.position };
     case "header":
-      return { ...state, header: ev.header, position: null, rev: state.rev + 1 };
+      return { ...state, header: ev.header, first: state.first ?? ev.header.plan, position: null, rev: state.rev + 1 };
     case "step":
       if (state.steps.length) return state;
       return { ...state, steps: [ev.step], header: withPlan(state.header, ev.plan), position: null, rev: state.rev + 1 };
@@ -131,6 +135,11 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
     }
     case "mode":
       return { ...state, mode: ev.mode };
+    case "replan": {
+      const i = state.steps.findIndex((st) => st.id === ev.after);
+      if (i < 0 || !state.header || !ev.plan.length) return state;
+      return { ...state, first: state.first ?? state.header.plan, header: withPlan(state.header, ev.plan), steps: state.steps.slice(0, i + 1), last: false, rev: state.rev + 1 };
+    }
     case "restore": {
       const ids = new Set(ev.steps.map((st) => st.id));
       return {

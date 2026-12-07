@@ -562,6 +562,9 @@ function TextEl({ e, lay, c, tip, shift, dev }: { e: ElState; lay: TextLayout | 
       <LinesHighlight e={e} rows={rows} c={c} />
       <Rows id={e.id} rows={rows} p={e.fade ? 1 : e.draw} c={c} color={color} tip={tip && !e.fade} />
       {e.strike > 0 && <StrikeMark id={e.id} p={e.strike} lines={strikeLines(rows, c)} />}
+      {e.itemStrike && e.itemStrike.p > 0 && (
+        <StrikeMark id={`${e.id}-items`} p={e.itemStrike.p} lines={e.itemStrike.items.flatMap((k) => (itemRows[k] ? strikeLines(itemRows[k], c) : []))} />
+      )}
       {dev && <rect data-plan={e.id} x={box[0]} y={box[1]} width={box[2]} height={box[3]} fill="none" stroke="#9aa" strokeDasharray="3 4" strokeWidth={1} />}
     </g>
   );
@@ -893,7 +896,8 @@ function equalBody(a: BodyProps, b: BodyProps): boolean {
   const x = a.e;
   const y = b.e;
   return (
-    x.id === y.id && x.draw === y.draw && x.erase === y.erase && x.fade === y.fade && x.strike === y.strike &&
+    x.id === y.id && x.draw === y.draw && x.erase === y.erase && x.fade === y.fade && x.strike === y.strike && x.itemStrike?.p === y.itemStrike?.p &&
+    x.aside?.ranks?.join() === y.aside?.ranks?.join() &&
     (x.hl?.p ?? -1) === (y.hl?.p ?? -1) && (x.hl?.color ?? null) === (y.hl?.color ?? null) &&
     x.aside?.current === y.aside?.current && x.aside?.p === y.aside?.p && x.aside?.ended === y.aside?.ended &&
     a.lay === b.lay && a.c === b.c && a.sig === b.sig && a.tip === b.tip && same2(a.shift, b.shift) &&
