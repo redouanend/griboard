@@ -2,6 +2,16 @@
 
 Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers. Chaque ligne dit **avant quelle session** elle doit être faite. Claude rappelle la prochaine action avant de donner le prompt concerné. Cocher quand c'est fait.
 
+## Après S13w — Essai sans casque : couper le tuteur (≈ 0,15 $)
+
+- [ ] Ouvrir `http://localhost:3000/lecon/nouvelle?dev=1`, **sans casque**, console du navigateur ouverte (F12), lancer une leçon avec la voix.
+- [ ] Laisser parler le tuteur **2 min sans rien dire** : aucune coupure, la barre reste vide.
+- [ ] Tousser, puis dire « euh » : aucune coupure.
+- [ ] Poser **3 vraies questions**, dont une longue avec une pause au milieu : chaque fois une seule réponse, dans l'ordre (silence, réaction, réponse, « C'est plus clair ? », « Je reprends… », la phrase coupée redite).
+- [ ] Dire « je comprends pas » : « D'accord, autrement… » puis l'explication.
+- [ ] Faire une objection (« mais non, c'est faux ») : « Voyons ça… » puis la réponse.
+- [ ] Copier toutes les lignes `[barge]` de la console (`echo`, `wait`, `cut`, `cut answer`, `refused`) et les coller à Claude, avec `copy(JSON.stringify(window.__griboardFlow))` pour l'ordre et les délais de la suite.
+
 ## Après S13v — Essai sans casque, avec `?dev=1` (≈ 0,05 $)
 - [ ] `docker compose up`, une leçon avec `?dev=1` à la fin de l'adresse, **sans casque**.
 - [ ] Une question sur une formule déjà au tableau (« c'est quoi ce h ? ») : réponse à l'oral, la caméra va sur la formule, un cadre jaune autour, **aucune page annexe** ; la caméra revient sur la leçon à la fin.
