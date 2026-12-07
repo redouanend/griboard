@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Griboard — maquette de l'accueil (validée le 07/12/2026)</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" rel="stylesheet">
+<style>
+body{margin:0;padding:24px;background:#eee;font-family:system-ui,sans-serif}
+.pg{position:relative;height:450px;max-width:680px;margin:auto;border-radius:12px;border:0.5px solid #ccc;background:#FBF8F1;overflow:hidden;--t:#0E8C96;--ink:#1f2a2a;--line:#ddd6c4;--mut:#55524a}
+.chip{border:0.5px solid var(--line);border-radius:99px;padding:5px 12px;font-size:12px;color:var(--mut);background:#fff;cursor:pointer;line-height:1.2}
+.chip.on{background:#DDF2F3;border-color:var(--t);color:#085041;font-weight:500}
+.nb{border-radius:6px;height:40px;display:flex;align-items:flex-end;padding:3px 6px;font-size:13px;font-family:Caveat,cursive;color:#2b2b2b}
+.g{width:28px;height:28px;border-radius:50%;background:#DDF2F3;border:1.5px solid var(--t);display:flex;align-items:center;justify-content:center;color:var(--t);font-size:12px;flex:none}
+.bar{width:60px;height:5px;border-radius:3px;background:#e4e0d4;overflow:hidden}.bar i{display:block;height:100%;width:65%;background:var(--t)}
+.sc{transition:opacity 1s;opacity:0}.sc.on{opacity:1}.hw{font-family:Caveat,cursive}
+.ctr{position:absolute;left:50%;transform:translateX(-50%);z-index:2}
+button.rp{display:block;margin:12px auto}
+</style>
+</head>
+<body>
+<!-- Maquette de référence pour S14 (faite dans le chat, validée par Redouane). Les scènes en filigrane sont dessinées à la main ici : dans le site, ce sont de vraies leçons jouées par le lecteur du tableau. -->
+<div class="pg">
+<svg viewBox="0 0 680 220" width="100%" style="position:absolute;left:0;top:0;opacity:.18" aria-hidden="true">
+<g class="sc on" id="s0"><path d="M150 205 Q340 -50 530 165" fill="none" stroke="#0E8C96" stroke-width="2.5" stroke-dasharray="6 6"/><circle r="10" fill="#EF9F27" stroke="#854F0B" stroke-width="2"><animateMotion dur="3.2s" repeatCount="indefinite" path="M150 205 Q340 -50 530 165"/></circle><path d="M505 163 L555 163" stroke="#D85A30" stroke-width="4"/><text class="hw" x="560" y="70" font-size="20" fill="#1f2a2a">v₀ = 9 m/s</text><text class="hw" x="160" y="70" font-size="20" fill="#1f2a2a">y = −g x²/2v₀² + x tan α</text></g>
+<g class="sc" id="s1"><g transform="translate(560 105)"><path d="M0 30 C-55 -5 -45 -55 0 -30 C45 -55 55 -5 0 30 Z" fill="#F7C1C1" stroke="#A32D2D" stroke-width="2.5"><animateTransform attributeName="transform" type="scale" values="1;1.14;1;1.06;1" dur="0.86s" repeatCount="indefinite"/></path></g><path d="M160 110 L215 110 L230 75 L245 145 L260 110 L340 110" fill="none" stroke="#A32D2D" stroke-width="2.5"/><text class="hw" x="180" y="180" font-size="20" fill="#A32D2D">70 bpm</text></g>
+<g class="sc" id="s2"><g transform="translate(560 95)"><line x1="0" y1="0" x2="-50" y2="38" stroke="#1f2a2a" stroke-width="3"/><line x1="0" y1="0" x2="50" y2="38" stroke="#1f2a2a" stroke-width="3"/><circle r="22" fill="#F09595" stroke="#A32D2D" stroke-width="2"/><circle cx="-50" cy="38" r="14" fill="#fff" stroke="#5F5E5A" stroke-width="2"/><circle cx="50" cy="38" r="14" fill="#fff" stroke="#5F5E5A" stroke-width="2"/></g><text class="hw" x="170" y="90" font-size="24" fill="#1f2a2a">H₂O</text><text class="hw" x="170" y="120" font-size="20" fill="#1f2a2a">104,5°</text></g>
+<g class="sc" id="s3"><line x1="160" y1="165" x2="640" y2="165" stroke="#1f2a2a" stroke-width="2.5"/><g class="hw" font-size="20" fill="#1f2a2a"><text x="180" y="195">1789</text><text x="310" y="195">1848</text><text x="440" y="195">1870</text><text x="580" y="195">1914</text></g><circle r="8" fill="#0E8C96" cy="165"><animate attributeName="cx" values="195;325;455;595" keyTimes="0;.33;.66;1" dur="6s" repeatCount="indefinite"/></circle></g>
+</svg>
+<div style="position:absolute;left:18px;top:16px;font-family:Caveat,cursive;font-weight:600;font-size:30px;color:var(--ink);line-height:1;z-index:2">Griboard<div style="height:4px;margin-top:2px;border-radius:3px;background:var(--t);transform:rotate(-1deg);width:100px"></div></div>
+<div style="position:absolute;right:18px;top:18px;display:flex;gap:8px;z-index:2"><span class="chip">Offres</span><span class="chip" aria-label="Compte"><i class="ti ti-user"></i></span></div>
+<div id="shelf" style="position:absolute;left:18px;top:80px;width:112px;background:#F4EFE3;border:0.5px solid var(--line);border-radius:12px;padding:10px;z-index:2"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><span style="font-size:12px;color:var(--mut);font-weight:500">Mes tableaux</span><button id="tg" aria-label="Replier" style="border:none;background:none;padding:0;color:var(--mut);cursor:pointer"><i class="ti ti-chevron-left"></i></button></div><div id="books" style="display:flex;flex-direction:column;gap:6px"><div class="nb" style="background:#9FE1CB">Dérivées</div><div class="nb" style="background:#F5C4B3">Effet Doppler</div><div class="nb" style="background:#CECBF6">Gradient desc.</div></div></div>
+<svg class="ctr" viewBox="0 0 380 60" width="380" height="60" style="top:124px" aria-hidden="true">
+<defs><clipPath id="cp"><rect id="cr" x="0" y="0" width="0" height="60"/></clipPath></defs>
+<g clip-path="url(#cp)"><text id="tx" x="190" y="40" text-anchor="middle" font-family="Caveat,cursive" font-weight="600" font-size="34" fill="#1f2a2a" stroke="#1f2a2a" stroke-width="0.6">Qu'est-ce que tu veux apprendre ?</text></g>
+<path id="ul" d="M80 52 Q190 47 300 51" stroke="#0E8C96" stroke-width="4" stroke-linecap="round" fill="none"/>
+<g id="pen" opacity="0"><path d="M0 0 L6 -16 L12 -16 L8 0 Z" fill="#0E8C96"/><rect x="5" y="-34" width="9" height="19" rx="2" fill="#1f2a2a" transform="rotate(14 9 -24)"/></g>
+</svg>
+<div class="ctr" style="top:194px;width:380px"><div style="background:#fff;border:1px solid #cfc8b4;border-radius:14px;padding:12px 14px">
+<div style="display:flex;gap:6px;margin-bottom:10px;justify-content:center" id="modes"><span class="chip on">Une notion</span><span class="chip">Un exercice</span><span class="chip">Un examen</span></div>
+<div style="font-size:13px;color:#8a877e;height:34px">Un exercice, une notion, une photo de ton cours…</div>
+<div style="display:flex;align-items:center;gap:12px;font-size:12px;color:var(--mut)"><span><i class="ti ti-paperclip"></i> Fichier</span><span><i class="ti ti-link"></i> Lien</span><span style="margin-left:auto;background:var(--t);color:#fff;border-radius:9px;padding:7px 14px;font-size:13px">Commencer</span></div></div></div>
+<div style="position:absolute;left:18px;bottom:16px;display:flex;align-items:center;gap:8px;z-index:2"><div class="g">G</div><div><div class="bar"><i></i></div><span style="font-size:11px;color:var(--mut)">11 h ce mois</span></div></div>
+</div>
+<button class="rp" id="rp">Rejouer l'arrivée</button>
+<script>
+const cr=document.getElementById('cr'),pen=document.getElementById('pen'),ul=document.getElementById('ul'),tx=document.getElementById('tx');let raf;
+function play(){cancelAnimationFrame(raf);const bb=tx.getBBox(),x0=bb.x,w=bb.width,T=2200,t0=performance.now();const L=ul.getTotalLength();ul.style.strokeDasharray=L;ul.style.strokeDashoffset=L;cr.setAttribute('width',x0);
+function f(t){const p=Math.min(1,(t-t0)/T);const wob=Math.sin(p*90)*4;cr.setAttribute('width',x0+w*p);pen.setAttribute('opacity',p<1?1:0);pen.setAttribute('transform','translate('+(x0+w*p)+','+(30+wob)+')');
+if(p<1)raf=requestAnimationFrame(f);else{const t1=performance.now();(function g(t){const q=Math.min(1,(t-t1)/450);ul.style.strokeDashoffset=L*(1-q);if(q<1)raf=requestAnimationFrame(g);})(t1);}}raf=requestAnimationFrame(f);}
+(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(play,250));document.getElementById('rp').onclick=play;
+let k=0;const sc=[0,1,2,3].map(i=>document.getElementById('s'+i));setInterval(()=>{sc[k].classList.remove('on');k=(k+1)%4;sc[k].classList.add('on');},7000);
+const s=document.getElementById('shelf'),b=document.getElementById('books'),t=document.getElementById('tg');let open=true;
+t.onclick=()=>{open=!open;b.style.display=open?'flex':'none';s.style.width=open?'112px':'40px';s.querySelector('span').style.display=open?'inline':'none';t.innerHTML=open?'<i class="ti ti-chevron-left"></i>':'<i class="ti ti-notebook"></i>';};
+document.querySelectorAll('#modes .chip').forEach(c=>c.onclick=()=>{document.querySelectorAll('#modes .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');});
+</script>
+</body>
+</html>
