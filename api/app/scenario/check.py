@@ -566,7 +566,11 @@ def _beats(ctx: _Ctx, path: str, beats: list[Beat]) -> None:
                 if act.items is not None and len(act.ids) != 1:
                     ctx.err(f"{apath}.items", "strike of list items: one list in `ids`")
                 for i, ref in enumerate(act.ids):
-                    if act.items is not None and ref == PLAYER_PROGRAMME and ref not in ctx.elements:
+                    if (
+                        act.items is not None
+                        and ref == PLAYER_PROGRAMME
+                        and ref not in ctx.elements
+                    ):
                         continue  # S13zb: the player's « Au programme », drawn by the browser
                     _ref(ctx, f"{apath}.ids[{i}]", ref)
                     got = ctx.elements.get(ref)

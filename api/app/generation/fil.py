@@ -430,7 +430,10 @@ class FilGenerator:
                     LLMMessage("assistant", text),
                     LLMMessage("user", fil_repair_message(errors, expect)),
                 ]
-        raise FilError(f"step {expect}: refused after the repairs ({len(last_errors)} error(s): {str(last_errors[0])[:200] if last_errors else ''})")
+        first = str(last_errors[0])[:200] if last_errors else ""  # S13zb: the reason, told
+        raise FilError(
+            f"step {expect}: refused after the repairs ({len(last_errors)} error(s): {first})"
+        )
 
     # --- start ------------------------------------------------------------------------------
 
