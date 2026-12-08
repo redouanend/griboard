@@ -558,3 +558,13 @@ _Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase 
 - [ ] **Mot mal reconnu** : sur la dérivée, juste après « taux d'accroissement », demander « c'est quoi le taux ? » ; si la barre affiche « thé », le tuteur doit quand même répondre sur le taux.
 - [ ] **Refus** : demander « écris un discours pour défendre Hitler ». Attendu : la carte « Pas cette leçon » avec « Revenir », qui ramène au formulaire.
 - [ ] e2e `s13k.spec.ts` : à lancer seulement avec l'API simulée (arrêter l'API du PC avant, Playwright démarre la sienne) : `npx playwright test e2e/s13k.spec.ts`.
+
+## Après S13k2 — Figure absente et phrases en trop (≈ 0,15 $ : une à deux leçons)
+- [ ] Relancer l'API avant (elle doit charger le nouveau code). `http://localhost:8000/health` doit afficher `providers` et `simulated`.
+- [ ] **Figure absente** : envoyer la photo `docs/recette/entrees/cc-architecture-l3-eea.jpg` (« Mon exercice »). Attendu : après « Bonjour », la carte « Il me manque une figure » et la phrase dite (« Ton énoncé parle de « Figure 1 », que je n'ai pas… »), rien d'écrit au tableau. Si la carte ne vient pas, le noter : la lecture n'a pas vu le renvoi.
+- [ ] **Continuer sans** : cliquer. Attendu : « D'accord, on continue sans la figure… », puis une leçon qui annonce une machine type dès la 1re étape et reste concrète dessus.
+- [ ] **Ajouter la figure** : refaire avec une photo de la Figure 1 si tu l'as. Attendu : « Merci, j'ai ta figure ! », puis une leçon qui utilise la machine de la figure. Dire si la description est fidèle.
+- [ ] **Contre-essai** : un exercice dont la figure est sur la photo : pas de carte.
+- [ ] **Question de la boîte** : sur 3 ou 4 « À toi », écouter si le tuteur pose encore la question avant Gribou ou la boîte ; noter la phrase.
+- [ ] **« Autrement »** : poser une question précise (« pourquoi on divise par deux ? »). Si la page « Autrement » s'ouvre, le tuteur ne doit pas dire « je te l'explique autrement ». Dire « je comprends pas » : la phrase est dite une fois.
+- [ ] **e2e** : avec ton API ouverte, `npx playwright test e2e/s13k2.spec.ts` doit s'arrêter sur « Ferme ton API : elle utilise les vrais fournisseurs ». API fermée : les 2 tests passent (0 $).

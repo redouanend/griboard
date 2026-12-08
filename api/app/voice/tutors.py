@@ -208,6 +208,20 @@ def chosen_text(exercise: int) -> str:
     return f"Parfait, on attaque l'exercice {exercise + 1} !"
 
 
+def missing_figure_text(names: list[str]) -> str:
+    """S13k2: said (and shown on the card) when the statement refers to a figure that is not
+    in the document: the lesson waits for the student's choice."""
+    quoted = [f"« {n} »" for n in names] or ["une figure"]
+    if len(quoted) == 1:
+        return f"Ton énoncé parle de {quoted[0]}, que je n'ai pas : envoie-la-moi si tu l'as."
+    listed = ", ".join(quoted[:-1]) + " et " + quoted[-1]
+    return f"Ton énoncé parle de {listed}, que je n'ai pas : envoie-les-moi si tu les as."
+
+
+FIGURE_ADDED = "Merci, j'ai ta figure ! On y va."
+FIGURE_WITHOUT = "D'accord, on continue sans la figure : je prends un cas type du cours."
+
+
 def wait_text(tutor: Tutor, rng: random.Random | None = None) -> str:
     """S11h: the sentence said after « Bonjour {prénom} ! » while the lesson is written, one
     of the tutor's variants at random (no first name in it: each is synthesized once)."""

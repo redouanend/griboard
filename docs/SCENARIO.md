@@ -305,6 +305,7 @@ Contrôles sur l'**encre** réelle (traits avec leur épaisseur, surfaces rempli
 - tout reste dans le tableau (`out_of_board`) ; rien dans les zones réservées (`reserved`) ;
 - aucun chevauchement entre éléments visibles en même temps, sauf paires déclarées dans `overlaps` (`overlap`) ; se toucher compte ; une déclaration entre un texte et un dessin laisse le texte posé sur un remplissage ou proche d'un contour (étiquette dans un cercle), **jamais traversé par un trait** : le trait est comparé à l'emplacement des lettres (boîte sans sa marge ni l'espace au-dessus et au-dessous des lettres, coins coupés) — S07c, « J(w) » traversé par sa courbe ;
 - zone qui déborde, en hauteur ou en largeur (`zone_overflow`) ; expression qui échoue à un instant (`expr`).
+- mini-étape d'une intervention (page annexe, `q1`…) qui vise un élément du cahier : `highlight`, entourage, `point_at`, `erase`, `near`, `in`, `on` (`annex`, S13k2) : la caméra sortirait de la page.
 
 **Corrections automatiques** des petits cas : un texte placé à côté d'un élément change de côté ou d'écart (+16, +32, +48 px) ; un texte de zone passe dans une autre zone assez large du tableau (la plus proche d'abord). Le code essaie d'abord les textes ancrés, garde l'essai qui laisse le moins d'erreurs, recommence, et s'arrête quand plus rien ne s'améliore (au plus 40 essais). Les dessins ne sont jamais déplacés.
 

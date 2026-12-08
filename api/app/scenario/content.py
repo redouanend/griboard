@@ -11,6 +11,7 @@ from . import colors as co
 from .answers import answers_in
 from .checks import check_problems
 from .expr import PLACEHOLDER
+from .layout import is_annex
 from .report import Fix, Problem
 from .tex import inline_formulas, tex_errors
 from .timeline import Timeline
@@ -160,4 +161,91 @@ def content(scenario, timeline: Timeline, scope: int, fix: bool):
     problems += tex_problems
     problems += check_problems(scenario, timeline, scope)
     problems += answers_in(scenario, timeline, scope)
+    problems += annex_problems(scenario, timeline, scope)
     return fixes, problems, dark
+
+
+# --- S13k2: a mini-step stays on its annex page --------------------------------------------------
+
+# fields of a drawn element that name another element (`at.near`, `in`, `on`, `from`, `to`…)
+ANNEX_REF_KEYS = ("near", "in", "on", "from", "to", "with", "links")
+ANNEX_SUGGEST = (
+    "this mini-step is written on an annex page, apart from the notebook: draw again, small, "
+    "what you need on this page (new ids) and aim at that; no `highlight`, `mark`, `circle`, "
+    "`underline`, `point`, `erase`, `near`, `in` nor `on` on an element of the notebook"
+)
+
+
+def _refs(value, key: str = "") -> list[tuple[str, str]]:
+    """(field, id) for every reference to another element inside a drawn element."""
+    if isinstance(value, dict):
+        return [r for k, v in value.items() for r in _refs(v, k)]
+    if isinstance(value, list):
+        return [r for v in value for r in _refs(v, key)]
+    if isinstance(value, str) and key in ANNEX_REF_KEYS:
+        return [(key, value)]
+    return []
+
+
+def _own_ids(value) -> set[str]:
+    if isinstance(value, dict):
+        found = {value["id"]} if isinstance(value.get("id"), str) else set()
+        return found.union(*(_own_ids(v) for v in value.values()))
+    if isinstance(value, list):
+        return set().union(*(_own_ids(v) for v in value))
+    return set()
+
+
+def annex_problems(scenario, timeline: Timeline, scope: int) -> list[Problem]:
+    """A mini-step of an intervention (`q1`…) is laid out on an annex page of its own
+    (S13m): an action or an element that aims at an element of the notebook (`highlight`,
+    a felt-pen mark, `point_at`, `erase`, `at.near`, `in`, `on`…) would send the camera off
+    the page. Each such reference is an error naming the action and the element."""
+    problems: list[Problem] = []
+    for i, step in enumerate(scenario.steps):
+        if i < scope or not is_annex(step.id):
+            continue
+        own = {d.id for d in timeline.drawn.values() if d.step == i}
+        beats = [(f"beats[{b}]", beat.do) for b, beat in enumerate(step.beats)]
+        if step.question is not None:
+            solution = step.question.solution
+            beats += [(f"solution[{b}]", beat.do) for b, beat in enumerate(solution)]
+        dumps = [
+            (label, act.model_dump(mode="json", by_alias=True, exclude_none=True))
+            for label, actions in beats
+            for act in actions
+        ]
+        for _, act in dumps:
+            if act.get("do") == "draw":
+                own |= _own_ids(act.get("el"))
+        elsewhere = {d.id for d in timeline.drawn.values() if d.step != i} - own
+        seen: set[tuple[str, str]] = set()
+        for label, act in dumps:
+            name = str(act.get("do", ""))
+            if name == "draw":
+                el = act.get("el") or {}
+                refs = [(f"{el.get('id', '')}.{key}", ref) for key, ref in _refs(el)]
+            else:
+                refs = [
+                    (name, ref)
+                    for key in ("id", "ids", "pieces")
+                    for ref in ([act[key]] if isinstance(act.get(key), str) else act.get(key) or [])
+                    if isinstance(ref, str)
+                ]
+            for where, ref in refs:
+                base = ref.split(".", 1)[0]
+                if base not in elsewhere or (where, base) in seen:
+                    continue
+                seen.add((where, base))
+                problems.append(
+                    Problem(
+                        "annex",
+                        step.id,
+                        label,
+                        (base,),
+                        f"`{where}` aims at `{ref}`, an element of the notebook, from the "
+                        f"annex page of the mini-step {step.id}",
+                        ANNEX_SUGGEST,
+                    )
+                )
+    return problems

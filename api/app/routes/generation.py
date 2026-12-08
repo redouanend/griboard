@@ -90,10 +90,13 @@ from app.voice.lesson import (
     VoiceCache,
 )
 from app.voice.tutors import (
+    FIGURE_ADDED,
+    FIGURE_WITHOUT,
     Tutor,
     chosen_text,
     get_tutors,
     hello_text,
+    missing_figure_text,
     next_text,
     start_texts,
 )
@@ -275,6 +278,9 @@ class FilBody(LessonBody):
     statement: str = Field(default="", max_length=20000)
     lecture: str | None = Field(default=None, max_length=24)
     exercice: int | None = Field(default=None, ge=0, le=19)
+    # S13k2: the statement refers to a figure that is not in the document: None (the lesson
+    # stops and asks, event `figure`), "sans" (« Continuer sans ») or "ajoutee" (sent since)
+    figure: Literal["sans", "ajoutee"] | None = None
 
 
 class TutorBody(BaseModel):
@@ -529,7 +535,11 @@ def _no_exercise(session: FilSession) -> bool:
 
 
 async def _from_reading(
-    session: FilSession, generator: FilGenerator, up: entree_store.Upload, index: int | None
+    session: FilSession,
+    generator: FilGenerator,
+    up: entree_store.Upload,
+    index: int | None,
+    figure: str | None = None,
 ) -> dict:
     """S09: wait for the reading, then the statement of the lesson (its exercise, data and
     figures described); several exercises and none chosen: a `choix` event (the lesson stops
@@ -564,12 +574,28 @@ async def _from_reading(
     else:
         index = min(index or 0, len(exercises) - 1)
         ex = exercises[index]
+        if ex.figures_manquantes and figure != "sans":
+            # S13k2: the statement refers to a figure the document does not hold: the lesson
+            # stops before anything is written (nothing paid) and the student chooses
+            return {
+                "type": "figure",
+                "lecture": up.id,
+                "exercice": index,
+                "figures": ex.figures_manquantes,
+                "message": missing_figure_text(ex.figures_manquantes),
+            }
         session.request = replace(
             session.request,
             statement=lesson_statement(ex, reading.context),
             correction=ex.correction,
             source=reading.course[:SOURCE_MAX],  # S09c: the teacher's course, same document
+            missing_figures=tuple(ex.figures_manquantes),  # « Continuer sans »
         )
+    for record in up.extra_records:  # S13k2: a figure read since, billed with this lesson
+        record = replace(record, lesson=session.id)
+        generator.records.append(record)
+        await generator.journal.add(record)
+    up.extra_records = []
     if not up.billed:
         up.billed = True
         session.video_minutes = up.minutes  # S10: counted once, with the cost of the lesson
@@ -611,6 +637,8 @@ async def fil_start(body: FilBody) -> StreamingResponse:
     # statement read (step 1 explains it), the texts go to the player (its step `accueil`)
     # S13j: one « Bonjour » per lesson: after the card of the exercises, no second greeting
     greeting = hello_text(body.prenom) if body.exercice is None else chosen_text(body.exercice)
+    if upload is not None and body.figure:  # S13k2: after the card of the missing figure
+        greeting = FIGURE_ADDED if body.figure == "ajoutee" else FIGURE_WITHOUT
     # S13s: no generic second sentence any more: the hook on the subject (one call without
     # thinking, sent now) is said if the board is late, or one generic sentence, never both
     wait = ""
@@ -642,11 +670,13 @@ async def fil_start(body: FilBody) -> StreamingResponse:
         # S11g: apart from the connection: a stream cut does not stop (nor restart) it
         try:
             if upload is not None:  # S09: the document is read while the tutor says hello
-                found = await _from_reading(session, generator, upload, body.exercice)
+                found = await _from_reading(session, generator, upload, body.exercice, body.figure)
+                if found["type"] == "figure":  # S13k2: the tutor says it, then waits
+                    found["voice"] = await _spoken(session.id, "_figure", found["message"])
                 feed.add(found)
                 if found["type"] != "lecture":
-                    if found["type"] == "choix":
-                        feed.add({"type": "end", "status": "choix"})
+                    if found["type"] in ("choix", "figure"):
+                        feed.add({"type": "end", "status": found["type"]})
                     return
             # S13k: the plan is written while the request is checked; nothing is shown,
             # said nor voiced before the verdict; `refus`: the plan is cancelled

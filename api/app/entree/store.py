@@ -35,6 +35,8 @@ class Upload:
     billed: bool = False  # the reading cost already joined a lesson
     minutes: int = 0  # S10: minutes of the student's time a video read counts
     pending_records: list = field(default_factory=list)  # S10: the video call, billed too
+    # S13k2: the calls of a figure read after the reading, billed with the next lesson
+    extra_records: list = field(default_factory=list)
     last_used: float = field(default_factory=time.monotonic)
 
     @property

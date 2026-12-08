@@ -37,6 +37,10 @@ SIMULATED_EXERCISE = (
 )
 
 
+SIMULATED_FIGURE = (
+    "Machine à une adresse : un registre accumulateur ACC relié à l'UAL, un compteur ordinal "
+    "CO, un registre d'instruction RI et une mémoire de 256 mots."
+)
 VIDEO_MARK = "Tu regardes une vidéo de cours envoyée par un élève"  # docs/PROMPT_VIDEO.md
 VIDEO_SUMMARY = r"""Titre : La dérivée d'une fonction
 Durée lue : 12:00
@@ -79,6 +83,8 @@ def reading_reply(message: str) -> str:
             "end": "",
             "data": [],
             "figures": [],
+            # S13k2: a « Figure N » the text refers to is never in a simulated document
+            "figures_manquantes": sorted(set(re.findall(r"\bFigure \d+", p))),
             "correction": None,
         }
         for p in parts
@@ -349,6 +355,10 @@ class SimulatedLLM(_Paced):
             return VIDEO_SUMMARY
         if READING_MARK in system:
             return reading_reply(first)
+        from app.entree.reading import FIGURE_MARK
+
+        if FIGURE_MARK in system:  # S13k2: a figure sent after the reading
+            return json.dumps({"figures": [SIMULATED_FIGURE], "doubt": {"flag": False}})
         if ARCHITECT_MARK in system or EXECUTOR_MARK in system:
             return self._duo(system, first, last, len(request.messages))
         if FIL_MARK in first:

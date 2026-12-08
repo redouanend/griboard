@@ -23,6 +23,25 @@ def unknown_providers(settings: Settings) -> list[str]:
     ]
 
 
+# S13k2: the providers that never call a paid service (the e2e run only against them)
+FREE = {"llm": ("fake", "simule"), "tts": ("fake",), "stt": ("fake",), "live": ("off",)}
+
+
+def provider_modes(settings: Settings) -> dict[str, str]:
+    """Which providers answer (names of the configuration only: never a key nor a URL)."""
+    return {
+        "llm": settings.llm_provider.strip().lower(),
+        "tts": settings.tts_provider.strip().lower(),
+        "stt": settings.stt_provider.strip().lower(),
+        "live": "gemini" if settings.live_enabled else "off",
+    }
+
+
+def simulated(settings: Settings) -> bool:
+    """True when no call of this API can be paid: every provider is a simulated one."""
+    return all(name in FREE[kind] for kind, name in provider_modes(settings).items())
+
+
 def report_unknown_providers(settings: Settings) -> list[str]:
     problems = unknown_providers(settings)
     for line in problems:

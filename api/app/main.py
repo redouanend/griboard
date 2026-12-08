@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.config import get_settings
-from app.providers.check import report_unknown_providers
+from app.providers.check import provider_modes, report_unknown_providers, simulated
 from app.routes.entree import router as entree_router
 from app.routes.generation import router as generation_router
 from app.routes.live import router as live_router
@@ -31,5 +31,12 @@ if get_settings().live_enabled:  # S13u: Gemini Live kept but off (LIVE_ENABLED=
 
 
 @app.get("/health")
-async def health() -> dict[str, str]:
-    return {"status": "ok"}
+async def health() -> dict:
+    # S13k2: which providers answer, so that the e2e refuse an API that would pay (names of
+    # the configuration only, never a secret)
+    settings = get_settings()
+    return {
+        "status": "ok",
+        "providers": provider_modes(settings),
+        "simulated": simulated(settings),
+    }

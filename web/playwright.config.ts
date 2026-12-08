@@ -9,6 +9,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [["list"]],
+  // S13k2: the e2e never pay: an API already running with real providers stops the run
+  globalSetup: "./e2e/global-setup.ts",
   use: {
     baseURL: "http://localhost:3000",
     viewport: { width: 1400, height: 1000 },
@@ -21,7 +23,7 @@ export default defineConfig({
       cwd: "../api",
       // S11h: the e2e never depend on the local .env (a misspelled provider, a real key):
       // simulated lesson, fake voice and transcription, so they can never spend anything
-      env: { LLM_PROVIDER: "simule", TTS_PROVIDER: "fake", STT_PROVIDER: "fake" },
+      env: { LLM_PROVIDER: "simule", TTS_PROVIDER: "fake", STT_PROVIDER: "fake", LIVE_ENABLED: "false" },
       url: "http://localhost:8000/health",
       reuseExistingServer: true,
       timeout: 60_000,
