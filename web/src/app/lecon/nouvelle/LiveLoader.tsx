@@ -57,7 +57,7 @@ import { askNextAtStart } from "@/lib/lesson/ahead";
 import { checkName, NAME_REFUSED } from "@/lib/lesson/names";
 import { spoken } from "@/lib/lesson/spoken";
 import { phraseUrl, playPhrase, RelancePicker, type Situation, type Tutor } from "@/lib/lesson/tutors";
-import { readStepVoice, stepSig, voicedSteps, STEP_PAUSE, VOICE_PAUSE, type StepVoice } from "@/lib/lesson/voice";
+import { readStepVoice, stepSig, voicedSteps, PAUSES, STEP_PAUSE, VOICE_PAUSE, type Pauses, type StepVoice } from "@/lib/lesson/voice";
 import { twice } from "@/lib/lesson/retry";
 import { prepErrorText, reportRetry, type StopReason } from "@/lib/lesson/stop";
 import type { Scenario } from "@/lib/scenario/types";
@@ -71,6 +71,9 @@ const REFUSED = "Je ne peux pas faire cette leçon. Reformule ta demande : rien 
 const CUT = "La connexion avec le tuteur est coupée. Recharge la page : la leçon reprendra où elle en était.";
 
 /** S11g: the session in the URL, so that a page loaded again takes up this lesson. */
+/** SN1: a pause of the API, or the default when it is not a sane number (0 to 3 s). */
+const num = (v: unknown, fallback: number): number => (typeof v === "number" && v >= 0 && v <= 3 ? v : fallback);
+
 function keepInUrl(id: string): void {
   if (!id) return;
   const url = new URL(window.location.href);
@@ -200,6 +203,7 @@ export function LiveLoader() {
   };
   const [voicePause, setVoicePause] = useState(VOICE_PAUSE);
   const [voiceStepPause, setVoiceStepPause] = useState(STEP_PAUSE);
+  const [voicePauses, setVoicePauses] = useState<Pauses>(PAUSES); // SN1
   const [voiceOn, setVoiceOn] = useState(true);
   const voiceRef = useRef(true);
   const askedVoice = useRef(new Map<string, string>());
@@ -264,9 +268,11 @@ export function LiveLoader() {
     tutorRef.current = settings.tutor;
     setVoiceOn(voiceRef.current);
     const onSession = (ev: Record<string, unknown>) => {
-      const voice = ev.voice as { pause?: unknown; step_pause?: unknown } | undefined;
+      const voice = ev.voice as { pause?: unknown; step_pause?: unknown; pauses?: Partial<Record<keyof Pauses, unknown>> } | undefined;
       if (typeof voice?.pause === "number") setVoicePause(voice.pause);
       if (typeof voice?.step_pause === "number") setVoiceStepPause(voice.step_pause);
+      const ps = voice?.pauses; // SN1: an invalid value keeps the default
+      if (ps) setVoicePauses((old) => ({ linked: num(ps.linked, old.linked), definition: num(ps.definition, old.definition), before: num(ps.before, old.before) }));
       const got = ev.tutor as Tutor | undefined;
       if (got?.id) {
         tutorRef.current = got.id;
@@ -952,6 +958,7 @@ export function LiveLoader() {
         done: done && said >= n, stopped, stopWhy, lessonId: fil.id || undefined, playable: Math.min(filPlayable, said),
         voices: voiceOn ? voices : undefined,
         voicePause,
+        voicePauses,
         annexWait,
         closeAnnex,
         voiceStepPause,

@@ -397,6 +397,7 @@ def lesson_voice(
         journal = MemoryTtsJournal()
     student = "" if student == "anonyme" else student
     voice = LessonVoice(spec, tts, voice_cache(settings), journal, lesson, student, enabled)
+    voice.groups = settings.voix_groupes  # SN1: off by default
     # SV1b: a sentence that fails at the provider is said again by the backup voice
     # (VOIX_SECOURS), through its own adapter and limits; none when it is the same provider
     backup = backup_voice(settings)
@@ -661,6 +662,11 @@ async def fil_start(body: FilBody) -> StreamingResponse:
             "active": voice.enabled,
             "pause": settings.voix_pause_s,
             "step_pause": settings.voix_pause_etape_s,
+            "pauses": {  # SN1: by the meaning of the beat (web lib/lesson/voice.ts)
+                "linked": settings.voix_pause_liee_s,
+                "definition": settings.voix_pause_definition_s,
+                "before": settings.voix_pause_avant_s,
+            },
         },
         "tutor": tutor.public(),
     }

@@ -70,7 +70,8 @@ STEP = {
         ("0.16 * 25 donne 4.", "0.16 fois 25 donne 4."),
         ("Sa *dérivée* est $2x$.", "Sa dérivée est 2x."),
         ("Le point M est en haut.", "Le point M est en haut."),  # a letter alone: no unit
-        ("On note h(t) ↦ ∫ f.", "On note h(t) ↦ ∫ f."),  # unknown symbols: left as written
+        # unknown symbols: left as written (SN1: « h(t) » is said « h de t »)
+        ("On note h(t) ↦ ∫ f.", "On note h de t ↦ ∫ f."),
     ],
 )
 def test_spoken_text(say: str, spoken: str) -> None:
@@ -196,6 +197,7 @@ def test_routes_say_the_steps(client) -> None:
         "active": True,
         "pause": 0.6,
         "step_pause": 1.2,
+        "pauses": {"linked": 0.3, "definition": 0.5, "before": 0.7},  # SN1
     }
     sid = hello["id"]
     said = client.get(f"/generation/fil/{sid}/voix/s1").json()

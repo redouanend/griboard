@@ -64,7 +64,7 @@ import { Pins } from "./Pins";
 import { drawnBoxes, marginFree, PIN_MIN_WIDTH, pinStrip, questionPin, shownPins, wordPins, type PinStatement } from "./pins";
 import { boardItems, pointedBlocks, pointTimes, spokenMs, type BoardItem } from "./pointing";
 import { delayText, reportStop, stopLine, type StopReason } from "./stop";
-import type { VoiceMap } from "./voice";
+import type { Pauses, VoiceMap } from "./voice";
 
 /** S08l: how long a lesson « au fil » may wait at the missing part before the stop card. */
 export const LIVE_STALL_MS = 45_000;
@@ -112,6 +112,7 @@ export interface LiveHooks {
   /** S11c: the voice of the steps said so far, and the pause after a said beat (s). */
   voices?: VoiceMap;
   voicePause?: number;
+  voicePauses?: Pauses; // SN1: pauses by the meaning of the beat
   voiceStepPause?: number; // S11f: pause after the last beat of a step (s)
   onVoice?: (on: boolean) => void; // the « Voix » setting (read at load, then each change)
   /** S11d: the spoken start is over (a gesture was made): the lesson starts by itself. */
@@ -327,7 +328,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     haltAt,
     pauseAtStepEnd: atAnnexEnd,
     stepMode: settings.stepMode, onPerf: showFps ? setPerf : undefined, controlRef: control, ready,
-    voices: voiceOn ? live?.voices : undefined, voicePause: live?.voicePause, voiceStepPause: live?.voiceStepPause, voiceClock,
+    voices: voiceOn ? live?.voices : undefined, voicePause: live?.voicePause, voicePauses: live?.voicePauses, voiceStepPause: live?.voiceStepPause, voiceClock,
     transitions: following,
   });
   const { seg, pos, state, status, lesson, setSpeed, setPlaying } = p;

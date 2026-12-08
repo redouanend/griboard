@@ -685,3 +685,13 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Écarts à la maquette : les épingles ne sont pas sous « Au programme » mais à la place libre de la marge ; « Exercice suivant » au lieu de « On passe à l'exercice 2 » ; pas de ligne de durée ni de score sur la carte de fin ; « ◎ » pour le bouton Focus.
 - Tests : pytest 1239 verts (2 nouveaux), Vitest 691 verts (6 nouveaux) ; `ruff`, `tsc`, `eslint`, build de production sans erreur ; e2e `s14f.spec.ts` (3 tests) écrits, **non lancés**. Reste : voir « Reste de S14f » dans `ETAT.md`.
 - CI : run 48186240227 vert sur le commit de code `1ede660`.
+
+## SN1 — Une voix plus naturelle (09/12/2026, branche `sn1-voix`)
+- Pauses selon le sens dans le lecteur (0,3 s entre deux idées liées, 0,5 s après une définition ou un encadré, 0,7 s avant un encadré, un titre ou le « À toi », sinon `VOIX_PAUSE_S`), réglables par `VOIX_PAUSE_LIEE_S`, `VOIX_PAUSE_DEFINITION_S`, `VOIX_PAUSE_AVANT_S` ; le type vient de ce que le lecteur sait déjà : **aucun champ nouveau dans le scénario**.
+- Synthèse par groupes de sens derrière `VOIX_GROUPES` (**désactivée par défaut**) : un appel pour les temps consécutifs d'une étape (au plus 4 phrases), mots horodatés gardés par temps ; série d'écoute à l'aveugle « groupes » sur `/dev/voix` et commande `cli voix groupes` (plafond 0,15 $), à lancer par Redouane.
+- Formules et unités dites par le code (fractions, puissances, racines, unités composées, intervalles, « f(x) ») ; le texte affiché ne change pas ; les 406 textes des exemples et des tuteurs gardent leur texte dit et leur clé de cache.
+- Réactions en cache jamais redites parmi les 5 dernières (tuteurs et Gribou) ; aucune réaction quand l'élève ne fait qu'acquiescer.
+- **Aucun changement de prompt, aucun nouvel appel au modèle.** Aucune voix réelle synthétisée pendant la session.
+- Deux attentes de tests existants mises à jour : `answer-flow.test.ts` (le temps avant le « À toi » finit sur 0,7 s) et `test_s11c_voix.py` (« h(t) » dit « h de t » ; l'événement `session` porte `pauses`).
+- Tests : pytest 1262 verts (23 nouveaux), Vitest 698 verts (7 nouveaux) ; `ruff`, `tsc`, `eslint`, build de production sans erreur ; aucun e2e écrit (aucune page changée). Reste : voir « Reste de SN1 » dans `ETAT.md`.
+- CI : run 48188818989 vert sur le commit de code `ef6065d`.

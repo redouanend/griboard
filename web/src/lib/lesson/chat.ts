@@ -45,6 +45,11 @@ const DISAGREE = /^(mais )?(non|nan)( |$)|c est faux|c est pas (ca|vrai|juste)|p
 const NOISE = /^((euh|heu|hum|hm+|mm+h?|ah|oh|bah|ben|bon|hein|eh|he) ?)+\??$/;
 const UNFINISHED = / (le|la|les|l|un|une|des|du|de|d|que|qu|et|mais|ou|donc|car|parce|si|a|au|aux|en|pour|par|avec|sur|dans|est|c|ce|cette|ces|mon|ton|son|je|j|tu|il|elle|on|ne|n|qui|quand|comme)$/;
 
+// SN1 (« savoir se taire »): the student only acknowledges (« ok d'accord », « ah oui je
+// vois », « merci c'est bon »): nothing important was said, so no cached reaction is said
+const ACK_WORD = "ok|okay|oki|d accord|dac|oui|ouais|ouai|non|nan|si|voila|c est bon|ca marche|ca va|je vois|j ai compris|compris|super|cool|merci|bien|tres bien|parfait|ah|oh|bon|ben|euh|hum|mm+h?";
+const ACK = new RegExp(`^((${ACK_WORD}) ?)+$`);
+
 const ASKS = /(^| )(pourquoi|comment|quoi|quel|quelle|quels|quelles|combien|ou|d ou|est ce que|qu est ce|c est quoi|quand|a quoi|ca veut dire|ca sert|sur quoi)( |$)|\?/;
 const LOST_BEFORE_MAX = 6; // « non mais attends j'ai toujours… »
 const LOST_AFTER_MAX = 4; // « … à cette étape », « … ce que tu dis »
@@ -62,6 +67,7 @@ export function onlyLost(t: string, found: RegExpExecArray): boolean {
 export function reactionTo(text: string): Situation | null {
   const t = plain(text).trim();
   if (!t || NOISE.test(t)) return null;
+  if (ACK.test(t.replace(/[.,!…]+/g, " ").replace(/\s+/g, " ").trim())) return null; // SN1
   // S13zd: « autrement » only when the whole sentence says « I do not understand »: with a
   // precise question after it (« je comprends pas d'où vient la formule », « j'ai pas compris,
   // l'exercice porte sur quoi »), the neutral « D'accord… », « Je t'écoute… »

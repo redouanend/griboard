@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 
 import { nextTick } from "@/lib/lesson/away";
 import { withTransitions } from "@/lib/lesson/transitions";
-import { withVoice, type VoiceMap } from "@/lib/lesson/voice";
+import { withVoice, type Pauses, type VoiceMap } from "@/lib/lesson/voice";
 import type { VoiceClock } from "@/lib/lesson/voiceClock";
 import type { Scenario } from "@/lib/scenario/types";
 
@@ -45,6 +45,7 @@ export interface PlayerOptions {
   /** S11c: the voice of the steps said so far (the sound leads the time of its beats). */
   voices?: VoiceMap;
   voicePause?: number;
+  voicePauses?: Pauses; // SN1: pauses by the meaning of the beat
   voiceStepPause?: number; // S11f: pause after the last beat of a step
   /** S11f: the passages through the plan play (the camera follows the lesson). */
   transitions?: boolean;
@@ -57,11 +58,11 @@ export interface PlayerOptions {
 export type PlayerStatus = "ended" | "waiting" | "step-end" | "beat-end" | "loading" | "playing" | "paused";
 
 export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
-  const { pauseAtStepEnd, stepMode, onPerf, controlRef, ready, voices, voicePause, voiceStepPause, voiceClock, haltAt } = opts;
+  const { pauseAtStepEnd, stepMode, onPerf, controlRef, ready, voices, voicePause, voicePauses, voiceStepPause, voiceClock, haltAt } = opts;
   const transitions = opts.transitions ?? true;
   const lesson = useMemo(
-    () => withTransitions(withVoice(buildLesson(scenario, READING_CPS), voices, voicePause, voiceStepPause), scenario, transitions, voices),
-    [scenario, voices, voicePause, voiceStepPause, transitions],
+    () => withTransitions(withVoice(buildLesson(scenario, READING_CPS), voices, voicePause, voiceStepPause, voicePauses), scenario, transitions, voices),
+    [scenario, voices, voicePause, voiceStepPause, voicePauses, transitions],
   );
   const [pos, setPos] = useState<Position>({ seg: 0, t: 0 });
   const [playing, setPlaying] = useState(!!opts.autoplay);
@@ -146,7 +147,7 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
         const at = posRef.current;
         const sg = lesson[at.seg];
         const off = sg.audio?.at ?? 0; // S11f: the announce of a passage starts after the tick
-        const beat = sg.audio && sg.kind !== "ask" && at.t >= off ? { pass: `${at.seg}|${gen}`, url: sg.audio.url, duration: sg.audio.duration } : null;
+        const beat = sg.audio && sg.kind !== "ask" && at.t >= off ? { pass: `${at.seg}|${gen}`, url: sg.audio.url, duration: sg.audio.duration, from: sg.audio.from } : null;
         step = beat ? voiceClock.step(beat, at.t - off, dt, now) + off - at.t : voiceClock.step(null, at.t, dt, now) - at.t;
       }
       const { pos: next, stop } = advance(lesson, posRef.current, step, rules);

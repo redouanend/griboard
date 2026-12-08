@@ -4,7 +4,9 @@
   out, common symbols and units read in French (π, ≈, ×, %, m³/min…). What it cannot read is
   left as written (it never invents a reading). S13z2: minus signs are always said
   (« −3x » -> « moins 3x », « a - b » -> « a moins b ») and subscripts are spelled the
-  French way (« U_p » -> « u pé », never the English « up »).
+  French way (« U_p » -> « u pé », never the English « up »). SN1: fractions, powers,
+  roots, compound units, intervals and brackets are read in oral French (`formulas_spoken`);
+  the text shown on the board is never changed.
 - `align_words(say, timings)`: the word timings of the voice (words of the spoken text) put
   back on the words of the `say` as written (the subtitle shows the `say`). None when the
   alignment fails (the player then estimates the timings over the audio duration).
@@ -141,6 +143,162 @@ def minus_spoken(text: str, *, formula: bool = False) -> str:
     return re.sub(rf"({operand})-(?=\d|[A-Za-z](?![A-Za-zÀ-ÿ'’-]))", r"\1 moins ", text)
 
 
+# --- formulas and units said by the code (SN1) -------------------------------------------
+# Every rule below only fires on a formula pattern: a sentence without one is read exactly as
+# before (same spoken text, same cache key of its voice).
+
+_SUPERSCRIPT_CHARS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿ", "0123456789-+n")
+_SUPERSCRIPT_RUN = _rx(r"(?<=[\w)])([⁰¹⁴-⁹⁻⁺ⁿ][⁰¹²³⁴-⁹ⁿ]*|[²³][⁰¹²³⁴-⁹ⁿ]+)")
+_ARG = r"(?:\{([^{}]{1,40})\}|\(([^()]{1,40})\)|([A-Za-z0-9]+))"
+_FRAC = _rx(r"\\d?frac\s*\{([^{}]{1,40})\}\s*\{([^{}]{1,40})\}")
+_SQRT_N = _rx(r"\\sqrt\s*\[(\d)\]\s*\{([^{}]{1,40})\}")
+_SQRT = _rx(r"\\sqrt\s*\{([^{}]{1,40})\}")
+_POWER = _rx(r"(?<=[\w)])\s?\^\s?(?:\{([^{}]{1,24})\}|\(([^()]{1,24})\)|([-−+]?[A-Za-z0-9]+))")
+_SMALL_FRACTIONS = {
+    ("1", "2"): "un demi",
+    ("1", "3"): "un tiers",
+    ("2", "3"): "deux tiers",
+    ("1", "4"): "un quart",
+    ("3", "4"): "trois quarts",
+}
+_NUM_FRACTION = _rx(r"(?<![\w/.,])(\d{1,4})\s?/\s?(\d{1,4})(?![\w/]|[.,]\d)")
+_LETTER_FRACTION = _rx(r"(?<![\w/])(d?[A-Za-z0-9]{1,3})/(d?[A-Za-z0-9]{1,3})(?![\w/])")
+_LATEX_WORDS = [
+    (r"\times", " fois "),
+    (r"\cdot", " fois "),
+    (r"\leq", " inférieur ou égal à "),
+    (r"\geq", " supérieur ou égal à "),
+    (r"\neq", " différent de "),
+    (r"\approx", " environ "),
+    (r"\infty", " ∞ "),
+    (r"\pi", " π "),
+    (r"\left", ""),
+    (r"\right", ""),
+]
+# [a ; b], ]a ; b[...: the French notation, with a semicolon (never a list in brackets)
+_BOUND = r"([+\-−]?\s?(?:\d+(?:[.,]\d+)?|∞|π|[A-Za-z]))"
+_INTERVAL = _rx(r"([\[\]])\s?" + _BOUND + r"\s?;\s?" + _BOUND + r"\s?([\[\]])")
+_DERIVATIVE = _rx(r"(?<![\w/])(d[A-Za-z])/(d[A-Za-z])(?![\w/])")
+_CALL = _rx(r"(?<![A-Za-zÀ-ÿ])([fghuvFGP])\(([A-Za-z0-9]{1,2})\)")
+
+# units of a compound unit (« g/L », « N·m », « m·s⁻¹ »): (singular, plural)
+_BASE_UNITS: dict[str, tuple[str, str]] = {
+    **{u: (one, many) for u, one, many in _UNITS if "/" not in u and u not in ("°", "€", "°C")},
+    "mol": ("mole", "moles"),
+    "Pa": ("pascal", "pascals"),
+    "A": ("ampère", "ampères"),
+    "C": ("coulomb", "coulombs"),
+    "K": ("kelvin", "kelvins"),
+    "T": ("tesla", "teslas"),
+    "s²": ("seconde carrée", "secondes carrées"),
+    "ms": ("milliseconde", "millisecondes"),
+    "mg": ("milligramme", "milligrammes"),
+    "t": ("tonne", "tonnes"),
+    "€": ("euro", "euros"),
+    "an": ("an", "ans"),
+    "j": ("jour", "jours"),
+}
+_BASE = "|".join(re.escape(u) for u in sorted(_BASE_UNITS, key=len, reverse=True))
+_EXP = r"(?:⁻¹|⁻²|\^-1|\^-2|\^\{-1\}|\^\{-2\})"
+# number + unit / unit, or unit · unit (with a negative power: « par »)
+_COMPOUND = _rx(_NUMBER + rf"\s?({_BASE})\s?(/|[·.⋅]\s?)({_BASE})({_EXP})?(?![\wÀ-ÿ²³/·⋅^⁻])")
+_KNOWN_COMPOUNDS = {u for u, _, _ in _UNITS if "/" in u}
+_PRODUCT_NAMES = {("kW", "h"): ("kilowattheure", "kilowattheures")}
+
+
+def _plural(number: str) -> bool:
+    try:
+        return abs(float(number.replace(",", "."))) >= 2
+    except ValueError:  # pragma: no cover - the pattern only takes numbers
+        return True
+
+
+def _compound(match: re.Match) -> str:
+    number, first, sep, second, exp = match.groups()
+    if f"{first}/{second}" in _KNOWN_COMPOUNDS and sep == "/":
+        return match[0]  # read by the table of units, as before
+    many = _plural(number)
+    one = _BASE_UNITS[first][1 if many else 0]
+    if sep == "/" or exp:
+        if sep == "/" and exp:
+            return match[0]  # « m/s⁻¹ »: not a notation we read
+        per = _BASE_UNITS[second][0]
+        if exp and ("2" in exp or "²" in exp):
+            if second != "s":
+                return match[0]
+            per = _BASE_UNITS["s²"][0]
+        return f"{number} {one} par {per}"
+    if (first, second) in _PRODUCT_NAMES:
+        return f"{number} {_PRODUCT_NAMES[(first, second)][1 if many else 0]}"
+    return f"{number} {one} {_BASE_UNITS[second][0]}"  # « newton mètre »
+
+
+def _power_word(exp: str) -> str:
+    exp = exp.strip()
+    if exp == "2":
+        return " au carré"
+    if exp == "3":
+        return " au cube"
+    return f" puissance {minus_spoken(exp, formula=True).replace('+', ' plus ').strip()}"
+
+
+def _bound(text: str) -> str:
+    text = text.strip()
+    if text[:1] == "+":
+        return "plus " + text[1:].strip()
+    if text[:1] in "-−":
+        return "moins " + text[1:].strip()
+    return text
+
+
+def _interval(match: re.Match) -> str:
+    left, low, high, right = match.groups()
+    if left == "[" and right == "]":
+        return f" l'intervalle fermé de {_bound(low)} à {_bound(high)} "
+    if left == "]" and right == "[":
+        return f" l'intervalle ouvert de {_bound(low)} à {_bound(high)} "
+    a = "inclus" if left == "[" else "exclu"
+    b = "inclus" if right == "]" else "exclu"
+    return f" l'intervalle de {_bound(low)} {a} à {_bound(high)} {b} "
+
+
+def _num_fraction(match: re.Match) -> str:
+    a, b = match[1], match[2]
+    return _SMALL_FRACTIONS.get((a, b), f"{a} sur {b}")
+
+
+def formulas_spoken(text: str) -> str:
+    """SN1: fractions, powers, roots, intervals and brackets of a formula read in oral French:
+    « \\frac{a}{b} », « 3/4 », « dh/dt » -> « … sur … » ; « x^n », « 10⁻² » -> « puissance … » ;
+    « \\sqrt{x} » -> « racine de x » ; « [0 ; +∞[ » -> « l'intervalle de 0 inclus à plus
+    l'infini exclu » ; « (a+b)² » -> « (a+b), le tout au carré » ; « f(x) » -> « f de x »."""
+    if "\\" in text:
+        for _ in range(3):  # nested fractions and roots, innermost first
+            text = _SQRT_N.sub(
+                lambda m: f" racine {'cubique' if m[1] == '3' else m[1] + 'ième'} de {m[2]} ", text
+            )
+            text = _SQRT.sub(lambda m: f" racine de {m[1]} ", text)
+            text = _FRAC.sub(lambda m: f" {m[1]} sur {m[2]} ", text)
+        for latex, word in _LATEX_WORDS:
+            text = text.replace(latex, word)
+    text = _INTERVAL.sub(_interval, text)
+    text = _SUPERSCRIPT_RUN.sub(lambda m: f"^{{{m[1].translate(_SUPERSCRIPT_CHARS)}}}", text)
+    text = re.sub(r"\)\s?(?:²|\^\{?2\}?)", "), le tout au carré", text)
+    text = re.sub(r"\)\s?(?:³|\^\{?3\}?)", "), le tout au cube", text)
+    text = _POWER.sub(lambda m: _power_word(m[1] or m[2] or m[3]), text)
+    text = _CALL.sub(lambda m: f"{m[1]} de {m[2]}", text)
+    text = re.sub(r"√\s?\(([^()]{1,40})\)", r" racine de \1 ", text)
+    text = _DERIVATIVE.sub(r"\1 sur \2", text)  # « dh/dt », even outside $…$
+    text = re.sub(r"(?<![\w/.,])(\d{1,4})\s?/\s?(?=\()", r"\1 sur ", text)  # 1/(2π)
+    text = _NUM_FRACTION.sub(_num_fraction, text)
+    return text
+
+
+def _formula_fractions(match: re.Match) -> str:
+    """Inside $…$: « dh/dt », « a/b » are fractions (never in plain text: « et/ou »)."""
+    return _LETTER_FRACTION.sub(lambda m: f"{m[1]} sur {m[2]}", match.group(1))
+
+
 def _formula(match: re.Match) -> str:
     return minus_spoken(match.group(1), formula=True)
 
@@ -159,6 +317,9 @@ def spoken_text(say: str) -> str:
     """The text the voice reads for `say` (see the module docstring)."""
     text = unicodedata.normalize("NFC", say)
     text = re.sub(r"^\s*[-*]\s+", "", text, flags=re.M)  # a Markdown list bullet, not a minus
+    text = _COMPOUND.sub(_compound, text)  # SN1: before the minus signs (« m·s⁻¹ »)
+    text = re.sub(r"\$([^$]*)\$", lambda m: f"${_formula_fractions(m)}$", text)  # SN1
+    text = formulas_spoken(text)  # SN1: before the minus signs (« ]-∞ ; 2] », « 10^-2 »)
     text = re.sub(r"\$([^$]*)\$", lambda m: f"${_formula(m)}$", text)  # S13z2
     text = subscripts_spoken(minus_spoken(text))
     for pattern, repl in _MARKDOWN:

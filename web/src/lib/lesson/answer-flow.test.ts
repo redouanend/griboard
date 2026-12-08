@@ -15,7 +15,8 @@ it("the last beat of a solution said ends on a longer pause (≈ 0.8 s)", () => 
   const b = { url: "/a.mp3", duration: 1, words: null };
   const v: StepVoice = { sig: "", beats: [b], solution: [b, b] };
   const out = withVoice(lesson, new Map([["s1", v]]), 0.3);
-  expect(out.map((s) => s.dur)).toEqual([1.3, 1, 1.3, 1.3 + SOLUTION_TAIL]);
+  // SN1: the beat before the « À toi » ends on the pause « before a question » (0.7 s)
+  expect(out.map((s) => s.dur)).toEqual([1.7, 1, 1.3, 1.3 + SOLUTION_TAIL]);
 });
 
 function hooks(alive = () => true) {

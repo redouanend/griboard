@@ -5,7 +5,7 @@
 // hint, the solution, the lesson), never a second « Bravo ».
 // Off, or in Exposé: the tutor asks and reacts, as in S12.
 import { floor } from "./floor";
-import { nextVariant } from "./tutors";
+import { SaidKeys } from "./tutors";
 import type { Verdict, VerdictPlan } from "./answer-flow";
 import { estimateWordTimings, SPEECH_SHARE } from "./words";
 
@@ -45,13 +45,10 @@ export function gribouByLevel(niveau?: string | null): boolean {
 
 /** Picks `entree.<i>` and `<verdict>.<i>`, never the variant said just before. */
 export class GribouPicker {
-  private last = new Map<string, number>();
+  private said = new SaidKeys(); // SN1: never one of the 5 last phrases said
   constructor(private info: GribouInfo, private rnd: () => number = Math.random) {}
   private pick(group: string, count: number): string | null {
-    if (!count) return null;
-    const i = nextVariant(count, this.last.get(group), this.rnd);
-    this.last.set(group, i);
-    return `${group}.${i}`;
+    return this.said.pick(group, count, this.rnd);
   }
   entry(): string | null {
     return this.pick("entree", this.info.entree);

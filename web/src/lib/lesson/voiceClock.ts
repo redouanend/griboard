@@ -34,6 +34,7 @@ export interface VoicedBeat {
   pass: string;
   url: string;
   duration: number; // seconds of speech at 1x
+  from?: number; // SN1: s into the file the beat starts at (a group of sentences in one file)
 }
 
 export const VOICE_WAIT_MS = 2000; // longest wait for an audio before the beat goes on silent
@@ -107,13 +108,17 @@ export class VoiceClock {
       }
     }
     if (this.phase === "play") {
-      if (a.ended) {
+      const from = beat.from ?? 0;
+      // SN1: a beat of a group ends where the next one starts in the file, not with the file
+      const over = a.ended || (beat.from !== undefined && a.currentTime - from >= beat.duration);
+      if (over) {
         this.phase = "done";
+        if (!a.ended && !a.paused) a.pause();
         this.dropFloor();
         return Math.max(t, beat.duration);
       }
       if (a.paused && this.on) this.start(); // back from a pause: goes on where it was
-      return Math.max(t, Math.min(a.currentTime, beat.duration));
+      return Math.max(t, Math.min(a.currentTime - from, beat.duration));
     }
     return t + dt; // done (the pause after the speech) or silent
   }
@@ -200,7 +205,7 @@ export class VoiceClock {
     if (this.audio.src !== src && this.els[1 - this.cur].src === src) this.cur = 1 - this.cur; // preloaded
     const a = this.audio;
     if (a.src !== src) a.src = src;
-    const at = t < FROM_START_S ? 0 : t;
+    const at = (t < FROM_START_S ? 0 : t) + (beat.from ?? 0);
     if (a.readyState >= 1) a.currentTime = at;
     else if (at > 0) this.seekTo = at; // put in place once its metadata came
     a.playbackRate = this.speed;

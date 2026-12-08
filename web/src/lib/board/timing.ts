@@ -154,7 +154,8 @@ export interface Segment {
   acts: Timed[];
   words?: WordTiming[]; // timing of each word of `say`, given by the voice (S11); else estimated
   // S11c: the beat said (lib/lesson/voice.ts); S11f: `at`, s into the segment it starts at
-  audio?: { url: string; duration: number; at?: number };
+  // SN1: `from`, s into the file the beat starts at (a beat said in a group of sentences)
+  audio?: { url: string; duration: number; at?: number; from?: number };
 }
 
 /** Every beat of the lesson in playing order; solutions follow their question's box. */

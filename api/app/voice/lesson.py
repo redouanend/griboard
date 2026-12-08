@@ -25,6 +25,7 @@ import contextlib
 import hashlib
 import json
 import logging
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -60,6 +61,76 @@ def says_of(step: Step | dict) -> tuple[str, list[str], list[str]]:
     beats = [str(b.get("say", "")) for b in step.get("beats") or []]
     solution = [str(b.get("say", "")) for b in question.get("solution") or []]
     return str(step.get("id", "")), beats, solution
+
+
+# --- SN1: beats said by groups of sentences (off by default, VOIX_GROUPES) ---------------
+
+GROUP_SENTENCES = 4  # a group says at most this many sentences (and at least two beats)
+GROUP_CHARS = 600  # and at most this many characters: one call stays short
+
+
+def group_beats(says: list[str]) -> list[list[int]]:
+    """Indexes of the beats said together: consecutive beats of a step while the group has at
+    most GROUP_SENTENCES sentences and GROUP_CHARS characters; a beat without speech is alone."""
+    groups: list[list[int]] = []
+    current: list[int] = []
+    count = chars = 0
+    for i, say in enumerate(says):
+        text = spoken_text(say)
+        if not text:
+            groups += [current, [i]] if current else [[i]]
+            current, count, chars = [], 0, 0
+            continue
+        n = max(1, len(re.findall(r"[.!?…]+(?=\s|$)", text)))
+        if current and (count + n > GROUP_SENTENCES or chars + len(text) > GROUP_CHARS):
+            groups.append(current)
+            current, count, chars = [], 0, 0
+        current.append(i)
+        count, chars = count + n, chars + len(text)
+    return groups + ([current] if current else [])
+
+
+def split_group(says: list[str], said: "Said") -> list[dict] | None:
+    """The beats of a group said in one file: each one starts `start` s into it (cut in the
+    middle of the silence between two beats), keeps its own word timings (from 0, so that an
+    interruption stops on the right word) and tells the silence the voice already left after
+    it (`gap`). None when the words cannot be put back on the beats (said one by one then)."""
+    timings = [WordTiming(w["word"], w["start"], w["end"]) for w in said.words]
+    aligned = align_words(" ".join(says), timings)
+    counts = [len(s.split()) for s in says]
+    if not aligned or len(aligned) != sum(counts) or not all(counts):
+        return None
+    parts, pos = [], 0
+    for n in counts:
+        parts.append(aligned[pos : pos + n])
+        pos += n
+    cuts = [0.0]
+    for before, after in zip(parts, parts[1:], strict=False):
+        if after[0].start < before[-1].end:
+            return None
+        cuts.append((before[-1].end + after[0].start) / 2)
+    cuts.append(max(said.duration_s, parts[-1][-1].end))
+    out = []
+    for i, words in enumerate(parts):
+        start, end = cuts[i], cuts[i + 1]
+        gap = parts[i + 1][0].start - words[-1].end if i + 1 < len(parts) else 0.0
+        out.append(
+            {
+                "url": said.url,
+                "duration": round(end - start, 3),
+                "words": [
+                    {
+                        "word": w.word,
+                        "start": round(w.start - start, 3),
+                        "end": round(w.end - start, 3),
+                    }
+                    for w in words
+                ],
+                "start": round(start, 3),
+                "gap": round(max(0.0, gap), 3),
+            }
+        )
+    return out
 
 
 @dataclass(frozen=True)
@@ -206,6 +277,9 @@ class LessonVoice:
     announces: dict[str, str] = field(default_factory=dict)  # S11f: step id -> announce
     # SV1b: the backup voice and its TTS (through the same adapter and limits), None: none
     backup: tuple[VoiceSpec, LimitedTTS] | None = None
+    # SN1: the beats of a step said by groups of sentences in one call (VOIX_GROUPES); False:
+    # one call per beat, as before (same texts, same cache keys)
+    groups: bool = False
     PLAN_WAIT_S = 120.0  # the header comes with the first answer of the model
 
     # --- S11d: spoken start, change of tutor -----------------------------------------------
@@ -292,7 +366,11 @@ class LessonVoice:
     async def _step(self, step_id: str, beats: list[str], solution: list[str]) -> dict:
         announce = self.announces.get(step_id, "")
         texts = beats + solution + ([announce] if announce else [])
-        said = await asyncio.gather(*(self.beat(step_id, s) for s in texts))
+        if self.groups and self.spec.word_timings and step_id not in (START, PLAN):
+            rest = asyncio.gather(*(self.beat(step_id, s) for s in texts[len(beats) :]))
+            said = [*await self._grouped(step_id, beats), *await rest]
+        else:
+            said = await asyncio.gather(*(self.beat(step_id, s) for s in texts))
         out = {
             "step": step_id,
             "beats": said[: len(beats)],
@@ -301,6 +379,21 @@ class LessonVoice:
         if announce:
             out["announce"] = said[-1]
         return out
+
+    async def _grouped(self, step_id: str, says: list[str]) -> list[dict | None]:
+        """SN1: the beats of a step, said group by group (a group of one beat: as before)."""
+
+        async def group(indexes: list[int]) -> list[dict | None]:
+            mine = [says[i] for i in indexes]
+            if len(mine) > 1:
+                said = await self.say(" ".join(spoken_text(s) for s in mine), step_id)
+                parts = split_group(mine, said) if said is not None else None
+                if parts is not None:
+                    return parts
+            return list(await asyncio.gather(*(self.beat(step_id, s) for s in mine)))
+
+        done = await asyncio.gather(*(group(g) for g in group_beats(says)))
+        return [beat for part in done for beat in part]
 
     async def beat(self, step_id: str, say: str) -> dict | None:
         """One beat: {"url", "duration", "words"} (words of the `say`, or null: estimated by

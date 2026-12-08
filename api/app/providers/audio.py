@@ -52,6 +52,32 @@ def mp3_duration(data: bytes) -> float:
     return seconds
 
 
+def mp3_silence(like: bytes, seconds: float) -> bytes:
+    """SN1: `seconds` of silent MP3 frames with the format of the file `like` (same version,
+    bitrate and rate: they can be put between two files of that voice); empty when `like` has
+    no frame. A frame whose side information and data are zeros decodes as silence."""
+    pos = _skip_id3(like)
+    while pos + 4 <= len(like):
+        h = like[pos : pos + 4]
+        version_bits, layer_bits = (h[1] >> 3) & 0x3, (h[1] >> 1) & 0x3
+        kbps_idx, rate_idx = (h[2] >> 4) & 0xF, (h[2] >> 2) & 0x3
+        valid = h[0] == 0xFF and (h[1] & 0xE0) == 0xE0 and version_bits != 1
+        if not valid or layer_bits != 1 or rate_idx == 3:
+            pos += 1
+            continue
+        kbps = _BITRATES[1 if version_bits == 3 else 2][kbps_idx]
+        if kbps == 0:
+            pos += 1
+            continue
+        rate = _RATES[version_bits][rate_idx]
+        samples = 1152 if version_bits == 3 else 576
+        length = samples // 8 * kbps * 1000 // rate
+        header = bytes([h[0], h[1] | 0x01, h[2] & 0xFD, h[3]])  # no CRC, no padding
+        frame = header + b"\x00" * (length - 4)
+        return frame * max(1, round(seconds * rate / samples))
+    return b""
+
+
 def wav_duration(data: bytes) -> float:
     """Seconds of a PCM WAV file (0 when the header is not understood)."""
     if len(data) < 12 or data[:4] != b"RIFF" or data[8:12] != b"WAVE":

@@ -89,6 +89,13 @@ class Settings(BaseSettings):
     voix_cache_dir: str = ""
     voix_pause_s: float = 0.6  # S11f: pause after a said beat (was 0.3)
     voix_pause_etape_s: float = 1.2  # S11f: longer pause at the end of a step
+    # SN1: the pause after a beat follows the meaning: short between two linked ideas, longer
+    # after a definition, longest before a result or a question (voix_pause_s: the others)
+    voix_pause_liee_s: float = 0.3
+    voix_pause_definition_s: float = 0.5
+    voix_pause_avant_s: float = 0.7
+    # SN1: consecutive beats of a step said in one call (2 to 4 sentences), off by default
+    voix_groupes: bool = False
     # S11d, the tutors: registry (empty: api/config/tuteurs.toml) and the tutor by default
     # (empty: `defaut` of the registry)
     tuteurs_file: str = ""
