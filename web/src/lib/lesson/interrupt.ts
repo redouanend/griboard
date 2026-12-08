@@ -21,12 +21,13 @@ export const TUTOR_LEVEL_FACTOR = 2.5; // threshold × this while the tutor spea
 // first words that are not an echo interrupt; the end of the speech: this long without new words
 export const SPEECH_END_MS = 1300; // S13x: 0.7 s cut a long sentence at its first pause
 export const SPEECH_END_LONG_MS = 2000; // the sentence visibly goes on (« et », « parce que », an opener)
-const DANGLING = /(^|\s)(et|mais|parce que|parce qu|donc|genre|euh|heu|car|que|qu|si|ou|pourquoi|comment|quand|de|du|des|le|la|les|un|une|a|au|pour|avec|sur|dans|c est|est ce que)$/;
+const DANGLING = /(^|\s)(et|mais|parce que|parce qu|donc|genre|euh|heu|car|que|qu|si|ou|pourquoi|comment|quand|de|du|des|le|la|les|un|une|a|au|pour|avec|sur|dans|c est|est ce que|pas|plus|je|j|j ai|tu|il|elle|on|ne|n|qui|en|ce|cette|ces|mon|ton|son)$/;
 const OPENERS = /^(non )?(mais )?(j ai|je n ai|j avais) (toujours |vraiment )?pas (bien |tout )?compris$|^(non )?(mais )?je (ne )?comprends (toujours |vraiment )?pas$|^(attends|en fait|du coup|alors|moi|je veux dire|je voulais dire)$/;
 
 /** S13x: the silence that ends the student's speech, from the words heard so far: longer when
  * the sentence ends on a word that calls for more, on a word cut, or is a short opener that
- * usually goes on (« j'ai pas compris… pourquoi le filtre fait trois sur trois »). */
+ * usually goes on (« j'ai pas compris… pourquoi le filtre fait trois sur trois »). S13zd: also
+ * on « pas », « je », « on »… (« j'ai pas… l'exercice porte sur quoi » was sent at « j'ai pas »). */
 export function speechEndMs(heard: string): number {
   const raw = heard.trim();
   if (!raw) return SPEECH_END_MS;
@@ -319,11 +320,10 @@ export function isEcho(heard: string, tutorSaid: string): boolean {
   return stretchDistance(a, ss.join("")) <= (asking ? ECHO_SOUND_RATIO / 2 : ECHO_SOUND_RATIO) * a.length;
 }
 
-// S13w: a cut asks for words recognised that are not an echo: at least CUT_MIN_WORDS words, or
-// one word that stays CUT_MIN_MS; a cough, a noise or « euh » never cut.
+// S13zd: the tutor is cut at the first word recognised that is not one of its own (trial of
+// 08/12: 2–3 words took 0.6–1 s). « euh », a cough: never. CUT_MIN_WORDS: what must follow an
+// echo for it to be the student going on (`studentWords`).
 export const CUT_MIN_WORDS = 2;
-export const CUT_MIN_WORDS_SPEAKING = 3; // S13x: while the tutor speaks, 3 words that are not its own
-export const CUT_MIN_MS = 600;
 const FILLERS = new Set("euh heu he eh hum hm hmm mm mmh ah oh ouh bah ben beh bon hein pff pfff tss".split(" "));
 
 /** The words that count (no « euh », no « hum »). */
@@ -360,26 +360,38 @@ export function studentWords(heard: string, said: readonly string[]): string {
   return tail;
 }
 
-/** S13w: the words heard cut the tutor (see CUT_MIN_WORDS). `feed` at each transcript, and again
- * CUT_MIN_MS later with the transcript of that moment. */
-export class BargeGate {
-  private since = -1;
+const soundKey = (word: string) => soundOf(word).toLowerCase();
 
-  feed(fresh: string, now: number, tutorSpeaking = false): boolean {
-    const n = meaningful(fresh).length;
-    if (!n) {
-      this.since = -1;
-      return false;
-    }
-    if (this.since < 0) this.since = now;
-    // S13x: over the tutor's voice, one word that stays is not enough (a misheard echo)
-    if (tutorSpeaking) return n >= CUT_MIN_WORDS_SPEAKING;
-    return n >= CUT_MIN_WORDS || now - this.since >= CUT_MIN_MS;
+/** S13zd: `word` is (or sounds like) a word of what the application says: the same word, the
+ * same sounds, the start of one of its words (a word still being recognised: « oblig »), or
+ * its sounds found in the stream of what was said (words cut elsewhere: « les fêtes » for
+ * « l'effet »; one sound may differ from 5 sounds, two from 8). */
+export function tutorWord(word: string, said: readonly string[]): boolean {
+  const w = norm(word).replace(/ /g, "");
+  const key = soundKey(word);
+  if (!w || !key) return false;
+  for (const s of said) {
+    if (!s) continue;
+    if (norm(s).split(" ").includes(w)) return true;
+    const keys = soundsOf(s).map((k) => k.toLowerCase());
+    if (keys.some((k) => k === key || (key.length >= 2 && k.startsWith(key)))) return true;
+    if (key.length < 3) continue;
+    const slack = key.length >= 8 ? 2 : key.length >= 5 ? 1 : 0;
+    if (stretchDistance(key, keys.join("")) <= slack) return true;
   }
+  return false;
+}
 
-  reset(): void {
-    this.since = -1;
-  }
+/** S13zd: the words heard (the echo already removed, see `studentWords`) cut the tutor: one
+ * word that counts and is not a word of what the application says or just said (`said`). */
+export function cutsTutor(fresh: string, said: readonly string[] = []): boolean {
+  const words = meaningful(fresh);
+  if (!words.some((w) => !tutorWord(w, said))) return false;
+  // the tutor's words cut elsewhere by the recognition (« les fêtes » for « l'effet »): the
+  // sounds of all that was heard, close to one stretch of what was said
+  const all = words.map(soundKey).join("");
+  if (all.length < 4) return true;
+  return !said.some((s) => !!s && stretchDistance(all, soundsOf(s).join("").toLowerCase()) <= Math.floor(all.length / 4));
 }
 
 // --- browser glue --------------------------------------------------------------------------

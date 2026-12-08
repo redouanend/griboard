@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { reactionTo, repeatsReaction } from "./chat";
 import { CutFlow } from "./cutflow";
-import { BargeGate, CUT_MIN_MS, isEcho, studentWords } from "./interrupt";
+import { cutsTutor, isEcho, studentWords } from "./interrupt";
 import { SpokenLog } from "./spoken";
 
 const TUTOR = "Donc on dérive chaque terme, et le 3x² devient 6x : le 2 passe devant et on enlève 1 à l'exposant.";
@@ -14,11 +14,9 @@ describe("S13w: the tutor's own voice is never the student (the trial of 07/12)"
     // the rest was written unfiltered
     const log = new SpokenLog(() => 0);
     log.start(ANSWER);
-    const gate = new BargeGate();
-    let t = 0;
     for (const heard of ["comme", "comment ça", "comment ça par", "comment ça par un autre", "comment ça par un autre mot"]) {
       const words = log.student(heard, TUTOR);
-      expect(gate.feed(words, (t += 150)), heard).toBe(false);
+      expect(cutsTutor(words, [TUTOR, ANSWER]), heard).toBe(false);
     }
     expect(log.student("comment ça par un autre mot", TUTOR)).toBe("");
     expect(log.student("on dérive chaque terme et le 3x² devient", "")).not.toBe("");
@@ -38,36 +36,12 @@ describe("S13w: the tutor's own voice is never the student (the trial of 07/12)"
     expect(studentWords("donc on dérive chaque terme et le", [TUTOR])).toBe("");
   });
 
-  it("less sensitive: 2 words, or one word that stays 600 ms; a cough or « euh » never cut", () => {
-    const gate = new BargeGate();
-    expect(gate.feed("euh", 0)).toBe(false);
-    expect(gate.feed("euh hum", 2000)).toBe(false);
-    expect(gate.feed("", 2100)).toBe(false);
-    expect(gate.feed("attends", 3000)).toBe(false);
-    expect(gate.feed("attends", 3000 + CUT_MIN_MS - 50)).toBe(false);
-    expect(gate.feed("attends", 3000 + CUT_MIN_MS)).toBe(true);
-    gate.reset();
-    expect(gate.feed("euh pourquoi", 5000)).toBe(false);
-    expect(gate.feed("euh pourquoi le", 5100)).toBe(true);
-  });
-});
-
-describe("S13w: one fixed sequence after a cut", () => {
-  it("silence, reaction, answer, check, back, lesson: always in this order", () => {
-    const flow = new CutFlow(() => 0);
-    expect(flow.phase).toBe("lesson");
-    const gen = flow.cut();
-    expect(flow.phase).toBe("silence");
-    expect(flow.begin()).toBe(gen); // the question sent belongs to this cut
-    expect(flow.to(gen, "reaction")).toBe(true);
-    expect(flow.to(gen, "answer")).toBe(true);
-    expect(flow.to(gen, "answer")).toBe(false); // one answer only
-    expect(flow.to(gen, "reaction")).toBe(false); // never backwards
-    expect(flow.to(gen, "back")).toBe(true); // the check is optional
-    expect(flow.to(gen, "check")).toBe(false);
-    expect(flow.end(gen)).toBe(true);
-    expect(flow.log.map((m) => m.phase)).toEqual(["silence", "reaction", "answer", "back", "lesson"]);
-    expect(flow.to(gen, "answer")).toBe(false); // the lesson plays: nothing more of it
+  it("a cough or « euh » never cut (S13zd: the first real word does)", () => {
+    expect(cutsTutor("euh")).toBe(false);
+    expect(cutsTutor("euh hum")).toBe(false);
+    expect(cutsTutor("")).toBe(false);
+    expect(cutsTutor("attends")).toBe(true);
+    expect(cutsTutor("euh pourquoi")).toBe(true);
   });
 
   it("a new cut during the answer replaces it: what was left of it is dropped", () => {

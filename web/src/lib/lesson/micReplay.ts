@@ -4,7 +4,7 @@
 // `replay` runs the levels through the voice detector and the transcripts through the echo
 // filter and the cut gate, with the thresholds of the code as it is now: the thresholds are
 // tuned on real recordings (docs/recette/micro-locales/, never pushed), not on simulated ones.
-import { BargeGate, meaningful, RoomLevel, VoiceDetector, DEFAULT_TUNING } from "./interrupt";
+import { cutsTutor, meaningful, RoomLevel, VoiceDetector, DEFAULT_TUNING } from "./interrupt";
 import { SpokenLog, studentFilter } from "./spoken";
 
 export const RECORD_MS = 60_000;
@@ -61,7 +61,6 @@ export function replay(rec: MicRecording): Replay {
   const log = new SpokenLog(() => now);
   type Step = { t: number; run: () => void };
   const steps: Step[] = [];
-  const speaking = (t: number) => rec.said.some((s) => s.t <= t && (s.end === null || s.end > t));
   for (const s of rec.said) {
     let done: (() => void) | null = null;
     steps.push({ t: s.t, run: () => (done = log.start(s.text)) });
@@ -72,7 +71,6 @@ export function replay(rec: MicRecording): Replay {
   const recs = [...new Set(rec.heard.map((h) => h.rec))];
   for (const id of recs) {
     const mine = rec.heard.filter((h) => h.rec === id);
-    const gate = new BargeGate();
     let cut = false;
     const filter = studentFilter(log, () => "", (words) => {
       echoes++;
@@ -85,7 +83,7 @@ export function replay(rec: MicRecording): Replay {
           const words = filter(h.text);
           const last = i === mine.length - 1;
           if (words && !cut) {
-            if (gate.feed(words, h.t, speaking(h.t))) {
+            if (cutsTutor(words, log.recent())) {
               cut = true;
               cuts++;
               lines.push({ t: h.t, kind: "coupe", text: words });

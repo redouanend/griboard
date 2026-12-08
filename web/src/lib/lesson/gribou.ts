@@ -244,3 +244,29 @@ export function markDelay(name: string, from?: string, key?: keyof GribouDelays,
 export function mayAskNow(s: { on: boolean; started: boolean; playing: boolean; hand: string; handUp: string | null; onAnnex: boolean; annexPending: string | null }): boolean {
   return s.on && s.started && s.playing && !s.hand && s.handUp === null && !s.onAnnex && !s.annexPending;
 }
+
+// --- S13zd: a question is said once ----------------------------------------------------------
+
+const askWords = (text: string) =>
+  text
+    .replace(/\$[^$]*\$/g, " ") // formulas: said in words by the tutor, never compared
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 3);
+
+export const TUTOR_ASKED_SHARE = 0.5;
+
+/** S13zd (trial of 08/12: the tutor asked the question of the « À toi » box, then Gribou asked
+ * it again): the tutor's last sentence before the box is a question, and it says at least half
+ * of the words of the box's question. Gribou then keeps quiet: it only reacts to the answer. */
+export function tutorAsked(lastSay: string, ask: string): boolean {
+  const sentences = lastSay.trim().split(/(?<=[.!?…])\s+/).filter(Boolean);
+  const last = sentences[sentences.length - 1] ?? "";
+  if (!/\?["»)\]]*$/.test(last)) return false;
+  const wanted = [...new Set(askWords(ask))];
+  if (wanted.length < 2) return false;
+  const said = new Set(askWords(last));
+  return wanted.filter((w) => said.has(w)).length / wanted.length >= TUTOR_ASKED_SHARE;
+}
