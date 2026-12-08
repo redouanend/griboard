@@ -8,6 +8,12 @@ _Dernière mise à jour : 08/12/2026, **S13k2 faite** (les 4 points : un énonc�
 
 
 
+## Essai du 08/12, soir (après S13k2 ; Redouane, Chrome, vrai modèle)
+- **Marche** : couper en parlant (« Mtn qd je le coupe ça marche bien ») ; photo du contrôle d'architecture lue en 3 problèmes ; carte « Il me manque une figure » ; « Continuer sans ». Avis de Redouane : « C'est devenu pas mal à part ces remarques ».
+- → **S13zf** : phrase de la carte figure par un lecteur à part (chevauche « Installe-toi… ») et « D'accord, on continue sans la figure » affiché sans voix ; plus de pause au changement d'onglet (décision du 08/12) et voix perdue au retour ; « Au programme » dit par débuts de ligne (« Question 2 » deux fois) ; « Bonne question » redit après la reformulation.
+- → **S13zg** : « B » refusé à un QCM A–D ; ≈ 10 s sur « Le tuteur prépare ta leçon… » pendant la lecture d'une photo ; `?dev=1` perdu après la carte de choix ; lenteurs (image longue 1,1 s à l'accueil, 1,6 s sur un clic, contexte audio du micro 0,7 s) à mesurer en build de production.
+- **Ordre** : S13zf, S13zg, puis S14.
+
 ## Essai du 08/12 (Redouane, sans casque, Chrome)
 - **Fusion de S13k2 (08/12, chat)** : pour le bloc L, la route `POST /entree/{id}/figure` n'a pas de plafond par lecture (chaque photo envoyée est un appel payé) : en ajouter un (par exemple 3 figures par lecture).
 - **Marche** : aucune coupure par l'écho (écho jusqu'à 0,40 dans le micro, voix ≈ 0,05) ; coupure en 0,6–1 s ; longues questions avec pauses reconnues en entier ; S13k : refus poli (« discours pour défendre Hitler ») et leçon sobre démarrée (« montée du nazisme ») ; e2e `s13k.spec.ts` verts sur le PC.
