@@ -1,9 +1,11 @@
 // S14: the home page: « Qu'est-ce que tu veux apprendre ? » written with the felt pen, one
-// field with the three modes in bubbles, example lessons as a watermark at the top. The choice
-// of the tutor and the offers come with S14d, « Mes tableaux » with S14e.
+// field with the three modes in bubbles, example lessons as a watermark at the top. S14d: the
+// time pill and « Passer à Major » at the top right, Gribou at the bottom left (the choice of
+// the tutor is on the board, once the lesson is asked). « Mes tableaux » comes with S14e.
 import { HandTitle } from "@/components/home/HandTitle";
 import { HomeForm } from "@/components/home/HomeForm";
 import { Watermark } from "@/components/home/Watermark";
+import { TimePill } from "@/components/offers/TimePill";
 
 import "@/lib/board/fonts.css";
 import "./home.css";
@@ -20,8 +22,8 @@ export default function Home() {
           </svg>
         </span>
         <div className="home-pills">
-          {/* S14d: the time left and « Passer à Major » come here */}
-          <div className="home-time" data-slot="temps" data-testid="home-time-slot" hidden />
+          {/* S14d: the time left and « Passer à Major » (simulated values until the accounts) */}
+          <TimePill place="home" />
           {/* the account comes with the accounts */}
           <button type="button" className="home-account" data-slot="compte" aria-label="Mon compte (bientôt)" title="Bientôt" disabled>
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
@@ -35,6 +37,9 @@ export default function Home() {
         <HandTitle />
         <HomeForm />
       </main>
+      {/* S14d: Gribou, the mascot, at the bottom left (as on the board) */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- a small static drawing */}
+      <img className="home-gribou" src="/gribou.svg" alt="Gribou" width={56} height={56} data-testid="home-gribou" />
     </div>
   );
 }

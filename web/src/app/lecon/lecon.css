@@ -1730,3 +1730,186 @@
   justify-content: center;
   align-items: center;
 }
+
+/* S14d: the card « Avec qui tu veux travailler ? » over the board while the lesson is written */
+.tutor-choice {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(31, 42, 42, 0.18);
+  font-family: Inter, system-ui, sans-serif;
+  color: #1f2a2a;
+}
+.tutor-choice-card {
+  width: min(860px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 32px;
+  border: 1px solid #ddd6c4;
+  border-radius: 20px;
+  background: #fbf8f1;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+}
+.tutor-choice h2 {
+  margin: 0 0 6px;
+  font-family: Caveat, cursive;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.05;
+}
+.tutor-choice-lead {
+  margin: 0 0 22px;
+  font-size: 15px;
+  color: #55524a;
+}
+.tutor-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tutor-choice-grid li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid #ddd6c4;
+  border-radius: 14px;
+  background: #fff;
+}
+.tutor-choice-grid li.on {
+  padding: 13px;
+  border: 2px solid #0e8c96;
+  background: #ddf2f3;
+}
+.tutor-choice-pick {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tutor-choice-name {
+  font-family: Caveat, cursive;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+}
+.tutor-choice-summary {
+  font-size: 13px;
+  color: #55524a;
+}
+.tutor-choice-listen {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 13px Inter, system-ui, sans-serif;
+  color: #0e8c96;
+  cursor: pointer;
+}
+.tutor-choice-listen[aria-pressed="true"] {
+  text-decoration: underline;
+}
+.tutor-choice-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 22px;
+  font-size: 13px;
+  color: #55524a;
+}
+.tutor-choice-go {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 99px;
+  background: #0e8c96;
+  color: #fff;
+  font: 600 15px Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+.tutor-choice button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.tutor-choice button:focus-visible {
+  outline: 2px solid #0e8c96;
+  outline-offset: 2px;
+}
+.tutor-choice-known {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: min(520px, 100%);
+  box-sizing: border-box;
+  padding: 20px 24px;
+  overflow: hidden;
+  border: 1px solid #ddd6c4;
+  border-radius: 20px;
+  background: #fbf8f1;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+}
+.tutor-choice-known > div {
+  flex: 1;
+  min-width: 0;
+}
+.tutor-choice-known h2 {
+  margin: 0;
+  font-size: 32px;
+}
+.tutor-choice-known p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: #55524a;
+}
+.tutor-choice-change {
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid #0e8c96;
+  border-radius: 99px;
+  background: #fff;
+  color: #0e8c96;
+  font: 600 14px Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+.tutor-choice-timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: 100%;
+  background: #0e8c96;
+  transform-origin: left;
+  animation: tutor-choice-timer linear forwards;
+}
+@keyframes tutor-choice-timer {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tutor-choice-timer { animation: none; }
+}
+@media (max-width: 720px) {
+  .tutor-choice-card { padding: 20px; }
+  .tutor-choice h2 { font-size: 34px; }
+  .tutor-choice-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tutor-choice-foot { flex-direction: column; align-items: stretch; }
+  .tutor-choice-known { flex-wrap: wrap; }
+}

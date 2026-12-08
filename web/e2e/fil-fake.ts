@@ -114,6 +114,10 @@ export async function fakeFil(page: Page, fake: Fake) {
       }
       const body = JSON.parse(String(init?.body ?? "{}")) as Ev;
       log.push({ url, body, signal: init?.signal ?? undefined }); // S13v: a prepared call may be aborted
+      if (url.endsWith("/tuteur")) {
+        // S14d: another tutor (the card « Avec qui tu veux travailler ? », the settings)
+        return json({ type: "tutor", tutor: { ...(fake.tutor ?? {}), id: body.tuteur, name: String(body.tuteur) }, voice: "x" });
+      }
       if (url.endsWith("/reponse")) {
         const queue = (fake.verdicts ??= []);
         const out = queue.shift() ?? { verdict: "juste", by: "code", missing: "", relance: "" };

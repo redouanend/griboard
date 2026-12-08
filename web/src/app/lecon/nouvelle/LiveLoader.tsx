@@ -49,6 +49,8 @@ import { actionReaction } from "@/lib/lesson/blocks";
 import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
 import { TutorCards } from "@/lib/lesson/TutorCards";
+import { TutorChoice } from "@/lib/lesson/TutorChoice";
+import { waitFor, wantsCard } from "@/lib/lesson/tutor-choice";
 import { askNextAtStart } from "@/lib/lesson/ahead";
 import { checkName, NAME_REFUSED } from "@/lib/lesson/names";
 import { spoken } from "@/lib/lesson/spoken";
@@ -189,6 +191,12 @@ export function LiveLoader() {
   const tutorRef = useRef("");
   const [tutor, setTutor] = useState<Tutor | null>(null);
   const [voiceGen, setVoiceGen] = useState(0); // another tutor: the voices are asked again
+  // S14d: the card « Avec qui tu veux travailler ? » holds the start while the lesson is
+  // written (asked by the home page; never on a lesson taken up again)
+  const [cardOpen, setCardOpen] = useState(() => !!req && !resumed && wantsCard(new URLSearchParams(params.toString())));
+  const [cardSetting] = useState(() => (typeof window === "undefined" ? "" : loadSettings(window.localStorage).tutor));
+  const [cardClicked, setCardClicked] = useState(false); // a click on the card is the gesture of the start
+  const [tutorPick, setTutorPick] = useState(""); // the tutor chosen on the card (the settings follow)
   // S11g2: the texts of the opening steps (from the API: the same as the ones said)
   const [refused, setRefused] = useState(""); // S13ze: the polite message of a request refused (S13k)
   const [opening, setOpening] = useState<OpeningTexts>({ hello: "", start: [] });
@@ -423,6 +431,24 @@ export function LiveLoader() {
     for (const stepId of [...askedVoice.current.keys()]) if (!begun.current.has(stepId)) askedVoice.current.delete(stepId);
     setVoiceGen((g) => g + 1);
   };
+  /** S14d: the card of the tutors is over: the choice is kept in the browser; another tutor
+   * than the one the lesson started with: its voice says « Bonjour » (the voices already
+   * fetched are dropped and asked again), then the lesson starts. */
+  const closeCard = async (id: string, clicked: boolean) => {
+    if (id) {
+      saveSettings(window.localStorage, { ...loadSettings(window.localStorage), tutor: id });
+      // the session comes with the first event of the start (the tutor it began with)
+      await waitFor(() => now.current.id, 8000);
+      if (now.current.id && id !== tutorRef.current) {
+        setVoices(new Map());
+        await changeTutor(id).catch(() => undefined);
+      }
+      setTutorPick(id); // the settings of the lesson follow (after the change: asked once)
+    }
+    if (clicked) setCardClicked(true);
+    setCardOpen(false);
+  };
+
   /** S11d: a short phrase of the tutor, in its voice (cached; said at once when missing). */
   const relance = async (situation: Situation, onStart: () => void = tutorStarts): Promise<string> => {
     if (!voiceRef.current || !tutor) return "";
@@ -857,12 +883,17 @@ export function LiveLoader() {
       </p>
     );
   }
+  // S14d: the same card (same key) before and after the board opens: its state is kept
+  const tutorCard = cardOpen && !refused ? <TutorChoice key="tutor-choice" setting={cardSetting} onDone={closeCard} /> : null;
   if (!prepared || (fil.position && !fil.header)) {
     // a short moment: the fonts, the session (S11g2: then the board, at once)
     return (
+      <>
       <p className="lesson-loading" role="status" data-testid="live-waiting">
         {fil.position ? `Le tuteur termine d'autres leçons (place ${fil.position})…` : "Le tuteur prépare ta leçon…"}
       </p>
+      {tutorCard}
+      </>
     );
   }
   const n = prepared.scenario.steps.length;
@@ -891,10 +922,11 @@ export function LiveLoader() {
         annexWait,
         closeAnnex,
         voiceStepPause,
-        autoStart: gesture,
+        autoStart: (gesture || cardClicked) && !cardOpen, // S14d: held behind the card of the tutors
+        tutorPick,
         // S13zf: no wait phrase while the document is read nor on a card; the card's phrase is
         // said by the lesson's voice player
-        holdWait: !!choice || !!missing || (!!req?.lecture && !source),
+        holdWait: cardOpen || !!choice || !!missing || (!!req?.lecture && !source),
         cardSay,
         onTutor: (id) => void changeTutor(id),
         onRelance: async (s) => void (await relance(s)),
@@ -987,6 +1019,7 @@ export function LiveLoader() {
           else ask(playing.current, text);
         },
       }} />
+    {tutorCard}
     {reading && <p className="reading-sign" role="status" data-testid="reading-sign">Je lis ton document…</p>}
     {choice && req && <ChoiceCard exercises={choice} onPick={(i) => startExercise(req, i)} />}
     {missing && req?.lecture && <FigureCard missing={missing} lecture={req.lecture} onGo={(figure) => startExercise(req, missing.exercice, figure)} />}

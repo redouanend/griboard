@@ -1,0 +1,121 @@
+"use client";
+// S14d: the card « Avec qui tu veux travailler ? » over the board, while the lesson is written
+// (it hides the wait). First lesson: the four tutors with their portrait and a preview of
+// their voice. Later: the tutor kept, 3 s with « Changer », then the lesson starts.
+import { useEffect, useRef, useState } from "react";
+
+import { fetchTutors, previewTutor } from "./TutorCards";
+import { cardStart, goLabel, KNOWN_MS, portraitUrl, type CardMode } from "./tutor-choice";
+import { phraseUrl, playPhrase, type TutorList } from "./tutors";
+
+export function TutorChoice({ setting, onDone }: {
+  /** The tutor kept in the browser ("": none yet). */
+  setting: string;
+  /** The tutor to work with ("": the list could not be read); `clicked`: by a click of the student. */
+  onDone: (id: string, clicked: boolean) => Promise<void> | void;
+}) {
+  const [list, setList] = useState<TutorList | null>(null);
+  const [mode, setMode] = useState<CardMode>("first");
+  const [picked, setPicked] = useState("");
+  const [playing, setPlaying] = useState("");
+  const [leaving, setLeaving] = useState(false);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const done = useRef(false);
+  const finish = (id: string, clicked: boolean) => {
+    if (done.current) return;
+    done.current = true;
+    audio.current?.pause();
+    setLeaving(true);
+    void onDone(id, clicked);
+  };
+
+  useEffect(() => {
+    let live = true;
+    void fetchTutors().then((got) => {
+      if (!live) return;
+      if (!got) return finish("", false); // no list: the lesson starts with the tutor of the API
+      const start = cardStart(got, setting);
+      setList(got);
+      setMode(start.mode);
+      setPicked(start.tutor.id);
+    });
+    return () => {
+      live = false;
+      audio.current?.pause();
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the card opens
+
+  // the tutor is already chosen: the card leaves by itself
+  useEffect(() => {
+    if (!list || mode !== "known") return;
+    const t = window.setTimeout(() => finish(picked, false), KNOWN_MS);
+    return () => window.clearTimeout(t);
+  }, [list, mode]); // eslint-disable-line react-hooks/exhaustive-deps -- the timer of the short card
+
+  if (!list) return null;
+  const tutor = list.tutors.find((t) => t.id === picked) ?? list.tutors[0];
+  const preview = async (id: string) => {
+    const el = (audio.current ??= new Audio());
+    setPlaying(id);
+    try {
+      await previewTutor(id, {
+        stop: () => el.pause(),
+        fetchUrl: async (tid) => {
+          const body = (await (await fetch(phraseUrl(tid, "apercu"))).json()) as { url?: unknown };
+          return typeof body.url === "string" ? body.url : null;
+        },
+        play: (url) => playPhrase(el, url),
+      });
+    } catch {
+      // no preview (network): the card stays usable
+    } finally {
+      setPlaying((p) => (p === id ? "" : p));
+    }
+  };
+
+  if (mode === "known") {
+    return (
+      <div className="tutor-choice" data-testid="tutor-choice" data-mode="known">
+        <section className="tutor-choice-known" role="dialog" aria-modal="true" aria-labelledby="tutor-choice-title">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a small static drawing */}
+          <img src={portraitUrl(tutor.id)} alt="" width={64} height={64} />
+          <div>
+            <h2 id="tutor-choice-title">Tu travailles avec {tutor.name}</h2>
+            <p>Ton tableau s&apos;écrit, la leçon commence dans un instant.</p>
+          </div>
+          <button type="button" className="tutor-choice-change" data-action="tutor-change" disabled={leaving}
+            onClick={() => setMode("first")}>Changer</button>
+          <span className="tutor-choice-timer" aria-hidden="true" style={{ animationDuration: `${KNOWN_MS}ms` }} />
+        </section>
+      </div>
+    );
+  }
+  return (
+    <div className="tutor-choice" data-testid="tutor-choice" data-mode="first">
+      <section className="tutor-choice-card" role="dialog" aria-modal="true" aria-labelledby="tutor-choice-title">
+        <h2 id="tutor-choice-title">Avec qui tu veux travailler ?</h2>
+        <p className="tutor-choice-lead">Ton tableau s&apos;écrit pendant que tu choisis. Tu pourras changer de tuteur à tout moment.</p>
+        <ul className="tutor-choice-grid">
+          {list.tutors.map((t) => (
+            <li key={t.id} className={t.id === picked ? "on" : ""} data-tutor={t.id}>
+              <button type="button" className="tutor-choice-pick" aria-pressed={t.id === picked} disabled={leaving}
+                onClick={() => setPicked(t.id)}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- a small static drawing */}
+                <img src={portraitUrl(t.id)} alt="" width={84} height={84} />
+                <span className="tutor-choice-name">{t.name}</span>
+                <span className="tutor-choice-summary">{t.summary}</span>
+              </button>
+              <button type="button" className="tutor-choice-listen" data-action="tutor-listen" aria-label={`Écouter ${t.name}`}
+                aria-pressed={playing === t.id} disabled={leaving} onClick={() => void preview(t.id)}>▶ Écouter</button>
+            </li>
+          ))}
+        </ul>
+        <div className="tutor-choice-foot">
+          <span>Les fois suivantes, ton tuteur est déjà choisi : tu gardes 3 s pour en changer.</span>
+          <button type="button" className="tutor-choice-go" data-action="tutor-go" disabled={leaving}
+            onClick={() => finish(tutor.id, true)}>{goLabel(tutor.name)}</button>
+        </div>
+      </section>
+    </div>
+  );
+}

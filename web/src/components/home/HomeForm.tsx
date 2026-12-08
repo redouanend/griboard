@@ -9,6 +9,7 @@ import { useState, type FormEvent } from "react";
 
 import { modeOf, MODES, type Mode } from "@/lib/home/mode";
 import { markDelay } from "@/lib/lesson/gribou";
+import { CARD_TAIL } from "@/lib/lesson/tutor-choice";
 import { FILE_ACCEPT, linkKind, liveQuery, sendLink, uploadFile, type LiveRequest } from "@/lib/lesson/live";
 
 const PAGES_CODES = new Set(["pages_max", "taille", "pages"]);
@@ -63,7 +64,7 @@ export function HomeForm() {
     markDelay("click"); // the start is measured from here (?dev=1)
     const req: LiveRequest = { statement: text, mode, level: "", stops: "guide", deroule: "interactif" };
     if (!file && !url) {
-      router.push(`/lecon/nouvelle?${liveQuery(req)}${devTail()}`);
+      router.push(`/lecon/nouvelle?${liveQuery(req)}${CARD_TAIL}${devTail()}`);
       return;
     }
     setSending(true);
@@ -74,7 +75,7 @@ export function HomeForm() {
       if (file && PAGES_CODES.has(out.code)) setAskPages(true);
       return;
     }
-    router.push(`/lecon/nouvelle?${liveQuery({ ...req, lecture: out.id })}${devTail()}`);
+    router.push(`/lecon/nouvelle?${liveQuery({ ...req, lecture: out.id })}${CARD_TAIL}${devTail()}`);
   };
 
   return (

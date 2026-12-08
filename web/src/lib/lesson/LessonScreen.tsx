@@ -31,6 +31,7 @@ import { onAway, onVisibility, pageHidden } from "./away";
 import { OPENING, openingCount, unsaidOpening } from "./opening";
 import { keyAction, panKey } from "./keys";
 import { usePanGestures } from "./pan";
+import { TimePill } from "@/components/offers/TimePill";
 import { cleanName, DEFAULT_SETTINGS, loadSettings, NAME_MAX, saveSettings, type Settings } from "./settings";
 import { clearResume, loadResume, planStates, saveResume, type Delay, type Saved } from "./cahier";
 import type { FilEvent, FilMode } from "./fil";
@@ -113,6 +114,7 @@ export interface LiveHooks {
   /** S11d: the spoken start is over (a gesture was made): the lesson starts by itself. */
   autoStart?: boolean;
   onTutor?: (id: string) => void; // the tutor setting (read at load, then each change)
+  tutorPick?: string; // S14d: the tutor chosen on the card before the lesson: the setting follows
   /** A moment for a short phrase of the tutor; resolves once it was said (S11e: one voice at a
    * time, the lesson goes on after it). */
   onRelance?: (situation: Situation) => Promise<void> | void;
@@ -259,6 +261,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const t = window.setTimeout(() => setVoiceNote(false), 4000);
     return () => window.clearTimeout(t);
   }, [voiceNote]);
+  const tutorPick = live?.tutorPick ?? "";
+  useEffect(() => {
+    if (loaded && tutorPick) void Promise.resolve().then(() => set("tutor", tutorPick));
+  }, [loaded, tutorPick, set]);
   useEffect(() => {
     if (tutorKey !== null) live?.onTutor?.(tutorKey);
   }, [tutorKey]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the setting changes
@@ -2178,6 +2184,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         </div>
         <span className="spacer" />
         <div className="chrome-pill top-right">
+        {live && <TimePill place="lesson" />}
         {live?.onMode && live.mode && (
           <div className="fil-mode" role="group" aria-label="Déroulé de la leçon">
             {(["interactif", "expose"] as const).map((m) => (

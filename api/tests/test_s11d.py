@@ -144,7 +144,7 @@ def test_the_tone_never_changes_the_structure() -> None:
         tone = t.tone()
         assert tone.startswith(tut.TONE_HEAD)
         assert "jamais la structure de la leçon, le tableau, le format ni les calculs" in tone
-        assert len(tone) < 700  # a few lines
+        assert len(tone) < 900  # a few lines (S14d: with the method)
 
 
 # --- 3. preview and relances through the cache ------------------------------------------------
