@@ -22,6 +22,13 @@ export function penActive(state: BoardState): boolean {
   return state.els.some((e) => e.draw > 0 && e.draw < 1 && !e.fade && !e.isAsk && e.erase === 0);
 }
 
+/** SN2: colour of the ink being written at this instant (null: nothing written, or the
+ * default ink): a change of colour is a change of pen (the cap noise). */
+export function penColor(state: BoardState): string | null {
+  const e = state.els.find((x) => x.draw > 0 && x.draw < 1 && !x.fade && !x.isAsk && x.erase === 0);
+  return e ? ((e.el as { color?: string | null }).color ?? "default") : null;
+}
+
 /** S13p: how hard the pen rubs at this instant, 0..1 (the noise follows the stroke, not a
  * global duration): in a text, a small rub per letter, silence on the spaces and when the
  * pen lifts between two letters, softer on a dot or a comma; a slight variation from letter
@@ -117,6 +124,26 @@ export class FeltSound {
       this.depth.gain.setTargetAtTime(gain * 0.3, now, 0.03);
       if (gain > 0 && was === 0) this.depth.connect(g);
       else if (gain === 0 && was > 0) this.depth.disconnect();
+    }
+  }
+
+  /** SN2: the small click of a cap when the pen changes colour: two very short bursts of the
+   * same noise, at the level of the felt noise (`gain`, see feltGain: 0 = cut with it). */
+  cap(gain: number): void {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== "running" || !(gain > 0)) return;
+    const now = ctx.currentTime;
+    for (const [at, f] of [[0, 2600], [0.07, 1900]] as const) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.value = f;
+      g.gain.setValueAtTime(0, now + at);
+      g.gain.linearRampToValueAtTime(Math.min(0.08, gain * 2), now + at + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + at + 0.035);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(now + at);
+      osc.stop(now + at + 0.05);
     }
   }
 

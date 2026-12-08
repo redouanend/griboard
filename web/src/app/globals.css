@@ -34,3 +34,21 @@ body {
 }
 @keyframes notice-in { from { opacity: 0; transform: translate(-50%, -6px); } }
 .listen-note { font-size: 0.85em; max-width: 26em; }
+
+/* SN2: gestures of the board (lib/board/gestures.ts): two small taps of the pen on an element
+   the voice talks about, and the brush that wipes what a step back removes. */
+@keyframes pen-tap { 0%, 50%, 100% { transform: translate(0, 0); } 25%, 75% { transform: translate(4px, -9px); } }
+.pen-tap { animation: pen-tap 0.36s ease-in-out 1; }
+@keyframes eraser-veil { from { opacity: 0.6; } to { opacity: 0; } }
+.eraser-veil { opacity: 0; animation: eraser-veil 0.75s ease-out 1; }
+@keyframes eraser-brush {
+  0% { transform: translate(0, 0); opacity: 0; }
+  12% { opacity: 1; }
+  50% { transform: translate(calc(var(--wipe-dx) * 0.55), var(--wipe-dy)); }
+  88% { opacity: 1; }
+  100% { transform: translate(var(--wipe-dx), 0); opacity: 0; }
+}
+.eraser-brush { opacity: 0; animation: eraser-brush 0.75s ease-in-out 1; }
+@media (prefers-reduced-motion: reduce) {
+  .pen-tap, .eraser-brush { animation: none; }
+}
