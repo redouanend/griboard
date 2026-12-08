@@ -117,14 +117,18 @@ test("« Explique-moi autrement »: the step is cut after the beat being played,
   const raw = await reservoir(page);
   await fakeFil(page, { raw, holdAfter: "q1t", voice: 1 });
   await recordSteps(page);
-  await page.goto("/lecon/nouvelle?enonce=x&vitesse=10");
+  // S13ze: at `vitesse=10` a beat of s1 lasted ≈ 0.15 s: on a slow machine the click came after
+  // its beat 0, sometimes after its last beat (no cut at all). Slower, and the cut is checked
+  // at the beat the click really came at (0 or 1 of the 3: the step is cut either way)
+  await page.goto("/lecon/nouvelle?enonce=x&vitesse=3");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   await begin(page);
   await expect(frame(page)).toHaveAttribute("data-step", "s1", { timeout: 30_000 });
   await expect(frame(page)).toHaveAttribute("data-status", "playing", { timeout: 30_000 });
   await page.locator('[data-action="other"]').click();
-  await expect.poll(async () => (await calls(page)).find((c) => c.kind === "autrement")).toMatchObject({ after: "s1", beat: 0 });
-  // the head of s1 (its beat 0) ends, then q1 at once, then the rest q1t (s1 is not played again)
+  await expect.poll(async () => (await calls(page)).find((c) => c.kind === "autrement")).toMatchObject({ after: "s1" });
+  expect([0, 1]).toContain((await calls(page)).find((c) => c.kind === "autrement")?.beat);
+  // the head of s1 (to that beat) ends, then q1 at once, then the rest q1t (s1 is not played again)
   await expect.poll(async () => (await played(page)).map((p) => p.id), { timeout: 60_000 }).toEqual(["accueil", "programme", "s1", "q1", "q1t"]);
   const steps = await played(page);
   expect(steps.map((p) => p.t)).toEqual([...steps.map((p) => p.t)].sort((x, y) => x - y)); // nothing played again
@@ -233,6 +237,10 @@ test("S13e: the board at once, while the plan takes 8 s to be written", async ({
     }, 10);
   });
   await fakeFil(page, { raw, planDelay: 8000 });
+  // S13ze: the first load of the page compiles it (dev server, cold): it took more than the
+  // second measured below. Opened once before the measure, then loaded again
+  await page.goto("/lecon/nouvelle?enonce=cone&vitesse=10");
+  await expect(frame(page)).toBeVisible({ timeout: 120_000 });
   await page.goto("/lecon/nouvelle?enonce=cone&vitesse=10");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   const took = await page.evaluate(() => {
@@ -270,6 +278,18 @@ test("S13e: another tab while the tutor writes: the lesson pauses, « Leçon en 
   await page.goto("/");
   await page.waitForTimeout(300);
   expect(errors).toEqual([]);
+});
+
+test("S13ze: a request refused shows the usual card, « Revenir » goes back to the form", async ({ page }) => {
+  await fakeFil(page, { raw: await reservoir(page), refused: "Je ne peux pas faire cette leçon. Reformule ta demande : rien n'a été décompté." });
+  await page.goto("/lecon/nouvelle?enonce=x");
+  const card = page.getByTestId("live-refused");
+  await expect(card).toBeVisible({ timeout: 60_000 });
+  await expect(card).toContainText("Je ne peux pas faire cette leçon");
+  await expect(frame(page)).toHaveCount(0); // nothing of a lesson
+  await page.screenshot({ path: "e2e/captures/s13ze-refus.png" });
+  await card.getByRole("button", { name: "Revenir" }).click();
+  await expect(page.getByTestId("live-form")).toBeVisible({ timeout: 30_000 });
 });
 
 test("a lesson that could not be written says so", async ({ page }) => {

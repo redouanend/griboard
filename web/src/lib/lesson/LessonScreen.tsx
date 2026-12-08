@@ -13,6 +13,7 @@ import {
   cameraAt, cameraShots, figureGlides, fixedCamera, figureMoves, inAnnex, placeOf, screenEdges, screenView, useCamera, VIEW_H, VIEW_W, type Insets,
 } from "@/lib/board/camera";
 import { annexAnim, keptAnnexes, mainViewAt } from "@/lib/lesson/annex";
+import { afterDetour, detourFrom, type Detour } from "@/lib/lesson/detour";
 import { DEFAULT_FONT, FONTS } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import { SPEEDS, speedLabel } from "@/lib/board/speeds";
@@ -304,7 +305,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const annexIds = useMemo(() => new Set(cahier?.annexes?.map((a) => a.step) ?? []), [cahier]);
   const closedRef = useRef<ReadonlySet<string>>(new Set()); // pages closed by the student: no question
   const atAnnexEnd = useCallback((stepId: string) => annexIds.has(stepId) && !closedRef.current.has(stepId), [annexIds]);
+  // S13ze: the sentence cut is said again after an answer on the board (lib/lesson/detour.ts)
+  const detour = useRef<Detour | null>(null);
+  const [haltAt, setHaltAt] = useState<number | null>(null);
   const p = usePlayer(scenario, {
+    haltAt,
     pauseAtStepEnd: atAnnexEnd,
     stepMode: settings.stepMode, onPerf: showFps ? setPerf : undefined, controlRef: control, ready,
     voices: voiceOn ? live?.voices : undefined, voicePause: live?.voicePause, voiceStepPause: live?.voiceStepPause, voiceClock,
@@ -472,13 +477,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   /** S13q: the cross, Escape or a click outside: the page stops at once (voice and writing),
    * its mini-step still written is cancelled, the lesson goes on where it was. */
   const closeRef = useRef<() => void>(() => undefined);
+  const backRef = useRef<(stepId: string | undefined) => boolean>(() => false); // S13ze: `backFromAnnex`
   const closeAnnexPage = () => {
     if (annexPending) setAnnexUsed(wait?.n ?? 0);
     if (onAnnex && seg) {
       const pages = new Set((cahier?.annexes ?? []).map((a) => a.step));
       setClosedAnnex((c) => new Set(c).add(seg.stepId));
       closedRef.current = new Set(closedRef.current).add(seg.stepId);
-      p.leave(pages);
+      if (!backRef.current(seg.stepId)) p.leave(pages);
     }
     live?.closeAnnex?.();
   };
@@ -1201,7 +1207,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const h = handPlan.current;
     if (hand === "waiting" && h?.plan && (pos.seg !== h.seg || pos.t >= h.plan.at)) openHand();
   }, [pos.seg, pos.t, hand]); // eslint-disable-line react-hooks/exhaustive-deps -- the sentence ended
-  const closeHand = (resume = true, whereCut = false) => {
+  const closeHand = (resume = true, whereCut = false, toBoard = false) => {
     window.clearTimeout(handTimer.current);
     stopMic();
     hooks.current?.onForget?.(); // S13y: prepared from provisional words, never asked for: cancelled
@@ -1221,7 +1227,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     // S13r: the tutor's own voice taken for the student: it goes on where it was cut, never
     // from the start of the sentence again
     const segStart = control.current?.segments()[h?.seg ?? -1]?.start;
-    if (whereCut && h?.cutAt !== undefined && segStart !== undefined) {
+    // S13ze: answered on the board: the annex page plays at once, right after the segment cut;
+    // the sentence cut is said again after the page (`backFromAnnex`), never before it
+    const segments = control.current?.segments() ?? [];
+    const turn = toBoard && h?.plan && segStart !== undefined ? detourFrom(segments, h.seg, segStart + h.plan.resumeAt) : null;
+    if (turn) {
+      detour.current = turn;
+      control.current?.seekTime(segments[turn.first].start);
+      window.setTimeout(() => p.setPlaying(true), 0);
+    } else if (whereCut && h?.cutAt !== undefined && segStart !== undefined) {
       control.current?.seekTime(segStart + h.cutAt);
       window.setTimeout(() => p.setPlaying(true), 0);
     } else if (h?.plan && start !== undefined) {
@@ -1391,7 +1405,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         if (cut()) return;
         setHandReply("");
         handNow.current = "open";
-        closeHand();
+        closeHand(true, false, board);
       });
   };
   useEffect(() => {
@@ -1699,6 +1713,37 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const resumeAsk = p.stepPause && onAnnex && !hand;
   const [resumeLeft, setResumeLeft] = useState(RESUME_ASK_S);
   const [resumeHeld, setResumeHeld] = useState(false);
+  /** S13ze: the annex page is over (or closed): the sentence cut is said again, to the end of
+   * its segment (the player halts there, see the effect below). False: no sentence waits. */
+  const backFromAnnex = (stepId: string | undefined): boolean => {
+    const d = detour.current;
+    if (!d || d.phase !== "annex" || d.mini !== stepId) return false;
+    d.phase = "back";
+    setHaltAt(d.seg);
+    control.current?.seekTime(d.at);
+    window.setTimeout(() => p.setPlaying(true), 0);
+    return true;
+  };
+  // the student went elsewhere meanwhile (progress bar, restart): no sentence waits any more
+  useEffect(() => {
+    const d = detour.current;
+    if (!d || pos.seg === d.seg || (d.phase === "annex" && seg?.stepId === d.mini)) return;
+    detour.current = null;
+    setHaltAt(null);
+  }, [pos.seg]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the segment changes
+  const sentenceBack = p.beatPause && haltAt !== null && pos.seg === haltAt;
+  useEffect(() => {
+    if (!sentenceBack) return;
+    const d = detour.current;
+    detour.current = null;
+    setHaltAt(null); // eslint-disable-line react-hooks/set-state-in-effect -- the detour is over
+    const segments = control.current?.segments() ?? [];
+    const next = d ? afterDetour(segments, d) : null;
+    if (!next) return p.resume();
+    if ("to" in next) control.current?.seekTime(segments[next.to].start);
+    else control.current?.seekEnd(next.end);
+    window.setTimeout(() => p.setPlaying(true), 0);
+  }, [sentenceBack]); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the sentence ends
   const resumeNow = () => {
     setResumeHeld(false);
     setResumeLeft(RESUME_ASK_S);
@@ -1708,11 +1753,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       setClosedAnnex((c) => new Set(c).add(seg.stepId));
       closedRef.current = new Set(closedRef.current).add(seg.stepId);
     }
+    if (backFromAnnex(seg?.stepId)) return;
     p.resume();
   };
   const resumeRef = useRef(resumeNow);
   useEffect(() => {
     resumeRef.current = resumeNow;
+    backRef.current = backFromAnnex;
   });
   useEffect(() => {
     if (!resumeAsk) {

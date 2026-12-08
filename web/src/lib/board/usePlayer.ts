@@ -49,12 +49,14 @@ export interface PlayerOptions {
   transitions?: boolean;
   /** S11e: the sound leads the time of the said beats (lib/lesson/voiceClock.ts). */
   voiceClock?: VoiceClock | null;
+  /** S13ze: stop at the end of this segment (lib/lesson/detour.ts). */
+  haltAt?: number | null;
 }
 
 export type PlayerStatus = "ended" | "waiting" | "step-end" | "beat-end" | "loading" | "playing" | "paused";
 
 export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
-  const { pauseAtStepEnd, stepMode, onPerf, controlRef, ready, voices, voicePause, voiceStepPause, voiceClock } = opts;
+  const { pauseAtStepEnd, stepMode, onPerf, controlRef, ready, voices, voicePause, voiceStepPause, voiceClock, haltAt } = opts;
   const transitions = opts.transitions ?? true;
   const lesson = useMemo(
     () => withTransitions(withVoice(buildLesson(scenario, READING_CPS), voices, voicePause, voiceStepPause), scenario, transitions, voices),
@@ -132,7 +134,7 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
       }
       last = now;
       frameStart.current = performance.now();
-      const rules = { shown, decided, pauseAtStepEnd, pauseAtBeatEnd: stepMode, overtime, ready };
+      const rules = { shown, decided, pauseAtStepEnd, pauseAtBeatEnd: stepMode, overtime, ready, haltAt };
       let step = dt;
       if (voiceClock) {
         // S11e: while a beat is said, its time is the audio's (it waits for the audio to play)
@@ -154,7 +156,7 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, waiting, ended, stepPause, beatPause, genWait, speed, lesson, shown, decided, pauseAtStepEnd, stepMode, overtime, onPerf, ready, voiceClock]);
+  }, [playing, waiting, ended, stepPause, beatPause, genWait, speed, lesson, shown, decided, pauseAtStepEnd, stepMode, overtime, onPerf, ready, voiceClock, haltAt]);
   // S11e: the sound pauses with the lesson, at its speed; the next beat's audio is loaded ahead
   const running = playing && !waiting && !ended && !stepPause && !beatPause && !genWait;
   useEffect(() => {

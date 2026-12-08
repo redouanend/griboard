@@ -619,3 +619,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Réaction « autrement » seulement si toute la phrase dit ne pas comprendre, sinon neutre ; fin de parole plus longue après « j'ai pas ».
 - Gribou ne redit pas une question que la dernière phrase du tuteur pose déjà.
 - Tests : Vitest 576 verts (`s13zd.test.ts` : 23 nouveaux) ; e2e `s13zd`, `s13w`, `s13y`, `s13q-ecoute`, `s13u`, `s13r`, `s13t`, `micro`, `reponses` verts, un fichier à la fois. Reste : voir « Reste de S13zd » dans `ETAT.md`.
+
+## S13ze — 08/12/2026
+- Branche `s13ze-reponses`. Points 1, 2 et 4 faits ; point 3 à moitié (refus sur la carte fait ; page figée à l'accueil non reproduite, cause non trouvée, mesure ajoutée).
+- Réponse ratée après la reformulation : l'appel au modèle avait réussi pendant l'essai, la phrase venait du navigateur (flux sans dernière ligne). Réponse redemandée une fois des deux côtés, cause journalisée ; champ trop long coupé au lieu d'un échec.
+- Chaque phrase d'une réponse dite une fois (`unsaid`) ; après une réponse au tableau, page annexe tout de suite puis phrase coupée (`detour.ts`, `haltAt`).
+- Prompt d'intervention : transcription possiblement mal reconnue (« thé » pour « taux »).
+- e2e instables corrigés (« Explique-moi autrement », « the board at once ») ; nouveau `e2e/s13ze.spec.ts`.
+- Tests : pytest 1196 verts (9 nouveaux), Vitest 585 verts (9 nouveaux) ; e2e `lecon-nouvelle` (20), `s13ze`, `s13q`, `s13u`, `s13w`, `s13zc`, `reponses` verts, un fichier à la fois ; `s13k.spec.ts` non lancé (API du PC avec les vraies clés). Reste : voir « Reste de S13ze » dans `ETAT.md`.

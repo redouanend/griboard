@@ -8,6 +8,7 @@
 // - `isEcho`: the transcript repeats the tutor's sentence: the tutor's own voice, ignored;
 // - `startVoiceWatch`: getUserMedia (echo cancellation) + AnalyserNode, calls `onVoice`.
 
+import { timed } from "./freeze";
 import type { WordTiming } from "./words";
 
 export const FINISH_MAX_S = 2; // the tutor ends its sentence (or reaches a pause) within this
@@ -484,7 +485,7 @@ function browserEnv(): WatchEnv {
   const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   return {
     getUserMedia: (c) => navigator.mediaDevices.getUserMedia(c),
-    newContext: () => new Ctx(),
+    newContext: () => timed("contexte audio du micro", () => new Ctx()), // S13ze: named when it blocks the page
     every: (fn, ms) => {
       const id = window.setInterval(fn, ms);
       return () => window.clearInterval(id);

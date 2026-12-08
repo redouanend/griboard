@@ -11,6 +11,8 @@ export interface Fake {
   raw: Raw;
   wait?: number; // place in the queue before the header
   startFails?: boolean;
+  cutForBoard?: boolean; // S13ze: an answer on the board cuts the step after its beat too, as the API does since S13j
+  refused?: string; // S13ze: the request is refused (S13k): the stream ends with this polite message
   startStatus?: number; // S11h: POST …/fil answers this HTTP error (e.g. 500: a provider misspelled)
   failAfter?: string; // the first /suite calls after this step fail (« Réessayer la suite »)
   failTimes?: number; // S13z: how many of them fail (default 2: the call and its unseen retry); 1 with `failStatus`: a passing 500
@@ -157,6 +159,10 @@ export async function fakeFil(page: Page, fake: Fake) {
       }
       if (url.endsWith("/api/generation/fil")) {
         if (fake.startStatus) return new Response("Internal Server Error", { status: fake.startStatus });
+        if (fake.refused) {
+          const end = { type: "end", status: "refus", message: fake.refused };
+          return new Response(`event: end\ndata: ${JSON.stringify(end)}\n\n`, { headers: { "content-type": "text/event-stream" } });
+        }
         w.__filStartAt = performance.now(); // S13e: the click, for the time to the board
         const evs: Ev[] = [{ type: "session", id: "t1", mode: body.fil_mode, ...(fake.tutor ? { tutor: fake.tutor } : {}) }];
         if (fake.wait) evs.push({ type: "wait", position: fake.wait });
@@ -207,7 +213,8 @@ export async function fakeFil(page: Page, fake: Fake) {
         // S13b: « Autrement » cuts the step being played after its beat
         const cur = fake.raw.steps.find((st) => st.id === after) as { id: string; kind: string; beats: unknown[] } | undefined;
         const beat = intervened?.body.beat;
-        if (other && cur && typeof beat === "number" && cur.kind === "explain" && beat < cur.beats.length - 1) {
+        const board = !!fake.cutForBoard && !!intervened?.url.endsWith("/intervention/flux");
+        if ((other || board) && cur && typeof beat === "number" && cur.kind === "explain" && beat < cur.beats.length - 1) {
           // S13c: as the API: an overlap goes with the part drawing its elements
           const later = new Set<string>();
           const walk = (n: unknown): void => {

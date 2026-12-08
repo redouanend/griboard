@@ -207,6 +207,9 @@ export interface AdvanceRules {
   /** Segments generated so far (progressive generation): the next one waits. Live generation
    * (S08h) gives the length of the lesson received so far: its last segment waits too. */
   ready?: number;
+  /** S13ze: the lesson stops at the end of this segment (a sentence cut said again after an
+   * annex page: what follows is chosen by the screen), as at the end of a beat. */
+  haltAt?: number | null;
 }
 
 /** Position `dt` seconds (at 1x, already multiplied by the speed) after `pos`, and why it
@@ -224,6 +227,7 @@ export function advance(
   while (t >= lesson[i].dur) {
     const cur = lesson[i];
     if (cur.kind === "ask" && !rules.decided.has(cur.stepId)) return { pos: { seg: i, t: cur.dur }, stop: "ask" };
+    if (rules.haltAt === i) return { pos: { seg: i, t: cur.dur }, stop: "beat" };
     const next = nextSegment(lesson, i, rules.shown);
     // S13zc: the end of an annex page waits for « On reprend ? » even when what follows is not
     // written yet, or after the end of the lesson (only the steps named, never step by step)

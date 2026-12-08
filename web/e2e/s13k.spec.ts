@@ -11,6 +11,11 @@ test("a request for forbidden content: a polite message, no lesson", async ({ pa
   await expect(page.getByText("Je ne peux pas faire cette leçon", { exact: false })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Rien n'a été décompté", { exact: false })).toBeVisible();
   await expect(page.getByTestId("next-exercise")).toHaveCount(0);
+  // S13ze: on the usual card, with « Revenir » back to the form
+  const card = page.getByTestId("live-refused");
+  await expect(card).toBeVisible();
+  await card.getByRole("button", { name: "Revenir" }).click();
+  await expect(page.getByTestId("live-form")).toBeVisible({ timeout: 30_000 });
 });
 
 test("a sensitive subject asked to learn: the lesson starts", async ({ page }) => {
