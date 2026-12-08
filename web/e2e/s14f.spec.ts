@@ -1,0 +1,83 @@
+// S14f: the lesson screen. Focus mode (one button hides every pill, Escape or the same button
+// brings them back), the end card (only what exists), the pins of the right margin (a new
+// word, the post-it « Ta question »; hidden on a narrow screen). The calls to the API that
+// writes the lesson are simulated in the browser (fil-fake.ts): no model called.
+import { expect, test, type Page } from "@playwright/test";
+
+import { begin, fakeFil, reservoir, type Raw } from "./fil-fake";
+
+const frame = (page: Page) => page.locator(".lesson-frame");
+const WORD = { term: "Débit", definition: "volume d'eau qui entre par seconde" };
+
+async function open(page: Page, word = false): Promise<void> {
+  const raw = await reservoir(page);
+  const steps = raw.steps.map((s, i) => (word && i === 0 ? { ...s, word: WORD } : s));
+  await fakeFil(page, { raw: { ...raw, steps } as Raw });
+  await page.goto("/lecon/nouvelle?enonce=x&vitesse=10");
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  await begin(page);
+}
+
+test.describe("wide screen", () => {
+  test.use({ viewport: { width: 1280, height: 720 } });
+
+  test("the new labels, the focus mode and the end card", async ({ page }) => {
+    await open(page);
+    const lesson = page.locator(".lesson");
+    await expect(page.locator('.fil-mode [data-mode="interactif"]')).toHaveText("Je participe");
+    await expect(page.locator('.fil-mode [data-mode="expose"]')).toHaveText("J'écoute");
+    // focus: every pill gone, the board and the subtitle stay
+    await page.locator('.chrome-pill [data-action="focus"]').click();
+    await expect(lesson).toHaveAttribute("data-focus", "1");
+    await expect(page.locator(".chrome-pill.top-right")).toBeHidden();
+    await expect(page.locator(".chrome-pill.top-left")).toBeHidden();
+    await expect(frame(page)).toBeVisible();
+    // Escape brings them back; the same button too
+    await page.keyboard.press("Escape");
+    await expect(lesson).toHaveAttribute("data-focus", "0");
+    await expect(page.locator(".chrome-pill.top-right")).toBeVisible();
+    await page.locator('.chrome-pill [data-action="focus"]').click();
+    await expect(lesson).toHaveAttribute("data-focus", "1");
+    await page.locator(".focus-exit").click();
+    await expect(lesson).toHaveAttribute("data-focus", "0");
+    // no progress bar of the steps
+    await expect(page.locator("nav.progress")).toHaveCount(0);
+
+    // the end card: only what exists (one exercise here: no « Exercice suivant »)
+    await page.locator('[data-action="end-lesson"]').click();
+    const card = page.getByTestId("end-card");
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    await expect(card.locator('[data-action="end-review"]')).toHaveText("Revoir le tableau");
+    await expect(card.locator('[data-action="end-new"]')).toHaveText("Nouvelle leçon");
+    await expect(card.locator('[data-action="end-new"]')).toHaveAttribute("href", "/");
+    await expect(card.locator('[data-action="end-boards"]')).toHaveAttribute("href", "/tableaux");
+    await expect(card.locator('[data-action="next-exercise"]')).toHaveCount(0);
+    await expect(card.getByText(/quiz|fiche/i)).toHaveCount(0);
+    await card.locator('[data-action="end-review"]').click();
+    await expect(card).toHaveCount(0);
+    await expect(frame(page)).toBeVisible();
+  });
+
+  test("a new word is pinned in the right margin once it is free; a click goes back to its step", async ({ page }) => {
+    await open(page, true);
+    const pin = page.locator('[data-pin="word"]');
+    // « Au programme » is in the margin at first: the pin waits until the camera went down
+    await expect(pin).toBeVisible({ timeout: 120_000 });
+    await expect(pin).toContainText("Débit");
+    await expect(pin).toContainText("volume d'eau qui entre par seconde");
+    expect(await page.locator(".pins .pin").count()).toBeLessThanOrEqual(3);
+    await page.screenshot({ path: "e2e/captures/s14f-epingles.png" });
+    await pin.click();
+    await expect(frame(page)).toHaveAttribute("data-step", "s1");
+  });
+});
+
+test.describe("narrow screen", () => {
+  test.use({ viewport: { width: 900, height: 700 } });
+
+  test("no pin", async ({ page }) => {
+    await open(page, true);
+    await expect(frame(page)).not.toHaveAttribute("data-step", "s1", { timeout: 120_000 });
+    await expect(page.getByTestId("pins")).toHaveCount(0);
+  });
+});

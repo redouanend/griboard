@@ -60,6 +60,8 @@ import { situationOf, type Situation } from "./tutors";
 import { planAhead, programmeView, TICK, TRANSITION_TAIL, waitsOnPlan, withTransitions } from "./transitions";
 import { isPiece, planPlace } from "./sync";
 import { watchFreeze } from "./freeze";
+import { Pins } from "./Pins";
+import { drawnBoxes, marginFree, PIN_MIN_WIDTH, pinStrip, questionPin, shownPins, wordPins, type PinStatement } from "./pins";
 import { boardItems, pointedBlocks, pointTimes, spokenMs, type BoardItem } from "./pointing";
 import { delayText, reportStop, stopLine, type StopReason } from "./stop";
 import type { VoiceMap } from "./voice";
@@ -99,7 +101,8 @@ export interface LiveHooks {
   onFinish?: () => void;
   onEnded?: () => void; // S13k: the lesson was played to its end
   playable?: number; // steps the player may play (the next ones are being written or prepared)
-  mode?: FilMode; // Interactif / Exposé, changeable in the top bar
+  mode?: FilMode; // « Je participe » / « J'écoute », changeable in the top bar
+  statement?: PinStatement | null; // S14f: the statement pinned in the right margin (photo, PDF)
   onMode?: (mode: FilMode) => void;
   onStepStart?: (stepId: string) => void; // a step starts playing
   onStepNearEnd?: (stepId: string) => void; // S13e: ≈ 15 s left in the step: the next one is asked
@@ -1963,6 +1966,40 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const chromeHidden = !cahier && compact && calm;
   const quiet = !!cahier && calm;
 
+  // S14f, focus mode: one button hides every pill and pin (board and subtitle only); Escape or
+  // the same button brings them back. They come back by themselves while an answer is awaited
+  // or a panel is open (the student must be able to answer).
+  const [focus, setFocus] = useState(false);
+  const focused = focus && !!cahier && started && !p.ended && !barShown && !panel && !p.waiting && !liveStop;
+
+  // S14f: the pins of the right margin, only where it is free (lib/lesson/pins.ts)
+  const wide = useMedia(`(min-width: ${PIN_MIN_WIDTH}px)`);
+  const pins = useMemo(
+    () => (cahier && started ? shownPins(live?.statement, questionPin(log), wordPins(scenario.steps, lesson, pos.seg)) : []),
+    [cahier, started, live?.statement, log, scenario.steps, lesson, pos.seg],
+  );
+  const pinsWanted = pins.length > 0 && wide && !compact && !focused && !onAnnex && !annexPending && !fullNotebook;
+  const [marginOk, setMarginOk] = useState(false);
+  const layoutEls = prepared.layout?.els;
+  useEffect(() => {
+    if (!pinsWanted || !layoutEls) return;
+    // the camera moves without a render: the margin is looked at a few times a second
+    const look = () => {
+      const f = frameRef.current;
+      if (!f) return;
+      const strip = pinStrip(camera.view(), f.clientWidth, f.clientHeight);
+      setMarginOk(marginFree(strip, drawnBoxes(elsNow.current, layoutEls)));
+    };
+    look();
+    const t = window.setInterval(look, 400);
+    return () => window.clearInterval(t);
+  }, [pinsWanted, layoutEls]); // eslint-disable-line react-hooks/exhaustive-deps -- the camera and the frame are read live
+  const goToPin = (at: number) => {
+    setStarted(true);
+    p.goTo(at);
+    camera.backToLive();
+  };
+
   // The lesson waits while the phone is held upright.
   useEffect(() => {
     if (portrait) setPlaying(false);
@@ -2009,6 +2046,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (e.key === "Escape" && (onAnnex || annexPending)) {
       e.preventDefault();
       closeAnnexPage();
+      return;
+    }
+    if (e.key === "Escape" && focus) {
+      e.preventDefault();
+      setFocus(false); // S14f
       return;
     }
     // cahier: keys move and zoom the notebook (a gesture of the student: "Suivez-moi")
@@ -2144,7 +2186,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   return (
     <div ref={rootRef} className="lesson" data-theme={theme} data-compact={compact ? "1" : "0"}
       data-layout={cahier ? "plein" : "pages"}
-      data-chrome={chromeHidden ? "hidden" : quiet ? "quiet" : "shown"} data-reduced={reduced ? "1" : "0"}
+      data-chrome={chromeHidden ? "hidden" : quiet ? "quiet" : "shown"} data-focus={focused ? "1" : "0"} data-reduced={reduced ? "1" : "0"}
       onPointerDown={() => {
         if (cahier) return wake();
         if (!compact) return;
@@ -2193,7 +2235,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                   if (live.mode === m) return;
                   live.onMode?.(m);
                   if (started) showNotice(settingNotice("mode", m));
-                }}>{m === "interactif" ? "Interactif" : "Exposé"}</button>
+                }}>{m === "interactif" ? "Je participe" : "J'écoute"}</button>
             ))}
           </div>
         )}
@@ -2208,11 +2250,20 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         )}
         {cahier && settingsButton}
         {cahier && started && !p.ended && (
+          <button className="text-btn focus-toggle" data-action="focus" aria-pressed={focus} onClick={() => setFocus(true)}
+            aria-label="Mode focus" title="Mode focus : le tableau et le sous-titre seulement (Échap pour revenir)">◎<span className="label"> Focus</span></button>
+        )}
+        {cahier && started && !p.ended && (
           <button className="text-btn finish" data-action="end-lesson" onClick={finishLesson}>Terminer<span className="label">&nbsp;la leçon</span></button>
         )}
         </div>
       </header>
 
+      {focused && (
+        <button className="focus-exit" data-action="focus" aria-pressed="true" onClick={() => setFocus(false)}
+          aria-label="Quitter le mode focus" title="Quitter le mode focus (Échap)">◎</button>
+      )}
+      {pinsWanted && marginOk && <Pins pins={pins} onGo={goToPin} />}
       <main className="lesson-stage" data-bar={barShown ? "1" : "0"}
         style={{ "--bar-h": `${barShown ? barH : 0}px` } as CSSProperties}>
         <div ref={frameRef} className="lesson-frame" data-board={state.board} data-status={status} data-started={started ? "1" : undefined} data-seg={pos.seg}
@@ -2279,7 +2330,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           )}
           {visualizing && (
             <span className="visualizing" role="status" data-testid="visualizing">
-              <span className="spinner" aria-hidden="true" /> Visualisation…
+              <span className="spinner" aria-hidden="true" /> Je prépare la suite…
             </span>
           )}
 
@@ -2355,9 +2406,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             </div>
           )}
           {pauseCard && (
-            <div className="resume-card" role="dialog" aria-label="Leçon en pause" data-testid="pause-card">
-              <p className="resume-title">Leçon en pause</p>
-              <p>Prêt à reprendre là où tu t&apos;es arrêté ?</p>
+            <div className="resume-card" role="dialog" aria-label="Petite pause" data-testid="pause-card">
+              <p className="resume-title">Petite pause</p>
+              <p>On s&apos;y remet ?</p>
               <div className="resume-actions">
                 <button className="text-btn primary" data-action="resume-pause" onClick={play}>Reprendre</button>
                 <button className="text-btn" data-action="finish-pause" onClick={finishLesson}>Terminer la leçon</button>
@@ -2365,9 +2416,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             </div>
           )}
           {!started && resume && (
-            <div className="resume-card" role="dialog" aria-label="Leçon en pause">
-              <p className="resume-title">Leçon en pause</p>
-              <p>Prêt à reprendre là où tu t&apos;es arrêté ?</p>
+            <div className="resume-card" role="dialog" aria-label="Petite pause">
+              <p className="resume-title">Petite pause</p>
+              <p>On s&apos;y remet ?</p>
               <div className="resume-actions">
                 <button className="text-btn primary" data-action="resume-lesson" onClick={() => {
                   unlockSound();
@@ -2624,7 +2675,7 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
       {voiceNote && <p className="note" role="status" data-testid="voice-note">Nouvelle voix à la prochaine étape.</p>}
       <label className="check"><input type="checkbox" checked={settings.subtitles} onChange={(e) => set("subtitles", e.target.checked)} /> Sous-titres</label>
       <label className="check"><input type="checkbox" checked={settings.stepMode} onChange={(e) => set("stepMode", e.target.checked)} /> Pas à pas (chaque phrase attend « Suivant »)</label>
-      <label className="check"><input type="checkbox" data-setting="gribou" checked={settings.gribouChoisi ? settings.gribou : gribouDefault} onChange={(e) => set("gribou", e.target.checked)} /> Gribou pose les questions (Interactif)</label>
+      <label className="check"><input type="checkbox" data-setting="gribou" checked={settings.gribouChoisi ? settings.gribou : gribouDefault} onChange={(e) => set("gribou", e.target.checked)} /> Gribou pose les questions (« Je participe »)</label>
       <label className="check"><input type="checkbox" data-setting="micAuto" checked={settings.micAuto} onChange={(e) => set("micAuto", e.target.checked)} /> Micro : envoyer après un court silence</label>
       <label>Bruit du feutre : {settings.felt === 0 ? "coupé" : `${Math.round(settings.felt * 100)} %`}
         <input type="range" data-setting="felt" min={0} max={1} step={0.05} value={settings.felt}

@@ -39,13 +39,13 @@ export function wantsMore(text: string): boolean {
 export function settingNotice(key: string, value: unknown, opts: { gribouAsks?: boolean } = {}): string | null {
   switch (key) {
     case "mode":
-      return value === "expose" ? "Mode Exposé : dès la prochaine question" : "Mode Interactif : dès la prochaine question";
+      return value === "expose" ? "Mode « J'écoute » : dès la prochaine question" : "Mode « Je participe » : dès la prochaine question";
     case "tutor":
       return "Nouvelle voix à la prochaine étape";
     case "voice":
       return value ? "Voix rallumée à la prochaine étape" : "Voix coupée à la prochaine étape";
     case "gribou":
-      if (opts.gribouAsks === false) return value ? "Gribou posera les questions en mode Interactif" : null;
+      if (opts.gribouAsks === false) return value ? "Gribou posera les questions en mode « Je participe »" : null;
       return value ? "Gribou posera les questions" : "Gribou ne posera plus les questions";
     case "listen":
       return value ? "Micro allumé : tu peux me couper en parlant" : "Micro coupé : 🎙️ pour le rallumer";

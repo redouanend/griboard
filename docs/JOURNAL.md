@@ -674,3 +674,14 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Matière devinée par des règles sur le titre et le plan (`lib/tableaux/subject.ts`), palette fixe de 10 matières. **Aucun prompt changé, aucun nouvel appel au modèle, `api/` inchangé.**
 - Tests : Vitest 685 verts (30 nouveaux) ; `tsc`, `eslint`, build de production sans erreur ; e2e `s14e.spec.ts` (5 tests) écrits, **non lancés**. Reste : voir « Reste de S14e » dans `ETAT.md`.
 - CI : run 48183425815 vert sur le commit de code `a2780d7`.
+
+## S14f — 09/12/2026
+- Branche `s14f-lecon`. Les 4 points faits ; rien vu dans un navigateur (aucun dans l'environnement).
+- Libellés reformulés (interface, tests, `ACTIONS_REDOUANE.md`) : « Détaille-moi ça / Plus simplement / Montre un exemple », « Gribou dessine… », « Je prépare la suite… », « Petite pause — On s'y remet ? », « Je participe / J'écoute ». Les identifiants ne changent pas.
+- Mode focus (`LessonScreen.tsx`) : « ◎ Focus » cache les pilules, Gribou, les épingles et la carte du document ; Échap ou le rond les rend ; les pilules reviennent seules quand une réponse est attendue.
+- Carte de fin (`LiveLoader.tsx`, `EndCard`) : « Exercice suivant » (s'il y en a un), « Revoir le tableau », « Nouvelle leçon », lien « Mes tableaux » ; ni quiz ni fiche.
+- Épingles de la marge de droite (`lib/lesson/pins.ts`, `Pins.tsx`) : énoncé repliable, « Ta question » barrée une fois répondue, mot nouveau ; 3 au plus, seulement là où rien n'est dessiné sous la colonne, cachées sous 1100 px.
+- **Prompt changé** : règle `FIL_WORD` ajoutée au message de départ et au message de chaque étape du plan (champ facultatif `word` de `Step`, schéma et types régénérés) ; les titres des mini-étapes du plan (`MINI_TITLES`) suivent les nouveaux libellés. **Aucun nouvel appel au modèle.**
+- Écarts à la maquette : les épingles ne sont pas sous « Au programme » mais à la place libre de la marge ; « Exercice suivant » au lieu de « On passe à l'exercice 2 » ; pas de ligne de durée ni de score sur la carte de fin ; « ◎ » pour le bouton Focus.
+- Tests : pytest 1239 verts (2 nouveaux), Vitest 691 verts (6 nouveaux) ; `ruff`, `tsc`, `eslint`, build de production sans erreur ; e2e `s14f.spec.ts` (3 tests) écrits, **non lancés**. Reste : voir « Reste de S14f » dans `ETAT.md`.
+- CI : run 48186240227 vert sur le commit de code `1ede660`.
