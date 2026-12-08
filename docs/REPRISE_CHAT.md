@@ -53,7 +53,7 @@ git merge --no-ff -q $B -m "Merge <branche>: …" && git push -q origin main
 - **Ordre ensuite** (après l'essai du 08/12) :
   1. ~~S13zd~~ fusionnée le 08/12 à 20 h 50 (micro et réactions) ;
   2. ~~S13ze~~ fusionnée le 08/12 à 21 h 40 (page figée à l'accueil : cause non trouvée, mesures ajoutées) ;
-  3. **S13k2** (points 3 et 4 de S13k : figure absente, garde-fou des pages annexes) ;
+  3. **S13k2** (`docs/sessions/S13k2.md` : figure absente, garde-fou des pages annexes, e2e jamais payés, phrases en trop) ;
   4. S14, le nouveau front (décisions « S14 » dans DECISIONS) ;
   5. **B0**, préparation de la bêta payante : comptes, Stripe, VPS, juridique ;
   6. **B1**, la bêta avec les premiers clients ;
