@@ -34,6 +34,9 @@ export interface Fake {
   miniBeats?: number; // S13q: the mini-step q1 has this many beats (default 1)
   miniHold?: boolean; // S13q: …/intervention/etape waits until DELETE (the page closed): « stale »
   hook?: { text: string; url: string; duration: number }; // S13s: …/accroche (default: none)
+  reading?: number; // S13zg: a document is read: the event `lecture` (then the header) comes this many ms after the session
+  found?: { index: number; title: string; start: string }[]; // S13zg: the reading finds several exercises: the event `choix` ends the start (unless `exercice` is sent)
+  missing?: string; // S13zg: the exercise chosen refers to a figure: the event `figure` (this message) ends the start (unless `figure` is sent)
   replan?: { plan: { id: string; title: string; kind: string; dur: number }[]; steps: Step[] }; // S13zc: the intervention rewrites the plan: these steps follow the one played
 }
 
@@ -170,6 +173,24 @@ export async function fakeFil(page: Page, fake: Fake) {
         else evs.push({ type: "header", header: fake.raw.header }, { type: "step", step: fake.raw.steps[0], plan }, { type: "end", status: "valide" });
         const text = evs.map((ev) => `event: ${ev.type}\ndata: ${JSON.stringify(ev)}\n\n`).join("");
         const enc = new TextEncoder();
+        if (fake.reading !== undefined) {
+          // S13zg: a document read: the session at once, then (the reading over) its title, or
+          // the card of the exercises found, or the card of a missing figure
+          const sse = (list: Ev[]) => list.map((ev) => `event: ${ev.type}\ndata: ${JSON.stringify(ev)}\n\n`).join("");
+          const picked = typeof body.exercice === "number";
+          let after: Ev[] = [{ type: "lecture", lecture: body.lecture, exercice: picked ? body.exercice : 0, title: "Exercice lu", exercices: fake.found?.length ?? 1 }, ...evs.slice(1)];
+          if (fake.found && !picked) after = [{ type: "choix", exercises: fake.found }, { type: "end", status: "choix" }];
+          else if (fake.missing && !body.figure) after = [{ type: "figure", exercice: picked ? body.exercice : 0, figures: ["Figure 1"], message: fake.missing, voice: null }, { type: "end", status: "figure" }];
+          const stream = new ReadableStream<Uint8Array>({
+            async start(c) {
+              c.enqueue(enc.encode(sse(evs.slice(0, 1))));
+              await new Promise((r) => setTimeout(r, picked ? 0 : fake.reading));
+              c.enqueue(enc.encode(sse(after)));
+              c.close();
+            },
+          });
+          return new Response(stream, { status: 200, headers: { "content-type": "text/event-stream" } });
+        }
         if (fake.planDelay) {
           const [first, ...rest] = text.split(/(?<=\n\n)/);
           const stream = new ReadableStream<Uint8Array>({

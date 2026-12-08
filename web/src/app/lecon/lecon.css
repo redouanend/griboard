@@ -1457,6 +1457,27 @@
   justify-items: start;
   gap: 6px;
 }
+/* S13zg: « Je lis ton document… » while a photo or a file is read (the board is already there) */
+.reading-sign {
+  position: fixed;
+  top: 64px;
+  left: 12px;
+  z-index: 40;
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid rgba(31, 42, 43, 0.1);
+  border-radius: 999px;
+  background: #fff;
+  color: #1f2a2b;
+  font-size: 14px;
+  animation: reading-sign-pulse 1.6s ease-in-out infinite;
+}
+@keyframes reading-sign-pulse {
+  50% { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reading-sign { animation: none; }
+}
 .source-toggle {
   padding: 6px 12px;
   border: 1px solid rgba(31, 42, 43, 0.1);
@@ -1533,6 +1554,9 @@
   from { opacity: 0; transform: translateX(-12px); }
 }
 .lesson-frame[data-annex="1"] .annex-title { animation: annex-ink 0.6s ease-out 0.2s both; }
+/* S13zg: the page takes over the window already open on its paper (title, thinking dots): no
+   second opening, the title is not written again */
+.lesson-frame[data-annex-move="over"] .annex-title { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   .lesson-frame[data-annex-move] .board, .lesson-frame .annex-title { animation: none; }
 }

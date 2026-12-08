@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { FIL_START } from "./fil";
-import { failureText, liveQuery, liveRequest, READ_FAILED, uploadFile, type LiveRequest } from "./live";
+import { exerciseUrl, failureText, liveQuery, liveRequest, READ_FAILED, uploadFile, type LiveRequest } from "./live";
 import { openingScenario } from "./opening";
 
 const base: LiveRequest = { statement: "", mode: "exercise", level: "lycée", stops: "guide", deroule: "interactif" };
@@ -16,6 +16,21 @@ describe("a lesson on a document read", () => {
     expect(params.get("exercice")).toBe("1");
     expect(params.has("enonce")).toBe(false);
     expect(liveRequest(params)).toMatchObject({ lecture: "abc123", exercice: 1, statement: "" });
+  });
+
+  it("S13zg: the new start after a card keeps `?dev=1`, and only it", () => {
+    const req = { ...base, lecture: "abc123" };
+    const plain = exerciseUrl(req, 2, undefined, "?lecture=abc123&mode=exercise&session=t1");
+    expect(plain.startsWith("/lecon/nouvelle?")).toBe(true);
+    expect(plain).not.toContain("dev=");
+    expect(plain).not.toContain("session=");
+    const dev = new URL(exerciseUrl(req, 2, "sans", "?lecture=abc123&dev=1&session=t1"), "http://x").searchParams;
+    expect(dev.get("dev")).toBe("1");
+    expect(dev.get("exercice")).toBe("2");
+    expect(dev.get("figure")).toBe("sans");
+    expect(dev.has("session")).toBe(false);
+    expect(liveRequest(dev)).toMatchObject({ lecture: "abc123", exercice: 2, figure: "sans" });
+    expect(exerciseUrl(req, 0, "ajoutee", "?dev=0")).not.toContain("dev=");
   });
 
   it("refuses a strange reading id and an exercise out of range", () => {

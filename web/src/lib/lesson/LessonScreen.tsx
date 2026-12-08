@@ -462,16 +462,22 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const camera = useCamera(camTarget, cahier?.height ?? VIEW_H, reduced, cahier ? screenEdges(screen, insets) : undefined, pages);
   // S13m: an annex page opens over the notebook (short animation), then closes back on it
   const onAnnex = !!cahier && inAnnex([bx, by, bw, bh]);
-  const [annexMove, setAnnexMove] = useState<"none" | "open" | "close">("none");
+  const [annexMove, setAnnexMove] = useState<"none" | "open" | "close" | "over">("none");
   const [wasOnAnnex, setWasOnAnnex] = useState(onAnnex);
+  // S13m: the page opens at once (its title written) while its content is written; it gives way
+  // to the real page when the camera gets there
+  const wait = live?.annexWait ?? null;
+  const [annexUsed, setAnnexUsed] = useState(0);
   if (wasOnAnnex !== onAnnex) {
     setWasOnAnnex(onAnnex);
-    setAnnexMove(annexAnim(wasOnAnnex, onAnnex));
+    // S13zg: the window already open on its paper (the page being written): the real page takes
+    // it over, never a second opening
+    setAnnexMove(annexAnim(wasOnAnnex, onAnnex, !!wait && wait.n !== annexUsed));
   }
   // the answer to the student is shown, even if the notebook was moved away (« Suivez-moi »)
   const backToLive = camera.backToLive;
   useEffect(() => {
-    if (annexMove === "open") backToLive();
+    if (annexMove === "open" || annexMove === "over") backToLive();
   }, [annexMove, backToLive]);
   // S13zc: a step played on an annex page brings the camera back to the live view (the student
   // had moved the notebook, e.g. to point at a block: the page never opened)
@@ -480,10 +486,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (annexStep) backToLive();
   }, [annexStep, backToLive]);
   const kept = cahier ? keptAnnexes(cahier.annexes, lesson, pos.seg) : [];
-  // S13m: the page opens at once (its title written) while its content is written; it gives way
-  // to the real page when the camera gets there
-  const wait = live?.annexWait ?? null;
-  const [annexUsed, setAnnexUsed] = useState(0);
   if (wait && onAnnex && annexUsed !== wait.n) setAnnexUsed(wait.n);
   const annexPending = !!cahier && !!wait && wait.n !== annexUsed && !onAnnex ? wait.title : null;
   const [keptOpen, setKeptOpen] = useState(false);

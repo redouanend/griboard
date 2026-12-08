@@ -36,7 +36,7 @@ import {
   FIL_START, filAnswer, filDone, filReducer, playable, splitVoice, type FilAction, type FilEvent, type FilMode, type Split,
 } from "@/lib/lesson/fil";
 import {
-  clockText, failureText, FILE_ACCEPT, followStart, isVideo, linkInfo, linkKind, linkLabel, sendLink, sendText, videoCountText, START_FAILED, startErrorText, liveQuery, liveRequest, liveSession, loadKept, saveKept, uploadFile,
+  clockText, failureText, FILE_ACCEPT, followStart, isVideo, linkInfo, linkKind, linkLabel, sendLink, sendText, videoCountText, START_FAILED, startErrorText, exerciseUrl, liveQuery, liveRequest, liveSession, loadKept, saveKept, uploadFile,
   missingFigure, nextExercise, uploadFigure, type FoundExercise, type LessonSource, type LinkInfo, type LiveRequest, type MissingFigure,
 } from "@/lib/lesson/live";
 import type { Judged } from "@/lib/lesson/answer-flow";
@@ -866,6 +866,9 @@ export function LiveLoader() {
     );
   }
   const n = prepared.scenario.steps.length;
+  // S13zg: the document is still read (no `lecture`, no card yet): the board and « Bonjour »
+  // are there, a small sign says what is going on
+  const reading = !!req?.lecture && !source && !choice && !missing && !fil.error && fil.status !== "echec";
   const cardSay = missing?.voiceUrl ? { url: missing.voiceUrl, text: missing.message } : null;
   const stopped = (!!fil.error || !!prepFailed) && !finished;
   // S13n: which case stopped it, and its exact reason
@@ -984,6 +987,7 @@ export function LiveLoader() {
           else ask(playing.current, text);
         },
       }} />
+    {reading && <p className="reading-sign" role="status" data-testid="reading-sign">Je lis ton document…</p>}
     {choice && req && <ChoiceCard exercises={choice} onPick={(i) => startExercise(req, i)} />}
     {missing && req?.lecture && <FigureCard missing={missing} lecture={req.lecture} onGo={(figure) => startExercise(req, missing.exercice, figure)} />}
     {ended && !nextShut && req?.lecture && source?.next && (
@@ -998,8 +1002,8 @@ export function LiveLoader() {
  * the API, nothing is read nor paid again). */
 function startExercise(req: LiveRequest, index: number, figure?: "sans" | "ajoutee"): void {
   // a full load: this loader holds the stopped start in its state
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign(`/lecon/nouvelle?${liveQuery({ ...req, exercice: index, figure })}`); // S13k2: `figure` is the choice for this exercise only
+  // S13k2: `figure` is the choice for this exercise only; S13zg: `?dev=1` is kept
+  window.location.assign(exerciseUrl(req, index, figure, window.location.search));
 }
 
 /** S13k2: the statement refers to a figure that is not in the document. The tutor says it, then
