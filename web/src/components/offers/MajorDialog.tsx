@@ -1,0 +1,69 @@
+"use client";
+// S14d: the window « Passer à Major »: four cards (the monthly one put forward), prices and
+// minutes of the beta grid (lib/offers/offers.ts), one line of comparison with a private
+// teacher, « Je suis étudiant », « Envoyer à mes parents ». NO payment yet (Stripe: B0).
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+
+import { ASSETS, COMPARISON, euros, MONTH_MINUTES, OFFERS, studentLine } from "@/lib/offers/offers";
+
+export function MajorDialog({ onClose }: { onClose: () => void }) {
+  const [student, setStudent] = useState(false);
+  const [note, setNote] = useState("");
+  const close = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    close.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      before?.focus?.();
+    };
+  }, [onClose]);
+  const soon = () => setNote("Le paiement arrive bientôt : rien n'est débité pour l'instant.");
+  return createPortal(
+    <div className="major-back" data-testid="major-dialog" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <section className="major" role="dialog" aria-modal="true" aria-labelledby="major-title">
+        <div className="major-head">
+          <div>
+            <h2 id="major-title">Griboard Major</h2>
+            <p>{MONTH_MINUTES} minutes de tableau par mois, avec ton tuteur, à toute heure.</p>
+          </div>
+          <button type="button" className="major-close" ref={close} aria-label="Fermer" data-action="major-close" onClick={onClose}>×</button>
+        </div>
+        <ul className="major-grid">
+          {OFFERS.map((o) => (
+            <li key={o.id} className={o.featured ? "featured" : ""} data-offer={o.id}>
+              {o.featured && <span className="major-badge">Le plus choisi</span>}
+              <span className="major-name">{o.name}</span>
+              <span className="major-price">{euros(o.cents)}{o.monthly && <small> /mois</small>}</span>
+              <span className="major-detail">{o.detail}</span>
+              <button type="button" data-action="major-choose" onClick={soon}>{o.featured ? "Passer à Major" : "Choisir"}</button>
+            </li>
+          ))}
+        </ul>
+        <p className="major-compare" data-testid="major-compare">
+          <span><b>Prof particulier</b> ≈ {COMPARISON.teacher} €/h · <b className="major-t">Major</b> ≈ {COMPARISON.major} €/h</span>
+          {ASSETS.map((a) => <span key={a} className="major-asset">· {a}</span>)}
+        </p>
+        <div className="major-foot">
+          <span>
+            <button type="button" className="major-student" data-action="major-student" aria-expanded={student} onClick={() => setStudent(!student)}>
+              Je suis étudiant
+            </button>
+            {student && <span className="major-student-line" data-testid="major-student-line"> {studentLine()}, sur simple déclaration</span>}
+          </span>
+          {/* no action yet: the page for the parents comes with the payment (bloc J) */}
+          <button type="button" className="major-parents" data-action="major-parents">Envoyer à mes parents</button>
+        </div>
+        <p className="major-note" role="status" data-testid="major-note">{note}</p>
+      </section>
+    </div>,
+    document.body,
+  );
+}

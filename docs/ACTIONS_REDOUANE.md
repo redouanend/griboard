@@ -597,3 +597,13 @@ _Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase 
 - [ ] **Moins d'animations** (Windows : Paramètres → Accessibilité → Effets visuels → Effets d'animation désactivés) : le titre est là d'un coup, pas de filigrane.
 - [ ] **Captures** dans `docs/retours/S14/` : `New-Item -ItemType Directory -Force docs/retours/S14`, puis une capture de l'accueil sur ordinateur (avec le filigrane) et une sur téléphone.
 
+## Après S14d — Tuteurs et offres (0 $ pour regarder ; ≈ 0,10 $ par vraie leçon lancée)
+- [ ] Relancer l'API et le site (`cd web; npm run dev`), ouvrir `http://localhost:3000/`.
+- [ ] **e2e écrits mais pas lancés** (API fermée ou simulée, un fichier à la fois) : `cd web; npx playwright test e2e/s14d.spec.ts`, puis `npx playwright test e2e/s14-accueil.spec.ts`. Copier les échecs dans le chat.
+- [ ] **Pilule** : en haut à droite de l'accueil, « 18 min cette semaine » puis le bouton turquoise « Passer à Major » ; Gribou en bas à gauche. Ouvrir `http://localhost:3000/?offre=abonne` : seulement « 312 min restantes » (valeur d'essai) ; revenir avec `http://localhost:3000/?offre=gratuit`.
+- [ ] **Fenêtre « Passer à Major »** : 4 cartes, le Mensuel mis en avant, les prix et les minutes de la grille du 08/12, la ligne « Prof particulier ≈ 30 €/h · Major ≈ 2 €/h », « Je suis étudiant » (au clic : 9,99 €/mois · 240 min), « Envoyer à mes parents » (ne fait rien pour l'instant). « Choisir » ne paie rien. Dire ce qui est à changer dans les textes.
+- [ ] **1re leçon** (effacer d'abord le choix : F12 → Console → `localStorage.removeItem("griboard.reglages")`) : taper un énoncé, « Allons au tableau » : la carte « Avec qui tu veux travailler ? » avec les 4 portraits ; « ▶ Écouter » sur chacun ; choisir **Léa** puis « C'est parti avec Léa » : le « Bonjour » doit être dit **par Léa**. Dire si l'attente avant le « Bonjour » est gênante.
+- [ ] **Leçon suivante** : relancer une leçon depuis l'accueil : petite carte « Tu travailles avec Léa » ≈ 3 s, puis la leçon part seule ; refaire et cliquer « Changer » pour prendre Hugo.
+- [ ] **Méthodes** (≈ 0,40 $ : 4 leçons courtes) : la même notion (par exemple « la dérivée d'un produit ») avec Léa, Hugo, Inès puis Samuel : dire si on sent la différence (pas à pas, méthode et exercices types, image et intuition, démonstration) et si un tuteur en fait trop.
+- [ ] **Dans la leçon** : la pilule temps en haut à droite ne gêne pas les autres boutons ; sur téléphone (≈ 390 px), rien ne dépasse à droite à l'accueil.
+- [ ] **Captures** dans `docs/retours/S14d/` : `New-Item -ItemType Directory -Force docs/retours/S14d`, puis la carte des tuteurs, la petite carte de 3 s et la fenêtre des offres.

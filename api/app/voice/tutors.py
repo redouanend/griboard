@@ -44,9 +44,9 @@ SITUATIONS = (
 )
 # Before the lines of the tutor, after the common prompt: what the tone may change
 TONE_HEAD = (
-    "Ton du tuteur : il change seulement les formulations dites (`say`), les encouragements et "
-    "le style. Il ne change jamais la structure de la leçon, le tableau, le format ni les "
-    "calculs.\n"
+    "Ton du tuteur : il change seulement les formulations dites (`say`), les encouragements, "
+    "le style et la façon d'amener une idée (sa méthode). Il ne change jamais la structure de "
+    "la leçon, le tableau, le format ni les calculs.\n"
 )
 LONG_STATEMENT = 400  # characters: above, only the first sentence is read
 _SENTENCE = r"(.+?[.!?…])(\s|$)"  # a sentence and what ends it
@@ -64,10 +64,13 @@ class Tutor:
     presentation: str
     rest: str
     relances: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    method: str = ""  # S14d: the tutor's own way of teaching (a few lines of the prompt)
 
     def tone(self) -> str:
-        """The lines added to the system prompt after its common part (own cache point)."""
-        return TONE_HEAD + self.character.strip() + "\n"
+        """The lines added to the system prompt after its common part (own cache point):
+        the character, then (S14d) the tutor's teaching method."""
+        method = f"{self.method.strip()}\n" if self.method.strip() else ""
+        return TONE_HEAD + self.character.strip() + "\n" + method
 
     def phrase(self, key: str) -> str | None:
         """The text of a key: `apercu`, `reste` or `<situation>.<i>` (None if unknown)."""
@@ -134,6 +137,7 @@ def parse(data: dict, voices: set[str] | None = None, default: str = "") -> Tuto
             presentation=raw["presentation"],
             rest=raw.get("reste", "Je lis le reste avec toi au tableau."),
             relances={s: tuple(str(t) for t in relances[s]) for s in SITUATIONS},
+            method=raw.get("methode", ""),
         )
     chosen = default or data.get("defaut", "")
     if chosen not in tutors:

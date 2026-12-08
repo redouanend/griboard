@@ -658,3 +658,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Un seul champ (texte, Fichier, Lien), trois bulles, mode deviné (`lib/home/mode.ts`), « Allons au tableau » → `/lecon/nouvelle?…` (même départ que le formulaire, gardé pour le mode développeur). Aucun prompt changé, aucun nouvel appel au modèle.
 - Filigrane : 4 exemples joués par le vrai lecteur, 18 %, 7 s puis fondu, coupé avec `prefers-reduced-motion` (`Watermark`, `lib/home/scenes.ts`).
 - Tests : Vitest 642 verts (36 nouveaux) ; `tsc`, `eslint`, build de production sans erreur ; e2e `s14-accueil.spec.ts` (7 tests) écrits, **non lancés**. Reste : voir « Reste de S14 » dans `ETAT.md`.
+
+## S14d — 08/12/2026
+- Branche `s14d-tuteurs`. Les 4 points faits ; rien vu dans un navigateur (aucun dans l'environnement).
+- Carte « Avec qui tu veux travailler ? » sur le tableau (`TutorChoice`, `lib/lesson/tutor-choice.ts`) : demandée par l'accueil (`&carte=1`), 4 tuteurs avec portrait et aperçu à la 1re leçon, puis tuteur gardé 3 s avec « Changer » ; le départ est retenu derrière la carte, « Bonjour » est dit par le tuteur choisi (route `…/tuteur` de S11d).
+- **Prompt changé** : une méthode par tuteur (`methode` dans `tuteurs.toml`), ajoutée au bloc du ton après le caractère ; l'en-tête du ton cite « la façon d'amener une idée (sa méthode) ». Partie commune du prompt inchangée, aucun nouvel appel au modèle.
+- Pilule temps (`TimePill`) à l'accueil et dans la leçon, valeurs simulées, réglage de dev `?offre=abonne` ; fenêtre « Passer à Major » (`MajorDialog`) avec la grille de la bêta en minutes, config unique `lib/offers/offers.ts`, aucun paiement.
+- Tests : pytest 1237 verts (5 nouveaux), Vitest 655 verts (13 nouveaux) ; `tsc`, `eslint`, `ruff`, build de production sans erreur ; e2e `s14d.spec.ts` (8 tests) écrits, **non lancés**. Reste : voir « Reste de S14d » dans `ETAT.md`.
+- CI : run 48181611726 vert sur le commit de code `5d8c6ec`.

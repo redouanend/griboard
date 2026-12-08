@@ -25,8 +25,8 @@ test("S14: arrival: the logo, the title written with the felt pen then underline
   await expect(title(page)).toHaveAttribute("data-share", "1.00");
   await expect(title(page).locator("text").first()).toHaveAttribute("font-family", /Caveat/);
   await expect(page.getByTestId("home-title-underline")).toHaveAttribute("stroke", "#0E8C96");
-  // the place of the time pill is there, empty and hidden (S14d); the account is a placeholder
-  await expect(page.getByTestId("home-time-slot")).toBeHidden();
+  // S14d: the time pill is there (simulated values); the account is a placeholder
+  await expect(page.getByTestId("time-pill")).toBeVisible();
   await expect(page.locator(".home-account")).toBeDisabled();
   // nothing of the old form here
   await expect(page.getByText("Interactif")).toHaveCount(0);
@@ -72,6 +72,8 @@ test("S14: « Allons au tableau » starts the lesson straight on the board, with
   await expect(page).toHaveURL(/\/lecon\/nouvelle\?enonce=.*mode=exercise/);
   // no form, no « Ton tableau est prêt »: the board
   await expect(page.getByTestId("live-form")).toHaveCount(0);
+  // S14d: the card of the tutors holds the start; « C'est parti » starts the lesson
+  await page.locator('[data-action="tutor-go"]').click();
   await begin(page);
   await expect(page.locator(".lesson-frame")).toBeVisible({ timeout: 60_000 });
   // the request sent to the (fake) start of the lesson
@@ -90,6 +92,7 @@ test("S14: the Enter key starts too, with the mode chosen by a click", async ({ 
   await bubble(page, "exam").click();
   await field(page).press("Enter");
   await expect(page).toHaveURL(/mode=exam/);
+  await page.locator('[data-action="tutor-go"]').click(); // S14d: the card of the tutors
   await begin(page);
   await expect(page.locator(".lesson-frame")).toBeVisible({ timeout: 60_000 });
 });
