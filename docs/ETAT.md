@@ -8,6 +8,13 @@ _Dernière mise à jour : 08/12/2026, **S13k faite en partie : points 1 et 2** (
 
 
 
+## Essai du 08/12 (Redouane, sans casque, Chrome)
+- **Marche** : aucune coupure par l'écho (écho jusqu'à 0,40 dans le micro, voix ≈ 0,05) ; coupure en 0,6–1 s ; longues questions avec pauses reconnues en entier ; S13k : refus poli (« discours pour défendre Hitler ») et leçon sobre démarrée (« montée du nazisme ») ; e2e `s13k.spec.ts` verts sur le PC.
+- **À corriger** → **S13zd** (micro et réactions) : couper au 1er mot ; réponse d'un mot (« 20 ») ignorée pendant « À toi » (une phrase passe) ; réaction immédiate choisie sur les premiers mots (« j'ai pas… » → « autrement ») ; question dite par le tuteur puis redite par Gribou.
+- → **S13ze** (réponses et démarrage) : « Je n'ai pas bien saisi » après une bonne reformulation (Pythagore) ; phrase coupée redite avant la page annexe ; « taux » reconnu « thé » → « τ » ; page figée 4,5 s à l'accueil ; refus S13k sur page blanche sans bouton ; e2e instables (« Explique-moi autrement », « the board at once »). Délai de 1re réaction mesuré 2,5–2,8 s (objectif 1–2 s).
+- Vu aussi : un rechargement de la page par le serveur de dev pendant la leçon (19 h 52), la leçon a repris.
+- **Ordre** : S13zd, S13ze, S13k2 (points 3 et 4 de S13k), puis S14.
+
 ## Fait
 - Docs de départ (S00) : `CLAUDE.md`, `docs/*`, réglages du dépôt.
 - **S01 — Fondations** :

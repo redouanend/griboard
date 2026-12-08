@@ -40,7 +40,7 @@ git merge --no-ff -q $B -m "Merge <branche>: …" && git push -q origin main
 - `project_write` avec `local_path` vers le fichier du clone. S'il est refusé (« text that you never saw »), **refaire le même appel** : le dépôt est la source de vérité.
 - Commits : messages en anglais, terminés par les lignes d'attribution demandées par le système.
 
-## 5. Où on en est (08/12/2026, 00 h 50)
+## 5. Où on en est (08/12/2026, 20 h)
 - **Fusionnées** : jusqu'à S13z2, puis **SV1** (voix Pocket TTS, 00 h 30) et **R1** (revue de code `docs/revue/R1.md`, faite par Fable dans le chat, 00 h 50).
 - **Nuit du 08/12, faites par le chat avec Fable** : SV1, R1, SV1b et **S13k points 1 et 2** fusionnées (S13k lancée à la demande de Redouane, 00 h 56). **En cours** : rien. Restent de S13k les points 3 (figure absente) et 4 (garde-fou des pages annexes). Hugging Face prêt (conditions acceptées, jeton en lecture enregistré le 08/12).
 - **Nuit du 07 au 08/12** : Redouane dort et a demandé que **le nouveau chat** fasse en autonomie :
@@ -50,15 +50,14 @@ git merge --no-ff -q $B -m "Merge <branche>: …" && git push -q origin main
   4. envoyer un court bilan à chaque fusion.
 
   L'ancien chat a encore un rappel programmé vers 00 h 41, qu'il n'a pas pu supprimer : il doit ne rien faire. Il n'y a donc pas de risque de double fusion, mais vérifier `git log origin/main` avant toute fusion.
-- **Ordre ensuite** :
-  1. l'essai complet de Redouane : leçon du saut à ski avec `?dev=1` et l'onglet Réseau, enregistrement micro de 60 s, écoute de la série « libres » ;
-  2. une session de réglage d'après cet essai : seuils du micro, fin de phrase par le sens, test `s13u` rouge sur `main`, restes de S13v, bascule vers Pocket si l'écoute est bonne ;
-  3. reste de S13k (points 3 et 4), si Redouane le veut avant S14 ;
-  4. R1, si elle n'est pas déjà faite ;
-  5. S14, le nouveau front (décisions « S14 » dans DECISIONS) ;
-  6. **B0**, préparation de la bêta payante : comptes, Stripe, VPS, juridique ;
-  7. **B1**, la bêta avec les premiers clients ;
-  8. ensuite, selon l'avancement : blocs K, H, I, reste de J, EN, reste de L.
+- **Ordre ensuite** (après l'essai du 08/12) :
+  1. **S13zd** (micro et réactions), lancée sur le PC ou par le chat avec Fable ;
+  2. **S13ze** (réponses et démarrage) ;
+  3. **S13k2** (points 3 et 4 de S13k : figure absente, garde-fou des pages annexes) ;
+  4. S14, le nouveau front (décisions « S14 » dans DECISIONS) ;
+  5. **B0**, préparation de la bêta payante : comptes, Stripe, VPS, juridique ;
+  6. **B1**, la bêta avec les premiers clients ;
+  7. ensuite, selon l'avancement : blocs K, H, I, reste de J, EN, reste de L.
 - **Marketing** en parallèle : M0 fait (`docs/MARKETING.md`) ; M1 après S14 ; M2 pendant B0 ; M3 à l'ouverture.
 
 ## 6. Ce qui a mal marché, à ne pas refaire
