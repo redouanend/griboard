@@ -59,11 +59,12 @@ import { readStepVoice, stepSig, voicedSteps, STEP_PAUSE, VOICE_PAUSE, type Step
 import { twice } from "@/lib/lesson/retry";
 import { prepErrorText, reportRetry, type StopReason } from "@/lib/lesson/stop";
 import type { Scenario } from "@/lib/scenario/types";
+import { BOARD_GONE, boardOf, localBoards, type BoardState } from "@/lib/tableaux/store";
 
 import "@/lib/board/fonts.css";
 
 // S11g: the lesson is gone (a page loaded again more than an hour later, a restarted API)
-const EXPIRED = "Cette leçon n'est plus disponible : elle a expiré. Tu peux en lancer une nouvelle.";
+const EXPIRED = BOARD_GONE;
 const REFUSED = "Je ne peux pas faire cette leçon. Reformule ta demande : rien n'a été décompté.";
 const CUT = "La connexion avec le tuteur est coupée. Recharge la page : la leçon reprendra où elle en était.";
 
@@ -74,6 +75,26 @@ function keepInUrl(id: string): void {
   if (url.searchParams.get("session") === id) return;
   url.searchParams.set("session", id);
   window.history.replaceState(window.history.state, "", url.toString());
+}
+
+/** S14e: « Mes tableaux »: the lesson whose plan just arrived (or taken up again) is kept in
+ * the browser: title, mode, subject guessed, date, session, state. Never stops a lesson. */
+function keepBoard(id: string, header: unknown): void {
+  try {
+    const board = boardOf(id, header as Record<string, unknown> | null, new URLSearchParams(window.location.search));
+    if (board) void localBoards(window.localStorage).save(board);
+  } catch {
+    // storage refused: the lesson is not listed
+  }
+}
+
+function keepBoardState(id: string, state: BoardState): void {
+  if (!id) return;
+  try {
+    void localBoards(window.localStorage).setState(id, state);
+  } catch {
+    // storage refused
+  }
 }
 
 const RELANCE_WAIT_MS = 3000; // S11e: longest wait for a relance (the lesson waits for it)
@@ -253,12 +274,17 @@ export function LiveLoader() {
     (async () => {
       try {
         let since = 0;
+        let session = resumed; // S14e: the id the board is kept under
         if (resumed) {
           // S11g: a page loaded again: the lesson written so far, nothing written again
           const [res] = await Promise.all([fetch(`/api/generation/fil/${resumed}`), loadFonts().then(clearWidths)]);
-          if (res.status === 404) throw new Error(EXPIRED);
+          if (res.status === 404) {
+            keepBoardState(resumed, "expiree"); // S14e: « plus disponible » in « Mes tableaux »
+            throw new Error(EXPIRED);
+          }
           if (!res.ok) throw new Error(`erreur ${res.status}`);
           const st = (await res.json()) as Record<string, unknown>;
+          keepBoard(resumed, st.header);
           onSession(st);
           onSource(st.source as Record<string, unknown> | null);
           setOpening((o) => ({ ...o, hello: String(st.hello ?? "") || "Bonjour !", wait: String(st.wait ?? ""), start: Array.isArray(st.start) ? (st.start as string[]) : [] }));
@@ -307,6 +333,7 @@ export function LiveLoader() {
             const id = String((ev as { id?: unknown }).id ?? "");
             onSession(ev as Record<string, unknown>);
             keepInUrl(id);
+            session = id || session;
             const hello = String((ev as { hello?: unknown }).hello ?? "") || "Bonjour !";
             const wait = String((ev as { wait?: unknown }).wait ?? ""); // S11h
             setOpening((o) => ({ ...o, hello, wait }));
@@ -314,6 +341,7 @@ export function LiveLoader() {
           if (type === "header") {
             const start = (ev as { start?: unknown }).start;
             setOpening((o) => ({ ...o, start: Array.isArray(start) ? (start as string[]) : [] }));
+            keepBoard(session, (ev as { header?: unknown }).header);
           }
           dispatch(ev as unknown as FilAction);
         }
@@ -346,7 +374,10 @@ export function LiveLoader() {
       const send = () => post(`/api/generation/fil/${id}/${kind}`, body);
       // S13z: a passing failure of the next step (500, network) is tried again once, unseen
       const out = kind === "suite" ? await twice(send, { onRetry: (reason) => reportRetry(id, reason, after) }) : await send();
-      if (out.status === 404) setError(EXPIRED); // S11g: never started again by itself
+      if (out.status === 404) {
+        setError(EXPIRED); // S11g: never started again by itself
+        keepBoardState(id, "expiree");
+      }
       dispatch(filAnswer(kind, after, out, hold, latest.current.get(after) !== seq));
     } catch (e) {
       dispatch({ type: "failed", reason: (e as Error).message, hold });
@@ -972,7 +1003,10 @@ export function LiveLoader() {
           void call(playing.current, true);
         },
         onFinish: () => setFinished(true),
-        onEnded: () => setEnded(true),
+        onEnded: () => {
+          setEnded(true);
+          keepBoardState(fil.id, "terminee"); // S14e
+        },
         mode: fil.mode,
         onMode: (mode) => {
           dispatch({ type: "mode", mode });

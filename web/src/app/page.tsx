@@ -1,11 +1,12 @@
 // S14: the home page: « Qu'est-ce que tu veux apprendre ? » written with the felt pen, one
 // field with the three modes in bubbles, example lessons as a watermark at the top. S14d: the
 // time pill and « Passer à Major » at the top right, Gribou at the bottom left (the choice of
-// the tutor is on the board, once the lesson is asked). « Mes tableaux » comes with S14e.
+// the tutor is on the board, once the lesson is asked). S14e: the shelf « Mes tableaux » on the left.
 import { HandTitle } from "@/components/home/HandTitle";
 import { HomeForm } from "@/components/home/HomeForm";
 import { Watermark } from "@/components/home/Watermark";
 import { TimePill } from "@/components/offers/TimePill";
+import { Shelf } from "@/components/tableaux/Shelf";
 
 import "@/lib/board/fonts.css";
 import "./home.css";
@@ -33,6 +34,8 @@ export default function Home() {
           </button>
         </div>
       </header>
+      {/* S14e: the lessons already made, kept in the browser (none: no shelf) */}
+      <Shelf />
       <main className="home-main">
         <HandTitle />
         <HomeForm />
