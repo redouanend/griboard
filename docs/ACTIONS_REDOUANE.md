@@ -607,3 +607,14 @@ _Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase 
 - [ ] **Méthodes** (≈ 0,40 $ : 4 leçons courtes) : la même notion (par exemple « la dérivée d'un produit ») avec Léa, Hugo, Inès puis Samuel : dire si on sent la différence (pas à pas, méthode et exercices types, image et intuition, démonstration) et si un tuteur en fait trop.
 - [ ] **Dans la leçon** : la pilule temps en haut à droite ne gêne pas les autres boutons ; sur téléphone (≈ 390 px), rien ne dépasse à droite à l'accueil.
 - [ ] **Captures** dans `docs/retours/S14d/` : `New-Item -ItemType Directory -Force docs/retours/S14d`, puis la carte des tuteurs, la petite carte de 3 s et la fenêtre des offres.
+
+## Après S14e — Mes tableaux (0 $ pour regarder ; ≈ 0,10 $ par vraie leçon lancée)
+- [ ] Relancer l'API et le site (`cd web; npm run dev`), ouvrir `http://localhost:3000/`.
+- [ ] **e2e écrits mais pas lancés** (API fermée ou simulée, un fichier à la fois) : `cd web; npx playwright test e2e/s14e.spec.ts`, puis `npx playwright test e2e/s14-accueil.spec.ts`. Copier les échecs dans le chat.
+- [ ] **Sans leçon** (F12 → Console → `localStorage.removeItem("griboard.tableaux")`, puis recharger) : pas d'étagère sur l'accueil ; `http://localhost:3000/tableaux` dit « Tu n'as pas encore de tableau… ».
+- [ ] **Lancer 3 leçons de matières différentes** (par exemple « le théorème de Pythagore », « la montée du nazisme », un exercice de physique), revenir à l'accueil après chacune : l'étagère à gauche montre un cahier par leçon, le plus récent en haut, chacun à la couleur de sa matière, titre manuscrit. Dire si une matière est mal devinée (et sur quel titre).
+- [ ] **Replier** : « ‹ » replie l'étagère en une icône ronde ; recharger : elle reste repliée ; un clic sur l'icône la rouvre. Dire si l'étagère gêne le titre ou le champ (essayer aussi une fenêtre étroite et le téléphone, ≈ 390 px).
+- [ ] **Rouvrir** : un clic sur un cahier rouvre la leçon (carte de reprise, rien n'est réécrit ni recompté). Après plus d'une heure ou un redémarrage de l'API : le message « Cette leçon n'est plus disponible… », puis le cahier grisé « plus disponible » à l'accueil.
+- [ ] **Page « Mes tableaux »** (« Tout voir ») : les leçons par date, les filtres par matière et par mode, la recherche (« theoreme » sans accent trouve « Théorème »). Dire ce qui manque sur une carte.
+- [ ] **Captures** dans `docs/retours/S14e/` : `New-Item -ItemType Directory -Force docs/retours/S14e`, puis l'étagère ouverte, l'étagère repliée et la page « Mes tableaux ».
+

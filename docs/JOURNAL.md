@@ -666,3 +666,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Pilule temps (`TimePill`) à l'accueil et dans la leçon, valeurs simulées, réglage de dev `?offre=abonne` ; fenêtre « Passer à Major » (`MajorDialog`) avec la grille de la bêta en minutes, config unique `lib/offers/offers.ts`, aucun paiement.
 - Tests : pytest 1237 verts (5 nouveaux), Vitest 655 verts (13 nouveaux) ; `tsc`, `eslint`, `ruff`, build de production sans erreur ; e2e `s14d.spec.ts` (8 tests) écrits, **non lancés**. Reste : voir « Reste de S14d » dans `ETAT.md`.
 - CI : run 48181611726 vert sur le commit de code `5d8c6ec`.
+
+## S14e — 09/12/2026
+- Branche `s14e-tableaux`. Les 4 points faits ; rien vu dans un navigateur (aucun dans l'environnement).
+- « Mes tableaux » gardés dans le navigateur (`lib/tableaux/store.ts` : interface `BoardStore`, `localStorage`, clé `griboard.tableaux`, 60 leçons au plus) ; `LiveLoader` enregistre la leçon à l'arrivée du plan, la marque terminée ou « plus disponible » (404 de S11g).
+- Étagère de l'accueil (`components/tableaux/Shelf.tsx`) : cahiers à la couleur de la matière, titre en Caveat, repliable en une icône, un clic rouvre la leçon (`?session=`) ; page `/tableaux` (`BoardList.tsx`) : par date, filtres par matière et par mode, recherche.
+- Matière devinée par des règles sur le titre et le plan (`lib/tableaux/subject.ts`), palette fixe de 10 matières. **Aucun prompt changé, aucun nouvel appel au modèle, `api/` inchangé.**
+- Tests : Vitest 685 verts (30 nouveaux) ; `tsc`, `eslint`, build de production sans erreur ; e2e `s14e.spec.ts` (5 tests) écrits, **non lancés**. Reste : voir « Reste de S14e » dans `ETAT.md`.
+- CI : run 48183425815 vert sur le commit de code `a2780d7`.
