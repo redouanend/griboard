@@ -163,7 +163,7 @@ export function stateAt(
     }
     const t = i === pos.seg ? pos.t : Infinity;
     for (const timed of seg.acts) {
-      if (t < timed.t0) break;
+      if (t < timed.t0) continue; // SN2: the drawings of a figure are staged (not in order)
       const p = timed.t1 > timed.t0 ? clamp01((t - timed.t0) / (timed.t1 - timed.t0)) : 1;
       const act = timed.act;
       switch (act.do) {
