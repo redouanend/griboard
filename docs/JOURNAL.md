@@ -695,3 +695,13 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Deux attentes de tests existants mises à jour : `answer-flow.test.ts` (le temps avant le « À toi » finit sur 0,7 s) et `test_s11c_voix.py` (« h(t) » dit « h de t » ; l'événement `session` porte `pauses`).
 - Tests : pytest 1262 verts (23 nouveaux), Vitest 698 verts (7 nouveaux) ; `ruff`, `tsc`, `eslint`, build de production sans erreur ; aucun e2e écrit (aucune page changée). Reste : voir « Reste de SN1 » dans `ETAT.md`.
 - CI : run 48188818989 vert sur le commit de code `ef6065d`.
+
+## SN2 — Les gestes du tableau (09/12/2026, branche `sn2-gestes`)
+- **Effaceur** : quand la leçon recule, une brosse passe sur la zone de ce qui disparaît (0,75 s, locale ; voile de 0,15 s avec « moins d'animations »). « Autrement » n'efface rien aujourd'hui : pas de brosse là.
+- **Feutre vivant** : la pointe glisse vers la prochaine écriture (0,14 à 0,34 s, sans retarder l'écriture), reste posée 0,9 s, suit le tracé des mises en valeur, tapote l'élément surligné ou montré ; bruit de capuchon au changement de couleur (volume du feutre, au plus un toutes les 1,5 s).
+- **Rature et encadrement différé** : nouvelle mise en valeur `cross` (un trait sur un morceau de texte ou une formule entière) ; `box` / `underline` sur un élément d'un temps précédent. Une rature fausse ou un encadré / soulignement tardif faux est **retiré par le code** (correction notée), jamais renvoyé au modèle.
+- **Figures pas à pas** : axes, repères, courbes et formes, points, étiquettes, en 4 s au plus et sans dépasser le temps dit ; mêmes dessins, même durée.
+- **Changement de prompt** : 2 ajouts courts dans `docs/PROMPT_SCENARIO.md` (ligne 73 : `cross`, revenir encadrer, jamais d'erreur inventée ; ligne 194 : index des actions) ; 11 459 → 11 536 jetons sans les exemples (limite 12 000). **Schéma** : `cross` ajouté aux valeurs de `do` des mises en valeur. **Aucun nouvel appel au modèle.**
+- Quatre attentes de tests existants mises à jour : `cahier.test.ts` (figure par étapes), `test_marks.py`, `test_s08o.py`, `test_s08p.py` / `test_s11c_restes.py` (un encadré ou un soulignement tardif faux est retiré, plus refusé).
+- Tests : pytest 1280 verts (20 nouveaux), Vitest 710 verts (13 nouveaux) ; `ruff`, `tsc`, `eslint`, build de production sans erreur ; e2e `web/e2e/sn2-gestes.spec.ts` écrit, **non lancé** (pas de navigateur). Reste : voir « Reste de SN2 » dans `ETAT.md`.
+- CI : run 48191044244 vert sur le commit de code `ee0240b`.

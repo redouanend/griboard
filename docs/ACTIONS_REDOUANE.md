@@ -637,3 +637,12 @@ _Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase 
 - [ ] **Formules** : lancer une leçon avec des fractions, des puissances et un intervalle (énoncés 1 et 5 de la recette) et dire ce qui est mal dit.
 - [ ] **Réactions** : répondre juste ou faux plusieurs fois de suite : jamais deux fois la même phrase ; dire « ok d'accord » pendant la leçon : le tuteur ne doit rien répondre de tout fait.
 - [ ] **Coût par minute avant / après** : `Get-Content docs/recette/voix/couts.md` donne le coût par minute de chaque voix sur la série « groupes » (les deux façons ensemble) ; le coût et la durée de chaque échantillon sont dans `docs/recette/voix/cle.json` (`cout_usd`, `duree_s`, `appels`) : comparer « phrase par phrase » et « par groupes ». Pour une vraie leçon, comparer le coût de la voix et la durée avec une leçon d'avant SN1 (attendu : quasi identiques, moins de 0,5 % d'écart).
+
+## Après SN2 — Les gestes du tableau : regarder une leçon et dire si c'est naturel ou trop chargé (0 $ avec `/lecon/cone`)
+- [ ] Ouvrir `http://localhost:3000/lecon/cone` (aucune dépense) et regarder 2 minutes : la pointe du feutre **glisse**-t-elle d'un endroit à l'autre, reste-t-elle posée un instant, suit-elle les traits (entourer, souligner, encadrer) ? Dire : naturel, trop, pas assez.
+- [ ] **Reculer** (temps précédent, clic en arrière sur la barre de temps, reprendre une étape) : une brosse doit passer sur ce qui disparaît (≈ 0,75 s). Dire si elle gêne ou si elle est trop lente.
+- [ ] **Figure** : la figure du cône doit se construire par étapes (formes, puis points, puis étiquettes) au lieu d'apparaître d'un coup. Dire si le rythme suit bien la voix.
+- [ ] **Capuchon** : monter le bruit du feutre dans les réglages ; un petit « clic » doit s'entendre quand l'encre change de couleur, jamais en rafale. Le couper avec le feutre.
+- [ ] **Moins d'animations** (Windows : Paramètres > Accessibilité > Effets visuels > Effets d'animation désactivés) : plus de glissement, plus de brosse (un voile très court), figure d'un seul coup.
+- [ ] **Rature** (vraie leçon, ≈ 0,10 $, facultatif) : demander une simplification (« simplifie 6x/3 » ou une équation où deux termes s'annulent) et voir si le tuteur barre puis écrit le résultat, et s'il revient encadrer le résultat après l'avoir expliqué.
+- [ ] Lancer l'e2e (un seul fichier) : `cd web; npx playwright test e2e/sn2-gestes.spec.ts`.
