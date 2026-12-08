@@ -605,3 +605,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Volume d'Estelle : niveau normalisé avant le WAV (RMS cible −20 dBFS, crête à −1 dBFS au plus, silence laissé à zéro), `POCKET_TTS_NIVEAU_DB`. Valeur estimée, à régler à l'oreille.
 - Secours : `VOIX_SECOURS=pocket-estelle` (vide par défaut). Une phrase qui échoue chez Speechify est redite par Estelle si `voix-libres` est installé ; cache à part, ligne « secours de … » dans `tts_calls`, voix par défaut inchangée.
 - Tests : pytest 1173 verts (16 nouveaux). Modèle réel non lancé ici (« Après SV1b »).
+
+## S13k — 08/12/2026
+- Branche `s13k-td`. Points 1 et 2 faits ; points 3 (figure absente) et 4 (garde-fou des pages annexes) non faits (budget).
+- TD entier : texte de toutes les pages lu, 10 pages au plus en image (scans, puis figures, puis formules), au-delà de 40 pages l'élève choisit (`ENTREE_PAGES_DEMANDE`) ; carte de fin « On passe à l'exercice N+1 ? » sans relire.
+- Contenus interdits : `app/safety/content.py`, contrôle de la demande en parallèle du plan (rien d'affiché avant le verdict), `refus` / `sensible` / `ok` ; forme `refus` dans l'appel d'intervention ; journal sans le texte.
+- Tests : pytest 1187 verts (14 nouveaux), Vitest 555 verts (2 nouveaux) ; `e2e/s13k.spec.ts` écrit, non lancé (pas de navigateur ici). Reste : voir « Reste de S13k » dans `ETAT.md`.

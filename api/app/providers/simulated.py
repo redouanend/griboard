@@ -341,6 +341,10 @@ class SimulatedLLM(_Paced):
 
         if HOOK_MARK in system:  # S13s: the hook on the subject
             return simulated_hook(last)
+        from app.safety.content import CHECK_MARK, simulated_verdict
+
+        if CHECK_MARK in system:  # S13k: the check of the request
+            return simulated_verdict(last)
         if VIDEO_MARK in system:
             return VIDEO_SUMMARY
         if READING_MARK in system:

@@ -2,8 +2,10 @@
 
 - The type is told by the first bytes (never by the name): JPEG, PNG, WebP, HEIC/HEIF
   (iPhone photos, converted with pillow-heif), PDF. Anything else: `InputError` (415).
-- Limits: ENTREE_TAILLE_MAX_MO (size) and ENTREE_PAGES_MAX (PDF pages; a longer PDF needs a
-  choice of pages, `pages="1-3,5"`).
+- Limits: ENTREE_TAILLE_MAX_MO (size). S13k, a whole TD: the text of every page of a PDF is
+  read (cheap); ENTREE_PAGES_MAX is the number of pages sent as an image (scans first, then
+  figures, then badly extracted formulas; the others go as text, said in `Document.note`);
+  beyond ENTREE_PAGES_DEMANDE pages the student is asked for pages (`pages="1-3,5"`).
 - Photos: EXIF orientation applied, long edge at most PHOTO_LONG_EDGE, sent as JPEG.
 - PDF pages (pypdfium2): the text is extracted by the code. A page with enough text and no
   figure goes as text only (no image tokens); a page with a figure or formulas that were badly
@@ -27,6 +29,8 @@ PHOTO_LONG_EDGE = 2000  # pixels: a photo is read at most this size (long edge)
 SCAN_WIDTH = 1500  # pixels: a PDF page rendered as an image
 THUMB_EDGE = 900
 JPEG_QUALITY = 85
+PAGES_ASK = 40  # S13k: a longer PDF: the student says which pages (ENTREE_PAGES_DEMANDE)
+IMAGE_RANK = {"scan": 0, "figure": 1, "formules": 2}  # S13k: which pages keep their image
 MIN_TEXT_CHARS = 200  # less extracted text on a page: it is read from its image (a scan)
 FIGURE_MIN_PATHS = 40  # vector paths on a page beyond which it holds a drawing
 # S10c: a page goes as an image for a real figure only, never for an icon or a logo: an
@@ -79,6 +83,8 @@ class Document:
     name: str = ""  # S10: the file name, the title of a web page or a video
     url: str = ""  # S10: a web page or a video
     unsure_formulas: int = 0  # S10: Word equations kept as linear text
+    text_only: list[int] = field(default_factory=list)  # S13k: pages whose image was not sent
+    note: str = ""  # S13k: what the student is told about them (French)
 
     @property
     def images(self) -> int:
@@ -214,7 +220,25 @@ def _repeated(boxes: list[list[Box]]) -> set[Box]:
     return {b for b, n in seen.items() if n >= 2}
 
 
-def _pdf_pages(data: bytes, chosen: str, max_pages: int) -> Document:
+def kept_images(reasons: dict[int, str], max_images: int) -> set[int]:
+    """S13k: the pages sent as an image, `max_images` at most: scans first (no text
+    otherwise), then figures, then badly extracted formulas; in the order of the pages."""
+    wanted = sorted((IMAGE_RANK.get(r, 3), n) for n, r in reasons.items() if r)
+    return {n for _, n in wanted[: max(0, max_images)]}
+
+
+def pages_note(dropped: list[int], total: int, max_images: int) -> str:
+    if not dropped:
+        return ""
+    listed = ", ".join(map(str, dropped))
+    return (
+        f"J'ai lu le texte des {total} pages. Je n'ai regardé en image que {max_images} pages : "
+        f"sur les pages {listed}, les figures et les formules peuvent être mal lues. "
+        "Si ton exercice en dépend, envoie seulement ses pages."
+    )
+
+
+def _pdf_pages(data: bytes, chosen: str, max_pages: int, ask_pages: int = PAGES_ASK) -> Document:
     import pypdfium2 as pdfium
     import pypdfium2.raw as raw
 
@@ -229,17 +253,20 @@ def _pdf_pages(data: bytes, chosen: str, max_pages: int) -> Document:
         if total == 0:
             raise InputError(422, "Ce PDF est vide.", "pdf")
         numbers = parse_pages(chosen, total) if chosen.strip() else list(range(1, total + 1))
-        if len(numbers) > max_pages:
+        if len(numbers) > max(ask_pages, max_pages):
             raise InputError(
                 413,
-                f"Ce PDF a {len(numbers)} pages ; Mon exercice en lit {max_pages} au plus. "
-                "Choisis les pages de ton exercice.",
+                f"Ce PDF a {len(numbers)} pages : c'est trop pour le lire d'un coup "
+                f"({max(ask_pages, max_pages)} pages au plus). Dis-moi quelles pages lire, "
+                "par exemple celles de ton exercice (« 5-8 »).",
                 "pages_max",
             )
         doc = Document("pdf", total_pages=total)
         img_type, path_type = raw.FPDF_PAGEOBJ_IMAGE, raw.FPDF_PAGEOBJ_PATH
         found = {n: _boxes(pdf[n - 1], img_type, path_type) for n in numbers}
         logos = _repeated([found[n][0] for n in numbers])
+        texts: dict[int, str] = {}
+        reasons: dict[int, str] = {}
         for n in numbers:
             page = pdf[n - 1]
             text = page.get_textpage().get_text_range().replace("\r\n", "\n").strip()
@@ -247,9 +274,16 @@ def _pdf_pages(data: bytes, chosen: str, max_pages: int) -> Document:
             images = [b for b in images if tuple(round(v) for v in b) not in logos]
             figure = figure_in(page.get_width(), page.get_height(), images, paths)
             scan = len(text) < MIN_TEXT_CHARS
-            reason = (
+            texts[n] = text
+            reasons[n] = (
                 "scan" if scan else "figure" if figure else "formules" if bad_formulas(text) else ""
             )
+        keep = kept_images(reasons, max_pages)  # S13k: every text, `max_pages` images at most
+        for n in numbers:
+            page, text = pdf[n - 1], texts[n]
+            reason = reasons[n] if n in keep else ""
+            if reasons[n] and not reason:
+                doc.text_only.append(n)
             render = None
             if reason or not doc.thumbnail:
                 scale = SCAN_WIDTH / max(1.0, page.get_width())
@@ -259,17 +293,24 @@ def _pdf_pages(data: bytes, chosen: str, max_pages: int) -> Document:
             if reason:
                 assert render is not None
                 out = _image_page(render, n, reason, max(render.size))
-                out.text = "" if scan else text
+                out.text = "" if reason == "scan" else text
             else:
                 out = Page(n, text=text)
             doc.pages.append(out)
+        doc.note = pages_note(doc.text_only, len(numbers), max_pages)
         return doc
     finally:
         pdf.close()
 
 
 def load(
-    data: bytes, *, max_bytes: int, max_pages: int, pages: str = "", name: str = ""
+    data: bytes,
+    *,
+    max_bytes: int,
+    max_pages: int,
+    pages: str = "",
+    name: str = "",
+    ask_pages: int = PAGES_ASK,
 ) -> Document:
     """The pages of an uploaded file, ready for the reading (see the module doc). S10: Word,
     slides and text files too (`app/entree/office.py`)."""
@@ -296,7 +337,7 @@ def load(
     if not fmt:
         raise InputError(415, FORMATS, "format")
     if KINDS[fmt] == "pdf":
-        return _pdf_pages(data, pages, max_pages)
+        return _pdf_pages(data, pages, max_pages, ask_pages)
     img = _open_image(data, fmt)
     page = _image_page(img, 1, "photo", PHOTO_LONG_EDGE)
     return Document("image", [page], 1, _jpeg(_fit(img, THUMB_EDGE), 80))

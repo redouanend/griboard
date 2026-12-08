@@ -26,6 +26,7 @@ from app.generation.extract import extract_json
 from app.providers.limits import Priority, call_context
 from app.providers.llm import LLMMessage, LLMRequest, request_for
 from app.providers.registry import ModelSpec, Usage, cost
+from app.safety.content import CATEGORIES, FORBIDDEN, REFUSAL_HAND, simulated_verdict
 from app.scenario.answers import check_answer, normalize_unit, read_number
 from app.scenario.units import unit_known
 
@@ -113,7 +114,16 @@ INTERVENE_SYSTEM = (
     "une phrase qui reformule ce qui coince (« Tu ne vois pas pourquoi on divise par deux, "
     "c'est ça ? ») ;\n"
     "- `recentrer` : hors du sujet de la leçon (« Bonne question, mais restons sur … ; on "
-    "pourra en faire une leçon à part. »).\n"
+    "pourra en faire une leçon à part. ») ;\n"
+    "- `refus` (S13k) : il demande un **contenu interdit** (liste ci-dessous) : `dit` est une "
+    "seule phrase polie qui refuse sans rien en écrire et ramène à la leçon (« Ça, je ne "
+    "peux pas le faire ici. Revenons à notre leçon. ») ; `reformule`, `accueil`, `verifie` "
+    'et `reprise` vides, `montrer` et `plan` vides ; `raison` : un mot parmi "apologie", '
+    '"negationnisme", "propagande", "haine", "harcelement", "sexuel", '
+    '"violence", "danger", "autre". Une question pour **comprendre** un sujet grave '
+    "n'est jamais un `refus` : tu y réponds avec sobriété, ou `recentrer` si c'est hors de la "
+    "leçon.\n"
+    f"{FORBIDDEN}\n"
     "Réagis comme un vrai prof qu'on interrompt (S13d), tout au tutoiement, ton du tuteur, "
     "sans formule ni symbole (c'est lu à voix haute), jamais « etc. » ni « ainsi de suite » "
     "(S13z2 : termine la liste ou dis « par exemple ») :\n"
@@ -146,9 +156,10 @@ INTERVENE_SYSTEM = (
     "demande de l'expliquer : `orale` si une ou deux phrases suffisent, sinon `tableau`.\n"
     'Rends uniquement ce JSON, dans cet ordre : {"reformule": "...", "forme": "orale", '
     '"accueil": "...", "dit": "...", "montrer": [], "verifie": "", "reprise": "...", '
-    '"suite": "garder", "plan": []}'
+    '"suite": "garder", "plan": [], "raison": ""}'
 )
 Forme = Literal["orale", "tableau", "recentrer", "autrement"]
+Asked = Literal["orale", "tableau", "recentrer", "autrement", "refus"]  # S13k: what the model says
 
 
 class _Judged(BaseModel):
@@ -325,7 +336,8 @@ async def judge(
 
 class _Decided(BaseModel):
     reformule: str = Field(default="", max_length=200)  # S13m: said first, while streamed
-    forme: Forme
+    forme: Asked
+    raison: str = Field(default="", max_length=40)  # S13k: the category of a refusal
     accueil: str = Field(default="", max_length=200)  # S13d
     dit: str = Field(default="", max_length=600)
     verifie: str = Field(default="", max_length=200)  # S13d
@@ -354,6 +366,9 @@ class Decision:
     reformule: str = ""  # S13m: the question restated, said first (streamed)
     montrer: list[str] = field(default_factory=list)  # S13r: the board elements shown
     plan: list[str] = field(default_factory=list)  # S13zb: titles of the new rest of the plan
+    # S13k: forbidden content asked: said like a refocus, nothing counted, logged without text
+    refused: bool = False
+    category: str = ""
 
     def said(self) -> str:
         """What is said at once: the welcome, the answer, then the check (oral only)."""
@@ -458,7 +473,7 @@ def _decision(
 ) -> Decision:
     out = read_decided(text)
     paid = round(cost(spec, usage), 6)
-    if out is None or not _spoken(out.dit):
+    if out is None or (out.forme != "refus" and not _spoken(out.dit)):
         return Decision(
             "orale",
             "",
@@ -466,6 +481,19 @@ def _decision(
             cost_usd=paid,
             latency_s=time.monotonic() - t0,
             usage=usage,
+        )
+    if out.forme == "refus":  # S13k: a polite sentence, then back to the lesson
+        category = out.raison.strip().casefold()
+        return Decision(
+            "recentrer",
+            _spoken(out.dit) or REFUSAL_HAND,
+            "garder",
+            True,
+            paid,
+            time.monotonic() - t0,
+            usage,
+            refused=True,
+            category=category if category in CATEGORIES else "autre",
         )
     welcome = _spoken(out.accueil)
     if welcomes and _norm(welcome) == _norm(welcomes[-1]):
@@ -647,6 +675,10 @@ def simulated_decision(message: str) -> str:
     told = {w.strip("- ").strip() for w in (before.group(1) if before else "").splitlines()}
     welcome = next((w for w in SIMULATED_WELCOMES if w not in told), SIMULATED_WELCOMES[0])
     back = "Bon, je reprends là où on en était."
+    checked = json.loads(simulated_verdict(said))
+    if checked["verdict"] == "refus":  # S13k: forbidden content asked during the lesson
+        out = {"forme": "refus", "dit": REFUSAL_HAND, "suite": "garder", **checked}
+        return json.dumps({"reformule": "", **out}, ensure_ascii=False)
     if wish := re.search(r"(?:non|je veux|je voulais)\b.*?à partir de (\S+)", said):
         # S13zb: the student wanted something else: the rest of the plan rewritten
         start = wish.group(1).strip(" ,.!?").upper()

@@ -53,7 +53,13 @@ from pydantic import BaseModel, Field
 
 from app.config import Settings, get_settings
 from app.entree import store as entree_store
-from app.entree.reading import SOURCE_MAX, document_title, lesson_statement
+from app.entree.reading import (
+    SOURCE_MAX,
+    Reading,
+    document_title,
+    exercise_titles,
+    lesson_statement,
+)
 from app.generation.duo import DuoGenerator
 from app.generation.fil import (
     FilError,
@@ -75,6 +81,7 @@ from app.providers.stt import STTRequest, get_stt
 from app.providers.tts import get_tts
 from app.providers.voices import backup_voice, get_voices
 from app.routes.entree import READ_FAILED
+from app.safety import content as safety
 from app.voice.lesson import (
     DEFAULT_CACHE_DIR,
     DbCacheIndex,
@@ -425,7 +432,7 @@ def _drop(key: str) -> None:
     _FIL.pop(key, None)
     _VOICE.pop(key, None)
     _FEEDS.pop(key, None)
-    for tasks in (_MINIS, _HOOKS):
+    for tasks in (_MINIS, _HOOKS, _CHECKS):
         task = tasks.pop(key, None)
         if task is not None and not task.done():
             task.cancel()
@@ -501,7 +508,19 @@ def _source(
         "name": up.doc.name if up.doc else "",
         "url": up.doc.url if up.doc else "",
         "minutes": up.minutes,
+        # S13k, a whole TD: how many exercises the document holds and the one after this
+        # lesson (the card « On passe à l'exercice N+1 ? »: same reading, nothing read again)
+        "exercices": 0 if notion or no_exercise else len(reading.exercises),
+        "suivant": _next_exercise(reading, index) if not (notion or no_exercise) else None,
+        "note": up.doc.note if up.doc else "",
     }
+
+
+def _next_exercise(reading: Reading, index: int) -> dict | None:
+    following = index + 1
+    if following >= len(reading.exercises):
+        return None
+    return {"index": following, "title": exercise_titles(reading)[following]}
 
 
 def _no_exercise(session: FilSession) -> bool:
@@ -596,6 +615,8 @@ async def fil_start(body: FilBody) -> StreamingResponse:
     # thinking, sent now) is said if the board is late, or one generic sentence, never both
     wait = ""
     voice.start(greeting)
+    if upload is None:  # S13k: checked from the click, in parallel with the plan
+        _CHECKS[session.id] = asyncio.create_task(_check(session, generator))
     if upload is None and voice.enabled:
         _HOOKS[session.id] = asyncio.create_task(_hook(session, voice, tutor.tone()))
     hello = {
@@ -627,8 +648,17 @@ async def fil_start(body: FilBody) -> StreamingResponse:
                     if found["type"] == "choix":
                         feed.add({"type": "end", "status": "choix"})
                     return
-            async with slots.hold(body.student):
-                async for event in generator.start(session):
+            # S13k: the plan is written while the request is checked; nothing is shown,
+            # said nor voiced before the verdict; `refus`: the plan is cancelled
+            checking = _CHECKS.get(session.id)
+            if checking is None:  # a document: checked once read (its exercise, its course)
+                checking = _CHECKS[session.id] = asyncio.create_task(_check(session, generator))
+            gate = _Gate(feed)
+            generator.on_beat = lambda say: gate.add(lambda: voice.warm(say))
+
+            def shown(event: dict):
+                def make() -> dict:
+                    out = event
                     if event.get("type") == "header":  # S11d: the plan announced
                         # S11g2: two beats of the step `programme` of the player
                         texts = start_texts(
@@ -638,8 +668,41 @@ async def fil_start(body: FilBody) -> StreamingResponse:
                             objectifs=event["header"].get("objectifs") or [],
                         )
                         voice.announce(texts)
-                        event = {**event, "start": texts}
-                    feed.add(_say(session.id, event))
+                        out = {**event, "start": texts}
+                    return _say(session.id, out)
+
+                return make
+
+            async def produce() -> None:
+                async with slots.hold(body.student):
+                    async for event in generator.start(session):
+                        gate.add(shown(event))
+
+            writing = asyncio.create_task(produce())
+            try:
+                verdict = await asyncio.shield(checking)
+                if verdict.level == "refus":
+                    writing.cancel()
+                    with contextlib.suppress(asyncio.CancelledError, Exception):
+                        await writing
+                    session.refused = True
+                    feed.add(
+                        {
+                            "type": "end",
+                            "status": "refus",
+                            "reason": "refus",
+                            "message": safety.REFUSAL,
+                        }
+                    )
+                    return
+                if verdict.level == "sensible":  # sobriety, for every call that follows
+                    session.sensitive = True
+                    generator.tone = f"{generator.tone}\n\n{safety.SOBER}".strip()
+                gate.open()
+                await writing
+            finally:
+                if not writing.done():
+                    writing.cancel()
         except StudentBusy:
             feed.add({"type": "end", "status": "echec", "reason": "busy"})
         except Exception as err:  # noqa: BLE001 - the student sees a stop, never a hang
@@ -654,6 +717,61 @@ async def fil_start(body: FilBody) -> StreamingResponse:
 
 _HOOKS: dict[str, asyncio.Task] = {}
 HOOK_PART = "_accroche"
+_CHECKS: dict[str, asyncio.Task] = {}  # S13k: the content check of a lesson's request
+
+
+class _Gate:
+    """S13k: what the start of a lesson shows or voices waits here for the verdict of the
+    content check (sent in parallel with the plan): nothing is shown nor said before it."""
+
+    def __init__(self, feed: _Feed) -> None:
+        self.feed = feed
+        self.opened = False
+        self.held: list = []
+
+    def add(self, make) -> None:
+        """`make`: a call that gives the event (it may start its voice), or None."""
+        if not self.opened:
+            self.held.append(make)
+            return
+        event = make()
+        if event is not None:
+            self.feed.add(event)
+
+    def open(self) -> None:
+        self.opened = True
+        held, self.held = self.held, []
+        for make in held:
+            self.add(make)
+
+
+async def _check(session: FilSession, generator: FilGenerator) -> safety.Verdict:
+    """S13k: the request (and the document it comes with) checked by the exchange model; its
+    cost joins the lesson's."""
+    spec, llm = _exchange_model(get_settings())
+    request = session.request
+    found = await safety.check(llm, spec, request.statement, request.source, session.id)
+    usage = found.usage
+    record = CallRecord(
+        lesson=session.id,
+        role="echanges",
+        model=spec.name,
+        model_id=spec.id,
+        attempt="controle",
+        step="",
+        input_tokens=usage.input_tokens,
+        cache_read_tokens=usage.cache_read_tokens,
+        cache_write_tokens=usage.cache_write_tokens,
+        output_tokens=usage.output_tokens,
+        thinking_tokens=usage.thinking_tokens,
+        cost_usd=found.cost_usd,
+        ttft_s=round(found.latency_s, 3),
+        total_s=round(found.latency_s, 3),
+        outcome=found.level if found.ok else "echec",
+    )
+    generator.records.append(record)
+    await generator.journal.add(record)
+    return found
 
 
 async def _hook(session: FilSession, voice: LessonVoice, tone: str) -> dict:
@@ -663,6 +781,9 @@ async def _hook(session: FilSession, voice: LessonVoice, tone: str) -> dict:
 
     spec, llm = _exchange_model(get_settings())
     text, took = await make_hook(llm, spec, session.request.statement, session.request.mode, tone)
+    checking = _CHECKS.get(session.id)
+    if checking is not None and (await asyncio.shield(checking)).level != "ok":
+        return {"text": ""}  # S13k: no hook on a refused or sensitive subject (nothing voiced)
     said = await _spoken(session.id, HOOK_PART, text) if text else None
     if said is None:
         return {"text": ""}
@@ -790,10 +911,12 @@ async def fil_tutor(session_id: str, body: TutorBody) -> dict:
     """S11d: another tutor during the lesson. The voice changes for the next beats (the steps
     already written are said again with it, texts unchanged: ask their voice again); the tone
     from the next step written."""
-    _, generator = _fil(session_id)
+    session, generator = _fil(session_id)
     settings = get_settings()
     tutor = tutor_for(settings, body.tuteur)
     generator.tone = tutor.tone()
+    if session.sensitive:  # S13k: the sobriety instruction stays with the new tutor
+        generator.tone = f"{generator.tone}\n\n{safety.SOBER}".strip()
     voice = _VOICE.get(session_id)
     if voice is not None:
         spec = get_voices(settings).get(tutor_voice(settings, tutor))
@@ -1108,6 +1231,8 @@ async def _answered(
     if found.accueil:
         session.welcomes.append(found.accueil)
     said = found.said() if found.dit else HAND_FAILED
+    if found.refused:  # S13k: logged without the text
+        safety.log_refusal(session.id, found.category, "intervention")
     session.interventions.append(
         {
             "forme": found.forme,
@@ -1166,8 +1291,11 @@ async def _answered(
     # S13d: the transition back to the lesson, said before the sentence cut
     reprise = found.reprise if found.forme != "autrement" else ""
     back = await _spoken(session_id, f"int{session.exchanges}r", reprise) if reprise else None
+    if found.refused and session.exchanges > 0:
+        session.exchanges -= 1  # S13k: a refusal is not counted in the student's exchanges
     return {
         "type": "intervention",
+        "refus": found.refused,
         "forme": found.forme if playing or found.forme != "tableau" else "orale",
         "dit": said,
         "voice": voice,

@@ -76,6 +76,7 @@ def public(up: store.Upload) -> dict:
         "name": doc.name if doc else "",
         "url": doc.url if doc else "",
         "minutes": up.minutes,
+        "note": doc.note if doc else "",  # S13k: pages read as text only
     }
 
 
@@ -156,6 +157,7 @@ async def read_file(
                 data,
                 max_bytes=max_bytes,
                 max_pages=settings.entree_pages_max,
+                ask_pages=settings.entree_pages_demande,
                 pages=pages,
                 name=name,
             )

@@ -1676,3 +1676,33 @@
   z-index: 12;
 }
 .resume-ask button { border-radius: 999px; padding: 4px 12px; }
+
+/* S13k: the next exercise of the same document, at the end of a lesson (not modal) */
+.next-exercise {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  z-index: 40;
+  max-width: min(440px, calc(100vw - 32px));
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: #fffdf6;
+  color: #23201a;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+  text-align: center;
+}
+.next-exercise h2 {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+}
+.next-exercise p {
+  margin: 0 0 12px;
+  opacity: 0.8;
+}
+.next-exercise-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+}

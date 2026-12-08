@@ -204,8 +204,8 @@ def test_scanned_pdf_page_is_sent_as_image():
 
 def test_limits_and_messages():
     with pytest.raises(InputError) as err:
-        _load(pdf_with_text(["a"] * 12))
-    assert err.value.status == 413 and "Choisis les pages" in str(err.value)
+        _load(pdf_with_text(["a"] * 42))  # S13k: every text is read up to 40 pages
+    assert err.value.status == 413 and "quelles pages" in str(err.value)
     assert len(_load(pdf_with_text(["a"] * 12), pages="2-4,7").pages) == 4
     with pytest.raises(InputError) as err:
         _load(png_with_text(), max_bytes=100)
@@ -355,9 +355,9 @@ def test_read_route_photo(client):
 
 
 def test_read_route_errors(client):
-    res = _upload(client, pdf_with_text(["a"] * 12), "td.pdf")
+    res = _upload(client, pdf_with_text(["a"] * 42), "td.pdf")  # S13k: beyond 40 pages
     assert res.status_code == 413 and res.json()["detail"]["code"] == "pages_max"
-    assert _upload(client, pdf_with_text(["a"] * 12), "td.pdf", pages="1-2").status_code == 200
+    assert _upload(client, pdf_with_text(["a"] * 42), "td.pdf", pages="1-2").status_code == 200
     assert _upload(client, b"PK\x03\x04 docx", "a.docx").status_code == 415
     assert client.get("/entree/inconnu").status_code == 404
 

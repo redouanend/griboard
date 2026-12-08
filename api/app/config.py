@@ -110,7 +110,8 @@ class Settings(BaseSettings):
     echanges_max: int = 30
     # S09: the reading of a photo / PDF (ROLE_ESCALADE reads again on a doubt), and its limits
     role_lecture: str = "haiku"
-    entree_pages_max: int = 10
+    entree_pages_max: int = 10  # S13k: pages of a PDF sent as an image (every text is read)
+    entree_pages_demande: int = 40  # S13k: a longer PDF: the student says which pages
     entree_taille_max_mo: int = 20
     # S10: Word / slides / text / web pages (40 000 characters, 30 slides: app/entree/office.py)
     # and YouTube videos, read by ROLE_VIDEO (Gemini) at low resolution and few frames
