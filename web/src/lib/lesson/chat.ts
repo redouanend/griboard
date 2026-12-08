@@ -75,6 +75,12 @@ export function reactionTo(text: string): Situation | null {
   return words >= 4 ? "ecoute" : null; // a remark
 }
 
+/** S13zf: a reaction is said at once for `text` (the voice on): the API is told, and the model's
+ * own welcome (« Bonne question ! ») is not said after it: one welcome per intervention. */
+export function reactsAtOnce(text: string, voiceOn: boolean): boolean {
+  return voiceOn && !smallTalk(text) && reactionTo(text) !== null;
+}
+
 /** S13k2: the model chose by itself to explain another way (form `autrement` of an
  * intervention). « D'accord, je te l'explique autrement… » belongs to the student who asked for
  * it (the button, or a sentence that says « je ne comprends pas »: then `said` is "autrement"

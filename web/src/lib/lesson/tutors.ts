@@ -121,7 +121,7 @@ export function playPhrase(audio: HTMLAudioElement, url: string, onStart?: () =>
       if (over) return;
       over = true;
       release();
-      audio.onended = audio.onerror = audio.onplaying = null;
+      audio.onended = audio.onerror = audio.onplaying = audio.onpause = null;
       resolve(ok);
     };
     // S13r: one voice at a time: this phrase stops any other, and is stopped by the next
@@ -134,6 +134,12 @@ export function playPhrase(audio: HTMLAudioElement, url: string, onStart?: () =>
     audio.onplaying = onStart ? () => onStart() : null; // S13i: the delays measured
     audio.onended = () => done(true);
     audio.onerror = () => done(false);
+    // S13zf: paused from outside (the page left, the student speaks): the phrase is over and the
+    // floor is given back, else the lesson's voice waits for it for ever (no voice until the
+    // page is loaded again). A late `pause` event of the phrase before is not ours: still playing.
+    audio.onpause = () => {
+      if (audio.paused) done(audio.ended);
+    };
     audio.src = url;
     audio.play().catch(() => done(false));
   });

@@ -26,7 +26,7 @@ const TITLE_MAX = 120; // Header.title (S13q: the title of a document read can b
 export interface OpeningTexts {
   hello: string; // « Bonjour … ! » ("" : not known yet)
   wait?: string; // S11h: the tutor's sentence after it ("": none)
-  start: string[]; // « Aujourd'hui, on voit … », « Au programme … »
+  start: string[]; // « Aujourd'hui, on voit … », « Au programme … » (S13zf: then its rest, if long)
   title?: string; // S09: the title of the document read, in the top pill before the header
 }
 
@@ -35,6 +35,13 @@ export function openingCount(steps: readonly { id: string }[]): number {
   let n = 0;
   while (n < steps.length && OPENING.has(steps[n].id)) n++;
   return n;
+}
+
+/** S13zf: a sentence of the opening (« Bonjour … ! », « D'accord, on continue sans la figure »,
+ * the programme) whose voice failed, the voice on: it is not shown in the subtitle either (a
+ * sentence shown there is always said). Voice off: shown, the student reads. */
+export function unsaidOpening(stepId: string, hasAudio: boolean, voiceOn: boolean): boolean {
+  return voiceOn && OPENING.has(stepId) && !hasAudio;
 }
 
 const item = (id: string, dur: number): PlanItem => ({ id, title: id === ACCUEIL ? "Accueil" : "Programme", kind: "explain", dur }) as PlanItem;
@@ -49,7 +56,9 @@ function programme(header: Header, start: string[], first?: readonly PlanItem[])
   // S13zb: the plan as it was first written: a change of plan strikes lines and writes the new
   // ones under them (a beat of the API at the start of the next step), never rewrites this list
   const items = (first ?? header.plan).filter((p) => !mini(p.id)).map((p) => p.title).slice(0, ITEMS_MAX);
-  const [today, plan] = start;
+  // S13zf: a long programme is said over several beats (the API cuts it): the plan is written
+  // during the first, the next ones are only said
+  const [today, plan, ...more] = start;
   const beats = [
     { say: today || `Aujourd'hui, on voit : ${header.title}.`, do: [{ do: "draw", el: { type: "text", id: "g_titre", text: header.title, bold: true, size: "l" } }] },
     {
@@ -59,6 +68,7 @@ function programme(header: Header, start: string[], first?: readonly PlanItem[])
         { do: "draw", el: { type: "list", id: "g_prog", ordered: true, items, aside: true } },
       ],
     },
+    ...more.filter(Boolean).map((say) => ({ say, do: [] })),
   ];
   return { id: PROGRAMME, kind: "explain", beats } as unknown as Step;
 }

@@ -250,11 +250,15 @@ test("S13e: the board at once, while the plan takes 8 s to be written", async ({
   expect(took).toBeLessThan(1000);
   await expect(page.getByTestId("live-waiting")).toHaveCount(0);
   await page.screenshot({ path: "e2e/captures/fil-demarrage.png" });
-  // then the plan comes, and the lesson goes on with it
+  // then the plan comes, and the lesson goes on with it. S13zf: no gesture was made on this
+  // page (two `goto`): the lesson starts by its button (it was the cause of the unstable runs:
+  // the test passed only when the browser still counted a gesture)
+  await begin(page);
   await expect(frame(page)).toHaveAttribute("data-step", "s1", { timeout: 60_000 });
 });
 
-test("S13e: another tab while the tutor writes: the lesson pauses, « Leçon en pause » on return", async ({ page }) => {
+test("S13zf: another tab while the tutor writes: the lesson is not paused; another page: nothing keeps playing", async ({ page }) => {
+  // (decision of 08/12: replaces the pause of S13e; the lesson going on while hidden: s13zf.spec.ts)
   const raw = await reservoir(page);
   await fakeFil(page, { raw });
   await page.goto("/lecon/nouvelle?enonce=cone");
@@ -267,11 +271,10 @@ test("S13e: another tab while the tutor writes: the lesson pauses, « Leçon en 
       document.dispatchEvent(new Event("visibilitychange"));
     }, state);
   await visibility("hidden");
-  await expect(frame(page)).toHaveAttribute("data-status", "paused");
   await page.waitForTimeout(500);
-  await expect(frame(page)).toHaveAttribute("data-status", "paused"); // it does not start again by itself
+  await expect(frame(page)).not.toHaveAttribute("data-status", "paused");
   await visibility("visible");
-  await expect(page.getByTestId("pause-card")).toBeVisible();
+  await expect(page.getByTestId("pause-card")).toHaveCount(0);
   // another page: the lesson screen goes away, nothing keeps playing (no error either)
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

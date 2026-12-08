@@ -339,6 +339,9 @@ class HandBody(BaseModel):
     tableau: list[BoardItem] = Field(default_factory=list, max_length=60)
     # S13y: prepared from provisional words while the student still speaks (may be thrown away)
     early: bool = False
+    # S13zf: a reaction (« Bonne question… », « D'accord… ») is said at once by the browser:
+    # the model's welcome is not said after it
+    reagi: bool = False
 
 
 class OtherBody(BaseModel):
@@ -1164,6 +1167,7 @@ def _decide_args(session: FilSession, generator: FilGenerator, body: HandBody, s
         "welcomes": session.welcomes,
         "mode": session.request.mode,
         "board": [(b.id, b.texte, b.type) for b in body.tableau],
+        "reacted": body.reagi,
     }
 
 
