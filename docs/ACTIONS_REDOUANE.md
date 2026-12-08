@@ -586,3 +586,14 @@ _Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase 
 - [ ] **Page annexe** : poser une question qui ouvre un tableau, puis « explique-moi dans un tableau ». Attendu : la fenêtre s'ouvre sur le papier (titre, points), la page s'écrit dedans, jamais un fond noir ni une 2e ouverture. Sinon : capture d'écran et thème utilisé (clair / sombre).
 - [ ] **Mesure des lenteurs, mode dev** : `cd web; npm run dev`, ouvrir `/lecon/nouvelle?dev=1`, console (F12). Lancer une leçon tapée, cliquer et taper une touche en pleine étape, lever la main une fois. Noter les plus grandes valeurs de `[griboard] image longue` (à l'accueil ; en pleine étape) et de `[griboard] lent` (contexte audio du micro).
 - [ ] **Mesure des lenteurs, build de production** : arrêter `npm run dev`, puis `cd web; npm run build; npm run start`, même adresse, mêmes gestes, mêmes relevés. Donner les deux séries dans le chat (avant correction) : elles décident de la session sur l'horloge de `LessonScreen.tsx` ; la même mesure sera refaite après.
+
+## Après S14 — Le nouvel accueil (0 $ pour regarder ; ≈ 0,10 $ si une vraie leçon est lancée)
+- [ ] Relancer l'API et le site (`cd web; npm run dev`), ouvrir `http://localhost:3000/`.
+- [ ] **e2e écrits mais pas lancés** (API fermée ou simulée, un fichier à la fois) : `cd web; npx playwright test e2e/s14-accueil.spec.ts`, puis `npx playwright test e2e/lecon-nouvelle.spec.ts`. Copier les échecs dans le chat.
+- [ ] **Sur ordinateur** : le titre s'écrit au feutre puis se souligne ; logo en haut à gauche ; titre et champ centrés ; le filigrane apparaît en haut après ≈ 3 s, très léger, et change de matière toutes les ≈ 7 s. Dire si le filigrane est trop grand, trop petit, trop visible, ou si les moments montrés ne sont pas parlants.
+- [ ] **Mode deviné** : taper « la dérivée d'une fonction composée » (Une notion), « Un skieur quitte un tremplin à 25 m/s » (Un exercice), « J'ai un partiel de thermo demain » (Un examen) ; déposer une photo d'exercice (Un exercice). Cliquer une autre bulle : elle reste choisie. Noter les phrases mal devinées.
+- [ ] **Lancement** : « Allons au tableau » (ou Entrée) ouvre le tableau tout de suite, sans formulaire ; essayer aussi avec un fichier et avec un lien.
+- [ ] **Sur téléphone** (ou la fenêtre réduite à ≈ 390 px) : tout tient en vertical, rien ne dépasse à droite, le bouton est à l'écran.
+- [ ] **Moins d'animations** (Windows : Paramètres → Accessibilité → Effets visuels → Effets d'animation désactivés) : le titre est là d'un coup, pas de filigrane.
+- [ ] **Captures** dans `docs/retours/S14/` : `New-Item -ItemType Directory -Force docs/retours/S14`, puis une capture de l'accueil sur ordinateur (avec le filigrane) et une sur téléphone.
+

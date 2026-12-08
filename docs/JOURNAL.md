@@ -651,3 +651,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Lecture d'un document : signe « Je lis ton document… » ; `?dev=1` gardé après les cartes (`exerciseUrl`). Les ≈ 10 s sur l'écran d'attente : non reproduites (l'API répond en 0,02 s pendant une lecture de 8 s).
 - Page annexe : coupe de la caméra avant l'affichage (`useLayoutEffect`), reprise de la fenêtre d'attente (`over`).
 - Tests : pytest 1232 verts (3 nouveaux), Vitest 606 verts (1 nouveau) ; build de production sans avertissement ; e2e `s13zg.spec.ts` (3 tests) écrits, **non lancés**. Reste : voir « Reste de S13zg » dans `ETAT.md`.
+
+## S14 — 08/12/2026
+- Branche `s14-accueil`. Les 4 points faits ; rien vu dans un navigateur (aucun dans l'environnement).
+- Accueil `/` : logo souligné, titre écrit au feutre avec les briques du tableau (`HandTitle`, `lib/home/title.ts`), papier crème, pilule temps masquée et compte inactif en haut à droite.
+- Un seul champ (texte, Fichier, Lien), trois bulles, mode deviné (`lib/home/mode.ts`), « Allons au tableau » → `/lecon/nouvelle?…` (même départ que le formulaire, gardé pour le mode développeur). Aucun prompt changé, aucun nouvel appel au modèle.
+- Filigrane : 4 exemples joués par le vrai lecteur, 18 %, 7 s puis fondu, coupé avec `prefers-reduced-motion` (`Watermark`, `lib/home/scenes.ts`).
+- Tests : Vitest 642 verts (36 nouveaux) ; `tsc`, `eslint`, build de production sans erreur ; e2e `s14-accueil.spec.ts` (7 tests) écrits, **non lancés**. Reste : voir « Reste de S14 » dans `ETAT.md`.
