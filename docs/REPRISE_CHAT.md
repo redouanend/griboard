@@ -42,7 +42,7 @@ git merge --no-ff -q $B -m "Merge <branche>: …" && git push -q origin main
 
 ## 5. Où on en est (08/12/2026, 00 h 50)
 - **Fusionnées** : jusqu'à S13z2, puis **SV1** (voix Pocket TTS, 00 h 30) et **R1** (revue de code `docs/revue/R1.md`, faite par Fable dans le chat, 00 h 50).
-- **En cours (nuit du 08/12)** : SV1b fusionnée vers 01 h 15 ; **S13k** lancées par le chat avec Fable à la demande de Redouane (il a levé le « ne pas lancer S13k la nuit » à 00 h 56). Hugging Face prêt (conditions acceptées, jeton en lecture enregistré le 08/12).
+- **Nuit du 08/12, faites par le chat avec Fable** : SV1, R1, SV1b et **S13k points 1 et 2** fusionnées (S13k lancée à la demande de Redouane, 00 h 56). **En cours** : rien. Restent de S13k les points 3 (figure absente) et 4 (garde-fou des pages annexes). Hugging Face prêt (conditions acceptées, jeton en lecture enregistré le 08/12).
 - **Nuit du 07 au 08/12** : Redouane dort et a demandé que **le nouveau chat** fasse en autonomie :
   1. surveiller SV1 (rappels programmés dans ce chat, toutes les 25 min) et la fusionner quand elle est poussée ;
   2. lancer **R1** avec un agent en arrière-plan, modèle **fable**, dans le clone du chat, puis la vérifier et la fusionner (relecture de code approfondie). Si l'installation des paquets marche, faire tourner les tests ; sinon, mode « CI seulement » (point 5 de R1) ;
@@ -53,7 +53,7 @@ git merge --no-ff -q $B -m "Merge <branche>: …" && git push -q origin main
 - **Ordre ensuite** :
   1. l'essai complet de Redouane : leçon du saut à ski avec `?dev=1` et l'onglet Réseau, enregistrement micro de 60 s, écoute de la série « libres » ;
   2. une session de réglage d'après cet essai : seuils du micro, fin de phrase par le sens, test `s13u` rouge sur `main`, restes de S13v, bascule vers Pocket si l'écoute est bonne ;
-  3. S13k ;
+  3. reste de S13k (points 3 et 4), si Redouane le veut avant S14 ;
   4. R1, si elle n'est pas déjà faite ;
   5. S14, le nouveau front (décisions « S14 » dans DECISIONS) ;
   6. **B0**, préparation de la bêta payante : comptes, Stripe, VPS, juridique ;

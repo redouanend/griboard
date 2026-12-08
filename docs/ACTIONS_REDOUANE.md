@@ -532,7 +532,7 @@ _Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase 
 - [ ] À savoir : sur le VPS, le secours demande une image Docker avec PyTorch (pas faite). Sans elle, rien ne change et aucune erreur ne s'ajoute.
 
 ## Après S13k — Un TD entier, contenus interdits (≈ 0,15 $)
-- [ ] Tests du navigateur (0 $) : dans `web`, `npx playwright test e2e/s13k.spec.ts`.
+- [ ] **Avant l'essai, tests du navigateur (0 $)** : S13k change le départ de **toutes** les leçons (le plan attend le contrôle de la demande) et ses e2e n'ont pas pu tourner dans le chat (navigateur Playwright bloqué). Dans `web`, un fichier à la fois : `npx playwright test e2e/s13k.spec.ts`, puis `npx playwright test e2e/lecon-nouvelle.spec.ts`. Si l'un est rouge, colle la sortie dans le chat avant l'essai.
 - [ ] Un TD entier : sur `/lecon/nouvelle`, « Mon exercice », envoyer `docs/recette/entrees/td1-complet-24-pages.pdf` sans choisir de pages. Attendu : pas de refus, la carte « J'ai trouvé N exercices » ; dans « Ton document », la phrase sur les pages lues en texte seul. Noter le nombre d'exercices trouvés et s'ils sont bien découpés.
 - [ ] Enchaîner deux exercices : choisir l'exercice 1, aller au bout de la leçon (ou « Terminer la leçon »), puis « Oui, on y va » sur la carte « On passe à l'exercice 2 ? ». Attendu : la leçon 2 démarre tout de suite, sans relire le PDF.
 - [ ] Une demande sensible : « Une notion », « explique la montée du nazisme ». Attendu : la leçon se fait, ton sobre, pas d'accroche au début.
