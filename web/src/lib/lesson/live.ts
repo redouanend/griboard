@@ -98,6 +98,7 @@ export interface LiveRequest {
   deroule: "interactif" | "expose"; // S08k2: lesson « au fil », stops and questions or not
   lecture?: string; // S09: a photo / PDF read by the API (POST /entree/lire), instead of `statement`
   exercice?: number; // S09: the exercise chosen in it (several found)
+  figure?: "sans" | "ajoutee"; // S13k2: a figure the statement refers to: « Continuer sans », or sent since
 }
 
 /** The query of `/lecon/nouvelle` for a request (the form, S08j). */
@@ -106,6 +107,7 @@ export function liveQuery(req: LiveRequest): string {
   q.set("mode", req.mode);
   if (req.level.trim()) q.set("niveau", req.level.trim()); // S13i: none: found by the model
   if (req.lecture && req.exercice !== undefined) q.set("exercice", String(req.exercice));
+  if (req.lecture && req.figure) q.set("figure", req.figure);
   if (req.mode === "exercise") q.set("arrets", req.stops);
   if (req.deroule === "expose") q.set("deroule", "expose");
   return q.toString();
@@ -124,6 +126,7 @@ export function liveRequest(params: URLSearchParams): LiveRequest | null {
   return {
     ...(reading ? { lecture } : {}),
     ...(reading && params.get("exercice") !== null && Number.isInteger(ex) && ex >= 0 && ex < 20 ? { exercice: ex } : {}),
+    ...(reading && (params.get("figure") === "sans" || params.get("figure") === "ajoutee") ? { figure: params.get("figure") as "sans" | "ajoutee" } : {}),
     statement: statement.slice(0, 20000),
     mode: (MODES as readonly string[]).includes(mode) ? (mode as LiveRequest["mode"]) : "exercise",
     level: (params.get("niveau") ?? "").slice(0, 40), // S13i: empty: found by the model
@@ -423,6 +426,39 @@ export async function uploadFile(file: File, pages = "", fetcher: typeof fetch =
   if (pages.trim()) form.append("pages", pages.trim());
   try {
     return await answer(await fetcher("/api/entree/lire", { method: "POST", body: form }));
+  } catch {
+    return { error: UPLOAD_FAILED, code: "reseau" };
+  }
+}
+
+/** S13k2: the statement refers to a figure that is not in the document (event `figure` of
+ * /generation/fil): the lesson waits for the student's choice, nothing is written yet. */
+export interface MissingFigure {
+  exercice: number;
+  figures: string[];
+  message: string; // said by the tutor and shown on the card
+  voiceUrl: string | null;
+}
+
+export function missingFigure(ev: Record<string, unknown>): MissingFigure {
+  const voice = ev.voice as { url?: unknown } | null | undefined;
+  return {
+    exercice: typeof ev.exercice === "number" && Number.isInteger(ev.exercice) && ev.exercice >= 0 ? ev.exercice : 0,
+    figures: Array.isArray(ev.figures) ? ev.figures.filter((f): f is string => typeof f === "string") : [],
+    message: typeof ev.message === "string" && ev.message ? ev.message : "Ton énoncé parle d'une figure que je n'ai pas : envoie-la-moi si tu l'as.",
+    voiceUrl: voice && typeof voice.url === "string" ? voice.url : null,
+  };
+}
+
+/** S13k2: sends the missing figure (a photo): it is read alone and joins the exercise, the
+ * rest of the document is not read again. */
+export async function uploadFigure(lecture: string, exercice: number, file: File, fetcher: typeof fetch = fetch): Promise<UploadResult> {
+  if (file.size > FILE_MAX_MB * 1024 * 1024) return { error: `Cette image dépasse ${FILE_MAX_MB} Mo.`, code: "taille" };
+  const form = new FormData();
+  form.append("fichier", file, file.name || "figure");
+  form.append("exercice", String(exercice));
+  try {
+    return await answer(await fetcher(`/api/entree/${lecture}/figure`, { method: "POST", body: form }));
   } catch {
     return { error: UPLOAD_FAILED, code: "reseau" };
   }

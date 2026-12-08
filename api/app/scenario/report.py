@@ -15,6 +15,7 @@ TYPES = (
     "calc",  # a number written in a text is not the computed value
     "answer",  # an expected answer is inconsistent
     "length",  # au fil (S08o): a plan or a step too short
+    "annex",  # S13k2: a mini-step (annex page) aims at an element of the notebook
 )
 
 

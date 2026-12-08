@@ -29,7 +29,7 @@ from app.config import Settings, get_settings
 from app.entree import links, store, video, web
 from app.entree.files import InputError, load
 from app.entree.office import TEXT_MAX, plain
-from app.entree.reading import Reader, ReadingError, ReadResult
+from app.entree.reading import Reader, ReadingError, ReadResult, read_figure
 from app.providers.llm import LLMProvider, get_llm
 from app.providers.registry import ModelSpec, get_registry
 
@@ -308,6 +308,55 @@ def _upload(key: str) -> store.Upload:
     if up is None:
         raise HTTPException(404, "Document inconnu ou expiré.")
     return up
+
+
+FIGURE_FAILED = (
+    "Je n'ai pas réussi à lire cette figure. Essaie une photo plus nette, ou continue sans."
+)
+
+
+@router.post("/{key}/figure")
+async def add_figure(
+    key: str,
+    fichier: UploadFile = File(...),  # noqa: B008 - FastAPI form parameter
+    exercice: int = Form(default=0, ge=0, le=19),
+) -> dict:
+    """S13k2: the figure a statement refers to, sent after the reading (it was not in the
+    document). The figure is read alone (one call), its description joins the exercise and
+    the exercise no longer misses a figure; nothing of the document is read again."""
+    settings = get_settings()
+    up = _upload(key)
+    if up.result is None:
+        raise HTTPException(409, {"code": "lecture", "message": "Le document est encore lu."})
+    exercises = up.result.reading.exercises
+    if exercice >= len(exercises):
+        raise HTTPException(404, "Exercice inconnu.")
+    max_bytes = settings.entree_taille_max_mo * 1024 * 1024
+    data = await fichier.read(max_bytes + 1)
+    name = (fichier.filename or "")[:120]
+    await fichier.close()
+    try:
+        doc = await asyncio.to_thread(
+            load, data, max_bytes=max_bytes, max_pages=2, ask_pages=2, name=name
+        )
+    except InputError as err:
+        raise _refused(err) from err
+    mark = store.fingerprint(data)
+    del data
+    try:
+        figures, records = await read_figure(
+            reader_for(settings), doc, exercises[exercice], lesson=f"lecture-{up.id}"
+        )
+    except ReadingError as err:
+        log.warning("figure %s failed", mark)
+        raise HTTPException(422, {"code": "figure", "message": FIGURE_FAILED}) from err
+    ex = exercises[exercice]
+    exercises[exercice] = ex.model_copy(
+        update={"figures": [*ex.figures, *figures], "figures_manquantes": []}
+    )
+    up.extra_records += records
+    log.info("figure %s read for reading %s: %d description(s)", mark, up.fingerprint, len(figures))
+    return {"id": up.id, "exercice": exercice, "figures": len(figures)}
 
 
 @router.get("/{key}")

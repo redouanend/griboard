@@ -41,6 +41,8 @@ class LessonRequest:
     # S09c: for « Mon exercice », the course pages of the same document (notations, methods)
     correction: str = ""
     source: str = ""
+    # S13k2: figures the statement refers to that the student did not send (« Continuer sans »)
+    missing_figures: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if self.mode not in MODES:
@@ -121,6 +123,20 @@ MODE_REMINDERS = {
 }
 
 
+def missing_figures_note(names: tuple[str, ...]) -> str:
+    """S13k2: the statement refers to a figure the student does not have (« Continuer sans »)."""
+    quoted = ", ".join(f"« {_escape(n)} »" for n in names)
+    return (
+        f"Figure absente : l'énoncé renvoie à {quoted}, que l'élève n'a pas envoyée (tu ne la "
+        "vois pas). Ne fais jamais comme si tu la voyais et n'invente pas ses valeurs. "
+        "Travaille avec le cas **classique du cours** pour ce niveau (une machine type, un "
+        "montage type, une figure type) : choisis-le, décris-le précisément au tableau et "
+        "dis-le clairement dès la première étape (« Je n'ai pas ta figure : je prends une "
+        "machine type : … »). Reste concret sur ce cas type, pas général ; préviens que les "
+        "détails de sa figure peuvent différer."
+    )
+
+
 def lesson_message(req: LessonRequest) -> str:
     lines = [
         "<enonce>",
@@ -141,6 +157,8 @@ def lesson_message(req: LessonRequest) -> str:
             "</source>",
             SOURCE_EXERCISE if req.mode == "exercise" else SOURCE_NOTION,
         ]
+    if req.missing_figures:
+        lines.append(missing_figures_note(req.missing_figures))
     if req.correction.strip():
         lines += [
             "<correction>",
@@ -309,6 +327,16 @@ FIL_START = (
     "temps par étape ; un plan plus court est refusé.\n"
     "Mode : {mode}."
 )
+# S13k2: au fil, the question of the « À toi » box is asked by Gribou or by the box, never by
+# the tutor (trial of 08/12: the tutor asked it, then Gribou asked it again)
+FIL_QUESTION_RULE = (
+    "Étape `question` : **tu ne poses jamais toi-même la question de la boîte « À toi »** "
+    "(`question.ask`) dans un `say`, ni avec ses mots ni avec d'autres, et tu ne redis pas sa "
+    "consigne (« calcule… », « combien… ? ») : Gribou ou la boîte la posent. Le dernier temps "
+    "avant la boîte prépare seulement (ce qu'on sait, ce qui est au tableau) et l'annonce au "
+    "plus (« À toi de jouer. ») ; les exemples annexes où le `say` pose la question ne valent "
+    "pas ici."
+)
 FIL_MODES = {
     "interactif": "interactif (arrêts et questions comme d'habitude)",
     "expose": (
@@ -334,7 +362,7 @@ FIL_NEXT = (
 # S13m: a mini-step is played on an annex board (a fresh page over the notebook)
 ANNEX_NOTE = (
     "Elle s'écrit sur un **tableau annexe** : une page neuve, son titre déjà écrit en haut. "
-    "N'y vise aucun élément du cahier (ni `highlight`, ni `mark`, ni `point_at`, ni `in` sur "
+    "N'y vise aucun élément du cahier (ni `highlight`, ni `mark`, ni `point`, ni `in` sur "
     "eux) : redessine en petit ce dont tu as besoin.\n"
 )
 FIL_ASK = (
@@ -438,6 +466,8 @@ def fil_start_message(req: LessonRequest, mode: str) -> str:
         plan_moyen=MIN_PLAN_LENGTH["moyen"],
         plan_long=MIN_PLAN_LENGTH["long"],
     )
+    if mode == "interactif":  # S13k2 (no `question` step in the « exposé » mode)
+        start += "\n" + FIL_QUESTION_RULE
     return lesson_message(req) + "\n\n" + start
 
 
@@ -554,6 +584,14 @@ def beat_count(step) -> int:
 
 
 def fil_next_message(session, after: str, expect: str) -> str:
+    message = _fil_next(session, after, expect)
+    item = next(p for p in session.header.plan if p.id == expect)
+    if item.kind == "question" and session.mode != "expose":  # S13k2
+        message += "\n" + FIL_QUESTION_RULE
+    return message
+
+
+def _fil_next(session, after: str, expect: str) -> str:
     from app.generation.fil import describe
 
     item = next(p for p in session.header.plan if p.id == expect)

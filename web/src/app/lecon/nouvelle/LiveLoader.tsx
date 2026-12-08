@@ -25,7 +25,7 @@
 // added by the player (lib/lesson/opening.ts): `accueil` (« Bonjour … ! », voice `_debut`),
 // then, once the header came, `programme` (« Aujourd'hui, on voit … » and the title, « Au
 // programme … » and the plan in the margin, voice `_plan`); step 1 explains the statement.
-import { reactionTo, repeatsReaction, smallTalk } from "@/lib/lesson/chat";
+import { otherWayReaction, reactionTo, repeatsReaction, smallTalk } from "@/lib/lesson/chat";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
@@ -37,7 +37,7 @@ import {
 } from "@/lib/lesson/fil";
 import {
   clockText, failureText, FILE_ACCEPT, followStart, isVideo, linkInfo, linkKind, linkLabel, sendLink, sendText, videoCountText, START_FAILED, startErrorText, liveQuery, liveRequest, liveSession, loadKept, saveKept, uploadFile,
-  nextExercise, type FoundExercise, type LessonSource, type LinkInfo, type LiveRequest,
+  missingFigure, nextExercise, uploadFigure, type FoundExercise, type LessonSource, type LinkInfo, type LiveRequest, type MissingFigure,
 } from "@/lib/lesson/live";
 import type { Judged } from "@/lib/lesson/answer-flow";
 import { askQuestion, GribouPicker, markDelay, gribouUrl, readGribou, readSaid, Speaker, wordsOf, type GribouLine, type Said } from "@/lib/lesson/gribou";
@@ -211,6 +211,7 @@ export function LiveLoader() {
   // S09: the document read (title, thumbnail) and, when it holds several exercises, the choice
   const [source, setSource] = useState<LessonSource | null>(null);
   const [choice, setChoice] = useState<FoundExercise[] | null>(null);
+  const [missing, setMissing] = useState<MissingFigure | null>(null); // S13k2: a figure the statement refers to
   const [ended, setEnded] = useState(false); // S13k: the lesson was played to its end
   const [nextShut, setNextShut] = useState(false); // « Plus tard » on the card of the next exercise
   const onSource = (ev: Record<string, unknown> | null | undefined) => {
@@ -267,7 +268,7 @@ export function LiveLoader() {
         const first = () => fetch("/api/generation/fil", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ ...(req.lecture ? { lecture: req.lecture, exercice: req.exercice } : { statement: req.statement }), mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: checkName(settings.name).name || undefined }),
+          body: JSON.stringify({ ...(req.lecture ? { lecture: req.lecture, exercice: req.exercice, figure: req.figure } : { statement: req.statement }), mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: checkName(settings.name).name || undefined }),
         });
         // S11g: a cut stream is followed again (GET …/flux), never asked again
         const again = (id: string, n: number) => fetch(`/api/generation/fil/${id}/flux?depuis=${n}`);
@@ -282,7 +283,13 @@ export function LiveLoader() {
             setChoice(((ev as { exercises?: unknown }).exercises ?? []) as FoundExercise[]);
             continue;
           }
-          if (type === "end" && (ev as { status?: unknown }).status === "choix") continue;
+          if (type === "figure") {
+            // S13k2: the statement refers to a figure the document does not hold: the tutor
+            // says it and waits (« Ajouter la figure » / « Continuer sans »), nothing written
+            setMissing(missingFigure(ev as Record<string, unknown>));
+            continue;
+          }
+          if (type === "end" && ["choix", "figure"].includes(String((ev as { status?: unknown }).status))) continue;
           if (type === "end" && (ev as { status?: unknown }).status === "refus") {
             // S13k: forbidden content asked: a polite message, nothing written nor counted
             setRefused(String((ev as { message?: unknown }).message ?? "") || REFUSED);
@@ -690,7 +697,11 @@ export function LiveLoader() {
       // S13b: said « explique autrement »: the same way as the button
       events.current = [...events.current, { step: at, kind: "intervention", text, reply: "" }];
       keep();
-      await Promise.all([relance("autrement"), miniNow(at)]);
+      // S13k2: « D'accord, je te l'explique autrement… » is said only when the student asked
+      // for it, and then it was already said at once (`hook`); the model chose this form by
+      // itself: a neutral reaction, or nothing more when one was already said
+      const more = otherWayReaction(fits);
+      await Promise.all([more ? relance(more) : Promise.resolve(""), miniNow(at)]);
       return { text: String(out.dit ?? ""), voiceUrl: null, forme: "autrement" };
     }
     const voice = out.voice as { url?: unknown } | null | undefined;
@@ -968,6 +979,7 @@ export function LiveLoader() {
         },
       }} />
     {choice && req && <ChoiceCard exercises={choice} onPick={(i) => startExercise(req, i)} />}
+    {missing && req?.lecture && <FigureCard missing={missing} lecture={req.lecture} voiceOn={voiceOn} onGo={(figure) => startExercise(req, missing.exercice, figure)} />}
     {ended && !nextShut && req?.lecture && source?.next && (
       <NextCard next={source.next} total={source.exercises ?? 0} onGo={() => startExercise(req, source.next!.index)} onLater={() => setNextShut(true)} />
     )}
@@ -978,10 +990,54 @@ export function LiveLoader() {
 
 /** S09: the lesson of the exercise `index` of the document (a new start; the reading is kept by
  * the API, nothing is read nor paid again). */
-function startExercise(req: LiveRequest, index: number): void {
+function startExercise(req: LiveRequest, index: number, figure?: "sans" | "ajoutee"): void {
   // a full load: this loader holds the stopped start in its state
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign(`/lecon/nouvelle?${liveQuery({ ...req, exercice: index })}`);
+  window.location.assign(`/lecon/nouvelle?${liveQuery({ ...req, exercice: index, figure })}`); // S13k2: `figure` is the choice for this exercise only
+}
+
+const FIGURE_SAY_DELAY_MS = 1400; // after « Bonjour … ! », said first
+
+/** S13k2: the statement refers to a figure that is not in the document. The tutor says it, then
+ * waits: the figure is sent (read alone, then the lesson is written with it) or the lesson goes
+ * on without it (a classic case of the course, said clearly). Nothing is written before. */
+function FigureCard({ missing, lecture, voiceOn, onGo }: { missing: MissingFigure; lecture: string; voiceOn: boolean; onGo: (figure: "sans" | "ajoutee") => void }) {
+  const input = useRef<HTMLInputElement | null>(null);
+  const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState("");
+  useEffect(() => {
+    if (!missing.voiceUrl || !voiceOn || typeof Audio === "undefined") return;
+    const audio = new Audio(missing.voiceUrl);
+    const timer = window.setTimeout(() => void audio.play().catch(() => {}), FIGURE_SAY_DELAY_MS);
+    return () => { window.clearTimeout(timer); audio.pause(); };
+  }, [missing.voiceUrl, voiceOn]);
+  const send = async (file: File | undefined) => {
+    if (!file || sending) return;
+    setSending(true);
+    setFailed("");
+    const out = await uploadFigure(lecture, missing.exercice, file);
+    if ("error" in out) {
+      setFailed(out.error);
+      setSending(false);
+      return;
+    }
+    onGo("ajoutee");
+  };
+  return (
+    <div className="source-choice" role="dialog" aria-modal="true" aria-labelledby="figure-missing-title" data-testid="figure-missing">
+      <form onSubmit={(e) => e.preventDefault()}>
+        <h2 id="figure-missing-title">Il me manque une figure</h2>
+        <p data-testid="figure-missing-message">{missing.message}</p>
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,application/pdf,.pdf" hidden data-testid="figure-file" onChange={(e) => void send(e.target.files?.[0])} />
+        {failed && <p className="note" role="alert" data-testid="figure-error">{failed}</p>}
+        <div className="next-exercise-actions">
+          <button type="button" className="live-go" data-action="add-figure" disabled={sending} onClick={() => input.current?.click()}>{sending ? "Je regarde ta figure…" : "Ajouter la figure"}</button>
+          <button type="button" className="text-btn" data-action="without-figure" disabled={sending} onClick={() => onGo("sans")}>Continuer sans</button>
+        </div>
+        <p className="source-hint">Sans la figure, je prends un cas type du cours et je te le dis.</p>
+      </form>
+    </div>
+  );
 }
 
 /** S09: several exercises found in the document: the student picks the one of this lesson. */

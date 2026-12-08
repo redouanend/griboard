@@ -75,6 +75,15 @@ export function reactionTo(text: string): Situation | null {
   return words >= 4 ? "ecoute" : null; // a remark
 }
 
+/** S13k2: the model chose by itself to explain another way (form `autrement` of an
+ * intervention). « D'accord, je te l'explique autrement… » belongs to the student who asked for
+ * it (the button, or a sentence that says « je ne comprends pas »: then `said` is "autrement"
+ * and it was already said at once). Here: nothing more when a reaction was already said
+ * (`said`), else the neutral « D'accord… ». Never "autrement". */
+export function otherWayReaction(said: Situation | null): Situation | null {
+  return said ? null : "ecoute";
+}
+
 const OPENING = (s: string) => plain(s).split(" ").filter(Boolean).slice(0, 2).join(" ");
 /** S13w: `sentence` starts like the reaction just said (« Bonne question » twice). */
 export function repeatsReaction(reaction: string, sentence: string): boolean {

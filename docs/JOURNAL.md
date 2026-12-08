@@ -627,3 +627,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Prompt d'intervention : transcription possiblement mal reconnue (« thé » pour « taux »).
 - e2e instables corrigés (« Explique-moi autrement », « the board at once ») ; nouveau `e2e/s13ze.spec.ts`.
 - Tests : pytest 1196 verts (9 nouveaux), Vitest 585 verts (9 nouveaux) ; e2e `lecon-nouvelle` (20), `s13ze`, `s13q`, `s13u`, `s13w`, `s13zc`, `reponses` verts, un fichier à la fois ; `s13k.spec.ts` non lancé (API du PC avec les vraies clés). Reste : voir « Reste de S13ze » dans `ETAT.md`.
+
+## S13k2 — 08/12/2026
+- Branche `s13k2-gardefous`. Les 4 points faits.
+- Figure absente : `figures_manquantes` dans la lecture ; le départ s'arrête sur l'événement `figure` avant le plan (rien de payé) ; carte « Ajouter la figure » (`POST /entree/{id}/figure`, figure lue seule) / « Continuer sans » (consigne « Figure absente » : cas classique du cours, dit clairement).
+- Pages annexes : erreur `annex` du validateur quand une mini-étape vise un élément du cahier, reprise ciblée ; `ANNEX_NOTE` nommait `point_at` au lieu de `point`.
+- e2e : `/health` annonce les fournisseurs et `simulated` ; `globalSetup` de Playwright s'arrête si l'API en marche n'est pas simulée (vu en vrai : l'API du PC a été refusée).
+- Phrases en trop : `FIL_QUESTION_RULE` (le tuteur ne pose pas la question de la boîte « À toi ») ; plus de « je te l'explique autrement » quand le modèle choisit seul cette forme.
+- Tests : pytest 1220 verts (24 nouveaux), Vitest 594 verts (9 nouveaux) ; e2e `s13k2` (2 nouveaux), `lecon-nouvelle`, `s13k`, `s13zd` verts contre une API simulée, un fichier à la fois (« the board at once » : 1 échec sur 4, instable). Reste : voir « Reste de S13k2 » dans `ETAT.md`.
