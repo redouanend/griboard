@@ -38,9 +38,9 @@ import { Subtitle, subtitlePx } from "./Subtitle";
 import { NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type Verdict, type VerdictPlan } from "./answer-flow";
 import { floor } from "./floor";
 import { resumeAnswer, RESUME_ASK_S } from "./resume-ask";
-import { gribouAsks, gribouByLevel, gribouCue, mayAskNow, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
+import { gribouAsks, gribouByLevel, gribouCue, mayAskNow, tutorAsked, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
 import { useGribouVisit } from "./gribou-place";
-import { spoken as spokenLog, studentFilter } from "./spoken";
+import { shortAnswer, spoken as spokenLog, studentFilter } from "./spoken";
 import { downloadRecording, startMicRecording, type MicRecorder } from "./micRecord";
 import { RECORD_MS } from "./micReplay";
 import { CutFlow } from "./cutflow";
@@ -49,7 +49,7 @@ import { GribouFigure } from "./GribouFigure";
 import { GribouSubtitle } from "./GribouSubtitle";
 import { listen, micKind, type Listening } from "./speech";
 import { blockBarOn } from "./blocks";
-import { BargeGate, CUT_MIN_MS, meaningful, FADE_MS, HALF_VOLUME, isEcho, LISTEN_SENTENCE, SPEECH_END_MS, speechEndMs, startVoiceWatch, stopPoint, type MicReading, type StopPlan, type VoiceWatch } from "./interrupt";
+import { cutsTutor, meaningful, FADE_MS, HALF_VOLUME, isEcho, LISTEN_SENTENCE, SPEECH_END_MS, speechEndMs, startVoiceWatch, stopPoint, type MicReading, type StopPlan, type VoiceWatch } from "./interrupt";
 import { wordTimingsOf } from "./words";
 import { useVoiceClock } from "./useVoiceAudio";
 import { fetchTutors, TutorCards } from "./TutorCards";
@@ -733,16 +733,21 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       hooks.current?.onGribouPrepare?.(st.id);
     }
   }, [scenario.steps, gribouOn, started]);
+  const lastSay = gribouStep ? lesson.filter((sg) => sg.stepId === gribouStep && sg.kind === "beat").pop()?.say ?? "" : "";
+  const gribouQuiet = !!gribouStep && tutorAsked(lastSay, step.question?.ask ?? "");
   useEffect(() => {
     if (!gribouStep || gribouAsked.current.has(gribouStep)) return;
     gribouAsked.current.add(gribouStep);
     setVisit(gribouStep);
-    setMood("ask");
+    // S13zd: the tutor's last sentence already asked it: Gribou comes to the box and waits (it
+    // will react to the answer), the question is never said twice
+    if (gribouQuiet) return;
+    setMood("ask"); // eslint-disable-line react-hooks/set-state-in-effect -- Gribou asks now
     void Promise.resolve(hooks.current?.onGribouAsk?.(gribouStep, setGribouLine)).catch(() => undefined).then(() => {
       setGribouLine(null);
       setMood((m) => (m === "ask" ? "" : m));
     });
-  }, [gribouStep]);
+  }, [gribouStep, gribouQuiet]);
   // S13h: Gribou reacts (its face, a cached phrase), then goes back to its corner: the tutor resumes
   const react = async (v: Verdict): Promise<void> => {
     setMood(moodOf(v));
@@ -920,7 +925,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     // S13y: the same echo filter as the cut (the correction of an answer, Gribou's reaction,
     // « C'est plus clair ? » heard back through the microphone are never the student's answer);
     // `open` (Space held, the microphone pressed): no filter
-    const mine = open ? (t: string) => t.trim() : studentFilter(spokenLog, () => saidRef.current, (rest) => bargeLog("echo", rest));
+    const mine = open
+      ? (t: string) => t.trim()
+      : studentFilter(spokenLog, () => (answerWait.current ? "" : saidRef.current), (rest) => bargeLog("echo", rest), (rest) => answerWait.current && shortAnswer(spokenLog, rest));
     const n = ++recN.current;
     let over = false;
     const heard = listen({
@@ -1023,7 +1030,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const sendHandRef = useRef<(heard: string) => void>(() => undefined);
   const saidRef = useRef("");
   const settingsRef = useRef(settings);
+  // S13zd: an answer to « À toi » is awaited (not in Exposé: the answer follows): the
+  // recognition listens on, and the first word is the answer
+  const answerAwaited = started && p.waiting && !!question && !exposeQuestion && !hand && !asking;
+  const answerWait = useRef(false);
   useEffect(() => {
+    answerWait.current = answerAwaited;
     settingsRef.current = settings;
     interruptRef.current = interrupt;
     saidRef.current = lesson[pos.seg]?.say ?? "";
@@ -1033,37 +1045,47 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // goes (the tutor stops). Only echo heard, or nothing: nothing happens, nothing is shown.
   const sentinelFails = useRef(0);
   const [sentinelGen, setSentinelGen] = useState(0);
-  const gate = useRef(new BargeGate());
-  const gateTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(gateTimer.current), []);
   const probe = () => {
     probing.current = true;
-    gate.current.reset();
-    let last = "";
     // S13w: the echo is removed first (spoken.ts): what is the application's own voice, even
     // misheard, is never shown nor sent, and leaves no trace
-    const fresh = studentFilter(spokenLog, () => saidRef.current, (rest) => bargeLog("echo", rest));
+    // S13zd: while an answer is awaited the tutor's sentence is long over: only what was said in
+    // the last seconds may be an echo, and a word or two are not once the application is silent
+    const fresh = studentFilter(
+      spokenLog,
+      () => (answerWait.current ? "" : saidRef.current),
+      (rest) => bargeLog("echo", rest),
+      (rest) => answerWait.current && shortAnswer(spokenLog, rest),
+    );
     const n = ++recN.current;
     let over = false;
     const onText = (t: string) => {
-      last = t;
       tape.current?.heard(t, n);
       const words = fresh(t);
-      window.clearTimeout(gateTimer.current);
       if (!probing.current) {
         if (!words) return;
         markDelay("speechEnd");
         studentTalks(words);
         return setVoiced(words);
       }
-      if (!words) return gate.current.reset();
-      // S13w: less sensitive: 2 words, or one that stays ≈ 600 ms; « euh », a cough: never
-      // S13x: 3 words while the tutor speaks
-      if (!gate.current.feed(words, performance.now(), spokenLog.speaking())) {
-        bargeLog("wait", words);
-        gateTimer.current = window.setTimeout(() => probing.current && mic.current && onText(last), CUT_MIN_MS + 20);
+      if (!words) return;
+      if (answerWait.current) {
+        // S13zd: « À toi »: the recognition already listens (opened on a voice heard, it missed
+        // « 20 »): the first word is the answer, even alone (« vingt », « oui », « je sais pas »)
+        if (!meaningful(words).length) return;
+        bargeLog("answer", words);
+        markDelay("speechEnd");
+        probing.current = false;
+        sentinelFails.current = 0;
+        hooks.current?.onGribouStop?.(); // the student answers: Gribou stops
+        studentTalks(words);
+        setVoiced(words);
+        setListening(true);
         return;
       }
+      // S13zd: the first word that is not a word of the tutor cuts (it was 2 words, 3 over its
+      // voice: 0.6–1 s); « euh », a cough: never
+      if (!cutsTutor(words, [saidRef.current, ...spokenLog.recent()])) return bargeLog("wait", words);
       markDelay("speechEnd");
       probing.current = false;
       sentinelFails.current = 0;
@@ -1097,11 +1119,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         setListening(false);
         studentDone();
         // only echo, or nothing: the lesson simply went on (S13q: the listening starts again)
-        window.clearTimeout(gateTimer.current);
         const words = fresh(t);
         if (was) {
           // S13y: a sentence of the student that did not cut while he spoke (fewer than 3
           // words over the tutor's voice) is never thrown away: it cuts now, and is answered
+          if (meaningful(words).length && answerWait.current) {
+            bargeLog("answer late", words); // S13zd: the answer, never a question
+            sentinelFails.current = 0;
+            setVoiced(words);
+            return sendRef.current(words);
+          }
           if (meaningful(words).length) {
             const answering = handNow.current === "answering";
             if (answering) cutAnswerRef.current(words);
@@ -1115,7 +1142,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           return setSentinelGen((n) => n + 1);
         }
         setVoiced(words);
-        if (!words.trim()) return heardNothing.current();
+        if (!words.trim()) return answerWait.current ? undefined : heardNothing.current();
         sendRef.current(words); // S13w: sent, never left in the bar
       },
       onError: () => {
@@ -1131,7 +1158,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       transcribe: (audio) => hooks.current?.onTranscribe?.(audio) ?? Promise.reject(new Error("no fallback")),
       autoSend: true,
       silenceMs: SPEECH_END_MS,
-      endMs: speechEndMs, // S13x: longer when the sentence visibly goes on
+      // S13x: longer when the sentence visibly goes on; S13zd: not for an answer (« je sais pas »)
+      endMs: (heard) => (answerWait.current ? SPEECH_END_MS : speechEndMs(heard)),
       track: trackRef.current(),
       noFallback: true, // S13y: an error is retried, never a 60 s recording in its place
     });
@@ -1593,7 +1621,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     probeRef.current = probe;
   });
   // S13u: it also listens while an answer is said (« answering »): a voice then cuts the answer
-  const sentinelOn = listenWanted && micLive && micKind() === "speech" && ((status === "playing" && !hand) || hand === "answering") && !judging && !listening;
+  const sentinelOn = listenWanted && micLive && micKind() === "speech" && ((status === "playing" && !hand) || hand === "answering" || answerAwaited) && !judging && !listening;
   useEffect(() => {
     if (!sentinelOn) {
       dropSentinel();
@@ -1726,7 +1754,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     }
     // S13i: a transcript that repeats what the application just said (Gribou's question, a
     // relance, the tutor) is its own voice heard back: never the student's answer
-    if (spoken !== undefined && !open && spokenLog.isEcho(text, lesson[pos.seg]?.say ?? "")) {
+    // S13zd: an answer awaited: the tutor's sentence is long over (« l'hypoténuse » answers a
+    // question that says the word); a word or two said in the silence are never an echo
+    const mayEcho = answerAwaited ? !shortAnswer(spokenLog, text) && spokenLog.isEcho(text) : spokenLog.isEcho(text, lesson[pos.seg]?.say ?? "");
+    if (spoken !== undefined && !open && mayEcho) {
       stopMic();
       setVoiced("");
       if (hand === "open" && handPlan.current?.trigger === "voice") heardNothing.current(); // S13w: no trace

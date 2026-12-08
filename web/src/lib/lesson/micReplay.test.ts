@@ -32,11 +32,11 @@ function recording(): MicRecording {
 }
 
 describe("S13y: a tuning recording replayed in the detector and the echo filter", () => {
-  it("the tutor's echo is put aside, the student's question cuts, a short sentence cuts at its end", () => {
+  it("the tutor's echo is put aside, the student cuts at the first word", () => {
     const r = replay(recording());
     expect(r.echoes).toBeGreaterThan(0);
-    expect(r.lines.filter((l) => l.kind === "coupe").map((l) => l.text)).toEqual(["attends pourquoi le cône"]);
-    expect(r.lines.filter((l) => l.kind === "coupe (fin de parole)").map((l) => l.text)).toEqual(["pourquoi ça"]);
+    // S13zd: at the first word (it was at « attends pourquoi le cône », and at the end of « pourquoi ça »)
+    expect(r.lines.filter((l) => l.kind === "coupe").map((l) => l.text)).toEqual(["attends", "pourquoi ça"]);
     expect(r.cuts).toBe(2);
     expect(r.recordedCuts).toBe(1);
   });

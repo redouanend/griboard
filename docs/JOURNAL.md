@@ -611,3 +611,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - TD entier : texte de toutes les pages lu, 10 pages au plus en image (scans, puis figures, puis formules), au-delà de 40 pages l'élève choisit (`ENTREE_PAGES_DEMANDE`) ; carte de fin « On passe à l'exercice N+1 ? » sans relire.
 - Contenus interdits : `app/safety/content.py`, contrôle de la demande en parallèle du plan (rien d'affiché avant le verdict), `refus` / `sensible` / `ok` ; forme `refus` dans l'appel d'intervention ; journal sans le texte.
 - Tests : pytest 1187 verts (14 nouveaux), Vitest 555 verts (2 nouveaux) ; `e2e/s13k.spec.ts` écrit, non lancé (pas de navigateur ici). Reste : voir « Reste de S13k » dans `ETAT.md`.
+
+## S13zd — 08/12/2026
+- Branche `s13zd-micro`. 4 points faits.
+- Coupure au 1er mot reconnu qui n'est pas un mot du tuteur (`cutsTutor`, garde-fou sonore `tutorWord`) ; rejeu des deux enregistrements de l'essai : 1,0 s et 0,6 s plus tôt.
+- « À toi » : reconnaissance ouverte pendant l'attente, réponse d'un mot ou d'un nombre prise telle quelle après 1,5 s de silence de l'application.
+- Réaction « autrement » seulement si toute la phrase dit ne pas comprendre, sinon neutre ; fin de parole plus longue après « j'ai pas ».
+- Gribou ne redit pas une question que la dernière phrase du tuteur pose déjà.
+- Tests : Vitest 576 verts (`s13zd.test.ts` : 23 nouveaux) ; e2e `s13zd`, `s13w`, `s13y`, `s13q-ecoute`, `s13u`, `s13r`, `s13t`, `micro`, `reponses` verts, un fichier à la fois. Reste : voir « Reste de S13zd » dans `ETAT.md`.

@@ -540,3 +540,11 @@ _Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase 
 - [ ] Pendant une leçon, dire ou écrire la même demande : le tuteur refuse en une phrase et reprend.
 - [ ] Coût de la soirée, pour vérifier : `docker compose exec api python -m app.scenario.cli cout` (si la commande a changé, voir « Après S13g »).
 
+## Après S13zd — Réessayer le micro sans casque (≈ 0,10 $ : une leçon)
+- [ ] Sans casque, Chrome, une leçon en mode interactif avec `?dev=1` (console ouverte pour les lignes `[barge]`).
+- [ ] Couper au 1er mot : pendant que le tuteur parle, dire « attends ». Attendu : sa voix baisse puis se coupe dès le 1er mot, une ligne `[barge] cut attends`. Noter le délai ressenti.
+- [ ] Sans parler pendant 30 s : aucune coupure. Si le tuteur se coupe tout seul, noter la ligne `[barge] cut …` (le mot entendu) et faire un enregistrement de 60 s.
+- [ ] Répondre « 20 » (ou un seul mot : « oui », « non », « je sais pas ») à une question de Gribou, une à deux secondes après la fin de sa question. Attendu : la réponse part telle quelle, une ligne `[barge] answer 20`.
+- [ ] Dire « j'ai pas… », attendre une seconde, puis « l'exercice porte sur quoi ». Attendu : une seule question envoyée, et une réaction neutre (« D'accord… », « Je t'écoute… »), pas « je te l'explique autrement ».
+- [ ] Dire seulement « je comprends pas ». Attendu : « autrement ».
+- [ ] Écouter une question « À toi » : elle est dite une seule fois. Si le tuteur la pose puis Gribou la repose, noter les deux phrases.

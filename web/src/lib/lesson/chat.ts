@@ -45,12 +45,28 @@ const DISAGREE = /^(mais )?(non|nan)( |$)|c est faux|c est pas (ca|vrai|juste)|p
 const NOISE = /^((euh|heu|hum|hm+|mm+h?|ah|oh|bah|ben|bon|hein|eh|he) ?)+\??$/;
 const UNFINISHED = / (le|la|les|l|un|une|des|du|de|d|que|qu|et|mais|ou|donc|car|parce|si|a|au|aux|en|pour|par|avec|sur|dans|est|c|ce|cette|ces|mon|ton|son|je|j|tu|il|elle|on|ne|n|qui|quand|comme)$/;
 
+const ASKS = /(^| )(pourquoi|comment|quoi|quel|quelle|quels|quelles|combien|ou|d ou|est ce que|qu est ce|c est quoi|quand|a quoi|ca veut dire|ca sert|sur quoi)( |$)|\?/;
+const LOST_BEFORE_MAX = 6; // « non mais attends j'ai toujours… »
+const LOST_AFTER_MAX = 4; // « … à cette étape », « … ce que tu dis »
+
+/** S13zd: the sentence says it does not understand and nothing else (no question in it, a few
+ * words at most around « je comprends pas »). */
+export function onlyLost(t: string, found: RegExpExecArray): boolean {
+  if (ASKS.test(t)) return false;
+  const count = (s: string) => s.trim().split(" ").filter(Boolean).length;
+  return count(t.slice(0, found.index)) <= LOST_BEFORE_MAX && count(t.slice(found.index + found[0].length)) <= LOST_AFTER_MAX;
+}
+
 /** The reaction said at once (≤ 0.5 s, from the tutor's cache) while the model answers; null:
  * none fits for sure (S13w: never « Bonne question » by default). */
 export function reactionTo(text: string): Situation | null {
   const t = plain(text).trim();
   if (!t || NOISE.test(t)) return null;
-  if (LOST.test(t)) return "autrement";
+  // S13zd: « autrement » only when the whole sentence says « I do not understand »: with a
+  // precise question after it (« je comprends pas d'où vient la formule », « j'ai pas compris,
+  // l'exercice porte sur quoi »), the neutral « D'accord… », « Je t'écoute… »
+  const lost = LOST.exec(t);
+  if (lost) return onlyLost(t, lost) ? "autrement" : "ecoute";
   if (DISAGREE.test(t)) return "voyons";
   const body = t.replace(/ ?\?$/, "");
   const words = body.split(" ").length;

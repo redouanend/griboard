@@ -129,7 +129,8 @@ test("the tutor's echo and a cough do nothing; a question: silence, one answer, 
   // 1. without a headset: the tutor's sentence comes back through the microphone, a word misheard
   const said = (raw.steps.find((s) => s.id === "s1")?.beats.map((b) => b.say ?? "").join(" ") ?? "").split(/\s+/).filter(Boolean);
   expect(said.length).toBeGreaterThan(5);
-  const echo = await speak(page, ["comme", ...said.slice(1, 7)]);
+  // S13zd: the first word that is not the tutor's cuts: the word misheard sounds like its own (« ont » for « On »)
+  const echo = await speak(page, ["ont", ...said.slice(1, 7)]);
   await page.waitForTimeout(CUT_WAIT_MS);
   expect((await frameState(page)).status).toBe("playing");
   expect(await pausedAfter(page, echo.from)).toBe(false);
@@ -157,7 +158,7 @@ test("the tutor's echo and a cough do nothing; a question: silence, one answer, 
   expect(cutMs).toBeGreaterThanOrEqual(0);
   expect((await frameState(page)).status).not.toBe("playing");
   const cutAt = await frameState(page); // S13y: where the tutor was cut (the lesson is stopped)
-  expect(cutMs).toBeLessThan(500 + 300); // S13x: 3 words over the tutor's voice; the 3rd comes 500 ms after the 1st: < 300 ms after it
+  expect(cutMs).toBeLessThan(300); // S13zd: at the first word (S13x: 3 words, the 3rd 500 ms after the 1st)
   expect(await plays(page, q.from + 600, q.to)).toBe(0);
   expect(await bar(page)).toBe(""); // what he says is never written in the bar
   await expect(page.locator("input[data-heard]").first()).toHaveAttribute("placeholder", "Je t'écoute…");

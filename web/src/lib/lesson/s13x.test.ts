@@ -1,6 +1,6 @@
 // S13x, point 0 bis: the microphone threshold, the end of the speech, the cut over the tutor.
 import { describe, expect, it } from "vitest";
-import { BargeGate, LEVEL_MIN, RoomLevel, SPEECH_END_LONG_MS, SPEECH_END_MS, VoiceDetector, speechEndMs, startVoiceWatch, DEFAULT_TUNING, TUNING_KEY, type WatchEnv } from "./interrupt";
+import { cutsTutor, LEVEL_MIN, RoomLevel, SPEECH_END_LONG_MS, SPEECH_END_MS, VoiceDetector, speechEndMs, startVoiceWatch, DEFAULT_TUNING, TUNING_KEY, type WatchEnv } from "./interrupt";
 
 const feedMany = (r: RoomLevel, level: number, n: number, speaking = false) => {
   for (let i = 0; i < n; i++) r.feed(level * (1 + (i % 3) * 0.05), speaking);
@@ -88,21 +88,12 @@ describe("S13x: the end of the speech", () => {
   });
 });
 
-describe("S13x: cutting the tutor while it speaks asks for 3 words", () => {
-  it("2 words, or one word that stays, are not enough over the tutor's voice", () => {
-    const g = new BargeGate();
-    expect(g.feed("attends", 0, true)).toBe(false);
-    expect(g.feed("attends", 2000, true)).toBe(false);
-    expect(g.feed("attends pourquoi", 2100, true)).toBe(false);
-    expect(g.feed("attends pourquoi trois", 2200, true)).toBe(true);
-    expect(g.feed("euh attends hum pourquoi", 2300, true)).toBe(false);
-  });
-
-  it("tutor silent: 2 words, or one word that stays 600 ms", () => {
-    const g = new BargeGate();
-    expect(g.feed("attends pourquoi", 0)).toBe(true);
-    g.reset();
-    expect(g.feed("attends", 0)).toBe(false);
-    expect(g.feed("attends", 650)).toBe(true);
+describe("S13x → S13zd: cutting the tutor while it speaks", () => {
+  it("the first word that is not one of the tutor's cuts (it was 3 words)", () => {
+    const said = ["Le filtre fait trois sur trois, donc neuf poids."];
+    expect(cutsTutor("attends", said)).toBe(true);
+    expect(cutsTutor("euh hum", said)).toBe(false);
+    expect(cutsTutor("trois", said)).toBe(false); // a word of the tutor: the next one decides
+    expect(cutsTutor("trois pourquoi", said)).toBe(true);
   });
 });
