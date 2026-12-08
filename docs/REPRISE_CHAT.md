@@ -52,7 +52,7 @@ git merge --no-ff -q $B -m "Merge <branche>: …" && git push -q origin main
   L'ancien chat a encore un rappel programmé vers 00 h 41, qu'il n'a pas pu supprimer : il doit ne rien faire. Il n'y a donc pas de risque de double fusion, mais vérifier `git log origin/main` avant toute fusion.
 - **Ordre ensuite** (après l'essai du 08/12) :
   1. ~~S13zd~~ fusionnée le 08/12 à 20 h 50 (micro et réactions) ;
-  2. **S13ze** (réponses et démarrage) ;
+  2. ~~S13ze~~ fusionnée le 08/12 à 21 h 40 (page figée à l'accueil : cause non trouvée, mesures ajoutées) ;
   3. **S13k2** (points 3 et 4 de S13k : figure absente, garde-fou des pages annexes) ;
   4. S14, le nouveau front (décisions « S14 » dans DECISIONS) ;
   5. **B0**, préparation de la bêta payante : comptes, Stripe, VPS, juridique ;
