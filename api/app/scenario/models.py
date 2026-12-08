@@ -918,20 +918,21 @@ class Strike(_Model):
     items: list[Annotated[int, Field(ge=0, le=7)]] | None = None
 
 
-MARK_KINDS = ("circle", "underline", "mark", "box", "tick")
+MARK_KINDS = ("circle", "underline", "mark", "box", "tick", "cross")
 
 
 class Mark(_Model):
     """Felt-pen emphasis traced while the sentence is said, that stays on the board (until the
     target is erased), like on a teacher's copy (S08g):
     circle (hand-drawn ellipse), underline, mark (fluo highlighter under the target), box
-    (frame around a block of text), tick (a check mark at the end of the line).
+    (frame around a block of text), tick (a check mark at the end of the line), cross (SN2: a
+    stroke through the target, terms that cancel out; an invalid one is left out by the code).
 
     id: an element or an engine part ("<engine>.<part>"); text: a piece of a text or a list
     item (its `nth` occurrence, 1 by default) instead of the whole element (not for box).
     """
 
-    do: Literal["circle", "underline", "mark", "box", "tick"]
+    do: Literal["circle", "underline", "mark", "box", "tick", "cross"]
     id: Id | PartRef
     text: _text(120) | None = None
     nth: int = Field(1, ge=1, le=20)

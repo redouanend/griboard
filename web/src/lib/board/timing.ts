@@ -87,6 +87,7 @@ export function actionWeight(act: Action): number {
     case "underline":
     case "mark":
     case "box":
+    case "cross":
     case "tick":
       return MARK_WEIGHTS[act.do];
     default:
@@ -95,7 +96,7 @@ export function actionWeight(act: Action): number {
 }
 
 /** Felt-pen marks (S08g): a quick gesture, a tick quicker (clock.MARK_WEIGHTS in Python). */
-export const MARK_WEIGHTS = { circle: 0.6, underline: 0.5, mark: 0.6, box: 0.7, tick: 0.3 } as const;
+export const MARK_WEIGHTS = { circle: 0.6, underline: 0.5, mark: 0.6, box: 0.7, tick: 0.3, cross: 0.4 } as const;
 
 /** Figure a faded drawing goes in (cahier), else null. */
 function figureOf(act: Action): string | null {

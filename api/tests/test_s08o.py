@@ -109,7 +109,8 @@ def test_text_on_a_formula_au_fil_is_fixed_and_logged_not_sent_back() -> None:
 def test_box_with_text_and_text_on_a_drawing_are_still_refused() -> None:
     from app.scenario import ScenarioInvalid
 
-    raw = lesson([text("a"), FORMULA], [{"do": "box", "id": "t_pka", "text": "pH"}])
+    # SN2: in the beat of its target (a later, wrong frame is left out: tests/test_sn2.py)
+    raw = lesson([text("a"), FORMULA, {"do": "box", "id": "t_pka", "text": "pH"}])
     with pytest.raises(ScenarioInvalid, match="box frames the whole block"):
         from app.scenario import validate_scenario as check_scenario
 

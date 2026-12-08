@@ -11,7 +11,7 @@ import { pressMoved } from "@/lib/lesson/blocks";
 
 import { checkBoxes, type BoxIssue } from "./check";
 import { prewarm, texToSvg } from "./math";
-import { FLUO, MARK_INK, MARK_WIDTH, boxPath, ellipsePath, fitLoops, fluoBand, loopStart, seedOf as markSeed, shares, tickPath, underlinePath, unionBox } from "./marks";
+import { FLUO, MARK_INK, MARK_WIDTH, boxPath, crossPath, ellipsePath, fitLoops, fluoBand, loopStart, seedOf as markSeed, shares, tickPath, underlinePath, unionBox } from "./marks";
 import type { Annex, AskLayout, AxesLayout, Block, Box, ElLayout, FigureLayout, Layout, Line, ListLayout, MarkLayout, MathLayout, NoteLayout, Prepared, TextLayout } from "./prepared";
 import { roughD, roughWidth, seedOf } from "./rough";
 import { gridParts, inkBounds, partProgress, shapeParts, sidePoint, tickParts, type Part } from "./shapes";
@@ -475,6 +475,8 @@ function MarkShape({ m, pieces, theme, opacity, tight, levels }: { m: MarkState;
     paths = boxes.map((b, i) => ({ d: ellipsePath(b, seed, levels?.[i]), len: b[2] + b[3] }));
   } else if (kind === "underline") {
     paths = pieces.map((b, i) => ({ d: underlinePath(b, seed + i, tight), len: b[2] }));
+  } else if (kind === "cross") {
+    paths = pieces.map((b, i) => ({ d: crossPath(b, seed + i), len: b[2] }));
   } else if (kind === "box") {
     const b = unionBox(pieces);
     paths = [{ d: boxPath(pieces, seed), len: b[2] + b[3] }];

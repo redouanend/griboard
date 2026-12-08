@@ -70,7 +70,7 @@ Règles : noms de champs anglais, **valeurs par défaut omises**, aucun champ in
 **Étape** : `id` et `kind` comme dans le plan, `beats` (1 à 20), `question` (si et seulement si `kind: "question"`), `overlaps`. **Temps** : `{"say": "…", "do": [actions]}` (12 actions au plus). Actions :
 - `{"do":"section","title":"2. L'eau monte"}` : titre pleine largeur, en gras ; l'étape du plan s'affiche en cours ;
 - `{"do":"draw","el":{…}}` écrit un bloc ou trace un dessin ; un dessin ajouté plus tard dans une figure porte `"in": "<id de la figure>"` ; `"fade": true` : apparaît d'un coup (eau, aplat) ; pour un moteur, `"parts": [...]` ne dessine que ces parties, `{"do":"reveal","id":"arbre","parts":["mp"]}` dessine les suivantes **dans la même étape** ;
-- **mises en valeur au feutre**, qui restent : `circle` (entourer), `underline` (souligner), `mark` (surligneur fluo), `box` (encadrer un `text`, `math` ou `list` entier : le résultat), `tick` (coche ✓ au bout d'une ligne). Cible : `"id"` = un élément ou une partie de moteur (`"tab.r1c2"`), et `"text"` = un **morceau** d'un texte ou d'un item de liste, écrit **exactement** comme dans le texte, sans les `**` (`nth` pour une autre occurrence que la première) ; jamais un morceau qui coupe une formule `$…$` ou une valeur `{{…}}`. **Avec mesure** : 1 à 3 mises en valeur par section, sur ce qui compte (la grandeur cherchée, la relation clé, le piège, le résultat) ;
+- **mises en valeur au feutre**, qui restent : `circle` (entourer), `underline` (souligner), `mark` (surligneur fluo), `box` (encadrer un `text`, `math` ou `list` entier : le résultat), `tick` (coche ✓ au bout d'une ligne), `cross` (rature : un trait sur des termes qui s'annulent ou se simplifient, puis tu écris le résultat). Cible : `"id"` = un élément ou une partie de moteur (`"tab.r1c2"`), et `"text"` = un **morceau** d'un texte ou d'un item de liste, écrit **exactement** comme dans le texte, sans les `**` (`nth` pour une autre occurrence que la première) ; jamais un morceau qui coupe une formule `$…$` ou une valeur `{{…}}`. **Avec mesure** : 1 à 3 mises en valeur par section, sur ce qui compte (la grandeur cherchée, la relation clé, le piège, le résultat). Tu peux **revenir** encadrer ou souligner un résultat dans un temps suivant, une fois expliqué. **Jamais d'erreur inventée** pour la barrer ;
 - `{"do":"strike","ids":["t_faux"]}` barre un texte ; `{"do":"erase","ids":[…]}` (rare) ; `{"do":"highlight","id":"…"}` (fond temporaire, effacé en fin d'étape) ; `{"do":"point","id":"…"}` (Gribou montre l'élément) ;
 - `{"do":"animate","var":"t","to":50,"dur":6,"ease":"linear"?}` (`dur` ≤ 60 s, `smooth` par défaut) ; `{"do":"clock","var":"t","rate":4}` fait courir `t` vers sa borne (`rate: 0` l'arrête) ; `{"do":"set","var":"t","value":0}`.
 Une action ne désigne qu'un élément **déjà dessiné et pas effacé**.
@@ -191,7 +191,7 @@ Une action ne désigne qu'un élément **déjà dessiné et pas effacé**.
 - `set` {var: str, value: n}
 - `section` {title: str, bold?: bool}
 - `strike` {ids: [str…], items?: [int…]}
-- `circle|underline|mark|box|tick` {id: str, text?: str, nth?: int, color?: str}
+- `circle|underline|mark|box|tick|cross` {id: str, text?: str, nth?: int, color?: str}
 
 ### Symboles `lib:` (paramètres : choix ou bornes (défaut))
 **general**

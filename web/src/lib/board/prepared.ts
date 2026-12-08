@@ -138,7 +138,7 @@ export interface Cahier {
  * `in`. `spans`: the plain characters of each line it covers, for the player to measure them
  * again in the chosen font. */
 export interface MarkLayout {
-  kind: "circle" | "underline" | "mark" | "box" | "tick";
+  kind: "circle" | "underline" | "mark" | "box" | "tick" | "cross";
   pieces: Box[];
   in?: string;
   spans?: { item: number; line: number; from: number; to: number }[];

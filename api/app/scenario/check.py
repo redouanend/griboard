@@ -580,14 +580,42 @@ def _style(ctx: _Ctx, bpath: str, beat: Beat) -> None:
             )
 
 
+def _lenient(act: Mark, own: set[str]) -> bool:
+    """SN2: marks left out by the code when they are wrong, instead of an error sent back to the
+    model: a `cross` (terms that cancel out) and a frame or an underline drawn later than its
+    target (the result framed after its explanation)."""
+    if act.do == "cross":
+        return True
+    return act.do in ("box", "underline") and act.pieces is None and act.id not in own
+
+
+def _is_math(ctx: _Ctx, act: Mark) -> bool:
+    got = ctx.elements.get(act.id)
+    return got is not None and got.type == "math"
+
+
 def _beats(ctx: _Ctx, path: str, beats: list[Beat]) -> None:
     for b, beat in enumerate(beats):
         bpath = f"{path}[{b}]"
         if not beat.say.strip():
             ctx.err(f"{bpath}.say", "a beat must say something")
         _style(ctx, bpath, beat)
-        for a, act in enumerate(beat.do):
+        own = {act.el.id for act in beat.do if isinstance(act, Draw)}
+        for a, act in enumerate(list(beat.do)):
             apath = f"{bpath}.do[{a}]"
+            if isinstance(act, Mark) and _lenient(act, own):
+                # SN2: a gesture that only adds emphasis never stops a lesson: left out if wrong
+                n = len(ctx.issues)
+                if act.do == "cross" and act.text is not None and _is_math(ctx, act):
+                    ctx.err(f"{apath}.text", "a piece of a formula cannot be crossed out")
+                else:
+                    _mark(ctx, apath, act)
+                if len(ctx.issues) > n:
+                    why = ctx.issues[n].msg
+                    del ctx.issues[n:]
+                    beat.do[:] = [x for x in beat.do if x is not act]
+                    ctx.fixes.append((ctx.step_id, act.id, f"{act.do}: left out ({why})"))
+                continue
             if isinstance(act, Draw):
                 _element(ctx, f"{apath}.el{{{act.el.id}}}", act.el)
             elif isinstance(act, Erase):
