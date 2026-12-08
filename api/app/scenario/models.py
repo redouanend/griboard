@@ -1052,6 +1052,13 @@ class Overlap(_Model):
     why: _text(120)
 
 
+class NewWord(_Model):
+    """S14f: a new technical word of a step, pinned in the margin with its one-line definition."""
+
+    term: _text(40)
+    definition: _text(140)
+
+
 class Step(_Model):
     """A self-contained step: refers only to the header and to previous steps."""
 
@@ -1061,6 +1068,7 @@ class Step(_Model):
     beats: list[Beat] = Field(min_length=1, max_length=20)
     question: Question | None = None
     overlaps: list[Overlap] = Field(default_factory=list, max_length=20)
+    word: NewWord | None = None  # S14f: optional, at most one per step (first appearance)
 
     @model_validator(mode="after")
     def _kind(self):

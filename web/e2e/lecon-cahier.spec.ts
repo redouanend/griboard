@@ -238,13 +238,13 @@ test("« Je ne sais pas » shows the first hint, then the solution", async ({ pa
   await expect(page.locator(".lesson-frame [data-el='t_slower']")).toHaveCount(1, { timeout: 30_000 }); // the solution
 });
 
-test("a lesson in progress is kept: « Leçon en pause — Prêt à reprendre ? »", async ({ page }) => {
+test("a lesson in progress is kept: « Petite pause — On s'y remet ? »", async ({ page }) => {
   await open(page);
   await page.locator('[data-action="start"]').click();
   await playUntil(page, async (p) => (await segOf(p)) >= 6);
   const seg = await segOf(page);
   await open(page);
-  const card = page.getByRole("dialog", { name: "Leçon en pause" });
+  const card = page.getByRole("dialog", { name: "Petite pause" });
   await expect(card).toBeVisible();
   await expect(page.locator('[data-action="start"]')).toHaveCount(0);
   await card.locator('[data-action="resume-lesson"]').click();
@@ -275,7 +275,7 @@ test("a figure generated late: its place is reserved, then it fades in", async (
   await page.locator('[data-action="start"]').click();
   const pending = page.locator("[data-pending-figure='graphe']");
   await expect(pending).toBeVisible({ timeout: 60_000 });
-  await expect(pending).toContainText("Je le dessine pour toi");
+  await expect(pending).toContainText("Gribou dessine");
   await expect(page.locator(".lesson-frame [data-el='h_curve']")).toHaveCount(0);
   await page.screenshot({ path: "e2e/captures/cahier-figure-attente.png" });
   await expect(pending).toHaveCount(0, { timeout: 10_000 });
@@ -497,7 +497,7 @@ test("S11h: the notebook fills the window, the controls float in pills, a pause 
   await page.locator('[data-action="play"]').click();
   const card = page.getByTestId("pause-card");
   await expect(card).toBeVisible();
-  await expect(card).toContainText("Prêt à reprendre là où tu t'es arrêté ?");
+  await expect(card).toContainText("On s'y remet ?");
   await page.screenshot({ path: "e2e/captures/plein-pause.png" });
   await card.locator('[data-action="resume-pause"]').click();
   await expect(card).toHaveCount(0);

@@ -618,6 +618,7 @@ export interface Step {
    * @maxItems 20
    */
   overlaps?: Overlap[];
+  word?: NewWord | null;
 }
 /**
  * Open a new board at the start of the step; the previous one becomes a thumbnail.
@@ -1510,4 +1511,14 @@ export interface Overlap {
    */
   ids: [string, string];
   why: string;
+}
+/**
+ * S14f: a new technical word of a step, pinned in the margin with its one-line definition.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "NewWord".
+ */
+export interface NewWord {
+  term: string;
+  definition: string;
 }

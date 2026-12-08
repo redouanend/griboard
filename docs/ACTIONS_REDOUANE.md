@@ -61,7 +61,7 @@ _Lancer l'API (`cd api; uv run python serve.py`) et le site (`cd web; npm run de
 - [ ] Une question sur une formule déjà au tableau (« c'est quoi ce h ? ») : réponse à l'oral, la caméra va sur la formule, un cadre jaune autour, **aucune page annexe** ; la caméra revient sur la leçon à la fin.
 - [ ] Relever en `?dev=1` les délais fin de parole → 1re voix (`speechToVoice`) et → réponse (`speechToFirstAnswer`, `speechToAnswer`).
 - [ ] Une longue question avec une pause au milieu : **une seule réponse**, rien dit tant que tu parles.
-- [ ] Une question tapée, la main levée (H), puis un clic sur « Expliquer ça » / « Plus simple » / « Exemple » / « Autrement » : une phrase en cache tout de suite (délai `clickToReaction` pour le clic, visé < 0,3 s).
+- [ ] Une question tapée, la main levée (H), puis un clic sur « Détaille-moi ça » / « Plus simplement » / « Montre un exemple » / « Autrement » : une phrase en cache tout de suite (délai `clickToReaction` pour le clic, visé < 0,3 s).
 - [ ] Dire à Claude si un appel « préparé » a fait une réponse à côté (journal de l'API : plusieurs interventions pour une même question).
 
 ## Après S13u — Essai sans casque (≈ 0,05 $)
@@ -140,7 +140,7 @@ _Les 4 tuteurs : Léa (`speechify-lea`, voix `lea-agent`), Hugo (`speechify-bapt
   ```
   (avec `npm run dev`, une modification d'un fichier de `web/` recharge la page : c'était la cause du « ça repart à 0 ».)
 - [ ] **Pause longue** : ouvrir `http://localhost:3000/lecon/nouvelle`, lancer une leçon, mettre en pause pendant 10 min (onglet en arrière-plan compris), puis « Reprendre » : même étape, même tableau, et dans le terminal de l'API **aucun nouveau `POST /generation/fil`**.
-- [ ] **Rechargement** : pendant la leçon, l'URL contient `session=…` ; appuyer sur F5 : la carte « Leçon en pause » → « Reprendre » repart à la même étape, sans nouveau `POST /generation/fil` (seulement `GET /generation/fil/<id>` et les voix).
+- [ ] **Rechargement** : pendant la leçon, l'URL contient `session=…` ; appuyer sur F5 : la carte « Petite pause » → « Reprendre » repart à la même étape, sans nouveau `POST /generation/fil` (seulement `GET /generation/fil/<id>` et les voix).
 - [ ] **Session expirée** : arrêter puis relancer l'API, recharger la page : message « Cette leçon n'est plus disponible : elle a expiré. », rien ne se relance.
 - [ ] Avec la vraie voix (`TTS_PROVIDER=registre`), vérifier aussi le « Bonjour <prénom> ! » (champ « Ton prénom » du formulaire ou des réglages).
 
@@ -156,7 +156,7 @@ _Les 4 tuteurs : Léa (`speechify-lea`, voix `lea-agent`), Hugo (`speechify-bapt
 ## Après S11h — Regarder le plein écran, pré-générer l'accueil (aucune dépense en simulé ; ≈ 0,01 $ pour les phrases d'accueil)
 
 - [ ] Si l'API tourne avec un ancien `.env`, regarder sa 1re ligne au démarrage : un fournisseur mal écrit (`TTS_PROVIDER=register`…) y est signalé. Les tests Playwright n'utilisent plus le `.env` (fournisseurs simulés forcés).
-- [ ] Ouvrir `http://localhost:3000/lecon/cone-cahier` sur l'ordinateur, puis en paysage sur le téléphone : le papier d'un bord à l'autre, les pilules (haut gauche, haut droite, Gribou en bas à gauche, ⏮ ▶ ⏭ en bas à droite), la barre de question qui flotte en bas au centre. Mettre en pause : la carte « Leçon en pause ». Après 4 s sans geste, les pilules pâlissent. Dire si le texte passe sous une pilule (captures : `docs/retours/S11h/`).
+- [ ] Ouvrir `http://localhost:3000/lecon/cone-cahier` sur l'ordinateur, puis en paysage sur le téléphone : le papier d'un bord à l'autre, les pilules (haut gauche, haut droite, Gribou en bas à gauche, ⏮ ▶ ⏭ en bas à droite), la barre de question qui flotte en bas au centre. Mettre en pause : la carte « Petite pause ». Après 4 s sans geste, les pilules pâlissent. Dire si le texte passe sous une pilule (captures : `docs/retours/S11h/`).
 - [ ] Pré-générer les nouvelles phrases d'accueil (4 par tuteur, en cache une fois pour toutes) : `cd api; uv run python -m app.scenario.cli voix relances --budget 0.05`
 - [ ] Avec la vraie voix, une leçon au fil : « Bonjour {prénom} ! », puis « Installe-toi, je prépare le tableau… » (ou une autre variante) ; dire si le silence avant « Aujourd'hui, on voit … » gêne encore (≈ 1 s en simulé).
 
@@ -231,13 +231,13 @@ Les quatre commandes de la mesure « Après S10 » qui ont échoué, dans un nou
 ## Après S12 — Répondre au tuteur : essai dans le navigateur et mesure courte (≈ 0,10 $)
 
 Rien à payer pour le micro dans Chrome (reconnaissance du navigateur, gratuite). Le secours (Firefox) est simulé par défaut (`STT_PROVIDER=fake`) : pour l'essayer en vrai, voir la dernière case.
-- [ ] Lancer l'API et le web avec la vraie voix et le vrai modèle (`LLM_PROVIDER=registre`, `TTS_PROVIDER=registre`), puis dans **Chrome**, `/lecon/nouvelle`, « Mon exercice », **Interactif** (choix sous « Déroulé » ; « Arrêts » a disparu) :
+- [ ] Lancer l'API et le web avec la vraie voix et le vrai modèle (`LLM_PROVIDER=registre`, `TTS_PROVIDER=registre`), puis dans **Chrome**, `/lecon/nouvelle`, « Mon exercice », **Je participe** (choix sous « Déroulé » ; « Arrêts » a disparu) :
   - à une question, une réponse **écrite juste** (une phrase) : « Je regarde ta réponse… », puis une relance courte dite, et la leçon continue seule ;
   - une réponse **« presque »** (par exemple la bonne valeur avec une mauvaise unité) : ce qui manque s'affiche en rouge, l'encadré reste ouvert ; réessayer une fois ;
   - une réponse **fausse deux fois** : un indice la 1re fois, la solution la 2e ;
   - une réponse **au micro** (🎤 dans la barre) : le texte s'écrit pendant que tu parles, puis part seul après ≈ 1,5 s de silence (réglage « Micro : envoyer après un court silence ») ; refuser la permission une fois : message clair, la barre texte reste ;
   - une **main levée** (✋ « Lever la main » dans la pilule du bas, ou la touche **H**) : le tuteur finit sa phrase (3 s au plus), la barre s'ouvre micro prêt ; dire une question : réponse orale courte, puis la leçon reprend (sans rien dire pendant 20 s : elle reprend aussi).
-- [ ] La même leçon en **Exposé** : le tuteur ne s'arrête pas aux questions (la solution suit l'encadré « À toi ») ; la main levée marche pareil.
+- [ ] La même leçon en **J'écoute** : le tuteur ne s'arrête pas aux questions (la solution suit l'encadré « À toi ») ; la main levée marche pareil.
 - [ ] Noter : délai entre « Envoyer » et le début de la relance (visé < 2 s), justesse des verdicts, ton des relances. Coût : `GET /api/generation/fil/{id}/cout` (lignes `echanges` du journal, `exchanges`).
 - [ ] Mesure courte des jugements (≈ 0,10 $ ; l'élève simulé répond en phrase : la réponse attendue à la 1re question, une phrase fausse à la 2e) :
   `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --budget 0.12 --sortie ..\docs\recette\comparaison-s12`
@@ -252,8 +252,8 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] Écouter `/dev/voix`, série **« gribou »**, à l'aveugle : noter chaque voix (enfantine sans être agaçante, distincte des 4 tuteurs, compréhensible), puis « Révéler ».
 - [ ] Mettre la voix choisie dans `api/config/tuteurs.toml` (`[gribou] voix = "gribou-…"`) ou dans `.env` (`GRIBOU_VOIX=gribou-…`). Pour une hauteur entre deux candidates : copier une entrée `[voix.gribou-…]` de `voix.toml` et changer `hauteur` (de `-83%` à `+100%`).
 - [ ] Pré-générer les phrases de Gribou (12 entrées + 24 réactions, ≈ 0,015 $ ; une phrase déjà en cache est sautée) : `cd api; uv run python -m app.scenario.cli voix relances --tuteur gribou --budget 0.03`
-- [ ] Dans **Chrome**, `/lecon/nouvelle`, « Mon exercice », **Interactif**, réglage **« Gribou pose les questions (Interactif) »** coché (par défaut) : à chaque « À toi », Gribou (en bas à gauche) grandit, sautille, une bulle « ? », dit une phrase d'entrée puis la question (sous-titre marqué « Gribou » en turquoise) ; répondre juste (Gribou content : « Trop fort ! »), presque, faux (Gribou perplexe), puis le tuteur reprend (ce qui manque, indice, solution) dans **sa** voix. Changer de tuteur : la voix de Gribou ne change pas.
-- [ ] Décocher le réglage : le tuteur pose les questions comme après S12 ; en **Exposé**, rien ne change. Noter le délai avant la question de Gribou (la question est synthétisée pendant la phrase d'entrée).
+- [ ] Dans **Chrome**, `/lecon/nouvelle`, « Mon exercice », **Je participe**, réglage **« Gribou pose les questions (Interactif) »** coché (par défaut) : à chaque « À toi », Gribou (en bas à gauche) grandit, sautille, une bulle « ? », dit une phrase d'entrée puis la question (sous-titre marqué « Gribou » en turquoise) ; répondre juste (Gribou content : « Trop fort ! »), presque, faux (Gribou perplexe), puis le tuteur reprend (ce qui manque, indice, solution) dans **sa** voix. Changer de tuteur : la voix de Gribou ne change pas.
+- [ ] Décocher le réglage : le tuteur pose les questions comme après S12 ; en **J'écoute**, rien ne change. Noter le délai avant la question de Gribou (la question est synthétisée pendant la phrase d'entrée).
 
 ## Après S13 — L'élève coupe le tuteur : essai dans Chrome avec et sans casque, puis mesure courte (≈ 0,10 $)
 
@@ -319,7 +319,7 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] Essai dans Chrome, sur ordinateur puis sur téléphone (`docker compose up`, une leçon « au fil ») :
   - « ↺ Explique-moi autrement » pendant une étape `explain`, **deux fois de suite** : la 2e approche doit différer (voir `/cout` ou le journal). Depuis S13c, l'étape est coupée après le temps en cours : la mini-étape vient tout de suite (après la phrase en cours), puis la suite de l'étape ; vérifier que rien n'est rejoué et que la voix correspond.
   - Dire « j'ai pas compris » ou « explique autrement » : même chose que le bouton.
-  - Survol (ordinateur) ou appui long (téléphone) d'un **texte**, d'une **formule** et d'une **figure** : la barre « Expliquer ça · Plus simple · Exemple » ; essayer les trois ; la barre ne vient pas pendant « À toi ».
+  - Survol (ordinateur) ou appui long (téléphone) d'un **texte**, d'une **formule** et d'une **figure** : la barre « Détaille-moi ça · Plus simplement · Montre un exemple » ; essayer les trois ; la barre ne vient pas pendant « À toi ».
   - « J'ai une question » : réponse orale, au tableau ou recentrage (comme une intervention).
 - [ ] Mesure courte : 1 « Autrement » et 1 « Exemple » sur une leçon réelle (≈ 0,10 $), coût lu dans `/cout` (`interventions`).
 
@@ -332,7 +332,7 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 ## Après S13e — Démarrage, son, passages : essai dans Chrome (0 $ hors leçon)
 - [ ] Relancer `docker compose up` (ou `npm run dev` + l'API) pour prendre le correctif du flux.
 - [ ] Une leçon au fil : au clic, le tableau et « Bonjour … ! » en moins d'une seconde, puis la phrase d'attente, puis « Aujourd'hui, on voit … ».
-- [ ] Pendant que le tuteur écrit, changer d'onglet : plus aucun son (voix, feutre, Gribou) ; au retour, carte « Leçon en pause ».
+- [ ] Pendant que le tuteur écrit, changer d'onglet : plus aucun son (voix, feutre, Gribou) ; au retour, carte « Petite pause ».
 - [ ] Entre deux sections : la caméra va au « Au programme », coche, annonce « Étape suivante : … », revient, puis la suite commence.
 - [ ] Arrêter une leçon vers la fin : au plus une étape écrite d'avance (journal `llm_calls`).
 - La clé ElevenLabs et les échantillons `gribou2` attendent la session qui fera la nouvelle voix de Gribou (S13f).
@@ -368,9 +368,9 @@ Regroupe les essais encore non cochés de « Après S12 » à « Après S13g » 
   - [ ] Entourages des formules : plus de racine coupée, deux formules entourées l'une sous l'autre ne se touchent pas.
   - [ ] **Gribou (S13h)** : à un « À toi », il **quitte son coin en sautillant** (≈ 0,7 s) et se pose **à côté de la bulle** (à droite, sinon à gauche, au-dessus ou en dessous), sans cacher la bulle, le sous-titre, la barre ni les commandes ; il dit une phrase d'entrée puis la question **sans long blanc** (la question est préparée dès l'arrivée de l'étape ; si elle n'est pas prête ≈ 3 s après l'entrée, c'est le tuteur qui la dit). Le sous-titre de Gribou avance mot à mot (estimé). Déplacer la caméra (glisser) : il suit la bulle.
   - [ ] Répondre **juste** (« environ 2 secondes ») : Gribou réagit (« Trop fort ! »…, jamais deux fois la même de suite), puis le tuteur dit la suite **sans redire « Bravo »**, et Gribou **retourne dans son coin**. Puis **presque** (« 2 », sans unité), **faux** deux fois (« 5 s »), **hors sujet** (« t'aimes le ski ? ») : une réaction de Gribou à chaque fois, puis le tuteur (ce qui manque, indice, solution).
-  - [ ] Décocher « Gribou pose les questions » : le tuteur pose et réagit seul ; en **Exposé**, pas d'arrêt.
+  - [ ] Décocher « Gribou pose les questions » : le tuteur pose et réagit seul ; en **J'écoute**, pas d'arrêt.
   - [ ] Couper le tuteur **en parlant** (il s'arrête net, répond, redit la phrase coupée), **en écrivant** (il finit sa phrase), **main levée** (« Tu as une question ? » à la fin de l'étape) ; « ↺ Explique-moi autrement » et « Expliquer ça / Plus simple / Exemple » sur un bloc.
-  - [ ] Changer d'onglet : tout se tait, carte « Leçon en pause » au retour. Sur **téléphone** aussi : Gribou au-dessus ou en dessous de la bulle.
+  - [ ] Changer d'onglet : tout se tait, carte « Petite pause » au retour. Sur **téléphone** aussi : Gribou au-dessus ou en dessous de la bulle.
   - [ ] Noter dans le chat : délai avant la question de Gribou, réactions qui sonnent faux, phrases trop répétées, coupures par l'écho.
 - [ ] Les deux mesures (≈ 0,10 $ chacune, Haiku) :
   - `cd api; uv run python -m app.scenario.cli comparer --fil --modeles haiku --enonces 01,02,06,09 --budget 0.12 --sortie ..\docs\recette\comparaison-s12` → table « Jugements (S12) » de `SYNTHESE-FIL.md` (≈ 0,0005 $ par jugement, délai < 2 s) ;
@@ -573,7 +573,7 @@ _Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase 
 - [ ] Relancer l'API et recharger la page avant (nouveau code des deux côtés).
 - [ ] **Carte figure** : envoyer `docs/recette/entrees/cc-architecture-l3-eea.jpg` (« Mon exercice »). Attendu : « Bonjour », puis la phrase de la carte, seule ; jamais « Installe-toi, je prépare le tableau… » par-dessus.
 - [ ] **Continuer sans** : cliquer. Attendu : « D'accord, on continue sans la figure… » **dit**. S'il est affiché sans voix, ou si rien n'est affiché ni dit, le noter et copier les lignes rouges de la console (F12) : ce cas n'a pas été reproduit.
-- [ ] **Changement d'onglet** : pendant que le tuteur parle, passer 20 à 30 s sur un autre onglet. Attendu : la voix continue ; au retour la leçon a avancé, pas de carte « Leçon en pause », la voix est là. Refaire pendant une phrase courte du tuteur (« D'accord… », « Bonne question… »).
+- [ ] **Changement d'onglet** : pendant que le tuteur parle, passer 20 à 30 s sur un autre onglet. Attendu : la voix continue ; au retour la leçon a avancé, pas de carte « Petite pause », la voix est là. Refaire pendant une phrase courte du tuteur (« D'accord… », « Bonne question… »).
 - [ ] **Au programme** : sur le contrôle d'architecture (lignes « Question 2 … »), écouter le programme : chaque ligne dite en entier, aucune phrase dite deux fois. Dire si c'est trop long.
 - [ ] **Bonne question** : poser une question (« pourquoi on divise par deux ? »). Attendu : un seul accueil (« Bonne question… » au début, pas une 2e fois après la reformulation).
 

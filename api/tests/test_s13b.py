@@ -128,7 +128,7 @@ def test_route_block_actions(client) -> None:  # noqa: F811
     out = client.post(url, json={"after": "s1", "action": "exemple", "block": drawn[0]}).json()
     assert out["forme"] == "tableau" and out["near"] == drawn[0]
     mini = client.get(f"/generation/fil/{sid}/intervention/etape").json()
-    assert mini["type"] == "step" and mini["plan"][1]["title"] == "Exemple"
+    assert mini["type"] == "step" and mini["plan"][1]["title"] == "Montre un exemple"
     short = client.post(
         url, json={"after": mini["step"]["id"], "action": "expliquer", "block": drawn[0]}
     )

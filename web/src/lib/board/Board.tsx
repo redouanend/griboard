@@ -29,9 +29,9 @@ export interface ChoiceResult {
 
 export type BlockActionName = "expliquer" | "simple" | "exemple";
 export const BLOCK_ACTIONS: readonly { action: BlockActionName; label: string }[] = [
-  { action: "expliquer", label: "Expliquer ça" },
-  { action: "simple", label: "Plus simple" },
-  { action: "exemple", label: "Exemple" },
+  { action: "expliquer", label: "Détaille-moi ça" },
+  { action: "simple", label: "Plus simplement" },
+  { action: "exemple", label: "Montre un exemple" },
 ];
 export const LONG_PRESS_MS = 450; // S13b: a long press on a phone shows the bar
 
@@ -739,7 +739,7 @@ function PendingFigure({ id, box, dark }: { id: string; box: Box; dark: boolean 
       <rect x={x + 4} y={y + 4} width={w - 8} height={h - 8} rx={16} fill={dark ? "#243038" : "#EEF5F5"}
         stroke={BRAND} strokeOpacity={0.45} strokeWidth={2} strokeDasharray="10 10" />
       <text x={x + w / 2} y={y + h / 2 - 8} textAnchor="middle" fontFamily='"Griboard Lexend", system-ui' fontSize={26}
-        fill={dark ? "#B9C3C6" : "#4C5A5D"}>Je le dessine pour toi…</text>
+        fill={dark ? "#B9C3C6" : "#4C5A5D"}>Gribou dessine…</text>
       {colors.map((col, i) => (
         <circle key={col} className="pending-dot" cx={x + w / 2 - 28 + i * 28} cy={y + h / 2 + 30} r={7} fill={col}
           style={{ animationDelay: `${i * 0.18}s` }} />

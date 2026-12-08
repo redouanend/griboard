@@ -337,6 +337,14 @@ FIL_QUESTION_RULE = (
     "plus (« À toi de jouer. ») ; les exemples annexes où le `say` pose la question ne valent "
     "pas ici."
 )
+# S14f: a new word pinned in the right margin (optional field `word` of the step)
+FIL_WORD = (
+    "Mot nouveau (facultatif) : si cette étape emploie pour la 1re fois un terme technique que "
+    "l'élève ne connaît sans doute pas, ajoute à l'étape "
+    '`"word": {"term": "…", "definition": "…"}` : '
+    "le terme tel qu'il est dit, et sa définition en une ligne (15 mots au plus, mots simples, "
+    "sans formule). Un seul par étape, jamais un mot déjà donné ; sinon, pas de champ."
+)
 FIL_MODES = {
     "interactif": "interactif (arrêts et questions comme d'habitude)",
     "expose": (
@@ -468,6 +476,7 @@ def fil_start_message(req: LessonRequest, mode: str) -> str:
     )
     if mode == "interactif":  # S13k2 (no `question` step in the « exposé » mode)
         start += "\n" + FIL_QUESTION_RULE
+    start += "\n" + FIL_WORD
     return lesson_message(req) + "\n\n" + start
 
 
@@ -588,6 +597,8 @@ def fil_next_message(session, after: str, expect: str) -> str:
     item = next(p for p in session.header.plan if p.id == expect)
     if item.kind == "question" and session.mode != "expose":  # S13k2
         message += "\n" + FIL_QUESTION_RULE
+    if not is_mini(expect):  # S14f: no pin for a mini-step (an annex page)
+        message += "\n" + FIL_WORD
     return message
 
 

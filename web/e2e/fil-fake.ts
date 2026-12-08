@@ -232,7 +232,7 @@ export async function fakeFil(page: Page, fake: Fake) {
         plan = [...plan.slice(0, at), { id, title: "Ta question", kind: "explain", dur: 20 } as never, ...plan.slice(at)];
         const other = !!intervened?.url.endsWith("/autrement") && url.endsWith("/intervention/etape");
         if (other) plan = plan.map((p) => (p.id === id ? { ...p, title: "Autrement" } : p));
-        if (intervened?.url.endsWith("/bloc")) plan = plan.map((p) => (p.id === id ? { ...p, title: "Exemple" } : p));
+        if (intervened?.url.endsWith("/bloc")) plan = plan.map((p) => (p.id === id ? { ...p, title: "Montre un exemple" } : p));
         const extra = Array.from({ length: Math.max(0, (fake.miniBeats ?? 1) - 1) }, (_, i) => ({ say: `Et encore un point, le numéro ${i + 2}.`, do: [{ do: "draw", el: { type: "text", id: `q1_t${i + 2}`, text: `Point ${i + 2} : la pente compte.` } }] }));
         const step = { id, kind: "explain", beats: [{ say: "Bonne question : voici pourquoi.", do: [{ do: "draw", el: { type: "text", id: "q1_t", text: "Ta question : on regarde la pente." } }] }, ...extra] };
         // S13b: « Autrement » cuts the step being played after its beat

@@ -29,8 +29,8 @@ test("S14: arrival: the logo, the title written with the felt pen then underline
   await expect(page.getByTestId("time-pill")).toBeVisible();
   await expect(page.locator(".home-account")).toBeDisabled();
   // nothing of the old form here
-  await expect(page.getByText("Interactif")).toHaveCount(0);
-  await expect(page.getByText("Exposé")).toHaveCount(0);
+  await expect(page.getByText("Je participe")).toHaveCount(0);
+  await expect(page.getByText("J'écoute")).toHaveCount(0);
   await expect(page.locator('[data-action="home-start"]')).toBeDisabled();
   await page.screenshot({ path: "e2e/captures/s14-accueil.png" });
 });

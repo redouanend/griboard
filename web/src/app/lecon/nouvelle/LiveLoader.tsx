@@ -27,6 +27,7 @@
 // programme … » and the plan in the margin, voice `_plan`); step 1 explains the statement.
 import { otherWayReaction, reactionTo, reactsAtOnce, repeatsReaction, smallTalk } from "@/lib/lesson/chat";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
@@ -46,6 +47,7 @@ import type { BlockAction, HandReply } from "@/lib/lesson/LessonScreen";
 import type { BoardItem } from "@/lib/lesson/pointing";
 import { EarlyAnswer, lostAnswer, lostCause, Tape } from "@/lib/lesson/early";
 import { actionReaction } from "@/lib/lesson/blocks";
+import { endChoices } from "@/lib/lesson/pins";
 import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
 import { TutorCards } from "@/lib/lesson/TutorCards";
@@ -151,7 +153,7 @@ async function postLines(url: string, body: object, onLine: (line: Record<string
 const devTail = () => (new URLSearchParams(window.location.search).get("dev") === "1" ? "&dev=1" : "");
 
 /** S13m: the title of the annex page of an action on a block (as MINI_TITLES, fil.py). */
-const BLOCK_TITLES: Record<BlockAction, string> = { expliquer: "Expliquer ça", simple: "Plus simple", exemple: "Exemple" };
+const BLOCK_TITLES: Record<BlockAction, string> = { expliquer: "Détaille-moi ça", simple: "Plus simplement", exemple: "Montre un exemple" };
 
 export function LiveLoader() {
   const [fil, dispatch] = useReducer(filReducer, FIL_START);
@@ -242,7 +244,7 @@ export function LiveLoader() {
   const [choice, setChoice] = useState<FoundExercise[] | null>(null);
   const [missing, setMissing] = useState<MissingFigure | null>(null); // S13k2: a figure the statement refers to
   const [ended, setEnded] = useState(false); // S13k: the lesson was played to its end
-  const [nextShut, setNextShut] = useState(false); // « Plus tard » on the card of the next exercise
+  const [nextShut, setNextShut] = useState(false); // S14f: « Revoir le tableau » on the end card
   const onSource = (ev: Record<string, unknown> | null | undefined) => {
     if (!ev || typeof ev.title !== "string") return;
     const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -1008,6 +1010,9 @@ export function LiveLoader() {
           keepBoardState(fil.id, "terminee"); // S14e
         },
         mode: fil.mode,
+        // S14f: the statement pinned in the margin (a photo or a file read, not a link or a video)
+        statement: source && source.kind !== "video" && source.kind !== "web" && (source.thumbnail || source.name)
+          ? { title: source.title, thumbnail: source.thumbnail, text: source.name } : null,
         onMode: (mode) => {
           dispatch({ type: "mode", mode });
           // during the opening, step 1 asks for its next in the new mode when it starts
@@ -1057,8 +1062,9 @@ export function LiveLoader() {
     {reading && <p className="reading-sign" role="status" data-testid="reading-sign">Je lis ton document…</p>}
     {choice && req && <ChoiceCard exercises={choice} onPick={(i) => startExercise(req, i)} />}
     {missing && req?.lecture && <FigureCard missing={missing} lecture={req.lecture} onGo={(figure) => startExercise(req, missing.exercice, figure)} />}
-    {ended && !nextShut && req?.lecture && source?.next && (
-      <NextCard next={source.next} total={source.exercises ?? 0} onGo={() => startExercise(req, source.next!.index)} onLater={() => setNextShut(true)} />
+    {ended && !nextShut && (
+      <EndCard title={prepared.scenario.header.title} next={req?.lecture ? source?.next : undefined} total={source?.exercises ?? 0}
+        onNext={() => req && source?.next && startExercise(req, source.next.index)} onReview={() => setNextShut(true)} />
     )}
     {source && (source.thumbnail || source.name || source.url) && <SourceCard source={source} />}
     </>
@@ -1135,20 +1141,31 @@ function ChoiceCard({ exercises, onPick }: { exercises: FoundExercise[]; onPick:
   );
 }
 
-/** S13k, a whole TD: at the end of a lesson, the next exercise of the same document (the
- * reading is kept by the API: nothing is read again). Not modal: a question can still be asked. */
-function NextCard({ next, total, onGo, onLater }: { next: { index: number; title: string }; total: number; onGo: () => void; onLater: () => void }) {
+/** S14f: the end card. The student picks among what exists: the next exercise of the same
+ * document (S13k: the reading is kept by the API, nothing is read again), the board again, a
+ * new lesson. Quiz and revision sheet come with block K: not shown. Not modal: a question can
+ * still be asked. */
+function EndCard({ title, next, total, onNext, onReview }: { title: string; next?: { index: number; title: string } | null; total: number; onNext: () => void; onReview: () => void }) {
+  const choices = endChoices(!!next);
   return (
-    <div className="next-exercise" role="region" aria-labelledby="next-exercise-title" data-testid="next-exercise">
-      <h2 id="next-exercise-title">On passe à l&apos;exercice {next.index + 1} ?</h2>
-      <p>{next.title}{total > 1 ? ` (${next.index + 1} sur ${total})` : ""}</p>
-      <div className="next-exercise-actions">
-        <button type="button" className="live-go" data-action="next-exercise" onClick={onGo}>Oui, on y va</button>
-        <button type="button" className="text-btn" data-action="next-exercise-later" onClick={onLater}>Plus tard</button>
+    <div className="next-exercise end-card" role="region" aria-labelledby="end-card-title" data-testid="end-card">
+      <h2 id="end-card-title">Bravo, c&apos;est fini !</h2>
+      {title && <p className="end-card-lesson">{title}</p>}
+      <p className="end-card-ask">Et maintenant ?</p>
+      <div className="end-card-actions">
+        {choices.includes("next") && next && (
+          <button type="button" className="live-go" data-action="next-exercise" data-testid="next-exercise" onClick={onNext}>
+            Exercice suivant <span>{next.title}{total > 1 ? ` (${next.index + 1} sur ${total})` : ""}</span>
+          </button>
+        )}
+        <button type="button" className="text-btn" data-action="end-review" onClick={onReview}>Revoir le tableau</button>
+        <Link className="text-btn" data-action="end-new" href="/">Nouvelle leçon</Link>
       </div>
+      <Link className="end-card-boards" data-action="end-boards" href="/tableaux">Mes tableaux</Link>
     </div>
   );
 }
+
 
 /** S09: the thumbnail of the photo / PDF, folded, to compare with what the tutor wrote.
  * S10: a document without thumbnail (Word, slides, text, web page, video): its name and link. */
@@ -1352,11 +1369,11 @@ function LiveForm() {
           <legend>Déroulé</legend>
           <label className={req.deroule === "interactif" ? "on" : ""}>
             <input type="radio" name="deroule" value="interactif" checked={req.deroule === "interactif"} onChange={() => set("deroule", "interactif")} />
-            Interactif <span>(le tuteur s&apos;arrête pour me poser des questions)</span>
+            Je participe <span>(le tuteur s&apos;arrête pour me poser des questions)</span>
           </label>
           <label className={req.deroule === "expose" ? "on" : ""}>
             <input type="radio" name="deroule" value="expose" checked={req.deroule === "expose"} onChange={() => set("deroule", "expose")} />
-            Exposé <span>(sans arrêt : je lève la main quand je veux)</span>
+            J&apos;écoute <span>(sans arrêt : je lève la main quand je veux)</span>
           </label>
         </fieldset>
         <label className="live-field small">

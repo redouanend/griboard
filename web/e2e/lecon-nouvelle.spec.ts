@@ -54,7 +54,7 @@ test("exposé: chosen in the form, changed in the top bar (the next step is aske
   const form = page.getByTestId("live-form");
   await expect(form).toBeVisible({ timeout: 60_000 });
   await form.locator("textarea").fill("Un réservoir conique se remplit…");
-  await form.getByText("Exposé").click();
+  await form.getByText("J'écoute").click();
   await page.screenshot({ path: "e2e/captures/nouvelle-formulaire.png" });
   await form.locator('[data-action="live-start"]').click();
   await expect(page).toHaveURL(/deroule=expose/);
@@ -179,7 +179,7 @@ test("hover a block: its bar, « Exemple » gives a mini-step on an annex page",
   // S13m: on an annex page of its own (its title written), no more a line to the block
   await expect(frame(page)).toHaveAttribute("data-annex", "1", { timeout: 30_000 });
   // S13zc: the notebook frozen behind the window (S13q) draws the page too: the window only
-  await expect(frame(page).locator(":scope > svg.board [data-annex-title='Exemple']")).toHaveCount(1);
+  await expect(frame(page).locator(":scope > svg.board [data-annex-title='Montre un exemple']")).toHaveCount(1);
   await page.waitForTimeout(900); // the title written (fade)
   await page.screenshot({ path: "e2e/captures/s13m-annexe.png" });
   await release(page);

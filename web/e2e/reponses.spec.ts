@@ -187,7 +187,7 @@ test("S13: the microphone button of the continuous listening is shown and rememb
   expect(await page.evaluate(() => window.localStorage.getItem("griboard.reglages") ?? "")).toContain('"listen":true');
   // S13d: a change of mode says when it takes effect
   await page.locator('[data-mode="expose"]').click();
-  await expect(page.getByTestId("setting-notice")).toHaveText("Mode Exposé : dès la prochaine question");
+  await expect(page.getByTestId("setting-notice")).toHaveText("Mode « J'écoute » : dès la prochaine question");
 });
 
 test("exposé: the question is not asked, its answer follows at once", async ({ page }) => {

@@ -3790,6 +3790,28 @@
       "title": "NewBoard",
       "type": "object"
     },
+    "NewWord": {
+      "additionalProperties": false,
+      "description": "S14f: a new technical word of a step, pinned in the margin with its one-line definition.",
+      "properties": {
+        "term": {
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        },
+        "definition": {
+          "maxLength": 140,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "term",
+        "definition"
+      ],
+      "title": "NewWord",
+      "type": "object"
+    },
     "Note": {
       "additionalProperties": false,
       "description": "Sticky note: folded in the reserved top-right corner (small tilted sheet, its title).\n\nWhen drawn, it is shown unfolded over the board during that beat, then folds back into\nthe corner (`open: false`: it appears folded at once). The student reopens it by a click.\nThe unfolded content is drawn over the board on demand: no overlap check.",
@@ -4860,6 +4882,17 @@
           },
           "maxItems": 20,
           "type": "array"
+        },
+        "word": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NewWord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [

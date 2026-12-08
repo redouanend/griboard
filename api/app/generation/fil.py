@@ -1044,9 +1044,9 @@ class FilGenerator:
 MINI_TITLES = {
     "question": "Ta question",
     "autrement": "Autrement",
-    "expliquer": "Expliquer ça",
-    "simple": "Plus simple",
-    "exemple": "Exemple",
+    "expliquer": "Détaille-moi ça",
+    "simple": "Plus simplement",
+    "exemple": "Montre un exemple",
 }
 APPROACHES = ("analogie", "schema", "exemple_chiffre", "petites_etapes")
 
