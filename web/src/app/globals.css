@@ -22,33 +22,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.home {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 0;
-  font-size: 2.5rem;
-  color: var(--accent);
-}
-
-.api-status {
-  margin: 0;
-  color: var(--muted);
-}
-
-.api-status[data-status="ok"] {
-  color: var(--accent);
-}
-
 /* S13: the microphone of the continuous listening, cut: the icon crossed out */
 [data-action="listen"][data-off="1"], [data-action="mic"][data-off="1"] { opacity: 0.55; text-decoration: line-through; }
 /* S13d: the raised hand stays visibly up until the tutor gives the floor */

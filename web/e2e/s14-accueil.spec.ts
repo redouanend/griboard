@@ -1,0 +1,136 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { begin, fakeFil, reservoir } from "./fil-fake";
+
+// S14: the home page. The title is written with the felt pen, the mode is guessed while the
+// student types (its bubble lights up, a click changes it), « Allons au tableau » starts the
+// lesson straight on the board (fake fil: no model, nothing paid), the watermark plays example
+// lessons with the real player and is cut for « prefers-reduced-motion »; the page holds on a
+// phone held upright.
+const title = (page: Page) => page.getByTestId("home-title");
+const modes = (page: Page) => page.locator(".home-modes");
+const bubble = (page: Page, mode: string) => page.locator(`.home-bubble[data-mode="${mode}"]`);
+const field = (page: Page) => page.locator("#home-ask");
+
+test("S14: arrival: the logo, the title written with the felt pen then underlined, the pills", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("home-logo")).toContainText("Griboard");
+  await expect(title(page)).toHaveAttribute("aria-label", "Qu'est-ce que tu veux apprendre ?");
+  // being written: a part of the text only, no underline yet
+  await expect.poll(async () => Number(await title(page).getAttribute("data-share")), { timeout: 10_000 }).toBeGreaterThan(0);
+  await expect(title(page)).toHaveAttribute("data-written", "0");
+  await expect(page.getByTestId("home-title-underline")).toHaveCount(0);
+  // written: the whole text, in Caveat, and the turquoise underline
+  await expect(title(page)).toHaveAttribute("data-written", "1", { timeout: 10_000 });
+  await expect(title(page)).toHaveAttribute("data-share", "1.00");
+  await expect(title(page).locator("text").first()).toHaveAttribute("font-family", /Caveat/);
+  await expect(page.getByTestId("home-title-underline")).toHaveAttribute("stroke", "#0E8C96");
+  // the place of the time pill is there, empty and hidden (S14d); the account is a placeholder
+  await expect(page.getByTestId("home-time-slot")).toBeHidden();
+  await expect(page.locator(".home-account")).toBeDisabled();
+  // nothing of the old form here
+  await expect(page.getByText("Interactif")).toHaveCount(0);
+  await expect(page.getByText("Exposé")).toHaveCount(0);
+  await expect(page.locator('[data-action="home-start"]')).toBeDisabled();
+  await page.screenshot({ path: "e2e/captures/s14-accueil.png" });
+});
+
+test("S14: the mode is guessed while typing or when a file is picked; a click changes it", async ({ page }) => {
+  await page.goto("/");
+  await expect(modes(page)).toHaveAttribute("data-mode", "notion");
+  await field(page).fill("la dérivée d'une fonction composée");
+  await expect(bubble(page, "notion")).toHaveAttribute("aria-pressed", "true");
+  await field(page).fill("Un skieur quitte un tremplin horizontal à 25 m/s, à 40 m au-dessus de la piste");
+  await expect(bubble(page, "exercise")).toHaveAttribute("aria-pressed", "true");
+  await expect(bubble(page, "notion")).toHaveAttribute("aria-pressed", "false");
+  await field(page).fill("J'ai un partiel de thermodynamique demain");
+  await expect(bubble(page, "exam")).toHaveAttribute("aria-pressed", "true");
+  // a click: the mode chosen by hand stays while the student goes on typing
+  await bubble(page, "notion").click();
+  await expect(modes(page)).toHaveAttribute("data-guessed", "0");
+  await field(page).fill("J'ai un partiel de thermodynamique demain matin");
+  await expect(bubble(page, "notion")).toHaveAttribute("aria-pressed", "true");
+  // emptied: guessed again
+  await field(page).fill("");
+  await expect(modes(page)).toHaveAttribute("data-guessed", "1");
+  // a file: its name says the mode
+  await page.locator('[data-action="file-pick"]').setInputFiles({ name: "Partiel_2024.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") });
+  await expect(page.getByTestId("home-file")).toContainText("Partiel_2024.pdf");
+  await expect(bubble(page, "exam")).toHaveAttribute("aria-pressed", "true");
+  await page.locator('[data-action="file-clear"]').click();
+  await page.locator('[data-action="file-pick"]').setInputFiles({ name: "IMG_2041.png", mimeType: "image/png", buffer: Buffer.from("x") });
+  await expect(bubble(page, "exercise")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-action="home-start"]')).toBeEnabled();
+});
+
+test("S14: « Allons au tableau » starts the lesson straight on the board, with the guessed mode", async ({ page }) => {
+  await fakeFil(page, { raw: await reservoir(page) });
+  await page.goto("/");
+  await field(page).fill("Un réservoir conique se remplit à 2 m³/min. À quelle vitesse monte l'eau ?");
+  await expect(bubble(page, "exercise")).toHaveAttribute("aria-pressed", "true");
+  await page.locator('[data-action="home-start"]').click();
+  await expect(page).toHaveURL(/\/lecon\/nouvelle\?enonce=.*mode=exercise/);
+  // no form, no « Ton tableau est prêt »: the board
+  await expect(page.getByTestId("live-form")).toHaveCount(0);
+  await begin(page);
+  await expect(page.locator(".lesson-frame")).toBeVisible({ timeout: 60_000 });
+  // the request sent to the (fake) start of the lesson
+  const start = await page.evaluate(() => {
+    const log = (window as unknown as { __fil: { url: string; body: Record<string, unknown> }[] }).__fil;
+    return log.find((c) => c.url.endsWith("/api/generation/fil"))?.body;
+  });
+  expect(start?.mode).toBe("exercise");
+  expect(String(start?.statement)).toContain("réservoir conique");
+});
+
+test("S14: the Enter key starts too, with the mode chosen by a click", async ({ page }) => {
+  await fakeFil(page, { raw: await reservoir(page) });
+  await page.goto("/");
+  await field(page).fill("les suites géométriques");
+  await bubble(page, "exam").click();
+  await field(page).press("Enter");
+  await expect(page).toHaveURL(/mode=exam/);
+  await begin(page);
+  await expect(page.locator(".lesson-frame")).toBeVisible({ timeout: 60_000 });
+});
+
+test("S14: the watermark: example lessons played by the real player, very light, at the top only", async ({ page }) => {
+  await page.goto("/");
+  const mark = page.getByTestId("home-watermark");
+  await expect(mark).toBeVisible({ timeout: 30_000 });
+  await expect(mark.locator("svg.board")).toBeVisible({ timeout: 30_000 });
+  await expect(mark).toHaveAttribute("data-scene", "cone");
+  await expect.poll(async () => Number(await mark.evaluate((el) => getComputedStyle(el).opacity)), { timeout: 10_000 }).toBeCloseTo(0.18, 2);
+  const box = await mark.boundingBox();
+  const view = page.viewportSize()!;
+  expect(box!.y).toBe(0);
+  expect(box!.height).toBeLessThanOrEqual(view.height * 0.45);
+  // it never takes a click from the field
+  await field(page).click();
+  await expect(field(page)).toBeFocused();
+  await page.screenshot({ path: "e2e/captures/s14-filigrane.png" });
+  // another subject takes its turn after about 7 s
+  await expect(mark).not.toHaveAttribute("data-scene", "cone", { timeout: 20_000 });
+});
+
+test("S14: fewer animations asked: the title is there at once, no watermark", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(title(page)).toHaveAttribute("data-written", "1", { timeout: 5_000 });
+  await page.waitForTimeout(5_000);
+  await expect(page.getByTestId("home-watermark")).toHaveCount(0);
+});
+
+test("S14: a phone held upright: everything fits in the width, the field and the button on screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(title(page)).toHaveAttribute("data-written", "1", { timeout: 10_000 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  for (const target of [page.getByTestId("home-logo"), title(page), modes(page), field(page), page.locator('[data-action="home-start"]')]) {
+    const box = await target.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+  }
+  await page.screenshot({ path: "e2e/captures/s14-telephone.png" });
+});
