@@ -13,6 +13,8 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    ValidationError,
+    field_validator,
     model_validator,
 )
 
@@ -1069,6 +1071,17 @@ class Step(_Model):
     question: Question | None = None
     overlaps: list[Overlap] = Field(default_factory=list, max_length=20)
     word: NewWord | None = None  # S14f: optional, at most one per step (first appearance)
+
+    @field_validator("word", mode="before")
+    @classmethod
+    def _word_never_fails(cls, value):
+        """A new word that does not fit (too long, wrong shape) is dropped, never a failed step."""
+        if value is None or isinstance(value, NewWord):
+            return value
+        try:
+            return NewWord.model_validate(value)
+        except ValidationError:
+            return None
 
     @model_validator(mode="after")
     def _kind(self):

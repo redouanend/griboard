@@ -1,8 +1,5 @@
 """S14f: a new word of a step (optional field `word`), asked by the prompt « au fil »."""
 
-import pytest
-from pydantic import ValidationError
-
 from app.generation.prompts import (
     FIL_WORD,
     LessonRequest,
@@ -25,10 +22,9 @@ def test_word_is_optional_and_checked():
     assert step.word == NewWord(
         term="Chute libre", definition="mouvement sous la seule action du poids"
     )
-    with pytest.raises(ValidationError):
-        Step.model_validate(_step(word={"term": "Chute libre"}))
-    with pytest.raises(ValidationError):
-        Step.model_validate(_step(word={"term": "x", "definition": "d" * 141}))
+    # a word that does not fit is dropped: never a failed step (merge of S14f)
+    assert Step.model_validate(_step(word={"term": "Chute libre"})).word is None
+    assert Step.model_validate(_step(word={"term": "x", "definition": "d" * 141})).word is None
 
 
 def test_prompt_asks_for_the_word_in_the_steps_of_the_plan_only():
