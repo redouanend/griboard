@@ -62,6 +62,7 @@ async def document_of(opened: web.Opened, settings: Settings, pages: str = "") -
         opened.data,
         max_bytes=settings.entree_taille_max_mo * 1024 * 1024,
         max_pages=settings.entree_pages_max,
+        ask_pages=settings.entree_pages_demande,
         pages=pages,
         name=target.name,
     )

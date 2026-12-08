@@ -268,6 +268,7 @@ async def _compare_reading(args: argparse.Namespace, settings) -> int:
                     path.read_bytes(),  # noqa: ASYNC240 - a CLI, one file at a time
                     max_bytes=settings.entree_taille_max_mo * 1024 * 1024,
                     max_pages=settings.entree_pages_max,
+                    ask_pages=settings.entree_pages_demande,
                     pages=args.pages,
                     name=path.name,
                 )

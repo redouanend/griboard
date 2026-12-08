@@ -7,7 +7,7 @@ Ajoutés par Redouane le 02/12/2026 : supports de cours EPF (Machine learning an
 | `td1-exercice-6.pdf` | 4 | Un exercice seul (descente de gradient, moindres carrés) → la leçon démarre directement |
 | `td1-exercice-7.pdf` | 3 | Un exercice seul (NLL, hypothèse logistique) |
 | `td1-exercices-6-et-7.pdf` | 7 | Deux exercices → carte où l'élève choisit |
-| `td1-complet-24-pages.pdf` | 24 | Au-delà de la limite de 10 pages → message « choisis les pages » |
+| `td1-complet-24-pages.pdf` | 24 | Un TD entier (S13k) : le texte des 24 pages est lu, 10 pages au plus en image ; carte des exercices, puis « On passe à l'exercice suivant ? » |
 | `notion-error-analysis.pdf` | 5 | Une note de cours (biais-variance) en mode « Une notion » |
 | `examen/cm3-trees-bagging-boosting.pdf` | 40 | Longs cours pour **Mon examen** (plus tard) : plan du cours, une leçon par chapitre |
 | `examen/cm4-neural-networks.pdf` | 45 | Idem |

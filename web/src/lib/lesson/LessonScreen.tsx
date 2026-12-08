@@ -95,6 +95,7 @@ export interface LiveHooks {
   resumeKey?: string;
   onRetry?: () => void;
   onFinish?: () => void;
+  onEnded?: () => void; // S13k: the lesson was played to its end
   playable?: number; // steps the player may play (the next ones are being written or prepared)
   mode?: FilMode; // Interactif / Exposé, changeable in the top bar
   onMode?: (mode: FilMode) => void;
@@ -502,6 +503,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     else if (pos.seg > 0)
       saveResume(window.localStorage, keptName, { seg: pos.seg, shown: [...p.shown], decided: [...p.decided], at: Date.now() });
   }, [resumable, started, p.ended, pos.seg, p.shown, p.decided, keptName]);
+  const liveEnded = live?.onEnded;
+  useEffect(() => {
+    if (started && p.ended) liveEnded?.(); // S13k: the loader offers the next exercise
+  }, [started, p.ended]); // eslint-disable-line react-hooks/exhaustive-deps -- once, when it ends
   // the plan stays folded (a small tab), and opens for a moment when a step is ticked
   const [planOpen, setPlanOpen] = useState(false);
   const [planFlash, setPlanFlash] = useState(false);

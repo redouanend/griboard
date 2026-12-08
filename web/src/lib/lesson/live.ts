@@ -278,6 +278,16 @@ export interface LessonSource {
   name?: string; // the file name, the title of the page or the video
   url?: string; // a web page or a video
   minutes?: number; // a video: minutes of the student's time counted
+  exercises?: number; // S13k: exercises found in the document (0: a lesson on its notion)
+  next?: { index: number; title: string } | null; // S13k: the exercise after this lesson
+  note?: string; // S13k: a long PDF: pages read as text only
+}
+
+/** S13k: the exercise after this lesson in the document read (event `lecture`), or null. */
+export function nextExercise(ev: Record<string, unknown>): { index: number; title: string } | null {
+  const next = ev.suivant as { index?: unknown; title?: unknown } | null | undefined;
+  if (!next || typeof next.index !== "number" || !Number.isInteger(next.index) || next.index < 1) return null;
+  return { index: next.index, title: typeof next.title === "string" ? next.title : "" };
 }
 
 export type UploadResult = { id: string } | { error: string; code: string };

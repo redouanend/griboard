@@ -37,7 +37,7 @@ import {
 } from "@/lib/lesson/fil";
 import {
   clockText, failureText, FILE_ACCEPT, followStart, isVideo, linkInfo, linkKind, linkLabel, sendLink, sendText, videoCountText, START_FAILED, startErrorText, liveQuery, liveRequest, liveSession, loadKept, saveKept, uploadFile,
-  type FoundExercise, type LessonSource, type LinkInfo, type LiveRequest,
+  nextExercise, type FoundExercise, type LessonSource, type LinkInfo, type LiveRequest,
 } from "@/lib/lesson/live";
 import type { Judged } from "@/lib/lesson/answer-flow";
 import { askQuestion, GribouPicker, markDelay, gribouUrl, readGribou, readSaid, Speaker, wordsOf, type GribouLine, type Said } from "@/lib/lesson/gribou";
@@ -62,6 +62,7 @@ import "@/lib/board/fonts.css";
 
 // S11g: the lesson is gone (a page loaded again more than an hour later, a restarted API)
 const EXPIRED = "Cette leçon n'est plus disponible : elle a expiré. Tu peux en lancer une nouvelle.";
+const REFUSED = "Je ne peux pas faire cette leçon. Reformule ta demande : rien n'a été décompté.";
 const CUT = "La connexion avec le tuteur est coupée. Recharge la page : la leçon reprendra où elle en était.";
 
 /** S11g: the session in the URL, so that a page loaded again takes up this lesson. */
@@ -209,12 +210,15 @@ export function LiveLoader() {
   // S09: the document read (title, thumbnail) and, when it holds several exercises, the choice
   const [source, setSource] = useState<LessonSource | null>(null);
   const [choice, setChoice] = useState<FoundExercise[] | null>(null);
+  const [ended, setEnded] = useState(false); // S13k: the lesson was played to its end
+  const [nextShut, setNextShut] = useState(false); // « Plus tard » on the card of the next exercise
   const onSource = (ev: Record<string, unknown> | null | undefined) => {
     if (!ev || typeof ev.title !== "string") return;
     const str = (v: unknown) => (typeof v === "string" ? v : "");
     setSource({
       title: ev.title, thumbnail: str(ev.thumbnail), doubt: !!ev.doubt,
       kind: str(ev.kind), name: str(ev.name), url: str(ev.url), minutes: typeof ev.minutes === "number" ? ev.minutes : 0, // S10
+      exercises: typeof ev.exercices === "number" ? ev.exercices : 0, next: nextExercise(ev), note: str(ev.note), // S13k
     });
     setOpening((o) => ({ ...o, title: ev.title as string }));
   };
@@ -278,6 +282,11 @@ export function LiveLoader() {
             continue;
           }
           if (type === "end" && (ev as { status?: unknown }).status === "choix") continue;
+          if (type === "end" && (ev as { status?: unknown }).status === "refus") {
+            // S13k: forbidden content asked: a polite message, nothing written nor counted
+            setError(String((ev as { message?: unknown }).message ?? "") || REFUSED);
+            continue;
+          }
           if (type === "session") {
             const id = String((ev as { id?: unknown }).id ?? "");
             onSession(ev as Record<string, unknown>);
@@ -884,6 +893,7 @@ export function LiveLoader() {
           void call(playing.current, true);
         },
         onFinish: () => setFinished(true),
+        onEnded: () => setEnded(true),
         mode: fil.mode,
         onMode: (mode) => {
           dispatch({ type: "mode", mode });
@@ -931,6 +941,9 @@ export function LiveLoader() {
         },
       }} />
     {choice && req && <ChoiceCard exercises={choice} onPick={(i) => startExercise(req, i)} />}
+    {ended && !nextShut && req?.lecture && source?.next && (
+      <NextCard next={source.next} total={source.exercises ?? 0} onGo={() => startExercise(req, source.next!.index)} onLater={() => setNextShut(true)} />
+    )}
     {source && (source.thumbnail || source.name || source.url) && <SourceCard source={source} />}
     </>
   );
@@ -969,6 +982,21 @@ function ChoiceCard({ exercises, onPick }: { exercises: FoundExercise[]; onPick:
   );
 }
 
+/** S13k, a whole TD: at the end of a lesson, the next exercise of the same document (the
+ * reading is kept by the API: nothing is read again). Not modal: a question can still be asked. */
+function NextCard({ next, total, onGo, onLater }: { next: { index: number; title: string }; total: number; onGo: () => void; onLater: () => void }) {
+  return (
+    <div className="next-exercise" role="region" aria-labelledby="next-exercise-title" data-testid="next-exercise">
+      <h2 id="next-exercise-title">On passe à l&apos;exercice {next.index + 1} ?</h2>
+      <p>{next.title}{total > 1 ? ` (${next.index + 1} sur ${total})` : ""}</p>
+      <div className="next-exercise-actions">
+        <button type="button" className="live-go" data-action="next-exercise" onClick={onGo}>Oui, on y va</button>
+        <button type="button" className="text-btn" data-action="next-exercise-later" onClick={onLater}>Plus tard</button>
+      </div>
+    </div>
+  );
+}
+
 /** S09: the thumbnail of the photo / PDF, folded, to compare with what the tutor wrote.
  * S10: a document without thumbnail (Word, slides, text, web page, video): its name and link. */
 function SourceCard({ source }: { source: LessonSource }) {
@@ -984,6 +1012,7 @@ function SourceCard({ source }: { source: LessonSource }) {
         // eslint-disable-next-line @next/next/no-img-element -- a private thumbnail served by the API
         <img src={source.thumbnail} alt={`Ton document : ${source.title}`} />
       )}
+      {open && source.note && <p className="source-hint" data-testid="source-note">{source.note}</p>}
       {open && !source.thumbnail && (
         <div className="source-doc" data-testid="source-doc">
           <p className="source-name">{source.name || source.title}</p>

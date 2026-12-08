@@ -149,6 +149,8 @@ class FilSession:
     last_used: float = field(default_factory=time.monotonic)
     source: dict = field(default_factory=dict)  # S09: the document read (title, thumbnail)
     video_minutes: int = 0  # S10: minutes of the student's time counted for a video read
+    refused: bool = False  # S13k: the request asked for forbidden content (nothing written)
+    sensitive: bool = False  # S13k: a sensitive subject: the sobriety instruction is in the tone
     exchanges: int = 0  # S12: answers judged and raised hands (ECHANGES_MAX)
     # S13: each intervention: form chosen, next step kept or not, latency, cost (comparer)
     interventions: list[dict] = field(default_factory=list)
