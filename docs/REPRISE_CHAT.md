@@ -54,7 +54,7 @@ git merge --no-ff -q $B -m "Merge <branche>: …" && git push -q origin main
   1. ~~S13zd~~ fusionnée le 08/12 à 20 h 50 (micro et réactions) ;
   2. ~~S13ze~~ fusionnée le 08/12 à 21 h 40 (page figée à l'accueil : cause non trouvée, mesures ajoutées) ;
   3. ~~S13k2~~ fusionnée le 08/12 à 22 h 20, essai fait le soir même ;
-  3 bis. **S13zf** (voix des cartes, onglet, programme dit, accueil redit), puis **S13zg** (QCM par lettre, écran de lecture, `?dev=1`, lenteurs) ;
+  3 bis. **S13zf** (voix des cartes, onglet, programme dit, accueil redit), puis **S13zg** (QCM par lettre, écran de lecture et `?dev=1`, page annexe sans fond noir, lenteurs) ; **ensuite plus de réglage** : les nouveaux retours sont notés dans ETAT (« Retours en attente ») pour plus tard (décision du 08/12) ;
   4. S14, le nouveau front (décisions « S14 » dans DECISIONS) ;
   5. **B0**, préparation de la bêta payante : comptes, Stripe, VPS, juridique ;
   6. **B1**, la bêta avec les premiers clients ;
