@@ -61,16 +61,40 @@ export function nextVariant(count: number, last: number | undefined, rnd: () => 
   return choices[Math.min(choices.length - 1, Math.floor(rnd() * choices.length))];
 }
 
-/** Picks the phrase key of a situation (`<situation>.<i>`), remembering the last variant. */
+/** SN1: how many of the last reactions said a new one must differ from. */
+export const RECENT = 5;
+
+/** SN1: a variant of `group` never said among the `RECENT` last reactions (`history`: the keys
+ * said, oldest first), at random; when every variant was (a small group asked again and
+ * again), the one said the longest ago: never the same twice in a row. */
+export function freshVariant(group: string, count: number, history: readonly string[], rnd: () => number = Math.random): number {
+  if (count <= 1) return 0;
+  const recent = history.slice(-RECENT);
+  const all = Array.from({ length: count }, (_, i) => i);
+  const fresh = all.filter((i) => !recent.includes(`${group}.${i}`));
+  if (fresh.length) return fresh[Math.min(fresh.length - 1, Math.floor(rnd() * fresh.length))];
+  return all.reduce((best, i) => (recent.lastIndexOf(`${group}.${i}`) < recent.lastIndexOf(`${group}.${best}`) ? i : best), 0);
+}
+
+/** The reactions said so far (tutor or Gribou), oldest first: one memory per picker. */
+export class SaidKeys {
+  readonly keys: string[] = [];
+  pick(group: string, count: number, rnd: () => number): string | null {
+    if (!count) return null;
+    const key = `${group}.${freshVariant(group, count, this.keys, rnd)}`;
+    this.keys.push(key);
+    if (this.keys.length > 4 * RECENT) this.keys.splice(0, this.keys.length - 4 * RECENT);
+    return key;
+  }
+}
+
+/** Picks the phrase key of a situation (`<situation>.<i>`). SN1: never the variant said just
+ * before, nor one of the 5 last reactions said (while the situation has enough variants). */
 export class RelancePicker {
-  private last = new Map<Situation, number>();
+  private said = new SaidKeys();
   constructor(private rnd: () => number = Math.random) {}
   key(tutor: Tutor, situation: Situation): string | null {
-    const count = tutor.relances[situation] ?? 0;
-    if (!count) return null;
-    const i = nextVariant(count, this.last.get(situation), this.rnd);
-    this.last.set(situation, i);
-    return `${situation}.${i}`;
+    return this.said.pick(situation, tutor.relances[situation] ?? 0, this.rnd);
   }
 }
 

@@ -13,6 +13,9 @@
   of its phrases, in the samples folder, series « gribou » or « gribou2 » (S13f: other
   providers) of /dev/voix (blind, like `echantillons`); price and cost per lesson after
   « Révéler » and in couts.md.
+- `voix groupes [--voix a,b | tuteurs] [--budget 0.15] [--sortie D] [--simule]` (SN1): three
+  passages said sentence by sentence and as one group by the tutors' voices (series
+  « groupes » of /dev/voix, blind); stops before going over the budget.
 - `voix libres [--voix a,b | pocket] [--reference] [--budget 0.10] [--sortie D] [--simule]`
   (SV1): the open-source voices computed on this PC (the `pocket-*` of config/voix.toml, 0 $),
   on the tutors' phrases plus three hard ones, series « libres » of /dev/voix (blind), with the
@@ -54,6 +57,11 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     gri.add_argument("--budget", type=float, default=0.05, help="dollars")
     gri.add_argument("--sortie", type=Path, default=None)
     gri.add_argument("--simule", action="store_true", help="fake voices, no API call")
+    grp = vsub.add_parser("groupes", help="sentence by sentence against groups (SN1, blind)")
+    grp.add_argument("--voix", default="tuteurs", help="short names (default: the tutors')")
+    grp.add_argument("--budget", type=float, default=0.15, help="dollars")
+    grp.add_argument("--sortie", type=Path, default=None)
+    grp.add_argument("--simule", action="store_true", help="fake voices, no API call")
     lib = vsub.add_parser("libres", help="open-source voices on this PC (SV1, blind samples)")
     lib.add_argument("--voix", default="pocket", help="short names (default: pocket-*)")
     lib.add_argument(
@@ -65,6 +73,17 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
 
 
 LIBRES_REFERENCE = ("speechify-lea", "speechify-romain")
+
+
+def tutor_voices(settings) -> list[str]:
+    """SN1: the voices of the tutors (config/tuteurs.toml), in the order of the file."""
+    import tomllib
+
+    path = Path(
+        settings.tuteurs_file or Path(__file__).resolve().parents[2] / "config/tuteurs.toml"
+    )
+    tutors = tomllib.loads(path.read_text(encoding="utf-8")).get("tuteur", {})
+    return list(dict.fromkeys(t["voix"] for t in tutors.values() if t.get("voix")))
 
 
 def run(args: argparse.Namespace) -> int:
@@ -80,6 +99,11 @@ def run(args: argparse.Namespace) -> int:
         if args.voix == "candidates":
             args.voix = ",".join(n for n in get_voices() if n.startswith(f"{args.serie}-"))
         args.lecon = ""
+        return _echantillons(args)
+    if args.voix_command == "groupes":  # SN1
+        args.serie, args.lecon = samples.GROUPES_SERIES, ""
+        if args.voix == "tuteurs":
+            args.voix = ",".join(tutor_voices(get_settings()))
         return _echantillons(args)
     if args.voix_command == "libres":
         args.serie, args.lecon = samples.LIBRES_SERIES, ""
@@ -226,7 +250,10 @@ def _echantillons(args: argparse.Namespace) -> int:
             if serie == samples.LIBRES_SERIES:
                 texts = samples.LIBRES_PHRASES
                 _warm(sample_run, tts_for)
-            asyncio.run(sample_run.phrases(texts, serie))
+            if serie == samples.GROUPES_SERIES:
+                asyncio.run(sample_run.groups())
+            else:
+                asyncio.run(sample_run.phrases(texts, serie))
     except samples.BudgetReached as err:
         print(f"Arrêt : {err}")
         code = 3

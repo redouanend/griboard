@@ -15,7 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from app.providers.audio import _skip_id3, wav_from_pcm
+from app.providers.audio import _skip_id3, mp3_silence, wav_from_pcm
 from app.providers.errors import ProviderError
 from app.providers.tts import LimitedTTS, TTSResult
 from app.providers.voices import (
@@ -87,6 +87,33 @@ LIBRES_PHRASES: dict[str, str] = {
     ),
 }
 
+# SN1: the same passage said sentence by sentence (one call each, the player's pause between
+# them) or as one group (one call), by the voices of the four tutors, heard blind (series
+# « groupes » of /dev/voix): formulas, units and questions
+GROUPES_SERIES = "groupes"
+GROUPES_PAUSE_S = 0.6  # VOIX_PAUSE_S: the pause of the player between two beats
+GROUPES_VARIANTS = {"phrases": "phrase par phrase", "groupes": "par groupes"}
+GROUPES_PASSAGES: dict[str, list[str]] = {
+    "formule": [
+        "On cherche la vitesse à laquelle le niveau monte.",
+        "Le volume vaut pi fois r au carré fois h, donc dV sur dt égale pi r au carré fois "
+        "dh sur dt.",
+        "Avec un débit de 0,5 mètre cube par minute, combien vaut dh sur dt ?",
+    ],
+    "question": [
+        "Regarde bien le signe devant le x.",
+        "Si x est plus grand que 2, est-ce que le produit est positif ou négatif ?",
+        "Prends ton temps : on vérifie ensemble juste après.",
+    ],
+    "definition": [
+        "Une suite géométrique, c'est une suite où l'on passe d'un terme au suivant en "
+        "multipliant toujours par le même nombre.",
+        "Ce nombre s'appelle la raison, et on le note q.",
+        "Donc u indice n égale u zéro fois q puissance n.",
+        "Et si q vaut un demi, que deviennent les termes quand n grandit ?",
+    ],
+}
+
 
 class BudgetReached(Exception):
     pass
@@ -138,13 +165,17 @@ def _wav_rate(data: bytes) -> int:
     return 24000
 
 
-def join_audio(parts: list[bytes], ext: str, pause_s: float = 0.4) -> bytes:
-    """One file from the parts of a lesson (WAV: a short pause between phrases)."""
+def join_audio(
+    parts: list[bytes], ext: str, pause_s: float = 0.4, mp3_pause: bool = False
+) -> bytes:
+    """One file from the parts of a lesson (WAV: a short pause between phrases; SN1:
+    `mp3_pause`, silent frames between MP3 parts too)."""
     if ext == "wav":
         rate = _wav_rate(parts[0])
         pause = b"\x00\x00" * int(pause_s * rate)
         return wav_from_pcm(pause.join(_wav_pcm(p) for p in parts), rate=rate)
-    return b"".join(p[_skip_id3(p) :] for p in parts)
+    pause = mp3_silence(parts[0], pause_s) if mp3_pause and ext == "mp3" else b""
+    return pause.join(p[_skip_id3(p) :] for p in parts)
 
 
 @dataclass
@@ -330,6 +361,40 @@ class SampleRun:
                 if spec.local and result.duration_s:  # SV1: compute s per s of audio
                     ratio = f" (calcul {spent_s:.1f} s, {spent_s / result.duration_s:.2f} s/s)"
                 self.log(f"  {spec.name} / {phrase} : {result.duration_s:.1f} s{ratio}")
+
+    async def groups(self, passages: dict[str, list[str]] | None = None) -> None:
+        """SN1: each passage said by each voice sentence by sentence (joined with the pause
+        of the player) and as one group (one call); the key tells which after « Révéler »."""
+        series = GROUPES_SERIES
+        for spec in self.voices:
+            for name, sentences in (passages or GROUPES_PASSAGES).items():
+                for variant, label in GROUPES_VARIANTS.items():
+                    voice = f"{spec.name}+{variant}"
+                    if spec.name in self.failed or self._find(series, voice, name):
+                        continue
+                    tag = f"{name}:{variant}"
+                    texts = sentences if variant == "phrases" else [" ".join(sentences)]
+                    results = [await self._call(spec, series, "", tag, t) for t in texts]
+                    if any(r is None for r in results):
+                        continue
+                    ext = _extension(results[0].mime_type)
+                    code = self._new_code()
+                    file = f"{code}.{ext}"
+                    audio = join_audio([r.audio for r in results], ext, GROUPES_PAUSE_S, True)
+                    self.audio_dir.mkdir(parents=True, exist_ok=True)
+                    (self.audio_dir / file).write_bytes(audio)
+                    entry = self._entry(spec, series, tag, " ".join(sentences), file)
+                    pauses = GROUPES_PAUSE_S * (len(results) - 1)
+                    entry.update(
+                        phrase=name,
+                        voix=voice,
+                        libelle=f"{spec.label} ({label})",
+                        appels=len(results),
+                        duree_s=round(entry["duree_s"] + pauses, 2),
+                    )
+                    self.key[code] = entry
+                    self._save()
+                    self.log(f"  {spec.name} / {name} / {label} : {entry['duree_s']:.1f} s")
 
     async def lesson(self, name: str, phrases: dict[str, str]) -> None:
         series = f"lecon-{name}"
