@@ -87,6 +87,7 @@ export function actionWeight(act: Action): number {
     case "underline":
     case "mark":
     case "box":
+    case "cross":
     case "tick":
       return MARK_WEIGHTS[act.do];
     default:
@@ -95,7 +96,7 @@ export function actionWeight(act: Action): number {
 }
 
 /** Felt-pen marks (S08g): a quick gesture, a tick quicker (clock.MARK_WEIGHTS in Python). */
-export const MARK_WEIGHTS = { circle: 0.6, underline: 0.5, mark: 0.6, box: 0.7, tick: 0.3 } as const;
+export const MARK_WEIGHTS = { circle: 0.6, underline: 0.5, mark: 0.6, box: 0.7, tick: 0.3, cross: 0.4 } as const;
 
 /** Figure a faded drawing goes in (cahier), else null. */
 function figureOf(act: Action): string | null {
@@ -124,24 +125,68 @@ export interface Timed {
   t1: number;
 }
 
-/** Actions of a beat with their time slots, in order. */
-export function splitBeat(actions: Action[], dur: number): Timed[] {
+/** SN2: a figure is built step by step, like a teacher draws it: the frame first, then the
+ * curves and shapes, the remarkable points, at last the labels (rank of each drawing). */
+export const FIGURE_RANKS: Record<string, number> = {
+  axes: 0, guide: 1, line: 2, path: 2, curve: 2, circle: 2, ellipse: 2, rect: 2, polygon: 2, arc: 2, waves: 2, use: 2, group: 2,
+  arrow: 3, dot: 3, brace: 4, dimension: 4, text: 4, math: 4,
+};
+/** SN2: the build of one figure lasts at most this long (s at 1x), and never past its beat. */
+export const FIGURE_BUILD_MAX_S = 4;
+/** SN2: time given to each stage when the beat leaves room (s at 1x). */
+export const FIGURE_STAGE_S = 0.7;
+
+/** SN2: no staged build when the student asked for less animation (the figure fades in whole). */
+function reducedMotion(): boolean {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** SN2: time slots of the drawings of one figure that used to fade in together (`run`, all
+ * with the slot [t0, t1]): one stage per rank present, in order, inside [t0, min(end of the
+ * active part of the beat, t0 + FIGURE_BUILD_MAX_S)]. Same drawings, same boxes: only when
+ * each one appears changes; the length of the beat does not. */
+export function stageFigure(run: Timed[], active: number): void {
+  if (run.length < 2) return;
+  const rank = (t: Timed) => FIGURE_RANKS[(t.act as { el?: { type?: string } }).el?.type ?? ""] ?? 2;
+  const ranks = [...new Set(run.map(rank))].sort((a, b) => a - b);
+  if (ranks.length < 2) return;
+  const { t0, t1 } = run[0];
+  const end = Math.max(t1, Math.min(active, t0 + FIGURE_BUILD_MAX_S, t0 + ranks.length * FIGURE_STAGE_S));
+  const stage = (end - t0) / ranks.length;
+  for (const t of run) {
+    const k = ranks.indexOf(rank(t));
+    t.t0 = t0 + k * stage;
+    t.t1 = t.t0 + stage;
+  }
+}
+
+/** Actions of a beat with their time slots, in order (SN2: the slots of the drawings of a
+ * figure are staged, so `t0` does not always grow with the order). */
+export function splitBeat(actions: Action[], dur: number, staged = !reducedMotion()): Timed[] {
   const weights = beatWeights(actions);
   const total = weights.reduce((a, b) => a + b, 0);
   const active = dur * ACTIVE;
   let t = 0;
   let run: Timed | null = null; // first faded drawing of the current figure
   let runFig: string | null = null;
-  return actions.map((act, i) => {
+  const runs: Timed[][] = [];
+  const out = actions.map((act, i) => {
     const share = total > 0 ? (active * weights[i]) / total : 0;
     const fig = figureOf(act);
     let out: Timed = { act, t0: t, t1: t + share };
-    if (fig !== null && fig === runFig && run) out = { act, t0: run.t0, t1: run.t1 };
-    else if (fig !== null) run = out;
+    if (fig !== null && fig === runFig && run) {
+      out = { act, t0: run.t0, t1: run.t1 };
+      runs[runs.length - 1].push(out);
+    } else if (fig !== null) {
+      run = out;
+      runs.push([out]);
+    }
     runFig = fig;
     t += share;
     return out;
   });
+  if (staged) for (const r of runs) stageFigure(r, active);
+  return out;
 }
 
 export interface Segment {

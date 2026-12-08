@@ -82,7 +82,7 @@ def test_the_case_of_the_first_letter_is_ignored() -> None:
 
 
 def test_another_case_inside_is_still_refused() -> None:
-    report = _marked("Il faut équilibrer les charges.", "équilibrer Les charges")
+    report = _marked("Il faut équilibrer les charges.", "équilibrer Les charges", "mark")
     assert not report.ok
 
 

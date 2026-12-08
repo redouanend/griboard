@@ -11,7 +11,8 @@ import { pressMoved } from "@/lib/lesson/blocks";
 
 import { checkBoxes, type BoxIssue } from "./check";
 import { prewarm, texToSvg } from "./math";
-import { FLUO, MARK_INK, MARK_WIDTH, boxPath, ellipsePath, fitLoops, fluoBand, loopStart, seedOf as markSeed, shares, tickPath, underlinePath, unionBox } from "./marks";
+import { dist, eraserMs, penAt, PEN_REST_MS, travelMs, wipedZone, type Pt } from "./gestures";
+import { FLUO, MARK_INK, MARK_WIDTH, boxPath, crossPath, ellipsePath, fitLoops, fluoBand, loopStart, seedOf as markSeed, shares, tickPath, underlinePath, unionBox } from "./marks";
 import type { Annex, AskLayout, AxesLayout, Block, Box, ElLayout, FigureLayout, Layout, Line, ListLayout, MarkLayout, MathLayout, NoteLayout, Prepared, TextLayout } from "./prepared";
 import { roughD, roughWidth, seedOf } from "./rough";
 import { gridParts, inkBounds, partProgress, shapeParts, sidePoint, tickParts, type Part } from "./shapes";
@@ -343,7 +344,7 @@ function InkHighlight({ e, x, y, w, h }: { e: ElState; x: number; y: number; w: 
   if (!e.hl) return null;
   const pad = 6;
   return (
-    <rect data-highlight={e.id} x={x - pad} y={y - pad / 2} width={(w + 2 * pad) * e.hl.p} height={h + pad} rx={6}
+    <rect data-highlight={e.id} data-tap={e.hl.p < 1 ? e.id : undefined} x={x - pad} y={y - pad / 2} width={(w + 2 * pad) * e.hl.p} height={h + pad} rx={6}
       fill={e.hl.color ?? "#FFE066"} opacity={0.45} />
   );
 }
@@ -475,6 +476,8 @@ function MarkShape({ m, pieces, theme, opacity, tight, levels }: { m: MarkState;
     paths = boxes.map((b, i) => ({ d: ellipsePath(b, seed, levels?.[i]), len: b[2] + b[3] }));
   } else if (kind === "underline") {
     paths = pieces.map((b, i) => ({ d: underlinePath(b, seed + i, tight), len: b[2] }));
+  } else if (kind === "cross") {
+    paths = pieces.map((b, i) => ({ d: crossPath(b, seed + i), len: b[2] }));
   } else if (kind === "box") {
     const b = unionBox(pieces);
     paths = [{ d: boxPath(pieces, seed), len: b[2] + b[3] }];
@@ -489,6 +492,7 @@ function MarkShape({ m, pieces, theme, opacity, tight, levels }: { m: MarkState;
       pointerEvents="none" opacity={opacity}>
       {paths.map((p, i) => ks[i] > 0 && (
         <path key={i} d={p.d} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - ks[i]}
+          {...(ks[i] < 1 ? { "data-tip": "path", "data-p": ks[i] } : {})}
           stroke={m.act.color ?? MARK_INK[theme]} strokeWidth={MARK_WIDTH} strokeLinecap="round" strokeLinejoin="round"
           strokeOpacity={0.9} fill="none" />
       ))}
@@ -498,6 +502,25 @@ function MarkShape({ m, pieces, theme, opacity, tight, levels }: { m: MarkState;
 
 /** An aside block (S08i): a pale card like a sticky note, behind its text, in the right-hand
  * column; it shows up quickly, before the text is written on it. */
+/** SN2: the brush that wipes a zone (a step back): a pale veil that fades while a felt brush
+ * crosses the zone once; with reduced motion, the veil alone, very short. */
+function Eraser({ box, ms, reduced, dark }: { box: Box; ms: number; reduced: boolean; dark: boolean }) {
+  const [x, y, w, h] = box;
+  const bh = Math.max(36, Math.min(h + 16, 120));
+  const style = { animationDuration: `${ms}ms`, "--wipe-dx": `${w + 24}px`, "--wipe-dy": `${Math.max(0, h - bh + 16)}px` } as CSSProperties;
+  return (
+    <g data-eraser data-eraser-ms={ms} pointerEvents="none">
+      <rect className="eraser-veil" x={x - 8} y={y - 8} width={w + 16} height={h + 16} rx={10} fill={dark ? "#3A4148" : "#FFFFFF"} style={style} />
+      {!reduced && (
+        <g className="eraser-brush" style={style}>
+          <rect x={x - 30} y={y - 8} width={34} height={bh} rx={7} fill={dark ? "#8A949B" : "#6B7780"} />
+          <rect x={x - 30} y={y - 8} width={9} height={bh} rx={4} fill={dark ? "#C9D1D6" : "#39434A"} />
+        </g>
+      )}
+    </g>
+  );
+}
+
 const PAPER_SIDE = 4000; // S11h: paper on each side of the notebook (virtual px)
 const ASIDE_CARD = { light: "#FFF5D6", dark: "#3A3524" };
 
@@ -1202,22 +1225,48 @@ export function Board(props: BoardProps) {
   );
 
   // Pen tip: follows the end of the text being revealed or of the stroke being traced.
+  // SN2: between two writings it glides to the next place (short, bounded, never delaying
+  // the writing), rests a moment after its last stroke, and taps an element already written
+  // when the voice talks about it (highlight, « montrer »). No glide with reduced motion.
+  const pen = useRef<{ at: Pt | null; to: Pt; from: Pt; start: number; ms: number; raf: number; rest: number; tap: string; board: number }>(
+    { at: null, to: [0, 0], from: [0, 0], start: 0, ms: 0, raf: 0, rest: 0, tap: "", board: -1 },
+  );
+  const reducedMotion = !!props.reduced;
   useLayoutEffect(() => {
     const tipEl = tipRef.current;
     const svg = svgRef.current;
     const root = rootRef.current;
     if (!tipEl || !svg || !root) return;
-    const marker = svg.querySelector<SVGGraphicsElement>("[data-tip]");
+    const st = pen.current;
+    if (st.board !== state.board) {
+      st.board = state.board;
+      st.at = null; // another board: no glide from the old one
+    }
+    const writing = svg.querySelector<SVGGraphicsElement>("[data-tip]");
+    const tapped = writing ? null : svg.querySelector<SVGGraphicsElement>("[data-tap], [data-pointed]");
+    const marker = writing ?? tapped;
     if (!marker) {
-      tipEl.setAttribute("visibility", "hidden");
+      st.tap = "";
+      // rests where it stopped, then goes away
+      if (st.at && !st.rest) {
+        st.rest = window.setTimeout(() => {
+          st.rest = 0;
+          tipEl.setAttribute("visibility", "hidden");
+        }, PEN_REST_MS);
+      } else if (!st.at) tipEl.setAttribute("visibility", "hidden");
       return;
     }
+    window.clearTimeout(st.rest);
+    st.rest = 0;
     let x = 0;
     let y = 0;
     {
       // in board coordinates (the marker may sit in a translated or transformed group)
       let pt: DOMPoint;
-      if (marker.getAttribute("data-tip") === "point") {
+      if (tapped) {
+        const b = typeof tapped.getBBox === "function" ? tapped.getBBox() : { x: 0, y: 0, width: 0, height: 0 };
+        pt = new DOMPoint(b.x + Math.min(b.width, 28), b.y + b.height * 0.75);
+      } else if (marker.getAttribute("data-tip") === "point") {
         pt = new DOMPoint(Number(marker.getAttribute("cx")), Number(marker.getAttribute("cy")));
       } else {
         const path = marker as SVGPathElement;
@@ -1234,9 +1283,67 @@ export function Board(props: BoardProps) {
         y = pt.y;
       }
     }
-    tipEl.setAttribute("transform", `translate(${x} ${y})`);
+    st.to = [x, y];
+    const place = () => {
+      const k = st.ms > 0 ? (performance.now() - st.start) / st.ms : 1;
+      st.at = k >= 1 ? st.to : penAt(st.from, st.to, k);
+      if (k >= 1) st.ms = 0;
+      tipEl.setAttribute("transform", `translate(${st.at[0]} ${st.at[1]})`);
+      st.raf = st.ms > 0 ? requestAnimationFrame(place) : 0;
+    };
+    if (st.at && !st.ms) {
+      const ms = travelMs(dist(st.at, st.to), reducedMotion);
+      if (ms > 0) {
+        st.from = st.at;
+        st.start = performance.now();
+        st.ms = ms;
+      }
+    }
+    cancelAnimationFrame(st.raf);
+    place();
     tipEl.setAttribute("visibility", "visible");
+    // two small taps, once per element shown
+    const tapKey = tapped ? (tapped.getAttribute("data-tap") ?? tapped.getAttribute("data-pointed") ?? "") : "";
+    if (tapKey !== st.tap) {
+      st.tap = tapKey;
+      const body = tipEl.firstElementChild;
+      body?.classList.remove("pen-tap");
+      if (tapKey && !reducedMotion) {
+        void (body as SVGGraphicsElement | null)?.getBoundingClientRect();
+        body?.classList.add("pen-tap");
+      }
+    }
   });
+  useEffect(() => {
+    const st = pen.current;
+    return () => {
+      cancelAnimationFrame(st.raf);
+      window.clearTimeout(st.rest);
+    };
+  }, []);
+
+  // SN2, the brush: when the lesson goes back (previous beat, a step taken again, the time
+  // line), a brush passes over the zone that was written and is not any more. Local animation
+  // (ERASER_MS, a short fade with reduced motion); nothing is lost: playing on writes it again.
+  const seen = useRef<{ time: number; board: number; boxes: Map<string, Box> }>({ time: 0, board: -1, boxes: new Map() });
+  const [wipe, setWipe] = useState<{ box: Box; key: number } | null>(null);
+  useLayoutEffect(() => {
+    const boxes = new Map<string, Box>();
+    for (const e of state.els) {
+      if (!(e.draw > 0) || e.erase > 0 || e.isAsk) continue;
+      const box = (layout.els[e.id] as { box?: Box } | undefined)?.box;
+      if (box) boxes.set(e.id, movedBox(shifts?.[e.id] ? [box[0] + shifts[e.id][0], box[1] + shifts[e.id][1], box[2], box[3]] : box, figureMoves[e.id]));
+    }
+    const was = seen.current;
+    const zone = wipedZone(was.boxes, new Set(boxes.keys()), was.board === state.board && state.time < was.time - 0.05);
+    seen.current = { time: state.time, board: state.board, boxes };
+    if (zone) setWipe((w) => ({ box: zone, key: (w?.key ?? 0) + 1 }));
+  }, [state, layout, shifts, figureMoves]);
+  useEffect(() => {
+    if (!wipe) return;
+    const t = window.setTimeout(() => setWipe(null), eraserMs(reducedMotion) + 60);
+    return () => window.clearTimeout(t);
+  }, [wipe, reducedMotion]);
 
   // Real boxes of the texts (check.ts): when one is fully written, and at the probe instants
   // of a motion (start, middle, end); not at every frame.
@@ -1312,12 +1419,15 @@ export function Board(props: BoardProps) {
               fill="#FFE066" fillOpacity={0.18} stroke={BRAND} strokeWidth={2.5} strokeOpacity={0.85} pointerEvents="none" />
           );
         })}
-        <g ref={tipRef} visibility="hidden" pointerEvents="none">
-          <g transform="rotate(-35)">
-            <rect x={-5} y={-46} width={10} height={36} rx={3} fill={BRAND} opacity={0.9} />
-            <path d="M-5 -10 L0 0 L5 -10 Z" fill={BRAND} />
+        {wipe && <Eraser key={wipe.key} box={wipe.box} ms={eraserMs(reducedMotion)} reduced={reducedMotion} dark={theme === "dark"} />}
+        <g ref={tipRef} data-pen visibility="hidden" pointerEvents="none">
+          <g>
+            <g transform="rotate(-35)">
+              <rect x={-5} y={-46} width={10} height={36} rx={3} fill={BRAND} opacity={0.9} />
+              <path d="M-5 -10 L0 0 L5 -10 Z" fill={BRAND} />
+            </g>
+            <circle r={3.5} fill={BRAND} />
           </g>
-          <circle r={3.5} fill={BRAND} />
         </g>
         {props.subtitle && <text x={800} y={SUBTITLE_Y + 46} textAnchor="middle" fontFamily='"Griboard Lexend", system-ui' fontSize={28}
           fill={theme === "dark" ? "#B9C3C6" : "#4C5A5D"} data-say>

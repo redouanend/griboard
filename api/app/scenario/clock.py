@@ -116,7 +116,7 @@ def write_floor(actions: list, cps: float = WRITE_CPS) -> float:
 
 
 # Weights of the felt-pen marks (web/src/lib/board/timing.ts, markWeights)
-MARK_WEIGHTS = {"circle": 0.6, "underline": 0.5, "mark": 0.6, "box": 0.7, "tick": 0.3}
+MARK_WEIGHTS = {"circle": 0.6, "underline": 0.5, "mark": 0.6, "box": 0.7, "tick": 0.3, "cross": 0.4}
 
 
 def _figure_of(act) -> str | None:

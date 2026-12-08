@@ -25,7 +25,8 @@ import { usePlayer, type Perf, type PlayerControl } from "@/lib/board/usePlayer"
 import type { Scenario } from "@/lib/scenario/types";
 
 import { expectedAnswer } from "./answer";
-import { FeltSound, feltGain, penActive, penStroke } from "./felt";
+import { capChange } from "@/lib/board/gestures";
+import { FeltSound, feltGain, penActive, penColor, penStroke } from "./felt";
 import { askNextNow, leftInStep } from "./ahead";
 import { onAway, onVisibility, pageHidden } from "./away";
 import { OPENING, openingCount, unsaidOpening } from "./opening";
@@ -567,6 +568,20 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     wasSpeaking.current = speaking;
     felt.current?.set(away || pageHidden() ? 0 : feltGain(settings.felt, drawing, speaking) * rub, follow);
   }, [drawing, speaking, settings.felt, away, rub]);
+  // SN2: a small cap noise when the pen changes colour (at the level of the felt noise, cut
+  // with it; never twice within CAP_GAP_MS)
+  const ink = drawing ? penColor(state) : null;
+  const lastInk = useRef<{ color: string | null; at: number }>({ color: null, at: 0 });
+  useEffect(() => {
+    if (!ink) return;
+    const last = lastInk.current;
+    const now = performance.now();
+    if (capChange(last.color, ink, now - last.at) && !away && !pageHidden()) {
+      felt.current?.cap(feltGain(settings.felt, true, speaking));
+      last.at = now;
+    }
+    last.color = ink;
+  }, [ink, away, settings.felt, speaking]);
 
   // Previous boards: stack of thumbnails.
   const boards = useMemo(() => boardOfSegments(scenario, lesson), [scenario, lesson]);

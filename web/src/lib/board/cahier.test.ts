@@ -32,11 +32,19 @@ describe("rhythm of a notebook beat", () => {
       { do: "strike", ids: ["t"] } as Action,
     ];
     expect(beatWeights(acts)).toEqual([1.0416666666666667, 0, 0.5, 0, 0, 0.5]);
-    const [, frame, c, l, lb, strike] = splitBeat(acts, 10);
+    // SN2: without the staged build (less animation asked): one fade for the whole figure
+    const [, frame, c, l, lb, strike] = splitBeat(acts, 10, false);
     expect(frame.t1).toBe(frame.t0);
     expect([l.t0, l.t1]).toEqual([c.t0, c.t1]);
     expect([lb.t0, lb.t1]).toEqual([c.t0, c.t1]);
     expect(strike.t0).toBeCloseTo(c.t1);
+    // SN2: staged: the shapes first, then the label; the other actions keep their slots
+    const staged = splitBeat(acts, 10);
+    expect([staged[3].t0, staged[3].t1]).toEqual([staged[2].t0, staged[2].t1]);
+    expect(staged[4].t0).toBeCloseTo(staged[2].t1);
+    expect(staged[2].t0).toBe(c.t0);
+    expect(staged[5]).toEqual(strike);
+    expect(staged[0]).toEqual(splitBeat(acts, 10, false)[0]);
   });
 
   it("writes a section title like a text and a whole figure weighs one fade", () => {

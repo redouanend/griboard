@@ -67,7 +67,7 @@ export function markKey(act: Mark): string {
   return `${act.do}|${act.id}|${act.text ?? ""}|${act.nth ?? 1}`;
 }
 
-export const MARK_KINDS = new Set(["circle", "underline", "mark", "box", "tick"]);
+export const MARK_KINDS = new Set(["circle", "underline", "mark", "box", "tick", "cross"]);
 
 export interface BoardState {
   board: number; // index of the board shown
@@ -163,7 +163,7 @@ export function stateAt(
     }
     const t = i === pos.seg ? pos.t : Infinity;
     for (const timed of seg.acts) {
-      if (t < timed.t0) break;
+      if (t < timed.t0) continue; // SN2: the drawings of a figure are staged (not in order)
       const p = timed.t1 > timed.t0 ? clamp01((t - timed.t0) / (timed.t1 - timed.t0)) : 1;
       const act = timed.act;
       switch (act.do) {
@@ -264,6 +264,7 @@ export function stateAt(
         case "underline":
         case "mark":
         case "box":
+        case "cross":
         case "tick": {
           const key = markKey(act);
           marks.delete(key); // traced again: on top

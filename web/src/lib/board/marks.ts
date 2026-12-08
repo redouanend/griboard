@@ -3,10 +3,10 @@
 // with a dash that follows the progress (traced at the speed of the voice).
 import type { Box } from "./prepared";
 
-export type MarkKind = "circle" | "underline" | "mark" | "box" | "tick";
+export type MarkKind = "circle" | "underline" | "mark" | "box" | "tick" | "cross";
 
 // How far each mark goes beyond its pieces (api/app/scenario/marks.py, PAD, TICK_*)
-export const PAD: Record<MarkKind, [number, number]> = { circle: [10, 6], box: [8, 8], underline: [4, 8], mark: [6, 0], tick: [0, 0] };
+export const PAD: Record<MarkKind, [number, number]> = { circle: [10, 6], box: [8, 8], underline: [4, 8], mark: [6, 0], tick: [0, 0], cross: [3, 0] };
 export const TICK_GAP = 6;
 export const TICK_MAX = 40;
 
@@ -163,6 +163,16 @@ export function underlinePath(piece: Box, seed: number, tight = false): string {
   const x1 = x + w + dx;
   const bow = 2 + jitter(seed, 1);
   return `M${r2(x0)} ${r2(base)} Q${r2((x0 + x1) / 2)} ${r2(base + bow)} ${r2(x1)} ${r2(base - rise)}`;
+}
+
+/** Crossing-out of one piece (SN2): one slightly rising stroke through the middle of the
+ * letters, like terms that cancel out; it stays inside the piece (PAD.cross). */
+export function crossPath(piece: Box, seed: number): string {
+  const [x, y, w, h] = piece;
+  const [dx] = PAD.cross;
+  const mid = y + h * 0.56;
+  const tilt = Math.min(h * 0.22, 3 + w * 0.05) * (1 + 0.2 * jitter(seed, 0));
+  return `M${r2(x - dx)} ${r2(mid + tilt)} L${r2(x + w + dx)} ${r2(mid - tilt)}`;
 }
 
 /** Fluo band of one piece: under the letters, a little higher than the x-height, round ends. */

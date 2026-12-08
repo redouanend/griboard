@@ -22,6 +22,7 @@ from .metrics import _MARKUP, BOLD, _token_width, bold_marks, plain_text, plain_
 # How far each mark goes beyond its pieces (x, y), in virtual pixels (web: board/marks.ts; an
 # underline goes under the ink of a formula or a drawing).
 PAD = {"circle": (10, 6), "box": (8, 8), "underline": (4, 8), "mark": (6, 0), "tick": (0, 0)}
+PAD["cross"] = (3, 0)  # SN2: a stroke through the piece (terms that cancel out)
 TICK_GAP = 6  # between the end of the line and the tick
 TICK_MAX = 40  # size of the tick (at most; 0.8 x the line height)
 MARK_ROOM = 12  # slack around the frame a mark must stay in (column, figure, board)

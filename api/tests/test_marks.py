@@ -153,10 +153,9 @@ def test_a_mark_on_an_engine_part_surrounds_all_its_pieces():
         (mark("circle", "nope"), "unknown element 'nope'"),
         (mark("circle", "a", text="absent"), "'absent' is not in the text"),
         (mark("circle", "a", text="ligne", nth=3), "nth=3 but 'ligne' appears 1 time"),
-        (mark("box", "c1"), "box frames a block of text .* not a circle"),
-        (mark("box", "a", text="ligne"), "box frames the whole block: leave out `text`"),
+        # SN2: a late frame or underline that is wrong is left out (tests/test_sn2.py)
         (
-            mark("underline", "c1", text="x"),
+            mark("mark", "c1", text="x"),
             "`text` picks a piece of a text or a list, not of a circle",
         ),
     ],
