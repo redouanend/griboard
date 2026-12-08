@@ -25,7 +25,7 @@
 // added by the player (lib/lesson/opening.ts): `accueil` (« Bonjour … ! », voice `_debut`),
 // then, once the header came, `programme` (« Aujourd'hui, on voit … » and the title, « Au
 // programme … » and the plan in the margin, voice `_plan`); step 1 explains the statement.
-import { otherWayReaction, reactionTo, repeatsReaction, smallTalk } from "@/lib/lesson/chat";
+import { otherWayReaction, reactionTo, reactsAtOnce, repeatsReaction, smallTalk } from "@/lib/lesson/chat";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
@@ -613,6 +613,7 @@ export function LiveLoader() {
       after: at, text, sentence: sentence.slice(0, 400), events: events.current, beat,
       tableau: board.slice(-60), // S13v: what is drawn (data), to show it while answering orally
       early, // S13y: prepared from provisional words (may be thrown away)
+      reagi: reactsAtOnce(text, voiceRef.current && !!tutor), // S13zf: « Bonne question… » said at once: no welcome of the model after it
     }, push, signal));
   };
   /** S13v: the student's provisional words (not an echo, no question « À toi » awaited): the
@@ -865,6 +866,7 @@ export function LiveLoader() {
     );
   }
   const n = prepared.scenario.steps.length;
+  const cardSay = missing?.voiceUrl ? { url: missing.voiceUrl, text: missing.message } : null;
   const stopped = (!!fil.error || !!prepFailed) && !finished;
   // S13n: which case stopped it, and its exact reason
   const stopWhy: StopReason | undefined = fil.error
@@ -887,6 +889,10 @@ export function LiveLoader() {
         closeAnnex,
         voiceStepPause,
         autoStart: gesture,
+        // S13zf: no wait phrase while the document is read nor on a card; the card's phrase is
+        // said by the lesson's voice player
+        holdWait: !!choice || !!missing || (!!req?.lecture && !source),
+        cardSay,
         onTutor: (id) => void changeTutor(id),
         onRelance: async (s) => void (await relance(s)),
         onHook: hook,
@@ -979,7 +985,7 @@ export function LiveLoader() {
         },
       }} />
     {choice && req && <ChoiceCard exercises={choice} onPick={(i) => startExercise(req, i)} />}
-    {missing && req?.lecture && <FigureCard missing={missing} lecture={req.lecture} voiceOn={voiceOn} onGo={(figure) => startExercise(req, missing.exercice, figure)} />}
+    {missing && req?.lecture && <FigureCard missing={missing} lecture={req.lecture} onGo={(figure) => startExercise(req, missing.exercice, figure)} />}
     {ended && !nextShut && req?.lecture && source?.next && (
       <NextCard next={source.next} total={source.exercises ?? 0} onGo={() => startExercise(req, source.next!.index)} onLater={() => setNextShut(true)} />
     )}
@@ -996,21 +1002,14 @@ function startExercise(req: LiveRequest, index: number, figure?: "sans" | "ajout
   window.location.assign(`/lecon/nouvelle?${liveQuery({ ...req, exercice: index, figure })}`); // S13k2: `figure` is the choice for this exercise only
 }
 
-const FIGURE_SAY_DELAY_MS = 1400; // after « Bonjour … ! », said first
-
 /** S13k2: the statement refers to a figure that is not in the document. The tutor says it, then
  * waits: the figure is sent (read alone, then the lesson is written with it) or the lesson goes
- * on without it (a classic case of the course, said clearly). Nothing is written before. */
-function FigureCard({ missing, lecture, voiceOn, onGo }: { missing: MissingFigure; lecture: string; voiceOn: boolean; onGo: (figure: "sans" | "ajoutee") => void }) {
+ * on without it (a classic case of the course, said clearly). Nothing is written before.
+ * S13zf: its phrase is said by the lesson's voice player (`cardSay`), not by the card. */
+function FigureCard({ missing, lecture, onGo }: { missing: MissingFigure; lecture: string; onGo: (figure: "sans" | "ajoutee") => void }) {
   const input = useRef<HTMLInputElement | null>(null);
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState("");
-  useEffect(() => {
-    if (!missing.voiceUrl || !voiceOn || typeof Audio === "undefined") return;
-    const audio = new Audio(missing.voiceUrl);
-    const timer = window.setTimeout(() => void audio.play().catch(() => {}), FIGURE_SAY_DELAY_MS);
-    return () => { window.clearTimeout(timer); audio.pause(); };
-  }, [missing.voiceUrl, voiceOn]);
   const send = async (file: File | undefined) => {
     if (!file || sending) return;
     setSending(true);

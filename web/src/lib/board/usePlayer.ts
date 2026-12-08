@@ -3,6 +3,7 @@
 // clock (requestAnimationFrame), position, questions, solutions, sticky notes, step mode.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { nextTick } from "@/lib/lesson/away";
 import { withTransitions } from "@/lib/lesson/transitions";
 import { withVoice, type VoiceMap } from "@/lib/lesson/voice";
 import type { VoiceClock } from "@/lib/lesson/voiceClock";
@@ -110,7 +111,11 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
   if (genWait && (ready === undefined || (upcoming >= 0 && upcoming < ready))) setGenWait(false);
   useEffect(() => {
     if (!playing || waiting || ended || stepPause || beatPause || genWait) return;
-    let raf = 0;
+    let cancel = () => {};
+    // S13zf: a hidden tab no longer stops the lesson (a timer stands in for the frames)
+    const again = () => {
+      cancel = nextTick(tick);
+    };
     let last = performance.now();
     perf.current = { n: 0, work: 0, worst: 0, since: last };
     let gen = jumps.current;
@@ -121,7 +126,7 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
         // the position was just set by a jump: start again from there next frame
         gen = jumps.current;
         last = now;
-        raf = requestAnimationFrame(tick);
+        again();
         return;
       }
       const dt = ((now - last) / 1000) * speed * BASE_PACE; // S13u: the new 1×
@@ -152,10 +157,10 @@ export function usePlayer(scenario: Scenario, opts: PlayerOptions = {}) {
       } else if (stop === "step") setStepPause(true);
       else if (stop === "beat") setBeatPause(true);
       else if (stop === "gen") setGenWait(true);
-      else if (stop !== "ask") raf = requestAnimationFrame(tick);
+      else if (stop !== "ask") again();
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    again();
+    return () => cancel();
   }, [playing, waiting, ended, stepPause, beatPause, genWait, speed, lesson, shown, decided, pauseAtStepEnd, stepMode, overtime, onPerf, ready, voiceClock, haltAt]);
   // S11e: the sound pauses with the lesson, at its speed; the next beat's audio is loaded ahead
   const running = playing && !waiting && !ended && !stepPause && !beatPause && !genWait;

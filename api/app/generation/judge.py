@@ -517,10 +517,13 @@ async def decide(
     welcomes: list[str] | None = None,
     mode: str = "exercise",
     board: list[tuple[str, ...]] | None = None,
+    reacted: bool = False,
 ) -> Decision:
     """S13: one short call to the exchange model (priority LIVE): oral, board or refocus, what
     is said, and whether the prepared step is kept. S13d: a welcome never said just before
-    (`welcomes`: the session's), a check, a transition back to the lesson."""
+    (`welcomes`: the session's), a check, a transition back to the lesson. S13zf: `reacted`,
+    a reaction (« Bonne question… », « D'accord… ») was already said at once by the browser:
+    the model's welcome is dropped (one welcome per intervention, never both)."""
     message = intervene_message(
         text,
         statement=statement,
@@ -540,12 +543,17 @@ async def decide(
     except Exception as err:  # noqa: BLE001 - the lesson never stops on an intervention
         found = Decision("orale", "", ok=False, latency_s=time.monotonic() - t0, cause=_why(err))
     else:
-        found = _decision(response.text, response.usage, spec, t0, welcomes)
-    return found if found.ok else await _again(request, llm, spec, welcomes, found)
+        found = _decision(response.text, response.usage, spec, t0, welcomes, reacted)
+    return found if found.ok else await _again(request, llm, spec, welcomes, found, reacted)
 
 
 async def _again(
-    request: LLMRequest, llm, spec: ModelSpec, welcomes: list[str] | None, first: Decision
+    request: LLMRequest,
+    llm,
+    spec: ModelSpec,
+    welcomes: list[str] | None,
+    first: Decision,
+    reacted: bool = False,
 ) -> Decision:
     """S13ze: a failed decision (error, timeout, unreadable answer) is asked once more, whole;
     the failed attempt stays in `failed` (logged with its cause)."""
@@ -556,13 +564,27 @@ async def _again(
     except Exception as err:  # noqa: BLE001 - the lesson never stops on an intervention
         second = Decision("orale", "", ok=False, latency_s=time.monotonic() - t0, cause=_why(err))
     else:
-        second = _decision(response.text, response.usage, spec, t0, welcomes)
+        second = _decision(response.text, response.usage, spec, t0, welcomes, reacted)
     second.failed = first
     return second
 
 
+def _welcome(said: str, welcomes: list[str] | None, reacted: bool) -> str:
+    """The model's welcome as it is said: none when the browser already reacted at once
+    (S13zf: « Bonne question » twice), never the same twice in a row."""
+    welcome = "" if reacted else _spoken(said)
+    if welcomes and _norm(welcome) == _norm(welcomes[-1]):
+        welcome = ""
+    return welcome
+
+
 def _decision(
-    text: str, usage: Usage, spec: ModelSpec, t0: float, welcomes: list[str] | None
+    text: str,
+    usage: Usage,
+    spec: ModelSpec,
+    t0: float,
+    welcomes: list[str] | None,
+    reacted: bool = False,
 ) -> Decision:
     out, why = read_decided_why(text)
     paid = round(cost(spec, usage), 6)
@@ -589,9 +611,7 @@ def _decision(
             refused=True,
             category=category if category in CATEGORIES else "autre",
         )
-    welcome = _spoken(out.accueil)
-    if welcomes and _norm(welcome) == _norm(welcomes[-1]):
-        welcome = ""  # never the same welcome twice in a row
+    welcome = _welcome(out.accueil, welcomes, reacted)
     return Decision(
         out.forme,
         _spoken(out.dit),
@@ -655,6 +675,7 @@ async def decide_stream(
     welcomes: list[str] | None = None,
     mode: str = "exercise",
     board: list[tuple[str, ...]] | None = None,
+    reacted: bool = False,
 ) -> AsyncIterator[tuple[str, Any]]:
     """S13m: the same decision streamed: ("reformule", text) as soon as the restated question
     is whole (said at once), ("forme", forme) as soon as it is known (an annex page opens),
@@ -695,19 +716,22 @@ async def decide_stream(
                     first = first_sentence_of_dit(buffer)
                     if first:
                         sent.add("debut")
-                        welcome = _spoken(streamed_field(buffer, "accueil") or "")
-                        if welcomes and _norm(welcome) == _norm(welcomes[-1]):
-                            welcome = ""  # S13ze: as in the decision: never twice in a row
+                        # S13ze: as in the decision: never twice in a row
+                        said = streamed_field(buffer, "accueil") or ""
+                        welcome = _welcome(said, welcomes, reacted)
                         yield "debut", f"{welcome} {_spoken(first)}".strip()
     except Exception as err:  # noqa: BLE001 - the lesson never stops on an intervention
         found = Decision("orale", "", ok=False, latency_s=time.monotonic() - t0, cause=_why(err))
     else:
         out_text = final.text if final is not None else buffer
         usage = final.usage if final is not None else Usage()
-        found = _decision(out_text, usage, spec, t0, welcomes)
+        found = _decision(out_text, usage, spec, t0, welcomes, reacted)
     # S13ze: failed after the question was restated: asked once more before « Je n'ai pas
     # bien saisi » (the restated question is not said again)
-    yield "decision", found if found.ok else await _again(request, llm, spec, welcomes, found)
+    yield (
+        "decision",
+        found if found.ok else await _again(request, llm, spec, welcomes, found, reacted),
+    )
 
 
 def _norm(text: str) -> str:

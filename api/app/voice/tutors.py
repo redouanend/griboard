@@ -253,9 +253,7 @@ def start_texts(
         del objectifs
         lead = f"{NO_EXERCISE} " if no_exercise else ""
         out.append(_fit(lead + today))
-    plan = plan_text(titles)
-    if plan:
-        out.append(plan)
+    out.extend(plan_texts(titles))
     return out
 
 
@@ -275,42 +273,58 @@ def _fit(text: str) -> str:
 
 
 _COUNTS = ("", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix")
-PLAN_SAID_MAX = 6  # parts named aloud; the others are « et la suite » (all are written)
+PLAN_SAID_MAX = 8  # lines said (the player writes 8 at most); beyond: « et la suite »
+PLAN_NAME_FIT = 300  # one line said holds in a beat with its lead
 
 
-def _short_title(title: str, words: int = 0) -> str:
-    """A title as it is said in the list of the plan: without its parenthesis nor what
-    follows « : » ; `words`: cut after that many words."""
-    short = re.split(r"\s*[:(;–—]\s*|\s+-\s+", title.strip().rstrip("."), maxsplit=1)[0].strip()
-    short = short or title.strip().rstrip(".")
-    if words:
-        short = " ".join(short.split()[:words]).rstrip(" ,")
-    return _lower_first(short)
+def _said_title(title: str) -> str:
+    """A line of the plan as it is said: whole (S13zf: no longer cut at « : » or « ( », two
+    lines « Question 2 : … » were both said « question 2 »), « : » said as a pause."""
+    name = re.sub(r"\s+", " ", title.strip().rstrip(". "))
+    name = re.sub(r"\s*:\s*", ", ", name)
+    if len(name) > PLAN_NAME_FIT:
+        name = name[:PLAN_NAME_FIT].rsplit(" ", 1)[0].rstrip(" ,;")
+    return _lower_first(name)
+
+
+def plan_texts(titles: list[str]) -> list[str]:
+    """S13zf: the programme said, one text per beat: « On va voir quatre choses : a, b, c et
+    d. » with every line whole; over a beat (SAY_FIT), it goes on in the next one (« Puis
+    … »). Never the same line twice: a line that repeats another is said once."""
+    titles = [t for t in titles if t.strip()]
+    if not titles:
+        return []
+    if len(titles) == 1:
+        return [_fit(f"Au programme : {_lower_first(titles[0].strip().rstrip('.'))}.")]
+    names: list[str] = []
+    for title in titles[:PLAN_SAID_MAX]:
+        name = _said_title(title)
+        if name and name.casefold() not in {n.casefold() for n in names}:
+            names.append(name)
+    rest = len(titles) > PLAN_SAID_MAX
+    n = len(titles) if rest or len(names) == len(titles) else len(names)
+    count = _COUNTS[n] if n < len(_COUNTS) else str(n)
+    out: list[str] = []
+    cur = f"On va voir {count} choses : {names[0]}"
+    parts = [(name, False) for name in names[1:]]
+    if rest:
+        parts.append(("la suite", True))
+    elif parts:
+        parts[-1] = (parts[-1][0], True)
+    # lines that hold a comma themselves (« question 2, calculer … ») are set apart by « ; »
+    sep = " ; " if any("," in name for name in names) else ", "
+    for name, last in parts:
+        # « a, b et c » ; with « et la suite » after a list: « a, b, et la suite »
+        link = (f"{sep}et " if rest or sep != ", " else " et ") if last else sep
+        if len(cur) + len(link) + len(name) + 1 <= SAY_FIT:
+            cur += link + name
+            continue
+        out.append(cur + ".")
+        cur = ("Et enfin, " if last else "Puis ") + name
+    out.append(cur + ".")
+    return out
 
 
 def plan_text(titles: list[str]) -> str:
-    """S13z: « On va voir quatre choses : a, b, c et d. », said while the plan is written.
-    Always the parts themselves, in one short sentence: titles too long are shortened
-    (the hotfix of 04/12 said « N parties, je les écris dans la marge » instead, as soon as
-    the list was over a beat: the programme was no longer said)."""
-    titles = [t for t in titles if t.strip()]
-    if not titles:
-        return ""
-    if len(titles) == 1:
-        return f"Au programme : {_lower_first(titles[0].strip().rstrip('.'))}."
-    n = len(titles)
-    count = _COUNTS[n] if n < len(_COUNTS) else str(n)
-    said, rest = titles[:PLAN_SAID_MAX], n > PLAN_SAID_MAX
-    for words in (0, 8, 5, 3):
-        names = [_short_title(t, words) for t in said]
-        if rest:
-            joined = ", ".join(names) + ", et la suite"
-        else:
-            joined = ", ".join(names[:-1]) + " et " + names[-1]
-        text = f"On va voir {count} choses : {joined}."
-        if len(text) <= PLAN_SAY_FIT:
-            break
-    return text
-
-
-PLAN_SAY_FIT = 260  # a short sentence: about 15 s said, the time the plan is written
+    """The programme said, as one text (see `plan_texts`)."""
+    return " ".join(plan_texts(titles))

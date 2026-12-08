@@ -635,3 +635,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - e2e : `/health` annonce les fournisseurs et `simulated` ; `globalSetup` de Playwright s'arrête si l'API en marche n'est pas simulée (vu en vrai : l'API du PC a été refusée).
 - Phrases en trop : `FIL_QUESTION_RULE` (le tuteur ne pose pas la question de la boîte « À toi ») ; plus de « je te l'explique autrement » quand le modèle choisit seul cette forme.
 - Tests : pytest 1220 verts (24 nouveaux), Vitest 594 verts (9 nouveaux) ; e2e `s13k2` (2 nouveaux), `lecon-nouvelle`, `s13k`, `s13zd` verts contre une API simulée, un fichier à la fois (« the board at once » : 1 échec sur 4, instable). Reste : voir « Reste de S13k2 » dans `ETAT.md`.
+
+## S13zf — 08/12/2026
+- Branche `s13zf-voix`. Les 4 points faits ; « D'accord, on continue sans la figure » sans voix non reproduit (garde ajoutée).
+- Carte figure : sa phrase passe par le lecteur de voix de la leçon (`cardSay`), après « Bonjour » ; pas de phrase d'attente pendant la lecture d'un document ni sur une carte (`holdWait`).
+- Onglet caché : la leçon continue (minuteur à la place des images, `nextTick`), bruit du feutre coupé. Voix perdue au retour : `playPhrase` mis en pause ne rendait pas le tour de parole ; corrigé.
+- « Au programme » : chaque ligne dite en entier, sur plusieurs temps au-delà de 390 caractères (`plan_texts`), jamais deux fois la même.
+- Un seul accueil par intervention : `reagi` envoyé par le navigateur, accueil du modèle retiré (`_welcome`).
+- e2e « the board at once » : le clic de démarrage manquait (cause de l'instabilité).
+- Tests : pytest 1229 verts (9 nouveaux), Vitest 605 verts (11 nouveaux) ; e2e `s13zf` (2 nouveaux), `s13k2`, `lecon-nouvelle` (20), `lecteur`, `s13r`, `s13w`, `s13ze` verts, un fichier à la fois, API simulée. Reste : voir « Reste de S13zf » dans `ETAT.md`.

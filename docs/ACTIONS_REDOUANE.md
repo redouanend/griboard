@@ -568,3 +568,11 @@ _Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase 
 - [ ] **Question de la boîte** : sur 3 ou 4 « À toi », écouter si le tuteur pose encore la question avant Gribou ou la boîte ; noter la phrase.
 - [ ] **« Autrement »** : poser une question précise (« pourquoi on divise par deux ? »). Si la page « Autrement » s'ouvre, le tuteur ne doit pas dire « je te l'explique autrement ». Dire « je comprends pas » : la phrase est dite une fois.
 - [ ] **e2e** : avec ton API ouverte, `npx playwright test e2e/s13k2.spec.ts` doit s'arrêter sur « Ferme ton API : elle utilise les vrais fournisseurs ». API fermée : les 2 tests passent (0 $).
+
+## Après S13zf — Voix des cartes, onglet, programme (≈ 0,15 $ : une à deux leçons)
+- [ ] Relancer l'API et recharger la page avant (nouveau code des deux côtés).
+- [ ] **Carte figure** : envoyer `docs/recette/entrees/cc-architecture-l3-eea.jpg` (« Mon exercice »). Attendu : « Bonjour », puis la phrase de la carte, seule ; jamais « Installe-toi, je prépare le tableau… » par-dessus.
+- [ ] **Continuer sans** : cliquer. Attendu : « D'accord, on continue sans la figure… » **dit**. S'il est affiché sans voix, ou si rien n'est affiché ni dit, le noter et copier les lignes rouges de la console (F12) : ce cas n'a pas été reproduit.
+- [ ] **Changement d'onglet** : pendant que le tuteur parle, passer 20 à 30 s sur un autre onglet. Attendu : la voix continue ; au retour la leçon a avancé, pas de carte « Leçon en pause », la voix est là. Refaire pendant une phrase courte du tuteur (« D'accord… », « Bonne question… »).
+- [ ] **Au programme** : sur le contrôle d'architecture (lignes « Question 2 … »), écouter le programme : chaque ligne dite en entier, aucune phrase dite deux fois. Dire si c'est trop long.
+- [ ] **Bonne question** : poser une question (« pourquoi on divise par deux ? »). Attendu : un seul accueil (« Bonne question… » au début, pas une 2e fois après la reformulation).

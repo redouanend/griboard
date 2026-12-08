@@ -26,22 +26,26 @@ def test_programme_is_said_part_by_part():  # S13z: « On va voir quatre choses 
     titles = ["L'image, une grille de pixels", "Le filtre", "La carte obtenue", "Le pooling"]
     plan = start_texts("Les CNN", titles)[1]
     assert plan == (
-        "On va voir quatre choses : l'image, une grille de pixels, le filtre, "
-        "la carte obtenue et le pooling."
+        "On va voir quatre choses : l'image, une grille de pixels ; le filtre ; "
+        "la carte obtenue ; et le pooling."
     )
 
 
-def test_long_titles_are_shortened_never_replaced_by_a_count():
-    # the hotfix of 04/12 said « N parties, je les écris dans la marge » over 390 characters
+def test_long_titles_are_said_whole_never_replaced_by_a_count():
+    # the hotfix of 04/12 said « N parties, je les écris dans la marge » over 390 characters;
+    # S13zf: no longer shortened to their first words either: said whole, over several beats
     titles = [
         f"La notion numéro {i} : une explication vraiment longue du titre de la partie {i}"
         for i in range(1, 6)
     ]
-    plan = start_texts("Les CNN", titles)[1]
-    assert plan.startswith("On va voir cinq choses : la notion numéro 1, ")
-    assert "la notion numéro 5" in plan and "parties" not in plan and len(plan) <= 260
+    plan = start_texts("Les CNN", titles)[1:]
+    assert plan[0].startswith("On va voir cinq choses : la notion numéro 1, une explication")
+    said = " ".join(plan)
+    assert "titre de la partie 5" in said and "parties" not in said
+    assert len(plan) > 1 and all(len(t) <= 390 for t in plan)
 
 
 def test_many_parts_name_the_first_ones():
     plan = start_texts("x", [f"Partie {i}" for i in range(9)])[1]
     assert plan.startswith("On va voir neuf choses : partie 0, ") and plan.endswith("et la suite.")
+    assert "partie 7" in plan and "partie 8" not in plan  # the 8 lines written are said

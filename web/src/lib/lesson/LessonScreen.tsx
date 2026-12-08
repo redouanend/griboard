@@ -27,8 +27,8 @@ import type { Scenario } from "@/lib/scenario/types";
 import { expectedAnswer } from "./answer";
 import { FeltSound, feltGain, penActive, penStroke } from "./felt";
 import { askNextNow, leftInStep } from "./ahead";
-import { onAway, pageHidden } from "./away";
-import { OPENING, openingCount } from "./opening";
+import { onAway, onVisibility, pageHidden } from "./away";
+import { OPENING, openingCount, unsaidOpening } from "./opening";
 import { keyAction, panKey } from "./keys";
 import { usePanGestures } from "./pan";
 import { cleanName, DEFAULT_SETTINGS, loadSettings, NAME_MAX, saveSettings, type Settings } from "./settings";
@@ -118,6 +118,12 @@ export interface LiveHooks {
   onRelance?: (situation: Situation) => Promise<void> | void;
   /** S13s: the hook on the subject, said if it is ready in time; false: not said. */
   onHook?: () => Promise<boolean> | boolean;
+  /** S13zf: no wait phrase now: the document is still read, or the start stopped on a card
+   * (missing figure, choice of the exercise). */
+  holdWait?: boolean;
+  /** S13zf: the phrase of the card the start stopped on, said by the lesson's voice player
+   * (`onSayUrl`: one voice at a time) once « Bonjour … ! » is over. */
+  cardSay?: { url: string; text: string } | null;
   /** S12: an answer judged by the API (the code, then the exchange model). */
   onJudge?: (stepId: string, text: string, attempt: number, gribou?: boolean) => Promise<Judged>; // S13h: Gribou asked
   /** S12: a raised hand: a short spoken answer (its text and sound), then the lesson goes on.
@@ -370,8 +376,19 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // the subject (written at the click) or, late, one generic sentence from the tutor's cache
   const atOpening = liveWaiting && OPENING.has(scenario.steps[seg.step]?.id ?? "");
   const waitSaid = useRef(false);
+  const holdWait = !!live?.holdWait;
+  // S13zf: the start stopped on a card: its phrase goes through the lesson's voice player, after
+  // « Bonjour … ! » (never a second audio player, never over another voice)
+  const cardSay = live?.cardSay ?? null;
+  const cardSaid = useRef("");
   useEffect(() => {
-    if (!atOpening || waitSaid.current) return;
+    if (!atOpening || !cardSay || cardSaid.current === cardSay.url) return;
+    cardSaid.current = cardSay.url;
+    waitSaid.current = true; // no wait phrase after it either
+    void Promise.resolve(live?.onSayUrl?.(cardSay.url, cardSay.text)).catch(() => undefined);
+  }, [atOpening, cardSay]); // eslint-disable-line react-hooks/exhaustive-deps -- once per card
+  useEffect(() => {
+    if (!atOpening || waitSaid.current || holdWait) return;
     const id = window.setTimeout(() => {
       waitSaid.current = true;
       void (async () => {
@@ -380,7 +397,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       })();
     }, WAIT_PHRASE_FIRST_MS);
     return () => window.clearTimeout(id);
-  }, [atOpening]); // eslint-disable-line react-hooks/exhaustive-deps -- once per lesson
+  }, [atOpening, holdWait]); // eslint-disable-line react-hooks/exhaustive-deps -- once per lesson
   const retryLive = () => {
     setStalled(false);
     setRetries((r) => r + 1);
@@ -527,8 +544,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const drawing = status === "playing" && penActive(state);
   // S11g2: lowered while the tutor speaks (a beat with a said text, the voice on)
   const speaking = drawing && settings.voice && !!seg.say && !p.waiting;
-  // S13e: the student left (another tab or page): paused, every sound stopped, the microphone
-  // released (the listening comes back with the tab); the card « Leçon en pause » on return
+  // S13zf (replaces S13e): a hidden tab does not pause the lesson: it goes on, voice included;
+  // only the felt-pen noise is cut while the tab is hidden
   const [away, setAway] = useState(false);
   // S13p: the noise follows the stroke (a rub per letter, silent on spaces), in tenths
   const rub = drawing ? Math.round(penStroke(state) * 10) / 10 : 0;
@@ -850,8 +867,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   };
   const goneAway = useRef<() => void>(() => undefined);
   useEffect(() => {
+    // the page is left (not a tab hidden: S13zf): nothing goes on playing or listening
     goneAway.current = () => {
-      setAway(true);
       p.setPlaying(false);
       felt.current?.stop();
       stopMic();
@@ -861,11 +878,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   });
   useEffect(() => {
     const off = onAway(() => goneAway.current());
-    const back = () => !pageHidden() && setAway(false);
-    document.addEventListener("visibilitychange", back);
+    // S13zf: tab hidden: the lesson and its voice go on, the felt-pen noise is cut; back on the
+    // tab: the noise comes back (its audio context resumed if the browser suspended it)
+    const offVisible = onVisibility((hidden) => {
+      setAway(hidden);
+      if (!hidden) felt.current?.unlock();
+    });
     return () => {
       off();
-      document.removeEventListener("visibilitychange", back);
+      offVisible();
     };
   }, []);
   useEffect(() => () => {
@@ -1527,7 +1548,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     });
   };
   useEffect(() => () => tape.current?.stop(), []);
-  const listenWanted = settings.listen && started && micOk && !listenOff && !away && (canHand || !!live?.onJudge);
+  const listenWanted = settings.listen && started && micOk && !listenOff && (canHand || !!live?.onJudge);
   useEffect(() => {
     listenOn.current = listenWanted;
   }, [listenWanted]);
@@ -2067,7 +2088,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // the stack follows the board one render late (reducer): only boards with a snapshot
   const pastBoards = stackBoards(stack).filter((b) => snapshots.has(b));
   // the tutor does not speak during a pause: no subtitle then
-  const subtitleOn = settings.subtitles && started && status === "playing" && !p.waiting && !p.ended && !!seg.say;
+  const subtitleOn = settings.subtitles && started && status === "playing" && !p.waiting && !p.ended && !!seg.say
+    && !unsaidOpening(seg.stepId, !!seg.audio, voiceOn && !!live?.voices); // S13zf: shown only if said
   // S11g2: the opening steps of a lesson au fil (lib/lesson/opening.ts) are not in the plan shown
   const lead = openingCount(scenario.steps);
   // S13d: the mini-steps (`q1`) and the rests of cut steps (`q1t`) are not steps of the plan

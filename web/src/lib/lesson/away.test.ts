@@ -9,23 +9,20 @@ function fakeDoc() {
   return doc;
 }
 
-describe("onAway (S13e)", () => {
-  it("fires when the tab is hidden or the page left, not when it comes back", () => {
+describe("away", () => {
+  it("onAway fires when the page is left; a hidden tab is not a page left (S13zf)", () => {
     const doc = fakeDoc();
     const win = new EventTarget();
     const away = vi.fn();
-    const off = onAway(away, doc as never, win as never);
+    const off = onAway(away, win as never);
     doc.visibilityState = "hidden";
     doc.dispatchEvent(new Event("visibilitychange"));
-    expect(away).toHaveBeenCalledTimes(1);
-    doc.visibilityState = "visible";
-    doc.dispatchEvent(new Event("visibilitychange"));
-    expect(away).toHaveBeenCalledTimes(1);
+    expect(away).toHaveBeenCalledTimes(0);
     win.dispatchEvent(new Event("pagehide"));
-    expect(away).toHaveBeenCalledTimes(2);
+    expect(away).toHaveBeenCalledTimes(1);
     off();
     win.dispatchEvent(new Event("pagehide"));
-    expect(away).toHaveBeenCalledTimes(2);
+    expect(away).toHaveBeenCalledTimes(1);
   });
 
   it("pageHidden reads the visibility", () => {
