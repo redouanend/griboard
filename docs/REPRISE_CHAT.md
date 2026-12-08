@@ -55,10 +55,10 @@ git merge --no-ff -q $B -m "Merge <branche>: …" && git push -q origin main
   2. ~~S13ze~~ fusionnée le 08/12 à 21 h 40 (page figée à l'accueil : cause non trouvée, mesures ajoutées) ;
   3. ~~S13k2~~ fusionnée le 08/12 à 22 h 20, essai fait le soir même ;
   3 bis. **S13zf** (voix des cartes, onglet, programme dit, accueil redit), puis **S13zg** (QCM par lettre, écran de lecture et `?dev=1`, page annexe sans fond noir, lenteurs) ; **ensuite plus de réglage** : les nouveaux retours sont notés dans ETAT (« Retours en attente ») pour plus tard (décision du 08/12) ;
-  4. S14, le nouveau front (décisions « S14 » dans DECISIONS) ;
+  4. le nouveau front en 4 sessions : **S14** (accueil), **S14d** (tuteurs et offres), **S14e** (Mes tableaux), **S14f** (écran de leçon) ; prompts dans `docs/sessions/` ;
   5. **B0**, préparation de la bêta payante : comptes, Stripe, VPS, juridique ;
   6. **B1**, la bêta avec les premiers clients ;
-  7. ensuite, selon l'avancement : blocs K, H, I, reste de J, EN, reste de L.
+  7. ensuite, selon l'avancement : blocs K, H, I, reste de J, EN (S14b, S14c : après la bêta), reste de L.
 - **Marketing** en parallèle : M0 fait (`docs/MARKETING.md`) ; M1 après S14 ; M2 pendant B0 ; M3 à l'ouverture.
 
 ## 6. Ce qui a mal marché, à ne pas refaire
