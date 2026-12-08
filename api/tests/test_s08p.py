@@ -152,8 +152,8 @@ def test_texts_are_never_renamed() -> None:
 # kN' is not in the text"
 
 
-def _marked(words: str, piece: str) -> object:
-    raw = lesson([text("t_concl", words)], [{"do": "underline", "id": "t_concl", "text": piece}])
+def _marked(words: str, piece: str, kind: str = "underline") -> object:
+    raw = lesson([text("t_concl", words)], [{"do": kind, "id": "t_concl", "text": piece}])
     return validate_scenario(raw)
 
 
@@ -178,7 +178,8 @@ def test_spaces_are_ignored() -> None:
 
 
 def test_a_piece_really_absent_is_still_refused() -> None:
-    report = _marked("Le condensateur se charge.", "se décharge")
+    # SN2: a late underline that is wrong is left out; a fluo mark is still refused
+    report = _marked("Le condensateur se charge.", "se décharge", "mark")
     assert not report.ok
     assert any("is not in the text" in e.msg for e in report.errors)
 
