@@ -108,7 +108,7 @@ def test_chosen_by_configuration_through_the_limiter() -> None:
 
 def test_registry_pocket_voices_are_free_with_estimated_timings() -> None:
     pocket = {n: v for n, v in get_voices().items() if v.provider == "pocket"}
-    assert len(pocket) == 2
+    assert set(pocket) == {"pocket-estelle"}  # SV1b: the cloned voice was removed
     for spec in pocket.values():
         assert spec.local and not spec.word_timings
         assert price_text(spec) == "0 $ (calcul local)"

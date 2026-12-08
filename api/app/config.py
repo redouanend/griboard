@@ -70,6 +70,13 @@ class Settings(BaseSettings):
     # SV1: Pocket TTS (Kyutai, open source, on our CPU; `uv sync --extra voix-libres`): the
     # language of the model loaded ("french", or "french_24l": 24 layers, slower preview)
     pocket_tts_langue: str = "french"
+    # SV1b: level of the Pocket voices, RMS of the speech in dBFS (the model speaks lower than
+    # Speechify); the peak never goes above -1 dBFS. 0 or more: level left as the model gives it
+    pocket_tts_niveau_db: float = -20.0
+    # SV1b: backup voice (registry name, `pocket-estelle`) that says again a sentence whose
+    # voice failed at the provider (retries exhausted, timeout). Empty: no backup. Used only
+    # when its provider can run here (Pocket: the optional dependency `voix-libres`)
+    voix_secours: str = ""
 
     # Voice registry (empty: api/config/voix.toml) and voice samples folder (empty: the repo's
     # docs/recette/voix; docker compose: /docs/recette/voix)

@@ -598,3 +598,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Rien supprimé : Gemini Live, le duo de S08c, la leçon en pages fixes et les voix essayées sont des propositions à trancher.
 - Mesure simulée : en-tête 2,5 s, étape 1 à 10,3 s, étape à froid 8,5 s + 2 s de voix.
 - Tests : pytest 1157 verts (3 nouveaux), Vitest 553 verts ; aucun e2e (pas de navigateur dans l'espace de la session). Reste : voir « Reste de R1 » dans `ETAT.md`.
+
+## SV1b — 08/12/2026
+- Branche `sv1b-estelle`. 3 points faits.
+- Voix clonée `pocket-cml-fr` retirée du registre (note 2,8/5, conditions de Kyutai sur le clonage).
+- Volume d'Estelle : niveau normalisé avant le WAV (RMS cible −20 dBFS, crête à −1 dBFS au plus, silence laissé à zéro), `POCKET_TTS_NIVEAU_DB`. Valeur estimée, à régler à l'oreille.
+- Secours : `VOIX_SECOURS=pocket-estelle` (vide par défaut). Une phrase qui échoue chez Speechify est redite par Estelle si `voix-libres` est installé ; cache à part, ligne « secours de … » dans `tts_calls`, voix par défaut inchangée.
+- Tests : pytest 1173 verts (16 nouveaux). Modèle réel non lancé ici (« Après SV1b »).

@@ -35,6 +35,7 @@ Les numéros entre crochets renvoient aux sources en bas de page. « Non vérifi
 
 - **estelle** est la seule voix prédéfinie française. C'est la voix par défaut du modèle `french` [6][9][12]. Elle vient d'un enregistrement de Kyutai (`developpeuse-3.wav`), que Kyutai déclare utilisable en **CC0** [10]. **Elle est donc française et utilisable commercialement**, sans clonage ni dépôt gated.
 - Les 27 embeddings existent aussi pour le modèle `french` (`languages/french/embeddings/*.safetensors`) [5]. On peut donc faire parler français aux voix anglaises CC0 ou CC-BY (marius, javert, alba…), mais avec un accent probablement étranger (**non testé**).
+- **Histoire (08/12/2026)** : la voix clonée `pocket-cml-fr` (un lecteur de CML-TTS, essayée dans SV1) a été **retirée** dans SV1b : note basse à l'écoute à l'aveugle (2,8/5 contre 4/5 pour Estelle), et les conditions de Kyutai interdisent de cloner une voix sans le consentement explicite de la personne, ce que la licence du corpus ne prouve pas. Estelle reste la seule voix Pocket du registre. La liste ci-dessous est gardée pour mémoire.
 - Autres voix françaises par clonage (dépôt gated requis, consentement couvert par la licence du jeu de données) :
   - `kyutai/tts-voices/cml-tts/fr/` : extraits du corpus CML-TTS, **CC BY 4.0**, avec des versions nettoyées `*_enhanced.wav` [10][11]. C'est le candidat le plus simple.
   - **SIWIS French Speech Synthesis Database** (Univ. Edinburgh, une comédienne professionnelle, plus de 10 h) : métadonnées « CC-BY / Attribution 4.0 » [13].

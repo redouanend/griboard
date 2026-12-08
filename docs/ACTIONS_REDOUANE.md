@@ -516,5 +516,17 @@ _Pocket TTS (Kyutai) tourne sur le PC, sans GPU : 0 $. Faits et licences : `docs
   (gratuit, quelques minutes de CPU ; le premier lancement télécharge le modèle français, ≈ 220 Mo). Chaque échantillon affiche son temps de calcul par seconde de son ; tableau « Calcul local » dans `docs/recette/voix/couts.md`.
 - [x] (Fait le 08/12, 0,036 $) Les références Speechify Léa et Romain dans la même série (payant, ≈ 0,04 $, plafond 0,10 $) : `uv run python -m app.scenario.cli voix libres --reference`.
 - [x] (Fait le 08/12 : Speechify 5/5, Estelle 4/5, voix clonée 2,8/5 ; décision : Speechify reste, Estelle en secours, voix clonée retirée) L'écoute à l'aveugle : `http://localhost:3000/dev/voix`, série « libres », noter (naturel, prononciation, envie d'écouter 5 min), puis « Révéler » (prix, horodatage estimé ou natif, calcul par seconde de son). Me dire : remplaçable ou non, et quelle voix.
-- [ ] Après l'écoute : revenir à l'environnement léger avec `uv sync` (retire PyTorch).
-- [ ] **Avant de mettre `pocket-cml-fr` dans le produit** : les conditions de `kyutai/pocket-tts` interdisent le clonage de voix sans consentement explicite et licite de la personne ; la licence CC BY 4.0 du corpus CML-TTS ne le prouve pas. Pour l'écoute, aucun souci ; pour le produit, vérifier ce point ou garder seulement Estelle (CC0).
+- [ ] Après l'écoute : revenir à l'environnement léger avec `uv sync` (retire PyTorch). Attention : sans PyTorch, la voix de secours de SV1b ne marche pas (voir « Après SV1b »).
+- [x] (Réglé le 08/12, SV1b : la voix clonée `pocket-cml-fr` est retirée du registre ; seule Estelle, CC0, reste.)
+
+## Après SV1b — Réécouter Estelle (volume) et essayer la voix de secours (0 $)
+
+_Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase quand Speechify échoue. Rien de payant ici._
+
+- [ ] Récupérer la branche fusionnée, puis depuis `api/` (PowerShell) : `uv sync --extra voix-libres` (PyTorch, déjà en cache si tu ne l'as pas retiré).
+- [ ] Régénérer la série : `uv run python -m app.scenario.cli voix libres` (gratuit, Estelle seule ; la voix clonée n'existe plus).
+- [ ] Écouter à `http://localhost:3000/dev/voix`, série « libres » : comparer le **volume** d'Estelle à celui de Léa et Romain (les références Speechify du 08/12 sont encore là ; ne pas relancer `--reference`, payant).
+- [ ] Si Estelle est encore trop faible ou trop forte : changer `POCKET_TTS_NIVEAU_DB` dans `.env` (défaut `-20` ; `-18` = plus fort, `-23` = plus doux ; 3 dB d'écart s'entendent nettement), relancer la commande, réécouter. Me dire la valeur retenue.
+- [ ] Activer le secours en local : dans `.env`, `VOIX_SECOURS=pocket-estelle`, puis relancer l'API. Vide = pas de secours (comportement d'avant).
+- [ ] (Facultatif) Voir le secours marcher sans rien payer : mettre provisoirement une adresse fausse, `SPEECHIFY_BASE_URL=https://api.speechify.invalid`, lancer une leçon : chaque phrase doit être dite par Estelle après l'échec, et le journal de l'API affiche « secours de speechify-… ». Remettre ensuite `SPEECHIFY_BASE_URL=https://api.speechify.ai`. La leçon elle-même (Claude) reste payante : ≈ 0,05 $, à ne faire que si tu veux le vérifier.
+- [ ] À savoir : sur le VPS, le secours demande une image Docker avec PyTorch (pas faite). Sans elle, rien ne change et aucune erreur ne s'ajoute.

@@ -5,6 +5,7 @@ Python. `cost()` turns one synthesis into dollars, `estimate()` gives an upper b
 the call (budget guard of `cli voix echantillons`).
 """
 
+import logging
 import math
 import re
 import tomllib
@@ -13,7 +14,9 @@ from functools import lru_cache
 from pathlib import Path
 
 from app.config import Settings, get_settings
-from app.providers.tts import PROVIDERS, TTSRequest, TTSResult
+from app.providers.tts import PROVIDERS, TTSRequest, TTSResult, provider_available
+
+log = logging.getLogger(__name__)
 
 DEFAULT_FILE = Path(__file__).resolve().parents[2] / "config" / "voix.toml"
 CHARS_PER_TOKEN = 4  # French text, rough
@@ -164,6 +167,20 @@ def load(path: Path | None = None) -> dict[str, VoiceSpec]:
 @lru_cache
 def _cached(path: str) -> dict[str, VoiceSpec]:
     return load(Path(path))
+
+
+def backup_voice(settings: Settings) -> VoiceSpec | None:
+    """SV1b: the voice that says again a sentence whose own voice failed (VOIX_SECOURS), None
+    when the setting is empty, names no voice of the registry, or names a voice whose provider
+    cannot run here (Pocket TTS not installed): the failure then stays what it was."""
+    name = settings.voix_secours.strip()
+    if not name:
+        return None
+    spec = get_voices(settings).get(name)
+    if spec is None:
+        log.warning("VOIX_SECOURS: %r is not a voice of the registry, no backup voice", name)
+        return None
+    return spec if provider_available(spec.provider) else None
 
 
 def get_voices(settings: Settings | None = None) -> dict[str, VoiceSpec]:

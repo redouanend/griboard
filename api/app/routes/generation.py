@@ -73,7 +73,7 @@ from app.providers.llm import get_llm
 from app.providers.registry import ModelSpec, get_registry
 from app.providers.stt import STTRequest, get_stt
 from app.providers.tts import get_tts
-from app.providers.voices import get_voices
+from app.providers.voices import backup_voice, get_voices
 from app.routes.entree import READ_FAILED
 from app.voice.lesson import (
     DEFAULT_CACHE_DIR,
@@ -380,7 +380,13 @@ def lesson_voice(
     else:
         journal = MemoryTtsJournal()
     student = "" if student == "anonyme" else student
-    return LessonVoice(spec, tts, voice_cache(settings), journal, lesson, student, enabled)
+    voice = LessonVoice(spec, tts, voice_cache(settings), journal, lesson, student, enabled)
+    # SV1b: a sentence that fails at the provider is said again by the backup voice
+    # (VOIX_SECOURS), through its own adapter and limits; none when it is the same provider
+    backup = backup_voice(settings)
+    if backup is not None and backup.provider != tts.name:
+        voice.backup = (backup, get_tts(provider=backup.provider))
+    return voice
 
 
 def tutor_for(settings: Settings, tutor_id: str | None) -> Tutor:
