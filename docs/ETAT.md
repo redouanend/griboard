@@ -10,7 +10,9 @@ _Dernière mise à jour : 08/12/2026, **S13k2 faite** (les 4 points : un énonc�
 
 ## Retours en attente (après S13zg, pour plus tard)
 _Décision du 08/12 : après S13zf et S13zg, on passe à S14 ; les nouveaux retours sur l'écran de leçon sont notés ici et regroupés en lots plus tard._
-- (rien pour l'instant)
+- **Un peu plus d'espace entre les phrases** (08/12) : pauses entre deux temps ≈ 0,6 → 0,75–0,8 s et écriture un peu plus posée, sans abuser du silence ; à régler à l'oreille avec Redouane, puis mesurer le coût par minute avant / après.
+- **Minutes comptées ramenées à la vitesse ×1** (08/12) : avec le temps compté (bloc J / B0).
+- **Coût réel par minute** (08/12) : lire `/api/generation/fil/<id>/cout` sur 3 ou 4 vraies leçons pendant les essais, avant de fixer la grille (DECISIONS, « La grille dépend du coût réel »).
 
 ## Essai du 08/12, soir (après S13k2 ; Redouane, Chrome, vrai modèle)
 - **Marche** : couper en parlant (« Mtn qd je le coupe ça marche bien ») ; photo du contrôle d'architecture lue en 3 problèmes ; carte « Il me manque une figure » ; « Continuer sans ». Avis de Redouane : « C'est devenu pas mal à part ces remarques ».
