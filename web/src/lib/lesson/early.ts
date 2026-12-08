@@ -122,3 +122,15 @@ export class EarlyAnswer<T> {
     this.onDrop(value);
   }
 }
+
+/** S13ze: the answer of an intervention never came whole: the stream was cut or the API failed
+ * (its last line is not the answer), after the question was perhaps restated already. */
+export function lostAnswer(out: Record<string, unknown>): boolean {
+  return out.type !== "intervention" && out.type !== "plafond" && out.type !== "refus";
+}
+
+/** Why it was lost, for the console (never a word of the student). */
+export function lostCause(out: Record<string, unknown>): string {
+  if (out.type !== "error") return `flux coupé après « ${String(out.type ?? "rien")} »`;
+  return String(out.reason ?? "erreur");
+}

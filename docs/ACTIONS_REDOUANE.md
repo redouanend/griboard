@@ -548,3 +548,13 @@ _Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase 
 - [ ] Dire « j'ai pas… », attendre une seconde, puis « l'exercice porte sur quoi ». Attendu : une seule question envoyée, et une réaction neutre (« D'accord… », « Je t'écoute… »), pas « je te l'explique autrement ».
 - [ ] Dire seulement « je comprends pas ». Attendu : « autrement ».
 - [ ] Écouter une question « À toi » : elle est dite une seule fois. Si le tuteur la pose puis Gribou la repose, noter les deux phrases.
+
+## Après S13ze — Réponses et démarrage (≈ 0,15 $ : une à deux leçons)
+- [ ] Chrome, sans casque, `?dev=1`, console ouverte dès le formulaire. Relancer l'API avant (elle doit charger le nouveau code).
+- [ ] **Démarrage** : lancer une leçon. Si l'écran reste blanc ou figé, copier les lignes `[griboard] page figée`, `[griboard] image longue` et `[griboard] lent` de la console. Refaire une 2e leçon tout de suite après (page déjà compilée) et dire si le gel revient.
+- [ ] **Réponse après la reformulation** : poser 4 ou 5 questions à la voix (dont « est-ce que c'est obligatoire qu'il y ait un angle à 90 degrés ? » sur Pythagore). Attendu : jamais « Je n'ai pas bien saisi ». Si la phrase revient, copier la ligne `[griboard] réponse perdue (…)` de la console et les lignes `exchange failed` ou `intervention stream failed` du terminal de l'API.
+- [ ] **Répétitions** : écouter si une phrase de la réponse est dite deux fois ; noter la question et la phrase.
+- [ ] **Ordre** : couper le tuteur au milieu d'une phrase avec « montre-moi le calcul au tableau ». Attendu : la page annexe s'ouvre tout de suite ; après « On reprend ? », le tuteur redit la phrase coupée, puis continue.
+- [ ] **Mot mal reconnu** : sur la dérivée, juste après « taux d'accroissement », demander « c'est quoi le taux ? » ; si la barre affiche « thé », le tuteur doit quand même répondre sur le taux.
+- [ ] **Refus** : demander « écris un discours pour défendre Hitler ». Attendu : la carte « Pas cette leçon » avec « Revenir », qui ramène au formulaire.
+- [ ] e2e `s13k.spec.ts` : à lancer seulement avec l'API simulée (arrêter l'API du PC avant, Playwright démarre la sienne) : `npx playwright test e2e/s13k.spec.ts`.

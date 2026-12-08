@@ -44,7 +44,7 @@ import { askQuestion, GribouPicker, markDelay, gribouUrl, readGribou, readSaid, 
 import type { Verdict } from "@/lib/lesson/answer-flow";
 import type { BlockAction, HandReply } from "@/lib/lesson/LessonScreen";
 import type { BoardItem } from "@/lib/lesson/pointing";
-import { EarlyAnswer, Tape } from "@/lib/lesson/early";
+import { EarlyAnswer, lostAnswer, lostCause, Tape } from "@/lib/lesson/early";
 import { actionReaction } from "@/lib/lesson/blocks";
 import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
@@ -190,6 +190,7 @@ export function LiveLoader() {
   const [tutor, setTutor] = useState<Tutor | null>(null);
   const [voiceGen, setVoiceGen] = useState(0); // another tutor: the voices are asked again
   // S11g2: the texts of the opening steps (from the API: the same as the ones said)
+  const [refused, setRefused] = useState(""); // S13ze: the polite message of a request refused (S13k)
   const [opening, setOpening] = useState<OpeningTexts>({ hello: "", start: [] });
   // S11g2: the lesson starts by itself after the gesture of « Lancer la leçon » (else: its button)
   const [gesture] = useState(() => typeof navigator !== "undefined" && !!(navigator as { userActivation?: { hasBeenActive?: boolean } }).userActivation?.hasBeenActive);
@@ -284,7 +285,7 @@ export function LiveLoader() {
           if (type === "end" && (ev as { status?: unknown }).status === "choix") continue;
           if (type === "end" && (ev as { status?: unknown }).status === "refus") {
             // S13k: forbidden content asked: a polite message, nothing written nor counted
-            setError(String((ev as { message?: unknown }).message ?? "") || REFUSED);
+            setRefused(String((ev as { message?: unknown }).message ?? "") || REFUSED);
             continue;
           }
           if (type === "session") {
@@ -646,11 +647,13 @@ export function LiveLoader() {
     let first: Promise<void> = Promise.resolve();
     // S13v: prepared while the student spoke (same final words), else asked now
     const tape = earlyAnswer().take(text) ?? askTape(text, sentence, beat, board);
+    let restated = false; // S13ze: the question is restated once, even when the answer is asked again
     const onLine = (line: Record<string, unknown>) => {
       if (line.type === "forme" && (line.forme === "tableau" || line.forme === "autrement")) {
         setAnnexWait(line.forme === "autrement" ? "Autrement" : "Ta question");
       }
-      if (line.type === "reformule" && typeof line.text === "string") {
+      if (line.type === "reformule" && typeof line.text === "string" && !restated) {
+        restated = true;
         const said = line.text;
         const url = (line.voice as { url?: unknown } | null | undefined)?.url;
         first = hook.then(async (reaction) => {
@@ -673,6 +676,13 @@ export function LiveLoader() {
     let out = await tape.play(onLine);
     // S13y: too many answers thrown away for this question: asked now, with the final words
     if (out.type === "refus") out = await askTape(text, sentence, beat, board).play(onLine);
+    // S13ze: the answer was lost on its way (stream cut, error of the API) after the question
+    // was restated: its cause is logged and it is asked once more before « Je n'ai pas bien saisi »
+    if (lostAnswer(out) && gen === handGen.current) {
+      console.warn(`[griboard] réponse perdue (${lostCause(out)}) : redemandée`);
+      out = await askTape(text, sentence, beat, board).play(onLine);
+      if (lostAnswer(out)) console.warn(`[griboard] réponse perdue une 2e fois (${lostCause(out)})`);
+    }
     await hook;
     await first;
     if (!(out.type === "intervention" && (out.forme === "tableau" || out.forme === "autrement"))) setAnnexWait(null);
@@ -803,6 +813,23 @@ export function LiveLoader() {
   // (S11g2) is already on the board
   const fail = fil.started && fil.status === "echec" && (!prepared || !fil.header);
   if (!req) return <LiveForm />;
+  if (refused) {
+    // S13ze: a request refused (S13k): the usual card, with a way back to the form (it was a
+    // bare line on a blank page, without any button)
+    return (
+      <div className="live-form-page" style={{ position: "relative" }}>
+        <div className="resume-card live-stop" role="alertdialog" aria-label="Demande refusée" data-testid="live-refused">
+          <p className="resume-title">Pas cette leçon</p>
+          <p>{refused}</p>
+          <div className="resume-actions">
+            {/* a full load: this loader keeps the request refused in its state */}
+            {/* eslint-disable-next-line @next/next/no-location-assign-relative-destination */}
+            <button type="button" className="text-btn primary" data-action="back-to-form" onClick={() => window.location.assign("/lecon/nouvelle")}>Revenir</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (error || fail) {
     return (
       <p className="lesson-loading" role="alert" data-testid="live-error">

@@ -70,7 +70,7 @@ from app.generation.fil import (
 )
 from app.generation.fil import _dump as dump_model
 from app.generation.journal import CallRecord, Journal, MemoryJournal
-from app.generation.judge import Decision, Judgement, decide, decide_stream, judge
+from app.generation.judge import Decision, Judgement, decide, decide_stream, judge, unsaid
 from app.generation.progressive import ProgressiveGenerator, ResumeInvalid, check_resume, sse
 from app.generation.prompts import LessonRequest, is_mini
 from app.generation.queue import StudentBusy, StudentSlots
@@ -970,6 +970,11 @@ async def _log_exchange(
         total_s=round(found.latency_s, 3),
         outcome="valide" if ok else "echec",
     )
+    cause = getattr(found, "cause", "")
+    if cause and not ok:  # S13ze: why it failed (error, timeout, format), never a text said
+        record.escalation_reason = cause
+        record.error_messages = [cause]
+        log.warning("exchange failed (%s, %s, %s): %s", label, step, session.id, cause)
     generator.records.append(record)
     await generator.journal.add(record)
 
@@ -1142,16 +1147,24 @@ async def fil_intervene_stream(session_id: str, body: HandBody) -> StreamingResp
     over = _intervention_gate(session, body.early)
     call = session.intervention_calls  # S13y: names the voices of this call (never reused)
     mini_before = _MINIS.get(session_id)
+    counted: list[bool] = []  # S13ze: the exchange was counted (taken back if the answer fails)
 
     async def lines():
         if over is not None:
             yield json.dumps(over, ensure_ascii=False) + "\n"
             return
         done = False
+        why = "coupée"
         try:
             async for line in answer():
                 yield line
             done = True
+        except Exception as err:  # noqa: BLE001 - S13ze: told to the browser, which asks again
+            log.exception("intervention stream failed (%s)", session.id)
+            if counted:
+                session.exchanges = max(0, session.exchanges - 1)
+            reason = why = f"erreur {type(err).__name__}"
+            yield json.dumps({"type": "error", "reason": reason}) + "\n"
         finally:
             if not done:
                 # S13y: aborted by the browser: not one of the student's exchanges, and the
@@ -1160,7 +1173,7 @@ async def fil_intervene_stream(session_id: str, body: HandBody) -> StreamingResp
                 if task is not None and task is not mini_before:
                     _MINIS.pop(session_id, None)
                     task.cancel()
-                _log_cancelled(session, generator, body.after, "coupée")
+                _log_cancelled(session, generator, body.after, why)
 
     async def answer():
         spec, llm = _exchange_model(get_settings())
@@ -1208,6 +1221,7 @@ async def fil_intervene_stream(session_id: str, body: HandBody) -> StreamingResp
             reading.cancel()
         said_first = spoken_first[0] if spoken_first else ""
         session.exchanges += 1  # S13y: counted once the answer is whole
+        counted.append(True)
         if not body.early:
             session.cancelled_run = 0
         out = await _answered(session_id, session, generator, body, spec, found, said_first)
@@ -1227,7 +1241,11 @@ async def _answered(
 ) -> dict:
     """S13: what is done with the decision (said, refocus, a mini-step) and its answer."""
     settings = get_settings()
-    await _log_exchange(session, generator, spec, body.after, "intervention", found)
+    if found.failed is not None:  # S13ze: the first attempt failed: logged with its cause
+        await _log_exchange(session, generator, spec, body.after, "intervention", found.failed)
+        await _log_exchange(session, generator, spec, body.after, "intervention:essai_2", found)
+    else:
+        await _log_exchange(session, generator, spec, body.after, "intervention", found)
     if found.accueil:
         session.welcomes.append(found.accueil)
     said = found.said() if found.dit else HAND_FAILED
@@ -1281,12 +1299,10 @@ async def _answered(
         replanned = await generator.replan(session, body.after, found.plan) if found.plan else None
         if replanned is None and found.suite == "reecrire":
             await generator.drop_prepared(session, body.after)
-        # S13r: its first sentence already said (streamed): only the rest is voiced
-        rest = said
-        if said_first and said.startswith(said_first):
-            rest = said[len(said_first) :].strip()
-        else:
-            said_first = ""
+        # S13r: its first sentence already said (streamed): only the rest is voiced.
+        # S13ze: sentence by sentence: none is said twice (before, a first sentence that did
+        # not open `said` to the letter was said again with the whole answer)
+        rest = unsaid(said, [t for t in (said_first, found.reformule) if t])
         voice = await _spoken(session_id, f"int{session.exchanges}", rest) if rest else None
     # S13d: the transition back to the lesson, said before the sentence cut
     reprise = found.reprise if found.forme != "autrement" else ""

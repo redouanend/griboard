@@ -4,6 +4,7 @@
 // the recognition refused for another reason than the permission), a short recording
 // (MediaRecorder, MIC_MAX_MS at most) sent to the API (POST /generation/fil/{id}/transcrire),
 // which calls the speech recognition provider. The audio is never kept.
+import { timed } from "./freeze";
 
 export const MIC_SILENCE_MS = 1500;
 export const MIC_MAX_MS = 60_000;
@@ -94,7 +95,7 @@ export function watchSilence(
   if (!Ctx) return () => undefined;
   let ctx: AudioContext;
   try {
-    ctx = new Ctx();
+    ctx = timed("contexte audio de la reconnaissance", () => new Ctx()); // S13ze
     void ctx.resume?.().catch(() => undefined);
   } catch {
     return () => undefined;
