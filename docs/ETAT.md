@@ -9,6 +9,7 @@ _Dernière mise à jour : 08/12/2026, **S13k2 faite** (les 4 points : un énonc�
 
 
 ## Essai du 08/12 (Redouane, sans casque, Chrome)
+- **Fusion de S13k2 (08/12, chat)** : pour le bloc L, la route `POST /entree/{id}/figure` n'a pas de plafond par lecture (chaque photo envoyée est un appel payé) : en ajouter un (par exemple 3 figures par lecture).
 - **Marche** : aucune coupure par l'écho (écho jusqu'à 0,40 dans le micro, voix ≈ 0,05) ; coupure en 0,6–1 s ; longues questions avec pauses reconnues en entier ; S13k : refus poli (« discours pour défendre Hitler ») et leçon sobre démarrée (« montée du nazisme ») ; e2e `s13k.spec.ts` verts sur le PC.
 - **Corrigé en S13zd, à réessayer** (« Après S13zd » dans `ACTIONS_REDOUANE.md`) : couper au 1er mot ; réponse d'un mot (« 20 ») ignorée pendant « À toi » (une phrase passe) ; réaction immédiate choisie sur les premiers mots (« j'ai pas… » → « autrement ») ; question dite par le tuteur puis redite par Gribou.
 - → **S13ze** (réponses et démarrage) : « Je n'ai pas bien saisi » après une bonne reformulation (Pythagore) ; réponse ou 1re phrase de la réponse parfois répétée ; phrase coupée redite avant la page annexe ; « taux » reconnu « thé » → « τ » ; page figée 4,5 s à l'accueil ; refus S13k sur page blanche sans bouton ; e2e instables (« Explique-moi autrement », « the board at once »). Délai de 1re réaction mesuré 2,5–2,8 s (objectif 1–2 s).
