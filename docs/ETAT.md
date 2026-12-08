@@ -12,6 +12,7 @@ _Dernière mise à jour : 08/12/2026, **S13zf faite** (les 4 points de l'essai d
 _Décision du 08/12 : après S13zf et S13zg, on passe à S14 ; les nouveaux retours sur l'écran de leçon sont notés ici et regroupés en lots plus tard._
 - **Un peu plus d'espace entre les phrases** (08/12) : pauses entre deux temps ≈ 0,6 → 0,75–0,8 s et écriture un peu plus posée, sans abuser du silence ; à régler à l'oreille avec Redouane, puis mesurer le coût par minute avant / après.
 - **Minutes comptées ramenées à la vitesse ×1** (08/12) : avec le temps compté (bloc J / B0).
+- **Micro coupé quand l'onglet est caché** (08/12, décision) : la leçon continue, le micro est coupé puis rouvert au retour ; à vérifier après S13zg, sinon dans S14f.
 - **Coût réel par minute** (08/12) : lire `/api/generation/fil/<id>/cout` sur 3 ou 4 vraies leçons pendant les essais, avant de fixer la grille (DECISIONS, « La grille dépend du coût réel »).
 
 ## Essai du 08/12, soir (après S13k2 ; Redouane, Chrome, vrai modèle)
