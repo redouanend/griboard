@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  boardHref, boardOf, boardQuery, BOARDS_KEY, dateLabel, filterBoards, localBoards, MAX_BOARDS, MAX_STATEMENT, parseBoards, withBoard, withState,
+  boardHref, boardOf, boardQuery, BOARDS_KEY, dateLabel, filterBoards, localBoards, MAX_BOARDS, MAX_QUERY, MAX_STATEMENT, parseBoards, withBoard, withState,
   type SavedBoard,
 } from "./store";
 
@@ -83,6 +83,11 @@ describe("S14e: the entry of a lesson and its address", () => {
     const long = "a".repeat(5000);
     const kept = new URLSearchParams(boardQuery(new URLSearchParams({ enonce: long, mode: "exercise" })));
     expect(kept.get("enonce")).toHaveLength(MAX_STATEMENT);
+    // another alphabet: longer once in the address, cut further so that the lesson is still kept
+    const arabic = boardQuery(new URLSearchParams({ enonce: "م".repeat(400), mode: "notion" }));
+    expect(arabic.length).toBeLessThanOrEqual(MAX_QUERY);
+    expect(new URLSearchParams(arabic).get("enonce")).toBe("م".repeat(150));
+    expect(boardOf("t1", { title: "X" }, new URLSearchParams({ enonce: "م".repeat(400) }))).not.toBeNull();
   });
 
   it("takes the mode of the address when the header has none; no entry without a title or a session", () => {

@@ -129,9 +129,15 @@ export function boardQuery(params: URLSearchParams): string {
   const q = new URLSearchParams(params);
   for (const name of NOT_KEPT) q.delete(name);
   const statement = q.get("enonce");
-  if (statement !== null) q.set("enonce", statement.trim().slice(0, MAX_STATEMENT));
   q.sort();
-  return q.toString();
+  if (statement === null) return q.toString();
+  // accents and other alphabets take up to 9 characters each once in an address: cut further
+  let cut = statement.trim().slice(0, MAX_STATEMENT);
+  for (;;) {
+    q.set("enonce", cut);
+    if (q.toString().length <= MAX_QUERY || cut.length <= 1) return q.toString();
+    cut = cut.slice(0, Math.ceil(cut.length / 2));
+  }
 }
 
 /** The entry of a lesson whose plan just arrived (or of a lesson taken up again). */
