@@ -7,6 +7,7 @@ optional dependency `voix-libres`). The voice registry (`config/voix.toml`, `voi
 provider, model, voice and price of each voice; every call goes through `LimitedTTS`.
 """
 
+import importlib.util
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -140,7 +141,7 @@ def _speechify(settings: Settings) -> TTSProvider:
 def _pocket(settings: Settings) -> TTSProvider:
     from app.providers.pocket_tts import PocketTTS
 
-    return PocketTTS(settings.pocket_tts_langue)
+    return PocketTTS(settings.pocket_tts_langue, level_db=settings.pocket_tts_niveau_db)
 
 
 def _inworld(settings: Settings) -> TTSProvider:
@@ -158,6 +159,22 @@ _FACTORIES: dict[str, Callable[[Settings], TTSProvider]] = {
     "pocket": _pocket,
 }
 PROVIDERS = tuple(_FACTORIES)
+
+
+# SV1b: providers computed on this machine that need an optional package to run
+_LOCAL_PACKAGES = {"pocket": "pocket_tts"}
+
+
+def provider_available(name: str) -> bool:
+    """False for a local provider whose optional package is not installed (Pocket TTS without
+    `uv sync --extra voix-libres`); nothing is imported, nothing is loaded."""
+    package = _LOCAL_PACKAGES.get(name.strip().lower())
+    if package is None:
+        return True
+    try:
+        return importlib.util.find_spec(package) is not None
+    except (ImportError, ValueError):
+        return False
 
 
 def build_tts(settings: Settings, provider: str | None = None) -> LimitedTTS:

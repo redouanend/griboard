@@ -10,6 +10,10 @@
   word timings put back on the `say` (None for a beat whose synthesis failed: the beat plays
   without sound, the error is logged, the lesson never stops).
 - Every synthesis (not the cache hits) is a `tts_calls` record with the lesson and the student.
+- SV1b: `backup` (a voice of the registry and its TTS, VOIX_SECOURS) says again a sentence
+  whose voice failed at the provider (retries exhausted, timeout); cached under the backup
+  voice's own fingerprint, logged as its own record (never the text). The lesson voice and the
+  tutor are unchanged: the next sentence asks the lesson voice again.
 - S11d: `start(...)` says the spoken start while step 1 is written (« Voyons ça… », the
   statement, `_debut`), `announce(titles)` the plan once the header is there (`_plan`);
   `switch(spec)` changes the voice (another tutor): the steps already said are said again
@@ -33,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
+from app.providers.errors import ProviderConfigError, ProviderError
 from app.providers.limits import Priority, call_context
 from app.providers.tts import LimitedTTS, TTSResult, WordTiming
 from app.providers.voices import VoiceSpec, cost
@@ -199,6 +204,8 @@ class LessonVoice:
     says: dict[str, tuple[list[str], list[str]]] = field(default_factory=dict)
     planned: asyncio.Event = field(default_factory=asyncio.Event)
     announces: dict[str, str] = field(default_factory=dict)  # S11f: step id -> announce
+    # SV1b: the backup voice and its TTS (through the same adapter and limits), None: none
+    backup: tuple[VoiceSpec, LimitedTTS] | None = None
     PLAN_WAIT_S = 120.0  # the header comes with the first answer of the model
 
     # --- S11d: spoken start, change of tutor -----------------------------------------------
@@ -355,7 +362,7 @@ class LessonVoice:
             record.total_s = round(time.monotonic() - t0, 3)
             log.warning("voice of lesson %s: synthesis failed: %s", self.lesson, err)
             await self._log(record)
-            return None
+            return await self._backup(text, phrase, err)
         record.outcome = "ok"
         record.billed_chars = result.billed_chars
         record.input_tokens = result.input_tokens
@@ -368,6 +375,60 @@ class LessonVoice:
         self.chars += len(text)
         self.seconds += result.duration_s
         self.calls += 1
+        await self._log(record)
+        if self.on_said:
+            self.on_said(text, said, record.cost_usd)
+        return said
+
+    async def _backup(self, text: str, phrase: str, cause: Exception) -> Said | None:
+        """SV1b: the sentence said by the backup voice after a failure of the provider (not
+        of the configuration, not of the disk); None when there is no backup or it fails too."""
+        if self.backup is None or not isinstance(cause, ProviderError):
+            return None
+        spec, tts = self.backup
+        if isinstance(cause, ProviderConfigError) or tts.name == self.tts.name:
+            return None
+        digest = fingerprint(spec, text)
+        why = f"secours de {self.spec.name} ({type(cause).__name__})"
+        cached = self.cache.get(digest)
+        if cached is not None:
+            log.warning("voice of lesson %s: %s, from the cache", self.lesson, why)
+            return cached
+        t0 = time.monotonic()
+        record = TtsCallRecord(
+            series=self.series,
+            code="",
+            lesson=self.lesson[:32],
+            student=self.student[:64],
+            voice=spec.name,
+            provider=spec.provider,
+            model=spec.model,
+            voice_id=spec.voice,
+            phrase=phrase[:48],
+            chars=len(text),
+        )
+        try:
+            await tts.warm()  # a local model is loaded outside the call timeout
+            with call_context(priority=self.priority):
+                result = await tts.synthesize(spec.request(text))
+            said = await self.cache.put(spec, text, digest, result)
+        except Exception as err:  # noqa: BLE001 - the beat stays without sound, as before
+            record.outcome, record.error = "erreur", f"{why} : {err}"[:300]
+            record.total_s = round(time.monotonic() - t0, 3)
+            log.warning("voice of lesson %s: %s failed: %s", self.lesson, why, err)
+            await self._log(record)
+            return None
+        record.outcome, record.error = "ok", why  # the journal says it was the backup voice
+        record.billed_chars = result.billed_chars
+        record.duration_s = round(result.duration_s, 3)
+        record.words = len(result.words)
+        record.cost_usd = round(cost(spec, text, result), 6)
+        record.total_s = round(time.monotonic() - t0, 3)
+        self.cost_usd += record.cost_usd
+        self.chars += len(text)
+        self.seconds += result.duration_s
+        self.calls += 1
+        log.warning("voice of lesson %s: %s, said by %s", self.lesson, why, spec.name)
         await self._log(record)
         if self.on_said:
             self.on_said(text, said, record.cost_usd)

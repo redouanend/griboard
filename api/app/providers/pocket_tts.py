@@ -8,9 +8,14 @@ The model gives the audio only, no word timings: they are estimated here (each w
 share of the speech in proportion to its letters, see `estimate_words`), and the result says
 so (`raw_usage["horodatage"] == "estime"`). Facts, licences and speed:
 docs/recherche/voix-libres.md.
+
+SV1b: the model speaks lower than the remote voices, so the level is normalized before the WAV
+encoding (`normalize_level`: gain towards a target RMS, peak bounded, never clipped), set by
+POCKET_TTS_NIVEAU_DB.
 """
 
 import asyncio
+import math
 import re
 import threading
 import time
@@ -32,6 +37,15 @@ PAUSE_COMMA = 3.0
 PAUSE_STOP = 6.0
 # The speech rarely fills the whole audio: a short silence at both ends (seconds, at most)
 EDGE_S = 0.15
+# SV1b, level: target RMS of the speech (dBFS; 0 or more: level left as the model gives it),
+# peak never above PEAK_DB after the gain, blocks of LEVEL_BLOCK samples (20 ms at 24 kHz)
+# under GATE_DB not counted in the RMS (the pauses must not raise the gain), gain never
+# above MAX_GAIN_DB (a breath is not made a shout)
+DEFAULT_LEVEL_DB = -20.0
+PEAK_DB = -1.0
+GATE_DB = -50.0
+MAX_GAIN_DB = 30.0
+LEVEL_BLOCK = 480
 
 
 def estimate_words(text: str, duration_s: float) -> list[WordTiming]:
@@ -52,6 +66,55 @@ def estimate_words(text: str, duration_s: float) -> list[WordTiming]:
         out.append(WordTiming(w, round(t, 3), round(t + weight * unit, 3)))
         t += (weight + pause) * unit
     return out
+
+
+def _amplitude(db: float) -> float:
+    return 10.0 ** (db / 20.0)
+
+
+def level_gain(rms: float, peak: float, target_db: float) -> float:
+    """The gain that brings a speech of this RMS to `target_db`, bounded so that the peak
+    stays under PEAK_DB (it may then be under 1: a sound too loud is lowered, never clipped)."""
+    if rms <= 0.0 or peak <= 0.0 or not math.isfinite(target_db) or target_db >= 0.0:
+        return 1.0
+    gain = min(_amplitude(target_db) / rms, _amplitude(MAX_GAIN_DB))
+    return min(gain, _amplitude(PEAK_DB) / peak)
+
+
+def normalize_level(samples: Any, target_db: float = DEFAULT_LEVEL_DB) -> Any:
+    """Float samples (a tensor, an array or a list) brought to the target RMS level, as a
+    flat array or list. The RMS is that of the blocks above the gate (the speech, not the
+    pauses); silence (no block above the gate) is left untouched."""
+    if hasattr(samples, "detach"):  # torch tensor
+        samples = samples.detach().cpu()
+    if hasattr(samples, "numpy"):
+        samples = samples.numpy()
+    floor = _amplitude(GATE_DB) ** 2
+    if hasattr(samples, "astype"):  # numpy: fast path
+        import numpy as np  # type: ignore[import-not-found]  # there with the model only
+
+        flat = samples.reshape(-1).astype("float64")
+        if flat.size == 0:
+            return flat
+        starts = np.arange(0, flat.size, LEVEL_BLOCK)
+        sums = np.add.reduceat(flat**2, starts)
+        sizes = np.diff(np.append(starts, flat.size))
+        voiced = sums / sizes > floor
+        if not voiced.any():
+            return flat
+        rms = float((sums[voiced].sum() / sizes[voiced].sum()) ** 0.5)
+        return flat * level_gain(rms, float(np.abs(flat).max()), target_db)
+    flat = [float(x) for x in samples]
+    total, count = 0.0, 0
+    for i in range(0, len(flat), LEVEL_BLOCK):
+        block = flat[i : i + LEVEL_BLOCK]
+        energy = sum(x * x for x in block)
+        if energy / len(block) > floor:
+            total, count = total + energy, count + len(block)
+    if not count:
+        return flat
+    gain = level_gain(math.sqrt(total / count), max(abs(x) for x in flat), target_db)
+    return flat if gain == 1.0 else [x * gain for x in flat]
 
 
 def pcm16(samples: Any) -> bytes:
@@ -90,8 +153,10 @@ class PocketTTS:
         *,
         loader: Callable[[str], Any] = load_pocket_model,
         voices: tuple[str, ...] = (),
+        level_db: float = DEFAULT_LEVEL_DB,
     ) -> None:
         self.language = language or DEFAULT_LANGUAGE
+        self.level_db = level_db
         self.loader = loader
         self.known_voices = voices
         self._model: Any = None
@@ -123,7 +188,7 @@ class PocketTTS:
             except Exception as err:  # noqa: BLE001 - any model failure is a provider error
                 raise ProviderError(f"pocket: {type(err).__name__}: {err}"[:300]) from err
         rate = int(getattr(model, "sample_rate", 24000))
-        pcm = pcm16(audio)
+        pcm = pcm16(normalize_level(audio, self.level_db))
         duration = len(pcm) / 2 / rate
         return TTSResult(
             audio=wav_from_pcm(pcm, rate=rate),
@@ -132,12 +197,20 @@ class PocketTTS:
             words=estimate_words(request.text, duration),
             billed_chars=0,
             model=request.model or DEFAULT_MODEL,
-            raw_usage={"horodatage": "estime", "calcul_s": round(compute_s, 3)},
+            raw_usage={
+                "horodatage": "estime",
+                "calcul_s": round(compute_s, 3),
+                "niveau_db": self.level_db,
+            },
         )
 
     async def warm(self) -> None:
         """Load the model (and download it the first time) outside any call timeout."""
-        await asyncio.to_thread(self._get_model)
+        await asyncio.to_thread(self._load)
+
+    def _load(self) -> None:
+        with self._lock:  # SV1b: two sentences that fail together load the model once
+            self._get_model()
 
     async def synthesize(self, request: TTSRequest) -> TTSResult:
         return await asyncio.to_thread(self._run, request)
