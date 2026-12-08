@@ -644,3 +644,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Un seul accueil par intervention : `reagi` envoyé par le navigateur, accueil du modèle retiré (`_welcome`).
 - e2e « the board at once » : le clic de démarrage manquait (cause de l'instabilité).
 - Tests : pytest 1229 verts (9 nouveaux), Vitest 605 verts (11 nouveaux) ; e2e `s13zf` (2 nouveaux), `s13k2`, `lecon-nouvelle` (20), `lecteur`, `s13r`, `s13w`, `s13ze` verts, un fichier à la fois, API simulée. Reste : voir « Reste de S13zf » dans `ETAT.md`.
+
+## S13zg — 08/12/2026
+- Branche `s13zg-qcm`. Points 1 à 3 faits ; point 4 : analyse et mesure à faire, aucune correction de vitesse (pas de navigateur dans l'environnement).
+- QCM : `pick_choice` (lettre, numéro, ordinal, « bé ») ; verdict par le code ; prompt du jugement : choix envoyés avec leur lettre, une phrase sur les lettres et numéros.
+- Lecture d'un document : signe « Je lis ton document… » ; `?dev=1` gardé après les cartes (`exerciseUrl`). Les ≈ 10 s sur l'écran d'attente : non reproduites (l'API répond en 0,02 s pendant une lecture de 8 s).
+- Page annexe : coupe de la caméra avant l'affichage (`useLayoutEffect`), reprise de la fenêtre d'attente (`over`).
+- Tests : pytest 1232 verts (3 nouveaux), Vitest 606 verts (1 nouveau) ; build de production sans avertissement ; e2e `s13zg.spec.ts` (3 tests) écrits, **non lancés**. Reste : voir « Reste de S13zg » dans `ETAT.md`.

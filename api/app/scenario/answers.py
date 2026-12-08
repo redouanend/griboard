@@ -9,7 +9,9 @@ Validator (`answer_problems`):
 
 `check_answer(expected, given)`: number (tolerance, decimal comma or point, fraction,
 optional unit), expression (symbolic equivalence through the parser, never `sympify`),
-choice (index or letter). Free text is judged by the model (S12): `correct` is None.
+choice
+(index, letter, number or ordinal: `pick_choice`). Free text is judged by the model (S12):
+`correct` is None.
 """
 
 import random
@@ -95,6 +97,73 @@ class Verdict:
 
 
 _LETTERS = "ABCDEF"
+# S13zg: a letter as the voice writes it (« bé » is B), a number said, an ordinal
+_SPOKEN_LETTERS = {
+    "a": 0, "ah": 0, "à": 0,
+    "b": 1, "bé": 1, "bée": 1, "bê": 1,
+    "c": 2, "cé": 2, "sé": 2,
+    "d": 3, "dé": 3,
+    "e": 4,
+    "f": 5, "ef": 5, "effe": 5,
+}  # fmt: skip
+_NUMBER_WORDS = {"un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6}
+_ORDINALS = {
+    "premier": 0, "première": 0, "premiere": 0,
+    "deuxième": 1, "deuxieme": 1, "second": 1, "seconde": 1,
+    "troisième": 2, "troisieme": 2,
+    "quatrième": 3, "quatrieme": 3,
+    "cinquième": 4, "cinquieme": 4,
+    "sixième": 5, "sixieme": 5,
+}  # fmt: skip
+_ORDINAL_DIGIT = r"([1-6])(?:er|ere|ère|re|e|eme|ème|nd|nde)"
+# words that name a choice by its place (« réponse B », « numéro 2 »)
+_PLACE_WORDS = {
+    "réponse", "reponse", "choix", "proposition", "option", "numéro", "numero", "lettre",
+}  # fmt: skip
+# words around the choice that say nothing (« je pense que c'est la B »)
+_FILLERS = _PLACE_WORDS | {
+    "c'est", "est", "ce", "serait", "la", "le", "l", "je", "j", "pense", "crois", "dis",
+    "dirais", "choisis", "prends", "que", "qu", "pour", "moi", "euh", "alors", "ben", "bah",
+    "donc", "oui", "bonne", "bon",
+}  # fmt: skip
+
+
+def pick_choice(given: str, choices: list[str] | None) -> int | None:
+    """S13zg: the index of the choice a short answer names: its exact text, its letter (« B »,
+    « la B », « réponse B », « bé » heard by the voice), its number (« 2 », « numéro 2 »,
+    « deux »: the second) or its ordinal (« c'est la deuxième », « la dernière »). None when
+    the answer is something else (a sentence: the model). A letter past the last choice is an
+    index out of range (a wrong answer); a bare number that is also written in a choice
+    (« 2 » among « 2 m », « 4 m ») names no place."""
+    count = len(choices) if choices else len(_LETTERS)
+    text = " ".join(str(given).casefold().replace("’", "'").split())
+    bare = text.strip(' .!?…,;:()"«»')
+    if choices:
+        keys = [" ".join(c.casefold().replace("’", "'").split()).strip(" .!?…") for c in choices]
+        if bare in keys:
+            return keys.index(bare)
+    words = re.findall(r"c'est|[^\W_]+", bare)
+    placed = any(w in _PLACE_WORDS for w in words)
+    rest = [w for w in words if w not in _FILLERS]
+    if len(rest) != 1:
+        return None
+    word = rest[0]
+    if word in ("dernier", "dernière", "derniere"):
+        return count - 1 if choices else None
+    if word in _ORDINALS:
+        return _ORDINALS[word]
+    ordinal = re.fullmatch(_ORDINAL_DIGIT, word)
+    if ordinal:
+        return int(ordinal.group(1)) - 1
+    number = int(word) if word.isdigit() else _NUMBER_WORDS.get(word)
+    if number is not None:
+        if not 1 <= number <= count:
+            return None
+        written = {str(number), word}
+        if not placed and choices and any(written & set(re.findall(r"[^\W_]+", k)) for k in keys):
+            return None
+        return number - 1
+    return _SPOKEN_LETTERS.get(word)
 
 
 def _clean(text: str) -> str:
@@ -183,17 +252,10 @@ def check_answer(expected, given, choices: list[str] | None = None) -> Verdict:
         if isinstance(given, int):
             index = given
         else:
-            g = str(given).strip().rstrip(".)").strip()
-            if len(g) == 1 and g.upper() in _LETTERS:
-                index = _LETTERS.index(g.upper())
-            elif g.isdigit():
-                index = int(g)
-            elif choices:
-                keys = [" ".join(c.casefold().split()) for c in choices]
-                key = " ".join(g.casefold().split())
-                index = keys.index(key) if key in keys else -1
-            else:
+            picked = pick_choice(str(given), choices)
+            if picked is None:
                 return Verdict(False, "unreadable")
+            index = picked
         return Verdict(index == expected.index, "ok" if index == expected.index else "wrong")
     if expected.type == "number":
         read = read_number(str(given))

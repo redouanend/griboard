@@ -54,6 +54,44 @@ def test_code_choice() -> None:
     assert by_code(CHOICE, "a").verdict == "faux"
 
 
+def test_choice_named_by_letter_number_or_ordinal() -> None:
+    """S13zg: « B » to a question with choices A–D is the answer of that choice, by the code."""
+    four = q({"type": "choice", "index": 1}, ["la poutre", "le poteau", "la dalle", "le mur"])
+    for said in ("B", "b.", "B)", "la B", "La b.", "réponse B", "la réponse B", "c'est la B",
+                 "je pense que c'est la B", "bé", "Bé.", "la bé", "2", "la 2", "numéro 2",
+                 "deux", "la deuxième", "c'est la deuxième", "la seconde", "la 2e",
+                 "le deuxième choix", "Le poteau.", "c’est la B"):  # fmt: skip
+        found = by_code(four, said)
+        assert found is not None and found.verdict == "juste" and found.by == "code", said
+    for said in ("A", "la C", "dé", "la première", "numéro 4", "la dernière", "la dalle"):
+        found = by_code(four, said)
+        assert found is not None and found.verdict == "faux", said
+    # a sentence, or two choices named: the model
+    for said in ("je pense que c'est le poteau qui porte", "A ou B", "je ne sais pas", "7"):
+        assert by_code(four, said) is None, said
+    last = q({"type": "choice", "index": 3}, list("wxyz"))
+    assert by_code(last, "la dernière").verdict == "juste"
+
+
+def test_choice_number_written_in_a_choice_is_not_a_place() -> None:
+    """S13zg: « 20 » among 10, 20, 25 is that choice; « 2 » among « 2 m », « 4 m » names no
+    place."""
+    numbers = q({"type": "choice", "index": 1}, ["10", "20", "25"])
+    assert by_code(numbers, "20").verdict == "juste"
+    assert by_code(numbers, "2").verdict == "juste"  # no choice is « 2 »: the second
+    lengths = q({"type": "choice", "index": 0}, ["2 m", "4 m", "6 m"])
+    assert by_code(lengths, "2") is None
+    assert by_code(lengths, "numéro 2").verdict == "faux"
+    assert by_code(lengths, "2 m").verdict == "juste"
+    assert by_code(lengths, "A").verdict == "juste"
+
+
+def test_judge_message_letters_the_choices() -> None:
+    message = judge_message("énoncé", CHOICE, "la B parce que ça baisse")
+    assert "A. augmente | B. diminue | C. reste la même" in message
+    assert "<reponse>\nla B parce que ça baisse\n</reponse>" in message  # still a data
+
+
 def test_code_number_right_unit_and_rounding() -> None:
     assert by_code(NUMBER, "0,159 m/min").verdict == "juste"
     assert by_code(NUMBER, "0.16").verdict == "juste"  # within the tolerance

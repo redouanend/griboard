@@ -56,6 +56,10 @@ describe("S13m annex board", () => {
     expect(annexAnim(false, true)).toBe("open");
     expect(annexAnim(true, false)).toBe("close");
     expect(annexAnim(true, true)).toBe("none");
+    // S13zg: the window was already open (the page being written): taken over, not opened again
+    expect(annexAnim(false, true, true)).toBe("over");
+    expect(annexAnim(true, false, true)).toBe("close");
+    expect(annexAnim(false, false, true)).toBe("none");
   });
 
   it("keeps the pages played in « Tes questions »", () => {

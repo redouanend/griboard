@@ -3,7 +3,7 @@
 // the view the API gives for each beat (layout.cahier.camera), with a soft move; the student may
 // move the notebook like a map (S08j: drag, wheel, pinch, keys, zoom) and come back to the live
 // view ("Suivez-moi").
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { Box, Cahier, FigureLayout, Layout } from "./prepared";
 import { ACTIVE, type Segment } from "./timing";
@@ -427,8 +427,10 @@ export function useCamera(target: Box, height: number, reduced = false, edges: E
   );
 
   // follow mode: a new target starts a soft move (a move in progress is taken from where it is)
+  // S13zg: before the browser paints: the cut to an annex page (duration 0) is in the same
+  // image as its window (after the paint, one image showed the window on the notebook)
   const lastTarget = useRef<Box | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!follow) return;
     if (lastTarget.current && sameBox(lastTarget.current, target) && !move.current && sameBox(cur.current, target)) return;
     lastTarget.current = target;

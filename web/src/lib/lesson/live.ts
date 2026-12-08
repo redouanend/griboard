@@ -113,6 +113,14 @@ export function liveQuery(req: LiveRequest): string {
   return q.toString();
 }
 
+/** S13zg: the address of the lesson of the exercise `index` of the document read (after the
+ * card « J'ai trouvé N exercices », the card of a missing figure, « exercice suivant »). The
+ * developer mode (`?dev=1` in `search`, the address of the page) is kept at each new start. */
+export function exerciseUrl(req: LiveRequest, index: number, figure: "sans" | "ajoutee" | undefined, search: string): string {
+  const dev = new URLSearchParams(search).get("dev") === "1" ? "&dev=1" : "";
+  return `/lecon/nouvelle?${liveQuery({ ...req, exercice: index, figure })}${dev}`;
+}
+
 const MODES = ["exercise", "notion", "exam"] as const;
 
 /** `/lecon/nouvelle?enonce=…&mode=notion&niveau=L1&arrets=guide` -> the request (or null). */

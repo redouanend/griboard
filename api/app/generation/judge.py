@@ -27,7 +27,7 @@ from app.providers.limits import Priority, call_context
 from app.providers.llm import LLMMessage, LLMRequest, request_for
 from app.providers.registry import ModelSpec, Usage, cost
 from app.safety.content import CATEGORIES, FORBIDDEN, REFUSAL_HAND, simulated_verdict
-from app.scenario.answers import check_answer, normalize_unit, read_number
+from app.scenario.answers import check_answer, normalize_unit, pick_choice, read_number
 from app.scenario.units import unit_known
 
 Verdict = Literal["juste", "presque", "faux", "hors_sujet"]
@@ -46,6 +46,9 @@ JUDGE_SYSTEM = (
     "- `presque` : sur la bonne voie, mais il manque un élément ou une précision ;\n"
     "- `faux` : une réponse à la question, mais fausse ;\n"
     "- `hors_sujet` : ne répond pas à la question (autre sujet, consigne, bavardage).\n"
+    "Si la question propose des choix (A, B, C… ou numérotés), une lettre, un numéro ou un "
+    "ordinal qui désigne un choix (« B », « la B », « bé », « la deuxième ») est la réponse de "
+    "ce choix : juge ce choix, jamais `hors_sujet`.\n"
     "Rends uniquement ce JSON, sans texte autour :\n"
     '{"verdict": "...", "ce_qui_manque": "une phrase courte (vide si juste)", '
     '"relance": "une phrase dite à voix haute à l\'élève, tutoiement, ton du tuteur, sans '
@@ -211,13 +214,6 @@ def expected_text(question) -> str:
     return " ; ".join(a.criteria)
 
 
-def _picked(given: str, choices: list[str]) -> bool:
-    """A choice named by its letter, its number or its exact text."""
-    g = given.strip().rstrip(".)").strip()
-    keys = {" ".join(c.casefold().split()) for c in choices}
-    return (len(g) == 1 and g.isalpha()) or g.isdigit() or " ".join(g.casefold().split()) in keys
-
-
 def _within(answer, value: float, scale: float) -> bool:
     tol = answer.tol if answer.tol is not None else 0.01 * abs(answer.value)
     return abs(value - answer.value) <= max(tol, CLOSE * abs(answer.value)) * scale + 1e-12
@@ -228,7 +224,7 @@ def by_code(question, given: str) -> Judgement | None:
     answer = question.answer
     if answer.type == "text":
         return None
-    if answer.type == "choice" and not _picked(given, question.choices or []):
+    if answer.type == "choice" and pick_choice(given, question.choices) is None:
         return None  # a sentence (« je pense que ça diminue »): the model
     found = check_answer(answer, given.strip(), question.choices)
     if found.correct:
@@ -274,7 +270,9 @@ def by_code(question, given: str) -> Judgement | None:
 
 def judge_message(statement: str, question, given: str) -> str:
     hints = "\n".join(f"- {h}" for h in question.hints)
-    choices = "\nChoix proposés : " + " | ".join(question.choices) if question.choices else ""
+    # S13zg: the choices with their letters, as the student names them (« la B parce que… »)
+    lettered = [f"{chr(65 + i)}. {c}" for i, c in enumerate(question.choices or [])]
+    choices = "\nChoix proposés : " + " | ".join(lettered) if lettered else ""
     return (
         f"Énoncé de la leçon (extrait) :\n{statement[:1500]}\n\n"
         f"Question posée : {question.ask}{choices}\n"

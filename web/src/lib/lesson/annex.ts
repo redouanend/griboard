@@ -5,10 +5,13 @@
 import type { Annex, Box, Cahier } from "@/lib/board/prepared";
 import type { Segment } from "@/lib/board/timing";
 
-/** The short animation of the board when the camera goes on or off an annex page. */
-export function annexAnim(was: boolean, now: boolean): "none" | "open" | "close" {
+/** The short animation of the board when the camera goes on or off an annex page. S13zg:
+ * `pending`: the window was already open on its paper (title, thinking dots) while the page was
+ * written: the page takes it over ("over": no second opening, the title is not written again). */
+export function annexAnim(was: boolean, now: boolean, pending = false): "none" | "open" | "close" | "over" {
   if (was === now) return "none";
-  return now ? "open" : "close";
+  if (!now) return "close";
+  return pending ? "over" : "open";
 }
 
 /** The annex pages already played (their step is over at segment `seg`), in order. */
