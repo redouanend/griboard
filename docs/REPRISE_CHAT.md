@@ -64,6 +64,9 @@ git merge --no-ff -q $B -m "Merge <branche>: …" && git push -q origin main
   7. ensuite, selon l'avancement : blocs K, H, I, reste de J, EN (S14b, S14c : après la bêta), reste de L.
 - **Marketing** en parallèle : M0 fait (`docs/MARKETING.md`) ; M1 après S14 ; M2 pendant B0 ; M3 à l'ouverture.
 
+## 5 bis. Conversations de dessin du bloc H (09/12)
+- Lancées en parallèle par Redouane avec `docs/sessions/H-chats.md` (6 domaines) ; chacune pousse sa branche `lib-<domaine>` et un fichier JSON à elle. **Le chat principal vérifie et fusionne** ces branches comme les autres (CI verte, aperçu `/dev/symboles`), puis met `docs/SYMBOLES.md` à jour à partir de `docs/symboles/*.md`.
+
 ## 6. Ce qui a mal marché, à ne pas refaire
 - Grossir un prompt pendant qu'une session tourne : elle lit l'ancienne version, et ses points dépassent le budget.
 - Des prompts de plus de 4 points : ils sont faits à moitié.
