@@ -47,10 +47,11 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
+from app.accounts.garde import limit
 from app.config import Settings, get_settings
 from app.entree import store as entree_store
 from app.entree.reading import (
@@ -89,6 +90,7 @@ from app.providers.registry import ModelSpec, get_registry
 from app.providers.stt import STTRequest, get_stt
 from app.providers.tts import get_tts
 from app.providers.voices import backup_voice, get_voices
+from app.routes import temps as temps_routes
 from app.routes.entree import READ_FAILED
 from app.safety import content as safety
 from app.voice.lesson import (
@@ -191,7 +193,8 @@ def generator_for(settings: Settings) -> ProgressiveGenerator | DuoGenerator:
 
 
 @router.post("/lecon")
-async def lesson(body: LessonBody) -> StreamingResponse:
+async def lesson(body: LessonBody, http: Request) -> StreamingResponse:
+    await temps_routes.start_check(http)  # B0b: limits, balance, daily cap
     settings = get_settings()
     request = LessonRequest(body.statement, body.mode, body.level, body.stops, body.lang)
     slots = _slots(settings.generations_per_student)
@@ -630,7 +633,9 @@ async def _from_reading(
 
 
 @router.post("/fil")
-async def fil_start(body: FilBody) -> StreamingResponse:
+async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
+    # B0b: limits of starts, the balance (a lesson started always ends), the daily cap
+    student_id, device_id = await temps_routes.start_check(http)
     settings = get_settings()
     upload = None
     if body.lecture:
@@ -654,6 +659,7 @@ async def fil_start(body: FilBody) -> StreamingResponse:
     _forget_old()
     _FIL[session.id] = (session, generator)
     _VOICE[session.id] = voice
+    temps_routes.started(session.id, student_id, device_id)
     generator.on_beat = voice.warm  # S11g2: the beats of step 1 said as they come
     # S11d: the spoken start while step 1 is written; S11g: « Bonjour … ! »; S11g2: no
     # statement read (step 1 explains it), the texts go to the player (its step `accueil`)
@@ -982,7 +988,7 @@ async def fil_tutor(session_id: str, body: TutorBody) -> dict:
     return {"type": "tutor", "tutor": tutor.public(), "voice": voice.spec.name if voice else ""}
 
 
-@router.post("/fil/{session_id}/question")
+@router.post("/fil/{session_id}/question", dependencies=[limit("intervention")])
 async def fil_question(session_id: str, body: QuestionBody) -> dict:
     session, generator = _fil(session_id)
     events = [event_of(e.model_dump()) for e in body.events]
@@ -1116,7 +1122,7 @@ def _log_cancelled(session: FilSession, generator: FilGenerator, step: str, why:
     )
 
 
-@router.post("/fil/{session_id}/reponse")
+@router.post("/fil/{session_id}/reponse", dependencies=[limit("intervention")])
 async def fil_answer(session_id: str, body: AnswerBody) -> dict:
     """S12: the answer judged, by the code (choice, number, expression), else by the exchange
     model. {"type": "verdict", "verdict", "by", "missing", "relance", "voice", "exchanges",
@@ -1159,7 +1165,7 @@ async def fil_answer(session_id: str, body: AnswerBody) -> dict:
 _MINIS: dict[str, asyncio.Task] = {}
 
 
-@router.post("/fil/{session_id}/intervention")
+@router.post("/fil/{session_id}/intervention", dependencies=[limit("intervention")])
 async def fil_intervene(session_id: str, body: HandBody) -> dict:
     """S13: the student intervenes; the exchange model chooses the answer: `orale` (said),
     `recentrer` (said, back to the lesson) or `tableau` (a sentence, then a mini-step written in
@@ -1209,7 +1215,7 @@ def _decide_args(session: FilSession, generator: FilGenerator, body: HandBody, s
     }
 
 
-@router.post("/fil/{session_id}/intervention/flux")
+@router.post("/fil/{session_id}/intervention/flux", dependencies=[limit("intervention")])
 async def fil_intervene_stream(session_id: str, body: HandBody) -> StreamingResponse:
     """S13m: the same intervention, the decision streamed (one JSON object per line):
     {"type": "forme", "forme"} as soon as it is known (an annex page opens at once),
@@ -1461,7 +1467,7 @@ def _beat_of(session: FilSession, after: str, beat: int | None) -> int | None:
     return beat if session.steps and session.steps[-1].id == after else None
 
 
-@router.post("/fil/{session_id}/autrement")
+@router.post("/fil/{session_id}/autrement", dependencies=[limit("intervention")])
 async def fil_other(session_id: str, body: OtherBody) -> dict:
     """S13b: « Explique-moi autrement » (button): no decision call, a mini-step « Autrement »
     (another approach than those taken for this step) written in background, played at once
@@ -1500,7 +1506,7 @@ async def fil_other(session_id: str, body: OtherBody) -> dict:
     }
 
 
-@router.post("/fil/{session_id}/bloc")
+@router.post("/fil/{session_id}/bloc", dependencies=[limit("intervention")])
 async def fil_block(session_id: str, body: BlockBody) -> dict:
     """S13b: an action on a block of the notebook. `expliquer`: the exchange model chooses an
     oral answer or a mini-step; `simple` / `exemple`: a mini-step. The block's content goes as
@@ -1634,7 +1640,7 @@ async def fil_intervention_cancel(session_id: str) -> dict:
     return {"cancelled": True}
 
 
-@router.post("/fil/{session_id}/main")
+@router.post("/fil/{session_id}/main", dependencies=[limit("intervention")])
 async def fil_hand(session_id: str, body: HandBody) -> dict:
     """S12 raised hand; S13: the same path as any intervention."""
     return await fil_intervene(session_id, body)
@@ -1645,7 +1651,7 @@ AUDIO_MAX_BYTES = 4 * 1024 * 1024  # 60 s of speech in Opus is ≈ 0.5 MB
 TRANSCRIPTIONS_MAX = 300  # R1: recordings sent to the transcription per lesson
 
 
-@router.post("/fil/{session_id}/transcrire")
+@router.post("/fil/{session_id}/transcrire", dependencies=[limit("voix")])
 async def fil_transcribe(
     session_id: str,
     audio: UploadFile = File(...),  # noqa: B008 - FastAPI form parameter
@@ -1690,7 +1696,7 @@ async def fil_voice(session_id: str, step_id: str) -> dict:
     return {"type": "voice", **found}
 
 
-@router.get("/fil/{session_id}/gribou/{step_id}")
+@router.get("/fil/{session_id}/gribou/{step_id}", dependencies=[limit("voix")])
 async def fil_gribou(
     session_id: str, step_id: str, par: Literal["gribou", "tuteur"] = "gribou"
 ) -> dict:

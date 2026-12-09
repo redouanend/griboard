@@ -151,7 +151,8 @@ def test_google_sign_in_sets_a_strict_session_cookie(client) -> None:
     assert "httponly" not in token.lower() and "secure" in token.lower()
     me = client.get("/auth/moi").json()
     assert me["connecte"] and me["eleve"]["email"] == "eleve@exemple.fr"
-    assert me["eleve"]["age"] == 17 and me["essai_disponible"] is True
+    # B0b: the trial (the offered minutes) is taken when the account is made
+    assert me["eleve"]["age"] == 17 and me["essai_disponible"] is False
 
 
 def test_google_refuses_a_state_this_browser_did_not_start(client) -> None:
@@ -332,7 +333,8 @@ def test_sign_in_attaches_the_device_and_the_local_boards(client) -> None:
 
 def test_one_trial_per_account_and_per_device(client) -> None:
     google(client)
-    assert client.post("/compte/essai", headers=csrf(client)).json() == {"accorde": True}
+    # B0b: taken when the account was made (its offered minutes)
+    assert client.get("/temps").json()["periode"] == "offertes"
     assert client.post("/compte/essai", headers=csrf(client)).json() == {"accorde": False}
     assert client.get("/auth/moi").json()["essai_disponible"] is False
     # another account on the same device: no trial

@@ -22,6 +22,7 @@ from app.accounts.models import (
     AuthSession,
     Board,
     Device,
+    LessonUsage,
     LoginRequest,
     Student,
     Trial,
@@ -434,6 +435,9 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
     ).all()
     devices = (await db.scalars(select(Device).where(Device.student_id == student.id))).all()
     trial = await db.scalar(select(Trial).where(Trial.student_id == student.id).limit(1))
+    lessons = (
+        await db.scalars(select(LessonUsage).where(LessonUsage.student_id == student.id))
+    ).all()
     return {
         "format": "griboard-export-1",
         "exporte_le": _iso(now()),
@@ -458,6 +462,17 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
             for d in devices
         ],
         "essai": {"pris_le": _iso(trial.created_at)} if trial else None,
+        "temps": {  # B0b
+            "minutes_offertes_restantes": round(student.offered_min or 0.0, 2),
+            "semaine": student.week_key or None,
+            "minutes_utilisees_semaine": round(student.week_used or 0.0, 2),
+            "abonnement": student.plan,
+            "bonus_reseaux_le": _iso(student.bonus_at),
+            "lecons": [
+                {"debut": _iso(x.started_at), "minutes": round(x.minutes or 0.0, 2)}
+                for x in lessons
+            ],
+        },
     }
 
 
@@ -474,5 +489,9 @@ async def erase(db: AsyncSession, student: Student) -> None:
     )
     await db.execute(update(Device).where(Device.student_id == student.id).values(student_id=None))
     await db.execute(update(Trial).where(Trial.student_id == student.id).values(student_id=None))
+    # B0b: the minutes of its lessons stay (the cost of the day), without the account
+    await db.execute(
+        update(LessonUsage).where(LessonUsage.student_id == student.id).values(student_id=None)
+    )
     await db.delete(student)
     await db.flush()

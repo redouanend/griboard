@@ -12,6 +12,7 @@ from pathlib import Path
 from fastapi import APIRouter
 from fastapi.responses import FileResponse, JSONResponse
 
+from app.accounts.garde import limit
 from app.config import get_settings
 from app.providers.limits import Priority
 from app.voice.samples import DEFAULT_DIR, SIMULATED_DIR
@@ -90,7 +91,7 @@ async def tutors() -> dict:
     return {"default": found.default, "tutors": [t.public() for t in found.tutors.values()]}
 
 
-@router.get("/tuteurs/{tutor_id}/dire/{key}", response_model=None)
+@router.get("/tuteurs/{tutor_id}/dire/{key}", response_model=None, dependencies=[limit("voix")])
 async def tutor_phrase(tutor_id: str, key: str) -> dict | JSONResponse:
     """A phrase of a tutor in its voice: `apercu` (the card preview), `reste`, or a relance
     `<situation>.<i>`. From the cache (`cli voix relances`), else said now, first in the
@@ -129,7 +130,7 @@ async def gribou_tour() -> dict:
     return {"etapes": get_gribou().tour}
 
 
-@router.get("/gribou/dire/{key}", response_model=None)
+@router.get("/gribou/dire/{key}", response_model=None, dependencies=[limit("voix")])
 async def gribou_phrase(key: str) -> dict | JSONResponse:
     """An opening phrase (`entree.<i>`) or a reaction (`<verdict>.<i>`, S13h) in Gribou's voice,
     the same whatever the tutor. From the cache (`cli voix relances`), else said now
