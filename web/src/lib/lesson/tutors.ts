@@ -94,7 +94,7 @@ export class RelancePicker {
   private said = new SaidKeys();
   constructor(private rnd: () => number = Math.random) {}
   key(tutor: Tutor, situation: Situation): string | null {
-    return this.said.pick(situation, tutor.relances[situation] ?? 0, this.rnd);
+    return this.said.pick(situation, tutor.relances?.[situation] ?? 0, this.rnd);
   }
 }
 

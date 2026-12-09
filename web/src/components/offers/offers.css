@@ -1,3 +1,4 @@
+/* The place class is « at-lesson » / « at-home »: « lesson » is already the class of the lesson screen. */
 /* S14d: the time pill (top right of the home page and of the lesson) and the window
    « Passer à Major ». Cream paper, one turquoise. */
 .time-pill {
@@ -35,34 +36,34 @@
   outline-offset: 2px;
 }
 /* in the lesson: smaller, next to the other controls of the top-right pill */
-.time-pill.lesson {
+.time-pill.at-lesson {
   gap: 8px;
   margin-right: 6px;
   padding: 3px 3px 3px 12px;
   font-size: 13px;
 }
-.time-pill.lesson[data-plan="abonne"] {
+.time-pill.at-lesson[data-plan="abonne"] {
   min-height: 0;
   padding: 6px 12px;
 }
-.time-pill.lesson .time-pill-major {
+.time-pill.at-lesson .time-pill-major {
   min-height: 30px;
   padding: 5px 12px;
   font-size: 13px;
 }
 @media (max-width: 1100px) {
-  .time-pill.lesson .time-pill-left { display: none; }
-  .time-pill.lesson:not([data-plan="abonne"]) { padding: 3px; }
-  .time-pill.lesson[data-plan="abonne"] { display: none; }
+  .time-pill.at-lesson .time-pill-left { display: none; }
+  .time-pill.at-lesson:not([data-plan="abonne"]) { padding: 3px; }
+  .time-pill.at-lesson[data-plan="abonne"] { display: none; }
 }
 @media (max-width: 760px) {
-  .time-pill.lesson { display: none !important; }
+  .time-pill.at-lesson { display: none !important; }
 }
 /* a phone: no room for the logo, the time and the button: a free student keeps the button */
 @media (max-width: 520px) {
-  .time-pill.home:not([data-plan="abonne"]) { padding: 4px; }
-  .time-pill.home:not([data-plan="abonne"]) .time-pill-left { display: none; }
-  .time-pill.home .time-pill-major { padding: 8px 12px; font-size: 13px; }
+  .time-pill.at-home:not([data-plan="abonne"]) { padding: 4px; }
+  .time-pill.at-home:not([data-plan="abonne"]) .time-pill-left { display: none; }
+  .time-pill.at-home .time-pill-major { padding: 8px 12px; font-size: 13px; }
 }
 
 .major-back {

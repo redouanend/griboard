@@ -168,8 +168,8 @@ test("S14d: the pill is in the lesson too, and the page still holds on a phone",
   await page.goto("/lecon/nouvelle?enonce=Un%20r%C3%A9servoir%20conique&mode=exercise");
   await begin(page);
   await expect(page.locator(".lesson-frame")).toBeVisible({ timeout: 60_000 });
-  await expect(page.locator(".time-pill.lesson")).toContainText("18 min cette semaine");
-  await page.locator('.time-pill.lesson [data-action="major-open"]').click();
+  await expect(page.locator(".time-pill.at-lesson")).toContainText("18 min cette semaine");
+  await page.locator('.time-pill.at-lesson [data-action="major-open"]').click();
   await expect(dialog(page)).toBeVisible();
   await page.locator('[data-action="major-close"]').click();
   await expect(dialog(page)).toHaveCount(0);

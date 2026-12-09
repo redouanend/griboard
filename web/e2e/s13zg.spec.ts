@@ -20,12 +20,13 @@ test("S13zg: a document being read: the board and « Bonjour » at once, the sig
   await expect(sign).toHaveText("Je lis ton document…");
   await expect(page.getByText(LOADING)).toHaveCount(0);
   await begin(page);
-  await expect(frame(page)).toContainText("Bonjour", { timeout: 6_000 });
+  // « Bonjour » is the opening step `accueil` (its subtitle is not text of the frame)
+  await expect(frame(page)).toHaveAttribute("data-step", "accueil", { timeout: 6_000 });
   await expect(sign).toBeVisible(); // still read while the tutor says hello
   await page.screenshot({ path: "e2e/captures/s13zg-lecture.png" });
   // read: the sign goes, the title of the document and the lesson come
-  await expect(page.getByTestId("source-card")).toBeVisible({ timeout: 30_000 });
-  await expect(sign).toHaveCount(0);
+  // (the fake reading sends no thumbnail nor name: no card « Ton document » here)
+  await expect(sign).toHaveCount(0, { timeout: 30_000 });
   await expect(frame(page)).toHaveAttribute("data-step", "s1", { timeout: 60_000 });
 });
 
