@@ -4837,6 +4837,4121 @@
      -45.3
     ]
    }
+  },
+  {
+   "name": "maslow",
+   "doc": "Pyramide des besoins de Maslow, origine au milieu de la base (520 × 400), cinq étages du bas vers le haut : n1 physiologiques, n2 sécurité, n3 appartenance, n4 estime, n5 accomplissement (centre de chaque étage) ; l1… l5 = à droite de chaque étage (étiquette : side right).",
+   "alias": {
+    "fr": [
+     "pyramide de Maslow",
+     "Maslow",
+     "hiérarchie des besoins",
+     "besoins",
+     "pyramide"
+    ],
+    "en": [
+     "Maslow's pyramid",
+     "hierarchy of needs",
+     "Maslow"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "polygon",
+     "points": [
+      [
+       -260.0,
+       0.0
+      ],
+      [
+       260.0,
+       0.0
+      ],
+      [
+       208.0,
+       -80.0
+      ],
+      [
+       -208.0,
+       -80.0
+      ]
+     ],
+     "fill": "#D3E3F4"
+    },
+    {
+     "type": "polygon",
+     "points": [
+      [
+       -208.0,
+       -80.0
+      ],
+      [
+       208.0,
+       -80.0
+      ],
+      [
+       156.0,
+       -160.0
+      ],
+      [
+       -156.0,
+       -160.0
+      ]
+     ],
+     "fill": "#D5EBC9"
+    },
+    {
+     "type": "polygon",
+     "points": [
+      [
+       -156.0,
+       -160.0
+      ],
+      [
+       156.0,
+       -160.0
+      ],
+      [
+       104.0,
+       -240.0
+      ],
+      [
+       -104.0,
+       -240.0
+      ]
+     ],
+     "fill": "#FBE8A9"
+    },
+    {
+     "type": "polygon",
+     "points": [
+      [
+       -104.0,
+       -240.0
+      ],
+      [
+       104.0,
+       -240.0
+      ],
+      [
+       52.0,
+       -320.0
+      ],
+      [
+       -52.0,
+       -320.0
+      ]
+     ],
+     "fill": "#F9DDB6"
+    },
+    {
+     "type": "polygon",
+     "points": [
+      [
+       -52.0,
+       -320.0
+      ],
+      [
+       52.0,
+       -320.0
+      ],
+      [
+       0,
+       -400.0
+      ]
+     ],
+     "fill": "#F7D0CB"
+    }
+   ],
+   "anchors": {
+    "n1": [
+     0,
+     -40.0
+    ],
+    "l1": [
+     244.0,
+     -40.0
+    ],
+    "n2": [
+     0,
+     -120.0
+    ],
+    "l2": [
+     192.0,
+     -120.0
+    ],
+    "n3": [
+     0,
+     -200.0
+    ],
+    "l3": [
+     140.0,
+     -200.0
+    ],
+    "n4": [
+     0,
+     -280.0
+    ],
+    "l4": [
+     88.0,
+     -280.0
+    ],
+    "n5": [
+     0,
+     -360.0
+    ],
+    "l5": [
+     36.0,
+     -360.0
+    ],
+    "sommet": [
+     0,
+     -400
+    ],
+    "base": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "name": "ishikawa",
+   "doc": "Diagramme d'Ishikawa (causes-effet, arête de poisson), origine au milieu de l'arête : case rouge de l'effet à droite (point effet sous son bord haut), six arêtes de causes (5M + 1) : c1… c3 en haut (étiquette side above), c4… c6 en bas (side below).",
+   "alias": {
+    "fr": [
+     "Ishikawa",
+     "diagramme causes-effet",
+     "arête de poisson",
+     "5M",
+     "diagramme d'Ishikawa"
+    ],
+    "en": [
+     "Ishikawa diagram",
+     "fishbone diagram",
+     "cause and effect diagram"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "arrow",
+     "x1": -320,
+     "y1": 0,
+     "x2": 250,
+     "y2": 0,
+     "width": 4
+    },
+    {
+     "type": "rect",
+     "x": 250,
+     "y": -40,
+     "w": 130,
+     "h": 80,
+     "fill": "#F7D0CB",
+     "rx": 6,
+     "main": true
+    },
+    {
+     "type": "line",
+     "x1": -270,
+     "y1": -120,
+     "x2": -200,
+     "y2": 0,
+     "width": 3
+    },
+    {
+     "type": "line",
+     "x1": -270,
+     "y1": 120,
+     "x2": -200,
+     "y2": 0,
+     "width": 3
+    },
+    {
+     "type": "line",
+     "x1": -120,
+     "y1": -120,
+     "x2": -50,
+     "y2": 0,
+     "width": 3
+    },
+    {
+     "type": "line",
+     "x1": -120,
+     "y1": 120,
+     "x2": -50,
+     "y2": 0,
+     "width": 3
+    },
+    {
+     "type": "line",
+     "x1": 30,
+     "y1": -120,
+     "x2": 100,
+     "y2": 0,
+     "width": 3
+    },
+    {
+     "type": "line",
+     "x1": 30,
+     "y1": 120,
+     "x2": 100,
+     "y2": 0,
+     "width": 3
+    }
+   ],
+   "anchors": {
+    "effet": [
+     315,
+     -34
+    ],
+    "queue": [
+     -320,
+     0
+    ],
+    "c1": [
+     -270,
+     -120
+    ],
+    "c4": [
+     -270,
+     120
+    ],
+    "c2": [
+     -120,
+     -120
+    ],
+    "c5": [
+     -120,
+     120
+    ],
+    "c3": [
+     30,
+     -120
+    ],
+    "c6": [
+     30,
+     120
+    ]
+   }
+  },
+  {
+   "name": "gantt",
+   "doc": "Diagramme de Gantt : n tâches (2 à 8) en barres bleues décalées, sous une échelle de temps de 10 périodes de 60 ; origine en haut à gauche de la grille. t1… t8 = à gauche de chaque ligne (nom de la tâche : side left) ; debut, fin = bouts de l'échelle (dates : side above).",
+   "alias": {
+    "fr": [
+     "diagramme de Gantt",
+     "Gantt",
+     "planning",
+     "planification de projet",
+     "rétroplanning"
+    ],
+    "en": [
+     "Gantt chart",
+     "project schedule"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "params": {
+    "n": {
+     "default": 5,
+     "min": 2,
+     "max": 8
+    }
+   },
+   "items": [
+    {
+     "type": "line",
+     "x1": 0,
+     "y1": 0,
+     "x2": 600,
+     "y2": 0,
+     "width": 3
+    },
+    {
+     "type": "line",
+     "x1": 0,
+     "y1": 0,
+     "x2": 0,
+     "y2": "44 * n + 8",
+     "width": 3
+    },
+    {
+     "type": "line",
+     "x1": "60 * (i + 1)",
+     "y1": 0,
+     "x2": "60 * (i + 1)",
+     "y2": "44 * n + 8",
+     "width": 1.5,
+     "color": "#C9CFD6",
+     "repeat": {
+      "var": "i",
+      "count": 10
+     }
+    },
+    {
+     "type": "line",
+     "x1": "60 * i",
+     "y1": -8,
+     "x2": "60 * i",
+     "y2": 0,
+     "width": 2,
+     "repeat": {
+      "var": "i",
+      "count": 11
+     }
+    },
+    {
+     "type": "rect",
+     "x": "min(60 * i, 600 - 150)",
+     "y": "44 * i + 12",
+     "w": 150,
+     "h": 24,
+     "fill": "#6FA8DC",
+     "rx": 4,
+     "width": 2,
+     "main": true,
+     "repeat": {
+      "var": "i",
+      "count": "n"
+     }
+    }
+   ],
+   "anchors": {
+    "t1": [
+     -10,
+     "44 * (min(1, n) - 1) + 24"
+    ],
+    "t2": [
+     -10,
+     "44 * (min(2, n) - 1) + 24"
+    ],
+    "t3": [
+     -10,
+     "44 * (min(3, n) - 1) + 24"
+    ],
+    "t4": [
+     -10,
+     "44 * (min(4, n) - 1) + 24"
+    ],
+    "t5": [
+     -10,
+     "44 * (min(5, n) - 1) + 24"
+    ],
+    "t6": [
+     -10,
+     "44 * (min(6, n) - 1) + 24"
+    ],
+    "t7": [
+     -10,
+     "44 * (min(7, n) - 1) + 24"
+    ],
+    "t8": [
+     -10,
+     "44 * (min(8, n) - 1) + 24"
+    ],
+    "debut": [
+     0,
+     -8
+    ],
+    "fin": [
+     600,
+     -8
+    ],
+    "bas": [
+     0,
+     "44 * n + 8"
+    ]
+   }
+  },
+  {
+   "name": "pert_noeud",
+   "doc": "Nœud (étape) d'un réseau PERT : cercle de rayon 42 coupé en trois, origine au centre. Points numero (moitié haute), tot (date au plus tôt, en bas à gauche), tard (date au plus tard, en bas à droite) : textes de taille s, side below, gap 0 ; gauche, droite pour les flèches des tâches.",
+   "alias": {
+    "fr": [
+     "PERT",
+     "nœud PERT",
+     "étape",
+     "réseau PERT",
+     "date au plus tôt",
+     "chemin critique"
+    ],
+    "en": [
+     "PERT node",
+     "PERT event",
+     "critical path"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "circle",
+     "cx": 0,
+     "cy": 0,
+     "r": 42,
+     "fill": "#FFFFFF",
+     "main": true
+    },
+    {
+     "type": "line",
+     "x1": -42,
+     "y1": 0,
+     "x2": 42,
+     "y2": 0,
+     "width": 2
+    },
+    {
+     "type": "line",
+     "x1": 0,
+     "y1": 0,
+     "x2": 0,
+     "y2": 42,
+     "width": 2
+    }
+   ],
+   "anchors": {
+    "numero": [
+     0,
+     -36
+    ],
+    "tot": [
+     -20,
+     4
+    ],
+    "tard": [
+     20,
+     4
+    ],
+    "centre": [
+     0,
+     0
+    ],
+    "gauche": [
+     -42,
+     0
+    ],
+    "droite": [
+     42,
+     0
+    ],
+    "haut": [
+     0,
+     -42
+    ],
+    "bas": [
+     0,
+     42
+    ]
+   }
+  },
+  {
+   "name": "mpm_tache",
+   "doc": "Tâche d'un graphe MPM : case 170 × 84, origine au centre ; en haut le nom de la tâche (point nom), en bas date au plus tôt (tot) et au plus tard (tard) ; gauche, droite pour les liens.",
+   "alias": {
+    "fr": [
+     "MPM",
+     "tâche MPM",
+     "méthode des potentiels",
+     "graphe MPM",
+     "ordonnancement"
+    ],
+    "en": [
+     "MPM task",
+     "activity on node",
+     "precedence diagram"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "rect",
+     "x": -85,
+     "y": -42,
+     "w": 170,
+     "h": 84,
+     "fill": "#FFFFFF",
+     "rx": 4,
+     "main": true
+    },
+    {
+     "type": "line",
+     "x1": -85,
+     "y1": 0,
+     "x2": 85,
+     "y2": 0,
+     "width": 2
+    },
+    {
+     "type": "line",
+     "x1": 0,
+     "y1": 0,
+     "x2": 0,
+     "y2": 42,
+     "width": 2
+    }
+   ],
+   "anchors": {
+    "nom": [
+     0,
+     -38
+    ],
+    "tot": [
+     -42,
+     4
+    ],
+    "tard": [
+     42,
+     4
+    ],
+    "centre": [
+     0,
+     0
+    ],
+    "gauche": [
+     -85,
+     0
+    ],
+    "droite": [
+     85,
+     0
+    ],
+    "haut": [
+     0,
+     -42
+    ],
+    "bas": [
+     0,
+     42
+    ]
+   }
+  },
+  {
+   "name": "matrice_ansoff",
+   "doc": "Matrice d'Ansoff, origine au centre (480 × 360) : colonnes produits existants (col1) / nouveaux (col2) et lignes marchés existants (ligne1) / nouveaux (ligne2), en-têtes dans des cases grises (points sous leur bord haut) ; cases penetration, dev_produits, dev_marches, diversification (points sous leur bord haut). Flèches d'axes juste au-dessus (produits) et à gauche (marchés) des en-têtes ; axe_x, axe_y = leurs pointes.",
+   "alias": {
+    "fr": [
+     "matrice d'Ansoff",
+     "Ansoff",
+     "stratégies de croissance",
+     "diversification"
+    ],
+    "en": [
+     "Ansoff matrix",
+     "product-market growth matrix"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "rect",
+     "x": -240.0,
+     "y": -170.0,
+     "w": 240.0,
+     "h": 170.0,
+     "fill": "#D5EBC9"
+    },
+    {
+     "type": "rect",
+     "x": 0,
+     "y": -170.0,
+     "w": 240.0,
+     "h": 170.0,
+     "fill": "#D3E3F4"
+    },
+    {
+     "type": "rect",
+     "x": -240.0,
+     "y": 0,
+     "w": 240.0,
+     "h": 170.0,
+     "fill": "#FBE8A9"
+    },
+    {
+     "type": "rect",
+     "x": 0,
+     "y": 0,
+     "w": 240.0,
+     "h": 170.0,
+     "fill": "#F7D0CB"
+    },
+    {
+     "type": "rect",
+     "x": -240.0,
+     "y": -218.0,
+     "w": 240.0,
+     "h": 48,
+     "fill": "#E7E9EC"
+    },
+    {
+     "type": "rect",
+     "x": 0,
+     "y": -218.0,
+     "w": 240.0,
+     "h": 48,
+     "fill": "#E7E9EC"
+    },
+    {
+     "type": "rect",
+     "x": -450.0,
+     "y": -170.0,
+     "w": 210,
+     "h": 170.0,
+     "fill": "#E7E9EC"
+    },
+    {
+     "type": "rect",
+     "x": -450.0,
+     "y": 0,
+     "w": 210,
+     "h": 170.0,
+     "fill": "#E7E9EC"
+    },
+    {
+     "type": "arrow",
+     "x1": -240.0,
+     "y1": -232.0,
+     "x2": 264.0,
+     "y2": -232.0,
+     "width": 3
+    },
+    {
+     "type": "arrow",
+     "x1": -464.0,
+     "y1": -170.0,
+     "x2": -464.0,
+     "y2": 194.0,
+     "width": 3
+    }
+   ],
+   "anchors": {
+    "penetration": [
+     -120.0,
+     -164.0
+    ],
+    "dev_produits": [
+     120.0,
+     -164.0
+    ],
+    "dev_marches": [
+     -120.0,
+     6
+    ],
+    "diversification": [
+     120.0,
+     6
+    ],
+    "col1": [
+     -120.0,
+     -212.0
+    ],
+    "col2": [
+     120.0,
+     -212.0
+    ],
+    "ligne1": [
+     -345.0,
+     -164.0
+    ],
+    "ligne2": [
+     -345.0,
+     6
+    ],
+    "axe_x": [
+     264.0,
+     -232.0
+    ],
+    "axe_y": [
+     -464.0,
+     194.0
+    ],
+    "centre": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "name": "matrice_eisenhower",
+   "doc": "Matrice d'Eisenhower (priorités), origine au centre (480 × 360) : colonnes urgent (col1) / non urgent (col2), lignes important (ligne1) / non important (ligne2), en-têtes dans des cases grises ; cases faire (rouge), planifier, deleguer, eliminer (points sous leur bord haut).",
+   "alias": {
+    "fr": [
+     "matrice d'Eisenhower",
+     "Eisenhower",
+     "urgent important",
+     "gestion des priorités",
+     "gestion du temps"
+    ],
+    "en": [
+     "Eisenhower matrix",
+     "urgent important matrix",
+     "priority matrix"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P3",
+   "items": [
+    {
+     "type": "rect",
+     "x": -240.0,
+     "y": -170.0,
+     "w": 240.0,
+     "h": 170.0,
+     "fill": "#F7D0CB"
+    },
+    {
+     "type": "rect",
+     "x": 0,
+     "y": -170.0,
+     "w": 240.0,
+     "h": 170.0,
+     "fill": "#D3E3F4"
+    },
+    {
+     "type": "rect",
+     "x": -240.0,
+     "y": 0,
+     "w": 240.0,
+     "h": 170.0,
+     "fill": "#FBE8A9"
+    },
+    {
+     "type": "rect",
+     "x": 0,
+     "y": 0,
+     "w": 240.0,
+     "h": 170.0,
+     "fill": "#E7E9EC"
+    },
+    {
+     "type": "rect",
+     "x": -240.0,
+     "y": -218.0,
+     "w": 240.0,
+     "h": 48,
+     "fill": "#E7E9EC"
+    },
+    {
+     "type": "rect",
+     "x": 0,
+     "y": -218.0,
+     "w": 240.0,
+     "h": 48,
+     "fill": "#E7E9EC"
+    },
+    {
+     "type": "rect",
+     "x": -450.0,
+     "y": -170.0,
+     "w": 210,
+     "h": 170.0,
+     "fill": "#E7E9EC"
+    },
+    {
+     "type": "rect",
+     "x": -450.0,
+     "y": 0,
+     "w": 210,
+     "h": 170.0,
+     "fill": "#E7E9EC"
+    },
+    {
+     "type": "arrow",
+     "x1": -240.0,
+     "y1": -232.0,
+     "x2": 264.0,
+     "y2": -232.0,
+     "width": 3
+    },
+    {
+     "type": "arrow",
+     "x1": -464.0,
+     "y1": -170.0,
+     "x2": -464.0,
+     "y2": 194.0,
+     "width": 3
+    }
+   ],
+   "anchors": {
+    "faire": [
+     -120.0,
+     -164.0
+    ],
+    "planifier": [
+     120.0,
+     -164.0
+    ],
+    "deleguer": [
+     -120.0,
+     6
+    ],
+    "eliminer": [
+     120.0,
+     6
+    ],
+    "col1": [
+     -120.0,
+     -212.0
+    ],
+    "col2": [
+     120.0,
+     -212.0
+    ],
+    "ligne1": [
+     -345.0,
+     -164.0
+    ],
+    "ligne2": [
+     -345.0,
+     6
+    ],
+    "axe_x": [
+     264.0,
+     -232.0
+    ],
+    "axe_y": [
+     -464.0,
+     194.0
+    ],
+    "centre": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "name": "cible",
+   "doc": "Cible (ciblage marketing, objectif) : trois anneaux rouge et blanc et une fléchette plantée au centre ; origine au centre. anneau1… anneau3 = bord droit de chaque anneau (segment : side right).",
+   "alias": {
+    "fr": [
+     "cible",
+     "ciblage",
+     "cœur de cible",
+     "objectif",
+     "segment"
+    ],
+    "en": [
+     "target",
+     "targeting",
+     "goal",
+     "bullseye"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "circle",
+     "cx": 0,
+     "cy": 0,
+     "r": 60,
+     "fill": "#E25A4E",
+     "main": true
+    },
+    {
+     "type": "circle",
+     "cx": 0,
+     "cy": 0,
+     "r": 40,
+     "fill": "#FFFFFF"
+    },
+    {
+     "type": "circle",
+     "cx": 0,
+     "cy": 0,
+     "r": 20,
+     "fill": "#E25A4E"
+    },
+    {
+     "type": "line",
+     "x1": 0,
+     "y1": 0,
+     "x2": 48,
+     "y2": -48,
+     "width": 4,
+     "color": "#3A3F45"
+    },
+    {
+     "type": "polygon",
+     "points": [
+      [
+       48,
+       -48
+      ],
+      [
+       50,
+       -64
+      ],
+      [
+       56,
+       -56
+      ]
+     ],
+     "fill": "#F2C94C",
+     "width": 2
+    },
+    {
+     "type": "polygon",
+     "points": [
+      [
+       48,
+       -48
+      ],
+      [
+       64,
+       -50
+      ],
+      [
+       56,
+       -56
+      ]
+     ],
+     "fill": "#F2C94C",
+     "width": 2
+    }
+   ],
+   "anchors": {
+    "centre": [
+     0,
+     0
+    ],
+    "anneau1": [
+     20,
+     0
+    ],
+    "anneau2": [
+     40,
+     0
+    ],
+    "anneau3": [
+     60,
+     0
+    ],
+    "haut": [
+     0,
+     -60
+    ],
+    "bas": [
+     0,
+     60
+    ]
+   }
+  },
+  {
+   "name": "carte_positionnement",
+   "doc": "Carte de positionnement (mapping perceptuel) : deux axes croisés à doubles flèches, w × h, origine au croisement. Points haut, bas, gauche, droite (bouts des axes : critères) ; q1… q4 = milieu des quarts (haut droite, haut gauche, bas gauche, bas droite) pour poser les marques.",
+   "alias": {
+    "fr": [
+     "carte de positionnement",
+     "mapping",
+     "positionnement",
+     "carte perceptuelle",
+     "mix de positionnement"
+    ],
+    "en": [
+     "perceptual map",
+     "positioning map"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "params": {
+    "w": {
+     "default": 520,
+     "min": 160,
+     "max": 1200
+    },
+    "h": {
+     "default": 400,
+     "min": 160,
+     "max": 800
+    }
+   },
+   "items": [
+    {
+     "type": "arrow",
+     "x1": "-w / 2",
+     "y1": 0,
+     "x2": "w / 2",
+     "y2": 0,
+     "width": 3,
+     "head": "both"
+    },
+    {
+     "type": "arrow",
+     "x1": 0,
+     "y1": "h / 2",
+     "x2": 0,
+     "y2": "-h / 2",
+     "width": 3,
+     "head": "both"
+    }
+   ],
+   "anchors": {
+    "haut": [
+     0,
+     "-h / 2"
+    ],
+    "bas": [
+     0,
+     "h / 2"
+    ],
+    "gauche": [
+     "-w / 2",
+     0
+    ],
+    "droite": [
+     "w / 2",
+     0
+    ],
+    "q1": [
+     "w / 4",
+     "-h / 4"
+    ],
+    "q2": [
+     "-w / 4",
+     "-h / 4"
+    ],
+    "q3": [
+     "-w / 4",
+     "h / 4"
+    ],
+    "q4": [
+     "w / 4",
+     "h / 4"
+    ],
+    "centre": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "name": "megaphone",
+   "doc": "Mégaphone (communication, publicité, annonce), tourné vers la droite ; origine au centre.",
+   "alias": {
+    "fr": [
+     "mégaphone",
+     "porte-voix",
+     "communication",
+     "publicité",
+     "promotion",
+     "annonce"
+    ],
+    "en": [
+     "megaphone",
+     "loudspeaker",
+     "advertising",
+     "announcement"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "polygon",
+     "points": [
+      [
+       -30,
+       -10
+      ],
+      [
+       20,
+       -30
+      ],
+      [
+       20,
+       30
+      ],
+      [
+       -30,
+       10
+      ]
+     ],
+     "fill": "#E25A4E",
+     "main": true
+    },
+    {
+     "type": "rect",
+     "x": -44,
+     "y": -12,
+     "w": 14,
+     "h": 24,
+     "fill": "#3A3F45",
+     "rx": 3
+    },
+    {
+     "type": "polygon",
+     "points": [
+      [
+       -22,
+       10
+      ],
+      [
+       -16,
+       28
+      ],
+      [
+       -8,
+       28
+      ],
+      [
+       -10,
+       8
+      ]
+     ],
+     "fill": "#3A3F45",
+     "width": 2
+    },
+    {
+     "type": "arc",
+     "cx": 24,
+     "cy": 0,
+     "r": "16 + 10 * i",
+     "start": -35,
+     "end": 35,
+     "head": "none",
+     "width": 3,
+     "repeat": {
+      "var": "i",
+      "count": 3
+     }
+    }
+   ],
+   "anchors": {
+    "centre": [
+     0,
+     0
+    ],
+    "bouche": [
+     20,
+     0
+    ],
+    "droite": [
+     50,
+     0
+    ],
+    "gauche": [
+     -44,
+     0
+    ]
+   }
+  },
+  {
+   "name": "panier_achat",
+   "doc": "Panier d'achat à anse (commerce en ligne, panier moyen) ; origine = milieu du fond.",
+   "alias": {
+    "fr": [
+     "panier",
+     "panier d'achat",
+     "panier moyen",
+     "e-commerce",
+     "commerce en ligne",
+     "achat"
+    ],
+    "en": [
+     "shopping basket",
+     "basket",
+     "e-commerce",
+     "average basket"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "arc",
+     "cx": 0,
+     "cy": -34,
+     "r": 30,
+     "start": 180,
+     "end": 360,
+     "head": "none",
+     "width": 4
+    },
+    {
+     "type": "polygon",
+     "points": [
+      [
+       -46,
+       -34
+      ],
+      [
+       46,
+       -34
+      ],
+      [
+       36,
+       0
+      ],
+      [
+       -36,
+       0
+      ]
+     ],
+     "fill": "#C98B5B",
+     "main": true
+    },
+    {
+     "type": "line",
+     "x1": -46,
+     "y1": -34,
+     "x2": 46,
+     "y2": -34,
+     "width": 5
+    },
+    {
+     "type": "line",
+     "x1": "-24 + 16 * i",
+     "y1": -28,
+     "x2": "-20 + 13 * i",
+     "y2": -6,
+     "width": 2,
+     "repeat": {
+      "var": "i",
+      "count": 4
+     }
+    }
+   ],
+   "anchors": {
+    "fond": [
+     0,
+     0
+    ],
+    "haut": [
+     0,
+     -64
+    ],
+    "centre": [
+     0,
+     -20
+    ]
+   }
+  },
+  {
+   "name": "chariot_courses",
+   "doc": "Chariot de supermarché vu de côté, poignée à gauche ; origine = sol au milieu.",
+   "alias": {
+    "fr": [
+     "chariot",
+     "caddie",
+     "chariot de courses",
+     "supermarché",
+     "grande distribution",
+     "courses"
+    ],
+    "en": [
+     "shopping cart",
+     "trolley",
+     "supermarket"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "polygon",
+     "closed": false,
+     "points": [
+      [
+       -56,
+       -80
+      ],
+      [
+       -44,
+       -80
+      ],
+      [
+       -30,
+       -26
+      ],
+      [
+       44,
+       -26
+      ]
+     ],
+     "width": 4
+    },
+    {
+     "type": "polygon",
+     "points": [
+      [
+       -40,
+       -66
+      ],
+      [
+       54,
+       -66
+      ],
+      [
+       44,
+       -34
+      ],
+      [
+       -32,
+       -34
+      ]
+     ],
+     "fill": "#E7E9EC",
+     "main": true
+    },
+    {
+     "type": "line",
+     "x1": "-24 + 20 * i",
+     "y1": -66,
+     "x2": "-20 + 18 * i",
+     "y2": -34,
+     "width": 2,
+     "repeat": {
+      "var": "i",
+      "count": 4
+     }
+    },
+    {
+     "type": "line",
+     "x1": -36,
+     "y1": -50,
+     "x2": 49,
+     "y2": -50,
+     "width": 2
+    },
+    {
+     "type": "line",
+     "x1": -30,
+     "y1": -26,
+     "x2": -24,
+     "y2": -12,
+     "width": 3
+    },
+    {
+     "type": "line",
+     "x1": 40,
+     "y1": -26,
+     "x2": 34,
+     "y2": -12,
+     "width": 3
+    },
+    {
+     "type": "circle",
+     "cx": -24,
+     "cy": -7,
+     "r": 7,
+     "fill": "#3A3F45"
+    },
+    {
+     "type": "circle",
+     "cx": 34,
+     "cy": -7,
+     "r": 7,
+     "fill": "#3A3F45"
+    }
+   ],
+   "anchors": {
+    "sol": [
+     0,
+     0
+    ],
+    "poignee": [
+     -56,
+     -80
+    ],
+    "panier": [
+     8,
+     -50
+    ]
+   }
+  },
+  {
+   "name": "etiquette_prix",
+   "doc": "Étiquette de prix suspendue (sans texte : le prix s'écrit à côté ou dessus, point prix) ; origine = trou de l'étiquette.",
+   "alias": {
+    "fr": [
+     "étiquette",
+     "étiquette de prix",
+     "prix",
+     "solde",
+     "promotion",
+     "tarif"
+    ],
+    "en": [
+     "price tag",
+     "price label",
+     "sale tag"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "polygon",
+     "points": [
+      [
+       0,
+       -8
+      ],
+      [
+       12,
+       0
+      ],
+      [
+       52,
+       40
+      ],
+      [
+       36,
+       56
+      ],
+      [
+       -4,
+       16
+      ],
+      [
+       -8,
+       4
+      ]
+     ],
+     "fill": "#F2C94C",
+     "main": true
+    },
+    {
+     "type": "circle",
+     "cx": 2,
+     "cy": 4,
+     "r": 4,
+     "fill": "#FFFFFF",
+     "width": 2
+    },
+    {
+     "type": "polygon",
+     "closed": false,
+     "points": [
+      [
+       2,
+       4
+      ],
+      [
+       -6,
+       -10
+      ],
+      [
+       -18,
+       -14
+      ]
+     ],
+     "width": 2
+    }
+   ],
+   "anchors": {
+    "trou": [
+     2,
+     4
+    ],
+    "prix": [
+     24,
+     28
+    ],
+    "ficelle": [
+     -18,
+     -14
+    ]
+   }
+  },
+  {
+   "name": "ticket_caisse",
+   "doc": "Ticket de caisse : bande de papier à bord déchiré en bas, lignes d'articles et ligne du total ; origine = milieu du haut.",
+   "alias": {
+    "fr": [
+     "ticket de caisse",
+     "ticket",
+     "reçu",
+     "note",
+     "addition"
+    ],
+    "en": [
+     "receipt",
+     "till receipt",
+     "sales slip"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "polygon",
+     "points": [
+      [
+       -30,
+       0
+      ],
+      [
+       30,
+       0
+      ],
+      [
+       30,
+       104
+      ],
+      [
+       24,
+       110
+      ],
+      [
+       18,
+       104
+      ],
+      [
+       12,
+       110
+      ],
+      [
+       6,
+       104
+      ],
+      [
+       0,
+       110
+      ],
+      [
+       -6,
+       104
+      ],
+      [
+       -12,
+       110
+      ],
+      [
+       -18,
+       104
+      ],
+      [
+       -24,
+       110
+      ],
+      [
+       -30,
+       104
+      ]
+     ],
+     "fill": "#FFFFFF",
+     "main": true
+    },
+    {
+     "type": "line",
+     "x1": -20,
+     "y1": "16 + 12 * i",
+     "x2": 20,
+     "y2": "16 + 12 * i",
+     "width": 2,
+     "color": "#7D8793",
+     "repeat": {
+      "var": "i",
+      "count": 5
+     }
+    },
+    {
+     "type": "line",
+     "x1": -20,
+     "y1": 82,
+     "x2": 20,
+     "y2": 82,
+     "width": 2,
+     "dash": true
+    },
+    {
+     "type": "line",
+     "x1": 2,
+     "y1": 94,
+     "x2": 20,
+     "y2": 94,
+     "width": 4
+    }
+   ],
+   "anchors": {
+    "haut": [
+     0,
+     0
+    ],
+    "total": [
+     11,
+     94
+    ],
+    "centre": [
+     0,
+     52
+    ],
+    "bas": [
+     0,
+     110
+    ],
+    "droite": [
+     30,
+     52
+    ]
+   }
+  },
+  {
+   "name": "terminal_paiement",
+   "doc": "Terminal de paiement par carte (TPE) avec écran et clavier, carte insérée en haut ; origine = milieu du bas.",
+   "alias": {
+    "fr": [
+     "terminal de paiement",
+     "TPE",
+     "paiement par carte",
+     "terminal",
+     "encaissement"
+    ],
+    "en": [
+     "card terminal",
+     "payment terminal",
+     "POS terminal"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "rect",
+     "x": -16,
+     "y": -150,
+     "w": 32,
+     "h": 30,
+     "fill": "#6FA8DC",
+     "rx": 3,
+     "width": 2
+    },
+    {
+     "type": "rect",
+     "x": -30,
+     "y": -132,
+     "w": 60,
+     "h": 132,
+     "fill": "#3A3F45",
+     "rx": 10,
+     "main": true
+    },
+    {
+     "type": "rect",
+     "x": -22,
+     "y": -122,
+     "w": 44,
+     "h": 30,
+     "fill": "#BFE3C0",
+     "width": 1.5
+    },
+    {
+     "type": "point",
+     "x": "-14 + 14 * i",
+     "y": -66,
+     "r": 3,
+     "repeat": {
+      "var": "i",
+      "count": 3
+     },
+     "color": "#FFFFFF"
+    },
+    {
+     "type": "point",
+     "x": "-14 + 14 * i",
+     "y": -54,
+     "r": 3,
+     "repeat": {
+      "var": "i",
+      "count": 3
+     },
+     "color": "#FFFFFF"
+    },
+    {
+     "type": "point",
+     "x": "-14 + 14 * i",
+     "y": -42,
+     "r": 3,
+     "repeat": {
+      "var": "i",
+      "count": 3
+     },
+     "color": "#FFFFFF"
+    },
+    {
+     "type": "point",
+     "x": "-14 + 14 * i",
+     "y": -30,
+     "r": 3,
+     "repeat": {
+      "var": "i",
+      "count": 3
+     },
+     "color": "#FFFFFF"
+    }
+   ],
+   "anchors": {
+    "bas": [
+     0,
+     0
+    ],
+    "ecran": [
+     0,
+     -107
+    ],
+    "carte": [
+     0,
+     -150
+    ],
+    "centre": [
+     0,
+     -66
+    ],
+    "droite": [
+     30,
+     -66
+    ]
+   }
+  },
+  {
+   "name": "code_barres",
+   "doc": "Code-barres générique (barres d'épaisseurs variées, sans chiffres) ; origine = milieu du bas.",
+   "alias": {
+    "fr": [
+     "code-barres",
+     "code barre",
+     "référence produit",
+     "scanner",
+     "traçabilité"
+    ],
+    "en": [
+     "barcode",
+     "bar code",
+     "product code"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "line",
+     "x1": -39,
+     "y1": -50,
+     "x2": -39,
+     "y2": 0,
+     "width": 4
+    },
+    {
+     "type": "line",
+     "x1": -32,
+     "y1": -50,
+     "x2": -32,
+     "y2": 0,
+     "width": 2
+    },
+    {
+     "type": "line",
+     "x1": -27,
+     "y1": -50,
+     "x2": -27,
+     "y2": 0,
+     "width": 2
+    },
+    {
+     "type": "line",
+     "x1": -22,
+     "y1": -50,
+     "x2": -22,
+     "y2": 0,
+     "width": 5
+    },
+    {
+     "type": "line",
+     "x1": -14,
+     "y1": -50,
+     "x2": -14,
+     "y2": 0,
+     "width": 2
+    },
+    {
+     "type": "line",
+     "x1": -9,
+     "y1": -50,
+     "x2": -9,
+     "y2": 0,
+     "width": 3
+    },
+    {
+     "type": "line",
+     "x1": -3,
+     "y1": -50,
+     "x2": -3,
+     "y2": 0,
+     "width": 2
+    },
+    {
+     "type": "line",
+     "x1": 2,
+     "y1": -50,
+     "x2": 2,
+     "y2": 0,
+     "width": 5
+    },
+    {
+     "type": "line",
+     "x1": 10,
+     "y1": -50,
+     "x2": 10,
+     "y2": 0,
+     "width": 2
+    },
+    {
+     "type": "line",
+     "x1": 15,
+     "y1": -50,
+     "x2": 15,
+     "y2": 0,
+     "width": 3
+    },
+    {
+     "type": "line",
+     "x1": 21,
+     "y1": -50,
+     "x2": 21,
+     "y2": 0,
+     "width": 2
+    },
+    {
+     "type": "line",
+     "x1": 26,
+     "y1": -50,
+     "x2": 26,
+     "y2": 0,
+     "width": 4
+    },
+    {
+     "type": "line",
+     "x1": 33,
+     "y1": -50,
+     "x2": 33,
+     "y2": 0,
+     "width": 2
+    },
+    {
+     "type": "line",
+     "x1": 38,
+     "y1": -50,
+     "x2": 38,
+     "y2": 0,
+     "width": 3
+    }
+   ],
+   "anchors": {
+    "bas": [
+     0,
+     0
+    ],
+    "haut": [
+     0,
+     -50
+    ],
+    "centre": [
+     0,
+     -25
+    ],
+    "gauche": [
+     -40,
+     -25
+    ],
+    "droite": [
+     40,
+     -25
+    ]
+   }
+  },
+  {
+   "name": "frng_bfr",
+   "doc": "Équilibre du bilan fonctionnel : trois barres sur une ligne de base, FRNG (bleu), BFR (orange), trésorerie nette = FRNG − BFR (jaune ; au-dessus de la ligne si positive, en dessous si négative). Hauteurs frng et bfr ; origine = début de la ligne de base. Points frng, bfr, tresorerie = bout libre de chaque barre (montant : side above).",
+   "alias": {
+    "fr": [
+     "FRNG",
+     "BFR",
+     "fonds de roulement",
+     "besoin en fonds de roulement",
+     "trésorerie nette",
+     "bilan fonctionnel"
+    ],
+    "en": [
+     "working capital",
+     "working capital requirement",
+     "net cash"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "params": {
+    "frng": {
+     "default": 200,
+     "min": 20,
+     "max": 500
+    },
+    "bfr": {
+     "default": 140,
+     "min": 20,
+     "max": 500
+    }
+   },
+   "items": [
+    {
+     "type": "rect",
+     "x": 30,
+     "y": "-frng",
+     "w": 70,
+     "h": "frng",
+     "fill": "#6FA8DC",
+     "width": 2
+    },
+    {
+     "type": "rect",
+     "x": 150,
+     "y": "-bfr",
+     "w": 70,
+     "h": "bfr",
+     "fill": "#F9DDB6",
+     "width": 2
+    },
+    {
+     "type": "rect",
+     "x": 270,
+     "y": "-max(frng - bfr, 0)",
+     "w": 70,
+     "h": "abs(frng - bfr) + 0.01",
+     "fill": "#F2C94C",
+     "width": 2
+    },
+    {
+     "type": "line",
+     "x1": 0,
+     "y1": 0,
+     "x2": 380,
+     "y2": 0,
+     "width": 3
+    }
+   ],
+   "anchors": {
+    "frng": [
+     65,
+     "-frng"
+    ],
+    "bfr": [
+     185,
+     "-bfr"
+    ],
+    "tresorerie": [
+     305,
+     "-(frng - bfr)"
+    ],
+    "pied_frng": [
+     65,
+     0
+    ],
+    "pied_bfr": [
+     185,
+     0
+    ],
+    "pied_tresorerie": [
+     305,
+     0
+    ],
+    "fin": [
+     380,
+     0
+    ]
+   }
+  },
+  {
+   "name": "courbes_couts",
+   "doc": "Courbes de coûts à court terme, origine à l'origine des axes (quantité vers la droite, coût vers le haut) : coût moyen CM (bleu, en U), coût variable moyen CVM (vert, pointillé), coût marginal Cm (rouge) qui coupe CVM et CM en leur minimum. Points cm, cvm, cmg (bouts des courbes), min_cm, min_cvm (croisements).",
+   "alias": {
+    "fr": [
+     "courbes de coûts",
+     "coût moyen",
+     "coût marginal",
+     "coût variable moyen",
+     "CM en U",
+     "optimum technique"
+    ],
+    "en": [
+     "cost curves",
+     "average cost",
+     "marginal cost",
+     "average variable cost"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "arrow",
+     "x1": 0,
+     "y1": 0,
+     "x2": 340,
+     "y2": 0
+    },
+    {
+     "type": "arrow",
+     "x1": 0,
+     "y1": 0,
+     "x2": 0,
+     "y2": -340
+    },
+    {
+     "type": "polygon",
+     "closed": false,
+     "points": [
+      [
+       38.4,
+       -227.5
+      ],
+      [
+       51.2,
+       -183.3
+      ],
+      [
+       64.0,
+       -153.0
+      ],
+      [
+       76.8,
+       -130.4
+      ],
+      [
+       89.6,
+       -112.9
+      ],
+      [
+       102.4,
+       -99.0
+      ],
+      [
+       115.2,
+       -88.0
+      ],
+      [
+       128.0,
+       -79.5
+      ],
+      [
+       140.8,
+       -73.2
+      ],
+      [
+       153.6,
+       -68.9
+      ],
+      [
+       166.4,
+       -66.5
+      ],
+      [
+       179.2,
+       -65.9
+      ],
+      [
+       192.0,
+       -67.0
+      ],
+      [
+       204.8,
+       -69.8
+      ],
+      [
+       217.6,
+       -74.1
+      ],
+      [
+       230.4,
+       -80.1
+      ],
+      [
+       243.2,
+       -87.7
+      ],
+      [
+       256.0,
+       -96.7
+      ],
+      [
+       268.8,
+       -107.4
+      ],
+      [
+       281.6,
+       -119.5
+      ],
+      [
+       294.4,
+       -133.2
+      ]
+     ],
+     "width": 4,
+     "color": "#2F6FD0"
+    },
+    {
+     "type": "polygon",
+     "closed": false,
+     "points": [
+      [
+       38.4,
+       -102.5
+      ],
+      [
+       51.2,
+       -89.5
+      ],
+      [
+       64.0,
+       -78.0
+      ],
+      [
+       76.8,
+       -67.9
+      ],
+      [
+       89.6,
+       -59.3
+      ],
+      [
+       102.4,
+       -52.1
+      ],
+      [
+       115.2,
+       -46.3
+      ],
+      [
+       128.0,
+       -42.0
+      ],
+      [
+       140.8,
+       -39.1
+      ],
+      [
+       153.6,
+       -37.7
+      ],
+      [
+       166.4,
+       -37.7
+      ],
+      [
+       179.2,
+       -39.1
+      ],
+      [
+       192.0,
+       -42.0
+      ],
+      [
+       204.8,
+       -46.3
+      ],
+      [
+       217.6,
+       -52.1
+      ],
+      [
+       230.4,
+       -59.3
+      ],
+      [
+       243.2,
+       -67.9
+      ],
+      [
+       256.0,
+       -78.0
+      ],
+      [
+       268.8,
+       -89.5
+      ],
+      [
+       281.6,
+       -102.5
+      ],
+      [
+       294.4,
+       -116.9
+      ]
+     ],
+     "width": 3,
+     "color": "#2E8B57",
+     "dash": true
+    },
+    {
+     "type": "polygon",
+     "closed": false,
+     "points": [
+      [
+       38.4,
+       -61.4
+      ],
+      [
+       51.2,
+       -40.6
+      ],
+      [
+       64.0,
+       -24.0
+      ],
+      [
+       76.8,
+       -11.8
+      ],
+      [
+       89.6,
+       -3.8
+      ],
+      [
+       102.4,
+       -0.2
+      ],
+      [
+       115.2,
+       -1.0
+      ],
+      [
+       128.0,
+       -6.0
+      ],
+      [
+       140.8,
+       -15.4
+      ],
+      [
+       153.6,
+       -29.0
+      ],
+      [
+       166.4,
+       -47.0
+      ],
+      [
+       179.2,
+       -69.4
+      ],
+      [
+       192.0,
+       -96.0
+      ],
+      [
+       204.8,
+       -127.0
+      ],
+      [
+       217.6,
+       -162.2
+      ],
+      [
+       230.4,
+       -201.8
+      ],
+      [
+       243.2,
+       -245.8
+      ],
+      [
+       256.0,
+       -294.0
+      ]
+     ],
+     "width": 4,
+     "color": "#D9534F"
+    }
+   ],
+   "anchors": {
+    "origine": [
+     0,
+     0
+    ],
+    "axe_q": [
+     340,
+     0
+    ],
+    "axe_cout": [
+     0,
+     -340
+    ],
+    "cm": [
+     294.4,
+     -133.2
+    ],
+    "cvm": [
+     294.4,
+     -116.9
+    ],
+    "cmg": [
+     256,
+     -294.0
+    ],
+    "min_cm": [
+     177.3,
+     -65.9
+    ],
+    "min_cvm": [
+     160,
+     -37.5
+    ]
+   }
+  },
+  {
+   "name": "lorenz",
+   "doc": "Courbe de Lorenz, origine à l'origine (carré 300 × 300 : part cumulée de la population vers la droite, des revenus vers le haut) : diagonale d'égalité parfaite (pointillée), courbe de Lorenz (bleue), aire de concentration en rouge pâle (indice de Gini = 2 × cette aire). Points egalite, courbe, aire, coin (100 %, 100 %).",
+   "alias": {
+    "fr": [
+     "courbe de Lorenz",
+     "Lorenz",
+     "indice de Gini",
+     "inégalités",
+     "concentration"
+    ],
+    "en": [
+     "Lorenz curve",
+     "Gini coefficient",
+     "inequality"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "polygon",
+     "points": [
+      [
+       0.0,
+       -0.0
+      ],
+      [
+       15.0,
+       -0.2
+      ],
+      [
+       30.0,
+       -1.2
+      ],
+      [
+       45.0,
+       -3.2
+      ],
+      [
+       60.0,
+       -6.3
+      ],
+      [
+       75.0,
+       -10.8
+      ],
+      [
+       90.0,
+       -16.7
+      ],
+      [
+       105.0,
+       -24.1
+      ],
+      [
+       120.0,
+       -33.3
+      ],
+      [
+       135.0,
+       -44.1
+      ],
+      [
+       150.0,
+       -56.8
+      ],
+      [
+       165.0,
+       -71.4
+      ],
+      [
+       180.0,
+       -88.0
+      ],
+      [
+       195.0,
+       -106.7
+      ],
+      [
+       210.0,
+       -127.5
+      ],
+      [
+       225.0,
+       -150.4
+      ],
+      [
+       240.0,
+       -175.6
+      ],
+      [
+       255.0,
+       -203.1
+      ],
+      [
+       270.0,
+       -233.0
+      ],
+      [
+       285.0,
+       -265.3
+      ],
+      [
+       300.0,
+       -300.0
+      ],
+      [
+       300,
+       -300
+      ]
+     ],
+     "fill": "#F7D0CB",
+     "width": 1
+    },
+    {
+     "type": "line",
+     "x1": 0,
+     "y1": 0,
+     "x2": 300,
+     "y2": -300,
+     "width": 2,
+     "dash": true
+    },
+    {
+     "type": "polygon",
+     "closed": false,
+     "points": [
+      [
+       0.0,
+       -0.0
+      ],
+      [
+       15.0,
+       -0.2
+      ],
+      [
+       30.0,
+       -1.2
+      ],
+      [
+       45.0,
+       -3.2
+      ],
+      [
+       60.0,
+       -6.3
+      ],
+      [
+       75.0,
+       -10.8
+      ],
+      [
+       90.0,
+       -16.7
+      ],
+      [
+       105.0,
+       -24.1
+      ],
+      [
+       120.0,
+       -33.3
+      ],
+      [
+       135.0,
+       -44.1
+      ],
+      [
+       150.0,
+       -56.8
+      ],
+      [
+       165.0,
+       -71.4
+      ],
+      [
+       180.0,
+       -88.0
+      ],
+      [
+       195.0,
+       -106.7
+      ],
+      [
+       210.0,
+       -127.5
+      ],
+      [
+       225.0,
+       -150.4
+      ],
+      [
+       240.0,
+       -175.6
+      ],
+      [
+       255.0,
+       -203.1
+      ],
+      [
+       270.0,
+       -233.0
+      ],
+      [
+       285.0,
+       -265.3
+      ],
+      [
+       300.0,
+       -300.0
+      ]
+     ],
+     "width": 4,
+     "color": "#2F6FD0"
+    },
+    {
+     "type": "polygon",
+     "closed": false,
+     "points": [
+      [
+       0,
+       -320
+      ],
+      [
+       0,
+       0
+      ],
+      [
+       320,
+       0
+      ]
+     ],
+     "width": 3
+    },
+    {
+     "type": "line",
+     "x1": 300,
+     "y1": 0,
+     "x2": 300,
+     "y2": -300,
+     "width": 1.5,
+     "color": "#7D8793"
+    }
+   ],
+   "anchors": {
+    "origine": [
+     0,
+     0
+    ],
+    "egalite": [
+     100,
+     -100
+    ],
+    "courbe": [
+     210,
+     -127.5
+    ],
+    "aire": [
+     190,
+     -140
+    ],
+    "coin": [
+     300,
+     -300
+    ],
+    "axe_x": [
+     320,
+     0
+    ],
+    "axe_y": [
+     0,
+     -320
+    ]
+   }
+  },
+  {
+   "name": "chandelier",
+   "doc": "Chandelier (bougie) de cours de bourse : sens = hausse (verte : ouverture en bas, clôture en haut) ou baisse (rouge : l'inverse) ; mèche du plus bas au plus haut ; origine = plus bas.",
+   "alias": {
+    "fr": [
+     "chandelier",
+     "bougie",
+     "chandelier japonais",
+     "cours de bourse",
+     "action"
+    ],
+    "en": [
+     "candlestick",
+     "candle",
+     "stock price"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P3",
+   "params": {
+    "sens": {
+     "default": "hausse",
+     "choices": [
+      "hausse",
+      "baisse"
+     ],
+     "values": {
+      "hausse": 1,
+      "baisse": -1
+     }
+    }
+   },
+   "items": [
+    {
+     "type": "line",
+     "x1": 0,
+     "y1": 0,
+     "x2": 0,
+     "y2": -120,
+     "width": 3
+    },
+    {
+     "type": "rect",
+     "x": -14,
+     "y": -94,
+     "w": 28,
+     "h": 60,
+     "fill": "#7CC47F",
+     "width": 2.5,
+     "if": {
+      "sens": [
+       "hausse"
+      ]
+     }
+    },
+    {
+     "type": "rect",
+     "x": -14,
+     "y": -94,
+     "w": 28,
+     "h": 60,
+     "fill": "#E25A4E",
+     "width": 2.5,
+     "if": {
+      "sens": [
+       "baisse"
+      ]
+     }
+    }
+   ],
+   "anchors": {
+    "bas": [
+     0,
+     0
+    ],
+    "haut": [
+     0,
+     -120
+    ],
+    "ouverture": [
+     14,
+     "-64 - 30 * sens"
+    ],
+    "cloture": [
+     14,
+     "-64 + 30 * sens"
+    ]
+   }
+  },
+  {
+   "name": "graphique_courbe",
+   "doc": "Pictogramme de graphique en courbe (évolution en hausse, points marqués), origine à l'origine des axes. Pour de vraies données, utiliser un repère (axes, curve).",
+   "alias": {
+    "fr": [
+     "graphique en courbe",
+     "courbe",
+     "évolution",
+     "croissance",
+     "tendance",
+     "cours"
+    ],
+    "en": [
+     "line chart",
+     "line graph",
+     "trend"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "polygon",
+     "closed": false,
+     "points": [
+      [
+       0,
+       -116
+      ],
+      [
+       0,
+       0
+      ],
+      [
+       146,
+       0
+      ]
+     ],
+     "width": 3
+    },
+    {
+     "type": "polygon",
+     "closed": false,
+     "points": [
+      [
+       10,
+       -30
+      ],
+      [
+       34,
+       -46
+      ],
+      [
+       58,
+       -38
+      ],
+      [
+       82,
+       -64
+      ],
+      [
+       106,
+       -58
+      ],
+      [
+       130,
+       -92
+      ]
+     ],
+     "width": 4,
+     "color": "#2F6FD0"
+    },
+    {
+     "type": "point",
+     "x": 10,
+     "y": -30,
+     "r": 4.5,
+     "color": "#2F6FD0"
+    },
+    {
+     "type": "point",
+     "x": 34,
+     "y": -46,
+     "r": 4.5,
+     "color": "#2F6FD0"
+    },
+    {
+     "type": "point",
+     "x": 58,
+     "y": -38,
+     "r": 4.5,
+     "color": "#2F6FD0"
+    },
+    {
+     "type": "point",
+     "x": 82,
+     "y": -64,
+     "r": 4.5,
+     "color": "#2F6FD0"
+    },
+    {
+     "type": "point",
+     "x": 106,
+     "y": -58,
+     "r": 4.5,
+     "color": "#2F6FD0"
+    },
+    {
+     "type": "point",
+     "x": 130,
+     "y": -92,
+     "r": 4.5,
+     "color": "#2F6FD0"
+    }
+   ],
+   "anchors": {
+    "origine": [
+     0,
+     0
+    ],
+    "debut": [
+     10,
+     -30
+    ],
+    "fin": [
+     130,
+     -92
+    ],
+    "haut": [
+     0,
+     -116
+    ],
+    "droite": [
+     146,
+     0
+    ]
+   }
+  },
+  {
+   "name": "cascade_tresorerie",
+   "doc": "Graphique en cascade de la trésorerie : trésorerie de début (bleue), flux d'exploitation (+, vert), d'investissement (−, rouge), de financement (+, vert), trésorerie de fin (bleue), reliés par des pointillés ; origine = début de la ligne de base. b1… b5 = haut de chaque barre (montant : side above). Proportions fixes : pictogramme, pas un moteur de données.",
+   "alias": {
+    "fr": [
+     "cascade",
+     "graphique en cascade",
+     "tableau de flux de trésorerie",
+     "variation de trésorerie",
+     "flux de trésorerie"
+    ],
+    "en": [
+     "waterfall chart",
+     "cash flow statement",
+     "cash bridge"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "line",
+     "x1": -10,
+     "y1": 0,
+     "x2": 400,
+     "y2": 0,
+     "width": 3
+    },
+    {
+     "type": "rect",
+     "x": 20,
+     "y": -120,
+     "w": 50,
+     "h": 120,
+     "fill": "#6FA8DC",
+     "width": 2
+    },
+    {
+     "type": "line",
+     "x1": 70,
+     "y1": -120,
+     "x2": 96,
+     "y2": -120,
+     "width": 1.5,
+     "dash": true
+    },
+    {
+     "type": "rect",
+     "x": 96,
+     "y": -200,
+     "w": 50,
+     "h": 80,
+     "fill": "#7CC47F",
+     "width": 2
+    },
+    {
+     "type": "line",
+     "x1": 146,
+     "y1": -200,
+     "x2": 172,
+     "y2": -200,
+     "width": 1.5,
+     "dash": true
+    },
+    {
+     "type": "rect",
+     "x": 172,
+     "y": -200,
+     "w": 50,
+     "h": 110,
+     "fill": "#E25A4E",
+     "width": 2
+    },
+    {
+     "type": "line",
+     "x1": 222,
+     "y1": -90,
+     "x2": 248,
+     "y2": -90,
+     "width": 1.5,
+     "dash": true
+    },
+    {
+     "type": "rect",
+     "x": 248,
+     "y": -140,
+     "w": 50,
+     "h": 50,
+     "fill": "#7CC47F",
+     "width": 2
+    },
+    {
+     "type": "line",
+     "x1": 298,
+     "y1": -140,
+     "x2": 324,
+     "y2": -140,
+     "width": 1.5,
+     "dash": true
+    },
+    {
+     "type": "rect",
+     "x": 324,
+     "y": -140,
+     "w": 50,
+     "h": 140,
+     "fill": "#6FA8DC",
+     "width": 2
+    }
+   ],
+   "anchors": {
+    "b1": [
+     45,
+     -120
+    ],
+    "b2": [
+     121,
+     -200
+    ],
+    "b3": [
+     197,
+     -200
+    ],
+    "b4": [
+     273,
+     -140
+    ],
+    "b5": [
+     349,
+     -140
+    ],
+    "base": [
+     0,
+     0
+    ],
+    "fin": [
+     400,
+     0
+    ]
+   }
+  },
+  {
+   "name": "palette",
+   "doc": "Palette de manutention en bois vue de côté (planches et dés) ; origine = sol au milieu ; point dessus pour poser des lib:colis.",
+   "alias": {
+    "fr": [
+     "palette",
+     "palette de manutention",
+     "stock",
+     "manutention"
+    ],
+    "en": [
+     "pallet",
+     "wooden pallet"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "rect",
+     "x": -60,
+     "y": -24,
+     "w": 120,
+     "h": 7,
+     "fill": "#C9A27A",
+     "main": true
+    },
+    {
+     "type": "rect",
+     "x": "-60 + 51 * i",
+     "y": -17,
+     "w": 18,
+     "h": 11,
+     "fill": "#B98A5E",
+     "width": 2,
+     "repeat": {
+      "var": "i",
+      "count": 3
+     }
+    },
+    {
+     "type": "rect",
+     "x": -60,
+     "y": -6,
+     "w": 120,
+     "h": 6,
+     "fill": "#C9A27A",
+     "width": 2
+    }
+   ],
+   "anchors": {
+    "sol": [
+     0,
+     0
+    ],
+    "dessus": [
+     0,
+     -24
+    ],
+    "gauche": [
+     -60,
+     -12
+    ],
+    "droite": [
+     60,
+     -12
+    ]
+   }
+  },
+  {
+   "name": "chariot_elevateur",
+   "doc": "Chariot élévateur vu de côté, fourches vers la droite (relevées de h) ; origine = sol au milieu du chariot. Point fourche = où poser une lib:palette.",
+   "alias": {
+    "fr": [
+     "chariot élévateur",
+     "Fenwick",
+     "manutention",
+     "cariste",
+     "entrepôt"
+    ],
+    "en": [
+     "forklift",
+     "forklift truck",
+     "lift truck"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "params": {
+    "h": {
+     "default": 20,
+     "min": 0,
+     "max": 100
+    }
+   },
+   "items": [
+    {
+     "type": "rect",
+     "x": -50,
+     "y": -54,
+     "w": 70,
+     "h": 40,
+     "fill": "#F2C94C",
+     "rx": 4,
+     "main": true
+    },
+    {
+     "type": "polygon",
+     "closed": false,
+     "points": [
+      [
+       -40,
+       -54
+      ],
+      [
+       -34,
+       -100
+      ],
+      [
+       10,
+       -100
+      ],
+      [
+       16,
+       -54
+      ]
+     ],
+     "width": 3
+    },
+    {
+     "type": "rect",
+     "x": -62,
+     "y": -44,
+     "w": 12,
+     "h": 26,
+     "fill": "#3A3F45",
+     "width": 2
+    },
+    {
+     "type": "rect",
+     "x": 24,
+     "y": -130,
+     "w": 8,
+     "h": 118,
+     "fill": "#8A94A0",
+     "width": 2
+    },
+    {
+     "type": "line",
+     "x1": 32,
+     "y1": "-12 - h",
+     "x2": 80,
+     "y2": "-12 - h",
+     "width": 4
+    },
+    {
+     "type": "line",
+     "x1": 32,
+     "y1": "-12 - h",
+     "x2": 32,
+     "y2": "-40 - h",
+     "width": 4
+    },
+    {
+     "type": "circle",
+     "cx": -30,
+     "cy": -12,
+     "r": 12,
+     "fill": "#3A3F45"
+    },
+    {
+     "type": "circle",
+     "cx": 10,
+     "cy": -12,
+     "r": 12,
+     "fill": "#3A3F45"
+    }
+   ],
+   "anchors": {
+    "sol": [
+     0,
+     0
+    ],
+    "fourche": [
+     56,
+     "-12 - h"
+    ],
+    "haut": [
+     -12,
+     -100
+    ],
+    "droite": [
+     80,
+     "-12 - h"
+    ]
+   }
+  },
+  {
+   "name": "conteneur",
+   "doc": "Conteneur maritime vu de côté (tôle ondulée), couleur réglable ; origine = sol au milieu.",
+   "alias": {
+    "fr": [
+     "conteneur",
+     "container",
+     "fret",
+     "transport maritime",
+     "import export",
+     "commerce international"
+    ],
+    "en": [
+     "shipping container",
+     "container",
+     "freight"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "rect",
+     "x": -90,
+     "y": -76,
+     "w": 180,
+     "h": 76,
+     "fill": "#D9705A",
+     "main": true
+    },
+    {
+     "type": "line",
+     "x1": "-78 + 13 * i",
+     "y1": -68,
+     "x2": "-78 + 13 * i",
+     "y2": -8,
+     "width": 2,
+     "repeat": {
+      "var": "i",
+      "count": 13
+     }
+    },
+    {
+     "type": "rect",
+     "x": -90,
+     "y": -76,
+     "w": 180,
+     "h": 8,
+     "fill": "#B85A46",
+     "width": 2
+    }
+   ],
+   "anchors": {
+    "sol": [
+     0,
+     0
+    ],
+    "haut": [
+     0,
+     -76
+    ],
+    "centre": [
+     0,
+     -38
+    ],
+    "gauche": [
+     -90,
+     -38
+    ],
+    "droite": [
+     90,
+     -38
+    ]
+   }
+  },
+  {
+   "name": "rayonnage",
+   "doc": "Rayonnage d'entrepôt (trois étagères chargées de cartons) ; origine = sol au milieu.",
+   "alias": {
+    "fr": [
+     "rayonnage",
+     "étagère",
+     "stock",
+     "stockage",
+     "inventaire",
+     "rayon"
+    ],
+    "en": [
+     "shelving",
+     "storage rack",
+     "inventory",
+     "stock"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "line",
+     "x1": -70,
+     "y1": 0,
+     "x2": -70,
+     "y2": -150,
+     "width": 4
+    },
+    {
+     "type": "line",
+     "x1": 70,
+     "y1": 0,
+     "x2": 70,
+     "y2": -150,
+     "width": 4
+    },
+    {
+     "type": "line",
+     "x1": -70,
+     "y1": "-6 - 48 * i",
+     "x2": 70,
+     "y2": "-6 - 48 * i",
+     "width": 4,
+     "repeat": {
+      "var": "i",
+      "count": 3
+     }
+    },
+    {
+     "type": "rect",
+     "x": -60,
+     "y": -40,
+     "w": 34,
+     "h": 34,
+     "fill": "#D9A96B",
+     "width": 2
+    },
+    {
+     "type": "rect",
+     "x": -20,
+     "y": -34,
+     "w": 28,
+     "h": 28,
+     "fill": "#D9A96B",
+     "width": 2
+    },
+    {
+     "type": "rect",
+     "x": 24,
+     "y": -88,
+     "w": 38,
+     "h": 34,
+     "fill": "#D9A96B",
+     "width": 2
+    },
+    {
+     "type": "rect",
+     "x": -58,
+     "y": -86,
+     "w": 30,
+     "h": 32,
+     "fill": "#D9A96B",
+     "width": 2
+    },
+    {
+     "type": "rect",
+     "x": -30,
+     "y": -134,
+     "w": 40,
+     "h": 32,
+     "fill": "#D9A96B",
+     "width": 2
+    }
+   ],
+   "anchors": {
+    "sol": [
+     0,
+     0
+    ],
+    "haut": [
+     0,
+     -150
+    ],
+    "gauche": [
+     -70,
+     -75
+    ],
+    "droite": [
+     70,
+     -75
+    ]
+   }
+  },
+  {
+   "name": "calculatrice",
+   "doc": "Calculatrice (calcul, comptabilité) ; origine = milieu du bas.",
+   "alias": {
+    "fr": [
+     "calculatrice",
+     "calcul",
+     "comptabilité",
+     "chiffrage",
+     "budget"
+    ],
+    "en": [
+     "calculator",
+     "accounting",
+     "budget"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "items": [
+    {
+     "type": "rect",
+     "x": -34,
+     "y": -110,
+     "w": 68,
+     "h": 110,
+     "fill": "#3A3F45",
+     "rx": 8,
+     "main": true
+    },
+    {
+     "type": "rect",
+     "x": -26,
+     "y": -100,
+     "w": 52,
+     "h": 24,
+     "fill": "#BFE3C0",
+     "width": 1.5
+    },
+    {
+     "type": "rect",
+     "x": "-26 + 14 * i",
+     "y": -64,
+     "w": 10,
+     "h": 10,
+     "fill": "#FFFFFF",
+     "rx": 2,
+     "width": 1.5,
+     "repeat": {
+      "var": "i",
+      "count": 4
+     }
+    },
+    {
+     "type": "rect",
+     "x": "-26 + 14 * i",
+     "y": -50,
+     "w": 10,
+     "h": 10,
+     "fill": "#FFFFFF",
+     "rx": 2,
+     "width": 1.5,
+     "repeat": {
+      "var": "i",
+      "count": 4
+     }
+    },
+    {
+     "type": "rect",
+     "x": "-26 + 14 * i",
+     "y": -36,
+     "w": 10,
+     "h": 10,
+     "fill": "#FFFFFF",
+     "rx": 2,
+     "width": 1.5,
+     "repeat": {
+      "var": "i",
+      "count": 4
+     }
+    },
+    {
+     "type": "rect",
+     "x": "-26 + 14 * i",
+     "y": -22,
+     "w": 10,
+     "h": 10,
+     "fill": "#F9DDB6",
+     "rx": 2,
+     "width": 1.5,
+     "repeat": {
+      "var": "i",
+      "count": 4
+     }
+    }
+   ],
+   "anchors": {
+    "bas": [
+     0,
+     0
+    ],
+    "haut": [
+     0,
+     -110
+    ],
+    "ecran": [
+     0,
+     -88
+    ],
+    "centre": [
+     0,
+     -55
+    ]
+   }
+  },
+  {
+   "name": "tampon",
+   "doc": "Tampon encreur posé (validation, administration) ; origine = milieu du bas.",
+   "alias": {
+    "fr": [
+     "tampon",
+     "cachet",
+     "validation",
+     "administration",
+     "approuvé"
+    ],
+    "en": [
+     "rubber stamp",
+     "stamp",
+     "approval"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P3",
+   "items": [
+    {
+     "type": "circle",
+     "cx": 0,
+     "cy": -62,
+     "r": 12,
+     "fill": "#8A5A3B"
+    },
+    {
+     "type": "rect",
+     "x": -6,
+     "y": -52,
+     "w": 12,
+     "h": 24,
+     "fill": "#8A5A3B",
+     "width": 2
+    },
+    {
+     "type": "rect",
+     "x": -30,
+     "y": -28,
+     "w": 60,
+     "h": 18,
+     "fill": "#8A5A3B",
+     "main": true
+    },
+    {
+     "type": "rect",
+     "x": -34,
+     "y": -10,
+     "w": 68,
+     "h": 10,
+     "fill": "#E25A4E",
+     "width": 2
+    }
+   ],
+   "anchors": {
+    "bas": [
+     0,
+     0
+    ],
+    "haut": [
+     0,
+     -74
+    ],
+    "centre": [
+     0,
+     -20
+    ]
+   }
+  },
+  {
+   "name": "fleche_processus",
+   "doc": "Flèche de processus (chevron) w × h, origine au centre, couleur réglable ; s'enchaîne bout à bout pour un processus ou des étapes (droite d'un chevron = gauche du suivant + 0). Point titre sous le bord haut.",
+   "alias": {
+    "fr": [
+     "flèche de processus",
+     "chevron",
+     "étape",
+     "processus",
+     "procédure"
+    ],
+    "en": [
+     "process arrow",
+     "chevron",
+     "process step"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P2",
+   "params": {
+    "w": {
+     "default": 200,
+     "min": 60,
+     "max": 600
+    },
+    "h": {
+     "default": 70,
+     "min": 30,
+     "max": 300
+    }
+   },
+   "items": [
+    {
+     "type": "polygon",
+     "points": [
+      [
+       "-w / 2",
+       "-h / 2"
+      ],
+      [
+       "w / 2 - h / 3",
+       "-h / 2"
+      ],
+      [
+       "w / 2",
+       0
+      ],
+      [
+       "w / 2 - h / 3",
+       "h / 2"
+      ],
+      [
+       "-w / 2",
+       "h / 2"
+      ],
+      [
+       "-w / 2 + h / 3",
+       0
+      ]
+     ],
+     "fill": "#D3E3F4",
+     "main": true
+    }
+   ],
+   "anchors": {
+    "centre": [
+     0,
+     0
+    ],
+    "titre": [
+     0,
+     "-h / 2 + 6"
+    ],
+    "gauche": [
+     "-w / 2 + h / 3",
+     0
+    ],
+    "droite": [
+     "w / 2",
+     0
+    ],
+    "haut": [
+     0,
+     "-h / 2"
+    ],
+    "bas": [
+     0,
+     "h / 2"
+    ]
+   }
+  },
+  {
+   "name": "matrice_mckinsey",
+   "doc": "Matrice McKinsey (GE) 3 × 3, origine au centre (360 × 360) : attrait du marché vers le haut, atouts de l'entreprise vers la gauche (forts à gauche) ; vert = investir, jaune = maintenir, rouge = abandonner. c11… c33 = centre de chaque case (ligne puis colonne, depuis le haut à gauche) ; axe_attrait, axe_atouts = bouts des flèches.",
+   "alias": {
+    "fr": [
+     "matrice McKinsey",
+     "McKinsey",
+     "matrice GE",
+     "attrait du marché",
+     "atouts concurrentiels"
+    ],
+    "en": [
+     "GE-McKinsey matrix",
+     "McKinsey matrix",
+     "nine-box matrix"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P3",
+   "items": [
+    {
+     "type": "rect",
+     "x": -180.0,
+     "y": -180.0,
+     "w": 120,
+     "h": 120,
+     "fill": "#D5EBC9"
+    },
+    {
+     "type": "rect",
+     "x": -60.0,
+     "y": -180.0,
+     "w": 120,
+     "h": 120,
+     "fill": "#D5EBC9"
+    },
+    {
+     "type": "rect",
+     "x": 60.0,
+     "y": -180.0,
+     "w": 120,
+     "h": 120,
+     "fill": "#FBE8A9"
+    },
+    {
+     "type": "rect",
+     "x": -180.0,
+     "y": -60.0,
+     "w": 120,
+     "h": 120,
+     "fill": "#D5EBC9"
+    },
+    {
+     "type": "rect",
+     "x": -60.0,
+     "y": -60.0,
+     "w": 120,
+     "h": 120,
+     "fill": "#FBE8A9"
+    },
+    {
+     "type": "rect",
+     "x": 60.0,
+     "y": -60.0,
+     "w": 120,
+     "h": 120,
+     "fill": "#F7D0CB"
+    },
+    {
+     "type": "rect",
+     "x": -180.0,
+     "y": 60.0,
+     "w": 120,
+     "h": 120,
+     "fill": "#FBE8A9"
+    },
+    {
+     "type": "rect",
+     "x": -60.0,
+     "y": 60.0,
+     "w": 120,
+     "h": 120,
+     "fill": "#F7D0CB"
+    },
+    {
+     "type": "rect",
+     "x": 60.0,
+     "y": 60.0,
+     "w": 120,
+     "h": 120,
+     "fill": "#F7D0CB"
+    },
+    {
+     "type": "arrow",
+     "x1": -200.0,
+     "y1": 180.0,
+     "x2": -200.0,
+     "y2": -204.0,
+     "width": 3
+    },
+    {
+     "type": "arrow",
+     "x1": 180.0,
+     "y1": 200.0,
+     "x2": -204.0,
+     "y2": 200.0,
+     "width": 3
+    }
+   ],
+   "anchors": {
+    "c11": [
+     -120,
+     -120
+    ],
+    "c12": [
+     0,
+     -120
+    ],
+    "c13": [
+     120,
+     -120
+    ],
+    "c21": [
+     -120,
+     0
+    ],
+    "c22": [
+     0,
+     0
+    ],
+    "c23": [
+     120,
+     0
+    ],
+    "c31": [
+     -120,
+     120
+    ],
+    "c32": [
+     0,
+     120
+    ],
+    "c33": [
+     120,
+     120
+    ],
+    "axe_attrait": [
+     -200.0,
+     -204.0
+    ],
+    "axe_atouts": [
+     -204.0,
+     200.0
+    ],
+    "centre": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "name": "roue_deming",
+   "doc": "Roue de Deming (PDCA, amélioration continue) : disque en quatre quarts (plan en haut à gauche, do en haut à droite, check en bas à droite, act en bas à gauche) et flèche circulaire dans le sens horaire ; origine au centre. Points plan, do, check, act au milieu des quarts.",
+   "alias": {
+    "fr": [
+     "roue de Deming",
+     "PDCA",
+     "amélioration continue",
+     "qualité",
+     "planifier faire vérifier agir"
+    ],
+    "en": [
+     "Deming wheel",
+     "PDCA cycle",
+     "continuous improvement"
+    ]
+   },
+   "source": "Griboard",
+   "licence": "Griboard (dessin original)",
+   "priority": "P3",
+   "items": [
+    {
+     "type": "polygon",
+     "points": [
+      [
+       0,
+       0
+      ],
+      [
+       -70.0,
+       -0.0
+      ],
+      [
+       -68.7,
+       -13.7
+      ],
+      [
+       -64.7,
+       -26.8
+      ],
+      [
+       -58.2,
+       -38.9
+      ],
+      [
+       -49.5,
+       -49.5
+      ],
+      [
+       -38.9,
+       -58.2
+      ],
+      [
+       -26.8,
+       -64.7
+      ],
+      [
+       -13.7,
+       -68.7
+      ],
+      [
+       0.0,
+       -70.0
+      ]
+     ],
+     "fill": "#D3E3F4",
+     "width": 2.5
+    },
+    {
+     "type": "polygon",
+     "points": [
+      [
+       0,
+       0
+      ],
+      [
+       0.0,
+       -70.0
+      ],
+      [
+       13.7,
+       -68.7
+      ],
+      [
+       26.8,
+       -64.7
+      ],
+      [
+       38.9,
+       -58.2
+      ],
+      [
+       49.5,
+       -49.5
+      ],
+      [
+       58.2,
+       -38.9
+      ],
+      [
+       64.7,
+       -26.8
+      ],
+      [
+       68.7,
+       -13.7
+      ],
+      [
+       70.0,
+       0.0
+      ]
+     ],
+     "fill": "#D5EBC9",
+     "width": 2.5
+    },
+    {
+     "type": "polygon",
+     "points": [
+      [
+       0,
+       0
+      ],
+      [
+       70.0,
+       0.0
+      ],
+      [
+       68.7,
+       13.7
+      ],
+      [
+       64.7,
+       26.8
+      ],
+      [
+       58.2,
+       38.9
+      ],
+      [
+       49.5,
+       49.5
+      ],
+      [
+       38.9,
+       58.2
+      ],
+      [
+       26.8,
+       64.7
+      ],
+      [
+       13.7,
+       68.7
+      ],
+      [
+       0.0,
+       70.0
+      ]
+     ],
+     "fill": "#FBE8A9",
+     "width": 2.5
+    },
+    {
+     "type": "polygon",
+     "points": [
+      [
+       0,
+       0
+      ],
+      [
+       0.0,
+       70.0
+      ],
+      [
+       -13.7,
+       68.7
+      ],
+      [
+       -26.8,
+       64.7
+      ],
+      [
+       -38.9,
+       58.2
+      ],
+      [
+       -49.5,
+       49.5
+      ],
+      [
+       -58.2,
+       38.9
+      ],
+      [
+       -64.7,
+       26.8
+      ],
+      [
+       -68.7,
+       13.7
+      ],
+      [
+       -70.0,
+       0.0
+      ]
+     ],
+     "fill": "#F7D0CB",
+     "width": 2.5
+    },
+    {
+     "type": "arc",
+     "cx": 0,
+     "cy": 0,
+     "r": 84,
+     "start": -170,
+     "end": 160,
+     "head": "end",
+     "width": 3
+    }
+   ],
+   "anchors": {
+    "plan": [
+     -28.3,
+     -28.3
+    ],
+    "do": [
+     28.3,
+     -28.3
+    ],
+    "check": [
+     28.3,
+     28.3
+    ],
+    "act": [
+     -28.3,
+     28.3
+    ],
+    "centre": [
+     0,
+     0
+    ],
+    "haut": [
+     0,
+     -84
+    ],
+    "bas": [
+     0,
+     84
+    ]
+   }
   }
  ]
 }

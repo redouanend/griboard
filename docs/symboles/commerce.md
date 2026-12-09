@@ -1,14 +1,14 @@
 # Symboles : commerce, gestion, finance (école de commerce, BTS, BUT GEA-TC)
 
-Fichier : `api/app/scenario/symbols/commerce.json` (domaine `commerce-gestion`), branche `lib-commerce`. Aperçu : page `/dev/symboles`. Tous les dessins sont originaux (`source: Griboard`), sans logo ni marque réelle, sans texte dans le dessin : les titres s'écrivent en textes ancrés aux points d'accroche.
+Fichier : `api/app/scenario/symbols/commerce.json` (domaine `commerce-gestion`), branche `lib-commerce`, tests `api/tests/test_symbols_commerce.py`. Aperçu : page `/dev/symboles`. Tous les dessins sont originaux (`source: Griboard`), sans logo ni marque réelle, sans texte dans le dessin : les titres s'écrivent en textes ancrés aux points d'accroche.
 
 Conventions :
-- **Cases** (SWOT, BCG, Porter, PESTEL, 4P / 7P, bilan, compte de résultat, entonnoir, persona) : le point qui porte le nom de la case est juste sous son bord haut → titre avec `near: "<id>.<case>", side: "below", gap: 4` (et un chevauchement déclaré avec le symbole).
-- **Nombre d'étapes variable** (`entonnoir`, `parcours_client`, `echeancier`) : les points au-delà de `n` retombent sur la dernière étape.
+- **Cases** (SWOT, BCG, Ansoff, Porter, PESTEL, 4P / 7P, canvas, bilan, compte de résultat, entonnoir, persona…) : le point qui porte le nom de la case est juste sous son bord haut → titre avec `near: "<id>.<case>", side: "below", gap: 4` (et un chevauchement déclaré avec le symbole).
+- **Nombre d'étapes variable** (`entonnoir`, `parcours_client`, `echeancier`, `gantt`, `cycle_etapes`) : les points au-delà de `n` retombent sur la dernière étape.
 - Au plus 12 points d'accroche par symbole (limite du format).
-- Réutilisés d'autres fichiers, non redessinés : `lib:camion` (général), `lib:personnage` (client, vendeur) ; usine et magasin viennent de la conversation « Maths, informatique, économie ».
+- Réutilisés d'autres fichiers, non redessinés : `lib:camion` (général), `lib:personnage` (client, vendeur, salarié) ; usine, magasin, pièce, billet, banque, marché, IS-LM, AD-AS, circuit économique et indices base 100 relèvent de la conversation « Maths, informatique, économie ».
 
-## Lot 1 (P1 surtout) ✅
+## Lot 1 : cadres de stratégie et de marketing, finance, organisation ✅
 
 | Symbole | Prio | Paramètres | Points d'accroche |
 |---|---|---|---|
@@ -49,3 +49,39 @@ Conventions :
 | `carte_bancaire` | P1 | — | centre, haut, bas, puce, gauche, droite |
 | `graphique_barres` | P1 | — | origine, haut, droite, centre |
 | `graphique_secteurs` | P1 | — | centre, haut, bas, gauche, droite, part1, bord1, part2, bord2, part3, bord3 |
+
+## Lot 2 : outils de gestion, finance et économie d'entreprise, logistique, point de vente ✅
+
+| Symbole | Prio | Paramètres | Points d'accroche |
+|---|---|---|---|
+| `maslow` | P2 | — | n1, l1, n2, l2, n3, l3, n4, l4, n5, l5, sommet, base |
+| `ishikawa` | P2 | — | effet, queue, c1, c4, c2, c5, c3, c6 |
+| `gantt` | P2 | n | t1, t2, t3, t4, t5, t6, t7, t8, debut, fin, bas |
+| `pert_noeud` | P2 | — | numero, tot, tard, centre, gauche, droite, haut, bas |
+| `mpm_tache` | P2 | — | nom, tot, tard, centre, gauche, droite, haut, bas |
+| `matrice_ansoff` | P2 | — | penetration, dev_produits, dev_marches, diversification, col1, col2, ligne1, ligne2, axe_x, axe_y, centre |
+| `matrice_eisenhower` | P3 | — | faire, planifier, deleguer, eliminer, col1, col2, ligne1, ligne2, axe_x, axe_y, centre |
+| `cible` | P2 | — | centre, anneau1, anneau2, anneau3, haut, bas |
+| `carte_positionnement` | P2 | w, h | haut, bas, gauche, droite, q1, q2, q3, q4, centre |
+| `megaphone` | P2 | — | centre, bouche, droite, gauche |
+| `panier_achat` | P2 | — | fond, haut, centre |
+| `chariot_courses` | P2 | — | sol, poignee, panier |
+| `etiquette_prix` | P2 | — | trou, prix, ficelle |
+| `ticket_caisse` | P2 | — | haut, total, centre, bas, droite |
+| `terminal_paiement` | P2 | — | bas, ecran, carte, centre, droite |
+| `code_barres` | P2 | — | bas, haut, centre, gauche, droite |
+| `frng_bfr` | P2 | frng, bfr | frng, bfr, tresorerie, pied_frng, pied_bfr, pied_tresorerie, fin |
+| `courbes_couts` | P2 | — | origine, axe_q, axe_cout, cm, cvm, cmg, min_cm, min_cvm |
+| `lorenz` | P2 | — | origine, egalite, courbe, aire, coin, axe_x, axe_y |
+| `chandelier` | P3 | sens | bas, haut, ouverture, cloture |
+| `graphique_courbe` | P2 | — | origine, debut, fin, haut, droite |
+| `cascade_tresorerie` | P2 | — | b1, b2, b3, b4, b5, base, fin |
+| `palette` | P2 | — | sol, dessus, gauche, droite |
+| `chariot_elevateur` | P2 | h | sol, fourche, haut, droite |
+| `conteneur` | P2 | — | sol, haut, centre, gauche, droite |
+| `rayonnage` | P2 | — | sol, haut, gauche, droite |
+| `calculatrice` | P2 | — | bas, haut, ecran, centre |
+| `tampon` | P3 | — | bas, haut, centre |
+| `fleche_processus` | P2 | w, h | centre, titre, gauche, droite, haut, bas |
+| `matrice_mckinsey` | P3 | — | c11, c12, c13, c21, c22, c23, c31, c32, c33, axe_attrait, axe_atouts, centre |
+| `roue_deming` | P3 | — | plan, do, check, act, centre, haut, bas |
