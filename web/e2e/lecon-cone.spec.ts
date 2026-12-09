@@ -164,10 +164,10 @@ test.describe("computer", () => {
     await expect(frame(page)).toHaveAttribute("data-status", "ended");
   });
 
-  test("dark theme from the device", async ({ page }) => {
+  test("a dark device: the lesson stays light (C3)", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await open(page);
-    await expect(page.locator(".lesson")).toHaveAttribute("data-theme", "dark");
+    await expect(page.locator(".lesson")).toHaveAttribute("data-theme", "light");
     await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
     await seekMidSentence(page, 3);
     await setSpeed(page, 0.5);

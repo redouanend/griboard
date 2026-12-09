@@ -293,6 +293,21 @@ export function screenView(target: Box, screen: readonly [number, number], inset
   return [tx - left / s, ty - top / s, w / s, h / s];
 }
 
+/** C3: screen px kept under the top pills before a card cut by the top of the screen counts as
+ * seen (its last lines readable under the pills). */
+export const TUCK_SLACK = 48;
+
+/** C3: true when the full-screen view `view` cuts `card` (a block of the notebook) at the top
+ * of the screen and what is left of it lies behind the top pills (`top` screen px, of a screen
+ * `screenH` high): a strip nobody can read, which the lesson screen does not show. */
+export function tuckedUnderTop(card: Box, view: Box, screenH: number, top: number, slack = TUCK_SLACK): boolean {
+  if (screenH <= 0 || view[3] <= 0) return false;
+  const s = screenH / view[3];
+  const cardTop = (card[1] - view[1]) * s;
+  const cardBottom = (card[1] + card[3] - view[1]) * s;
+  return cardTop < 0 && cardBottom > 0 && cardBottom <= top + slack;
+}
+
 /** S11h: the share of a full-screen view covered at its top and bottom (drag bounds). */
 export function screenEdges(screen: readonly [number, number], insets: Insets): Edges {
   const h = screen[1];

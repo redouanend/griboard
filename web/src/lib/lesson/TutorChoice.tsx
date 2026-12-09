@@ -81,9 +81,21 @@ export function TutorChoice({ setting, onDone }: {
     }
   };
 
+  // C3: the logo at the top left of the screen, as on the home page (a link to it)
+  const logo = (
+    // a full load on purpose: the lesson being written is left for good
+    // eslint-disable-next-line @next/next/no-html-link-for-pages
+    <a className="tutor-choice-logo" href="/" data-testid="tutor-choice-logo" aria-label="Griboard, retour à l'accueil">
+      Griboard
+      <svg width="150" height="10" viewBox="0 0 150 10" aria-hidden="true">
+        <path d="M2 6 Q70 1 148 5" stroke="#0E8C96" strokeWidth="4" fill="none" strokeLinecap="round" />
+      </svg>
+    </a>
+  );
   if (mode === "known") {
     return (
       <div className="tutor-choice" data-testid="tutor-choice" data-mode="known">
+        {logo}
         <section className="tutor-choice-known" role="dialog" aria-modal="true" aria-labelledby="tutor-choice-title">
           {/* eslint-disable-next-line @next/next/no-img-element -- a small static drawing */}
           <img src={portraitUrl(tutor.id)} alt="" width={64} height={64} />
@@ -100,6 +112,7 @@ export function TutorChoice({ setting, onDone }: {
   }
   return (
     <div className="tutor-choice" data-testid="tutor-choice" data-mode="first">
+        {logo}
       <section className="tutor-choice-card" role="dialog" aria-modal="true" aria-labelledby="tutor-choice-title">
         <h2 id="tutor-choice-title">Avec qui tu veux travailler ?</h2>
         <p className="tutor-choice-lead">Ton tableau s&apos;écrit pendant que tu choisis. Tu pourras changer de tuteur à tout moment.</p>

@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSS
 
 import { Board, type BlockActionName, type Theme } from "@/lib/board/Board";
 import {
-  cameraAt, cameraShots, figureGlides, fixedCamera, figureMoves, inAnnex, placeOf, screenEdges, screenView, useCamera, VIEW_H, VIEW_W, type Insets,
+  cameraAt, cameraShots, figureGlides, fixedCamera, figureMoves, inAnnex, placeOf, screenEdges, screenView, tuckedUnderTop, useCamera, VIEW_H, VIEW_W, type Insets,
 } from "@/lib/board/camera";
 import { annexAnim, keptAnnexes, mainViewAt } from "@/lib/lesson/annex";
 import { afterDetour, detourFrom, type Detour } from "@/lib/lesson/detour";
@@ -64,7 +64,7 @@ import { useVoiceClock } from "./useVoiceAudio";
 import { fetchTutors, TutorCards, useTutors } from "./TutorCards";
 import { CHECK_MAX_MS, CHECK_MS, isNothing, NOTICE_MS, settingNotice, wantsMore } from "./intervene";
 import { chosenTutor, situationOf, type Situation } from "./tutors";
-import { planAhead, programmeView, TICK, TRANSITION_TAIL, waitsOnPlan, withTransitions } from "./transitions";
+import { planAhead, programmeCard, programmeView, TICK, TRANSITION_TAIL, waitsOnPlan, withTransitions } from "./transitions";
 import { isPiece, planPlace } from "./sync";
 import { watchFreeze } from "./freeze";
 import { Pins } from "./Pins";
@@ -287,13 +287,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     });
   }, []);
 
-  const deviceDark = useMedia("(prefers-color-scheme: dark)");
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const compact = useMedia("(max-height: 500px)"); // phone in landscape
   const portrait = useMedia("(orientation: portrait) and (max-width: 600px), (orientation: portrait) and (pointer: coarse) and (max-width: 1024px)");
-  const theme: Theme = settings.theme === "auto" ? (deviceDark ? "dark" : "light") : settings.theme;
-  // the board stays light paper whatever the device (S08g), unless "Tableau sombre"
+  // C3: light like the mock-up whatever the device (the paper since S08g, the interface too);
+  // "Tableau sombre" turns the paper and the interface dark together
   const boardTheme: Theme = settings.darkBoard ? "dark" : "light";
+  const theme: Theme = boardTheme;
   const font = FONTS.find((f) => f.key === settings.font) ?? DEFAULT_FONT;
   // S08n: the lines of the notebook are cut with the student's font (by the API)
   const fontKey = loaded ? settings.font : null;
@@ -533,6 +533,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S13m: the annex pages (a mini-step on a page of its own): the student moves inside them
   const pages = useMemo(() => cahier?.annexes?.map((a) => a.box) ?? [], [cahier]);
   const camera = useCamera(camTarget, cahier?.height ?? VIEW_H, reduced, cahier ? screenEdges(screen, insets) : undefined, pages);
+  // C3: at the start of a lesson the camera goes down to step 1 and leaves the end of the « Au
+  // programme » behind the top right pill: that strip is not shown (the whole card comes back
+  // with a passage through the plan, or when the student moves the notebook)
+  const planCard = useMemo(() => (cahier ? programmeCard(scenario, prepared.layout ?? undefined) : null), [cahier, scenario, prepared.layout]);
+  const planTucked = !!planCard && camera.follow && tuckedUnderTop(planCard.box, camTarget, screen[1], insets.top);
+  const planTuckedCss = planTucked && planCard!.ids.every((id) => /^[\w-]+$/.test(id))
+    ? `${planCard!.ids.map((id) => `.lesson-frame svg.board [data-el="${id}"]`).join(", ")} { opacity: 0; }`
+    : "";
   // S13m: an annex page opens over the notebook (short animation), then closes back on it
   const onAnnex = !!cahier && inAnnex([bx, by, bw, bh]);
   const [annexMove, setAnnexMove] = useState<"none" | "open" | "close" | "over">("none");
@@ -2540,9 +2548,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         <div ref={frameRef} className="lesson-frame" data-board={state.board} data-status={status} data-started={started ? "1" : undefined} data-seg={pos.seg}
           data-step={seg.stepId} data-time={state.time.toFixed(3)} data-layout={cahier ? "cahier" : "pages"}
           data-follow={cahier ? (camera.follow ? "1" : "0") : undefined}
+          data-plan-tucked={planTucked ? "1" : undefined}
           data-stack={stack.opened !== null ? "opened" : stack.unrolled ? "unrolled" : "rolled"}
           data-annex={onAnnex ? "1" : "0"} data-annex-move={annexMove}
           style={cahier ? { touchAction: "none" } : undefined}>
+          {planTuckedCss && <style>{planTuckedCss}</style>}
           {backdrop}
           {earOn && !listening && <span className="ear-chip" role="status" data-testid="ear-chip">Je t&apos;écoute…</span>}
           <Board prepared={prepared} state={boardState} theme={boardTheme} font={font} rough={settings.rough}
@@ -2938,13 +2948,6 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
       <label>Vitesse
         <select value={settings.speed} onChange={(e) => set("speed", Number(e.target.value))}>
           {SPEEDS.map((s) => <option key={s} value={s}>{speedLabel(s)}</option>)}
-        </select>
-      </label>
-      <label>Thème
-        <select value={settings.theme} onChange={(e) => set("theme", e.target.value as Settings["theme"])}>
-          <option value="auto">Comme l&apos;appareil</option>
-          <option value="light">Clair</option>
-          <option value="dark">Sombre</option>
         </select>
       </label>
       <label className="check"><input type="checkbox" checked={settings.darkBoard} onChange={(e) => set("darkBoard", e.target.checked)} /> Tableau sombre</label>

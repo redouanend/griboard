@@ -388,7 +388,7 @@ test("the start: the first block is in view at once, no « Suivez-moi » without
 test("notebook style (S08g): light paper even on a dark device, Caveat, bold, felt-pen marks", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await open(page);
-  await expect(page.locator(".lesson")).toHaveAttribute("data-theme", "dark"); // the interface follows the device
+  await expect(page.locator(".lesson")).toHaveAttribute("data-theme", "light"); // C3: the interface stays light too
   await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   // the paper (first rect of the notebook; around it, S08j, a deeper tone shows where it ends)
   const paper = await board(page).evaluate((el) => el.querySelector("g > rect")?.getAttribute("fill"));

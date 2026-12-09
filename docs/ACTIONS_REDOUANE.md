@@ -680,3 +680,11 @@ _Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase 
 - [ ] **Réglage « Gribou »** (⋯ → Réglages) : essayer « Discret » (questions, réactions, attente seulement) et « Caché » ; dire si « Discret » doit garder un coup d'œil rare.
 - [ ] **Mouvements réduits** (Windows : Paramètres → Accessibilité → Effets visuels → Effets d'animation désactivés) : plus de coup d'œil ni de marche, Gribou vient encore pour ses questions, sans bouger.
 - [ ] Lancer l'e2e (un seul fichier) : `cd web; npx playwright test e2e/sg1-gribou.spec.ts`.
+
+## Après C3 — Thème clair, carte des tuteurs, filigrane (0 $ pour regarder ; ≈ 0,10 $ par vraie leçon lancée)
+- [ ] **Appareil en thème sombre** (Windows : Paramètres → Personnalisation → Couleurs → Sombre) : lancer une leçon (`cd web; npm run dev`, ou `/lecon/cone-cahier` sans dépense) et vérifier que les pilules, le menu « ⋯ », la barre du bas et les cartes sont clairs, sans bande en haut : on voit le tableau derrière les pilules.
+- [ ] **« Tableau sombre »** (⋯ → Réglages) : le papier et l'interface passent en sombre ensemble. Dire si la carte des tuteurs doit aussi passer en sombre dans ce cas (aujourd'hui elle reste en papier clair).
+- [ ] **Carte des tuteurs** : papier derrière la carte, logo « Griboard » en haut à gauche ; un clic sur le logo ramène à l'accueil.
+- [ ] **Début de leçon** : quand le tuteur passe à l'étape 1, le bas du « Au programme » ne reste plus derrière la pilule du haut à droite (il s'efface). Dire si tu préfères qu'il reste visible ailleurs (épinglé dans la marge).
+- [ ] **Accueil** : le filigrane est plus grand (jusqu'au milieu de l'écran) ; dire si le titre reste parfaitement lisible et si la taille convient, avec et sans étagère.
+- [ ] Lancer l'e2e (un seul fichier) : `cd web; npx playwright test e2e/c3-theme.spec.ts`.
