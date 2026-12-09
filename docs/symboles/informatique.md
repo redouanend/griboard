@@ -51,6 +51,47 @@ Réutilisés d'autres conversations (pas redessinés ici) : ordinateur, serveur,
 - `commit_git` : Commit Git : rond sur une branche ; origine = centre (relier par des lignes).
 - `cluster` : Cluster (grappe) : trois nœuds de calcul dans un cadre pointillé ; origine = centre.
 
-## À venir (lot 2)
+## Lot 2
 
-UML et modélisation (classe, acteur, cas d'utilisation, état, état initial et final, transition, entité, association) ; sécurité (clé publique, clé privée, certificat, attaque, hameçon) ; barrette de RAM, tas en tableau, liaison sans fil, flèche de flux réseau.
+### UML et modélisation
+
+- `classe_uml` (P1) — w (200), na (2), nm (2) : Classe UML : nom, attributs (na lignes), méthodes (nm lignes), largeur w ; origine = coin haut gauche. Texte : `near` « nom », « attributs » ou « methodes », `side: below`, `gap: 0`, taille s, chevauchement déclaré.
+- `acteur_uml` (P1) : Acteur UML (bonhomme en bâtons) ; origine = pieds (nom en dessous).
+- `cas_utilisation` (P1) — w (180) : Cas d'utilisation (ellipse de largeur w) ; origine = centre. Texte : `near` « label », `side: below`, `gap: 0`, taille s, chevauchement déclaré.
+- `systeme_uml` (P1) — w (260), h (320) : Cadre du système (diagramme de cas d'utilisation), w × h ; origine = coin haut gauche ; titre sous « titre ».
+- `etat_uml` (P1) — w (150) : État (diagramme d'états) : rectangle arrondi de largeur w ; origine = centre. Texte : `near` « label », `side: below`, `gap: 0`, taille s, chevauchement déclaré.
+- `etat_initial` (P1) : État initial (disque plein) ; origine = centre.
+- `etat_final` (P1) : État final (cible) ; origine = centre.
+- `decision_uml` (P1) : Nœud de décision ou de fusion (petit losange) ; origine = centre.
+- `barre_synchro` (P1) — L (100) : Barre de synchronisation (fourche ou jointure, diagramme d'activité), longueur L ; origine = milieu.
+- `lien_uml` (P1) — L (140), type (heritage) : Relation UML de longueur L vers la droite (tourner avec rotate), extrémité à droite (« end ») : héritage et réalisation (triangle vide, vers le parent), composition (losange plein) et agrégation (losange vide) côté du tout, dépendance (pointillé, flèche ouverte), association (trait simple) ; origine = début.
+- `ligne_de_vie` (P1) — w (120), L (240) : Ligne de vie (diagramme de séquence) : boîte de l'objet (largeur w) et trait pointillé de longueur L ; « a1 » .. « a4 » le long de la ligne (messages) ; origine = haut, milieu. Texte : `near` « nom », `side: below`, `gap: 0`, taille s, chevauchement déclaré.
+- `note_uml` (P1) — w (170), h (70) : Note (commentaire UML) : feuille au coin plié, w × h ; origine = coin haut gauche. Texte : `near` « texte », `side: below`, `gap: 0`, taille s, chevauchement déclaré.
+- `paquetage_uml` (P1) — w (180), h (100) : Paquetage UML (dossier à onglet), w × h ; origine = coin haut gauche du corps ; nom sous « nom ».
+- `entite_er` (P1) — w (180), n (3) : Entité (modèle entité-association, MCD) : en-tête (nom) et n lignes d'attributs, largeur w ; origine = coin haut gauche. Texte : `near` « nom » ou « attributs », `side: below`, `gap: 0`, taille s, chevauchement déclaré.
+- `association_er` (P1) — w (150) : Association (losange du modèle entité-association, largeur w) ; origine = centre ; cardinalités près de « card_left » et « card_right ». Texte : `near` « label », `side: below`, `gap: 0`, taille s, chevauchement déclaré.
+- `attribut_er` (P1) — w (120) : Attribut (notation de Chen : ellipse de largeur w) ; origine = centre. Texte : `near` « label », `side: below`, `gap: 0`, taille s, chevauchement déclaré.
+- `sous_programme` (P1) — w (170) : Organigramme ISO 5807 : sous-programme (rectangle à doubles bords), w × 50 ; origine = centre. Les autres formes (traitement, décision, entrée/sortie, début/fin) : moteur `flow`. Texte : `near` « label », `side: below`, `gap: 0`, taille s, chevauchement déclaré.
+- `connecteur_iso` (P1) : Organigramme ISO 5807 : connecteur (petit cercle, renvoi vers une autre partie) ; origine = centre.
+
+### Sécurité
+
+- `cle_chiffrement` (P1) — type (publique) : Clé de chiffrement : verte (publique) ou rouge (privée) ; origine = centre de l'anneau, panneton à droite.
+- `certificat` (P1) : Certificat (numérique, X.509) : feuille avec lignes et sceau à rubans ; origine = centre.
+- `attaque` (P1) : Attaque (éclair rouge) ; origine = centre, pointe en bas (« tip »).
+- `hamecon` (P1) : Hameçon (hameçonnage, phishing) : hampe, œillet et pointe ; origine = œillet (en haut), à relier par une ligne.
+- `bouclier` (P2) : Bouclier (protection, sécurité) avec une coche ; origine = centre.
+- `bogue` (P2) : Bogue (bug, logiciel malveillant) : insecte ; origine = centre.
+- `mot_de_passe` (P2) : Champ de mot de passe masqué (points) ; origine = centre.
+
+### Compléments (P2)
+
+- `barrette_ram` (P2) : Barrette de mémoire vive (RAM) : carte verte, puces noires, contacts dorés ; origine = centre.
+- `ecran_terminal` (P2) : Terminal (console, invite de commande) : écran sombre avec chevron et curseur ; origine = centre.
+- `liaison_sans_fil` (P2) — L (140) : Liaison sans fil (éclair en zigzag) de longueur L ; origine = bout gauche.
+- `echange_requete` (P2) — L (200) : Échange client-serveur : requête (flèche du haut, vers la droite) et réponse (flèche du bas, vers la gauche), longueur L ; origine = bout gauche, entre les flèches ; étiquettes au-dessus de « req » et sous « rep ».
+- `signal_numerique` (P2) : Signal numérique (créneaux 0 1 1 0 1 0 0 1) ; origine = début, niveau bas.
+
+## Doublons laissés aux autres conversations
+
+Routeur, poste client (= `ordinateur`), DNS (= serveur + étiquette « DNS ») : non dessinés ici. Clé générique et cadenas : « Maths, informatique, économie » ; ici seulement `cle_chiffrement` (publique verte, privée rouge).

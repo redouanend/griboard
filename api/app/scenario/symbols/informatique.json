@@ -602,6 +602,474 @@
         {"type": "circle", "cx": 27, "cy": 16, "r": 2.5, "fill": "#5CB85C", "width": 1.5}
       ],
       "anchors": {"center": [0.0, 0.0], "top": [0.0, -36], "bottom": [0.0, 36], "left": [-48, 0.0], "right": [48, 0.0], "n1": [-27, 0], "n2": [0, 0], "n3": [27, 0]}
+    },
+    {
+      "name": "classe_uml",
+      "doc": "Classe UML : nom, attributs (na lignes), méthodes (nm lignes), largeur w ; origine = coin haut gauche. Texte : `near` « nom », « attributs » ou « methodes », `side: below`, `gap: 0`, taille s, chevauchement déclaré.",
+      "alias": {"fr": ["classe", "classe UML", "diagramme de classes"], "en": ["UML class", "class", "class diagram"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "w": {"default": 200, "min": 80, "max": 500},
+        "na": {"default": 2, "min": 1, "max": 8},
+        "nm": {"default": 2, "min": 1, "max": 8}
+      },
+      "items": [
+        {"type": "rect", "x": 0, "y": 0, "w": "w", "h": 40, "fill": "#FFF3C4", "main": true},
+        {"type": "rect", "x": 0, "y": 40, "w": "w", "h": "32 * na + 8", "fill": "#FFF3C4", "main": true},
+        {"type": "rect", "x": 0, "y": "48 + 32 * na", "w": "w", "h": "32 * nm + 8", "fill": "#FFF3C4", "main": true}
+      ],
+      "anchors": {"nom": ["w / 2", 6], "attributs": ["w / 2", 44], "methodes": ["w / 2", "52 + 32 * na"], "top": ["w / 2", 0], "bottom": ["w / 2", "56 + 32 * (na + nm)"], "left": [0, 20], "right": ["w", 20], "bottom_left": [0, "56 + 32 * (na + nm)"], "bottom_right": ["w", "56 + 32 * (na + nm)"]}
+    },
+    {
+      "name": "acteur_uml",
+      "doc": "Acteur UML (bonhomme en bâtons) ; origine = pieds (nom en dessous).",
+      "alias": {"fr": ["acteur", "acteur UML", "utilisateur"], "en": ["actor", "UML actor", "user"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": -58, "r": 10, "fill": "#FAFAF7", "main": true},
+        {"type": "line", "x1": 0, "y1": -48, "x2": 0, "y2": -22},
+        {"type": "line", "x1": -17, "y1": -38, "x2": 17, "y2": -38},
+        {"type": "line", "x1": 0, "y1": -22, "x2": -14, "y2": 0},
+        {"type": "line", "x1": 0, "y1": -22, "x2": 14, "y2": 0}
+      ],
+      "anchors": {"feet": [0, 0], "head_top": [0, -68], "center": [0, -35], "left": [-17, -38], "right": [17, -38]}
+    },
+    {
+      "name": "cas_utilisation",
+      "doc": "Cas d'utilisation (ellipse de largeur w) ; origine = centre. Texte : `near` « label », `side: below`, `gap: 0`, taille s, chevauchement déclaré.",
+      "alias": {"fr": ["cas d'utilisation", "use case"], "en": ["use case"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "w": {"default": 180, "min": 80, "max": 500}
+      },
+      "items": [
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": "w / 2", "ry": 30, "fill": "#DCEBF5", "main": true}
+      ],
+      "anchors": {"center": [0, 0], "label": [0, -15], "left": ["-w / 2", 0], "right": ["w / 2", 0], "top": [0, -30], "bottom": [0, 30]}
+    },
+    {
+      "name": "systeme_uml",
+      "doc": "Cadre du système (diagramme de cas d'utilisation), w × h ; origine = coin haut gauche ; titre sous « titre ».",
+      "alias": {"fr": ["système", "frontière du système", "cadre"], "en": ["system boundary", "subject"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "w": {"default": 260, "min": 100, "max": 1000},
+        "h": {"default": 320, "min": 80, "max": 900}
+      },
+      "items": [
+        {"type": "rect", "x": 0, "y": 0, "w": "w", "h": "h", "width": 2.5}
+      ],
+      "anchors": {"titre": ["w / 2", 6], "top": ["w / 2", 0], "bottom": ["w / 2", "h"], "left": [0, "h / 2"], "right": ["w", "h / 2"]}
+    },
+    {
+      "name": "etat_uml",
+      "doc": "État (diagramme d'états) : rectangle arrondi de largeur w ; origine = centre. Texte : `near` « label », `side: below`, `gap: 0`, taille s, chevauchement déclaré.",
+      "alias": {"fr": ["état", "état UML", "automate", "machine à états"], "en": ["state", "UML state", "state machine"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "w": {"default": 150, "min": 60, "max": 400}
+      },
+      "items": [
+        {"type": "rect", "x": "-w / 2", "y": -24, "w": "w", "h": 48, "rx": 20, "fill": "#D7EDE4", "main": true}
+      ],
+      "anchors": {"center": [0, 0], "label": [0, -15], "left": ["-w / 2", 0], "right": ["w / 2", 0], "top": [0, -24], "bottom": [0, 24]}
+    },
+    {
+      "name": "etat_initial",
+      "doc": "État initial (disque plein) ; origine = centre.",
+      "alias": {"fr": ["état initial", "début", "pseudo-état initial"], "en": ["initial state", "start state"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 10, "fill": "#2D2D2D", "main": true, "width": 2}
+      ],
+      "anchors": {"center": [0, 0], "left": [-10, 0], "right": [10, 0], "top": [0, -10], "bottom": [0, 10]}
+    },
+    {
+      "name": "etat_final",
+      "doc": "État final (cible) ; origine = centre.",
+      "alias": {"fr": ["état final", "fin"], "en": ["final state", "end state"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 13, "fill": "#FAFAF7", "width": 2.5},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 7, "fill": "#2D2D2D", "main": true, "width": 2}
+      ],
+      "anchors": {"center": [0, 0], "left": [-13, 0], "right": [13, 0], "top": [0, -13], "bottom": [0, 13]}
+    },
+    {
+      "name": "decision_uml",
+      "doc": "Nœud de décision ou de fusion (petit losange) ; origine = centre.",
+      "alias": {"fr": ["décision", "choix", "losange", "fusion"], "en": ["decision node", "merge node", "choice"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[0, -16], [16, 0], [0, 16], [-16, 0]], "fill": "#FAFAF7", "main": true}
+      ],
+      "anchors": {"center": [0, 0], "left": [-16, 0], "right": [16, 0], "top": [0, -16], "bottom": [0, 16]}
+    },
+    {
+      "name": "barre_synchro",
+      "doc": "Barre de synchronisation (fourche ou jointure, diagramme d'activité), longueur L ; origine = milieu.",
+      "alias": {"fr": ["barre de synchronisation", "fourche", "jointure", "parallélisme"], "en": ["fork", "join", "synchronization bar"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 100, "min": 40, "max": 400}
+      },
+      "items": [
+        {"type": "rect", "x": "-L / 2", "y": -4, "w": "L", "h": 8, "fill": "#2D2D2D", "main": true, "width": 2}
+      ],
+      "anchors": {"center": [0, 0], "left": ["-L / 2", 0], "right": ["L / 2", 0], "top": [0, -4], "bottom": [0, 4], "top_left": ["-L / 4", -4], "top_right": ["L / 4", -4], "bottom_left": ["-L / 4", 4], "bottom_right": ["L / 4", 4]}
+    },
+    {
+      "name": "lien_uml",
+      "doc": "Relation UML de longueur L vers la droite (tourner avec rotate), extrémité à droite (« end ») : héritage et réalisation (triangle vide, vers le parent), composition (losange plein) et agrégation (losange vide) côté du tout, dépendance (pointillé, flèche ouverte), association (trait simple) ; origine = début.",
+      "alias": {"fr": ["héritage", "généralisation", "composition", "agrégation", "dépendance", "association", "réalisation", "relation UML"], "en": ["inheritance", "generalization", "composition", "aggregation", "dependency", "association", "realization"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 140, "min": 40, "max": 800},
+        "type": {"default": "heritage", "choices": ["heritage", "realisation", "composition", "agregation", "dependance", "association"]}
+      },
+      "items": [
+        {"type": "line", "x1": 0, "y1": 0, "x2": "L - 16", "y2": 0, "width": 2.5, "if": {"type": ["heritage"]}},
+        {"type": "line", "x1": 0, "y1": 0, "x2": "L - 24", "y2": 0, "width": 2.5, "if": {"type": ["composition", "agregation"]}},
+        {"type": "line", "x1": 0, "y1": 0, "x2": "L - 16", "y2": 0, "width": 2.5, "dash": true, "if": {"type": ["realisation"]}},
+        {"type": "line", "x1": 0, "y1": 0, "x2": "L", "y2": 0, "width": 2.5, "dash": true, "if": {"type": ["dependance"]}},
+        {"type": "line", "x1": 0, "y1": 0, "x2": "L", "y2": 0, "width": 2.5, "if": {"type": ["association"]}},
+        {"type": "polygon", "points": [["L - 16", -9], ["L", 0], ["L - 16", 9]], "fill": "#FAFAF7", "width": 2.5, "if": {"type": ["heritage", "realisation"]}},
+        {"type": "polygon", "points": [["L - 24", 0], ["L - 12", -8], ["L", 0], ["L - 12", 8]], "fill": "#2D2D2D", "width": 2, "if": {"type": ["composition"]}},
+        {"type": "polygon", "points": [["L - 24", 0], ["L - 12", -8], ["L", 0], ["L - 12", 8]], "fill": "#FAFAF7", "width": 2, "if": {"type": ["agregation"]}},
+        {"type": "polygon", "points": [["L - 12", -7], ["L", 0], ["L - 12", 7]], "width": 2.5, "closed": false, "if": {"type": ["dependance"]}}
+      ],
+      "anchors": {"start": [0, 0], "end": ["L", 0], "mid": ["L / 2", 0], "card_start": [14, -4], "card_end": ["L - 24", -4]}
+    },
+    {
+      "name": "ligne_de_vie",
+      "doc": "Ligne de vie (diagramme de séquence) : boîte de l'objet (largeur w) et trait pointillé de longueur L ; « a1 » .. « a4 » le long de la ligne (messages) ; origine = haut, milieu. Texte : `near` « nom », `side: below`, `gap: 0`, taille s, chevauchement déclaré.",
+      "alias": {"fr": ["ligne de vie", "diagramme de séquence", "objet"], "en": ["lifeline", "sequence diagram", "object"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "w": {"default": 120, "min": 60, "max": 300},
+        "L": {"default": 240, "min": 60, "max": 900}
+      },
+      "items": [
+        {"type": "rect", "x": "-w / 2", "y": 0, "w": "w", "h": 40, "fill": "#FFF3C4", "main": true},
+        {"type": "line", "x1": 0, "y1": 40, "x2": 0, "y2": "40 + L", "width": 2, "dash": true}
+      ],
+      "anchors": {"nom": [0, 6], "top": [0, 0], "bottom": [0, "40 + L"], "left": ["-w / 2", 20], "right": ["w / 2", 20], "a1": [0, "40 + L * 1 / 5"], "a2": [0, "40 + L * 2 / 5"], "a3": [0, "40 + L * 3 / 5"], "a4": [0, "40 + L * 4 / 5"]}
+    },
+    {
+      "name": "note_uml",
+      "doc": "Note (commentaire UML) : feuille au coin plié, w × h ; origine = coin haut gauche. Texte : `near` « texte », `side: below`, `gap: 0`, taille s, chevauchement déclaré.",
+      "alias": {"fr": ["note", "commentaire", "note UML"], "en": ["note", "comment", "UML note"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "w": {"default": 170, "min": 60, "max": 400},
+        "h": {"default": 70, "min": 40, "max": 300}
+      },
+      "items": [
+        {"type": "polygon", "points": [[0, 0], ["w - 16", 0], ["w", 16], ["w", "h"], [0, "h"]], "fill": "#FFF9DB", "main": true, "width": 2.5},
+        {"type": "polygon", "points": [["w - 16", 0], ["w - 16", 16], ["w", 16]], "width": 2, "closed": false}
+      ],
+      "anchors": {"texte": ["w / 2 - 8", 8], "left": [0, "h / 2"], "right": ["w", "h / 2"], "top": ["w / 2", 0], "bottom": ["w / 2", "h"]}
+    },
+    {
+      "name": "paquetage_uml",
+      "doc": "Paquetage UML (dossier à onglet), w × h ; origine = coin haut gauche du corps ; nom sous « nom ».",
+      "alias": {"fr": ["paquetage", "package", "module"], "en": ["package", "UML package", "module"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "w": {"default": 180, "min": 80, "max": 500},
+        "h": {"default": 100, "min": 50, "max": 400}
+      },
+      "items": [
+        {"type": "rect", "x": 0, "y": -18, "w": "w * 0.4", "h": 18, "fill": "#FFF3C4", "width": 2.5},
+        {"type": "rect", "x": 0, "y": 0, "w": "w", "h": "h", "fill": "#FFF3C4", "main": true, "width": 2.5}
+      ],
+      "anchors": {"nom": ["w / 2", 6], "top": ["w / 2", 0], "bottom": ["w / 2", "h"], "left": [0, "h / 2"], "right": ["w", "h / 2"]}
+    },
+    {
+      "name": "entite_er",
+      "doc": "Entité (modèle entité-association, MCD) : en-tête (nom) et n lignes d'attributs, largeur w ; origine = coin haut gauche. Texte : `near` « nom » ou « attributs », `side: below`, `gap: 0`, taille s, chevauchement déclaré.",
+      "alias": {"fr": ["entité", "MCD", "Merise", "entité-association", "table"], "en": ["entity", "ER diagram", "entity-relationship"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "w": {"default": 180, "min": 80, "max": 500},
+        "n": {"default": 3, "min": 1, "max": 8}
+      },
+      "items": [
+        {"type": "rect", "x": 0, "y": 0, "w": "w", "h": 40, "fill": "#6FA8DC"},
+        {"type": "rect", "x": 0, "y": 40, "w": "w", "h": "32 * n + 8", "fill": "#E6EEF8", "main": true}
+      ],
+      "anchors": {"nom": ["w / 2", 6], "attributs": ["w / 2", 44], "top": ["w / 2", 0], "bottom": ["w / 2", "48 + 32 * n"], "left": [0, 20], "right": ["w", 20]}
+    },
+    {
+      "name": "association_er",
+      "doc": "Association (losange du modèle entité-association, largeur w) ; origine = centre ; cardinalités près de « card_left » et « card_right ». Texte : `near` « label », `side: below`, `gap: 0`, taille s, chevauchement déclaré.",
+      "alias": {"fr": ["association", "relation", "losange", "MCD"], "en": ["relationship", "association", "ER relationship"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "w": {"default": 150, "min": 70, "max": 400}
+      },
+      "items": [
+        {"type": "polygon", "points": [["-w / 2", 0], [0, -34], ["w / 2", 0], [0, 34]], "fill": "#F6E1C3", "main": true}
+      ],
+      "anchors": {"center": [0, 0], "label": [0, -15], "left": ["-w / 2", 0], "right": ["w / 2", 0], "top": [0, -34], "bottom": [0, 34], "card_left": ["-w / 2 - 30", -6], "card_right": ["w / 2 + 30", -6]}
+    },
+    {
+      "name": "attribut_er",
+      "doc": "Attribut (notation de Chen : ellipse de largeur w) ; origine = centre. Texte : `near` « label », `side: below`, `gap: 0`, taille s, chevauchement déclaré.",
+      "alias": {"fr": ["attribut", "propriété"], "en": ["attribute", "Chen attribute"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "w": {"default": 120, "min": 60, "max": 300}
+      },
+      "items": [
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": "w / 2", "ry": 24, "fill": "#FAFAF7", "main": true, "width": 2.5}
+      ],
+      "anchors": {"center": [0, 0], "label": [0, -14], "left": ["-w / 2", 0], "right": ["w / 2", 0], "top": [0, -24], "bottom": [0, 24]}
+    },
+    {
+      "name": "sous_programme",
+      "doc": "Organigramme ISO 5807 : sous-programme (rectangle à doubles bords), w × 50 ; origine = centre. Les autres formes (traitement, décision, entrée/sortie, début/fin) : moteur `flow`. Texte : `near` « label », `side: below`, `gap: 0`, taille s, chevauchement déclaré.",
+      "alias": {"fr": ["sous-programme", "procédure", "fonction", "organigramme"], "en": ["predefined process", "subroutine", "flowchart"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "w": {"default": 170, "min": 80, "max": 400}
+      },
+      "items": [
+        {"type": "rect", "x": "-w / 2", "y": -25, "w": "w", "h": 50, "fill": "#FAFAF7", "main": true},
+        {"type": "line", "x1": "-w / 2 + 12", "y1": -25, "x2": "-w / 2 + 12", "y2": 25, "width": 2.5},
+        {"type": "line", "x1": "w / 2 - 12", "y1": -25, "x2": "w / 2 - 12", "y2": 25, "width": 2.5}
+      ],
+      "anchors": {"center": [0, 0], "label": [0, -15], "left": ["-w / 2", 0], "right": ["w / 2", 0], "top": [0, -25], "bottom": [0, 25]}
+    },
+    {
+      "name": "connecteur_iso",
+      "doc": "Organigramme ISO 5807 : connecteur (petit cercle, renvoi vers une autre partie) ; origine = centre.",
+      "alias": {"fr": ["connecteur", "renvoi", "organigramme"], "en": ["connector", "flowchart connector"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 16, "fill": "#FAFAF7", "main": true}
+      ],
+      "anchors": {"center": [0, 0], "label": [0, -12], "left": [-16, 0], "right": [16, 0], "top": [0, -16], "bottom": [0, 16]}
+    },
+    {
+      "name": "cle_chiffrement",
+      "doc": "Clé de chiffrement : verte (publique) ou rouge (privée) ; origine = centre de l'anneau, panneton à droite.",
+      "alias": {"fr": ["clé publique", "clé privée", "clé de chiffrement", "chiffrement", "cryptographie asymétrique"], "en": ["public key", "private key", "encryption key", "cryptography"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "type": {"default": "publique", "choices": ["publique", "privee"]}
+      },
+      "items": [
+        {"type": "rect", "x": -14, "y": -4, "w": 48, "h": 8, "fill": "#5CB85C", "main": true, "width": 2.5, "if": {"type": ["publique"]}},
+        {"type": "rect", "x": 16, "y": 4, "w": 6, "h": 9, "fill": "#5CB85C", "main": true, "width": 2, "if": {"type": ["publique"]}},
+        {"type": "rect", "x": 27, "y": 4, "w": 6, "h": 12, "fill": "#5CB85C", "main": true, "width": 2, "if": {"type": ["publique"]}},
+        {"type": "circle", "cx": -26, "cy": 0, "r": 14, "fill": "#5CB85C", "main": true, "if": {"type": ["publique"]}},
+        {"type": "rect", "x": -14, "y": -4, "w": 48, "h": 8, "fill": "#E25A4E", "main": true, "width": 2.5, "if": {"type": ["privee"]}},
+        {"type": "rect", "x": 16, "y": 4, "w": 6, "h": 9, "fill": "#E25A4E", "main": true, "width": 2, "if": {"type": ["privee"]}},
+        {"type": "rect", "x": 27, "y": 4, "w": 6, "h": 12, "fill": "#E25A4E", "main": true, "width": 2, "if": {"type": ["privee"]}},
+        {"type": "circle", "cx": -26, "cy": 0, "r": 14, "fill": "#E25A4E", "main": true, "if": {"type": ["privee"]}},
+        {"type": "circle", "cx": -26, "cy": 0, "r": 5, "fill": "#FFFFFF", "width": 2}
+      ],
+      "anchors": {"bow": [-26, 0], "left": [-40, 0], "tip": [34, 0], "top": [0, -14], "bottom": [0, 16]}
+    },
+    {
+      "name": "certificat",
+      "doc": "Certificat (numérique, X.509) : feuille avec lignes et sceau à rubans ; origine = centre.",
+      "alias": {"fr": ["certificat", "certificat numérique", "certificat SSL", "autorité de certification", "signature"], "en": ["certificate", "digital certificate", "TLS certificate", "X.509"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -40, "y": -30, "w": 80, "h": 60, "rx": 2, "fill": "#FAFAF7", "main": true},
+        {"type": "line", "x1": -30, "y1": "-18 + 10 * i", "x2": 22, "y2": "-18 + 10 * i", "width": 2, "color": "#8A8F98", "repeat": {"var": "i", "count": 3}},
+        {"type": "polygon", "points": [[18, 20], [14, 36], [22, 31], [26, 36], [26, 20]], "fill": "#E25A4E", "width": 1.5},
+        {"type": "circle", "cx": 22, "cy": 16, "r": 9, "fill": "#F2C94C", "width": 2}
+      ],
+      "anchors": {"center": [0.0, 0.0], "top": [0.0, -30], "bottom": [0.0, 30], "left": [-40, 0.0], "right": [40, 0.0], "seal": [22, 16]}
+    },
+    {
+      "name": "attaque",
+      "doc": "Attaque (éclair rouge) ; origine = centre, pointe en bas (« tip »).",
+      "alias": {"fr": ["attaque", "cyberattaque", "intrusion", "menace", "piratage"], "en": ["attack", "cyberattack", "threat", "intrusion"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[6, -34], [-16, 4], [-2, 4], [-8, 34], [16, -6], [2, -6], [10, -34]], "fill": "#E25A4E", "main": true}
+      ],
+      "anchors": {"center": [0, 0], "top": [8, -34], "tip": [-8, 34], "left": [-16, 0], "right": [16, 0]}
+    },
+    {
+      "name": "hamecon",
+      "doc": "Hameçon (hameçonnage, phishing) : hampe, œillet et pointe ; origine = œillet (en haut), à relier par une ligne.",
+      "alias": {"fr": ["hameçon", "hameçonnage", "phishing", "arnaque", "fraude"], "en": ["fishhook", "phishing", "scam", "lure"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": -4, "r": 5, "width": 2.5},
+        {"type": "line", "x1": 0, "y1": 1, "x2": 0, "y2": 40, "width": 3.5},
+        {"type": "arc", "cx": -13, "cy": 40, "r": 13, "start": 0, "end": 180, "head": "none", "width": 3.5},
+        {"type": "line", "x1": -26, "y1": 40, "x2": -26, "y2": 26, "width": 3.5},
+        {"type": "line", "x1": -26, "y1": 26, "x2": -20, "y2": 33, "width": 3}
+      ],
+      "anchors": {"eye": [0, -9], "point": [-26, 26], "bottom": [-13, 53], "center": [-10, 25]}
+    },
+    {
+      "name": "bouclier",
+      "doc": "Bouclier (protection, sécurité) avec une coche ; origine = centre.",
+      "alias": {"fr": ["bouclier", "protection", "sécurité", "antivirus", "défense"], "en": ["shield", "protection", "security", "antivirus"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[0, -32], [26, -22], [24, 6], [0, 32], [-24, 6], [-26, -22]], "fill": "#6FA8DC", "main": true},
+        {"type": "polygon", "points": [[-11, 0], [-3, 9], [12, -10]], "width": 4, "color": "#FFFFFF", "closed": false}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -32], "bottom": [0, 32], "left": [-26, -10], "right": [26, -10]}
+    },
+    {
+      "name": "bogue",
+      "doc": "Bogue (bug, logiciel malveillant) : insecte ; origine = centre.",
+      "alias": {"fr": ["bogue", "bug", "virus", "logiciel malveillant", "malware", "erreur"], "en": ["bug", "virus", "malware", "software bug"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -8, "y1": -14, "x2": -14, "y2": -26, "width": 2.5},
+        {"type": "line", "x1": 8, "y1": -14, "x2": 14, "y2": -26, "width": 2.5},
+        {"type": "line", "x1": -12, "y1": "-4 + 10 * i", "x2": -26, "y2": "-8 + 12 * i", "width": 2.5, "repeat": {"var": "i", "count": 3}},
+        {"type": "line", "x1": 12, "y1": "-4 + 10 * i", "x2": 26, "y2": "-8 + 12 * i", "width": 2.5, "repeat": {"var": "i", "count": 3}},
+        {"type": "ellipse", "cx": 0, "cy": 6, "rx": 14, "ry": 18, "fill": "#E25A4E", "main": true},
+        {"type": "circle", "cx": 0, "cy": -14, "r": 8, "fill": "#2D2D2D", "width": 2},
+        {"type": "line", "x1": 0, "y1": -6, "x2": 0, "y2": 24, "width": 2}
+      ],
+      "anchors": {"center": [0, 6], "top": [0, -26], "bottom": [0, 24], "left": [-26, 6], "right": [26, 6]}
+    },
+    {
+      "name": "mot_de_passe",
+      "doc": "Champ de mot de passe masqué (points) ; origine = centre.",
+      "alias": {"fr": ["mot de passe", "authentification", "identifiant", "connexion"], "en": ["password", "authentication", "login"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -50, "y": -16, "w": 100, "h": 32, "rx": 6, "fill": "#FFFFFF", "main": true, "width": 2.5},
+        {"type": "circle", "cx": "-32 + 13 * i", "cy": 0, "r": 4, "fill": "#2D2D2D", "width": 1.5, "repeat": {"var": "i", "count": 5}},
+        {"type": "line", "x1": 36, "y1": -9, "x2": 36, "y2": 9, "width": 2}
+      ],
+      "anchors": {"center": [0.0, 0.0], "top": [0.0, -16], "bottom": [0.0, 16], "left": [-50, 0.0], "right": [50, 0.0]}
+    },
+    {
+      "name": "barrette_ram",
+      "doc": "Barrette de mémoire vive (RAM) : carte verte, puces noires, contacts dorés ; origine = centre.",
+      "alias": {"fr": ["barrette de RAM", "mémoire vive", "RAM", "mémoire"], "en": ["RAM stick", "memory module", "DIMM", "RAM"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -60, "y": -18, "w": 120, "h": 34, "rx": 2, "fill": "#5C9E6E", "main": true},
+        {"type": "rect", "x": "-52 + 27 * i", "y": -12, "w": 20, "h": 18, "fill": "#2D2D2D", "width": 1.5, "repeat": {"var": "i", "count": 4}},
+        {"type": "line", "x1": "-54 + 6 * i", "y1": 16, "x2": "-54 + 6 * i", "y2": 22, "width": 2, "color": "#C98A00", "repeat": {"var": "i", "count": 19}}
+      ],
+      "anchors": {"center": [0.0, 2.0], "top": [0.0, -18], "bottom": [0.0, 22], "left": [-60, 2.0], "right": [60, 2.0]}
+    },
+    {
+      "name": "ecran_terminal",
+      "doc": "Terminal (console, invite de commande) : écran sombre avec chevron et curseur ; origine = centre.",
+      "alias": {"fr": ["terminal", "console", "shell", "ligne de commande", "invite de commande"], "en": ["terminal", "console", "shell", "command line"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -48, "y": -32, "w": 96, "h": 64, "rx": 5, "fill": "#3A3F45", "main": true},
+        {"type": "rect", "x": -48, "y": -32, "w": 96, "h": 11, "rx": 5, "fill": "#AEB8C4", "width": 2},
+        {"type": "polygon", "points": [[-36, -10], [-26, -2], [-36, 6]], "width": 3, "color": "#5CB85C", "closed": false},
+        {"type": "line", "x1": -20, "y1": 6, "x2": -6, "y2": 6, "width": 3, "color": "#5CB85C"}
+      ],
+      "anchors": {"center": [0.0, 0.0], "top": [0.0, -32], "bottom": [0.0, 32], "left": [-48, 0.0], "right": [48, 0.0]}
+    },
+    {
+      "name": "liaison_sans_fil",
+      "doc": "Liaison sans fil (éclair en zigzag) de longueur L ; origine = bout gauche.",
+      "alias": {"fr": ["liaison sans fil", "ondes radio", "liaison radio", "sans fil"], "en": ["wireless link", "radio link"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "L": {"default": 140, "min": 40, "max": 600}
+      },
+      "items": [
+        {"type": "polygon", "closed": false, "points": [[0, 0], ["0.38 * L", 0], ["0.47 * L", -14], ["0.53 * L", 14], ["0.62 * L", 0], ["L", 0]], "width": 3}
+      ],
+      "anchors": {"a": [0, 0], "b": ["L", 0], "mid": ["L / 2", 0]}
+    },
+    {
+      "name": "echange_requete",
+      "doc": "Échange client-serveur : requête (flèche du haut, vers la droite) et réponse (flèche du bas, vers la gauche), longueur L ; origine = bout gauche, entre les flèches ; étiquettes au-dessus de « req » et sous « rep ».",
+      "alias": {"fr": ["requête", "réponse", "client-serveur", "HTTP", "échange"], "en": ["request", "response", "client-server", "HTTP exchange"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "L": {"default": 200, "min": 60, "max": 900}
+      },
+      "items": [
+        {"type": "arrow", "x1": 0, "y1": -10, "x2": "L", "y2": -10, "width": 2.5},
+        {"type": "arrow", "x1": "L", "y1": 10, "x2": 0, "y2": 10, "width": 2.5, "dash": true}
+      ],
+      "anchors": {"client": [0, 0], "serveur": ["L", 0], "req": ["L / 2", -10], "rep": ["L / 2", 10]}
+    },
+    {
+      "name": "signal_numerique",
+      "doc": "Signal numérique (créneaux 0 1 1 0 1 0 0 1) ; origine = début, niveau bas.",
+      "alias": {"fr": ["signal numérique", "signal binaire", "bits", "transmission", "horloge"], "en": ["digital signal", "square wave", "bit stream"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[0, 0], [20, 0], [20, -24], [40, -24], [60, -24], [60, 0], [80, 0], [80, -24], [100, -24], [100, 0], [120, 0], [140, 0], [140, -24], [160, -24], [160, 0]], "width": 3, "color": "#2F6FD0", "closed": false},
+        {"type": "line", "x1": 0, "y1": 8, "x2": 160, "y2": 8, "width": 1.5, "color": "#8A8F98", "dash": true}
+      ],
+      "anchors": {"start": [0, 0], "end": [160, 0], "top": [80, -24], "bottom": [80, 8]}
     }
   ]
 }
