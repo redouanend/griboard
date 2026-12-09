@@ -50,7 +50,16 @@ Accessoires ajoutés au bonhomme (`general.json`, paramètre `accessoire`) : `st
 
 `thermometre_medical` laisse `thermometre` à la physique.
 
-## Lots suivants (prévus)
+## Lot 4 (P1/P2, 37 pictos)
 
+| Thème | Symboles |
+|---|---|
+| Corps (parties visibles ; les organes restent à la biologie) | `main`, `pied`, `oreille`, `nez`, `bouche`, `os`, `muscle`, `empreinte_digitale` |
+| Animaux | `lapin`, `cochon`, `mouton`, `poule`, `canard`, `souris`, `lion`, `elephant`, `girafe`, `singe`, `ours`, `serpent`, `tortue`, `grenouille`, `papillon`, `fourmi`, `araignee`, `escargot`, `baleine`, `dauphin`, `pingouin`, `hibou`, `renard`, `loup`, `chevre`, `crabe`, `coccinelle`, `ver_de_terre`, `dinosaure` |
+
+## Lots suivants (prévus, fin de la liste de ce fichier)
+
+- Lot 5 : plantes et paysage, ciel et météo (suite), bâtiments et lieux (suite).
+- Lot 6 : objets du quotidien (suite), véhicules (suite), outils.
 - Lot 4 et suivants : corps humain, animaux (suite), plantes, ciel, objets du quotidien (suite), bâtiments et lieux (suite), véhicules (suite), outils.
 - Accessoires du bonhomme dans `general.json` (stéthoscope, mallette, drapeau, micro, cartable) : avec accord préalable.

@@ -1930,6 +1930,718 @@
         {"type": "polygon", "points": [["(i - (n - 1) / 2) * 11", -58], ["(i - (n - 1) / 2) * 11 + 3.5", -52], ["(i - (n - 1) / 2) * 11", -49], ["(i - (n - 1) / 2) * 11 - 3.5", -52]], "fill": "#F6C744", "color": "#C98A00", "width": 1.2, "repeat": {"var": "i", "count": "n"}}
       ],
       "anchors": {"ground": [0, 0], "top": [0, -58], "center": [0, -17]}
+    },
+    {
+      "name": "main",
+      "doc": "Main ouverte, paume vers nous ; origine = bas du poignet.",
+      "alias": {"fr": ["main", "paume", "doigts", "toucher", "stop", "bonjour"], "en": ["hand", "palm", "fingers", "touch", "hello"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -15, "y": -62, "w": 7, "h": 30, "fill": "#F2C9A0", "rx": 3.5},
+        {"type": "rect", "x": -7, "y": -68, "w": 7, "h": 34, "fill": "#F2C9A0", "rx": 3.5},
+        {"type": "rect", "x": 1, "y": -66, "w": 7, "h": 32, "fill": "#F2C9A0", "rx": 3.5},
+        {"type": "rect", "x": 9, "y": -58, "w": 7, "h": 26, "fill": "#F2C9A0", "rx": 3.5},
+        {"type": "polygon", "points": [[14, -28], [26, -44], [32, -40], [20, -20]], "fill": "#F2C9A0", "main": true},
+        {"type": "rect", "x": -16, "y": -40, "w": 32, "h": 30, "fill": "#F2C9A0", "rx": 8, "main": true},
+        {"type": "rect", "x": -12, "y": -12, "w": 24, "h": 12, "fill": "#F2C9A0", "main": true}
+      ],
+      "anchors": {"bottom": [0, 0], "top": [-3, -68], "center": [0, -28], "palm": [0, -26]}
+    },
+    {
+      "name": "pied",
+      "doc": "Empreinte de pied (pied, marcher, trace) ; origine = talon.",
+      "alias": {"fr": ["pied", "empreinte", "trace de pas", "marcher", "pas"], "en": ["foot", "footprint", "step", "walk"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "ellipse", "cx": 0, "cy": -26, "rx": 13, "ry": 24, "fill": "#F2C9A0", "main": true},
+        {"type": "circle", "cx": -9, "cy": -56, "r": 5, "fill": "#F2C9A0", "main": true},
+        {"type": "circle", "cx": 0, "cy": -59, "r": 4.5, "fill": "#F2C9A0", "main": true},
+        {"type": "circle", "cx": 8, "cy": -57, "r": 4, "fill": "#F2C9A0", "main": true},
+        {"type": "circle", "cx": 14, "cy": -52, "r": 3.5, "fill": "#F2C9A0", "main": true},
+        {"type": "circle", "cx": 18, "cy": -46, "r": 3, "fill": "#F2C9A0", "main": true}
+      ],
+      "anchors": {"bottom": [0, -2], "top": [0, -63], "center": [0, -30]}
+    },
+    {
+      "name": "oreille",
+      "doc": "Oreille (entendre, écouter, son) ; origine = bas du lobe.",
+      "alias": {"fr": ["oreille", "entendre", "écouter", "ouïe", "son"], "en": ["ear", "hear", "listen", "hearing"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "ellipse", "cx": 0, "cy": -28, "rx": 16, "ry": 27, "fill": "#F2C9A0", "main": true},
+        {"type": "arc", "cx": 2, "cy": -32, "r": 9, "start": 180, "end": 420, "head": "none", "color": "#C98F5E", "width": 3},
+        {"type": "line", "x1": -2, "y1": -20, "x2": 6, "y2": -14, "color": "#C98F5E", "width": 3}
+      ],
+      "anchors": {"bottom": [0, -1], "top": [0, -55], "center": [0, -28]}
+    },
+    {
+      "name": "nez",
+      "doc": "Nez, de face (sentir, odorat) ; origine = bas.",
+      "alias": {"fr": ["nez", "sentir", "odorat", "odeur", "respirer"], "en": ["nose", "smell", "breathe"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[0, -44], [8, -16], [15, -9], [9, -2], [-9, -2], [-15, -9], [-8, -16]], "fill": "#F2C9A0", "main": true},
+        {"type": "ellipse", "cx": -6, "cy": -7, "rx": 3, "ry": 2, "fill": "#C98F5E", "width": 1},
+        {"type": "ellipse", "cx": 6, "cy": -7, "rx": 3, "ry": 2, "fill": "#C98F5E", "width": 1}
+      ],
+      "anchors": {"bottom": [0, -2], "top": [0, -44], "center": [0, -20]}
+    },
+    {
+      "name": "bouche",
+      "doc": "Bouche, lèvres (parler, goût, manger) ; origine = centre.",
+      "alias": {"fr": ["bouche", "lèvres", "parler", "goût", "manger", "sourire"], "en": ["mouth", "lips", "speak", "taste", "eat"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-26, 0], [-14, -9], [-5, -8], [0, -5], [5, -8], [14, -9], [26, 0]], "fill": "#E25A4E", "main": true},
+        {"type": "polygon", "points": [[-26, 0], [26, 0], [14, 10], [0, 13], [-14, 10]], "fill": "#D9534F", "main": true}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -9], "bottom": [0, 13], "left": [-26, 0], "right": [26, 0]}
+    },
+    {
+      "name": "os",
+      "doc": "Os (squelette, chien) ; origine = centre.",
+      "alias": {"fr": ["os", "squelette", "fracture", "calcium"], "en": ["bone", "skeleton", "fracture"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": -24, "cy": -6, "r": 7, "fill": "#FFFFFF"},
+        {"type": "circle", "cx": -24, "cy": 6, "r": 7, "fill": "#FFFFFF"},
+        {"type": "circle", "cx": 24, "cy": -6, "r": 7, "fill": "#FFFFFF"},
+        {"type": "circle", "cx": 24, "cy": 6, "r": 7, "fill": "#FFFFFF"},
+        {"type": "rect", "x": -25, "y": -5, "w": 50, "h": 10, "fill": "#FFFFFF", "main": true, "width": 1, "color": "#FFFFFF"},
+        {"type": "line", "x1": -19, "y1": -5, "x2": 19, "y2": -5, "width": 2.5},
+        {"type": "line", "x1": -19, "y1": 5, "x2": 19, "y2": 5, "width": 2.5}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -13], "bottom": [0, 13], "left": [-31, 0], "right": [31, 0]}
+    },
+    {
+      "name": "muscle",
+      "doc": "Bras plié, biceps gonflé (force, effort) ; origine = bas du bras.",
+      "alias": {"fr": ["muscle", "force", "biceps", "fort", "effort", "musculation"], "en": ["muscle", "strength", "biceps", "strong", "effort"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-34, 0], [-32, -20], [-8, -32], [6, -46], [6, -60], [22, -60], [22, -40], [12, -16], [0, 0]], "fill": "#F2C9A0", "main": true},
+        {"type": "arc", "cx": -14, "cy": -24, "r": 12, "start": 200, "end": 330, "head": "none", "color": "#C98F5E", "width": 2.5},
+        {"type": "circle", "cx": 14, "cy": -64, "r": 9, "fill": "#F2C9A0", "main": true}
+      ],
+      "anchors": {"bottom": [-17, 0], "top": [14, -73], "center": [-6, -30]}
+    },
+    {
+      "name": "empreinte_digitale",
+      "doc": "Empreinte digitale (identité, unique) ; origine = centre.",
+      "alias": {"fr": ["empreinte digitale", "empreinte", "identité", "unique", "police scientifique"], "en": ["fingerprint", "identity", "unique"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 18, "ry": 24, "color": "#3A3F45", "width": 2},
+        {"type": "ellipse", "cx": 0, "cy": 1, "rx": 13, "ry": 18, "color": "#3A3F45", "width": 2},
+        {"type": "ellipse", "cx": 0, "cy": 2, "rx": 8, "ry": 12, "color": "#3A3F45", "width": 2},
+        {"type": "ellipse", "cx": 0, "cy": 3, "rx": 3, "ry": 6, "color": "#3A3F45", "width": 2}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -24], "bottom": [0, 24]}
+    },
+    {
+      "name": "lapin",
+      "doc": "Lapin assis, vers la droite ; origine = sol, au milieu.",
+      "alias": {"fr": ["lapin", "lièvre", "rongeur"], "en": ["rabbit", "bunny", "hare"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "ellipse", "cx": 9, "cy": -56, "rx": 4, "ry": 13, "fill": "#CFC8BE", "main": true},
+        {"type": "ellipse", "cx": 17, "cy": -54, "rx": 4, "ry": 13, "fill": "#CFC8BE", "main": true},
+        {"type": "circle", "cx": -26, "cy": -18, "r": 6, "fill": "#FFFFFF", "width": 2},
+        {"type": "ellipse", "cx": -6, "cy": -17, "rx": 21, "ry": 16, "fill": "#CFC8BE", "main": true},
+        {"type": "circle", "cx": 14, "cy": -34, "r": 11, "fill": "#CFC8BE", "main": true},
+        {"type": "ellipse", "cx": 12, "cy": -3, "rx": 8, "ry": 3, "fill": "#CFC8BE", "width": 2},
+        {"type": "circle", "cx": 17, "cy": -36, "r": 1.8, "fill": "#2D2D2D", "width": 1},
+        {"type": "circle", "cx": 25, "cy": -33, "r": 2, "fill": "#E7A1B0", "width": 1}
+      ],
+      "anchors": {"ground": [0, 0], "top": [13, -69], "center": [0, -30], "head": [14, -34]}
+    },
+    {
+      "name": "cochon",
+      "doc": "Cochon vu de côté, vers la droite ; origine = sol.",
+      "alias": {"fr": ["cochon", "porc", "truie", "porcelet", "ferme"], "en": ["pig", "pork", "piglet", "farm"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": -20, "y1": -14, "x2": -20, "y2": 0, "width": 5, "color": "#C46A82"},
+        {"type": "line", "x1": -10, "y1": -14, "x2": -10, "y2": 0, "width": 5, "color": "#C46A82"},
+        {"type": "line", "x1": 6, "y1": -14, "x2": 6, "y2": 0, "width": 5, "color": "#C46A82"},
+        {"type": "line", "x1": 14, "y1": -14, "x2": 14, "y2": 0, "width": 5, "color": "#C46A82"},
+        {"type": "arc", "cx": -32, "cy": -34, "r": 4, "start": 0, "end": 300, "head": "none", "width": 2},
+        {"type": "ellipse", "cx": -4, "cy": -28, "rx": 26, "ry": 17, "fill": "#E7A1B0", "main": true},
+        {"type": "polygon", "points": [[16, -42], [20, -54], [27, -43]], "fill": "#E7A1B0", "main": true, "width": 2},
+        {"type": "circle", "cx": 24, "cy": -34, "r": 12, "fill": "#E7A1B0", "main": true},
+        {"type": "ellipse", "cx": 36, "cy": -32, "rx": 5, "ry": 6, "fill": "#F4B8C5", "width": 2},
+        {"type": "circle", "cx": 26, "cy": -38, "r": 1.8, "fill": "#2D2D2D", "width": 1},
+        {"type": "circle", "cx": 36, "cy": -34, "r": 1, "fill": "#2D2D2D", "width": 0.5},
+        {"type": "circle", "cx": 36, "cy": -30, "r": 1, "fill": "#2D2D2D", "width": 0.5}
+      ],
+      "anchors": {"ground": [0, 0], "top": [20, -54], "center": [0, -28], "head": [24, -34], "back": [-4, -45]}
+    },
+    {
+      "name": "mouton",
+      "doc": "Mouton vu de côté, vers la droite ; origine = sol.",
+      "alias": {"fr": ["mouton", "brebis", "agneau", "laine", "troupeau"], "en": ["sheep", "lamb", "ewe", "wool", "flock"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": -18, "y1": -16, "x2": -18, "y2": 0, "width": 4, "color": "#3A3F45"},
+        {"type": "line", "x1": -8, "y1": -16, "x2": -8, "y2": 0, "width": 4, "color": "#3A3F45"},
+        {"type": "line", "x1": 6, "y1": -16, "x2": 6, "y2": 0, "width": 4, "color": "#3A3F45"},
+        {"type": "line", "x1": 14, "y1": -16, "x2": 14, "y2": 0, "width": 4, "color": "#3A3F45"},
+        {"type": "polygon", "points": [[22.0, -30.0], [23.5, -27.2], [21.3, -24.6], [17.7, -22.8], [16.2, -20.4], [15.3, -17.4], [12.1, -15.5], [7.4, -15.3], [3.5, -14.9], [0.1, -13.0], [-4.0, -11.8], [-8.1, -13.0], [-11.5, -14.9], [-15.4, -15.3], [-20.1, -15.5], [-23.3, -17.4], [-24.2, -20.4], [-25.7, -22.8], [-29.3, -24.6], [-31.5, -27.2], [-30.0, -30.0], [-27.9, -32.5], [-28.2, -35.1], [-28.6, -38.2], [-25.9, -40.4], [-21.5, -41.4], [-18.4, -43.0], [-16.2, -45.6], [-12.6, -47.2], [-8.0, -46.6], [-4.0, -45.8], [0.0, -46.6], [4.6, -47.2], [8.2, -45.6], [10.4, -43.0], [13.5, -41.4], [17.9, -40.4], [20.6, -38.2], [20.2, -35.1], [19.9, -32.5]], "fill": "#FFFFFF", "main": true},
+        {"type": "ellipse", "cx": 24, "cy": -34, "rx": 9, "ry": 11, "fill": "#3A3F45"},
+        {"type": "ellipse", "cx": 17, "cy": -40, "rx": 6, "ry": 3, "fill": "#3A3F45", "width": 2},
+        {"type": "circle", "cx": 27, "cy": -37, "r": 1.6, "fill": "#FFFFFF", "width": 0.5, "color": "#FFFFFF"}
+      ],
+      "anchors": {"ground": [0, 0], "top": [0, -48], "center": [0, -30], "head": [24, -34]}
+    },
+    {
+      "name": "poule",
+      "doc": "Poule, vers la droite ; origine = pattes.",
+      "alias": {"fr": ["poule", "coq", "poulet", "poussin", "volaille", "ferme"], "en": ["hen", "chicken", "rooster", "poultry", "farm"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": -4, "y1": -10, "x2": -4, "y2": 0, "color": "#C98A00", "width": 2.5},
+        {"type": "line", "x1": 4, "y1": -10, "x2": 4, "y2": 0, "color": "#C98A00", "width": 2.5},
+        {"type": "polygon", "points": [[-14, -30], [-28, -46], [-22, -24]], "fill": "#FFFFFF", "main": true},
+        {"type": "ellipse", "cx": -2, "cy": -24, "rx": 18, "ry": 15, "fill": "#FFFFFF", "main": true},
+        {"type": "circle", "cx": 14, "cy": -40, "r": 8, "fill": "#FFFFFF", "main": true},
+        {"type": "polygon", "points": [[9, -47], [11, -54], [14, -49], [17, -55], [20, -46]], "fill": "#E25A4E", "width": 1.5},
+        {"type": "ellipse", "cx": 19, "cy": -34, "rx": 2.5, "ry": 4, "fill": "#E25A4E", "width": 1},
+        {"type": "polygon", "points": [[21, -42], [28, -40], [21, -38]], "fill": "#F2C94C", "width": 1.5},
+        {"type": "circle", "cx": 16, "cy": -42, "r": 1.8, "fill": "#2D2D2D", "width": 1},
+        {"type": "arc", "cx": -4, "cy": -22, "r": 9, "start": 20, "end": 160, "head": "none", "width": 2}
+      ],
+      "anchors": {"ground": [0, 0], "top": [14, -55], "center": [0, -28], "head": [14, -40]}
+    },
+    {
+      "name": "canard",
+      "doc": "Canard, vers la droite ; origine = bas du corps.",
+      "alias": {"fr": ["canard", "cane", "caneton", "mare"], "en": ["duck", "duckling", "pond"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-22, -20], [-32, -27], [-26, -12]], "fill": "#F2C94C", "main": true},
+        {"type": "ellipse", "cx": -4, "cy": -16, "rx": 22, "ry": 12, "fill": "#F2C94C", "main": true},
+        {"type": "polygon", "points": [[6, -24], [10, -34], [18, -30], [14, -18]], "fill": "#F2C94C", "main": true, "width": 1, "color": "#F2C94C"},
+        {"type": "circle", "cx": 14, "cy": -34, "r": 9, "fill": "#F2C94C", "main": true},
+        {"type": "polygon", "points": [[22, -36], [32, -33], [22, -30]], "fill": "#F28C28", "width": 1.5},
+        {"type": "circle", "cx": 16, "cy": -37, "r": 1.8, "fill": "#2D2D2D", "width": 1},
+        {"type": "arc", "cx": -6, "cy": -16, "r": 10, "start": 20, "end": 160, "head": "none", "color": "#C98A00", "width": 2}
+      ],
+      "anchors": {"bottom": [0, -4], "top": [14, -43], "center": [0, -20], "head": [14, -34]}
+    },
+    {
+      "name": "souris",
+      "doc": "Souris, vers la droite ; origine = sol.",
+      "alias": {"fr": ["souris", "rat", "rongeur"], "en": ["mouse", "rat", "rodent"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-18, -10], [-30, -14], [-36, -6], [-30, 0]], "closed": false, "color": "#E7A1B0", "width": 2},
+        {"type": "ellipse", "cx": 0, "cy": -11, "rx": 18, "ry": 11, "fill": "#AEB8C4", "main": true},
+        {"type": "polygon", "points": [[12, -19], [30, -9], [12, -3]], "fill": "#AEB8C4", "main": true},
+        {"type": "circle", "cx": 10, "cy": -22, "r": 7, "fill": "#AEB8C4", "main": true},
+        {"type": "circle", "cx": 10, "cy": -22, "r": 4, "fill": "#E7A1B0", "width": 1},
+        {"type": "circle", "cx": 19, "cy": -12, "r": 1.8, "fill": "#2D2D2D", "width": 1},
+        {"type": "circle", "cx": 30, "cy": -9, "r": 1.8, "fill": "#2D2D2D", "width": 0.8}
+      ],
+      "anchors": {"ground": [0, 0], "top": [10, -29], "center": [0, -11], "head": [20, -12]}
+    },
+    {
+      "name": "lion",
+      "doc": "Lion vu de côté, vers la droite (crinière) ; origine = sol.",
+      "alias": {"fr": ["lion", "lionne", "fauve", "savane", "roi des animaux"], "en": ["lion", "lioness", "big cat", "savanna"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": -24, "y1": -22, "x2": -24, "y2": 0, "width": 5, "color": "#B5651D"},
+        {"type": "line", "x1": -16, "y1": -22, "x2": -16, "y2": 0, "width": 5, "color": "#B5651D"},
+        {"type": "line", "x1": 2, "y1": -22, "x2": 2, "y2": 0, "width": 5, "color": "#B5651D"},
+        {"type": "line", "x1": 10, "y1": -22, "x2": 10, "y2": 0, "width": 5, "color": "#B5651D"},
+        {"type": "polygon", "points": [[-30, -36], [-40, -30], [-44, -42]], "closed": false, "color": "#B5651D", "width": 3},
+        {"type": "circle", "cx": -44, "cy": -44, "r": 4, "fill": "#8A4B12", "width": 1.5},
+        {"type": "ellipse", "cx": -8, "cy": -32, "rx": 24, "ry": 14, "fill": "#E0A84A", "main": true},
+        {"type": "polygon", "points": [[20.0, -63.0], [24.3, -57.3], [31.2, -59.4], [31.3, -52.2], [38.1, -49.9], [34.0, -44.0], [38.1, -38.1], [31.3, -35.8], [31.2, -28.6], [24.3, -30.7], [20.0, -25.0], [15.7, -30.7], [8.8, -28.6], [8.7, -35.8], [1.9, -38.1], [6.0, -44.0], [1.9, -49.9], [8.7, -52.2], [8.8, -59.4], [15.7, -57.3]], "fill": "#B5651D"},
+        {"type": "circle", "cx": 22, "cy": -42, "r": 11, "fill": "#E0A84A", "main": true},
+        {"type": "circle", "cx": 25, "cy": -45, "r": 1.8, "fill": "#2D2D2D", "width": 1},
+        {"type": "polygon", "points": [[31, -40], [35, -40], [33, -37]], "fill": "#2D2D2D", "width": 1}
+      ],
+      "anchors": {"ground": [0, 0], "top": [20, -63], "center": [0, -32], "head": [22, -42], "back": [-8, -46]}
+    },
+    {
+      "name": "elephant",
+      "doc": "Éléphant vu de côté, vers la droite ; origine = sol.",
+      "alias": {"fr": ["éléphant", "trompe", "savane", "défense"], "en": ["elephant", "trunk", "tusk"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -30, "y": -26, "w": 9, "h": 26, "fill": "#AEB8C4", "rx": 2, "main": true},
+        {"type": "rect", "x": -18, "y": -26, "w": 9, "h": 26, "fill": "#AEB8C4", "rx": 2, "main": true},
+        {"type": "rect", "x": 2, "y": -26, "w": 9, "h": 26, "fill": "#AEB8C4", "rx": 2, "main": true},
+        {"type": "rect", "x": 14, "y": -26, "w": 9, "h": 26, "fill": "#AEB8C4", "rx": 2, "main": true},
+        {"type": "line", "x1": -34, "y1": -40, "x2": -40, "y2": -26, "width": 2},
+        {"type": "ellipse", "cx": -6, "cy": -38, "rx": 28, "ry": 20, "fill": "#AEB8C4", "main": true},
+        {"type": "polygon", "points": [[32, -40], [38, -26], [38, -12], [43, -8]], "closed": false, "color": "#8A949E", "width": 9},
+        {"type": "circle", "cx": 22, "cy": -46, "r": 14, "fill": "#AEB8C4", "main": true},
+        {"type": "ellipse", "cx": 14, "cy": -44, "rx": 10, "ry": 13, "fill": "#98A3AF", "width": 2},
+        {"type": "polygon", "points": [[30, -36], [40, -32], [31, -33]], "fill": "#FFFFFF", "width": 1.5},
+        {"type": "circle", "cx": 27, "cy": -50, "r": 1.8, "fill": "#2D2D2D", "width": 1}
+      ],
+      "anchors": {"ground": [0, 0], "top": [0, -60], "center": [0, -34], "head": [22, -46], "trunk": [43, -8]}
+    },
+    {
+      "name": "girafe",
+      "doc": "Girafe vue de côté, vers la droite ; origine = sol.",
+      "alias": {"fr": ["girafe", "savane", "long cou"], "en": ["giraffe", "savanna"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": -22, "y1": -42, "x2": -22, "y2": 0, "width": 4},
+        {"type": "line", "x1": -14, "y1": -42, "x2": -14, "y2": 0, "width": 4},
+        {"type": "line", "x1": 2, "y1": -42, "x2": 2, "y2": 0, "width": 4},
+        {"type": "line", "x1": 8, "y1": -42, "x2": 8, "y2": 0, "width": 4},
+        {"type": "ellipse", "cx": -8, "cy": -50, "rx": 22, "ry": 12, "fill": "#F2C94C", "main": true},
+        {"type": "polygon", "points": [[2, -56], [18, -96], [26, -92], [14, -48]], "fill": "#F2C94C", "main": true},
+        {"type": "ellipse", "cx": 27, "cy": -96, "rx": 10, "ry": 6, "fill": "#F2C94C", "main": true},
+        {"type": "line", "x1": 21, "y1": -101, "x2": 20, "y2": -110, "width": 2},
+        {"type": "line", "x1": 26, "y1": -101, "x2": 27, "y2": -110, "width": 2},
+        {"type": "circle", "cx": 20, "cy": -111, "r": 2, "fill": "#8A5A3B", "width": 1},
+        {"type": "circle", "cx": 27, "cy": -111, "r": 2, "fill": "#8A5A3B", "width": 1},
+        {"type": "circle", "cx": 29, "cy": -98, "r": 1.8, "fill": "#2D2D2D", "width": 1},
+        {"type": "ellipse", "cx": -18, "cy": -52, "rx": 4, "ry": 3, "fill": "#B5651D", "width": 1},
+        {"type": "ellipse", "cx": -6, "cy": -46, "rx": 4, "ry": 3, "fill": "#B5651D", "width": 1},
+        {"type": "ellipse", "cx": 4, "cy": -54, "rx": 4, "ry": 3, "fill": "#B5651D", "width": 1},
+        {"type": "ellipse", "cx": 12, "cy": -72, "rx": 4, "ry": 3, "fill": "#B5651D", "width": 1},
+        {"type": "ellipse", "cx": 17, "cy": -86, "rx": 4, "ry": 3, "fill": "#B5651D", "width": 1}
+      ],
+      "anchors": {"ground": [0, 0], "top": [24, -112], "center": [0, -56], "head": [27, -96]}
+    },
+    {
+      "name": "singe",
+      "doc": "Singe assis, de face ; origine = sol.",
+      "alias": {"fr": ["singe", "primate", "chimpanzé", "jungle"], "en": ["monkey", "ape", "chimpanzee", "jungle"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[14, -10], [28, -14], [32, -28], [26, -34]], "closed": false, "color": "#8A5A3B", "width": 4},
+        {"type": "ellipse", "cx": 0, "cy": -22, "rx": 16, "ry": 20, "fill": "#8A5A3B", "main": true},
+        {"type": "circle", "cx": -15, "cy": -50, "r": 6, "fill": "#E8C9A0"},
+        {"type": "circle", "cx": 15, "cy": -50, "r": 6, "fill": "#E8C9A0"},
+        {"type": "circle", "cx": 0, "cy": -50, "r": 14, "fill": "#8A5A3B", "main": true},
+        {"type": "ellipse", "cx": 0, "cy": -46, "rx": 10, "ry": 9, "fill": "#E8C9A0", "width": 2},
+        {"type": "circle", "cx": -4, "cy": -50, "r": 1.8, "fill": "#2D2D2D", "width": 1},
+        {"type": "circle", "cx": 4, "cy": -50, "r": 1.8, "fill": "#2D2D2D", "width": 1},
+        {"type": "arc", "cx": 0, "cy": -45, "r": 4, "start": 30, "end": 150, "head": "none", "width": 1.5}
+      ],
+      "anchors": {"ground": [0, 0], "top": [0, -64], "center": [0, -30], "head": [0, -50]}
+    },
+    {
+      "name": "ours",
+      "doc": "Ours assis, de face ; origine = sol.",
+      "alias": {"fr": ["ours", "ourson", "nounours", "forêt"], "en": ["bear", "teddy bear", "cub"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": -12, "cy": -66, "r": 6, "fill": "#C98B5B", "main": true},
+        {"type": "circle", "cx": 12, "cy": -66, "r": 6, "fill": "#C98B5B", "main": true},
+        {"type": "ellipse", "cx": 0, "cy": -22, "rx": 20, "ry": 22, "fill": "#C98B5B", "main": true},
+        {"type": "ellipse", "cx": -17, "cy": -6, "rx": 7, "ry": 5, "fill": "#C98B5B", "width": 2},
+        {"type": "ellipse", "cx": 17, "cy": -6, "rx": 7, "ry": 5, "fill": "#C98B5B", "width": 2},
+        {"type": "circle", "cx": 0, "cy": -54, "r": 15, "fill": "#C98B5B", "main": true},
+        {"type": "ellipse", "cx": 0, "cy": -49, "rx": 7, "ry": 5, "fill": "#E8C9A0", "width": 2},
+        {"type": "circle", "cx": 0, "cy": -51, "r": 2, "fill": "#2D2D2D", "width": 1},
+        {"type": "circle", "cx": -6, "cy": -58, "r": 1.8, "fill": "#2D2D2D", "width": 1},
+        {"type": "circle", "cx": 6, "cy": -58, "r": 1.8, "fill": "#2D2D2D", "width": 1}
+      ],
+      "anchors": {"ground": [0, 0], "top": [0, -72], "center": [0, -34], "head": [0, -54]}
+    },
+    {
+      "name": "serpent",
+      "doc": "Serpent, tête à droite ; origine = sol, au milieu.",
+      "alias": {"fr": ["serpent", "vipère", "couleuvre", "reptile"], "en": ["snake", "serpent", "reptile"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-40.0, -10.0], [-36.0, -6.7], [-32.0, -4.2], [-28.0, -3.0], [-24.0, -3.5], [-20.0, -5.6], [-16.0, -8.6], [-12.0, -12.0], [-8.0, -14.9], [-4.0, -16.7], [0.0, -16.9], [4.0, -15.4], [8.0, -12.7], [12.0, -9.3], [16.0, -6.1], [20.0, -3.8], [24.0, -3.0]], "closed": false, "color": "#4B8B3B", "width": 11},
+        {"type": "polygon", "points": [[-40.0, -10.0], [-36.0, -6.7], [-32.0, -4.2], [-28.0, -3.0], [-24.0, -3.5], [-20.0, -5.6], [-16.0, -8.6], [-12.0, -12.0], [-8.0, -14.9], [-4.0, -16.7], [0.0, -16.9], [4.0, -15.4], [8.0, -12.7], [12.0, -9.3], [16.0, -6.1], [20.0, -3.8], [24.0, -3.0]], "closed": false, "color": "#6BBF59", "width": 7},
+        {"type": "polygon", "points": [[34, -12], [40, -12], [43, -15]], "closed": false, "color": "#E25A4E", "width": 1.5},
+        {"type": "ellipse", "cx": 28, "cy": -12, "rx": 8, "ry": 6, "fill": "#6BBF59", "color": "#4B8B3B", "width": 2},
+        {"type": "circle", "cx": 30, "cy": -14, "r": 1.8, "fill": "#2D2D2D", "width": 1}
+      ],
+      "anchors": {"ground": [0, -2], "top": [0, -20], "center": [0, -10], "head": [28, -12]}
+    },
+    {
+      "name": "tortue",
+      "doc": "Tortue, vers la droite ; origine = sol.",
+      "alias": {"fr": ["tortue", "reptile", "lenteur", "lent", "carapace"], "en": ["turtle", "tortoise", "slow", "shell"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "ellipse", "cx": -14, "cy": -4, "rx": 6, "ry": 4, "fill": "#9BC47A", "width": 2},
+        {"type": "ellipse", "cx": 14, "cy": -4, "rx": 6, "ry": 4, "fill": "#9BC47A", "width": 2},
+        {"type": "polygon", "points": [[-24, -8], [-31, -6], [-24, -4]], "fill": "#9BC47A", "width": 1.5},
+        {"type": "circle", "cx": 28, "cy": -12, "r": 7, "fill": "#9BC47A"},
+        {"type": "circle", "cx": 30, "cy": -14, "r": 1.8, "fill": "#2D2D2D", "width": 1},
+        {"type": "polygon", "points": [[-24.0, -8.0], [-23.4, -13.3], [-21.6, -18.4], [-18.8, -23.0], [-15.0, -26.8], [-10.4, -29.6], [-5.3, -31.4], [-0.0, -32.0], [5.3, -31.4], [10.4, -29.6], [15.0, -26.8], [18.8, -23.0], [21.6, -18.4], [23.4, -13.3], [24.0, -8.0]], "fill": "#6BBF59", "main": true},
+        {"type": "line", "x1": -24, "y1": -8, "x2": 24, "y2": -8, "width": 2.5},
+        {"type": "polygon", "points": [[-8, -14], [8, -14], [12, -22], [0, -28], [-12, -22]], "color": "#4B8B3B", "width": 2}
+      ],
+      "anchors": {"ground": [0, 0], "top": [0, -32], "center": [0, -14], "head": [28, -12]}
+    },
+    {
+      "name": "grenouille",
+      "doc": "Grenouille, de face ; origine = sol.",
+      "alias": {"fr": ["grenouille", "crapaud", "têtard", "mare", "amphibien"], "en": ["frog", "toad", "amphibian", "pond"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "ellipse", "cx": -20, "cy": -4, "rx": 9, "ry": 4, "fill": "#6BBF59", "width": 2},
+        {"type": "ellipse", "cx": 20, "cy": -4, "rx": 9, "ry": 4, "fill": "#6BBF59", "width": 2},
+        {"type": "ellipse", "cx": 0, "cy": -16, "rx": 22, "ry": 14, "fill": "#6BBF59", "main": true},
+        {"type": "circle", "cx": -10, "cy": -30, "r": 7, "fill": "#6BBF59", "main": true},
+        {"type": "circle", "cx": 10, "cy": -30, "r": 7, "fill": "#6BBF59", "main": true},
+        {"type": "circle", "cx": -10, "cy": -31, "r": 4, "fill": "#FFFFFF", "width": 1},
+        {"type": "circle", "cx": 10, "cy": -31, "r": 4, "fill": "#FFFFFF", "width": 1},
+        {"type": "circle", "cx": -10, "cy": -31, "r": 2, "fill": "#2D2D2D", "width": 1},
+        {"type": "circle", "cx": 10, "cy": -31, "r": 2, "fill": "#2D2D2D", "width": 1},
+        {"type": "arc", "cx": 0, "cy": -22, "r": 12, "start": 30, "end": 150, "head": "none", "width": 2}
+      ],
+      "anchors": {"ground": [0, 0], "top": [0, -37], "center": [0, -18]}
+    },
+    {
+      "name": "papillon",
+      "doc": "Papillon vu de dessus (ailes = couleur principale) ; origine = centre.",
+      "alias": {"fr": ["papillon", "chenille", "insecte", "métamorphose"], "en": ["butterfly", "caterpillar", "insect", "metamorphosis"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-1.1, 0.8], [-3.2, 2.8], [-6.1, 3.9], [-9.6, 4.3], [-13.5, 3.7], [-17.5, 2.2], [-21.3, 0.0], [-24.7, -2.8], [-27.4, -6.1], [-29.3, -9.5], [-30.2, -12.9], [-30.1, -16.1], [-28.9, -18.8], [-26.8, -20.8], [-23.9, -21.9], [-20.4, -22.3], [-16.5, -21.7], [-12.5, -20.2], [-8.7, -18.0], [-5.3, -15.2], [-2.6, -11.9], [-0.7, -8.5], [0.2, -5.1], [0.1, -1.9]], "fill": "#F28C28", "main": true},
+        {"type": "polygon", "points": [[28.9, -18.8], [30.1, -16.1], [30.2, -12.9], [29.3, -9.5], [27.4, -6.1], [24.7, -2.8], [21.3, 0.0], [17.5, 2.2], [13.5, 3.7], [9.6, 4.3], [6.1, 3.9], [3.2, 2.8], [1.1, 0.8], [-0.1, -1.9], [-0.2, -5.1], [0.7, -8.5], [2.6, -11.9], [5.3, -15.2], [8.7, -18.0], [12.5, -20.2], [16.5, -21.7], [20.4, -22.3], [23.9, -21.9], [26.8, -20.8]], "fill": "#F28C28", "main": true},
+        {"type": "polygon", "points": [[-1.5, 5.5], [-0.8, 7.5], [-0.7, 9.7], [-1.4, 12.0], [-2.8, 14.2], [-4.7, 16.3], [-7.0, 17.9], [-9.6, 19.1], [-12.3, 19.8], [-14.9, 19.8], [-17.2, 19.2], [-19.2, 18.1], [-20.5, 16.5], [-21.2, 14.5], [-21.2, 12.3], [-20.6, 10.0], [-19.2, 7.8], [-17.3, 5.7], [-15.0, 4.1], [-12.4, 2.9], [-9.7, 2.2], [-7.1, 2.2], [-4.8, 2.8], [-2.8, 3.9]], "fill": "#F6C744", "width": 2},
+        {"type": "polygon", "points": [[20.5, 16.5], [19.2, 18.1], [17.2, 19.2], [14.9, 19.8], [12.3, 19.8], [9.6, 19.1], [7.0, 17.9], [4.7, 16.3], [2.8, 14.3], [1.4, 12.0], [0.7, 9.7], [0.8, 7.5], [1.5, 5.5], [2.8, 3.9], [4.7, 2.8], [7.1, 2.2], [9.7, 2.2], [12.4, 2.9], [15.0, 4.1], [17.3, 5.7], [19.2, 7.8], [20.6, 10.0], [21.2, 12.3], [21.2, 14.5]], "fill": "#F6C744", "width": 2},
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 3, "ry": 17, "fill": "#3A3F45"},
+        {"type": "line", "x1": -1, "y1": -16, "x2": -8, "y2": -27, "width": 1.5},
+        {"type": "line", "x1": 1, "y1": -16, "x2": 8, "y2": -27, "width": 1.5}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -27], "bottom": [0, 19], "left": [-30, -9], "right": [30, -9]}
+    },
+    {
+      "name": "fourmi",
+      "doc": "Fourmi, vers la droite ; origine = sol.",
+      "alias": {"fr": ["fourmi", "insecte", "fourmilière", "colonie"], "en": ["ant", "insect", "colony"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": -8, "y1": -10, "x2": -16, "y2": 0, "width": 2},
+        {"type": "line", "x1": -4, "y1": -10, "x2": -4, "y2": 0, "width": 2},
+        {"type": "line", "x1": 0, "y1": -10, "x2": 8, "y2": 0, "width": 2},
+        {"type": "line", "x1": -4, "y1": -12, "x2": -14, "y2": -20, "width": 1.5},
+        {"type": "ellipse", "cx": -17, "cy": -11, "rx": 9, "ry": 7, "fill": "#3A3F45", "main": true},
+        {"type": "circle", "cx": -4, "cy": -11, "r": 4.5, "fill": "#3A3F45", "main": true},
+        {"type": "circle", "cx": 9, "cy": -13, "r": 6, "fill": "#3A3F45", "main": true},
+        {"type": "polygon", "points": [[12, -18], [16, -26], [22, -28]], "closed": false, "width": 1.5}
+      ],
+      "anchors": {"ground": [0, 0], "top": [16, -28], "center": [0, -12], "head": [9, -13]}
+    },
+    {
+      "name": "araignee",
+      "doc": "Araignée ; origine = centre du corps.",
+      "alias": {"fr": ["araignée", "toile", "arachnide"], "en": ["spider", "web", "arachnid"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-6, -2], [-20, -14], [-30, 4]], "closed": false, "width": 2.5},
+        {"type": "polygon", "points": [[-6, 2], [-22, -6], [-31, 10]], "closed": false, "width": 2.5},
+        {"type": "polygon", "points": [[-6, 6], [-24, 2], [-32, 16]], "closed": false, "width": 2.5},
+        {"type": "polygon", "points": [[-6, 10], [-26, 10], [-33, 22]], "closed": false, "width": 2.5},
+        {"type": "polygon", "points": [[6, -2], [20, -14], [30, 4]], "closed": false, "width": 2.5},
+        {"type": "polygon", "points": [[6, 2], [22, -6], [31, 10]], "closed": false, "width": 2.5},
+        {"type": "polygon", "points": [[6, 6], [24, 2], [32, 16]], "closed": false, "width": 2.5},
+        {"type": "polygon", "points": [[6, 10], [26, 10], [33, 22]], "closed": false, "width": 2.5},
+        {"type": "circle", "cx": 0, "cy": 4, "r": 11, "fill": "#3A3F45", "main": true},
+        {"type": "circle", "cx": 0, "cy": -10, "r": 7, "fill": "#3A3F45", "main": true},
+        {"type": "circle", "cx": -3, "cy": -11, "r": 1.5, "fill": "#FFFFFF", "width": 0.5, "color": "#FFFFFF"},
+        {"type": "circle", "cx": 3, "cy": -11, "r": 1.5, "fill": "#FFFFFF", "width": 0.5, "color": "#FFFFFF"}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -17], "bottom": [0, 22], "left": [-33, 0], "right": [33, 0]}
+    },
+    {
+      "name": "escargot",
+      "doc": "Escargot, vers la droite ; origine = sol.",
+      "alias": {"fr": ["escargot", "limace", "lenteur", "lent", "coquille"], "en": ["snail", "slug", "slow", "shell"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-24, 0], [24, 0], [32, -6], [30, -14], [22, -12], [16, -6], [-24, -4]], "fill": "#C9B18A"},
+        {"type": "line", "x1": 27, "y1": -12, "x2": 30, "y2": -24, "width": 2},
+        {"type": "line", "x1": 29, "y1": -12, "x2": 36, "y2": -22, "width": 2},
+        {"type": "circle", "cx": 30, "cy": -25, "r": 2, "fill": "#2D2D2D", "width": 1},
+        {"type": "circle", "cx": 36, "cy": -23, "r": 2, "fill": "#2D2D2D", "width": 1},
+        {"type": "circle", "cx": -2, "cy": -22, "r": 17, "fill": "#D9A066", "main": true},
+        {"type": "polygon", "points": [[12.0, -24.0], [9.5, -17.7], [4.6, -13.7], [-1.2, -12.7], [-6.3, -14.5], [-9.6, -18.3], [-10.5, -22.8], [-9.2, -26.7], [-6.4, -29.1], [-3.2, -29.8], [-0.6, -28.8], [0.9, -26.9], [1.1, -24.9], [0.2, -23.5]], "closed": false, "color": "#8A5A3B", "width": 2.5}
+      ],
+      "anchors": {"ground": [0, 0], "top": [-2, -39], "center": [0, -20], "head": [30, -14]}
+    },
+    {
+      "name": "baleine",
+      "doc": "Baleine soufflant, vers la droite ; origine = bas, au milieu.",
+      "alias": {"fr": ["baleine", "cétacé", "océan", "mammifère marin"], "en": ["whale", "ocean", "marine mammal"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-28, -24], [-46, -42], [-42, -24], [-48, -8], [-30, -16]], "fill": "#6FA8DC", "main": true},
+        {"type": "ellipse", "cx": 0, "cy": -20, "rx": 32, "ry": 18, "fill": "#6FA8DC", "main": true},
+        {"type": "arc", "cx": 4, "cy": -36, "r": 20, "start": 40, "end": 140, "head": "none", "color": "#FFFFFF", "width": 2.5},
+        {"type": "circle", "cx": 20, "cy": -22, "r": 1.8, "fill": "#2D2D2D", "width": 1},
+        {"type": "polygon", "points": [[8, -38], [6, -46], [0, -52]], "closed": false, "color": "#2F6FD0", "width": 2.5},
+        {"type": "polygon", "points": [[10, -38], [12, -46], [18, -52]], "closed": false, "color": "#2F6FD0", "width": 2.5}
+      ],
+      "anchors": {"bottom": [0, -2], "top": [9, -52], "center": [0, -20], "head": [22, -20]}
+    },
+    {
+      "name": "dauphin",
+      "doc": "Dauphin, vers la droite ; origine = centre.",
+      "alias": {"fr": ["dauphin", "cétacé", "océan", "mammifère marin"], "en": ["dolphin", "ocean", "marine mammal"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-4, -9], [4, -22], [10, -8]], "fill": "#7FA7C9", "main": true},
+        {"type": "polygon", "points": [[-26, -2], [-42, -14], [-38, 0], [-42, 12]], "fill": "#7FA7C9", "main": true},
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 30, "ry": 10, "fill": "#7FA7C9", "main": true},
+        {"type": "ellipse", "cx": 31, "cy": 3, "rx": 8, "ry": 3, "fill": "#7FA7C9", "width": 2},
+        {"type": "polygon", "points": [[4, 6], [-2, 16], [12, 8]], "fill": "#7FA7C9", "width": 2},
+        {"type": "circle", "cx": 22, "cy": -2, "r": 1.8, "fill": "#2D2D2D", "width": 1}
+      ],
+      "anchors": {"center": [0, 0], "top": [4, -22], "bottom": [0, 16], "head": [32, 3], "tail": [-42, 0]}
+    },
+    {
+      "name": "pingouin",
+      "doc": "Manchot (pingouin), de face ; origine = sol.",
+      "alias": {"fr": ["pingouin", "manchot", "banquise", "pôle"], "en": ["penguin", "ice", "pole"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "ellipse", "cx": -7, "cy": -2, "rx": 7, "ry": 3, "fill": "#F28C28", "width": 1.5},
+        {"type": "ellipse", "cx": 7, "cy": -2, "rx": 7, "ry": 3, "fill": "#F28C28", "width": 1.5},
+        {"type": "ellipse", "cx": 0, "cy": -28, "rx": 16, "ry": 26, "fill": "#3A3F45", "main": true},
+        {"type": "ellipse", "cx": 0, "cy": -24, "rx": 10, "ry": 19, "fill": "#FFFFFF", "width": 1.5},
+        {"type": "circle", "cx": -5, "cy": -44, "r": 2, "fill": "#2D2D2D", "width": 1},
+        {"type": "circle", "cx": 5, "cy": -44, "r": 2, "fill": "#2D2D2D", "width": 1},
+        {"type": "circle", "cx": -5, "cy": -45, "r": 0.7, "fill": "#FFFFFF", "width": 0.3, "color": "#FFFFFF"},
+        {"type": "polygon", "points": [[-4, -40], [4, -40], [0, -35]], "fill": "#F28C28", "width": 1.5}
+      ],
+      "anchors": {"ground": [0, 0], "top": [0, -54], "center": [0, -28], "head": [0, -44]}
+    },
+    {
+      "name": "hibou",
+      "doc": "Hibou, de face ; origine = sol.",
+      "alias": {"fr": ["hibou", "chouette", "nuit", "sagesse", "rapace"], "en": ["owl", "night", "wisdom"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-16, -42], [-12, -56], [-6, -46]], "fill": "#C98B5B", "width": 2},
+        {"type": "polygon", "points": [[16, -42], [12, -56], [6, -46]], "fill": "#C98B5B", "width": 2},
+        {"type": "ellipse", "cx": 0, "cy": -26, "rx": 18, "ry": 24, "fill": "#C98B5B", "main": true},
+        {"type": "circle", "cx": -7, "cy": -38, "r": 7, "fill": "#FFFFFF", "width": 2},
+        {"type": "circle", "cx": 7, "cy": -38, "r": 7, "fill": "#FFFFFF", "width": 2},
+        {"type": "circle", "cx": -7, "cy": -38, "r": 3, "fill": "#2D2D2D", "width": 1},
+        {"type": "circle", "cx": 7, "cy": -38, "r": 3, "fill": "#2D2D2D", "width": 1},
+        {"type": "polygon", "points": [[-3, -32], [3, -32], [0, -26]], "fill": "#F28C28", "width": 1.5},
+        {"type": "arc", "cx": -5, "cy": -14, "r": 5, "start": 20, "end": 160, "head": "none", "width": 1.5},
+        {"type": "arc", "cx": 5, "cy": -14, "r": 5, "start": 20, "end": 160, "head": "none", "width": 1.5},
+        {"type": "arc", "cx": 0, "cy": -8, "r": 5, "start": 20, "end": 160, "head": "none", "width": 1.5},
+        {"type": "line", "x1": -5, "y1": -2, "x2": -5, "y2": 2, "color": "#F28C28", "width": 2.5},
+        {"type": "line", "x1": 5, "y1": -2, "x2": 5, "y2": 2, "color": "#F28C28", "width": 2.5}
+      ],
+      "anchors": {"ground": [0, 2], "top": [0, -56], "center": [0, -26], "head": [0, -38]}
+    },
+    {
+      "name": "renard",
+      "doc": "Renard, vers la droite ; origine = sol.",
+      "alias": {"fr": ["renard", "goupil", "forêt", "rusé"], "en": ["fox", "forest", "cunning"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": -20, "y1": -16, "x2": -20, "y2": 0, "width": 4, "color": "#3A3F45"},
+        {"type": "line", "x1": -12, "y1": -16, "x2": -12, "y2": 0, "width": 4, "color": "#3A3F45"},
+        {"type": "line", "x1": 4, "y1": -16, "x2": 4, "y2": 0, "width": 4, "color": "#3A3F45"},
+        {"type": "line", "x1": 12, "y1": -16, "x2": 12, "y2": 0, "width": 4, "color": "#3A3F45"},
+        {"type": "polygon", "points": [[-26, -26], [-44, -38], [-52, -28], [-40, -18]], "fill": "#F28C28", "main": true},
+        {"type": "polygon", "points": [[-46, -36], [-52, -28], [-46, -30]], "fill": "#FFFFFF", "width": 1.5},
+        {"type": "ellipse", "cx": -6, "cy": -24, "rx": 22, "ry": 11, "fill": "#F28C28", "main": true},
+        {"type": "polygon", "points": [[8, -34], [12, -48], [18, -36]], "fill": "#F28C28", "main": true, "width": 2},
+        {"type": "polygon", "points": [[6, -30], [14, -40], [22, -36], [36, -26], [14, -20]], "fill": "#F28C28", "main": true},
+        {"type": "circle", "cx": 18, "cy": -32, "r": 1.8, "fill": "#2D2D2D", "width": 1},
+        {"type": "circle", "cx": 36, "cy": -26, "r": 2, "fill": "#2D2D2D", "width": 1}
+      ],
+      "anchors": {"ground": [0, 0], "top": [12, -48], "center": [0, -24], "head": [18, -30], "tail": [-52, -28]}
+    },
+    {
+      "name": "loup",
+      "doc": "Loup, vers la droite ; origine = sol.",
+      "alias": {"fr": ["loup", "louve", "meute", "forêt"], "en": ["wolf", "pack", "forest"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": -20, "y1": -16, "x2": -20, "y2": 0, "width": 4, "color": "#3A3F45"},
+        {"type": "line", "x1": -12, "y1": -16, "x2": -12, "y2": 0, "width": 4, "color": "#3A3F45"},
+        {"type": "line", "x1": 4, "y1": -16, "x2": 4, "y2": 0, "width": 4, "color": "#3A3F45"},
+        {"type": "line", "x1": 12, "y1": -16, "x2": 12, "y2": 0, "width": 4, "color": "#3A3F45"},
+        {"type": "polygon", "points": [[-26, -26], [-44, -38], [-52, -28], [-40, -18]], "fill": "#AEB8C4", "main": true},
+        {"type": "ellipse", "cx": -6, "cy": -24, "rx": 22, "ry": 11, "fill": "#AEB8C4", "main": true},
+        {"type": "polygon", "points": [[8, -34], [12, -50], [18, -36]], "fill": "#AEB8C4", "main": true, "width": 2},
+        {"type": "polygon", "points": [[6, -30], [14, -40], [22, -36], [36, -26], [14, -20]], "fill": "#AEB8C4", "main": true},
+        {"type": "circle", "cx": 18, "cy": -32, "r": 1.8, "fill": "#2D2D2D", "width": 1},
+        {"type": "circle", "cx": 36, "cy": -26, "r": 2, "fill": "#2D2D2D", "width": 1}
+      ],
+      "anchors": {"ground": [0, 0], "top": [12, -50], "center": [0, -24], "head": [18, -30], "tail": [-52, -28]}
+    },
+    {
+      "name": "chevre",
+      "doc": "Chèvre, vers la droite (cornes, barbiche) ; origine = sol.",
+      "alias": {"fr": ["chèvre", "bouc", "chevreau", "ferme", "lait de chèvre"], "en": ["goat", "kid", "farm"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": -18, "y1": -18, "x2": -18, "y2": 0, "width": 4, "color": "#3A3F45"},
+        {"type": "line", "x1": -8, "y1": -18, "x2": -8, "y2": 0, "width": 4, "color": "#3A3F45"},
+        {"type": "line", "x1": 6, "y1": -18, "x2": 6, "y2": 0, "width": 4, "color": "#3A3F45"},
+        {"type": "line", "x1": 14, "y1": -18, "x2": 14, "y2": 0, "width": 4, "color": "#3A3F45"},
+        {"type": "line", "x1": -26, "y1": -34, "x2": -32, "y2": -42, "width": 3},
+        {"type": "ellipse", "cx": -4, "cy": -30, "rx": 24, "ry": 13, "fill": "#E8E2D6", "main": true},
+        {"type": "arc", "cx": 18, "cy": -52, "r": 8, "start": 160, "end": 300, "head": "none", "color": "#8A5A3B", "width": 3},
+        {"type": "polygon", "points": [[12, -36], [16, -48], [26, -46], [32, -34], [24, -30]], "fill": "#E8E2D6", "main": true},
+        {"type": "polygon", "points": [[26, -30], [30, -22], [32, -32]], "fill": "#E8E2D6", "width": 1.5},
+        {"type": "circle", "cx": 22, "cy": -42, "r": 1.8, "fill": "#2D2D2D", "width": 1}
+      ],
+      "anchors": {"ground": [0, 0], "top": [16, -58], "center": [0, -30], "head": [24, -38]}
+    },
+    {
+      "name": "crabe",
+      "doc": "Crabe, vu de face ; origine = centre.",
+      "alias": {"fr": ["crabe", "crustacé", "plage", "mer"], "en": ["crab", "crustacean", "beach"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": -14, "y1": 2, "x2": -30, "y2": 10, "width": 2.5},
+        {"type": "line", "x1": -14, "y1": 6, "x2": -30, "y2": 15, "width": 2.5},
+        {"type": "line", "x1": -14, "y1": 10, "x2": -30, "y2": 20, "width": 2.5},
+        {"type": "line", "x1": 14, "y1": 2, "x2": 30, "y2": 10, "width": 2.5},
+        {"type": "line", "x1": 14, "y1": 6, "x2": 30, "y2": 15, "width": 2.5},
+        {"type": "line", "x1": 14, "y1": 10, "x2": 30, "y2": 20, "width": 2.5},
+        {"type": "line", "x1": -14, "y1": -6, "x2": -26, "y2": -16, "width": 3},
+        {"type": "line", "x1": 14, "y1": -6, "x2": 26, "y2": -16, "width": 3},
+        {"type": "circle", "cx": -28, "cy": -20, "r": 7, "fill": "#E25A4E", "main": true},
+        {"type": "circle", "cx": 28, "cy": -20, "r": 7, "fill": "#E25A4E", "main": true},
+        {"type": "line", "x1": -6, "y1": -10, "x2": -7, "y2": -20, "width": 2},
+        {"type": "line", "x1": 6, "y1": -10, "x2": 7, "y2": -20, "width": 2},
+        {"type": "circle", "cx": -7, "cy": -21, "r": 2.5, "fill": "#2D2D2D", "width": 1},
+        {"type": "circle", "cx": 7, "cy": -21, "r": 2.5, "fill": "#2D2D2D", "width": 1},
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 20, "ry": 12, "fill": "#E25A4E", "main": true}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -27], "bottom": [0, 20], "left": [-35, -20], "right": [35, -20]}
+    },
+    {
+      "name": "coccinelle",
+      "doc": "Coccinelle vue de dessus, tête en haut ; origine = centre.",
+      "alias": {"fr": ["coccinelle", "insecte", "jardin", "bête à bon Dieu"], "en": ["ladybird", "ladybug", "insect", "garden"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-9.0, -14.0], [-8.3, -17.4], [-6.4, -20.4], [-3.4, -22.3], [-0.0, -23.0], [3.4, -22.3], [6.4, -20.4], [8.3, -17.4], [9.0, -14.0]], "fill": "#3A3F45"},
+        {"type": "circle", "cx": 0, "cy": 2, "r": 18, "fill": "#E25A4E", "main": true},
+        {"type": "line", "x1": 0, "y1": -16, "x2": 0, "y2": 20, "width": 2},
+        {"type": "circle", "cx": -9, "cy": -6, "r": 3.5, "fill": "#3A3F45", "width": 1},
+        {"type": "circle", "cx": 9, "cy": -6, "r": 3.5, "fill": "#3A3F45", "width": 1},
+        {"type": "circle", "cx": -11, "cy": 6, "r": 3.5, "fill": "#3A3F45", "width": 1},
+        {"type": "circle", "cx": 11, "cy": 6, "r": 3.5, "fill": "#3A3F45", "width": 1},
+        {"type": "circle", "cx": -5, "cy": 14, "r": 3.5, "fill": "#3A3F45", "width": 1},
+        {"type": "circle", "cx": 5, "cy": 14, "r": 3.5, "fill": "#3A3F45", "width": 1}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -23], "bottom": [0, 20]}
+    },
+    {
+      "name": "ver_de_terre",
+      "doc": "Ver de terre ; origine = sol, au milieu.",
+      "alias": {"fr": ["ver de terre", "ver", "lombric", "sol", "compost"], "en": ["earthworm", "worm", "soil"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-36.0, -6.0], [-31.9, -3.2], [-27.8, -1.4], [-23.6, -1.1], [-19.5, -2.5], [-15.4, -5.0], [-11.2, -7.9], [-7.1, -10.2], [-3.0, -11.0], [1.1, -10.2], [5.2, -7.9], [9.4, -5.0], [13.5, -2.5], [17.6, -1.1], [21.8, -1.4], [25.9, -3.2], [30.0, -6.0]], "closed": false, "color": "#B5677A", "width": 10},
+        {"type": "polygon", "points": [[-36.0, -6.0], [-31.9, -3.2], [-27.8, -1.4], [-23.6, -1.1], [-19.5, -2.5], [-15.4, -5.0], [-11.2, -7.9], [-7.1, -10.2], [-3.0, -11.0], [1.1, -10.2], [5.2, -7.9], [9.4, -5.0], [13.5, -2.5], [17.6, -1.1], [21.8, -1.4], [25.9, -3.2], [30.0, -6.0]], "closed": false, "color": "#E7A1B0", "width": 6},
+        {"type": "circle", "cx": 28, "cy": -7, "r": 1.5, "fill": "#2D2D2D", "width": 1}
+      ],
+      "anchors": {"ground": [0, 0], "top": [0, -12], "center": [0, -6], "head": [30, -6]}
+    },
+    {
+      "name": "dinosaure",
+      "doc": "Dinosaure à long cou, vers la droite ; origine = sol.",
+      "alias": {"fr": ["dinosaure", "diplodocus", "préhistoire", "fossile"], "en": ["dinosaur", "sauropod", "prehistoric", "fossil"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -24, "y": -26, "w": 8, "h": 26, "fill": "#6BBF59", "rx": 3, "main": true},
+        {"type": "rect", "x": -12, "y": -26, "w": 8, "h": 26, "fill": "#6BBF59", "rx": 3, "main": true},
+        {"type": "rect", "x": 6, "y": -26, "w": 8, "h": 26, "fill": "#6BBF59", "rx": 3, "main": true},
+        {"type": "rect", "x": 16, "y": -26, "w": 8, "h": 26, "fill": "#6BBF59", "rx": 3, "main": true},
+        {"type": "polygon", "points": [[-28, -36], [-60, -18], [-30, -24]], "fill": "#6BBF59", "main": true},
+        {"type": "ellipse", "cx": -4, "cy": -34, "rx": 30, "ry": 16, "fill": "#6BBF59", "main": true},
+        {"type": "polygon", "points": [[16, -42], [30, -76], [38, -72], [26, -32]], "fill": "#6BBF59", "main": true},
+        {"type": "ellipse", "cx": 38, "cy": -76, "rx": 10, "ry": 6, "fill": "#6BBF59", "main": true},
+        {"type": "circle", "cx": 41, "cy": -78, "r": 1.8, "fill": "#2D2D2D", "width": 1},
+        {"type": "ellipse", "cx": -14, "cy": -42, "rx": 4, "ry": 2.5, "fill": "#4B8B3B", "width": 1},
+        {"type": "ellipse", "cx": -2, "cy": -42, "rx": 4, "ry": 2.5, "fill": "#4B8B3B", "width": 1},
+        {"type": "ellipse", "cx": 10, "cy": -42, "rx": 4, "ry": 2.5, "fill": "#4B8B3B", "width": 1}
+      ],
+      "anchors": {"ground": [0, 0], "top": [36, -82], "center": [0, -34], "head": [38, -76], "tail": [-60, -18]}
     }
   ]
 }
