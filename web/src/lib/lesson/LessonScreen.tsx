@@ -29,6 +29,7 @@ import { capChange } from "@/lib/board/gestures";
 import { FeltSound, feltGain, penActive, penColor, penStroke } from "./felt";
 import { askNextNow, leftInStep } from "./ahead";
 import { onAway, onVisibility, pageHidden } from "./away";
+import { Ear, heldBoard, micAllowed } from "./ear";
 import { OPENING, openingCount, unsaidOpening } from "./opening";
 import { keyAction, panKey } from "./keys";
 import { usePanGestures } from "./pan";
@@ -554,7 +555,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     felt.current ??= new FeltSound();
     felt.current.unlock();
   };
-  const drawing = status === "playing" && penActive(state);
+  const [earOn, setEarOn] = useState(false); // SN3: a voice is heard: the pen stops, its noise too
+  const drawing = status === "playing" && penActive(state) && !earOn;
   // S11g2: lowered while the tutor speaks (a beat with a said text, the voice on)
   const speaking = drawing && settings.voice && !!seg.say && !p.waiting;
   // S13zf (replaces S13e): a hidden tab does not pause the lesson: it goes on, voice included;
@@ -615,6 +617,22 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (!reduced) return st;
     return { ...st, els: st.els.map((e) => (e.draw > 0 && e.draw < 1 && !e.isAsk ? { ...e, draw: Math.min(1, e.draw * 2.5) } : e)) };
   }, [state, reduced, ahead]);
+  // SN3: the student's voice is heard: the writing freezes and « Je t'écoute… » shows at once,
+  // before any word is recognised (ear.ts); the lesson shows again as it is when it is over
+  const [held, setHeld] = useState<BoardState | null>(null);
+  const shownNow = useRef(shownState);
+  useEffect(() => {
+    shownNow.current = shownState;
+  }, [shownState]);
+  const ear = useRef<Ear | null>(null);
+  useEffect(() => {
+    ear.current = new Ear((on) => {
+      setHeld(on ? shownNow.current : null);
+      setEarOn(on);
+    });
+    return () => ear.current?.stop();
+  }, []);
+  const boardState = heldBoard(shownState, held);
   // S13q: the notebook as it was when the annex page opened, dimmed behind the window; a click
   // on it closes the page
   const [frozen, setFrozen] = useState<BoardState | null>(null);
@@ -909,6 +927,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     // tab: the noise comes back (its audio context resumed if the browser suspended it)
     const offVisible = onVisibility((hidden) => {
       setAway(hidden);
+      // SN3 (decision of 08/12): the microphone is cut while the tab is hidden (the lesson goes
+      // on); back on the tab it opens again and the recognition starts again by itself
+      if (hidden) {
+        stopMic();
+        ear.current?.stop();
+      }
       if (!hidden) felt.current?.unlock();
     });
     return () => {
@@ -1575,7 +1599,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     });
   };
   useEffect(() => () => tape.current?.stop(), []);
-  const listenWanted = settings.listen && started && micOk && !listenOff && (canHand || !!live?.onJudge);
+  const listenWanted = micAllowed(settings.listen && started && micOk && !listenOff && (canHand || !!live?.onJudge), away);
   useEffect(() => {
     listenOn.current = listenWanted;
   }, [listenWanted]);
@@ -1596,6 +1620,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (micOk && (barOpen || question || hand) && !micBusy()) startMic();
   };
   const voiceHeard = () => {
+    // SN3: shown at once, while the lesson plays (during « À toi » nothing is being written)
+    if (status === "playing" && !handNow.current) ear.current?.heard();
     // S13q: the recognition already listens (it decides on the words): the tutor's voice only
     // goes lower while a voice is heard
     if (mic.current && probing.current) return duck();
@@ -2242,7 +2268,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         </div>
         <span className="spacer" />
         <div className="chrome-pill top-right">
-        {live && <TimePill place="lesson" />}
+        {live && <TimePill place="lesson" onOpen={() => p.setPlaying(false)} />}
         {live?.onMode && live.mode && (
           <div className="fil-mode" role="group" aria-label="Déroulé de la leçon">
             {(["interactif", "expose"] as const).map((m) => (
@@ -2289,7 +2315,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           data-annex={onAnnex ? "1" : "0"} data-annex-move={annexMove}
           style={cahier ? { touchAction: "none" } : undefined}>
           {backdrop}
-          <Board prepared={prepared} state={shownState} theme={boardTheme} font={font} rough={settings.rough}
+          {earOn && !listening && <span className="ear-chip" role="status" data-testid="ear-chip">Je t&apos;écoute…</span>}
+          <Board prepared={prepared} state={boardState} theme={boardTheme} font={font} rough={settings.rough}
             openNotes={p.openNotes} onToggleNote={p.toggleNote} onChoice={p.onChoice} choices={p.choices}
             shifts={p.shifts} onShift={p.onShift} probe={p.probe} camera={cahier ? camera : undefined}
             pendingFigures={pendingFigures} figureMoves={cahier ? moves : undefined} reduced={reduced}

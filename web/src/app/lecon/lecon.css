@@ -2062,3 +2062,27 @@ button.pin {
   color: #0e8c96;
   font-size: 0.9em;
 }
+
+/* SN3: « Je t'écoute… », shown as soon as the student's voice is heard (before any word) */
+.ear-chip {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(20, 24, 32, 0.82);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: none;
+  animation: ear-chip-in 0.12s ease-out;
+}
+@keyframes ear-chip-in {
+  from { opacity: 0; transform: translate(-50%, -4px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ear-chip { animation: none; }
+}
