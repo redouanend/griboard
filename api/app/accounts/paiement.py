@@ -8,8 +8,15 @@ The rules (session B0c):
   `minutes` and `days` of its product);
 - a failed payment or a cancellation changes nothing at once: the account goes back to the free
   offer at the end of the period paid (`plan_ends_at` only grows when a payment is received);
-- a refund (`charge.refunded`) takes back the minutes of the period, in proportion of the amount
-  refunded; a full refund ends the plan now.
+- B0f (DECISIONS 09/12 22 h 40): a refund, partial or full, ends the offer (the subscription is
+  canceled at Stripe at once, no more minutes); the refund of an older payment (a previous month,
+  an older pass) leaves the current period alone;
+- B0f (review B0, I2): one subscription per account. A Checkout is refused while a subscription
+  of the customer may still charge, and the Checkouts left open are closed first; a second one
+  received all the same (`invoice.paid`) is canceled and refunded at once, and logged as an
+  error; a pass paid during a plan adds its minutes, never replaces it;
+- B0f: a subscription keeps its plan DELAI_GRACE_H after its period while it is renewed
+  (`temps.grace`), not after a failed payment (`payment_failed_at`).
 Each event is handled once (`stripe_events`, its id): a replayed event does nothing. The
 account is found by its Stripe customer, else by the `student_id` put in the metadata of the
 Checkout; an event of another application of the same Stripe account is ignored.
@@ -25,7 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accounts import temps
 from app.accounts.models import StripeEvent, Student, aware, now
-from app.providers.payments import LOOKUP_KEYS, LimitedPayments, PaymentRefused, Price
+from app.providers.payments import LIVE, LOOKUP_KEYS, LimitedPayments, PaymentRefused, Price
 
 log = logging.getLogger(__name__)
 
@@ -71,6 +78,34 @@ def check_can_buy(student: Student, plan: str, moment: datetime | None = None) -
         raise CannotBuy("abonne", "Tu as déjà un abonnement : gère-le depuis les réglages.")
     if plan == "pass":
         raise CannotBuy("pass", "Ton Pass révision est encore en cours.")
+
+
+async def check_stripe_can_buy(student: Student, payments: LimitedPayments) -> None:
+    """B0f: what Stripe knows of the customer. A subscription that may still charge (even one
+    the account does not show: a payment failing, a duplicate) refuses the purchase; the
+    Checkouts left open (another tab, a « back ») are closed, so that only one can be paid."""
+    customer = student.stripe_customer_id
+    if not customer:
+        return
+    for sub in await payments.subscriptions_of(customer):
+        if sub.get("status") in LIVE and _plan_of(sub) is not None:
+            raise CannotBuy("abonne", "Tu as déjà un abonnement : gère-le depuis les réglages.")
+    for session_id in await payments.open_checkouts(customer):
+        if not await payments.expire_checkout(session_id):
+            raise CannotBuy("en_cours", "Un paiement est déjà en cours : réessaie dans un instant.")
+
+
+async def cancel_all(student: Student, payments: LimitedPayments) -> list[str]:
+    """B0f: every subscription of the account that may still charge, canceled now (the account
+    is erased: it is never charged again, a duplicate included)."""
+    ids = [student.stripe_subscription_id] if student.stripe_subscription_id else []
+    if student.stripe_customer_id:
+        for sub in await payments.subscriptions_of(student.stripe_customer_id):
+            if sub.get("status") in LIVE and sub.get("id") not in ids:
+                ids.append(str(sub["id"]))
+    for sub_id in ids:
+        await payments.cancel(sub_id)
+    return ids
 
 
 async def customer_of(db: AsyncSession, student: Student, payments: LimitedPayments) -> str:
@@ -120,9 +155,19 @@ async def _pass_paid(
     if student is None:
         return "inconnu"
     price = await _price(payments, "pass")
+    minutes = price.minutes if price else temps.PLANS["pass"]
+    if temps.plan_active(student, moment):
+        # B0f: never replaces the plan running (a Checkout opened before it): its minutes added
+        # to the current period
+        key = temps.period_start(student, moment).isoformat()
+        if student.period_key != key:
+            student.period_key, student.period_used = key, 0.0
+        student.period_used = (student.period_used or 0.0) - minutes
+        log.warning("pass paid during the plan %s of %s: minutes added", student.plan, student.id)
+        return "pass_ajoute"
     days = price.days if price and price.days > 0 else temps.PASS_DAYS
     student.plan = "pass"
-    student.plan_minutes = price.minutes if price else temps.PLANS["pass"]
+    student.plan_minutes = minutes
     student.plan_started_at = moment
     student.plan_ends_at = moment + timedelta(days=days)
     _new_month(student, moment)
@@ -191,6 +236,8 @@ async def _invoice_paid(
     _, end = _period(invoice)
     if end is None:
         return "ignore"
+    if await _duplicate(db, student, sub_id, invoice, payments, moment):
+        return "doublon"
     anchor = _ts(subscription.get("billing_cycle_anchor")) or _ts(subscription.get("start_date"))
     same = (
         student.plan == plan
@@ -205,9 +252,47 @@ async def _invoice_paid(
         student.plan_started_at = anchor or moment
     previous = aware(student.plan_ends_at) if same and student.plan_ends_at else None
     student.plan_ends_at = max(end, previous) if previous else end
+    student.payment_failed_at = None
     if not same or invoice.get("billing_reason") in NEW_PERIOD:
         _new_month(student, moment)
     return "renouvele" if same else "abonne"
+
+
+REFUND_MARK = "remb:"  # B0f: a refund made here (a duplicate), in stripe_events
+
+
+async def _duplicate(
+    db: AsyncSession,
+    student: Student,
+    sub_id: str,
+    invoice: dict[str, Any],
+    payments: LimitedPayments,
+    moment: datetime,
+) -> bool:
+    """B0f: a second subscription while the account's one may still charge: canceled and its
+    payment refunded now (the account keeps the first), logged as an error."""
+    kept = student.stripe_subscription_id
+    if not kept or kept == sub_id:
+        return False
+    try:
+        status = (await payments.subscription(kept)).get("status")
+    except PaymentRefused:
+        status = None  # Stripe no longer knows it
+    if status not in LIVE:
+        return False
+    await payments.cancel(sub_id)
+    invoice_id = str(invoice.get("id") or sub_id)
+    refunded = await payments.refund_invoice(invoice, f"griboard-doublon-{invoice_id}")
+    if refunded:
+        db.add(StripeEvent(id=(REFUND_MARK + refunded)[:80], type="refund", outcome="doublon"))
+    log.error(
+        "duplicate subscription %s of %s (keeps %s): canceled, %s",
+        sub_id,
+        student.id,
+        kept,
+        f"refunded ({refunded})" if refunded else "NOT refunded: refund it by hand",
+    )
+    return True
 
 
 async def _subscription_deleted(db: AsyncSession, subscription: dict[str, Any]) -> str:
@@ -221,15 +306,38 @@ async def _subscription_deleted(db: AsyncSession, subscription: dict[str, Any]) 
     return "resilie"
 
 
-async def _payment_failed(db: AsyncSession, invoice: dict[str, Any]) -> str:
+async def _payment_failed(db: AsyncSession, invoice: dict[str, Any], moment: datetime) -> str:
     student = await _student_by(db, _id(invoice.get("customer")))
-    # nothing to do: plan_ends_at is the end of the period paid
-    return "echec" if student is not None else "ignore"
+    if student is None:
+        return "ignore"
+    # plan_ends_at stays the end of the period paid; B0f: no grace period after it
+    sub_id = _subscription_of(invoice)
+    if sub_id is None or sub_id == student.stripe_subscription_id:
+        student.payment_failed_at = moment
+    return "echec"
+
+
+OLD_PAYMENT = timedelta(days=1)  # a payment made this long before the period is an older one
+
+
+def _current_start(student: Student, moment: datetime) -> datetime | None:
+    if student.plan_started_at is None:
+        return None
+    if student.plan == "pass":
+        return aware(student.plan_started_at)
+    return temps.period_start(student, moment)
 
 
 async def _refunded(
-    db: AsyncSession, charge: dict[str, Any], previous: dict[str, Any], moment: datetime
+    db: AsyncSession,
+    charge: dict[str, Any],
+    previous: dict[str, Any],
+    payments: LimitedPayments,
+    moment: datetime,
 ) -> str:
+    """B0f (DECISIONS 09/12 22 h 40): refund = end of the offer. Any refund of the payment of
+    the current period cancels the subscription at Stripe now and ends the plan (no more
+    minutes); the refund of an older payment changes nothing; ours (a duplicate) neither."""
     student = await _student_by(db, _id(charge.get("customer")))
     if student is None:
         return "ignore"
@@ -238,14 +346,17 @@ async def _refunded(
     before = int(previous.get("amount_refunded") or 0)
     if amount <= 0 or refunded <= before:
         return "ignore"
-    if not temps.plan_active(student, moment):
-        return "rembourse"
-    share = min(1.0, (refunded - before) / amount)
-    key = temps.period_start(student, moment).isoformat()
-    if student.period_key != key:
-        student.period_key, student.period_used = key, 0.0
-    student.period_used = (student.period_used or 0.0) + share * temps.plan_minutes(student)
-    if refunded >= amount:  # all refunded: the plan ends now
+    intent = _id(charge.get("payment_intent"))
+    if intent and await db.get(StripeEvent, (REFUND_MARK + intent)[:80]) is not None:
+        return "doublon"
+    paid_at, start = _ts(charge.get("created")), _current_start(student, moment)
+    if paid_at is not None and start is not None and paid_at < start - OLD_PAYMENT:
+        log.info("refund of an older payment of %s: the current period stays", student.id)
+        return "ancien"
+    if student.stripe_subscription_id:
+        await payments.cancel(student.stripe_subscription_id)
+        student.stripe_subscription_id = None
+    if temps.plan_active(student, moment):
         student.plan_ends_at = moment
     return "rembourse"
 
@@ -263,11 +374,11 @@ async def _apply(
     if kind == "invoice.paid":
         return await _invoice_paid(db, obj, payments, moment)
     if kind == "invoice.payment_failed":
-        return await _payment_failed(db, obj)
+        return await _payment_failed(db, obj, moment)
     if kind == "customer.subscription.deleted":
         return await _subscription_deleted(db, obj)
     if kind == "charge.refunded":
-        return await _refunded(db, obj, data.get("previous_attributes") or {}, moment)
+        return await _refunded(db, obj, data.get("previous_attributes") or {}, payments, moment)
     return "ignore"
 
 

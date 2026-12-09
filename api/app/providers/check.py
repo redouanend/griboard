@@ -2,7 +2,7 @@
 
 import logging
 
-from app.config import Settings
+from app.config import Settings, production
 from app.providers import email, google_oauth, llm, payments, stt, tts
 
 log = logging.getLogger("griboard.providers")
@@ -62,3 +62,41 @@ def report_unknown_providers(settings: Settings) -> list[str]:
     for line in problems:
         log.error("Provider configuration: %s", line)
     return problems
+
+
+# B0f (review B0, C1): on the public site these must be real, or anyone signs in under any
+# address (admin included) or buys an offer without paying. A missing line of the .env of the
+# VPS left them at their default, `fake`: the API now refuses to start instead.
+REAL_IN_PRODUCTION = (
+    ("GOOGLE_OAUTH_PROVIDER", "google_oauth_provider"),
+    ("STRIPE_PROVIDER", "stripe_provider"),
+    ("EMAIL_PROVIDER", "email_provider"),
+)
+
+
+class SimulatedInProduction(RuntimeError):
+    """The public site configured with a simulated provider: the API does not start."""
+
+
+def production_problems(settings: Settings) -> list[str]:
+    if not production(settings):
+        return []
+    return [
+        f"{var}={getattr(settings, field)!r} is simulated: the public site needs the real one"
+        for var, field in REAL_IN_PRODUCTION
+        if getattr(settings, field).strip().lower() == "fake"
+    ]
+
+
+def check_production(settings: Settings) -> None:
+    problems = production_problems(settings)
+    for line in problems:
+        log.critical("Provider configuration: %s", line)
+    if problems:
+        raise SimulatedInProduction("; ".join(problems))
+
+
+def simulation_allowed(settings: Settings, provider: str) -> bool:
+    """The test doors of a simulated provider (`email_simule`, `/paiement/simule`): only with
+    that provider `fake`, and never on the public site."""
+    return provider.strip().lower() == "fake" and not production(settings)

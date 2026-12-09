@@ -298,6 +298,12 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] **Brevets** (2 min) : chercher « ThetaWave » et « ahaboard » sur https://worldwide.espacenet.com/patent/search?q=thetawave et https://patents.google.com/?assignee=thetawave (sites non lisibles par Claude). Un dépôt récent n'est publié qu'environ 18 mois après : refaire la recherche avant le lancement et le signaler à l'avocat.
 - [ ] **Avocat** : relire l'interface (libellés reformulés en S14), les CGU, et vérifier marque (« Griboard » vs « ahaboard » à l'INPI et à l'EUIPO) et parasitisme.
 
+## Après B0f — Corrections bloquantes de la revue B0 (0 $)
+- [ ] **Base** : `cd api; uv run alembic upgrade head` (migration `0010` : minutes servies et débitées par leçon, échec de paiement du renouvellement).
+- [ ] **`.env` de production** : ajouter **`ENV=production`** (DEPLOIEMENT §4) ; sans les vrais fournisseurs (`GOOGLE_OAUTH_PROVIDER=google`, `STRIPE_PROVIDER=stripe`, `EMAIL_PROVIDER=resend`), l'API refuse de démarrer. Facultatif : `TEMPS_DEPART_MIN` (1 par défaut), `DELAI_GRACE_H` (24).
+- [ ] **Déployer** toujours avec `sha-<7>` : `main` est refusé par le workflow `deploy`.
+- [ ] **Essai Stripe** (CLI, mode test) : un remboursement, même partiel, résilie l'abonnement tout de suite (plus de minutes) ; ouvrir deux Checkout de suite : le premier est fermé ; un abonnement déjà en cours chez Stripe (même en échec de paiement) refuse un nouvel achat.
+
 ## Après B0d — Mise en ligne sur le VPS (0 $ ; pas à pas : `docs/DEPLOIEMENT.md`)
 Rien n'a été déployé par B0d (pas d'accès SSH dans la session) : tout est prêt et testé (CI « images » : pile de production, Caddy, sauvegarde, retour arrière). Dans l'ordre :
 - [ ] **Accès SSH** au VPS depuis ton PC (`ssh ubuntu@57.129.171.83`), puis utilisateur `griboard-deploy`, dossier `/srv/griboard`, clé SSH dédiée (DEPLOIEMENT §3).
@@ -322,7 +328,7 @@ Rien n'a été déployé par B0d (pas d'accès SSH dans la session) : tout est p
 - [ ] **`.env`** : `STRIPE_PROVIDER=stripe`, `STRIPE_SECRET_KEY=sk_test_…`, `STRIPE_PUBLISHABLE_KEY=pk_test_…` (gardée pour le jour J, inutile au Checkout hébergé), `STRIPE_WEBHOOK_SECRET=whsec_…` (celui qu'affiche `stripe listen`, ci-dessous).
 - [ ] **Essai manuel** (PowerShell, Stripe CLI installée et `stripe login` fait), dans un 2e terminal pendant que l'API tourne :
   `stripe listen --forward-to localhost:8000/stripe/webhook --events checkout.session.completed,invoice.paid,invoice.payment_failed,customer.subscription.deleted,charge.refunded`
-  puis, connecté, « Passer à Major » → carte de test `4242 4242 4242 4242` → retour : « Merci ! Ton offre Major est active. », pilule à 420 min ; Réglages → « Gérer mon abonnement » (portail) → résilier : l'offre reste jusqu'à la fin de la période payée ; rembourser la moitié dans le Dashboard : environ 210 min retirées. Pass : 360 min sur 7 jours. Étudiant : case cochée obligatoire. Échec de paiement : `stripe trigger invoice.payment_failed` (ne change rien avant la fin de la période).
+  puis, connecté, « Passer à Major » → carte de test `4242 4242 4242 4242` → retour : « Merci ! Ton offre Major est active. », pilule à 420 min ; Réglages → « Gérer mon abonnement » (portail) → résilier : l'offre reste jusqu'à la fin de la période payée ; rembourser la moitié dans le Dashboard : environ 210 min retirées (B0f : remplacé, tout remboursement met fin à l'offre et résilie l'abonnement). Pass : 360 min sur 7 jours. Étudiant : case cochée obligatoire. Échec de paiement : `stripe trigger invoice.payment_failed` (ne change rien avant la fin de la période).
 - [ ] **Jour J** (hors B0c) : clés live, point de terminaison du webhook `https://griboard.fr/api/stripe/webhook` déclaré dans le Dashboard avec les 5 événements ci-dessus (son secret dans `STRIPE_WEBHOOK_SECRET`).
 
 ## Après B0b — Temps compté et garde-fous (0 $)

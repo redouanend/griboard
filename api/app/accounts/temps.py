@@ -16,6 +16,12 @@ Balances (DECISIONS « Gratuit, version finale », « Grille de la bêta, en min
   Stripe product in `plan_minutes`): 420 min per month (mensuel, trimestriel, annuel, from
   the day of the subscription), Pass 360 min over 7 days, Étudiant 240 min per month.
 A lesson started always ends: a balance only stops the next start.
+
+B0f (review B0, C2): the server debits too. TEMPS_DEPART_MIN when a lesson starts (`start`),
+then the lesson costs the most of what the browser reported and of what the server served
+(`serve`: the time between two requests of the lesson, each gap counted SERVED_GAP_S at most,
+so a long pause is not): a browser that never reports still pays its lessons. A subscription
+keeps its plan DELAI_GRACE_H after the end of its period while the renewal is paid.
 """
 
 import calendar
@@ -43,6 +49,7 @@ SLACK_MS = 5_000  # the network between two reports
 FIRST_REPORT_MS = 30_000  # a lesson the server did not see start (its first report)
 MAX_PIECES = 400
 STATES = ("actif", "pause", "cache")
+SERVED_GAP_S = 120.0  # B0f: a gap between two requests of a lesson counts this long at most
 
 
 # --- Europe/Paris, without a time-zone database (none on Windows without tzdata) ------------
@@ -91,13 +98,26 @@ def _add_months(start: datetime, months: int) -> datetime:
     return start.replace(year=year, month=month, day=day)
 
 
+def grace(student: Student) -> timedelta:
+    """B0f (DECISIONS 09/12 22 h 30): a subscription still running at Stripe keeps its plan this
+    long after the end of the period paid, while its renewal is paid (about an hour at Stripe).
+    None for the pass, after a failed payment, a cancellation or a refund (no subscription)."""
+    if student.plan in (None, "pass") or not student.stripe_subscription_id:
+        return timedelta(0)
+    if student.payment_failed_at is not None:
+        return timedelta(0)
+    from app.config import get_settings
+
+    return timedelta(hours=max(0.0, get_settings().delai_grace_h))
+
+
 def plan_active(student: Student, moment: datetime) -> bool:
     if student.plan not in PLANS or student.plan_started_at is None:
         return False
     started = aware(student.plan_started_at)
     if moment < started:
         return False
-    if student.plan_ends_at is not None and moment >= aware(student.plan_ends_at):
+    if student.plan_ends_at is not None and moment >= aware(student.plan_ends_at) + grace(student):
         return False
     # the pass: its end (written from the `days` of its product, B0c), else PASS_DAYS
     pass_over = student.plan_ends_at is None and moment >= started + timedelta(days=PASS_DAYS)
@@ -117,6 +137,9 @@ def period_start(student: Student, moment: datetime) -> datetime:
     started = aware(student.plan_started_at or moment)
     if student.plan == "pass":
         return started
+    if student.plan_ends_at is not None and moment >= aware(student.plan_ends_at):
+        # B0f: the grace period stays in the period paid (its renewal opens the next month)
+        moment = aware(student.plan_ends_at) - timedelta(microseconds=1)
     months = (moment.year - started.year) * 12 + moment.month - started.month
     begin = _add_months(started, max(0, months))
     if begin > moment:
@@ -327,9 +350,82 @@ async def report(
     row.last_event_at = moment
     minutes = lesson_ms / 60_000
     row.minutes = (row.minutes or 0.0) + minutes
-    if student is not None:
-        debit(student, minutes, moment)
-    else:
-        device.anon_min = (device.anon_min or 0.0) + minutes
+    settle(row, student, device, moment)
     await db.flush()
     return minutes
+
+
+# --- B0f: what the server debits by itself -------------------------------------------------------
+
+
+def _take(student: Student | None, device: Device | None, minutes: float, moment: datetime) -> None:
+    if student is not None:
+        debit(student, minutes, moment)
+    elif device is not None:
+        device.anon_min = (device.anon_min or 0.0) + minutes
+
+
+def settle(
+    row: LessonUsage, student: Student | None, device: Device | None, moment: datetime
+) -> float:
+    """Debits what the lesson owes beyond what was already taken: its cost is the most of the
+    start's minimum, of the minutes reported by the browser and of the time the server served."""
+    owed = max(row.minutes or 0.0, row.served_min or 0.0) - (row.debited or 0.0)
+    if owed <= 0:
+        return 0.0
+    _take(student, device, owed, moment)
+    row.debited = (row.debited or 0.0) + owed
+    return owed
+
+
+async def start(
+    db: AsyncSession,
+    lesson_id: str,
+    student: Student | None,
+    device: Device | None,
+    minutes: float,
+    moment: datetime | None = None,
+) -> None:
+    """A lesson starts: known from here with its owner, and its first minutes taken now (in the
+    transaction of the check of the balance)."""
+    moment = moment or now()
+    owner = device if device is not None and device.id else None
+    row = await db.get(LessonUsage, lesson_id, with_for_update=True)
+    if row is None:
+        row = LessonUsage(
+            id=lesson_id,
+            student_id=student.id if student else None,
+            device_id=owner.id if owner is not None else None,
+            started_at=moment,
+            last_event_at=moment,
+            minutes=0.0,
+            hidden_ms=0,
+            served_min=0.0,
+            debited=0.0,
+        )
+        db.add(row)
+    elif row.student_id is None and row.device_id is None:  # written first by `started`
+        row.student_id = student.id if student else None
+        row.device_id = owner.id if owner is not None else None
+    owed = max(0.0, minutes) - (row.debited or 0.0)
+    if owed > 0:
+        _take(student, owner, owed, moment)
+        row.debited = (row.debited or 0.0) + owed
+    await db.flush()
+
+
+async def serve(
+    db: AsyncSession, lesson_id: str, served_min: float, moment: datetime | None = None
+) -> float:
+    """The server served the lesson `served_min` minutes so far: what it owes beyond is taken
+    from its owner (an account, else its browser). The minutes taken now."""
+    moment = moment or now()
+    row = await db.get(LessonUsage, lesson_id, with_for_update=True)
+    if row is None or served_min <= (row.served_min or 0.0):
+        return 0.0
+    row.served_min = served_min
+    student = await db.get(Student, row.student_id) if row.student_id else None
+    device = await db.get(Device, row.device_id) if row.device_id and student is None else None
+    taken = settle(row, student, device, moment)
+    await db.flush()
+    return taken

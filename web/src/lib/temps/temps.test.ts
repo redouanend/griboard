@@ -30,6 +30,7 @@ describe("B0b temps", () => {
   it("maps a refused start", () => {
     expect(refusalOf("garde-solde")).toBe("solde");
     expect(refusalOf("garde-repos")).toBe("repos");
+    expect(refusalOf("garde-base")).toBe("base"); // B0f: the database out of reach
     expect(refusalOf("busy")).toBeNull();
   });
 

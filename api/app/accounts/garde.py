@@ -171,16 +171,13 @@ async def may_start(
     moment: datetime | None = None,
 ) -> None:
     """Refused (`Refused`): no minutes left (402 « solde »), without an account past its
-    minutes (401 « compte »), a free student beyond the daily cap (503 « repos »)."""
+    minutes (401 « compte »), beyond the daily cap (503 « repos »; B0f: subscribers too, the
+    cap bounds the spending of the day whoever spends it)."""
     moment = moment or now()
     if student is None:
         if temps.anonymous_balance(device, settings).minutes <= 0:
             raise Refused(401, "compte", ACCOUNT)
-        subscriber = False
-    else:
-        held = temps.balance(student, settings, moment)
-        if held.minutes <= 0:
-            raise Refused(402, "solde", EMPTY)
-        subscriber = held.subscriber
-    if not subscriber and await resting(db, settings, moment):
+    elif temps.balance(student, settings, moment).minutes <= 0:
+        raise Refused(402, "solde", EMPTY)
+    if await resting(db, settings, moment):
         raise Refused(503, "repos", RESTING)

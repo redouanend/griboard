@@ -251,15 +251,8 @@ def test_cancellation_keeps_the_period_paid(client) -> None:
     assert balance(client)["abonne"] is False
 
 
-def test_refund_takes_minutes_back_in_proportion(client) -> None:
-    student = subscribed(client)
-    charge = {"amount": 1499, "amount_refunded": 0, "customer": student.stripe_customer_id}
-    half = {**charge, "amount_refunded": 750}
-    post_event(client, event("charge.refunded", half, int(time.time()), {"amount_refunded": 0}))
-    assert balance(client)["minutes"] == pytest.approx(420 - 420 * 750 / 1499, abs=0.1)
-    full = {**charge, "amount_refunded": 1499}
-    post_event(client, event("charge.refunded", full, int(time.time()), {"amount_refunded": 750}))
-    assert balance(client)["abonne"] is False  # all refunded: the plan ends now
+# B0f: « remboursement = fin de l'offre » replaced the refund in proportion
+# (tests/test_b0f_corrections.py)
 
 
 def test_events_of_another_application_are_ignored(client) -> None:

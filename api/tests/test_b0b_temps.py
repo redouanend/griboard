@@ -401,7 +401,7 @@ def _spend(c: TestClient, dollars: float, lesson: str = "x") -> None:
     garde.reset_spent()
 
 
-def test_daily_cap_rests_free_students_not_subscribers(client) -> None:
+def test_daily_cap_rests_everyone_subscribers_too(client) -> None:
     google(client)
     _spend(client, 25.0)  # PLAFOND_JOUR_USD=20 by default
     r = client.post("/generation/fil", json={"statement": "Calcule 2 + 2."})
@@ -412,16 +412,17 @@ def test_daily_cap_rests_free_students_not_subscribers(client) -> None:
     assert client.get("/temps").json()["repos"] is True
     # yesterday's spending does not count
     assert run(client, lambda db: garde.spent_today(db, now() + timedelta(days=1))) == 0
-    # a subscriber goes on (the gate itself: the start would write a lesson)
+    # B0f (review B0, C2): a subscriber rests too (the cap bounds the spending of the day)
     edit_student(client, plan="annuel", plan_started_at=now() - timedelta(days=1))
     student = me(client)
 
     async def gate(db):
         await garde.may_start(db, student, Device(id="d", anon_min=0.0), get_settings())
-        return True
 
-    assert run(client, gate) is True
-    assert client.get("/temps").json()["repos"] is False
+    with pytest.raises(garde.Refused) as refused:
+        run(client, gate)
+    assert refused.value.code == "repos"
+    assert client.get("/temps").json()["repos"] is True
 
 
 # --- /admin ------------------------------------------------------------------------------------

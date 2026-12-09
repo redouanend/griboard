@@ -29,7 +29,7 @@ export interface Balance {
   lecons: number; // « il te reste environ N leçons »
   periode: string; // "sans_compte", "offertes", "semaine", "mois", "pass"
   bonus: Bonus | null;
-  repos: boolean; // Gribou rests (the daily cap): free students only
+  repos: boolean; // Gribou rests (the daily cap): everyone, subscribers too (B0f)
   /** B0e: without an account, the minutes a new account gets (no lesson without one). */
   offertes?: number;
 }
@@ -41,6 +41,8 @@ export const TICK_MS = 1000;
 export const RESTING = "Gribou se repose, reviens demain.";
 export const EMPTY = "Tu as utilisé tes minutes de leçon : passe à Major pour continuer.";
 export const TOO_MANY = "Doucement : trop de demandes en peu de temps. Réessaie dans un moment.";
+// B0f: the database of the accounts out of reach (api/app/routes/temps.py DATABASE_DOWN)
+export const DATABASE_DOWN = "Gribou n'arrive pas à ouvrir ta fiche : réessaie dans un instant.";
 
 const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
@@ -176,12 +178,12 @@ export async function takeBonus(fetcher: typeof fetch = fetch): Promise<{ balanc
 
 // --- a start refused -------------------------------------------------------------------------------
 
-export type Refusal = "compte" | "solde" | "repos" | "trop";
+export type Refusal = "compte" | "solde" | "repos" | "trop" | "base";
 
 /** The refusal of a lesson start, from the error of `followStart` (« garde-solde »…). */
 export function refusalOf(message: string): Refusal | null {
   const code = message.startsWith("garde-") ? message.slice(6) : "";
-  return code === "compte" || code === "solde" || code === "repos" || code === "trop" ? code : null;
+  return code === "compte" || code === "solde" || code === "repos" || code === "trop" || code === "base" ? code : null;
 }
 
 // --- B0e: the check made after a start (a slow database) ----------------------------------------

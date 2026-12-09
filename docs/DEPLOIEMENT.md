@@ -86,6 +86,7 @@ Essai depuis ton PC : `ssh -i $HOME\.ssh\griboard_deploy griboard-deploy@57.129.
 ```ini
 # Base (docker-compose.prod.yml construit DATABASE_URL : ne pas le mettre)
 POSTGRES_PASSWORD=<openssl rand -hex 24, ou 48 caractères 0-9a-f>
+ENV=production               # B0f : l'API refuse de démarrer si Google, Stripe ou l'e-mail sont simulés (fake)
 PUBLIC_URL=https://griboard.fr
 COOKIE_SECURE=true
 IP_DEPUIS_PROXY=true
@@ -108,7 +109,7 @@ ALERTE_FENETRE_MIN=10
 ALERTE_PAUSE_MIN=60
 # Images et ports (GRIBOARD_VERSION est ensuite réécrit par deploie.sh)
 GRIBOARD_REGISTRY=ghcr.io/redouanend
-GRIBOARD_VERSION=main
+GRIBOARD_VERSION=sha-<7 caractères>
 GRIBOARD_API_PORT=8100
 GRIBOARD_WEB_PORT=3100
 ```
@@ -199,7 +200,7 @@ Si `validate` échoue, ne recharge pas : remets la copie (`sudo cp /etc/caddy/Ca
 
 - `https://griboard.fr` s'ouvre (cadenas), `https://www.griboard.fr/tableaux` renvoie sur `https://griboard.fr/tableaux`.
 - En-têtes : `curl.exe -sI https://griboard.fr` montre `strict-transport-security`, `content-security-policy`, `x-content-type-options`, `referrer-policy`.
-- `curl.exe -s https://griboard.fr/api/health` : `"status":"ok"` et les vrais fournisseurs.
+- `curl.exe -s https://griboard.fr/api/health` : `"status":"ok"`, `"base":"ok"` (B0f : l'API joint Postgres, sinon 503) et les vrais fournisseurs. Si l'API ne démarre pas et que son journal dit « is simulated: the public site needs the real one », une ligne `GOOGLE_OAUTH_PROVIDER`, `STRIPE_PROVIDER` ou `EMAIL_PROVIDER` manque au `.env`.
 - **Google** (console, projet `griboard`, client « Griboard ») : origine JavaScript `https://griboard.fr`, URI de redirection **`https://griboard.fr/api/auth/google/callback`** (garder celle de localhost pour le dev). Puis « Continuer avec Google » sur le site. Tant que l'écran de consentement est « en test », seuls les utilisateurs test peuvent se connecter.
 - **Stripe** (Dashboard, mode test d'abord) : Développeurs → Webhooks → Ajouter un point de terminaison **`https://griboard.fr/api/stripe/webhook`**, événements `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.deleted`, `charge.refunded` ; copier son secret de signature dans `STRIPE_WEBHOOK_SECRET` du `.env` du VPS, puis `cd /srv/griboard && docker compose -f docker-compose.prod.yml up -d --force-recreate api` ; « Envoyer un événement test » doit répondre 200. Le portail client garde l'URL de retour du site. Jour J : même chose avec les clés et un point de terminaison **live**.
 - **E-mail** : lien de connexion par e-mail reçu (Resend vérifié).
@@ -207,7 +208,7 @@ Si `validate` échoue, ne recharge pas : remets la copie (`sudo cp /etc/caddy/Ca
 
 ## Au quotidien
 
-**Déployer une nouvelle version** : fusionner dans `main`, attendre **images** vert, puis `gh workflow run deploy -f version=sha-<7>` (le résumé du workflow images donne la version). Préférer `sha-…` à `main` : le retour arrière automatique a besoin de deux versions différentes.
+**Déployer une nouvelle version** : fusionner dans `main`, attendre **images** vert, puis `gh workflow run deploy -f version=sha-<7>` (le résumé du workflow images donne la version). Le workflow n'accepte que `sha-…` (B0f : `main` est refusé, c'est une étiquette qui bouge). `deploie.sh` garde en plus les images en service sous l'étiquette `precedente` avant de tirer les nouvelles : le retour arrière marche même si l'on redéploie la même version.
 
 **Revenir à une version précédente** : relancer **deploy** avec l'ancienne version `sha-…`. Les migrations ne sont jamais défaites : elles doivent rester **additives** (ajouter des colonnes ou tables, ne jamais en retirer dans la même version que le code qui cesse de s'en servir). En cas de migration ratée : restaurer la sauvegarde `sauvegardes/avant-deploiement/…` (ci-dessous).
 

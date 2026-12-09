@@ -10,6 +10,8 @@ Without a database (DATABASE_URL empty) nothing is counted: `{"comptes": false}`
 import asyncio
 import contextlib
 import logging
+import time
+import weakref
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -50,7 +52,7 @@ async def _balance(db, student: Student | None, device: Device, settings: Settin
             "instagram": settings.bonus_instagram_url,
             "tiktok": settings.bonus_tiktok_url,
         }
-    body["repos"] = not held.subscriber and await garde.resting(db, settings)
+    body["repos"] = await garde.resting(db, settings)  # B0f: subscribers rest too
     if student is None:  # B0e: what a new account gets (the pill without an account)
         body["offertes"] = settings.temps_offert_min
     return body
@@ -128,42 +130,65 @@ class Start:
     deferred: bool = False
 
 
-async def _who_may_start(cookies: dict[str, str], settings: Settings) -> Start:
+async def _who_may_start(
+    cookies: dict[str, str], settings: Settings, lesson_id: str | None = None
+) -> Start:
     async with db_module.get_sessionmaker()() as db:
         who = await accounts.current(db, cookies.get(SESSION))
         cookie = cookies.get(DEVICE)
         device = await db.get(Device, accounts.digest(cookie)) if cookie else None
         student = who[0] if who else None
+        if student is not None:  # B0f: two starts at once see each other's minutes (Postgres)
+            student = await db.get(
+                Student, student.id, with_for_update=True, populate_existing=True
+            )
         await garde.may_start(db, student, device or Device(id="", anon_min=0.0), settings)
+        if lesson_id is not None:  # B0f: the start's minutes, taken with the check
+            await temps.start(db, lesson_id, student, device, settings.temps_depart_min)
         await db.commit()
         return Start(student.id if student else None, device.id if device else None)
 
 
-async def start_check(request: Request) -> Start:
+# B0f (review B0, I1): the start has its own circuit breaker, apart from the journal's (a write
+# of the costs that fails no longer opens the starts), and a database out of reach refuses the
+# start: never a lesson without a verified account, a balance and the daily cap.
+START_GUARD = db_module.DbGuard()
+DATABASE_DOWN = "Gribou n'arrive pas à ouvrir ta fiche : réessaie dans un instant."
+
+
+def _down() -> garde.Refused:
+    return garde.Refused(503, "base", DATABASE_DOWN)
+
+
+async def start_check(
+    request: Request, lesson_id: str | None = None, *, limited: bool = False
+) -> Start:
     """Before a lesson starts: who starts it, or `garde.Refused`. The limits of starts always
     apply. B0e: an account from the first click: no session cookie, refused at once (no
-    database read). The balance and the daily cap need the database: out of reach, the lesson
-    starts (one log line); slower than START_DB_WAIT_S, it starts and is checked just after."""
-    garde.check(request, "demarrage")
+    database read). The balance and the daily cap need the database: slower than
+    START_DB_WAIT_S, the lesson starts and is checked just after (`check_late`); out of reach,
+    the start is refused (B0f). `lesson_id`: the start's minutes are taken now (B0f);
+    `limited`: the limits of starts were already counted by the caller."""
+    if not limited:
+        garde.check(request, "demarrage")
     settings = get_settings()
     if not settings.database_url:
         return Start()
     if not request.cookies.get(SESSION) and settings.temps_sans_compte_min <= 0:
         raise garde.Refused(401, "compte", garde.ACCOUNT)
-    guard = db_module.GUARD
-    if not guard.available():
-        return Start()
+    if not START_GUARD.available():
+        raise _down()
     cookies = dict(request.cookies)
     try:
-        return await asyncio.wait_for(_who_may_start(cookies, settings), START_DB_WAIT_S)
+        return await asyncio.wait_for(_who_may_start(cookies, settings, lesson_id), START_DB_WAIT_S)
     except garde.Refused:
         raise
     except TimeoutError:  # slow, not down: checked just after the start (check_late)
         log.warning("lesson start: database slower than %.1f s, checked after", START_DB_WAIT_S)
         return Start(deferred=True)
-    except Exception as exc:  # noqa: BLE001 - the database never stops (nor slows) a lesson
-        guard.failed(exc)
-        return Start()
+    except Exception as exc:  # noqa: BLE001 - down: refused (B0f), one log line per outage
+        START_GUARD.failed(exc)
+        raise _down() from None
 
 
 # B0e: the checks made after a start (lesson id -> None while running, else the refusal or "")
@@ -192,21 +217,29 @@ def check_late(
 
     async def run() -> None:
         try:
-            start = await asyncio.wait_for(_who_may_start(cookies, settings), LATE_TIMEOUT_S)
+            start = await asyncio.wait_for(
+                _who_may_start(cookies, settings, lesson_id), LATE_TIMEOUT_S
+            )
         except garde.Refused as refused:
-            _LATE[lesson_id] = refused
-            log.info("lesson %s stopped after its start: %s", lesson_id, refused.code)
-            on_refused(refused)
+            _stop_late(lesson_id, refused, on_refused)
             return
-        except Exception as exc:  # noqa: BLE001 - down: the lesson goes on, as before B0e
-            db_module.GUARD.failed(exc)
-            _LATE[lesson_id] = ""
+        except Exception as exc:  # noqa: BLE001 - B0f: down, the lesson stops (never unchecked)
+            START_GUARD.failed(exc)
+            _stop_late(lesson_id, _down(), on_refused)
             return
         _LATE[lesson_id] = ""
         if start.student_id or start.device_id:  # the lesson is known with its owner
             await _own(lesson_id, start)
 
     return asyncio.create_task(run())
+
+
+def _stop_late(
+    lesson_id: str, refused: garde.Refused, on_refused: Callable[[garde.Refused], None]
+) -> None:
+    _LATE[lesson_id] = refused
+    log.info("lesson %s stopped after its start: %s", lesson_id, refused.code)
+    on_refused(refused)
 
 
 async def _own(lesson_id: str, start: Start) -> None:
@@ -250,6 +283,60 @@ def started(lesson_id: str, student_id: str | None, device_id: str | None) -> No
                 await db.commit()
 
     in_background(write)
+
+
+# B0f: the time the server served each lesson (lesson id -> last request (monotonic), seconds
+# served, minutes written), from the requests of the lesson (app/routes/generation.py `_fil`)
+_SERVED: dict[str, tuple[float, float, float]] = {}
+SERVED_KEPT = 2000
+SERVED_WRITE_MIN = 0.25  # written (and debited) by steps of this many minutes at least
+
+
+def serving(lesson_id: str) -> None:
+    """A lesson starts being served (its clock starts now)."""
+    _SERVED[lesson_id] = (time.monotonic(), 0.0, 0.0)
+    while len(_SERVED) > SERVED_KEPT:
+        del _SERVED[next(iter(_SERVED))]
+
+
+def served(lesson_id: str, clock: Callable[[], float] = time.monotonic) -> float | None:
+    """A request of the lesson: the gap since the previous one counts (SERVED_GAP_S at most: a
+    long pause is not counted). Debits in the background what the lesson owes beyond what was
+    taken; the minutes served to write, or None."""
+    found = _SERVED.get(lesson_id)
+    if found is None:
+        return None
+    last, seconds, written = found
+    moment = clock()
+    seconds += min(max(0.0, moment - last), temps.SERVED_GAP_S)
+    minutes = seconds / 60
+    due = minutes - written >= SERVED_WRITE_MIN
+    _SERVED[lesson_id] = (moment, seconds, minutes if due else written)
+    if not due or not get_settings().database_url:
+        return None
+    from app.db import in_background
+
+    async def write() -> None:
+        async with _serve_lock(), get_sessionmaker()() as db:
+            await temps.serve(db, lesson_id, minutes)
+            await db.commit()
+
+    in_background(write)
+    return minutes
+
+
+_LOCKS: "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Lock]" = (
+    weakref.WeakKeyDictionary()
+)
+
+
+def _serve_lock() -> asyncio.Lock:
+    """One write of the served time at a time in this process (two of the same lesson would
+    both take what it owes; Postgres also locks its row). One lock per event loop (tests)."""
+    loop = asyncio.get_running_loop()
+    if loop not in _LOCKS:
+        _LOCKS[loop] = asyncio.Lock()
+    return _LOCKS[loop]
 
 
 def refused_response(_request: Request, exc: Exception) -> Response:

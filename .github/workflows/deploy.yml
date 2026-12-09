@@ -10,9 +10,11 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Images à déployer : sha-<7 caractères> (Actions > images) ou main"
+        # B0f: no default and never `main` (a moving tag: the rollback would have nothing to
+        # go back to): the tag of a precise build
+        description: "Images à déployer : sha-<7 caractères> (Actions > images, sur main)"
         required: true
-        default: main
+        type: string
 
 concurrency:
   group: deploy
@@ -34,7 +36,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Check the version
-        run: '[[ "$VERSION" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "bad version: $VERSION"; exit 1; }'
+        run: '[[ "$VERSION" =~ ^sha-[0-9a-f]{7,40}$ ]] || { echo "bad version: $VERSION (sha-<7 chars> expected)"; exit 1; }'
 
       - name: SSH key
         env:

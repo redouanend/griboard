@@ -1,6 +1,7 @@
 """Application settings, read from the environment and from `.env`."""
 
 from functools import lru_cache
+from urllib.parse import urlsplit
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -12,6 +13,10 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    # B0f: "production" says it is the public site (as does a PUBLIC_URL in https on a real
+    # domain, see `production` below): the simulated providers are then refused at startup
+    env: str = ""
 
     # Database (postgresql+psycopg://user:pass@host:5432/db)
     database_url: str = ""
@@ -185,6 +190,9 @@ class Settings(BaseSettings):
     temps_offert_min: float = 30.0  # free: offered once (the trial)...
     temps_semaine_min: float = 20.0  # ...then this many per week (Monday 0 h, Europe/Paris)
     minutes_par_lecon: float = 8.0  # « il te reste environ N leçons »
+    # B0f: debited by the server when a lesson starts (the reports, then the time the server
+    # served it, take over from there: a lesson without reports is still counted)
+    temps_depart_min: float = 1.0
     # Social bonus: 20 min once, on declaration (rules of Meta and TikTok to check: off)
     bonus_reseaux: bool = False
     bonus_reseaux_min: float = 20.0
@@ -224,6 +232,9 @@ class Settings(BaseSettings):
     stripe_publishable_key: str = ""  # not used by the hosted Checkout; kept for the launch
     stripe_webhook_secret: str = ""
     payments_max_concurrency: int = 4
+    # B0f (DECISIONS 09/12 22 h 30): a subscription stays active this long after the end of its
+    # period while the renewal is paid (not after a failed payment, a cancellation, a refund)
+    delai_grace_h: float = 24.0
 
     # B0d, journal of the errors (app/erreurs.py): JSON lines (empty: none; the production image
     # sets /data/journal/erreurs.jsonl) and an e-mail alert when ALERTE_SEUIL errors happen
@@ -245,6 +256,23 @@ class Settings(BaseSettings):
     legal_hebergement: str = "Londres (Royaume-Uni)"  # where the OVH server stands
     # « Signaler un problème »: reports per hour and per account
     signalements_par_heure: int = 5
+
+
+# B0f: names that are never a public site (RFC 2606 / 6761): the tests and the smoke test
+_NOT_PUBLIC = (".test", ".example", ".invalid", ".localhost", ".local")
+
+
+def production(settings: Settings) -> bool:
+    """The public site: ENV=production, or PUBLIC_URL in https on a real domain."""
+    if settings.env.strip().lower() == "production":
+        return True
+    url = urlsplit(settings.public_url.strip())
+    host = (url.hostname or "").lower()
+    if url.scheme != "https" or not host:
+        return False
+    if host in ("localhost", "127.0.0.1", "::1") or host.endswith(_NOT_PUBLIC):
+        return False
+    return host not in {x[1:] for x in _NOT_PUBLIC}
 
 
 @lru_cache
