@@ -1,0 +1,1562 @@
+{
+  "domain": "humanites",
+  "symbols": [
+    {
+      "name": "ville",
+      "doc": "Figuré de ville (croquis) : rond plein dont la taille dit l'importance ; origine = centre. taille : petite, moyenne, grande, metropole.",
+      "alias": {"fr": ["ville", "agglomération", "métropole", "capitale", "figuré ponctuel"], "en": ["city", "town", "metropolis"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "taille": {"default": "moyenne", "choices": ["petite", "moyenne", "grande", "metropole"], "values": {"petite": 6, "moyenne": 9, "grande": 13, "metropole": 18}}
+      },
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": "taille", "fill": "#E25A4E", "main": true, "width": 2}
+      ],
+      "anchors": {"center": [0, 0], "right": ["taille", 0], "top": [0, "-taille"], "bottom": [0, "taille"]}
+    },
+    {
+      "name": "figure_ponctuel",
+      "doc": "Figuré ponctuel de croquis : rond, carré, triangle, losange ou étoile, taille selon l'importance ; origine = centre. Couleur principale = fill.",
+      "alias": {"fr": ["figuré ponctuel", "carré", "triangle", "losange", "étoile", "point de légende"], "en": ["point symbol", "map marker"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "forme": {"default": "carre", "choices": ["rond", "carre", "triangle", "losange", "etoile"]},
+        "taille": {"default": "moyenne", "choices": ["petite", "moyenne", "grande", "metropole"], "values": {"petite": 6, "moyenne": 9, "grande": 13, "metropole": 18}}
+      },
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": "taille", "fill": "#F2994A", "main": true, "width": 2, "if": {"forme": ["rond"]}},
+        {"type": "rect", "x": "-taille", "y": "-taille", "w": "2 * taille", "h": "2 * taille", "fill": "#F2994A", "main": true, "width": 2, "if": {"forme": ["carre"]}},
+        {"type": "polygon", "points": [[0, "-1.3 * taille"], ["1.2 * taille", "0.8 * taille"], ["-1.2 * taille", "0.8 * taille"]], "fill": "#F2994A", "main": true, "width": 2, "if": {"forme": ["triangle"]}},
+        {"type": "polygon", "points": [[0, "-1.35 * taille"], ["1.1 * taille", 0], [0, "1.35 * taille"], ["-1.1 * taille", 0]], "fill": "#F2994A", "main": true, "width": 2, "if": {"forme": ["losange"]}},
+        {"type": "polygon", "points": [[0, "-1.35 * taille"], ["0.323 * taille", "-0.445 * taille"], ["1.284 * taille", "-0.417 * taille"], ["0.523 * taille", "0.17 * taille"], ["0.794 * taille", "1.092 * taille"], [0, "0.55 * taille"], ["-0.794 * taille", "1.092 * taille"], ["-0.523 * taille", "0.17 * taille"], ["-1.284 * taille", "-0.417 * taille"], ["-0.323 * taille", "-0.445 * taille"]], "fill": "#F2994A", "main": true, "width": 2, "if": {"forme": ["etoile"]}}
+      ],
+      "anchors": {"center": [0, 0], "right": ["1.3 * taille", 0], "top": [0, "-1.35 * taille"], "bottom": [0, "1.35 * taille"]}
+    },
+    {
+      "name": "port",
+      "doc": "Port (croquis) : ancre bleue ; origine = centre.",
+      "alias": {"fr": ["port", "ancre", "port maritime", "zone portuaire"], "en": ["port", "harbour", "anchor"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": -14, "r": 4, "width": 2.5, "color": "#2F6FD0"},
+        {"type": "line", "x1": 0, "y1": -10, "x2": 0, "y2": 16, "width": 3, "color": "#2F6FD0"},
+        {"type": "line", "x1": -8, "y1": -4, "x2": 8, "y2": -4, "width": 3, "color": "#2F6FD0"},
+        {"type": "arc", "cx": 0, "cy": 4, "r": 12, "start": 15, "end": 165, "head": "none", "width": 3, "color": "#2F6FD0"},
+        {"type": "polygon", "closed": false, "points": [[15, 1], [11.6, 7.1], [6, 6]], "width": 2.5, "color": "#2F6FD0"},
+        {"type": "polygon", "closed": false, "points": [[-15, 1], [-11.6, 7.1], [-6, 6]], "width": 2.5, "color": "#2F6FD0"}
+      ],
+      "anchors": {"center": [0, 0], "right": [16, 0], "top": [0, -18], "bottom": [0, 16]}
+    },
+    {
+      "name": "aeroport",
+      "doc": "Aéroport (croquis) : avion vu de dessus ; origine = centre. Tourner avec rotate.",
+      "alias": {"fr": ["aéroport", "avion", "hub aérien", "plateforme aéroportuaire"], "en": ["airport", "plane"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[0, -17], [2.6, -13], [2.6, -4], [16, 3], [16, 6.5], [2.6, 2.5], [2.6, 10], [7.5, 14], [7.5, 16.5], [0, 14.5], [-7.5, 16.5], [-7.5, 14], [-2.6, 10], [-2.6, 2.5], [-16, 6.5], [-16, 3], [-2.6, -4], [-2.6, -13]], "fill": "#3A3F45", "main": true, "width": 1.5}
+      ],
+      "anchors": {"center": [0, 0], "right": [16, 0], "top": [0, -17], "bottom": [0, 16.5]}
+    },
+    {
+      "name": "frontiere",
+      "doc": "Frontière (croquis) : trait-point de longueur L vers la droite ; origine = début. Tourner avec rotate.",
+      "alias": {"fr": ["frontière", "limite d'État", "limite"], "en": ["border", "boundary"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 160, "min": 40, "max": 480}
+      },
+      "items": [
+        {"type": "line", "x1": "32 * i", "y1": 0, "x2": "32 * i + 18", "y2": 0, "width": 3.5, "repeat": {"var": "i", "count": "L / 32"}},
+        {"type": "point", "x": "32 * i + 25", "y": 0, "r": 2.5, "repeat": {"var": "i", "count": "L / 32"}}
+      ],
+      "anchors": {"start": [0, 0], "end": ["L", 0], "mid": ["L / 2", 0]}
+    },
+    {
+      "name": "flux",
+      "doc": "Flux (croquis) : flèche pleine de longueur L vers la droite, épaisseur selon poids (faible, moyen, fort) ; courbe : droit ou courbe (arc vers le haut, L ≥ 140). Origine = départ. Rouge par défaut (bleu pour un flux maritime : fill).",
+      "alias": {"fr": ["flux", "flèche de flux", "migration", "échanges", "offensive"], "en": ["flow", "flow arrow", "migration arrow"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 160, "min": 60, "max": 600},
+        "poids": {"default": "moyen", "choices": ["faible", "moyen", "fort"], "values": {"faible": 3, "moyen": 6, "fort": 10}},
+        "courbe": {"default": "droit", "choices": ["droit", "courbe"]}
+      },
+      "items": [
+        {"type": "polygon", "points": [[0, "-poids"], ["L - 3 * poids - 10", "-poids"], ["L - 3 * poids - 10", "-2 * poids - 5"], ["L", 0], ["L - 3 * poids - 10", "2 * poids + 5"], ["L - 3 * poids - 10", "poids"], [0, "poids"]], "fill": "#E25A4E", "color": "#B23A2E", "width": 2, "main": true, "if": {"courbe": ["droit"]}},
+        {"type": "polygon", "points": [["-0.625 * poids", "-0.781 * poids"], ["0.2 * L - 0.433 * poids", "-0.128 * L - 0.902 * poids"], ["0.4 * L - 0.158 * poids", "-0.192 * L - 0.987 * poids"], ["0.6 * L + 0.158 * poids", "-0.192 * L - 0.987 * poids"], ["0.78 * L + 0.409 * poids", "-0.137 * L - 0.913 * poids"], ["L - 1.718 * poids - 7.8", "-2.656 * poids - 6.2"], ["L - 1.093 * poids - 4.7", "-3.437 * poids - 10.2"], ["L", 0], ["L - 3.593 * poids - 10.9", "-0.313 * poids - 2.3"], ["L - 2.968 * poids - 7.8", "-1.094 * poids - 6.2"], ["0.78 * L - 0.409 * poids", "-0.137 * L + 0.913 * poids"], ["0.6 * L - 0.158 * poids", "-0.192 * L + 0.987 * poids"], ["0.4 * L + 0.158 * poids", "-0.192 * L + 0.987 * poids"], ["0.2 * L + 0.433 * poids", "-0.128 * L + 0.902 * poids"], ["0.625 * poids", "0.781 * poids"]], "fill": "#E25A4E", "color": "#B23A2E", "width": 2, "main": true, "if": {"courbe": ["courbe"]}}
+      ],
+      "anchors": {"start": [0, 0], "end": ["L", 0], "mid": ["L / 2", 0], "summit": ["L / 2", "-0.2 * L"]}
+    },
+    {
+      "name": "axe",
+      "doc": "Axe de communication (croquis) de longueur L vers la droite : route (trait épais), autoroute (double trait), voie_ferree (trait et traverses). Origine = début.",
+      "alias": {"fr": ["axe de communication", "route", "autoroute", "voie ferrée", "chemin de fer", "axe majeur"], "en": ["transport axis", "road", "motorway", "railway"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 160, "min": 40, "max": 480},
+        "type": {"default": "route", "choices": ["route", "autoroute", "voie_ferree"]}
+      },
+      "items": [
+        {"type": "line", "x1": 0, "y1": 0, "x2": "L", "y2": 0, "width": 5, "color": "#3A3F45", "if": {"type": ["route"]}},
+        {"type": "line", "x1": 0, "y1": -4, "x2": "L", "y2": -4, "width": 2.5, "color": "#3A3F45", "if": {"type": ["autoroute"]}},
+        {"type": "line", "x1": 0, "y1": 4, "x2": "L", "y2": 4, "width": 2.5, "color": "#3A3F45", "if": {"type": ["autoroute"]}},
+        {"type": "line", "x1": 0, "y1": 0, "x2": "L", "y2": 0, "width": 2.5, "color": "#3A3F45", "if": {"type": ["voie_ferree"]}},
+        {"type": "line", "x1": "16 * i + 8", "y1": -5, "x2": "16 * i + 8", "y2": 5, "width": 2, "color": "#3A3F45", "repeat": {"var": "i", "count": "L / 16"}, "if": {"type": ["voie_ferree"]}}
+      ],
+      "anchors": {"start": [0, 0], "end": ["L", 0], "mid": ["L / 2", 0]}
+    },
+    {
+      "name": "front",
+      "doc": "Ligne de front (carte historique) de longueur L vers la droite, dents vers le haut (côté de l'adversaire ; flip ou rotate pour changer). Origine = début.",
+      "alias": {"fr": ["ligne de front", "front", "tranchées", "ligne de défense"], "en": ["front line", "battle line"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 160, "min": 40, "max": 480}
+      },
+      "items": [
+        {"type": "line", "x1": 0, "y1": 0, "x2": "L", "y2": 0, "width": 3.5, "color": "#B23A2E"},
+        {"type": "polygon", "points": [["24 * i + 6", 0], ["24 * i + 12", -9], ["24 * i + 18", 0]], "fill": "#B23A2E", "color": "#B23A2E", "width": 1.5, "repeat": {"var": "i", "count": "L / 24"}}
+      ],
+      "anchors": {"start": [0, 0], "end": ["L", 0], "mid": ["L / 2", 0]}
+    },
+    {
+      "name": "zone",
+      "doc": "Figuré zonal (croquis) : tache de largeur w et hauteur h, en aplat léger (aplat) ou hachurée (hachures) ; origine = centre. Couleur = fill (chaude : dynamique, froide : en marge).",
+      "alias": {"fr": ["zone", "aplat", "espace", "région", "figuré de surface", "zone hachurée"], "en": ["area", "zone", "region"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "w": {"default": 160, "min": 40, "max": 600},
+        "h": {"default": 100, "min": 30, "max": 400},
+        "motif": {"default": "aplat", "choices": ["aplat", "hachures"]}
+      },
+      "items": [
+        {"type": "polygon", "points": [["0.5 * w", 0], ["0.372 * w", "0.27 * h"], ["0.161 * w", "0.494 * h"], ["-0.147 * w", "0.452 * h"], ["-0.405 * w", "0.294 * h"], ["-0.45 * w", 0], ["-0.425 * w", "-0.309 * h"], ["-0.144 * w", "-0.442 * h"], ["0.151 * w", "-0.466 * h"], ["0.364 * w", "-0.265 * h"]], "fill": "#F2C94C", "fill_opacity": 0.55, "color": "#A67C00", "width": 2, "main": true, "if": {"motif": ["aplat"]}},
+        {"type": "polygon", "points": [["0.5 * w", 0], ["0.372 * w", "0.27 * h"], ["0.161 * w", "0.494 * h"], ["-0.147 * w", "0.452 * h"], ["-0.405 * w", "0.294 * h"], ["-0.45 * w", 0], ["-0.425 * w", "-0.309 * h"], ["-0.144 * w", "-0.442 * h"], ["0.151 * w", "-0.466 * h"], ["0.364 * w", "-0.265 * h"]], "fill": "#E25A4E", "hatch": {"angle": 45, "gap": 10}, "color": "#B23A2E", "width": 2, "main": true, "if": {"motif": ["hachures"]}}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, "-h / 2"], "bottom": [0, "h / 2"], "left": ["-w / 2", 0], "right": ["w / 2", 0]}
+    },
+    {
+      "name": "rose_des_vents",
+      "doc": "Rose des vents à huit branches, nord en haut ; origine = centre. Écrire « N » près de l'accroche n.",
+      "alias": {"fr": ["rose des vents", "orientation", "points cardinaux", "boussole"], "en": ["compass rose", "wind rose"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-12.7, -12.7], [0, -6], [12.7, -12.7], [6, 0], [12.7, 12.7], [0, 6], [-12.7, 12.7], [-6, 0]], "fill": "#FFFFFF", "width": 2},
+        {"type": "polygon", "points": [[0, -30], [7, -7], [30, 0], [7, 7], [0, 30], [-7, 7], [-30, 0], [-7, -7]], "fill": "#FFFFFF", "width": 2.5},
+        {"type": "polygon", "points": [[0, 0], [0, -30], [-7, -7]], "fill": "#2D2D2D", "main": true, "width": 1.5},
+        {"type": "polygon", "points": [[0, 0], [30, 0], [7, -7]], "fill": "#2D2D2D", "main": true, "width": 1.5},
+        {"type": "polygon", "points": [[0, 0], [0, 30], [7, 7]], "fill": "#2D2D2D", "main": true, "width": 1.5},
+        {"type": "polygon", "points": [[0, 0], [-30, 0], [-7, 7]], "fill": "#2D2D2D", "main": true, "width": 1.5}
+      ],
+      "anchors": {"center": [0, 0], "n": [0, -30], "s": [0, 30], "e": [30, 0], "w": [-30, 0]}
+    },
+    {
+      "name": "fleche_nord",
+      "doc": "Flèche du nord (orientation d'une carte), pointe en haut ; origine = centre. Écrire « N » près de l'accroche n.",
+      "alias": {"fr": ["flèche du nord", "nord", "orientation"], "en": ["north arrow"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": 0, "y1": 20, "x2": 0, "y2": -10, "width": 3},
+        {"type": "polygon", "points": [[0, -26], [-9, -5], [0, -10]], "fill": "#2D2D2D", "main": true, "width": 2},
+        {"type": "polygon", "points": [[0, -26], [9, -5], [0, -10]], "fill": "#FFFFFF", "width": 2}
+      ],
+      "anchors": {"center": [0, 0], "n": [0, -26], "bottom": [0, 20]}
+    },
+    {
+      "name": "echelle",
+      "doc": "Échelle graphique : barre de longueur L en n segments alternés ; origine = début (à gauche, en bas). Écrire « 0 » et la distance près de start et end.",
+      "alias": {"fr": ["échelle", "échelle graphique", "barre d'échelle"], "en": ["scale bar", "map scale"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 120, "min": 40, "max": 400},
+        "n": {"default": 4, "min": 1, "max": 6}
+      },
+      "items": [
+        {"type": "rect", "x": "2 * i * L / n", "y": -8, "w": "L / n", "h": 8, "fill": "#2D2D2D", "main": true, "width": 2, "repeat": {"var": "i", "count": "(n + 1) / 2"}},
+        {"type": "rect", "x": "(2 * i + 1) * L / n", "y": -8, "w": "L / n", "h": 8, "fill": "#FFFFFF", "width": 2, "repeat": {"var": "i", "count": "n / 2"}}
+      ],
+      "anchors": {"start": [0, 0], "end": ["L", 0], "mid": ["L / 2", 0], "top": ["L / 2", -8]}
+    },
+    {
+      "name": "montagne",
+      "doc": "Montagne (pictogramme de relief) : deux sommets, neige sur le plus haut ; origine = base, au milieu.",
+      "alias": {"fr": ["montagne", "relief", "massif", "chaîne de montagnes", "sommet"], "en": ["mountain", "relief", "range"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[-28, 0], [-10, -28], [1, -12], [11, -22], [28, 0]], "fill": "#B5835A", "color": "#6B4A2E", "main": true, "width": 2.5},
+        {"type": "polygon", "points": [[-15.1, -20], [-10, -28], [-4.9, -20], [-8, -22], [-11, -19]], "fill": "#FFFFFF", "color": "#6B4A2E", "width": 1.5}
+      ],
+      "anchors": {"base": [0, 0], "top": [-10, -28], "left": [-28, 0], "right": [28, 0]}
+    },
+    {
+      "name": "fleuve",
+      "doc": "Fleuve (croquis) : trait bleu sinueux de longueur L vers la droite ; origine = source. Écrire le nom le long du cours (accroche mid).",
+      "alias": {"fr": ["fleuve", "rivière", "cours d'eau", "vallée"], "en": ["river", "stream"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 200, "min": 60, "max": 600}
+      },
+      "items": [
+        {"type": "polygon", "closed": false, "points": [[0, 0], ["0.062 * L", 4.9], ["0.125 * L", 7], ["0.188 * L", 4.9], ["0.25 * L", 0], ["0.312 * L", -4.9], ["0.375 * L", -7], ["0.438 * L", -4.9], ["0.5 * L", 0], ["0.562 * L", 4.9], ["0.625 * L", 7], ["0.688 * L", 4.9], ["0.75 * L", 0], ["0.812 * L", -4.9], ["0.875 * L", -7], ["0.938 * L", -4.9], ["L", 0]], "width": 3.5, "color": "#2F6FD0"}
+      ],
+      "anchors": {"source": [0, 0], "mouth": ["L", 0], "mid": ["L / 2", 0]}
+    },
+    {
+      "name": "foret",
+      "doc": "Forêt (pictogramme) : trois arbres ; origine = sol, au milieu.",
+      "alias": {"fr": ["forêt", "bois", "arbres", "espace boisé"], "en": ["forest", "woods"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -14, "y1": 0, "x2": -14, "y2": -6, "width": 3, "color": "#6B4A2E"},
+        {"type": "line", "x1": 14, "y1": 0, "x2": 14, "y2": -6, "width": 3, "color": "#6B4A2E"},
+        {"type": "line", "x1": 0, "y1": 0, "x2": 0, "y2": -12, "width": 3, "color": "#6B4A2E"},
+        {"type": "circle", "cx": -14, "cy": -14, "r": 10, "fill": "#5BA35B", "color": "#2E6B2E", "main": true, "width": 2},
+        {"type": "circle", "cx": 14, "cy": -14, "r": 10, "fill": "#5BA35B", "color": "#2E6B2E", "main": true, "width": 2},
+        {"type": "circle", "cx": 0, "cy": -22, "r": 12, "fill": "#5BA35B", "color": "#2E6B2E", "main": true, "width": 2}
+      ],
+      "anchors": {"base": [0, 0], "top": [0, -34], "left": [-24, -14], "right": [24, -14]}
+    },
+    {
+      "name": "desert",
+      "doc": "Désert (pictogramme) : deux dunes ; origine = sol, au milieu.",
+      "alias": {"fr": ["désert", "dunes", "zone aride", "sable"], "en": ["desert", "dunes", "arid area"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[-6, 0], [2, -10], [12, -18], [22, -16], [30, -8], [34, 0]], "fill": "#E9C46A", "color": "#A67C00", "main": true, "width": 2},
+        {"type": "polygon", "points": [[-34, 0], [-26, -8], [-16, -14], [-6, -12], [4, -4], [8, 0]], "fill": "#F2D48A", "color": "#A67C00", "width": 2},
+        {"type": "line", "x1": -34, "y1": 0, "x2": 34, "y2": 0, "width": 2, "color": "#A67C00"}
+      ],
+      "anchors": {"base": [0, 0], "top": [12, -18], "left": [-34, 0], "right": [34, 0]}
+    },
+    {
+      "name": "couronne",
+      "doc": "Couronne (royauté, monarchie) ; origine = milieu de la base.",
+      "alias": {"fr": ["couronne", "royauté", "monarchie", "roi", "pouvoir royal"], "en": ["crown", "monarchy", "kingship"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-20, 0], [-20, -10], [-25, -27], [-11, -15], [0, -31], [11, -15], [25, -27], [20, -10], [20, 0]], "fill": "#E8B931", "main": true, "width": 2.5},
+        {"type": "line", "x1": -20, "y1": -7, "x2": 20, "y2": -7, "width": 2},
+        {"type": "circle", "cx": -25, "cy": -27, "r": 3, "fill": "#C0392B", "width": 1.5},
+        {"type": "circle", "cx": 0, "cy": -31, "r": 3, "fill": "#C0392B", "width": 1.5},
+        {"type": "circle", "cx": 25, "cy": -27, "r": 3, "fill": "#C0392B", "width": 1.5},
+        {"type": "circle", "cx": 0, "cy": -3.5, "r": 2, "fill": "#2F6FD0", "width": 1}
+      ],
+      "anchors": {"base": [0, 0], "top": [0, -34], "left": [-25, -14], "right": [25, -14]}
+    },
+    {
+      "name": "epee",
+      "doc": "Épée (guerre, chevalerie), pointe en haut ; origine = garde. Tourner avec rotate.",
+      "alias": {"fr": ["épée", "arme", "guerre", "chevalier", "combat"], "en": ["sword", "war", "knight"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-3, -7], [-3, -54], [0, -62], [3, -54], [3, -7]], "fill": "#D5DBE1", "main": true, "width": 2},
+        {"type": "rect", "x": -14.0, "y": -7, "w": 28, "h": 5, "rx": 2, "fill": "#8A5A3B", "width": 2},
+        {"type": "rect", "x": -2.5, "y": -2, "w": 5, "h": 14, "fill": "#6B4A2E", "width": 1.5},
+        {"type": "circle", "cx": 0, "cy": 17, "r": 4, "fill": "#E8B931", "width": 1.5}
+      ],
+      "anchors": {"guard": [0, -4], "tip": [0, -62], "pommel": [0, 21]}
+    },
+    {
+      "name": "glaive",
+      "doc": "Glaive (épée courte et large : justice, armée romaine), pointe en haut ; origine = garde.",
+      "alias": {"fr": ["glaive", "épée de justice", "gladius", "justice", "glaive de la justice"], "en": ["gladius", "short sword", "sword of justice"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-5, -7], [-6.5, -28], [-5, -38], [0, -48], [5, -38], [6.5, -28], [5, -7]], "fill": "#D5DBE1", "main": true, "width": 2},
+        {"type": "rect", "x": -11.0, "y": -7, "w": 22, "h": 5, "rx": 2, "fill": "#8A5A3B", "width": 2},
+        {"type": "rect", "x": -2.5, "y": -2, "w": 5, "h": 12, "fill": "#6B4A2E", "width": 1.5},
+        {"type": "circle", "cx": 0, "cy": 16, "r": 5, "fill": "#E8B931", "width": 1.5}
+      ],
+      "anchors": {"guard": [0, -4], "tip": [0, -48], "pommel": [0, 21]}
+    },
+    {
+      "name": "bouclier",
+      "doc": "Bouclier (écu) ; origine = centre. Couleur = fill.",
+      "alias": {"fr": ["bouclier", "écu", "défense", "protection", "blason"], "en": ["shield", "defence", "escutcheon"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-21, -26], [21, -26], [21, -5], [13, 10], [0, 21], [-13, 10], [-21, -5]], "fill": "#6FA8DC", "main": true, "width": 3},
+        {"type": "polygon", "closed": false, "points": [[-15, -20], [15, -20], [15, -6], [9, 6], [0, 14], [-9, 6], [-15, -6], [-15, -20]], "width": 1.5, "color": "#FFFFFF"}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -26], "bottom": [0, 21]}
+    },
+    {
+      "name": "parchemin",
+      "doc": "Parchemin roulé (document ancien, charte, édit) ; origine = centre.",
+      "alias": {"fr": ["parchemin", "charte", "édit", "manuscrit", "document ancien", "rouleau"], "en": ["scroll", "parchment", "charter"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -25, "y": -30, "w": 50, "h": 60, "fill": "#F5E6C4", "main": true, "width": 2.5},
+        {"type": "rect", "x": -30, "y": -37, "w": 60, "h": 10, "rx": 5, "fill": "#E8D3A6", "width": 2.5},
+        {"type": "rect", "x": -30, "y": 27, "w": 60, "h": 10, "rx": 5, "fill": "#E8D3A6", "width": 2.5},
+        {"type": "line", "x1": -17, "y1": "-17 + 10 * i", "x2": 17, "y2": "-17 + 10 * i", "width": 1.5, "color": "#8A6A4A", "repeat": {"var": "i", "count": 4}}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -37], "bottom": [0, 37]}
+    },
+    {
+      "name": "traite",
+      "doc": "Traité (accord signé) : feuille, deux signatures et un sceau rouge ; origine = centre.",
+      "alias": {"fr": ["traité", "accord", "paix", "convention", "signature", "pacte"], "en": ["treaty", "agreement", "pact"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -24, "y": -32, "w": 48, "h": 62, "fill": "#F5E6C4", "main": true, "width": 2.5},
+        {"type": "line", "x1": -16, "y1": "-22 + 9 * i", "x2": 16, "y2": "-22 + 9 * i", "width": 1.5, "color": "#8A6A4A", "repeat": {"var": "i", "count": 3}},
+        {"type": "polygon", "closed": false, "points": [[-18, 10], [-15, 5], [-12, 11], [-9, 5], [-6, 10], [-2, 8]], "width": 1.5, "color": "#2F4F8F"},
+        {"type": "polygon", "closed": false, "points": [[2, 8], [5, 4], [8, 10], [11, 4], [14, 9], [18, 7]], "width": 1.5, "color": "#2F4F8F"},
+        {"type": "line", "x1": 11, "y1": 26, "x2": 7, "y2": 38, "width": 3, "color": "#C0392B"},
+        {"type": "line", "x1": 17, "y1": 26, "x2": 21, "y2": 38, "width": 3, "color": "#C0392B"},
+        {"type": "circle", "cx": 14, "cy": 22, "r": 8, "fill": "#C0392B", "color": "#8E2C2C", "width": 2}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -32], "seal": [14, 22], "bottom": [0, 30]}
+    },
+    {
+      "name": "urne",
+      "doc": "Urne de vote transparente, un bulletin dans la fente ; origine = milieu du fond.",
+      "alias": {"fr": ["urne", "vote", "élection", "suffrage", "bulletin", "scrutin"], "en": ["ballot box", "vote", "election"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -6, "y": -52, "w": 13, "h": 18, "fill": "#FFFFFF", "width": 2},
+        {"type": "line", "x1": -3, "y1": -47, "x2": 4, "y2": -47, "width": 1.5, "color": "#8A8F95"},
+        {"type": "rect", "x": -22, "y": -36, "w": 44, "h": 36, "fill": "#DCEBF5", "main": true, "width": 3},
+        {"type": "rect", "x": -25, "y": -41, "w": 50, "h": 7, "rx": 2, "fill": "#AEB8C4", "width": 2.5},
+        {"type": "rect", "x": -8, "y": -39, "w": 16, "h": 3, "fill": "#2D2D2D", "width": 1}
+      ],
+      "anchors": {"base": [0, 0], "slot": [0, -41], "top": [0, -52], "front": [0, -18]}
+    },
+    {
+      "name": "drapeau",
+      "doc": "Drapeau générique (couleur = fill) sur sa hampe ; origine = pied de la hampe. Pour un pays, utiliser un drapeau exact.",
+      "alias": {"fr": ["drapeau", "étendard", "bannière", "nation", "drapeau générique"], "en": ["flag", "banner"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": 0, "y1": 0, "x2": 0, "y2": -72, "width": 3, "color": "#6B4A2E"},
+        {"type": "polygon", "points": [[0, -70], [14, -73], [28, -68], [42, -65], [54, -68], [54, -42], [42, -39], [28, -42], [14, -47], [0, -44]], "fill": "#E25A4E", "main": true, "width": 2.5},
+        {"type": "circle", "cx": 0, "cy": -75, "r": 3, "fill": "#E8B931", "width": 1.5}
+      ],
+      "anchors": {"foot": [0, 0], "top": [0, -78], "flag": [27, -56], "tip": [54, -55]}
+    },
+    {
+      "name": "epees_croisees",
+      "doc": "Deux épées croisées (guerre, bataille, conflit) ; origine = croisement.",
+      "alias": {"fr": ["épées croisées", "bataille", "guerre", "conflit", "affrontement"], "en": ["crossed swords", "battle", "war"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[9.9, 16.5], [-20.3, -19.5], [-23.1, -27.6], [-15.7, -23.4], [14.5, 12.6]], "fill": "#D5DBE1", "main": true, "width": 2},
+        {"type": "polygon", "fill": "#8A5A3B", "width": 2, "points": [[1.5, 23.6], [22.9, 5.6], [26.2, 9.4], [4.7, 27.4]]},
+        {"type": "polygon", "fill": "#6B4A2E", "width": 1.5, "points": [[13.5, 20], [17.3, 16.8], [26.3, 27.5], [22.5, 30.7]]},
+        {"type": "circle", "cx": 27.6, "cy": 32.9, "r": 4, "fill": "#E8B931", "width": 1.5},
+        {"type": "polygon", "points": [[-14.5, 12.6], [15.7, -23.4], [23.1, -27.6], [20.3, -19.5], [-9.9, 16.5]], "fill": "#D5DBE1", "main": true, "width": 2},
+        {"type": "polygon", "fill": "#8A5A3B", "width": 2, "points": [[-22.9, 5.6], [-1.5, 23.6], [-4.7, 27.4], [-26.2, 9.4]]},
+        {"type": "polygon", "fill": "#6B4A2E", "width": 1.5, "points": [[-17.3, 16.8], [-13.5, 20], [-22.5, 30.7], [-26.3, 27.5]]},
+        {"type": "circle", "cx": -27.6, "cy": 32.9, "r": 4, "fill": "#E8B931", "width": 1.5}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -40], "bottom": [0, 40]}
+    },
+    {
+      "name": "colombe",
+      "doc": "Colombe de la paix avec un rameau d'olivier, tournée vers la droite ; origine = centre.",
+      "alias": {"fr": ["colombe", "paix", "colombe de la paix", "armistice", "réconciliation"], "en": ["dove", "peace", "dove of peace"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-40, 1], [-24, 0], [-10, -2], [4, -6], [12, -12], [18, -16], [24, -16], [28, -13], [34, -12], [28, -9], [26, -4], [20, 4], [8, 10], [-8, 12], [-22, 10], [-42, 15], [-37, 8]], "fill": "#FFFFFF", "main": true, "width": 2.5},
+        {"type": "polygon", "points": [[-6, -4], [-18, -16], [-27, -31], [-20, -30], [-13, -37], [-6, -33], [1, -40], [5, -30], [9, -19], [8, -8]], "fill": "#FFFFFF", "main": true, "width": 2.5},
+        {"type": "point", "x": 23, "y": -13, "r": 1.8},
+        {"type": "line", "x1": 31, "y1": -9, "x2": 44, "y2": -2, "width": 2, "color": "#2E6B2E"},
+        {"type": "polygon", "points": [[36, -5], [37, -12], [40, -6]], "fill": "#5BA35B", "color": "#2E6B2E", "width": 1.5},
+        {"type": "polygon", "points": [[40, -3], [42, 4], [37, 1]], "fill": "#5BA35B", "color": "#2E6B2E", "width": 1.5},
+        {"type": "polygon", "points": [[43, -2], [48, -7], [46, 0]], "fill": "#5BA35B", "color": "#2E6B2E", "width": 1.5}
+      ],
+      "anchors": {"center": [0, 0], "beak": [33, -10], "branch": [44, -2], "top": [1, -40]}
+    },
+    {
+      "name": "chaine_brisee",
+      "doc": "Chaîne brisée (liberté, abolition, émancipation) ; origine = point de rupture.",
+      "alias": {"fr": ["chaîne brisée", "liberté", "abolition", "émancipation", "libération", "esclavage aboli"], "en": ["broken chain", "freedom", "abolition"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "ellipse", "cx": -38, "cy": 0, "rx": 11, "ry": 6, "width": 3, "color": "#6B7280"},
+        {"type": "ellipse", "cx": -22, "cy": 0, "rx": 11, "ry": 6, "width": 3, "color": "#6B7280"},
+        {"type": "arc", "cx": -7, "cy": 0, "r": 6, "start": 40, "end": 320, "head": "none", "width": 3, "color": "#6B7280"},
+        {"type": "arc", "cx": 7, "cy": 0, "r": 6, "start": -140, "end": 140, "head": "none", "width": 3, "color": "#6B7280"},
+        {"type": "ellipse", "cx": 22, "cy": 0, "rx": 11, "ry": 6, "width": 3, "color": "#6B7280"},
+        {"type": "ellipse", "cx": 38, "cy": 0, "rx": 11, "ry": 6, "width": 3, "color": "#6B7280"},
+        {"type": "line", "x1": 0, "y1": -9, "x2": 0, "y2": -17, "width": 2, "color": "#A67C00"},
+        {"type": "line", "x1": -4, "y1": -8, "x2": -9, "y2": -15, "width": 2, "color": "#A67C00"},
+        {"type": "line", "x1": 4, "y1": -8, "x2": 9, "y2": -15, "width": 2, "color": "#A67C00"}
+      ],
+      "anchors": {"center": [0, 0], "left": [-49, 0], "right": [49, 0], "top": [0, -17]}
+    },
+    {
+      "name": "balance_justice",
+      "doc": "Balance de la justice (aussi : peser le pour et le contre). penche : equilibre, gauche (plateau gauche plus bas), droite ; origine = pied.",
+      "alias": {"fr": ["balance", "balance de la justice", "justice", "équité", "pour et contre", "droit"], "en": ["scales of justice", "balance", "justice", "pros and cons"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "penche": {"default": "equilibre", "choices": ["equilibre", "gauche", "droite"], "values": {"equilibre": 0, "gauche": 9, "droite": -9}}
+      },
+      "items": [
+        {"type": "rect", "x": -16, "y": -5, "w": 32, "h": 5, "rx": 2, "fill": "#8A5A3B", "width": 2},
+        {"type": "line", "x1": 0, "y1": -5, "x2": 0, "y2": -60, "width": 3},
+        {"type": "line", "x1": -32, "y1": "-56 + penche", "x2": 32, "y2": "-56 - penche", "width": 3},
+        {"type": "circle", "cx": 0, "cy": -62, "r": 3.5, "fill": "#E8B931", "width": 1.5},
+        {"type": "polygon", "closed": false, "points": [[-44, "-28 + penche"], [-32, "-56 + penche"], [-20, "-28 + penche"]], "width": 1.5},
+        {"type": "polygon", "closed": false, "points": [[20, "-28 - penche"], [32, "-56 - penche"], [44, "-28 - penche"]], "width": 1.5},
+        {"type": "polygon", "points": [[-46, "-28 + penche"], [-18, "-28 + penche"], [-23, "-21 + penche"], [-41, "-21 + penche"]], "fill": "#E8B931", "main": true, "width": 2},
+        {"type": "polygon", "points": [[18, "-28 - penche"], [46, "-28 - penche"], [41, "-21 - penche"], [23, "-21 - penche"]], "fill": "#E8B931", "main": true, "width": 2}
+      ],
+      "anchors": {"base": [0, 0], "top": [0, -65], "left_pan": [-32, "-21 + penche"], "right_pan": [32, "-21 - penche"], "left_above": [-32, "-32 + penche"], "right_above": [32, "-32 - penche"]}
+    },
+    {
+      "name": "tribunal",
+      "doc": "Tribunal, palais de justice : fronton à colonnes, petite balance au fronton ; origine = sol, au milieu.",
+      "alias": {"fr": ["tribunal", "palais de justice", "cour", "juridiction", "justice", "fronton"], "en": ["court", "courthouse", "law court"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -46, "y": -6, "w": 92, "h": 6, "fill": "#D9D2C3", "width": 2},
+        {"type": "rect", "x": -42, "y": -11, "w": 84, "h": 5, "fill": "#D9D2C3", "width": 2},
+        {"type": "rect", "x": "-34 + 20 * i", "y": -55, "w": 8, "h": 44, "fill": "#EDE6D6", "main": true, "width": 2, "repeat": {"var": "i", "count": 4}},
+        {"type": "rect", "x": -42, "y": -63, "w": 84, "h": 8, "fill": "#EDE6D6", "main": true, "width": 2},
+        {"type": "polygon", "points": [[-46, -63], [0, -86], [46, -63]], "fill": "#EDE6D6", "main": true, "width": 2.5},
+        {"type": "line", "x1": 0, "y1": -80, "x2": 0, "y2": -67, "width": 1.5},
+        {"type": "line", "x1": -9, "y1": -76, "x2": 9, "y2": -76, "width": 1.5},
+        {"type": "polygon", "points": [[-12, -70], [-6, -70], [-9, -67]], "fill": "#E8B931", "width": 1},
+        {"type": "polygon", "points": [[6, -70], [12, -70], [9, -67]], "fill": "#E8B931", "width": 1}
+      ],
+      "anchors": {"base": [0, 0], "top": [0, -86], "left": [-46, -40], "right": [46, -40], "door": [0, -11]}
+    },
+    {
+      "name": "hemicycle",
+      "doc": "Hémicycle (assemblée, parlement) : trois rangs de sièges en demi-cercle et la tribune ; partage : uni (couleur = fill) ou deux (gauche en rouge, droite en bleu). Origine = centre, au sol.",
+      "alias": {"fr": ["hémicycle", "assemblée", "parlement", "Assemblée nationale", "Sénat", "députés", "chambre"], "en": ["hemicycle", "parliament", "assembly", "chamber"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "partage": {"default": "uni", "choices": ["uni", "deux"]}
+      },
+      "items": [
+        {"type": "line", "x1": -62, "y1": 4, "x2": 62, "y2": 4, "width": 2.5},
+        {"type": "rect", "x": -8, "y": -8, "w": 16, "h": 12, "fill": "#8A5A3B", "width": 2},
+        {"type": "circle", "cx": "26 * cos(pi - i * pi / 5)", "cy": "-26 * sin(pi - i * pi / 5)", "r": 4, "fill": "#6FA8DC", "main": true, "width": 1.5, "repeat": {"var": "i", "count": 6}, "if": {"partage": ["uni"]}},
+        {"type": "circle", "cx": "26 * cos(pi - i * pi / 5)", "cy": "-26 * sin(pi - i * pi / 5)", "r": 4, "fill": "#E25A4E", "width": 1.5, "repeat": {"var": "i", "count": 3}, "if": {"partage": ["deux"]}},
+        {"type": "circle", "cx": "26 * cos(pi - (i + 3) * pi / 5)", "cy": "-26 * sin(pi - (i + 3) * pi / 5)", "r": 4, "fill": "#6FA8DC", "width": 1.5, "repeat": {"var": "i", "count": 3}, "if": {"partage": ["deux"]}},
+        {"type": "circle", "cx": "40 * cos(pi - i * pi / 9)", "cy": "-40 * sin(pi - i * pi / 9)", "r": 4, "fill": "#6FA8DC", "main": true, "width": 1.5, "repeat": {"var": "i", "count": 10}, "if": {"partage": ["uni"]}},
+        {"type": "circle", "cx": "40 * cos(pi - i * pi / 9)", "cy": "-40 * sin(pi - i * pi / 9)", "r": 4, "fill": "#E25A4E", "width": 1.5, "repeat": {"var": "i", "count": 5}, "if": {"partage": ["deux"]}},
+        {"type": "circle", "cx": "40 * cos(pi - (i + 5) * pi / 9)", "cy": "-40 * sin(pi - (i + 5) * pi / 9)", "r": 4, "fill": "#6FA8DC", "width": 1.5, "repeat": {"var": "i", "count": 5}, "if": {"partage": ["deux"]}},
+        {"type": "circle", "cx": "54 * cos(pi - i * pi / 11)", "cy": "-54 * sin(pi - i * pi / 11)", "r": 4, "fill": "#6FA8DC", "main": true, "width": 1.5, "repeat": {"var": "i", "count": 12}, "if": {"partage": ["uni"]}},
+        {"type": "circle", "cx": "54 * cos(pi - i * pi / 11)", "cy": "-54 * sin(pi - i * pi / 11)", "r": 4, "fill": "#E25A4E", "width": 1.5, "repeat": {"var": "i", "count": 6}, "if": {"partage": ["deux"]}},
+        {"type": "circle", "cx": "54 * cos(pi - (i + 6) * pi / 11)", "cy": "-54 * sin(pi - (i + 6) * pi / 11)", "r": 4, "fill": "#6FA8DC", "width": 1.5, "repeat": {"var": "i", "count": 6}, "if": {"partage": ["deux"]}}
+      ],
+      "anchors": {"center": [0, 0], "left": [-54, 0], "right": [54, 0], "top": [0, -54], "rostrum": [0, -8]}
+    },
+    {
+      "name": "loi",
+      "doc": "Loi, code, constitution : gros livre fermé à couverture rouge et étiquette ; origine = centre.",
+      "alias": {"fr": ["loi", "code", "code civil", "constitution", "texte de loi", "règlement", "droit"], "en": ["law", "code", "statute", "constitution"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -20, "y": -26, "w": 44, "h": 54, "rx": 2, "fill": "#F5F0E6", "width": 2},
+        {"type": "rect", "x": -24, "y": -30, "w": 44, "h": 54, "rx": 3, "fill": "#B23A2E", "main": true, "width": 2.5},
+        {"type": "line", "x1": -17, "y1": -30, "x2": -17, "y2": 24, "width": 2},
+        {"type": "rect", "x": -11, "y": -20, "w": 26, "h": 14, "rx": 2, "fill": "#F5E6C4", "width": 2},
+        {"type": "line", "x1": -7, "y1": -13, "x2": 11, "y2": -13, "width": 1.5, "color": "#8A6A4A"},
+        {"type": "line", "x1": -11, "y1": 12, "x2": 15, "y2": 12, "width": 2, "color": "#E8B931"},
+        {"type": "line", "x1": -11, "y1": 16, "x2": 15, "y2": 16, "width": 2, "color": "#E8B931"}
+      ],
+      "anchors": {"center": [0, 0], "top": [-2, -30], "bottom": [-2, 28], "label": [2, -13]}
+    },
+    {
+      "name": "livre",
+      "doc": "Livre ouvert (ouvert) ou fermé (ferme) : lecture, œuvre, savoir ; origine = centre.",
+      "alias": {"fr": ["livre", "lecture", "œuvre", "roman", "savoir", "cahier"], "en": ["book", "reading", "novel"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "etat": {"default": "ouvert", "choices": ["ouvert", "ferme"]}
+      },
+      "items": [
+        {"type": "polygon", "points": [[0, 26], [-36, 22], [-36, -8], [0, -4], [36, -8], [36, 22]], "fill": "#6FA8DC", "main": true, "width": 2.5, "if": {"etat": ["ouvert"]}},
+        {"type": "polygon", "points": [[0, -2], [-14, -8], [-32, -6], [-32, 19], [-14, 17], [0, 22]], "fill": "#FFFFFF", "width": 2, "if": {"etat": ["ouvert"]}},
+        {"type": "polygon", "points": [[0, -2], [14, -8], [32, -6], [32, 19], [14, 17], [0, 22]], "fill": "#FFFFFF", "width": 2, "if": {"etat": ["ouvert"]}},
+        {"type": "line", "x1": -27, "y1": "-1 + 6 * i", "x2": -6, "y2": "1 + 6 * i", "width": 1.5, "color": "#8A8F95", "repeat": {"var": "i", "count": 3}, "if": {"etat": ["ouvert"]}},
+        {"type": "line", "x1": 6, "y1": "1 + 6 * i", "x2": 27, "y2": "-1 + 6 * i", "width": 1.5, "color": "#8A8F95", "repeat": {"var": "i", "count": 3}, "if": {"etat": ["ouvert"]}},
+        {"type": "rect", "x": -18, "y": -26, "w": 40, "h": 50, "rx": 2, "fill": "#FFFFFF", "width": 2, "if": {"etat": ["ferme"]}},
+        {"type": "rect", "x": -22, "y": -28, "w": 40, "h": 50, "rx": 3, "fill": "#6FA8DC", "main": true, "width": 2.5, "if": {"etat": ["ferme"]}},
+        {"type": "line", "x1": -16, "y1": -28, "x2": -16, "y2": 22, "width": 2, "if": {"etat": ["ferme"]}},
+        {"type": "line", "x1": -8, "y1": -16, "x2": 10, "y2": -16, "width": 2, "color": "#FFFFFF", "if": {"etat": ["ferme"]}}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -8], "bottom": [0, 26], "left": [-36, 8], "right": [36, 8]}
+    },
+    {
+      "name": "bulle_dialogue",
+      "doc": "Bulle de bande dessinée de largeur w et hauteur h, pointe à l'origine (vers la bouche du personnage), bulle en haut à droite ; forme : parole, pensee, cri. Le texte se place près de l'accroche center.",
+      "alias": {"fr": ["bulle", "bulle de dialogue", "parole", "pensée", "dialogue", "réplique", "cri"], "en": ["speech bubble", "thought bubble", "dialogue"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "w": {"default": 140, "min": 60, "max": 500},
+        "h": {"default": 70, "min": 40, "max": 300},
+        "forme": {"default": "parole", "choices": ["parole", "pensee", "cri"]}
+      },
+      "items": [
+        {"type": "rect", "x": "-w / 4", "y": "-h - 22", "w": "w", "h": "h", "rx": 16, "fill": "#FFFFFF", "main": true, "width": 2.5, "if": {"forme": ["parole"]}},
+        {"type": "polygon", "closed": false, "points": [[8, -25], [0, 0], [26, -25]], "fill": "#FFFFFF", "main": true, "width": 2.5, "if": {"forme": ["parole"]}},
+        {"type": "ellipse", "cx": "w / 4", "cy": "-h / 2 - 22", "rx": "w / 2", "ry": "h / 2", "fill": "#FFFFFF", "main": true, "width": 2.5, "if": {"forme": ["pensee"]}},
+        {"type": "circle", "cx": 6, "cy": -4, "r": 3, "fill": "#FFFFFF", "width": 2, "if": {"forme": ["pensee"]}},
+        {"type": "circle", "cx": 15, "cy": -13, "r": 5, "fill": "#FFFFFF", "width": 2, "if": {"forme": ["pensee"]}},
+        {"type": "polygon", "points": [["w / 4 + 0.5 * w * 1.1", "-h / 2 - 22 + 0.0 * h * 1.25"], ["w / 4 + 0.37589999999999996 * w * 1.1", "-h / 2 - 22 + 0.1368 * h * 1.25"], ["w / 4 + 0.383 * w * 1.1", "-h / 2 - 22 + 0.32139999999999996 * h * 1.25"], ["w / 4 + 0.2 * w * 1.1", "-h / 2 - 22 + 0.3464 * h * 1.25"], ["w / 4 + 0.0868 * w * 1.1", "-h / 2 - 22 + 0.4924 * h * 1.25"], ["w / 4 + -0.0695 * w * 1.1", "-h / 2 - 22 + 0.3939 * h * 1.25"], ["w / 4 + -0.25 * w * 1.1", "-h / 2 - 22 + 0.433 * h * 1.25"], ["w / 4 + -0.30639999999999995 * w * 1.1", "-h / 2 - 22 + 0.2571 * h * 1.25"], ["w / 4 + -0.4698 * w * 1.1", "-h / 2 - 22 + 0.171 * h * 1.25"], ["w / 4 + -0.4 * w * 1.1", "-h / 2 - 22 + 0.0 * h * 1.25"], ["w / 4 + -0.4698 * w * 1.1", "-h / 2 - 22 + -0.171 * h * 1.25"], ["w / 4 + -0.30639999999999995 * w * 1.1", "-h / 2 - 22 + -0.2571 * h * 1.25"], ["w / 4 + -0.25 * w * 1.1", "-h / 2 - 22 + -0.433 * h * 1.25"], ["w / 4 + -0.0695 * w * 1.1", "-h / 2 - 22 + -0.3939 * h * 1.25"], ["w / 4 + 0.0868 * w * 1.1", "-h / 2 - 22 + -0.4924 * h * 1.25"], ["w / 4 + 0.2 * w * 1.1", "-h / 2 - 22 + -0.3464 * h * 1.25"], ["w / 4 + 0.383 * w * 1.1", "-h / 2 - 22 + -0.32139999999999996 * h * 1.25"], ["w / 4 + 0.37589999999999996 * w * 1.1", "-h / 2 - 22 + -0.1368 * h * 1.25"]], "fill": "#FFFFFF", "main": true, "width": 2.5, "if": {"forme": ["cri"]}},
+        {"type": "polygon", "points": [[0, 0], [6, -26], [18, -22]], "fill": "#FFFFFF", "main": true, "width": 2.5, "if": {"forme": ["cri"]}}
+      ],
+      "anchors": {"tip": [0, 0], "center": ["w / 4", "-h / 2 - 22"], "top": ["w / 4", "-h - 22"], "right": ["3 * w / 4", "-h / 2 - 22"]}
+    },
+    {
+      "name": "plume",
+      "doc": "Plume d'oie (écriture, auteur, littérature) ; origine = pointe qui écrit.",
+      "alias": {"fr": ["plume", "écriture", "écrivain", "auteur", "littérature", "rédaction"], "en": ["quill", "feather pen", "writing"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[8.5, -13.6], [16.8, -15.5], [22.9, -18.7], [28.1, -22.5], [32.5, -26.8], [36.2, -31.6], [39.2, -36.8], [41.3, -42.6], [42.7, -48.8], [43.3, -55.5], [42.7, -63], [41.3, -66.1], [30.7, -61], [24.4, -55.5], [19.2, -49.3], [15.1, -42.5], [12.1, -34.9], [10.2, -26.6], [10.6, -17]], "fill": "#FFFFFF", "main": true, "width": 2},
+        {"type": "line", "x1": 0, "y1": 0, "x2": 42.4, "y2": -67.8, "width": 2},
+        {"type": "line", "x1": 18, "y1": -28.8, "x2": 30.9, "y2": -32.5, "width": 1.5, "color": "#8A8F95"},
+        {"type": "line", "x1": 26.5, "y1": -42.4, "x2": 38.4, "y2": -44.4, "width": 1.5, "color": "#8A8F95"},
+        {"type": "polygon", "points": [[0, 0], [8.5, -8.9], [4.2, -11.5]], "fill": "#2D2D2D", "width": 1.5}
+      ],
+      "anchors": {"tip": [0, 0], "top": [42.4, -67.8], "middle": [24.4, -39]}
+    },
+    {
+      "name": "chateau_fort",
+      "doc": "Château fort (Moyen Âge, féodalité) : deux tours crénelées, courtine, porte, bannière ; origine = sol, au milieu.",
+      "alias": {"fr": ["château fort", "château", "forteresse", "seigneurie", "Moyen Âge", "féodalité"], "en": ["castle", "fortress", "Middle Ages"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -36, "y1": -68, "x2": -36, "y2": -86, "width": 2, "color": "#6B4A2E"},
+        {"type": "polygon", "points": [[-36, -86], [-24, -82], [-36, -77]], "fill": "#E25A4E", "width": 1.5},
+        {"type": "rect", "x": -30, "y": -40, "w": 60, "h": 40, "fill": "#C9C2B3", "main": true, "width": 2.5},
+        {"type": "rect", "x": "-28 + 15 * i", "y": -47, "w": 9, "h": 7, "fill": "#C9C2B3", "main": true, "width": 2, "repeat": {"var": "i", "count": 4}},
+        {"type": "rect", "x": -48, "y": -62, "w": 22, "h": 62, "fill": "#C9C2B3", "main": true, "width": 2.5},
+        {"type": "rect", "x": 26, "y": -62, "w": 22, "h": 62, "fill": "#C9C2B3", "main": true, "width": 2.5},
+        {"type": "rect", "x": "-48 + 8 * i", "y": -69, "w": 6, "h": 7, "fill": "#C9C2B3", "main": true, "width": 2, "repeat": {"var": "i", "count": 3}},
+        {"type": "rect", "x": "26 + 8 * i", "y": -69, "w": 6, "h": 7, "fill": "#C9C2B3", "main": true, "width": 2, "repeat": {"var": "i", "count": 3}},
+        {"type": "rect", "x": -38.5, "y": -50, "w": 3, "h": 11, "fill": "#2D2D2D", "width": 1},
+        {"type": "rect", "x": 35.5, "y": -50, "w": 3, "h": 11, "fill": "#2D2D2D", "width": 1},
+        {"type": "polygon", "points": [[-10, 0], [-10, -16], [-7, -22], [0, -25], [7, -22], [10, -16], [10, 0]], "fill": "#6B4A2E", "width": 2}
+      ],
+      "anchors": {"base": [0, 0], "top": [0, -69], "gate": [0, -25], "left": [-48, -31], "right": [48, -31], "banner": [-30, -82]}
+    },
+    {
+      "name": "temple_antique",
+      "doc": "Temple grec ou romain (Antiquité) : marches, six colonnes, fronton ; origine = sol, au milieu.",
+      "alias": {"fr": ["temple", "temple grec", "temple romain", "Antiquité", "Parthénon", "cité grecque", "Rome antique"], "en": ["temple", "Greek temple", "Roman temple", "Antiquity"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -50, "y": -5, "w": 100, "h": 5, "fill": "#D9D2C3", "width": 2},
+        {"type": "rect", "x": -46, "y": -10, "w": 92, "h": 5, "fill": "#D9D2C3", "width": 2},
+        {"type": "rect", "x": -42, "y": -15, "w": 84, "h": 5, "fill": "#D9D2C3", "width": 2},
+        {"type": "rect", "x": "-39 + 15 * i", "y": -55, "w": 8, "h": 40, "fill": "#EDE6D6", "main": true, "width": 2, "repeat": {"var": "i", "count": 6}},
+        {"type": "rect", "x": "-41 + 15 * i", "y": -58, "w": 12, "h": 3, "fill": "#EDE6D6", "main": true, "width": 1.5, "repeat": {"var": "i", "count": 6}},
+        {"type": "rect", "x": -46, "y": -66, "w": 92, "h": 8, "fill": "#EDE6D6", "main": true, "width": 2},
+        {"type": "polygon", "points": [[-50, -66], [0, -86], [50, -66]], "fill": "#EDE6D6", "main": true, "width": 2.5}
+      ],
+      "anchors": {"base": [0, 0], "top": [0, -86], "left": [-50, -40], "right": [50, -40], "steps": [0, -15]}
+    },
+    {
+      "name": "eglise",
+      "doc": "Église (christianisme, paroisse) : nef, clocher à flèche et croix, rosace ; origine = sol, au milieu.",
+      "alias": {"fr": ["église", "chapelle", "paroisse", "christianisme", "clocher", "cathédrale"], "en": ["church", "chapel", "Christianity"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -10, "y": -36, "w": 50, "h": 36, "fill": "#EDE6D6", "main": true, "width": 2.5},
+        {"type": "polygon", "points": [[-14, -36], [15, -56], [44, -36]], "fill": "#B0503A", "width": 2.5},
+        {"type": "rect", "x": -34, "y": -58, "w": 24, "h": 58, "fill": "#EDE6D6", "main": true, "width": 2.5},
+        {"type": "polygon", "points": [[-37, -58], [-22, -92], [-7, -58]], "fill": "#6B7A8F", "width": 2.5},
+        {"type": "line", "x1": -22, "y1": -92, "x2": -22, "y2": -104, "width": 2},
+        {"type": "line", "x1": -26.5, "y1": -99.5, "x2": -17.5, "y2": -99.5, "width": 2},
+        {"type": "polygon", "points": [[-26, -42], [-26, -50], [-22, -54], [-18, -50], [-18, -42]], "fill": "#2D2D2D", "width": 1},
+        {"type": "polygon", "points": [[-28, 0], [-28, -12], [-22, -18], [-16, -12], [-16, 0]], "fill": "#6B4A2E", "width": 2},
+        {"type": "circle", "cx": 15, "cy": -22, "r": 6, "fill": "#6FA8DC", "width": 2},
+        {"type": "polygon", "points": [[5, 0], [5, -8], [9, -12], [13, -8], [13, 0]], "fill": "#2D2D2D", "width": 1},
+        {"type": "polygon", "points": [[18, 0], [18, -8], [22, -12], [26, -8], [26, 0]], "fill": "#2D2D2D", "width": 1}
+      ],
+      "anchors": {"base": [0, 0], "top": [-22, -104], "nave": [15, -36], "tower": [-22, -58], "right": [40, -18]}
+    },
+    {
+      "name": "mosquee",
+      "doc": "Mosquée (islam) : salle de prière à coupole, minaret, croissant ; origine = sol, au milieu.",
+      "alias": {"fr": ["mosquée", "islam", "minaret", "coupole"], "en": ["mosque", "Islam", "minaret"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": 30, "y": -80, "w": 10, "h": 80, "fill": "#EDE6D6", "main": true, "width": 2.5},
+        {"type": "rect", "x": 27, "y": -62, "w": 16, "h": 4, "fill": "#D9D2C3", "width": 2},
+        {"type": "polygon", "points": [[29, -80], [35, -94], [41, -80]], "fill": "#4FA38A", "width": 2},
+        {"type": "polygon", "points": [[-23, -30], [-22.4, -34.9], [-20.5, -39.5], [-17.4, -43.4], [-13.5, -46.5], [-8.9, -48.4], [-4, -52], [0.9, -48.4], [5.5, -46.5], [9.4, -43.4], [12.5, -39.5], [14.4, -34.9], [15, -30]], "fill": "#4FA38A", "width": 2.5},
+        {"type": "rect", "x": -32, "y": -30, "w": 56, "h": 30, "fill": "#EDE6D6", "main": true, "width": 2.5},
+        {"type": "line", "x1": -4, "y1": -52, "x2": -4, "y2": -59, "width": 2, "color": "#A67C00"},
+        {"type": "arc", "cx": -4, "cy": -64, "r": 4.5, "start": 70, "end": 290, "head": "none", "width": 2.5, "color": "#A67C00"},
+        {"type": "polygon", "points": [[-12, 0], [-12, -12], [-4, -21], [4, -12], [4, 0]], "fill": "#6B4A2E", "width": 2},
+        {"type": "polygon", "points": [[-26, -10], [-26, -17], [-23, -21], [-20, -17], [-20, -10]], "fill": "#2D2D2D", "width": 1},
+        {"type": "polygon", "points": [[12, -10], [12, -17], [15, -21], [18, -17], [18, -10]], "fill": "#2D2D2D", "width": 1},
+        {"type": "rect", "x": 33.5, "y": -74, "w": 3, "h": 8, "fill": "#2D2D2D", "width": 1}
+      ],
+      "anchors": {"base": [0, 0], "top": [35, -94], "dome": [-4, -52], "minaret": [35, -80], "left": [-32, -15]}
+    },
+    {
+      "name": "pyramide_egypte",
+      "doc": "Pyramide d'Égypte (Égypte ancienne), face éclairée et face à l'ombre ; origine = sol, au milieu.",
+      "alias": {"fr": ["pyramide", "pyramide d'Égypte", "Égypte ancienne", "pharaon", "Gizeh"], "en": ["pyramid", "Egyptian pyramid", "ancient Egypt"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[-48, 0], [-6, -52], [8, 0]], "fill": "#E9C46A", "main": true, "width": 2.5},
+        {"type": "polygon", "points": [[8, 0], [-6, -52], [42, 0]], "fill": "#C9A24A", "width": 2.5},
+        {"type": "line", "x1": -33, "y1": -18, "x2": 3, "y2": -18, "width": 1.5, "color": "#A67C00"},
+        {"type": "line", "x1": -21, "y1": -34, "x2": -1, "y2": -34, "width": 1.5, "color": "#A67C00"},
+        {"type": "line", "x1": -56, "y1": 0, "x2": 52, "y2": 0, "width": 2, "color": "#A67C00"}
+      ],
+      "anchors": {"base": [0, 0], "top": [-6, -52], "left": [-48, 0], "right": [42, 0]}
+    },
+    {
+      "name": "navire_voile",
+      "doc": "Navire à voiles carrées (galion, trois-mâts de commerce), vers la droite ; origine = ligne de flottaison, au milieu.",
+      "alias": {"fr": ["navire à voile", "voilier", "galion", "bateau", "trois-mâts", "navire de commerce", "commerce triangulaire"], "en": ["sailing ship", "galleon", "ship"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -12, "y1": -14, "x2": -12, "y2": -86, "width": 3, "color": "#6B4A2E"},
+        {"type": "line", "x1": 24, "y1": -14, "x2": 24, "y2": -72, "width": 3, "color": "#6B4A2E"},
+        {"type": "polygon", "points": [[-28, -78], [4, -78], [7, -60], [-31, -60]], "fill": "#FFFFFF", "width": 2},
+        {"type": "polygon", "points": [[-32, -56], [8, -56], [11, -32], [-35, -32]], "fill": "#FFFFFF", "width": 2},
+        {"type": "polygon", "points": [[10, -66], [38, -66], [40, -46], [8, -46]], "fill": "#FFFFFF", "width": 2},
+        {"type": "polygon", "points": [[8, -42], [40, -42], [42, -24], [6, -24]], "fill": "#FFFFFF", "width": 2},
+        {"type": "polygon", "points": [[-12, -86], [2, -83], [-12, -79]], "fill": "#E25A4E", "width": 1.5},
+        {"type": "polygon", "points": [[-54, -26], [-38, -26], [-36, -16], [46, -16], [58, -24], [44, 0], [-42, 0]], "fill": "#8A5A3B", "main": true, "width": 2.5},
+        {"type": "line", "x1": -38, "y1": -8, "x2": 46, "y2": -8, "width": 1.5, "color": "#6B4A2E"}
+      ],
+      "anchors": {"waterline": [0, 0], "top": [-12, -86], "bow": [58, -24], "stern": [-54, -26], "deck": [0, -16]}
+    },
+    {
+      "name": "caravelle",
+      "doc": "Caravelle (Grandes Découvertes, XVe-XVIe s.) : voiles latines marquées d'une croix rouge, vers la droite ; origine = ligne de flottaison, au milieu.",
+      "alias": {"fr": ["caravelle", "Grandes Découvertes", "Christophe Colomb", "Vasco de Gama", "navire d'exploration", "bateau"], "en": ["caravel", "Age of Discovery", "exploration ship"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -6, "y1": -12, "x2": -6, "y2": -78, "width": 3, "color": "#6B4A2E"},
+        {"type": "line", "x1": 22, "y1": -12, "x2": 22, "y2": -62, "width": 3, "color": "#6B4A2E"},
+        {"type": "polygon", "points": [[-34, -30], [14, -84], [6, -18]], "fill": "#FFFFFF", "width": 2},
+        {"type": "line", "x1": -36, "y1": -27, "x2": 16, "y2": -86, "width": 2.5, "color": "#6B4A2E"},
+        {"type": "line", "x1": -5, "y1": -54, "x2": -5, "y2": -36, "width": 3, "color": "#C0392B"},
+        {"type": "line", "x1": -13, "y1": -46, "x2": 3, "y2": -46, "width": 3, "color": "#C0392B"},
+        {"type": "polygon", "points": [[8, -26], [36, -66], [32, -18]], "fill": "#FFFFFF", "width": 2},
+        {"type": "line", "x1": 6, "y1": -23, "x2": 38, "y2": -69, "width": 2.5, "color": "#6B4A2E"},
+        {"type": "polygon", "points": [[-6, -78], [6, -75], [-6, -71]], "fill": "#E25A4E", "width": 1.5},
+        {"type": "polygon", "points": [[-46, -22], [-32, -22], [-30, -12], [36, -12], [48, -22], [34, 0], [-36, 0]], "fill": "#8A5A3B", "main": true, "width": 2.5}
+      ],
+      "anchors": {"waterline": [0, 0], "top": [16, -86], "bow": [48, -22], "stern": [-46, -22], "deck": [0, -12]}
+    },
+    {
+      "name": "canon_ancien",
+      "doc": "Canon ancien sur affût à roue, tourné vers la droite, boulets au pied ; origine = sol, au milieu.",
+      "alias": {"fr": ["canon", "artillerie", "canon ancien", "boulet", "guerre"], "en": ["cannon", "artillery", "cannonball"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[-22.5, -25.8], [24.8, -34.3], [26.1, -28.5], [-20.6, -17]], "fill": "#3A3F45", "main": true, "width": 2.5},
+        {"type": "circle", "cx": -22, "cy": -21, "r": 5, "fill": "#3A3F45", "main": true, "width": 2},
+        {"type": "polygon", "points": [[-30, -12], [10, -22], [14, -14], [-24, -4], [-36, -2]], "fill": "#8A5A3B", "width": 2},
+        {"type": "circle", "cx": -4, "cy": -12, "r": 12, "fill": "#8A5A3B", "width": 2.5},
+        {"type": "line", "x1": "-4 + 11 * cos(i * pi / 3)", "y1": "-12 + 11 * sin(i * pi / 3)", "x2": "-4 - 11 * cos(i * pi / 3)", "y2": "-12 - 11 * sin(i * pi / 3)", "width": 1.5, "color": "#6B4A2E", "repeat": {"var": "i", "count": 3}},
+        {"type": "circle", "cx": -4, "cy": -12, "r": 3, "fill": "#6B4A2E", "width": 1.5},
+        {"type": "circle", "cx": 22, "cy": -4, "r": 4, "fill": "#3A3F45", "width": 1.5},
+        {"type": "circle", "cx": 30, "cy": -4, "r": 4, "fill": "#3A3F45", "width": 1.5},
+        {"type": "circle", "cx": 26, "cy": -11, "r": 4, "fill": "#3A3F45", "width": 1.5}
+      ],
+      "anchors": {"ground": [0, 0], "muzzle": [24.8, -34.3], "top": [0, -36], "back": [-36, -4]}
+    },
+    {
+      "name": "usine_xixe",
+      "doc": "Usine de la révolution industrielle (XIXe s.) : atelier en briques, toit en dents de scie, cheminées qui fument ; origine = sol, au milieu.",
+      "alias": {"fr": ["usine", "usine du XIXe", "révolution industrielle", "industrialisation", "manufacture", "fabrique"], "en": ["factory", "industrial revolution", "mill"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "circle", "cx": 32, "cy": -92, "r": 6, "fill": "#AEB8C4", "fill_opacity": 0.8, "color": "#8A8F95", "width": 1.5},
+        {"type": "circle", "cx": 42, "cy": -102, "r": 8, "fill": "#AEB8C4", "fill_opacity": 0.8, "color": "#8A8F95", "width": 1.5},
+        {"type": "circle", "cx": 56, "cy": -110, "r": 10, "fill": "#AEB8C4", "fill_opacity": 0.8, "color": "#8A8F95", "width": 1.5},
+        {"type": "rect", "x": 26, "y": -86, "w": 10, "h": 52, "fill": "#A0503A", "width": 2.5},
+        {"type": "rect", "x": -30, "y": -64, "w": 8, "h": 26, "fill": "#A0503A", "width": 2.5},
+        {"type": "polygon", "points": [[-42, -34], [-42, -48], [-21, -34], [-21, -48], [0, -34], [0, -48], [21, -34], [21, -48], [42, -34]], "fill": "#8A8F95", "width": 2.5},
+        {"type": "rect", "x": -42, "y": -34, "w": 84, "h": 34, "fill": "#C0644A", "main": true, "width": 2.5},
+        {"type": "rect", "x": "-36 + 19 * i", "y": -27, "w": 10, "h": 12, "fill": "#F2D48A", "width": 1.5, "repeat": {"var": "i", "count": 4}},
+        {"type": "rect", "x": 34, "y": -14, "w": 6, "h": 14, "fill": "#6B4A2E", "width": 1.5}
+      ],
+      "anchors": {"base": [0, 0], "top": [31, -86], "smoke": [44, -104], "left": [-42, -17], "right": [42, -17]}
+    },
+    {
+      "name": "train_vapeur",
+      "doc": "Locomotive à vapeur (révolution industrielle, chemin de fer), vers la droite ; origine = rail, au milieu.",
+      "alias": {"fr": ["train à vapeur", "locomotive", "chemin de fer", "train", "révolution industrielle"], "en": ["steam train", "steam locomotive", "railway"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "circle", "cx": 26, "cy": -66, "r": 6, "fill": "#AEB8C4", "fill_opacity": 0.8, "color": "#8A8F95", "width": 1.5},
+        {"type": "circle", "cx": 16, "cy": -76, "r": 8, "fill": "#AEB8C4", "fill_opacity": 0.8, "color": "#8A8F95", "width": 1.5},
+        {"type": "line", "x1": -58, "y1": 0, "x2": 58, "y2": 0, "width": 2},
+        {"type": "rect", "x": -50, "y": -54, "w": 28, "h": 40, "fill": "#2E6B4F", "main": true, "width": 2.5},
+        {"type": "rect", "x": -54, "y": -59, "w": 36, "h": 5, "fill": "#3A3F45", "width": 2},
+        {"type": "rect", "x": -44, "y": -48, "w": 14, "h": 12, "fill": "#DCEBF5", "width": 2},
+        {"type": "rect", "x": -22, "y": -40, "w": 58, "h": 24, "rx": 4, "fill": "#2E6B4F", "main": true, "width": 2.5},
+        {"type": "polygon", "points": [[21, -40], [18, -58], [32, -58], [29, -40]], "fill": "#3A3F45", "width": 2},
+        {"type": "rect", "x": 0, "y": -46, "w": 10, "h": 6, "rx": 2, "fill": "#E8B931", "width": 1.5},
+        {"type": "line", "x1": -52, "y1": -14, "x2": 40, "y2": -14, "width": 3},
+        {"type": "polygon", "points": [[36, -14], [48, -2], [36, -2]], "fill": "#E25A4E", "width": 2},
+        {"type": "circle", "cx": -32, "cy": -12, "r": 11, "fill": "#B23A2E", "width": 2.5},
+        {"type": "circle", "cx": -4, "cy": -9, "r": 8, "fill": "#B23A2E", "width": 2.5},
+        {"type": "circle", "cx": 20, "cy": -9, "r": 8, "fill": "#B23A2E", "width": 2.5},
+        {"type": "line", "x1": -32, "y1": -10, "x2": 20, "y2": -7, "width": 2.5, "color": "#8A8F95"}
+      ],
+      "anchors": {"rail": [0, 0], "top": [25, -58], "smoke": [16, -76], "front": [48, -10], "back": [-54, -30]}
+    },
+    {
+      "name": "avion_ancien",
+      "doc": "Avion ancien (biplan à hélice, Première Guerre mondiale, débuts de l'aviation), vers la droite ; origine = centre du fuselage.",
+      "alias": {"fr": ["avion ancien", "biplan", "aviation", "avion à hélice", "Première Guerre mondiale"], "en": ["biplane", "early aircraft", "old plane"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -18, "y": -24, "w": 50, "h": 5, "rx": 2, "fill": "#C9B27A", "width": 2},
+        {"type": "line", "x1": -8, "y1": -19, "x2": -6, "y2": 5, "width": 2},
+        {"type": "line", "x1": 22, "y1": -19, "x2": 20, "y2": 5, "width": 2},
+        {"type": "polygon", "points": [[-44, -6], [-48, -20], [-40, -20], [-30, -6], [26, -8], [36, -5], [36, 5], [26, 8], [-30, 4], [-44, 2]], "fill": "#C9B27A", "main": true, "width": 2.5},
+        {"type": "rect", "x": -20, "y": 5, "w": 50, "h": 5, "rx": 2, "fill": "#C9B27A", "width": 2},
+        {"type": "polygon", "points": [[0, -8], [4, -14], [14, -14], [16, -8]], "fill": "#DCEBF5", "width": 1.5},
+        {"type": "line", "x1": 40, "y1": -16, "x2": 40, "y2": 16, "width": 3},
+        {"type": "circle", "cx": 38, "cy": 0, "r": 2.5, "fill": "#2D2D2D", "width": 1},
+        {"type": "line", "x1": 6, "y1": 10, "x2": 2, "y2": 22, "width": 2},
+        {"type": "line", "x1": 14, "y1": 10, "x2": 18, "y2": 22, "width": 2},
+        {"type": "circle", "cx": 10, "cy": 24, "r": 5, "fill": "#3A3F45", "width": 2}
+      ],
+      "anchors": {"center": [0, 0], "nose": [40, 0], "tail": [-48, -20], "top": [6, -24], "wheels": [10, 29]}
+    },
+    {
+      "name": "char",
+      "doc": "Char d'assaut (XXe s.), vers la droite : chenille, caisse, tourelle et canon ; origine = sol, au milieu. Couleur = fill.",
+      "alias": {"fr": ["char", "char d'assaut", "blindé", "tank", "guerre mondiale"], "en": ["tank", "armoured vehicle"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": 10, "y1": -36, "x2": 56, "y2": -38, "width": 4},
+        {"type": "rect", "x": -46, "y": -18, "w": 92, "h": 18, "rx": 9, "fill": "#4B4F45", "width": 2.5},
+        {"type": "circle", "cx": "-34 + 17 * i", "cy": -9, "r": 6, "fill": "#8A8F95", "width": 2, "repeat": {"var": "i", "count": 5}},
+        {"type": "polygon", "points": [[-44, -18], [-40, -30], [38, -30], [48, -18]], "fill": "#6B7A3A", "main": true, "width": 2.5},
+        {"type": "polygon", "points": [[-22, -30], [-18, -44], [14, -44], [20, -30]], "fill": "#6B7A3A", "main": true, "width": 2.5},
+        {"type": "rect", "x": -8, "y": -48, "w": 10, "h": 4, "fill": "#4B4F45", "width": 1.5}
+      ],
+      "anchors": {"ground": [0, 0], "top": [-3, -48], "muzzle": [56, -38], "front": [48, -18], "back": [-46, -18]}
+    },
+    {
+      "name": "masque_theatre",
+      "doc": "Masques de théâtre (comédie, jaune, et tragédie, bleu) ; origine = centre.",
+      "alias": {"fr": ["masque de théâtre", "théâtre", "comédie", "tragédie", "dramaturgie", "spectacle"], "en": ["theatre masks", "comedy and tragedy", "drama"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[26.6, 7.6], [24.6, 13.3], [21.8, 18.3], [18.4, 22.3], [14.5, 25.1], [10.4, 26.5], [6.4, 26.3], [2.9, 24.6], [-0.1, 21.5], [-2.2, 17.2], [-3.4, 12], [-3.5, 6.3], [-2.6, 0.4], [-1, -3.8], [1.5, -7.4], [4.6, -10.2], [8.3, -12.1], [12.2, -12.9], [16.1, -12.5], [19.7, -11], [22.8, -8.5], [25.2, -5.1], [26.7, -1.1], [27.1, 3.2]], "fill": "#6FA8DC", "main": false, "width": 2.5},
+        {"type": "polygon", "points": [[3.7, -4.2], [5.7, 0.4], [10.3, -1.6], [6.2, -1.6]], "fill": "#2D2D2D", "width": 1},
+        {"type": "polygon", "points": [[16.1, -0.1], [19.3, 3.8], [23.2, 0.6], [19.8, 1.8]], "fill": "#2D2D2D", "width": 1},
+        {"type": "polygon", "points": [[1.1, 14.7], [6.2, 10.8], [10.4, 10.3], [13.9, 12.7], [16.6, 18.5], [9.3, 14.7]], "fill": "#2D2D2D", "width": 1},
+        {"type": "polygon", "points": [[4.7, -7.1], [5.4, -1.2], [5.1, 4.5], [3.8, 9.7], [1.5, 13.9], [-1.6, 16.9], [-5.2, 18.5], [-9.2, 18.5], [-13.2, 17], [-17, 14.1], [-20.3, 9.9], [-22.9, 4.8], [-24.7, -0.9], [-25.1, -5.3], [-24.5, -9.6], [-22.9, -13.6], [-20.4, -16.8], [-17.2, -19.3], [-13.5, -20.6], [-9.6, -20.9], [-5.7, -20], [-2.1, -18], [0.9, -15], [3.3, -11.3]], "fill": "#E8B931", "main": true, "width": 2.5},
+        {"type": "polygon", "points": [[-20.4, -4.9], [-18.3, -9.4], [-13.6, -6.3], [-17.9, -7.4]], "fill": "#2D2D2D", "width": 1},
+        {"type": "polygon", "points": [[-7.7, -7.6], [-4.6, -12.3], [-0.8, -9], [-4.2, -10.3]], "fill": "#2D2D2D", "width": 1},
+        {"type": "polygon", "points": [[-16.6, 3.5], [-11.4, 8.6], [-7.2, 9.2], [-3.6, 6.9], [-0.9, 0.2], [-8.3, 3.8]], "fill": "#2D2D2D", "width": 1},
+        {"type": "polygon", "closed": false, "points": [[-25, -10], [-32, -2], [-30, 10]], "width": 2, "color": "#B23A2E"}
+      ],
+      "anchors": {"center": [0, 0], "comedy": [-10, -4], "tragedy": [12, 4], "top": [-10, -22], "bottom": [12, 27]}
+    },
+    {
+      "name": "drapeau_pays",
+      "doc": "Drapeau exact (couleurs et proportions officielles) sur sa hampe, à plat ; origine = pied de la hampe. pays : france, italie, belgique, irlande, allemagne, union_europeenne. Ne pas forcer color ni fill. Autre pays : drapeau générique + étiquette.",
+      "alias": {"fr": ["drapeau français", "drapeau italien", "drapeau belge", "drapeau irlandais", "drapeau allemand", "drapeau européen", "Union européenne", "douze étoiles"], "en": ["national flag", "French flag", "flag of Europe", "EU flag"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "pays": {"default": "france", "choices": ["france", "italie", "belgique", "irlande", "allemagne", "union_europeenne"]}
+      },
+      "items": [
+        {"type": "line", "x1": 0, "y1": 0, "x2": 0, "y2": -84, "width": 3, "color": "#6B4A2E"},
+        {"type": "circle", "cx": 0, "cy": -86, "r": 3, "fill": "#E8B931", "width": 1.5},
+        {"type": "rect", "x": 0, "y": -80, "w": 24, "h": 48, "fill": "#002654", "color": "#002654", "width": 0.5, "if": {"pays": ["france"]}},
+        {"type": "rect", "x": 24, "y": -80, "w": 24, "h": 48, "fill": "#FFFFFF", "color": "#FFFFFF", "width": 0.5, "if": {"pays": ["france"]}},
+        {"type": "rect", "x": 48, "y": -80, "w": 24, "h": 48, "fill": "#ED2939", "color": "#ED2939", "width": 0.5, "if": {"pays": ["france"]}},
+        {"type": "rect", "x": 0, "y": -80, "w": 72, "h": 48, "width": 2, "if": {"pays": ["france"]}},
+        {"type": "rect", "x": 0, "y": -80, "w": 24, "h": 48, "fill": "#009246", "color": "#009246", "width": 0.5, "if": {"pays": ["italie"]}},
+        {"type": "rect", "x": 24, "y": -80, "w": 24, "h": 48, "fill": "#FFFFFF", "color": "#FFFFFF", "width": 0.5, "if": {"pays": ["italie"]}},
+        {"type": "rect", "x": 48, "y": -80, "w": 24, "h": 48, "fill": "#CE2B37", "color": "#CE2B37", "width": 0.5, "if": {"pays": ["italie"]}},
+        {"type": "rect", "x": 0, "y": -80, "w": 72, "h": 48, "width": 2, "if": {"pays": ["italie"]}},
+        {"type": "rect", "x": 0, "y": -80, "w": 18.5, "h": 48, "fill": "#000000", "color": "#000000", "width": 0.5, "if": {"pays": ["belgique"]}},
+        {"type": "rect", "x": 18.5, "y": -80, "w": 18.5, "h": 48, "fill": "#FAE042", "color": "#FAE042", "width": 0.5, "if": {"pays": ["belgique"]}},
+        {"type": "rect", "x": 36.9, "y": -80, "w": 18.5, "h": 48, "fill": "#ED2939", "color": "#ED2939", "width": 0.5, "if": {"pays": ["belgique"]}},
+        {"type": "rect", "x": 0, "y": -80, "w": 55.4, "h": 48, "width": 2, "if": {"pays": ["belgique"]}},
+        {"type": "rect", "x": 0, "y": -80, "w": 32, "h": 48, "fill": "#169B62", "color": "#169B62", "width": 0.5, "if": {"pays": ["irlande"]}},
+        {"type": "rect", "x": 32, "y": -80, "w": 32, "h": 48, "fill": "#FFFFFF", "color": "#FFFFFF", "width": 0.5, "if": {"pays": ["irlande"]}},
+        {"type": "rect", "x": 64, "y": -80, "w": 32, "h": 48, "fill": "#FF883E", "color": "#FF883E", "width": 0.5, "if": {"pays": ["irlande"]}},
+        {"type": "rect", "x": 0, "y": -80, "w": 96, "h": 48, "width": 2, "if": {"pays": ["irlande"]}},
+        {"type": "rect", "x": 0, "y": -80, "w": 80, "h": 16, "fill": "#000000", "color": "#000000", "width": 0.5, "if": {"pays": ["allemagne"]}},
+        {"type": "rect", "x": 0, "y": -64, "w": 80, "h": 16, "fill": "#DD0000", "color": "#DD0000", "width": 0.5, "if": {"pays": ["allemagne"]}},
+        {"type": "rect", "x": 0, "y": -48, "w": 80, "h": 16, "fill": "#FFCC00", "color": "#FFCC00", "width": 0.5, "if": {"pays": ["allemagne"]}},
+        {"type": "rect", "x": 0, "y": -80, "w": 80, "h": 48, "width": 2, "if": {"pays": ["allemagne"]}},
+        {"type": "rect", "x": 0, "y": -80, "w": 72, "h": 48, "fill": "#003399", "color": "#003399", "width": 0.5, "if": {"pays": ["union_europeenne"]}},
+        {"type": "polygon", "points": [["36 + 16 * cos(i * pi / 6) + 0.0", "-56 + 16 * sin(i * pi / 6) + -2.667"], ["36 + 16 * cos(i * pi / 6) + 0.599", "-56 + 16 * sin(i * pi / 6) + -0.8240000000000001"], ["36 + 16 * cos(i * pi / 6) + 2.536", "-56 + 16 * sin(i * pi / 6) + -0.8240000000000001"], ["36 + 16 * cos(i * pi / 6) + 0.9690000000000001", "-56 + 16 * sin(i * pi / 6) + 0.315"], ["36 + 16 * cos(i * pi / 6) + 1.567", "-56 + 16 * sin(i * pi / 6) + 2.157"], ["36 + 16 * cos(i * pi / 6) + 0.0", "-56 + 16 * sin(i * pi / 6) + 1.0190000000000001"], ["36 + 16 * cos(i * pi / 6) + -1.567", "-56 + 16 * sin(i * pi / 6) + 2.157"], ["36 + 16 * cos(i * pi / 6) + -0.9690000000000001", "-56 + 16 * sin(i * pi / 6) + 0.315"], ["36 + 16 * cos(i * pi / 6) + -2.536", "-56 + 16 * sin(i * pi / 6) + -0.8240000000000001"], ["36 + 16 * cos(i * pi / 6) + -0.599", "-56 + 16 * sin(i * pi / 6) + -0.8240000000000001"]], "fill": "#FFCC00", "color": "#FFCC00", "width": 0.5, "repeat": {"var": "i", "count": 12}, "if": {"pays": ["union_europeenne"]}},
+        {"type": "rect", "x": 0, "y": -80, "w": 72, "h": 48, "width": 2, "if": {"pays": ["union_europeenne"]}}
+      ],
+      "anchors": {"foot": [0, 0], "top": [0, -89], "flag": [36, -56], "tip": [72, -56]}
+    },
+    {
+      "name": "palette",
+      "doc": "Palette de peintre avec touches de couleur et pinceau ; origine = centre.",
+      "alias": {"fr": ["palette", "peinture", "arts plastiques", "peintre", "couleurs"], "en": ["palette", "painting", "painter"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[33.7, -4.7], [33.2, 2.2], [30.1, 8.9], [24.6, 14.9], [17, 19.7], [8.1, 22.9], [-1.5, 24.2], [-10.9, 23.6], [-19.5, 21.1], [-26.5, 16.8], [-31.4, 11.2], [-33.7, 4.7], [-33.2, -2.2], [-30.1, -8.9], [-24.6, -14.9], [-17, -19.7], [-8.1, -22.9], [1.5, -24.2], [10.9, -23.6], [19.5, -21.1], [26.5, -16.8], [31.4, -11.2]], "fill": "#D9A866", "main": true, "width": 2.5},
+        {"type": "circle", "cx": -18, "cy": 8, "r": 5, "fill": "#FBF8F1", "width": 2},
+        {"type": "circle", "cx": -16, "cy": -10, "r": 5, "fill": "#E25A4E", "width": 1.5},
+        {"type": "circle", "cx": -2, "cy": -15, "r": 5, "fill": "#F2C94C", "width": 1.5},
+        {"type": "circle", "cx": 13, "cy": -14, "r": 5, "fill": "#5BA35B", "width": 1.5},
+        {"type": "circle", "cx": 23, "cy": -3, "r": 5, "fill": "#2F6FD0", "width": 1.5},
+        {"type": "circle", "cx": 18, "cy": 11, "r": 5, "fill": "#FFFFFF", "width": 1.5},
+        {"type": "line", "x1": -6, "y1": 22, "x2": 26, "y2": -26, "width": 3.5, "color": "#8A5A3B"},
+        {"type": "polygon", "points": [[26, -26], [29, -34], [31, -33], [28, -25]], "fill": "#E25A4E", "width": 1.5}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -24], "brush": [29, -34], "right": [34, 0]}
+    },
+    {
+      "name": "chevalet",
+      "doc": "Chevalet de peintre avec une toile (paysage esquissé) ; origine = sol, au milieu. Le tableau se pose sur l'accroche canvas.",
+      "alias": {"fr": ["chevalet", "toile", "tableau", "peinture", "œuvre d'art", "arts plastiques"], "en": ["easel", "canvas", "painting"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -24, "y1": 0, "x2": 0, "y2": -92, "width": 3, "color": "#8A5A3B"},
+        {"type": "line", "x1": 24, "y1": 0, "x2": 0, "y2": -92, "width": 3, "color": "#8A5A3B"},
+        {"type": "line", "x1": 0, "y1": -86, "x2": 8, "y2": 0, "width": 2.5, "color": "#6B4A2E"},
+        {"type": "rect", "x": -28, "y": -84, "w": 56, "h": 46, "fill": "#FFFFFF", "main": true, "width": 2.5},
+        {"type": "polygon", "closed": false, "points": [[-24, -46], [-12, -58], [-2, -50], [8, -62], [24, -46]], "width": 2, "color": "#5BA35B"},
+        {"type": "circle", "cx": 14, "cy": -73, "r": 5, "fill": "#F2C94C", "color": "#A67C00", "width": 1.5},
+        {"type": "rect", "x": -32, "y": -38, "w": 64, "h": 5, "fill": "#8A5A3B", "width": 2}
+      ],
+      "anchors": {"base": [0, 0], "top": [0, -92], "canvas": [0, -61], "ledge": [0, -36]}
+    },
+    {
+      "name": "portee",
+      "doc": "Portée de cinq lignes, longueur L, interligne 10 px ; origine = début de la ligne du bas. Une note monte de 5 px par degré (ligne, interligne). Accroches : line1 (bas) à line5 (haut).",
+      "alias": {"fr": ["portée", "musique", "partition", "solfège", "notation musicale"], "en": ["staff", "stave", "music staff"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "L": {"default": 220, "min": 60, "max": 800}
+      },
+      "items": [
+        {"type": "line", "x1": 0, "y1": "-10 * i", "x2": "L", "y2": "-10 * i", "width": 1.5, "repeat": {"var": "i", "count": 5}},
+        {"type": "line", "x1": 0, "y1": 0, "x2": 0, "y2": -40, "width": 1.5},
+        {"type": "line", "x1": "L", "y1": 0, "x2": "L", "y2": -40, "width": 2}
+      ],
+      "anchors": {"start": [0, 0], "end": ["L", 0], "line1": [0, 0], "line2": [0, -10], "line3": [0, -20], "line4": [0, -30], "line5": [0, -40], "clef": [16, -10]}
+    },
+    {
+      "name": "cle_sol",
+      "doc": "Clé de sol (interligne 10 px) ; origine = centre de la spirale, à poser sur la 2e ligne de la portée (sol).",
+      "alias": {"fr": ["clé de sol", "clef de sol", "solfège", "musique"], "en": ["treble clef", "G clef"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "path", "d": "M 1 4 C 7 4 8 -4 2 -6 C -5 -8 -9 -1 -7 4 C -5 10 5 12 11 6 C 17 -1 11 -12 2 -17 C -5 -22 -8 -31 -4 -40 C -1 -47 4 -48 4 -42 C 4 -34 -2 -28 -4 -26 L 4 22 C 5 29 -2 31 -5 27", "width": 2.5},
+        {"type": "circle", "cx": -4, "cy": 25, "r": 3, "fill": "#2D2D2D", "main": true, "width": 1}
+      ],
+      "anchors": {"center": [0, 0], "top": [2, -46], "bottom": [-4, 28]}
+    },
+    {
+      "name": "cle_fa",
+      "doc": "Clé de fa (interligne 10 px) ; origine = point de départ, à poser sur la 4e ligne de la portée (fa), deux points de part et d'autre de cette ligne.",
+      "alias": {"fr": ["clé de fa", "clef de fa", "solfège", "musique"], "en": ["bass clef", "F clef"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 4, "fill": "#2D2D2D", "main": true, "width": 1},
+        {"type": "path", "d": "M -3 -2 C -2 -9 8 -12 14 -8 C 22 -2 18 12 -4 24", "width": 3},
+        {"type": "circle", "cx": 24, "cy": -5, "r": 2, "fill": "#2D2D2D", "width": 1},
+        {"type": "circle", "cx": 24, "cy": 5, "r": 2, "fill": "#2D2D2D", "width": 1}
+      ],
+      "anchors": {"center": [0, 0], "top": [10, -10], "bottom": [-4, 24], "right": [24, 0]}
+    },
+    {
+      "name": "ronde",
+      "doc": "Ronde (4 temps) : tête creuse sans hampe ; origine = centre de la tête (sur une ligne ou dans un interligne).",
+      "alias": {"fr": ["ronde", "note", "solfège", "durée"], "en": ["whole note", "semibreve"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[7.5, 0], [6.9, 1.9], [5.3, 3.5], [2.9, 4.6], [0, 5], [-2.9, 4.6], [-5.3, 3.5], [-6.9, 1.9], [-7.5, 0], [-6.9, -1.9], [-5.3, -3.5], [-2.9, -4.6], [0, -5], [2.9, -4.6], [5.3, -3.5], [6.9, -1.9]], "fill": "#FFFFFF", "width": 2.5}
+      ],
+      "anchors": {"center": [0, 0], "right": [7.5, 0]}
+    },
+    {
+      "name": "blanche",
+      "doc": "Blanche (2 temps) : tête creuse et hampe (hampe : haut, bas) ; origine = centre de la tête.",
+      "alias": {"fr": ["blanche", "note", "solfège", "durée"], "en": ["half note", "minim"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "hampe": {"default": "haut", "choices": ["haut", "bas"]}
+      },
+      "items": [
+        {"type": "polygon", "points": [[5.7, -2.3], [5.9, -0.6], [5.2, 1.2], [3.7, 2.9], [1.6, 4.1], [-0.7, 4.7], [-2.9, 4.5], [-4.7, 3.7], [-5.7, 2.3], [-5.9, 0.6], [-5.2, -1.2], [-3.7, -2.9], [-1.6, -4.1], [0.7, -4.7], [2.9, -4.5], [4.7, -3.7]], "fill": "#FFFFFF", "width": 2.2},
+        {"type": "line", "x1": 5.6, "y1": -1.5, "x2": 5.6, "y2": -35, "width": 2, "if": {"hampe": ["haut"]}},
+        {"type": "line", "x1": -5.6, "y1": 1.5, "x2": -5.6, "y2": 35, "width": 2, "if": {"hampe": ["bas"]}}
+      ],
+      "anchors": {"center": [0, 0], "stem_up": [5.6, -35], "stem_down": [-5.6, 35]}
+    },
+    {
+      "name": "noire",
+      "doc": "Noire (1 temps) : tête pleine et hampe (hampe : haut, bas) ; origine = centre de la tête.",
+      "alias": {"fr": ["noire", "note", "solfège", "durée", "temps"], "en": ["quarter note", "crotchet"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "hampe": {"default": "haut", "choices": ["haut", "bas"]}
+      },
+      "items": [
+        {"type": "polygon", "points": [[5.7, -2.3], [5.9, -0.6], [5.2, 1.2], [3.7, 2.9], [1.6, 4.1], [-0.7, 4.7], [-2.9, 4.5], [-4.7, 3.7], [-5.7, 2.3], [-5.9, 0.6], [-5.2, -1.2], [-3.7, -2.9], [-1.6, -4.1], [0.7, -4.7], [2.9, -4.5], [4.7, -3.7]], "fill": "#2D2D2D", "main": true, "width": 1.5},
+        {"type": "line", "x1": 5.6, "y1": -1.5, "x2": 5.6, "y2": -35, "width": 2, "if": {"hampe": ["haut"]}},
+        {"type": "line", "x1": -5.6, "y1": 1.5, "x2": -5.6, "y2": 35, "width": 2, "if": {"hampe": ["bas"]}}
+      ],
+      "anchors": {"center": [0, 0], "stem_up": [5.6, -35], "stem_down": [-5.6, 35]}
+    },
+    {
+      "name": "croche",
+      "doc": "Croche (1/2 temps) : tête pleine, hampe et un crochet (hampe : haut, bas) ; origine = centre de la tête.",
+      "alias": {"fr": ["croche", "note", "solfège", "durée"], "en": ["eighth note", "quaver"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "hampe": {"default": "haut", "choices": ["haut", "bas"]}
+      },
+      "items": [
+        {"type": "polygon", "points": [[5.7, -2.3], [5.9, -0.6], [5.2, 1.2], [3.7, 2.9], [1.6, 4.1], [-0.7, 4.7], [-2.9, 4.5], [-4.7, 3.7], [-5.7, 2.3], [-5.9, 0.6], [-5.2, -1.2], [-3.7, -2.9], [-1.6, -4.1], [0.7, -4.7], [2.9, -4.5], [4.7, -3.7]], "fill": "#2D2D2D", "main": true, "width": 1.5},
+        {"type": "line", "x1": 5.6, "y1": -1.5, "x2": 5.6, "y2": -35, "width": 2, "if": {"hampe": ["haut"]}},
+        {"type": "line", "x1": -5.6, "y1": 1.5, "x2": -5.6, "y2": 35, "width": 2, "if": {"hampe": ["bas"]}},
+        {"type": "polygon", "closed": false, "points": [[5.6, -35], [9, -29], [14, -24], [14, -16], [11, -11]], "width": 2.5, "if": {"hampe": ["haut"]}},
+        {"type": "polygon", "closed": false, "points": [[-5.6, 35], [-1, 30], [5, 25], [6, 17], [3, 12]], "width": 2.5, "if": {"hampe": ["bas"]}}
+      ],
+      "anchors": {"center": [0, 0], "stem_up": [5.6, -35], "stem_down": [-5.6, 35]}
+    },
+    {
+      "name": "double_croche",
+      "doc": "Double croche (1/4 de temps) : tête pleine, hampe et deux crochets (hampe : haut, bas) ; origine = centre de la tête.",
+      "alias": {"fr": ["double croche", "note", "solfège", "durée"], "en": ["sixteenth note", "semiquaver"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "hampe": {"default": "haut", "choices": ["haut", "bas"]}
+      },
+      "items": [
+        {"type": "polygon", "points": [[5.7, -2.3], [5.9, -0.6], [5.2, 1.2], [3.7, 2.9], [1.6, 4.1], [-0.7, 4.7], [-2.9, 4.5], [-4.7, 3.7], [-5.7, 2.3], [-5.9, 0.6], [-5.2, -1.2], [-3.7, -2.9], [-1.6, -4.1], [0.7, -4.7], [2.9, -4.5], [4.7, -3.7]], "fill": "#2D2D2D", "main": true, "width": 1.5},
+        {"type": "line", "x1": 5.6, "y1": -1.5, "x2": 5.6, "y2": -35, "width": 2, "if": {"hampe": ["haut"]}},
+        {"type": "line", "x1": -5.6, "y1": 1.5, "x2": -5.6, "y2": 35, "width": 2, "if": {"hampe": ["bas"]}},
+        {"type": "polygon", "closed": false, "points": [[5.6, -35], [9, -29], [14, -24], [14, -16], [11, -11]], "width": 2.5, "if": {"hampe": ["haut"]}},
+        {"type": "polygon", "closed": false, "points": [[5.6, -27], [9, -21], [14, -16], [14, -8], [11, -3]], "width": 2.5, "if": {"hampe": ["haut"]}},
+        {"type": "polygon", "closed": false, "points": [[-5.6, 35], [-1, 30], [5, 25], [6, 17], [3, 12]], "width": 2.5, "if": {"hampe": ["bas"]}},
+        {"type": "polygon", "closed": false, "points": [[-5.6, 27], [-1, 22], [5, 17], [6, 9], [3, 4]], "width": 2.5, "if": {"hampe": ["bas"]}}
+      ],
+      "anchors": {"center": [0, 0], "stem_up": [5.6, -35], "stem_down": [-5.6, 35]}
+    },
+    {
+      "name": "silence",
+      "doc": "Silence (interligne 10 px) ; origine = 3e ligne (milieu) de la portée. valeur : pause (4 temps), demi_pause (2), soupir (1), demi_soupir (1/2), quart_soupir (1/4).",
+      "alias": {"fr": ["silence", "pause", "demi-pause", "soupir", "demi-soupir", "quart de soupir", "solfège"], "en": ["rest", "whole rest", "half rest", "quarter rest", "eighth rest"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "valeur": {"default": "soupir", "choices": ["pause", "demi_pause", "soupir", "demi_soupir", "quart_soupir"]}
+      },
+      "items": [
+        {"type": "rect", "x": -6, "y": -10, "w": 12, "h": 5, "fill": "#2D2D2D", "main": true, "width": 1, "if": {"valeur": ["pause"]}},
+        {"type": "rect", "x": -6, "y": -5, "w": 12, "h": 5, "fill": "#2D2D2D", "main": true, "width": 1, "if": {"valeur": ["demi_pause"]}},
+        {"type": "polygon", "closed": false, "points": [[-3, -15], [4, -7], [-2, -1], [5, 6], [-1, 4], [-4, 8], [1, 13]], "width": 2.5, "if": {"valeur": ["soupir"]}},
+        {"type": "circle", "cx": -3, "cy": -5, "r": 2.6, "fill": "#2D2D2D", "width": 1, "if": {"valeur": ["demi_soupir", "quart_soupir"]}},
+        {"type": "polygon", "closed": false, "points": [[-4, -4], [0, -3], [4, -7], [-1, 10]], "width": 2.5, "if": {"valeur": ["demi_soupir"]}},
+        {"type": "circle", "cx": -5, "cy": 4, "r": 2.6, "fill": "#2D2D2D", "width": 1, "if": {"valeur": ["quart_soupir"]}},
+        {"type": "polygon", "closed": false, "points": [[-4, -4], [0, -3], [4, -7], [-3, 19]], "width": 2.5, "if": {"valeur": ["quart_soupir"]}},
+        {"type": "line", "x1": -6, "y1": 5, "x2": 2, "y2": 3, "width": 2.5, "if": {"valeur": ["quart_soupir"]}}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -15], "bottom": [0, 15]}
+    },
+    {
+      "name": "diese",
+      "doc": "Dièse (élève la note d'un demi-ton) ; origine = centre, à poser sur la ligne ou l'interligne de la note.",
+      "alias": {"fr": ["dièse", "altération", "solfège"], "en": ["sharp"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -3, "y1": -12, "x2": -3, "y2": 14, "width": 1.8},
+        {"type": "line", "x1": 3, "y1": -14, "x2": 3, "y2": 12, "width": 1.8},
+        {"type": "line", "x1": -7, "y1": -3, "x2": 7, "y2": -7, "width": 4},
+        {"type": "line", "x1": -7, "y1": 7, "x2": 7, "y2": 3, "width": 4}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -14], "bottom": [0, 14]}
+    },
+    {
+      "name": "bemol",
+      "doc": "Bémol (abaisse la note d'un demi-ton) ; origine = centre de la boucle, à poser sur la ligne ou l'interligne de la note.",
+      "alias": {"fr": ["bémol", "altération", "solfège"], "en": ["flat"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -4, "y1": -22, "x2": -4, "y2": 8, "width": 2},
+        {"type": "polygon", "closed": false, "points": [[-4, -2], [2, -7], [8, -6], [8, 0], [-4, 8]], "width": 2.6}
+      ],
+      "anchors": {"center": [0, 0], "top": [-4, -22], "bottom": [-4, 8]}
+    },
+    {
+      "name": "becarre",
+      "doc": "Bécarre (annule dièse ou bémol) ; origine = centre.",
+      "alias": {"fr": ["bécarre", "altération", "solfège"], "en": ["natural sign"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "items": [
+        {"type": "line", "x1": -4, "y1": -14, "x2": -4, "y2": 6, "width": 1.8},
+        {"type": "line", "x1": 4, "y1": -6, "x2": 4, "y2": 14, "width": 1.8},
+        {"type": "line", "x1": -4, "y1": -3, "x2": 4, "y2": -6, "width": 4},
+        {"type": "line", "x1": -4, "y1": 6, "x2": 4, "y2": 3, "width": 4}
+      ],
+      "anchors": {"center": [0, 0], "top": [-4, -14], "bottom": [4, 14]}
+    },
+    {
+      "name": "explosion",
+      "doc": "Explosion, bombardement, choc (éclat orange et jaune) ; origine = centre.",
+      "alias": {"fr": ["explosion", "bombardement", "attentat", "choc", "crise", "éclatement"], "en": ["explosion", "blast", "bombing", "shock"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[0, -30], [5, -12], [17, -17], [12, -5], [30, 0], [12, 5], [17, 17], [5, 12], [0, 30], [-5, 12], [-17, 17], [-12, 5], [-30, 0], [-12, -5], [-17, -17], [-5, -12]], "fill": "#F2994A", "color": "#B23A2E", "main": true, "width": 2.5},
+        {"type": "polygon", "points": [[0, -12], [3, -3.2], [12.1, -5], [6, 2], [12.1, 9], [3, 7.2], [0, 16], [-3, 7.2], [-12.1, 9], [-6, 2], [-12.1, -5], [-3, -3.2]], "fill": "#F6C744", "color": "#A67C00", "width": 1.5}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -30], "right": [30, 0], "bottom": [0, 30]}
+    },
+    {
+      "name": "bonnet_phrygien",
+      "doc": "Bonnet phrygien à cocarde tricolore (Révolution française, République) ; origine = milieu de la base.",
+      "alias": {"fr": ["bonnet phrygien", "Révolution française", "République", "sans-culottes", "liberté"], "en": ["Phrygian cap", "liberty cap", "French Revolution"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[-20, 0], [-22, -14], [-17, -27], [-5, -36], [9, -37], [20, -31], [25, -22], [22, -14], [16, -18], [13, -11], [20, 0]], "fill": "#D64541", "main": true, "width": 2.5},
+        {"type": "line", "x1": -20, "y1": -4, "x2": 20, "y2": -4, "width": 2, "color": "#B23A2E"},
+        {"type": "circle", "cx": -9, "cy": -13, "r": 6, "fill": "#002654", "width": 1.5},
+        {"type": "circle", "cx": -9, "cy": -13, "r": 4, "fill": "#FFFFFF", "width": 0.5, "color": "#FFFFFF"},
+        {"type": "circle", "cx": -9, "cy": -13, "r": 2, "fill": "#ED2939", "width": 0.5, "color": "#ED2939"}
+      ],
+      "anchors": {"base": [0, 0], "top": [2, -37], "tip": [22, -14], "cockade": [-9, -13]}
+    },
+    {
+      "name": "barricade",
+      "doc": "Barricade (révolutions, insurrections du XIXe s.) : pavés, planches, tonneau ; origine = sol, au milieu.",
+      "alias": {"fr": ["barricade", "insurrection", "émeute", "révolution de 1830", "révolution de 1848", "Commune de Paris"], "en": ["barricade", "uprising", "insurrection"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -40, "y1": -2, "x2": 30, "y2": -42, "width": 4, "color": "#8A5A3B"},
+        {"type": "line", "x1": -26, "y1": -40, "x2": 40, "y2": -4, "width": 4, "color": "#6B4A2E"},
+        {"type": "rect", "x": 10, "y": -30, "w": 18, "h": 24, "rx": 5, "fill": "#8A5A3B", "width": 2},
+        {"type": "line", "x1": 10, "y1": -24, "x2": 28, "y2": -24, "width": 1.5, "color": "#2D2D2D"},
+        {"type": "line", "x1": 10, "y1": -12, "x2": 28, "y2": -12, "width": 1.5, "color": "#2D2D2D"},
+        {"type": "rect", "x": "-44 + 14 * i", "y": -10, "w": 14, "h": 10, "fill": "#8A8F95", "main": true, "width": 2, "repeat": {"var": "i", "count": 4}},
+        {"type": "rect", "x": "-37 + 14 * i", "y": -20, "w": 14, "h": 10, "fill": "#8A8F95", "main": true, "width": 2, "repeat": {"var": "i", "count": 3}},
+        {"type": "rect", "x": "-30 + 14 * i", "y": -30, "w": 14, "h": 10, "fill": "#8A8F95", "main": true, "width": 2, "repeat": {"var": "i", "count": 2}}
+      ],
+      "anchors": {"base": [0, 0], "top": [0, -42], "left": [-44, -5], "right": [44, -5]}
+    },
+    {
+      "name": "tranchee",
+      "doc": "Tranchée vue en coupe (Première Guerre mondiale) : parois, sacs de sable, caillebotis ; origine = fond, au milieu.",
+      "alias": {"fr": ["tranchée", "Première Guerre mondiale", "guerre des tranchées", "front", "Verdun", "poilus"], "en": ["trench", "World War I", "trench warfare"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[-60, -40], [-20, -40], [-16, 0], [16, 0], [20, -40], [60, -40], [60, 8], [-60, 8]], "fill": "#B5835A", "main": true, "hatch": {"angle": 45, "gap": 9}, "color": "#6B4A2E", "width": 2.5},
+        {"type": "ellipse", "cx": -30, "cy": -44, "rx": 8, "ry": 4, "fill": "#D9C49A", "width": 1.5},
+        {"type": "ellipse", "cx": -18, "cy": -44, "rx": 8, "ry": 4, "fill": "#D9C49A", "width": 1.5},
+        {"type": "ellipse", "cx": -24, "cy": -51, "rx": 8, "ry": 4, "fill": "#D9C49A", "width": 1.5},
+        {"type": "ellipse", "cx": 18, "cy": -44, "rx": 8, "ry": 4, "fill": "#D9C49A", "width": 1.5},
+        {"type": "ellipse", "cx": 30, "cy": -44, "rx": 8, "ry": 4, "fill": "#D9C49A", "width": 1.5},
+        {"type": "line", "x1": -14, "y1": -4, "x2": 14, "y2": -4, "width": 3, "color": "#8A5A3B"}
+      ],
+      "anchors": {"bottom": [0, 0], "left_rim": [-20, -40], "right_rim": [20, -40], "top": [0, -55], "inside": [0, -20]}
+    },
+    {
+      "name": "barbeles",
+      "doc": "Ligne de barbelés de longueur L (guerre, frontière fermée, camp) ; origine = début.",
+      "alias": {"fr": ["barbelés", "fil de fer barbelé", "frontière fermée", "rideau de fer", "clôture"], "en": ["barbed wire", "wire fence"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "L": {"default": 150, "min": 40, "max": 400}
+      },
+      "items": [
+        {"type": "line", "x1": 0, "y1": 0, "x2": "L", "y2": 0, "width": 2, "color": "#6B7280"},
+        {"type": "line", "x1": "30 * i + 11", "y1": -5, "x2": "30 * i + 19", "y2": 5, "width": 2, "color": "#6B7280", "repeat": {"var": "i", "count": "L / 30"}},
+        {"type": "line", "x1": "30 * i + 11", "y1": 5, "x2": "30 * i + 19", "y2": -5, "width": 2, "color": "#6B7280", "repeat": {"var": "i", "count": "L / 30"}}
+      ],
+      "anchors": {"start": [0, 0], "end": ["L", 0], "mid": ["L / 2", 0]}
+    },
+    {
+      "name": "mur_briques",
+      "doc": "Mur de briques (mur de Berlin, séparation, fermeture) ; origine = sol, au milieu.",
+      "alias": {"fr": ["mur", "mur de Berlin", "séparation", "muraille", "clôture", "rideau de fer"], "en": ["wall", "Berlin Wall", "brick wall"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -40, "y": -40, "w": 80, "h": 40, "fill": "#C0644A", "main": true, "width": 2.5},
+        {"type": "line", "x1": -40, "y1": "-10 - 10 * i", "x2": 40, "y2": "-10 - 10 * i", "width": 1.5, "repeat": {"var": "i", "count": 3}},
+        {"type": "line", "x1": "-20 + 20 * i", "y1": 0, "x2": "-20 + 20 * i", "y2": -10, "width": 1.5, "repeat": {"var": "i", "count": 3}},
+        {"type": "line", "x1": "-30 + 20 * i", "y1": -10, "x2": "-30 + 20 * i", "y2": -20, "width": 1.5, "repeat": {"var": "i", "count": 4}},
+        {"type": "line", "x1": "-20 + 20 * i", "y1": -20, "x2": "-20 + 20 * i", "y2": -30, "width": 1.5, "repeat": {"var": "i", "count": 3}},
+        {"type": "line", "x1": "-30 + 20 * i", "y1": -30, "x2": "-30 + 20 * i", "y2": -40, "width": 1.5, "repeat": {"var": "i", "count": 4}}
+      ],
+      "anchors": {"base": [0, 0], "top": [0, -40], "left": [-40, -20], "right": [40, -20]}
+    },
+    {
+      "name": "missile",
+      "doc": "Missile (guerre froide, dissuasion nucléaire, course aux armements), pointe en haut ; origine = base, au milieu.",
+      "alias": {"fr": ["missile", "fusée", "guerre froide", "dissuasion", "arme nucléaire", "course aux armements"], "en": ["missile", "rocket", "Cold War"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[-7, -14], [-16, 0], [-7, -2]], "fill": "#B23A2E", "width": 2},
+        {"type": "polygon", "points": [[7, -14], [16, 0], [7, -2]], "fill": "#B23A2E", "width": 2},
+        {"type": "rect", "x": -7, "y": -62, "w": 14, "h": 62, "fill": "#AEB8C4", "main": true, "width": 2.5},
+        {"type": "polygon", "points": [[-7, -62], [0, -80], [7, -62]], "fill": "#E25A4E", "width": 2.5},
+        {"type": "line", "x1": -7, "y1": -46, "x2": 7, "y2": -46, "width": 2}
+      ],
+      "anchors": {"base": [0, 0], "tip": [0, -80], "middle": [0, -40]}
+    },
+    {
+      "name": "porte_conteneurs",
+      "doc": "Porte-conteneurs (mondialisation, commerce maritime), vers la droite ; origine = ligne de flottaison, au milieu.",
+      "alias": {"fr": ["porte-conteneurs", "conteneur", "mondialisation", "commerce maritime", "cargo", "conteneurisation"], "en": ["container ship", "cargo ship", "globalisation"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -46, "y": -30, "w": 18, "h": 10, "fill": "#E25A4E", "width": 1.5},
+        {"type": "rect", "x": -28, "y": -30, "w": 18, "h": 10, "fill": "#2F6FD0", "width": 1.5},
+        {"type": "rect", "x": -10, "y": -30, "w": 18, "h": 10, "fill": "#F2C94C", "width": 1.5},
+        {"type": "rect", "x": 8, "y": -30, "w": 18, "h": 10, "fill": "#5BA35B", "width": 1.5},
+        {"type": "rect", "x": -37, "y": -40, "w": 18, "h": 10, "fill": "#E25A4E", "width": 1.5},
+        {"type": "rect", "x": -19, "y": -40, "w": 18, "h": 10, "fill": "#2F6FD0", "width": 1.5},
+        {"type": "rect", "x": -1, "y": -40, "w": 18, "h": 10, "fill": "#F2C94C", "width": 1.5},
+        {"type": "rect", "x": 17, "y": -40, "w": 18, "h": 10, "fill": "#5BA35B", "width": 1.5},
+        {"type": "rect", "x": -58, "y": -44, "w": 12, "h": 24, "fill": "#FFFFFF", "width": 2},
+        {"type": "line", "x1": -55, "y1": -38, "x2": -49, "y2": -38, "width": 2, "color": "#2F6FD0"},
+        {"type": "polygon", "points": [[-62, -20], [54, -20], [64, -26], [54, 0], [-58, 0]], "fill": "#2F4F8F", "main": true, "width": 2.5},
+        {"type": "line", "x1": -58, "y1": -6, "x2": 56, "y2": -6, "width": 2, "color": "#B23A2E"}
+      ],
+      "anchors": {"waterline": [0, 0], "top": [-52, -44], "bow": [64, -26], "stern": [-62, -20], "deck": [0, -20]}
+    },
+    {
+      "name": "galere",
+      "doc": "Galère antique ou médiévale (rames et voile carrée), vers la droite ; origine = ligne de flottaison, au milieu.",
+      "alias": {"fr": ["galère", "trière", "navire antique", "Méditerranée antique", "Venise", "rames"], "en": ["galley", "trireme", "oared ship"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": "-36 + 12 * i", "y1": -8, "x2": "-44 + 12 * i", "y2": 10, "width": 2, "color": "#6B4A2E", "repeat": {"var": "i", "count": 7}},
+        {"type": "line", "x1": 0, "y1": -14, "x2": 0, "y2": -64, "width": 3, "color": "#6B4A2E"},
+        {"type": "polygon", "points": [[-18, -58], [18, -58], [20, -24], [-20, -24]], "fill": "#F2E3C2", "width": 2},
+        {"type": "line", "x1": 0, "y1": -56, "x2": 0, "y2": -26, "width": 2, "color": "#E25A4E"},
+        {"type": "polygon", "points": [[-56, -24], [-46, -14], [40, -14], [56, -20], [62, -16], [42, -2], [-44, -4]], "fill": "#8A5A3B", "main": true, "width": 2.5},
+        {"type": "line", "x1": 40, "y1": -14, "x2": 52, "y2": -14, "width": 2}
+      ],
+      "anchors": {"waterline": [0, 0], "top": [0, -64], "bow": [62, -16], "stern": [-56, -24], "oars": [-8, 6]}
+    },
+    {
+      "name": "cathedrale",
+      "doc": "Cathédrale gothique : façade à deux tours, rosace, portails en arc brisé ; origine = sol, au milieu.",
+      "alias": {"fr": ["cathédrale", "art gothique", "Moyen Âge", "Notre-Dame", "église", "chrétienté"], "en": ["cathedral", "Gothic cathedral"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -46, "y": -86, "w": 26, "h": 86, "fill": "#EDE6D6", "main": true, "width": 2.5},
+        {"type": "rect", "x": 20, "y": -86, "w": 26, "h": 86, "fill": "#EDE6D6", "main": true, "width": 2.5},
+        {"type": "polygon", "points": [[-20, 0], [-20, -56], [0, -76], [20, -56], [20, 0]], "fill": "#EDE6D6", "main": true, "width": 2.5},
+        {"type": "circle", "cx": 0, "cy": -44, "r": 9, "fill": "#6FA8DC", "width": 2},
+        {"type": "line", "x1": -9, "y1": -44, "x2": 9, "y2": -44, "width": 1.2},
+        {"type": "line", "x1": 0, "y1": -53, "x2": 0, "y2": -35, "width": 1.2},
+        {"type": "polygon", "points": [[-8, 0], [-8, -16], [0, -28], [8, -16], [8, 0]], "fill": "#6B4A2E", "width": 2},
+        {"type": "polygon", "points": [[-38, 0], [-38, -12], [-33, -20], [-28, -12], [-28, 0]], "fill": "#6B4A2E", "width": 2},
+        {"type": "polygon", "points": [[28, 0], [28, -12], [33, -20], [38, -12], [38, 0]], "fill": "#6B4A2E", "width": 2},
+        {"type": "polygon", "points": [[-37, -56], [-37, -70], [-33, -76], [-29, -70], [-29, -56]], "fill": "#2D2D2D", "width": 1},
+        {"type": "polygon", "points": [[29, -56], [29, -70], [33, -76], [37, -70], [37, -56]], "fill": "#2D2D2D", "width": 1}
+      ],
+      "anchors": {"base": [0, 0], "top": [0, -86], "rose": [0, -44], "left": [-46, -43], "right": [46, -43]}
+    },
+    {
+      "name": "colonne",
+      "doc": "Colonne antique, ordre au choix : dorique (chapiteau simple), ionique (volutes), corinthien (feuillage) ; origine = sol, au milieu.",
+      "alias": {"fr": ["colonne", "ordre dorique", "ordre ionique", "ordre corinthien", "architecture antique", "chapiteau"], "en": ["column", "Doric", "Ionic", "Corinthian", "capital"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "ordre": {"default": "dorique", "choices": ["dorique", "ionique", "corinthien"]}
+      },
+      "items": [
+        {"type": "rect", "x": -16, "y": -6, "w": 32, "h": 6, "fill": "#D9D2C3", "width": 2},
+        {"type": "rect", "x": -10, "y": -76, "w": 20, "h": 70, "fill": "#EDE6D6", "main": true, "width": 2.5},
+        {"type": "line", "x1": "-5 + 5 * i", "y1": -72, "x2": "-5 + 5 * i", "y2": -10, "width": 1.2, "color": "#8A8F95", "repeat": {"var": "i", "count": 3}},
+        {"type": "rect", "x": -16, "y": -84, "w": 32, "h": 8, "fill": "#D9D2C3", "width": 2, "if": {"ordre": ["dorique"]}},
+        {"type": "rect", "x": -14, "y": -82, "w": 28, "h": 6, "fill": "#D9D2C3", "width": 2, "if": {"ordre": ["ionique"]}},
+        {"type": "circle", "cx": -15, "cy": -80, "r": 5, "fill": "#EDE6D6", "width": 2, "if": {"ordre": ["ionique"]}},
+        {"type": "circle", "cx": 15, "cy": -80, "r": 5, "fill": "#EDE6D6", "width": 2, "if": {"ordre": ["ionique"]}},
+        {"type": "polygon", "points": [[-12, -76], [-17, -88], [-10, -84], [-6, -94], [0, -86], [6, -94], [10, -84], [17, -88], [12, -76]], "fill": "#B7C9A0", "width": 2, "if": {"ordre": ["corinthien"]}},
+        {"type": "rect", "x": -18, "y": -98, "w": 36, "h": 6, "fill": "#D9D2C3", "width": 2, "if": {"ordre": ["corinthien"]}},
+        {"type": "rect", "x": -18, "y": -90, "w": 36, "h": 6, "fill": "#D9D2C3", "width": 2, "if": {"ordre": ["ionique"]}}
+      ],
+      "anchors": {"base": [0, 0], "top": [0, -86], "capital": [0, -80], "right": [10, -40]}
+    },
+    {
+      "name": "arc_architecture",
+      "doc": "Arc architectural : plein_cintre (roman) ou brise (gothique), sur deux piliers ; origine = sol, au milieu.",
+      "alias": {"fr": ["arc", "arc en plein cintre", "arc brisé", "art roman", "art gothique", "ogive"], "en": ["arch", "round arch", "pointed arch", "Romanesque", "Gothic"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "type": {"default": "plein_cintre", "choices": ["plein_cintre", "brise"]}
+      },
+      "items": [
+        {"type": "polygon", "closed": false, "points": [[-20, 0], [-20, -40], [-19, -46.2], [-16.2, -51.8], [-11.8, -56.2], [-6.2, -59], [0, -60], [6.2, -59], [11.8, -56.2], [16.2, -51.8], [19, -46.2], [20, -40], [20, 0]], "width": 3, "if": {"type": ["plein_cintre"]}},
+        {"type": "polygon", "closed": false, "points": [[-32, 0], [-32, -40], [-32, -40], [-30.4, -49.9], [-25.9, -58.8], [-18.8, -65.9], [-9.9, -70.4], [0, -72], [9.9, -70.4], [18.8, -65.9], [25.9, -58.8], [30.4, -49.9], [32, -40], [32, -40], [32, 0]], "width": 3, "if": {"type": ["plein_cintre"]}},
+        {"type": "polygon", "closed": false, "points": [[-20, 0], [-20, -40], [-19, -48], [-16, -56], [-11, -63], [-5, -69], [0, -72], [5, -69], [11, -63], [16, -56], [19, -48], [20, -40], [20, 0]], "width": 3, "if": {"type": ["brise"]}},
+        {"type": "polygon", "closed": false, "points": [[-32, 0], [-32, -40], [-31, -52], [-26, -64], [-18, -75], [-9, -82], [0, -86], [9, -82], [18, -75], [26, -64], [31, -52], [32, -40], [32, 0]], "width": 3, "if": {"type": ["brise"]}},
+        {"type": "line", "x1": -40, "y1": 0, "x2": 40, "y2": 0, "width": 2.5}
+      ],
+      "anchors": {"base": [0, 0], "keystone": [0, -60], "left": [-32, -20], "right": [32, -20]}
+    },
+    {
+      "name": "clavier_piano",
+      "doc": "Clavier de piano sur une octave (7 touches blanches de do à si, 5 noires) ; origine = coin bas gauche. Accroches do… si au bas de chaque touche blanche.",
+      "alias": {"fr": ["clavier", "piano", "octave", "gamme", "notes de musique"], "en": ["piano keyboard", "keyboard", "octave"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": "16 * i", "y": -56, "w": 16, "h": 56, "fill": "#FFFFFF", "main": true, "width": 2, "repeat": {"var": "i", "count": 7}},
+        {"type": "rect", "x": "11 + 16 * i", "y": -56, "w": 10, "h": 34, "fill": "#2D2D2D", "width": 1.5, "repeat": {"var": "i", "count": 2}},
+        {"type": "rect", "x": "59 + 16 * i", "y": -56, "w": 10, "h": 34, "fill": "#2D2D2D", "width": 1.5, "repeat": {"var": "i", "count": 3}}
+      ],
+      "anchors": {"do": [8, 0], "re": [24, 0], "mi": [40, 0], "fa": [56, 0], "sol": [72, 0], "la": [88, 0], "si": [104, 0], "top": [56, -56], "right": [112, -28]}
+    },
+    {
+      "name": "facade_maritime",
+      "doc": "Façade maritime (croquis) : trait épais et tirets côté mer (vers le bas ; rotate ou flip), longueur L ; origine = début.",
+      "alias": {"fr": ["façade maritime", "littoral", "littoralisation", "côte", "interface"], "en": ["maritime facade", "coastline", "seaboard"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 160, "min": 40, "max": 360}
+      },
+      "items": [
+        {"type": "line", "x1": 0, "y1": 0, "x2": "L", "y2": 0, "width": 5, "color": "#B23A2E"},
+        {"type": "line", "x1": "12 * i + 6", "y1": 3, "x2": "12 * i + 6", "y2": 12, "width": 2.5, "color": "#B23A2E", "repeat": {"var": "i", "count": "L / 12"}}
+      ],
+      "anchors": {"start": [0, 0], "end": ["L", 0], "mid": ["L / 2", 0], "sea": ["L / 2", 14]}
+    },
+    {
+      "name": "detroit",
+      "doc": "Détroit (passage maritime stratégique) : deux rives qui se resserrent, passage fléché ; origine = centre.",
+      "alias": {"fr": ["détroit", "passage stratégique", "canal", "point de passage", "Gibraltar", "Ormuz"], "en": ["strait", "chokepoint", "sea passage"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "arc", "cx": -30, "cy": 0, "r": 18, "start": -60, "end": 60, "head": "none", "width": 4},
+        {"type": "arc", "cx": 30, "cy": 0, "r": 18, "start": 120, "end": 240, "head": "none", "width": 4},
+        {"type": "line", "x1": 0, "y1": 14, "x2": 0, "y2": -14, "width": 2.5, "color": "#2F6FD0"},
+        {"type": "polygon", "points": [[0, -20], [-5, -12], [5, -12]], "fill": "#2F6FD0", "color": "#2F6FD0", "width": 1.5},
+        {"type": "polygon", "points": [[0, 20], [-5, 12], [5, 12]], "fill": "#2F6FD0", "color": "#2F6FD0", "width": 1.5}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -20], "bottom": [0, 20], "left": [-12, 0], "right": [12, 0]}
+    },
+    {
+      "name": "derrick",
+      "doc": "Derrick (pétrole, hydrocarbures) ; origine = sol, au milieu.",
+      "alias": {"fr": ["derrick", "pétrole", "puits de pétrole", "hydrocarbures", "gisement", "énergie"], "en": ["oil derrick", "oil well", "oil"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "closed": false, "points": [[-16, 0], [0, -50], [16, 0]], "width": 3},
+        {"type": "line", "x1": -11, "y1": -16, "x2": 11, "y2": -16, "width": 2},
+        {"type": "line", "x1": -6, "y1": -32, "x2": 6, "y2": -32, "width": 2},
+        {"type": "line", "x1": -11, "y1": -16, "x2": 6, "y2": -32, "width": 1.5},
+        {"type": "line", "x1": 11, "y1": -16, "x2": -6, "y2": -32, "width": 1.5},
+        {"type": "line", "x1": -16, "y1": 0, "x2": 11, "y2": -16, "width": 1.5},
+        {"type": "line", "x1": 16, "y1": 0, "x2": -11, "y2": -16, "width": 1.5},
+        {"type": "rect", "x": -22, "y": -3, "w": 44, "h": 3, "fill": "#2D2D2D", "main": true, "width": 1.5},
+        {"type": "point", "x": 0, "y": -52, "r": 3}
+      ],
+      "anchors": {"base": [0, 0], "top": [0, -52], "right": [16, -10]}
+    },
+    {
+      "name": "mine",
+      "doc": "Mine, industrie extractive (deux marteaux croisés, figuré de croquis) ; origine = croisement.",
+      "alias": {"fr": ["mine", "marteaux croisés", "pioche", "industrie extractive", "charbon", "bassin minier"], "en": ["mine", "mining", "crossed hammers"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[-13.5, -12.2], [-9.7, -15.4], [16.1, 15.2], [12.2, 18.5]], "fill": "#8A5A3B", "width": 2},
+        {"type": "polygon", "points": [[-23.1, -12], [-7.8, -24.8], [-2, -17.9], [-17.3, -5.1]], "fill": "#6B7280", "main": true, "width": 2},
+        {"type": "polygon", "points": [[9.7, -15.4], [13.5, -12.2], [-12.2, 18.5], [-16.1, 15.2]], "fill": "#8A5A3B", "width": 2},
+        {"type": "polygon", "points": [[7.8, -24.8], [23.1, -12], [17.3, -5.1], [2, -17.9]], "fill": "#6B7280", "main": true, "width": 2}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -24], "bottom": [0, 18]}
+    },
+    {
+      "name": "parasol",
+      "doc": "Parasol de plage (tourisme, littoral touristique) ; origine = pied, dans le sable.",
+      "alias": {"fr": ["parasol", "tourisme", "plage", "station balnéaire", "littoral touristique", "héliotropisme"], "en": ["beach umbrella", "tourism", "beach resort"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": 0, "y1": 0, "x2": 2, "y2": -56, "width": 3, "color": "#6B4A2E"},
+        {"type": "polygon", "points": [[-30, -40], [-29, -44.1], [-26, -48], [-21.2, -51.3], [-15, -53.9], [-7.8, -55.5], [0, -56], [7.8, -55.5], [15, -53.9], [21.2, -51.3], [26, -48], [29, -44.1], [30, -40]], "fill": "#E25A4E", "main": true, "width": 2.5},
+        {"type": "polygon", "points": [[-10, -40], [-6, -55], [6, -55], [10, -40]], "fill": "#FFFFFF", "width": 1.5},
+        {"type": "line", "x1": -26, "y1": 0, "x2": 26, "y2": 0, "width": 2.5, "color": "#A67C00"}
+      ],
+      "anchors": {"base": [0, 0], "top": [0, -56], "left": [-30, -40], "right": [30, -40]}
+    },
+    {
+      "name": "epi",
+      "doc": "Épi de blé (agriculture, céréales, grenier à blé) ; origine = pied de la tige.",
+      "alias": {"fr": ["épi de blé", "blé", "agriculture", "céréales", "agriculture intensive", "espace agricole"], "en": ["wheat ear", "wheat", "agriculture", "cereals"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": 0, "y1": 0, "x2": 0, "y2": -58, "width": 2.5, "color": "#A67C00"},
+        {"type": "polygon", "points": [[0, -10], [-12, -24], [-2, -16]], "fill": "#B7C9A0", "width": 1.5, "color": "#6B8E3A"},
+        {"type": "polygon", "points": [[-1.1, -26.6], [-0.3, -24.4], [-1.3, -21.3], [-3.6, -18.4], [-6.5, -17], [-8.9, -17.4], [-9.7, -19.6], [-8.7, -22.7], [-6.4, -25.6], [-3.5, -27]], "fill": "#E9C46A", "main": true, "width": 1.5, "color": "#A67C00"},
+        {"type": "polygon", "points": [[8.9, -21.4], [6.5, -21], [3.6, -22.4], [1.3, -25.3], [0.3, -28.4], [1.1, -30.6], [3.5, -31], [6.4, -29.6], [8.7, -26.7], [9.7, -23.6]], "fill": "#E9C46A", "main": true, "width": 1.5, "color": "#A67C00"},
+        {"type": "polygon", "points": [[-1.1, -35.6], [-0.3, -33.4], [-1.3, -30.3], [-3.6, -27.4], [-6.5, -26], [-8.9, -26.4], [-9.7, -28.6], [-8.7, -31.7], [-6.4, -34.6], [-3.5, -36]], "fill": "#E9C46A", "main": true, "width": 1.5, "color": "#A67C00"},
+        {"type": "polygon", "points": [[8.9, -30.4], [6.5, -30], [3.6, -31.4], [1.3, -34.3], [0.3, -37.4], [1.1, -39.6], [3.5, -40], [6.4, -38.6], [8.7, -35.7], [9.7, -32.6]], "fill": "#E9C46A", "main": true, "width": 1.5, "color": "#A67C00"},
+        {"type": "polygon", "points": [[-1.1, -44.6], [-0.3, -42.4], [-1.3, -39.3], [-3.6, -36.4], [-6.5, -35], [-8.9, -35.4], [-9.7, -37.6], [-8.7, -40.7], [-6.4, -43.6], [-3.5, -45]], "fill": "#E9C46A", "main": true, "width": 1.5, "color": "#A67C00"},
+        {"type": "polygon", "points": [[8.9, -39.4], [6.5, -39], [3.6, -40.4], [1.3, -43.3], [0.3, -46.4], [1.1, -48.6], [3.5, -49], [6.4, -47.6], [8.7, -44.7], [9.7, -41.6]], "fill": "#E9C46A", "main": true, "width": 1.5, "color": "#A67C00"},
+        {"type": "polygon", "points": [[-1.1, -53.6], [-0.3, -51.4], [-1.3, -48.3], [-3.6, -45.4], [-6.5, -44], [-8.9, -44.4], [-9.7, -46.6], [-8.7, -49.7], [-6.4, -52.6], [-3.5, -54]], "fill": "#E9C46A", "main": true, "width": 1.5, "color": "#A67C00"},
+        {"type": "polygon", "points": [[8.9, -48.4], [6.5, -48], [3.6, -49.4], [1.3, -52.3], [0.3, -55.4], [1.1, -57.6], [3.5, -58], [6.4, -56.6], [8.7, -53.7], [9.7, -50.6]], "fill": "#E9C46A", "main": true, "width": 1.5, "color": "#A67C00"},
+        {"type": "polygon", "points": [[3.5, -60], [2.8, -56.5], [1.1, -54.3], [-1.1, -54.3], [-2.8, -56.5], [-3.5, -60], [-2.8, -63.5], [-1.1, -65.7], [1.1, -65.7], [2.8, -63.5]], "fill": "#E9C46A", "width": 1.5, "color": "#A67C00"}
+      ],
+      "anchors": {"base": [0, 0], "top": [0, -66], "middle": [0, -36]}
+    },
+    {
+      "name": "barrage",
+      "doc": "Barrage hydroélectrique vu en coupe : retenue d'eau à gauche ; origine = sol, au milieu du barrage.",
+      "alias": {"fr": ["barrage", "hydroélectricité", "retenue d'eau", "énergie", "aménagement"], "en": ["dam", "hydroelectric dam", "reservoir"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[-46, -38], [-12, -38], [-12, 0], [-46, 0]], "fill": "#9CC3E6", "fill_opacity": 0.7, "color": "#9CC3E6", "width": 0.5},
+        {"type": "line", "x1": -46, "y1": -38, "x2": -12, "y2": -38, "width": 2.5, "color": "#2F6FD0"},
+        {"type": "polygon", "points": [[-12, 0], [-12, -48], [0, -48], [18, 0]], "fill": "#C9C2B3", "main": true, "width": 2.5},
+        {"type": "line", "x1": 18, "y1": 0, "x2": 40, "y2": 0, "width": 2.5, "color": "#2F6FD0"},
+        {"type": "line", "x1": -50, "y1": 2, "x2": 44, "y2": 2, "width": 2.5}
+      ],
+      "anchors": {"base": [0, 0], "top": [-6, -48], "lake": [-30, -38], "river": [30, 0]}
+    },
+    {
+      "name": "marteau_juge",
+      "doc": "Marteau de juge et son socle (iconographie anglo-saxonne : en droit français, préférer la balance et le glaive) ; origine = socle.",
+      "alias": {"fr": ["marteau de juge", "maillet", "verdict", "jugement", "tribunal (anglo-saxon)"], "en": ["gavel", "judge's gavel", "verdict"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "items": [
+        {"type": "rect", "x": -22, "y": -6, "w": 44, "h": 6, "rx": 2, "fill": "#6B4A2E", "width": 2},
+        {"type": "polygon", "points": [[-22.2, -25.5], [-17.8, -28], [-0.8, 1.4], [-5.2, 3.9]], "fill": "#8A5A3B", "width": 2},
+        {"type": "polygon", "points": [[-38.9, -27.4], [-11.1, -43.4], [-4.6, -32.2], [-32.4, -16.2]], "fill": "#8A5A3B", "main": true, "width": 2.5}
+      ],
+      "anchors": {"base": [0, 0], "head": [-21.8, -29.8], "top": [0, -40]}
+    },
+    {
+      "name": "iceberg",
+      "doc": "Iceberg (partie émergée et partie immergée : inconscient, causes cachées) ; origine = ligne d'eau, au milieu.",
+      "alias": {"fr": ["iceberg", "inconscient", "partie immergée", "partie cachée", "Freud", "causes profondes"], "en": ["iceberg", "unconscious", "hidden part"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-18, 0], [-30, 18], [-40, 40], [-26, 62], [0, 70], [28, 60], [42, 36], [30, 12], [16, 0]], "fill": "#BFDCF2", "fill_opacity": 0.8, "color": "#4A86C5", "main": true, "width": 2},
+        {"type": "polygon", "points": [[-18, 0], [-10, -18], [-2, -30], [6, -22], [12, -12], [16, 0]], "fill": "#FFFFFF", "color": "#4A86C5", "width": 2.5},
+        {"type": "line", "x1": -56, "y1": 0, "x2": 56, "y2": 0, "width": 2.5, "color": "#2F6FD0", "dash": true}
+      ],
+      "anchors": {"waterline": [0, 0], "tip": [-2, -30], "above": [30, -12], "below": [0, 40], "right": [56, 0]}
+    },
+    {
+      "name": "encrier",
+      "doc": "Encrier et plume (écriture, correspondance, auteur classique) ; origine = sol, au milieu de l'encrier.",
+      "alias": {"fr": ["encrier", "plume", "écriture", "correspondance", "lettre", "littérature"], "en": ["inkwell", "quill and ink", "writing"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": 2, "y1": -20, "x2": 31.1, "y2": -74.7, "width": 2},
+        {"type": "polygon", "points": [[10.5, -35.9], [22.2, -38.7], [32.4, -53.7], [31.1, -74.7], [15.6, -62.6], [8, -46.2]], "fill": "#FFFFFF", "width": 2},
+        {"type": "polygon", "points": [[-16, 0], [-16, -16], [-8, -22], [8, -22], [16, -16], [16, 0]], "fill": "#2F4F8F", "main": true, "width": 2.5},
+        {"type": "rect", "x": -7, "y": -28, "w": 14, "h": 6, "fill": "#2F4F8F", "main": true, "width": 2},
+        {"type": "rect", "x": -9, "y": -13, "w": 18, "h": 8, "fill": "#F5E6C4", "width": 1.5}
+      ],
+      "anchors": {"base": [0, 0], "top": [0, -28], "quill": [31.1, -74.7]}
+    },
+    {
+      "name": "poignee_main",
+      "doc": "Poignée de main (accord, alliance, coopération, négociation) ; origine = centre des mains.",
+      "alias": {"fr": ["poignée de main", "accord", "alliance", "coopération", "négociation", "entente"], "en": ["handshake", "agreement", "alliance"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-48, -6], [-22, -14], [-16, 6], [-44, 14]], "fill": "#6FA8DC", "main": true, "width": 2.5},
+        {"type": "polygon", "points": [[48, -6], [22, -14], [16, 6], [44, 14]], "fill": "#E25A4E", "width": 2.5},
+        {"type": "polygon", "points": [[-22, -14], [-6, -16], [14, -10], [20, -2], [16, 8], [-2, 12], [-16, 6]], "fill": "#FAFAF7", "width": 2.5},
+        {"type": "line", "x1": -4, "y1": -4, "x2": 12, "y2": -2, "width": 1.5},
+        {"type": "line", "x1": -6, "y1": 2, "x2": 12, "y2": 4, "width": 1.5},
+        {"type": "polygon", "closed": false, "points": [[-12, -14], [-6, -22], [4, -20], [8, -14]], "width": 2.5},
+        {"type": "line", "x1": 22, "y1": -14, "x2": 16, "y2": 6, "width": 2.5}
+      ],
+      "anchors": {"center": [0, 0], "left": [-48, 4], "right": [48, 4], "top": [0, -22], "bottom": [0, 14]}
+    },
+    {
+      "name": "main_levee",
+      "doc": "Main levée (vote à main levée, serment, prise de parole) ; origine = poignet.",
+      "alias": {"fr": ["main levée", "vote", "serment", "prendre la parole", "démocratie", "participation"], "en": ["raised hand", "show of hands", "oath"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -10, "y": 0, "w": 20, "h": 22, "fill": "#6FA8DC", "main": true, "width": 2.5},
+        {"type": "rect", "x": "-13 + 7 * i", "y": -46, "w": 6.5, "h": 26, "rx": 3, "fill": "#FAFAF7", "width": 2, "repeat": {"var": "i", "count": 4}},
+        {"type": "polygon", "points": [[-13, -24], [15, -24], [15, -6], [10, 2], [-10, 2], [-13, -8]], "fill": "#FAFAF7", "width": 2.5},
+        {"type": "polygon", "points": [[-13, -10], [-24, -20], [-25, -26], [-20, -26], [-11, -18]], "fill": "#FAFAF7", "width": 2.5}
+      ],
+      "anchors": {"wrist": [0, 0], "top": [0, -46], "sleeve": [0, 22], "right": [15, -14]}
+    }
+  ]
+}
