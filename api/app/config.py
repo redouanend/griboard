@@ -155,6 +155,30 @@ class Settings(BaseSettings):
     # the repo; in docker compose, ./docs/recette is mounted at /docs/recette)
     recette_dir: str = ""
 
+    # B0a, accounts. The address the student sees (links of the e-mails, return of Google):
+    # the web origin, which forwards /api/* to this API (Next in dev, Caddy in production)
+    public_url: str = "http://localhost:3000"
+    # Google sign-in (OAuth 2.0, code + PKCE): "fake" (no call to Google: tests, e2e) or
+    # "google". The return address is public_url + GOOGLE_CALLBACK_PATH (one path only)
+    google_oauth_provider: str = "fake"
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_fake_email: str = "eleve@exemple.fr"  # the account the fake provider signs in
+    # Magic links by e-mail: "fake" (kept in memory, nothing sent) or "resend"
+    email_provider: str = "fake"
+    resend_api_key: str = ""
+    resend_base_url: str = "https://api.resend.com"
+    email_from: str = "Griboard <no-reply@griboard.fr>"
+    email_max_concurrency: int = 4
+    oauth_max_concurrency: int = 4
+    # Session cookie: lifetime, `Secure` (false only for a plain-http test host)
+    session_days: int = 30
+    cookie_secure: bool = True
+    magic_link_minutes: int = 15
+    magic_links_per_hour: int = 5  # per e-mail address
+    # Tests / e2e on SQLite only: create the tables at startup instead of the migrations
+    db_create_all: bool = False
+
 
 @lru_cache
 def get_settings() -> Settings:

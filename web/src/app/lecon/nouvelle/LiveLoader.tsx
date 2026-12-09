@@ -27,6 +27,7 @@
 // programme … » and the plan in the margin, voice `_plan`); step 1 explains the statement.
 import type { Presented } from "@/lib/lesson/presented";
 import { readDecision, resumesAlone } from "@/lib/lesson/chat";
+import { readErase } from "@/lib/lesson/wiped";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -64,7 +65,8 @@ import { readRhythm, readStepVoice, stepSig, voicedSteps, PAUSES, STEP_PAUSE, VO
 import { twice } from "@/lib/lesson/retry";
 import { prepErrorText, reportRetry, type StopReason } from "@/lib/lesson/stop";
 import type { Scenario } from "@/lib/scenario/types";
-import { BOARD_GONE, boardOf, localBoards, type BoardState } from "@/lib/tableaux/store";
+import { boardStore } from "@/lib/compte/boards";
+import { BOARD_GONE, boardOf, type BoardState } from "@/lib/tableaux/store";
 import { keepLesson, loadLesson, type KeptLesson } from "@/lib/lesson/revisit";
 import { keepVisite, loadTexts, mayPropose, phraseUrl as visiteUrl, PROPOSAL, startVisite } from "@/lib/visite/visite";
 
@@ -89,12 +91,12 @@ function keepInUrl(id: string): void {
   window.history.replaceState(window.history.state, "", url.toString());
 }
 
-/** S14e: « Mes tableaux »: the lesson whose plan just arrived (or taken up again) is kept in
- * the browser: title, mode, subject guessed, date, session, state. Never stops a lesson. */
+/** S14e: « Mes tableaux »: the lesson whose plan just arrived (or taken up again) is kept (B0a:
+ * on the server once signed in, and in the browser): title, mode, subject guessed, date, session, state. Never stops a lesson. */
 function keepBoard(id: string, header: unknown): void {
   try {
     const board = boardOf(id, header as Record<string, unknown> | null, new URLSearchParams(window.location.search));
-    if (board) void localBoards(window.localStorage).save(board);
+    if (board) void boardStore().then((store) => store.save(board));
   } catch {
     // storage refused: the lesson is not listed
   }
@@ -103,7 +105,7 @@ function keepBoard(id: string, header: unknown): void {
 function keepBoardState(id: string, state: BoardState): void {
   if (!id) return;
   try {
-    void localBoards(window.localStorage).setState(id, state);
+    void boardStore().then((store) => store.setState(id, state));
   } catch {
     // storage refused
   }
@@ -827,6 +829,7 @@ export function LiveLoader() {
       voiceUrl: typeof voice?.url === "string" ? voice.url : null,
       forme,
       show: Array.isArray(out.montrer) ? out.montrer.filter((x): x is string => typeof x === "string") : undefined,
+      erase: out.type === "intervention" ? readErase(out.effacer) : undefined, // I3: erased as it is said
       check: typeof out.verifie === "string" && out.verifie ? out.verifie : undefined,
       back: typeof out.reprise === "string" && out.reprise ? { text: out.reprise, voiceUrl: typeof back?.url === "string" ? back.url : null } : undefined,
       // I2: the decision says whether the lesson resumes; a fault or an invalid decision waits

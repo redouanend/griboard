@@ -165,6 +165,8 @@ test("S14d: a subscriber (developer setting) sees only the minutes left", async 
 });
 
 test("S14d: the window « Passer à Major »: four cards in minutes, the monthly one put forward, no payment", async ({ page }) => {
+  // B0a: paying asks an account first (e2e/b0a-comptes.spec.ts): here a student signed in
+  await page.route("**/api/auth/moi", (r) => r.fulfill({ json: { comptes: true, connecte: true, eleve: { id: "s14d", email: "eleve@exemple.fr", nom: null, age: 17 } } }));
   const outside: string[] = [];
   page.on("request", (r) => {
     if (!/^(http:\/\/(localhost|127\.0\.0\.1)|data:|blob:)/.test(r.url())) outside.push(r.url());

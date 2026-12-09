@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  boardHref, boardOf, boardQuery, BOARDS_KEY, dateLabel, filterBoards, localBoards, MAX_BOARDS, MAX_QUERY, MAX_STATEMENT, parseBoards, withBoard, withState,
+  boardHref, boardOf, boardQuery, BOARDS_KEY, dateLabel, filterBoards, forgetLocal, localBoards, MAX_BOARDS, MAX_QUERY, MAX_STATEMENT, parseBoards, SENT_KEY,
+  sendLocalOnce, serverBoards, withBackup, withBoard, withState,
   type SavedBoard,
 } from "./store";
 
@@ -132,5 +133,63 @@ describe("S14e: the big page: filters, search, dates", () => {
     expect(dateLabel(new Date(2026, 11, 6, 12, 0).toISOString(), now)).toBe("6 déc.");
     expect(dateLabel(new Date(2025, 2, 1, 12, 0).toISOString(), now)).toBe("1 mars 2025");
     expect(dateLabel("x", now)).toBe("");
+  });
+});
+
+// --- B0a: the server behind the store ---------------------------------------------------------
+
+describe("B0a: the boards on the server", () => {
+  const mem = () => {
+    const m = new Map<string, string>();
+    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
+  };
+  const one = (id: string, date = "2026-12-09T10:00:00.000Z"): SavedBoard => ({ id, title: `Leçon ${id}`, mode: "notion", subject: "maths", date, state: "en_cours", query: "enonce=x" });
+  const calls: { url: string; init?: RequestInit }[] = [];
+  const server = (boards: SavedBoard[], ok = true) => (async (url: string, init?: RequestInit) => {
+    calls.push({ url, init });
+    return new Response(JSON.stringify({ boards }), { status: ok ? 200 : 503 });
+  }) as unknown as typeof fetch;
+
+  it("lists, saves and changes a state through /api/tableaux", async () => {
+    calls.length = 0;
+    const store = serverBoards(server([one("A", "2026-12-01T10:00:00Z"), one("B")]));
+    expect((await store.list()).map((b) => b.id)).toEqual(["B", "A"]);
+    await store.save(one("C"));
+    await store.setState("C", "terminee");
+    expect(calls.map((c) => `${c.init?.method ?? "GET"} ${c.url}`)).toEqual(["GET /api/tableaux", "PUT /api/tableaux/C", "POST /api/tableaux/C/etat"]);
+    expect(JSON.parse(String(calls[2].init?.body))).toEqual({ state: "terminee" });
+  });
+
+  it("keeps the browser's copy and reads it when the server cannot answer", async () => {
+    const storage = mem();
+    const local = localBoards(storage);
+    const store = withBackup(serverBoards(server([], false)), local);
+    await store.save(one("L"));
+    await store.setState("L", "terminee");
+    expect(await store.list()).toEqual([{ ...one("L"), state: "terminee" }]);
+    const offline = (async () => { throw new Error("offline"); }) as unknown as typeof fetch;
+    expect((await withBackup(serverBoards(offline), local).list()).map((b) => b.id)).toEqual(["L"]);
+  });
+
+  it("never keeps the return of a sign-in in the request of a board", () => {
+    expect(boardQuery(new URLSearchParams("enonce=x&compte=ok&session=abc"))).toBe("enonce=x");
+  });
+
+  it("sends the browser's copy once per account", async () => {
+    calls.length = 0;
+    const storage = mem();
+    await localBoards(storage).save(one("L"));
+    expect(await sendLocalOnce("s1", storage, server([]))).toBe(true);
+    expect(await sendLocalOnce("s1", storage, server([]))).toBe(false);
+    expect(calls.map((c) => c.url)).toEqual(["/api/tableaux/import"]);
+    expect(JSON.parse(String(calls[0].init?.body)).boards.map((b: SavedBoard) => b.id)).toEqual(["L"]);
+    expect(storage.getItem(SENT_KEY)).toBe("s1");
+    // refused: tried again at the next visit
+    const other = mem();
+    await localBoards(other).save(one("M"));
+    expect(await sendLocalOnce("s2", other, server([], false))).toBe(false);
+    expect(other.getItem(SENT_KEY)).toBeNull();
+    forgetLocal(storage);
+    expect(storage.getItem(BOARDS_KEY)).toBeNull();
   });
 });

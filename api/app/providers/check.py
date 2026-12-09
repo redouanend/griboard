@@ -3,7 +3,7 @@
 import logging
 
 from app.config import Settings
-from app.providers import llm, stt, tts
+from app.providers import email, google_oauth, llm, stt, tts
 
 log = logging.getLogger("griboard.providers")
 
@@ -15,6 +15,8 @@ def unknown_providers(settings: Settings) -> list[str]:
         ("LLM_PROVIDER", settings.llm_provider, [*llm._FACTORIES, "registre"]),
         ("TTS_PROVIDER", settings.tts_provider, [*tts._FACTORIES, "registre"]),
         ("STT_PROVIDER", settings.stt_provider, stt._FACTORIES),
+        ("EMAIL_PROVIDER", settings.email_provider, email._FACTORIES),
+        ("GOOGLE_OAUTH_PROVIDER", settings.google_oauth_provider, google_oauth._FACTORIES),
     )
     return [
         f"{var}={name!r} is unknown: use one of {', '.join(sorted(known))}"
@@ -24,7 +26,15 @@ def unknown_providers(settings: Settings) -> list[str]:
 
 
 # S13k2: the providers that never call a paid service (the e2e run only against them)
-FREE = {"llm": ("fake", "simule"), "tts": ("fake",), "stt": ("fake",), "live": ("off",)}
+# B0a: no e-mail sent, no call to Google either
+FREE = {
+    "llm": ("fake", "simule"),
+    "tts": ("fake",),
+    "stt": ("fake",),
+    "live": ("off",),
+    "email": ("fake",),
+    "google": ("fake",),
+}
 
 
 def provider_modes(settings: Settings) -> dict[str, str]:
@@ -34,6 +44,8 @@ def provider_modes(settings: Settings) -> dict[str, str]:
         "tts": settings.tts_provider.strip().lower(),
         "stt": settings.stt_provider.strip().lower(),
         "live": "gemini" if settings.live_enabled else "off",
+        "email": settings.email_provider.strip().lower(),
+        "google": settings.google_oauth_provider.strip().lower(),
     }
 
 

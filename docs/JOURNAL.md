@@ -811,3 +811,24 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Tests : pytest 1531 verts (4 nouveaux, `test_l2_bibliotheques.py` ; 4 attentes de `test_l1_domains.py` mises aux vrais fichiers) ; Vitest 769 verts ; `tsc`, `ruff` propres ; e2e `symboles.spec.ts` 1 vert (Chrome, Next `--webpack`, ports 3771/8771).
 - Écarts : coupe de `sciences` (le raccourcissement seul ne suffisait pas) ; ligne `pictos` du prompt régénérée ; alias « roi » retiré de `couronne` (test des pictos) ; e2e de la page créé (il n'existait pas).
 
+## B0a — Comptes (Google et e-mail), tableaux sur le serveur (09/12/2026, branche `b0a-comptes`)
+- Point 1 : tables (migration `0006`), Google (code + PKCE, `GOOGLE_OAUTH_PROVIDER`), lien magique (15 min, usage unique, Resend par `app/providers/email.py`, jetables refusés), cookies `HttpOnly`/`Secure`/`SameSite=Lax`, rotation à la connexion, CSRF en double envoi lié à la session.
+- Point 2 : leçon sans compte (appareil anonyme `gb_appareil`) ; compte demandé à 10 min de leçon, pour garder les tableaux, pour payer ; rattachement de l'appareil et des tableaux du navigateur à la connexion ; une offre d'essai par e-mail et par appareil.
+- Point 3 : `BoardStore` côté serveur (`serverBoards`, `withBackup`, `sendLocalOnce`) ; export JSON et effacement dans les réglages.
+- Point 4 : pytest `test_b0a_comptes.py` (31) ; Vitest `account.test.ts` (7) et `store.test.ts` (+4) ; e2e `b0a-comptes.spec.ts` (2).
+- Retouches nécessaires : `s14d.spec.ts` simule un élève connecté (« Choisir » demande désormais un compte) ; `db.py` accepte SQLite (tests, e2e) ; le test de migration n'utilise pas `alembic.ini` (sa configuration des journaux coupait ceux des autres tests).
+- Tests : pytest 1401 verts ; Vitest 780 verts ; `tsc`, `eslint`, `ruff` propres ; e2e un fichier à la fois : `b0a-comptes` 2, `s14d` 8, `s14e` 5.
+- CI verte : https://github.com/redouanend/griboard/actions/runs/48393436905 (commit `a6c15a4`).
+- Écarts : âge saisi en nombre à chaque connexion (gardé seulement à la création) ; effacement immédiat plutôt que différé ; la page du lien magique demande un clic.
+## I3 — Agir vraiment, compter juste, parler juste (09/12/2026, branche `i3-decision`)
+- Point 1 : contrat `geste` / `effacer` / `ecrire` ; refus par le code d'une action annoncée non portée (redemandée une fois avec la raison) ; `effacer` renvoyé au navigateur, éléments retirés du tableau avec le pinceau ; `ecrire` passé à la mini-étape ; prompt « autre suite ⇒ replanifier ».
+- Point 2 : `<etat>` avec étapes restantes et leurs titres, élément en cours d'écriture vs dernier fini (avec leur sens), verdict du code ; navigateur : `fini` en plus de `en_cours` (en cours seulement s'il s'écrit) ; prompt : ne rien recompter, rien inventer (étape, partie, couleur), répondre aux questions de cours même en avance.
+- Point 3 : champ `verdict`, imposé quand le code a jugé (`by_code` sur la question de l'étape en attente) ; question posée ⇒ `attendre` (contrat) ; prompt : verdict sans ambiguïté, pas de « bonne question », réponse à « tu m'entends ? », mot mal reconnu jamais cité.
+- Point 4 : banc 86 cas (+6), critère `effacer`, juge informé des gestes ; banc simulé vert ; aucune mesure payée (commande dans ACTIONS « Après I3 », estimée 0,309 $).
+- Tests : pytest 1387 verts (dont `test_i3.py` 17) ; Vitest 772 verts (`wiped.test.ts`, `presented.test.ts`) ; `tsc` : seule l'erreur préexistante `LayoutProps` (types Next absents du worktree) ; ruff, eslint propres. Pas d'e2e (worktree sans serveur Next).
+- Tests adaptés : la vérification « C'est plus clair ? » attend désormais la réponse (plus de « je reprends » après une question) ; une décision « tableau » doit dire ce qu'elle écrit.
+
+## L2 (reprise) — Fusion de main dans `l2-bibliotheques` (09/12/2026)
+- CI du commit 7421276 verte (run 48395837126) ; rien ne manquait du prompt L2 (doublons réglés dans l'ordre pictos → médecine, les 226 pictos gardent leurs noms ; `docs/SYMBOLES.md` à jour).
+- `origin/main` fusionnée (I3, SG2, B0a, plafond 18 000) : conflits seulement dans `docs/ETAT.md` et `docs/JOURNAL.md`, résolus par union.
+- Tests après fusion : pytest 1579 verts ; Vitest 783 verts (80 fichiers). Pas d'e2e relancé : aucun symbole ni la page `/dev/symboles` touchés par la fusion (`symboles.spec.ts` lancé en L2).

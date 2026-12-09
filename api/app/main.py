@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from app.config import get_settings
 from app.providers.check import provider_modes, report_unknown_providers, simulated
+from app.routes.comptes import router as comptes_router
 from app.routes.entree import router as entree_router
 from app.routes.generation import router as generation_router
 from app.routes.live import router as live_router
@@ -18,7 +19,20 @@ from app.routes.voix import router as voix_router
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     # S11h: a misspelled provider (e.g. TTS_PROVIDER=register) is logged at startup
     report_unknown_providers(get_settings())
+    if get_settings().db_create_all:  # B0a: SQLite of the tests / e2e (no migrations there)
+        await create_tables()
     yield
+
+
+async def create_tables() -> None:
+    import app.accounts.models  # noqa: F401
+    import app.generation.journal  # noqa: F401
+    import app.voice.journal  # noqa: F401
+    import app.voice.lesson  # noqa: F401
+    from app.db import Base, get_engine
+
+    async with get_engine().begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
 
 
 app = FastAPI(title="Griboard API", version="0.1.0", lifespan=lifespan)
@@ -26,6 +40,7 @@ app.include_router(scenario_router)
 app.include_router(generation_router)
 app.include_router(voix_router)
 app.include_router(entree_router)
+app.include_router(comptes_router)
 if get_settings().live_enabled:  # S13u: Gemini Live kept but off (LIVE_ENABLED=false)
     app.include_router(live_router)
 

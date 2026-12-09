@@ -298,6 +298,13 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] **Brevets** (2 min) : chercher « ThetaWave » et « ahaboard » sur https://worldwide.espacenet.com/patent/search?q=thetawave et https://patents.google.com/?assignee=thetawave (sites non lisibles par Claude). Un dépôt récent n'est publié qu'environ 18 mois après : refaire la recherche avant le lancement et le signaler à l'avocat.
 - [ ] **Avocat** : relire l'interface (libellés reformulés en S14), les CGU, et vérifier marque (« Griboard » vs « ahaboard » à l'INPI et à l'EUIPO) et parasitisme.
 
+## Après B0a — Comptes (0 $)
+- [ ] **Base** : `cd api; uv run alembic upgrade head` (migration `0006`, tables des comptes).
+- [ ] **Console Google** (projet `griboard`, client OAuth « Griboard ») : garder **une seule** adresse de retour, `http://localhost:3000/api/auth/google/callback` (retirer `…/api/auth/callback/google` et `http://localhost:8000/auth/google/callback`) ; à la mise en ligne, ajouter `https://griboard.fr/api/auth/google/callback`.
+- [ ] **`.env`** : `GOOGLE_OAUTH_PROVIDER=google` (avec `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` déjà mis), `EMAIL_PROVIDER=resend` et `RESEND_API_KEY` une fois le domaine vérifié chez Resend, `PUBLIC_URL=http://localhost:3000`.
+- [ ] **Essai** dans Chrome : une leçon sans compte ; pour ne pas attendre 10 min, dans la console : `localStorage.setItem("griboard.temps-sans-compte", "600000")` puis « Lecture » ; « Continuer avec Google » ; « Mes tableaux » ; dans Réglages : exporter, se déconnecter, se reconnecter par lien e-mail, effacer le compte.
+- [ ] **Confidentialité** (avec les CGU) : dire que les clés de l'offre d'essai (empreintes de l'e-mail et de l'appareil) sont gardées après l'effacement du compte, pour qu'il n'y ait qu'un essai.
+
 ## Avant B0 — Bêta avec les premiers clients (décision du 07/12/2026)
 - [x] **VPS** (09/12) : celui de Carrieretudes chez OVH (VPS-1, 2 vCores, 4 Go, 40 Go, Londres, Ubuntu 24.04, IPv4 57.129.171.83). Suffit pour la bêta (Carrieretudes < 10 élèves) ; build du site dans la CI, pas sur le VPS ; VPS-2 si la bêta payante dépasse quelques dizaines d'élèves simultanés. Reste : accès SSH pour le déploiement (B0).
 - [x] **Nom de domaine** (09/12) : **griboard.fr** chez OVH, 1 an, 5,99 € TTC (commande 266020160), DNSSEC + 1 compte e-mail Zimbra Starter inclus. griboard.ai écarté (2 ans minimum, ≥ 165 € TTC). Reste : pointer le DNS sur le VPS (B0).
@@ -713,3 +720,10 @@ Même banc, même juge, avec le nouveau contrat de décision et le nouveau promp
 - [ ] Lancer : `cd api; uv run python -m app.scenario.cli eval interruptions --budget 0.30 --etiquette apres-i2` (relancer avec `--budget 0.50` si « arrêté avant la fin »).
 - [ ] Envoyer `docs/retours/I1/mesure-apres-i2.md` à Claude dans le chat (ou le pousser), avec `mesure-depart.md` si pas encore poussé.
 - [ ] Essai à la voix (5 min) : « Attends, je note » (silence, pause, rien ne reprend avant ▶), « Plus lentement », « On est à quelle étape ? », « Tu m'entends ? », une vraie question (la 1re phrase dit déjà quelque chose, plus de « Bonne question »).
+
+## Après I3 — Mesure du banc après « agir vraiment, compter juste, parler juste » (≈ 0,31 $, vrais modèles)
+Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `apres-i2-bis`). À comparer à `apres-i2-bis` (79,2/100, 25 validés, 34 échecs, 3 critiques).
+- [ ] Coût estimé, sans appel : `cd api; uv run python -m app.scenario.cli eval interruptions --estimer` (attendu ≈ 0,31 $).
+- [ ] Lancer : `cd api; uv run python -m app.scenario.cli eval interruptions --budget 0.40 --etiquette apres-i3` (relancer avec `--budget 0.50` si « arrêté avant la fin »).
+- [ ] Envoyer `docs/retours/I1/mesure-apres-i3.md` à Claude dans le chat (ou le pousser).
+- [ ] Essai à la voix (5 min) : « Efface la dernière ligne » (le pinceau passe, la ligne disparaît), « Fais un dessin du cône déplié » (page annexe avec le dessin), « Il reste combien d'étapes ? » (nombre et titres justes), une réponse juste à « À toi » (« Oui, c'est exact », jamais « presque »), une question du tuteur (la leçon attend ta réponse).

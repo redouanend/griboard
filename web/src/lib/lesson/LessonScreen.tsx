@@ -33,6 +33,8 @@ import { Ear, heldBoard, micAllowed } from "./ear";
 import { OPENING, openingCount, unsaidOpening } from "./opening";
 import { keyAction, panKey } from "./keys";
 import { usePanGestures } from "./pan";
+import { AccountGate } from "@/components/compte/AccountGate";
+import { AccountSection } from "@/components/compte/AccountSection";
 import { TimePill } from "@/components/offers/TimePill";
 import { portraitUrl } from "./tutor-choice";
 import { cleanName, DEFAULT_SETTINGS, loadSettings, NAME_MAX, saveSettings, type Settings } from "./settings";
@@ -69,6 +71,7 @@ import { isPiece, planPlace } from "./sync";
 import { watchFreeze } from "./freeze";
 import { Pins } from "./Pins";
 import { drawnBoxes, marginFree, PIN_MIN_WIDTH, pinStrip, questionPin, shownPins, wordPins, type PinStatement } from "./pins";
+import { wipedBoard } from "./wiped";
 import { boardItems, pointedBlocks, pointTimes, spokenMs, type BoardItem } from "./pointing";
 import { presentedNow, type Presented } from "./presented";
 import { delayText, reportStop, stopLine, type StopReason } from "./stop";
@@ -189,6 +192,7 @@ export interface HandReply {
   faster?: boolean; // I2: the decision's « accelerer »: one speed higher
   hold?: boolean; // I2: the decision waits (« attendre », « hold », « pause ») or failed: the lesson stays paused, never resumes by itself
   show?: string[]; // S13v: the board elements pointed at while it is said (oral first)
+  erase?: string[]; // I3: the board elements the decision erases (as it is said)
 }
 
 export type BlockAction = BlockActionName; // S13b
@@ -721,12 +725,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     wasPlaying.current = false;
   };
 
+  // I3: the elements the tutor erased at the student's request (the decision's `effacer`)
+  const [wiped, setWiped] = useState<string[]>([]);
   // Reduced motion: strokes and texts are traced faster (same lesson timing).
   const shownState = useMemo<BoardState>(() => {
     const st = ahead ? planAhead(state) : state;
-    if (!reduced) return st;
-    return { ...st, els: st.els.map((e) => (e.draw > 0 && e.draw < 1 && !e.isAsk ? { ...e, draw: Math.min(1, e.draw * 2.5) } : e)) };
-  }, [state, reduced, ahead]);
+    if (!reduced) return wipedBoard(st, wiped);
+    return wipedBoard({ ...st, els: st.els.map((e) => (e.draw > 0 && e.draw < 1 && !e.isAsk ? { ...e, draw: Math.min(1, e.draw * 2.5) } : e)) }, wiped);
+  }, [state, reduced, ahead, wiped]);
   // SN3: the student's voice is heard: the writing freezes and « Je t'écoute… » shows at once,
   // before any word is recognised (ear.ts); the lesson shows again as it is when it is over
   const [held, setHeld] = useState<BoardState | null>(null);
@@ -1559,6 +1565,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         if (cut()) return;
         // S13v: an oral answer about what is on the board: shown while it is said
         if (r.show?.length && r.forme !== "tableau" && r.forme !== "autrement") pointAt(r.show, r.text);
+        // I3: what the answer says it erases is erased as it starts (the brush passes over it)
+        if (r.erase?.length) setWiped((w) => [...new Set([...w, ...r.erase!])]);
         mine.replied = true;
         cutFlow.to(gen, "answer");
         setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: r.text }]);
@@ -2600,7 +2608,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             openNotes={p.openNotes} onToggleNote={p.toggleNote} onChoice={p.onChoice} choices={p.choices}
             shifts={p.shifts} onShift={p.onShift} probe={p.probe} camera={cahier ? camera : undefined}
             pendingFigures={pendingFigures} figureMoves={cahier ? moves : undefined} reduced={reduced}
-            onBlockAction={blockActions} links={live?.links} pointed={pointed} />
+            onBlockAction={blockActions} links={live?.links} pointed={pointed} wiped={wiped.length} />
 
           {confAsk && (
               <div className="resume-ask confidence" role="group" aria-label={CONFIDENCE_ASK} data-testid="confidence">
@@ -2962,6 +2970,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
 
       {/* SG2: the guided tour by Gribou (started by the end card or the menu « ⋯ ») */}
       <Visite page="lecon" ended={started && p.ended} />
+      {/* B0a: the account asked past 10 minutes of a live lesson without one */}
+      <AccountGate active={!!live} playing={started && status === "playing"} pause={() => setPlaying(false)} />
 
       {portrait && (
         <div className="rotate" role="alertdialog" aria-label="Tourne ton téléphone">
@@ -3032,6 +3042,8 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
           <button className="text-btn" data-action="open-report" onClick={() => onPanel("report")}>⚑ Signaler une erreur</button>
         </div>
       )}
+      {/* B0a: the account, its data (export, erasure) */}
+      <AccountSection />
     </aside>
   );
 }

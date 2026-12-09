@@ -47,16 +47,19 @@ def test_answer_check_and_transition() -> None:
         "forme": "orale",
         "dit": "On dérive pour avoir la vitesse.",
         "verifie": "C'est plus clair ?",
+        "reprise": "attendre",  # I3: a question asked waits for the answer
         "transition": "Bon, je reprends : on parlait du débit.",
     }
     out, message = _decide(reply, openings=["Le débit se lit sur la courbe."])
     assert out.said() == "On dérive pour avoir la vitesse. C'est plus clair ?"
-    assert out.reprise == "Bon, je reprends : on parlait du débit."
+    assert out.ok and out.resume == "attendre" and out.reprise == ""
+    told, _ = _decide({"forme": "orale", "dit": "On dérive.", "transition": "Bon, je reprends."})
+    assert told.reprise == "Bon, je reprends."
     assert "<ouvertures>\n- Le débit se lit sur la courbe.\n</ouvertures>" in message
 
 
 def test_no_check_on_the_board_and_no_transition_when_the_lesson_waits() -> None:
-    reply = {"forme": "tableau", "dit": "Je te montre.", "verifie": "Ça va ?"}
+    reply = {"forme": "tableau", "dit": "Je te montre.", "verifie": "Ça va ?", "ecrire": "x"}
     out, _ = _decide(reply | {"transition": "Je reprends."})
     assert out.verifie == "" and out.said() == "Je te montre."
     held, _ = _decide(
@@ -93,8 +96,9 @@ def test_route_says_the_answer_check_and_transition(client) -> None:  # noqa: F8
     body = first.json()
     assert body["verifie"] == "C'est plus clair ?" and body["dit"].endswith("C'est plus clair ?")
     assert not body["dit"].startswith("Bonne question")  # I2: no generic opening
-    assert body["reprise"].startswith("Je reprends") and "reprise_voice" in body
-    assert body["decision"]["reprise"] == "auto" and body["decision"]["reponse"] == "repondre"
+    # I3: a check asked: the lesson waits for the answer, no « je reprends »
+    assert body["reprise"] == "" and "reprise_voice" in body
+    assert body["decision"]["reprise"] == "attendre" and body["decision"]["reponse"] == "repondre"
 
 
 def test_the_raised_hand_question_is_cached_for_the_four_tutors() -> None:

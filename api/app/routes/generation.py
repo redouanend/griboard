@@ -73,6 +73,7 @@ from app.generation.journal import CallRecord, Journal, MemoryJournal
 from app.generation.judge import (
     Decision,
     Judgement,
+    by_code,
     decide,
     decide_stream,
     judge,
@@ -1176,9 +1177,27 @@ async def fil_intervene(session_id: str, body: HandBody) -> dict:
     return await _answered(session_id, session, generator, body, spec, found)
 
 
+def _known_verdict(session: FilSession, body: HandBody) -> str:
+    """I3: the student speaks while the question of the step awaits his answer: the code's
+    judgement of his words when it can decide (a number, an expression, a choice), the
+    verdict the tutor must keep; "" otherwise (free text, another question, nothing pending)."""
+    asked = " ".join((body.etat.question if body.etat else "").split())
+    step = session.find_step(body.after) if asked else None
+    if step is None or step.question is None:
+        return ""
+    if asked != " ".join(step.question.ask.split())[:400]:
+        return ""
+    try:
+        found = by_code(step.question, body.text)
+    except Exception:  # noqa: BLE001 - an unreadable answer: the model judges
+        return ""
+    return found.verdict if found is not None else ""
+
+
 def _presented(session: FilSession, body: HandBody) -> PresentationState:
     """I1: the state really presented when the student spoke (never what is only generated)."""
     return present(
+        verdict=_known_verdict(session, body),
         plan=[(p.id, p.title) for p in session.header.plan] if session.header else [],
         after=body.after,
         shown=body.etat,
@@ -1356,7 +1375,8 @@ async def _answered(
                 body.text,
                 events,
                 keep=found.suite == "garder",
-                hint=said,
+                # I3: what the decision said it writes, carried to the mini-step
+                hint=f"{said} (Au tableau : {found.write})" if found.write else said,
                 cut=body.beat,  # S13j: answered at once, after the beat being played
             ),
         )
@@ -1385,6 +1405,7 @@ async def _answered(
         "voice": voice,
         "debut": said_first,  # S13r: said already (streamed): `voice` is the rest
         "montrer": found.montrer,  # S13r: the board elements shown while it is said
+        "effacer": found.erase if found.ok else [],  # I3: erased on the board as it is said
         "verifie": found.verifie,
         "reprise": reprise,
         "reprise_voice": back,

@@ -7,12 +7,16 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { AccountDialog } from "@/components/compte/AccountDialog";
+import { useMe } from "@/components/compte/useMe";
 import { ASSETS, COMPARISON, euros, MONTH_MINUTES, OFFERS, STUDENT_OFFER } from "@/lib/offers/offers";
 
 export function MajorDialog({ onClose }: { onClose: () => void }) {
   const [student, setStudent] = useState(false);
   const [certified, setCertified] = useState(false);
   const [note, setNote] = useState("");
+  const [account, setAccount] = useState(false); // B0a: an account to pay
+  const me = useMe();
   const close = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -28,7 +32,13 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
       before?.focus?.();
     };
   }, [onClose]);
-  const soon = () => setNote("Le paiement arrive bientôt : rien n'est débité pour l'instant.");
+  const soon = () => {
+    if (me?.comptes && !me.connecte) {
+      setAccount(true);
+      return;
+    }
+    setNote("Le paiement arrive bientôt : rien n'est débité pour l'instant.");
+  };
   return createPortal(
     <div className="major-back" data-testid="major-dialog" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <section className="major" role="dialog" aria-modal="true" aria-labelledby="major-title">
@@ -75,6 +85,7 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
         </div>
         <p className="major-note" role="status" data-testid="major-note">{note}</p>
       </section>
+      {account && <AccountDialog reason="payer" onClose={() => setAccount(false)} />}
     </div>,
     document.body,
   );
