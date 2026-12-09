@@ -78,3 +78,11 @@ Noms déjà pris par un domaine fusionné avant (ordre : pictos, sciences, mecan
 - `regle` renommé `regle_graduee` : objet ou usage différent de picto `regle` (pictos).
 - `prisme` renommé `prisme_droit` : objet ou usage différent de `prisme` (physique, optique).
 - `conteneur` renommé `conteneur_maritime` : objet ou usage différent de `conteneur` (informatique, Docker).
+
+## Revue L3 (09/12)
+
+D'après `docs/revue/symboles-L2.md` ; résumé dans `docs/SYMBOLES.md`.
+
+- Doublons visuels retirés (le nom reste valide, avec ses accroches) : `disque_dur` → `disque` (informatique), `terminal` → `ecran_terminal` (informatique), `fenetre_navigateur` → `navigateur_web` (informatique), `regle_graduee` → `regle` (pictos), `fichier` → `document` (pictos), `caddie` → `chariot` (pictos), `balance_commerciale` → `balance_plateaux` (pictos).
+- Symboles gardés qui reprennent un doublon d'un autre domaine : `camembert` ← `graphique_secteurs`, `graphique_tendance` ← `graphique_courbe`.
+- Alias : 7 retirés (un mot ne vise qu'un symbole du domaine ; jamais le nom d'un autre symbole).

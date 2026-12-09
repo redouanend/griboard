@@ -156,7 +156,7 @@
     {
       "name": "poutre_treillis",
       "doc": "Poutre en treillis (Warren) de longueur L et hauteur h, n panneaux ; origine = coin haut gauche.",
-      "alias": {"fr": ["treillis", "pont en treillis", "ferme"], "en": ["truss", "Warren truss"]},
+      "alias": {"fr": ["treillis", "pont en treillis"], "en": ["truss", "Warren truss"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -349,7 +349,7 @@
     {
       "name": "levier",
       "doc": "Levier : barre de longueur L posée sur un pivot triangulaire (origine = pointe du pivot).",
-      "alias": {"fr": ["levier", "balançoire", "pivot"], "en": ["lever", "fulcrum"]},
+      "alias": {"fr": ["levier", "balançoire"], "en": ["lever", "fulcrum"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",

@@ -83,13 +83,16 @@ def aliases() -> dict[str, str]:
     """slug of a French alias -> library symbol name (`lib:chien`, `lib:goutte_d_eau`).
 
     Symbol names win over aliases; an alias shared by several symbols goes to the one that
-    lists it earliest (then by name)."""
+    lists it earliest (then by name). L3: `compat.noms` (the names of the symbols merged into
+    this one, and their words) rank before every alias."""
     lib = library()
     best: dict[str, tuple[int, str]] = {}
     for name, sym in lib.items():
         if name in _NO_ALIAS:
             continue
-        for rank, word in enumerate(sym.get("alias", {}).get("fr", [])):
+        # L3: the names (and words) of the symbols merged into this one come first
+        old = sym.get("compat", {}).get("noms", [])
+        for rank, word in enumerate([*old, *sym.get("alias", {}).get("fr", [])], start=-len(old)):
             key = slug(word)
             if key in lib or not re.fullmatch(_NAME, key):
                 continue
@@ -256,10 +259,23 @@ def _symbol(ref: str, local: dict[str, dict], path: str) -> dict:
     return local[ref]
 
 
+def _legacy_params(sym: dict, given: dict[str, Any]) -> dict[str, Any]:
+    """L3: the parameters of a symbol merged into this one (`compat.params`: old parameter ->
+    old value -> new parameters), so that a scenario written for the old name still expands.
+    An old value without a mapping is dropped (the default drawing)."""
+    legacy = sym.get("compat", {}).get("params", {})
+    out = {k: v for k, v in given.items() if k not in legacy or k in sym.get("params", {})}
+    for name, value in given.items():
+        if name in legacy and name not in sym.get("params", {}):
+            for k, v in legacy[name].get(str(value), {}).items():
+                out.setdefault(k, v)
+    return out
+
+
 def expand_use(use: dict, local: dict[str, dict], path: str) -> dict:
     """The group a `use` element stands for (anchors in board coordinates)."""
     sym = _symbol(use.get("symbol", ""), local, path)
-    params = _params(sym, use.get("params") or {}, path)
+    params = _params(sym, _legacy_params(sym, use.get("params") or {}), path)
     env = {}
     for k, v in params.items():
         mapped = sym.get("params", {}).get(k, {}).get("values", {})
@@ -272,6 +288,12 @@ def expand_use(use: dict, local: dict[str, dict], path: str) -> dict:
     anchors = {}
     for name, (ax, ay) in sym.get("anchors", {}).items():
         anchors[name] = (_num(ax, env), _num(ay, env))
+    # L3: a symbol merged into this one, used by its old name, keeps its old anchors (placed on
+    # this drawing; not listed in the prompt)
+    ref = str(use.get("symbol", ""))
+    old = sym.get("compat", {}).get("anchors", {}).get(ref[4:]) if ref.startswith("lib:") else None
+    if old:
+        anchors = {name: (_num(ax, env), _num(ay, env)) for name, (ax, ay) in old.items()}
     if flip:
         try:
             items = [_mirror(i) for i in items]

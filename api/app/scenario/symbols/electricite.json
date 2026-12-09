@@ -19,14 +19,15 @@
     {
       "name": "noeud_elec",
       "doc": "Nœud de circuit (connexion de fils) : point plein ; origine = centre.",
-      "alias": {"fr": ["nœud", "noeud", "connexion", "jonction"], "en": ["node", "junction", "connection dot"]},
+      "alias": {"fr": ["connexion", "jonction"], "en": ["node", "junction", "connection dot"]},
       "source": "Griboard, d'après CEI 60617",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
       "items": [
         {"type": "point", "x": 0, "y": 0, "r": 4.5}
       ],
-      "anchors": {"c": [0, 0]}
+      "anchors": {"c": [0, 0]},
+      "compat": {"anchors": {"point_prelevement": {"c": [0, 0]}, "etat_initial": {"center": [0, 0], "left": [-4.5, 0], "right": [4.5, 0], "top": [0, -4.5], "bottom": [0, 4.5]}}, "noms": ["point_prelevement", "point de prélèvement", "dérivation", "etat_initial", "pseudo-état initial"]}
     },
     {
       "name": "croisement_fils",
@@ -63,7 +64,7 @@
     {
       "name": "masse_elec",
       "doc": "Masse (référence des potentiels, châssis) : trait et hachures ; origine = point de liaison en haut.",
-      "alias": {"fr": ["masse", "masse électrique", "référence 0 V", "châssis"], "en": ["ground", "chassis ground", "signal ground"]},
+      "alias": {"fr": ["masse électrique", "référence 0 V", "châssis"], "en": ["ground", "chassis ground", "signal ground"]},
       "source": "Griboard, d'après CEI 60617",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -312,7 +313,7 @@
     {
       "name": "bobine",
       "doc": "Bobine (inductance) : quatre demi-boucles. Origine = centre.",
-      "alias": {"fr": ["bobine", "inductance", "self", "solénoïde"], "en": ["inductor", "coil", "choke"]},
+      "alias": {"fr": ["bobine", "inductance", "self"], "en": ["inductor", "coil", "choke"]},
       "source": "Griboard, d'après CEI 60617",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -348,7 +349,7 @@
     {
       "name": "interrupteur",
       "doc": "Interrupteur (etat ouvert ou ferme). Origine = centre.",
-      "alias": {"fr": ["interrupteur", "commutateur", "contact"], "en": ["switch", "SPST switch"]},
+      "alias": {"fr": ["interrupteur", "contact"], "en": ["switch", "SPST switch"]},
       "source": "Griboard, d'après CEI 60617",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -393,7 +394,7 @@
     {
       "name": "lampe_elec",
       "doc": "Lampe (CEI : cercle et croix ; us : filament). Origine = centre.",
-      "alias": {"fr": ["lampe", "ampoule", "voyant"], "en": ["lamp", "light bulb", "bulb"]},
+      "alias": {"fr": ["lampe", "voyant"], "en": ["lamp", "light bulb", "bulb"]},
       "source": "Griboard, d'après CEI 60617",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -416,7 +417,7 @@
     {
       "name": "diode",
       "doc": "Diode : triangle (anode à gauche) et barre (cathode). Origine = centre.",
-      "alias": {"fr": ["diode", "diode à jonction", "redresseur"], "en": ["diode", "rectifier diode"]},
+      "alias": {"fr": ["diode", "diode à jonction"], "en": ["diode", "rectifier diode"]},
       "source": "Griboard, d'après CEI 60617",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -617,18 +618,6 @@
       "anchors": {"e": [-14, 0], "bas": [0, 14], "haut": [0, -14], "s": [14, 0]}
     },
     {
-      "name": "point_prelevement",
-      "doc": "Point de prélèvement (dérivation d'un signal dans un schéma-bloc) : point plein. Origine = centre.",
-      "alias": {"fr": ["point de prélèvement", "dérivation", "point de branchement"], "en": ["takeoff point", "pickoff point", "branch point"]},
-      "source": "Griboard, d'après CEI 60617",
-      "licence": "Griboard (dessin original)",
-      "priority": "P1",
-      "items": [
-        {"type": "point", "x": 0, "y": 0, "r": 4.5}
-      ],
-      "anchors": {"c": [0, 0]}
-    },
-    {
       "name": "transistor_npn",
       "doc": "Transistor bipolaire NPN : base à gauche, collecteur en haut, émetteur en bas (flèche sortante). Origine = centre.",
       "alias": {"fr": ["transistor NPN", "transistor bipolaire NPN", "transistor"], "en": ["NPN transistor", "bipolar transistor", "BJT"]},
@@ -804,7 +793,7 @@
     {
       "name": "moteur_elec",
       "doc": "Moteur électrique : M dans un cercle, = (continu) ou ~ (alternatif) dessous. Origine = centre.",
-      "alias": {"fr": ["moteur", "moteur électrique", "machine à courant continu", "moteur asynchrone"], "en": ["electric motor", "motor", "DC motor", "AC motor"]},
+      "alias": {"fr": ["moteur électrique", "machine à courant continu", "moteur asynchrone"], "en": ["electric motor", "motor", "DC motor", "AC motor"]},
       "source": "Griboard, d'après CEI 60617",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1181,7 +1170,7 @@
     {
       "name": "photoresistance",
       "doc": "Photorésistance (LDR) : résistance et deux flèches entrantes (lumière). Origine = centre.",
-      "alias": {"fr": ["photorésistance", "LDR", "résistance photosensible", "capteur de lumière"], "en": ["photoresistor", "LDR", "light-dependent resistor"]},
+      "alias": {"fr": ["photorésistance", "LDR", "résistance photosensible"], "en": ["photoresistor", "LDR", "light-dependent resistor"]},
       "source": "Griboard, d'après CEI 60617",
       "licence": "Griboard (dessin original)",
       "priority": "P3",
@@ -1532,7 +1521,7 @@
     {
       "name": "haut_parleur_circuit",
       "doc": "Haut-parleur : aimant (rectangle) et membrane ; bornes en haut et en bas. Origine = centre de l'aimant.",
-      "alias": {"fr": ["haut-parleur", "enceinte"], "en": ["loudspeaker", "speaker"]},
+      "alias": {"fr": ["enceinte"], "en": ["loudspeaker", "speaker"]},
       "source": "Griboard, d'après CEI 60617",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1547,7 +1536,7 @@
     {
       "name": "microphone_circuit",
       "doc": "Microphone : cercle et membrane tangente à gauche (son reçu par la gauche), bornes à droite. Origine = centre.",
-      "alias": {"fr": ["microphone", "micro"], "en": ["microphone", "mic"]},
+      "alias": {"fr": ["micro"], "en": ["microphone", "mic"]},
       "source": "Griboard, d'après CEI 60617",
       "licence": "Griboard (dessin original)",
       "priority": "P2",

@@ -126,7 +126,7 @@
     {
       "name": "ballon_fond_rond",
       "doc": "Ballon à fond rond (panse de rayon 40, col rodé), à moitié rempli ou vide ; origine = bas de la panse.",
-      "alias": {"fr": ["ballon", "ballon à fond rond", "ballon de chimie", "ballon rodé"], "en": ["round-bottom flask", "round bottom flask", "boiling flask"]},
+      "alias": {"fr": ["ballon à fond rond", "ballon de chimie", "ballon rodé"], "en": ["round-bottom flask", "round bottom flask", "boiling flask"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -185,7 +185,7 @@
     {
       "name": "ampoule_decanter",
       "doc": "Ampoule à décanter avec bouchon, robinet et deux phases (supérieure jaune, inférieure = couleur principale) ; origine = pointe de la tige.",
-      "alias": {"fr": ["ampoule à décanter", "décantation", "extraction liquide-liquide", "ampoule"], "en": ["separatory funnel", "separating funnel"]},
+      "alias": {"fr": ["ampoule à décanter", "décantation", "extraction liquide-liquide"], "en": ["separatory funnel", "separating funnel"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -203,7 +203,7 @@
     {
       "name": "bec_bunsen",
       "doc": "Bec Bunsen avec arrivée de gaz et flamme bleue (facultative) ; origine = milieu du socle.",
-      "alias": {"fr": ["bec Bunsen", "brûleur", "flamme", "chauffage"], "en": ["Bunsen burner", "burner", "flame"]},
+      "alias": {"fr": ["bec Bunsen", "brûleur", "chauffage"], "en": ["Bunsen burner", "burner", "flame"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -516,12 +516,13 @@
         {"type": "line", "x1": 4, "y1": "-30 - 22 * i", "x2": 9, "y2": "-30 - 22 * i", "width": 1.5, "color": "#6B7280", "repeat": {"var": "i", "count": 6}},
         {"type": "circle", "cx": 0, "cy": -7, "r": 7, "fill": "#D9534F", "width": 2}
       ],
-      "anchors": {"bulbe": [0, -7], "bottom": [0, 0], "top": [0, -150], "niveau": [0, "-12 - 128 * niveau"], "pince": [-4, -120], "right": [9, -80]}
+      "anchors": {"bulbe": [0, -7], "bottom": [0, 0], "top": [0, -150], "niveau": [0, "-12 - 128 * niveau"], "pince": [-4, -120], "right": [9, -80]},
+      "compat": {"anchors": {"thermometre": {"bulb": [0, -7], "top": [0, -150], "level": [0, "-12 - 128 * niveau"], "right": [9, -80]}}, "noms": ["thermometre"]}
     },
     {
       "name": "fiole_a_vide",
       "doc": "Fiole à vide (fiole de Büchner) : fiole conique à paroi épaisse avec tubulure latérale (vers la trompe à eau), filtrat au fond ; origine = milieu du fond.",
-      "alias": {"fr": ["fiole à vide", "fiole de Büchner", "filtration sous vide", "filtrat"], "en": ["vacuum flask", "Buchner flask", "filter flask"]},
+      "alias": {"fr": ["fiole à vide", "fiole de Büchner", "filtrat"], "en": ["vacuum flask", "Buchner flask", "filter flask"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -741,7 +742,7 @@
     {
       "name": "pipette_pasteur",
       "doc": "Pipette Pasteur (tube effilé, poire en caoutchouc) ; origine = pointe.",
-      "alias": {"fr": ["pipette Pasteur", "pipette plastique", "compte-gouttes"], "en": ["Pasteur pipette", "dropper"]},
+      "alias": {"fr": ["pipette Pasteur", "pipette plastique"], "en": ["Pasteur pipette", "dropper"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -915,7 +916,7 @@
     {
       "name": "lunettes_protection",
       "doc": "Lunettes de protection (sécurité au laboratoire) ; origine = centre.",
-      "alias": {"fr": ["lunettes de protection", "lunettes de sécurité", "protection des yeux", "EPI"], "en": ["safety goggles", "safety glasses", "eye protection"]},
+      "alias": {"fr": ["lunettes de protection", "lunettes de sécurité", "protection des yeux"], "en": ["safety goggles", "safety glasses", "eye protection"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -931,7 +932,7 @@
     {
       "name": "gants_protection",
       "doc": "Gant de protection (main ouverte, doigts vers le haut) ; origine = milieu du poignet.",
-      "alias": {"fr": ["gants", "gants de protection", "gant", "EPI"], "en": ["gloves", "protective gloves", "glove"]},
+      "alias": {"fr": ["gants", "gants de protection", "gant"], "en": ["gloves", "protective gloves", "glove"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",

@@ -148,3 +148,12 @@ Noms déjà pris par un domaine fusionné avant (ordre : pictos, sciences, mecan
 - `empreinte_digitale` supprimé : même objet, même usage que `empreinte_digitale` (pictos).
 - `souris` renommé `souris_ordinateur` : objet ou usage différent de l'animal `souris` (pictos).
 - `antenne` renommé `antenne_relais` : objet ou usage différent de `antenne` (électricité, symbole de circuit).
+
+## Revue L3 (09/12)
+
+D'après `docs/revue/symboles-L2.md` ; résumé dans `docs/SYMBOLES.md`.
+
+- Retouches : `boucle_automate` (pointe en V tangente à l'arc).
+- Doublons visuels retirés (le nom reste valide, avec ses accroches) : `noeud_arbre` → `etat_automate` (informatique), `connecteur_iso` → `etat_automate` (informatique), `commit_git` → `etat_automate` (informatique), `etat_initial` → `noeud_elec` (electricite), `smartphone` → `telephone` (pictos), `satellite` → `satellite_artificiel` (physique).
+- Symboles gardés qui reprennent un doublon d'un autre domaine : `disque` ← `disque_dur`, `ecran_terminal` ← `terminal`, `navigateur_web` ← `fenetre_navigateur`.
+- Alias : 26 retirés (un mot ne vise qu'un symbole du domaine ; jamais le nom d'un autre symbole).

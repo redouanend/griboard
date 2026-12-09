@@ -115,3 +115,11 @@ Noms déjà pris par un domaine fusionné avant (ordre : pictos, sciences, mecan
 - `vecteur_sortant` supprimé : même objet, même usage que `vecteur_sortant` (physique).
 - `vecteur_entrant` supprimé : même objet, même usage que `vecteur_entrant` (physique).
 - `engrenage` renommé `engrenage_cinematique` : objet ou usage différent de picto `engrenage` (pictos).
+
+## Revue L3 (09/12)
+
+D'après `docs/revue/symboles-L2.md` ; résumé dans `docs/SYMBOLES.md`.
+
+- Retouches : `distributeur` (refait : deux cases de 40 px, flèches fines, bobine et ressort hors des cases) ; `pitot` (refait : double paroi, prises statiques, flèches d'écoulement) ; `liaison_lineaire_rectiligne` (vue face : axe du cylindre (point) et ligne de contact en trait épais, doc précisé).
+- Doublons visuels retirés (le nom reste valide, avec ses accroches) : `thermometre` → `thermometre_labo` (chimie).
+- Alias : 6 retirés (un mot ne vise qu'un symbole du domaine ; jamais le nom d'un autre symbole).

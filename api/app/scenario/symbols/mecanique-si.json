@@ -4,7 +4,7 @@
     {
       "name": "liaison_pivot",
       "doc": "Liaison pivot (ISO 3952), axe horizontal. vue face : arbre (solide 2, bleu) dans un palier (solide 1) avec ses deux butées ; vue bout : axe perpendiculaire au plan (cercles). Solide 1 rattaché en s1 (dessous) ; bati=oui ajoute le bâti hachuré. Tourner avec rotate.",
-      "alias": {"fr": ["pivot", "articulation", "liaison rotoïde"], "en": ["revolute joint", "pivot joint", "hinge"]},
+      "alias": {"fr": ["pivot", "liaison rotoïde"], "en": ["revolute joint", "pivot joint", "hinge"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -268,7 +268,7 @@
     {
       "name": "reservoir",
       "doc": "Réservoir de largeur w et hauteur h rempli de liquide jusqu'à niveau (fraction de h) ; ferme=oui ajoute le couvercle. Origine = milieu du fond ; sortie en bas à droite (outlet).",
-      "alias": {"fr": ["réservoir", "cuve", "bassin", "citerne"], "en": ["tank", "reservoir"]},
+      "alias": {"fr": ["réservoir", "cuve", "citerne"], "en": ["tank", "reservoir"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -478,7 +478,7 @@
     {
       "name": "piston_cylindre",
       "doc": "Cylindre fermé à gauche (fond, origine) de longueur L et diamètre D, gaz jusqu'au piston placé à la fraction x de L, tige vers la droite. rotate: -90 pour un cylindre vertical.",
-      "alias": {"fr": ["piston", "cylindre", "piston et cylindre", "seringue", "gaz enfermé"], "en": ["piston", "cylinder", "piston-cylinder"]},
+      "alias": {"fr": ["piston", "piston et cylindre", "gaz enfermé"], "en": ["piston", "cylinder", "piston-cylinder"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -516,24 +516,6 @@
       "anchors": {"bottom": [0, 0], "center": [0, "-h / 2"], "top": [0, "-h"], "left": ["-w / 2", "-h / 2"], "right": ["w / 2", "-h / 2"]}
     },
     {
-      "name": "thermometre",
-      "doc": "Thermomètre à liquide vertical : réservoir rouge (origine), colonne montée à la fraction niveau de la tige, cinq graduations ; level = haut de la colonne.",
-      "alias": {"fr": ["thermomètre", "température"], "en": ["thermometer"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P1",
-      "params": {
-        "niveau": {"default": 0.55, "min": 0, "max": 1}
-      },
-      "items": [
-        {"type": "rect", "x": -6, "y": -112, "w": 12, "h": 106, "rx": 6, "fill": "#FAFAF7", "main": true, "width": 2.5},
-        {"type": "rect", "x": -2.5, "y": "-8 - 96 * niveau", "w": 5, "h": "96 * niveau + 8", "fill": "#D9534F", "color": "#D9534F", "width": 1},
-        {"type": "circle", "cx": 0, "cy": 0, "r": 11, "fill": "#D9534F", "width": 2.5},
-        {"type": "line", "x1": 6, "y1": "-24 - 18 * i", "x2": 13, "y2": "-24 - 18 * i", "width": 1.5, "repeat": {"var": "i", "count": 5}}
-      ],
-      "anchors": {"bulb": [0, 0], "top": [0, -112], "level": [6, "-8 - 96 * niveau"], "right": [13, -60]}
-    },
-    {
       "name": "source_chaude",
       "doc": "Source chaude (thermostat, réservoir de chaleur) : bloc rouge pâle et ondes de chaleur ; origine au centre, flèche Q vers top/bottom/left/right.",
       "alias": {"fr": ["source chaude", "réservoir chaud", "thermostat chaud", "foyer chaud"], "en": ["hot reservoir", "heat source"]},
@@ -562,7 +544,7 @@
     {
       "name": "roue_dentee",
       "doc": "Roue dentée (engrenage droit) de rayon primitif r et z dents ; origine = axe. Pour un schéma cinématique, voir lib:engrenage.",
-      "alias": {"fr": ["roue dentée", "pignon", "engrenage droit", "roue"], "en": ["gear", "spur gear", "cogwheel"]},
+      "alias": {"fr": ["roue dentée", "pignon", "engrenage droit"], "en": ["gear", "spur gear", "cogwheel"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -581,7 +563,7 @@
     {
       "name": "engrenage_cinematique",
       "doc": "Engrenage extérieur en schéma cinématique (ISO 3952) : cercles primitifs tangents, roue 1 (rayon r1, axe c1 = origine) et roue 2 (bleue, rayon r2, axe c2 à droite).",
-      "alias": {"fr": ["engrenage", "train d'engrenages", "roues dentées", "réducteur"], "en": ["gear pair", "gear train", "gears"]},
+      "alias": {"fr": ["train d'engrenages", "roues dentées", "réducteur"], "en": ["gear pair", "gear train", "gears"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",

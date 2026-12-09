@@ -80,3 +80,11 @@ Laissés aux autres domaines : `fleuve`, `ville`, `chateau` (histoire-géographi
 **226 pictogrammes** dans `pictos.json` (lots 1 à 6), plus 5 accessoires du bonhomme dans `general.json`. La liste de ce fichier est terminée.
 
 Reste pour atteindre les ≈ 450 entrées du rapport (`docs/recherche/symboles-par-domaine.md`) : à mesurer d'abord sur les mots réellement demandés par les leçons (S07), puis dessiner par lots de la même façon. Pistes : vêtements, instruments de musique (si la musique n'a pas son domaine), métiers par leurs outils, aliments du monde, fournitures scolaires, jeux et jouets, objets anciens pour l'histoire (en accord avec le domaine histoire).
+
+## Revue L3 (09/12)
+
+D'après `docs/revue/symboles-L2.md` ; résumé dans `docs/SYMBOLES.md`.
+
+- Retouches : `muscle` (refait : bras fléchi en L, biceps bombé, poing fermé) ; `fourmi` (6 pattes (3 au premier plan, 3 grisées derrière), thorax, 2 antennes) ; `piece` (« € » au centre) ; `lait` (vraie brique à toit en pignon (doc aligné)) ; `natation` (nageur en crawl : bras levé, bonnet rouge, corps sous la ligne d'eau) ; `ballon` (pentagone central net, 5 pièces au bord rentrées dans le cercle) ; `loup` (plus massif, tête levée (hurlement), queue basse) ; `baleine` (corps long, ventre clair strié, queue horizontale à deux lobes) ; `train` (nez profilé, pantographe, bogies) ; `sous_marin` (hélice et gouverne à la place de la queue de poisson) ; `sandwich` (sandwich baguette ; l'ancien dessin devient le nouveau picto `hamburger` (alias hamburger, burger)) ; `emotion` (peur : bouche ovale ouverte ; dégoût : bouche ondulée et langue) ; `palmier` (palmes pleines retombantes).
+- Symboles gardés qui reprennent un doublon d'un autre domaine : `telephone` ← `smartphone`, `regle` ← `regle_graduee`, `document` ← `fichier`, `chariot` ← `caddie`, `chariot` ← `chariot_courses`, `balance_plateaux` ← `balance_commerciale`, `balance_plateaux` ← `balance_justice`, `panier` ← `panier_achat`, `cible` ← `cible_marketing`, `dunes` ← `desert`.
+- Alias : 175 retirés (un mot ne vise qu'un symbole du domaine ; jamais le nom d'un autre symbole).

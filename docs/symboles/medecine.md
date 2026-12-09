@@ -131,3 +131,11 @@ Noms déjà pris par un domaine fusionné avant (ordre : pictos, sciences, mecan
 - `anticorps` renommé `anticorps_med` : objet ou usage différent de `anticorps` (svt).
 - `estomac` renommé `estomac_med` : objet ou usage différent de `estomac` (svt).
 - `enzyme_substrat` renommé `enzyme_substrat_med` : objet ou usage différent de `enzyme_substrat` (svt).
+
+## Revue L3 (09/12)
+
+D'après `docs/revue/symboles-L2.md` ; résumé dans `docs/SYMBOLES.md`.
+
+- Retouches : `comprime` (rond vu de trois quarts avec son épaisseur (sécable et ovale inchangés)).
+- Doublons visuels retirés (le nom reste valide, avec ses accroches) : `hematie` → `globule_rouge` (svt), `leucocyte` → `globule_blanc` (svt), `neurone_myelinise` → `neurone_biologique` (svt), `synapse_med` → `synapse` (svt), `enzyme_substrat_med` → `enzyme_substrat` (svt), `anticorps_med` → `anticorps` (svt).
+- Alias : 24 retirés (un mot ne vise qu'un symbole du domaine ; jamais le nom d'un autre symbole).

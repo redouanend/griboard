@@ -4,7 +4,7 @@
     {
       "name": "switch_reseau",
       "doc": "Commutateur (switch) réseau, vue schéma : boîtier plat, flèches d'échange ; ports en bas (p1 à p4).",
-      "alias": {"fr": ["switch", "commutateur", "concentrateur"], "en": ["switch", "network switch"]},
+      "alias": {"fr": ["switch", "concentrateur"], "en": ["switch", "network switch"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -47,7 +47,7 @@
     {
       "name": "point_acces_wifi",
       "doc": "Point d'accès Wi-Fi (access point) : boîtier plat et trois ondes au-dessus ; origine = dessous du boîtier.",
-      "alias": {"fr": ["point d'accès", "borne wi-fi", "wi-fi", "wifi", "borne sans fil"], "en": ["access point", "wi-fi", "wireless access point"]},
+      "alias": {"fr": ["point d'accès", "borne wi-fi", "wi-fi", "borne sans fil"], "en": ["access point", "wi-fi", "wireless access point"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -61,7 +61,7 @@
     {
       "name": "antenne_relais",
       "doc": "Antenne émettrice : mât sur trépied et ondes de part et d'autre du sommet ; origine = pied.",
-      "alias": {"fr": ["antenne", "antenne relais", "émetteur"], "en": ["antenna", "radio mast", "transmitter"]},
+      "alias": {"fr": ["antenne relais", "émetteur"], "en": ["antenna", "radio mast", "transmitter"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -79,7 +79,7 @@
     {
       "name": "cable_reseau",
       "doc": "Câble réseau de longueur L avec une fiche à chaque bout ; origine = bout gauche.",
-      "alias": {"fr": ["câble", "câble réseau", "câble ethernet", "liaison filaire"], "en": ["cable", "network cable", "ethernet cable"]},
+      "alias": {"fr": ["câble réseau", "câble ethernet", "liaison filaire"], "en": ["cable", "network cable", "ethernet cable"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -197,7 +197,7 @@
     {
       "name": "topologie_bus",
       "doc": "Topologie en bus : un câble commun (bouchons aux bouts) et 5 postes ; origine = milieu du bus.",
-      "alias": {"fr": ["topologie en bus", "réseau en bus", "bus"], "en": ["bus topology", "bus network"]},
+      "alias": {"fr": ["topologie en bus", "réseau en bus"], "en": ["bus topology", "bus network"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -281,7 +281,7 @@
     {
       "name": "pointeur",
       "doc": "Pointeur : point plein (l'adresse stockée) et flèche de longueur L vers la droite (tourner avec rotate) ; origine = le point.",
-      "alias": {"fr": ["pointeur", "référence", "lien", "adresse"], "en": ["pointer", "reference"]},
+      "alias": {"fr": ["pointeur", "référence", "adresse"], "en": ["pointer", "reference"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -346,18 +346,6 @@
       "anchors": {"tete": [-18, 0], "queue": ["40 * n + 18", 0], "top": ["20 * n", -20], "bottom": ["20 * n", 20], "e0": ["40 * min(0, n - 1) + 20", 0], "e1": ["40 * min(1, n - 1) + 20", 0], "e2": ["40 * min(2, n - 1) + 20", 0], "e3": ["40 * min(3, n - 1) + 20", 0], "e4": ["40 * min(4, n - 1) + 20", 0], "e5": ["40 * min(5, n - 1) + 20", 0], "e6": ["40 * min(6, n - 1) + 20", 0], "e7": ["40 * min(7, n - 1) + 20", 0]}
     },
     {
-      "name": "noeud_arbre",
-      "doc": "Nœud d'arbre ou de graphe (cercle) ; « left_child » et « right_child » en bas à gauche et à droite pour les arêtes vers les fils ; origine = centre.",
-      "alias": {"fr": ["nœud", "nœud d'arbre", "sommet", "sommet de graphe", "arbre binaire", "tas"], "en": ["tree node", "node", "vertex", "graph node", "binary tree"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P1",
-      "items": [
-        {"type": "circle", "cx": 0, "cy": 0, "r": 18, "fill": "#FAFAF7", "main": true}
-      ],
-      "anchors": {"center": [0, 0], "top": [0, -18], "bottom": [0, 18], "left": [-18, 0], "right": [18, 0], "left_child": [-12.7, 12.7], "right_child": [12.7, 12.7]}
-    },
-    {
       "name": "table_hachage",
       "doc": "Table de hachage : n alvéoles, au plus 6 (index gris à gauche, case à droite) ; i0..i5 à gauche de l'index (flèche de la fonction de hachage), b0..b5 au bord droit (chaînage) ; origine = coin haut gauche.",
       "alias": {"fr": ["table de hachage", "dictionnaire", "tableau associatif", "hash map"], "en": ["hash table", "hash map", "dictionary"]},
@@ -376,7 +364,7 @@
     {
       "name": "processus",
       "doc": "Processus (programme en cours d'exécution) : boîte arrondie avec un engrenage ; origine = centre.",
-      "alias": {"fr": ["processus", "programme", "tâche", "service"], "en": ["process", "task", "running program"]},
+      "alias": {"fr": ["processus", "programme", "tâche"], "en": ["process", "task", "running program"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -406,7 +394,7 @@
     {
       "name": "cpu",
       "doc": "Processeur (CPU) : puce sombre à broches, avec 1, 2 ou 4 cœurs (paramètre coeurs) ; origine = centre.",
-      "alias": {"fr": ["processeur", "CPU", "puce", "cœurs", "microprocesseur"], "en": ["CPU", "processor", "cores", "chip"]},
+      "alias": {"fr": ["processeur", "CPU", "cœurs", "microprocesseur"], "en": ["CPU", "processor", "cores", "chip"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -443,7 +431,8 @@
         {"type": "line", "x1": 22, "y1": 30, "x2": 5, "y2": 2, "width": 3.5},
         {"type": "circle", "cx": 22, "cy": 30, "r": 4, "fill": "#3A3F45", "width": 1.5}
       ],
-      "anchors": {"center": [0.0, 0.0], "top": [0.0, -40], "bottom": [0.0, 40], "left": [-32, 0.0], "right": [32, 0.0]}
+      "anchors": {"center": [0.0, 0.0], "top": [0.0, -40], "bottom": [0.0, 40], "left": [-32, 0.0], "right": [32, 0.0]},
+      "compat": {"anchors": {"disque_dur": {"center": [0.0, 0.0], "top": [0.0, -40], "bottom": [0.0, 40], "left": [-32, 0.0], "right": [32, 0.0]}}, "noms": ["disque_dur", "mémoire de masse"]}
     },
     {
       "name": "conteneur",
@@ -513,7 +502,7 @@
     {
       "name": "interface_api",
       "doc": "API (interface) : notation « sucette » d'UML, un trait et un rond ; origine = bout du trait (côté fournisseur), rond à droite.",
-      "alias": {"fr": ["API", "interface", "point d'accès", "endpoint"], "en": ["API", "interface", "endpoint", "lollipop"]},
+      "alias": {"fr": ["API", "interface", "endpoint"], "en": ["API", "interface", "endpoint", "lollipop"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -554,7 +543,7 @@
     {
       "name": "depot_git",
       "doc": "Dépôt Git : branche principale (bleue, commits m1 à m4) et une branche (rose, b1, b2) partie de m2 et fusionnée en m4 ; origine = premier commit.",
-      "alias": {"fr": ["dépôt git", "git", "branches", "commits", "fusion", "merge"], "en": ["git repository", "git branches", "commits", "merge"]},
+      "alias": {"fr": ["dépôt git", "git", "branches", "commits", "merge"], "en": ["git repository", "git branches", "commits", "merge"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -566,18 +555,6 @@
         {"type": "circle", "cx": 160, "cy": -40, "r": 9, "fill": "#FFFFFF", "width": 3, "color": "#C2185B"}
       ],
       "anchors": {"m1": [0, 0], "m2": [70, 0], "m3": [140, 0], "m4": [210, 0], "b1": [105, -40], "b2": [160, -40], "main_end": [230, 0], "branch_label": [132, -40]}
-    },
-    {
-      "name": "commit_git",
-      "doc": "Commit Git : rond sur une branche ; origine = centre (relier par des lignes).",
-      "alias": {"fr": ["commit", "version"], "en": ["commit", "git commit"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P1",
-      "items": [
-        {"type": "circle", "cx": 0, "cy": 0, "r": 9, "fill": "#FFFFFF", "width": 3, "main": true}
-      ],
-      "anchors": {"center": [0, 0], "left": [-9, 0], "right": [9, 0], "top": [0, -9], "bottom": [0, 9]}
     },
     {
       "name": "cluster",
@@ -672,7 +649,7 @@
     {
       "name": "etat_uml",
       "doc": "État (diagramme d'états) : rectangle arrondi de largeur w ; origine = centre. Texte : `near` « label », `side: below`, `gap: 0`, taille s, chevauchement déclaré.",
-      "alias": {"fr": ["état", "état UML", "automate", "machine à états"], "en": ["state", "UML state", "state machine"]},
+      "alias": {"fr": ["état UML", "machine à états"], "en": ["state", "UML state", "state machine"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -683,18 +660,6 @@
         {"type": "rect", "x": "-w / 2", "y": -24, "w": "w", "h": 48, "rx": 20, "fill": "#D7EDE4", "main": true}
       ],
       "anchors": {"center": [0, 0], "label": [0, -15], "left": ["-w / 2", 0], "right": ["w / 2", 0], "top": [0, -24], "bottom": [0, 24]}
-    },
-    {
-      "name": "etat_initial",
-      "doc": "État initial (disque plein) ; origine = centre.",
-      "alias": {"fr": ["état initial", "début", "pseudo-état initial"], "en": ["initial state", "start state"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P1",
-      "items": [
-        {"type": "circle", "cx": 0, "cy": 0, "r": 10, "fill": "#2D2D2D", "main": true, "width": 2}
-      ],
-      "anchors": {"center": [0, 0], "left": [-10, 0], "right": [10, 0], "top": [0, -10], "bottom": [0, 10]}
     },
     {
       "name": "etat_final",
@@ -712,7 +677,7 @@
     {
       "name": "decision_uml",
       "doc": "Nœud de décision ou de fusion (petit losange) ; origine = centre.",
-      "alias": {"fr": ["décision", "choix", "losange", "fusion"], "en": ["decision node", "merge node", "choice"]},
+      "alias": {"fr": ["décision", "choix", "fusion"], "en": ["decision node", "merge node", "choice"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -739,7 +704,7 @@
     {
       "name": "lien_uml",
       "doc": "Relation UML de longueur L vers la droite (tourner avec rotate), extrémité à droite (« end ») : héritage et réalisation (triangle vide, vers le parent), composition (losange plein) et agrégation (losange vide) côté du tout, dépendance (pointillé, flèche ouverte), association (trait simple) ; origine = début.",
-      "alias": {"fr": ["héritage", "généralisation", "composition", "agrégation", "dépendance", "association", "réalisation", "relation UML"], "en": ["inheritance", "generalization", "composition", "aggregation", "dependency", "association", "realization"]},
+      "alias": {"fr": ["héritage", "généralisation", "composition", "agrégation", "dépendance", "réalisation", "relation UML"], "en": ["inheritance", "generalization", "composition", "aggregation", "dependency", "association", "realization"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -814,7 +779,7 @@
     {
       "name": "entite_er",
       "doc": "Entité (modèle entité-association, MCD) : en-tête (nom) et n lignes d'attributs, largeur w ; origine = coin haut gauche. Texte : `near` « nom » ou « attributs », `side: below`, `gap: 0`, taille s, chevauchement déclaré.",
-      "alias": {"fr": ["entité", "MCD", "Merise", "entité-association", "table"], "en": ["entity", "ER diagram", "entity-relationship"]},
+      "alias": {"fr": ["entité", "MCD", "Merise", "entité-association"], "en": ["entity", "ER diagram", "entity-relationship"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -831,7 +796,7 @@
     {
       "name": "association_er",
       "doc": "Association (losange du modèle entité-association, largeur w) ; origine = centre ; cardinalités près de « card_left » et « card_right ». Texte : `near` « label », `side: below`, `gap: 0`, taille s, chevauchement déclaré.",
-      "alias": {"fr": ["association", "relation", "losange", "MCD"], "en": ["relationship", "association", "ER relationship"]},
+      "alias": {"fr": ["association", "relation", "losange"], "en": ["relationship", "association", "ER relationship"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -874,18 +839,6 @@
         {"type": "line", "x1": "w / 2 - 12", "y1": -25, "x2": "w / 2 - 12", "y2": 25, "width": 2.5}
       ],
       "anchors": {"center": [0, 0], "label": [0, -15], "left": ["-w / 2", 0], "right": ["w / 2", 0], "top": [0, -25], "bottom": [0, 25]}
-    },
-    {
-      "name": "connecteur_iso",
-      "doc": "Organigramme ISO 5807 : connecteur (petit cercle, renvoi vers une autre partie) ; origine = centre.",
-      "alias": {"fr": ["connecteur", "renvoi", "organigramme"], "en": ["connector", "flowchart connector"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P1",
-      "items": [
-        {"type": "circle", "cx": 0, "cy": 0, "r": 16, "fill": "#FAFAF7", "main": true}
-      ],
-      "anchors": {"center": [0, 0], "label": [0, -12], "left": [-16, 0], "right": [16, 0], "top": [0, -16], "bottom": [0, 16]}
     },
     {
       "name": "cle_chiffrement",
@@ -969,7 +922,7 @@
     {
       "name": "bogue",
       "doc": "Bogue (bug, logiciel malveillant) : insecte ; origine = centre.",
-      "alias": {"fr": ["bogue", "bug", "virus", "logiciel malveillant", "malware", "erreur"], "en": ["bug", "virus", "malware", "software bug"]},
+      "alias": {"fr": ["bogue", "bug", "logiciel malveillant", "malware", "erreur"], "en": ["bug", "virus", "malware", "software bug"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1025,7 +978,8 @@
         {"type": "polygon", "points": [[-36, -10], [-26, -2], [-36, 6]], "width": 3, "color": "#5CB85C", "closed": false},
         {"type": "line", "x1": -20, "y1": 6, "x2": -6, "y2": 6, "width": 3, "color": "#5CB85C"}
       ],
-      "anchors": {"center": [0.0, 0.0], "top": [0.0, -32], "bottom": [0.0, 32], "left": [-48, 0.0], "right": [48, 0.0]}
+      "anchors": {"center": [0.0, 0.0], "top": [0.0, -32], "bottom": [0.0, 32], "left": [-48, 0.0], "right": [48, 0.0]},
+      "compat": {"anchors": {"terminal": {"center": [0.0, 0.0], "top": [0.0, -32], "bottom": [0.0, 32], "left": [-48, 0.0], "right": [48, 0.0], "prompt": [-32.7, -4.0]}}, "noms": ["terminal"]}
     },
     {
       "name": "liaison_sans_fil",
@@ -1061,7 +1015,7 @@
     {
       "name": "signal_numerique",
       "doc": "Signal numérique (créneaux 0 1 1 0 1 0 0 1) ; origine = début, niveau bas.",
-      "alias": {"fr": ["signal numérique", "signal binaire", "bits", "transmission", "horloge"], "en": ["digital signal", "square wave", "bit stream"]},
+      "alias": {"fr": ["signal numérique", "signal binaire", "bits", "transmission"], "en": ["digital signal", "square wave", "bit stream"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1133,7 +1087,7 @@
     {
       "name": "etat_automate",
       "doc": "État d'automate (cercle) : normal, initial (flèche entrante), final (double cercle) ou les deux ; origine = centre. Texte : `near` « label », `side: below`, `gap: 0`, taille s, chevauchement déclaré.",
-      "alias": {"fr": ["état", "automate", "automate fini", "AFD", "machine de Turing"], "en": ["automaton state", "finite automaton", "DFA state"]},
+      "alias": {"fr": ["automate", "automate fini", "AFD", "machine de Turing"], "en": ["automaton state", "finite automaton", "DFA state"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1145,7 +1099,8 @@
         {"type": "circle", "cx": 0, "cy": 0, "r": 19, "width": 2, "if": {"type": ["final", "initial_final"]}},
         {"type": "arrow", "x1": -60, "y1": 0, "x2": -25, "y2": 0, "width": 2.5, "if": {"type": ["initial", "initial_final"]}}
       ],
-      "anchors": {"center": [0, 0], "label": [0, -12], "left": [-24, 0], "right": [24, 0], "top": [0, -24], "bottom": [0, 24], "top_left": [-17.0, -17.0], "top_right": [17.0, -17.0], "bottom_left": [-17.0, 17.0], "bottom_right": [17.0, 17.0]}
+      "anchors": {"center": [0, 0], "label": [0, -12], "left": [-24, 0], "right": [24, 0], "top": [0, -24], "bottom": [0, 24], "top_left": [-17.0, -17.0], "top_right": [17.0, -17.0], "bottom_left": [-17.0, 17.0], "bottom_right": [17.0, 17.0]},
+      "compat": {"anchors": {"noeud_arbre": {"center": [0, 0], "top": [0, -24], "bottom": [0, 24], "left": [-24, 0], "right": [24, 0], "left_child": [-17.0, 17.0], "right_child": [17.0, 17.0]}, "connecteur_iso": {"center": [0, 0], "label": [0, -12], "left": [-24, 0], "right": [24, 0], "top": [0, -24], "bottom": [0, 24]}, "commit_git": {"center": [0, 0], "left": [-24, 0], "right": [24, 0], "top": [0, -24], "bottom": [0, 24]}}, "noms": ["noeud_arbre", "nœud d'arbre", "sommet de graphe", "arbre binaire", "connecteur_iso", "connecteur", "renvoi", "commit_git", "commit", "version"]}
     },
     {
       "name": "boucle_automate",
@@ -1163,7 +1118,7 @@
     {
       "name": "von_neumann",
       "doc": "Architecture de von Neumann : mémoire en haut, processeur (unité de commande UC, unité arithmétique et logique UAL) et entrées / sorties en bas, reliés par le bus ; origine = coin haut gauche ; textes sous « memoire », « cpu », « uc », « ual », « es » (gap 0).",
-      "alias": {"fr": ["von Neumann", "architecture de von Neumann", "architecture d'un ordinateur", "UC", "UAL", "bus"], "en": ["von Neumann architecture", "computer architecture", "control unit", "ALU", "bus"]},
+      "alias": {"fr": ["von Neumann", "architecture de von Neumann", "architecture d'un ordinateur", "UC", "UAL"], "en": ["von Neumann architecture", "computer architecture", "control unit", "ALU", "bus"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1200,7 +1155,7 @@
     {
       "name": "zone_reseau",
       "doc": "Zone de réseau (LAN, DMZ, sous-réseau, région de cloud) : cadre pointillé arrondi w × h ; titre sous « titre » ; origine = coin haut gauche.",
-      "alias": {"fr": ["zone", "LAN", "DMZ", "sous-réseau", "réseau local", "région", "VPC"], "en": ["network zone", "LAN", "DMZ", "subnet", "VPC", "region"]},
+      "alias": {"fr": ["LAN", "DMZ", "sous-réseau", "réseau local", "région", "VPC"], "en": ["network zone", "LAN", "DMZ", "subnet", "VPC", "region"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1212,20 +1167,6 @@
         {"type": "rect", "x": 0, "y": 0, "w": "w", "h": "h", "rx": 14, "dash": true, "width": 2.5}
       ],
       "anchors": {"titre": ["w / 2", 6], "top": ["w / 2", 0], "bottom": ["w / 2", "h"], "left": [0, "h / 2"], "right": ["w", "h / 2"], "top_left": [0, 0], "bottom_right": ["w", "h"]}
-    },
-    {
-      "name": "smartphone",
-      "doc": "Smartphone (client mobile) ; origine = centre.",
-      "alias": {"fr": ["smartphone", "téléphone", "mobile", "client mobile"], "en": ["smartphone", "mobile phone", "mobile client"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P2",
-      "items": [
-        {"type": "rect", "x": -18, "y": -34, "w": 36, "h": 68, "rx": 6, "fill": "#3A3F45", "main": true},
-        {"type": "rect", "x": -14, "y": -27, "w": 28, "h": 48, "rx": 2, "fill": "#DCEBF5", "width": 2},
-        {"type": "circle", "cx": 0, "cy": 27, "r": 2.5, "fill": "#AEB8C4", "width": 1.5}
-      ],
-      "anchors": {"center": [0.0, 0.0], "top": [0.0, -34], "bottom": [0.0, 34], "left": [-18, 0.0], "right": [18, 0.0]}
     },
     {
       "name": "baie_serveurs",
@@ -1276,12 +1217,13 @@
         {"type": "rect", "x": -50, "y": -14, "w": 40, "h": 30, "fill": "#DCEBF5", "width": 2},
         {"type": "line", "x1": -2, "y1": "-10 + 11 * i", "x2": 50, "y2": "-10 + 11 * i", "width": 2, "color": "#8A8F98", "repeat": {"var": "i", "count": 3}}
       ],
-      "anchors": {"center": [0.0, 0.0], "top": [0.0, -42], "bottom": [0.0, 42], "left": [-60, 0.0], "right": [60, 0.0]}
+      "anchors": {"center": [0.0, 0.0], "top": [0.0, -42], "bottom": [0.0, 42], "left": [-60, 0.0], "right": [60, 0.0]},
+      "compat": {"anchors": {"fenetre_navigateur": {"center": [0.0, 0.0], "top": [0.0, -42], "bottom": [0.0, 42], "left": [-60, 0.0], "right": [60, 0.0], "address": [15.6, -33.8]}}, "noms": ["fenetre_navigateur", "web"]}
     },
     {
       "name": "bucket_stockage",
       "doc": "Stockage objet (seau, « bucket » de cloud) ; origine = centre.",
-      "alias": {"fr": ["stockage objet", "bucket", "seau", "stockage cloud"], "en": ["object storage", "bucket", "cloud storage"]},
+      "alias": {"fr": ["stockage objet", "bucket", "stockage cloud"], "en": ["object storage", "bucket", "cloud storage"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1311,7 +1253,7 @@
     {
       "name": "port_rj45",
       "doc": "Prise réseau RJ45 (vue de face) ; origine = centre.",
-      "alias": {"fr": ["prise réseau", "RJ45", "port", "port ethernet"], "en": ["RJ45 port", "ethernet port", "network socket"]},
+      "alias": {"fr": ["prise réseau", "RJ45", "port ethernet"], "en": ["RJ45 port", "ethernet port", "network socket"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P3",
@@ -1321,26 +1263,6 @@
         {"type": "line", "x1": "-10.5 + 3 * i", "y1": -7, "x2": "-10.5 + 3 * i", "y2": -2, "width": 1.5, "color": "#C98A00", "repeat": {"var": "i", "count": 8}}
       ],
       "anchors": {"center": [0.0, 0.0], "top": [0.0, -18], "bottom": [0.0, 18], "left": [-20, 0.0], "right": [20, 0.0]}
-    },
-    {
-      "name": "satellite",
-      "doc": "Satellite (liaison satellitaire) : corps, deux panneaux solaires, antenne vers le bas ; origine = centre.",
-      "alias": {"fr": ["satellite", "liaison satellite", "communication spatiale"], "en": ["satellite", "satellite link"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P3",
-      "items": [
-        {"type": "line", "x1": -14, "y1": 0, "x2": -10, "y2": 0, "width": 2.5},
-        {"type": "line", "x1": 10, "y1": 0, "x2": 14, "y2": 0, "width": 2.5},
-        {"type": "rect", "x": -46, "y": -8, "w": 32, "h": 16, "fill": "#6FA8DC", "width": 2.5},
-        {"type": "rect", "x": 14, "y": -8, "w": 32, "h": 16, "fill": "#6FA8DC", "width": 2.5},
-        {"type": "line", "x1": -30, "y1": -8, "x2": -30, "y2": 8, "width": 1.5},
-        {"type": "line", "x1": 30, "y1": -8, "x2": 30, "y2": 8, "width": 1.5},
-        {"type": "rect", "x": -10, "y": -11, "w": 20, "h": 22, "rx": 2, "fill": "#AEB8C4", "main": true},
-        {"type": "line", "x1": 0, "y1": 11, "x2": 0, "y2": 17, "width": 2.5},
-        {"type": "arc", "cx": 0, "cy": 24, "r": 7, "start": 200, "end": 340, "head": "none", "width": 2.5}
-      ],
-      "anchors": {"center": [0, 0], "left": [-46, 0], "right": [46, 0], "top": [0, -11], "antenna": [0, 20]}
     },
     {
       "name": "interblocage",
@@ -1408,7 +1330,7 @@
     {
       "name": "souris_ordinateur",
       "doc": "Souris (périphérique d'entrée) avec son câble ; origine = centre.",
-      "alias": {"fr": ["souris", "périphérique d'entrée"], "en": ["mouse", "computer mouse", "input device"]},
+      "alias": {"fr": ["souris ordinateur"], "en": ["mouse", "computer mouse", "input device"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P3",
@@ -1454,7 +1376,7 @@
     {
       "name": "fragment_uml",
       "doc": "Fragment combiné (diagramme de séquence : loop, alt, opt) : cadre w × h, étiquette en pentagone en haut à gauche (opérateur sous « operateur », gap 0), séparateur pointillé au milieu si separe = oui ; gardes à droite de « garde1 » et « garde2 » ; origine = coin haut gauche.",
-      "alias": {"fr": ["fragment", "boucle", "alternative", "loop", "alt", "opt"], "en": ["combined fragment", "loop fragment", "alt fragment"]},
+      "alias": {"fr": ["fragment", "alternative", "loop", "alt", "opt"], "en": ["combined fragment", "loop fragment", "alt fragment"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P3",

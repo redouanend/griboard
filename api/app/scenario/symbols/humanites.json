@@ -4,7 +4,7 @@
     {
       "name": "ville",
       "doc": "Figuré de ville (croquis) : rond plein dont la taille dit l'importance ; origine = centre. taille : petite, moyenne, grande, metropole.",
-      "alias": {"fr": ["ville", "agglomération", "métropole", "capitale", "figuré ponctuel"], "en": ["city", "town", "metropolis"]},
+      "alias": {"fr": ["ville", "agglomération", "métropole", "capitale"], "en": ["city", "town", "metropolis"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -19,7 +19,7 @@
     {
       "name": "figure_ponctuel",
       "doc": "Figuré ponctuel de croquis : rond, carré, triangle, losange ou étoile, taille selon l'importance ; origine = centre. Couleur principale = fill.",
-      "alias": {"fr": ["figuré ponctuel", "carré", "triangle", "losange", "étoile", "point de légende"], "en": ["point symbol", "map marker"]},
+      "alias": {"fr": ["figuré ponctuel", "carré", "triangle", "losange", "point de légende"], "en": ["point symbol", "map marker"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -56,7 +56,7 @@
     {
       "name": "aeroport",
       "doc": "Aéroport (croquis) : avion vu de dessus ; origine = centre. Tourner avec rotate.",
-      "alias": {"fr": ["aéroport", "avion", "hub aérien", "plateforme aéroportuaire"], "en": ["airport", "plane"]},
+      "alias": {"fr": ["aéroport", "hub aérien", "plateforme aéroportuaire"], "en": ["airport", "plane"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -102,7 +102,7 @@
     {
       "name": "axe",
       "doc": "Axe de communication (croquis) de longueur L vers la droite : route (trait épais), autoroute (double trait), voie_ferree (trait et traverses). Origine = début.",
-      "alias": {"fr": ["axe de communication", "route", "autoroute", "voie ferrée", "chemin de fer", "axe majeur"], "en": ["transport axis", "road", "motorway", "railway"]},
+      "alias": {"fr": ["axe de communication", "autoroute", "voie ferrée", "axe majeur"], "en": ["transport axis", "road", "motorway", "railway"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -156,7 +156,7 @@
     {
       "name": "rose_des_vents",
       "doc": "Rose des vents à huit branches, nord en haut ; origine = centre. Écrire « N » près de l'accroche n.",
-      "alias": {"fr": ["rose des vents", "orientation", "points cardinaux", "boussole"], "en": ["compass rose", "wind rose"]},
+      "alias": {"fr": ["rose des vents", "orientation", "points cardinaux"], "en": ["compass rose", "wind rose"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -173,7 +173,7 @@
     {
       "name": "fleche_nord",
       "doc": "Flèche du nord (orientation d'une carte), pointe en haut ; origine = centre. Écrire « N » près de l'accroche n.",
-      "alias": {"fr": ["flèche du nord", "nord", "orientation"], "en": ["north arrow"]},
+      "alias": {"fr": ["flèche du nord", "nord"], "en": ["north arrow"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -187,7 +187,7 @@
     {
       "name": "echelle_graphique",
       "doc": "Échelle graphique : barre de longueur L en n segments alternés ; origine = début (à gauche, en bas). Écrire « 0 » et la distance près de start et end.",
-      "alias": {"fr": ["échelle", "échelle graphique", "barre d'échelle"], "en": ["scale bar", "map scale"]},
+      "alias": {"fr": ["échelle graphique", "barre d'échelle"], "en": ["scale bar", "map scale"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -204,7 +204,7 @@
     {
       "name": "fleuve",
       "doc": "Fleuve (croquis) : trait bleu sinueux de longueur L vers la droite ; origine = source. Écrire le nom le long du cours (accroche mid).",
-      "alias": {"fr": ["fleuve", "rivière", "cours d'eau", "vallée"], "en": ["river", "stream"]},
+      "alias": {"fr": ["fleuve", "cours d'eau", "vallée"], "en": ["river", "stream"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -232,20 +232,6 @@
         {"type": "circle", "cx": 0, "cy": -22, "r": 12, "fill": "#5BA35B", "color": "#2E6B2E", "main": true, "width": 2}
       ],
       "anchors": {"base": [0, 0], "top": [0, -34], "left": [-24, -14], "right": [24, -14]}
-    },
-    {
-      "name": "desert",
-      "doc": "Désert (pictogramme) : deux dunes ; origine = sol, au milieu.",
-      "alias": {"fr": ["désert", "dunes", "zone aride", "sable"], "en": ["desert", "dunes", "arid area"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P2",
-      "items": [
-        {"type": "polygon", "points": [[-6, 0], [2, -10], [12, -18], [22, -16], [30, -8], [34, 0]], "fill": "#E9C46A", "color": "#A67C00", "main": true, "width": 2},
-        {"type": "polygon", "points": [[-34, 0], [-26, -8], [-16, -14], [-6, -12], [4, -4], [8, 0]], "fill": "#F2D48A", "color": "#A67C00", "width": 2},
-        {"type": "line", "x1": -34, "y1": 0, "x2": 34, "y2": 0, "width": 2, "color": "#A67C00"}
-      ],
-      "anchors": {"base": [0, 0], "top": [12, -18], "left": [-34, 0], "right": [34, 0]}
     },
     {
       "name": "couronne",
@@ -297,7 +283,7 @@
     {
       "name": "bouclier_ecu",
       "doc": "Bouclier (écu) ; origine = centre. Couleur = fill.",
-      "alias": {"fr": ["bouclier", "écu", "défense", "protection", "blason"], "en": ["shield", "defence", "escutcheon"]},
+      "alias": {"fr": ["écu", "défense", "protection", "blason"], "en": ["shield", "defence", "escutcheon"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -325,7 +311,7 @@
     {
       "name": "traite",
       "doc": "Traité (accord signé) : feuille, deux signatures et un sceau rouge ; origine = centre.",
-      "alias": {"fr": ["traité", "accord", "paix", "convention", "signature", "pacte"], "en": ["treaty", "agreement", "pact"]},
+      "alias": {"fr": ["traité", "accord", "convention", "signature", "pacte"], "en": ["treaty", "agreement", "pact"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -343,7 +329,7 @@
     {
       "name": "urne_vote",
       "doc": "Urne de vote transparente, un bulletin dans la fente ; origine = milieu du fond.",
-      "alias": {"fr": ["urne", "vote", "élection", "suffrage", "bulletin", "scrutin"], "en": ["ballot box", "vote", "election"]},
+      "alias": {"fr": ["élection", "suffrage", "bulletin", "scrutin"], "en": ["ballot box", "vote", "election"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -373,7 +359,7 @@
     {
       "name": "epees_croisees",
       "doc": "Deux épées croisées (guerre, bataille, conflit) ; origine = croisement.",
-      "alias": {"fr": ["épées croisées", "bataille", "guerre", "conflit", "affrontement"], "en": ["crossed swords", "battle", "war"]},
+      "alias": {"fr": ["épées croisées", "bataille", "conflit", "affrontement"], "en": ["crossed swords", "battle", "war"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -428,31 +414,9 @@
       "anchors": {"center": [0, 0], "left": [-49, 0], "right": [49, 0], "top": [0, -17]}
     },
     {
-      "name": "balance_justice",
-      "doc": "Balance de la justice (aussi : peser le pour et le contre). penche : equilibre, gauche (plateau gauche plus bas), droite ; origine = pied.",
-      "alias": {"fr": ["balance", "balance de la justice", "justice", "équité", "pour et contre", "droit"], "en": ["scales of justice", "balance", "justice", "pros and cons"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P1",
-      "params": {
-        "penche": {"default": "equilibre", "choices": ["equilibre", "gauche", "droite"], "values": {"equilibre": 0, "gauche": 9, "droite": -9}}
-      },
-      "items": [
-        {"type": "rect", "x": -16, "y": -5, "w": 32, "h": 5, "rx": 2, "fill": "#8A5A3B", "width": 2},
-        {"type": "line", "x1": 0, "y1": -5, "x2": 0, "y2": -60, "width": 3},
-        {"type": "line", "x1": -32, "y1": "-56 + penche", "x2": 32, "y2": "-56 - penche", "width": 3},
-        {"type": "circle", "cx": 0, "cy": -62, "r": 3.5, "fill": "#E8B931", "width": 1.5},
-        {"type": "polygon", "closed": false, "points": [[-44, "-28 + penche"], [-32, "-56 + penche"], [-20, "-28 + penche"]], "width": 1.5},
-        {"type": "polygon", "closed": false, "points": [[20, "-28 - penche"], [32, "-56 - penche"], [44, "-28 - penche"]], "width": 1.5},
-        {"type": "polygon", "points": [[-46, "-28 + penche"], [-18, "-28 + penche"], [-23, "-21 + penche"], [-41, "-21 + penche"]], "fill": "#E8B931", "main": true, "width": 2},
-        {"type": "polygon", "points": [[18, "-28 - penche"], [46, "-28 - penche"], [41, "-21 - penche"], [23, "-21 - penche"]], "fill": "#E8B931", "main": true, "width": 2}
-      ],
-      "anchors": {"base": [0, 0], "top": [0, -65], "left_pan": [-32, "-21 + penche"], "right_pan": [32, "-21 - penche"], "left_above": [-32, "-32 + penche"], "right_above": [32, "-32 - penche"]}
-    },
-    {
       "name": "tribunal",
       "doc": "Tribunal, palais de justice : fronton à colonnes, petite balance au fronton ; origine = sol, au milieu.",
-      "alias": {"fr": ["tribunal", "palais de justice", "cour", "juridiction", "justice", "fronton"], "en": ["court", "courthouse", "law court"]},
+      "alias": {"fr": ["tribunal", "palais de justice", "cour", "juridiction", "fronton"], "en": ["court", "courthouse", "law court"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -554,7 +518,7 @@
     {
       "name": "chateau_fort",
       "doc": "Château fort (Moyen Âge, féodalité) : deux tours crénelées, courtine, porte, bannière ; origine = sol, au milieu.",
-      "alias": {"fr": ["château fort", "château", "forteresse", "seigneurie", "Moyen Âge", "féodalité"], "en": ["castle", "fortress", "Middle Ages"]},
+      "alias": {"fr": ["château fort", "château", "forteresse", "seigneurie", "féodalité"], "en": ["castle", "fortress", "Middle Ages"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -594,7 +558,7 @@
     {
       "name": "eglise",
       "doc": "Église (christianisme, paroisse) : nef, clocher à flèche et croix, rosace ; origine = sol, au milieu.",
-      "alias": {"fr": ["église", "chapelle", "paroisse", "christianisme", "clocher", "cathédrale"], "en": ["church", "chapel", "Christianity"]},
+      "alias": {"fr": ["église", "chapelle", "paroisse", "christianisme", "clocher"], "en": ["church", "chapel", "Christianity"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -638,7 +602,7 @@
     {
       "name": "pyramide_egypte",
       "doc": "Pyramide d'Égypte (Égypte ancienne), face éclairée et face à l'ombre ; origine = sol, au milieu.",
-      "alias": {"fr": ["pyramide", "pyramide d'Égypte", "Égypte ancienne", "pharaon", "Gizeh"], "en": ["pyramid", "Egyptian pyramid", "ancient Egypt"]},
+      "alias": {"fr": ["pyramide d'Égypte", "Égypte ancienne", "pharaon", "Gizeh"], "en": ["pyramid", "Egyptian pyramid", "ancient Egypt"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -654,7 +618,7 @@
     {
       "name": "navire_voile",
       "doc": "Navire à voiles carrées (galion, trois-mâts de commerce), vers la droite ; origine = ligne de flottaison, au milieu.",
-      "alias": {"fr": ["navire à voile", "voilier", "galion", "bateau", "trois-mâts", "navire de commerce", "commerce triangulaire"], "en": ["sailing ship", "galleon", "ship"]},
+      "alias": {"fr": ["navire à voile", "voilier", "galion", "trois-mâts", "navire de commerce", "commerce triangulaire"], "en": ["sailing ship", "galleon", "ship"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -674,7 +638,7 @@
     {
       "name": "caravelle",
       "doc": "Caravelle (Grandes Découvertes, XVe-XVIe s.) : voiles latines marquées d'une croix rouge, vers la droite ; origine = ligne de flottaison, au milieu.",
-      "alias": {"fr": ["caravelle", "Grandes Découvertes", "Christophe Colomb", "Vasco de Gama", "navire d'exploration", "bateau"], "en": ["caravel", "Age of Discovery", "exploration ship"]},
+      "alias": {"fr": ["caravelle", "Grandes Découvertes", "Christophe Colomb", "Vasco de Gama", "navire d'exploration"], "en": ["caravel", "Age of Discovery", "exploration ship"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -695,7 +659,7 @@
     {
       "name": "canon_ancien",
       "doc": "Canon ancien sur affût à roue, tourné vers la droite, boulets au pied ; origine = sol, au milieu.",
-      "alias": {"fr": ["canon", "artillerie", "canon ancien", "boulet", "guerre"], "en": ["cannon", "artillery", "cannonball"]},
+      "alias": {"fr": ["canon", "artillerie", "canon ancien", "boulet"], "en": ["cannon", "artillery", "cannonball"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -715,7 +679,7 @@
     {
       "name": "usine_xixe",
       "doc": "Usine de la révolution industrielle (XIXe s.) : atelier en briques, toit en dents de scie, cheminées qui fument ; origine = sol, au milieu.",
-      "alias": {"fr": ["usine", "usine du XIXe", "révolution industrielle", "industrialisation", "manufacture", "fabrique"], "en": ["factory", "industrial revolution", "mill"]},
+      "alias": {"fr": ["usine du XIXe", "révolution industrielle", "industrialisation", "manufacture", "fabrique"], "en": ["factory", "industrial revolution", "mill"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -735,7 +699,7 @@
     {
       "name": "train_vapeur",
       "doc": "Locomotive à vapeur (révolution industrielle, chemin de fer), vers la droite ; origine = rail, au milieu.",
-      "alias": {"fr": ["train à vapeur", "locomotive", "chemin de fer", "train", "révolution industrielle"], "en": ["steam train", "steam locomotive", "railway"]},
+      "alias": {"fr": ["train à vapeur", "locomotive", "chemin de fer"], "en": ["steam train", "steam locomotive", "railway"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -761,7 +725,7 @@
     {
       "name": "avion_ancien",
       "doc": "Avion ancien (biplan à hélice, Première Guerre mondiale, débuts de l'aviation), vers la droite ; origine = centre du fuselage.",
-      "alias": {"fr": ["avion ancien", "biplan", "aviation", "avion à hélice", "Première Guerre mondiale"], "en": ["biplane", "early aircraft", "old plane"]},
+      "alias": {"fr": ["avion ancien", "biplan", "aviation", "avion à hélice"], "en": ["biplane", "early aircraft", "old plane"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -859,7 +823,7 @@
     {
       "name": "palette_peintre",
       "doc": "Palette de peintre avec touches de couleur et pinceau ; origine = centre.",
-      "alias": {"fr": ["palette", "peinture", "arts plastiques", "peintre", "couleurs"], "en": ["palette", "painting", "painter"]},
+      "alias": {"fr": ["peinture", "arts plastiques", "peintre", "couleurs"], "en": ["palette", "painting", "painter"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -879,7 +843,7 @@
     {
       "name": "chevalet",
       "doc": "Chevalet de peintre avec une toile (paysage esquissé) ; origine = sol, au milieu. Le tableau se pose sur l'accroche canvas.",
-      "alias": {"fr": ["chevalet", "toile", "tableau", "peinture", "œuvre d'art", "arts plastiques"], "en": ["easel", "canvas", "painting"]},
+      "alias": {"fr": ["chevalet", "toile", "tableau", "œuvre d'art"], "en": ["easel", "canvas", "painting"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -897,7 +861,7 @@
     {
       "name": "portee",
       "doc": "Portée de cinq lignes, longueur L, interligne 10 px ; origine = début de la ligne du bas. Une note monte de 5 px par degré (ligne, interligne). Accroches : line1 (bas) à line5 (haut).",
-      "alias": {"fr": ["portée", "musique", "partition", "solfège", "notation musicale"], "en": ["staff", "stave", "music staff"]},
+      "alias": {"fr": ["portée", "musique", "partition", "notation musicale"], "en": ["staff", "stave", "music staff"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -914,7 +878,7 @@
     {
       "name": "cle_sol",
       "doc": "Clé de sol (interligne 10 px) ; origine = centre de la spirale, à poser sur la 2e ligne de la portée (sol).",
-      "alias": {"fr": ["clé de sol", "clef de sol", "solfège", "musique"], "en": ["treble clef", "G clef"]},
+      "alias": {"fr": ["clé de sol", "clef de sol"], "en": ["treble clef", "G clef"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -927,7 +891,7 @@
     {
       "name": "cle_fa",
       "doc": "Clé de fa (interligne 10 px) ; origine = point de départ, à poser sur la 4e ligne de la portée (fa), deux points de part et d'autre de cette ligne.",
-      "alias": {"fr": ["clé de fa", "clef de fa", "solfège", "musique"], "en": ["bass clef", "F clef"]},
+      "alias": {"fr": ["clé de fa", "clef de fa"], "en": ["bass clef", "F clef"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -942,7 +906,7 @@
     {
       "name": "ronde",
       "doc": "Ronde (4 temps) : tête creuse sans hampe ; origine = centre de la tête (sur une ligne ou dans un interligne).",
-      "alias": {"fr": ["ronde", "note", "solfège", "durée"], "en": ["whole note", "semibreve"]},
+      "alias": {"fr": ["ronde"], "en": ["whole note", "semibreve"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -954,7 +918,7 @@
     {
       "name": "blanche",
       "doc": "Blanche (2 temps) : tête creuse et hampe (hampe : haut, bas) ; origine = centre de la tête.",
-      "alias": {"fr": ["blanche", "note", "solfège", "durée"], "en": ["half note", "minim"]},
+      "alias": {"fr": ["blanche"], "en": ["half note", "minim"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -988,7 +952,7 @@
     {
       "name": "croche",
       "doc": "Croche (1/2 temps) : tête pleine, hampe et un crochet (hampe : haut, bas) ; origine = centre de la tête.",
-      "alias": {"fr": ["croche", "note", "solfège", "durée"], "en": ["eighth note", "quaver"]},
+      "alias": {"fr": ["croche"], "en": ["eighth note", "quaver"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1007,7 +971,7 @@
     {
       "name": "double_croche",
       "doc": "Double croche (1/4 de temps) : tête pleine, hampe et deux crochets (hampe : haut, bas) ; origine = centre de la tête.",
-      "alias": {"fr": ["double croche", "note", "solfège", "durée"], "en": ["sixteenth note", "semiquaver"]},
+      "alias": {"fr": ["double croche"], "en": ["sixteenth note", "semiquaver"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1028,7 +992,7 @@
     {
       "name": "silence",
       "doc": "Silence (interligne 10 px) ; origine = 3e ligne (milieu) de la portée. pause et demi-pause avec un bout de ligne de portée. valeur : pause (4 temps), demi_pause (2), soupir (1), demi_soupir (1/2), quart_soupir (1/4).",
-      "alias": {"fr": ["silence", "pause", "demi-pause", "soupir", "demi-soupir", "quart de soupir", "solfège"], "en": ["rest", "whole rest", "half rest", "quarter rest", "eighth rest"]},
+      "alias": {"fr": ["silence", "pause", "demi-pause", "soupir", "demi-soupir", "quart de soupir"], "en": ["rest", "whole rest", "half rest", "quarter rest", "eighth rest"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1053,7 +1017,7 @@
     {
       "name": "diese",
       "doc": "Dièse (élève la note d'un demi-ton) ; origine = centre, à poser sur la ligne ou l'interligne de la note.",
-      "alias": {"fr": ["dièse", "altération", "solfège"], "en": ["sharp"]},
+      "alias": {"fr": ["dièse"], "en": ["sharp"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1068,7 +1032,7 @@
     {
       "name": "bemol",
       "doc": "Bémol (abaisse la note d'un demi-ton) ; origine = centre de la boucle, à poser sur la ligne ou l'interligne de la note.",
-      "alias": {"fr": ["bémol", "altération", "solfège"], "en": ["flat"]},
+      "alias": {"fr": ["bémol"], "en": ["flat"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1081,7 +1045,7 @@
     {
       "name": "becarre",
       "doc": "Bécarre (annule dièse ou bémol) ; origine = centre.",
-      "alias": {"fr": ["bécarre", "altération", "solfège"], "en": ["natural sign"]},
+      "alias": {"fr": ["bécarre", "altération"], "en": ["natural sign"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P3",
@@ -1109,7 +1073,7 @@
     {
       "name": "bonnet_phrygien",
       "doc": "Bonnet phrygien à cocarde tricolore (bleu au centre, blanc, rouge à l'extérieur ; Révolution française, République) ; origine = milieu de la base.",
-      "alias": {"fr": ["bonnet phrygien", "Révolution française", "République", "sans-culottes", "liberté"], "en": ["Phrygian cap", "liberty cap", "French Revolution"]},
+      "alias": {"fr": ["bonnet phrygien", "Révolution française", "République", "sans-culottes"], "en": ["Phrygian cap", "liberty cap", "French Revolution"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1144,7 +1108,7 @@
     {
       "name": "tranchee",
       "doc": "Tranchée vue en coupe (Première Guerre mondiale) : parois, sacs de sable, caillebotis ; origine = fond, au milieu.",
-      "alias": {"fr": ["tranchée", "Première Guerre mondiale", "guerre des tranchées", "front", "Verdun", "poilus"], "en": ["trench", "World War I", "trench warfare"]},
+      "alias": {"fr": ["tranchée", "Première Guerre mondiale", "guerre des tranchées", "Verdun", "poilus"], "en": ["trench", "World War I", "trench warfare"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1162,7 +1126,7 @@
     {
       "name": "barbeles",
       "doc": "Ligne de barbelés de longueur L (guerre, frontière fermée, camp) ; origine = début.",
-      "alias": {"fr": ["barbelés", "fil de fer barbelé", "frontière fermée", "rideau de fer", "clôture"], "en": ["barbed wire", "wire fence"]},
+      "alias": {"fr": ["barbelés", "fil de fer barbelé", "frontière fermée", "rideau de fer"], "en": ["barbed wire", "wire fence"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1179,7 +1143,7 @@
     {
       "name": "mur_briques",
       "doc": "Mur de briques (mur de Berlin, séparation, fermeture) ; origine = sol, au milieu.",
-      "alias": {"fr": ["mur", "mur de Berlin", "séparation", "muraille", "clôture", "rideau de fer"], "en": ["wall", "Berlin Wall", "brick wall"]},
+      "alias": {"fr": ["mur de Berlin", "séparation", "muraille", "clôture"], "en": ["wall", "Berlin Wall", "brick wall"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1196,7 +1160,7 @@
     {
       "name": "missile",
       "doc": "Missile (guerre froide, dissuasion nucléaire, course aux armements), pointe en haut ; origine = base, au milieu.",
-      "alias": {"fr": ["missile", "fusée", "guerre froide", "dissuasion", "arme nucléaire", "course aux armements"], "en": ["missile", "rocket", "Cold War"]},
+      "alias": {"fr": ["missile", "guerre froide", "dissuasion", "arme nucléaire", "course aux armements"], "en": ["missile", "rocket", "Cold War"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1229,7 +1193,7 @@
     {
       "name": "cathedrale",
       "doc": "Cathédrale gothique : façade à deux tours, rosace, portails en arc brisé ; origine = sol, au milieu.",
-      "alias": {"fr": ["cathédrale", "art gothique", "Moyen Âge", "Notre-Dame", "église", "chrétienté"], "en": ["cathedral", "Gothic cathedral"]},
+      "alias": {"fr": ["cathédrale", "art gothique", "Moyen Âge", "Notre-Dame", "chrétienté"], "en": ["cathedral", "Gothic cathedral"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1275,7 +1239,7 @@
     {
       "name": "arc_architecture",
       "doc": "Arc architectural : plein_cintre (roman) ou brise (gothique), sur deux piliers ; origine = sol, au milieu.",
-      "alias": {"fr": ["arc", "arc en plein cintre", "arc brisé", "art roman", "art gothique", "ogive"], "en": ["arch", "round arch", "pointed arch", "Romanesque", "Gothic"]},
+      "alias": {"fr": ["arc", "arc en plein cintre", "arc brisé", "art roman", "ogive"], "en": ["arch", "round arch", "pointed arch", "Romanesque", "Gothic"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1294,7 +1258,7 @@
     {
       "name": "clavier_piano",
       "doc": "Clavier de piano sur une octave (7 touches blanches de do à si, 5 noires) ; origine = coin bas gauche. Accroches do… si au bas de chaque touche blanche.",
-      "alias": {"fr": ["clavier", "piano", "octave", "gamme", "notes de musique"], "en": ["piano keyboard", "keyboard", "octave"]},
+      "alias": {"fr": ["piano", "octave", "gamme", "notes de musique"], "en": ["piano keyboard", "keyboard", "octave"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1340,7 +1304,7 @@
     {
       "name": "derrick",
       "doc": "Derrick (pétrole, hydrocarbures) ; origine = sol, au milieu.",
-      "alias": {"fr": ["derrick", "pétrole", "puits de pétrole", "hydrocarbures", "gisement", "énergie"], "en": ["oil derrick", "oil well", "oil"]},
+      "alias": {"fr": ["derrick", "pétrole", "puits de pétrole", "hydrocarbures", "gisement"], "en": ["oil derrick", "oil well", "oil"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1375,7 +1339,7 @@
     {
       "name": "parasol",
       "doc": "Parasol de plage (tourisme, littoral touristique) ; origine = pied, dans le sable.",
-      "alias": {"fr": ["parasol", "tourisme", "plage", "station balnéaire", "littoral touristique", "héliotropisme"], "en": ["beach umbrella", "tourism", "beach resort"]},
+      "alias": {"fr": ["parasol", "tourisme", "station balnéaire", "littoral touristique", "héliotropisme"], "en": ["beach umbrella", "tourism", "beach resort"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1456,7 +1420,7 @@
     {
       "name": "encrier",
       "doc": "Encrier et plume (écriture, correspondance, auteur classique) ; origine = sol, au milieu de l'encrier.",
-      "alias": {"fr": ["encrier", "plume", "écriture", "correspondance", "lettre", "littérature"], "en": ["inkwell", "quill and ink", "writing"]},
+      "alias": {"fr": ["encrier", "correspondance", "lettre"], "en": ["inkwell", "quill and ink", "writing"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -1468,24 +1432,6 @@
         {"type": "rect", "x": -9, "y": -13, "w": 18, "h": 8, "fill": "#F5E6C4", "width": 1.5}
       ],
       "anchors": {"base": [0, 0], "top": [0, -28], "quill": [31.1, -74.7]}
-    },
-    {
-      "name": "poignee_main",
-      "doc": "Poignée de main (accord, alliance, coopération, négociation) ; origine = centre des mains.",
-      "alias": {"fr": ["poignée de main", "accord", "alliance", "coopération", "négociation", "entente"], "en": ["handshake", "agreement", "alliance"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P1",
-      "items": [
-        {"type": "polygon", "points": [[-48, -6], [-22, -14], [-16, 6], [-44, 14]], "fill": "#6FA8DC", "main": true, "width": 2.5},
-        {"type": "polygon", "points": [[48, -6], [22, -14], [16, 6], [44, 14]], "fill": "#E25A4E", "width": 2.5},
-        {"type": "polygon", "points": [[-22, -14], [-6, -16], [14, -10], [20, -2], [16, 8], [-2, 12], [-16, 6]], "fill": "#FAFAF7", "width": 2.5},
-        {"type": "line", "x1": -4, "y1": -4, "x2": 12, "y2": -2, "width": 1.5},
-        {"type": "line", "x1": -6, "y1": 2, "x2": 12, "y2": 4, "width": 1.5},
-        {"type": "polygon", "closed": false, "points": [[-12, -14], [-6, -22], [4, -20], [8, -14]], "width": 2.5},
-        {"type": "line", "x1": 22, "y1": -14, "x2": 16, "y2": 6, "width": 2.5}
-      ],
-      "anchors": {"center": [0, 0], "left": [-48, 4], "right": [48, 4], "top": [0, -22], "bottom": [0, 14]}
     },
     {
       "name": "main_levee",
