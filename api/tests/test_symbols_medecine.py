@@ -5,6 +5,7 @@ import pytest
 from app.scenario.library import MAX_ITEMS, expand_symbol_def, library
 from app.scenario.models import Group
 
+EMBLEM_REDS = ("#FF0000", "#E30613", "#ED1C24")
 MED = {n: s for n, s in library().items() if s["domain"] == "medecine"}
 
 
@@ -33,6 +34,9 @@ def test_every_variant_expands(name):
 def test_no_protected_emblem_colors_on_white_cross():
     # no red-cross shape: a red fill is never drawn as two crossing bars
     for name, sym in MED.items():
-        reds = [i for i in sym["items"] if i.get("type") == "rect" and str(i.get("fill", "")).upper()
-                in ("#FF0000", "#E30613", "#ED1C24")]
+        reds = [
+            i
+            for i in sym["items"]
+            if i.get("type") == "rect" and str(i.get("fill", "")).upper() in EMBLEM_REDS
+        ]
         assert len(reds) < 2, name
