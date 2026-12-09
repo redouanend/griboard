@@ -495,4 +495,8 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - **carte des tuteurs sans bouton « Écouter »** : un clic sur un tuteur le choisit et fait entendre sa voix tout de suite ; un clic sur un autre coupe le premier et fait entendre l'autre ;
   - **plus d'écran « Le tuteur prépare ta leçon… »** : on arrive directement sur le tableau, et la phrase d'attente s'écrit dessus ;
   - **tant que le tuteur n'est pas choisi, rien d'autre ne s'affiche** : ni contenu du tableau, ni pilules, ni barre du bas ; seulement le papier et la carte des tuteurs.
+- **Retours de l'essai du 09/12, 17 h 45** (Redouane), session **C3** après SG1 :
+  - **thème sombre de l'appareil** : le papier reste clair (S08g) mais les pilules, la barre du bas, la bande du haut et le fond de la carte des tuteurs passent en sombre, ce qui ne colle ni à la maquette ni au papier. Décidé : **l'interface de la leçon et la carte des tuteurs restent claires comme la maquette**, quel que soit le thème de l'appareil ; le sombre seulement si l'élève coche « Tableau sombre » (et alors tout passe en sombre ensemble) ;
+  - **carte des tuteurs** : derrière elle, le papier vide du tableau (pas un fond noir), et le **logo « Griboard » en haut à gauche** de l'écran ;
+  - **« On est à quelle étape ? »** : le tuteur a répondu « je vois, tu veux qu'on reprenne ce qu'on est en train de voir ». Une question sur l'avancement (« on est où », « quelle étape », « il reste combien ») reçoit une réponse directe, sans modèle : « On est à l'étape N sur M : <titre>. » (comme « tu m'entends ? », S13r).
 
