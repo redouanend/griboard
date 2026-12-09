@@ -23,7 +23,7 @@ export function TimePill({ place, onOpen }: { place: "home" | "lesson"; onOpen?:
       <div className={`time-pill at-${place}`} data-slot="temps" data-testid="time-pill" data-plan={time.plan}>
         <span className="time-pill-left" title="Temps de leçon restant (valeur d'essai)">{time.label}</span>
         {time.upgrade && (
-          <button type="button" className="time-pill-major" data-action="major-open" aria-haspopup="dialog" onClick={() => {
+          <button type="button" className="time-pill-major" data-action="major-open" data-visite="major" aria-haspopup="dialog" onClick={() => {
             onOpen?.();
             setOpen(true);
           }}>

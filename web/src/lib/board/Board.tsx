@@ -5,6 +5,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 
 import { fillLive, namesOf, type Env } from "@/lib/scenario/expr";
 import type { Axes, Note, Question, Scenario } from "@/lib/scenario/types";
+import { onOpen as onVisiteOpen } from "@/lib/visite/visite";
 
 import { GLIDE_S, inAnnex, moveOffset, movedBox, type Camera, type FigureMove } from "./camera";
 import { pressMoved } from "@/lib/lesson/blocks";
@@ -787,7 +788,7 @@ function BlockFrame({ block, onAction }: { block: Block; onAction?: (block: stri
         <foreignObject data-block-bar={block.id} x={x - pad} y={y - pad - BAR_H - 6} width={BAR_W} height={BAR_H} pointerEvents="auto">
           <div className="block-bar" role="toolbar" aria-label="Actions sur ce passage">
             {BLOCK_ACTIONS.map((a) => (
-              <button key={a.action} type="button" data-block-action={a.action}
+              <button key={a.action} type="button" data-block-action={a.action} data-visite={a.action === "expliquer" ? "detail" : undefined}
                 onPointerDown={(ev) => ev.stopPropagation()} onPointerUp={(ev) => ev.stopPropagation()}
                 onClick={(ev) => { ev.stopPropagation(); onAction(block.id, a.action); }}>{a.label}</button>
             ))}
@@ -1235,7 +1236,16 @@ export function Board(props: BoardProps) {
     }
     return null;
   };
-  const found = cahier && hovered && drawnIds.has(hovered) ? cahier.blocks.find((b) => b.id === hovered) : undefined;
+  // SG2: the guided tour shows the bar of the last block written (it stays while it is shown)
+  const [pinned, setPinned] = useState<string | null>(null);
+  const lastBlock = useRef<string | null>(null);
+  const lastId = cahier?.blocks.filter((b) => drawnIds.has(b.id) && b.kind !== "figure").at(-1)?.id ?? null;
+  useEffect(() => {
+    lastBlock.current = lastId;
+  }, [lastId]);
+  useEffect(() => onVisiteOpen((what, open) => what === "bloc" && setPinned(open ? lastBlock.current : null)), []);
+  const framed = pinned ?? hovered;
+  const found = cahier && framed && drawnIds.has(framed) ? cahier.blocks.find((b) => b.id === framed) : undefined;
   const hoverBlock = found?.kind === "figure" ? { ...found, box: shifted(found.id, found.box) } : found;
   const attach = cam?.attach;
   const setSvg = useCallback(

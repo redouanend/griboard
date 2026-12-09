@@ -66,6 +66,7 @@ import { prepErrorText, reportRetry, type StopReason } from "@/lib/lesson/stop";
 import type { Scenario } from "@/lib/scenario/types";
 import { BOARD_GONE, boardOf, localBoards, type BoardState } from "@/lib/tableaux/store";
 import { keepLesson, loadLesson, type KeptLesson } from "@/lib/lesson/revisit";
+import { keepVisite, loadTexts, mayPropose, phraseUrl as visiteUrl, PROPOSAL, startVisite } from "@/lib/visite/visite";
 
 import { Reread } from "./Reread";
 
@@ -255,6 +256,31 @@ export function LiveLoader() {
   const [endMinutes, setEndMinutes] = useState(0);
   const [ended, setEnded] = useState(false); // S13k: the lesson was played to its end
   const [nextShut, setNextShut] = useState(false); // S14f: « Revoir le tableau » on the end card
+  // SG2: at the end of the first board, Gribou offers its guided tour (once per student)
+  const [offer, setOffer] = useState("");
+  const offerVoice = useRef<Speaker | null>(null);
+  useEffect(() => {
+    if (!ended) return;
+    let gone = false;
+    void loadTexts().then((texts) => {
+      if (gone || !texts || !mayPropose(window.localStorage, texts)) return;
+      keepVisite(window.localStorage, { proposee: true });
+      setOffer(texts[PROPOSAL]);
+      if (!loadSettings(window.localStorage).voice) return;
+      void fetch(visiteUrl(PROPOSAL))
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { url?: string | null } | null) => {
+          if (gone || !j?.url) return;
+          offerVoice.current ??= new Speaker(new Audio());
+          void offerVoice.current.play(j.url);
+        })
+        .catch(() => undefined);
+    });
+    return () => {
+      gone = true;
+    };
+  }, [ended]);
+  useEffect(() => () => offerVoice.current?.stop(), []);
   const onSource = (ev: Record<string, unknown> | null | undefined) => {
     if (!ev || typeof ev.title !== "string") return;
     const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -1077,7 +1103,14 @@ export function LiveLoader() {
     {missing && req?.lecture && <FigureCard missing={missing} lecture={req.lecture} onGo={(figure) => startExercise(req, missing.exercice, figure)} />}
     {ended && !nextShut && (
       <EndCard title={prepared.scenario.header.title} minutes={endMinutes} next={req?.lecture ? source?.next : undefined} total={source?.exercises ?? 0}
-        onNext={() => req && source?.next && startExercise(req, source.next.index)} onReview={() => setNextShut(true)} />
+        onNext={() => req && source?.next && startExercise(req, source.next.index)} onReview={() => setNextShut(true)}
+        offer={offer} onOffer={(yes) => {
+          offerVoice.current?.stop();
+          setOffer("");
+          if (!yes) return;
+          setNextShut(true); // the board is shown while Gribou walks
+          startVisite();
+        }} />
     )}
     {source && (source.thumbnail || source.name || source.url) && <SourceCard source={source} />}
     </>
@@ -1158,7 +1191,10 @@ function ChoiceCard({ exercises, onPick }: { exercises: FoundExercise[]; onPick:
  * document (S13k: the reading is kept by the API, nothing is read again), the board again, a
  * new lesson. Quiz and revision sheet come with block K: not shown. Not modal: a question can
  * still be asked. */
-function EndCard({ title, minutes, next, total, onNext, onReview }: { title: string; minutes: number; next?: { index: number; title: string } | null; total: number; onNext: () => void; onReview: () => void }) {
+function EndCard({ title, minutes, next, total, onNext, onReview, offer = "", onOffer }: {
+  title: string; minutes: number; next?: { index: number; title: string } | null; total: number; onNext: () => void; onReview: () => void;
+  offer?: string; onOffer?: (yes: boolean) => void; // SG2: Gribou's offer of a guided tour (first board only)
+}) {
   const choices = endChoices(!!next);
   // C1: a large card in the middle of the veiled board (mock-up Fin): the handwritten title next
   // to Gribou, the choices as full-width blocks; the summary gives the minutes only when known
@@ -1189,6 +1225,15 @@ function EndCard({ title, minutes, next, total, onNext, onReview }: { title: str
             {summary && <p className="end-card-lesson" data-testid="end-card-summary">{summary}</p>}
           </div>
         </div>
+        {offer && (
+          <div className="end-card-visite" data-testid="visite-offer" role="group" aria-label="Visite guidée">
+            <p>{offer}</p>
+            <div>
+              <button type="button" className="end-choice primary" data-action="visite-yes" onClick={() => onOffer?.(true)}>Vas-y</button>
+              <button type="button" className="end-choice" data-action="visite-no" onClick={() => onOffer?.(false)}>Pas la peine, t&apos;inquiète</button>
+            </div>
+          </div>
+        )}
         <p className="end-card-ask">Et maintenant ?</p>
         <div className="end-card-actions">
           {choices.includes("next") && next && (

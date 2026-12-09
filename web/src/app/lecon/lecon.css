@@ -2050,6 +2050,17 @@ button.pin {
 /* S14f: the end card (the student picks what comes next) */
 .end-card .end-card-lesson { margin: 0 0 2px; }
 .end-card .end-card-ask { margin: 8px 0 10px; font-weight: 600; opacity: 1; }
+/* SG2: Gribou's offer of a guided tour (first board only), under the title */
+.end-card-visite {
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(14, 140, 150, 0.08);
+  border: 1px solid rgba(14, 140, 150, 0.35);
+}
+.end-card-visite p { margin: 0 0 8px; }
+.end-card-visite div { display: flex; gap: 8px; flex-wrap: wrap; }
+.end-card-visite .end-choice { flex: 1 1 auto; width: auto; }
 .end-card-actions {
   display: flex;
   flex-wrap: wrap;

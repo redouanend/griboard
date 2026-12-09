@@ -204,3 +204,20 @@ juste = ["Trop fort !", "Yes, c'est ça !", "Bien joué !", "Exactement !", "Tu 
 presque = ["Presque !", "Tu y es presque !", "Pas loin du tout !", "Ah, il manque un petit truc…", "Tout près !", "Hmm, c'est presque ça !"]
 faux = ["Hmm, pas tout à fait…", "Oups, pas cette fois !", "Pas grave, on regarde ensemble !", "Ah non, mais t'inquiète !", "Raté, mais c'est comme ça qu'on apprend !", "Pas encore !"]
 hors_sujet = ["Euh… on parlait de la question !", "Hé, revenons à la question !", "Hihi, c'est pas la question !", "Oups, on s'éloigne !", "Reviens, reviens !", "Concentre-toi sur la question !"]
+
+# SG2: the guided tour by Gribou (one phrase per step, 15 words at most), the only file of its
+# texts: the browser reads them from GET /voix/gribou/visite; said once into the cache
+# (`cli voix relances --tuteur gribou`), like its other phrases
+[gribou.visite]
+proposition = "Bravo pour ton premier tableau ! Je te montre deux ou trois astuces ?"
+question = "Ici, tu poses ta question : au clavier ou à voix haute."
+main = "Lève la main : le tuteur te donne la parole à la fin de l'étape."
+detail = "Un passage pas clair ? Clique dessus, puis « Détaille-moi ça »."
+focus = "Focus cache tout le reste : juste toi et le tableau."
+menu = "Dans ce menu : le son, les sous-titres, les réglages, l'historique."
+modes = "Exercice, notion ou examen : je devine le mode, tu peux le changer."
+fichier = "Une photo ou un PDF de ton cours ? Glisse-le par ici."
+lien = "Une vidéo ou une page web ? Colle son lien ici."
+tableaux = "Tes tableaux t'attendent ici, pour les revoir quand tu veux."
+major = "Envie de plus de temps au tableau ? C'est par ici."
+fin = "Voilà, tu sais tout ! À toi de jouer."

@@ -794,3 +794,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Latence simulée (0,35 s + 120 jetons/s) jusqu'à la 1re phrase informative : 0,761 s → 0,736 s (avant, une reformulation générique venait à 0,494 s).
 - Tests : pytest 1335 verts ; Vitest 759 verts (3 nouveaux `i2.test.ts` ; tests des règles retirées supprimés) ; `ruff`, `tsc`, `eslint` propres ; e2e un fichier à la fois : `lecon-nouvelle` 20, `reponses` 11, `s13zd` 1, `s13zc` 3, `sn3-rythme` 2, `sn4-eleve` 3, `depart-seul` 2, `s13v` 1, `s13w` 1, `s13y` 3, `sg1-gribou` 4, `s13ze` 1, `s13q-ecoute` 1.
 - Écarts : JSON gardé (pas de NDJSON) ; `pedagogie` après `dit` pour ne pas retarder la 1re phrase ; `escalader` dit comme une réponse ; `resume-ask.ts` (« On reprend ? ») non touché, hors inventaire.
+## SG2 — Visite guidée par Gribou (09/12/2026, branche `sg2-visite`)
+- Point 1 : proposition sur la carte de fin du premier tableau (« Vas-y » / « Pas la peine, t'inquiète »), une fois par élève (`griboard.visite`), relance par « ⋯ » → « Visite guidée ».
+- Point 2 : Gribou marche, pointe, parle (bulle + voix), « Suivant », « Arrêter », Échap ; éléments par `data-visite` ; absent ou hors écran : sauté ; menu « ⋯ » et barre d'un bloc ouverts le temps de les montrer ; leçon puis accueil après une leçon finie.
+- Point 3 : 12 phrases dans `[gribou.visite]` de `tuteurs.toml` (15 mots au plus, vérifié), voix par la route existante de Gribou et le cache de `cli voix relances` ; mouvements réduits : pas de marche.
+- Point 4 : pytest `test_sg2_visite.py` (4) ; Vitest `visite.test.ts` (10) ; e2e `sg2-visite.spec.ts` (3).
+- Retouches nécessaires : le bouton Focus reste sur le tableau fini ; pendant la visite la barre du bas est refermée (sinon la main levée est cachée) et la carte « Petite pause » n'est pas affichée.
+- Tests : pytest 1370 verts ; Vitest 769 verts ; `tsc`, `eslint` propres ; e2e un fichier à la fois : `sg2-visite` 3, `s14f` 4, `s14-accueil` 7, `s14e` 5, `s14d` 8, `sg1-gribou` 4, `lecon-cahier` 17.
+- Écarts : depuis une leçon en cours, pas de suite sur l'accueil ; Mes tableaux montré par l'étagère de l'accueil.

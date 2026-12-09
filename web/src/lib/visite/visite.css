@@ -1,0 +1,131 @@
+/* SG2: the guided tour by Gribou: Gribou over the page, a ring around the element shown, its
+   bubble with « Suivant » and « Arrêter ». The walk and point poses are the ones of SG1 (same
+   drawing, same movements), here outside the lesson too. */
+.visite {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+}
+/* one Gribou at a time: the one of the home page steps aside while the tour runs */
+body:has(.visite) .home-gribou {
+  visibility: hidden;
+}
+.visite-ring {
+  position: fixed;
+  border: 2px dashed #0e8c96;
+  border-radius: 12px;
+  box-shadow: 0 0 0 4px rgba(14, 140, 150, 0.12);
+}
+.visite-gribou {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: end center;
+  opacity: 0;
+}
+.visite-gribou[data-placed="1"] {
+  opacity: 1;
+}
+.visite-gribou svg {
+  width: 64px;
+  height: 64px;
+}
+.visite-gribou[data-flip="1"] svg {
+  transform: scaleX(-1);
+}
+.visite-bubble {
+  position: fixed;
+  width: 290px;
+  box-sizing: border-box;
+  padding: 12px 14px 10px;
+  border-radius: 14px;
+  background: #fffdf7;
+  color: #1f2a2b;
+  border: 1.5px solid #0e8c96;
+  box-shadow: 0 8px 24px rgba(31, 42, 42, 0.18);
+  font: 15px/1.4 system-ui, sans-serif;
+  pointer-events: auto;
+}
+.visite-bubble p {
+  margin: 0 0 10px;
+}
+.visite-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.visite-actions button {
+  border: 1px solid rgba(31, 42, 42, 0.2);
+  border-radius: 999px;
+  background: #fff;
+  color: inherit;
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.visite-actions .visite-next {
+  background: #0e8c96;
+  border-color: #0e8c96;
+  color: #fff;
+}
+.visite-actions button:focus-visible {
+  outline: 2px solid #0e8c96;
+  outline-offset: 2px;
+}
+
+/* SG1's poses: the legs in turn while it walks, the felt arm while it points */
+.visite-gribou .leg,
+.visite-gribou [class^="arm-"] {
+  transform-box: fill-box;
+}
+.visite-gribou .leg {
+  transform-origin: 50% 0%;
+}
+.visite-gribou .arm-pen {
+  transform-origin: 0% 100%;
+}
+.visite-gribou[data-pose="walk"] > svg {
+  animation: visite-bob 0.28s ease-in-out infinite;
+}
+.visite-gribou[data-pose="walk"] .leg-l {
+  animation: visite-step 0.28s linear infinite alternate;
+}
+.visite-gribou[data-pose="walk"] .leg-r {
+  animation: visite-step 0.28s linear infinite alternate-reverse;
+}
+.visite-gribou[data-pose="point"] .arm-pen {
+  animation: visite-point 0.7s ease-in-out infinite alternate;
+}
+@keyframes visite-step {
+  from {
+    transform: rotate(-38deg);
+  }
+  to {
+    transform: rotate(38deg);
+  }
+}
+@keyframes visite-bob {
+  50% {
+    translate: 0 -3px;
+  }
+}
+@keyframes visite-point {
+  from {
+    transform: rotate(22deg);
+  }
+  to {
+    transform: rotate(36deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .visite-gribou,
+  .visite-gribou * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -80,7 +80,7 @@ export function HomeForm() {
 
   return (
     <form className="home-form" data-testid="home-form" onSubmit={start}>
-      <div className="home-modes" role="group" aria-label="Mode" data-mode={mode} data-guessed={chosen ? "0" : "1"}>
+      <div className="home-modes" data-visite="modes" role="group" aria-label="Mode" data-mode={mode} data-guessed={chosen ? "0" : "1"}>
         {MODES.map((m) => (
           <button key={m.value} type="button" className="home-bubble" data-mode={m.value} aria-pressed={mode === m.value}
             onClick={() => setChosen(m.value)}>
@@ -125,12 +125,12 @@ export function HomeForm() {
         {error && <p className="home-error" role="alert" data-testid="home-error">{error}</p>}
         <div className="home-row">
           <div className="home-sources">
-            <label className="home-pill">
+            <label className="home-pill" data-visite="fichier">
               Fichier
               <input type="file" name="fichier" accept={FILE_ACCEPT} data-action="file-pick" hidden
                 onChange={(e) => { takeFile(e.target.files?.[0]); e.target.value = ""; }} />
             </label>
-            <button type="button" className="home-pill" data-action="link-open" aria-expanded={linkOpen}
+            <button type="button" className="home-pill" data-action="link-open" data-visite="lien" aria-expanded={linkOpen}
               onClick={() => { setLinkOpen(!linkOpen); if (linkOpen) setLink(""); }}>
               Lien
             </button>
