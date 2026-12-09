@@ -2655,3 +2655,246 @@ button.pin {
 .lesson[data-bare="1"] .lesson-frame > * {
   visibility: hidden !important;
 }
+
+/* SG1: Gribou animated. No chip any more: a character on the interface layer, hidden at rest;
+   it never takes a click (the board under it stays reachable). */
+.lesson[data-layout="plein"] .gribou {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  cursor: default;
+  pointer-events: none;
+  opacity: 1;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18));
+  transition: transform 0.25s ease-out, opacity 0.2s ease;
+}
+.lesson[data-layout="plein"] .gribou svg {
+  overflow: visible;
+}
+.lesson[data-layout="plein"] .gribou[data-out="1"] {
+  opacity: 0;
+  visibility: hidden;
+  transition: transform 0.25s ease-out, opacity 0.3s ease 0.45s, visibility 0s linear 0.75s;
+}
+.lesson[data-layout="plein"] .gribou[data-level="cache"] {
+  display: none;
+}
+.lesson[data-layout="plein"] .gribou[data-big="1"][data-mood="ask"],
+.lesson[data-layout="plein"] .gribou[data-big="1"][data-away="1"] {
+  transform: scale(1.4);
+}
+.lesson[data-layout="plein"] .gribou[data-act] {
+  transform: scale(var(--g-scale, 1.15));
+  z-index: 7;
+}
+.lesson[data-layout="plein"] .gribou[data-flip="1"] svg {
+  scale: -1 1;
+}
+/* a peek: the head leans in from the edge */
+.lesson[data-layout="plein"] .gribou[data-act="peek"] svg {
+  transform-origin: 50% 100%;
+  rotate: 26deg;
+  animation: gribou-peek 1.5s ease-in-out 0.5s 1;
+}
+.lesson[data-layout="plein"] .gribou[data-act="peek"][data-edge="droite"] svg {
+  rotate: -26deg;
+}
+@keyframes gribou-peek {
+  30% {
+    transform: rotate(6deg);
+  }
+  65% {
+    transform: rotate(-4deg);
+  }
+}
+/* walking: the legs in turn, the body bobs */
+.gribou .leg,
+.gribou [class^="arm-"],
+.end-card-gribou [class^="arm-"] {
+  transform-box: fill-box;
+}
+.gribou .leg {
+  transform-origin: 50% 0%;
+}
+.lesson[data-layout="plein"] .gribou[data-pose="walk"] svg {
+  animation: gribou-bob 0.28s ease-in-out infinite;
+}
+.gribou[data-pose="walk"] .leg-l {
+  animation: gribou-step 0.28s linear infinite alternate;
+}
+.gribou[data-pose="walk"] .leg-r {
+  animation: gribou-step 0.28s linear infinite alternate-reverse;
+}
+@keyframes gribou-step {
+  from {
+    transform: rotate(-38deg);
+  }
+  to {
+    transform: rotate(38deg);
+  }
+}
+@keyframes gribou-bob {
+  50% {
+    transform: translateY(-3px) rotate(2deg);
+  }
+}
+/* pointing, tracing, drawing in the air: the felt arm */
+.gribou .arm-pen {
+  transform-origin: 0% 100%;
+}
+.gribou[data-pose="point"] .arm-pen {
+  animation: gribou-point 0.7s ease-in-out infinite alternate;
+}
+@keyframes gribou-point {
+  from {
+    transform: rotate(22deg);
+  }
+  to {
+    transform: rotate(36deg);
+  }
+}
+.gribou[data-pose="pen"] .arm-pen,
+.gribou[data-pose="draw"] .arm-pen {
+  animation: gribou-scribble 0.4s ease-in-out infinite alternate;
+}
+@keyframes gribou-scribble {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+.gribou .doodle {
+  stroke-dasharray: 1 1;
+  animation: gribou-doodle 2.4s ease-in-out infinite;
+}
+@keyframes gribou-doodle {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  70% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+/* thinking: three dots in turn; tapping: one foot */
+.gribou .dots circle {
+  animation: gribou-dot 1.5s ease-in-out infinite;
+}
+.gribou .dots circle:nth-child(2) {
+  animation-delay: 0.25s;
+}
+.gribou .dots circle:nth-child(3) {
+  animation-delay: 0.5s;
+}
+@keyframes gribou-dot {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+.gribou[data-pose="tap"] .leg-r {
+  animation: gribou-tap 0.45s ease-in-out infinite alternate;
+}
+@keyframes gribou-tap {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-42deg);
+  }
+}
+/* reactions: a jump for joy (right answer), a hand scratching its head (wrong answer) */
+.lesson[data-layout="plein"] .gribou[data-mood="happy"] svg {
+  transform-origin: 50% 100%;
+  animation: gribou-joy 0.55s ease-in-out 2;
+}
+@keyframes gribou-joy {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.06, 0.92);
+  }
+  45% {
+    transform: translateY(-20px) scale(0.95, 1.08) rotate(-6deg);
+  }
+}
+.gribou .arm-scratch {
+  transform-origin: 100% 100%;
+  animation: gribou-scratch 0.3s ease-in-out infinite alternate;
+}
+@keyframes gribou-scratch {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+/* the end card: Gribou claps */
+.end-card-gribou {
+  flex: 0 0 auto;
+  width: 72px;
+  height: 72px;
+}
+.end-card-gribou svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.end-card-gribou .arm-clap-l {
+  transform-origin: 0% 0%;
+  animation: gribou-clap-l 0.32s ease-in-out infinite alternate;
+}
+.end-card-gribou .arm-clap-r {
+  transform-origin: 100% 0%;
+  animation: gribou-clap-r 0.32s ease-in-out infinite alternate;
+}
+@keyframes gribou-clap-l {
+  from {
+    transform: rotate(16deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+@keyframes gribou-clap-r {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+.end-card-gribou .sparks {
+  animation: gribou-spark 0.64s ease-in-out infinite;
+}
+@keyframes gribou-spark {
+  0%,
+  40% {
+    opacity: 0;
+  }
+  70% {
+    opacity: 1;
+  }
+}
+/* reduced motion: still poses only (no peek, walk nor traced loop at all: gribou-anim.ts) */
+@media (prefers-reduced-motion: reduce) {
+  .lesson[data-layout="plein"] .gribou,
+  .lesson[data-layout="plein"] .gribou[data-out="1"] {
+    transition: none;
+  }
+  .lesson[data-layout="plein"] .gribou svg,
+  .gribou svg *,
+  .end-card-gribou svg * {
+    animation: none !important;
+  }
+}

@@ -25,6 +25,7 @@ export interface Settings {
   // S13u: true once the student ticked or unticked « Gribou pose les questions »; until then
   // Gribou asks by level (lycée: Gribou; higher education: the tutor), see gribou.ts gribouAsks
   gribouChoisi: boolean;
+  gribouVue: "anime" | "discret" | "cache"; // SG1 « Gribou » : how much it shows itself in the lesson
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -44,6 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   listen: true,
   gribou: true,
   gribouChoisi: false,
+  gribouVue: "anime",
 };
 
 export const NAME_MAX = 30;
@@ -83,6 +85,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   if (typeof r.name === "string") out.name = cleanName(r.name);
   // S13u: before the choice was recorded, only « off » could be the student's own (on was the default)
   if (typeof r.gribouChoisi !== "boolean" && r.gribou === false) out.gribouChoisi = true;
+  if (r.gribouVue === "anime" || r.gribouVue === "discret" || r.gribouVue === "cache") out.gribouVue = r.gribouVue;
   if (r.theme === "auto" || r.theme === "light" || r.theme === "dark") out.theme = r.theme;
   return out;
 }

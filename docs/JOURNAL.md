@@ -748,3 +748,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Pas fait : « Au programme » sous la pilule du haut à droite quand la caméra monte à l'étape 1 (caméra ou post-it épinglé : à reprendre).
 - Tests : Vitest 783 verts ; `tsc`, `eslint` sans erreur ; e2e (Chrome, un fichier à la fois) : `s14-accueil` 7, `s14d` 8, `s14e` 5, `s14f` 4, `lecon-nouvelle` 20, `lecon-cahier` 17, `depart-seul` 2, `sn4-eleve` 3, `s13zg` 3, `entree-photo` 8 : tous verts. `s14e` : la position de l'étagère tient compte du zoom 1,15 de `home-zoom` (le test échouait déjà sur `main`).
 - Captures refaites : `docs/retours/conformite/accueil.png`, `accueil-vide.png`, `tuteur.png`, `major.png`, `tableaux.png`.
+
+## SG1 — Gribou animé (09/12/2026, branche `sg1-gribou`)
+- Gribou caché au repos dans la leçon ; il vient pour ses questions et réactions (S12b, S13h inchangés) et de lui-même, sans appel ni coût : coup d'œil depuis un bord (entre deux phrases, 20–35 s puis toutes les 60–120 s de leçon, jamais pendant une formule), marche vers l'élément montré (`point`, surlignage) puis pointe et repart, pose d'attente dans son coin (« Je prépare la suite… »), présence à côté d'un entourage ou d'un cadre en cours de tracé (une fois par étape).
+- Réactions : saut de joie (juste), main qui gratte la tête (presque, faux), applaudissements sur la carte de fin (dessin en code à la place de l'image).
+- Règles de place (`gribou-anim.ts`, pures et testées) : jamais sur un élément écrit, le sous-titre, la barre, les pilules ; sinon il ne vient pas. Mouvements réduits : poses fixes seulement. Réglage « Gribou » Animé / Discret / Caché (`gribouVue`).
+- Gribou n'est plus un bouton (plus de « replier ») : il ne prend aucun clic.
+- Écarts : entourage accompagné à côté du tracé (pas sur la pointe) ; flèches d'annotation non accompagnées.
+- Tests : Vitest 792 verts (9 nouveaux, `gribou-anim.test.ts`) ; `tsc`, `eslint` sans erreur ; e2e (Chrome, un fichier à la fois) : `sg1-gribou` 4 (nouveau), `reponses` 11, `s14d` 8, `s14f` 4, `lecon-nouvelle` 20, `lecon-cahier` 17, `sn3-rythme` 2, `depart-seul` 2, `s13zd` 1, `s13t` 1, `entourage` 2 : tous verts.
+- Captures : `docs/retours/SG1/1-coup-d-oeil.png`, `2-marche-et-montre.png`, `3-reaction-saut-de-joie.png`, `4-attente.png` (refaire : `$env:SG1_CAPTURES=1; npx playwright test e2e/sg1-gribou.spec.ts`).

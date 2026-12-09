@@ -201,7 +201,7 @@ test("exposé: the question is not asked, its answer follows at once", async ({ 
   await expect(page.locator('[data-action="hand"]')).toBeVisible(); // the student may still raise a hand
 });
 
-test("S12b: Gribou asks the question (its mark in the subtitle); S13h: it joins the box, reacts, then goes back", async ({ page }) => {
+test("S12b: Gribou asks the question (its mark in the subtitle); S13h: it joins the box, reacts, then goes back (SG1: and hides)", async ({ page }) => {
   await atQuestion(page, [{ verdict: "juste", by: "code", missing: "", relance: "" }]);
   await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
   await expect(frame(page)).toHaveAttribute("data-step", "s3");
@@ -236,8 +236,11 @@ test("S12b: Gribou asks the question (its mark in the subtitle); S13h: it joins 
   await expect(page.locator(".gribou[data-away]")).toHaveCount(0, { timeout: 10_000 });
   await expect(frame(page)).not.toHaveAttribute("data-status", "waiting", { timeout: 15_000 });
   await page.waitForTimeout(900);
+  // SG1: back to its corner, where it is hidden now (no Gribou at rest)
   const home = (await page.locator(".gribou").boundingBox())!;
   expect(home.x).toBeLessThan(40);
+  await expect(page.locator(".gribou")).toHaveAttribute("data-out", "1");
+  await expect(page.locator(".gribou")).toBeHidden();
   expect(await page.evaluate(() => (window as unknown as { __gribouSaid?: string[] }).__gribouSaid)).toEqual(["entree", "juste"]);
   const sent = (await calls(page)).filter((c) => c.kind === "reponse");
   expect(sent[0].gribou).toBe(true); // the judge is told: no « Bravo » in the relance

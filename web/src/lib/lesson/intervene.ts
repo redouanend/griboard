@@ -47,6 +47,8 @@ export function settingNotice(key: string, value: unknown, opts: { gribouAsks?: 
     case "gribou":
       if (opts.gribouAsks === false) return value ? "Gribou posera les questions en mode « Je participe »" : null;
       return value ? "Gribou posera les questions" : "Gribou ne posera plus les questions";
+    case "gribouVue":
+      return value === "cache" ? "Gribou reste caché" : value === "discret" ? "Gribou discret : il vient pour ses questions" : "Gribou animé";
     case "listen":
       return value ? "Micro allumé : tu peux me couper en parlant" : "Micro coupé : 🎙️ pour le rallumer";
     case "micAuto":

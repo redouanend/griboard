@@ -41,6 +41,7 @@ import {
   missingFigure, nextExercise, uploadFigure, type FoundExercise, type LessonSource, type LinkInfo, type LiveRequest, type MissingFigure,
 } from "@/lib/lesson/live";
 import type { Judged } from "@/lib/lesson/answer-flow";
+import { GribouFigure } from "@/lib/lesson/GribouFigure";
 import { askQuestion, GribouPicker, markDelay, gribouUrl, readGribou, readSaid, Speaker, wordsOf, type GribouLine, type Said } from "@/lib/lesson/gribou";
 import type { Verdict } from "@/lib/lesson/answer-flow";
 import type { BlockAction, HandReply } from "@/lib/lesson/LessonScreen";
@@ -1197,8 +1198,8 @@ function EndCard({ title, minutes, next, total, onNext, onReview }: { title: str
       <div className="next-exercise end-card" role="region" aria-labelledby="end-card-title" data-testid="end-card">
         <button type="button" className="end-card-close" data-action="end-close" aria-label="Fermer" onClick={onReview}>×</button>
         <div className="end-card-head">
-          {/* eslint-disable-next-line @next/next/no-img-element -- the static mascot */}
-          <img src="/gribou.svg" alt="" width={64} height={64} />
+          {/* SG1: Gribou claps (drawn in code; still with reduced motion) */}
+          <span className="end-card-gribou" data-testid="end-gribou" data-pose="clap"><GribouFigure mood="happy" pose="clap" /></span>
           <div>
             <h2 id="end-card-title">Bravo, c&apos;est fini !</h2>
             {summary && <p className="end-card-lesson" data-testid="end-card-summary">{summary}</p>}
