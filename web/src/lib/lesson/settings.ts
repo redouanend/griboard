@@ -13,7 +13,7 @@ export interface Settings {
   stepMode: boolean; // each beat waits for "Suivant"
   felt: number; // S11g2: volume of the felt-pen noise while drawing, 0..1 (0 = off)
   rough: number; // hand-drawn intensity, 0..1.5
-  theme: ThemeSetting; // the interface (the board stays light paper, S08g)
+  theme: ThemeSetting; // kept for the settings already saved; unused since C3 (the interface is light, dark with "Tableau sombre")
   darkBoard: boolean; // "Tableau sombre": a dark board (the contrast checks of dark mode)
   thumbnails: boolean; // previous boards shown in the corner
   voice: boolean; // S11c « Voix »: the tutor speaks (off: estimated durations, nothing said)

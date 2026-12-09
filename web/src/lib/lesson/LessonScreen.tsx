@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSS
 
 import { Board, type BlockActionName, type Theme } from "@/lib/board/Board";
 import {
-  cameraAt, cameraShots, figureGlides, fixedCamera, figureMoves, inAnnex, placeOf, screenEdges, screenView, useCamera, VIEW_H, VIEW_W, type Insets,
+  cameraAt, cameraShots, figureGlides, fixedCamera, figureMoves, inAnnex, placeOf, screenEdges, screenView, tuckedUnderTop, useCamera, VIEW_H, VIEW_W, type Insets,
 } from "@/lib/board/camera";
 import { annexAnim, keptAnnexes, mainViewAt } from "@/lib/lesson/annex";
 import { afterDetour, detourFrom, type Detour } from "@/lib/lesson/detour";
@@ -64,12 +64,13 @@ import { useVoiceClock } from "./useVoiceAudio";
 import { fetchTutors, TutorCards, useTutors } from "./TutorCards";
 import { CHECK_MAX_MS, CHECK_MS, isNothing, NOTICE_MS, settingNotice, wantsMore } from "./intervene";
 import { chosenTutor, situationOf, type Situation } from "./tutors";
-import { planAhead, programmeView, TICK, TRANSITION_TAIL, waitsOnPlan, withTransitions } from "./transitions";
+import { planAhead, programmeCard, programmeView, TICK, TRANSITION_TAIL, waitsOnPlan, withTransitions } from "./transitions";
 import { isPiece, planPlace } from "./sync";
 import { watchFreeze } from "./freeze";
 import { Pins } from "./Pins";
 import { drawnBoxes, marginFree, PIN_MIN_WIDTH, pinStrip, questionPin, shownPins, wordPins, type PinStatement } from "./pins";
 import { boardItems, pointedBlocks, pointTimes, spokenMs, type BoardItem } from "./pointing";
+import { presentedNow, type Presented } from "./presented";
 import { delayText, reportStop, stopLine, type StopReason } from "./stop";
 import type { Pauses, VoiceMap } from "./voice";
 
@@ -147,10 +148,10 @@ export interface LiveHooks {
   /** S12: a raised hand: a short spoken answer (its text and sound), then the lesson goes on.
    * S13: any intervention (`sentence`: the one being said): oral, board (a mini-step after the
    * step) or refocus. */
-  onHand?: (text: string, sentence: string, beat?: number | null, board?: BoardItem[]) => Promise<HandReply>; // S13v: board
+  onHand?: (text: string, sentence: string, beat?: number | null, board?: BoardItem[], shown?: Presented) => Promise<HandReply>; // S13v: board; I1: what was really presented
   /** S13v: the student's provisional words (an intervention prepared before the end of speech). */
   onReact?: (what: BlockAction | "autrement") => void; // S13v: a click on an action: said at once
-  onHeard?: (text: string, sentence: string, beat: number | null, board: BoardItem[]) => void;
+  onHeard?: (text: string, sentence: string, beat: number | null, board: BoardItem[], shown?: Presented) => void;
   /** S13b: « Explique-moi autrement » at the beat `beat` of the step being played: resolves
    * once the mini-step « Autrement » is there (played at once). */
   onOther?: (beat: number | null) => Promise<HandReply>;
@@ -287,13 +288,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     });
   }, []);
 
-  const deviceDark = useMedia("(prefers-color-scheme: dark)");
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const compact = useMedia("(max-height: 500px)"); // phone in landscape
   const portrait = useMedia("(orientation: portrait) and (max-width: 600px), (orientation: portrait) and (pointer: coarse) and (max-width: 1024px)");
-  const theme: Theme = settings.theme === "auto" ? (deviceDark ? "dark" : "light") : settings.theme;
-  // the board stays light paper whatever the device (S08g), unless "Tableau sombre"
+  // C3: light like the mock-up whatever the device (the paper since S08g, the interface too);
+  // "Tableau sombre" turns the paper and the interface dark together
   const boardTheme: Theme = settings.darkBoard ? "dark" : "light";
+  const theme: Theme = boardTheme;
   const font = FONTS.find((f) => f.key === settings.font) ?? DEFAULT_FONT;
   // S08n: the lines of the notebook are cut with the student's font (by the API)
   const fontKey = loaded ? settings.font : null;
@@ -533,6 +534,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S13m: the annex pages (a mini-step on a page of its own): the student moves inside them
   const pages = useMemo(() => cahier?.annexes?.map((a) => a.box) ?? [], [cahier]);
   const camera = useCamera(camTarget, cahier?.height ?? VIEW_H, reduced, cahier ? screenEdges(screen, insets) : undefined, pages);
+  // C3: at the start of a lesson the camera goes down to step 1 and leaves the end of the « Au
+  // programme » behind the top right pill: that strip is not shown (the whole card comes back
+  // with a passage through the plan, or when the student moves the notebook)
+  const planCard = useMemo(() => (cahier ? programmeCard(scenario, prepared.layout ?? undefined) : null), [cahier, scenario, prepared.layout]);
+  const planTucked = !!planCard && camera.follow && tuckedUnderTop(planCard.box, camTarget, screen[1], insets.top);
+  const planTuckedCss = planTucked && planCard!.ids.every((id) => /^[\w-]+$/.test(id))
+    ? `${planCard!.ids.map((id) => `.lesson-frame svg.board [data-el="${id}"]`).join(", ")} { opacity: 0; }`
+    : "";
   // S13m: an annex page opens over the notebook (short animation), then closes back on it
   const onAnnex = !!cahier && inAnnex([bx, by, bw, bh]);
   const [annexMove, setAnnexMove] = useState<"none" | "open" | "close" | "over">("none");
@@ -1502,8 +1511,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const composed = (heard: string) => (draftPrefix.current && !heard.startsWith(draftPrefix.current) ? draftPrefix.current + heard : heard);
   // SN4: `shown`: what the history shows instead; `verify` (« Je saurais le refaire »): the
   // answer to the check question goes back to the tutor, who says if it is right
+  // I1: what was really presented at segment `at` (sentences said, element being written, the
+  // question awaited: « À toi », or the check « C'est plus clair ? » being answered)
+  const checkAsked = useRef("");
+  const presentedAt = (at: number): Presented =>
+    presentedNow(lesson.slice(0, at + 1).map((sg) => sg.say), at, elsNow.current, checkAsked.current || (p.waiting ? step.question?.ask ?? "" : ""));
   const sendHand = (heard: string, again = false, shown?: string, verify = false) => {
     const h = handPlan.current;
+    const presented = presentedAt(h?.seg ?? pos.seg);
+    checkAsked.current = "";
     const text = composed(heard);
     draftPrefix.current = "";
     const said = lesson[h?.seg ?? pos.seg]?.say ?? "";
@@ -1528,7 +1544,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: shown ?? text }]);
     markDelay("sent", "speechEnd", "speechToText", true);
     const failed: HandReply = { text: "Je n'ai pas bien saisi, on continue.", voiceUrl: null };
-    void Promise.resolve(hooks.current?.onHand?.(text, said, beatAt(h?.seg ?? pos.seg), boardItems(elsNow.current)) ?? failed)
+    void Promise.resolve(hooks.current?.onHand?.(text, said, beatAt(h?.seg ?? pos.seg), boardItems(elsNow.current), presented) ?? failed)
       .catch(() => failed)
       .then(async (r) => {
         if (cut()) return;
@@ -1559,6 +1575,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           if ((handNow.current as string) !== "checking") return; // closed meanwhile
           if (answer && (verify || wantsMore(answer))) {
             setHandReply("");
+            checkAsked.current = r.check; // I1: the question this answer replies to
             return sendHand(verify ? checkReply(r.check, answer) : answer, true, answer);
           }
           if (answer) setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: answer }]);
@@ -1596,7 +1613,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     heardRef.current = (words: string) => {
       if (p.waiting || handNow.current === "checking") return;
       const h = handPlan.current;
-      hooks.current?.onHeard?.(composed(words), lesson[h?.seg ?? pos.seg]?.say ?? "", beatAt(h?.seg ?? pos.seg), boardItems(elsNow.current));
+      hooks.current?.onHeard?.(composed(words), lesson[h?.seg ?? pos.seg]?.say ?? "", beatAt(h?.seg ?? pos.seg), boardItems(elsNow.current), presentedAt(h?.seg ?? pos.seg));
     };
   });
   const [cutNote, setCutNote] = useState("");
@@ -2540,9 +2557,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         <div ref={frameRef} className="lesson-frame" data-board={state.board} data-status={status} data-started={started ? "1" : undefined} data-seg={pos.seg}
           data-step={seg.stepId} data-time={state.time.toFixed(3)} data-layout={cahier ? "cahier" : "pages"}
           data-follow={cahier ? (camera.follow ? "1" : "0") : undefined}
+          data-plan-tucked={planTucked ? "1" : undefined}
           data-stack={stack.opened !== null ? "opened" : stack.unrolled ? "unrolled" : "rolled"}
           data-annex={onAnnex ? "1" : "0"} data-annex-move={annexMove}
           style={cahier ? { touchAction: "none" } : undefined}>
+          {planTuckedCss && <style>{planTuckedCss}</style>}
           {backdrop}
           {earOn && !listening && <span className="ear-chip" role="status" data-testid="ear-chip">Je t&apos;écoute…</span>}
           <Board prepared={prepared} state={boardState} theme={boardTheme} font={font} rough={settings.rough}
@@ -2938,13 +2957,6 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
       <label>Vitesse
         <select value={settings.speed} onChange={(e) => set("speed", Number(e.target.value))}>
           {SPEEDS.map((s) => <option key={s} value={s}>{speedLabel(s)}</option>)}
-        </select>
-      </label>
-      <label>Thème
-        <select value={settings.theme} onChange={(e) => set("theme", e.target.value as Settings["theme"])}>
-          <option value="auto">Comme l&apos;appareil</option>
-          <option value="light">Clair</option>
-          <option value="dark">Sombre</option>
         </select>
       </label>
       <label className="check"><input type="checkbox" checked={settings.darkBoard} onChange={(e) => set("darkBoard", e.target.checked)} /> Tableau sombre</label>

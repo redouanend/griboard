@@ -12,6 +12,8 @@ _À lire en premier par Claude quand un nouveau chat du projet GriBoard commence
   5. il tient à jour les docs **dans le dépôt et dans le Project** (section 4).
 - **Une session à la fois** : chaque prompt part de `main` à jour. On ne lance la suivante qu'après la fusion de la précédente. Les nouveaux retours de Redouane vont dans la **session suivante**, jamais dans celle qui tourne déjà.
 
+- **Modèle des sessions** (09/12, 18 h 50, Redouane) : les sessions lancées par le chat tournent avec **Opus 5.5** (`model: "opus"`) ; **Fable seulement pour les revues** (revue de code de B0, revue de la bibliothèque, audits).
+
 ## 2. Le dépôt
 - GitHub : `redouanend/griboard`. Dans le chat, le clone est dans `/home/claude/griboard` (sinon : `gh repo clone redouanend/griboard /home/claude/griboard`). `git` et `gh` marchent ; aucune dépendance du projet n'est installée là, et l'installation de paquets dépend du réglage réseau du compte.
 - Sur le PC de Redouane : `C:\Users\redou\Desktop\ANDIAY\Projet\griboard`. Si le chat est relié par l'application de bureau, le dossier est visible par `device_bash` sous `$HOME/mnt/griboard`, dans une machine Linux sans réseau vers PyPI ou npm. **Ne rien y modifier pendant qu'une session Claude Code tourne.**
@@ -66,6 +68,7 @@ git merge --no-ff -q $B -m "Merge <branche>: …" && git push -q origin main
 
 ## 5 bis. Conversations de dessin du bloc H (09/12)
 - Lancées en parallèle par Redouane avec `docs/sessions/H-chats.md` (6 domaines) ; chacune pousse sa branche `lib-<domaine>` et un fichier JSON à elle. **Le chat principal vérifie et fusionne** ces branches comme les autres (CI verte, aperçu `/dev/symboles`), puis met `docs/SYMBOLES.md` à jour à partir de `docs/symboles/*.md`.
+- **Quand toutes les conversations ont fini leurs lots** (demande de Redouane, 09/12) : une **revue complète** de la bibliothèque par un agent indépendant (Fable, Chrome) : vérification technique (tests, doublons entre fichiers, alias, points d'accroche, licences), planches de tous les symboles, **appréciation visuelle** domaine par domaine (style homogène, lisibilité à petite taille, exactitude des normes) et **liste des améliorations visuelles** classée par priorité, dans `docs/recherche/revue-bibliotheque.md`, envoyée à Redouane avant toute correction.
 
 ## 6. Ce qui a mal marché, à ne pas refaire
 - Grossir un prompt pendant qu'une session tourne : elle lit l'ancienne version, et ses points dépassent le budget.

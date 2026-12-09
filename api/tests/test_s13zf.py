@@ -118,6 +118,7 @@ def test_the_route_takes_the_reaction_said_and_keeps_no_welcome():
             statement, mode = "x", "exercise"
 
         welcomes: list[str] = []
+        interventions: list[dict] = []  # I1: read by the presented state
 
     class _Generator:
         tone = ""

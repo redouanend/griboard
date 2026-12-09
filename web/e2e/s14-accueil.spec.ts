@@ -97,7 +97,7 @@ test("S14: the Enter key starts too, with the mode chosen by a click", async ({ 
   await expect(page.locator(".lesson-frame")).toBeVisible({ timeout: 60_000 });
 });
 
-test("S14: the watermark: example lessons played by the real player, very light, at the top only", async ({ page }) => {
+test("S14: the watermark: example lessons played by the real player, very light, in the upper half", async ({ page }) => {
   await page.goto("/");
   const mark = page.getByTestId("home-watermark");
   await expect(mark).toBeVisible({ timeout: 30_000 });
@@ -106,8 +106,14 @@ test("S14: the watermark: example lessons played by the real player, very light,
   await expect.poll(async () => Number(await mark.evaluate((el) => getComputedStyle(el).opacity)), { timeout: 10_000 }).toBeCloseTo(0.18, 2);
   const box = await mark.boundingBox();
   const view = page.viewportSize()!;
-  expect(box!.y).toBe(0);
-  expect(box!.height).toBeLessThanOrEqual(view.height * 0.45);
+  // C3: much larger: under the line of the logo and of the pills, down to the middle of the
+  // screen, more than half of its width; never under the logo or the pills
+  const logo = (await page.getByTestId("home-logo").boundingBox())!;
+  const pills = (await page.locator(".home-pills").boundingBox())!;
+  expect(box!.y).toBeGreaterThanOrEqual(Math.max(logo.y + logo.height, pills.y + pills.height));
+  expect(box!.y + box!.height).toBeLessThanOrEqual(view.height * 0.5 + 1);
+  expect(box!.height).toBeGreaterThanOrEqual(view.height * 0.3);
+  expect(box!.width).toBeGreaterThanOrEqual(view.width * 0.55);
   // it never takes a click from the field
   await field(page).click();
   await expect(field(page)).toBeFocused();

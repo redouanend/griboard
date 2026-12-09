@@ -521,6 +521,7 @@ function Eraser({ box, ms, reduced, dark }: { box: Box; ms: number; reduced: boo
   );
 }
 
+const PAPER_TOP = 4000; // C3: paper above the first line too: behind the top pills, the board itself
 const PAPER_SIDE = 4000; // S11h: paper on each side of the notebook (virtual px)
 const ASIDE_CARD = { light: "#FFF5D6", dark: "#3A3524" };
 
@@ -1416,7 +1417,7 @@ export function Board(props: BoardProps) {
       } : undefined}>
       <g ref={rootRef}>
         {/* S11h: in full screen the paper goes on at the sides (a wide screen, zoomed out) */}
-        <rect x={cam ? -PAPER_SIDE : 0} y={0} width={cam ? 1600 + 2 * PAPER_SIDE : 1600} height={paperH} fill={bg} />
+        <rect x={cam ? -PAPER_SIDE : 0} y={cam ? -PAPER_TOP : 0} width={cam ? 1600 + 2 * PAPER_SIDE : 1600} height={paperH + (cam ? PAPER_TOP : 0)} fill={bg} />
         {cam && cahier?.annexes?.map((a) => (
           <AnnexPage key={a.step} annex={a} font={c.font.family} theme={theme} side={PAPER_SIDE} />
         ))}

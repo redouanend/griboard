@@ -1167,9 +1167,6 @@
   height: 100%;
   display: block;
 }
-.lesson[data-layout="plein"] .gribou[data-speaking="1"] svg {
-  animation: gribou-talk 1.2s ease-in-out infinite;
-}
 /* S12b: Gribou asks (hops, a bit bigger, a « ? » bubble), then reacts (its face, in code) */
 .lesson[data-layout="plein"] .gribou {
   transform-origin: 0% 100%;
@@ -1189,22 +1186,13 @@
   transition: transform 0.2s;
 }
 /* S13h: Gribou joins the « À toi » box (the move is the `translate` set by useGribouVisit),
-   small hops on the way; unfolded and fully visible while it is there */
+   small hops on the way; fully visible while it is there */
 .lesson[data-layout="plein"] .gribou[data-trip="1"] svg {
   animation: gribou-hop 0.23s ease-in-out 3;
 }
 .lesson[data-layout="plein"] .gribou.gribou[data-away="1"] {
   z-index: 7;
   opacity: 1;
-}
-.lesson[data-layout="plein"] .gribou[data-away="1"][data-folded="1"] {
-  width: 64px;
-  height: 64px;
-  padding: 4px;
-}
-.lesson[data-layout="plein"][data-compact="1"] .gribou[data-away="1"][data-folded="1"] {
-  width: 40px;
-  height: 40px;
 }
 @media (prefers-reduced-motion: reduce) {
   .lesson[data-layout="plein"] .gribou[data-trip="1"] svg {
@@ -1244,17 +1232,6 @@
   font-weight: 700;
   font-size: 0.75em;
   letter-spacing: 0.02em;
-}
-@keyframes gribou-talk {
-  50% {
-    transform: translateY(-2px) rotate(-3deg);
-  }
-}
-.lesson[data-layout="plein"] .gribou[data-folded="1"] {
-  width: 30px;
-  height: 30px;
-  padding: 2px;
-  opacity: 0.7;
 }
 /* the answer and question bar floats at the bottom, between Gribou and the playback pill */
 .lesson[data-layout="plein"] .answer-bar {
@@ -1337,10 +1314,6 @@
   bottom: calc(6px + env(safe-area-inset-bottom));
   width: 40px;
   height: 40px;
-}
-.lesson[data-layout="plein"][data-compact="1"] .gribou[data-folded="1"] {
-  width: 24px;
-  height: 24px;
 }
 .lesson[data-layout="plein"][data-compact="1"] .answer-bar {
   bottom: calc(6px + env(safe-area-inset-bottom));
@@ -1757,9 +1730,32 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(31, 42, 42, 0.18);
+  /* C3: behind the card, the empty paper of the board (never a dark screen, no veil) */
+  background: #fbf8f1;
   font-family: Inter, system-ui, sans-serif;
   color: #1f2a2a;
+}
+/* C3: the logo at the top left, as on the home page */
+.tutor-choice-logo {
+  position: absolute;
+  top: calc(18px + env(safe-area-inset-top));
+  left: 18px;
+  font-family: "Griboard Caveat", cursive;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  color: #1f2a2a;
+  text-decoration: none;
+}
+.tutor-choice-logo svg {
+  display: block;
+  width: 100%;
+  height: 10px;
+}
+.tutor-choice-logo:focus-visible {
+  outline: 2px solid #0e8c96;
+  outline-offset: 4px;
+  border-radius: 6px;
 }
 .tutor-choice-card {
   width: min(860px, 100%);
@@ -1918,6 +1914,8 @@
 }
 @media (max-width: 720px) {
   .tutor-choice-card { padding: 20px; }
+  .tutor-choice-logo { font-size: 32px; }
+  .tutor-choice { padding-top: 64px; }
   .tutor-choice h2 { font-size: 34px; }
   .tutor-choice-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tutor-choice-foot { flex-direction: column; align-items: stretch; }
@@ -2097,26 +2095,22 @@ button.pin {
   .ear-chip { animation: none; }
 }
 
+/* C3: the « Au programme » left as a strip behind the top pills is not shown (LessonScreen sets
+   the opacity of its elements while `data-plan-tucked`): it fades instead of blinking */
+.lesson-frame svg.board g[data-el]:has(> [data-aside]) {
+  transition: opacity 0.25s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lesson-frame svg.board g[data-el]:has(> [data-aside]) { transition: none; }
+}
+
 /* ───────── C1 (09/12): the lesson screen as the mock-up (Lecon.dc.html, Fin.dc.html) ───────── */
 .lesson[data-layout="plein"] .lesson-top {
   padding: calc(14px + env(safe-area-inset-top)) 18px 10px;
   gap: 12px;
 }
-/* the paper stays clear under the pills: what scrolled up fades out before them */
-.lesson[data-layout="plein"] .lesson-top::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 -10px 0;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(#fbf8f1 78%, rgba(251, 248, 241, 0));
-}
-.lesson[data-layout="plein"][data-theme="dark"] .lesson-top::before {
-  background: linear-gradient(#1e232a 78%, rgba(30, 35, 42, 0));
-}
-.lesson[data-layout="plein"][data-focus="1"] .lesson-top::before {
-  display: none;
-}
+/* C3: no band and no veil at the top: the board itself shows there, the pills float over it
+   (the camera keeps what is being written under the height of the pills, C1) */
 .lesson[data-layout="plein"] .chrome-pill {
   background: #fff;
   border-color: rgba(31, 42, 42, 0.12);

@@ -183,6 +183,20 @@ def _step(raw: dict, num: int, header: bool = False) -> str:
     return json.dumps(out, ensure_ascii=False)
 
 
+# I1: the judge of the evaluation bench (api/evaluations): a fixed, plausible grade
+EVAL_MARK = "[griboard:banc]"
+EVAL_GRADE = {
+    "scores": {
+        "intention": 4,
+        "exactitude": 4,
+        "contexte": 4,
+        "pedagogie": 4,
+        "naturel": 4,
+        "reprise": 4,
+    },
+    "critical_failure": False,
+    "reasons": "Note simulée (aucun modèle appelé).",
+}
 FIL_MARK = "Leçon au fil"  # app/generation/prompts.FIL_START
 
 
@@ -343,6 +357,8 @@ class SimulatedLLM(_Paced):
 
         if JUDGE_MARK in system or INTERVENE_MARK in system:  # S12-S13: judged, intervention
             return simulated_reply(system, last)
+        if EVAL_MARK in system:  # I1: the bench's judge
+            return json.dumps(EVAL_GRADE, ensure_ascii=False)
         from app.generation.hook import HOOK_MARK, simulated_hook
 
         if HOOK_MARK in system:  # S13s: the hook on the subject

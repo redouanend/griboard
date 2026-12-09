@@ -132,6 +132,24 @@ export function programmeView(scenario: Scenario, layout: Layout | undefined, vi
   return [0, y, viewW, viewH];
 }
 
+/** C3: the card of the « Au programme » in the notebook (the sticky note behind its title and
+ * its list), and the ids of the elements written on it. Null without one. */
+export function programmeCard(scenario: Scenario, layout: Layout | undefined): { box: Box; ids: string[] } | null {
+  const prog = programme(scenario);
+  if (!prog || !layout?.cahier) return null;
+  const ids: string[] = [];
+  let top = Infinity, bottom = -Infinity, left = Infinity, right = -Infinity;
+  for (const act of acts(scenario.steps[prog.step])) {
+    if (act.do !== "draw" || !(act.el as { aside?: boolean }).aside) continue;
+    ids.push(act.el.id);
+    const card = (layout.els[act.el.id] as { aside?: Box } | undefined)?.aside; // one card may hold several blocks
+    if (!card) continue;
+    left = Math.min(left, card[0]); top = Math.min(top, card[1]);
+    right = Math.max(right, card[0] + card[2]); bottom = Math.max(bottom, card[1] + card[3]);
+  }
+  return top < bottom ? { box: [left, top, right - left, bottom - top], ids } : null;
+}
+
 /** S13g: a lesson « au fil » waits at the end of step `last` for the next one, not written yet.
  * When that step opens the next section of the plan (a passage comes before it: a section is
  * already open and the next item of the plan is a step of the plan, not a mini-step), its id:

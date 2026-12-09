@@ -299,10 +299,11 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] **Avocat** : relire l'interface (libellés reformulés en S14), les CGU, et vérifier marque (« Griboard » vs « ahaboard » à l'INPI et à l'EUIPO) et parasitisme.
 
 ## Avant B0 — Bêta avec les premiers clients (décision du 07/12/2026)
-- [ ] **VPS** (Hetzner ou Scaleway, ≈ 10 à 40 € par mois, dans l'UE) et accès SSH.
-- [ ] **Nom de domaine** (griboard.ai ou .fr) pointé sur le VPS.
-- [ ] **Stripe** : compte en mode test, produits aux prix de test (9,99 / 12,99 / 14,99 €), clé et secret du webhook ; passage en live le jour J.
-- [ ] **Connexion Google** (écran de consentement OAuth, client « Application web ») et service d'**e-mails** (domaine vérifié).
+- [x] **VPS** (09/12) : celui de Carrieretudes chez OVH (VPS-1, 2 vCores, 4 Go, 40 Go, Londres, Ubuntu 24.04, IPv4 57.129.171.83). Suffit pour la bêta (Carrieretudes < 10 élèves) ; build du site dans la CI, pas sur le VPS ; VPS-2 si la bêta payante dépasse quelques dizaines d'élèves simultanés. Reste : accès SSH pour le déploiement (B0).
+- [x] **Nom de domaine** (09/12) : **griboard.fr** chez OVH, 1 an, 5,99 € TTC (commande 266020160), DNSSEC + 1 compte e-mail Zimbra Starter inclus. griboard.ai écarté (2 ans minimum, ≥ 165 € TTC). Reste : pointer le DNS sur le VPS (B0).
+- [ ] **E-mails** : `contact@griboard.fr` (compte Zimbra inclus) ; Resend avec griboard.fr vérifié (SPF, DKIM, DMARC) pour `no-reply@`.
+- [x] **Stripe** (09/12) : compte Carrieretudes, mode test, 5 produits « Griboard … » (Mensuel 14,99 €/mois, Trimestriel 38,97 €/3 mois, Annuel 119,88 €/an, Étudiant 9,99 €/mois, Pass révision 9,99 € unique) ; métadonnées `app=griboard`, `plan`, `minutes` (et `days=7` pour le pass) ; clés de recherche `griboard_<plan>`. Reste : clés test et secret du webhook dans `.env` (B0) ; passage en live le jour J.
+- [x] **Connexion Google** (09/12) : projet Google Cloud `griboard`, écran de consentement « Griboard » (externe), client OAuth « Griboard » (Application web), origine `http://localhost:3000`, retours `http://localhost:3000/api/auth/callback/google` et `http://localhost:8000/auth/google/callback` (garder celui que B0 utilise) ; ID et secret dans `.env` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`). Reste : ajouter `https://griboard.fr` et son adresse de retour à la mise en ligne.
 - [ ] **Juridique avant d'encaisser** :
   - vérifier que la micro-entreprise couvre ce service (activité, TVA, plafonds) ;
   - médiateur de la consommation ;
@@ -680,3 +681,20 @@ _Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase 
 - [ ] **Réglage « Gribou »** (⋯ → Réglages) : essayer « Discret » (questions, réactions, attente seulement) et « Caché » ; dire si « Discret » doit garder un coup d'œil rare.
 - [ ] **Mouvements réduits** (Windows : Paramètres → Accessibilité → Effets visuels → Effets d'animation désactivés) : plus de coup d'œil ni de marche, Gribou vient encore pour ses questions, sans bouger.
 - [ ] Lancer l'e2e (un seul fichier) : `cd web; npx playwright test e2e/sg1-gribou.spec.ts`.
+
+## Après C3 — Thème clair, carte des tuteurs, filigrane (0 $ pour regarder ; ≈ 0,10 $ par vraie leçon lancée)
+- [ ] **Appareil en thème sombre** (Windows : Paramètres → Personnalisation → Couleurs → Sombre) : lancer une leçon (`cd web; npm run dev`, ou `/lecon/cone-cahier` sans dépense) et vérifier que les pilules, le menu « ⋯ », la barre du bas et les cartes sont clairs, sans bande en haut : on voit le tableau derrière les pilules.
+- [ ] **« Tableau sombre »** (⋯ → Réglages) : le papier et l'interface passent en sombre ensemble. Dire si la carte des tuteurs doit aussi passer en sombre dans ce cas (aujourd'hui elle reste en papier clair).
+- [ ] **Carte des tuteurs** : papier derrière la carte, logo « Griboard » en haut à gauche ; un clic sur le logo ramène à l'accueil.
+- [ ] **Début de leçon** : quand le tuteur passe à l'étape 1, le bas du « Au programme » ne reste plus derrière la pilule du haut à droite (il s'efface). Dire si tu préfères qu'il reste visible ailleurs (épinglé dans la marge).
+- [ ] **Accueil** : le filigrane est plus grand (jusqu'au milieu de l'écran) ; dire si le titre reste parfaitement lisible et si la taille convient, avec et sans étagère.
+- [ ] Lancer l'e2e (un seul fichier) : `cd web; npx playwright test e2e/c3-theme.spec.ts`.
+
+## Après I1 — Mesure de départ du banc d'essai des interventions (≈ 0,30 $, vrais modèles)
+Le banc passe 80 phrases d'élève par le tuteur (Haiku, comme dans une leçon) puis les fait noter par un juge (Sonnet). Il s'arrête de lui-même avant de dépasser le plafond. À faire **avant I2**, pour comparer après.
+- [ ] Vérifier que `.env` contient `ANTHROPIC_API_KEY` et que le réseau laisse passer `api.anthropic.com` (partage de connexion si besoin).
+- [ ] Coût estimé, sans aucun appel : `cd api; uv run python -m app.scenario.cli eval interruptions --estimer` (attendu ≈ 0,28 $).
+- [ ] Lancer la mesure : `cd api; uv run python -m app.scenario.cli eval interruptions --budget 0.30 --etiquette depart` (sans `--simule`, la commande appelle les vrais modèles quel que soit `LLM_PROVIDER`). Durée ≈ 8 à 10 min. Si la commande finit par « arrêté avant la fin », relancer avec `--budget 0.50`.
+- [ ] Le résultat est dans `docs/retours/I1/mesure-depart.md` (tableau par catégorie, cas en échec) et `mesure-depart.json` (chaque réponse du tuteur). Envoyer le `.md` à Claude dans le chat, ou le pousser sur la branche.
+- [ ] Lire 5 ou 6 cas en échec dans le `.json` (champ `dit`) et dire si la note du juge te semble juste : un juge trop sévère ou trop gentil se corrige avant I2.
+- Essai gratuit (modèle simulé, pour voir la forme du rapport) : ajouter `--simule`.
