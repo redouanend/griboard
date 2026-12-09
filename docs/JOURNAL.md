@@ -802,3 +802,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Retouches nécessaires : le bouton Focus reste sur le tableau fini ; pendant la visite la barre du bas est refermée (sinon la main levée est cachée) et la carte « Petite pause » n'est pas affichée.
 - Tests : pytest 1370 verts ; Vitest 769 verts ; `tsc`, `eslint` propres ; e2e un fichier à la fois : `sg2-visite` 3, `s14f` 4, `s14-accueil` 7, `s14e` 5, `s14d` 8, `sg1-gribou` 4, `lecon-cahier` 17.
 - Écarts : depuis une leçon en cours, pas de suite sur l'accueil ; Mes tableaux montré par l'étagère de l'accueil.
+## B0a — Comptes (Google et e-mail), tableaux sur le serveur (09/12/2026, branche `b0a-comptes`)
+- Point 1 : tables (migration `0006`), Google (code + PKCE, `GOOGLE_OAUTH_PROVIDER`), lien magique (15 min, usage unique, Resend par `app/providers/email.py`, jetables refusés), cookies `HttpOnly`/`Secure`/`SameSite=Lax`, rotation à la connexion, CSRF en double envoi lié à la session.
+- Point 2 : leçon sans compte (appareil anonyme `gb_appareil`) ; compte demandé à 10 min de leçon, pour garder les tableaux, pour payer ; rattachement de l'appareil et des tableaux du navigateur à la connexion ; une offre d'essai par e-mail et par appareil.
+- Point 3 : `BoardStore` côté serveur (`serverBoards`, `withBackup`, `sendLocalOnce`) ; export JSON et effacement dans les réglages.
+- Point 4 : pytest `test_b0a_comptes.py` (31) ; Vitest `account.test.ts` (7) et `store.test.ts` (+4) ; e2e `b0a-comptes.spec.ts` (2).
+- Retouches nécessaires : `s14d.spec.ts` simule un élève connecté (« Choisir » demande désormais un compte) ; `db.py` accepte SQLite (tests, e2e) ; le test de migration n'utilise pas `alembic.ini` (sa configuration des journaux coupait ceux des autres tests).
+- Tests : pytest 1401 verts ; Vitest 780 verts ; `tsc`, `eslint`, `ruff` propres ; e2e un fichier à la fois : `b0a-comptes` 2, `s14d` 8, `s14e` 5.
+- Écarts : âge saisi en nombre à chaque connexion (gardé seulement à la création) ; effacement immédiat plutôt que différé ; la page du lien magique demande un clic.

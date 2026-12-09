@@ -33,6 +33,8 @@ import { Ear, heldBoard, micAllowed } from "./ear";
 import { OPENING, openingCount, unsaidOpening } from "./opening";
 import { keyAction, panKey } from "./keys";
 import { usePanGestures } from "./pan";
+import { AccountGate } from "@/components/compte/AccountGate";
+import { AccountSection } from "@/components/compte/AccountSection";
 import { TimePill } from "@/components/offers/TimePill";
 import { portraitUrl } from "./tutor-choice";
 import { cleanName, DEFAULT_SETTINGS, loadSettings, NAME_MAX, saveSettings, type Settings } from "./settings";
@@ -2962,6 +2964,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
 
       {/* SG2: the guided tour by Gribou (started by the end card or the menu « ⋯ ») */}
       <Visite page="lecon" ended={started && p.ended} />
+      {/* B0a: the account asked past 10 minutes of a live lesson without one */}
+      <AccountGate active={!!live} playing={started && status === "playing"} pause={() => setPlaying(false)} />
 
       {portrait && (
         <div className="rotate" role="alertdialog" aria-label="Tourne ton téléphone">
@@ -3032,6 +3036,8 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
           <button className="text-btn" data-action="open-report" onClick={() => onPanel("report")}>⚑ Signaler une erreur</button>
         </div>
       )}
+      {/* B0a: the account, its data (export, erasure) */}
+      <AccountSection />
     </aside>
   );
 }

@@ -1,7 +1,9 @@
-// S14e: « Mes tableaux »: the lessons of the student. Without accounts (B0 later) the list is
-// kept in the browser; the code only talks to `BoardStore`, so that B0 can put a server behind
-// it. One entry per lesson « au fil »: what the shelf shows and what opens the lesson again
+// S14e: « Mes tableaux »: the lessons of the student. Without an account the list is kept in
+// the browser; B0a: signed in, the server keeps it (`serverBoards`), the browser's copy stays as
+// a backup when offline and is sent once at sign-in (`sendLocalOnce`). One entry per lesson « au fil »: what the shelf shows and what opens the lesson again
 // (S11g: `?session=`). No answer of the student and no content of the lesson is kept here.
+import { apiPath } from "@/lib/api";
+import { writeInit } from "@/lib/compte/account";
 import { plain, type Mode } from "@/lib/home/mode";
 
 import { guessSubject, SUBJECT_IDS, type Subject, type SubjectSource } from "./subject";
@@ -122,8 +124,83 @@ export function localBoards(storage: Pick<Storage, "getItem" | "setItem">): Boar
   };
 }
 
-// what the loader adds to the address by itself, or only for one visit
-const NOT_KEPT = ["session", "carte", "vitesse", "dev"];
+/** B0a: the boards of the signed-in student, on the server (`/api/tableaux`). Throws when the
+ * server cannot be reached or refuses (the caller falls back on the browser's copy). */
+export function serverBoards(fetcher: typeof fetch = fetch): BoardStore {
+  const ok = (res: Response): Response => {
+    if (!res.ok) throw new Error(`tableaux: ${res.status}`);
+    return res;
+  };
+  return {
+    list: async () => {
+      const res = ok(await fetcher(apiPath("tableaux"), { credentials: "same-origin", cache: "no-store" }));
+      return parseBoards(await res.text());
+    },
+    save: async (board) => {
+      const clean = valid(board);
+      if (!clean) return;
+      ok(await fetcher(apiPath(`tableaux/${encodeURIComponent(clean.id)}`), writeInit("PUT", clean)));
+    },
+    setState: async (id, state) => {
+      ok(await fetcher(apiPath(`tableaux/${encodeURIComponent(id)}/etat`), writeInit("POST", { state })));
+    },
+  };
+}
+
+/** B0a: the server first, the browser's copy always written too, and read when the server
+ * cannot answer (offline). Never throws. */
+export function withBackup(server: BoardStore, local: BoardStore): BoardStore {
+  return {
+    list: async () => {
+      try {
+        return await server.list();
+      } catch {
+        return local.list();
+      }
+    },
+    save: async (board) => {
+      await local.save(board);
+      await server.save(board).catch(() => undefined);
+    },
+    setState: async (id, state) => {
+      await local.setState(id, state);
+      await server.setState(id, state).catch(() => undefined);
+    },
+  };
+}
+
+export const SENT_KEY = "griboard.tableaux-envoyes";
+
+/** B0a: the boards of this browser (made without an account) sent once to the account of
+ * `studentId`. True when sent now. */
+export async function sendLocalOnce(studentId: string, storage: Pick<Storage, "getItem" | "setItem">, fetcher: typeof fetch = fetch): Promise<boolean> {
+  try {
+    if (storage.getItem(SENT_KEY) === studentId) return false;
+    const boards = parseBoards(storage.getItem(BOARDS_KEY));
+    if (boards.length) {
+      const res = await fetcher(apiPath("tableaux/import"), writeInit("POST", { boards }));
+      if (!res.ok) return false;
+    }
+    storage.setItem(SENT_KEY, studentId);
+    return boards.length > 0;
+  } catch {
+    return false; // offline: sent at the next visit
+  }
+}
+
+/** B0a: signed out or account erased: the copy of this browser leaves with the account. */
+export function forgetLocal(storage: Pick<Storage, "removeItem">): void {
+  try {
+    storage.removeItem(BOARDS_KEY);
+    storage.removeItem(SENT_KEY);
+  } catch {
+    // storage refused
+  }
+}
+
+// what the loader adds to the address by itself, or only for one visit (B0a: `compte`, the
+// return of a sign-in)
+const NOT_KEPT = ["session", "carte", "vitesse", "dev", "compte"];
 
 /** The request to keep, from the address of the lesson: the statement shortened, no session. */
 export function boardQuery(params: URLSearchParams): string {

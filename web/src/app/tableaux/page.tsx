@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { KeepBoards } from "@/components/compte/KeepBoards";
 import { TimePill } from "@/components/offers/TimePill";
 import { BoardList } from "@/components/tableaux/BoardList";
 
@@ -26,6 +27,7 @@ export default function BoardsPage() {
       </header>
       <main className="boards-main">
         <h1>Mes tableaux</h1>
+        <KeepBoards />
         <BoardList />
       </main>
     </div>

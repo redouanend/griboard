@@ -10,8 +10,10 @@ import logging
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -39,6 +41,11 @@ def get_engine() -> AsyncEngine:
     url = get_settings().database_url
     if not url:
         raise RuntimeError("DATABASE_URL is not set (see .env.example)")
+    if url.startswith("sqlite"):  # B0a: tests and e2e only (aiosqlite, dev dependency)
+        path = make_url(url).database
+        if path and path != ":memory:":
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+        return create_async_engine(url)
     return create_async_engine(
         url,
         pool_pre_ping=True,

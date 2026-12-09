@@ -18,12 +18,26 @@ def env(monkeypatch: pytest.MonkeyPatch):
 
 
 def test_health_says_the_providers_are_simulated(env) -> None:
-    env(LLM_PROVIDER="simule", TTS_PROVIDER="fake", STT_PROVIDER="fake", LIVE_ENABLED="false")
+    env(
+        LLM_PROVIDER="simule",
+        TTS_PROVIDER="fake",
+        STT_PROVIDER="fake",
+        LIVE_ENABLED="false",
+        EMAIL_PROVIDER="fake",
+        GOOGLE_OAUTH_PROVIDER="fake",
+    )
     response = TestClient(app).get("/health")
     assert response.status_code == 200
     assert response.json() == {
         "status": "ok",
-        "providers": {"llm": "simule", "tts": "fake", "stt": "fake", "live": "off"},
+        "providers": {
+            "llm": "simule",
+            "tts": "fake",
+            "stt": "fake",
+            "live": "off",
+            "email": "fake",
+            "google": "fake",
+        },
         "simulated": True,
     }
 
@@ -53,6 +67,8 @@ def test_health_says_when_real_providers_answer_without_any_secret(env) -> None:
         ({"tts_provider": "gemini"}, False),
         ({"stt_provider": "mistral"}, False),
         ({"live_enabled": True}, False),
+        ({"email_provider": "resend"}, False),
+        ({"google_oauth_provider": "google"}, False),
     ],
 )
 def test_one_real_provider_is_enough_to_refuse(changed: dict, free: bool) -> None:
@@ -64,4 +80,4 @@ def test_one_real_provider_is_enough_to_refuse(changed: dict, free: bool) -> Non
     }
     settings = Settings(_env_file=None, **(base | changed))
     assert simulated(settings) is free
-    assert set(provider_modes(settings)) == {"llm", "tts", "stt", "live"}
+    assert set(provider_modes(settings)) == {"llm", "tts", "stt", "live", "email", "google"}
