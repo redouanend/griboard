@@ -20,6 +20,7 @@ dependencies = [
     "pillow>=13.0.0",
     "pillow-heif>=1.9.0",
     "python-multipart>=0.0.34",
+    "stripe>=12",
 ]
 
 # SV1: open-source voices computed on our CPU (Pocket TTS, PyTorch: heavy, kept out of the API

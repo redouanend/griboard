@@ -30,6 +30,8 @@ export default defineConfig({
         EMAIL_PROVIDER: "fake", GOOGLE_OAUTH_PROVIDER: "fake", GOOGLE_FAKE_EMAIL: "eleve-e2e@exemple.fr",
         DATABASE_URL: "sqlite+aiosqlite:///./var/comptes-e2e.db", DB_CREATE_ALL: "true",
         PUBLIC_URL: "http://localhost:3000",
+        // B0c: never a call to Stripe (a simulated Checkout on the API)
+        STRIPE_PROVIDER: "fake", STRIPE_SECRET_KEY: "", STRIPE_WEBHOOK_SECRET: "",
       },
       url: "http://localhost:8000/health",
       reuseExistingServer: true,

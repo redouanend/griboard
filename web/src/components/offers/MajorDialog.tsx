@@ -4,6 +4,8 @@
 // teacher, « Je suis étudiant », « Envoyer à mes parents ». NO payment yet (Stripe: B0).
 // C2: « Je suis étudiant » adds a fifth card in the same style (« Étudiant »): a box « Je
 // certifie être étudiant », « Choisir » usable only once it is ticked (still no payment).
+// B0c: « Choisir » / « Passer à Major » open the Stripe Checkout of the offer (an account
+// first); the student box is sent with it (kept with its date). « TVA non applicable ».
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -11,6 +13,7 @@ import { AccountDialog } from "@/components/compte/AccountDialog";
 import { useMe } from "@/components/compte/useMe";
 import { currentBalance, onBalance, takeBonus, type Bonus } from "@/lib/temps/temps";
 import { ASSETS, COMPARISON, euros, MONTH_MINUTES, OFFERS, STUDENT_OFFER } from "@/lib/offers/offers";
+import { checkout, VAT_LINE, withoutPayment, type OfferId } from "@/lib/paiement/paiement";
 
 export function MajorDialog({ onClose }: { onClose: () => void }) {
   const [student, setStudent] = useState(false);
@@ -47,12 +50,25 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
       before?.focus?.();
     };
   }, [onClose]);
-  const soon = () => {
-    if (me?.comptes && !me.connecte) {
+  const [busy, setBusy] = useState(false);
+  const choose = async (offer: OfferId) => {
+    if (!me?.comptes) {
+      setNote("Le paiement n'est pas disponible ici.");
+      return;
+    }
+    if (!me.connecte) {
       setAccount(true);
       return;
     }
-    setNote("Le paiement arrive bientôt : rien n'est débité pour l'instant.");
+    setBusy(true);
+    setNote("");
+    const out = await checkout(offer, withoutPayment(window.location), offer === "etudiant" && certified);
+    if (out.ok) {
+      window.location.assign(out.url);
+      return;
+    }
+    setBusy(false);
+    setNote(out.message);
   };
   return createPortal(
     <div className="major-back" data-testid="major-dialog" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -71,7 +87,7 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
               <span className="major-name">{o.name}</span>
               <span className="major-price">{euros(o.cents)}{o.monthly && <small> /mois</small>}</span>
               <span className="major-detail">{o.detail}</span>
-              <button type="button" data-action="major-choose" onClick={soon}>{o.featured ? "Passer à Major" : "Choisir"}</button>
+              <button type="button" data-action="major-choose" disabled={busy} onClick={() => void choose(o.id)}>{o.featured ? "Passer à Major" : "Choisir"}</button>
             </li>
           ))}
           {student && (
@@ -83,7 +99,7 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
                 <input type="checkbox" data-action="major-certify" checked={certified} onChange={(e) => setCertified(e.target.checked)} />
                 <span>Je certifie être étudiant</span>
               </label>
-              <button type="button" data-action="major-choose" disabled={!certified} onClick={soon}>Choisir</button>
+              <button type="button" data-action="major-choose" disabled={!certified || busy} onClick={() => void choose("etudiant")}>Choisir</button>
             </li>
           )}
         </ul>
@@ -99,6 +115,7 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
             <button type="button" data-action="bonus-done" onClick={() => void claim()}>C&apos;est fait</button>
           </p>
         )}
+        <p className="major-vat" data-testid="major-vat">{VAT_LINE}</p>
         <div className="major-foot">
           <button type="button" className="major-student" data-action="major-student" aria-expanded={student} onClick={() => setStudent(!student)}>
             Je suis étudiant

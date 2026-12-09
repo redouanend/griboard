@@ -3,7 +3,7 @@
 import logging
 
 from app.config import Settings
-from app.providers import email, google_oauth, llm, stt, tts
+from app.providers import email, google_oauth, llm, payments, stt, tts
 
 log = logging.getLogger("griboard.providers")
 
@@ -17,6 +17,7 @@ def unknown_providers(settings: Settings) -> list[str]:
         ("STT_PROVIDER", settings.stt_provider, stt._FACTORIES),
         ("EMAIL_PROVIDER", settings.email_provider, email._FACTORIES),
         ("GOOGLE_OAUTH_PROVIDER", settings.google_oauth_provider, google_oauth._FACTORIES),
+        ("STRIPE_PROVIDER", settings.stripe_provider, payments._FACTORIES),
     )
     return [
         f"{var}={name!r} is unknown: use one of {', '.join(sorted(known))}"
@@ -34,6 +35,7 @@ FREE = {
     "live": ("off",),
     "email": ("fake",),
     "google": ("fake",),
+    "paiement": ("fake",),  # B0c: no call to Stripe
 }
 
 
@@ -46,6 +48,7 @@ def provider_modes(settings: Settings) -> dict[str, str]:
         "live": "gemini" if settings.live_enabled else "off",
         "email": settings.email_provider.strip().lower(),
         "google": settings.google_oauth_provider.strip().lower(),
+        "paiement": settings.stripe_provider.strip().lower(),
     }
 
 

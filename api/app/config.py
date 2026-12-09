@@ -207,6 +207,15 @@ class Settings(BaseSettings):
     # Behind a proxy (Caddy): the client's address is the last one of X-Forwarded-For
     ip_depuis_proxy: bool = False
 
+    # B0c, payment (Stripe, test mode until the launch). "fake" (no call to Stripe: tests, e2e;
+    # a simulated Checkout on this API) or "stripe". Prices are found by their lookup key
+    # (griboard_<plan>), the minutes in the metadata of their product
+    stripe_provider: str = "fake"
+    stripe_secret_key: str = ""
+    stripe_publishable_key: str = ""  # not used by the hosted Checkout; kept for the launch
+    stripe_webhook_secret: str = ""
+    payments_max_concurrency: int = 4
+
 
 @lru_cache
 def get_settings() -> Settings:

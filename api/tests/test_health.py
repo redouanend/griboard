@@ -25,6 +25,7 @@ def test_health_says_the_providers_are_simulated(env) -> None:
         LIVE_ENABLED="false",
         EMAIL_PROVIDER="fake",
         GOOGLE_OAUTH_PROVIDER="fake",
+        STRIPE_PROVIDER="fake",
     )
     response = TestClient(app).get("/health")
     assert response.status_code == 200
@@ -37,6 +38,7 @@ def test_health_says_the_providers_are_simulated(env) -> None:
             "live": "off",
             "email": "fake",
             "google": "fake",
+            "paiement": "fake",
         },
         "simulated": True,
     }
@@ -69,6 +71,7 @@ def test_health_says_when_real_providers_answer_without_any_secret(env) -> None:
         ({"live_enabled": True}, False),
         ({"email_provider": "resend"}, False),
         ({"google_oauth_provider": "google"}, False),
+        ({"stripe_provider": "stripe"}, False),
     ],
 )
 def test_one_real_provider_is_enough_to_refuse(changed: dict, free: bool) -> None:
@@ -80,4 +83,5 @@ def test_one_real_provider_is_enough_to_refuse(changed: dict, free: bool) -> Non
     }
     settings = Settings(_env_file=None, **(base | changed))
     assert simulated(settings) is free
-    assert set(provider_modes(settings)) == {"llm", "tts", "stt", "live", "email", "google"}
+    kinds = {"llm", "tts", "stt", "live", "email", "google", "paiement"}
+    assert set(provider_modes(settings)) == kinds

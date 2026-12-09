@@ -234,6 +234,11 @@
 .major-asset {
   color: #55524a;
 }
+.major-vat {
+  margin: 8px 0 0;
+  color: #8a877e;
+  font-size: 12px;
+}
 .major-foot {
   display: flex;
   justify-content: space-between;
@@ -293,3 +298,19 @@
 .major-bonus { margin: 12px 0 0; padding: 10px 14px; border: 1px dashed #0e8c96; border-radius: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font: 14px Inter, system-ui, sans-serif; }
 .major-bonus a { color: #0e8c96; font-weight: 600; }
 .major-bonus button { border: 0; border-radius: 99px; background: #0e8c96; color: #fff; padding: 6px 14px; font: 600 13px Inter, system-ui, sans-serif; cursor: pointer; }
+
+/* B0c: the note after Stripe's return (?paiement=ok / annule), under the pill */
+.payment-note {
+  position: fixed;
+  top: 64px;
+  right: 18px;
+  z-index: 40;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid #ddd6c4;
+  border-radius: 12px;
+  background: #fff;
+  color: #2b2924;
+  font-size: 14px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+}

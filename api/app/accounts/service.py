@@ -447,6 +447,11 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
             "age_declare": student.declared_age,
             "cree_le": _iso(student.created_at),
             "derniere_connexion": _iso(student.last_login_at),
+            # B0c: the offer (the Stripe ids stay at Stripe: bills, cards)
+            "offre": student.plan,
+            "offre_debut": _iso(student.plan_started_at),
+            "offre_fin": _iso(student.plan_ends_at),
+            "etudiant_certifie_le": _iso(student.student_declared_at),
         },
         "tableaux": await list_boards(db, student),
         "connexions": [

@@ -17,6 +17,27 @@ export interface Me {
   connecte: boolean;
   eleve: Student | null;
   essai_disponible?: boolean;
+  /** B0c: the offer running and whether the Stripe portal can open (signed in only). */
+  paiement?: PaymentState;
+}
+
+export interface PaymentState {
+  offre: string | null;
+  /** ISO date of the end of the period paid. */
+  fin: string | null;
+  abonnement: boolean;
+  gerer: boolean;
+}
+
+export function readPayment(raw: unknown): PaymentState | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const p = raw as Record<string, unknown>;
+  return {
+    offre: typeof p.offre === "string" ? p.offre : null,
+    fin: typeof p.fin === "string" ? p.fin : null,
+    abonnement: p.abonnement === true,
+    gerer: p.gerer === true,
+  };
 }
 
 export const NOBODY: Me = { comptes: false, connecte: false, eleve: null };
@@ -80,6 +101,7 @@ export function readMe(raw: unknown): Me {
     connecte: !!eleve,
     eleve,
     ...(typeof b.essai_disponible === "boolean" ? { essai_disponible: b.essai_disponible } : {}),
+    ...(eleve && readPayment(b.paiement) ? { paiement: readPayment(b.paiement) } : {}),
   };
 }
 

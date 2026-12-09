@@ -1,0 +1,53 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// B0c: « Passer à Major » -> the simulated Checkout (STRIPE_PROVIDER=fake: never a call to
+// Stripe; its page sends the signed events of a real payment to the API's webhook) -> back on
+// the site -> the minutes of the offer in the time pill. The account of the fake Google sign-in
+// (eleve-e2e@exemple.fr) is erased first: the SQLite file of the e2e is kept between runs.
+
+test.use({ viewport: { width: 1280, height: 720 } });
+
+const csrf = (page: Page) => page.evaluate(() => decodeURIComponent(document.cookie.match(/(?:^|; )gb_csrf=([^;]*)/)?.[1] ?? ""));
+
+async function eraseTheTestAccount(page: Page): Promise<void> {
+  await page.goto("/api/auth/google?age=17&next=/");
+  await page.waitForURL(/compte=ok/, { timeout: 30_000 });
+  const token = await csrf(page);
+  const erased = await page.evaluate(async (t) => (await fetch("/api/compte/effacer", { method: "POST", headers: { "X-CSRF-Token": t, "Content-Type": "application/json" }, body: JSON.stringify({ confirmer: true }) })).status, token);
+  expect(erased).toBe(200);
+  await page.context().clearCookies();
+}
+
+test("B0c: « Passer à Major » -> Checkout simulé -> retour -> minutes visibles", async ({ page }) => {
+  await eraseTheTestAccount(page);
+  await page.goto("/");
+  await expect(page.getByTestId("time-pill").first()).toHaveAttribute("data-minutes", "10", { timeout: 30_000 });
+  // without an account: the account first
+  await page.locator('[data-action="major-open"]').first().click();
+  const major = page.getByTestId("major-dialog");
+  await expect(major.getByTestId("major-vat")).toHaveText("TVA non applicable, art. 293 B du CGI");
+  await major.locator('[data-offer="mensuel"] [data-action="major-choose"]').click();
+  const account = page.getByTestId("account-dialog");
+  await expect(account).toHaveAttribute("data-reason", "payer");
+  await account.locator('[data-field="age"]').fill("17");
+  await account.locator('[data-action="account-google"]').click();
+  await page.waitForURL(/compte=ok/, { timeout: 30_000 });
+  await expect(page.getByTestId("time-pill").first()).toHaveAttribute("data-plan", "gratuit", { timeout: 30_000 });
+  // signed in: « Passer à Major » goes to the Checkout, which comes back to the site
+  await page.locator('[data-action="major-open"]').first().click();
+  await page.getByTestId("major-dialog").locator('[data-offer="mensuel"] [data-action="major-choose"]').click();
+  await expect(page.getByTestId("payment-note")).toHaveText("Merci ! Ton offre Major est active.", { timeout: 30_000 });
+  const pill = page.getByTestId("time-pill").first();
+  await expect(pill).toHaveAttribute("data-plan", "abonne");
+  await expect(pill).toHaveAttribute("data-minutes", "420");
+  await expect(pill).toContainText("420 min restantes");
+  await expect(page.locator('[data-action="major-open"]')).toHaveCount(0);
+  await page.screenshot({ path: "e2e/captures/b0c-retour.png" });
+  // the account says it (settings: « Gérer mon abonnement »)
+  const me = await page.evaluate(async () => (await (await fetch("/api/auth/moi", { cache: "no-store" })).json()) as { paiement?: { offre: string; gerer: boolean } });
+  expect(me.paiement).toMatchObject({ offre: "mensuel", gerer: true });
+  // a second subscription is refused (it is changed in the portal)
+  const again = await page.evaluate(async (t) => (await fetch("/api/paiement/checkout", { method: "POST", headers: { "X-CSRF-Token": t, "Content-Type": "application/json" }, body: JSON.stringify({ offre: "annuel" }) })).status, await csrf(page));
+  expect(again).toBe(409);
+  await eraseTheTestAccount(page); // the next run starts clean
+});

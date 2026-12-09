@@ -167,6 +167,13 @@ test("S14d: a subscriber (developer setting) sees only the minutes left", async 
 test("S14d: the window « Passer à Major »: four cards in minutes, the monthly one put forward, no payment", async ({ page }) => {
   // B0a: paying asks an account first (e2e/b0a-comptes.spec.ts): here a student signed in
   await page.route("**/api/auth/moi", (r) => r.fulfill({ json: { comptes: true, connecte: true, eleve: { id: "s14d", email: "eleve@exemple.fr", nom: null, age: 17 } } }));
+  // B0c: « Choisir » asks the API for a Checkout; here it answers that the offer is not
+  // available (the payment itself: e2e/b0c-stripe.spec.ts)
+  const asked: unknown[] = [];
+  await page.route("**/api/paiement/checkout", (r) => {
+    asked.push(r.request().postDataJSON());
+    return r.fulfill({ status: 503, json: { detail: "Cette offre n'est pas disponible pour l'instant." } });
+  });
   const outside: string[] = [];
   page.on("request", (r) => {
     if (!/^(http:\/\/(localhost|127\.0\.0\.1)|data:|blob:)/.test(r.url())) outside.push(r.url());
@@ -208,7 +215,7 @@ test("S14d: the window « Passer à Major »: four cards in minutes, the monthly
   expect(Math.abs(fifth!.y - first!.y)).toBeLessThan(2);
   expect(Math.abs(fifth!.height - first!.height)).toBeLessThan(2);
   await expect(student).toHaveCSS("border-radius", "14px");
-  // « Choisir » only once « Je certifie être étudiant » is ticked; then the same note, no payment
+  // « Choisir » only once « Je certifie être étudiant » is ticked; the box goes with the Checkout
   const box = student.getByRole("checkbox", { name: "Je certifie être étudiant" });
   const choose = student.getByRole("button", { name: "Choisir" });
   await expect(box).not.toBeChecked();
@@ -217,13 +224,16 @@ test("S14d: the window « Passer à Major »: four cards in minutes, the monthly
   await box.check();
   await expect(choose).toBeEnabled();
   await choose.click();
-  await expect(dialog(page).getByTestId("major-note")).toContainText("Le paiement arrive bientôt");
+  await expect(dialog(page).getByTestId("major-note")).toContainText("pas disponible");
+  expect(asked[0]).toMatchObject({ offre: "etudiant", etudiant: true, suite: "/" });
+  await expect(dialog(page).getByTestId("major-vat")).toHaveText("TVA non applicable, art. 293 B du CGI");
   await box.uncheck();
   await expect(choose).toBeDisabled();
   await page.screenshot({ path: "e2e/captures/s14d-major.png" });
-  // no payment: a choice only says that it comes later; « Envoyer à mes parents » does nothing yet
+  // « Envoyer à mes parents » does nothing yet
   await dialog(page).locator('[data-offer="mensuel"] button').click();
-  await expect(dialog(page).getByTestId("major-note")).toContainText("rien n'est débité");
+  await expect.poll(() => asked.length).toBe(2);
+  expect(asked[1]).toMatchObject({ offre: "mensuel", etudiant: false });
   await dialog(page).getByRole("button", { name: "Envoyer à mes parents" }).click();
   await expect(page).toHaveURL(/\/$/);
   expect(outside).toEqual([]);

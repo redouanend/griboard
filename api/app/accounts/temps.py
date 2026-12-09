@@ -12,7 +12,8 @@ Balances (DECISIONS « Gratuit, version finale », « Grille de la bêta, en min
 - free: TEMPS_OFFERT_MIN offered once (the trial: one per verified e-mail and per device,
   minus what the browser used without an account), then TEMPS_SEMAINE_MIN per week (Monday
   0 h, Europe/Paris) once the offered minutes are used up;
-- subscribers (`plan`, written by B0c): 420 min per month (mensuel, trimestriel, annuel, from
+- subscribers (`plan`, written by the Stripe webhooks, app/accounts/paiement.py; minutes of the
+  Stripe product in `plan_minutes`): 420 min per month (mensuel, trimestriel, annuel, from
   the day of the subscription), Pass 360 min over 7 days, Étudiant 240 min per month.
 A lesson started always ends: a balance only stops the next start.
 """
@@ -98,7 +99,16 @@ def plan_active(student: Student, moment: datetime) -> bool:
         return False
     if student.plan_ends_at is not None and moment >= aware(student.plan_ends_at):
         return False
-    return not (student.plan == "pass" and moment >= started + timedelta(days=PASS_DAYS))
+    # the pass: its end (written from the `days` of its product, B0c), else PASS_DAYS
+    pass_over = student.plan_ends_at is None and moment >= started + timedelta(days=PASS_DAYS)
+    return not (student.plan == "pass" and pass_over)
+
+
+def plan_minutes(student: Student) -> float:
+    """The minutes of a period of the plan: those of its Stripe product (B0c), else the grid."""
+    if student.plan_minutes is not None and student.plan_minutes > 0:
+        return float(student.plan_minutes)
+    return PLANS.get(student.plan or "", 0.0)
 
 
 def period_start(student: Student, moment: datetime) -> datetime:
@@ -146,7 +156,7 @@ def balance(student: Student, settings: Settings, moment: datetime | None = None
         used = student.period_used if student.period_key == key else 0.0
         plan = student.plan or ""
         period = "pass" if plan == "pass" else "mois"
-        return Balance(plan, True, max(0.0, PLANS[plan] - used), period)
+        return Balance(plan, True, max(0.0, plan_minutes(student) - used), period)
     if (student.offered_min or 0.0) > 0:
         return Balance("gratuit", False, student.offered_min, "offertes")
     used = student.week_used if student.week_key == week_key(moment) else 0.0
