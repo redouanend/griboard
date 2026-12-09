@@ -2,6 +2,7 @@
 // Loads an example, prepares it with the API (/scenario/preparer), waits for the board fonts,
 // then shows the lesson screen. URL parameters: ?fps=1 (frames per second), ?vitesse= (tests),
 // ?retard=temps:N:ms or figure:<id>:ms (a beat or a figure generated late, S08e).
+import { readJson, unreachableText } from "@/lib/api";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -25,7 +26,8 @@ async function prepare(raw: unknown, font: string): Promise<Ready> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(raw),
   });
-  const body = await res.json();
+  const body = await readJson(res); // B0g: a bare « Internal Server Error » is not JSON
+  if (!body) throw new Error(unreachableText(res.status));
   if (!res.ok || !body.scenario || !body.layout) throw new Error(body.detail ?? `erreur ${res.status}`);
   return body;
 }

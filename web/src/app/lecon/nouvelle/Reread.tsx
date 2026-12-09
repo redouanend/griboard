@@ -3,6 +3,7 @@
 // (lib/lesson/revisit.ts). Only the layout is asked to the API (/scenario/preparer: no model,
 // nothing generated again): no voice, no question to the tutor; the answers are checked by the
 // code, as in the examples. The position kept by the lesson « au fil » is taken up.
+import { readJson, unreachableText } from "@/lib/api";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -22,7 +23,8 @@ async function prepare(lesson: KeptLesson, font: string): Promise<Ready> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(lesson),
   });
-  const body = await res.json();
+  const body = await readJson(res); // B0g: a bare « Internal Server Error » is not JSON
+  if (!body) throw new Error(unreachableText(res.status));
   if (!res.ok || !body.scenario || !body.layout) throw new Error(body.detail ?? `erreur ${res.status}`);
   return body;
 }

@@ -180,9 +180,11 @@ def test_google_state_is_used_once_and_age_is_checked(client) -> None:
     assert back is None and young.headers["location"] == "/tableaux?compte=age"
 
 
-def test_google_new_account_needs_an_age_and_cancel_is_said(client) -> None:
+def test_google_new_account_needs_no_age_and_cancel_is_said(client) -> None:
+    # B0g: the box « J'ai 15 ans ou plus » (the CGU) is enough, no age typed
     _, back = google(client, age=None)
-    assert back.headers["location"] == "/tableaux?compte=age"
+    assert back.headers["location"] == "/tableaux?compte=ok"
+    assert client.get("/auth/moi").json()["eleve"]["age"] is None
     start = client.get("/auth/google", params={"age": "18", "cgu": "1"}, follow_redirects=False)
     state = parse_qs(urlsplit(start.headers["location"]).query)["state"][0]
     cancel = client.get(

@@ -38,6 +38,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
+import { readJson, unreachableText } from "@/lib/api";
 import { clearWidths, loadFonts } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import {
@@ -71,6 +72,7 @@ import { twice } from "@/lib/lesson/retry";
 import { prepErrorText, reportRetry, type StopReason } from "@/lib/lesson/stop";
 import type { Scenario } from "@/lib/scenario/types";
 import { boardStore } from "@/lib/compte/boards";
+import { currentMe } from "@/lib/compte/account";
 import { BOARD_GONE, boardOf, type BoardState } from "@/lib/tableaux/store";
 import { keepLesson, loadLesson, type KeptLesson } from "@/lib/lesson/revisit";
 import { keepVisite, loadTexts, mayPropose, phraseUrl as visiteUrl, PROPOSAL, startVisite } from "@/lib/visite/visite";
@@ -164,6 +166,13 @@ async function postLines(url: string, body: object, onLine: (line: Record<string
   } catch (e) {
     return { type: "error", reason: (e as Error).message };
   }
+}
+
+/** B0g: the first name kept on the account (never waits more than 1 s: the lesson starts). */
+async function accountName(): Promise<string> {
+  const late = new Promise<null>((r) => setTimeout(() => r(null), 1000));
+  const me = await Promise.race([currentMe(), late]);
+  return checkName(me?.eleve?.nom ?? "").name;
 }
 
 /** S13m: the developer mode (?dev=1) kept from the form to the lesson (the start measured). */
@@ -337,7 +346,8 @@ export function LiveLoader() {
             throw new Error(EXPIRED);
           }
           if (!res.ok) throw new Error(`erreur ${res.status}`);
-          const st = (await res.json()) as Record<string, unknown>;
+          const st = await readJson<Record<string, unknown>>(res); // B0g: JSON only
+          if (!st) throw new Error(unreachableText(res.status));
           keepBoard(resumed, st.header);
           onSession(st);
           onSource(st.source as Record<string, unknown> | null);
@@ -353,10 +363,12 @@ export function LiveLoader() {
           await loadFonts().then(clearWidths);
           dispatch({ type: "mode", mode: req.deroule });
         }
+        // B0g: the first name of the account (asked at the first sign-in) when none is set here
+        const prenom = checkName(settings.name).name || (await accountName());
         const first = () => fetch("/api/generation/fil", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ ...(req.lecture ? { lecture: req.lecture, exercice: req.exercice, figure: req.figure } : { statement: req.statement }), mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: checkName(settings.name).name || undefined }),
+          body: JSON.stringify({ ...(req.lecture ? { lecture: req.lecture, exercice: req.exercice, figure: req.figure } : { statement: req.statement }), mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: prenom || undefined }),
         });
         // S11g: a cut stream is followed again (GET …/flux), never asked again
         const again = (id: string, n: number) => fetch(`/api/generation/fil/${id}/flux?depuis=${n}`);
@@ -505,7 +517,9 @@ export function LiveLoader() {
           headers: { "content-type": "application/json" },
           body: JSON.stringify(scenario),
         });
-        const body = await res.json();
+        // B0g (test of 10/12): a bare « Internal Server Error » of the proxy is not JSON
+        const body = await readJson(res);
+        if (!body) throw new Error(unreachableText(res.status));
         // S13n: the HTTP code and the validator's first problem, never thrown away
         if (!res.ok || !body.scenario || !body.layout) throw new Error(prepErrorText(res.status, body));
         if (seq <= applied.current) return;

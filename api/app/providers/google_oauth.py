@@ -39,6 +39,7 @@ class Identity:
     email: str
     email_verified: bool
     name: str = ""
+    given_name: str = ""  # B0g: the first name, prefilled on the account
 
 
 def challenge(verifier: str) -> str:
@@ -76,6 +77,7 @@ def identity_of(claims: dict[str, Any], client_id: str, now: float | None = None
         email=email,
         email_verified=claims.get("email_verified") is True,
         name=str(claims.get("name") or "")[:80],
+        given_name=str(claims.get("given_name") or "")[:80],
     )
 
 
@@ -100,7 +102,14 @@ class FakeGoogle:
     async def exchange(self, code: str, verifier: str, redirect_uri: str) -> Identity:
         if code != "fake-code" or not verifier:
             raise OAuthRefused("fake google: wrong code")
-        return Identity(subject="fake-" + self.email, email=self.email, email_verified=True)
+        # B0g: a first name, as Google gives one (prefilled in « Ton prénom »)
+        return Identity(
+            subject="fake-" + self.email,
+            email=self.email,
+            email_verified=True,
+            name="Léa Martin",
+            given_name="Léa",
+        )
 
 
 class Google:

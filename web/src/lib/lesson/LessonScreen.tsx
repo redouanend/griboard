@@ -48,6 +48,7 @@ import { floor } from "./floor";
 import { resumeAnswer, RESUME_ASK_S } from "./resume-ask";
 import { readEndTuning, speechEnd } from "./endpoint";
 import { revisitNote } from "./revisit";
+import { currentMe, saveFirstName } from "@/lib/compte/account";
 import { CONFIDENCE_ASK, CONFIDENCE_LABELS, CONFIDENCE_LEVELS, CONFIDENCE_WAIT_S, REDO_TEXT, keySteps, type Confidence } from "./confidence";
 import { gribouAsks, gribouByLevel, gribouCue, mayAskNow, tutorAsked, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
 import { useGribouVisit } from "./gribou-place";
@@ -221,6 +222,7 @@ interface LogEntry {
   seg: number;
   who: "eleve" | "tuteur";
   text: string;
+  ask?: boolean; // B0g: a real question (pinned « Ta question »), not an answer nor a choice
 }
 
 const CHROME_HIDE_MS = 3000; // phone in landscape: bars hidden again after a touch
@@ -1552,7 +1554,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const cut = () => !cutFlow.live(gen); // S13u: the student spoke over this answer
     const mine = { text, replied: false };
     asked.current = mine;
-    setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: shown ?? text }]);
+    // B0g: a question, unless it is the answer to the question of the step (« 5 »), to a check
+    // (`again`) or the confidence scale (`verify`): only questions are pinned « Ta question »
+    const ask = !verify && !again && !(p.waiting && !!question && !asking);
+    setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: shown ?? text, ...(ask ? { ask } : {}) }]);
     markDelay("sent", "speechEnd", "speechToText", true);
     // I2: the sign of listening is not verbal: the board stays still, « Je t'écoute… » written,
     // Gribou leans an ear (`data-ecoute`); the first thing said is the answer itself
@@ -2098,7 +2103,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       live.onAsk(text);
       setLog((l) => [
         ...l,
-        { seg: pos.seg, who: "eleve", text },
+        { seg: pos.seg, who: "eleve", text, ask: true },
         { seg: pos.seg, who: "tuteur", text: "Bonne question : je te réponds au tableau juste après cette étape." },
       ]);
       if (!question) p.setPlaying(true);
@@ -3017,7 +3022,12 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
             // S13i: a forbidden name is never said nor written
             const checked = checkName(e.target.value);
             setNameRefused(checked.refused);
-            set("name", checked.refused ? "" : cleanName(checked.name));
+            const name = checked.refused ? "" : cleanName(checked.name);
+            set("name", name);
+            // B0g: kept on the account too (signed in): « Bonjour … ! » on every device
+            if (!checked.refused) void currentMe().then((me) => {
+              if (me.connecte && me.eleve?.nom !== (name || null)) void saveFirstName(name);
+            });
           }} />
       </label>
       {nameRefused && <p className="note" role="status" data-testid="name-refused">{NAME_REFUSED}</p>}

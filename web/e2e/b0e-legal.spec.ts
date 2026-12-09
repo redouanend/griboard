@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { signIn } from "./compte";
-import { begin, fakeFil, reservoir, type Raw } from "./fil-fake";
+import { eraseAccount, signIn } from "./compte";
+import { begin, calls, fakeFil, reservoir, type Raw } from "./fil-fake";
 import { openMore } from "./more";
 
 // B0e: the legal pages (linked from the foot of the home page and from the offers), the account
@@ -52,6 +52,7 @@ test("B0e: the legal pages, linked from the home page and the offers; the draft 
 
 test("B0e: « Allons au tableau » without an account: the account first, the lesson at the return", async ({ page, context }) => {
   await context.clearCookies();
+  await eraseAccount(page, "eleve-e2e@exemple.fr"); // B0g: a first sign-in (the first name asked)
   const raw = await reservoir(page);
   await fakeFil(page, { raw });
   await page.goto("/");
@@ -62,19 +63,26 @@ test("B0e: « Allons au tableau » without an account: the account first, the le
   await expect(dialog).toHaveAttribute("data-reason", "depart");
   await expect(dialog.getByRole("heading")).toHaveText("Crée ton compte pour aller au tableau");
   await expect(page).toHaveURL(/\/$/); // no lesson yet
-  // Google first; the age and the CGU box are required
+  // Google first; the CGU box is required (B0g: no age any more)
   const google = dialog.locator('[data-action="account-google"]');
   await expect(google).toHaveText("Continuer avec Google");
-  await dialog.locator('[data-field="age"]').fill("17");
   await google.click();
   await expect(dialog.getByTestId("account-note")).toContainText("conditions d'utilisation");
   await dialog.locator('[data-field="cgu"]').check();
   await page.screenshot({ path: "e2e/captures/b0e-compte-depart.png" });
+  await expect(dialog.locator('[data-field="age"]')).toHaveCount(0); // B0g: the box alone
   await google.click();
+  // B0g: back from Google, the first name first (prefilled with Google's), then the lesson
+  const named = page.getByTestId("first-name-dialog");
+  await expect(named.locator('[data-field="prenom"]')).toHaveValue("Léa", { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/(\?.*)?$/); // the lesson waits for it
+  await named.locator('[data-field="prenom"]').fill("Noé");
+  await named.locator('[data-action="first-name-save"]').click();
   // back from the (simulated) Google: the request kept, the lesson starts on its own
   await page.waitForURL(/\/lecon\/nouvelle\?.*enonce=/, { timeout: 30_000 });
   expect(new URL(page.url()).searchParams.get("enonce")).toBe(STATEMENT);
   await page.locator('[data-action="tutor-go"]').click();
+  await expect.poll(async () => (await calls(page)).find((c) => c.kind === "start")?.prenom).toBe("Noé"); // « Bonjour Noé ! »
   await begin(page);
   await expect(page.locator(".lesson-frame")).toBeVisible({ timeout: 60_000 });
   // no account window in the lesson any more (B0a's 10 minutes are gone)
@@ -92,8 +100,11 @@ test("B0e: « Allons au tableau » without an account: the account first, the le
   await button.click();
   await expect(page.getByTestId("account-menu-email")).toContainText("@exemple.fr");
   await expect(page.locator('[data-action="account-settings"]')).toHaveAttribute("href", "/compte");
+  await expect(page.getByTestId("time-pill").first()).not.toContainText("offertes");
   await page.locator('[data-action="account-menu-signout"]').click();
   await expect(button).toHaveAttribute("data-connecte", "0");
+  // B0g (test of 10/12): the time pill reads the balance again at once
+  await expect(page.getByTestId("time-pill").first()).toContainText("30 min offertes");
   await button.click();
   await expect(page.getByTestId("account-dialog")).toHaveAttribute("data-reason", "reglages");
 });

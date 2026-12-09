@@ -6,9 +6,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { refreshMe, signOut } from "@/lib/compte/account";
+import { fetchBalance } from "@/lib/temps/temps";
 import { forgetLocal } from "@/lib/tableaux/store";
 
 import { AccountDialog } from "./AccountDialog";
+import { FirstNameGate } from "./FirstNameDialog";
 import { useMe } from "./useMe";
 import "./compte.css";
 
@@ -42,6 +44,7 @@ export function AccountButton() {
     forgetLocal(window.localStorage);
     setOpen(false);
     void refreshMe();
+    void fetchBalance(); // B0g: the time pill reads the balance again (« 30 min offertes… »)
   };
   return (
     <div className="account-button" ref={box}>
@@ -63,6 +66,7 @@ export function AccountButton() {
         </div>
       )}
       {asking && <AccountDialog reason="reglages" onClose={() => setAsking(false)} />}
+      <FirstNameGate />
     </div>
   );
 }

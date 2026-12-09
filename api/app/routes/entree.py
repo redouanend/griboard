@@ -21,7 +21,7 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
@@ -33,8 +33,10 @@ from app.entree.office import TEXT_MAX, plain
 from app.entree.reading import Reader, ReadingError, ReadResult, read_figure
 from app.providers.llm import LLMProvider, get_llm
 from app.providers.registry import ModelSpec, get_registry
+from app.routes.comptes import account_required
 
-router = APIRouter(prefix="/entree", tags=["entree"])
+# B0g (review B0, I7): every reading needs a signed-in account (app/routes/comptes.py)
+router = APIRouter(prefix="/entree", tags=["entree"], dependencies=[Depends(account_required)])
 log = logging.getLogger(__name__)
 
 READ_FAILED = (
@@ -204,7 +206,7 @@ async def _video_info(vid: str, body: Link, settings: Settings) -> tuple[video.I
 
 
 @router.post("/video", dependencies=[limit("lecture")])
-@router.post("/lien/info")
+@router.post("/lien/info", dependencies=[limit("lecture")])  # B0g (I7): it calls out too
 async def link_info(body: Link) -> dict:
     """Before launching a link (S10: a YouTube video; S10b: any link): what it aims at
     (`kind`: "youtube", "video", "audio", "document", "page"), its title, duration and the

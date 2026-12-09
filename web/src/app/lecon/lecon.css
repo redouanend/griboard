@@ -2912,3 +2912,8 @@ button.pin {
 /* B0e: « Mes tableaux » and « Signaler un problème » at the foot of the end card */
 .end-card-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .end-card-report { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-size: 12px; color: #6b665c; text-decoration: underline; }
+
+/* B0g (test of 10/12): the menu « ⋯ » open goes over the pins of the right margin (z-index 8),
+   also during the guided tour; its bar is raised while it is open, under the dialogs (30+) */
+.lesson .lesson-top:has(.more[data-open="1"]),
+.lesson[data-layout="plein"] .lesson-top:has(.more[data-open="1"]) { z-index: 9; }

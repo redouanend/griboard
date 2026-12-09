@@ -10,7 +10,7 @@ import { euros, MONTH_MINUTES, OFFERS, STUDENT_OFFER } from "@/lib/offers/offers
 import { VAT_LINE } from "@/lib/paiement/paiement";
 
 /** The version kept with each consent (api/app/legal.py says the same date). */
-export const LEGAL_VERSION = "2026-12-09";
+export const LEGAL_VERSION = "2026-12-10";
 export const LEGAL_DATE = "9 décembre 2026";
 
 export type LegalDoc = "mentions-legales" | "cgu" | "cgv" | "confidentialite";
@@ -146,7 +146,7 @@ function cgu(f: Facts): ReactNode[] {
       p("a", "Griboard est un tuteur en ligne : il explique au tableau, à voix haute, ce que tu lui demandes (un exercice, une notion, ton document), s'arrête pour te faire chercher et répond à tes questions. Ces conditions générales d'utilisation (CGU) disent comment l'utiliser ; les conditions générales de vente (CGV) disent comment acheter des minutes."),
     ),
     section("acces", "2. 15 ans et plus, avec un compte",
-      p("a", "Griboard est réservé aux personnes de 15 ans et plus. Tu indiques ton âge en créant ton compte ; un compte ouvert par une personne plus jeune sera effacé."),
+      p("a", "Griboard est réservé aux personnes de 15 ans et plus. En créant ton compte, tu déclares avoir 15 ans ou plus ; un compte ouvert par une personne plus jeune sera effacé."),
       p("b", "Un compte est demandé dès la première leçon : avec Google, ou avec un lien de connexion reçu par e-mail. Un compte par personne ; garde l'accès à ton e-mail pour toi."),
     ),
     section("gratuit", "3. L'offre gratuite, en minutes",
@@ -213,7 +213,7 @@ function privacy(f: Facts): ReactNode[] {
     ),
     section("donnees", "2. Les données, et pourquoi",
       <ul key="l">
-        <li><b>Ton compte</b> : e-mail, nom donné par Google (s&apos;il y en a un), âge déclaré, dates de création et de connexion, acceptation des CGU et des CGV (version et date). Pour te connecter et te réserver le service (15 ans et plus) ; base : le contrat.</li>
+        <li><b>Ton compte</b> : e-mail, prénom (proposé par Google s&apos;il le donne, modifiable ; le tuteur le dit en début de leçon), déclaration d&apos;avoir 15 ans ou plus, dates de création et de connexion, acceptation des CGU et des CGV (version et date). Pour te connecter et te réserver le service (15 ans et plus) ; base : le contrat.</li>
         <li><b>Tes leçons</b> : ta demande, les documents déposés, tes questions (écrites, ou dites au micro puis transcrites), tes tableaux, le temps de leçon. Pour faire la leçon et compter tes minutes ; base : le contrat.</li>
         <li><b>Le paiement</b> : ton offre, ses dates, ton identifiant client chez Stripe. Ta carte reste chez Stripe. Base : le contrat et nos obligations comptables.</li>
         <li><b>Tes signalements</b> : la catégorie, ton texte, la leçon, son tableau et son étape. Pour corriger les erreurs.</li>
@@ -233,7 +233,8 @@ function privacy(f: Facts): ReactNode[] {
     ),
     section("durees", "5. Combien de temps",
       <ul key="l">
-        <li>Compte, tableaux, signalements : jusqu&apos;à ce que tu effaces ton compte (l&apos;effacement est immédiat).</li>
+        <li>Compte, tableaux, signalements : jusqu&apos;à ce que tu effaces ton compte (l&apos;effacement est immédiat), ou <b>3 ans après ta dernière visite</b> : un compte sans connexion ni visite pendant 3 ans est effacé automatiquement, après un e-mail envoyé un mois avant (te connecter avant la date suffit à le garder). Un abonnement en cours n&apos;est jamais effacé.</li>
+        <li>Sauvegardes de la base (pour réparer une panne) : copies chiffrées, gardées au plus 35 jours ; une donnée effacée en disparaît au plus tard au bout de ce délai.</li>
         <li>Documents déposés et leçon en cours : en mémoire du serveur, une heure après la dernière activité.</li>
         <li>Liens de connexion : 15 minutes, puis effacés un jour après.</li>
         <li>Offre d&apos;essai : une empreinte (non réversible) de ton e-mail et de ton appareil est gardée après l&apos;effacement du compte, pour qu&apos;il n&apos;y ait qu&apos;un essai.</li>

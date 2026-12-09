@@ -10,7 +10,7 @@ test.use({ viewport: { width: 1280, height: 720 } });
 const csrf = (page: Page) => page.evaluate(() => decodeURIComponent(document.cookie.match(/(?:^|; )gb_csrf=([^;]*)/)?.[1] ?? ""));
 
 async function eraseTheTestAccount(page: Page): Promise<void> {
-  await page.goto("/api/auth/google?age=17&cgu=1&next=/");
+  await page.goto("/api/auth/google?cgu=1&next=/");
   await page.waitForURL(/compte=ok/, { timeout: 30_000 });
   const token = await csrf(page);
   const erased = await page.evaluate(async (t) => (await fetch("/api/compte/effacer", { method: "POST", headers: { "X-CSRF-Token": t, "Content-Type": "application/json" }, body: JSON.stringify({ confirmer: true }) })).status, token);
@@ -29,10 +29,12 @@ test("B0c: « Passer à Major » -> Checkout simulé -> retour -> minutes visibl
   await major.locator('[data-offer="mensuel"] [data-action="major-choose"]').click();
   const account = page.getByTestId("account-dialog");
   await expect(account).toHaveAttribute("data-reason", "payer");
-  await account.locator('[data-field="age"]').fill("17");
   await account.locator('[data-field="cgu"]').check(); // B0e
   await account.locator('[data-action="account-google"]').click();
   await page.waitForURL(/compte=ok/, { timeout: 30_000 });
+  // B0g: a new account says its first name once (prefilled by Google)
+  await page.getByTestId("first-name-dialog").locator('[data-action="first-name-save"]').click();
+  await expect(page.getByTestId("first-name-dialog")).toHaveCount(0);
   await expect(page.getByTestId("time-pill").first()).toHaveAttribute("data-plan", "gratuit", { timeout: 30_000 });
   // signed in: « Passer à Major » goes to the Checkout, which comes back to the site
   await page.locator('[data-action="major-open"]').first().click();

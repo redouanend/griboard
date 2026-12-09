@@ -37,7 +37,9 @@ class Student(Base):
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     email: Mapped[str] = mapped_column(String(254), unique=True, nullable=False)
     display_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
-    declared_age: Mapped[int] = mapped_column(Integer, nullable=False)
+    # B0g: no longer typed (the box « J'ai 15 ans ou plus » of the CGU says it): None, or the
+    # age typed by an account created before (migration 0010)
+    declared_age: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     last_login_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
@@ -69,6 +71,12 @@ class Student(Base):
     terms_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     sales_terms_version: Mapped[str | None] = mapped_column(String(16), nullable=True)
     sales_terms_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # B0g (migration 0010): when the first name was asked (once, at the first sign-in; None:
+    # still to ask), and the e-mail warning that an inactive account will be erased (3 years)
+    name_asked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    inactive_warned_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class AuthSession(Base):

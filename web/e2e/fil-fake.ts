@@ -3,7 +3,7 @@
 import { expect, type Page } from "@playwright/test";
 
 // the API of the e2e (another port when 8000 is taken: E2E_API_URL)
-const API = process.env.E2E_API_URL ?? "http://localhost:8000";
+const API = process.env.E2E_API_URL ?? `http://localhost:${process.env.PW_API_PORT ?? 8000}`;
 export type Ev = Record<string, unknown>;
 export type Step = { id: string; beats: { say?: string }[]; question?: unknown };
 export type Raw = { header: { plan: { id: string }[]; title: string }; steps: Step[] };

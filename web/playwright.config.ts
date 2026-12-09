@@ -2,6 +2,10 @@
 // Starts the API (uv) and the web dev server unless they already run.
 import { defineConfig } from "@playwright/test";
 
+// B0g: other ports when 3000 / 8000 are taken (another session): PW_WEB_PORT, PW_API_PORT
+const WEB = Number(process.env.PW_WEB_PORT ?? 3000);
+const API = Number(process.env.PW_API_PORT ?? 8000);
+
 export default defineConfig({
   testDir: "e2e",
   outputDir: "e2e/.results",
@@ -12,14 +16,14 @@ export default defineConfig({
   // S13k2: the e2e never pay: an API already running with real providers stops the run
   globalSetup: "./e2e/global-setup.ts",
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: `http://localhost:${WEB}`,
     viewport: { width: 1400, height: 1000 },
     // the installed Edge when Playwright's Chromium is not downloaded
     channel: process.env.PW_CHANNEL ?? "msedge",
   },
   webServer: [
     {
-      command: "uv run uvicorn app.main:app --port 8000",
+      command: `uv run uvicorn app.main:app --port ${API}`,
       cwd: "../api",
       // S11h: the e2e never depend on the local .env (a misspelled provider, a real key):
       // simulated lesson, fake voice and transcription, so they can never spend anything
@@ -29,19 +33,20 @@ export default defineConfig({
         LLM_PROVIDER: "simule", TTS_PROVIDER: "fake", STT_PROVIDER: "fake", LIVE_ENABLED: "false",
         EMAIL_PROVIDER: "fake", GOOGLE_OAUTH_PROVIDER: "fake", GOOGLE_FAKE_EMAIL: "eleve-e2e@exemple.fr",
         DATABASE_URL: "sqlite+aiosqlite:///./var/comptes-e2e.db", DB_CREATE_ALL: "true",
-        PUBLIC_URL: "http://localhost:3000",
+        PUBLIC_URL: `http://localhost:${WEB}`,
         // B0c: never a call to Stripe (a simulated Checkout on the API)
         STRIPE_PROVIDER: "fake", STRIPE_SECRET_KEY: "", STRIPE_WEBHOOK_SECRET: "",
         // B0e: an account from the first click (no minutes without one); the admin of /admin
         TEMPS_SANS_COMPTE_MIN: "0", ADMIN_EMAILS: "admin-e2e@exemple.fr",
       },
-      url: "http://localhost:8000/health",
+      url: `http://localhost:${API}/health`,
       reuseExistingServer: true,
       timeout: 60_000,
     },
     {
-      command: "npm run dev",
-      url: "http://localhost:3000",
+      command: WEB === 3000 ? "npm run dev" : `npx next dev -p ${WEB}`,
+      env: { API_INTERNAL_URL: `http://localhost:${API}` },
+      url: `http://localhost:${WEB}`,
       reuseExistingServer: true,
       timeout: 120_000,
     },

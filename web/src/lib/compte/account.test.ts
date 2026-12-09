@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  ageProblem, csrfFrom, googleHref, hereWithout, NOBODY, readMe, returnMessage, writeInit,
+  csrfFrom, googleHref, hereWithout, NOBODY, readMe, returnMessage, writeInit,
 } from "./account";
 import { keepRequest, PENDING_KEY, PENDING_MAX_MS, takeRequest } from "./pending";
 
@@ -32,16 +32,14 @@ describe("the account", () => {
     expect(readMe(null)).toEqual(NOBODY);
   });
 
-  it("asks an age of 15 and more", () => {
-    expect(ageProblem("")).toBe("Indique ton âge.");
-    expect(ageProblem("14")).toContain("15 ans et plus");
-    expect(ageProblem("15")).toBe("");
-    expect(ageProblem("16.5")).toBe("Indique ton âge.");
-    expect(ageProblem("300")).toContain("pas valide");
+  it("B0g: no age any more, the first name still to ask is read", () => {
+    const eleve = { id: "s2", email: "e@x.fr", nom: "Léa", age: null, prenom_a_demander: true };
+    expect(readMe({ comptes: true, connecte: true, eleve }).eleve).toEqual(eleve);
+    expect(readMe({ comptes: true, connecte: true, eleve: { ...eleve, prenom_a_demander: false } }).eleve).toEqual({ id: "s2", email: "e@x.fr", nom: "Léa", age: null });
   });
 
   it("goes to Google through the API and comes back here", () => {
-    expect(googleHref(17, "/lecon/nouvelle?enonce=x")).toBe("/api/auth/google?age=17&next=%2Flecon%2Fnouvelle%3Fenonce%3Dx&cgu=1");
+    expect(googleHref("/lecon/nouvelle?enonce=x")).toBe("/api/auth/google?next=%2Flecon%2Fnouvelle%3Fenonce%3Dx&cgu=1");
     expect(hereWithout({ pathname: "/lecon/nouvelle", search: "?enonce=x&compte=age" })).toBe("/lecon/nouvelle?enonce=x");
     expect(hereWithout({ pathname: "/tableaux", search: "?compte=ok" })).toBe("/tableaux");
   });

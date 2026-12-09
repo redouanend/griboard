@@ -24,16 +24,20 @@ interface Entry {
   seg: number;
   who: "eleve" | "tuteur";
   text: string;
+  /** B0g: a real question of the student. An answer to the question of the step (« 5 »), a
+   * choice of the confidence scale (« Je crois avoir compris »), « Je ne sais pas » are not. */
+  ask?: boolean;
 }
 interface StepWord {
   id: string;
   word?: { term: string; definition: string } | null;
 }
 
-/** The last question of the student; `done` once the tutor answered it. */
+/** The last question of the student; `done` once the tutor answered it. Only real questions
+ * (`ask`) are pinned as « Ta question » (B0g, test of 10/12: « Ta question : 5 »). */
 export function questionPin(log: readonly Entry[]): Extract<Pin, { kind: "question" }> | null {
   for (let i = log.length - 1; i >= 0; i--) {
-    if (log[i].who !== "eleve") continue;
+    if (log[i].who !== "eleve" || !log[i].ask) continue;
     const text = log[i].text.trim();
     if (!text) return null;
     return { kind: "question", text, seg: log[i].seg, done: log.slice(i + 1).some((e) => e.who === "tuteur") };

@@ -93,18 +93,25 @@ test("after the steps of a finished lesson, the tour goes on on the home page", 
   const tour = page.getByTestId("visite");
   const bubble = page.getByTestId("visite-bubble");
   const shots = !!process.env.SG2_CAPTURES;
-  for (let n = 0; n < 12 && !/:3000\/$/.test(page.url()); n++) {
+  for (let n = 0; n < 12 && !/:\d+\/$/.test(page.url()); n++) {
     await expect(bubble.or(page.locator(".home-page")).first()).toBeVisible({ timeout: 15_000 });
-    if (/:3000\/$/.test(page.url())) break;
+    if (/:\d+\/$/.test(page.url())) break;
     const id = (await tour.getAttribute("data-etape").catch(() => null)) ?? "";
     if (shots && id === "menu") await page.screenshot({ path: "../docs/retours/SG2/lecon-menu.png" });
     if (shots && id === "question") await page.screenshot({ path: "../docs/retours/SG2/lecon-question.png" });
     await bubble.locator('[data-action="visite-next"]').click({ timeout: 5_000 }).catch(() => undefined);
     await page.waitForTimeout(400);
   }
-  await expect(page).toHaveURL(/:3000\/$/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/:\d+\/$/, { timeout: 15_000 });
   await expect(bubble).toBeVisible({ timeout: 15_000 });
   expect(["modes", "fichier", "lien", "tableaux", "major"]).toContain(await tour.getAttribute("data-etape"));
+  if ((await tour.getAttribute("data-etape")) === "modes") {
+    // B0g (test of 10/12): the frame around the three bubbles themselves, not the title's line
+    const ring = (await page.locator(".visite-ring").boundingBox())!;
+    const modes = (await page.locator('[data-visite="modes"]').boundingBox())!;
+    expect(Math.abs(ring.y + 6 - modes.y)).toBeLessThan(3);
+    expect(Math.abs(ring.height - 12 - modes.height)).toBeLessThan(3);
+  }
   await expect(page.getByTestId("visite-gribou")).toHaveAttribute("data-placed", "1");
   if (shots) await page.screenshot({ path: "../docs/retours/SG2/accueil-modes.png" });
   await bubble.locator('[data-action="visite-stop"]').click();

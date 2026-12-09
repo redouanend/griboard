@@ -3,7 +3,7 @@
 // `.env`. Before any test, `/health` must say that every provider is simulated; otherwise the
 // run stops with a clear message. Pure functions, tested by vitest (src/lib/e2e-guard.test.ts).
 
-export const API_HEALTH = "http://localhost:8000/health";
+export const API_HEALTH = `http://localhost:${process.env.PW_API_PORT ?? 8000}/health`;
 
 export const PAID_API =
   "Ferme ton API : elle utilise les vrais fournisseurs. " +

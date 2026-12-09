@@ -18,6 +18,7 @@ from urllib.parse import urlencode, urlsplit, urlunsplit
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accounts import garde, service, temps
@@ -111,6 +112,25 @@ def check_csrf(request: Request, who: tuple[Student, AuthSession] | None) -> Non
         raise HTTPException(403, "Requête refusée (jeton CSRF).")
 
 
+async def account_required(request: Request) -> None:
+    """B0g (review B0, I7): a route that pays a model or calls out (the readings of /entree)
+    needs a signed-in account (asked from the first click since B0e). Without a database (dev
+    without accounts) everything stays open, as the rest of the accounts."""
+    if not get_settings().database_url:
+        return
+    raw = request.cookies.get(SESSION)
+    if not raw:  # no cookie: refused without reading the database
+        raise HTTPException(401, "Connecte-toi d'abord.")
+    try:
+        async with get_sessionmaker()() as db:
+            who = await service.current(db, raw)
+            await db.commit()
+    except SQLAlchemyError as exc:
+        raise HTTPException(503, "Griboard ne répond pas : réessaie dans un instant.") from exc
+    if who is None:
+        raise HTTPException(401, "Connecte-toi d'abord.")
+
+
 def need(who: tuple[Student, AuthSession] | None) -> Student:
     if who is None:
         raise HTTPException(401, "Connecte-toi d'abord.")
@@ -129,6 +149,8 @@ def _student(student: Student) -> dict[str, Any]:
         "email": student.email,
         "nom": student.display_name,
         "age": student.declared_age,
+        # B0g: the first name is asked once (prefilled by Google), then used by the tutor
+        "prenom_a_demander": student.name_asked_at is None,
     }
 
 
@@ -222,6 +244,16 @@ async def ask_link(
     check_csrf(request, who)
     garde.check(request, "lien")  # B0b: per IP address too (the e-mail has its own limit)
     settings = get_settings()
+    if await service.links_last_hour(db) >= settings.liens_par_heure > 0:
+        # B0g (review B0, I5): the e-mail quota is shared with Carrieretudes
+        return JSONResponse(
+            {
+                "detail": "Trop de demandes de liens en ce moment : réessaie dans quelques "
+                "minutes, ou continue avec Google.",
+                "code": "trop",
+            },
+            status_code=429,
+        )
     try:
         email = service.clean_email(ask.email)
         _, device = await service.device_of(db, request.cookies.get(DEVICE))
@@ -346,7 +378,7 @@ async def google_back(
             db,
             email,
             login.declared_age,
-            identity.name,
+            service.google_first_name(identity.given_name, identity.name) or "",
             login.device_id,
             request.cookies.get(SESSION),
             get_settings().session_days,
@@ -381,6 +413,23 @@ async def sign_out(request: Request, db: Db, who: Who) -> JSONResponse:
     _drop(response, SESSION)
     _cookie(response, CSRF, service.token(), get_settings().session_days * 86400, False)
     return response
+
+
+class FirstName(BaseModel):
+    prenom: str = Field(default="", max_length=80)
+
+
+@router.post("/compte/prenom")
+async def set_first_name(request: Request, db: Db, who: Who, body: FirstName) -> JSONResponse:
+    """B0g: « Ton prénom » at the first sign-in (and in the settings of the lesson)."""
+    check_csrf(request, who)
+    student = need(who)
+    try:
+        name = await service.set_first_name(db, student, body.prenom)
+    except AccountError as exc:
+        return _refused(exc)
+    await db.commit()
+    return JSONResponse({"prenom": name})
 
 
 @router.post("/compte/essai")

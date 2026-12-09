@@ -363,6 +363,7 @@ def test_limits_on_interventions_voice_and_reads(env) -> None:
         assert c.post("/generation/fil/inconnue/main", json=hand).status_code == 429
         assert c.get("/generation/fil/inconnue/gribou/s1").status_code == 404
         assert c.get("/generation/fil/inconnue/gribou/s1").status_code == 429
+        google(c)  # B0g (I7): the readings need an account
         assert c.post("/entree/lien", json={"url": "x"}).status_code != 429
         assert c.post("/entree/lien", json={"url": "x"}).status_code == 429
         assert c.post("/generation/fil", json={"statement": ""}).status_code == 422
