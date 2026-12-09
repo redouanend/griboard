@@ -809,4 +809,5 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Point 4 : pytest `test_b0a_comptes.py` (31) ; Vitest `account.test.ts` (7) et `store.test.ts` (+4) ; e2e `b0a-comptes.spec.ts` (2).
 - Retouches nécessaires : `s14d.spec.ts` simule un élève connecté (« Choisir » demande désormais un compte) ; `db.py` accepte SQLite (tests, e2e) ; le test de migration n'utilise pas `alembic.ini` (sa configuration des journaux coupait ceux des autres tests).
 - Tests : pytest 1401 verts ; Vitest 780 verts ; `tsc`, `eslint`, `ruff` propres ; e2e un fichier à la fois : `b0a-comptes` 2, `s14d` 8, `s14e` 5.
+- CI verte : https://github.com/redouanend/griboard/actions/runs/48393436905 (commit `a6c15a4`).
 - Écarts : âge saisi en nombre à chaque connexion (gardé seulement à la création) ; effacement immédiat plutôt que différé ; la page du lien magique demande un clic.
