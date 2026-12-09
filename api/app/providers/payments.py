@@ -98,7 +98,38 @@ class PaymentsProvider(Protocol):
 
     async def cancel(self, subscription_id: str) -> None: ...
 
+    # B0f: one subscription per account, the duplicates refunded
+    async def subscriptions_of(self, customer: str) -> list[dict[str, Any]]: ...
+
+    async def open_checkouts(self, customer: str) -> list[str]: ...
+
+    async def expire_checkout(self, session_id: str) -> bool: ...
+
+    async def refund_invoice(self, invoice: dict[str, Any], key: str) -> str | None: ...
+
     def verify(self, payload: bytes, signature: str) -> dict[str, Any]: ...
+
+
+# B0f: the statuses of a subscription that may still charge (or charge again)
+LIVE = ("active", "trialing", "past_due", "unpaid", "incomplete", "paused")
+
+
+def payment_intent_of(invoice: dict[str, Any]) -> str | None:
+    """The PaymentIntent that paid an invoice: `payment_intent` (API before 2025-03), else its
+    `payments` (expanded)."""
+    found = invoice.get("payment_intent")
+    if isinstance(found, dict):
+        found = found.get("id")
+    if isinstance(found, str) and found:
+        return found
+    for item in (invoice.get("payments") or {}).get("data") or []:
+        payment = item.get("payment") if isinstance(item, dict) else None
+        pi = payment.get("payment_intent") if isinstance(payment, dict) else None
+        if isinstance(pi, dict):
+            pi = pi.get("id")
+        if isinstance(pi, str) and pi:
+            return pi
+    return None
 
 
 # --- shared --------------------------------------------------------------------------------
@@ -181,6 +212,7 @@ class FakeSession:
     success_url: str
     cancel_url: str
     paid: bool = False
+    expired: bool = False
 
 
 @dataclass
@@ -194,6 +226,7 @@ class FakePayments:
     customers: dict[str, dict[str, str]] = field(default_factory=dict)
     sessions: dict[str, FakeSession] = field(default_factory=dict)
     subscriptions: dict[str, dict[str, Any]] = field(default_factory=dict)
+    refunds: list[str] = field(default_factory=list)  # B0f: the PaymentIntents refunded
 
     async def prices(self) -> dict[str, Price]:
         out = {}
@@ -239,6 +272,29 @@ class FakePayments:
         if found is not None:
             found["status"] = "canceled"
 
+    async def subscriptions_of(self, customer: str) -> list[dict[str, Any]]:
+        return [x for x in self.subscriptions.values() if x.get("customer") == customer]
+
+    async def open_checkouts(self, customer: str) -> list[str]:
+        return [
+            x.id
+            for x in self.sessions.values()
+            if x.customer == customer and not x.paid and not x.expired
+        ]
+
+    async def expire_checkout(self, session_id: str) -> bool:
+        found = self.sessions.get(session_id)
+        if found is None or found.paid:
+            return False
+        found.expired = True
+        return True
+
+    async def refund_invoice(self, invoice: dict[str, Any], key: str) -> str | None:
+        found = payment_intent_of(invoice)
+        if found is not None and found not in self.refunds:
+            self.refunds.append(found)
+        return found
+
     def verify(self, payload: bytes, signature: str) -> dict[str, Any]:
         return verify_signature(payload, signature, self.webhook_secret)
 
@@ -247,7 +303,7 @@ class FakePayments:
     def pay(self, session_id: str, at: int | None = None) -> list[dict[str, Any]]:
         """The events Stripe sends for a paid Checkout (in the order of the fake)."""
         session = self.sessions.get(session_id)
-        if session is None or session.paid:
+        if session is None or session.paid or session.expired:
             return []
         session.paid = True
         at = int(time.time()) if at is None else at
@@ -337,6 +393,7 @@ def fake_invoice(
         "billing_reason": reason,
         "status": "paid",
         "amount_paid": price.amount,
+        "payment_intent": "pi_fake" + secrets.token_hex(6),
         "parent": {
             "type": "subscription_details",
             "subscription_details": {"subscription": sub_id},
@@ -474,6 +531,48 @@ class StripePayments:
         except PaymentRefused:
             pass  # already canceled
 
+    async def subscriptions_of(self, customer: str) -> list[dict[str, Any]]:
+        answer = await self._call(
+            lambda: self.client.v1.subscriptions.list(
+                params={"customer": customer, "status": "all", "limit": 100}
+            )
+        )
+        return list(answer.get("data", []))
+
+    async def open_checkouts(self, customer: str) -> list[str]:
+        answer = await self._call(
+            lambda: self.client.v1.checkout.sessions.list(
+                params={"customer": customer, "status": "open", "limit": 100}
+            )
+        )
+        return [str(x["id"]) for x in answer.get("data", [])]
+
+    async def expire_checkout(self, session_id: str) -> bool:
+        try:
+            await self._call(lambda: self.client.v1.checkout.sessions.expire(session_id))
+        except PaymentRefused:
+            return False  # complete (paid) meanwhile, or already expired
+        return True
+
+    async def refund_invoice(self, invoice: dict[str, Any], key: str) -> str | None:
+        found = payment_intent_of(invoice)
+        if found is None and invoice.get("id"):
+            full = await self._call(
+                lambda: self.client.v1.invoices.retrieve(
+                    str(invoice["id"]), params={"expand": ["payments"]}
+                )
+            )
+            found = payment_intent_of(full)
+        if found is None:
+            return None
+        await self._call(
+            lambda: self.client.v1.refunds.create(
+                params={"payment_intent": found, "metadata": {"app": "griboard", "doublon": "1"}},
+                options={"idempotency_key": key},
+            )
+        )
+        return found
+
     def verify(self, payload: bytes, signature: str) -> dict[str, Any]:
         return verify_signature(payload, signature, self.webhook_secret)
 
@@ -516,6 +615,19 @@ class LimitedPayments:
 
     async def cancel(self, subscription_id: str) -> None:
         await self.limiter.call(lambda: self.inner.cancel(subscription_id))
+
+    async def subscriptions_of(self, customer: str) -> list[dict[str, Any]]:
+        return await self.limiter.call(lambda: self.inner.subscriptions_of(customer))
+
+    async def open_checkouts(self, customer: str) -> list[str]:
+        return await self.limiter.call(lambda: self.inner.open_checkouts(customer))
+
+    async def expire_checkout(self, session_id: str) -> bool:
+        return await self.limiter.call(lambda: self.inner.expire_checkout(session_id))
+
+    async def refund_invoice(self, invoice: dict[str, Any], key: str) -> str | None:
+        # the key: one refund per invoice, whatever the retries (of the limiter or of Stripe)
+        return await self.limiter.call(lambda: self.inner.refund_invoice(invoice, key))
 
     def verify(self, payload: bytes, signature: str) -> dict[str, Any]:
         return self.inner.verify(payload, signature)  # local: no call to Stripe

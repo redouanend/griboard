@@ -150,6 +150,14 @@ def test_lesson_as_fast_without_database(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setattr(db, "GUARD", db.DbGuard())
     # B0e: no start without an account; this test keeps the anonymous start (no cookie)
     monkeypatch.setenv("TEMPS_SANS_COMPTE_MIN", "10")
+    # B0f: a database out of reach now refuses the start (tests/test_b0f_corrections.py); here
+    # the start's check answers, only the writes of the lesson (journal, voices) hang
+    from app.routes import temps as temps_routes
+
+    async def checked(*_args, **_kwargs):
+        return temps_routes.Start()
+
+    monkeypatch.setattr(temps_routes, "_who_may_start", checked)
     took = {}
     for url in ("", " ", "postgresql+psycopg://u:p@10.255.255.1:5432/x"):  # warm-up first
         monkeypatch.setenv("VOIX_CACHE_DIR", str(tmp_path / str(len(url))))

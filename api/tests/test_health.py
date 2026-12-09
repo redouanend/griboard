@@ -31,6 +31,7 @@ def test_health_says_the_providers_are_simulated(env) -> None:
     assert response.status_code == 200
     assert response.json() == {
         "status": "ok",
+        "base": "aucune",  # B0f: the database is checked (none here)
         "providers": {
             "llm": "simule",
             "tts": "fake",

@@ -28,7 +28,7 @@
 import type { Presented } from "@/lib/lesson/presented";
 import { readDecision, resumesAlone } from "@/lib/lesson/chat";
 import { readErase } from "@/lib/lesson/wiped";
-import { EMPTY, lateCheck, refusalOf, RESTING, TOO_MANY, type Refusal } from "@/lib/temps/temps";
+import { DATABASE_DOWN, EMPTY, lateCheck, refusalOf, RESTING, TOO_MANY, type Refusal } from "@/lib/temps/temps";
 import { MajorDialog } from "@/components/offers/MajorDialog";
 import { AccountDialog } from "@/components/compte/AccountDialog";
 import { ReportPanel } from "@/components/signalement/ReportPanel";
@@ -958,12 +958,12 @@ export function LiveLoader() {
   }
   if (guard) {
     // B0b: no minutes left (the card « Passer à Major »), no account past the minutes without
-    // one, Gribou resting (the daily cap), too many starts
-    const line = guard === "solde" ? EMPTY : guard === "repos" ? RESTING : guard === "trop" ? TOO_MANY : "Crée ton compte pour continuer : c'est gratuit.";
+    // one, Gribou resting (the daily cap), too many starts; B0f: the database out of reach
+    const line = guard === "solde" ? EMPTY : guard === "repos" ? RESTING : guard === "trop" ? TOO_MANY : guard === "base" ? DATABASE_DOWN : "Crée ton compte pour continuer : c'est gratuit.";
     return (
       <div className="live-form-page" style={{ position: "relative" }}>
         <div className="resume-card live-stop" role="alertdialog" aria-label="Leçon pas lancée" data-testid="live-guard" data-guard={guard}>
-          <p className="resume-title">{guard === "repos" ? "Gribou se repose" : guard === "solde" ? "Plus de minutes" : guard === "compte" ? "Crée ton compte" : "Doucement"}</p>
+          <p className="resume-title">{guard === "repos" ? "Gribou se repose" : guard === "solde" ? "Plus de minutes" : guard === "compte" ? "Crée ton compte" : guard === "base" ? "Un instant" : "Doucement"}</p>
           <p>{line}</p>
           <div className="resume-actions">
             {(guard === "solde" || guard === "compte") && (

@@ -24,6 +24,7 @@ from app.accounts.models import now
 from app.config import get_settings
 from app.db import get_sessionmaker
 from app.legal import TERMS_VERSION
+from app.providers.check import simulation_allowed
 from app.providers.errors import ProviderError
 from app.providers.payments import FakePayments, LimitedPayments, SignatureError, build_payments
 from app.routes.comptes import Db, Who, _with, check_csrf, need
@@ -81,6 +82,8 @@ async def checkout(
         if price is None:
             log.error("no Stripe price for the lookup key of %s", body.offre)
             raise HTTPException(503, "Cette offre n'est pas disponible pour l'instant.")
+        # B0f: one subscription per account, one Checkout open at a time (Stripe's view)
+        await paiement.check_stripe_can_buy(student, pay)
         customer = await paiement.customer_of(db, student, pay)
         if body.offre == "etudiant":
             student.student_declared_at = now()
@@ -93,6 +96,8 @@ async def checkout(
             _back(body.suite, paiement="ok"),
             _back(body.suite, paiement="annule"),
         )
+    except paiement.CannotBuy as exc:
+        return JSONResponse({"detail": str(exc), "code": exc.code}, status_code=409)
     except ProviderError as exc:
         log.warning("checkout failed: %s", type(exc).__name__)
         raise HTTPException(502, UNAVAILABLE) from exc
@@ -140,9 +145,10 @@ async def webhook(request: Request, pay: Payments) -> JSONResponse:
 
 @router.get("/paiement/simule/{session_id}")
 async def simulated_checkout(session_id: str, pay: Payments) -> RedirectResponse:
-    """The fake provider's Checkout: pays at once, through the webhook's own path."""
+    """The fake provider's Checkout: pays at once, through the webhook's own path. B0f: never
+    on the public site (`app.providers.check.simulation_allowed`)."""
     fake = pay.inner
-    if not isinstance(fake, FakePayments):
+    if not isinstance(fake, FakePayments) or not simulation_allowed(get_settings(), pay.name):
         raise HTTPException(404, "Not found.")
     session = fake.sessions.get(session_id)
     if session is None:

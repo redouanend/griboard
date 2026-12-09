@@ -42,6 +42,7 @@ import contextlib
 import json
 import logging
 import time
+import uuid
 from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
@@ -51,6 +52,7 @@ from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
+from app.accounts import garde
 from app.accounts.garde import limit
 from app.config import Settings, get_settings
 from app.entree import store as entree_store
@@ -195,7 +197,8 @@ def generator_for(settings: Settings) -> ProgressiveGenerator | DuoGenerator:
 
 @router.post("/lecon")
 async def lesson(body: LessonBody, http: Request) -> StreamingResponse:
-    await temps_routes.start_check(http)  # B0b: limits, balance, daily cap
+    # B0b: limits, balance, daily cap; B0f: the start's minutes taken
+    await temps_routes.start_check(http, uuid.uuid4().hex[:12])
     settings = get_settings()
     request = LessonRequest(body.statement, body.mode, body.level, body.stops, body.lang)
     slots = _slots(settings.generations_per_student)
@@ -511,6 +514,7 @@ def _fil(session_id: str) -> tuple[FilSession, FilGenerator]:
     if found is None:
         raise HTTPException(404, "Leçon inconnue ou expirée.")
     found[0].last_used = time.monotonic()  # S11g: a lesson in use is kept
+    temps_routes.served(session_id)  # B0f: counted even when the browser reports nothing
     if found[0].source:  # S09: its document (thumbnail) too
         entree_store.get(found[0].source["lecture"])
     return found
@@ -635,9 +639,8 @@ async def _from_reading(
 
 @router.post("/fil")
 async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
+    garde.check(http, "demarrage")  # B0b: the limits of starts, before anything else
     # B0b: limits of starts, the balance (a lesson started always ends), the daily cap
-    start = await temps_routes.start_check(http)
-    student_id, device_id = start.student_id, start.device_id
     settings = get_settings()
     upload = None
     if body.lecture:
@@ -646,17 +649,24 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
             raise HTTPException(404, "Document inconnu ou expiré : envoie-le à nouveau.")
     elif not body.statement.strip():
         raise HTTPException(422, "Énoncé vide.")
-    # S09: while a document is read, a placeholder statement (replaced before any writing)
-    statement = body.statement if upload is None else "(lecture du document en cours)"
-    request = LessonRequest(statement, body.mode, body.level, body.stops, body.lang)
     slots = _slots(settings.generations_per_student)
     if slots.running.get(body.student, 0) >= slots.per_student:
         raise HTTPException(409, "Une leçon est déjà en cours d'écriture pour toi.")
+    # B0f: the lesson's id is known before the check, which takes the start's minutes (after
+    # the checks of the request: a start refused for them costs nothing)
+    lesson_id = uuid.uuid4().hex[:12]
+    start = await temps_routes.start_check(http, lesson_id, limited=True)
+    student_id, device_id = start.student_id, start.device_id
+    # S09: while a document is read, a placeholder statement (replaced before any writing)
+    statement = body.statement if upload is None else "(lecture du document en cours)"
+    request = LessonRequest(statement, body.mode, body.level, body.stops, body.lang)
     tutor = tutor_for(settings, body.tuteur)
     generator = fil_generator_for(settings)
     generator.tone = tutor.tone()  # S11d
     session = FilSession(request, body.fil_mode)
+    session.id = lesson_id
     temps_routes.started(session.id, student_id, device_id)  # B0b: reports bounded from here
+    temps_routes.serving(session.id)  # B0f: the time the server serves it is counted
     name = body.voix or tutor_voice(settings, tutor)
     voice = lesson_voice(settings, name, session.id, body.student, body.voix_active)
     _forget_old()

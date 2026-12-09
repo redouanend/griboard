@@ -60,6 +60,10 @@ class Student(Base):
     )
     stripe_subscription_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     plan_minutes: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # B0f (migration 0010): the last renewal failed (no grace period after it)
+    payment_failed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     student_declared_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -167,6 +171,10 @@ class LessonUsage(Base):
     last_event_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     minutes: Mapped[float] = mapped_column(Float, default=0.0)
     hidden_ms: Mapped[int] = mapped_column(Integer, default=0)  # the hidden tab, in a row
+    # B0f (migration 0010): the minutes the server served (its requests, `temps.serve`) and
+    # those taken from the balance: max(the start's minimum, the reports, the server's time)
+    served_min: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
+    debited: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
 
 
 class StripeEvent(Base):
