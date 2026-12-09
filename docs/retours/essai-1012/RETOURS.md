@@ -12,3 +12,8 @@
 8. **Visite guidée, étape `modes`** : le cadre pointillé visait plus haut que les trois bulles « Une notion / Un exercice / Un examen » (il entourait le trait sous le titre). Viser l'élément `data-visite="modes"` lui-même, mesuré après la fin de l'animation du titre (le titre s'écrit au feutre et déplace la mise en page).
 9. **Rouvrir un tableau depuis « Mes tableaux »** (étagère et page) : aujourd'hui un tableau **fini** recommence au début. Proposer un choix à l'ouverture : « Reprendre » (là où l'élève s'était arrêté ; pour un tableau fini, le tableau complet avec la carte de fin) ou « Revoir depuis le début ». Pour un tableau non fini, « Reprendre » est le choix par défaut.
 10. **Étagère** : la carte « Descente de gradient » a une ligne vide au-dessus du titre (titre sur une seule ligne collé en bas) ; aligner les titres d'une ligne comme les autres.
+
+## Hors B0g (session à part, après B0f et B0g)
+
+11. **Départ trop lent avec un document** (TD en PDF) : le délai entre le dépôt et le début du tableau est trop long. Mesurer chaque étape (lecture du PDF, choix de l'exercice, plan, première étape, première voix) avec le journal de l'API, puis réduire.
+12. **Mauvais exercice** : le TD commençait à l'exercice 6 ; Redouane a choisi l'exercice 6 et le tuteur a répondu « Parfait, je commence l'exercice 1 ». Le numéro choisi doit être celui du document (pas un rang 1, 2, 3…), et ce qui est dit doit être l'exercice réellement traité.
