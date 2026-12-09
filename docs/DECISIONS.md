@@ -507,3 +507,6 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 
 
 - **Index des symboles par domaine** (09/12, Redouane) : le prompt système garde une base fixe (`general`, `genie-civil`, ligne `pictos`) sous 12 000 jetons ; la liste détaillée d'un domaine (électricité, commerce, médecine…) n'est ajoutée qu'aux leçons de ce domaine (au plus deux domaines). Les chats de dessin ne régénèrent plus l'index (session L1).
+
+- **Petites décisions du 09/12 (19 h 48, Redouane)** : carte du tuteur sombre en mode « Tableau sombre » ; aucune phrase d'attente pendant « Bonjour » ; pause 0,45 s ; « Je n'ai pas bien saisi » gardé comme réponse de secours, seulement si nécessaire.
+- **Comptes partagés avec Carrieretudes** (09/12) : Stripe, VPS OVH et Resend (compte Carrieretudes ; l'offre gratuite accepte 3 domaines).
