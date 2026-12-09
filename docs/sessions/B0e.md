@@ -8,3 +8,9 @@ Branche `b0e-legal`. Lire d'abord `docs/ETAT.md` (par lignes), dans `docs/DECISI
 4. **Tests.** pages présentes et liées depuis le pied de l'accueil et les offres ; consentement obligatoire ; signalement (création, limite, admin) ; e2e `e2e/b0e-legal.spec.ts`.
 
 Hors périmètre : analyse d'impact RGPD complète (AIPD) et relecture par un avocat (ACTIONS). Aucun appel réel à une API payante.
+
+**Ajouts du 09/12 (Redouane)**, à faire dans cette session, sans grossir le reste :
+- Bouton **Compte** sur `/tableaux` (aujourd'hui inactif) : e-mail, « Se déconnecter », lien vers les réglages ; le même sur l'accueil.
+- `/connexion` ouverte sans lien (sans `jeton`) : proposer « Continuer avec Google » et le lien par e-mail au lieu de « Me connecter » (la mise en page est faite par B0b).
+- Temps sans compte : le navigateur lit le temps restant donné par le serveur (un seul compteur, le serveur fait foi).
+- Base lente au départ (> 0,8 s) : contrôle du solde et du plafond juste après le départ ; solde vide ⇒ la leçon s'arrête avec la carte habituelle.

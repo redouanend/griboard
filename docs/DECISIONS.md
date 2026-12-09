@@ -538,3 +538,7 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - Retour en arrière après un effacement : on montre le tableau tel qu'il était à ce moment, puis les éléments s'effacent de nouveau au même endroit de la leçon.
   - À faire dans la même petite session que la visite à l'écrit et `resume-ask.ts`.
 - 09/12 22 h (Redouane, revue visuelle des symboles) : session L3 = refaire et retoucher les 49 symboles signalés, ne plus déformer les petits traits dans le moteur, retirer les 30 doublons visuels (l'autre nom devient un alias), régler les alias partagés (un mot = un symbole par domaine). Le style fin de la médecine est accepté.
+- 09/12 22 h 10 (Redouane, points venus de B0b) :
+  - Temps sans compte : **le serveur fait foi**. Le navigateur lit le temps restant donné par le serveur (un seul compteur) au lieu de son compteur local.
+  - Base lente au départ (> 0,8 s) : la leçon part quand même, mais le contrôle du solde et du plafond est fait juste après ; si le solde est vide, la leçon s'arrête avec la carte habituelle.
+  - À faire dans B0e.
