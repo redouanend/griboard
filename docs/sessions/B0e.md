@@ -12,5 +12,5 @@ Hors périmètre : analyse d'impact RGPD complète (AIPD) et relecture par un av
 **Ajouts du 09/12 (Redouane)**, à faire dans cette session, sans grossir le reste :
 - Bouton **Compte** sur `/tableaux` (aujourd'hui inactif) : e-mail, « Se déconnecter », lien vers les réglages ; le même sur l'accueil.
 - `/connexion` ouverte sans lien (sans `jeton`) : proposer « Continuer avec Google » et le lien par e-mail au lieu de « Me connecter » (la mise en page est faite par B0b).
-- Temps sans compte : le navigateur lit le temps restant donné par le serveur (un seul compteur, le serveur fait foi).
+- **Compte dès le 1er clic** (remplace les 10 min sans compte) : « Allons au tableau » sans compte ouvre la fenêtre du compte (Google en premier, lien e-mail) ; la demande tapée ou le fichier déposé sont gardés et la leçon part au retour de la connexion (Google comme lien e-mail). Le serveur refuse tout départ sans compte ; `TEMPS_SANS_COMPTE_MIN` à 0 par défaut ; la fenêtre du compte en pleine leçon (B0a) est retirée. Adapter les e2e qui lancent une leçon sans compte (connexion simulée).
 - Base lente au départ (> 0,8 s) : contrôle du solde et du plafond juste après le départ ; solde vide ⇒ la leçon s'arrête avec la carte habituelle.

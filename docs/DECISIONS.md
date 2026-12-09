@@ -542,3 +542,4 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - Temps sans compte : **le serveur fait foi**. Le navigateur lit le temps restant donné par le serveur (un seul compteur) au lieu de son compteur local.
   - Base lente au départ (> 0,8 s) : la leçon part quand même, mais le contrôle du solde et du plafond est fait juste après ; si le solde est vide, la leçon s'arrête avec la carte habituelle.
   - À faire dans B0e.
+- 09/12 22 h 15 (Redouane) : **compte demandé dès le 1er clic** sur « Allons au tableau » (Google ou lien e-mail), avant toute leçon. Plus de leçon sans compte : le temps sans compte (`TEMPS_SANS_COMPTE_MIN`) passe à 0 et la fenêtre du compte en pleine leçon disparaît. Remplace la décision « serveur fait foi pour les 10 min sans compte » (devenue sans objet). L'accueil, le filigrane et la saisie restent visibles sans compte ; ce qui est tapé ou déposé est gardé pendant la connexion et la leçon part au retour.
