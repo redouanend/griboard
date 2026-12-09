@@ -41,6 +41,11 @@ function textLength(el: Draw["el"]): number {
   }
 }
 
+/** SN3: is this action written letter by letter (a text, a formula, a list, a title)? */
+export function writes(act: Action): boolean {
+  return written(act) > 0;
+}
+
 /** Characters the hand writes for an action (0: not written letter by letter). */
 function written(act: Action): number {
   if (act.do === "draw" && !act.fade && (act.el.type === "text" || act.el.type === "math" || act.el.type === "list"))
@@ -161,11 +166,12 @@ export function stageFigure(run: Timed[], active: number): void {
 }
 
 /** Actions of a beat with their time slots, in order (SN2: the slots of the drawings of a
- * figure are staged, so `t0` does not always grow with the order). */
-export function splitBeat(actions: Action[], dur: number, staged = !reducedMotion()): Timed[] {
+ * figure are staged, so `t0` does not always grow with the order).
+ * SN3: `share`, the part of `dur` the actions use (a tutor who writes fast ends earlier). */
+export function splitBeat(actions: Action[], dur: number, staged = !reducedMotion(), share = ACTIVE): Timed[] {
   const weights = beatWeights(actions);
   const total = weights.reduce((a, b) => a + b, 0);
-  const active = dur * ACTIVE;
+  const active = dur * share;
   let t = 0;
   let run: Timed | null = null; // first faded drawing of the current figure
   let runFig: string | null = null;

@@ -13,7 +13,7 @@ const scenario = {
       id: "s1",
       kind: "explain",
       beats: [
-        { say: "Le volume vaut 12 m³.", do: [{ do: "draw", el: { type: "text", id: "t1", text: "V = 12" } }, { do: "draw", el: { type: "text", id: "t2", text: "h ?" } }] },
+        { say: "Le volume vaut 12 m³.", do: [{ do: "draw", el: { type: "text", id: "t1", text: "V = 12" } }, { do: "draw", el: { type: "text", id: "t2", text: "h ?" } }, { do: "highlight", id: "t1" }] }, // SN3: not only writing, so said and written together
         { say: "On cherche la hauteur." },
       ],
     },
