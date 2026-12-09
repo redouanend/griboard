@@ -811,3 +811,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Tests : pytest 1401 verts ; Vitest 780 verts ; `tsc`, `eslint`, `ruff` propres ; e2e un fichier à la fois : `b0a-comptes` 2, `s14d` 8, `s14e` 5.
 - CI verte : https://github.com/redouanend/griboard/actions/runs/48393436905 (commit `a6c15a4`).
 - Écarts : âge saisi en nombre à chaque connexion (gardé seulement à la création) ; effacement immédiat plutôt que différé ; la page du lien magique demande un clic.
+## I3 — Agir vraiment, compter juste, parler juste (09/12/2026, branche `i3-decision`)
+- Point 1 : contrat `geste` / `effacer` / `ecrire` ; refus par le code d'une action annoncée non portée (redemandée une fois avec la raison) ; `effacer` renvoyé au navigateur, éléments retirés du tableau avec le pinceau ; `ecrire` passé à la mini-étape ; prompt « autre suite ⇒ replanifier ».
+- Point 2 : `<etat>` avec étapes restantes et leurs titres, élément en cours d'écriture vs dernier fini (avec leur sens), verdict du code ; navigateur : `fini` en plus de `en_cours` (en cours seulement s'il s'écrit) ; prompt : ne rien recompter, rien inventer (étape, partie, couleur), répondre aux questions de cours même en avance.
+- Point 3 : champ `verdict`, imposé quand le code a jugé (`by_code` sur la question de l'étape en attente) ; question posée ⇒ `attendre` (contrat) ; prompt : verdict sans ambiguïté, pas de « bonne question », réponse à « tu m'entends ? », mot mal reconnu jamais cité.
+- Point 4 : banc 86 cas (+6), critère `effacer`, juge informé des gestes ; banc simulé vert ; aucune mesure payée (commande dans ACTIONS « Après I3 », estimée 0,309 $).
+- Tests : pytest 1387 verts (dont `test_i3.py` 17) ; Vitest 772 verts (`wiped.test.ts`, `presented.test.ts`) ; `tsc` : seule l'erreur préexistante `LayoutProps` (types Next absents du worktree) ; ruff, eslint propres. Pas d'e2e (worktree sans serveur Next).
+- Tests adaptés : la vérification « C'est plus clair ? » attend désormais la réponse (plus de « je reprends » après une question) ; une décision « tableau » doit dire ce qu'elle écrit.

@@ -8,7 +8,8 @@ import type { ElState } from "@/lib/board/state";
 
 export interface Presented {
   dites: string[];
-  en_cours: string;
+  en_cours: string; // I3: the element being written ("" when none is)
+  fini: string; // I3: the last element fully written
   question: string;
 }
 
@@ -17,9 +18,9 @@ const TEXT_MAX = 400;
 
 const clean = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, TEXT_MAX);
 
-/** The element being written (the last one partly drawn), else the last one written; an
- * element inside a figure counts as its figure. "" when the board is empty. */
-export function elementNow(els: readonly ElState[]): string {
+/** I3: the element being written (the last one partly drawn, "" when none is) apart from the
+ * last one fully written; an element inside a figure counts as its figure. */
+export function elementsNow(els: readonly ElState[]): { writing: string; written: string } {
   let writing = "";
   let written = "";
   for (const e of els) {
@@ -29,12 +30,19 @@ export function elementNow(els: readonly ElState[]): string {
     if (e.draw < 1) writing = id;
     else written = id;
   }
-  return (writing || written).slice(0, 60);
+  return { writing: writing.slice(0, 60), written: written.slice(0, 60) };
+}
+
+/** The element being written, else the last one written. "" when the board is empty. */
+export function elementNow(els: readonly ElState[]): string {
+  const { writing, written } = elementsNow(els);
+  return writing || written;
 }
 
 /** What was really presented at segment `seg`: `says` are the sentences of the lesson in the
  * order played (only those up to `seg` were said), `question` the one awaiting an answer. */
 export function presentedNow(says: readonly (string | null | undefined)[], seg: number, els: readonly ElState[], question: string | null = ""): Presented {
   const said = says.slice(0, Math.max(0, seg) + 1).map(clean).filter(Boolean);
-  return { dites: said.slice(-SAID_MAX), en_cours: elementNow(els), question: clean(question) };
+  const { writing, written } = elementsNow(els);
+  return { dites: said.slice(-SAID_MAX), en_cours: writing, fini: written, question: clean(question) };
 }
