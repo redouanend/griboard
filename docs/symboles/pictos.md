@@ -67,8 +67,16 @@ Accessoires ajoutés au bonhomme (`general.json`, paramètre `accessoire`) : `st
 
 Laissés aux autres domaines : `fleuve`, `ville`, `chateau` (histoire-géographie), `usine`, `banque` (économie), lieux de culte (non dessinés ici). `planete_picto` laisse `planete` à la physique.
 
-## Lots suivants (prévus, fin de la liste de ce fichier)
+## Lot 6 (P1/P2, 37 pictos)
 
-- Lot 6 : objets du quotidien (suite), véhicules (suite), outils.
-- Lot 4 et suivants : corps humain, animaux (suite), plantes, ciel, objets du quotidien (suite), bâtiments et lieux (suite), véhicules (suite), outils.
-- Accessoires du bonhomme dans `general.json` (stéthoscope, mallette, drapeau, micro, cartable) : avec accord préalable.
+| Thème | Symboles |
+|---|---|
+| Objets du quotidien | `lunettes`, `parapluie`, `ciseaux`, `regle`, `cartable`, `tableau_ecole`, `television`, `radio`, `appareil_photo`, `casque_audio`, `montre_bracelet`, `bougie`, `valise`, `ballon_baudruche`, `lampe_torche`, `poubelle`, `refrigerateur`, `casserole`, `porte`, `fenetre`, `carte_bancaire`, `panier`, `tshirt` |
+| Véhicules | `moto`, `helicoptere`, `camion_pompiers`, `trottinette`, `sous_marin`, `montgolfiere`, `paquebot` |
+| Outils | `tournevis`, `scie`, `pelle`, `arrosoir`, `pinceau`, `seau`, `echelle` |
+
+## Bilan
+
+**226 pictogrammes** dans `pictos.json` (lots 1 à 6), plus 5 accessoires du bonhomme dans `general.json`. La liste de ce fichier est terminée.
+
+Reste pour atteindre les ≈ 450 entrées du rapport (`docs/recherche/symboles-par-domaine.md`) : à mesurer d'abord sur les mots réellement demandés par les leçons (S07), puis dessiner par lots de la même façon. Pistes : vêtements, instruments de musique (si la musique n'a pas son domaine), métiers par leurs outils, aliments du monde, fournitures scolaires, jeux et jouets, objets anciens pour l'histoire (en accord avec le domaine histoire).
