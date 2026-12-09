@@ -646,3 +646,13 @@ _Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase 
 - [ ] **Moins d'animations** (Windows : Paramètres > Accessibilité > Effets visuels > Effets d'animation désactivés) : plus de glissement, plus de brosse (un voile très court), figure d'un seul coup.
 - [ ] **Rature** (vraie leçon, ≈ 0,10 $, facultatif) : demander une simplification (« simplifie 6x/3 » ou une équation où deux termes s'annulent) et voir si le tuteur barre puis écrit le résultat, et s'il revient encadrer le résultat après l'avoir expliqué.
 - [ ] Lancer l'e2e (un seul fichier) : `cd web; npx playwright test e2e/sn2-gestes.spec.ts`.
+
+## Après SN3 — Rythme et écoute : regarder, écouter, dire si c'est naturel (0 $ avec `/lecon/cone`, ≈ 0,10 $ pour une vraie leçon)
+- [ ] **Vraie leçon avec la voix** (≈ 0,10 $), une fois avec **Léa**, une fois avec **Hugo** : Léa doit sembler plus posée (pauses et fin d'étape un peu plus longues, main plus lente), Hugo plus vif ; Inès a des pauses qui changent d'un temps à l'autre. Dire : on l'entend, trop, pas assez. Réglage sans code : `api/config/tuteurs.toml`, ligne `rythme = { … }` de chaque tuteur, puis relancer l'API (`docker compose restart api`).
+- [ ] **Voix et écriture décalées** : sur un temps qui écrit un petit résultat, le tuteur doit parfois **dire puis écrire en silence** (phrase courte), parfois **écrire puis commenter** (phrase longue). Dire si c'est naturel ou si le silence gêne (jamais plus de 1,5 s).
+- [ ] **Annotation** (vraie leçon, facultatif) : demander « explique-moi les unités de cette formule » ou une leçon de physique ; voir si le tuteur revient ajouter une petite précision avec une flèche à côté d'une formule déjà écrite, et si elle est bien placée.
+- [ ] **« Je t'écoute… »** (micro allumé, casque si possible) : parler pendant que le tuteur écrit ; l'écriture doit se figer tout de suite et la pastille « Je t'écoute… » apparaître en haut du tableau, avant que tes mots s'affichent. Refaire **sans casque** : dire si le tableau se fige tout seul quand le tuteur parle.
+- [ ] **Onglet caché** : pendant une leçon, passer sur un autre onglet 10 secondes (la leçon continue, l'indicateur de micro du navigateur doit s'éteindre), puis revenir : le micro se rallume seul et une phrase dite est entendue.
+- [ ] **« Passer à Major »** pendant une leçon : la leçon doit se mettre en pause quand la fenêtre s'ouvre.
+- [ ] Lancer l'e2e (un seul fichier) : `cd web; npx playwright test e2e/sn3-rythme.spec.ts`.
+
