@@ -140,18 +140,18 @@ a.shelf-book:hover {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 1120px;
+  max-width: 1280px;
   margin: 0 auto;
   box-sizing: border-box;
-  padding: 30px 18px 64px;
+  padding: 36px 24px 72px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 24px;
 }
 .boards-main h1 {
   margin: 0;
   font-family: "Griboard Caveat", "Caveat", cursive;
-  font-size: 52px;
+  font-size: 64px;
   font-weight: 700;
   line-height: 1;
 }
@@ -160,17 +160,17 @@ a.shelf-book:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 .boards-filters input {
-  width: 300px;
+  width: 380px;
   max-width: 100%;
   box-sizing: border-box;
   border: 1px solid var(--line);
   border-radius: 99px;
-  padding: 10px 16px;
+  padding: 13px 20px;
   font: inherit;
-  font-size: 14px;
+  font-size: 17px;
   background: #fff;
   color: var(--ink);
 }
@@ -179,9 +179,9 @@ a.shelf-book:hover {
   background: #fff;
   color: var(--mut);
   border-radius: 99px;
-  padding: 9px 16px;
+  padding: 11px 20px;
   font: inherit;
-  font-size: 14px;
+  font-size: 17px;
   cursor: pointer;
 }
 .boards-chip[aria-pressed="true"] {
@@ -192,7 +192,7 @@ a.shelf-book:hover {
 }
 .boards-sep {
   width: 1px;
-  height: 28px;
+  height: 34px;
   background: var(--line);
 }
 .boards-mode {
@@ -205,7 +205,7 @@ a.shelf-book:hover {
   z-index: 5;
   display: flex;
   flex-direction: column;
-  min-width: 170px;
+  min-width: 200px;
   padding: 6px;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -213,13 +213,13 @@ a.shelf-book:hover {
   box-shadow: 0 8px 24px rgba(31, 42, 42, 0.14);
 }
 .boards-mode-menu button {
-  min-height: 40px;
-  padding: 8px 12px;
+  min-height: 46px;
+  padding: 10px 14px;
   border: 0;
   border-radius: 9px;
   background: none;
   font: inherit;
-  font-size: 14px;
+  font-size: 17px;
   color: var(--mut);
   text-align: left;
   cursor: pointer;
@@ -233,14 +233,14 @@ a.shelf-book:hover {
 }
 .boards-note {
   margin: 0;
-  min-height: 18px;
-  font-size: 13px;
+  min-height: 20px;
+  font-size: 16px;
   color: var(--mut);
 }
 .boards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 22px;
 }
 .boards-card {
   display: flex;
@@ -248,7 +248,7 @@ a.shelf-book:hover {
   overflow: hidden;
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 16px;
   color: var(--ink);
   text-decoration: none;
 }
@@ -257,15 +257,15 @@ a.boards-card:hover {
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
 }
 .boards-cover {
-  min-height: 92px;
+  min-height: 124px;
   box-sizing: border-box;
   display: flex;
   align-items: flex-end;
-  padding: 8px 12px;
+  padding: 12px 16px;
   background: var(--cover);
   border-bottom: 4px solid var(--spine);
   font-family: "Griboard Caveat", "Caveat", cursive;
-  font-size: 26px;
+  font-size: 34px;
   font-weight: 700;
   line-height: 1.05;
   overflow-wrap: anywhere;
@@ -274,13 +274,13 @@ a.boards-card:hover {
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  padding: 10px 12px 2px;
-  font-size: 13px;
+  padding: 13px 16px 4px;
+  font-size: 16px;
   color: var(--mut);
 }
 .boards-state {
-  padding: 0 12px 10px;
-  font-size: 12px;
+  padding: 0 16px 14px;
+  font-size: 15px;
   color: var(--mut);
 }
 .boards-state[data-state="terminee"] {
@@ -290,8 +290,8 @@ a.boards-card:hover {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
-  font-size: 15px;
+  gap: 16px;
+  font-size: 18px;
   color: var(--mut);
 }
 .boards-empty p {
@@ -302,15 +302,23 @@ a.boards-card:hover {
   color: #fff;
   text-decoration: none;
   border-radius: 99px;
-  padding: 11px 22px;
+  padding: 14px 28px;
   font-weight: 600;
-  font-size: 15px;
+  font-size: 18px;
 }
 @media (max-width: 600px) {
   .boards-main h1 {
-    font-size: 42px;
+    font-size: 48px;
   }
   .boards-sep {
     display: none;
   }
+}
+
+/* the account line of the big page, at the same scale */
+.boards-main .compte-line {
+  font-size: 17px;
+}
+.boards-main .compte-line button {
+  font-size: 16px;
 }
