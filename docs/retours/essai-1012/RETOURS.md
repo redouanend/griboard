@@ -17,3 +17,4 @@
 
 11. **Départ trop lent avec un document** (TD en PDF) : le délai entre le dépôt et le début du tableau est trop long. Mesurer chaque étape (lecture du PDF, choix de l'exercice, plan, première étape, première voix) avec le journal de l'API, puis réduire.
 12. **Mauvais exercice** : le TD commençait à l'exercice 6 ; Redouane a choisi l'exercice 6 et le tuteur a répondu « Parfait, je commence l'exercice 1 ». Le numéro choisi doit être celui du document (pas un rang 1, 2, 3…), et ce qui est dit doit être l'exercice réellement traité.
+13. **Épingle « Ton énoncé » d'un document** : elle montre la page de garde du PDF au lieu de la page de l'exercice traité. Montrer la page (ou le morceau de page) de l'exercice choisi ; un clic sur l'épingle l'ouvre en grand (avec les autres pages de l'exercice si besoin).
