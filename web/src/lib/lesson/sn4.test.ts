@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { Scenario } from "@/lib/scenario/types";
 import { NO_TRIES, planVerdict, WRONG_MAX, type Judged } from "./answer-flow";
-import { checkReply, confidenceAnswer, keySteps, REDO_TEXT } from "./confidence";
+import { keySteps, REDO_TEXT } from "./confidence";
 
 const step = (id: string, opts: { section?: boolean; question?: boolean } = {}) => ({
   id,
@@ -33,25 +33,6 @@ describe("key steps of the confidence scale (SN4)", () => {
     expect(keySteps(lesson(["s3"], steps.slice(0, 2)))).toEqual([]);
     const plan = lesson(["s3"], steps).header;
     expect(keySteps({ header: plan, steps: steps.slice(0, 4) } as unknown as Scenario)).toEqual(["s3"]);
-  });
-});
-
-describe("the scale said aloud (SN4)", () => {
-  it("reads the three levels", () => {
-    for (const t of ["Je suis perdu", "je suis perdue là", "j'ai pas compris", "euh j'ai rien compris", "c'est pas clair", "pas du tout"]) expect(confidenceAnswer(t), t).toBe("perdu");
-    for (const t of ["Je crois avoir compris", "je pense que oui", "ça va", "oui", "ok c'est bon", "à peu près"]) expect(confidenceAnswer(t), t).toBe("crois");
-    for (const t of ["Je saurais le refaire", "je sais le faire", "oui je saurais le refaire", "facile"]) expect(confidenceAnswer(t), t).toBe("refaire");
-  });
-  it("« pas sûr de savoir le refaire » is not « refaire », and a question is not an answer", () => {
-    expect(confidenceAnswer("je suis pas sûr de savoir le refaire")).toBe("perdu");
-    expect(confidenceAnswer("")).toBeNull();
-    expect(confidenceAnswer("pourquoi le rayon")).toBeNull();
-    expect(confidenceAnswer("attends tu peux me redire pourquoi on divise le diamètre par deux dans cette formule s'il te plaît")).toBeNull();
-  });
-  it("the answer to the check question goes with its question, bounded", () => {
-    expect(REDO_TEXT).toBe("Je saurais le refaire.");
-    expect(checkReply("Que vaut la dérivée de x² ?", " deux x ")).toBe("En réponse à ta question « Que vaut la dérivée de x² ? » : deux x");
-    expect(checkReply("q".repeat(500), "r".repeat(2000)).length).toBeLessThanOrEqual(1000);
   });
 });
 

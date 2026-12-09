@@ -4,7 +4,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { nextTick, onAway, onVisibility } from "./away";
-import { reactsAtOnce } from "./chat";
 import { FIL_START, type FilState } from "./fil";
 import { floor } from "./floor";
 import { ACCUEIL, openingScenario, unsaidOpening } from "./opening";
@@ -172,15 +171,6 @@ describe("the programme said over several beats", () => {
     expect(prog.beats[2].do).toEqual([]);
     expect(prog.beats[1].do).toHaveLength(2); // the plan is written once, during the first
     expect(stepSig(prog as never)).toBe(JSON.stringify([...start, "|"]));
-  });
-});
-
-describe("one welcome per intervention", () => {
-  it("a reaction said at once is told to the API (no welcome of the model after it)", () => {
-    expect(reactsAtOnce("pourquoi on divise par deux ?", true)).toBe(true); // « Bonne question… »
-    expect(reactsAtOnce("pourquoi on divise par deux ?", false)).toBe(false); // voice off: nothing said
-    expect(reactsAtOnce("et ?", true)).toBe(false); // no reaction fits: the model welcomes
-    expect(reactsAtOnce("tu m'entends ?", true)).toBe(false); // small talk: no model at all
   });
 });
 

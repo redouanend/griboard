@@ -65,3 +65,12 @@ Le paragraphe « Mots mal reconnus » du prompt (`judge.py:123-130`) n'est pas u
 ## 5. Ce que le banc mesure et ne mesure pas
 
 Le banc (`api/evaluations/`) passe chaque cas par la décision du modèle (`decide`) avec son état présenté : il mesure le chemin « modèle », celui qui restera seul après I2. Les règles du navigateur (S1 à S9) ne sont pas rejouées par le banc : aujourd'hui « Tu m'entends ? » ou « Plus lentement » n'atteignent jamais le modèle. La mesure de départ dit donc ce que vaut le modèle seul sur ces phrases, avec le contrat actuel (pas d'attente, pas de silence, pas d'action) : les cas qui demandent d'attendre, de se taire ou de ralentir échouent par construction avant I2.
+
+## 6. Après I2 (09/12/2026)
+
+- **Retirées** : S1 (`smallTalk`), S2 (`reactionTo`), S3 (`reactsAtOnce`, champ `reagi`), S4 (`otherWayReaction`), S5 (`repeatsReaction`), S6 (`isNothing`), S7 (`wantsMore`), S8 (`confidenceAnswer`, et `checkReply` : la question en attente passe par `<etat>`), S9 (phrase fixe de l'ouverture : la parole est gardée pour l'étape 1, rien n'est dit), S10 à S13 (listes de mots du prompt, accueil et reformulation).
+- **S14** gardée comme secours technique, phrase revue (« Je n'ai pas pu te répondre, un souci technique. Redis-le-moi quand tu veux. »), sans reprise seule.
+- **D1 `by_code`** : gardé (calcul exact d'une réponse « À toi », pas des mots-clés).
+- **D2 `without_reaction`** : gardé : la réaction de Gribou à un verdict (en cache, choisie par le verdict, pas par les mots de l'élève) existe toujours ; sans lui la relance du juge redirait « Bravo » après Gribou.
+- **Techniques T1 à T12** inchangées.
+- Trouvée hors inventaire : `resumeAnswer` (`web/src/lib/lesson/resume-ask.ts`, réponse à « On reprend ? » par mots-clés), laissée en place, à décider.

@@ -4,7 +4,7 @@
 // boards, the felt-pen noise, the settings panel and the "Tourne ton téléphone" screen.
 // S11h: a notebook (cahier) fills the whole window, edge to edge: no bars, the controls float
 // over the paper in pills (data-layout="plein"); the lessons in pages keep their 16:9 frame.
-import { slower } from "./chat";
+import { faster, slower } from "./chat";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 
@@ -45,7 +45,7 @@ import { floor } from "./floor";
 import { resumeAnswer, RESUME_ASK_S } from "./resume-ask";
 import { readEndTuning, speechEnd } from "./endpoint";
 import { revisitNote } from "./revisit";
-import { CONFIDENCE_ASK, CONFIDENCE_LABELS, CONFIDENCE_LEVELS, CONFIDENCE_WAIT_S, REDO_TEXT, checkReply, confidenceAnswer, keySteps, type Confidence } from "./confidence";
+import { CONFIDENCE_ASK, CONFIDENCE_LABELS, CONFIDENCE_LEVELS, CONFIDENCE_WAIT_S, REDO_TEXT, keySteps, type Confidence } from "./confidence";
 import { gribouAsks, gribouByLevel, gribouCue, mayAskNow, tutorAsked, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
 import { useGribouVisit } from "./gribou-place";
 import { GRIBOU_LEVELS, isBig, useGribouActs, type GribouLevel } from "./gribou-anim";
@@ -62,7 +62,7 @@ import { cutsTutor, meaningful, FADE_MS, HALF_VOLUME, isEcho, LISTEN_SENTENCE, S
 import { wordTimingsOf } from "./words";
 import { useVoiceClock } from "./useVoiceAudio";
 import { fetchTutors, TutorCards, useTutors } from "./TutorCards";
-import { CHECK_MAX_MS, CHECK_MS, isNothing, NOTICE_MS, settingNotice, wantsMore } from "./intervene";
+import { CHECK_MAX_MS, CHECK_MS, NOTICE_MS, settingNotice } from "./intervene";
 import { chosenTutor, situationOf, type Situation } from "./tutors";
 import { planAhead, programmeCard, programmeView, TICK, TRANSITION_TAIL, waitsOnPlan, withTransitions } from "./transitions";
 import { isPiece, planPlace } from "./sync";
@@ -182,9 +182,10 @@ export interface HandReply {
   forme?: "orale" | "tableau" | "recentrer" | "autrement"; // S13, S13b
   check?: string; // S13d: « C'est plus clair ? » (said at the end of `text`): the student may answer
   back?: { text: string; voiceUrl: string | null }; // S13d: « Bon, je reprends : … »
-  said?: boolean; // S13r: already said aloud (a cached phrase of small talk): no wait
-  slower?: boolean; // S13r: « plus lentement »: the lesson one speed lower
-  hold?: boolean; // S13r: « attends »: the lesson stays paused, the student goes on
+  said?: boolean; // already said aloud, or nothing to say (I2: a silence): no wait
+  slower?: boolean; // I2: the decision's « ralentir »: the lesson one speed lower
+  faster?: boolean; // I2: the decision's « accelerer »: one speed higher
+  hold?: boolean; // I2: the decision waits (« attendre », « hold », « pause ») or failed: the lesson stays paused, never resumes by itself
   show?: string[]; // S13v: the board elements pointed at while it is said (oral first)
 }
 
@@ -196,6 +197,9 @@ export type Trigger = "hand" | "raised" | "typed" | "voice";
 export const PTT_HOLD_MS = 300; // S13y: Space (or the microphone) held this long: push to talk
 const TRACK_KEY = "griboard.micro.piste"; // S13y: "0": the recognition opens its own capture
 const HEARD_KEY = "griboard.ecoute.dite"; // the listening sentence was shown once
+// I2: the non-verbal sign of listening (no cached phrase said), and a fault said as such
+export const LISTENING = "Je t'écoute…";
+export const HAND_FAULT = "Je n'ai pas pu te répondre, un souci technique. Redis-le-moi quand tu veux.";
 const DUCK_MS = 1500; // S13q: a voice heard lowers the tutor's voice this long (no words: back up)
 const SENTINEL_RETRIES = 5; // S13q: the continuous recognition failing: started again this often
 const HAND_LABEL = "J'ai une question (lever la main)"; // S13e: the one hand button
@@ -1516,7 +1520,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const checkAsked = useRef("");
   const presentedAt = (at: number): Presented =>
     presentedNow(lesson.slice(0, at + 1).map((sg) => sg.say), at, elsNow.current, checkAsked.current || (p.waiting ? step.question?.ask ?? "" : ""));
-  const sendHand = (heard: string, again = false, shown?: string, verify = false) => {
+  // I2: `back`, the transition of the answer whose check this replies to: said when the model
+  // decides a silence that resumes (« oui » to « C'est plus clair ? »)
+  const sendHand = (heard: string, again = false, shown?: string, verify = false, back?: HandReply["back"]) => {
     const h = handPlan.current;
     const presented = presentedAt(h?.seg ?? pos.seg);
     checkAsked.current = "";
@@ -1525,11 +1531,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const said = lesson[h?.seg ?? pos.seg]?.say ?? "";
     // S13i: the tutor's own voice, or Gribou's, or a relance said in the last 3 s
     if (h?.trigger === "voice" && (isEcho(text, said) || spokenLog.isEcho(text, said))) return falseAlarm();
-    // S13d: asked « Tu as une question ? », the student has none after all: on
-    if (h?.trigger === "raised" && isNothing(text)) {
-      setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
-      return closeHand();
-    }
     if (handNow.current === "waiting") {
       window.clearTimeout(handTimer.current);
       p.setPlaying(false);
@@ -1543,7 +1544,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     asked.current = mine;
     setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: shown ?? text }]);
     markDelay("sent", "speechEnd", "speechToText", true);
-    const failed: HandReply = { text: "Je n'ai pas bien saisi, on continue.", voiceUrl: null };
+    // I2: the sign of listening is not verbal: the board stays still, « Je t'écoute… » written,
+    // Gribou leans an ear (`data-ecoute`); the first thing said is the answer itself
+    setHandReply(LISTENING);
+    // I2: a failure is a fault, said as such; the lesson waits, never resumes by itself
+    const failed: HandReply = { text: HAND_FAULT, voiceUrl: null, hold: true };
     void Promise.resolve(hooks.current?.onHand?.(text, said, beatAt(h?.seg ?? pos.seg), boardItems(elsNow.current), presented) ?? failed)
       .catch(() => failed)
       .then(async (r) => {
@@ -1559,9 +1564,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         markDelay("answer", "speechEnd", "speechToAnswer", true);
         setHandReply(board ? r.text || "Je te le montre au tableau." : r.text);
         if (r.slower) set("speed", slower(settingsRef.current.speed, SPEEDS));
+        if (r.faster) set("speed", faster(settingsRef.current.speed, SPEEDS));
         if (r.said) {
           if (r.text) await new Promise((res) => window.setTimeout(res, 300));
           if (cut()) return;
+          if (!r.text && !r.hold && back?.text && cutFlow.to(gen, "back")) {
+            setHandReply(back.text);
+            if (back.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(back.voiceUrl, back.text)).catch(() => undefined);
+            else await new Promise((res) => window.setTimeout(res, 1500));
+            if (cut()) return;
+          }
           setHandReply("");
           handNow.current = "open";
           return closeHand(!r.hold, !r.text); // S13r: nothing said (an echo during the opening): where it was
@@ -1573,16 +1585,24 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         if (r.check && !again && handNow.current === "answering" && cutFlow.to(gen, "check")) {
           const answer = await awaitCheck();
           if ((handNow.current as string) !== "checking") return; // closed meanwhile
-          if (answer && (verify || wantsMore(answer))) {
+          if (answer) {
+            // I2: the answer to the check goes to the model, with the question it replies to
+            // (the question awaited of the state presented): it decides, never a keyword
             setHandReply("");
-            checkAsked.current = r.check; // I1: the question this answer replies to
-            return sendHand(verify ? checkReply(r.check, answer) : answer, true, answer);
+            checkAsked.current = r.check;
+            return sendHand(answer, true, answer, verify, r.back);
           }
           if (answer) setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: answer }]);
           setHand("answering");
           handNow.current = "answering";
         }
         pointStop.current(); // S13v: back on the lesson before « je reprends »
+        if (r.hold) {
+          // I2: the decision asks to wait (or failed): the answer said, the lesson stays paused
+          setHandReply("");
+          handNow.current = "open";
+          return closeHand(false);
+        }
         // S13d: the transition back to the lesson, then the sentence cut said again
         if (r.back?.text && !board && cutFlow.to(gen, "back")) {
           setHandReply(r.back.text);
@@ -2016,17 +2036,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const send = (spoken?: string, open = false) => {
     const text = (spoken ?? draft).trim();
     if (!text) return;
-    if (confAsk || (confOpen && hand === "open")) {
-      // SN4: said aloud (or typed): one of the three levels; anything else is a question
-      const level = confidenceAnswer(text);
-      if (level) {
-        if (hand) closeHand(false); // the voice opened the floor: it is an answer to the scale
-        setDraft("");
-        setVoiced("");
-        stopMic();
-        return pickConfidence(level, text);
-      }
-    }
+    // I2: said aloud (or typed) to the scale « Où en es-tu ? »: no keyword reading any more;
+    // it goes to the model with the scale's question awaited (state presented)
+    if (confAsk || (confOpen && hand === "open")) checkAsked.current = CONFIDENCE_ASK;
     if (resumeAsk && !hand) {
       // S13u: the answer to « On reprend ? »; anything else is a question (the page stays open)
       const r = resumeAnswer(text);
@@ -2829,6 +2841,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       )}
       {cahier && (
         <div ref={gribouRef} className="gribou" aria-hidden="true" data-testid="gribou" data-level={settings.gribouVue} data-mood={mood || undefined}
+          data-ecoute={hand === "answering" && handReply === LISTENING ? "1" : undefined}
           data-away={visit ? "1" : undefined} data-big={visit && gribouBig ? "1" : undefined}
           data-out={!visit && !mood && !gribouAct ? "1" : undefined}
           data-act={gribouAct?.act} data-pose={gribouAct?.pose || undefined} data-flip={gribouAct?.flip ? "1" : undefined}>

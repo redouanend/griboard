@@ -70,7 +70,15 @@ from app.generation.fil import (
 )
 from app.generation.fil import _dump as dump_model
 from app.generation.journal import CallRecord, Journal, MemoryJournal
-from app.generation.judge import Decision, Judgement, decide, decide_stream, judge, unsaid
+from app.generation.judge import (
+    Decision,
+    Judgement,
+    decide,
+    decide_stream,
+    judge,
+    opening,
+    unsaid,
+)
 from app.generation.presented import PresentationState, Shown, present
 from app.generation.progressive import ProgressiveGenerator, ResumeInvalid, check_resume, sse
 from app.generation.prompts import LessonRequest, is_mini
@@ -104,7 +112,8 @@ from app.voice.tutors import (
 
 router = APIRouter(prefix="/generation", tags=["generation"])
 PLAFOND_TEXT = "On a beaucoup échangé : je continue la leçon."
-HAND_FAILED = "Je n'ai pas bien saisi, on continue et tu pourras me redemander."
+# I2: a failed decision is a fault, said as such: nothing is done and the lesson waits
+HAND_FAILED = "Je n'ai pas pu te répondre, un souci technique. Redis-le-moi quand tu veux."
 log = logging.getLogger(__name__)
 
 
@@ -348,9 +357,6 @@ class HandBody(BaseModel):
     tableau: list[BoardItem] = Field(default_factory=list, max_length=60)
     # S13y: prepared from provisional words while the student still speaks (may be thrown away)
     early: bool = False
-    # S13zf: a reaction (« Bonne question… », « D'accord… ») is said at once by the browser:
-    # the model's welcome is not said after it
-    reagi: bool = False
     # I1: what was really presented and that only the browser knows (last sentences said,
     # element being written, question awaited): data, part of the state sent to the model
     etat: Shown | None = None
@@ -1196,10 +1202,9 @@ def _decide_args(session: FilSession, generator: FilGenerator, body: HandBody, s
         "spec": spec,
         "llm": llm,
         "tone": generator.tone,
-        "welcomes": session.welcomes,
+        "openings": session.openings,
         "mode": session.request.mode,
         "board": [(b.id, b.texte, b.type) for b in body.tableau],
-        "reacted": body.reagi,
         "state": _presented(session, body),
     }
 
@@ -1207,9 +1212,9 @@ def _decide_args(session: FilSession, generator: FilGenerator, body: HandBody, s
 @router.post("/fil/{session_id}/intervention/flux")
 async def fil_intervene_stream(session_id: str, body: HandBody) -> StreamingResponse:
     """S13m: the same intervention, the decision streamed (one JSON object per line):
-    {"type": "reformule", "text", "voice"} as soon as the restated question is whole (its voice
-    made while the model goes on), {"type": "forme", "forme"} as soon as it is known (an annex
-    page opens at once), then the same answer as POST …/intervention (or "plafond")."""
+    {"type": "forme", "forme"} as soon as it is known (an annex page opens at once),
+    {"type": "debut", "text", "voice"} the first sentence of an oral answer (I2: no restated
+    question before it), then the same answer as POST …/intervention (or "plafond")."""
     session, generator = _fil(session_id)
     over = _intervention_gate(session, body.early)
     call = session.intervention_calls  # S13y: names the voices of this call (never reused)
@@ -1247,10 +1252,6 @@ async def fil_intervene_stream(session_id: str, body: HandBody) -> StreamingResp
         args = _decide_args(session, generator, body, spec, llm)
         queue: asyncio.Queue[tuple[str, Any]] = asyncio.Queue()
 
-        async def restated(text: str) -> None:  # its voice made while the model goes on
-            voice = await _spoken(session_id, f"intc{call}q", text)
-            await queue.put(("reformule", {"type": "reformule", "text": text, "voice": voice}))
-
         spoken_first: list[str] = []
 
         async def first(text: str) -> None:  # S13r: the first sentence's voice, at once
@@ -1260,9 +1261,7 @@ async def fil_intervene_stream(session_id: str, body: HandBody) -> StreamingResp
 
         async def model() -> None:
             async for kind, value in decide_stream(body.text, **args):
-                if kind == "reformule":
-                    tasks.append(asyncio.create_task(restated(value)))
-                elif kind == "debut":
+                if kind == "debut":
                     tasks.append(asyncio.create_task(first(value)))
                 else:
                     await queue.put((kind, value))
@@ -1279,7 +1278,7 @@ async def fil_intervene_stream(session_id: str, body: HandBody) -> StreamingResp
                     yield json.dumps({"type": "forme", "forme": value}) + "\n"
                 else:
                     yield json.dumps(value, ensure_ascii=False) + "\n"
-            for task in tasks:  # the restated question always comes before the answer
+            for task in tasks:  # the first sentence always comes before the answer
                 await task
             while not queue.empty():
                 _, value = queue.get_nowait()
@@ -1313,9 +1312,9 @@ async def _answered(
         await _log_exchange(session, generator, spec, body.after, "intervention:essai_2", found)
     else:
         await _log_exchange(session, generator, spec, body.after, "intervention", found)
-    if found.accueil:
-        session.welcomes.append(found.accueil)
-    said = found.said() if found.dit else HAND_FAILED
+    if first := opening(found):  # I2: to vary the next answers' openings
+        session.openings.append(first)
+    said = found.said() if found.ok else HAND_FAILED
     if found.refused:  # S13k: logged without the text
         safety.log_refusal(session.id, found.category, "intervention")
     session.interventions.append(
@@ -1370,13 +1369,14 @@ async def _answered(
         # S13r: its first sentence already said (streamed): only the rest is voiced.
         # S13ze: sentence by sentence: none is said twice (before, a first sentence that did
         # not open `said` to the letter was said again with the whole answer)
-        rest = unsaid(said, [t for t in (said_first, found.reformule) if t])
+        rest = unsaid(said, [said_first] if said_first else [])
         voice = await _spoken(session_id, f"int{session.exchanges}", rest) if rest else None
     # S13d: the transition back to the lesson, said before the sentence cut
-    reprise = found.reprise if found.forme != "autrement" else ""
+    reprise = found.reprise if found.forme != "autrement" and found.resume == "auto" else ""
     back = await _spoken(session_id, f"int{session.exchanges}r", reprise) if reprise else None
-    if found.refused and session.exchanges > 0:
-        session.exchanges -= 1  # S13k: a refusal is not counted in the student's exchanges
+    silent = found.ok and found.reponse == "taire"  # I2: « ok », « attends, je note »
+    if (found.refused or silent) and session.exchanges > 0:
+        session.exchanges -= 1  # S13k: a refusal (I2: a silence) is not one of the exchanges
     return {
         "type": "intervention",
         "refus": found.refused,
@@ -1388,6 +1388,7 @@ async def _answered(
         "verifie": found.verifie,
         "reprise": reprise,
         "reprise_voice": back,
+        "decision": found.public(),  # I2: intents, answer, resume, actions (validated)
         "suite": found.suite,
         "plan": replanned,  # S13zb: {"plan", "struck"}: the plan rewritten, or None
         "exchanges": session.exchanges,
@@ -1532,14 +1533,14 @@ async def fil_block(session_id: str, body: BlockBody) -> dict:
             llm=llm,
             tone=generator.tone,
             block=content,
-            welcomes=session.welcomes,
+            openings=session.openings,
             mode=session.request.mode,
         )
         await _log_exchange(session, generator, spec, body.after, "bloc", found)
         forme = "tableau" if found.forme in ("tableau", "autrement") else "orale"
-        if found.accueil:
-            session.welcomes.append(found.accueil)
-        said = found.said() if found.dit else HAND_FAILED
+        if first := opening(found):
+            session.openings.append(first)
+        said = found.said() if found.ok and found.dit else HAND_FAILED
         latency, paid = found.latency_s, found.cost_usd
         if forme == "orale":
             voice = await _spoken(session_id, f"int{session.exchanges}", said)

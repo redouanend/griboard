@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import type { Block } from "@/lib/board/prepared";
 import type { ElState } from "@/lib/board/state";
 import { actionReaction } from "./blocks";
-import { reactionTo } from "./chat";
 import { EarlyAnswer, sameQuestion, Tape } from "./early";
 import { boardItems, pointedBlocks, pointTimes, POINT_MIN_MS, spokenMs } from "./pointing";
 
@@ -120,9 +119,5 @@ describe("S13v: an immediate reaction, from the cache, for each way in", () => {
     expect(actionReaction("simple")).toBe("autrement");
     expect(actionReaction("expliquer")).toBe("tableau");
     expect(actionReaction("exemple")).toBe("tableau");
-  });
-  it("a typed question or a raised hand: a cached reaction chosen without the model", () => {
-    expect(reactionTo("Pourquoi on divise par trois ?")).toBeTruthy();
-    expect(reactionTo("je comprends pas")).toBeTruthy();
   });
 });

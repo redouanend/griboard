@@ -43,28 +43,3 @@ export function keySteps(scenario: Pick<Scenario, "header" | "steps">): string[]
   }
   return out;
 }
-
-const norm = (t: string) =>
-  ` ${t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim()} `;
-
-const SAID: [Confidence, string[]][] = [
-  // « pas compris » before « compris », « pas sûr de savoir le refaire » before « refaire »
-  ["perdu", ["perdu", "perdue", "pas compris", "rien compris", "comprends pas", "comprends rien", "pas clair", "c est flou", "largue", "larguee", "pas du tout", "pas sur", "pas sure"]],
-  ["refaire", ["le refaire", "la refaire", "refaire", "saurais", "saurai", "sais le faire", "sais faire", "facile", "trop simple", "maitrise"]],
-  ["crois", ["crois", "je pense", "compris", "ca va", "ca marche", "ok", "d accord", "oui", "a peu pres", "c est bon", "c est clair", "on continue", "continue"]],
-];
-
-/** What the student said to the scale, null when it is something else (a question: the usual
- * intervention). */
-export function confidenceAnswer(text: string): Confidence | null {
-  const t = norm(text);
-  if (!t.trim() || t.trim().split(" ").length > 10) return null; // a long sentence is a question
-  for (const [level, words] of SAID) if (words.some((w) => t.includes(` ${w} `) || t.includes(` ${w}e `))) return level;
-  return null;
-}
-
-/** The student's answer to the check question, with the question it answers (the tutor's
- * model reads one message; the whole stays between the student's tags: data). */
-export function checkReply(question: string, answer: string): string {
-  return `En réponse à ta question « ${question.trim().slice(0, 200)} » : ${answer.trim()}`.slice(0, 1000);
-}

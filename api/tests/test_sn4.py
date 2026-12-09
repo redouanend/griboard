@@ -105,5 +105,8 @@ def test_key_notions_of_the_header_never_refuse_it() -> None:
 
 
 def test_confidence_scale_goes_through_the_intervention_prompt() -> None:
-    assert "Je saurais le refaire" in INTERVENE_SYSTEM
-    assert "En réponse à ta question" in INTERVENE_SYSTEM
+    # I2: no exact phrase any more (S13): the principle, and the question awaited in <etat>
+    assert "Je saurais le refaire" not in INTERVENE_SYSTEM
+    assert "En réponse à ta question" not in INTERVENE_SYSTEM
+    assert "S'il dit savoir refaire, vérifie-le" in INTERVENE_SYSTEM
+    assert "Une question en attente dans <etat>" in INTERVENE_SYSTEM

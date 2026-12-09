@@ -2,7 +2,6 @@
 // the student asked for it.
 import { describe, expect, it } from "vitest";
 
-import { otherWayReaction, reactionTo } from "./chat";
 import { liveQuery, liveRequest, missingFigure, uploadFigure, type LiveRequest } from "./live";
 
 const base: LiveRequest = { statement: "", mode: "exercise", level: "", stops: "guide", deroule: "interactif", lecture: "abc123", exercice: 0 };
@@ -41,22 +40,5 @@ describe("a figure the statement refers to", () => {
     expect(calls[0].form.get("fichier")).toBeInstanceOf(File);
     const refused = (async () => ({ ok: false, status: 422, json: async () => ({ detail: { code: "figure", message: "Je n'ai pas réussi à lire cette figure." } }) })) as unknown as typeof fetch;
     expect(await uploadFigure("abc123", 1, file, refused)).toEqual({ error: "Je n'ai pas réussi à lire cette figure.", code: "figure" });
-  });
-});
-
-describe("« je te l'explique autrement » only when the student asked", () => {
-  it("is never the reaction when the model chose the form by itself", () => {
-    // the student asked a precise question: no reaction said yet, the neutral « D'accord… »
-    expect(reactionTo("et le h")).toBeNull();
-    expect(otherWayReaction(reactionTo("et le h"))).toBe("ecoute");
-    // a reaction was already said at once: nothing more
-    expect(otherWayReaction(reactionTo("pourquoi on divise par deux ici ?"))).toBeNull();
-    expect(otherWayReaction("ecoute")).toBeNull();
-    for (const said of [null, "ecoute", "bonne_question", "voyons", "autrement"] as const) expect(otherWayReaction(said)).not.toBe("autrement");
-  });
-
-  it("stays the reaction said at once when the student says they do not understand", () => {
-    expect(reactionTo("je comprends pas")).toBe("autrement");
-    expect(otherWayReaction(reactionTo("je comprends pas"))).toBeNull(); // said once, not twice
   });
 });

@@ -64,6 +64,7 @@ def test_sixty_intervention_calls_a_lesson_at_most(client) -> None:  # noqa: F81
     assert session.exchanges == 0
 
 
-def test_the_answer_never_starts_like_the_cached_reaction() -> None:
-    prompts = [v for v in vars(judge).values() if isinstance(v, str) and "`reformule`" in v]
-    assert any("formule d'accueil" in p and "Bonne question" in p for p in prompts)
+def test_the_answer_starts_with_information_without_a_list_of_words() -> None:
+    # I2: no cached reaction any more: the principle, never a list of forbidden openings (S12)
+    assert "Commence par une information utile" in judge.INTERVENE_SYSTEM
+    assert "Bonne question" not in judge.INTERVENE_SYSTEM

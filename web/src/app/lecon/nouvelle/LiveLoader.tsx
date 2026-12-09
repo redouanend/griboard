@@ -26,7 +26,7 @@
 // then, once the header came, `programme` (« Aujourd'hui, on voit … » and the title, « Au
 // programme … » and the plan in the margin, voice `_plan`); step 1 explains the statement.
 import type { Presented } from "@/lib/lesson/presented";
-import { otherWayReaction, reactionTo, reactsAtOnce, repeatsReaction, smallTalk } from "@/lib/lesson/chat";
+import { readDecision, resumesAlone } from "@/lib/lesson/chat";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -45,7 +45,7 @@ import type { Judged } from "@/lib/lesson/answer-flow";
 import { GribouFigure } from "@/lib/lesson/GribouFigure";
 import { askQuestion, GribouPicker, markDelay, gribouUrl, readGribou, readSaid, Speaker, wordsOf, type GribouLine, type Said } from "@/lib/lesson/gribou";
 import type { Verdict } from "@/lib/lesson/answer-flow";
-import type { BlockAction, HandReply } from "@/lib/lesson/LessonScreen";
+import { HAND_FAULT, type BlockAction, type HandReply } from "@/lib/lesson/LessonScreen";
 import type { BoardItem } from "@/lib/lesson/pointing";
 import { EarlyAnswer, lostAnswer, lostCause, Tape } from "@/lib/lesson/early";
 import { actionReaction } from "@/lib/lesson/blocks";
@@ -409,7 +409,6 @@ export function LiveLoader() {
   }, []);
 
   const pendingQuestion = useRef(""); // S11h: asked during the opening, sent when step 1 starts
-  const openingAnswered = useRef(false); // S13r: one answer during the opening, never a loop
   /** A mini-step for the question `text` after the step `at`. */
   const ask = (at: string, text: string) => {
     void call(at, true, { question: text }); // the API adds the question to the events
@@ -699,13 +698,13 @@ export function LiveLoader() {
       tableau: board.slice(-60), // S13v: what is drawn (data), to show it while answering orally
       early, // S13y: prepared from provisional words (may be thrown away)
       etat: shown, // I1: what was really presented (sentences said, element being written, question awaited)
-      reagi: reactsAtOnce(text, voiceRef.current && !!tutor), // S13zf: « Bonne question… » said at once: no welcome of the model after it
     }, push, signal));
   };
   /** S13v: the student's provisional words (not an echo, no question « À toi » awaited): the
-   * intervention prepared once they are stable (early.ts); never small talk nor the opening. */
+   * intervention prepared once they are stable (early.ts); never during the opening, never on a
+   * single provisional word (technical, T12). I2: no small talk apart, everything goes there. */
   const heard = (text: string, sentence: string, beat: number | null, board: BoardItem[], shown?: Presented) => {
-    if (!playing.current || smallTalk(text) || text.trim().split(/\s+/).length < 2) return;
+    if (!playing.current || text.trim().split(/\s+/).length < 2) return;
     earlyCtx.current = { sentence, beat, board, shown };
     earlyAnswer().heard(text);
   };
@@ -714,50 +713,24 @@ export function LiveLoader() {
     // S13u: the student spoke over this answer (onHush): its sentences still to come are dropped
     const gen = handGen.current;
     const sayUrl = (url: string, said = "") => (gen === handGen.current ? sayTutor(url, said) : Promise.resolve());
-    const reacted = () => markDelay("voice", "speechEnd", "speechToVoice", true);
-    // S13r: « tu m'entends ? », « répète », « plus lentement »…: a cached phrase at once, no model
-    const talk = smallTalk(text);
-    if (talk) {
-      const said = await relance(talk, reacted);
-      return { text: said, voiceUrl: null, said: true, slower: talk === "lentement", hold: talk === "attends" };
-    }
     if (!at) {
-      // S11h: asked during the opening: sent when step 1 starts. S13r: answered once only (it
-      // was « Je te réponds dès le début de la leçon » at each echo of the tutor)
+      // S11h: said during the opening (no step begun yet): sent with step 1, nothing said now
+      // (I2: no cached phrase; the listening sign shows it was heard). Technical: nothing has
+      // been presented that the model could answer from.
       pendingQuestion.current = pendingQuestion.current ? `${pendingQuestion.current} ${text}` : text;
-      if (openingAnswered.current) return { text: "", voiceUrl: null, said: true };
-      openingAnswered.current = true;
-      const fits = reactionTo(text);
-      const said = fits ? await relance(fits, reacted) : "";
-      return { text: `${said} J'y réponds dès qu'on commence.`.trim(), voiceUrl: null, said: !!said };
+      return { text: "", voiceUrl: null, said: true };
     }
-    // S13j: a short cached « D'accord… » at once while the model decides: never a blank.
-    // S13r: « Bonne question… » for a question
-    // S13w: only a reaction that fits what was said; none for sure: the answer comes directly
-    const fits = reactionTo(text);
-    const hook = fits ? relance(fits, reacted) : Promise.resolve("");
-    // S13m: the decision streamed: the question restated said as soon as it comes (after the
-    // « D'accord… »), an annex page opened as soon as the answer goes on the board
+    // I2: no cached reaction: the decision first, then its first sentence said as soon as it is
+    // written (an informative one); until then the listening sign is not verbal
     let first: Promise<void> = Promise.resolve();
     // S13v: prepared while the student spoke (same final words), else asked now
     const tape = earlyAnswer().take(text) ?? askTape(text, sentence, beat, board, undefined, false, shown);
-    let restated = false; // S13ze: the question is restated once, even when the answer is asked again
     const onLine = (line: Record<string, unknown>) => {
       if (line.type === "forme" && (line.forme === "tableau" || line.forme === "autrement")) {
         setAnnexWait(line.forme === "autrement" ? "Autrement" : "Ta question");
       }
-      if (line.type === "reformule" && typeof line.text === "string" && !restated) {
-        restated = true;
-        const said = line.text;
-        const url = (line.voice as { url?: unknown } | null | undefined)?.url;
-        first = hook.then(async (reaction) => {
-          markDelay("restated", "speechEnd", "speechToRestated", true);
-          // S13w: never « Bonne question » twice: a restated question that opens like the reaction is not said
-          if (typeof url === "string" && !repeatsReaction(reaction, said)) await sayUrl(url, said);
-        });
-      }
-      // S13r: the first sentence of an oral answer, said as soon as it is written (after the
-      // restated question); the answer's own voice is then the rest only
+      // S13r: the first sentence of an oral answer, said as soon as it is written; the answer's
+      // own voice is then the rest only
       if (line.type === "debut" && typeof line.text === "string") {
         const said = line.text;
         const url = (line.voice as { url?: unknown } | null | undefined)?.url;
@@ -770,29 +743,35 @@ export function LiveLoader() {
     let out = await tape.play(onLine);
     // S13y: too many answers thrown away for this question: asked now, with the final words
     if (out.type === "refus") out = await askTape(text, sentence, beat, board, undefined, false, shown).play(onLine);
-    // S13ze: the answer was lost on its way (stream cut, error of the API) after the question
-    // was restated: its cause is logged and it is asked once more before « Je n'ai pas bien saisi »
+    // S13ze: the answer was lost on its way (stream cut, error of the API): its cause is logged
+    // and it is asked once more; lost again: a fault, the lesson waits (I2: never resumes alone)
     if (lostAnswer(out) && gen === handGen.current) {
       console.warn(`[griboard] réponse perdue (${lostCause(out)}) : redemandée`);
       out = await askTape(text, sentence, beat, board, undefined, false, shown).play(onLine);
       if (lostAnswer(out)) console.warn(`[griboard] réponse perdue une 2e fois (${lostCause(out)})`);
     }
-    await hook;
     await first;
     if (!(out.type === "intervention" && (out.forme === "tableau" || out.forme === "autrement"))) setAnnexWait(null);
+    // I2: the decision validated by the API; anything else (a cut stream, an error) does nothing
+    const decision = readDecision(out.type === "intervention" ? out.decision : null);
+    const acts = { slower: decision.actions.includes("ralentir"), faster: decision.actions.includes("accelerer") };
     if (out.type === "intervention" && out.forme === "autrement" && at) {
-      // S13b: said « explique autrement »: the same way as the button
+      // S13b: the model chose to explain another way: the same way as the button, no cached phrase
       events.current = [...events.current, { step: at, kind: "intervention", text, reply: "" }];
       keep();
-      // S13k2: « D'accord, je te l'explique autrement… » is said only when the student asked
-      // for it, and then it was already said at once (`hook`); the model chose this form by
-      // itself: a neutral reaction, or nothing more when one was already said
-      const more = otherWayReaction(fits);
-      await Promise.all([more ? relance(more) : Promise.resolve(""), miniNow(at)]);
+      await miniNow(at);
       return { text: String(out.dit ?? ""), voiceUrl: null, forme: "autrement" };
     }
+    if (out.type === "intervention" && decision.reponse === "taire") {
+      // I2: nothing to say (« ok », « attends, je note »): silence; the lesson goes on by itself
+      // only when the decision says so (a pause stays a pause)
+      events.current = [...events.current, { step: at, kind: "intervention", text, reply: "" }];
+      keep();
+      return { text: "", voiceUrl: null, said: true, hold: !resumesAlone(decision), ...acts };
+    }
     const voice = out.voice as { url?: unknown } | null | undefined;
-    const said = String(out.type === "plafond" ? out.message : out.dit ?? "") || "Je n'ai pas bien saisi, on continue.";
+    const fault = out.type !== "intervention" && out.type !== "plafond";
+    const said = String(out.type === "plafond" ? out.message : out.dit ?? "") || HAND_FAULT;
     const forme = out.forme === "tableau" || out.forme === "recentrer" ? out.forme : "orale";
     if (out.type === "intervention") {
       events.current = [...events.current, { step: at, kind: "intervention", text, reply: said }];
@@ -824,6 +803,9 @@ export function LiveLoader() {
       show: Array.isArray(out.montrer) ? out.montrer.filter((x): x is string => typeof x === "string") : undefined,
       check: typeof out.verifie === "string" && out.verifie ? out.verifie : undefined,
       back: typeof out.reprise === "string" && out.reprise ? { text: out.reprise, voiceUrl: typeof back?.url === "string" ? back.url : null } : undefined,
+      // I2: the decision says whether the lesson resumes; a fault or an invalid decision waits
+      hold: out.type === "plafond" ? false : fault || !resumesAlone(decision),
+      ...acts,
     };
   };
   /** S13b: a mini-step asked at once (« Autrement », an action on a block): fetched, the step

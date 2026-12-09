@@ -13,6 +13,7 @@ from app.providers.anthropic_llm import AnthropicLLM
 from app.providers.llm import LLMMessage, LLMRequest, LLMResponse, Usage
 from app.providers.registry import get_registry
 from app.voice.tutors import start_texts
+from tests.contract import decided
 
 
 def _params(model: str, **kw) -> dict:
@@ -45,10 +46,11 @@ class _Stream:
 
 
 def test_decide_stream_sends_the_first_sentence_then_the_board_to_show() -> None:
-    answer = (
-        '{"reformule": "Tu te demandes pourquoi un tiers ?", "forme": "orale", '
-        '"accueil": "Bonne question !", "dit": "Trois cônes remplissent le cylindre. Donc un '
-        'tiers.", "montrer": ["f1"], "verifie": "", "reprise": "Je reprends.", "suite": "garder"}'
+    answer = decided(
+        forme="orale",
+        dit="Trois cônes remplissent le cylindre. Donc un tiers.",
+        montrer=["f1"],
+        transition="Je reprends.",
     )
     spec = get_registry().get("haiku")
 
@@ -70,7 +72,7 @@ def test_decide_stream_sends_the_first_sentence_then_the_board_to_show() -> None
     got = asyncio.run(run())
     kinds = [k for k, _ in got]
     assert kinds.index("debut") < kinds.index("decision")
-    assert dict(got)["debut"] == "Bonne question ! Trois cônes remplissent le cylindre."
+    assert dict(got)["debut"] == "Trois cônes remplissent le cylindre."  # I2: informative
     decision = dict(got)["decision"]
     assert decision.forme == "orale" and decision.montrer == ["f1"]
 
@@ -85,7 +87,8 @@ def test_the_board_is_in_the_message_as_data() -> None:
         board=[("f1", "V = B h / 3")],
     )
     assert "<tableau>" in msg and "- f1 : V = B h / 3" in msg
-    assert read_decided('{"forme": "tableau", "dit": "x", "montrer": ["f1"]}') is not None
+    assert read_decided(decided(forme="tableau", dit="x", montrer=["f1"])) is not None
+    assert read_decided('{"forme": "tableau", "dit": "x"}') is None  # I2: no decision, refused
 
 
 def test_the_title_sentence_is_short() -> None:

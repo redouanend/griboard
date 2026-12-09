@@ -786,3 +786,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Mesures hors dépôt (fichiers des branches `lib-*`) : base 11 935 ; base + commerce 15 089, sciences 14 583, medecine 14 380 (> 14 000) ; electricite 13 557, humanites 13 701, maths-info-eco 13 427. Doublons de noms entre branches : entonnoir, prisme, urne, montagne, livre, de, piece, ordinateur, billet.
 - Écarts : la base mesure ≈ 11 935 jetons et non ≈ 10 100 ; le mode duo n'est pas branché (hors liste du prompt).
 - Tests : pytest 1353 verts ; `ruff check`, `ruff format --check` sans erreur.
+## I2 — Un seul chemin de compréhension (09/12/2026, branche `i2-chemin`)
+- Point 1 : contrat de décision (intentions, réponse, pédagogie, reprise, actions) avant la réponse, validé par le code (`contradiction`) ; invalide ou flux coupé → rien, phrase de panne, la leçon attend.
+- Point 2 : règles S1 à S13 de l'inventaire retirées (navigateur et prompt) ; S14 gardée comme secours technique, phrase revue ; `by_code` et `without_reaction` gardés.
+- Point 3 : signe d'écoute non verbal (« Je t'écoute… », Gribou `data-ecoute`) ; plus de reformulation ni d'accueil ; dernières ouvertures dans le prompt.
+- Point 4 : prompt réécrit (rapport partie 5) et complété par la mesure de départ reçue pendant la session ; le banc en simulé lit la nouvelle décision (`observe`).
+- Latence simulée (0,35 s + 120 jetons/s) jusqu'à la 1re phrase informative : 0,761 s → 0,736 s (avant, une reformulation générique venait à 0,494 s).
+- Tests : pytest 1335 verts ; Vitest 759 verts (3 nouveaux `i2.test.ts` ; tests des règles retirées supprimés) ; `ruff`, `tsc`, `eslint` propres ; e2e un fichier à la fois : `lecon-nouvelle` 20, `reponses` 11, `s13zd` 1, `s13zc` 3, `sn3-rythme` 2, `sn4-eleve` 3, `depart-seul` 2, `s13v` 1, `s13w` 1, `s13y` 3, `sg1-gribou` 4, `s13ze` 1, `s13q-ecoute` 1.
+- Écarts : JSON gardé (pas de NDJSON) ; `pedagogie` après `dit` pour ne pas retarder la 1re phrase ; `escalader` dit comme une réponse ; `resume-ask.ts` (« On reprend ? ») non touché, hors inventaire.

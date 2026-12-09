@@ -38,7 +38,12 @@ export interface Fake {
   found?: { index: number; title: string; start: string }[]; // S13zg: the reading finds several exercises: the event `choix` ends the start (unless `exercice` is sent)
   missing?: string; // S13zg: the exercise chosen refers to a figure: the event `figure` (this message) ends the start (unless `figure` is sent)
   replan?: { plan: { id: string; title: string; kind: string; dur: number }[]; steps: Step[] }; // S13zc: the intervention rewrites the plan: these steps follow the one played
+  // I2: the decision of the interventions in turn (then `decision`, then « answer and resume »);
+  // a silence (`reponse: "taire"`) says nothing; `null`: no decision at all (an old or cut answer)
+  decisions?: (FakeDecision | null)[];
+  decision?: FakeDecision | null;
 }
+export type FakeDecision = { reponse?: string; reprise?: string; actions?: string[]; intentions?: string[] };
 
 /** Replaces fetch for /api/generation/fil*: a fake server of the lesson « au fil ». */
 export async function fakeFil(page: Page, fake: Fake) {
@@ -147,16 +152,21 @@ export async function fakeFil(page: Page, fake: Fake) {
           plan = [...plan.slice(0, plan.findIndex((p) => p.id === body.after) + 1), ...fake.replan.plan];
           replanned = { plan, struck: [] };
         }
+        // I2: the decision first (validated by the API), then the answer; no restated question
+        const asked = fake.decisions?.length ? fake.decisions.shift() : fake.decision;
+        const decision = asked === null ? undefined : { intentions: ["question_cours"], reponse: "repondre", pedagogie: "directe", reprise: replanned ? "replanifier" : "auto", actions: [], ...asked };
+        const silent = decision?.reponse === "taire";
+        const resumes = decision?.reprise === "auto" || decision?.reprise === "replanifier";
         const lines = [
           { type: "forme", forme },
-          { type: "reformule", text: "Tu te demandes pourquoi, c'est ça ?", voice: null },
-          { type: "intervention", forme, dit, voice: null, suite: replanned ? "reecrire" : "garder", exchanges: 1, max: 30, montrer: shown, verifie: fake.check, reprise: fake.back, plan: replanned },
+          { type: "intervention", forme, dit: silent ? "" : dit, voice: null, suite: replanned ? "reecrire" : "garder", exchanges: 1, max: 30, montrer: shown, verifie: silent ? "" : fake.check, reprise: silent || !resumes ? "" : fake.back, plan: replanned, decision },
         ];
         return new Response(lines.map((l) => JSON.stringify(l)).join("\n") + "\n", { status: 200, headers: { "content-type": "application/x-ndjson" } });
       }
       if (url.endsWith("/main") || url.endsWith("/intervention")) {
         const dit = fake.hand ?? "Parce que le cône s'élargit vers le haut.";
-        return json({ type: "intervention", forme: fake.forme ?? "orale", dit, voice: null, suite: "garder", exchanges: 1, max: 30 });
+        const decision = { intentions: ["question_cours"], reponse: "repondre", pedagogie: "directe", reprise: "auto", actions: [] };
+        return json({ type: "intervention", forme: fake.forme ?? "orale", dit, voice: null, suite: "garder", exchanges: 1, max: 30, decision });
       }
       if (/\/api\/generation\/fil\/t1$/.test(url)) {
         // S11g: the lesson written so far, for a page loaded again

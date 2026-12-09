@@ -2892,3 +2892,9 @@ button.pin {
     animation: none !important;
   }
 }
+
+/* I2: the non-verbal sign of listening: Gribou leans an ear while the tutor's model decides */
+.gribou[data-ecoute="1"] svg {
+  transform: rotate(-8deg) translateY(-2px);
+  transition: transform 0.25s ease-out;
+}
