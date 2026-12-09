@@ -57,7 +57,7 @@ git merge --no-ff -q $B -m "Merge <branche>: …" && git push -q origin main
   3. ~~S13k2~~ fusionnée le 08/12 à 22 h 20, essai fait le soir même ;
   3 bis. ~~S13zf~~ fusionnée le 08/12 à 23 h 20, puis ~~S13zg~~ fusionnée le 08/12 à 23 h 45 (QCM par lettre ; 10 s d'attente et fond noir non reproduits ; lenteurs : analyse seulement) ; **ensuite plus de réglage** : les nouveaux retours sont notés dans ETAT (« Retours en attente ») pour plus tard (décision du 08/12) ;
   4. le nouveau front en 4 sessions : ~~S14~~ fusionnée le 09/12 à 00 h 05 (accueil), ~~S14d~~ fusionnée le 09/12 à 00 h 25 (tuteurs et offres), ~~S14e~~ fusionnée le 09/12 à 00 h 45 (Mes tableaux), ~~S14f~~ fusionnée le 09/12 (écran de leçon), **S14d** (tuteurs et offres), **S14e** (Mes tableaux), **S14f** (écran de leçon) ; prompts dans `docs/sessions/` ;
-  4 bis. lot « naturel » (~~SN1~~, ~~SN2~~ fusionnées le 09/12) **SN1 à SN4** (DECISIONS, « Tri des idées naturel » ; prompts `docs/sessions/SN1.md` à `SN4.md`, écrits le 08/12) ;
+  4 bis. lot « naturel » (~~SN1~~, ~~SN2~~, ~~SN3~~ fusionnées le 09/12) **SN1 à SN4** (DECISIONS, « Tri des idées naturel » ; prompts `docs/sessions/SN1.md` à `SN4.md`, écrits le 08/12) ;
   5. **B0**, préparation de la bêta payante : comptes, Stripe, VPS, juridique ;
   6. **B1**, la bêta avec les premiers clients ;
   7. ensuite, selon l'avancement : blocs K, H, I, reste de J, EN (S14b, S14c : après la bêta), reste de L.
