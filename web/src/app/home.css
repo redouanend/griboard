@@ -293,3 +293,16 @@
 @media (max-width: 720px), (max-height: 560px) {
   .home-gribou { display: none; }
 }
+
+/* 09/12 (Redouane): the centre of the home page a little bigger on a large screen (title,
+   field, bubbles) and the shelf « Mes tableaux » with it */
+@media (min-width: 1200px) and (min-height: 650px) {
+  .home-title,
+  .home-form {
+    zoom: 1.2;
+  }
+  .shelf,
+  .shelf-icon {
+    zoom: 1.15;
+  }
+}
