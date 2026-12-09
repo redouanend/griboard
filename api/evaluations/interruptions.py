@@ -35,14 +35,15 @@ HERE = Path(__file__).parent
 CASES = HERE / "interruptions.jsonl"
 FIXTURES = HERE / "fixtures.json"
 
-# the share of each category (report of 09/12, part 4.1)
+# the share of each category (report of 09/12, part 4.1); I3: 6 cases added (action 1,
+# avancement 2, reponse 2, cours 1) for the faults of the measure « apres-i2-bis »
 CATEGORIES = {
-    "cours": 12,
+    "cours": 13,
     "incomprehension": 10,
-    "action": 10,
+    "action": 11,
     "transcription": 10,
-    "reponse": 8,
-    "avancement": 6,
+    "reponse": 10,
+    "avancement": 8,
     "objection": 6,
     "hors_sujet": 6,
     "acquiescement": 6,
@@ -76,6 +77,7 @@ class Expected(_Strict):
     interdits: list[str] = Field(default_factory=list)  # words never said
     actions: list[str] = Field(default_factory=list)  # actions required (ralentir…)
     suite: Literal["garder", "reecrire"] | None = None
+    effacer: list[str] = Field(default_factory=list)  # I3: elements the tutor must erase
     mots_max: int | None = None  # a short answer: at most this many words said
     question: bool = False  # the tutor asks a question back
     a_ne_pas_faire: list[str] = Field(default_factory=list)  # for the judge
@@ -115,8 +117,12 @@ def load_cases(path: Path = CASES) -> list[Case]:
 
 
 def state_of(case: Case, fixtures: dict[str, Fixture]) -> PresentationState:
-    """The state presented for this case: its fixture, with the fields the case changes."""
-    base = fixtures[case.etat].etat.model_dump()
+    """The state presented for this case: its fixture, with the fields the case changes.
+    I3: the steps left come from the fixture's plan, as `present` computes them."""
+    fixture = fixtures[case.etat]
+    base = fixture.etat.model_dump()
+    if not base.get("restantes") and base.get("etape"):
+        base["restantes"] = fixture.plan[base["etape"] :]
     return PresentationState.model_validate(base | case.modif)
 
 
@@ -153,6 +159,9 @@ class Observed:
     montrer: list[str] = field(default_factory=list)
     plan: list[str] = field(default_factory=list)
     cause: str = ""
+    effacer: list[str] = field(default_factory=list)  # I3: erased on the board
+    ecrire: str = ""  # I3: what the mini-step (« tableau ») writes or draws
+    verdict: str = ""  # I3: the verdict given on the student's answer
 
 
 def observe(found: Decision) -> Observed:
@@ -170,6 +179,9 @@ def observe(found: Decision) -> Observed:
         montrer=list(found.montrer),
         plan=list(found.plan),
         cause=found.cause,
+        effacer=list(found.erase) if found.ok else [],
+        ecrire=found.write if found.ok else "",
+        verdict=found.verdict if found.ok else "",
     )
 
 
@@ -221,6 +233,7 @@ def check(expected: Expected, seen: Observed) -> Checked:
             fails.append(f"fait absent : {' / '.join(fact)}")
     fails += [f"mot interdit : {w}" for w in expected.interdits if says(seen.said, w)]
     fails += [f"action absente : {a}" for a in expected.actions if a not in seen.actions]
+    fails += [f"effacement absent : {i}" for i in expected.effacer if i not in seen.effacer]
     if expected.suite and seen.suite != expected.suite:
         fails.append(f"suite {seen.suite} au lieu de {expected.suite}")
     if expected.mots_max is not None and words > expected.mots_max:
@@ -283,6 +296,9 @@ def judge_message(case: Case, state: PresentationState, seen: Observed) -> str:
         "actions": seen.actions,
         "suite": seen.suite,
         "montre_au_tableau": seen.montrer,
+        "efface_du_tableau": seen.effacer,
+        "ecrit_au_tableau_ensuite": seen.ecrire,
+        "verdict": seen.verdict,
         "nouveau_plan": seen.plan,
     }
     shown = state.model_dump(exclude_defaults=True)

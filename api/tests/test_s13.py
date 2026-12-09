@@ -41,12 +41,17 @@ def test_the_simulated_model_chooses_the_form() -> None:
     assert decided("Tu as vu le match de foot ?")["forme"] == "recentrer"
     assert decided("Ah d'accord, c'est logique")["forme"] == "orale"
     assert decided("Je connais déjà la dérivée")["reprise"] == "replanifier"
-    assert decided("Ah d'accord")["reprise"] == "auto"
+    assert decided("Ah d'accord")["reprise"] == "attendre"  # I3: its check waits
     assert decided("Ok merci")["reponse"] == "taire"  # I2: an acknowledgement: silence
 
 
 def test_decide_reads_the_json_and_tags_the_student_words() -> None:
-    reply = {"forme": "tableau", "dit": "Je te montre.", "suite": "reecrire"}
+    reply = {
+        "forme": "tableau",
+        "dit": "Je te montre.",
+        "suite": "reecrire",
+        "ecrire": "Le calcul.",
+    }
     llm = ScriptedLLM(replies=[scripted(reply)])
     out = run(
         decide(

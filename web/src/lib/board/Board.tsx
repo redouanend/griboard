@@ -67,6 +67,9 @@ export interface BoardProps {
   links?: Readonly<Record<string, string>>;
   /** S13v: the blocks pointed at while the tutor answers orally (a frame, nothing written). */
   pointed?: readonly string[];
+  /** I3: how many elements the tutor erased at the student's request: when it grows, the
+   * brush passes over the zone that was there (as when the lesson goes back). */
+  wiped?: number;
 }
 
 interface Ctx {
@@ -1357,7 +1360,8 @@ export function Board(props: BoardProps) {
   // SN2, the brush: when the lesson goes back (previous beat, a step taken again, the time
   // line), a brush passes over the zone that was written and is not any more. Local animation
   // (ERASER_MS, a short fade with reduced motion); nothing is lost: playing on writes it again.
-  const seen = useRef<{ time: number; board: number; boxes: Map<string, Box> }>({ time: 0, board: -1, boxes: new Map() });
+  const seen = useRef<{ time: number; board: number; boxes: Map<string, Box>; wiped: number }>({ time: 0, board: -1, boxes: new Map(), wiped: 0 });
+  const wipedCount = props.wiped ?? 0;
   const [wipe, setWipe] = useState<{ box: Box; key: number } | null>(null);
   useLayoutEffect(() => {
     const boxes = new Map<string, Box>();
@@ -1367,10 +1371,11 @@ export function Board(props: BoardProps) {
       if (box) boxes.set(e.id, movedBox(shifts?.[e.id] ? [box[0] + shifts[e.id][0], box[1] + shifts[e.id][1], box[2], box[3]] : box, figureMoves[e.id]));
     }
     const was = seen.current;
-    const zone = wipedZone(was.boxes, new Set(boxes.keys()), was.board === state.board && state.time < was.time - 0.05);
-    seen.current = { time: state.time, board: state.board, boxes };
+    const back = was.board === state.board && (state.time < was.time - 0.05 || wipedCount > was.wiped);
+    const zone = wipedZone(was.boxes, new Set(boxes.keys()), back);
+    seen.current = { time: state.time, board: state.board, boxes, wiped: wipedCount };
     if (zone) setWipe((w) => ({ box: zone, key: (w?.key ?? 0) + 1 }));
-  }, [state, layout, shifts, figureMoves]);
+  }, [state, layout, shifts, figureMoves, wipedCount]);
   useEffect(() => {
     if (!wipe) return;
     const t = window.setTimeout(() => setWipe(null), eraserMs(reducedMotion) + 60);

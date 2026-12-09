@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ElState } from "@/lib/board/state";
-import { elementNow, presentedNow, SAID_MAX } from "./presented";
+import { elementNow, elementsNow, presentedNow, SAID_MAX } from "./presented";
 
 const el = (id: string, draw: number, more: Partial<ElState> & { within?: string } = {}): ElState =>
   ({ id, el: { type: "math", ...(more.within ? { in: more.within } : {}) }, isAsk: false, board: 0, order: 0, seg: 0, draw, fade: false, erase: 0, hl: null, strike: 0, ...more }) as unknown as ElState;
@@ -34,5 +34,12 @@ describe("I1: the state really presented (browser part)", () => {
   it("carries the question awaited, if any", () => {
     expect(presentedNow(["Un."], 0, [], " Que vaut  delta ? ").question).toBe("Que vaut delta ?");
     expect(presentedNow(["Un."], 0, [], null).question).toBe("");
+  });
+
+  it("I3: tells the element being written apart from the last one finished", () => {
+    expect(elementsNow([el("t1", 1), el("f1", 0.4)])).toEqual({ writing: "f1", written: "t1" });
+    expect(elementsNow([el("t1", 1), el("f1", 1)])).toEqual({ writing: "", written: "f1" });
+    const p = presentedNow(["Un."], 0, [el("b13", 1), el("b14", 0.5)]);
+    expect([p.en_cours, p.fini]).toEqual(["b14", "b13"]);
   });
 });

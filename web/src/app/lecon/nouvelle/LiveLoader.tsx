@@ -27,6 +27,7 @@
 // programme … » and the plan in the margin, voice `_plan`); step 1 explains the statement.
 import type { Presented } from "@/lib/lesson/presented";
 import { readDecision, resumesAlone } from "@/lib/lesson/chat";
+import { readErase } from "@/lib/lesson/wiped";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -828,6 +829,7 @@ export function LiveLoader() {
       voiceUrl: typeof voice?.url === "string" ? voice.url : null,
       forme,
       show: Array.isArray(out.montrer) ? out.montrer.filter((x): x is string => typeof x === "string") : undefined,
+      erase: out.type === "intervention" ? readErase(out.effacer) : undefined, // I3: erased as it is said
       check: typeof out.verifie === "string" && out.verifie ? out.verifie : undefined,
       back: typeof out.reprise === "string" && out.reprise ? { text: out.reprise, voiceUrl: typeof back?.url === "string" ? back.url : null } : undefined,
       // I2: the decision says whether the lesson resumes; a fault or an invalid decision waits

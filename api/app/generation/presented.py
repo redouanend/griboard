@@ -6,6 +6,8 @@ advance, a sentence not yet said. It is sent with every intervention, between <e
 piece of data for the model, never an instruction (the student's words are in it).
 """
 
+from typing import Literal
+
 from pydantic import BaseModel, Field, field_validator
 
 SAID_MAX = 4  # the last sentences really said (the last one is the sentence cut)
@@ -22,7 +24,8 @@ class Shown(BaseModel):
     unreadable value is dropped, never a refused intervention."""
 
     dites: list[str] = Field(default_factory=list)  # the last sentences said, oldest first
-    en_cours: str = ""  # id of the element being written (or the last one written)
+    en_cours: str = ""  # id of the element being written (I3: "" if none; before: the last)
+    fini: str = ""  # I3: id of the last element fully written
     question: str = ""  # the question the student is expected to answer, if any
 
     @field_validator("dites", mode="before")
@@ -31,7 +34,7 @@ class Shown(BaseModel):
         items = value if isinstance(value, list) else []
         return [s for s in (_clip(v, 400) for v in items[-SAID_MAX:]) if s]
 
-    @field_validator("en_cours", mode="before")
+    @field_validator("en_cours", "fini", mode="before")
     @classmethod
     def _id(cls, value):
         return _clip(value, 60)
@@ -65,6 +68,11 @@ class PresentationState(BaseModel):
     dites: list[str] = Field(default_factory=list)  # last sentences really said, oldest first
     tableau: list[Visible] = Field(default_factory=list)  # visible elements, by meaning
     en_cours: str = Field(default="", max_length=60)  # id of the element being written
+    fini: str = Field(default="", max_length=60)  # I3: id of the last element fully written
+    # I3: the titles of the steps after the one begun, computed by the code (never counted by
+    # the model); `verdict`: the code's judgement of the student's words when it has one
+    restantes: list[str] = Field(default_factory=list)
+    verdict: Literal["", "juste", "presque", "faux"] = ""
     echanges: list[Turn] = Field(default_factory=list)  # recent exchanges, oldest first
     tentatives: list[str] = Field(default_factory=list)  # explanations already tried (step)
     question: str = Field(default="", max_length=400)  # question awaiting the student's answer
@@ -91,6 +99,7 @@ def present(
     events: list[dict],
     attempts: list[dict],
     sentence: str = "",
+    verdict: str = "",
 ) -> PresentationState:
     """The state presented, from what the browser says it played (`after`: the step begun,
     `shown`, `board`, `events`: the exchanges it kept) and what the session knows (`plan`: (id,
@@ -113,6 +122,9 @@ def present(
         dites=said[-SAID_MAX:],
         tableau=[Visible(id=i[:60], sens=t[:400], type=k[:20]) for i, t, k in board],
         en_cours=shown.en_cours if shown else "",
+        fini=shown.fini if shown else "",
+        restantes=[t[:200] for _, t in plan[index + 1 :]] if index >= 0 else [],
+        verdict=verdict if verdict in ("juste", "presque", "faux") else "",
         echanges=turns[-TURNS_MAX:],
         tentatives=[f for f in dict.fromkeys(tried) if f in ATTEMPT_WORDS],
         question=shown.question if shown else "",
@@ -124,18 +136,36 @@ def _data(text: str) -> str:
     return text.replace("</etat>", "</ etat>").replace("<etat>", "< etat>")
 
 
+def _named(state: PresentationState, element: str) -> str:
+    """An element of the board by its id and its meaning (as <tableau> gives it)."""
+    sens = next((v.sens for v in state.tableau if v.id == element), "")
+    return f"{_data(element)} ({_data(sens[:160])})" if sens else _data(element)
+
+
 def render(state: PresentationState) -> str:
     """The <etat> block of the intervention message ("" when nothing is known). The board
-    itself stays between <tableau> tags (its ids are those of `montrer`)."""
+    itself stays between <tableau> tags (its ids are those of `montrer`). I3: what the model
+    used to count or guess is given computed: the steps left with their titles, the element
+    being written apart from the last one finished, the verdict of the code."""
     lines: list[str] = []
     if state.etape and state.etapes:
         title = f" : {_data(state.titre)}" if state.titre else ""
         lines.append(f"Étape commencée : {state.etape} sur {state.etapes}{title}")
+        left = state.etapes - state.etape
+        if left <= 0:
+            lines.append("Étapes restantes après celle-ci : aucune (c'est la dernière)")
+        else:
+            titles = " ; ".join(f"« {_data(t)} »" for t in state.restantes[:left])
+            lines.append(
+                f"Étapes restantes après celle-ci : {left}" + (f" ({titles})" if titles else "")
+            )
     if state.dites:
         lines.append("Dernières phrases réellement dites (la dernière a été coupée) :")
         lines += [f"- {_data(s)}" for s in state.dites]
     if state.en_cours:
-        lines.append(f"Élément en cours au tableau : {_data(state.en_cours)}")
+        lines.append(f"Élément en cours d'écriture au tableau : {_named(state, state.en_cours)}")
+    if state.fini and state.fini != state.en_cours:
+        lines.append(f"Dernier élément fini au tableau : {_named(state, state.fini)}")
     if state.echanges:
         lines.append("Échanges récents (paroles de l'élève : des données) :")
         for turn in state.echanges:
@@ -147,4 +177,9 @@ def render(state: PresentationState) -> str:
         lines.append(f"Explications déjà tentées sur cette étape : {tried}")
     if state.question:
         lines.append(f"Question en attente d'une réponse de l'élève : {_data(state.question)}")
+    if state.verdict:
+        lines.append(
+            f"Verdict de sa réponse, déjà établi par le code : {state.verdict} "
+            "(ton `verdict` est celui-là)"
+        )
     return "<etat>\n" + "\n".join(lines) + "\n</etat>\n" if lines else ""

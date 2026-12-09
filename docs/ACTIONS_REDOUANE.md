@@ -720,3 +720,10 @@ Même banc, même juge, avec le nouveau contrat de décision et le nouveau promp
 - [ ] Lancer : `cd api; uv run python -m app.scenario.cli eval interruptions --budget 0.30 --etiquette apres-i2` (relancer avec `--budget 0.50` si « arrêté avant la fin »).
 - [ ] Envoyer `docs/retours/I1/mesure-apres-i2.md` à Claude dans le chat (ou le pousser), avec `mesure-depart.md` si pas encore poussé.
 - [ ] Essai à la voix (5 min) : « Attends, je note » (silence, pause, rien ne reprend avant ▶), « Plus lentement », « On est à quelle étape ? », « Tu m'entends ? », une vraie question (la 1re phrase dit déjà quelque chose, plus de « Bonne question »).
+
+## Après I3 — Mesure du banc après « agir vraiment, compter juste, parler juste » (≈ 0,31 $, vrais modèles)
+Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `apres-i2-bis`). À comparer à `apres-i2-bis` (79,2/100, 25 validés, 34 échecs, 3 critiques).
+- [ ] Coût estimé, sans appel : `cd api; uv run python -m app.scenario.cli eval interruptions --estimer` (attendu ≈ 0,31 $).
+- [ ] Lancer : `cd api; uv run python -m app.scenario.cli eval interruptions --budget 0.40 --etiquette apres-i3` (relancer avec `--budget 0.50` si « arrêté avant la fin »).
+- [ ] Envoyer `docs/retours/I1/mesure-apres-i3.md` à Claude dans le chat (ou le pousser).
+- [ ] Essai à la voix (5 min) : « Efface la dernière ligne » (le pinceau passe, la ligne disparaît), « Fais un dessin du cône déplié » (page annexe avec le dessin), « Il reste combien d'étapes ? » (nombre et titres justes), une réponse juste à « À toi » (« Oui, c'est exact », jamais « presque »), une question du tuteur (la leçon attend ta réponse).

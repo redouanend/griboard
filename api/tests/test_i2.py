@@ -69,6 +69,8 @@ def test_an_inconsistent_decision_is_refused_by_the_code(fields: dict, why: str)
         "pedagogie": "directe",
         "reprise": "attendre",
         "actions": [],
+        "effacer": [],
+        "verdict": "",
     }
 
 
@@ -205,8 +207,8 @@ def test_the_prompt_answers_the_failures_of_the_measure_of_departure() -> None:
         '`reponse` "taire", `dit` vide',  # acknowledgements
         '"ralentir"',  # the action asked inside a question
         "8 mots au plus",  # lengths
-        "dis-le clairement d'abord",  # a right answer confirmed
-        "sans jamais redire le mot mal reconnu",  # the, paire, saison
+        "confirme sans réserve",  # a right answer confirmed (I3: never « presque »)
+        "sans jamais redire ni citer le mot mal reconnu",  # the, paire, saison
         "jamais pour ce qui est déjà écrit",  # board chosen too often
         "ou un simple hors sujet, n'est jamais un refus",
     ):
