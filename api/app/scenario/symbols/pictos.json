@@ -2027,17 +2027,19 @@
     },
     {
       "name": "muscle",
-      "doc": "Bras plié, biceps gonflé (force, effort) ; origine = bas du bras.",
+      "doc": "Bras fléchi (force, effort) : épaule à gauche, biceps bombé, avant-bras relevé, poing fermé en haut ; origine = bas du bras.",
       "alias": {"fr": ["muscle", "force", "biceps", "fort", "effort", "musculation"], "en": ["muscle", "strength", "biceps", "strong", "effort"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
       "items": [
-        {"type": "polygon", "points": [[-34, 0], [-32, -20], [-8, -32], [6, -46], [6, -60], [22, -60], [22, -40], [12, -16], [0, 0]], "fill": "#F2C9A0", "main": true},
-        {"type": "arc", "cx": -14, "cy": -24, "r": 12, "start": 200, "end": 330, "head": "none", "color": "#C98F5E", "width": 2.5},
-        {"type": "circle", "cx": 14, "cy": -64, "r": 9, "fill": "#F2C9A0", "main": true}
+        {"type": "polygon", "points": [[-44, -4], [-20, -2], [2, -2], [12, -5], [18, -12], [20, -24], [20, -48], [2, -48], [2, -32], [-4, -37], [-13, -42], [-24, -41], [-34, -35], [-41, -26], [-44, -16]], "fill": "#F2C9A0", "main": true},
+        {"type": "arc", "cx": -18, "cy": -27, "r": 11, "start": 195, "end": 330, "head": "none", "color": "#C98F5E", "width": 2.5},
+        {"type": "rect", "x": -2, "y": -70, "w": 26, "h": 24, "rx": 7, "fill": "#F2C9A0", "main": true},
+        {"type": "line", "x1": -1, "y1": -63, "x2": 9, "y2": -63, "width": 2, "color": "#C98F5E"},
+        {"type": "line", "x1": -1, "y1": -56, "x2": 9, "y2": -56, "width": 2, "color": "#C98F5E"}
       ],
-      "anchors": {"bottom": [-17, 0], "top": [14, -73], "center": [-6, -30]}
+      "anchors": {"bottom": [-16, -2], "top": [11, -70], "center": [-10, -24]}
     },
     {
       "name": "empreinte_digitale",

@@ -1027,7 +1027,7 @@
     },
     {
       "name": "silence",
-      "doc": "Silence (interligne 10 px) ; origine = 3e ligne (milieu) de la portée. valeur : pause (4 temps), demi_pause (2), soupir (1), demi_soupir (1/2), quart_soupir (1/4).",
+      "doc": "Silence (interligne 10 px) ; origine = 3e ligne (milieu) de la portée. pause et demi-pause avec un bout de ligne de portée. valeur : pause (4 temps), demi_pause (2), soupir (1), demi_soupir (1/2), quart_soupir (1/4).",
       "alias": {"fr": ["silence", "pause", "demi-pause", "soupir", "demi-soupir", "quart de soupir", "solfège"], "en": ["rest", "whole rest", "half rest", "quarter rest", "eighth rest"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
@@ -1036,9 +1036,12 @@
         "valeur": {"default": "soupir", "choices": ["pause", "demi_pause", "soupir", "demi_soupir", "quart_soupir"]}
       },
       "items": [
+        {"type": "line", "x1": -11, "y1": -10, "x2": 11, "y2": -10, "width": 1.2, "color": "#6B7280", "if": {"valeur": ["pause"]}},
+        {"type": "line", "x1": -11, "y1": 0, "x2": 11, "y2": 0, "width": 1.2, "color": "#6B7280", "if": {"valeur": ["demi_pause"]}},
         {"type": "rect", "x": -6, "y": -10, "w": 12, "h": 5, "fill": "#2D2D2D", "main": true, "width": 1, "if": {"valeur": ["pause"]}},
         {"type": "rect", "x": -6, "y": -5, "w": 12, "h": 5, "fill": "#2D2D2D", "main": true, "width": 1, "if": {"valeur": ["demi_pause"]}},
-        {"type": "polygon", "closed": false, "points": [[-3, -15], [4, -7], [-2, -1], [5, 6], [-1, 4], [-4, 8], [1, 13]], "width": 2.5, "if": {"valeur": ["soupir"]}},
+        {"type": "polygon", "closed": false, "points": [[-3, -15], [3, -8], [-1.5, -2.5], [4, 5], [0, 4.4], [-2.6, 5.4], [-3.6, 7.6], [-2.8, 10.4], [0, 13]], "width": 2, "if": {"valeur": ["soupir"]}},
+        {"type": "line", "x1": 2.6, "y1": -7.5, "x2": -1.2, "y2": -3, "width": 4, "if": {"valeur": ["soupir"]}},
         {"type": "circle", "cx": -3, "cy": -5, "r": 2.6, "fill": "#2D2D2D", "width": 1, "if": {"valeur": ["demi_soupir", "quart_soupir"]}},
         {"type": "polygon", "closed": false, "points": [[-4, -4], [0, -3], [4, -7], [-1, 10]], "width": 2.5, "if": {"valeur": ["demi_soupir"]}},
         {"type": "circle", "cx": -5, "cy": 4, "r": 2.6, "fill": "#2D2D2D", "width": 1, "if": {"valeur": ["quart_soupir"]}},

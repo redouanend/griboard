@@ -154,18 +154,22 @@
     },
     {
       "name": "oeil",
-      "doc": "Œil vu de profil, qui regarde vers la droite ; origine = centre de l'œil, pupille à droite.",
+      "doc": "Œil vu en coupe de profil, qui regarde vers la droite : globe, cornée bombée, iris, cristallin, rétine (rouge) et nerf optique ; origine = centre du globe.",
       "alias": {"fr": ["œil", "oeil", "observateur", "vision"], "en": ["eye", "observer"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
       "items": [
-        {"type": "polygon", "closed": false, "points": [[-24, 0], [-14, -10], [0, -15], [14, -13], [20, -9]], "width": 3},
-        {"type": "polygon", "closed": false, "points": [[-24, 0], [-14, 9], [0, 13], [14, 12], [20, 8]], "width": 3},
-        {"type": "arc", "cx": 8, "cy": 0, "r": 11, "start": -75, "end": 75, "head": "none", "width": 2.5},
-        {"type": "ellipse", "cx": 17, "cy": 0, "rx": 2.5, "ry": 5, "fill": "#2D2D2D", "width": 1.5}
+        {"type": "line", "x1": -21, "y1": -4, "x2": -36, "y2": -6, "width": 2.5},
+        {"type": "line", "x1": -21, "y1": 4, "x2": -36, "y2": 6, "width": 2.5},
+        {"type": "arc", "cx": 0, "cy": 0, "r": 22, "start": 32, "end": 328, "head": "none", "width": 3},
+        {"type": "arc", "cx": 0, "cy": 0, "r": 19, "start": 140, "end": 220, "head": "none", "width": 3.5, "color": "#D9534F"},
+        {"type": "arc", "cx": 11.5, "cy": 0, "r": 14, "start": -57, "end": 57, "head": "none", "width": 2.5},
+        {"type": "line", "x1": 14, "y1": -11.5, "x2": 14, "y2": -6, "width": 3, "color": "#4A6FA5"},
+        {"type": "line", "x1": 14, "y1": 6, "x2": 14, "y2": 11.5, "width": 3, "color": "#4A6FA5"},
+        {"type": "ellipse", "cx": 11, "cy": 0, "rx": 3.5, "ry": 8, "fill": "#BFD7EA", "width": 1.5}
       ],
-      "anchors": {"center": [0, 0], "pupille": [19, 0], "back": [-24, 0]}
+      "anchors": {"center": [0, 0], "pupille": [26, 0], "back": [-22, 0]}
     },
     {
       "name": "fibre_optique",
@@ -698,19 +702,32 @@
     },
     {
       "name": "lignes_champ_aimant",
-      "doc": "Aimant droit (nord rouge à gauche) et ses lignes de champ magnétique, orientées du nord vers le sud à l'extérieur ; origine = centre de l'aimant.",
+      "doc": "Aimant droit (nord rouge à gauche) et ses lignes de champ magnétique : elles sortent du pôle nord et rentrent par le pôle sud, orientées du nord vers le sud à l'extérieur ; origine = centre de l'aimant.",
       "alias": {"fr": ["lignes de champ magnétique", "spectre magnétique", "champ d'un aimant", "carte de champ"], "en": ["magnetic field lines", "field of a bar magnet", "magnetic field map"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
       "items": [
-        {"type": "ellipse", "cx": 0, "cy": 0, "rx": "70 + 16 * i", "ry": "28 + 14 * i", "width": 1.5, "color": "#6B7280", "repeat": {"var": "i", "count": 3}},
-        {"type": "arrow", "x1": -5, "y1": "-28 - 14 * i", "x2": 5, "y2": "-28 - 14 * i", "width": 2, "color": "#6B7280", "repeat": {"var": "i", "count": 3}},
-        {"type": "arrow", "x1": -5, "y1": "28 + 14 * i", "x2": 5, "y2": "28 + 14 * i", "width": 2, "color": "#6B7280", "repeat": {"var": "i", "count": 3}},
+        {"type": "polygon", "closed": false, "points": [[-50.0, -4.0], [-51.3, -7.9], [-50.9, -11.4], [-49.0, -14.6], [-45.8, -17.4], [-41.5, -19.8], [-36.1, -21.9], [-29.9, -23.5], [-23.0, -24.8], [-15.6, -25.8], [-7.9, -26.3], [0.0, -26.5], [7.9, -26.3], [15.6, -25.8], [23.0, -24.8], [29.9, -23.5], [36.1, -21.9], [41.5, -19.8], [45.8, -17.4], [49.0, -14.6], [50.9, -11.4], [51.3, -7.9], [50.0, -4.0]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-50.0, 4.0], [-51.3, 7.9], [-50.9, 11.4], [-49.0, 14.6], [-45.8, 17.4], [-41.5, 19.8], [-36.1, 21.9], [-29.9, 23.5], [-23.0, 24.8], [-15.6, 25.8], [-7.9, 26.3], [0.0, 26.5], [7.9, 26.3], [15.6, 25.8], [23.0, 24.8], [29.9, 23.5], [36.1, 21.9], [41.5, 19.8], [45.8, 17.4], [49.0, 14.6], [50.9, 11.4], [51.3, 7.9], [50.0, 4.0]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-50.0, -7.0], [-53.4, -14.5], [-54.6, -21.4], [-53.7, -27.5], [-50.9, -32.9], [-46.6, -37.6], [-40.9, -41.5], [-34.1, -44.7], [-26.4, -47.3], [-18.0, -49.1], [-9.1, -50.1], [0.0, -50.5], [9.1, -50.1], [18.0, -49.1], [26.4, -47.3], [34.1, -44.7], [40.9, -41.5], [46.6, -37.6], [50.9, -32.9], [53.7, -27.5], [54.6, -21.4], [53.4, -14.5], [50.0, -7.0]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-50.0, 7.0], [-53.4, 14.5], [-54.6, 21.4], [-53.7, 27.5], [-50.9, 32.9], [-46.6, 37.6], [-40.9, 41.5], [-34.1, 44.7], [-26.4, 47.3], [-18.0, 49.1], [-9.1, 50.1], [0.0, 50.5], [9.1, 50.1], [18.0, 49.1], [26.4, 47.3], [34.1, 44.7], [40.9, 41.5], [46.6, 37.6], [50.9, 32.9], [53.7, 27.5], [54.6, 21.4], [53.4, 14.5], [50.0, 7.0]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-50.0, -10.0], [-55.8, -22.0], [-58.6, -32.8], [-58.8, -42.5], [-56.6, -51.1], [-52.4, -58.5], [-46.3, -64.7], [-38.9, -69.9], [-30.2, -73.9], [-20.6, -76.7], [-10.5, -78.4], [0.0, -79.0], [10.5, -78.4], [20.6, -76.7], [30.2, -73.9], [38.9, -69.9], [46.3, -64.7], [52.4, -58.5], [56.6, -51.1], [58.8, -42.5], [58.6, -32.8], [55.8, -22.0], [50.0, -10.0]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-50.0, 10.0], [-55.8, 22.0], [-58.6, 32.8], [-58.8, 42.5], [-56.6, 51.1], [-52.4, 58.5], [-46.3, 64.7], [-38.9, 69.9], [-30.2, 73.9], [-20.6, 76.7], [-10.5, 78.4], [0.0, 79.0], [10.5, 78.4], [20.6, 76.7], [30.2, 73.9], [38.9, 69.9], [46.3, 64.7], [52.4, 58.5], [56.6, 51.1], [58.8, 42.5], [58.6, 32.8], [55.8, 22.0], [50.0, 10.0]], "width": 1.5, "color": "#6B7280"},
+        {"type": "line", "x1": -50, "y1": 0, "x2": -112, "y2": 0, "width": 1.5, "color": "#6B7280"},
+        {"type": "line", "x1": 112, "y1": 0, "x2": 50, "y2": 0, "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-3.0, -30.7], [3.0, -26.5], [-3.0, -22.3]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-3.0, 22.3], [3.0, 26.5], [-3.0, 30.7]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-3.0, -54.7], [3.0, -50.5], [-3.0, -46.3]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-3.0, 46.3], [3.0, 50.5], [-3.0, 54.7]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-3.0, -83.2], [3.0, -79.0], [-3.0, -74.8]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-3.0, 74.8], [3.0, 79.0], [-3.0, 83.2]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-86.0, 4.2], [-92, 0], [-86.0, -4.2]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[88.0, 4.2], [82, 0], [88.0, -4.2]], "width": 1.5, "color": "#6B7280"},
         {"type": "rect", "x": -50, "y": -12, "w": 50, "h": 24, "fill": "#E25A4E"},
         {"type": "rect", "x": 0, "y": -12, "w": 50, "h": 24, "fill": "#6FA8DC"}
       ],
-      "anchors": {"center": [0, 0], "nord": [-50, 0], "sud": [50, 0], "ligne": [0, -42], "B": [0, -56], "right": [102, 0]}
+      "anchors": {"center": [0, 0], "nord": [-50, 0], "sud": [50, 0], "ligne": [0, -26], "B": [0, -89], "right": [112, 0]}
     },
     {
       "name": "boussole",
