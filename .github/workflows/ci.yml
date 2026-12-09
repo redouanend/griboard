@@ -32,6 +32,8 @@ jobs:
           git diff --exit-code -- app/scenario/scenario.schema.json
       - name: Scenario prompt index is up to date
         run: uv run python -m app.scenario.cli index --check
+      - name: Watermark files of the home page are up to date (B0d)
+        run: uv run python ../scripts/filigrane.py --check
 
   web:
     runs-on: ubuntu-latest

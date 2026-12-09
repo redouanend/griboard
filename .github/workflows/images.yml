@@ -1,0 +1,88 @@
+name: images
+
+# B0d: the production images (API and site), built here, never on the VPS. Every push that
+# touches them builds them and runs the smoke test of the production stack (deploiement/smoke.sh:
+# the 3 services healthy, Caddy, backup and restore, rollback). Only `main` pushes them to GHCR
+# (tags `sha-<7>` and `main`). Deploying is another, manual workflow (deploy.yml).
+on:
+  push:
+    paths:
+      - "api/**"
+      - "web/**"
+      - "docs/PROMPT_*.md"
+      - "docker-compose.prod.yml"
+      - "deploiement/**"
+      - ".github/workflows/images.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Names
+        id: names
+        run: |
+          echo "registry=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+          echo "version=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Shell scripts (shellcheck)
+        run: shellcheck -x deploiement/*.sh deploiement/scripts/*.sh
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: api/Dockerfile
+          load: true
+          tags: ${{ steps.names.outputs.registry }}/griboard-api:${{ steps.names.outputs.version }}
+          build-args: VERSION=${{ steps.names.outputs.version }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+
+      - name: Build the site image
+        uses: docker/build-push-action@v6
+        with:
+          context: web
+          file: web/Dockerfile
+          load: true
+          tags: ${{ steps.names.outputs.registry }}/griboard-web:${{ steps.names.outputs.version }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+
+      - name: Image sizes
+        run: docker image ls --filter "reference=${{ steps.names.outputs.registry }}/*"
+
+      - name: Smoke test of the production stack
+        env:
+          GRIBOARD_REGISTRY: ${{ steps.names.outputs.registry }}
+          GRIBOARD_VERSION: ${{ steps.names.outputs.version }}
+        run: deploiement/smoke.sh
+
+      - name: Push to GHCR (main only)
+        if: github.ref == 'refs/heads/main'
+        env:
+          REG: ${{ steps.names.outputs.registry }}
+          VERSION: ${{ steps.names.outputs.version }}
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for s in api web; do
+            docker tag "$REG/griboard-$s:$VERSION" "$REG/griboard-$s:main"
+            docker push "$REG/griboard-$s:$VERSION"
+            docker push "$REG/griboard-$s:main"
+          done
+          echo "Images pushed: $VERSION (deploy: Actions > deploy > Run workflow, version $VERSION)" >> "$GITHUB_STEP_SUMMARY"

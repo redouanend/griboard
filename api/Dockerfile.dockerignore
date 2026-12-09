@@ -1,0 +1,12 @@
+# B0d: context of api/Dockerfile = the repo root; only what the image copies is sent
+*
+!api/pyproject.toml
+!api/uv.lock
+!api/.python-version
+!api/alembic.ini
+!api/migrations/
+!api/config/
+!api/app/
+!docs/PROMPT_*.md
+**/__pycache__
+**/*.pyc

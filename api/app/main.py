@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app import erreurs
 from app.accounts.garde import Refused
 from app.config import get_settings
 from app.providers.check import provider_modes, report_unknown_providers, simulated
@@ -25,7 +26,11 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     report_unknown_providers(get_settings())
     if get_settings().db_create_all:  # B0a: SQLite of the tests / e2e (no migrations there)
         await create_tables()
-    yield
+    journal = erreurs.install(get_settings())  # B0d: journal of the errors, e-mail alert
+    try:
+        yield
+    finally:
+        erreurs.uninstall(journal)
 
 
 async def create_tables() -> None:

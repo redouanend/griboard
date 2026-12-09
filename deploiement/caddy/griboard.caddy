@@ -1,0 +1,46 @@
+# B0d: the sites of Griboard, imported by the Caddyfile of the VPS (shared with Carrieretudes):
+#   import /srv/griboard/caddy/griboard.caddy
+# HTTPS is automatic (Let's Encrypt) once the DNS of griboard.fr points at the VPS.
+# Upstreams: web and api of docker-compose.prod.yml, on the loopback of the VPS. A Caddy that runs
+# in Docker sets GRIBOARD_WEB / GRIBOARD_API (docs/DEPLOIEMENT.md, « Caddy »).
+
+www.griboard.fr {
+	redir https://griboard.fr{uri} permanent
+}
+
+griboard.fr {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		Cross-Origin-Opener-Policy "same-origin"
+		Permissions-Policy "microphone=(self), camera=(self), geolocation=(), payment=(), usb=()"
+		# Next.js writes inline bootstrap scripts: 'unsafe-inline' for scripts until a nonce
+		# (docs/DEPLOIEMENT.md, « CSP »); everything else is 'self' only
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+		-Server
+	}
+
+	# The API, without its prefix: /api/stripe/webhook -> /stripe/webhook,
+	# /api/auth/google/callback -> /auth/google/callback
+	handle_path /api/* {
+		request_body {
+			max_size 25MB
+		}
+		reverse_proxy {$GRIBOARD_API:127.0.0.1:8100} {
+			# lessons are streamed (fil, voice): send each chunk at once
+			flush_interval -1
+		}
+	}
+
+	# The watermark of the home page: static files (scripts/filigrane.py), cached one hour
+	@filigrane path /filigrane/*
+	header @filigrane Cache-Control "public, max-age=3600"
+
+	handle {
+		reverse_proxy {$GRIBOARD_WEB:127.0.0.1:3100}
+	}
+}

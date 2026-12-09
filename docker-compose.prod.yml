@@ -1,0 +1,72 @@
+# B0d: production on the VPS (docs/DEPLOIEMENT.md). Images built by the CI (GHCR), never on the
+# VPS. In /srv/griboard, next to `.env` (production values, never in git):
+#   docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d
+# Caddy (the one of the VPS, shared with Carrieretudes) reaches web and api on 127.0.0.1 only:
+# deploiement/caddy/griboard.caddy. Memory: ~1.5 GB in all (the VPS has 4 GB).
+name: griboard
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-griboard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-griboard}
+    # small server: few connections (one API process), small caches
+    command: >-
+      postgres -c shared_buffers=64MB -c effective_cache_size=192MB -c work_mem=4MB
+      -c maintenance_work_mem=32MB -c max_connections=40
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    mem_limit: 384m
+    logging: *logging
+
+  api:
+    image: ${GRIBOARD_REGISTRY:-ghcr.io/redouanend}/griboard-api:${GRIBOARD_VERSION:-main}
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-griboard}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-griboard}
+      PUBLIC_URL: ${PUBLIC_URL:-https://griboard.fr}
+      IP_DEPUIS_PROXY: "true"
+      COOKIE_SECURE: "true"
+    volumes:
+      - apidata:/data  # voice cache, video cache, error journal
+    ports:
+      - "127.0.0.1:${GRIBOARD_API_PORT:-8100}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 768m
+    stop_grace_period: 25s
+    logging: *logging
+
+  web:
+    image: ${GRIBOARD_REGISTRY:-ghcr.io/redouanend}/griboard-web:${GRIBOARD_VERSION:-main}
+    restart: unless-stopped
+    environment:
+      NODE_OPTIONS: --max-old-space-size=192
+    ports:
+      - "127.0.0.1:${GRIBOARD_WEB_PORT:-3100}:3000"
+    depends_on:
+      - api
+    mem_limit: 320m
+    logging: *logging
+
+volumes:
+  pgdata:
+  apidata:

@@ -5,6 +5,9 @@ import type { NextConfig } from "next";
 const apiInternalUrl = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
 
 const nextConfig: NextConfig = {
+  // B0d: the production image (web/Dockerfile) runs the self-contained server of
+  // `.next/standalone` (no node_modules on the VPS); dev and `next start` are unchanged
+  output: process.env.NEXT_STANDALONE === "1" ? "standalone" : undefined,
   cacheComponents: true,
   partialPrefetching: true,
   // the dev indicator sat over the lesson controls (bottom left); errors are still shown

@@ -216,6 +216,16 @@ class Settings(BaseSettings):
     stripe_webhook_secret: str = ""
     payments_max_concurrency: int = 4
 
+    # B0d, journal of the errors (app/erreurs.py): JSON lines (empty: none; the production image
+    # sets /data/journal/erreurs.jsonl) and an e-mail alert when ALERTE_SEUIL errors happen
+    # within ALERTE_FENETRE_MIN minutes (0: no alert), then none for ALERTE_PAUSE_MIN minutes.
+    # To ALERTE_EMAIL (comma-separated; empty: ADMIN_EMAILS), through EMAIL_PROVIDER
+    erreurs_fichier: str = ""
+    alerte_email: str = ""
+    alerte_seuil: int = 20
+    alerte_fenetre_min: float = 10.0
+    alerte_pause_min: float = 60.0
+
 
 @lru_cache
 def get_settings() -> Settings:
