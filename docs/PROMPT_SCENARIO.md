@@ -197,6 +197,42 @@ Une action ne désigne qu'un élément **déjà dessiné et pas effacé**.
 - `annotate` {id: str, text: str, side?: right|below|left|above, arrow?: bool}
 
 ### Symboles `lib:` (paramètres : choix ou bornes (défaut))
+**electricite**
+- `lib:ali` (ALI, amplificateur linéaire intégré, amplificateur opérationnel, ampli-op, AOP) — haut: moins|plus (moins) — accroches : e_plus, e_moins, s, vcc, vee, label ; emprise x -54..54, y -40..40
+- `lib:amperemetre` (ampèremètre, mesure d'intensité) — accroches : a, b, label ; emprise x -44..44, y -20..20
+- `lib:bloc_transfert` (bloc, fonction de transfert, transmittance, schéma-bloc, H(p)) — w: 30–400 (80); h: 24–200 (50) — accroches : e, s, haut, bas, centre ; emprise x -44..44, y -28..28
+- `lib:bobine` (inductance, self, solénoïde) — accroches : a, b, label ; emprise x -44..44, y -8..4
+- `lib:borne_elec` (borne, point de branchement, terminal) — accroches : c, label ; origine = centre ; emprise x -8..8, y -8..8
+- `lib:bouton_poussoir` (bouton-poussoir, poussoir, bouton marche, bouton arrêt) — contact: ouvert|ferme (ouvert) — accroches : a, b, poussoir, label ; emprise x -44..44, y -30..4
+- `lib:condensateur` (capacité, capacitor) — accroches : a, b, label ; emprise x -44..44, y -20..20
+- `lib:condensateur_polarise` (condensateur polarisé, condensateur électrochimique, condensateur chimique) — style: cei|us (cei) — accroches : plus, moins, label ; emprise x -44..44, y -24..20
+- `lib:croisement_fils` (croisement de fils, fils croisés sans connexion) — style: cei|us (cei) — accroches : gauche, droite, haut, bas ; emprise x -34..34, y -34..34
+- `lib:diode` (diode à jonction, redresseur) — accroches : anode, cathode, label ; emprise x -44..44, y -16..16
+- `lib:fil_elec` (fil, conducteur, liaison) — L: 10–800 (80) — accroches : a, b, mid ; origine = extrémité gauche (a) ; emprise x -4..84, y -4..4
+- `lib:fleche_courant` (flèche de courant, sens du courant, intensité) — accroches : c, label ; origine = centre ; emprise x -9..9, y -9..9
+- `lib:fleche_tension` (flèche de tension, tension, différence de potentiel) — L: 20–400 (60) — accroches : queue, pointe, label ; origine = milieu ; emprise x -33..33, y -10..10
+- `lib:fusible` (coupe-circuit) — style: cei|us (cei) — accroches : a, b, label ; emprise x -44..44, y -10..10
+- `lib:interrupteur` (commutateur, contact) — etat: ouvert|ferme (ouvert) — accroches : a, b, label ; emprise x -44..44, y -20..4
+- `lib:lampe_elec` (lampe, ampoule, voyant) — style: cei|us (cei) — accroches : a, b, label ; emprise x -44..44, y -18..18
+- `lib:led` (DEL, LED, diode électroluminescente) — accroches : anode, cathode, label ; emprise x -44..44, y -26..16
+- `lib:masse_elec` (masse, masse électrique, référence 0 V, châssis) — accroches : a, label ; origine = point de liaison en haut ; emprise x -18..18, y -4..25
+- `lib:noeud_elec` (nœud, noeud, connexion, jonction) — accroches : c ; origine = centre ; emprise x -4..4, y -4..4
+- `lib:ohmmetre` (ohmmètre, mesure de résistance) — accroches : a, b, label ; emprise x -44..44, y -20..20
+- `lib:oscilloscope` (oscillo, visualisation d'une tension) — accroches : voie_a, voie_b, masse, label ; emprise x -32..32, y -22..38
+- `lib:photodiode` (capteur de lumière) — accroches : anode, cathode, label ; emprise x -44..44, y -35..16
+- `lib:pile_elec` (pile, batterie, accumulateur, cellule) — accroches : plus, moins, label ; emprise x -44..44, y -24..20
+- `lib:point_prelevement` (point de prélèvement, dérivation, point de branchement) — accroches : c ; emprise x -4..4, y -4..4
+- `lib:potentiometre` (potentiomètre, diviseur réglable) — style: cei|us (cei) — accroches : a, b, curseur, label ; emprise x -44..44, y -33..12
+- `lib:rail_vcc` (rail d'alimentation, Vcc, +Vcc, VDD, alimentation positive) — accroches : a, label ; origine = point de liaison en bas ; emprise x -16..16, y -24..4
+- `lib:resistance` (résistance, conducteur ohmique, résistor, resistor) — style: cei|us (cei) — accroches : a, b, label ; emprise x -44..44, y -12..12
+- `lib:resistance_variable` (résistance variable, rhéostat, résistance réglable) — style: cei|us (cei) — accroches : a, b, label ; emprise x -44..44, y -19..17
+- `lib:sommateur` (comparateur, soustracteur, point de sommation) — signe: moins|plus (moins); entree2: bas|haut (bas) — accroches : e, bas, haut, s ; emprise x -30..18, y -18..28
+- `lib:source_alternative` (source alternative, GBF, générateur basse fréquence, tension sinusoïdale, secteur) — accroches : a, b, label ; emprise x -44..44, y -20..20
+- `lib:source_courant` (source de courant, générateur de courant idéal) — style: cei|us (cei) — accroches : a, b, label ; emprise x -44..44, y -20..20
+- `lib:source_tension` (source de tension, générateur de tension idéal, générateur de tension continue) — style: cei|us (cei) — accroches : a, b, label ; emprise x -44..44, y -20..20
+- `lib:terre_elec` (terre, prise de terre, mise à la terre) — accroches : a, label ; origine = point de liaison en haut ; emprise x -18..18, y -4..30
+- `lib:voltmetre` (voltmètre, mesure de tension) — accroches : a, b, label ; emprise x -44..44, y -20..20
+- `lib:zener` (diode Zener, Zener, régulateur de tension) — accroches : anode, cathode, label ; emprise x -44..44, y -18..18
 **general**
 - `lib:camion` (poids lourd) — accroches : ground, top, load, front, back ; origine = sol, au milieu ; emprise x -70..70, y -68..4
 - `lib:filet_eau` (filet d'eau, jet, écoulement) — L: 10–800 (120) — accroches : top, bottom ; origine = haut ; emprise x -4..4, y -4..124
