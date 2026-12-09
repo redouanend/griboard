@@ -58,9 +58,41 @@ Conventions :
 | `chauffe_ballon` | P1 | — | base, ballon, bouton, right |
 | `entonnoir` | P2 | filtre | tip, top, pince, right |
 
-## Lot 2 — pictogrammes SGH, SVT, géologie
+## Lot 2 — pictogrammes SGH, SVT, géologie (31)
 
-(à venir)
+Pictogrammes SGH (P1) : losange à bord rouge, symbole noir, origine au centre, accroches center, top, right, bottom, left. Alias : code (`SGH01`…), nom du danger, équivalent anglais (`GHS01`…).
+`sgh01_explosif`, `sgh02_inflammable`, `sgh03_comburant`, `sgh04_gaz_sous_pression`, `sgh05_corrosif`, `sgh06_toxique`, `sgh07_nocif`, `sgh08_danger_sante`, `sgh09_environnement`.
+
+| Symbole | Prio | Paramètres | Accroches |
+|---|---|---|---|
+| `cellule_animale` | P1 | — | membrane, cytoplasme, noyau, nucleole, mitochondrie, golgi, ribosome, center |
+| `cellule_vegetale` | P1 | — | paroi, membrane, vacuole, noyau, chloroplaste, cytoplasme, center |
+| `noyau_cellule` | P1 | — | enveloppe, nucleole, chromatine, center |
+| `mitochondrie` | P1 | — | membrane_externe, membrane_interne, crete, matrice, center |
+| `chloroplaste` | P1 | — | enveloppe, granum, thylakoide, stroma, center |
+| `stomate` | P1 | o (ouvert/ferme) | ostiole, cellule_de_garde, epiderme, top, right |
+| `adn` | P1 | — | start, end, brin1, brin2, base, top, bottom |
+| `chromosome` | P1 | type (double/simple) | centromere, chromatide, bras, top, bottom |
+| `neurone_biologique` | P1 | — | corps_cellulaire, noyau, dendrite, axone, gaine_myeline, noeud_ranvier, terminaison, bouton, center |
+| `synapse` | P1 | — | presynaptique, vesicule, fente, neurotransmetteur, recepteur, postsynaptique |
+| `globule_rouge` | P1 | — | center, bord, top |
+| `anticorps` | P1 | — | site_gauche, site_droit, center, fc |
+| `coeur_schema` | P1 | — | oreillette_droite, oreillette_gauche, ventricule_droit, ventricule_gauche, veine_cave, veines_pulmonaires, artere_pulmonaire, aorte, apex |
+| `poumons` | P1 | — | trachee, bronche_droite, bronche_gauche, poumon_droit, poumon_gauche, base, top |
+| `plante` | P1 | fleur | collet, sol, tige, feuille, racine, fleur, sommet |
+| `feuille_plante` | P1 | — | petiole, base, limbe, nervure, apex, bord |
+| `racine_plante` | P1 | — | collet, racine_secondaire, poils_absorbants, coiffe, right |
+| `bacterie` | P2 | — | paroi, membrane, chromosome, plasmide, flagelle, pili, ribosome, center |
+| `virus` | P2 | — | enveloppe, spicule, capside, genome, center |
+| `boite_petri` | P2 | — | center, bord, colonie, gelose |
+| `couches_geologiques` | P1 | w | surface, couche1…couche4 (grès, calcaire, argile, socle), base, left |
+| `volcan_coupe` | P1 | eruption | cratere, cheminee, chambre_magmatique, cone, coulee, panache, sol, top |
+
+`coeur_schema` et `poumons` suivent la convention des schémas de face : le côté droit du corps est à gauche du dessin.
+
+## Reste à faire (lots suivants, si demandé)
+
+Lunette afocale et dioptre, fentes d'Young, onde sur une corde, cuve à ondes, thermomètre, piston-cylindre ; Büchner, Dean-Stark, verre de montre, cristallisoir, montages composés (titrage, reflux, distillation) en exemples ; bactériophage, organes (rein, estomac), caryotype et arbre généalogique (plutôt des moteurs), figurés de failles et de plis, structure du globe, limites de plaques.
 
 ## Note pour la fusion
 
