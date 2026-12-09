@@ -60,7 +60,10 @@ WEIGHTS = {
 }
 PASS, IMPROVE = 90, 80  # ≥ 90: validated; 80–89: to improve; below: failed
 JUDGE_MAX_TOKENS = 700
-TUTOR_OUTPUT_TOKENS = 300  # estimate of one decision, before any measure
+TUTOR_OUTPUT_TOKENS = 300  # estimate of one decision, before any measure (Haiku, no thinking)
+# I4: a tutor that thinks (Sonnet, Opus: they refuse `thinking: disabled`; Gemini) writes its
+# thinking too, within the decision's ceiling (`judge.JUDGE_MAX_TOKENS`): estimated high
+TUTOR_THINKING_OUTPUT_TOKENS = 1200
 JUDGE_OUTPUT_TOKENS = 250
 
 
@@ -378,6 +381,26 @@ def verdict_of(checked: Checked, grade: Grade | None) -> str:
     return "valide" if grade.total >= PASS else "a_ameliorer" if grade.total >= IMPROVE else "echec"
 
 
+def tutor_output(spec: ModelSpec) -> int:
+    """I4: output tokens expected for one decision of this tutor, before any measure: only
+    Haiku answers without thinking (`no_thinking`, S13r), the others think first."""
+    from app.generation.judge import JUDGE_MAX_TOKENS
+
+    if spec.provider == "anthropic" and "haiku" in spec.id:
+        return TUTOR_OUTPUT_TOKENS
+    return min(TUTOR_THINKING_OUTPUT_TOKENS, JUDGE_MAX_TOKENS)
+
+
+def _apart(judge: ModelSpec | None, tutor: ModelSpec) -> ModelSpec | None:
+    """I4: the judge counted apart from the tutor even when it is the same model (the budget
+    keeps the output tokens seen per name: a judge's short grade is not a tutor's decision)."""
+    from dataclasses import replace
+
+    if judge is None or judge.name != tutor.name:
+        return judge
+    return replace(judge, name=f"{judge.name} (juge)")
+
+
 def tutor_request(case: Case, fixture: Fixture, state: PresentationState, spec: ModelSpec):
     """The same request as `decide` builds (to estimate its cost before the call)."""
     message = intervene_message(
@@ -408,10 +431,11 @@ def estimate(
     """Cost of a whole run, estimated without any call."""
     budget = Budget(limit_usd=0.0)
     total = 0.0
+    judge = _apart(judge, tutor)
     for case in cases:
         state = state_of(case, fixtures)
         request = tutor_request(case, fixtures[case.etat], state, tutor)
-        total += _estimate(budget, tutor, request, TUTOR_OUTPUT_TOKENS)
+        total += _estimate(budget, tutor, request, tutor_output(tutor))
         budget._cached.add(tutor.name)
         if judge is not None:
             seen = Observed(True, "orale", "x " * 60, "auto")
@@ -501,12 +525,14 @@ async def run(
     """Each case through the production decision, then graded; stops cleanly before a call
     that could take the spending over `budget_usd`. `judge` None: layer 1 only."""
     budget = Budget(limit_usd=budget_usd)
-    report = Report([], 0.0, budget_usd, tutor=tutor.name, judge=judge.name if judge else "")
+    shown_judge = judge.name if judge else ""
+    judge = _apart(judge, tutor)
+    report = Report([], 0.0, budget_usd, tutor=tutor.name, judge=shown_judge)
     for case in cases:
         fixture, state = fixtures[case.etat], state_of(case, fixtures)
         request = tutor_request(case, fixture, state, tutor)
         try:
-            estimated = _estimate(budget, tutor, request, TUTOR_OUTPUT_TOKENS)
+            estimated = _estimate(budget, tutor, request, tutor_output(tutor))
             if budget.spent_usd + estimated > budget.limit_usd:
                 raise BudgetExceeded(budget.spent_usd, estimated, budget.limit_usd)
             t0 = time.monotonic()
