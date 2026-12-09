@@ -35,3 +35,19 @@ Noms choisis pour éviter les doublons avec les autres domaines : `balance_justi
 **Musique** (interligne 10 px, une note monte de 5 px par degré) : `portee` (L ; accroches line1 à line5), `cle_sol` (sur la 2e ligne), `cle_fa` (sur la 4e ligne), `ronde`, `blanche`, `noire`, `croche`, `double_croche` (hampe : haut, bas), `silence` (valeur : pause, demi_pause, soupir, demi_soupir, quart_soupir ; origine = 3e ligne), `diese`, `bemol`, `becarre` (P3).
 
 Noms choisis pour éviter les doublons : `pyramide_egypte` (les maths auront la pyramide solide), `canon_ancien` (la physique peut avoir un canon de tir), `usine_xixe`.
+
+## Lot 3 (compléments du rapport, P1 à P3) ✅
+
+Ajoutés d'après `docs/recherche/symboles-par-domaine.md` (sections histoire, géographie, lettres, droit, arts).
+
+**Histoire** : `explosion` (P1), `bonnet_phrygien`, `barricade`, `tranchee` (coupe), `barbeles` (L), `mur_briques` (mur de Berlin ; `mur` est déjà pris par le génie civil), `missile`, `porte_conteneurs`, `galere`, `cathedrale`.
+
+**Géographie** : `facade_maritime` (L, P1), `detroit` (P1), `derrick`, `mine` (marteaux croisés), `parasol` (tourisme), `epi` (agriculture), `barrage`.
+
+**Droit et politique** : `poignee_main` (accord, alliance, P1), `main_levee` (vote, serment, P1), `marteau_juge` (P3, iconographie anglo-saxonne : préférer `balance_justice` et `glaive`).
+
+**Lettres, philo, arts** : `iceberg` (inconscient, P1), `encrier`, `colonne` (ordre : dorique, ionique, corinthien), `arc_architecture` (type : plein_cintre, brise), `clavier_piano` (une octave, accroches do à si).
+
+Non dessinés, volontairement : poing levé et Marianne (visage ou geste trop proche d'une personne ; bonhomme + accessoire à la place), symboles extrémistes (étiquette texte), schémas qui relèvent des moteurs (pyramide de Kelsen, schéma actantiel, chorèmes, fonds de carte).
+
+**Total du domaine : 87 symboles** (lot 1 : 34, lot 2 : 28, lot 3 : 25).
