@@ -19,9 +19,9 @@ describe("S14d: the card of the tutors", () => {
     expect(cardStart(LIST, "zoe").mode).toBe("first");
   });
 
-  it("shows the tutor kept for 3 s afterwards", () => {
+  it("shows the tutor kept for 5 s afterwards", () => {
     expect(cardStart(LIST, "ines")).toEqual({ mode: "known", tutor: LIST.tutors[2] });
-    expect(KNOWN_MS).toBe(3000);
+    expect(KNOWN_MS).toBe(5000);
   });
 
   it("names the portrait and the button", () => {
