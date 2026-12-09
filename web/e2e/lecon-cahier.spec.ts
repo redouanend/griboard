@@ -142,7 +142,8 @@ test("the student moves the notebook like a map (drag, wheel, zoom), then « Sui
   await page.locator('[data-action="follow"]').click();
   await expect(frame(page)).toHaveAttribute("data-follow", "1");
   await expect.poll(async () => (await viewBox(page))[1], { timeout: 5_000 }).toBeCloseTo(live[1], 0);
-  expect((await viewBox(page))[2]).toBeCloseTo(live[2], 0);
+  // the zoom comes back softly too: it may settle a few frames after the position
+  await expect.poll(async () => (await viewBox(page))[2], { timeout: 5_000 }).toBeCloseTo(live[2], 0);
 });
 
 test("a QCM choice is still clicked; the keys move and zoom the notebook (S08j)", async ({ page }) => {
