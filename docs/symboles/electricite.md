@@ -45,5 +45,30 @@ Conventions :
 | `bloc_transfert` | P1 | `w` (30–400), `h` (24–200) | e, s, haut, bas, centre | H(p) |
 | `sommateur` | P1 | `signe` (moins/plus), `entree2` (bas/haut) | e, bas, haut, s |  |
 | `point_prelevement` | P1 |  | c |  |
+| `transistor_npn` | P2 | `boitier` (oui/non) | base, collecteur, emetteur, label | T₁ |
+| `transistor_pnp` | P2 | `boitier` (oui/non) | base, emetteur, collecteur, label | T₂ |
+| `mosfet_n` | P2 | `boitier` (oui/non) | grille, drain, source, label | T₁ |
+| `mosfet_p` | P2 | `boitier` (oui/non) | grille, source, drain, label | T₂ |
+| `thyristor` | P2 |  | anode, cathode, gachette, label | Th |
+| `relais` | P2 |  | bobine_a, bobine_b, contact_a, contact_b, label | K₁ |
+| `disjoncteur` | P2 |  | a, b, label | Q₁ |
+| `sectionneur` | P2 |  | a, b, label | Q₁ |
+| `contacteur` | P2 |  | a, b, label | KM1 |
+| `moteur_elec` | P2 | `courant` (continu/alternatif) | a, b, label |  |
+| `generateur_elec` | P2 | `courant` (continu/alternatif) | a, b, label |  |
+| `transformateur` | P2 |  | p1, p2, s1, s2, label | Tr |
+| `source_tension_commandee` | P2 | `style` (cei/us) | a, b, label |  |
+| `source_courant_commandee` | P2 | `style` (cei/us) | a, b, label |  |
+| `antenne` | P3 |  | a, label |  |
+| `porte_et` | P2 | `style` (cei/us) | e1, e2, s, label |  |
+| `porte_non_et` | P2 | `style` (cei/us) | e1, e2, s, label |  |
+| `porte_ou` | P2 | `style` (cei/us) | e1, e2, s, label |  |
+| `porte_non_ou` | P2 | `style` (cei/us) | e1, e2, s, label |  |
+| `porte_ou_exclusif` | P2 | `style` (cei/us) | e1, e2, s, label |  |
+| `porte_non` | P2 | `style` (cei/us) | e, s, label |  |
+| `bascule_rs` | P2 |  | s, r, q, q_barre, label |  |
+| `bascule_d` | P2 |  | d, h, q, q_barre, label |  |
+| `bascule_jk` | P2 |  | j, h, k, q, q_barre, label |  |
+| `bascule_t` | P2 |  | t, h, q, q_barre, label |  |
 
 Licence : dessins originaux Griboard d'après la description des formes normalisées (aucune source tierce copiée).
