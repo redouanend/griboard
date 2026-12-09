@@ -24,7 +24,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from . import models
-from .library import library
+from .library import PICTO_DOMAIN, library
 
 REPO = Path(__file__).resolve().parents[3]
 PROMPT_FILE = REPO / "docs" / "PROMPT_SCENARIO.md"
@@ -201,6 +201,8 @@ def symbol_index() -> list[str]:
     extents = symbol_extents()
     lines, domain = [], None
     for name, sym in sorted(library().items(), key=lambda kv: (kv[1]["domain"], kv[0])):
+        if sym["domain"] == PICTO_DOMAIN:
+            continue  # reached by `lib:<French word>`: see picto_index()
         if sym["domain"] != domain:
             domain = sym["domain"]
             lines.append(f"**{domain}**")
@@ -219,7 +221,30 @@ def symbol_index() -> list[str]:
             x0, x1, y0, y1 = extents[name]
             extent = f" ; emprise x {x0}..{x1}, y {y0}..{y1}"
         lines.append(" ".join(parts) + _origin(sym.get("doc", "")) + extent)
-    return lines
+    return lines + picto_index()
+
+
+def picto_index() -> list[str]:
+    """The pictograms in two lines: the naming rule and the parameters (no list of names, no
+    defaults: an unknown word or parameter is refused with the close names)."""
+    pictos = {n: s for n, s in library().items() if s["domain"] == PICTO_DOMAIN}
+    if not pictos:
+        return []
+
+    def short(name: str, p: dict) -> str:
+        return f"{name}: {'|'.join(map(str, p['choices']))}" if "choices" in p else name
+
+    params = [
+        f"{name}({', '.join(short(k, v) for k, v in sym['params'].items())})"
+        for name, sym in sorted(pictos.items())
+        if sym.get("params")
+    ]
+    return [
+        f"**{PICTO_DOMAIN}** (pictogrammes, absents de cette liste) : `lib:<mot>`, mot français "
+        "sans accent, `_` entre les mots (`lib:chien`, `lib:goutte_d_eau`) ; mot inconnu refusé "
+        "avec les noms proches. ≈ 100 px ; accroches `center`, `top`, `ground` ou `bottom`. "
+        "Paramètres : " + " ; ".join(params) + ".",
+    ]
 
 
 def action_index() -> list[str]:

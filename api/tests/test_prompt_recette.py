@@ -11,7 +11,7 @@ from app.config import get_settings
 from app.main import app
 from app.scenario import prompt, recette
 from app.scenario.cli import main as cli
-from app.scenario.library import library
+from app.scenario.library import PICTO_DOMAIN, library
 from app.scenario.models import ENGINE_TYPES
 from app.scenario.validate import validate_scenario
 
@@ -24,12 +24,14 @@ TRIAL = recette.SCENARIOS_DIR / "01-equation.json"
 def test_index_is_stable_and_lists_every_element_and_symbol():
     block = prompt.index_block()
     assert block == prompt.index_block()
-    for name in library():
+    # pictograms are reached by `lib:<French word>` and left out of the list (lib-pictos)
+    listed = [n for n, s in library().items() if s["domain"] != PICTO_DOMAIN]
+    for name in listed:
         assert f"`lib:{name}`" in block
     for kind in ENGINE_TYPES | {"text", "math", "list", "note", "use", "axes", "curve", "group"}:
         assert f"- `{kind}`" in block
     # every symbol comes with its measured extent around the origin
-    assert block.count("; emprise x ") == len(library())
+    assert block.count("; emprise x ") == len(listed)
     # no geometry of the symbols, and fields filled by the code are hidden
     assert '"d":' not in block and "anchors:" not in block and "of?" not in block
 
