@@ -1,0 +1,10 @@
+# B0d — Mise en ligne sur le VPS (griboard.fr)
+
+Branche `b0d-deploiement`. Lire d'abord `docs/ETAT.md` (par lignes) et dans `docs/ACTIONS_REDOUANE.md` les lignes **VPS**, **Nom de domaine** et **E-mails**. Le VPS (OVH VPS-1, 4 Go, Ubuntu 24.04) héberge déjà Carrieretudes : ne rien casser de ce qui tourne. Si l'accès SSH n'est pas coché dans ACTIONS, écrire et tester tout en local, puis s'arrêter avant le déploiement réel. Ne pas grossir : 4 points. Relecture de code approfondie avant la fusion.
+
+1. **Images de production construites par la CI** (GitHub Actions → GHCR) : API (uvicorn, sans outils de dev) et site (Next.js `standalone`) ; **aucune compilation sur le VPS** (mémoire). `docker-compose.prod.yml` : api, web, postgres (volume), limites de mémoire par service (≈ 1,5 Go en tout), redémarrage automatique.
+2. **Caddy** : `griboard.fr` et `www.griboard.fr` (redirection vers la racine), HTTPS automatique, en-têtes de sécurité (HSTS, CSP stricte, `X-Content-Type-Options`, `Referrer-Policy`), compression ; réutiliser le Caddy de Carrieretudes s'il existe (bloc de site ajouté), sinon un seul Caddy pour les deux. Les 4 mises en page du filigrane de l'accueil servies en **fichiers statiques** (ETAT, « Filigrane de l'accueil »).
+3. **Déploiement et exploitation.** Workflow `deploy` manuel (SSH avec une clé dédiée en secret GitHub, `docker compose pull && up -d`, migrations Alembic, vérification `/health`, retour arrière à l'image précédente si elle échoue) ; **sauvegarde Postgres** quotidienne (7 jours gardés + 1 par semaine sur 4 semaines) et commande de restauration testée ; journal d'erreurs de l'API avec alerte par e-mail (Resend) au-delà d'un seuil.
+4. **Doc et tests.** `docs/DEPLOIEMENT.md` (premier déploiement pas à pas en PowerShell pour Redouane : enregistrements DNS A/AAAA de griboard.fr vers le VPS, secrets GitHub, `.env` de production) ; test local de `docker-compose.prod.yml` (santé des 3 services) ; ajouter dans ACTIONS l'adresse de retour Google de production à déclarer.
+
+Hors périmètre : test de charge complet, Redis partagé (un seul processus pour la bêta). Aucun appel réel à une API payante.

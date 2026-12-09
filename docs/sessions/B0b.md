@@ -1,0 +1,10 @@
+# B0b — Temps compté, offre gratuite, garde-fous
+
+Branche `b0b-temps`. Lire d'abord `docs/ETAT.md` (par lignes), dans `docs/DECISIONS.md` « Grille de la bêta, en minutes », « Minutes comptées selon la vitesse », « Gratuit, version finale », « Bonus réseaux sociaux », et le résumé de B0a dans ETAT. Ne pas grossir : 4 points. Relecture de code approfondie avant la fusion.
+
+1. **Minutes comptées par le serveur.** Minutes de leçon **ramenées à la vitesse ×1**, comptées pendant que la leçon est active (lecture, attente d'une réponse, échanges ; pas pendant « Petite pause » ni onglet caché plus de 2 min), à partir d'événements envoyés par le navigateur et **bornés côté serveur** (jamais plus que le temps réel écoulé × la vitesse maximale). Une leçon commencée se termine toujours, même si le solde tombe à 0.
+2. **Soldes.** Gratuit : 30 min une fois, puis 20 min par semaine (lundi 0 h, Europe/Paris). Abonnements (alimentés par B0c, ici un champ du compte) : 420 min par mois (Mensuel, Trimestriel, Annuel), Pass 360 min sur 7 jours, Étudiant 240 min par mois. Pilule du temps et carte « Passer à Major » branchées sur le vrai solde ; reste affiché en leçons (« il te reste environ 2 leçons »). **Bonus réseaux** : 20 min une fois, sur déclaration (liens Instagram et TikTok puis « C'est fait »), derrière un réglage `BONUS_RESEAUX` **désactivé par défaut** (règles de Meta et TikTok à vérifier).
+3. **Garde-fous.** Limites par compte et par adresse IP (démarrages de leçon, interventions, voix, lectures de documents) ; **plafond global de dépense par jour** (`PLAFOND_JOUR_USD`, coût réel déjà journalisé) : au-delà, les gratuits voient « Gribou se repose, reviens demain » et les abonnés continuent ; page `/admin` minimale (protégée par une liste d'e-mails `ADMIN_EMAILS`) : coût du jour, coût par élève, minutes consommées.
+4. **Tests.** pytest : bornage des minutes (×2, ×0,75, pause, onglet caché), semaine gratuite, leçon qui dépasse, bonus désactivé, plafonds, admin refusé ; e2e `e2e/b0b-temps.spec.ts` (solde qui baisse, carte quand il est vide, leçon en cours qui finit).
+
+Hors périmètre : paiement réel, mise en ligne. Aucun appel réel à une API payante.
