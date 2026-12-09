@@ -232,6 +232,50 @@ Une action ne désigne qu'un élément **déjà dessiné et pas effacé**.
 - `lib:roue` — r: 8–200 (24) — accroches : axle, bottom, top ; origine = axe ; emprise x -28..28, y -28..28
 - `lib:sol` (terrain, fondation) — L: 30–1600 (160) — accroches : center, left, right ; origine au milieu de la surface ; emprise x -84..84, y -4..15
 - `lib:tirant` (barre tendue) — L: 30–1400 (200) — accroches : left, right ; emprise x -8..208, y -8..8
+**sciences**
+- `lib:agitateur_magnetique` (agitateur magnétique, plaque chauffante, agitateur, plaque agitatrice) — accroches : base, plaque, bouton_gauche, bouton_droit, right ; origine = milieu du dessous ; emprise x -58..58, y -43..4
+- `lib:aimant_droit` (aimant droit, aimant, barreau aimanté, dipôle magnétique) — L: 40–400 (120) — accroches : center, nord, sud, N, S, top, bottom ; origine = centre ; emprise x -64..64, y -18..18
+- `lib:aimant_u` (aimant en U, fer à cheval, aimant fer à cheval) — accroches : entrefer, nord, sud, top ; origine = milieu de l'entrefer ; emprise x -42..42, y -80..4
+- `lib:ampoule_decanter` (ampoule à décanter, décantation, extraction liquide-liquide, ampoule) — accroches : tip, top, phase_haut, phase_bas, interface, robinet, pince, right ; origine = pointe de la tige ; emprise x -34..34, y -161..3
+- `lib:atome` (modèle de Bohr, modèle planétaire, électron, couche électronique) — n: 1–4 (2) — accroches : noyau, electron, couche_ext, right ; origine = noyau ; emprise x -41..41, y -41..41
+- `lib:balance_labo` (balance, balance électronique, balance de précision, pesée) — accroches : base, plateau, ecran, right ; origine = milieu du dessous ; emprise x -56..56, y -42..4
+- `lib:ballon_fond_rond` (ballon, ballon à fond rond, ballon de chimie, ballon rodé) — niveau: moitie|vide (moitie) — accroches : bottom, center, col, rodage, pince, right ; origine = bas de la panse ; emprise x -43..43, y -126..4
+- `lib:barreau_aimante` (barreau aimanté, turbulent, olive aimantée) — accroches : bottom, center ; origine = milieu du dessous ; emprise x -16..16, y -9..3
+- `lib:bec_bunsen` (bec Bunsen, brûleur, flamme, chauffage) — flamme: oui|non (oui) — accroches : base, top, flamme, flamme_top, gaz, chauffe ; origine = milieu du socle ; emprise x -32..32, y -153..4
+- `lib:becher` (bécher, récipient gradué) — w: 30–300 (70); h: 30–300 (90); niveau: 0–1 (0.5) — accroches : bottom, top, bec, left_top, right_top, surface, center, right ; origine = milieu du fond ; emprise x -46..38, y -96..4
+- `lib:burette` (burette graduée, titrage, dosage) — L: 80–500 (200); niveau: 0–1 (0.85) — accroches : tip, top, robinet, pince, surface, right ; origine = pointe (goutte) ; emprise x -18..18, y -244..3
+- `lib:chauffe_ballon` (chauffe-ballon, chauffe ballon, chauffage à reflux) — accroches : base, ballon, bouton, right ; origine = milieu du dessous ; emprise x -56..56, y -44..4
+- `lib:diapason` (source sonore, son pur) — vibre: non|oui (non) — accroches : foot, top, branche_gauche, branche_droite ; origine = pied du manche ; emprise x -16..16, y -105..5
+- `lib:ecran_optique` (écran, écran d'observation, écran optique) — h: 30–500 (140) — accroches : center, top, bottom, foot ; origine = centre de la face éclairée (à gauche) ; emprise x -16..24, y -74..88
+- `lib:entonnoir` (filtration, entonnoir à filtration) — filtre: non|oui (non) — accroches : tip, top, pince, right ; origine = bout de la tige ; emprise x -38..38, y -94..4
+- `lib:eprouvette_graduee` (éprouvette graduée, éprouvette, mesure de volume) — h: 60–400 (150); niveau: 0–1 (0.5) — accroches : bottom, top, bec, surface, right ; origine = milieu du pied ; emprise x -30..30, y -156..4
+- `lib:erlenmeyer` (fiole conique, fiole d'Erlenmeyer) — w: 40–300 (80); h: 50–300 (100); niveau: 0–1 (0.4) — accroches : bottom, top, col, surface, center, right ; origine = milieu du fond ; emprise x -44..44, y -104..4
+- `lib:fibre_optique` (fibre optique, fibre, guide d'onde, réflexion totale) — accroches : in, out, gaine, coeur ; origine = entrée ; emprise x -4..244, y -18..18
+- `lib:fiole_jaugee` (fiole jaugée, fiole, dilution, volume précis) — niveau: jauge|vide (jauge); bouchon: non|oui (non) — accroches : bottom, top, jauge, col, center, right ; origine = milieu du fond ; emprise x -38..38, y -154..4
+- `lib:haut_parleur` (haut-parleur, enceinte, émetteur sonore) — son: non|oui (non) — accroches : center, front, in1, in2 ; origine = centre de la bobine ; emprise x -14..26, y -32..32
+- `lib:laser` (pointeur laser, source laser) — accroches : out, back, top ; origine = sortie du faisceau ; emprise x -80..3, y -18..18
+- `lib:lentille_convergente` (lentille convergente, lentille mince convergente, lentille, loupe) — h: 30–600 (120); f: 20–300 (80); axe: oui|non (oui) — accroches : O, F, F2, top, bottom, axe_gauche, axe_droite ; origine = centre optique O ; emprise x -203..203, y -64..64
+- `lib:lentille_divergente` (lentille divergente, lentille mince divergente, lentille concave) — h: 30–600 (120); f: 20–300 (80); axe: oui|non (oui) — accroches : O, F, F2, top, bottom, axe_gauche, axe_droite ; origine = centre optique O ; emprise x -203..203, y -64..64
+- `lib:microphone` (micro, récepteur sonore, capteur sonore) — accroches : center, front, out ; origine = centre ; emprise x -18..29, y -20..20
+- `lib:miroir_plan` (miroir plan, miroir, surface réfléchissante) — h: 30–400 (120) — accroches : center, top, bottom, normale ; origine = centre de la face ; emprise x -4..12, y -64..64
+- `lib:miroir_spherique` (miroir sphérique, miroir concave, miroir convexe, miroir courbe) — R: 60–600 (160); type: concave|convexe (concave) — accroches : S, C, F, top, bottom ; origine = sommet S, centre C et foyer F sur l'axe ; emprise x -16..12, y -64..64
+- `lib:niveaux_energie` (niveaux d'énergie, diagramme énergétique, diagramme de niveaux, transition électronique) — n: 2–6 (4); w: 40–500 (140); H: 60–500 (160) — accroches : n1, n2, n3, n4, n5, n6, axe_E, label ; origine = niveau fondamental, à gauche ; emprise x -26..144, y -187..19
+- `lib:noyau_atomique` (noyau atomique, noyau, nucléons, protons et neutrons) — accroches : center, proton, neutron, top, right ; origine = centre ; emprise x -26..26, y -28..28
+- `lib:oeil` (œil, observateur, vision) — accroches : center, pupille, back ; origine = centre de l'œil, pupille à droite ; emprise x -28..24, y -18..16
+- `lib:ph_metre` (pH-mètre, ph-mètre, phmètre, appareil de mesure du pH) — accroches : base, ecran, prise, top, right ; origine = milieu du dessous ; emprise x -46..51, y -68..4
+- `lib:photon` (lumière, rayonnement, hν, émission, absorption) — L: 30–400 (90) — accroches : start, end, mid ; origine = départ ; emprise x -3..107, y -10..10
+- `lib:pipette_jaugee` (pipette jaugée, pipette, prélèvement) — niveau: vide|jauge (vide) — accroches : tip, top, bulb, jauge, right ; origine = pointe ; emprise x -14..14, y -213..3
+- `lib:potence_labo` (potence, support, statif, pince, noix de serrage) — H: 100–600 (280); yp: 30–580 (200) — accroches : base, pince, tige, top, sous_pince ; origine = milieu du socle ; emprise x -54..54, y -285..4
+- `lib:prisme` (prisme de verre, dispersion) — a: 30–400 (100) — accroches : base, apex, face_gauche, face_droite, center ; origine = milieu de la base ; emprise x -54..54, y -90..4
+- `lib:rayon_lumineux` (rayon lumineux, rayon, faisceau, rayon incident, rayon réfléchi, rayon réfracté) — L: 30–900 (160) — accroches : start, end, mid ; origine = départ ; emprise x -3..163, y -10..10
+- `lib:refrigerant` (réfrigérant, réfrigérant droit, condenseur, réfrigérant à eau, réfrigérant de Liebig) — eau: oui|non (oui) — accroches : bottom, top, eau_entree, eau_sortie, pince, center ; origine = rodage du bas (tourner pour une distillation) ; emprise x -55..55, y -213..3
+- `lib:solenoide` (solénoïde, bobine longue, bobine de champ, électroaimant, spires) — L: 40–500 (140); n: 2–20 (7) — accroches : center, in, out, axe_gauche, axe_droite, top ; origine = centre ; emprise x -76..76, y -25..43
+- `lib:sonde_ph` (sonde pH, électrode de pH, électrode combinée, sonde) — accroches : tip, top, cable, pince, right ; origine = bulbe (à plonger dans la solution) ; emprise x -9..9, y -137..4
+- `lib:source_lumineuse` (source lumineuse, source de lumière, ampoule, lampe) — accroches : center, base, right, left ; origine = centre de l'ampoule ; emprise x -29..29, y -33..27
+- `lib:spire` (boucle de courant, spire circulaire) — accroches : center, in, out, top, axe_gauche, axe_droite ; origine = centre ; emprise x -22..22, y -44..65
+- `lib:tube_essai` (tube à essai, tube, éprouvette (tube)) — niveau: 0–1 (0.35) — accroches : bottom, top, surface, right, pince ; origine = fond arrondi ; emprise x -16..16, y -106..4
+- `lib:vecteur_entrant` (vers le tableau, entrant, perpendiculaire entrant, courant entrant, champ entrant, croix cerclée) — accroches : center, right, top ; origine = centre ; emprise x -13..13, y -13..13
+- `lib:vecteur_sortant` (vers le lecteur, sortant, perpendiculaire sortant, courant sortant, champ sortant, point cerclé) — accroches : center, right, top ; origine = centre ; emprise x -13..13, y -13..13
 <!-- index:fin -->
 
 ## 10. Exemples complets
