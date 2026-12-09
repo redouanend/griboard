@@ -2104,3 +2104,12 @@ button.pin {
 @media (prefers-reduced-motion: reduce) {
   .ear-chip { animation: none; }
 }
+
+/* e2e fix (09/12): the time pill takes its place in the top-right pill (it was laid out over
+   it): below 1600 px the top-right pill keeps its icons only, and the title always keeps a
+   readable width */
+@media (max-width: 1600px) {
+  .lesson[data-layout="plein"] .top-right .text-btn .label { display: none; }
+  .lesson[data-layout="plein"] .top-right .time-pill.at-lesson .time-pill-left { display: none; }
+}
+.lesson[data-layout="plein"] .top-left .lesson-title { min-width: 9em; }

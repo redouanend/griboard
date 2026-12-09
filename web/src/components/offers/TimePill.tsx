@@ -17,10 +17,10 @@ export function TimePill({ place, onOpen }: { place: "home" | "lesson"; onOpen?:
     // read in the browser only (the address and the storage), after the first render
     void Promise.resolve().then(() => setTime(timeLeft(readPlan(window.location.search, window.localStorage))));
   }, []);
-  if (!time) return <div className={`time-pill ${place}`} data-slot="temps" data-testid="time-pill" hidden />;
+  if (!time) return <div className={`time-pill at-${place}`} data-slot="temps" data-testid="time-pill" hidden />;
   return (
     <>
-      <div className={`time-pill ${place}`} data-slot="temps" data-testid="time-pill" data-plan={time.plan}>
+      <div className={`time-pill at-${place}`} data-slot="temps" data-testid="time-pill" data-plan={time.plan}>
         <span className="time-pill-left" title="Temps de leçon restant (valeur d'essai)">{time.label}</span>
         {time.upgrade && (
           <button type="button" className="time-pill-major" data-action="major-open" aria-haspopup="dialog" onClick={() => {

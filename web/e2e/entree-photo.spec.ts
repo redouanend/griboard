@@ -99,8 +99,8 @@ test("two exercises: a card to choose one, then the lesson of that exercise", as
 
 test("a PDF too long: the student is asked for the pages, then it goes", async ({ page }) => {
   await page.goto("/lecon/nouvelle");
-  await send(page, "cours.pdf", "application/pdf", pdfWithText(Array(12).fill(LONG)));
-  await expect(page.getByTestId("file-error")).toContainText("Choisis les pages");
+  await send(page, "cours.pdf", "application/pdf", pdfWithText(Array(41).fill(LONG))); // S13k: up to 40 pages read whole; beyond, the student chooses
+  await expect(page.getByTestId("file-error")).toContainText("Dis-moi quelles pages lire");
   await page.getByTestId("file-pages").fill("2-3");
   await page.locator('[data-action="live-start"]').click();
   await expect(page).toHaveURL(/lecture=/, { timeout: 30_000 });
