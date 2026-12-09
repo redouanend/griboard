@@ -515,3 +515,7 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - En fin de leçon, on propose seulement **le tableau de ta leçon exporté** (image ou PDF du tableau tel qu'il a été écrit) : pas de fiche ou de dossier de révision rédigé à part. Cela remplace la « fiche de révision générée » prévue au bloc K.
   - Mots à éviter dans les offres : « parcours », « programme », « carnet », « fiche de révision », « dossier de révision ».
   - Garder par écrit la confirmation d'Emilie (e-mail) ; un avenant n°2 serait nécessaire pour un programme planifié ou une fiche rédigée.
+- **« M'exercer » en fin de tableau** (09/12/2026, Redouane) : à la fin d'un tableau, un bouton « M'exercer » propose deux choix (bloc K).
+  - **Quiz** (tous les plans) : quelques questions sur ce que montre le tableau, générées par Haiku ou pré-générées avec la leçon (coût quasi nul) ; une notion ratée propose « revoir ce passage du tableau » (retour à l'étape concernée).
+  - **Exercice corrigé** (plans payants) : sur ce qui a été vu au tableau, posé et corrigé **au tableau, en direct, à l'oral** comme la leçon, jamais livré comme un document d'exercices (avenant n°1 : pas de « mission de révision ») ; il consomme des minutes du forfait ; le plan gratuit a **un essai offert**, puis cadenas.
+  - Pas le mot « révision » dans le bouton ni dans les offres.
