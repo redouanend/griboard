@@ -40,7 +40,17 @@ def test_a_tutor_without_rhythm_keeps_the_default_one():
     assert parse(_raw({"pauses": 1.1})).tutors["lea"].rhythm == {**RHYTHM, "pauses": 1.1}
 
 
-@pytest.mark.parametrize("bad", [{"pauses": 2}, {"ecriture": 0.5}, {"variation": 1}, {"vitesse": 1}, {"pauses": "x"}, {"silences": True}])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"pauses": 2},
+        {"ecriture": 0.5},
+        {"variation": 1},
+        {"vitesse": 1},
+        {"pauses": "x"},
+        {"silences": True},
+    ],
+)
 def test_a_rhythm_out_of_bounds_is_refused_at_start(bad):
     with pytest.raises(ValueError):
         parse(_raw(bad))

@@ -104,6 +104,46 @@
       "title": "Animate",
       "type": "object"
     },
+    "Annotate": {
+      "additionalProperties": false,
+      "description": "SN3: a short remark added later next to an element already on the board, with a small\narrow towards it (a legend, a unit, « attention au signe »).\n\nReplaced by the code with a small text placed near the target (`points_to`). A wrong one\n(unknown or erased target, no room next to it) is left out by the code: never an error.",
+      "properties": {
+        "do": {
+          "const": "annotate",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+        },
+        "side": {
+          "default": "right",
+          "enum": [
+            "right",
+            "below",
+            "left",
+            "above"
+          ],
+          "type": "string"
+        },
+        "arrow": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "do",
+        "id",
+        "text"
+      ],
+      "title": "Annotate",
+      "type": "object"
+    },
     "Arc": {
       "additionalProperties": false,
       "description": "Circular arc (moment, rotation) from angle `start` to `end` (degrees, clockwise on\nscreen from the x axis), with arrow heads.",
@@ -594,6 +634,7 @@
             "discriminator": {
               "mapping": {
                 "animate": "#/$defs/Animate",
+                "annotate": "#/$defs/Annotate",
                 "box": "#/$defs/Mark",
                 "circle": "#/$defs/Mark",
                 "clock": "#/$defs/Clock",
@@ -645,6 +686,9 @@
               },
               {
                 "$ref": "#/$defs/Mark"
+              },
+              {
+                "$ref": "#/$defs/Annotate"
               }
             ]
           },
@@ -5323,6 +5367,18 @@
         "aside": {
           "default": false,
           "type": "boolean"
+        },
+        "points_to": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [

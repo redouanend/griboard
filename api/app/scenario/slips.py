@@ -30,6 +30,54 @@ def fix_slips(raw: Any) -> list[tuple[str, str, str]]:
     fixes = _lift_overlaps(raw, step_id)
     fixes += _anchor_fields(raw, step_id)
     fixes += _normalize_ids(raw, step_id)
+    fixes += _annotations(raw, step_id)
+    return fixes
+
+
+# --- annotations (SN3) ---------------------------------------------------------------------
+
+
+def _annotations(step: dict, step_id: str) -> list[tuple[str, str, str]]:
+    """Each `annotate` action becomes a small text placed near its target (the layout and the
+    checks of a text apply); one that is not well formed is left out, never an error."""
+    from pydantic import ValidationError
+
+    from .models import ANNOTATE_GAP, Annotate
+
+    fixes: list[tuple[str, str, str]] = []
+    n = 0
+    for beat in _beats(step):
+        actions = beat.get("do")
+        if not isinstance(actions, list):
+            continue
+        kept = []
+        for act in actions:
+            if not (isinstance(act, dict) and act.get("do") == "annotate"):
+                kept.append(act)
+                continue
+            target = act.get("id") if isinstance(act.get("id"), str) else ""
+            try:
+                note = Annotate.model_validate(act)
+            except ValidationError as err:
+                why = err.errors()[0]
+                where = ".".join(str(x) for x in why["loc"])
+                fixes.append((step_id, target, f"annotate: left out ({where}: {why['msg']})"))
+                continue
+            n += 1
+            el = {
+                "type": "text",
+                "id": f"{('an_' + (step_id or 'x'))[:27]}_{n}",
+                "text": note.text,
+                "size": "s",
+                "at": {
+                    "near": note.id,
+                    "side": note.side,
+                    "gap": ANNOTATE_GAP if note.arrow else 16,
+                },
+                "points_to": note.id,
+            }
+            kept.append({"do": "draw", "el": el})
+        actions[:] = kept
     return fixes
 
 

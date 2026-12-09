@@ -1534,6 +1534,21 @@ def _grow_figures(
 # --- Public API ---------------------------------------------------------------------------------
 
 
+def _drop_annotations(steps: list[Step], errors: list[Problem]) -> list[Fix]:
+    """SN3: an annotation (`annotate`) named by an error is left out by the code (no room next
+    to its target, a text that overlaps): the step is then checked again without it."""
+    bad = {i for p in errors for i in p.ids}
+    fixes: list[Fix] = []
+    for step in steps:
+        for beat in [*step.beats, *(step.question.solution if step.question else [])]:
+            for act in list(beat.do):
+                el = getattr(act, "el", None)
+                if getattr(el, "points_to", None) and el.id in bad:
+                    beat.do[:] = [x for x in beat.do if x is not act]
+                    fixes.append(Fix(step.id, el.points_to, "annotate: left out (no room)"))
+    return fixes
+
+
 def _schema_report(err: ScenarioInvalid) -> Report:
     errors = [Problem("schema", "", "", (), str(i)) for i in err.issues]
     return Report(False, [], errors)
@@ -1546,10 +1561,16 @@ def validate_scenario(raw: Any, *, complete: bool = True, fix: bool = True) -> R
         scenario = check_scenario(raw, complete=complete, fixes=early).model_copy(deep=True)
     except ScenarioInvalid as err:
         return _schema_report(err)
-    fixes, errors, dark = content(scenario, replay(scenario), 0, fix)
-    fixes = [Fix(*f) for f in early] + fixes
-    geo_fixes, geo_errors = _geometry(scenario, 0, fix)
-    fixes, errors = fixes + geo_fixes, errors + geo_errors
+    dropped: list[Fix] = []
+    while True:
+        fixes, errors, dark = content(scenario, replay(scenario), 0, fix)
+        geo_fixes, geo_errors = _geometry(scenario, 0, fix)
+        fixes, errors = fixes + geo_fixes, errors + geo_errors
+        gone = _drop_annotations(scenario.steps, errors)  # SN3: at most once per annotation
+        if not gone:
+            break
+        dropped += gone
+    fixes = [Fix(*f) for f in early] + dropped + fixes
     warnings = pace_warnings(scenario.header, scenario.steps) if complete else []
     return Report(not errors, fixes, errors, scenario=scenario, dark=dark, warnings=warnings)
 
@@ -1569,8 +1590,14 @@ def validate_step(
     previous = [s.model_copy(deep=True) for s in previous]
     scenario = Scenario.model_construct(header=header, steps=[*previous, step])
     scope = len(previous)
-    fixes, errors, dark = content(scenario, replay(scenario), scope, fix)
-    fixes = [Fix(*f) for f in early] + fixes
-    geo_fixes, geo_errors = _geometry(scenario, scope, fix)
-    fixes, errors = fixes + geo_fixes, errors + geo_errors
+    dropped: list[Fix] = []
+    while True:
+        fixes, errors, dark = content(scenario, replay(scenario), scope, fix)
+        geo_fixes, geo_errors = _geometry(scenario, scope, fix)
+        fixes, errors = fixes + geo_fixes, errors + geo_errors
+        gone = _drop_annotations([step], errors)  # SN3: at most once per annotation
+        if not gone:
+            break
+        dropped += gone
+    fixes = [Fix(*f) for f in early] + dropped + fixes
     return Report(not errors, fixes, errors, step=step, dark=dark)

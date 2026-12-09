@@ -221,3 +221,42 @@ export function shares(lengths: number[], p: number): number[] {
     return k;
   });
 }
+
+/** SN3: room kept for the arrow of an annotation (models.ANNOTATE_GAP in Python): a text placed
+ * at least this far from the element it annotates gets an arrow. */
+export const ANNOTATE_GAP = 44;
+
+/** SN3: the small hand-drawn arrow of an annotation, from the side of its text that faces the
+ * target to the target (boxes on the board). Null when they touch or are too close. */
+export function annotationArrow(from: Box, to: Box, seed: number): { shaft: string; head: string } | null {
+  const MARGIN = 7;
+  const mid = (b: Box, axis: 0 | 1) => b[axis] + b[axis + 2] / 2;
+  let a: [number, number];
+  let b: [number, number];
+  if (from[0] >= to[0] + to[2] || from[0] + from[2] <= to[0]) {
+    const right = from[0] >= to[0] + to[2]; // the text is on the right of its target
+    a = [right ? from[0] - MARGIN : from[0] + from[2] + MARGIN, mid(from, 1)];
+    b = [right ? to[0] + to[2] + MARGIN : to[0] - MARGIN, Math.min(to[1] + to[3], Math.max(to[1], a[1]))];
+  } else if (from[1] >= to[1] + to[3] || from[1] + from[3] <= to[1]) {
+    const below = from[1] >= to[1] + to[3];
+    a = [mid(from, 0), below ? from[1] - MARGIN : from[1] + from[3] + MARGIN];
+    b = [Math.min(to[0] + to[2], Math.max(to[0], a[0])), below ? to[1] + to[3] + MARGIN : to[1] - MARGIN];
+  } else return null;
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (len < 14) return null;
+  const ux = (b[0] - a[0]) / len;
+  const uy = (b[1] - a[1]) / len;
+  const bow = (3 + jitter(seed, 0)) * (len / 30);
+  const cx = (a[0] + b[0]) / 2 - uy * bow;
+  const cy = (a[1] + b[1]) / 2 + ux * bow;
+  const wing = (turn: number): string => {
+    const cos = Math.cos(turn);
+    const sin = Math.sin(turn);
+    const size = Math.min(10, len * 0.4);
+    return `${r2(b[0] - (ux * cos - uy * sin) * size)} ${r2(b[1] - (ux * sin + uy * cos) * size)}`;
+  };
+  return {
+    shaft: `M${r2(a[0])} ${r2(a[1])} Q${r2(cx)} ${r2(cy)} ${r2(b[0])} ${r2(b[1])}`,
+    head: `M${wing(0.5)} L${r2(b[0])} ${r2(b[1])} L${wing(-0.5)}`,
+  };
+}
