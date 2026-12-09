@@ -28,9 +28,11 @@
 import type { Presented } from "@/lib/lesson/presented";
 import { readDecision, resumesAlone } from "@/lib/lesson/chat";
 import { readErase } from "@/lib/lesson/wiped";
-import { EMPTY, refusalOf, RESTING, TOO_MANY, type Refusal } from "@/lib/temps/temps";
+import { EMPTY, lateCheck, refusalOf, RESTING, TOO_MANY, type Refusal } from "@/lib/temps/temps";
 import { MajorDialog } from "@/components/offers/MajorDialog";
 import { AccountDialog } from "@/components/compte/AccountDialog";
+import { ReportPanel } from "@/components/signalement/ReportPanel";
+import type { ReportContext } from "@/lib/signalement/signalement";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -389,6 +391,11 @@ export function LiveLoader() {
             const hello = String((ev as { hello?: unknown }).hello ?? "") || "Bonjour !";
             const wait = String((ev as { wait?: unknown }).wait ?? ""); // S11h
             setOpening((o) => ({ ...o, hello, wait }));
+            // B0e: a slow database at the start: the balance is checked just after it; no
+            // minutes left: the lesson stops with the usual card
+            if ((ev as { controle?: unknown }).controle === "differe" && id) {
+              void lateCheck(id).then((code) => code && setGuard(code));
+            }
           }
           if (type === "header") {
             const start = (ev as { start?: unknown }).start;
@@ -967,7 +974,7 @@ export function LiveLoader() {
           </div>
         </div>
         {guardDialog && guard === "solde" && <MajorDialog onClose={() => setGuardDialog(false)} />}
-        {guardDialog && guard === "compte" && <AccountDialog reason="temps" onClose={() => setGuardDialog(false)} />}
+        {guardDialog && guard === "compte" && <AccountDialog reason="depart" onClose={() => setGuardDialog(false)} />}
       </div>
     );
   }
@@ -1139,6 +1146,7 @@ export function LiveLoader() {
     {ended && !nextShut && (
       <EndCard title={prepared.scenario.header.title} minutes={endMinutes} next={req?.lecture ? source?.next : undefined} total={source?.exercises ?? 0}
         onNext={() => req && source?.next && startExercise(req, source.next.index)} onReview={() => setNextShut(true)}
+        report={{ lesson: fil.id ?? "", board: prepared.scenario.header.title, step: fil.steps.at(-1)?.id ?? "" }}
         offer={offer} onOffer={(yes) => {
           offerVoice.current?.stop();
           setOffer("");
@@ -1226,10 +1234,12 @@ function ChoiceCard({ exercises, onPick }: { exercises: FoundExercise[]; onPick:
  * document (S13k: the reading is kept by the API, nothing is read again), the board again, a
  * new lesson. Quiz and revision sheet come with block K: not shown. Not modal: a question can
  * still be asked. */
-function EndCard({ title, minutes, next, total, onNext, onReview, offer = "", onOffer }: {
+function EndCard({ title, minutes, next, total, onNext, onReview, offer = "", onOffer, report }: {
   title: string; minutes: number; next?: { index: number; title: string } | null; total: number; onNext: () => void; onReview: () => void;
   offer?: string; onOffer?: (yes: boolean) => void; // SG2: Gribou's offer of a guided tour (first board only)
+  report: ReportContext; // B0e: « Signaler un problème », the lesson, its board and its last step
 }) {
+  const [reporting, setReporting] = useState(false);
   const choices = endChoices(!!next);
   // C1: a large card in the middle of the veiled board (mock-up Fin): the handwritten title next
   // to Gribou, the choices as full-width blocks; the summary gives the minutes only when known
@@ -1242,7 +1252,7 @@ function EndCard({ title, minutes, next, total, onNext, onReview, offer = "", on
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) close.current();
+      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector(".end-report")) close.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -1279,8 +1289,16 @@ function EndCard({ title, minutes, next, total, onNext, onReview, offer = "", on
           <button type="button" className="end-choice" data-action="end-review" onClick={onReview}>Revoir le tableau</button>
           <Link className="end-choice" data-action="end-new" href="/">Nouvelle leçon</Link>
         </div>
-        <Link className="end-card-boards" data-action="end-boards" href="/tableaux">Mes tableaux</Link>
+        <div className="end-card-foot">
+          <Link className="end-card-boards" data-action="end-boards" href="/tableaux">Mes tableaux</Link>
+          <button type="button" className="end-card-boards end-card-report" data-action="end-report" onClick={() => setReporting(true)}>Signaler un problème</button>
+        </div>
       </div>
+      {reporting && (
+        <div className="end-report" onClick={(e) => e.target === e.currentTarget && setReporting(false)}>
+          <ReportPanel className="report-card" context={report} onClose={() => setReporting(false)} />
+        </div>
+      )}
     </>
   );
 }

@@ -3,9 +3,14 @@
 // canvas, small PDFs written by hand. Never a real student's copy.
 import { expect, test, type Page } from "@playwright/test";
 
+import { signIn } from "./compte";
 import { begin } from "./fil-fake";
 
 test.use({ viewport: { width: 1280, height: 720 } });
+// B0e: real (simulated) starts: an account from the first click
+test.beforeEach(async ({ page }) => {
+  await signIn(page);
+});
 
 /** A PNG with a line of text, drawn in the browser. */
 async function pngWithText(page: Page, text: string): Promise<Buffer> {

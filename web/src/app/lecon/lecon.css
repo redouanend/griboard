@@ -2909,3 +2909,6 @@ button.pin {
   transform: rotate(-8deg) translateY(-2px);
   transition: transform 0.25s ease-out;
 }
+/* B0e: « Mes tableaux » and « Signaler un problème » at the foot of the end card */
+.end-card-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.end-card-report { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-size: 12px; color: #6b665c; text-decoration: underline; }

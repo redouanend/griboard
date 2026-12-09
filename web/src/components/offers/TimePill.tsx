@@ -24,6 +24,8 @@ export function TimePill({ place, onOpen }: { place: "home" | "lesson"; onOpen?:
       // read in the browser only (the address and the storage), after the first render
       // the developer setting (`?offre=`, kept in the browser) still shows the simulated values
       if (!b.comptes || simulatedAsked(window.location.search, window.localStorage)) setTime(timeLeft(readPlan(window.location.search, window.localStorage)));
+      // B0e: without an account, the minutes an account gets (no lesson without one)
+      else if (!b.connecte && b.offertes) setTime({ plan: "gratuit", minutes: b.offertes, label: pillLabel(b), upgrade: true, lessons: "en créant ton compte" });
       else setTime({ plan: b.abonne ? "abonne" : "gratuit", minutes: b.minutes, label: pillLabel(b), upgrade: !b.abonne, lessons: lessonsLine(b) });
     };
     void currentBalance().then(show);

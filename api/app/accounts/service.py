@@ -24,6 +24,7 @@ from app.accounts.models import (
     Device,
     LessonUsage,
     LoginRequest,
+    Report,
     Student,
     Trial,
     aware,
@@ -135,8 +136,10 @@ async def start_email(
     next_path: str,
     minutes: int,
     per_hour: int,
+    terms_version: str | None = None,
 ) -> str:
-    """A magic link (its raw token) for `email`; refused beyond `per_hour` links an hour."""
+    """A magic link (its raw token) for `email`; refused beyond `per_hour` links an hour.
+    `terms_version`: the CGU ticked (B0e), required when the link creates the account."""
     if age is not None:
         clean_age(age)
     await purge_requests(db)
@@ -157,6 +160,7 @@ async def start_email(
             kind="email",
             email=email,
             declared_age=age,
+            terms_version=terms_version,
             device_id=device_id,
             next_path=safe_next(next_path),
             expires_at=now() + timedelta(minutes=minutes),
@@ -167,7 +171,12 @@ async def start_email(
 
 
 async def start_google(
-    db: AsyncSession, age: int | None, device_id: str | None, next_path: str
+    db: AsyncSession,
+    age: int | None,
+    device_id: str | None,
+    next_path: str,
+    terms_version: str | None = None,
+    email_hint: str | None = None,
 ) -> tuple[str, str]:
     """(state, PKCE verifier) of a Google consent."""
     if age is not None:
@@ -179,8 +188,10 @@ async def start_google(
         LoginRequest(
             id=digest(state),
             kind="google",
+            email=email_hint,  # the fake provider only (e2e): the account it signs in
             verifier=verifier,
             declared_age=age,
+            terms_version=terms_version,
             device_id=device_id,
             next_path=safe_next(next_path),
             expires_at=now() + timedelta(minutes=GOOGLE_REQUEST_MIN),
@@ -229,12 +240,16 @@ async def sign_in(
     device_id: str | None,
     old_session: str | None,
     days: int,
+    terms_version: str | None = None,
 ) -> SignedIn:
     """Signs `email` in (the account is created on its first sign-in), attaches the device and
-    replaces the session of this browser (rotation)."""
+    replaces the session of this browser (rotation). B0e: creating an account needs the CGU
+    (`terms_version`, kept with its date); a newer version ticked later is kept too."""
     student = await db.scalar(select(Student).where(Student.email == email))
     created = student is None
     if student is None:
+        if not terms_version:
+            raise AccountError("cgu", "Accepte les conditions d'utilisation pour créer ton compte.")
         student = Student(
             id=secrets.token_hex(16),
             email=email,
@@ -242,6 +257,8 @@ async def sign_in(
             declared_age=clean_age(age),
         )
         db.add(student)
+    if terms_version and terms_version != student.terms_version:
+        student.terms_version, student.terms_at = terms_version, now()
     student.last_login_at = now()
     await db.flush()
     if device_id:
@@ -438,6 +455,7 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
     lessons = (
         await db.scalars(select(LessonUsage).where(LessonUsage.student_id == student.id))
     ).all()
+    reports = (await db.scalars(select(Report).where(Report.student_id == student.id))).all()
     return {
         "format": "griboard-export-1",
         "exporte_le": _iso(now()),
@@ -452,6 +470,11 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
             "offre_debut": _iso(student.plan_started_at),
             "offre_fin": _iso(student.plan_ends_at),
             "etudiant_certifie_le": _iso(student.student_declared_at),
+            # B0e: the consents (version of the text, date)
+            "cgu_version": student.terms_version,
+            "cgu_acceptees_le": _iso(student.terms_at),
+            "cgv_version": student.sales_terms_version,
+            "cgv_acceptees_le": _iso(student.sales_terms_at),
         },
         "tableaux": await list_boards(db, student),
         "connexions": [
@@ -467,6 +490,17 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
             for d in devices
         ],
         "essai": {"pris_le": _iso(trial.created_at)} if trial else None,
+        "signalements": [  # B0e
+            {
+                "le": _iso(r.created_at),
+                "categorie": r.category,
+                "texte": r.text,
+                "lecon": r.lesson,
+                "tableau": r.board,
+                "etape": r.step,
+            }
+            for r in reports
+        ],
         "temps": {  # B0b
             "minutes_offertes_restantes": round(student.offered_min or 0.0, 2),
             "semaine": student.week_key or None,
@@ -485,6 +519,7 @@ async def erase(db: AsyncSession, student: Student) -> None:
     """Erases the account and its data now. Kept: the trial keys (hashes, without the
     account), so that erasing never gives a second trial."""
     await db.execute(delete(Board).where(Board.student_id == student.id))
+    await db.execute(delete(Report).where(Report.student_id == student.id))  # B0e
     await db.execute(delete(AuthSession).where(AuthSession.student_id == student.id))
     devices = select(Device.id).where(Device.student_id == student.id)
     await db.execute(

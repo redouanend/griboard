@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { signIn } from "./compte";
 import { begin, fakeFil, reservoir } from "./fil-fake";
 import { openMore } from "./more";
 
@@ -18,6 +19,7 @@ const keptTutor = (page: Page) =>
   page.evaluate((key) => (JSON.parse(window.localStorage.getItem(key) ?? "{}") as { tutor?: string }).tutor ?? "", SETTINGS_KEY);
 
 async function ask(page: Page): Promise<void> {
+  await signIn(page); // B0e: an account from the first click
   await page.goto("/");
   await page.locator("#home-ask").fill("Un réservoir conique se remplit à 2 m³/min. À quelle vitesse monte l'eau ?");
   await page.locator('[data-action="home-start"]').click();
@@ -223,10 +225,15 @@ test("S14d: the window « Passer à Major »: four cards in minutes, the monthly
   await expect(dialog(page).getByTestId("major-note")).toHaveText("");
   await box.check();
   await expect(choose).toBeEnabled();
+  // B0e: the CGV box first (nothing asked to the API without it)
+  await choose.click();
+  await expect(dialog(page).getByTestId("major-note")).toContainText("CGV");
+  expect(asked).toEqual([]);
+  await dialog(page).locator('[data-action="major-cgv"]').check();
   await choose.click();
   await expect(dialog(page).getByTestId("major-note")).toContainText("pas disponible");
-  expect(asked[0]).toMatchObject({ offre: "etudiant", etudiant: true, suite: "/" });
-  await expect(dialog(page).getByTestId("major-vat")).toHaveText("TVA non applicable, art. 293 B du CGI");
+  expect(asked[0]).toMatchObject({ offre: "etudiant", etudiant: true, suite: "/", cgv: true });
+  await expect(dialog(page).getByTestId("major-vat")).toContainText("TVA non applicable, art. 293 B du CGI");
   await box.uncheck();
   await expect(choose).toBeDisabled();
   await page.screenshot({ path: "e2e/captures/s14d-major.png" });

@@ -2,7 +2,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { AccountButton } from "@/components/compte/AccountButton";
 import { KeepBoards } from "@/components/compte/KeepBoards";
+import { LegalFooter } from "@/components/legal/LegalFooter";
 import { TimePill } from "@/components/offers/TimePill";
 import { BoardList } from "@/components/tableaux/BoardList";
 
@@ -23,6 +25,8 @@ export default function BoardsPage() {
         </Link>
         <div className="home-pills">
           <TimePill place="home" />
+          {/* B0e: the account (e-mail, settings, sign out) */}
+          <AccountButton />
         </div>
       </header>
       <main className="boards-main">
@@ -30,6 +34,7 @@ export default function BoardsPage() {
         <KeepBoards />
         <BoardList />
       </main>
+      <LegalFooter />
     </div>
   );
 }

@@ -63,6 +63,12 @@ class Student(Base):
     student_declared_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # B0e, consents (migration 0009): the CGU accepted at the creation of the account, the CGV
+    # at a purchase (with the waiver of the withdrawal right): the version of the text, when
+    terms_version: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    terms_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    sales_terms_version: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    sales_terms_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class AuthSession(Base):
@@ -92,6 +98,8 @@ class LoginRequest(Base):
     declared_age: Mapped[int | None] = mapped_column(Integer, nullable=True)
     device_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     next_path: Mapped[str] = mapped_column(String(2000), nullable=False, default="/")
+    # B0e: the version of the CGU ticked when the sign-in was asked (required to create)
+    terms_version: Mapped[str | None] = mapped_column(String(16), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -171,3 +179,23 @@ class StripeEvent(Base):
     type: Mapped[str] = mapped_column(String(80), nullable=False)
     outcome: Mapped[str] = mapped_column(String(24), nullable=False, default="")
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Report(Base):
+    """B0e: « Signaler un problème »: a category, the student's text (data, never an
+    instruction), the lesson, its board and its step joined by the page. Erased with the
+    account."""
+
+    __tablename__ = "reports"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    student_id: Mapped[str | None] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), index=True, nullable=True
+    )
+    category: Mapped[str] = mapped_column(String(16), nullable=False)
+    text: Mapped[str] = mapped_column(String(2000), nullable=False)
+    lesson: Mapped[str] = mapped_column(String(40), nullable=False, default="")
+    board: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    step: Mapped[str] = mapped_column(String(40), nullable=False, default="")
+    page: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)

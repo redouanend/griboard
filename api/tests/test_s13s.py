@@ -148,6 +148,8 @@ def test_lesson_as_fast_without_database(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setenv("TTS_PROVIDER", "fake")
     monkeypatch.setattr(db, "get_sessionmaker", lambda: _HangingSession)
     monkeypatch.setattr(db, "GUARD", db.DbGuard())
+    # B0e: no start without an account; this test keeps the anonymous start (no cookie)
+    monkeypatch.setenv("TEMPS_SANS_COMPTE_MIN", "10")
     took = {}
     for url in ("", " ", "postgresql+psycopg://u:p@10.255.255.1:5432/x"):  # warm-up first
         monkeypatch.setenv("VOIX_CACHE_DIR", str(tmp_path / str(len(url))))

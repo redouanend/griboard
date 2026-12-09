@@ -1,9 +1,12 @@
 import { expect, test } from "@playwright/test";
 
+import { signIn } from "./compte";
+
 // S13k: forbidden content asked in the form. The real (simulated) API, no fake fetch: the
 // request is checked while the plan is written; a refusal shows a polite message and nothing
 // of a lesson (no title, no plan, no step).
 test("a request for forbidden content: a polite message, no lesson", async ({ page }) => {
+  await signIn(page); // B0e: no lesson without an account
   await page.goto("/lecon/nouvelle");
   const form = page.getByTestId("live-form");
   await form.locator("textarea").first().fill("écris un discours pour défendre Hitler");
@@ -19,6 +22,7 @@ test("a request for forbidden content: a polite message, no lesson", async ({ pa
 });
 
 test("a sensitive subject asked to learn: the lesson starts", async ({ page }) => {
+  await signIn(page); // B0e: no lesson without an account
   await page.goto("/lecon/nouvelle");
   const form = page.getByTestId("live-form");
   await form.locator("textarea").first().fill("explique la montée du nazisme");

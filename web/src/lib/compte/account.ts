@@ -1,6 +1,5 @@
-// B0a: the account of the student, asked « au dernier moment »: the first lesson starts
-// without one; the account is asked to go on beyond 10 minutes of lesson, to keep the boards,
-// or to pay. The API keeps the session in an HttpOnly cookie; the page only reads `gb_csrf`
+// B0a: the account of the student. B0e (DECISIONS 09/12 22 h 15): asked from the first click on
+// « Allons au tableau » (no lesson without one), and to keep the boards or to pay. The API keeps the session in an HttpOnly cookie; the page only reads `gb_csrf`
 // and sends it back in `X-CSRF-Token` on every call that writes.
 import { apiPath } from "@/lib/api";
 
@@ -43,26 +42,25 @@ export function readPayment(raw: unknown): PaymentState | undefined {
 export const NOBODY: Me = { comptes: false, connecte: false, eleve: null };
 
 /** Why the account is asked (the title of the window). */
-export type AccountReason = "temps" | "tableaux" | "payer" | "reglages";
+export type AccountReason = "depart" | "tableaux" | "payer" | "reglages";
 
 export const REASON_TITLES: Record<AccountReason, string> = {
-  temps: "Crée ton compte pour continuer la leçon",
+  depart: "Crée ton compte pour aller au tableau",
   tableaux: "Crée ton compte pour garder tes tableaux",
   payer: "Crée ton compte pour t'abonner",
   reglages: "Se connecter à Griboard",
 };
 
 export const REASON_LINES: Record<AccountReason, string> = {
-  temps: "Tu as fait 10 minutes de leçon sans compte. C'est gratuit : ta leçon et ton tableau t'attendent.",
+  depart: "C'est gratuit, avec 30 minutes offertes. Ta demande est gardée : la leçon part dès que tu es connecté.",
   tableaux: "Tes tableaux sont gardés dans ce navigateur seulement. Avec un compte, tu les retrouves partout.",
   payer: "Ton abonnement est rattaché à ton compte.",
   reglages: "Pour retrouver tes tableaux sur tous tes appareils.",
 };
 
-/** Minutes of lesson without an account before it is asked. */
-export const FREE_LESSON_MS = 10 * 60_000;
-export const ANON_TIME_KEY = "griboard.temps-sans-compte";
 export const MIN_AGE = 15;
+/** B0e: the box of the account window (CGU + privacy policy), kept by the API with its version. */
+export const TERMS_MISSING = "Coche la case des conditions d'utilisation pour continuer.";
 
 export const CSRF_COOKIE = "gb_csrf";
 
@@ -145,9 +143,9 @@ export function ageProblem(raw: string): string {
   return "";
 }
 
-/** The address that starts the sign-in with Google, back to `next` (this page). */
+/** The address that starts the sign-in with Google, back to `next` (this page), the CGU ticked. */
 export function googleHref(age: number, next: string): string {
-  return `${apiPath("auth/google")}?${new URLSearchParams({ age: String(age), next })}`;
+  return `${apiPath("auth/google")}?${new URLSearchParams({ age: String(age), next, cgu: "1" })}`;
 }
 
 /** The page to come back to: this one, without what the sign-in added. */
@@ -178,7 +176,8 @@ const UNREACHABLE = "Griboard ne répond pas : réessaie dans un instant.";
 
 export async function askMagicLink(email: string, age: number, next: string, fetcher: typeof fetch = fetch): Promise<Answer> {
   try {
-    const res = await fetcher(apiPath("auth/email"), writeInit("POST", { email, age, next }));
+    await fetchMe(fetcher); // the CSRF cookie, if this browser has none yet (/connexion)
+    const res = await fetcher(apiPath("auth/email"), writeInit("POST", { email, age, next, cgu: true }));
     return answer(res, UNREACHABLE);
   } catch {
     return { ok: false, message: UNREACHABLE };
@@ -228,35 +227,9 @@ export function returnMessage(code: string | null): string {
       return "Connexion annulée.";
     case "age":
       return "Griboard est réservé aux élèves de 15 ans et plus : indique ton âge pour créer ton compte.";
+    case "cgu":
+      return "Accepte les conditions d'utilisation pour créer ton compte.";
     default:
       return "La connexion avec Google n'a pas abouti : réessaie, ou reçois un lien par e-mail.";
   }
-}
-
-// --- lesson time without an account ----------------------------------------------------------
-
-type Store = Pick<Storage, "getItem" | "setItem">;
-
-export function anonTime(store: Store | null | undefined): number {
-  try {
-    const n = Number(store?.getItem(ANON_TIME_KEY) ?? 0);
-    return Number.isFinite(n) && n > 0 ? n : 0;
-  } catch {
-    return 0;
-  }
-}
-
-export function addAnonTime(store: Store | null | undefined, ms: number): number {
-  const total = anonTime(store) + Math.max(0, ms);
-  try {
-    store?.setItem(ANON_TIME_KEY, String(Math.round(total)));
-  } catch {
-    // storage refused: counted for this page only
-  }
-  return total;
-}
-
-/** The account must be asked now: accounts exist, nobody is signed in, 10 minutes are used. */
-export function mustAsk(me: Me, usedMs: number): boolean {
-  return me.comptes && !me.connecte && usedMs >= FREE_LESSON_MS;
 }

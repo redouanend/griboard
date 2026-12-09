@@ -33,8 +33,8 @@ import { Ear, heldBoard, micAllowed } from "./ear";
 import { OPENING, openingCount, unsaidOpening } from "./opening";
 import { keyAction, panKey } from "./keys";
 import { usePanGestures } from "./pan";
-import { AccountGate } from "@/components/compte/AccountGate";
 import { LessonTimer } from "@/components/temps/LessonTimer";
+import { ReportPanel } from "@/components/signalement/ReportPanel";
 import { AccountSection } from "@/components/compte/AccountSection";
 import { TimePill } from "@/components/offers/TimePill";
 import { portraitUrl } from "./tutor-choice";
@@ -223,7 +223,6 @@ interface LogEntry {
   text: string;
 }
 
-const REPORTS_KEY = "griboard.signalements";
 const CHROME_HIDE_MS = 3000; // phone in landscape: bars hidden again after a touch
 const QUIET_MS = 4000; // S11h: the floating controls grow quieter after this time without a gesture
 /** S11h: screen px covered by the floating controls (top pills; bottom: answer bar, subtitle,
@@ -2554,8 +2553,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                   aria-label="Sous-titres" title="Sous-titres (S)">Sous-titres<span className="more-state">{settings.subtitles ? "affichés" : "cachés"}</span></button>
                 <button className="more-item" data-close onClick={() => setPanel(panel === "history" ? "" : "history")} aria-label="Historique"
                   aria-expanded={panel === "history"}>Historique</button>
-                <button className="more-item" data-close onClick={() => setPanel(panel === "report" ? "" : "report")} aria-label="Signaler une erreur"
-                  aria-expanded={panel === "report"}>Signaler une erreur</button>
+                <button className="more-item" data-close onClick={() => setPanel(panel === "report" ? "" : "report")} aria-label="Signaler un problème"
+                  data-action="more-report" aria-expanded={panel === "report"}>Signaler un problème</button>
                 {fsOk && (
                   <button className="more-item" data-close onClick={toggleFullscreen} aria-label={fs ? "Quitter le plein écran" : "Plein écran"}
                     title="Plein écran (F)" aria-pressed={fs}>{fs ? "Quitter le plein écran" : "Plein écran"}</button>
@@ -2577,8 +2576,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           <>
             <button className="text-btn secondary" onClick={() => setPanel(panel === "history" ? "" : "history")} aria-label="Historique"
               aria-expanded={panel === "history"} title="Historique">🕘<span className="label"> Historique</span></button>
-            <button className="text-btn secondary" onClick={() => setPanel(panel === "report" ? "" : "report")} aria-label="Signaler une erreur"
-              aria-expanded={panel === "report"} title="Signaler une erreur">⚑<span className="label"> Signaler une erreur</span></button>
+            <button className="text-btn secondary" onClick={() => setPanel(panel === "report" ? "" : "report")} aria-label="Signaler un problème"
+              aria-expanded={panel === "report"} title="Signaler un problème">⚑<span className="label"> Signaler un problème</span></button>
             {fsOk && (
               <button className="icon-btn" onClick={toggleFullscreen} aria-label={fs ? "Quitter le plein écran" : "Plein écran"}
                 title="Plein écran (F)" aria-pressed={fs}>⛶</button>
@@ -2950,7 +2949,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       {panel === "settings" && <SettingsPanel settings={settings} set={setSetting} gribouDefault={gribouByLevel(scenario.header.niveau)} onClose={() => setPanel("")} onPreview={() => setPlaying(false)}
         voiceNote={voiceNote} onTutorChange={() => started && live?.onTutor && setVoiceNote(true)}
         onPanel={cahier && compact ? setPanel : undefined} />}
-      {panel === "report" && <ReportPanel name={name} stepId={step.id} time={state.time} onClose={() => setPanel("")} />}
+      {panel === "report" && <ReportPanel context={{ lesson: lessonId ?? name, board: scenario.header.title, step: step.id }} onClose={() => setPanel("")} />}
       {panel === "history" && (
         <aside className="panel history" aria-label="Historique">
           <div className="panel-head"><h2>Historique</h2><button className="icon-btn" onClick={() => setPanel("")} aria-label="Fermer">×</button></div>
@@ -2972,7 +2971,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       {/* SG2: the guided tour by Gribou (started by the end card or the menu « ⋯ ») */}
       <Visite page="lecon" ended={started && p.ended} />
       {/* B0a: the account asked past 10 minutes of a live lesson without one */}
-      <AccountGate active={!!live} playing={started && status === "playing"} pause={() => setPlaying(false)} />
       {/* B0b: the minutes of the lesson, counted by the API (active: reading, an answer awaited, an exchange) */}
       {live?.lessonId && (
         <LessonTimer lessonId={live.lessonId} speed={p.speed}
@@ -3045,7 +3043,7 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
       {onPanel && (
         <div className="settings-more">
           <button className="text-btn" data-action="open-history" onClick={() => onPanel("history")}>🕘 Historique</button>
-          <button className="text-btn" data-action="open-report" onClick={() => onPanel("report")}>⚑ Signaler une erreur</button>
+          <button className="text-btn" data-action="open-report" onClick={() => onPanel("report")}>⚑ Signaler un problème</button>
         </div>
       )}
       {/* B0a: the account, its data (export, erasure) */}
@@ -3054,33 +3052,3 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
   );
 }
 
-function ReportPanel({ name, stepId, time, onClose }: { name: string; stepId: string; time: number; onClose: () => void }) {
-  const [text, setText] = useState("");
-  const [sent, setSent] = useState(false);
-  const submit = () => {
-    try {
-      const old = JSON.parse(window.localStorage.getItem(REPORTS_KEY) ?? "[]");
-      const list = Array.isArray(old) ? old : [];
-      list.push({ lecon: name, etape: stepId, temps: Number(time.toFixed(1)), texte: text.trim(), date: new Date().toISOString() });
-      window.localStorage.setItem(REPORTS_KEY, JSON.stringify(list.slice(-50)));
-    } catch {
-      // storage refused: nothing kept
-    }
-    setSent(true);
-  };
-  return (
-    <aside className="panel report" aria-label="Signaler une erreur">
-      <div className="panel-head"><h2>Signaler une erreur</h2><button className="icon-btn" onClick={onClose} aria-label="Fermer">×</button></div>
-      {sent ? (
-        <p role="status">Merci ! Ton signalement est gardé sur cet appareil ; l&apos;envoi arrive bientôt.</p>
-      ) : (
-        <>
-          <p className="muted">Étape {stepId}, à {time.toFixed(0)} s. Qu&apos;est-ce qui ne va pas ?</p>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} aria-label="Description de l'erreur"
-            placeholder="Un calcul faux, un dessin qui déborde, une phrase pas claire…" />
-          <button className="text-btn primary" onClick={submit} disabled={!text.trim()}>Envoyer</button>
-        </>
-      )}
-    </aside>
-  );
-}

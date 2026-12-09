@@ -39,6 +39,8 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "fake")
     monkeypatch.setenv("TTS_PROVIDER", "fake")
     monkeypatch.setenv("STT_PROVIDER", "fake")
+    # B0e: no minutes without an account by default; these tests keep B0b's 10 to test them
+    monkeypatch.setenv("TEMPS_SANS_COMPTE_MIN", "10")
     return monkeypatch
 
 
@@ -67,7 +69,7 @@ def csrf(c: TestClient) -> dict[str, str]:
 
 
 def google(c: TestClient, age: int = 17) -> None:
-    start = c.get("/auth/google", params={"age": str(age)}, follow_redirects=False)
+    start = c.get("/auth/google", params={"age": str(age), "cgu": "1"}, follow_redirects=False)
     query = {k: v[0] for k, v in parse_qs(urlsplit(start.headers["location"]).query).items()}
     back = c.get("/auth/google/callback", params=query, follow_redirects=False)
     assert back.headers["location"].endswith("compte=ok")

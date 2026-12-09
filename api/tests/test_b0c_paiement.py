@@ -71,7 +71,9 @@ def balance(c: TestClient) -> dict:
 
 def buy(c: TestClient, offer: str, **extra) -> str:
     """Checkout then the simulated payment; the address of the return."""
-    answer = c.post("/paiement/checkout", json={"offre": offer, **extra}, headers=csrf(c))
+    answer = c.post(
+        "/paiement/checkout", json={"offre": offer, "cgv": True, **extra}, headers=csrf(c)
+    )
     assert answer.status_code == 200, answer.text
     url = answer.json()["url"]
     assert url.startswith("https://griboard.test/api/paiement/simule/cs_fake")
@@ -200,7 +202,7 @@ def test_the_return_stays_on_this_site(client) -> None:
     google(client)
     answer = client.post(
         "/paiement/checkout",
-        json={"offre": "mensuel", "suite": "//evil.example/x"},
+        json={"offre": "mensuel", "suite": "//evil.example/x", "cgv": True},
         headers=csrf(client),
     )
     session = fake().sessions[answer.json()["url"].rsplit("/", 1)[1]]

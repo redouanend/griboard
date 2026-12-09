@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { LessonClock, lessonsLine, pillLabel, readBalance, refusalOf, reportTime } from "./temps";
+import { lateCheck, LessonClock, lessonsLine, pillLabel, readBalance, refusalOf, reportTime } from "./temps";
 
 describe("B0b temps", () => {
   it("merges the pieces while the state and the speed stay the same", () => {
@@ -41,5 +41,25 @@ describe("B0b temps", () => {
     const got = await reportTime("abc", [{ ms: 1000, vitesse: 1, etat: "actif" }], ok as unknown as typeof fetch);
     expect(got?.minutes).toBe(3);
     expect((ok.mock.calls[0] as unknown[])[0]).toContain("temps/lecon/abc");
+  });
+});
+
+describe("B0e: without an account, the check after a slow start", () => {
+  it("says the minutes a new account gets", () => {
+    const b = readBalance({ comptes: true, connecte: false, offre: "sans_compte", minutes: 0, periode: "sans_compte", offertes: 30 });
+    expect(b.offertes).toBe(30);
+    expect(pillLabel(b)).toBe("30 min offertes");
+  });
+
+  it("asks until the check is done, and stops on a refusal", async () => {
+    const answers = [{ pret: false, arret: null }, { pret: true, arret: { code: "solde", detail: "x" } }];
+    const fetcher = vi.fn(async () => new Response(JSON.stringify(answers.shift()))) as unknown as typeof fetch;
+    const sleep = vi.fn(async () => {});
+    expect(await lateCheck("t1", fetcher, sleep)).toBe("solde");
+    expect(sleep).toHaveBeenCalledTimes(1);
+    const ok = vi.fn(async () => new Response(JSON.stringify({ pret: true, arret: null }))) as unknown as typeof fetch;
+    expect(await lateCheck("t1", ok, sleep)).toBeNull();
+    const never = vi.fn(async () => new Response(JSON.stringify({ pret: false }))) as unknown as typeof fetch;
+    expect(await lateCheck("t1", never, sleep, 3)).toBeNull();
   });
 });

@@ -69,3 +69,37 @@
 .compte-section h3 { margin: 0; font-size: 14px; }
 .compte-section .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .compte-section .danger { color: #a23b2a; }
+/* B0e: the box « 15 ans et plus, CGU, confidentialité » */
+.compte-terms {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 4px 0 10px;
+}
+.compte-terms input { margin-top: 2px; width: auto; }
+.compte-terms span { font-weight: 400; }
+/* B0e: the « Compte » button and its menu (home page, « Mes tableaux ») */
+.account-button { position: relative; }
+.account-button .home-account:not(:disabled) { cursor: pointer; color: #1f2a2a; }
+.account-button .home-account[data-connecte="1"] { border-color: #0e8c96; color: #0e8c96; }
+.account-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 40;
+  display: grid;
+  gap: 6px;
+  min-width: 220px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fbf8f1;
+  border: 1px solid #ddd6c4;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  font: 14px Inter, system-ui, sans-serif;
+}
+.account-menu-email { color: #6b665c; font-size: 13px; overflow-wrap: anywhere; }
+.account-menu a, .account-menu button { color: #0e8c96; background: none; border: 0; padding: 4px 0; text-align: left; font: inherit; cursor: pointer; text-decoration: none; }
+.home-header:has(.account-menu) { z-index: 30; } /* the menu over the page below */

@@ -32,6 +32,8 @@ export default defineConfig({
         PUBLIC_URL: "http://localhost:3000",
         // B0c: never a call to Stripe (a simulated Checkout on the API)
         STRIPE_PROVIDER: "fake", STRIPE_SECRET_KEY: "", STRIPE_WEBHOOK_SECRET: "",
+        // B0e: an account from the first click (no minutes without one); the admin of /admin
+        TEMPS_SANS_COMPTE_MIN: "0", ADMIN_EMAILS: "admin-e2e@exemple.fr",
       },
       url: "http://localhost:8000/health",
       reuseExistingServer: true,

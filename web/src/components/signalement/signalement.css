@@ -1,0 +1,20 @@
+/* B0e: « Signaler un problème » */
+.report-kinds { border: 0; padding: 0; margin: 0 0 8px; display: grid; gap: 4px; }
+.report-kinds legend { margin-bottom: 4px; }
+.report-error { color: #b3261e; margin: 6px 0 0; }
+.end-report {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: rgba(31, 42, 42, 0.32);
+}
+.end-report .report-card {
+  width: min(420px, calc(100% - 32px));
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: #fbf8f1;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+}
+.end-report .report-card textarea { width: 100%; box-sizing: border-box; }

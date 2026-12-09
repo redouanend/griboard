@@ -11,7 +11,7 @@ describe("payment (B0c)", () => {
     expect(out).toEqual({ ok: true, url: "https://checkout.stripe.com/c/pay/cs_test_x", message: "" });
     const [path, init] = (fetcher as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit];
     expect(path).toBe("/api/paiement/checkout");
-    expect(JSON.parse(String(init.body))).toEqual({ offre: "etudiant", etudiant: true, suite: "/tableaux" });
+    expect(JSON.parse(String(init.body))).toEqual({ offre: "etudiant", etudiant: true, suite: "/tableaux", cgv: true });
   });
 
   it("says why it is refused, never goes to an address that is not one", async () => {

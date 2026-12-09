@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { signIn } from "./compte";
 import { begin, fakeFil, reservoir } from "./fil-fake";
 
 // S13zf (trial of 08/12, evening). The card of a missing figure: its phrase is said by the
@@ -46,6 +47,7 @@ function together(events: Heard[]): number {
 }
 
 test("the card of a missing figure: its phrase by the lesson's voice, no wait phrase; the greeting after « Continuer sans » is said", async ({ page }) => {
+  await signIn(page); // B0e: a real (simulated) start: an account first
   await listenToAudio(page);
   const phrases: string[] = []; // the wait phrases asked (« Installe-toi… », situation `accueil`)
   page.on("request", (r) => {
