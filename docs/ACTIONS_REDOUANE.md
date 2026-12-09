@@ -305,8 +305,8 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 
 ## Après B0a — Comptes (0 $)
 - [ ] **Base** : `cd api; uv run alembic upgrade head` (migration `0006`, tables des comptes).
-- [ ] **Console Google** (projet `griboard`, client OAuth « Griboard ») : garder **une seule** adresse de retour, `http://localhost:3000/api/auth/google/callback` (retirer `…/api/auth/callback/google` et `http://localhost:8000/auth/google/callback`) ; à la mise en ligne, ajouter `https://griboard.fr/api/auth/google/callback`.
-- [ ] **`.env`** : `GOOGLE_OAUTH_PROVIDER=google` (avec `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` déjà mis), `EMAIL_PROVIDER=resend` et `RESEND_API_KEY` une fois le domaine vérifié chez Resend, `PUBLIC_URL=http://localhost:3000`.
+- [x] **Console Google** (fait le 09/12 : une seule adresse de retour, test user ajouté ; connexion Google essayée, OK) (projet `griboard`, client OAuth « Griboard ») : garder **une seule** adresse de retour, `http://localhost:3000/api/auth/google/callback` (retirer `…/api/auth/callback/google` et `http://localhost:8000/auth/google/callback`) ; à la mise en ligne, ajouter `https://griboard.fr/api/auth/google/callback`.
+- [x] **`.env`** : `GOOGLE_OAUTH_PROVIDER=google` (avec `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` déjà mis), `EMAIL_PROVIDER=resend` et `RESEND_API_KEY` une fois le domaine vérifié chez Resend, `PUBLIC_URL=http://localhost:3000`.
 - [ ] **Essai** dans Chrome : une leçon sans compte ; pour ne pas attendre 10 min, dans la console : `localStorage.setItem("griboard.temps-sans-compte", "600000")` puis « Lecture » ; « Continuer avec Google » ; « Mes tableaux » ; dans Réglages : exporter, se déconnecter, se reconnecter par lien e-mail, effacer le compte.
 - [ ] **Confidentialité** (avec les CGU) : dire que les clés de l'offre d'essai (empreintes de l'e-mail et de l'appareil) sont gardées après l'effacement du compte, pour qu'il n'y ait qu'un essai.
 
