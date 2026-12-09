@@ -28,6 +28,9 @@
 import type { Presented } from "@/lib/lesson/presented";
 import { readDecision, resumesAlone } from "@/lib/lesson/chat";
 import { readErase } from "@/lib/lesson/wiped";
+import { EMPTY, refusalOf, RESTING, TOO_MANY, type Refusal } from "@/lib/temps/temps";
+import { MajorDialog } from "@/components/offers/MajorDialog";
+import { AccountDialog } from "@/components/compte/AccountDialog";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -234,6 +237,8 @@ export function LiveLoader() {
   const [cardSetting] = useState(() => (typeof window === "undefined" ? "" : loadSettings(window.localStorage).tutor));
   const [tutorPick, setTutorPick] = useState(""); // the tutor chosen on the card (the settings follow)
   // S11g2: the texts of the opening steps (from the API: the same as the ones said)
+  const [guard, setGuard] = useState<Refusal | null>(null); // B0b: a start refused by the guards
+  const [guardDialog, setGuardDialog] = useState(true);
   const [refused, setRefused] = useState(""); // S13ze: the polite message of a request refused (S13k)
   const [opening, setOpening] = useState<OpeningTexts>({ hello: "", start: [] });
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -394,6 +399,11 @@ export function LiveLoader() {
         }
       } catch (e) {
         const m = (e as Error).message;
+        const refusal = refusalOf(m);
+        if (refusal) {
+          setGuard(refusal);
+          return;
+        }
         setError(startErrorText(m, { expired: EXPIRED, [EXPIRED]: EXPIRED, cut: CUT }));
       }
     })();
@@ -936,6 +946,28 @@ export function LiveLoader() {
             <button type="button" className="text-btn primary" data-action="back-to-form" onClick={() => window.location.assign("/lecon/nouvelle")}>Revenir</button>
           </div>
         </div>
+      </div>
+    );
+  }
+  if (guard) {
+    // B0b: no minutes left (the card « Passer à Major »), no account past the minutes without
+    // one, Gribou resting (the daily cap), too many starts
+    const line = guard === "solde" ? EMPTY : guard === "repos" ? RESTING : guard === "trop" ? TOO_MANY : "Crée ton compte pour continuer : c'est gratuit.";
+    return (
+      <div className="live-form-page" style={{ position: "relative" }}>
+        <div className="resume-card live-stop" role="alertdialog" aria-label="Leçon pas lancée" data-testid="live-guard" data-guard={guard}>
+          <p className="resume-title">{guard === "repos" ? "Gribou se repose" : guard === "solde" ? "Plus de minutes" : guard === "compte" ? "Crée ton compte" : "Doucement"}</p>
+          <p>{line}</p>
+          <div className="resume-actions">
+            {(guard === "solde" || guard === "compte") && (
+              <button type="button" className="text-btn primary" data-action="guard-open" onClick={() => setGuardDialog(true)}>{guard === "solde" ? "Passer à Major" : "Créer mon compte"}</button>
+            )}
+            {/* eslint-disable-next-line @next/next/no-location-assign-relative-destination */}
+            <button type="button" className="text-btn" data-action="back-to-form" onClick={() => window.location.assign("/")}>Revenir</button>
+          </div>
+        </div>
+        {guardDialog && guard === "solde" && <MajorDialog onClose={() => setGuardDialog(false)} />}
+        {guardDialog && guard === "compte" && <AccountDialog reason="temps" onClose={() => setGuardDialog(false)} />}
       </div>
     );
   }

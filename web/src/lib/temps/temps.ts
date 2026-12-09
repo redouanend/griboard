@@ -1,0 +1,181 @@
+// B0b: the minutes of lesson, counted by the API. The browser only sends pieces of time
+// (`{ms, vitesse, etat}`: « actif », « pause » or « cache ») every REPORT_MS and when the lesson
+// leaves; the API brings them back to the speed 1x and bounds them (never more than the real
+// time elapsed × the highest speed). The balance (GET /temps) feeds the time pill and the card
+// « Passer à Major ». Without a database (`comptes: false`) nothing is counted here.
+import { apiPath } from "@/lib/api";
+import { writeInit } from "@/lib/compte/account";
+
+export type PieceState = "actif" | "pause" | "cache";
+
+export interface Piece {
+  ms: number;
+  vitesse: number;
+  etat: PieceState;
+}
+
+export interface Bonus {
+  minutes: number;
+  instagram: string;
+  tiktok: string;
+}
+
+export interface Balance {
+  comptes: boolean;
+  connecte: boolean;
+  offre: string; // "sans_compte", "gratuit" or the plan
+  abonne: boolean;
+  minutes: number; // left
+  lecons: number; // « il te reste environ N leçons »
+  periode: string; // "sans_compte", "offertes", "semaine", "mois", "pass"
+  bonus: Bonus | null;
+  repos: boolean; // Gribou rests (the daily cap): free students only
+}
+
+export const NO_ACCOUNTS: Balance = { comptes: false, connecte: false, offre: "", abonne: false, minutes: 0, lecons: 0, periode: "", bonus: null, repos: false };
+
+export const REPORT_MS = 30_000;
+export const TICK_MS = 1000;
+export const RESTING = "Gribou se repose, reviens demain.";
+export const EMPTY = "Tu as utilisé tes minutes de leçon : passe à Major pour continuer.";
+export const TOO_MANY = "Doucement : trop de demandes en peu de temps. Réessaie dans un moment.";
+
+const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+const str = (v: unknown): string => (typeof v === "string" ? v : "");
+
+export function readBalance(raw: unknown): Balance {
+  if (!raw || typeof raw !== "object") return NO_ACCOUNTS;
+  const o = raw as Record<string, unknown>;
+  if (o.comptes !== true) return NO_ACCOUNTS;
+  const b = o.bonus && typeof o.bonus === "object" ? (o.bonus as Record<string, unknown>) : null;
+  return {
+    comptes: true,
+    connecte: o.connecte === true,
+    offre: str(o.offre),
+    abonne: o.abonne === true,
+    minutes: Math.max(0, num(o.minutes)),
+    lecons: Math.max(0, Math.round(num(o.lecons))),
+    periode: str(o.periode),
+    bonus: b ? { minutes: num(b.minutes), instagram: str(b.instagram), tiktok: str(b.tiktok) } : null,
+    repos: o.repos === true,
+  };
+}
+
+/** « il te reste environ 2 leçons ». */
+export function lessonsLine(b: Pick<Balance, "minutes" | "lecons">): string {
+  if (b.minutes <= 0) return "plus de minutes de leçon";
+  if (b.lecons <= 1) return b.minutes >= 1 ? "il te reste environ 1 leçon" : "il te reste moins d'une leçon";
+  return `il te reste environ ${b.lecons} leçons`;
+}
+
+/** The text of the pill: the minutes left, said for the period. */
+export function pillLabel(b: Balance): string {
+  const m = Math.floor(b.minutes);
+  if (b.abonne) return `${m} min restantes`;
+  if (b.periode === "semaine") return `${m} min cette semaine`;
+  if (b.periode === "offertes") return `${m} min offertes`;
+  return `${m} min sans compte`;
+}
+
+// --- the shared balance (the pill, the card, the lesson) ---------------------------------------
+
+let current: Balance | null = null;
+let pending: Promise<Balance> | null = null;
+const listeners = new Set<(b: Balance) => void>();
+
+export function setBalance(b: Balance): void {
+  current = b;
+  for (const l of listeners) l(b);
+}
+
+export function onBalance(listener: (b: Balance) => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** GET /temps; never throws (out of reach: no accounts). */
+export async function fetchBalance(fetcher: typeof fetch = fetch): Promise<Balance> {
+  try {
+    const res = await fetcher(apiPath("temps"), { credentials: "same-origin", cache: "no-store" });
+    if (!res.ok) return NO_ACCOUNTS;
+    const b = readBalance(await res.json());
+    setBalance(b);
+    return b;
+  } catch {
+    return NO_ACCOUNTS;
+  }
+}
+
+export function currentBalance(): Promise<Balance> {
+  if (current) return Promise.resolve(current);
+  pending ??= fetchBalance().finally(() => {
+    pending = null;
+  });
+  return pending;
+}
+
+// --- the clock of a lesson -----------------------------------------------------------------------
+
+/** Pieces of time, merged while the state and the speed stay the same. */
+export class LessonClock {
+  private pieces: Piece[] = [];
+  private last: number | null = null;
+
+  /** The time since the last call goes to `state` and `speed` (called every second: a change
+   * of state is off by one second at most). */
+  tick(now: number, state: PieceState, speed: number): void {
+    if (this.last !== null && now > this.last) this.add(now - this.last, state, speed);
+    this.last = now;
+  }
+
+  private add(ms: number, etat: PieceState, vitesse: number): void {
+    const end = this.pieces[this.pieces.length - 1];
+    if (end && end.etat === etat && end.vitesse === vitesse) end.ms += ms;
+    else this.pieces.push({ ms, vitesse, etat });
+  }
+
+  /** The pieces to send (and forgets them). */
+  take(): Piece[] {
+    const out = this.pieces.map((p) => ({ ...p, ms: Math.round(p.ms) })).filter((p) => p.ms > 0);
+    this.pieces = [];
+    return out;
+  }
+}
+
+/** POST /temps/lecon/{id}: the new balance, or null (no accounts, refused, out of reach). */
+export async function reportTime(lessonId: string, pieces: Piece[], fetcher: typeof fetch = fetch): Promise<Balance | null> {
+  if (!lessonId || !pieces.length) return null;
+  try {
+    const res = await fetcher(apiPath(`temps/lecon/${encodeURIComponent(lessonId)}`), { ...writeInit("POST", { morceaux: pieces }), keepalive: true });
+    if (!res.ok) return null;
+    const b = readBalance(await res.json());
+    if (b.comptes) setBalance(b);
+    return b;
+  } catch {
+    return null;
+  }
+}
+
+/** POST /temps/bonus (« C'est fait »): the new balance and whether it was granted. */
+export async function takeBonus(fetcher: typeof fetch = fetch): Promise<{ balance: Balance; granted: boolean } | null> {
+  try {
+    const res = await fetcher(apiPath("temps/bonus"), writeInit("POST"));
+    if (!res.ok) return null;
+    const raw = (await res.json()) as Record<string, unknown>;
+    const balance = readBalance(raw);
+    setBalance(balance);
+    return { balance, granted: raw.accorde === true };
+  } catch {
+    return null;
+  }
+}
+
+// --- a start refused -------------------------------------------------------------------------------
+
+export type Refusal = "compte" | "solde" | "repos" | "trop";
+
+/** The refusal of a lesson start, from the error of `followStart` (« garde-solde »…). */
+export function refusalOf(message: string): Refusal | null {
+  const code = message.startsWith("garde-") ? message.slice(6) : "";
+  return code === "compte" || code === "solde" || code === "repos" || code === "trop" ? code : null;
+}

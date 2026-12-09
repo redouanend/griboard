@@ -25,6 +25,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
+from app.accounts.garde import limit
 from app.config import Settings, get_settings
 from app.entree import links, store, video, web
 from app.entree.files import InputError, load
@@ -127,7 +128,7 @@ async def _start(
     return public(up)
 
 
-@router.post("/lire")
+@router.post("/lire", dependencies=[limit("lecture")])
 async def read_file(
     fichier: UploadFile | None = File(default=None),  # noqa: B008 - FastAPI form parameter
     texte: str = Form(default="", max_length=TEXT_MAX + 2000),
@@ -202,7 +203,7 @@ async def _video_info(vid: str, body: Link, settings: Settings) -> tuple[video.I
     return info, extract
 
 
-@router.post("/video")
+@router.post("/video", dependencies=[limit("lecture")])
 @router.post("/lien/info")
 async def link_info(body: Link) -> dict:
     """Before launching a link (S10: a YouTube video; S10b: any link): what it aims at
@@ -228,7 +229,7 @@ async def link_info(body: Link) -> dict:
     return info.public()
 
 
-@router.post("/lien")
+@router.post("/lien", dependencies=[limit("lecture")])
 async def read_link(body: Link) -> dict:
     """S10: a web page (fetched now: an error is shown in the form) or a YouTube video (summed
     up by Gemini, then read; in the background when `attendre` is false). S10b: any link: a
@@ -315,7 +316,7 @@ FIGURE_FAILED = (
 )
 
 
-@router.post("/{key}/figure")
+@router.post("/{key}/figure", dependencies=[limit("lecture")])
 async def add_figure(
     key: str,
     fichier: UploadFile = File(...),  # noqa: B008 - FastAPI form parameter

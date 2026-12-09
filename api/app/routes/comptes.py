@@ -20,7 +20,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.accounts import service
+from app.accounts import garde, service, temps
 from app.accounts.models import AuthSession, Student
 from app.accounts.service import AccountError, digest
 from app.config import get_settings
@@ -205,6 +205,7 @@ async def ask_link(
     sender: Annotated[LimitedEmail, Depends(email_sender)],
 ) -> JSONResponse:
     check_csrf(request, who)
+    garde.check(request, "lien")  # B0b: per IP address too (the e-mail has its own limit)
     settings = get_settings()
     try:
         email = service.clean_email(ask.email)
@@ -252,6 +253,8 @@ async def use_link(request: Request, db: Db, who: Who, use: LinkUse) -> JSONResp
             request.cookies.get(SESSION),
             get_settings().session_days,
         )
+        if signed.created:  # B0b: the offered minutes (the trial), once
+            await temps.grant_trial(db, signed.student, device.id, get_settings())
     except AccountError as exc:
         return _refused(exc)
     await db.commit()
@@ -323,6 +326,8 @@ async def google_back(
             request.cookies.get(SESSION),
             get_settings().session_days,
         )
+        if signed.created:  # B0b: the offered minutes (the trial), once
+            await temps.grant_trial(db, signed.student, login.device_id, get_settings())
     except AccountError as exc:
         return _google_fail(back, exc.code)
     await db.commit()

@@ -34,6 +34,7 @@ import { OPENING, openingCount, unsaidOpening } from "./opening";
 import { keyAction, panKey } from "./keys";
 import { usePanGestures } from "./pan";
 import { AccountGate } from "@/components/compte/AccountGate";
+import { LessonTimer } from "@/components/temps/LessonTimer";
 import { AccountSection } from "@/components/compte/AccountSection";
 import { TimePill } from "@/components/offers/TimePill";
 import { portraitUrl } from "./tutor-choice";
@@ -2972,6 +2973,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       <Visite page="lecon" ended={started && p.ended} />
       {/* B0a: the account asked past 10 minutes of a live lesson without one */}
       <AccountGate active={!!live} playing={started && status === "playing"} pause={() => setPlaying(false)} />
+      {/* B0b: the minutes of the lesson, counted by the API (active: reading, an answer awaited, an exchange) */}
+      {live?.lessonId && (
+        <LessonTimer lessonId={live.lessonId} speed={p.speed}
+          active={started && status !== "ended" && !pauseCard && !touring && (status === "playing" || p.waiting || barOpen || hand !== "")} />
+      )}
 
       {portrait && (
         <div className="rotate" role="alertdialog" aria-label="Tourne ton téléphone">

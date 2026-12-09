@@ -206,7 +206,13 @@ export async function* followStart(
       }
     }
     if (res && res.status === 404) throw new Error("expired");
-    if (res && !res.ok && !id) throw new Error(res.status === 409 ? "busy" : `erreur ${res.status}`);
+    if (res && !res.ok && !id) {
+      // B0b: a start refused by the guards (no minutes, no account, Gribou rests, too many)
+      const code = await res.clone().json().then((b: { code?: unknown }) => String(b?.code ?? "")).catch(() => "");
+      if (["compte", "solde", "repos"].includes(code)) throw new Error(`garde-${code}`);
+      if (res.status === 429) throw new Error("garde-trop");
+      throw new Error(res.status === 409 ? "busy" : `erreur ${res.status}`);
+    }
     let ended = false;
     if (res?.ok && res.body) {
       try {

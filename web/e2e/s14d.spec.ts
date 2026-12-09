@@ -141,10 +141,10 @@ test("S14d: a lesson opened without the home page has no card", async ({ page })
   await expect(card(page)).toHaveCount(0);
 });
 
-test("S14d: a free student: « 18 min cette semaine », « Passer à Major », and Gribou at the bottom left", async ({ page }) => {
+test("S14d: a free student: « N min », « Passer à Major », and Gribou at the bottom left", async ({ page }) => {
   await page.goto("/");
   await expect(pill(page)).toHaveAttribute("data-plan", "gratuit");
-  await expect(pill(page)).toContainText("18 min cette semaine");
+  await expect(pill(page)).toContainText(/\d+ min/); // B0b: the real balance of the API
   await expect(pill(page).getByRole("button", { name: "Passer à Major" })).toBeVisible();
   const gribou = await page.getByTestId("home-gribou").boundingBox();
   const view = page.viewportSize()!;
@@ -238,7 +238,7 @@ test("S14d: the pill is in the lesson too, and the page still holds on a phone",
   await page.goto("/lecon/nouvelle?enonce=Un%20r%C3%A9servoir%20conique&mode=exercise");
   await begin(page);
   await expect(page.locator(".lesson-frame")).toBeVisible({ timeout: 60_000 });
-  await expect(page.locator(".time-pill.at-lesson")).toContainText("18 min cette semaine");
+  await expect(page.locator(".time-pill.at-lesson")).toContainText(/\d+ min/); // B0b: the real balance
   await openMore(page); // C1: in a lesson, the time and « Passer à Major » sit in the menu « ⋯ »
   await expect(page.locator(".time-pill.at-lesson")).toBeVisible();
   await page.locator('.time-pill.at-lesson [data-action="major-open"]').click();

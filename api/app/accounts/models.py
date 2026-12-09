@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     String,
@@ -40,6 +41,18 @@ class Student(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     last_login_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    # B0b, the minutes (migration 0007; app/accounts/temps.py). Offered once (the trial, then
+    # the social bonus), left; the free week (its Monday, Europe/Paris) and what it used
+    offered_min: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
+    week_key: Mapped[str] = mapped_column(String(10), default="", server_default="")
+    week_used: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
+    # the subscription (written by B0c): "mensuel", "trimestriel", "annuel", "pass", "etudiant"
+    plan: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    plan_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    plan_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    period_key: Mapped[str] = mapped_column(String(32), default="", server_default="")
+    period_used: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
+    bonus_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class AuthSession(Base):
@@ -85,6 +98,8 @@ class Device(Base):
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    # B0b: minutes of lesson used without an account on this browser (counted by the server)
+    anon_min: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
 
 
 class Trial(Base):
@@ -116,3 +131,21 @@ class Board(Base):
     state: Mapped[str] = mapped_column(String(16), nullable=False)
     query: Mapped[str] = mapped_column(String(1200), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class LessonUsage(Base):
+    """B0b: the minutes of one lesson (its session id), counted by the server from the events
+    of the browser, bounded by the real time elapsed. `student_id` is who paid last (the admin's
+    cost per student joins `llm_calls.lesson` / `tts_calls.lesson` on `id`)."""
+
+    __tablename__ = "lesson_usage"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    student_id: Mapped[str | None] = mapped_column(
+        ForeignKey("students.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    device_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+    last_event_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    minutes: Mapped[float] = mapped_column(Float, default=0.0)
+    hidden_ms: Mapped[int] = mapped_column(Integer, default=0)  # the hidden tab, in a row

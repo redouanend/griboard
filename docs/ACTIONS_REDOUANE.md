@@ -298,6 +298,11 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] **Brevets** (2 min) : chercher « ThetaWave » et « ahaboard » sur https://worldwide.espacenet.com/patent/search?q=thetawave et https://patents.google.com/?assignee=thetawave (sites non lisibles par Claude). Un dépôt récent n'est publié qu'environ 18 mois après : refaire la recherche avant le lancement et le signaler à l'avocat.
 - [ ] **Avocat** : relire l'interface (libellés reformulés en S14), les CGU, et vérifier marque (« Griboard » vs « ahaboard » à l'INPI et à l'EUIPO) et parasitisme.
 
+## Après B0b — Temps compté et garde-fous (0 $)
+- [ ] **Base** : `cd api; uv run alembic upgrade head` (migration `0007`, minutes et leçons).
+- [ ] **`.env`** : `ADMIN_EMAILS=<ton e-mail>` ; garder `PLAFOND_JOUR_USD=20` (ou ajuster) ; `BONUS_RESEAUX=false` tant que les règles de Meta et TikTok ne sont pas vérifiées (puis `BONUS_INSTAGRAM_URL` et `BONUS_TIKTOK_URL`).
+- [ ] **Essai** dans Chrome : la pilule baisse pendant une leçon (recharger l'accueil après la leçon) ; `/admin` connecté avec l'e-mail admin, puis avec un autre compte (« Page réservée »).
+
 ## Après B0a — Comptes (0 $)
 - [ ] **Base** : `cd api; uv run alembic upgrade head` (migration `0006`, tables des comptes).
 - [ ] **Console Google** (projet `griboard`, client OAuth « Griboard ») : garder **une seule** adresse de retour, `http://localhost:3000/api/auth/google/callback` (retirer `…/api/auth/callback/google` et `http://localhost:8000/auth/google/callback`) ; à la mise en ligne, ajouter `https://griboard.fr/api/auth/google/callback`.

@@ -14,6 +14,8 @@ export interface Fake {
   cutForBoard?: boolean; // S13ze: an answer on the board cuts the step after its beat too, as the API does since S13j
   refused?: string; // S13ze: the request is refused (S13k): the stream ends with this polite message
   startStatus?: number; // S11h: POST …/fil answers this HTTP error (e.g. 500: a provider misspelled)
+  startBody?: Record<string, unknown>; // B0b: …with this JSON body (e.g. {code: "solde"}: a start refused by the guards)
+  id?: string; // B0b: the id of the session (default « t1 »): a fresh lesson for the minutes counted by the API
   failAfter?: string; // the first /suite calls after this step fail (« Réessayer la suite »)
   failTimes?: number; // S13z: how many of them fail (default 2: the call and its unseen retry); 1 with `failStatus`: a passing 500
   failStatus?: number; // S13z: they fail with this HTTP error instead of an error answer
@@ -59,7 +61,7 @@ export async function fakeFil(page: Page, fake: Fake) {
     const before: Record<string, string> = {}; // mini-step -> the step it follows
     let failed = 0;
     const orig = window.fetch.bind(window);
-    const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200, headers: { "content-type": "application/json" } });
+    const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       if (url.includes("/api/scenario/preparer")) prep.push(JSON.parse(String(init?.body)));
@@ -175,13 +177,14 @@ export async function fakeFil(page: Page, fake: Fake) {
         return json({ type: "state", id: "t1", mode: "interactif", header: fake.raw.header, steps, started: true, events: 4, voice: null, tutor: null });
       }
       if (url.endsWith("/api/generation/fil")) {
+        if (fake.startStatus && fake.startBody) return json(fake.startBody, fake.startStatus);
         if (fake.startStatus) return new Response("Internal Server Error", { status: fake.startStatus });
         if (fake.refused) {
           const end = { type: "end", status: "refus", message: fake.refused };
           return new Response(`event: end\ndata: ${JSON.stringify(end)}\n\n`, { headers: { "content-type": "text/event-stream" } });
         }
         w.__filStartAt = performance.now(); // S13e: the click, for the time to the board
-        const evs: Ev[] = [{ type: "session", id: "t1", mode: body.fil_mode, ...(fake.tutor ? { tutor: fake.tutor } : {}) }];
+        const evs: Ev[] = [{ type: "session", id: fake.id ?? "t1", mode: body.fil_mode, ...(fake.tutor ? { tutor: fake.tutor } : {}) }];
         if (fake.wait) evs.push({ type: "wait", position: fake.wait });
         if (fake.startFails) evs.push({ type: "end", status: "echec", reason: "timeout" });
         else evs.push({ type: "header", header: fake.raw.header }, { type: "step", step: fake.raw.steps[0], plan }, { type: "end", status: "valide" });

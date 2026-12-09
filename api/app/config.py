@@ -179,6 +179,34 @@ class Settings(BaseSettings):
     # Tests / e2e on SQLite only: create the tables at startup instead of the migrations
     db_create_all: bool = False
 
+    # B0b, the minutes of lesson (counted by the server, brought back to the speed 1x)
+    temps_sans_compte_min: float = 10.0  # without an account, per browser
+    temps_offert_min: float = 30.0  # free: offered once (the trial)...
+    temps_semaine_min: float = 20.0  # ...then this many per week (Monday 0 h, Europe/Paris)
+    minutes_par_lecon: float = 8.0  # « il te reste environ N leçons »
+    # Social bonus: 20 min once, on declaration (rules of Meta and TikTok to check: off)
+    bonus_reseaux: bool = False
+    bonus_reseaux_min: float = 20.0
+    bonus_instagram_url: str = ""
+    bonus_tiktok_url: str = ""
+    # Guards. A daily spending cap (US dollars, the cost journaled in llm_calls + tts_calls,
+    # day of Europe/Paris; 0: none): beyond it, free students cannot start a lesson
+    plafond_jour_usd: float = 20.0
+    # Comma-separated e-mails that may open /admin
+    admin_emails: str = ""
+    # Limits per hour, per account (its session) and per IP address
+    limite_demarrages_compte: int = 12
+    limite_demarrages_ip: int = 30
+    limite_interventions_compte: int = 150
+    limite_interventions_ip: int = 400
+    limite_voix_compte: int = 300
+    limite_voix_ip: int = 800
+    limite_lectures_compte: int = 20
+    limite_lectures_ip: int = 60
+    limite_liens_ip: int = 10  # magic links asked (/auth/email)
+    # Behind a proxy (Caddy): the client's address is the last one of X-Forwarded-For
+    ip_depuis_proxy: bool = False
+
 
 @lru_cache
 def get_settings() -> Settings:
