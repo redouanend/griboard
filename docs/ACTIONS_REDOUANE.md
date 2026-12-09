@@ -299,7 +299,7 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] **Avocat** : relire l'interface (libellés reformulés en S14), les CGU, et vérifier marque (« Griboard » vs « ahaboard » à l'INPI et à l'EUIPO) et parasitisme.
 
 ## Après B0c — Paiement Stripe, mode test (0 $)
-- [ ] **Base** : `cd api; uv sync; uv run alembic upgrade head` (dépendance `stripe` ajoutée ; migration `0008` : client Stripe du compte, minutes de l'offre, « je certifie être étudiant », événements reçus).
+- [x] **Base** : `cd api; uv sync; uv run alembic upgrade head` (dépendance `stripe` ajoutée ; migration `0008` : client Stripe du compte, minutes de l'offre, « je certifie être étudiant », événements reçus).
 - [ ] **Dashboard Stripe (mode test)** : vérifier que les 5 prix ont bien leur **clé de recherche** (`griboard_mensuel`, `griboard_trimestriel`, `griboard_annuel`, `griboard_etudiant`, `griboard_pass_revision`) et que chaque **produit** a `minutes` (et `days=7` pour le pass) dans ses métadonnées ; **portail client** (Paramètres → Billing → Portail client) : activer résiliation (à la fin de la période), changement de carte, factures, puis enregistrer.
 - [ ] **`.env`** : `STRIPE_PROVIDER=stripe`, `STRIPE_SECRET_KEY=sk_test_…`, `STRIPE_PUBLISHABLE_KEY=pk_test_…` (gardée pour le jour J, inutile au Checkout hébergé), `STRIPE_WEBHOOK_SECRET=whsec_…` (celui qu'affiche `stripe listen`, ci-dessous).
 - [ ] **Essai manuel** (PowerShell, Stripe CLI installée et `stripe login` fait), dans un 2e terminal pendant que l'API tourne :
