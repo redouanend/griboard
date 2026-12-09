@@ -124,9 +124,45 @@ Pictogrammes SGH (P1) : losange à bord rouge, symbole noir, origine au centre, 
 | `electron` | P2 | — | center, right |
 | `lunette_afocale` | P1 | — | O1, O2, F1, F1p (F′1), F2, F2p (F′2), top1, top2 |
 
+## Lot 4 — chimie : verrerie et montages complémentaires, CCM, électrochimie, protection (31)
+
+| Symbole | Prio | Paramètres | Accroches |
+|---|---|---|---|
+| `thermometre_labo` | P1 | niveau | bulbe, bottom, top, niveau, pince, right |
+| `fiole_a_vide` | P1 | — | bottom, col, vide, surface, center, right |
+| `entonnoir_buchner` | P1 | — | tip, joint, filtre, top, right |
+| `verre_de_montre` | P2 | — | bottom, center, right |
+| `cristallisoir` | P1 | niveau | bottom, top, surface, left_top, right_top, objet |
+| `bain_glace` | P2 | — | bottom, objet, glace, right_top |
+| `spatule` | P2 | — | manche, cuillere, center |
+| `coupelle_pesee` | P2 | — | bottom, center, solide, right |
+| `dean_stark` | P2 | — | ballon, refrigerant, robinet, eau, collecteur, pince |
+| `colonne_vigreux` | P1 | — | bottom, top, pince, right |
+| `tete_distillation` | P1 | thermometre | bottom, thermometre, sortie, bulbe, top |
+| `allonge_coudee` | P2 | — | entree, sortie, coude |
+| `support_elevateur` | P2 | — | base, plateau, molette |
+| `flacon_compte_gouttes` | P1 | — | bottom, top, etiquette, right |
+| `pissette` | P1 | — | bottom, bec, top, center, right |
+| `pipette_pasteur` | P1 | — | tip, top, poire, right |
+| `poire_aspiration` | P1 | — | bas, poire, top, right |
+| `plaque_ccm` | P1 | — | bottom, depot, ligne_depot, front, tache_A, tache_B, melange, top |
+| `cuve_ccm` | P1 | — | bottom, eluant, plaque, couvercle, right |
+| `lampe_uv` | P2 | — | fenetre, top, faisceau |
+| `conductimetre` | P1 | — | base, ecran, prise, top, right |
+| `cellule_conductimetrique` | P1 | — | tip, top, cable, plaques, pince |
+| `pont_salin` | P1 | — | top, gauche, droite |
+| `lame_metallique` | P1 | — (fill = métal) | bottom, borne, center, right |
+| `pile_electrochimique` | P1 | — | anode, cathode, pont, recepteur, borne_moins, borne_plus, solution_gauche, solution_droite, bottom |
+| `electrolyseur` | P1 | — | anode, cathode, generateur, borne_plus, borne_moins, electrolyte, bottom |
+| `lunettes_protection` | P1 | — | center, right, top |
+| `gants_protection` | P1 | — | poignet, paume, doigts, right |
+| `hotte` | P1 | — | bottom, paillasse, vitre, conduit, right |
+| `flacon_reactif` | P1 | — | bottom, top, etiquette, pictogramme, right |
+| `baguette_verre` | P2 | — | bottom, top, center |
+
 ## Reste à faire
 
-Chimie (verrerie et montages complémentaires, électrochimie, CCM, équipements de protection) ; SVT (organes, cellules du sang, reproduction, biologie moléculaire, plante) ; géologie (failles, plis, structure du globe, tectonique).
+SVT (organes, cellules du sang, reproduction, biologie moléculaire, plante) ; géologie (failles, plis, structure du globe, tectonique).
 
 ## Note pour la fusion
 

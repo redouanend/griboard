@@ -1789,6 +1789,489 @@
         {"type": "line", "x1": 200, "y1": -5, "x2": 200, "y2": 5, "width": 2}
       ],
       "anchors": {"O1": [0, 0], "O2": [160, 0], "F1p": [120, 0], "F2": [120, 0], "F1": [-120, 0], "F2p": [200, 0], "top1": [0, -50], "top2": [160, -30]}
+    },
+    {
+      "name": "thermometre_labo",
+      "doc": "Thermomètre de laboratoire (tige de verre, réservoir rouge, colonne jusqu'à la fraction niveau) ; origine = bas du réservoir.",
+      "alias": {"fr": ["thermomètre", "thermomètre de laboratoire", "mesure de température"], "en": ["thermometer", "laboratory thermometer"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "niveau": {"default": 0.45, "min": 0, "max": 1}
+      },
+      "items": [
+        {"type": "rect", "x": -4, "y": -150, "w": 8, "h": 142, "rx": 4, "fill": "#FFFFFF", "width": 2},
+        {"type": "rect", "x": -1.5, "y": "-12 - 128 * niveau", "w": 3, "h": "128 * niveau", "fill": "#D9534F", "color": "#D9534F", "width": 1, "main": true},
+        {"type": "line", "x1": 4, "y1": "-30 - 22 * i", "x2": 9, "y2": "-30 - 22 * i", "width": 1.5, "color": "#6B7280", "repeat": {"var": "i", "count": 6}},
+        {"type": "circle", "cx": 0, "cy": -7, "r": 7, "fill": "#D9534F", "width": 2}
+      ],
+      "anchors": {"bulbe": [0, -7], "bottom": [0, 0], "top": [0, -150], "niveau": [0, "-12 - 128 * niveau"], "pince": [-4, -120], "right": [9, -80]}
+    },
+    {
+      "name": "fiole_a_vide",
+      "doc": "Fiole à vide (fiole de Büchner) : fiole conique à paroi épaisse avec tubulure latérale (vers la trompe à eau), filtrat au fond ; origine = milieu du fond.",
+      "alias": {"fr": ["fiole à vide", "fiole de Büchner", "filtration sous vide", "filtrat"], "en": ["vacuum flask", "Buchner flask", "filter flask"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-44, 0], [44, 0], [38.3, -16], [-38.3, -16]], "fill": "#BFE0F7", "color": "#8DBFE6", "width": 1.5, "main": true},
+        {"type": "polygon", "closed": false, "points": [[-12, -124], [-12, -90], [-44, 0], [44, 0], [12, -90], [12, -124]], "width": 3.5},
+        {"type": "line", "x1": 12, "y1": -100, "x2": 34, "y2": -104, "width": 2.5},
+        {"type": "line", "x1": 12, "y1": -110, "x2": 34, "y2": -114, "width": 2.5}
+      ],
+      "anchors": {"bottom": [0, 0], "col": [0, -124], "vide": [34, -109], "surface": [0, -16], "center": [0, -50], "right": [30, -40]}
+    },
+    {
+      "name": "entonnoir_buchner",
+      "doc": "Entonnoir Büchner (porcelaine, plaque perforée, filtre) avec cône de caoutchouc sur la tige ; origine = bout de la tige ; à poser sur le col d'une fiole_a_vide.",
+      "alias": {"fr": ["entonnoir Büchner", "Büchner", "filtration sous vide", "essorage"], "en": ["Buchner funnel"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -3.5, "y": -32, "w": 7, "h": 32, "fill": "#FFFFFF", "width": 2},
+        {"type": "polygon", "points": [[-10, -26], [10, -26], [7, -12], [-7, -12]], "fill": "#3A3F45", "width": 2},
+        {"type": "polygon", "points": [[-36, -50], [36, -50], [6, -30], [-6, -30]], "fill": "#FFFFFF", "main": true},
+        {"type": "rect", "x": -36, "y": -82, "w": 72, "h": 32, "fill": "#FFFFFF", "main": true},
+        {"type": "line", "x1": -33, "y1": -56, "x2": 33, "y2": -56, "width": 2, "dash": true},
+        {"type": "line", "x1": -33, "y1": -60, "x2": 33, "y2": -60, "width": 1.5, "color": "#6B7280"}
+      ],
+      "anchors": {"tip": [0, 0], "joint": [0, -19], "filtre": [0, -60], "top": [0, -82], "right": [36, -66]}
+    },
+    {
+      "name": "verre_de_montre",
+      "doc": "Verre de montre (coupelle de verre bombée) ; origine = milieu du dessous.",
+      "alias": {"fr": ["verre de montre", "coupelle", "évaporation"], "en": ["watch glass"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "path", "d": "M -34 -8 Q 0 8 34 -8 Q 0 2 -34 -8 Z", "fill": "#E3F1FB", "width": 2.5, "main": true}
+      ],
+      "anchors": {"bottom": [0, 0], "center": [0, -4], "right": [34, -8]}
+    },
+    {
+      "name": "cristallisoir",
+      "doc": "Cristallisoir (récipient large et bas, 120 × 40) avec liquide jusqu'à la fraction niveau ; origine = milieu du fond.",
+      "alias": {"fr": ["cristallisoir", "bac", "bain", "bain-marie"], "en": ["crystallizing dish", "water bath"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "niveau": {"default": 0.6, "min": 0, "max": 1}
+      },
+      "items": [
+        {"type": "rect", "x": -60, "y": "-36 * niveau", "w": 120, "h": "36 * niveau", "fill": "#BFE0F7", "color": "#8DBFE6", "width": 1.5, "main": true},
+        {"type": "polygon", "closed": false, "points": [[-64, -42], [-60, -38], [-60, 0], [60, 0], [60, -38], [64, -42]]}
+      ],
+      "anchors": {"bottom": [0, 0], "top": [0, -40], "surface": [0, "-36 * niveau"], "left_top": [-60, -40], "right_top": [60, -40], "objet": [0, "-36 * niveau"]}
+    },
+    {
+      "name": "bain_glace",
+      "doc": "Bain de glace : cristallisoir d'eau et glaçons ; origine = milieu du fond ; poser le récipient sur l'accroche objet.",
+      "alias": {"fr": ["bain de glace", "bain eau-glace", "refroidissement", "glace"], "en": ["ice bath", "ice-water bath"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -60, "y": -26, "w": 120, "h": 26, "fill": "#BFE0F7", "color": "#8DBFE6", "width": 1.5, "main": true},
+        {"type": "rect", "x": -52, "y": -32, "w": 14, "h": 12, "rx": 2, "fill": "#FFFFFF", "width": 1.5, "color": "#6FA8DC"},
+        {"type": "rect", "x": -34, "y": -30, "w": 12, "h": 11, "rx": 2, "fill": "#FFFFFF", "width": 1.5, "color": "#6FA8DC"},
+        {"type": "rect", "x": 26, "y": -31, "w": 13, "h": 12, "rx": 2, "fill": "#FFFFFF", "width": 1.5, "color": "#6FA8DC"},
+        {"type": "rect", "x": 42, "y": -29, "w": 12, "h": 11, "rx": 2, "fill": "#FFFFFF", "width": 1.5, "color": "#6FA8DC"},
+        {"type": "polygon", "closed": false, "points": [[-64, -42], [-60, -38], [-60, 0], [60, 0], [60, -38], [64, -42]]}
+      ],
+      "anchors": {"bottom": [0, 0], "objet": [0, -26], "glace": [-45, -26], "right_top": [60, -40]}
+    },
+    {
+      "name": "spatule",
+      "doc": "Spatule de laboratoire (manche et cuillère à droite) ; origine = milieu.",
+      "alias": {"fr": ["spatule", "prélèvement de solide"], "en": ["spatula", "scoopula"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -40, "y1": 0, "x2": 28, "y2": 0, "width": 3.5, "color": "#6B7280"},
+        {"type": "ellipse", "cx": 36, "cy": 0, "rx": 9, "ry": 4.5, "fill": "#AEB8C4", "width": 2, "main": true}
+      ],
+      "anchors": {"manche": [-40, 0], "cuillere": [36, 0], "center": [0, 0]}
+    },
+    {
+      "name": "coupelle_pesee",
+      "doc": "Coupelle (nacelle) de pesée avec un petit tas de solide ; origine = milieu du dessous.",
+      "alias": {"fr": ["coupelle de pesée", "nacelle", "capsule de pesée", "solide en poudre"], "en": ["weighing boat", "weighing dish"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "path", "d": "M -12 -10 Q 0 -22 12 -10 Z", "fill": "#F2EBD3", "width": 1.5, "main": true},
+        {"type": "polygon", "points": [[-22, -10], [22, -10], [16, 0], [-16, 0]], "fill": "#FFFFFF"}
+      ],
+      "anchors": {"bottom": [0, 0], "center": [0, -10], "solide": [0, -14], "right": [22, -10]}
+    },
+    {
+      "name": "dean_stark",
+      "doc": "Appareil de Dean-Stark : bras incliné depuis le ballon, tube collecteur gradué avec eau décantée au fond et robinet ; origine = rodage du bas (sur le ballon) ; réfrigérant sur l'accroche refrigerant.",
+      "alias": {"fr": ["Dean-Stark", "appareil de Dean-Stark", "séparation de l'eau", "hydrodistillation azéotropique"], "en": ["Dean-Stark apparatus", "Dean-Stark trap"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -5, "y1": 0, "x2": -5, "y2": -64, "width": 2.5},
+        {"type": "line", "x1": 5, "y1": 0, "x2": 5, "y2": -56, "width": 2.5},
+        {"type": "line", "x1": -5, "y1": -64, "x2": 34, "y2": -112, "width": 2.5},
+        {"type": "line", "x1": 5, "y1": -56, "x2": 34, "y2": -98, "width": 2.5},
+        {"type": "rect", "x": 34, "y": -62, "w": 12, "h": 32, "fill": "#BFE0F7", "color": "#8DBFE6", "width": 1, "main": true},
+        {"type": "rect", "x": 34, "y": -160, "w": 12, "h": 130, "width": 2.5},
+        {"type": "line", "x1": 40, "y1": "-48 - 14 * i", "x2": 46, "y2": "-48 - 14 * i", "width": 1.5, "color": "#6B7280", "repeat": {"var": "i", "count": 5}},
+        {"type": "rect", "x": 30, "y": -30, "w": 20, "h": 6, "rx": 2, "fill": "#6FA8DC", "width": 2},
+        {"type": "polygon", "closed": false, "points": [[38, -24], [39, -10], [41, -10], [42, -24]], "width": 2}
+      ],
+      "anchors": {"ballon": [0, 0], "refrigerant": [40, -160], "robinet": [50, -27], "eau": [40, -46], "collecteur": [46, -100], "pince": [46, -130]}
+    },
+    {
+      "name": "colonne_vigreux",
+      "doc": "Colonne de Vigreux (tube vertical à pointes intérieures) pour la distillation fractionnée ; origine = rodage du bas.",
+      "alias": {"fr": ["colonne de Vigreux", "colonne à distiller", "distillation fractionnée"], "en": ["Vigreux column", "fractionating column"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -8, "y": -160, "w": 16, "h": 160, "fill": "#FFFFFF", "main": true},
+        {"type": "polygon", "closed": false, "points": [[-8, "-26 - 22 * i"], [-2, "-20 - 22 * i"], [-8, "-14 - 22 * i"]], "width": 1.5, "repeat": {"var": "i", "count": 6}},
+        {"type": "polygon", "closed": false, "points": [[8, "-26 - 22 * i"], [2, "-20 - 22 * i"], [8, "-14 - 22 * i"]], "width": 1.5, "repeat": {"var": "i", "count": 6}}
+      ],
+      "anchors": {"bottom": [0, 0], "top": [0, -160], "pince": [-8, -80], "right": [8, -80]}
+    },
+    {
+      "name": "tete_distillation",
+      "doc": "Tête de distillation : tube vertical, thermomètre facultatif en haut, bras latéral descendant vers la droite (vers le réfrigérant) ; origine = rodage du bas.",
+      "alias": {"fr": ["tête de distillation", "tête à distiller", "distillation"], "en": ["distillation head", "still head"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "thermometre": {"default": "oui", "choices": ["oui", "non"]}
+      },
+      "items": [
+        {"type": "rect", "x": -6, "y": -64, "w": 12, "h": 64, "fill": "#FFFFFF", "main": true},
+        {"type": "line", "x1": 6, "y1": -50, "x2": 52, "y2": -30, "width": 2.5},
+        {"type": "line", "x1": 6, "y1": -38, "x2": 48, "y2": -20, "width": 2.5},
+        {"type": "rect", "x": -2, "y": -100, "w": 4, "h": 54, "rx": 2, "fill": "#FFFFFF", "width": 1.5, "if": {"thermometre": ["oui"]}},
+        {"type": "circle", "cx": 0, "cy": -46, "r": 3.5, "fill": "#D9534F", "width": 1.5, "if": {"thermometre": ["oui"]}}
+      ],
+      "anchors": {"bottom": [0, 0], "thermometre": [0, -64], "sortie": [50, -25], "bulbe": [0, -46], "top": [0, -100]}
+    },
+    {
+      "name": "allonge_coudee",
+      "doc": "Allonge coudée (raccord entre le réfrigérant et le récipient de recette) ; origine = entrée à gauche ; sortie en bas.",
+      "alias": {"fr": ["allonge coudée", "allonge", "raccord de distillation"], "en": ["receiver adapter", "bent adapter"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "closed": false, "points": [[0, -5], [24, -5], [34, 8], [34, 40]], "width": 2.5},
+        {"type": "polygon", "closed": false, "points": [[0, 5], [18, 5], [24, 12], [24, 40]], "width": 2.5}
+      ],
+      "anchors": {"entree": [0, 0], "sortie": [29, 40], "coude": [26, 0]}
+    },
+    {
+      "name": "support_elevateur",
+      "doc": "Support élévateur (boy) : deux plateaux reliés par des ciseaux, molette ; origine = milieu du dessous ; poser l'objet sur l'accroche plateau.",
+      "alias": {"fr": ["support élévateur", "élévateur", "boy", "support réglable"], "en": ["lab jack", "scissor jack", "laboratory jack"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -30, "y1": -44, "x2": 30, "y2": -6, "width": 3, "color": "#6B7280"},
+        {"type": "line", "x1": 30, "y1": -44, "x2": -30, "y2": -6, "width": 3, "color": "#6B7280"},
+        {"type": "rect", "x": -42, "y": -50, "w": 84, "h": 6, "fill": "#AEB8C4", "main": true},
+        {"type": "rect", "x": -42, "y": -6, "w": 84, "h": 6, "fill": "#AEB8C4", "main": true},
+        {"type": "circle", "cx": 44, "cy": -25, "r": 5, "fill": "#6B7280", "width": 2},
+        {"type": "line", "x1": 0, "y1": -25, "x2": 39, "y2": -25, "width": 2}
+      ],
+      "anchors": {"base": [0, 0], "plateau": [0, -50], "molette": [44, -25]}
+    },
+    {
+      "name": "flacon_compte_gouttes",
+      "doc": "Flacon compte-gouttes (verre ambré, étiquette blanche sans texte, poire noire) ; origine = milieu du fond.",
+      "alias": {"fr": ["flacon compte-gouttes", "compte-gouttes", "indicateur coloré", "réactif"], "en": ["dropper bottle", "dropping bottle"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -16, "y": -50, "w": 32, "h": 50, "rx": 4, "fill": "#D9A066", "main": true},
+        {"type": "rect", "x": -10, "y": -36, "w": 20, "h": 18, "fill": "#FFFFFF", "width": 1.5},
+        {"type": "rect", "x": -6, "y": -60, "w": 12, "h": 10, "fill": "#6B7280", "width": 2},
+        {"type": "ellipse", "cx": 0, "cy": -69, "rx": 7, "ry": 9, "fill": "#3A3F45", "width": 2}
+      ],
+      "anchors": {"bottom": [0, 0], "top": [0, -78], "etiquette": [0, -27], "right": [16, -25]}
+    },
+    {
+      "name": "pissette",
+      "doc": "Pissette d'eau distillée (flacon souple, bouchon, tube recourbé vers la droite) ; origine = milieu du fond.",
+      "alias": {"fr": ["pissette", "eau distillée", "rinçage"], "en": ["wash bottle", "squeeze bottle"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -18, "y": -40, "w": 36, "h": 40, "rx": 6, "fill": "#BFE0F7", "color": "#8DBFE6", "width": 1, "main": true},
+        {"type": "rect", "x": -18, "y": -62, "w": 36, "h": 62, "rx": 8},
+        {"type": "rect", "x": -8, "y": -70, "w": 16, "h": 8, "fill": "#6B7280", "width": 2},
+        {"type": "polygon", "closed": false, "points": [[0, -70], [0, -84], [24, -84], [34, -74]], "width": 2.5}
+      ],
+      "anchors": {"bottom": [0, 0], "bec": [34, -74], "top": [0, -84], "center": [0, -30], "right": [18, -30]}
+    },
+    {
+      "name": "pipette_pasteur",
+      "doc": "Pipette Pasteur (tube effilé, poire en caoutchouc) ; origine = pointe.",
+      "alias": {"fr": ["pipette Pasteur", "pipette plastique", "compte-gouttes"], "en": ["Pasteur pipette", "dropper"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-3, -40], [3, -40], [1, 0], [-1, 0]], "fill": "#FFFFFF", "width": 2},
+        {"type": "rect", "x": -3, "y": -98, "w": 6, "h": 58, "fill": "#FFFFFF", "width": 2},
+        {"type": "ellipse", "cx": 0, "cy": -110, "rx": 7, "ry": 13, "fill": "#3A3F45", "width": 2, "main": true}
+      ],
+      "anchors": {"tip": [0, 0], "top": [0, -123], "poire": [0, -110], "right": [3, -60]}
+    },
+    {
+      "name": "poire_aspiration",
+      "doc": "Poire à pipeter (propipette) ; origine = embout du bas, où se fixe la pipette.",
+      "alias": {"fr": ["poire à pipeter", "propipette", "pipeteur"], "en": ["pipette bulb", "pipette filler"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -5, "y": -30, "w": 10, "h": 30, "rx": 2, "fill": "#E25A4E"},
+        {"type": "circle", "cx": 0, "cy": -48, "r": 18, "fill": "#E25A4E", "main": true},
+        {"type": "circle", "cx": 0, "cy": -70, "r": 4, "fill": "#E25A4E", "width": 2},
+        {"type": "circle", "cx": 12, "cy": -20, "r": 4, "fill": "#E25A4E", "width": 2}
+      ],
+      "anchors": {"bas": [0, 0], "poire": [0, -48], "top": [0, -74], "right": [18, -48]}
+    },
+    {
+      "name": "plaque_ccm",
+      "doc": "Plaque de CCM (chromatographie sur couche mince) après élution : ligne de dépôt et front de l'éluant en pointillés, trois dépôts (A, mélange, B) et leurs taches ; origine = milieu du bas.",
+      "alias": {"fr": ["plaque de CCM", "CCM", "chromatographie sur couche mince", "chromatogramme", "Rf"], "en": ["TLC plate", "thin-layer chromatography", "chromatogram"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -30, "y": -120, "w": 60, "h": 120, "fill": "#FFFFFF", "main": true},
+        {"type": "line", "x1": -27, "y1": -16, "x2": 27, "y2": -16, "width": 1.5, "dash": true},
+        {"type": "line", "x1": -27, "y1": -100, "x2": 27, "y2": -100, "width": 1.5, "dash": true, "color": "#2F6FD0"},
+        {"type": "point", "x": "-15 + 15 * i", "y": -16, "r": 2, "repeat": {"var": "i", "count": 3}},
+        {"type": "point", "x": -15, "y": -72, "r": 4.5, "color": "#8E5BB5"},
+        {"type": "point", "x": 0, "y": -72, "r": 4.5, "color": "#8E5BB5"},
+        {"type": "point", "x": 0, "y": -44, "r": 4.5, "color": "#E8833A"},
+        {"type": "point", "x": 15, "y": -44, "r": 4.5, "color": "#E8833A"}
+      ],
+      "anchors": {"bottom": [0, 0], "depot": [-15, -16], "ligne_depot": [30, -16], "front": [30, -100], "tache_A": [-15, -72], "tache_B": [15, -44], "melange": [0, -16], "top": [0, -120]}
+    },
+    {
+      "name": "cuve_ccm",
+      "doc": "Cuve de chromatographie fermée : éluant au fond, plaque de CCM posée dedans, couvercle ; origine = milieu du fond.",
+      "alias": {"fr": ["cuve de chromatographie", "cuve à CCM", "élution", "éluant"], "en": ["TLC chamber", "developing tank", "chromatography tank"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -36, "y": -10, "w": 72, "h": 10, "fill": "#BFE0F7", "color": "#8DBFE6", "width": 1.5, "main": true},
+        {"type": "rect", "x": -16, "y": -100, "w": 32, "h": 96, "fill": "#FFFFFF", "width": 1.5},
+        {"type": "line", "x1": -14, "y1": -18, "x2": 14, "y2": -18, "width": 1.2, "dash": true},
+        {"type": "polygon", "closed": false, "points": [[-36, -110], [-36, 0], [36, 0], [36, -110]]},
+        {"type": "rect", "x": -42, "y": -118, "w": 84, "h": 8, "rx": 2, "fill": "#E3F1FB", "width": 2.5}
+      ],
+      "anchors": {"bottom": [0, 0], "eluant": [36, -5], "plaque": [0, -60], "couvercle": [0, -118], "right": [36, -60]}
+    },
+    {
+      "name": "lampe_uv",
+      "doc": "Lampe UV (révélation des plaques de CCM) : boîtier, fenêtre violette en dessous, rayons vers le bas ; origine = milieu de la fenêtre.",
+      "alias": {"fr": ["lampe UV", "révélation UV", "lampe ultraviolette"], "en": ["UV lamp", "ultraviolet lamp"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -40, "y": -28, "w": 80, "h": 24, "rx": 4, "fill": "#6B7280", "main": true},
+        {"type": "rect", "x": -30, "y": -4, "w": 60, "h": 4, "fill": "#7B3FA0", "width": 1.5},
+        {"type": "line", "x1": "-20 + 20 * i", "y1": 8, "x2": "-24 + 24 * i", "y2": 22, "width": 2, "color": "#7B3FA0", "repeat": {"var": "i", "count": 3}}
+      ],
+      "anchors": {"fenetre": [0, 0], "top": [0, -28], "faisceau": [0, 26]}
+    },
+    {
+      "name": "conductimetre",
+      "doc": "Conductimètre (boîtier, écran, bouton), sans cellule : relier sa prise à la cellule_conductimetrique par un fil ; origine = milieu du dessous.",
+      "alias": {"fr": ["conductimètre", "mesure de conductivité", "conductimétrie"], "en": ["conductivity meter", "conductimeter"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -42, "y": -64, "w": 84, "h": 64, "rx": 6, "fill": "#DDE7D2", "main": true},
+        {"type": "rect", "x": -30, "y": -54, "w": 60, "h": 22, "rx": 2, "fill": "#DCEBF5", "width": 2},
+        {"type": "circle", "cx": 0, "cy": -16, "r": 7, "fill": "#AEB8C4", "width": 2},
+        {"type": "rect", "x": 42, "y": -50, "w": 6, "h": 10, "fill": "#6B7280", "width": 2}
+      ],
+      "anchors": {"base": [0, 0], "ecran": [0, -43], "prise": [48, -45], "top": [0, -64], "right": [42, -32]}
+    },
+    {
+      "name": "cellule_conductimetrique",
+      "doc": "Cellule (sonde) de conductimétrie : tige et deux plaques parallèles en bas ; origine = bas des plaques (à plonger).",
+      "alias": {"fr": ["cellule conductimétrique", "sonde de conductimétrie", "cellule de mesure"], "en": ["conductivity cell", "conductivity probe"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -5, "y": -130, "w": 10, "h": 104, "rx": 3, "fill": "#AEB8C4", "main": true},
+        {"type": "rect", "x": -10, "y": -28, "w": 20, "h": 6, "fill": "#6B7280", "width": 1.5},
+        {"type": "rect", "x": -9, "y": -22, "w": 4, "h": 22, "fill": "#C9CED6", "width": 1.5},
+        {"type": "rect", "x": 5, "y": -22, "w": 4, "h": 22, "fill": "#C9CED6", "width": 1.5}
+      ],
+      "anchors": {"tip": [0, 0], "top": [0, -130], "cable": [0, -130], "plaques": [0, -11], "pince": [-5, -90]}
+    },
+    {
+      "name": "pont_salin",
+      "doc": "Pont salin (tube en U renversé rempli de gel ionique, bouchons de coton) ; origine = sommet du U ; les branches plongent dans deux béchers distants de 100.",
+      "alias": {"fr": ["pont salin", "pont ionique", "jonction électrolytique"], "en": ["salt bridge"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "closed": false, "points": [[-50, 60], [-50, 0], [50, 0], [50, 60]], "width": 12, "color": "#D9C9A0"},
+        {"type": "rect", "x": -56, "y": 54, "w": 12, "h": 8, "fill": "#FFFFFF", "width": 1.5},
+        {"type": "rect", "x": 44, "y": 54, "w": 12, "h": 8, "fill": "#FFFFFF", "width": 1.5}
+      ],
+      "anchors": {"top": [0, 0], "gauche": [-50, 62], "droite": [50, 62]}
+    },
+    {
+      "name": "lame_metallique",
+      "doc": "Électrode : lame de métal verticale (couleur principale = métal) avec son fil en haut ; origine = bas de la lame.",
+      "alias": {"fr": ["lame métallique", "électrode", "électrode de métal", "plaque de métal"], "en": ["metal electrode", "metal strip", "electrode"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": 0, "y1": -90, "x2": 0, "y2": -112, "width": 2.5},
+        {"type": "rect", "x": -6, "y": -90, "w": 12, "h": 90, "fill": "#AEB8C4", "main": true}
+      ],
+      "anchors": {"bottom": [0, 0], "borne": [0, -112], "center": [0, -45], "right": [6, -45]}
+    },
+    {
+      "name": "pile_electrochimique",
+      "doc": "Pile électrochimique (type Daniell) : deux demi-piles (électrode de zinc gris à gauche dans une solution incolore, électrode de cuivre à droite dans une solution bleue), pont salin, circuit extérieur avec un récepteur ; origine = milieu entre les deux béchers, au fond.",
+      "alias": {"fr": ["pile", "pile Daniell", "pile électrochimique", "demi-pile", "pile zinc-cuivre", "oxydoréduction"], "en": ["electrochemical cell", "Daniell cell", "galvanic cell"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -90, "y": -54, "w": 60, "h": 54, "fill": "#EAF2F7", "color": "#8DBFE6", "width": 1.5},
+        {"type": "rect", "x": 30, "y": -54, "w": 60, "h": 54, "fill": "#8FB8E8", "color": "#8DBFE6", "width": 1.5, "main": true},
+        {"type": "polygon", "closed": false, "points": [[-90, -76], [-90, 0], [-30, 0], [-30, -76]]},
+        {"type": "polygon", "closed": false, "points": [[30, -76], [30, 0], [90, 0], [90, -76]]},
+        {"type": "polygon", "closed": false, "points": [[-48, -30], [-48, -92], [48, -92], [48, -30]], "width": 10, "color": "#D9C9A0"},
+        {"type": "rect", "x": -76, "y": -80, "w": 10, "h": 70, "fill": "#AEB8C4"},
+        {"type": "rect", "x": 66, "y": -80, "w": 10, "h": 70, "fill": "#D9844A"},
+        {"type": "polygon", "closed": false, "points": [[-71, -80], [-71, -130], [71, -130], [71, -80]], "width": 2.5},
+        {"type": "circle", "cx": 0, "cy": -130, "r": 11, "fill": "#FAFAF7", "width": 2.5}
+      ],
+      "anchors": {"anode": [-71, -40], "cathode": [71, -40], "pont": [0, -92], "recepteur": [0, -130], "borne_moins": [-71, -80], "borne_plus": [71, -80], "solution_gauche": [-60, -20], "solution_droite": [60, -20], "bottom": [0, 0]}
+    },
+    {
+      "name": "electrolyseur",
+      "doc": "Électrolyseur : bécher d'électrolyte, deux électrodes reliées à un générateur (symbole pile : grand trait +, petit trait −) ; origine = milieu du fond.",
+      "alias": {"fr": ["électrolyseur", "électrolyse", "cuve à électrolyse"], "en": ["electrolytic cell", "electrolysis"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -50, "y": -60, "w": 100, "h": 60, "fill": "#BFE0F7", "color": "#8DBFE6", "width": 1.5, "main": true},
+        {"type": "polygon", "closed": false, "points": [[-50, -84], [-50, 0], [50, 0], [50, -84]]},
+        {"type": "rect", "x": -32, "y": -96, "w": 10, "h": 84, "fill": "#6B7280"},
+        {"type": "rect", "x": 22, "y": -96, "w": 10, "h": 84, "fill": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-27, -96], [-27, -130], [-6, -130]], "width": 2.5},
+        {"type": "polygon", "closed": false, "points": [[27, -96], [27, -130], [6, -130]], "width": 2.5},
+        {"type": "line", "x1": -6, "y1": -144, "x2": -6, "y2": -116, "width": 3},
+        {"type": "line", "x1": 6, "y1": -138, "x2": 6, "y2": -122, "width": 5}
+      ],
+      "anchors": {"anode": [-27, -40], "cathode": [27, -40], "generateur": [0, -130], "borne_plus": [-6, -146], "borne_moins": [6, -140], "electrolyte": [0, -30], "bottom": [0, 0]}
+    },
+    {
+      "name": "lunettes_protection",
+      "doc": "Lunettes de protection (sécurité au laboratoire) ; origine = centre.",
+      "alias": {"fr": ["lunettes de protection", "lunettes de sécurité", "protection des yeux", "EPI"], "en": ["safety goggles", "safety glasses", "eye protection"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": -40, "y1": -2, "x2": -30, "y2": -2, "width": 3},
+        {"type": "line", "x1": 30, "y1": -2, "x2": 40, "y2": -2, "width": 3},
+        {"type": "rect", "x": -30, "y": -11, "w": 26, "h": 20, "rx": 8, "fill": "#DCEBF5", "main": true},
+        {"type": "rect", "x": 4, "y": -11, "w": 26, "h": 20, "rx": 8, "fill": "#DCEBF5", "main": true},
+        {"type": "line", "x1": -4, "y1": -4, "x2": 4, "y2": -4, "width": 3}
+      ],
+      "anchors": {"center": [0, 0], "right": [40, -2], "top": [0, -11]}
+    },
+    {
+      "name": "gants_protection",
+      "doc": "Gant de protection (main ouverte, doigts vers le haut) ; origine = milieu du poignet.",
+      "alias": {"fr": ["gants", "gants de protection", "gant", "EPI"], "en": ["gloves", "protective gloves", "glove"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": "-14 + 7.5 * i", "y": -62, "w": 6, "h": 30, "rx": 3, "fill": "#6FA8DC", "width": 2, "repeat": {"var": "i", "count": 4}},
+        {"type": "polygon", "points": [[-14, -26], [-28, -40], [-24, -46], [-12, -36]], "fill": "#6FA8DC", "width": 2},
+        {"type": "rect", "x": -15, "y": -40, "w": 31, "h": 32, "rx": 6, "fill": "#6FA8DC", "main": true},
+        {"type": "rect", "x": -13, "y": -8, "w": 27, "h": 8, "rx": 2, "fill": "#2F6FD0", "width": 2}
+      ],
+      "anchors": {"poignet": [0, 0], "paume": [0, -24], "doigts": [0, -62], "right": [16, -24]}
+    },
+    {
+      "name": "hotte",
+      "doc": "Hotte aspirante de laboratoire : caisson, vitre (guillotine) relevée, paillasse, conduit d'extraction et flèche d'aspiration ; origine = milieu du bas.",
+      "alias": {"fr": ["hotte", "hotte aspirante", "sorbonne", "extraction des vapeurs"], "en": ["fume hood", "fume cupboard"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -10, "y": -130, "w": 20, "h": 30, "fill": "#AEB8C4", "width": 2.5},
+        {"type": "rect", "x": -64, "y": -100, "w": 128, "h": 100, "rx": 3, "fill": "#E9E4D8", "main": true},
+        {"type": "rect", "x": -54, "y": -88, "w": 108, "h": 30, "fill": "#E3F1FB", "width": 2},
+        {"type": "line", "x1": -56, "y1": -14, "x2": 56, "y2": -14, "width": 3},
+        {"type": "arrow", "x1": 0, "y1": -50, "x2": 0, "y2": -120, "width": 2.5, "color": "#2F6FD0"}
+      ],
+      "anchors": {"bottom": [0, 0], "paillasse": [0, -14], "vitre": [54, -73], "conduit": [0, -130], "right": [64, -50]}
+    },
+    {
+      "name": "flacon_reactif",
+      "doc": "Flacon de réactif (épaules, col, bouchon, étiquette blanche sans texte) ; origine = milieu du fond.",
+      "alias": {"fr": ["flacon", "flacon de réactif", "bouteille de produit", "solution mère"], "en": ["reagent bottle", "bottle"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-24, 0], [24, 0], [24, -50], [14, -62], [8, -64], [8, -72], [-8, -72], [-8, -64], [-14, -62], [-24, -50]], "fill": "#EAF4FB", "main": true},
+        {"type": "rect", "x": -10, "y": -82, "w": 20, "h": 11, "rx": 2, "fill": "#6B7280", "width": 2},
+        {"type": "rect", "x": -16, "y": -40, "w": 32, "h": 24, "fill": "#FFFFFF", "width": 1.5},
+        {"type": "line", "x1": -10, "y1": -32, "x2": 10, "y2": -32, "width": 1.5, "color": "#6B7280"},
+        {"type": "line", "x1": -10, "y1": -24, "x2": 6, "y2": -24, "width": 1.5, "color": "#6B7280"}
+      ],
+      "anchors": {"bottom": [0, 0], "top": [0, -82], "etiquette": [0, -28], "pictogramme": [24, -60], "right": [24, -28]}
+    },
+    {
+      "name": "baguette_verre",
+      "doc": "Agitateur en verre (baguette), oblique ; origine = bout du bas.",
+      "alias": {"fr": ["baguette de verre", "agitateur en verre", "tige de verre"], "en": ["glass stirring rod", "stirring rod"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": 0, "y1": 0, "x2": 40, "y2": -110, "width": 4.5, "color": "#AEB8C4"}
+      ],
+      "anchors": {"bottom": [0, 0], "top": [40, -110], "center": [20, -55]}
     }
   ]
 }
