@@ -683,6 +683,13 @@ _Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase 
 - [ ] **Mouvements réduits** (Windows : Paramètres → Accessibilité → Effets visuels → Effets d'animation désactivés) : plus de coup d'œil ni de marche, Gribou vient encore pour ses questions, sans bouger.
 - [ ] Lancer l'e2e (un seul fichier) : `cd web; npx playwright test e2e/sg1-gribou.spec.ts`.
 
+## Après SG2 — Visite guidée par Gribou : la suivre une fois et dire si elle est utile ou longue (quelques centimes pour la voix, une fois)
+- [ ] **Mettre les voix en cache** : `cd api; uv run python -m app.scenario.cli voix relances --tuteur gribou --budget 0.05` (12 phrases courtes de la visite, les autres sont déjà en cache).
+- [ ] **Premier tableau** : dans un navigateur neuf (ou après `localStorage.removeItem("griboard.visite")` dans la console), finir une leçon : la carte de fin propose la visite ; « Vas-y », la suivre jusqu'au bout (leçon puis accueil). Dire si c'est utile, trop long, et si une phrase sonne mal (`api/config/tuteurs.toml`, `[gribou.visite]`).
+- [ ] **Second tableau** : plus de proposition ; « ⋯ » → « Visite guidée » la relance.
+- [ ] **Mouvements réduits** : Gribou apparaît à côté de chaque élément sans marcher.
+- [ ] Lancer l'e2e (un seul fichier) : `cd web; npx playwright test e2e/sg2-visite.spec.ts`.
+
 ## Après C3 — Thème clair, carte des tuteurs, filigrane (0 $ pour regarder ; ≈ 0,10 $ par vraie leçon lancée)
 - [ ] **Appareil en thème sombre** (Windows : Paramètres → Personnalisation → Couleurs → Sombre) : lancer une leçon (`cd web; npm run dev`, ou `/lecon/cone-cahier` sans dépense) et vérifier que les pilules, le menu « ⋯ », la barre du bas et les cartes sont clairs, sans bande en haut : on voit le tableau derrière les pilules.
 - [ ] **« Tableau sombre »** (⋯ → Réglages) : le papier et l'interface passent en sombre ensemble. Dire si la carte des tuteurs doit aussi passer en sombre dans ce cas (aujourd'hui elle reste en papier clair).

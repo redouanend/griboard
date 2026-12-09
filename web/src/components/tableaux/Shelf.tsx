@@ -41,7 +41,7 @@ export function Shelf() {
   if (!boards?.length || open === null) return null;
   if (!open) {
     return (
-      <button type="button" className="shelf-icon" data-testid="shelf-icon" data-action="shelf-open" aria-label="Ouvrir Mes tableaux" aria-expanded="false" title="Mes tableaux" onClick={() => fold(true)}>
+      <button type="button" className="shelf-icon" data-testid="shelf-icon" data-visite="tableaux" data-action="shelf-open" aria-label="Ouvrir Mes tableaux" aria-expanded="false" title="Mes tableaux" onClick={() => fold(true)}>
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <rect x="4" y="4" width="4.5" height="16" rx="1" />
           <rect x="10" y="4" width="4.5" height="16" rx="1" />
@@ -51,7 +51,7 @@ export function Shelf() {
     );
   }
   return (
-    <nav className="shelf" aria-label="Mes tableaux" data-testid="shelf">
+    <nav className="shelf" aria-label="Mes tableaux" data-testid="shelf" data-visite="tableaux">
       <div className="shelf-head">
         <span>Mes tableaux</span>
         <button type="button" data-action="shelf-fold" aria-label="Replier Mes tableaux" aria-expanded="true" onClick={() => fold(false)}>

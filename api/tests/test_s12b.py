@@ -28,7 +28,7 @@ def test_the_registry_of_gribou() -> None:
     # S13h: Gribou reacts again (6 phrases by verdict, cached), the tutor says the rest
     assert GRIBOU.phrase("juste.0") == "Trop fort !" and GRIBOU.phrase("entree.99") is None
     assert GRIBOU.phrase("hors_sujet.5") == "Concentre-toi sur la question !"
-    assert len(GRIBOU.keys()) == len(set(GRIBOU.keys())) == 12 + 4 * 6
+    assert len(GRIBOU.keys()) == len(set(GRIBOU.keys())) == 12 + 4 * 6 + 12  # SG2: the tour
     assert GRIBOU.public() == {
         "voice": GRIBOU.voice,
         "entree": 12,

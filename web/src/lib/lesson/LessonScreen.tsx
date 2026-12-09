@@ -73,6 +73,8 @@ import { boardItems, pointedBlocks, pointTimes, spokenMs, type BoardItem } from 
 import { presentedNow, type Presented } from "./presented";
 import { delayText, reportStop, stopLine, type StopReason } from "./stop";
 import type { Pauses, VoiceMap } from "./voice";
+import { Visite } from "@/lib/visite/Visite";
+import { onOpen as onVisiteOpen, onRunning as onVisiteRunning, startVisite } from "@/lib/visite/visite";
 
 /** S08l: how long a lesson « au fil » may wait at the missing part before the stop card. */
 export const LIVE_STALL_MS = 45_000;
@@ -653,6 +655,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     };
   }, [moreOpen]);
   const [planFlash, setPlanFlash] = useState(false);
+  // SG2: the guided tour opens the menu « ⋯ » while it shows it, and pauses the lesson
+  useEffect(() => onVisiteOpen((what, open) => what === "menu" && setMoreOpen(open)), []);
 
   // Felt-pen noise.
   const felt = useRef<FeltSound | null>(null);
@@ -2195,6 +2199,19 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // the same button brings them back. They come back by themselves while an answer is awaited
   // or a panel is open (the student must be able to answer).
   const [focus, setFocus] = useState(false);
+  // SG2: while Gribou's tour runs, the lesson waits and every pill is shown
+  const pauseForTour = useRef(() => p.setPlaying(false));
+  useEffect(() => {
+    pauseForTour.current = () => p.setPlaying(false);
+  });
+  const [touring, setTouring] = useState(false);
+  useEffect(() => onVisiteRunning((running) => {
+    setTouring(running);
+    if (!running) return;
+    pauseForTour.current();
+    setFocus(false);
+    setBarClosed(true); // the bar opened by the pause hides the field and the raised hand it shows
+  }), []);
   const focused = focus && !!cahier && started && !p.ended && !barShown && !panel && !p.waiting && !liveStop;
 
   // S14f: the pins of the right margin, only where it is free (lib/lesson/pins.ts)
@@ -2437,7 +2454,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   );
   // S11h: a pause asked by the student (not a question, not a panel): a card in the middle
   // it steps aside while the student explores the notebook (« Suivez-moi » brings it back)
-  const pauseCard = !!cahier && started && status === "paused" && camera.follow && !barOpen && !panel && !p.waiting && !liveStop && !fullNotebook;
+  const pauseCard = !!cahier && started && status === "paused" && camera.follow && !barOpen && !panel && !p.waiting && !liveStop && !fullNotebook && !touring; // SG2: not over Gribou's tour
 
   // S11h: the subtitle is sized as in a 16:9 frame; C1: smaller on a wide notebook (mock-up)
   const subW = cahier && screen[1] > 0 ? Math.min(frameW, (screen[1] * 16) / 9) * (compact ? 1 : SUBTITLE_SHARE) : frameW;
@@ -2507,8 +2524,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             <button className="text-btn speed-btn" data-action="speed" aria-label={`Vitesse ${speedLabel(p.speed)}`} title="Vitesse (clic : vitesse suivante)"
               onClick={() => { const v = SPEEDS[(SPEEDS.indexOf(p.speed) + 1) % SPEEDS.length]; setSpeed(v); set("speed", v); }}>{speedLabel(p.speed)}</button>
             <TutorChip setting={settings.tutor} onClick={() => setPanel(panel === "settings" ? "" : "settings")} />
-            {started && !p.ended && (
-              <button className="text-btn focus-toggle" data-action="focus" aria-pressed={focus} onClick={() => setFocus(true)}
+            {/* SG2: also on the finished board (to read it again, and for the guided tour) */}
+            {started && (
+              <button className="text-btn focus-toggle" data-action="focus" data-visite="focus" aria-pressed={focus} onClick={() => setFocus(true)}
                 aria-label="Mode focus" title="Mode focus : le tableau et le sous-titre seulement (Échap pour revenir)">
                 <span aria-hidden="true">⛶</span><span className="focus-label"> Focus</span></button>
             )}
@@ -2519,7 +2537,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
               <button className="icon-btn more-toggle" data-action="more" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen}
                 aria-controls="lesson-more" aria-label="Plus de commandes" title="Plus de commandes">⋯</button>
               {/* always in the page (the time pill owns the window « Passer à Major »), shown on a click */}
-              <div id="lesson-more" className="more-menu" role="group" aria-label="Plus de commandes" hidden={!moreOpen} data-testid="more-menu"
+              <div id="lesson-more" className="more-menu" role="group" aria-label="Plus de commandes" hidden={!moreOpen} data-testid="more-menu" data-visite="menu"
                 onClick={(e) => { if ((e.target as HTMLElement).closest("[data-close]")) setMoreOpen(false); }}>
                 <button className="more-item" data-action="voice" onClick={() => set("voice", !settings.voice)} aria-pressed={settings.voice}
                   aria-label={settings.voice ? "Couper la voix" : "Activer la voix"}>Son<span className="more-state">{settings.voice ? "activé" : "coupé"}</span></button>
@@ -2540,6 +2558,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                     aria-label="Explique-moi autrement">Explique-moi autrement</button>
                 )}
                 <button className="more-item" data-close data-action="skip" onClick={() => { setStarted(true); p.skip(); }} aria-label="Passer">Passer ce passage</button>
+                {/* SG2: the guided tour by Gribou, again */}
+                <button className="more-item" data-close data-action="visite" onClick={() => startVisite()}>Visite guidée</button>
                 {live && <TimePill place="lesson" onOpen={() => p.setPlaying(false)} />}
               </div>
             </div>
@@ -2758,7 +2778,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
 
         </div>
         {barShown && (
-          <div ref={setBarEl} className="answer-bar" data-testid="answer-bar">
+          <div ref={setBarEl} className="answer-bar" data-testid="answer-bar" data-visite="question">
             {question && result && (
               <span className={result.correct ? "ok" : "ko"} role="status">{result.correct ? "Juste !" : "Pas tout à fait."}</span>
             )}
@@ -2885,7 +2905,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         <div className={`chrome-pill bottom-center${cahier ? " ask-field" : ""}`} hidden={!!cahier && (barShown || (compact && !canHand))}>
         {cahier ? (
           // C1: one field (mock-up); a click or a typed character opens the bar, as a typed key did
-          <button className="ask-input" data-action="ask" disabled={!started || !!hand || p.waiting}
+          <button className="ask-input" data-action="ask" data-visite="question" disabled={!started || !!hand || p.waiting}
             onClick={() => { if (canHand) interrupt("typed"); else { p.setPlaying(false); setBarOpen(true); } }}>{cutNote ? cutNote : "Pose une question… ou parle"}</button>
         ) : canOther ? (
           <button className="text-btn" data-action="other" onClick={explainOther} disabled={p.waiting || !started || !!cutNote || !!hand}
@@ -2905,7 +2925,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         {listenNote && <span className="note listen-note" role="status" data-testid="listen-note">{LISTEN_SENTENCE}</span>}
         {/* S13e: one button for the raised hand (« J'ai une question » was a duplicate) */}
         {canHand ? (
-          <button className="text-btn" data-action="hand" onClick={raiseHand} aria-pressed={handUp !== null} data-up={handUp !== null ? "1" : "0"}
+          <button className="text-btn" data-action="hand" data-visite="main" onClick={raiseHand} aria-pressed={handUp !== null} data-up={handUp !== null ? "1" : "0"}
             disabled={!started || (!!hand && handUp === null)}
             aria-label={handUp !== null ? "Baisser la main" : HAND_LABEL} title={handUp !== null ? "Main levée : je te donne la parole à la fin de l'étape (H pour la baisser)" : `${HAND_LABEL} (H)`}>
             {cahier ? <HandIcon /> : "✋"}<span className="label"> {handUp !== null ? "Main levée" : "J'ai une question"}</span></button>
@@ -2939,6 +2959,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       )}
 
       {showFps && <p className="fps" data-fps={perf ? perf.fps.toFixed(0) : ""}>{perf ? `${perf.fps.toFixed(0)} images/s · ${perf.frameMs.toFixed(1)} ms` : "images/s : pendant la lecture"}</p>}
+
+      {/* SG2: the guided tour by Gribou (started by the end card or the menu « ⋯ ») */}
+      <Visite page="lecon" ended={started && p.ended} />
 
       {portrait && (
         <div className="rotate" role="alertdialog" aria-label="Tourne ton téléphone">

@@ -7,7 +7,8 @@ an opening phrase (`entree.<i>`) then the question (`question.ask` made speakabl
 after S13d): after the verdict, a short reaction (`<verdict>.<i>`); the tutor then says the rest
 (never a second « Bravo »). The opening phrases and the reactions are cached once (`cli voix
 relances`); the question is said on the fly (cache by fingerprint), asked as soon as its step
-arrives.
+arrives. SG2: the phrases of the guided tour (`visite.<step>`, table `[gribou.visite]`), cached
+the same way: no recurring cost.
 """
 
 import re
@@ -22,6 +23,23 @@ from app.voice.tutors import DEFAULT_FILE
 
 VERDICTS = ("juste", "presque", "faux", "hors_sujet")
 ENTRY = "entree"
+TOUR = "visite"
+# SG2: the steps of the guided tour, in order (the browser has the same ids, `lib/visite`)
+TOUR_STEPS = (
+    "proposition",
+    "question",
+    "main",
+    "detail",
+    "focus",
+    "menu",
+    "modes",
+    "fichier",
+    "lien",
+    "tableaux",
+    "major",
+    "fin",
+)
+TOUR_MAX_WORDS = 15
 
 
 @dataclass(frozen=True)
@@ -30,10 +48,13 @@ class Gribou:
     entries: tuple[str, ...]
     reactions: dict[str, tuple[str, ...]] = field(default_factory=dict)
     backup: str = ""  # S13p: the voice of the question when Gribou's own fails or is late
+    tour: dict[str, str] = field(default_factory=dict)  # SG2: `visite.<step>`
 
     def phrase(self, key: str) -> str | None:
-        """The text of `entree.<i>` or `<verdict>.<i>` (None if unknown)."""
+        """The text of `entree.<i>`, `<verdict>.<i>` or `visite.<step>` (None if unknown)."""
         group, _, index = key.partition(".")
+        if group == TOUR:
+            return self.tour.get(index)
         variants = self.entries if group == ENTRY else self.reactions.get(group, ())
         if not index.isdigit() or int(index) >= len(variants):
             return None
@@ -43,7 +64,7 @@ class Gribou:
         out = [f"{ENTRY}.{i}" for i in range(len(self.entries))]
         for verdict in VERDICTS:
             out += [f"{verdict}.{i}" for i in range(len(self.reactions.get(verdict, ())))]
-        return out
+        return out + [f"{TOUR}.{step}" for step in self.tour]
 
     def public(self) -> dict:
         return {
@@ -74,7 +95,23 @@ def parse(data: dict, voices: set[str] | None = None, voice: str = "") -> Gribou
     if backup and voices is not None and backup not in voices:
         raise ValueError(f"gribou: backup voice {backup!r} not in voix.toml")
     said = {v: tuple(str(t) for t in reactions[v]) for v in VERDICTS}
-    return Gribou(chosen, entries, said, backup)
+    return Gribou(chosen, entries, said, backup, _tour(raw.get(TOUR, {})))
+
+
+def _tour(raw: dict) -> dict[str, str]:
+    """SG2: one phrase per step of the guided tour, every step, 15 words at most."""
+    unknown = sorted(set(raw) - set(TOUR_STEPS))
+    if unknown:
+        raise ValueError(f"gribou: unknown tour steps {', '.join(unknown)}")
+    if not raw:
+        return {}
+    missing = [s for s in TOUR_STEPS if not str(raw.get(s, "")).strip()]
+    if missing:
+        raise ValueError(f"gribou: no tour phrase for {', '.join(missing)}")
+    long = [s for s in TOUR_STEPS if len(str(raw[s]).split()) > TOUR_MAX_WORDS]
+    if long:
+        raise ValueError(f"gribou: tour phrases over {TOUR_MAX_WORDS} words: {', '.join(long)}")
+    return {s: str(raw[s]).strip() for s in TOUR_STEPS}
 
 
 def load(path: Path | None = None, voices: set[str] | None = None, voice: str = "") -> Gribou:

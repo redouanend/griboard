@@ -120,6 +120,15 @@ async def gribou() -> dict:
     return get_gribou().public()
 
 
+@router.get("/gribou/visite")
+async def gribou_tour() -> dict:
+    """SG2: the phrases of the guided tour by step id (one file of texts: config/tuteurs.toml);
+    each one is said by GET /gribou/dire/visite.<step>. Empty: no tour offered."""
+    from app.voice.gribou import get_gribou
+
+    return {"etapes": get_gribou().tour}
+
+
 @router.get("/gribou/dire/{key}", response_model=None)
 async def gribou_phrase(key: str) -> dict | JSONResponse:
     """An opening phrase (`entree.<i>`) or a reaction (`<verdict>.<i>`, S13h) in Gribou's voice,

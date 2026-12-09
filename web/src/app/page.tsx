@@ -7,6 +7,7 @@ import { HomeForm } from "@/components/home/HomeForm";
 import { Watermark } from "@/components/home/Watermark";
 import { TimePill } from "@/components/offers/TimePill";
 import { Shelf } from "@/components/tableaux/Shelf";
+import { Visite } from "@/lib/visite/Visite";
 
 import "@/lib/board/fonts.css";
 import "./home.css";
@@ -43,6 +44,8 @@ export default function Home() {
       {/* S14d: Gribou, the mascot, at the bottom left (as on the board) */}
       {/* eslint-disable-next-line @next/next/no-img-element -- a small static drawing */}
       <img className="home-gribou" src="/gribou.svg" alt="Gribou" width={56} height={56} data-testid="home-gribou" />
+      {/* SG2: the rest of Gribou's guided tour, begun at the end of a lesson */}
+      <Visite page="accueil" />
     </div>
   );
 }
