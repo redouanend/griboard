@@ -191,7 +191,7 @@
     },
     {
       "name": "liaison_lineaire_rectiligne",
-      "doc": "Liaison linéaire rectiligne / cylindre-plan (ISO 3952) : cylindre (solide 2, bleu) posé sur un plan (solide 1). vue cote : le cylindre de profil (rectangle, contact le long d'une ligne) ; vue face : le cylindre en bout (cercle).",
+      "doc": "Liaison linéaire rectiligne / cylindre-plan (ISO 3952) : cylindre (solide 2, bleu) posé sur un plan (solide 1). vue cote : le cylindre de profil (rectangle, contact le long d'une ligne) ; vue face : le cylindre en bout, cercle avec son axe (point) et la ligne de contact marquée en trait épais, pour la distinguer de la ponctuelle.",
       "alias": {"fr": ["linéaire rectiligne", "cylindre-plan"], "en": ["line contact joint", "cylinder-plane joint"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
@@ -205,6 +205,8 @@
         {"type": "line", "x1": 0, "y1": 0, "x2": 0, "y2": 30},
         {"type": "rect", "x": -18, "y": -16, "w": 36, "h": 16, "fill": "#DCEBF5", "color": "#2F6FD0", "width": 2.5, "if": {"vue": ["cote"]}},
         {"type": "circle", "cx": 0, "cy": -9, "r": 9, "fill": "#DCEBF5", "color": "#2F6FD0", "width": 2.5, "if": {"vue": ["face"]}},
+        {"type": "point", "x": 0, "y": -9, "r": 2.2, "color": "#2F6FD0", "if": {"vue": ["face"]}},
+        {"type": "line", "x1": -9, "y1": 0, "x2": 9, "y2": 0, "width": 5, "color": "#2F6FD0", "if": {"vue": ["face"]}},
         {"type": "line", "x1": 0, "y1": "-16 * vue - 18 * (1 - vue)", "x2": 0, "y2": -40, "color": "#2F6FD0"},
         {"type": "line", "x1": -18, "y1": 30, "x2": 18, "y2": 30, "if": {"bati": ["oui"]}},
         {"type": "line", "x1": "-12 + 9 * i", "y1": 30, "x2": "-20 + 9 * i", "y2": 39, "width": 2, "repeat": {"var": "i", "count": 4}, "if": {"bati": ["oui"]}}

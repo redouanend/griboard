@@ -132,7 +132,8 @@
       },
       "items": [
         {"type": "point", "x": 0, "y": 0, "r": 3},
-        {"type": "arc", "cx": 0, "cy": 0, "r": "r", "start": 150, "end": 400, "width": 3}
+        {"type": "arc", "cx": 0, "cy": 0, "r": "r", "start": 150, "end": 400, "width": 3, "head": "none"},
+        {"type": "polygon", "closed": false, "width": 3, "points": [["0.766 * r + 8.8", "0.643 * r - 3"], ["0.766 * r", "0.643 * r"], ["0.766 * r + 1.5", "0.643 * r - 9.2"]]}
       ],
       "anchors": {"center": [0, 0], "top": [0, "-r"]}
     },

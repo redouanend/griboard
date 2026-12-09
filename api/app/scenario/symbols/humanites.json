@@ -999,8 +999,8 @@
         {"type": "polygon", "points": [[5.7, -2.3], [5.9, -0.6], [5.2, 1.2], [3.7, 2.9], [1.6, 4.1], [-0.7, 4.7], [-2.9, 4.5], [-4.7, 3.7], [-5.7, 2.3], [-5.9, 0.6], [-5.2, -1.2], [-3.7, -2.9], [-1.6, -4.1], [0.7, -4.7], [2.9, -4.5], [4.7, -3.7]], "fill": "#2D2D2D", "main": true, "width": 1.5},
         {"type": "line", "x1": 5.6, "y1": -1.5, "x2": 5.6, "y2": -35, "width": 2, "if": {"hampe": ["haut"]}},
         {"type": "line", "x1": -5.6, "y1": 1.5, "x2": -5.6, "y2": 35, "width": 2, "if": {"hampe": ["bas"]}},
-        {"type": "polygon", "closed": false, "points": [[5.6, -35], [9, -29], [14, -24], [14, -16], [11, -11]], "width": 2.5, "if": {"hampe": ["haut"]}},
-        {"type": "polygon", "closed": false, "points": [[-5.6, 35], [-1, 30], [5, 25], [6, 17], [3, 12]], "width": 2.5, "if": {"hampe": ["bas"]}}
+        {"type": "polygon", "closed": false, "points": [[5.6, -35], [7.4, -30.5], [11, -27], [14.2, -22.5], [14.6, -18.5], [13.2, -15.5]], "width": 2.2, "if": {"hampe": ["haut"]}},
+        {"type": "polygon", "closed": false, "points": [[-5.6, 35], [-3.8, 30.5], [-0.2, 27], [3, 22.5], [3.4, 18.5], [2, 15.5]], "width": 2.2, "if": {"hampe": ["bas"]}}
       ],
       "anchors": {"center": [0, 0], "stem_up": [5.6, -35], "stem_down": [-5.6, 35]}
     },
@@ -1018,10 +1018,10 @@
         {"type": "polygon", "points": [[5.7, -2.3], [5.9, -0.6], [5.2, 1.2], [3.7, 2.9], [1.6, 4.1], [-0.7, 4.7], [-2.9, 4.5], [-4.7, 3.7], [-5.7, 2.3], [-5.9, 0.6], [-5.2, -1.2], [-3.7, -2.9], [-1.6, -4.1], [0.7, -4.7], [2.9, -4.5], [4.7, -3.7]], "fill": "#2D2D2D", "main": true, "width": 1.5},
         {"type": "line", "x1": 5.6, "y1": -1.5, "x2": 5.6, "y2": -35, "width": 2, "if": {"hampe": ["haut"]}},
         {"type": "line", "x1": -5.6, "y1": 1.5, "x2": -5.6, "y2": 35, "width": 2, "if": {"hampe": ["bas"]}},
-        {"type": "polygon", "closed": false, "points": [[5.6, -35], [9, -29], [14, -24], [14, -16], [11, -11]], "width": 2.5, "if": {"hampe": ["haut"]}},
-        {"type": "polygon", "closed": false, "points": [[5.6, -27], [9, -21], [14, -16], [14, -8], [11, -3]], "width": 2.5, "if": {"hampe": ["haut"]}},
-        {"type": "polygon", "closed": false, "points": [[-5.6, 35], [-1, 30], [5, 25], [6, 17], [3, 12]], "width": 2.5, "if": {"hampe": ["bas"]}},
-        {"type": "polygon", "closed": false, "points": [[-5.6, 27], [-1, 22], [5, 17], [6, 9], [3, 4]], "width": 2.5, "if": {"hampe": ["bas"]}}
+        {"type": "polygon", "closed": false, "points": [[5.6, -35], [7.2, -31], [10.4, -28], [13.2, -24], [13.6, -20.5], [12.4, -18]], "width": 2.2, "if": {"hampe": ["haut"]}},
+        {"type": "polygon", "closed": false, "points": [[5.6, -27], [7.2, -23], [10.4, -20], [13.2, -16], [13.6, -12.5], [12.4, -10]], "width": 2.2, "if": {"hampe": ["haut"]}},
+        {"type": "polygon", "closed": false, "points": [[-5.6, 35], [-4, 31], [-0.8, 28], [2, 24], [2.4, 20.5], [1.2, 18]], "width": 2.2, "if": {"hampe": ["bas"]}},
+        {"type": "polygon", "closed": false, "points": [[-5.6, 27], [-4, 23], [-0.8, 20], [2, 16], [2.4, 12.5], [1.2, 10]], "width": 2.2, "if": {"hampe": ["bas"]}}
       ],
       "anchors": {"center": [0, 0], "stem_up": [5.6, -35], "stem_down": [-5.6, 35]}
     },
@@ -1074,7 +1074,7 @@
       "priority": "P2",
       "items": [
         {"type": "line", "x1": -4, "y1": -22, "x2": -4, "y2": 8, "width": 2},
-        {"type": "polygon", "closed": false, "points": [[-4, -2], [2, -7], [8, -6], [8, 0], [-4, 8]], "width": 2.6}
+        {"type": "polygon", "closed": false, "points": [[-4, -1.5], [-3.5, -2.7], [-2.4, -4.8], [-0.7, -6.3], [1.4, -7.0], [3.5, -6.7], [5.4, -5.5], [6.7, -3.6], [7.4, -1.2], [7.2, 1.3], [6.2, 3.5], [-4, 8]], "width": 2}
       ],
       "anchors": {"center": [0, 0], "top": [-4, -22], "bottom": [-4, 8]}
     },
@@ -1108,7 +1108,7 @@
     },
     {
       "name": "bonnet_phrygien",
-      "doc": "Bonnet phrygien à cocarde tricolore (Révolution française, République) ; origine = milieu de la base.",
+      "doc": "Bonnet phrygien à cocarde tricolore (bleu au centre, blanc, rouge à l'extérieur ; Révolution française, République) ; origine = milieu de la base.",
       "alias": {"fr": ["bonnet phrygien", "Révolution française", "République", "sans-culottes", "liberté"], "en": ["Phrygian cap", "liberty cap", "French Revolution"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
@@ -1116,9 +1116,9 @@
       "items": [
         {"type": "polygon", "points": [[-20, 0], [-22, -14], [-17, -27], [-5, -36], [9, -37], [20, -31], [25, -22], [22, -14], [16, -18], [13, -11], [20, 0]], "fill": "#D64541", "main": true, "width": 2.5},
         {"type": "line", "x1": -20, "y1": -4, "x2": 20, "y2": -4, "width": 2, "color": "#B23A2E"},
-        {"type": "circle", "cx": -9, "cy": -13, "r": 6, "fill": "#002654", "width": 1.5},
+        {"type": "circle", "cx": -9, "cy": -13, "r": 6, "fill": "#ED2939", "width": 1.5},
         {"type": "circle", "cx": -9, "cy": -13, "r": 4, "fill": "#FFFFFF", "width": 0.5, "color": "#FFFFFF"},
-        {"type": "circle", "cx": -9, "cy": -13, "r": 2, "fill": "#ED2939", "width": 0.5, "color": "#ED2939"}
+        {"type": "circle", "cx": -9, "cy": -13, "r": 2, "fill": "#002654", "width": 0.5, "color": "#002654"}
       ],
       "anchors": {"base": [0, 0], "top": [2, -37], "tip": [22, -14], "cockade": [-9, -13]}
     },

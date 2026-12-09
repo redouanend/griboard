@@ -221,7 +221,7 @@ Une action ne désigne qu'un élément **déjà dessiné et pas effacé**.
 - `lib:encastrement` (encastré, appui encastré) — accroches : face, top, bottom ; origine = face ; emprise x -13..4, y -34..40
 - `lib:levier` (balançoire, pivot) — L: 60–1200 (260); a: 0.05–0.95 (0.5) — accroches : pivot, left, right ; origine = pointe du pivot ; emprise x -134..134, y -12..32
 - `lib:masse` (bloc, solide) — a: 16–300 (50) — accroches : bottom, center, top, left, right ; origine au milieu de sa base ; emprise x -28..28, y -54..4
-- `lib:moment` (couple, moment appliqué) — r: 10–80 (22) — accroches : center, top ; emprise x -25..36, y -25..18
+- `lib:moment` (couple, moment appliqué) — r: 10–80 (22) — accroches : center, top ; emprise x -25..29, y -25..18
 - `lib:mur` (paroi, massif) — h: 30–800 (120); e: 8–200 (24) — accroches : face, top, bottom ; origine au milieu de sa face droite ; emprise x -6..4, y -64..64
 - `lib:noeud` (nœud, joint) — accroches : center ; emprise x -5..5, y -5..5
 - `lib:plan_incline` (plan incliné, pente, rampe) — L: 40–1200 (240); h: 10–700 (110) — accroches : bottom_left, bottom_right, top, mid_slope ; origine = coin bas gauche ; emprise x -4..244, y -114..4

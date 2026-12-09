@@ -3135,104 +3135,23 @@
     },
     {
       "name": "comprime",
-      "doc": "Comprimé vu de dessus. Paramètre forme : rond, secable (barre de sécabilité), ovale. Origine au centre.",
-      "alias": {
-        "fr": [
-          "comprimé",
-          "cachet",
-          "pilule",
-          "comprimé sécable",
-          "médicament"
-        ],
-        "en": [
-          "tablet",
-          "pill",
-          "scored tablet"
-        ]
-      },
+      "doc": "Comprimé. Paramètre forme : rond (vu de trois quarts, avec son épaisseur), secable (vu de dessus, barre de sécabilité), ovale. Origine au centre.",
+      "alias": {"fr": ["comprimé", "cachet", "pilule", "comprimé sécable", "médicament"], "en": ["tablet", "pill", "scored tablet"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
       "params": {
-        "forme": {
-          "default": "rond",
-          "choices": [
-            "rond",
-            "secable",
-            "ovale"
-          ]
-        }
+        "forme": {"default": "rond", "choices": ["rond", "secable", "ovale"]}
       },
       "items": [
-        {
-          "type": "circle",
-          "cx": 0,
-          "cy": 0,
-          "r": 18,
-          "fill": "#E9EEF3",
-          "main": true,
-          "if": {
-            "forme": [
-              "rond",
-              "secable"
-            ]
-          }
-        },
-        {
-          "type": "circle",
-          "cx": 0,
-          "cy": 0,
-          "r": 13,
-          "width": 1.5,
-          "color": "#8A8F96",
-          "if": {
-            "forme": [
-              "rond"
-            ]
-          }
-        },
-        {
-          "type": "line",
-          "x1": -14,
-          "y1": 0,
-          "x2": 14,
-          "y2": 0,
-          "width": 2.5,
-          "if": {
-            "forme": [
-              "secable"
-            ]
-          }
-        },
-        {
-          "type": "ellipse",
-          "cx": 0,
-          "cy": 0,
-          "rx": 26,
-          "ry": 14,
-          "fill": "#E9EEF3",
-          "main": true,
-          "if": {
-            "forme": [
-              "ovale"
-            ]
-          }
-        }
+        {"type": "circle", "cx": 0, "cy": 0, "r": 18, "fill": "#E9EEF3", "main": true, "if": {"forme": ["secable"]}},
+        {"type": "ellipse", "cx": 0, "cy": 5, "rx": 18, "ry": 10, "fill": "#C9D2DB", "main": true, "if": {"forme": ["rond"]}},
+        {"type": "rect", "x": -18, "y": 0, "w": 36, "h": 5, "fill": "#C9D2DB", "width": 0.1, "color": "#C9D2DB", "if": {"forme": ["rond"]}},
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 18, "ry": 10, "fill": "#E9EEF3", "if": {"forme": ["rond"]}},
+        {"type": "line", "x1": -11, "y1": 0, "x2": 11, "y2": 0, "width": 2.5, "if": {"forme": ["secable"]}},
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 26, "ry": 14, "fill": "#E9EEF3", "main": true, "if": {"forme": ["ovale"]}}
       ],
-      "anchors": {
-        "centre": [
-          0,
-          0
-        ],
-        "bord": [
-          18,
-          0
-        ],
-        "haut": [
-          0,
-          -18
-        ]
-      }
+      "anchors": {"centre": [0, 0], "bord": [18, 0], "haut": [0, -18]}
     },
     {
       "name": "seringue_graduee",
