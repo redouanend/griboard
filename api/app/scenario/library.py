@@ -28,7 +28,7 @@ MAX_ITEMS = 32
 _X = ("x", "x1", "x2", "cx")
 _NUM = ("x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "w", "h", "dx", "dy")
 _LIB_KEYS = ("if", "repeat", "main")
-_META = ("alias", "source", "licence", "priority", "params", "name", "items", "anchors", "doc")
+_META = ("alias", "source", "licence", "priority", "params", "name", "items", "anchors", "doc", "exemple")
 
 
 class SymbolError(ValueError):

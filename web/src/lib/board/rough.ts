@@ -7,6 +7,9 @@ export const MAX_AMPLITUDE = 1.5; // px, at intensity 1
 const OVERSHOOT = 2; // px, at intensity 1 (within ROUGH_MARGIN)
 const CORNER = (35 * Math.PI) / 180; // turn above which a vertex is a corner
 const WAVE = 70; // px, length of one wobble
+// runs shorter than this wobble less, in proportion: a minus sign, a letter drawn in a symbol
+// or a short lead stays straight instead of looking bent
+export const SHORT_RUN = 60; // px
 
 type Pt = [number, number];
 
@@ -84,6 +87,7 @@ export function roughD(pts: Pt[], closed: boolean, seed: number, intensity: numb
       lens.push(total);
     }
     if (total < 1e-6) continue;
+    const short = Math.min(1, total / SHORT_RUN);
     const phase = rand() * Math.PI * 2;
     const phase2 = rand() * Math.PI * 2;
     const k = (2 * Math.PI) / WAVE;
@@ -105,18 +109,18 @@ export function roughD(pts: Pt[], closed: boolean, seed: number, intensity: numb
       const s = (total * i) / samples;
       const { p, t } = pointAt(s);
       const fade = Math.min(1, s / ends, (total - s) / ends);
-      const off = amp * fade * (0.65 * Math.sin(k * s + phase) + 0.35 * Math.sin(2.3 * k * s + phase2));
+      const off = amp * short * fade * (0.65 * Math.sin(k * s + phase) + 0.35 * Math.sin(2.3 * k * s + phase2));
       pts2.push([p[0] - t[1] * off, p[1] + t[0] * off]);
     }
     // overshoot past the corners, along the run's direction
     if (startCorner) {
       const { t } = pointAt(0);
-      const o = over * (0.5 + rand() * 0.5);
+      const o = over * short * (0.5 + rand() * 0.5);
       pts2[0] = [pts2[0][0] - t[0] * o, pts2[0][1] - t[1] * o];
     }
     if (endCorner) {
       const { t } = pointAt(total);
-      const o = over * (0.5 + rand() * 0.5);
+      const o = over * short * (0.5 + rand() * 0.5);
       const l = pts2.length - 1;
       pts2[l] = [pts2[l][0] + t[0] * o, pts2[l][1] + t[1] * o];
     }
