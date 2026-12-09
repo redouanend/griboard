@@ -41,7 +41,7 @@ test.use({ viewport: { width: 1280, height: 720 } });
 
 test("the camera follows the notebook; captures start, middle, end and full height", async ({ page }) => {
   await open(page);
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   await expect(page.locator(".plan")).toHaveAttribute("data-open", "0"); // folded: a button of the top bar
   await page.locator(".plan-head").click();
   await expect(page.locator(".plan li[data-state='current']")).toHaveCount(1);
@@ -81,7 +81,7 @@ async function viewBox(page: Page): Promise<number[]> {
 
 test("the student moves the notebook like a map (drag, wheel, zoom), then « Suivez-moi » (S08j)", async ({ page }) => {
   await open(page);
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   await playUntil(page, async (p) => (await segOf(p)) >= 12);
   await page.locator('[data-action="play"]').click(); // pause
   await page.waitForTimeout(1600);
@@ -148,7 +148,7 @@ test("the student moves the notebook like a map (drag, wheel, zoom), then « Sui
 
 test("a QCM choice is still clicked; the keys move and zoom the notebook (S08j)", async ({ page }) => {
   await open(page);
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
   await page.waitForTimeout(1600);
   // a press that moves a little (under the drag threshold) is still a click
@@ -178,7 +178,7 @@ test("a QCM choice is still clicked; the keys move and zoom the notebook (S08j)"
 test("a finger drags the notebook, two fingers pinch to zoom (S08j)", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "touch through the Chrome protocol");
   await open(page);
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   await playUntil(page, async (p) => (await segOf(p)) >= 12);
   await page.locator('[data-action="play"]').click();
   await page.waitForTimeout(1600);
@@ -205,7 +205,7 @@ test("a finger drags the notebook, two fingers pinch to zoom (S08j)", async ({ p
 
 test("a frame goes round a whole block on hover", async ({ page }) => {
   await open(page);
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   await playUntil(page, async (p) => (await segOf(p)) >= 3);
   await page.locator('[data-action="play"]').click();
   await page.waitForTimeout(1600);
@@ -228,7 +228,7 @@ test("a frame goes round a whole block on hover", async ({ page }) => {
 
 test("« Je ne sais pas » shows the first hint, then the solution", async ({ page }) => {
   await open(page);
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
   await expect(frame(page)).toHaveAttribute("data-step", "s3");
   await page.locator('[data-action="dont-know"]').click();
@@ -241,13 +241,13 @@ test("« Je ne sais pas » shows the first hint, then the solution", async ({ pa
 
 test("a lesson in progress is kept: « Petite pause — On s'y remet ? »", async ({ page }) => {
   await open(page);
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   await playUntil(page, async (p) => (await segOf(p)) >= 6);
   const seg = await segOf(page);
   await open(page);
   const card = page.getByRole("dialog", { name: "Petite pause" });
   await expect(card).toBeVisible();
-  await expect(page.locator('[data-action="start"]')).toHaveCount(0);
+  await expect(frame(page)).not.toHaveAttribute("data-started", "1"); // held behind the card
   await card.locator('[data-action="resume-lesson"]').click();
   expect(await segOf(page)).toBeGreaterThanOrEqual(seg - 1);
   await expect(frame(page)).toHaveAttribute("data-status", /playing|waiting|loading/);
@@ -256,12 +256,13 @@ test("a lesson in progress is kept: « Petite pause — On s'y remet ? »", asyn
   await page.locator('[data-action="finish-lesson"]').click();
   await expect(frame(page)).toHaveAttribute("data-status", "ended");
   await open(page);
-  await expect(page.locator('[data-action="start"]')).toBeVisible(); // nothing kept any more
+  await expect(card).toHaveCount(0); // nothing kept any more: it starts by itself
+  await expect(frame(page)).toHaveAttribute("data-started", "1");
 });
 
 test("a beat generated late: « Visualisation… », then the lesson goes on", async ({ page }) => {
   await open(page, "/lecon/cone-cahier?vitesse=10&retard=temps:4:4000");
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   await expect(page.getByTestId("visualizing")).toBeVisible({ timeout: 10_000 });
   await expect(frame(page)).toHaveAttribute("data-status", "loading", { timeout: 10_000 });
   expect(await segOf(page)).toBe(3);
@@ -273,7 +274,7 @@ test("a beat generated late: « Visualisation… », then the lesson goes on", a
 
 test("a figure generated late: its place is reserved, then it fades in", async ({ page }) => {
   await open(page, "/lecon/cone-cahier?vitesse=4&retard=figure:graphe:3000");
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   const pending = page.locator("[data-pending-figure='graphe']");
   await expect(pending).toBeVisible({ timeout: 60_000 });
   await expect(pending).toContainText("Gribou dessine");
@@ -316,7 +317,7 @@ async function framed(page: Page, block: string | undefined, figures: string[]) 
 test("each beat: the figure looked at, or the block written and the figures that evolve with it, are whole in the view", async ({ page }) => {
   test.setTimeout(180_000);
   await open(page);
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   const cams: Cam[] = await page.evaluate(() => (window as unknown as { __cahier: { camera: () => Cam[] } }).__cahier.camera());
   const segs: Seg[] = await page.evaluate(() => (window as unknown as { __player: { segments: () => Seg[] } }).__player.segments());
   const by = new Map(cams.map((c) => [`${c.step}|${c.beat}`, c]));
@@ -358,7 +359,7 @@ test("each beat: the figure looked at, or the block written and the figures that
 test("the start: the first block is in view at once, no « Suivez-moi » without a gesture", async ({ page }) => {
   await open(page, "/lecon/cone-cahier");
   await expect(frame(page)).toHaveAttribute("data-follow", "1");
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   await page.waitForTimeout(1200);
   // the camera did not move away from the first block: the section title is being written in view
   const title = page.locator('[data-el="section:s1:0"]');
@@ -387,7 +388,7 @@ test("notebook style (S08g): light paper even on a dark device, Caveat, bold, fe
   await page.emulateMedia({ colorScheme: "dark" });
   await open(page);
   await expect(page.locator(".lesson")).toHaveAttribute("data-theme", "dark"); // the interface follows the device
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   // the paper (first rect of the notebook; around it, S08j, a deeper tone shows where it ends)
   const paper = await board(page).evaluate((el) => el.querySelector("g > rect")?.getAttribute("fill"));
   expect(paper?.toUpperCase()).toBe("#FBF8F1"); // the board stays cream paper (S08i)
@@ -419,7 +420,7 @@ test("handwritten formulas and cream paper (S08i, reservoir)", async ({ page }) 
   // S11g2: « Au programme » is written by the player for the lessons « au fil » only (the
   // example `reservoir` has none any more): its ticks are checked by the unit tests
   await open(page, "/lecon/reservoir?vitesse=10");
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   // formulas: handwriting glyphs, fraction bars drawn with the felt pen
   await playUntil(page, async (p) => (await p.locator("svg.board path[data-hand]").count()) > 2);
   await page.waitForTimeout(1500);
@@ -480,7 +481,7 @@ test("S11h: the notebook fills the window, the controls float in pills, a pause 
   const vb = ((await board(page).getAttribute("viewBox")) ?? "").split(" ").map(Number);
   expect(vb[2] / vb[3]).toBeCloseTo(1280 / 720, 2);
   await expect(page.locator(".lesson")).toHaveAttribute("data-layout", "plein");
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   // the pills: back, title and step at the top left; speed, voice, settings… at the top right
   const left = page.locator(".chrome-pill.top-left");
   const right = page.locator(".chrome-pill.top-right");
@@ -522,7 +523,7 @@ test("S11h: a phone in landscape: compact pills, the secondary commands in the s
   const page = await context.newPage();
   await open(page);
   expect((await frame(page).boundingBox())!).toMatchObject({ width: 844, height: 390 });
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   await playUntil(page, async (p) => (await segOf(p)) >= 4);
   await page.locator(".lesson").tap({ position: { x: 420, y: 200 } }); // the pills awake
   await page.waitForTimeout(800);

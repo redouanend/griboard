@@ -226,13 +226,10 @@ export function LiveLoader() {
   // written (asked by the home page; never on a lesson taken up again)
   const [cardOpen, setCardOpen] = useState(() => !!req && !resumed && wantsCard(new URLSearchParams(params.toString())));
   const [cardSetting] = useState(() => (typeof window === "undefined" ? "" : loadSettings(window.localStorage).tutor));
-  const [cardClicked, setCardClicked] = useState(false); // a click on the card is the gesture of the start
   const [tutorPick, setTutorPick] = useState(""); // the tutor chosen on the card (the settings follow)
   // S11g2: the texts of the opening steps (from the API: the same as the ones said)
   const [refused, setRefused] = useState(""); // S13ze: the polite message of a request refused (S13k)
   const [opening, setOpening] = useState<OpeningTexts>({ hello: "", start: [] });
-  // S11g2: the lesson starts by itself after the gesture of « Lancer la leçon » (else: its button)
-  const [gesture] = useState(() => typeof navigator !== "undefined" && !!(navigator as { userActivation?: { hasBeenActive?: boolean } }).userActivation?.hasBeenActive);
   const audio = useRef<HTMLAudioElement | null>(null);
   const picker = useRef(new RelancePicker());
   // S12b: Gribou (its phrases, its own audio element: one Gribou phrase at a time)
@@ -502,7 +499,6 @@ export function LiveLoader() {
       }
       setTutorPick(id); // the settings of the lesson follow (after the change: asked once)
     }
-    if (clicked) setCardClicked(true);
     setCardOpen(false);
   };
 
@@ -981,7 +977,7 @@ export function LiveLoader() {
         annexWait,
         closeAnnex,
         voiceStepPause,
-        autoStart: (gesture || cardClicked) && !cardOpen, // S14d: held behind the card of the tutors
+        autoStart: !cardOpen, // S14d: held behind the card of the tutors; else it starts by itself
         tutorPick,
         // S13zf: no wait phrase while the document is read nor on a card; the card's phrase is
         // said by the lesson's voice player

@@ -1,8 +1,8 @@
 "use client";
 // S11c, S11e: the <audio> elements of the lesson's voice, behind a VoiceClock (voiceClock.ts),
 // given to the player (usePlayer, option `voiceClock`): it asks the clock the time of each said
-// beat, so the sound leads the time. The browser lets the sound play after a gesture:
-// « Lancer la leçon » is that gesture.
+// beat, so the sound leads the time. The browser lets the sound play after a gesture: without
+// one the beats go on silent (voiceClock.ts) and the lesson shows « Touche l'écran pour le son ».
 import { useEffect, useState } from "react";
 
 import { VoiceClock } from "./voiceClock";

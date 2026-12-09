@@ -77,7 +77,7 @@ for (const num of NUMS) {
     // S08m: a lesson played « au fil »: its solutions not shown (served by the API)
     const served = await (await page.request.get(`/api/scenario/recette/${num}`)).json();
     const hidden: string[] = served?.fil?.sans_solution ?? [];
-    await page.locator('[data-action="start"]').click();
+    await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
     const segs = await segments(page);
     const steps = [...new Set(segs.map((s) => s.step))];
     expect(steps.length).toBeGreaterThan(0);

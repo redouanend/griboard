@@ -24,7 +24,7 @@ async function seekToSecondBoard(page: Page) {
 test("board change, stack, reopen, cross, hide", async ({ page }) => {
   await page.goto("/lecon/pont?vitesse=10");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   await page.locator('[data-action="play"]').click(); // pause
   await seekToSecondBoard(page);
 
@@ -71,7 +71,7 @@ test("dark theme, second board", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/lecon/pont?vitesse=10");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   await page.locator('[data-action="play"]').click();
   await seekToSecondBoard(page);
   await expect(page.locator(".stack-top")).toBeVisible({ timeout: 5_000 });

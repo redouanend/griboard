@@ -1,7 +1,7 @@
 "use client";
 // S14d: the card « Avec qui tu veux travailler ? » over the board, while the lesson is written
 // (it hides the wait). First lesson: the four tutors with their portrait and a preview of
-// their voice. Later: the tutor kept, 3 s with « Changer », then the lesson starts.
+// their voice. Later: the tutor kept, 5 s with « Changer », then the lesson starts.
 import { useEffect, useRef, useState } from "react";
 
 import { fetchTutors, previewTutor } from "./TutorCards";
@@ -111,7 +111,7 @@ export function TutorChoice({ setting, onDone }: {
           ))}
         </ul>
         <div className="tutor-choice-foot">
-          <span>Les fois suivantes, ton tuteur est déjà choisi : tu gardes 3 s pour en changer.</span>
+          <span>Les fois suivantes, ton tuteur est déjà choisi : tu gardes 5 s pour en changer.</span>
           <button type="button" className="tutor-choice-go" data-action="tutor-go" disabled={leaving}
             onClick={() => finish(tutor.id, true)}>{goLabel(tutor.name)}</button>
         </div>

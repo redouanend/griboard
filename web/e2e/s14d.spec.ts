@@ -61,7 +61,7 @@ test("S14d: later lessons: the tutor kept, a short card with « Changer », then
   await expect(card(page)).toHaveAttribute("data-mode", "known");
   await expect(card(page)).toContainText("Tu travailles avec Léa");
   await expect(page.locator('[data-action="tutor-change"]')).toBeVisible();
-  // ≈ 3 s later the card leaves by itself and the lesson starts (the click of the home page was the gesture)
+  // ≈ 5 s later the card leaves by itself and the lesson starts (the click of the home page was the gesture)
   await expect(card(page)).toHaveCount(0, { timeout: 8_000 });
   await begin(page);
   await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 });

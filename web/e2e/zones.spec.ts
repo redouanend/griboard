@@ -27,7 +27,7 @@ for (const name of LESSONS) {
     await page.setViewportSize({ width: 1600, height: 1000 });
     await page.goto(`/lecon/${name}?vitesse=10`);
     await expect(frame(page)).toHaveAttribute("data-layout", "cahier", { timeout: 60_000 });
-    await page.locator('[data-action="start"]').click();
+    await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
     // the middle of the lesson: the end of its middle step, the camera at rest
     const segs: Seg[] = await page.evaluate(() => (window as unknown as { __player: { segments: () => Seg[] } }).__player.segments());
     const steps = [...new Set(segs.map((s) => s.step))];

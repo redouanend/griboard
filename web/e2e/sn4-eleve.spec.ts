@@ -28,7 +28,7 @@ test("SN4: a board opened again: its last state, a recall, the next objective", 
 test("SN4: an example has no tutor behind it: never the confidence scale", async ({ page }) => {
   await page.goto("/lecon/cone?vitesse=10");
   await expect(page.locator(".lesson-frame")).toBeVisible({ timeout: 60_000 });
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   await page.waitForTimeout(3000);
   await expect(page.getByTestId("confidence")).toHaveCount(0);
 });

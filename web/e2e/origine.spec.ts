@@ -21,7 +21,7 @@ test("drawings of a figure with a moved origin stay inside its frame", async ({ 
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto("/lecon/recette-01?vitesse=10");
   await expect(frame(page)).toHaveAttribute("data-layout", "cahier", { timeout: 60_000 });
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   await expect(frame(page)).toHaveAttribute("data-status", "ended", { timeout: 120_000 });
   await page.waitForTimeout(1500);
   // board coordinates from the screen: the paper rect is drawn at (0, 0), 1600 wide
