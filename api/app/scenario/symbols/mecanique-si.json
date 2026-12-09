@@ -4,7 +4,7 @@
     {
       "name": "liaison_pivot",
       "doc": "Liaison pivot (ISO 3952), axe horizontal. vue face : arbre (solide 2, bleu) dans un palier (solide 1) avec ses deux butées ; vue bout : axe perpendiculaire au plan (cercles). Solide 1 rattaché en s1 (dessous) ; bati=oui ajoute le bâti hachuré. Tourner avec rotate.",
-      "alias": {"fr": ["pivot", "articulation", "liaison rotoïde"], "en": ["revolute joint", "pivot joint", "hinge"]},
+      "alias": {"fr": ["pivot", "liaison rotoïde"], "en": ["revolute joint", "pivot joint", "hinge"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -191,7 +191,7 @@
     },
     {
       "name": "liaison_lineaire_rectiligne",
-      "doc": "Liaison linéaire rectiligne / cylindre-plan (ISO 3952) : cylindre (solide 2, bleu) posé sur un plan (solide 1). vue cote : le cylindre de profil (rectangle, contact le long d'une ligne) ; vue face : le cylindre en bout (cercle).",
+      "doc": "Liaison linéaire rectiligne / cylindre-plan (ISO 3952) : cylindre (solide 2, bleu) posé sur un plan (solide 1). vue cote : le cylindre de profil (rectangle, contact le long d'une ligne) ; vue face : le cylindre en bout, cercle avec son axe (point) et la ligne de contact marquée en trait épais, pour la distinguer de la ponctuelle.",
       "alias": {"fr": ["linéaire rectiligne", "cylindre-plan"], "en": ["line contact joint", "cylinder-plane joint"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
@@ -205,6 +205,8 @@
         {"type": "line", "x1": 0, "y1": 0, "x2": 0, "y2": 30},
         {"type": "rect", "x": -18, "y": -16, "w": 36, "h": 16, "fill": "#DCEBF5", "color": "#2F6FD0", "width": 2.5, "if": {"vue": ["cote"]}},
         {"type": "circle", "cx": 0, "cy": -9, "r": 9, "fill": "#DCEBF5", "color": "#2F6FD0", "width": 2.5, "if": {"vue": ["face"]}},
+        {"type": "point", "x": 0, "y": -9, "r": 2.2, "color": "#2F6FD0", "if": {"vue": ["face"]}},
+        {"type": "line", "x1": -9, "y1": 0, "x2": 9, "y2": 0, "width": 5, "color": "#2F6FD0", "if": {"vue": ["face"]}},
         {"type": "line", "x1": 0, "y1": "-16 * vue - 18 * (1 - vue)", "x2": 0, "y2": -40, "color": "#2F6FD0"},
         {"type": "line", "x1": -18, "y1": 30, "x2": 18, "y2": 30, "if": {"bati": ["oui"]}},
         {"type": "line", "x1": "-12 + 9 * i", "y1": 30, "x2": "-20 + 9 * i", "y2": 39, "width": 2, "repeat": {"var": "i", "count": 4}, "if": {"bati": ["oui"]}}
@@ -266,7 +268,7 @@
     {
       "name": "reservoir",
       "doc": "Réservoir de largeur w et hauteur h rempli de liquide jusqu'à niveau (fraction de h) ; ferme=oui ajoute le couvercle. Origine = milieu du fond ; sortie en bas à droite (outlet).",
-      "alias": {"fr": ["réservoir", "cuve", "bassin", "citerne"], "en": ["tank", "reservoir"]},
+      "alias": {"fr": ["réservoir", "cuve", "citerne"], "en": ["tank", "reservoir"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -476,7 +478,7 @@
     {
       "name": "piston_cylindre",
       "doc": "Cylindre fermé à gauche (fond, origine) de longueur L et diamètre D, gaz jusqu'au piston placé à la fraction x de L, tige vers la droite. rotate: -90 pour un cylindre vertical.",
-      "alias": {"fr": ["piston", "cylindre", "piston et cylindre", "seringue", "gaz enfermé"], "en": ["piston", "cylinder", "piston-cylinder"]},
+      "alias": {"fr": ["piston", "piston et cylindre", "gaz enfermé"], "en": ["piston", "cylinder", "piston-cylinder"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -514,24 +516,6 @@
       "anchors": {"bottom": [0, 0], "center": [0, "-h / 2"], "top": [0, "-h"], "left": ["-w / 2", "-h / 2"], "right": ["w / 2", "-h / 2"]}
     },
     {
-      "name": "thermometre",
-      "doc": "Thermomètre à liquide vertical : réservoir rouge (origine), colonne montée à la fraction niveau de la tige, cinq graduations ; level = haut de la colonne.",
-      "alias": {"fr": ["thermomètre", "température"], "en": ["thermometer"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P1",
-      "params": {
-        "niveau": {"default": 0.55, "min": 0, "max": 1}
-      },
-      "items": [
-        {"type": "rect", "x": -6, "y": -112, "w": 12, "h": 106, "rx": 6, "fill": "#FAFAF7", "main": true, "width": 2.5},
-        {"type": "rect", "x": -2.5, "y": "-8 - 96 * niveau", "w": 5, "h": "96 * niveau + 8", "fill": "#D9534F", "color": "#D9534F", "width": 1},
-        {"type": "circle", "cx": 0, "cy": 0, "r": 11, "fill": "#D9534F", "width": 2.5},
-        {"type": "line", "x1": 6, "y1": "-24 - 18 * i", "x2": 13, "y2": "-24 - 18 * i", "width": 1.5, "repeat": {"var": "i", "count": 5}}
-      ],
-      "anchors": {"bulb": [0, 0], "top": [0, -112], "level": [6, "-8 - 96 * niveau"], "right": [13, -60]}
-    },
-    {
       "name": "source_chaude",
       "doc": "Source chaude (thermostat, réservoir de chaleur) : bloc rouge pâle et ondes de chaleur ; origine au centre, flèche Q vers top/bottom/left/right.",
       "alias": {"fr": ["source chaude", "réservoir chaud", "thermostat chaud", "foyer chaud"], "en": ["hot reservoir", "heat source"]},
@@ -560,7 +544,7 @@
     {
       "name": "roue_dentee",
       "doc": "Roue dentée (engrenage droit) de rayon primitif r et z dents ; origine = axe. Pour un schéma cinématique, voir lib:engrenage.",
-      "alias": {"fr": ["roue dentée", "pignon", "engrenage droit", "roue"], "en": ["gear", "spur gear", "cogwheel"]},
+      "alias": {"fr": ["roue dentée", "pignon", "engrenage droit"], "en": ["gear", "spur gear", "cogwheel"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -579,7 +563,7 @@
     {
       "name": "engrenage_cinematique",
       "doc": "Engrenage extérieur en schéma cinématique (ISO 3952) : cercles primitifs tangents, roue 1 (rayon r1, axe c1 = origine) et roue 2 (bleue, rayon r2, axe c2 à droite).",
-      "alias": {"fr": ["engrenage", "train d'engrenages", "roues dentées", "réducteur"], "en": ["gear pair", "gear train", "gears"]},
+      "alias": {"fr": ["train d'engrenages", "roues dentées", "réducteur"], "en": ["gear pair", "gear train", "gears"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -832,7 +816,7 @@
     },
     {
       "name": "pitot",
-      "doc": "Tube de Pitot : embout ouvert face à l'écoulement (vers la gauche, origine = nez), coude, tube montant de hauteur h.",
+      "doc": "Tube de Pitot (double paroi) : embout ouvert face à l'écoulement (flèches bleues venant de la gauche, origine = nez), prises statiques sur le côté, coude, tube montant de hauteur h.",
       "alias": {"fr": ["tube de Pitot", "Pitot", "sonde de Pitot"], "en": ["Pitot tube"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
@@ -841,8 +825,16 @@
         "h": {"default": 90, "min": 30, "max": 400}
       },
       "items": [
-        {"type": "polygon", "closed": false, "width": 4, "points": [[0, 0], [44, 0], [44, "-h"]]},
-        {"type": "line", "x1": 0, "y1": -5, "x2": 0, "y2": 5, "width": 2}
+        {"type": "polygon", "closed": false, "width": 2.2, "points": [[0, -6], [38, -6], [38, "-h"]]},
+        {"type": "polygon", "closed": false, "width": 2.2, "points": [[0, 6], [50, 6], [50, "-h"]]},
+        {"type": "circle", "cx": 24, "cy": -6, "r": 2.2, "fill": "#FAFAF7", "width": 1.5},
+        {"type": "circle", "cx": 24, "cy": 6, "r": 2.2, "fill": "#FAFAF7", "width": 1.5},
+        {"type": "line", "x1": -46, "y1": 0, "x2": -12, "y2": 0, "width": 2, "color": "#2F6FD0"},
+        {"type": "polygon", "closed": false, "points": [[-18.0, -3.6], [-12, 0], [-18.0, 3.6]], "width": 2, "color": "#2F6FD0"},
+        {"type": "line", "x1": -46, "y1": 16, "x2": -20, "y2": 16, "width": 2, "color": "#2F6FD0"},
+        {"type": "polygon", "closed": false, "points": [[-26.0, 12.4], [-20, 16], [-26.0, 19.6]], "width": 2, "color": "#2F6FD0"},
+        {"type": "line", "x1": -46, "y1": -16, "x2": -20, "y2": -16, "width": 2, "color": "#2F6FD0"},
+        {"type": "polygon", "closed": false, "points": [[-26.0, -19.6], [-20, -16], [-26.0, -12.4]], "width": 2, "color": "#2F6FD0"}
       ],
       "anchors": {"nose": [0, 0], "bend": [44, 0], "top": [44, "-h"]}
     },
@@ -970,27 +962,33 @@
         "type": {"default": "4_2", "choices": ["4_2", "3_2"]}
       },
       "items": [
-        {"type": "rect", "x": -30, "y": -30, "w": 30, "h": 30, "fill": "#FAFAF7", "main": true, "width": 2.5},
-        {"type": "rect", "x": 0, "y": -30, "w": 30, "h": 30, "fill": "#FAFAF7", "main": true, "width": 2.5},
-        {"type": "rect", "x": -44, "y": -22, "w": 14, "h": 14, "fill": "#FAFAF7", "width": 2},
-        {"type": "line", "x1": -42, "y1": -8, "x2": -32, "y2": -22, "width": 2},
-        {"type": "polygon", "closed": false, "width": 2, "points": [[30, -15], [33, -21], [37, -9], [41, -21], [45, -9], [48, -15]]},
-        {"type": "line", "x1": 8, "y1": 0, "x2": 8, "y2": 10, "width": 2.5},
-        {"type": "line", "x1": 22, "y1": 0, "x2": 22, "y2": 10, "width": 2.5},
-        {"type": "line", "x1": 8, "y1": -30, "x2": 8, "y2": -40, "width": 2.5},
-        {"type": "line", "x1": 22, "y1": -30, "x2": 22, "y2": -40, "width": 2.5, "if": {"type": ["4_2"]}},
-        {"type": "arrow", "x1": 8, "y1": 0, "x2": 8, "y2": -30, "width": 2, "if": {"type": ["4_2"]}},
-        {"type": "arrow", "x1": 22, "y1": -30, "x2": 22, "y2": 0, "width": 2, "if": {"type": ["4_2"]}},
-        {"type": "arrow", "x1": -22, "y1": 0, "x2": -8, "y2": -30, "width": 2, "if": {"type": ["4_2"]}},
-        {"type": "arrow", "x1": -22, "y1": -30, "x2": -8, "y2": 0, "width": 2, "if": {"type": ["4_2"]}},
-        {"type": "arrow", "x1": 8, "y1": -30, "x2": 22, "y2": 0, "width": 2, "if": {"type": ["3_2"]}},
-        {"type": "line", "x1": 8, "y1": 0, "x2": 8, "y2": -8, "width": 2, "if": {"type": ["3_2"]}},
-        {"type": "line", "x1": 3, "y1": -8, "x2": 13, "y2": -8, "width": 2.5, "if": {"type": ["3_2"]}},
-        {"type": "arrow", "x1": -22, "y1": 0, "x2": -22, "y2": -30, "width": 2, "if": {"type": ["3_2"]}},
-        {"type": "line", "x1": -8, "y1": 0, "x2": -8, "y2": -8, "width": 2, "if": {"type": ["3_2"]}},
-        {"type": "line", "x1": -13, "y1": -8, "x2": -3, "y2": -8, "width": 2.5, "if": {"type": ["3_2"]}}
+        {"type": "rect", "x": -40, "y": -40, "w": 40, "h": 40, "fill": "#FAFAF7", "main": true, "width": 2.5},
+        {"type": "rect", "x": 0, "y": -40, "w": 40, "h": 40, "fill": "#FAFAF7", "main": true, "width": 2.5},
+        {"type": "rect", "x": -54, "y": -28, "w": 14, "h": 16, "fill": "#FAFAF7", "width": 2},
+        {"type": "line", "x1": -52, "y1": -14, "x2": -42, "y2": -26, "width": 1.8},
+        {"type": "polygon", "closed": false, "width": 1.8, "points": [[40, -20], [43, -26], [47, -14], [51, -26], [55, -14], [58, -20]]},
+        {"type": "line", "x1": 10, "y1": 0, "x2": 10, "y2": 12, "width": 2.5},
+        {"type": "line", "x1": 30, "y1": 0, "x2": 30, "y2": 12, "width": 2.5},
+        {"type": "line", "x1": 10, "y1": -40, "x2": 10, "y2": -52, "width": 2.5},
+        {"type": "line", "x1": 30, "y1": -40, "x2": 30, "y2": -52, "width": 2.5, "if": {"type": ["4_2"]}},
+        {"type": "line", "x1": 10, "y1": -4, "x2": 10, "y2": -36, "width": 1.8, "if": {"type": ["4_2"]}},
+        {"type": "polygon", "closed": false, "points": [[6.4, -30.0], [10, -36], [13.6, -30.0]], "width": 1.8, "if": {"type": ["4_2"]}},
+        {"type": "line", "x1": 30, "y1": -36, "x2": 30, "y2": -4, "width": 1.8, "if": {"type": ["4_2"]}},
+        {"type": "polygon", "closed": false, "points": [[33.6, -10.0], [30, -4], [26.4, -10.0]], "width": 1.8, "if": {"type": ["4_2"]}},
+        {"type": "line", "x1": -30, "y1": -4, "x2": -10, "y2": -36, "width": 1.8, "if": {"type": ["4_2"]}},
+        {"type": "polygon", "closed": false, "points": [[-16.2, -32.8], [-10, -36], [-10.1, -29.0]], "width": 1.8, "if": {"type": ["4_2"]}},
+        {"type": "line", "x1": -30, "y1": -36, "x2": -10, "y2": -4, "width": 1.8, "if": {"type": ["4_2"]}},
+        {"type": "polygon", "closed": false, "points": [[-10.1, -11.0], [-10, -4], [-16.2, -7.2]], "width": 1.8, "if": {"type": ["4_2"]}},
+        {"type": "line", "x1": 10, "y1": -36, "x2": 30, "y2": -4, "width": 1.8, "if": {"type": ["3_2"]}},
+        {"type": "polygon", "closed": false, "points": [[29.9, -11.0], [30, -4], [23.8, -7.2]], "width": 1.8, "if": {"type": ["3_2"]}},
+        {"type": "line", "x1": 10, "y1": 0, "x2": 10, "y2": -10, "width": 1.8, "if": {"type": ["3_2"]}},
+        {"type": "line", "x1": 5, "y1": -10, "x2": 15, "y2": -10, "width": 2.2, "if": {"type": ["3_2"]}},
+        {"type": "line", "x1": -30, "y1": -4, "x2": -30, "y2": -36, "width": 1.8, "if": {"type": ["3_2"]}},
+        {"type": "polygon", "closed": false, "points": [[-33.6, -30.0], [-30, -36], [-26.4, -30.0]], "width": 1.8, "if": {"type": ["3_2"]}},
+        {"type": "line", "x1": -10, "y1": 0, "x2": -10, "y2": -10, "width": 1.8, "if": {"type": ["3_2"]}},
+        {"type": "line", "x1": -15, "y1": -10, "x2": -5, "y2": -10, "width": 2.2, "if": {"type": ["3_2"]}}
       ],
-      "anchors": {"p": [8, 10], "t": [22, 10], "a": [8, -40], "b": [22, -40], "solenoid": [-44, -15], "spring": [48, -15]}
+      "anchors": {"p": [10, 12], "t": [30, 12], "a": [10, -52], "b": [30, -52], "solenoid": [-54, -20], "spring": [58, -20]}
     },
     {
       "name": "etape_grafcet",

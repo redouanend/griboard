@@ -4,7 +4,7 @@
     {
       "name": "lentille_convergente",
       "doc": "Lentille mince convergente (trait vertical, pointes vers l'extérieur), axe optique en pointillés, foyers marqués ; origine = centre optique O.",
-      "alias": {"fr": ["lentille convergente", "lentille mince convergente", "lentille", "loupe"], "en": ["converging lens", "convex lens", "thin lens"]},
+      "alias": {"fr": ["lentille convergente", "lentille mince convergente", "lentille"], "en": ["converging lens", "convex lens", "thin lens"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -79,7 +79,7 @@
     {
       "name": "prisme",
       "doc": "Prisme de verre (triangle équilatéral de côté a, sommet en haut) ; origine = milieu de la base.",
-      "alias": {"fr": ["prisme", "prisme de verre", "dispersion"], "en": ["prism", "glass prism"]},
+      "alias": {"fr": ["prisme", "prisme de verre"], "en": ["prism", "glass prism"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -110,7 +110,7 @@
     {
       "name": "source_lumineuse",
       "doc": "Source de lumière (ampoule allumée sur son culot) ; origine = centre de l'ampoule.",
-      "alias": {"fr": ["source lumineuse", "source de lumière", "ampoule", "lampe"], "en": ["light source", "light bulb"]},
+      "alias": {"fr": ["source lumineuse", "source de lumière", "lampe"], "en": ["light source", "light bulb"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -154,18 +154,22 @@
     },
     {
       "name": "oeil",
-      "doc": "Œil vu de profil, qui regarde vers la droite ; origine = centre de l'œil, pupille à droite.",
+      "doc": "Œil vu en coupe de profil, qui regarde vers la droite : globe, cornée bombée, iris, cristallin, rétine (rouge) et nerf optique ; origine = centre du globe.",
       "alias": {"fr": ["œil", "oeil", "observateur", "vision"], "en": ["eye", "observer"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
       "items": [
-        {"type": "polygon", "closed": false, "points": [[-24, 0], [-14, -10], [0, -15], [14, -13], [20, -9]], "width": 3},
-        {"type": "polygon", "closed": false, "points": [[-24, 0], [-14, 9], [0, 13], [14, 12], [20, 8]], "width": 3},
-        {"type": "arc", "cx": 8, "cy": 0, "r": 11, "start": -75, "end": 75, "head": "none", "width": 2.5},
-        {"type": "ellipse", "cx": 17, "cy": 0, "rx": 2.5, "ry": 5, "fill": "#2D2D2D", "width": 1.5}
+        {"type": "line", "x1": -21, "y1": -4, "x2": -36, "y2": -6, "width": 2.5},
+        {"type": "line", "x1": -21, "y1": 4, "x2": -36, "y2": 6, "width": 2.5},
+        {"type": "arc", "cx": 0, "cy": 0, "r": 22, "start": 32, "end": 328, "head": "none", "width": 3},
+        {"type": "arc", "cx": 0, "cy": 0, "r": 19, "start": 140, "end": 220, "head": "none", "width": 3.5, "color": "#D9534F"},
+        {"type": "arc", "cx": 11.5, "cy": 0, "r": 14, "start": -57, "end": 57, "head": "none", "width": 2.5},
+        {"type": "line", "x1": 14, "y1": -11.5, "x2": 14, "y2": -6, "width": 3, "color": "#4A6FA5"},
+        {"type": "line", "x1": 14, "y1": 6, "x2": 14, "y2": 11.5, "width": 3, "color": "#4A6FA5"},
+        {"type": "ellipse", "cx": 11, "cy": 0, "rx": 3.5, "ry": 8, "fill": "#BFD7EA", "width": 1.5}
       ],
-      "anchors": {"center": [0, 0], "pupille": [19, 0], "back": [-24, 0]}
+      "anchors": {"center": [0, 0], "pupille": [26, 0], "back": [-22, 0]}
     },
     {
       "name": "fibre_optique",
@@ -234,7 +238,7 @@
     {
       "name": "aimant_droit",
       "doc": "Aimant droit de longueur L : pôle nord rouge à gauche, pôle sud bleu à droite ; origine = centre.",
-      "alias": {"fr": ["aimant droit", "aimant", "barreau aimanté", "dipôle magnétique"], "en": ["bar magnet", "magnet"]},
+      "alias": {"fr": ["aimant droit", "aimant", "dipôle magnétique"], "en": ["bar magnet", "magnet"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -323,7 +327,7 @@
     {
       "name": "atome",
       "doc": "Atome, modèle planétaire : noyau et n couches électroniques (2 électrons dessinés par couche) ; origine = noyau.",
-      "alias": {"fr": ["atome", "modèle de Bohr", "modèle planétaire", "électron", "couche électronique"], "en": ["atom", "Bohr model", "electron shell"]},
+      "alias": {"fr": ["atome", "modèle de Bohr", "modèle planétaire", "couche électronique"], "en": ["atom", "Bohr model", "electron shell"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -558,7 +562,7 @@
     {
       "name": "spectre_continu",
       "doc": "Spectre continu de la lumière blanche, du violet (gauche) au rouge (droite) ; origine = bord gauche, à mi-hauteur.",
-      "alias": {"fr": ["spectre continu", "spectre de la lumière blanche", "arc-en-ciel", "décomposition de la lumière"], "en": ["continuous spectrum", "visible spectrum", "rainbow"]},
+      "alias": {"fr": ["spectre continu", "spectre de la lumière blanche", "décomposition de la lumière"], "en": ["continuous spectrum", "visible spectrum", "rainbow"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -598,18 +602,18 @@
       "licence": "Griboard (dessin original)",
       "priority": "P1",
       "items": [
-        {"type": "rect", "x": 0, "y": -15, "w": 20, "h": 30, "fill": "#7B3FA0", "color": "#7B3FA0", "width": 1},
-        {"type": "rect", "x": 20, "y": -15, "w": 20, "h": 30, "fill": "#3B4FC4", "color": "#3B4FC4", "width": 1},
-        {"type": "rect", "x": 40, "y": -15, "w": 20, "h": 30, "fill": "#2F9FD0", "color": "#2F9FD0", "width": 1},
-        {"type": "rect", "x": 60, "y": -15, "w": 20, "h": 30, "fill": "#3FA34A", "color": "#3FA34A", "width": 1},
-        {"type": "rect", "x": 80, "y": -15, "w": 20, "h": 30, "fill": "#E8D23A", "color": "#E8D23A", "width": 1},
-        {"type": "rect", "x": 100, "y": -15, "w": 20, "h": 30, "fill": "#E8833A", "color": "#E8833A", "width": 1},
-        {"type": "rect", "x": 120, "y": -15, "w": 20, "h": 30, "fill": "#D9342B", "color": "#D9342B", "width": 1},
-        {"type": "rect", "x": 0, "y": -15, "w": 140, "h": 30, "width": 2},
-        {"type": "line", "x1": 4.7, "y1": -14, "x2": 4.7, "y2": 14, "width": 3, "color": "#2D2D2D"},
-        {"type": "line", "x1": 15.9, "y1": -14, "x2": 15.9, "y2": 14, "width": 3, "color": "#2D2D2D"},
-        {"type": "line", "x1": 40.1, "y1": -14, "x2": 40.1, "y2": 14, "width": 3, "color": "#2D2D2D"},
-        {"type": "line", "x1": 119.5, "y1": -14, "x2": 119.5, "y2": 14, "width": 3, "color": "#2D2D2D"}
+        {"type": "path", "d": "M0 -15H20.6V15H0Z", "fill": "#7B3FA0"},
+        {"type": "path", "d": "M20 -15H40.6V15H20Z", "fill": "#3B4FC4"},
+        {"type": "path", "d": "M40 -15H60.6V15H40Z", "fill": "#2F9FD0"},
+        {"type": "path", "d": "M60 -15H80.6V15H60Z", "fill": "#3FA34A"},
+        {"type": "path", "d": "M80 -15H100.6V15H80Z", "fill": "#E8D23A"},
+        {"type": "path", "d": "M100 -15H120.6V15H100Z", "fill": "#E8833A"},
+        {"type": "path", "d": "M120 -15H140.6V15H120Z", "fill": "#D9342B"},
+        {"type": "path", "d": "M3.4 -15H6.0V15H3.4Z", "fill": "#1A1A1A"},
+        {"type": "path", "d": "M14.6 -15H17.2V15H14.6Z", "fill": "#1A1A1A"},
+        {"type": "path", "d": "M38.8 -15H41.4V15H38.8Z", "fill": "#1A1A1A"},
+        {"type": "path", "d": "M118.2 -15H120.8V15H118.2Z", "fill": "#1A1A1A"},
+        {"type": "rect", "x": 0, "y": -15, "w": 140, "h": 30, "width": 2}
       ],
       "anchors": {"raie1": [4.7, -15], "raie2": [15.9, -15], "raie3": [40.1, -15], "raie4": [119.5, -15], "left": [0, 0], "right": [140, 0], "bottom": [70, 15]}
     },
@@ -647,7 +651,7 @@
     {
       "name": "charge_electrique",
       "doc": "Charge électrique ponctuelle : disque rouge marqué + (positive) ou bleu marqué − (négative) ; origine = centre.",
-      "alias": {"fr": ["charge électrique", "charge ponctuelle", "charge positive", "charge négative", "ion"], "en": ["electric charge", "point charge", "positive charge", "negative charge"]},
+      "alias": {"fr": ["charge électrique", "charge positive", "charge négative", "ion"], "en": ["electric charge", "point charge", "positive charge", "negative charge"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -698,24 +702,37 @@
     },
     {
       "name": "lignes_champ_aimant",
-      "doc": "Aimant droit (nord rouge à gauche) et ses lignes de champ magnétique, orientées du nord vers le sud à l'extérieur ; origine = centre de l'aimant.",
+      "doc": "Aimant droit (nord rouge à gauche) et ses lignes de champ magnétique : elles sortent du pôle nord et rentrent par le pôle sud, orientées du nord vers le sud à l'extérieur ; origine = centre de l'aimant.",
       "alias": {"fr": ["lignes de champ magnétique", "spectre magnétique", "champ d'un aimant", "carte de champ"], "en": ["magnetic field lines", "field of a bar magnet", "magnetic field map"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
       "items": [
-        {"type": "ellipse", "cx": 0, "cy": 0, "rx": "70 + 16 * i", "ry": "28 + 14 * i", "width": 1.5, "color": "#6B7280", "repeat": {"var": "i", "count": 3}},
-        {"type": "arrow", "x1": -5, "y1": "-28 - 14 * i", "x2": 5, "y2": "-28 - 14 * i", "width": 2, "color": "#6B7280", "repeat": {"var": "i", "count": 3}},
-        {"type": "arrow", "x1": -5, "y1": "28 + 14 * i", "x2": 5, "y2": "28 + 14 * i", "width": 2, "color": "#6B7280", "repeat": {"var": "i", "count": 3}},
+        {"type": "polygon", "closed": false, "points": [[-50.0, -4.0], [-51.3, -7.9], [-50.9, -11.4], [-49.0, -14.6], [-45.8, -17.4], [-41.5, -19.8], [-36.1, -21.9], [-29.9, -23.5], [-23.0, -24.8], [-15.6, -25.8], [-7.9, -26.3], [0.0, -26.5], [7.9, -26.3], [15.6, -25.8], [23.0, -24.8], [29.9, -23.5], [36.1, -21.9], [41.5, -19.8], [45.8, -17.4], [49.0, -14.6], [50.9, -11.4], [51.3, -7.9], [50.0, -4.0]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-50.0, 4.0], [-51.3, 7.9], [-50.9, 11.4], [-49.0, 14.6], [-45.8, 17.4], [-41.5, 19.8], [-36.1, 21.9], [-29.9, 23.5], [-23.0, 24.8], [-15.6, 25.8], [-7.9, 26.3], [0.0, 26.5], [7.9, 26.3], [15.6, 25.8], [23.0, 24.8], [29.9, 23.5], [36.1, 21.9], [41.5, 19.8], [45.8, 17.4], [49.0, 14.6], [50.9, 11.4], [51.3, 7.9], [50.0, 4.0]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-50.0, -7.0], [-53.4, -14.5], [-54.6, -21.4], [-53.7, -27.5], [-50.9, -32.9], [-46.6, -37.6], [-40.9, -41.5], [-34.1, -44.7], [-26.4, -47.3], [-18.0, -49.1], [-9.1, -50.1], [0.0, -50.5], [9.1, -50.1], [18.0, -49.1], [26.4, -47.3], [34.1, -44.7], [40.9, -41.5], [46.6, -37.6], [50.9, -32.9], [53.7, -27.5], [54.6, -21.4], [53.4, -14.5], [50.0, -7.0]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-50.0, 7.0], [-53.4, 14.5], [-54.6, 21.4], [-53.7, 27.5], [-50.9, 32.9], [-46.6, 37.6], [-40.9, 41.5], [-34.1, 44.7], [-26.4, 47.3], [-18.0, 49.1], [-9.1, 50.1], [0.0, 50.5], [9.1, 50.1], [18.0, 49.1], [26.4, 47.3], [34.1, 44.7], [40.9, 41.5], [46.6, 37.6], [50.9, 32.9], [53.7, 27.5], [54.6, 21.4], [53.4, 14.5], [50.0, 7.0]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-50.0, -10.0], [-55.8, -22.0], [-58.6, -32.8], [-58.8, -42.5], [-56.6, -51.1], [-52.4, -58.5], [-46.3, -64.7], [-38.9, -69.9], [-30.2, -73.9], [-20.6, -76.7], [-10.5, -78.4], [0.0, -79.0], [10.5, -78.4], [20.6, -76.7], [30.2, -73.9], [38.9, -69.9], [46.3, -64.7], [52.4, -58.5], [56.6, -51.1], [58.8, -42.5], [58.6, -32.8], [55.8, -22.0], [50.0, -10.0]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-50.0, 10.0], [-55.8, 22.0], [-58.6, 32.8], [-58.8, 42.5], [-56.6, 51.1], [-52.4, 58.5], [-46.3, 64.7], [-38.9, 69.9], [-30.2, 73.9], [-20.6, 76.7], [-10.5, 78.4], [0.0, 79.0], [10.5, 78.4], [20.6, 76.7], [30.2, 73.9], [38.9, 69.9], [46.3, 64.7], [52.4, 58.5], [56.6, 51.1], [58.8, 42.5], [58.6, 32.8], [55.8, 22.0], [50.0, 10.0]], "width": 1.5, "color": "#6B7280"},
+        {"type": "line", "x1": -50, "y1": 0, "x2": -112, "y2": 0, "width": 1.5, "color": "#6B7280"},
+        {"type": "line", "x1": 112, "y1": 0, "x2": 50, "y2": 0, "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-3.0, -30.7], [3.0, -26.5], [-3.0, -22.3]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-3.0, 22.3], [3.0, 26.5], [-3.0, 30.7]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-3.0, -54.7], [3.0, -50.5], [-3.0, -46.3]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-3.0, 46.3], [3.0, 50.5], [-3.0, 54.7]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-3.0, -83.2], [3.0, -79.0], [-3.0, -74.8]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-3.0, 74.8], [3.0, 79.0], [-3.0, 83.2]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[-86.0, 4.2], [-92, 0], [-86.0, -4.2]], "width": 1.5, "color": "#6B7280"},
+        {"type": "polygon", "closed": false, "points": [[88.0, 4.2], [82, 0], [88.0, -4.2]], "width": 1.5, "color": "#6B7280"},
         {"type": "rect", "x": -50, "y": -12, "w": 50, "h": 24, "fill": "#E25A4E"},
         {"type": "rect", "x": 0, "y": -12, "w": 50, "h": 24, "fill": "#6FA8DC"}
       ],
-      "anchors": {"center": [0, 0], "nord": [-50, 0], "sud": [50, 0], "ligne": [0, -42], "B": [0, -56], "right": [102, 0]}
+      "anchors": {"center": [0, 0], "nord": [-50, 0], "sud": [50, 0], "ligne": [0, -26], "B": [0, -89], "right": [112, 0]}
     },
     {
       "name": "boussole",
       "doc": "Boussole (aiguille aimantée : pointe nord rouge vers le haut ; tourner avec rotate) ; origine = centre.",
-      "alias": {"fr": ["boussole", "aiguille aimantée", "compas"], "en": ["compass", "magnetic needle"]},
+      "alias": {"fr": ["boussole", "aiguille aimantée"], "en": ["compass", "magnetic needle"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -778,7 +795,8 @@
         {"type": "line", "x1": 0, "y1": -11, "x2": 0, "y2": -22, "width": 2},
         {"type": "arc", "cx": 0, "cy": -20, "r": 7, "start": 200, "end": 340, "head": "none", "width": 2}
       ],
-      "anchors": {"center": [0, 0], "panneau_gauche": [-31, 0], "panneau_droit": [31, 0], "antenne": [0, -24], "right": [46, 0]}
+      "anchors": {"center": [0, 0], "panneau_gauche": [-31, 0], "panneau_droit": [31, 0], "antenne": [0, -24], "right": [46, 0]},
+      "compat": {"anchors": {"satellite": {"center": [0, 0], "left": [-31, 0], "right": [46, 0], "top": [0.0, -27.0], "antenna": [0, -24]}}, "noms": ["satellite", "liaison satellite", "communication spatiale"]}
     },
     {
       "name": "lunette_astronomique",

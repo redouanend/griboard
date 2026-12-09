@@ -4,7 +4,7 @@
     {
       "name": "robinet",
       "doc": "Robinet vu de côté : bras gris, poignée rouge ; origine = sortie de l'eau (bec, vers le bas).",
-      "alias": {"fr": ["robinet", "vanne"], "en": ["faucet", "tap"]},
+      "alias": {"fr": ["robinet"], "en": ["faucet", "tap"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -33,7 +33,7 @@
     {
       "name": "recipient",
       "doc": "Récipient (bécher) ouvert, largeur w et hauteur h ; origine = milieu du fond.",
-      "alias": {"fr": ["récipient", "bécher", "cuve", "bac"], "en": ["container", "beaker", "tank"]},
+      "alias": {"fr": ["récipient", "cuve", "bac"], "en": ["container", "beaker", "tank"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -49,7 +49,7 @@
     {
       "name": "fleche_force",
       "doc": "Flèche de force épaisse de longueur L vers la droite (tourner avec rotate) ; origine = point d'application.",
-      "alias": {"fr": ["force", "vecteur force", "poussée"], "en": ["force arrow", "force vector"]},
+      "alias": {"fr": ["vecteur force", "poussée"], "en": ["force arrow", "force vector"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -111,7 +111,7 @@
     {
       "name": "soleil",
       "doc": "Soleil (disque et huit rayons), origine au centre.",
-      "alias": {"fr": ["soleil", "étoile"], "en": ["sun"]},
+      "alias": {"fr": ["soleil"], "en": ["sun"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -136,7 +136,7 @@
     {
       "name": "personnage",
       "doc": "Bonhomme paramétrable, origine = pieds. age : bebe, enfant, ado, jeune, adulte, age (âgé) ; sexe : homme, femme ; posture : debout, marche, assis, montre (bras levé à droite), court, leve_main, porte (tient une caisse) ; expression : content, neutre, triste, surpris, en_colere, malade, pensif, parle, rit, fatigue ; etat : aucun, sain, malade, lunettes, fumeur, eleve (sac à dos) ; accessoire : aucun, canne, sac, livre, casquette, couronne, casque_soldat, bicorne, chapeau, blouse, tablier, casque_chantier, toque, sacoche, epee, pancarte, stethoscope, mallette, drapeau (générique, sans couleurs nationales), micro (sur pied), cartable. flip pour le tourner vers la gauche. Personnage réel : bonhomme + accessoire d’époque + étiquette du nom.",
-      "alias": {"fr": ["adolescent", "adulte", "bonhomme", "bébé", "chanteur", "cuisinier", "enfant", "écolier", "employé", "femme", "homme", "manifestant", "médecin", "ouvrier", "personnage", "personne", "personne âgée", "reine", "roi", "soldat", "élève"], "en": ["person", "stick figure", "character"]},
+      "alias": {"fr": ["adolescent", "adulte", "bonhomme", "chanteur", "cuisinier", "enfant", "employé", "femme", "homme", "manifestant", "médecin", "ouvrier", "personnage", "personne", "personne âgée", "reine", "roi", "soldat", "élève"], "en": ["person", "stick figure", "character"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",

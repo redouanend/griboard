@@ -100,3 +100,12 @@ Noms déjà pris par un domaine fusionné avant (ordre : pictos, sciences, mecan
 
 - `haut_parleur` renommé `haut_parleur_circuit` : objet ou usage différent de `haut_parleur` (physique, symbole normalisé).
 - `microphone` renommé `microphone_circuit` : objet ou usage différent de `microphone` (physique).
+
+## Revue L3 (09/12)
+
+D'après `docs/revue/symboles-L2.md` ; résumé dans `docs/SYMBOLES.md`.
+
+- Retouches : `porte_et` (« & » plus grand et lisse (idem `porte_non_et`)) ; `porte_ou` (« ≥1 » plus grand et net (idem `porte_non_ou`)) ; `led` (deux flèches parallèles écartées, petites pointes (idem `photodiode`, `photoresistance`, `phototransistor`)) ; `optocoupleur` (boîtier élargi, deux flèches courtes parallèles) ; `sommateur` (« − » droit (moteur)) ; `microphone_circuit` (bornes du côté opposé à la membrane (accroches a, b à droite)) ; `fleche_courant` (coins nets (moteur)).
+- Doublons visuels retirés (le nom reste valide, avec ses accroches) : `point_prelevement` → `noeud_elec` (electricite).
+- Symboles gardés qui reprennent un doublon d'un autre domaine : `noeud_elec` ← `etat_initial`.
+- Alias : 11 retirés (un mot ne vise qu'un symbole du domaine ; jamais le nom d'un autre symbole).

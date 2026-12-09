@@ -119,3 +119,12 @@ Noms déjà pris par un domaine fusionné avant (ordre : pictos, sciences, mecan
 - `chandelier` supprimé : même objet, même usage que `chandelier` (maths-info-eco).
 - `entonnoir` renommé `entonnoir_conversion` : objet ou usage différent de `entonnoir` (chimie, labo).
 - `cible` renommé `cible_marketing` : objet ou usage différent de picto `cible` (pictos, objectif).
+
+## Revue L3 (09/12)
+
+D'après `docs/revue/symboles-L2.md` ; résumé dans `docs/SYMBOLES.md`.
+
+- Retouches : `code_barres` (barres droites (`path`), barres de garde plus longues) ; `qr_code` (trois repères nets, modules sur une grille de 4 px).
+- Doublons visuels retirés (le nom reste valide, avec ses accroches) : `chariot_courses` → `chariot` (pictos), `panier_achat` → `panier` (pictos), `cible_marketing` → `cible` (pictos), `graphique_secteurs` → `camembert` (maths-info-eco), `graphique_courbe` → `graphique_tendance` (maths-info-eco).
+- Symboles gardés qui reprennent un doublon d'un autre domaine : `poignee_de_main` ← `poignee_main`.
+- Alias : 11 retirés (un mot ne vise qu'un symbole du domaine ; jamais le nom d'un autre symbole).

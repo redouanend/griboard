@@ -63,3 +63,11 @@ Noms déjà pris par un domaine fusionné avant (ordre : pictos, sciences, mecan
 - `echelle` renommé `echelle_graphique` : objet ou usage différent de l'échelle `echelle` (pictos).
 - `bouclier` renommé `bouclier_ecu` : objet ou usage différent de `bouclier` (informatique, sécurité).
 - `palette` renommé `palette_peintre` : objet ou usage différent de `palette` (commerce, manutention).
+
+## Revue L3 (09/12)
+
+D'après `docs/revue/symboles-L2.md` ; résumé dans `docs/SYMBOLES.md`.
+
+- Retouches : `silence` (refait : soupir lisible ; pause et demi-pause avec un bout de ligne de portée) ; `bonnet_phrygien` (cocarde : bleu au centre, blanc, rouge à l'extérieur) ; `croche` (crochet court et courbe, aussi hampe en bas) ; `double_croche` (deux crochets parallèles espacés, aussi hampe en bas) ; `bemol` (panse arrondie, trait plus fin).
+- Doublons visuels retirés (le nom reste valide, avec ses accroches) : `balance_justice` → `balance_plateaux` (pictos), `poignee_main` → `poignee_de_main` (commerce), `desert` → `dunes` (pictos).
+- Alias : 65 retirés (un mot ne vise qu'un symbole du domaine ; jamais le nom d'un autre symbole).

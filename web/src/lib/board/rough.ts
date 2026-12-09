@@ -7,6 +7,9 @@ export const MAX_AMPLITUDE = 1.5; // px, at intensity 1
 const OVERSHOOT = 2; // px, at intensity 1 (within ROUGH_MARGIN)
 const CORNER = (35 * Math.PI) / 180; // turn above which a vertex is a corner
 const WAVE = 70; // px, length of one wobble
+// L3: a run (a straight or smooth piece between two corners) shorter than this is drawn as is,
+// without wobble nor overshoot: a "−", a small arrow head or a bar of a barcode stays straight
+export const SHORT_RUN = 24; // px
 
 type Pt = [number, number];
 
@@ -84,6 +87,15 @@ export function roughD(pts: Pt[], closed: boolean, seed: number, intensity: numb
       lens.push(total);
     }
     if (total < 1e-6) continue;
+    if (total < SHORT_RUN) {
+      // draw the same random numbers as a long run: the runs after it keep their wobble
+      rand();
+      rand();
+      if (startCorner) rand();
+      if (endCorner) rand();
+      out.push(run.map((p, i) => `${i ? "L" : "M"}${f(p[0])} ${f(p[1])}`).join(""));
+      continue;
+    }
     const phase = rand() * Math.PI * 2;
     const phase2 = rand() * Math.PI * 2;
     const k = (2 * Math.PI) / WAVE;

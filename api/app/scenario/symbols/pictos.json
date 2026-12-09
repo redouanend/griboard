@@ -4,7 +4,7 @@
     {
       "name": "maison",
       "doc": "Maison (murs, toit rouge, porte, deux fenêtres) ; origine = sol, au milieu.",
-      "alias": {"fr": ["maison", "habitation", "domicile", "foyer", "logement"], "en": ["house", "home"]},
+      "alias": {"fr": ["maison", "habitation", "domicile", "logement"], "en": ["house", "home"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -67,7 +67,7 @@
     {
       "name": "magasin",
       "doc": "Magasin (enseigne, store rayé, vitrine, porte) ; origine = sol, au milieu.",
-      "alias": {"fr": ["magasin", "boutique", "commerce", "épicerie", "supermarché"], "en": ["shop", "store"]},
+      "alias": {"fr": ["magasin", "boutique", "commerce", "épicerie"], "en": ["shop", "store"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -126,31 +126,35 @@
     },
     {
       "name": "train",
-      "doc": "Train (motrice) vu de côté, vers la droite, sur son rail ; origine = rail, au milieu.",
+      "doc": "Train (motrice) vu de côté, vers la droite, sur son rail : nez profilé, pantographe, bogies ; origine = rail, au milieu.",
       "alias": {"fr": ["train", "TGV", "locomotive", "métro", "rame"], "en": ["train", "railway", "locomotive"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
       "items": [
         {"type": "line", "x1": -70, "y1": 0, "x2": 70, "y2": 0, "width": 3},
-        {"type": "polygon", "points": [[-62, -12], [-62, -58], [36, -58], [60, -30], [60, -12]], "fill": "#6FA8DC", "main": true},
+        {"type": "polygon", "closed": false, "points": [[-36, -58], [-26, -68], [-34, -76]], "width": 2},
+        {"type": "line", "x1": -44, "y1": -76, "x2": -24, "y2": -76, "width": 2.5},
+        {"type": "polygon", "points": [[-62, -12], [-62, -58], [30, -58], [52, -44], [62, -24], [60, -12]], "fill": "#6FA8DC", "main": true},
         {"type": "rect", "x": -54, "y": -50, "w": 14, "h": 14, "fill": "#DCEBF5", "width": 2},
         {"type": "rect", "x": -34, "y": -50, "w": 14, "h": 14, "fill": "#DCEBF5", "width": 2},
         {"type": "rect", "x": -14, "y": -50, "w": 14, "h": 14, "fill": "#DCEBF5", "width": 2},
         {"type": "rect", "x": 6, "y": -50, "w": 14, "h": 14, "fill": "#DCEBF5", "width": 2},
-        {"type": "polygon", "points": [[30, -52], [41, -52], [54, -36], [30, -36]], "fill": "#DCEBF5", "width": 2},
+        {"type": "polygon", "points": [[30, -52], [36, -52], [50, -38], [30, -38]], "fill": "#DCEBF5", "width": 2},
         {"type": "line", "x1": -62, "y1": -26, "x2": 60, "y2": -26, "color": "#2F6FD0", "width": 3},
+        {"type": "rect", "x": -56, "y": -13, "w": 32, "h": 5, "fill": "#3A3F45", "width": 1.5},
+        {"type": "rect", "x": 16, "y": -13, "w": 32, "h": 5, "fill": "#3A3F45", "width": 1.5},
         {"type": "circle", "cx": -48, "cy": -7, "r": 6, "fill": "#3A3F45"},
         {"type": "circle", "cx": -32, "cy": -7, "r": 6, "fill": "#3A3F45"},
         {"type": "circle", "cx": 24, "cy": -7, "r": 6, "fill": "#3A3F45"},
         {"type": "circle", "cx": 40, "cy": -7, "r": 6, "fill": "#3A3F45"}
       ],
-      "anchors": {"ground": [0, 0], "top": [-10, -58], "front": [60, -21], "back": [-62, -35], "center": [-5.0, -29.0]}
+      "anchors": {"ground": [0, 0], "top": [-34, -76], "front": [60, -21], "back": [-62, -35], "center": [-5.0, -29.0]}
     },
     {
       "name": "avion",
       "doc": "Avion de ligne vu de côté, vers la droite ; origine = centre du fuselage.",
-      "alias": {"fr": ["avion", "avion de ligne", "vol", "aéroport"], "en": ["airplane", "plane", "aircraft"]},
+      "alias": {"fr": ["avion", "avion de ligne", "vol"], "en": ["airplane", "plane", "aircraft"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -166,7 +170,7 @@
     {
       "name": "bateau",
       "doc": "Voilier (coque = couleur principale, grand-voile et foc, fanion) ; origine = bas de la coque.",
-      "alias": {"fr": ["bateau", "voilier", "navire", "barque"], "en": ["boat", "sailboat", "ship"]},
+      "alias": {"fr": ["bateau", "voilier", "barque"], "en": ["boat", "sailboat", "ship"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -182,7 +186,7 @@
     {
       "name": "arbre",
       "doc": "Arbre : feuillu (houppier rond) ou sapin ; origine = pied du tronc.",
-      "alias": {"fr": ["arbre", "feuillu", "sapin", "forêt", "conifère"], "en": ["tree", "fir tree", "forest"]},
+      "alias": {"fr": ["arbre", "feuillu", "sapin", "conifère"], "en": ["tree", "fir tree", "forest"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -203,7 +207,7 @@
     {
       "name": "fleur",
       "doc": "Fleur (tige, feuille, cinq pétales = couleur principale) ; origine = pied de la tige.",
-      "alias": {"fr": ["fleur", "plante", "pâquerette", "fleurir"], "en": ["flower", "plant", "blossom"]},
+      "alias": {"fr": ["fleur", "pâquerette", "fleurir"], "en": ["flower", "plant", "blossom"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -231,7 +235,7 @@
     {
       "name": "mer",
       "doc": "Mer (bande d'eau à surface ondulée, deux vaguelettes) ; origine = fond, au milieu.",
-      "alias": {"fr": ["mer", "océan", "vagues", "eau", "lac"], "en": ["sea", "ocean", "waves", "water"]},
+      "alias": {"fr": ["mer", "océan", "vagues", "lac"], "en": ["sea", "ocean", "waves", "water"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -245,7 +249,7 @@
     {
       "name": "lune",
       "doc": "Croissant de lune (ouvert vers la droite) ; origine = centre du disque.",
-      "alias": {"fr": ["lune", "croissant", "nuit", "soir"], "en": ["moon", "crescent", "night"]},
+      "alias": {"fr": ["lune", "croissant", "soir"], "en": ["moon", "crescent", "night"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -270,7 +274,7 @@
     {
       "name": "flocon",
       "doc": "Flocon de neige à six branches ; origine = centre.",
-      "alias": {"fr": ["flocon", "neige", "gel", "froid", "hiver"], "en": ["snowflake", "snow", "frost", "cold"]},
+      "alias": {"fr": ["flocon", "neige", "gel", "hiver"], "en": ["snowflake", "snow", "frost", "cold"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -284,7 +288,7 @@
     {
       "name": "goutte",
       "doc": "Goutte d'eau ; origine = bas de la goutte.",
-      "alias": {"fr": ["goutte", "goutte d'eau", "eau", "liquide", "humidité"], "en": ["drop", "water drop", "water", "liquid"]},
+      "alias": {"fr": ["goutte", "goutte d'eau", "humidité"], "en": ["drop", "water drop", "water", "liquid"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -297,7 +301,7 @@
     {
       "name": "feu",
       "doc": "Flamme (orange, cœur jaune) ; origine = base, au milieu.",
-      "alias": {"fr": ["feu", "flamme", "incendie", "chaleur", "brûler"], "en": ["fire", "flame", "heat", "burn"]},
+      "alias": {"fr": ["feu", "flamme", "chaleur", "brûler"], "en": ["fire", "flame", "heat", "burn"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -391,7 +395,7 @@
     {
       "name": "vache",
       "doc": "Vache vue de côté, vers la droite (robe blanche tachée) ; origine = sol, sous le corps.",
-      "alias": {"fr": ["vache", "bovin", "veau", "taureau", "élevage", "lait"], "en": ["cow", "cattle", "bull"]},
+      "alias": {"fr": ["vache", "bovin", "veau", "taureau", "élevage"], "en": ["cow", "cattle", "bull"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -439,7 +443,7 @@
     {
       "name": "abeille",
       "doc": "Abeille vue de côté, vers la droite ; origine = centre du corps.",
-      "alias": {"fr": ["abeille", "guêpe", "insecte", "pollinisation", "ruche"], "en": ["bee", "wasp", "insect", "pollination"]},
+      "alias": {"fr": ["abeille", "guêpe", "pollinisation", "ruche"], "en": ["bee", "wasp", "insect", "pollination"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -469,7 +473,8 @@
         {"type": "line", "x1": -5, "y1": -58.5, "x2": 5, "y2": -58.5, "color": "#AEB8C4", "width": 2},
         {"type": "circle", "cx": 0, "cy": -5.5, "r": 2.8, "fill": "#FFFFFF", "width": 1.5}
       ],
-      "anchors": {"bottom": [0, 0], "top": [0, -62], "screen": [0, -33], "left": [-17, -31], "right": [17, -31], "center": [0.0, -31.0]}
+      "anchors": {"bottom": [0, 0], "top": [0, -62], "screen": [0, -33], "left": [-17, -31], "right": [17, -31], "center": [0.0, -31.0]},
+      "compat": {"anchors": {"smartphone": {"center": [0.0, -31.0], "top": [0, -62], "bottom": [0, 0], "left": [-17, -31], "right": [17, -31]}}, "noms": ["smartphone", "client mobile"]}
     },
     {
       "name": "ordinateur",
@@ -489,7 +494,7 @@
     {
       "name": "livre",
       "doc": "Livre ouvert (couverture = couleur principale) ; origine = bas de la reliure.",
-      "alias": {"fr": ["livre", "lecture", "lire", "roman", "manuel", "cours"], "en": ["book", "reading", "textbook"]},
+      "alias": {"fr": ["livre", "lecture", "lire", "roman", "manuel"], "en": ["book", "reading", "textbook"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -505,7 +510,7 @@
     {
       "name": "horloge",
       "doc": "Horloge à aiguilles réglables : h (heures, 0 à 12) et m (minutes) ; origine = centre.",
-      "alias": {"fr": ["horloge", "pendule", "montre", "heure", "temps", "cadran"], "en": ["clock", "time", "watch", "hour"]},
+      "alias": {"fr": ["horloge", "cadran"], "en": ["clock", "time", "watch", "hour"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -554,7 +559,7 @@
     {
       "name": "lampe_chevet",
       "doc": "Lampe de chevet à abat-jour (couleur principale) ; etat : eteinte, allumee (rayons) ; origine = pied, au milieu.",
-      "alias": {"fr": ["lampe", "lampe de chevet", "abat-jour", "lumière", "éclairage"], "en": ["lamp", "table lamp", "light"]},
+      "alias": {"fr": ["lampe", "lampe de chevet", "abat-jour", "éclairage"], "en": ["lamp", "table lamp", "light"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -575,7 +580,7 @@
     {
       "name": "lit",
       "doc": "Lit vu de côté (tête à gauche, couverture = couleur principale) ; origine = sol, au milieu.",
-      "alias": {"fr": ["lit", "dormir", "sommeil", "chambre", "nuit"], "en": ["bed", "sleep", "bedroom"]},
+      "alias": {"fr": ["lit", "dormir", "sommeil", "chambre"], "en": ["bed", "sleep", "bedroom"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -594,7 +599,7 @@
     {
       "name": "table",
       "doc": "Table vue de côté (couleur principale) ; origine = sol, au milieu.",
-      "alias": {"fr": ["table", "bureau", "meuble"], "en": ["table", "desk", "furniture"]},
+      "alias": {"fr": ["table", "meuble"], "en": ["table", "desk", "furniture"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -608,7 +613,7 @@
     {
       "name": "chaise",
       "doc": "Chaise vue de côté, dossier à gauche (couleur principale) ; origine = sol, au milieu.",
-      "alias": {"fr": ["chaise", "siège", "s'asseoir"], "en": ["chair", "seat"]},
+      "alias": {"fr": ["chaise", "siège"], "en": ["chair", "seat"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -622,23 +627,24 @@
     },
     {
       "name": "piece",
-      "doc": "Pièce de monnaie (couleur principale) ; origine = centre.",
-      "alias": {"fr": ["pièce", "pièce de monnaie", "monnaie", "argent", "euro", "prix"], "en": ["coin", "money", "cash", "price"]},
+      "doc": "Pièce de monnaie (un euro) ; origine = centre.",
+      "alias": {"fr": ["pièce", "pièce de monnaie", "monnaie", "euro"], "en": ["coin", "money", "cash", "price"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
       "items": [
         {"type": "circle", "cx": 0, "cy": 0, "r": 18, "fill": "#E8B931", "color": "#A67C00", "main": true},
         {"type": "circle", "cx": 0, "cy": 0, "r": 12, "color": "#A67C00", "width": 2},
-        {"type": "line", "x1": -4, "y1": -5, "x2": 4, "y2": -5, "color": "#A67C00", "width": 2},
-        {"type": "line", "x1": -4, "y1": 5, "x2": 4, "y2": 5, "color": "#A67C00", "width": 2}
+        {"type": "arc", "cx": 1.5, "cy": 0, "r": 6.5, "start": 45, "end": 315, "head": "none", "color": "#A67C00", "width": 2.2},
+        {"type": "line", "x1": -8, "y1": -2, "x2": 1, "y2": -2, "color": "#A67C00", "width": 2},
+        {"type": "line", "x1": -8, "y1": 2, "x2": 1, "y2": 2, "color": "#A67C00", "width": 2}
       ],
       "anchors": {"center": [0, 0], "top": [0, -18], "bottom": [0, 18]}
     },
     {
       "name": "billet",
       "doc": "Billet de banque (couleur principale) ; origine = centre.",
-      "alias": {"fr": ["billet", "billet de banque", "argent", "liquide", "salaire", "payer"], "en": ["banknote", "bill", "money", "cash"]},
+      "alias": {"fr": ["billet", "billet de banque", "argent", "liquide", "salaire"], "en": ["banknote", "bill", "money", "cash"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -704,7 +710,7 @@
     {
       "name": "emotion",
       "doc": "Visage rond (pictogramme d'émotion). emotion : content, rit, triste, en_colere, surpris, peur, degout, amoureux, fatigue, pensif, neutre ; origine = centre.",
-      "alias": {"fr": ["émotion", "visage", "humeur", "content", "heureux", "joie", "rire", "triste", "tristesse", "colère", "en colère", "surpris", "surprise", "peur", "dégoût", "amoureux", "amour", "fatigué", "pensif", "neutre", "smiley"], "en": ["emotion", "face", "mood", "happy", "sad", "angry", "surprised", "fear", "disgust", "love", "tired", "thinking", "smiley"]},
+      "alias": {"fr": ["émotion", "visage", "humeur", "content", "heureux", "joie", "rire", "triste", "tristesse", "colère", "en colère", "surpris", "peur", "dégoût", "amoureux", "fatigué", "pensif", "neutre", "smiley"], "en": ["emotion", "face", "mood", "happy", "sad", "angry", "surprised", "fear", "disgust", "love", "tired", "thinking", "smiley"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -740,7 +746,10 @@
         {"type": "polygon", "points": [[13, 5], [16, 11], [13, 14], [10, 11]], "fill": "#6FA8DC", "width": 1, "if": {"emotion": ["triste"]}},
         {"type": "arc", "cx": 0, "cy": 24, "r": 14, "start": 235, "end": 305, "head": "none", "width": 3, "if": {"emotion": ["en_colere"]}},
         {"type": "ellipse", "cx": 0, "cy": 13, "rx": 5, "ry": 6.5, "fill": "#6B2E26", "width": 2, "if": {"emotion": ["surpris"]}},
-        {"type": "polygon", "points": [[-10, 13], [-5, 10], [0, 13], [5, 10], [10, 13]], "closed": false, "width": 2.5, "if": {"emotion": ["peur", "degout"]}},
+        {"type": "ellipse", "cx": 0, "cy": 13, "rx": 8, "ry": 5, "fill": "#6B2E26", "width": 2, "if": {"emotion": ["peur"]}},
+        {"type": "line", "x1": -5.5, "y1": 10.5, "x2": 5.5, "y2": 10.5, "width": 2, "color": "#FFFFFF", "if": {"emotion": ["peur"]}},
+        {"type": "ellipse", "cx": 5, "cy": 14.5, "rx": 4, "ry": 3.5, "fill": "#E57A8A", "width": 1.5, "if": {"emotion": ["degout"]}},
+        {"type": "polygon", "closed": false, "points": [[-12, 11.0], [-10, 13.2], [-8, 13.2], [-6, 11.0], [-4, 8.8], [-2, 8.8], [0, 11.0], [2, 13.2], [4, 13.2], [6, 11.0], [8, 8.8], [10, 8.8], [12, 11.0]], "width": 2.5, "if": {"emotion": ["degout"]}},
         {"type": "polygon", "points": [[18, -18], [21, -12], [18, -9], [15, -12]], "fill": "#6FA8DC", "width": 1, "if": {"emotion": ["peur"]}},
         {"type": "ellipse", "cx": 0, "cy": 12, "rx": 4, "ry": 5, "fill": "#6B2E26", "width": 2, "if": {"emotion": ["fatigue"]}},
         {"type": "line", "x1": -6, "y1": 13, "x2": 8, "y2": 10, "width": 3, "if": {"emotion": ["pensif"]}},
@@ -769,7 +778,7 @@
     {
       "name": "point_interrogation",
       "doc": "Point d'interrogation (question, doute) ; ne pas le retourner ; origine = bas, au milieu.",
-      "alias": {"fr": ["point d'interrogation", "question", "doute", "pourquoi", "?"], "en": ["question mark", "question", "doubt"]},
+      "alias": {"fr": ["point d'interrogation", "question", "doute", "pourquoi"], "en": ["question mark", "question", "doubt"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -848,12 +857,13 @@
         {"type": "line", "x1": 2, "y1": -2, "x2": 34, "y2": -34, "color": "#8A5A3B", "width": 3, "if": {"fleche": ["oui"]}},
         {"type": "polygon", "points": [[34, -34], [30, -44], [36, -40], [40, -38], [44, -30]], "fill": "#2E8B3E", "width": 1.5, "if": {"fleche": ["oui"]}}
       ],
-      "anchors": {"center": [0, 0], "top": [0, -30], "bottom": [0, 30], "left": [-30, 0], "right": [30, 0]}
+      "anchors": {"center": [0, 0], "top": [0, -30], "bottom": [0, 30], "left": [-30, 0], "right": [30, 0]},
+      "compat": {"anchors": {"cible_marketing": {"centre": [0, 0], "anneau1": [17.7, -5.8], "anneau2": [29.7, -5.8], "anneau3": [41.6, -5.8], "haut": [0, -30], "bas": [0, 30]}}, "noms": ["cible_marketing", "ciblage", "cœur de cible"]}
     },
     {
       "name": "engrenage",
       "doc": "Engrenage, roue dentée (mécanisme, réglages) ; origine = centre.",
-      "alias": {"fr": ["engrenage", "roue dentée", "mécanisme", "réglage", "paramètres", "processus"], "en": ["gear", "cog", "settings", "mechanism"]},
+      "alias": {"fr": ["engrenage", "mécanisme", "réglage", "paramètres"], "en": ["gear", "cog", "settings", "mechanism"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -885,12 +895,13 @@
         {"type": "polygon", "points": [[-50, "-32 + penche"], [-22, "-32 + penche"], [-28, "-24 + penche"], [-44, "-24 + penche"]], "fill": "#E8B931", "main": true},
         {"type": "polygon", "points": [[22, "-32 - penche"], [50, "-32 - penche"], [44, "-24 - penche"], [28, "-24 - penche"]], "fill": "#E8B931", "main": true}
       ],
-      "anchors": {"ground": [0, 0], "top": [0, -64], "left_pan": [-36, "-32 + penche"], "right_pan": [36, "-32 - penche"], "center": [0.0, -32.0]}
+      "anchors": {"ground": [0, 0], "top": [0, -64], "left_pan": [-36, "-32 + penche"], "right_pan": [36, "-32 - penche"], "center": [0.0, -32.0]},
+      "compat": {"params": {"etat": {"equilibre": {"penche": "equilibre"}, "excedent": {"penche": "gauche"}, "deficit": {"penche": "droite"}}}, "anchors": {"balance_commerciale": {"foot": [0, 0], "pivot": [0, -64], "exports": [-36, "-32 + penche"], "imports": [36, "-32 - penche"], "left": [-36, "-32 + penche"], "right": [36, "-32 - penche"]}, "balance_justice": {"base": [0, 0], "top": [0, -64], "left_pan": [-36, "-32 + penche"], "right_pan": [36, "-32 - penche"], "left_above": [-34.8, -33.2], "right_above": [34.8, -33.2]}}, "noms": ["balance_commerciale", "excédent commercial", "déficit commercial", "exportations", "importations", "commerce extérieur", "balance_justice", "balance de la justice", "équité", "pour et contre"]}
     },
     {
       "name": "coeur_picto",
       "doc": "Cœur (amour, aimer, santé en général) ; origine = centre.",
-      "alias": {"fr": ["cœur", "amour", "aimer", "affection", "j'aime", "favori"], "en": ["heart", "love", "like", "favourite"]},
+      "alias": {"fr": ["cœur", "amour", "aimer", "affection", "j'aime"], "en": ["heart", "love", "like", "favourite"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -920,7 +931,7 @@
     {
       "name": "oeil_picto",
       "doc": "Œil (voir, observer, regarder) ; origine = centre.",
-      "alias": {"fr": ["œil", "oeil", "voir", "vue", "regarder", "observer"], "en": ["eye", "see", "sight", "look", "watch"]},
+      "alias": {"fr": ["voir", "regarder"], "en": ["eye", "see", "sight", "look", "watch"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -952,7 +963,7 @@
     {
       "name": "globe",
       "doc": "Globe terrestre (monde, international, Terre) ; origine = centre.",
-      "alias": {"fr": ["globe", "Terre", "monde", "planète", "international", "mondialisation"], "en": ["globe", "Earth", "world", "planet", "international"]},
+      "alias": {"fr": ["globe", "Terre", "monde", "international", "mondialisation"], "en": ["globe", "Earth", "world", "planet", "international"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -968,7 +979,7 @@
     {
       "name": "cadenas",
       "doc": "Cadenas (sécurité, protégé, secret) ; etat : ferme, ouvert ; origine = bas, au milieu.",
-      "alias": {"fr": ["cadenas", "verrou", "sécurité", "protégé", "secret", "fermé", "ouvert"], "en": ["padlock", "lock", "security", "locked", "unlocked"]},
+      "alias": {"fr": ["cadenas", "verrou", "sécurité", "protégé", "secret", "ouvert"], "en": ["padlock", "lock", "security", "locked", "unlocked"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -987,7 +998,7 @@
     {
       "name": "lien",
       "doc": "Maillons de chaîne (lien, relation, connexion) ; origine = centre.",
-      "alias": {"fr": ["lien", "chaîne", "maillon", "relation", "connexion", "relier"], "en": ["link", "chain", "connection", "relation"]},
+      "alias": {"fr": ["lien", "chaîne", "maillon", "relation", "connexion"], "en": ["link", "chain", "connection", "relation"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1013,7 +1024,7 @@
     {
       "name": "escalier",
       "doc": "Escalier montant vers la droite (progrès, étapes) ; origine = sol, au milieu.",
-      "alias": {"fr": ["escalier", "marches", "étapes", "progrès", "progression", "monter"], "en": ["stairs", "steps", "progress", "levels"]},
+      "alias": {"fr": ["escalier", "marches", "étapes", "progrès", "progression"], "en": ["stairs", "steps", "progress", "levels"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1047,7 +1058,7 @@
     {
       "name": "urne",
       "doc": "Urne transparente avec r boules rouges et b boules bleues (r + b ≤ 15) ; origine = bas, au milieu.",
-      "alias": {"fr": ["urne", "boules", "tirage", "probabilité", "sac de billes"], "en": ["urn", "balls", "draw", "probability"]},
+      "alias": {"fr": ["urne", "boules", "tirage", "sac de billes"], "en": ["urn", "balls", "draw", "probability"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1066,7 +1077,7 @@
     {
       "name": "carte",
       "doc": "Carte à jouer, figure au centre ; couleur : coeur, carreau, pique, trefle ; origine = centre.",
-      "alias": {"fr": ["carte", "carte à jouer", "jeu de cartes", "cœur", "carreau", "pique", "trèfle"], "en": ["playing card", "card", "hearts", "diamonds", "spades", "clubs"]},
+      "alias": {"fr": ["carte", "carte à jouer", "jeu de cartes", "carreau", "pique", "trèfle"], "en": ["playing card", "card", "hearts", "diamonds", "spades", "clubs"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1089,7 +1100,7 @@
     {
       "name": "roue_loterie",
       "doc": "Roue de loterie à n secteurs alternés, flèche en haut ; origine = centre de la roue.",
-      "alias": {"fr": ["roue de loterie", "roue", "loterie", "hasard", "probabilité", "roulette"], "en": ["spinner", "prize wheel", "lottery wheel", "chance"]},
+      "alias": {"fr": ["roue de loterie", "loterie", "roulette"], "en": ["spinner", "prize wheel", "lottery wheel", "chance"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1109,23 +1120,24 @@
     {
       "name": "ballon",
       "doc": "Ballon de football (pentagone central et taches au bord) ; origine = centre.",
-      "alias": {"fr": ["ballon", "ballon de foot", "football", "sport", "match"], "en": ["ball", "football", "soccer ball", "sport"]},
+      "alias": {"fr": ["ballon", "ballon de foot", "football", "sport"], "en": ["ball", "football", "soccer ball", "sport"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
       "items": [
         {"type": "circle", "cx": 0, "cy": 0, "r": 22, "fill": "#FFFFFF", "main": true},
-        {"type": "polygon", "points": [[0.0, -8.0], [7.6, -2.5], [4.7, 6.5], [-4.7, 6.5], [-7.6, -2.5]], "fill": "#2D2D2D", "width": 1.5},
-        {"type": "line", "x1": 0.0, "y1": -8.0, "x2": 0.0, "y2": -15.0, "width": 2},
-        {"type": "line", "x1": 7.6, "y1": -2.5, "x2": 14.3, "y2": -4.6, "width": 2},
-        {"type": "line", "x1": 4.7, "y1": 6.5, "x2": 8.8, "y2": 12.1, "width": 2},
-        {"type": "line", "x1": -4.7, "y1": 6.5, "x2": -8.8, "y2": 12.1, "width": 2},
-        {"type": "line", "x1": -7.6, "y1": -2.5, "x2": -14.3, "y2": -4.6, "width": 2},
-        {"type": "polygon", "points": [[7.2, -20.8], [17.6, -13.2], [11.9, -10.7], [6.5, -14.6]], "fill": "#2D2D2D", "width": 1.5},
-        {"type": "polygon", "points": [[22.0, 0.4], [18.0, 12.6], [13.9, 8.0], [15.9, 1.7]], "fill": "#2D2D2D", "width": 1.5},
-        {"type": "polygon", "points": [[6.4, 21.0], [-6.4, 21.0], [-3.3, 15.7], [3.3, 15.7]], "fill": "#2D2D2D", "width": 1.5},
-        {"type": "polygon", "points": [[-18.0, 12.6], [-22.0, 0.4], [-15.9, 1.7], [-13.9, 8.0]], "fill": "#2D2D2D", "width": 1.5},
-        {"type": "polygon", "points": [[-17.6, -13.2], [-7.2, -20.8], [-6.5, -14.6], [-11.9, -10.7]], "fill": "#2D2D2D", "width": 1.5}
+        {"type": "polygon", "points": [[0.0, -7.5], [7.1, -2.3], [4.4, 6.1], [-4.4, 6.1], [-7.1, -2.3]], "fill": "#2D2D2D", "width": 1.5},
+        {"type": "line", "x1": 0.0, "y1": -7.5, "x2": 0.0, "y2": -13.0, "width": 1.5},
+        {"type": "polygon", "points": [[8.8, -12.1], [7.1, -17.2], [10.1, -17.9], [13.9, -15.1], [14.2, -12.1]], "fill": "#2D2D2D", "width": 1.5},
+        {"type": "line", "x1": 7.1, "y1": -2.3, "x2": 12.4, "y2": -4.0, "width": 1.5},
+        {"type": "polygon", "points": [[14.2, 4.6], [18.5, 1.4], [20.1, 4.0], [18.6, 8.5], [15.8, 9.7]], "fill": "#2D2D2D", "width": 1.5},
+        {"type": "line", "x1": 4.4, "y1": 6.1, "x2": 7.6, "y2": 10.5, "width": 1.5},
+        {"type": "polygon", "points": [[0.0, 14.9], [4.4, 18.1], [2.4, 20.4], [-2.4, 20.4], [-4.4, 18.1]], "fill": "#2D2D2D", "width": 1.5},
+        {"type": "line", "x1": -4.4, "y1": 6.1, "x2": -7.6, "y2": 10.5, "width": 1.5},
+        {"type": "polygon", "points": [[-14.2, 4.6], [-15.8, 9.7], [-18.6, 8.5], [-20.1, 4.0], [-18.5, 1.4]], "fill": "#2D2D2D", "width": 1.5},
+        {"type": "line", "x1": -7.1, "y1": -2.3, "x2": -12.4, "y2": -4.0, "width": 1.5},
+        {"type": "polygon", "points": [[-8.8, -12.1], [-14.2, -12.1], [-13.9, -15.1], [-10.1, -17.9], [-7.1, -17.2]], "fill": "#2D2D2D", "width": 1.5},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 22, "width": 3}
       ],
       "anchors": {"center": [0, 0], "top": [0, -22], "bottom": [0, 22]}
     },
@@ -1149,7 +1161,7 @@
     {
       "name": "medaille",
       "doc": "Médaille sur ruban (récompense) ; origine = bas de la médaille.",
-      "alias": {"fr": ["médaille", "récompense", "prix", "podium", "or"], "en": ["medal", "award", "prize", "reward"]},
+      "alias": {"fr": ["médaille", "récompense", "prix", "or"], "en": ["medal", "award", "prize", "reward"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1181,7 +1193,7 @@
     {
       "name": "enveloppe",
       "doc": "Enveloppe (courrier, message, e-mail) ; origine = centre.",
-      "alias": {"fr": ["enveloppe", "lettre", "courrier", "message", "e-mail", "mail"], "en": ["envelope", "letter", "mail", "message", "email"]},
+      "alias": {"fr": ["enveloppe", "lettre", "message", "e-mail", "mail"], "en": ["envelope", "letter", "mail", "message", "email"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1210,7 +1222,7 @@
     {
       "name": "cadeau",
       "doc": "Paquet cadeau (ruban et nœud) ; origine = sol, au milieu.",
-      "alias": {"fr": ["cadeau", "paquet", "offrir", "anniversaire", "surprise"], "en": ["gift", "present", "birthday", "surprise"]},
+      "alias": {"fr": ["cadeau", "offrir", "surprise"], "en": ["gift", "present", "birthday", "surprise"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1238,7 +1250,7 @@
     {
       "name": "eclair",
       "doc": "Éclair (orage, électricité, énergie, rapidité) ; origine = centre.",
-      "alias": {"fr": ["éclair", "orage", "foudre", "électricité", "énergie", "rapide"], "en": ["lightning", "storm", "thunder", "electricity", "energy", "fast"]},
+      "alias": {"fr": ["éclair", "électricité", "énergie", "rapide"], "en": ["lightning", "storm", "thunder", "electricity", "energy", "fast"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1250,7 +1262,7 @@
     {
       "name": "arc_en_ciel",
       "doc": "Arc-en-ciel (cinq bandes) ; origine = sol, au centre de l'arc.",
-      "alias": {"fr": ["arc-en-ciel", "arc en ciel", "couleurs", "lumière", "beau temps"], "en": ["rainbow", "colours", "spectrum"]},
+      "alias": {"fr": ["arc-en-ciel", "arc en ciel", "couleurs", "beau temps"], "en": ["rainbow", "colours", "spectrum"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1266,7 +1278,7 @@
     {
       "name": "vent",
       "doc": "Vent (trois souffles, vers la droite) ; origine = centre.",
-      "alias": {"fr": ["vent", "souffle", "air", "tempête", "brise"], "en": ["wind", "breeze", "air", "gust"]},
+      "alias": {"fr": ["vent", "souffle", "air", "brise"], "en": ["wind", "breeze", "air", "gust"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1282,7 +1294,7 @@
     {
       "name": "famille",
       "doc": "Famille en pictogramme : deux adultes et un enfant ; origine = sol, au milieu.",
-      "alias": {"fr": ["famille", "parents", "foyer", "ménage", "enfants"], "en": ["family", "parents", "household"]},
+      "alias": {"fr": ["famille", "parents", "foyer", "enfants"], "en": ["family", "parents", "household"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1299,7 +1311,7 @@
     {
       "name": "banane",
       "doc": "Banane ; origine = bas, au milieu.",
-      "alias": {"fr": ["banane", "fruit", "fruits"], "en": ["banana", "fruit"]},
+      "alias": {"fr": ["banane"], "en": ["banana", "fruit"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1312,7 +1324,7 @@
     {
       "name": "carotte",
       "doc": "Carotte, fanes en haut ; origine = pointe.",
-      "alias": {"fr": ["carotte", "légume", "légumes"], "en": ["carrot", "vegetable"]},
+      "alias": {"fr": ["carotte"], "en": ["carrot", "vegetable"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1345,7 +1357,7 @@
     {
       "name": "oeuf",
       "doc": "Œuf ; origine = bas.",
-      "alias": {"fr": ["œuf", "oeuf", "œufs", "poule", "pondre"], "en": ["egg", "eggs"]},
+      "alias": {"fr": ["œuf", "oeuf", "œufs", "pondre"], "en": ["egg", "eggs"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1357,18 +1369,21 @@
     },
     {
       "name": "lait",
-      "doc": "Brique de lait ; origine = bas, au milieu.",
-      "alias": {"fr": ["lait", "brique de lait", "produit laitier", "boisson"], "en": ["milk", "milk carton", "dairy"]},
+      "doc": "Brique de lait (pavé à toit en pignon, bande bleue) ; origine = bas, au milieu.",
+      "alias": {"fr": ["lait", "brique de lait"], "en": ["milk", "milk carton", "dairy"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
       "items": [
-        {"type": "rect", "x": -16, "y": -50, "w": 32, "h": 50, "fill": "#FFFFFF", "main": true},
-        {"type": "polygon", "points": [[-16, -50], [16, -50], [10, -62], [-10, -62]], "fill": "#6FA8DC"},
-        {"type": "rect", "x": -16, "y": -36, "w": 32, "h": 14, "fill": "#6FA8DC"},
-        {"type": "rect", "x": -4, "y": -68, "w": 8, "h": 6, "fill": "#6FA8DC", "width": 2}
+        {"type": "rect", "x": -16, "y": -50, "w": 26, "h": 50, "fill": "#FFFFFF", "main": true},
+        {"type": "polygon", "points": [[10, -50], [18, -56], [18, -6], [10, 0]], "fill": "#DCE6F0"},
+        {"type": "polygon", "points": [[-16, -50], [-3, -64], [10, -50]], "fill": "#6FA8DC"},
+        {"type": "polygon", "points": [[10, -50], [-3, -64], [5, -70], [18, -56]], "fill": "#4F86C6"},
+        {"type": "line", "x1": -3, "y1": -64, "x2": 5, "y2": -70, "width": 2},
+        {"type": "rect", "x": -16, "y": -36, "w": 26, "h": 14, "fill": "#6FA8DC"},
+        {"type": "polygon", "points": [[-3, -33], [0, -28], [-3, -25], [-6, -28]], "fill": "#FFFFFF", "width": 1.5}
       ],
-      "anchors": {"bottom": [0, 0], "top": [0, -68], "center": [0, -30]}
+      "anchors": {"bottom": [0, 0], "top": [3, -70], "center": [0, -30]}
     },
     {
       "name": "verre",
@@ -1386,7 +1401,7 @@
     {
       "name": "tasse",
       "doc": "Tasse de café sur sa soucoupe, fumante ; origine = sol, au milieu.",
-      "alias": {"fr": ["tasse", "café", "thé", "boisson chaude", "pause"], "en": ["cup", "coffee", "tea", "hot drink", "break"]},
+      "alias": {"fr": ["tasse", "thé", "boisson chaude", "pause"], "en": ["cup", "coffee", "tea", "hot drink", "break"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1402,8 +1417,27 @@
     },
     {
       "name": "sandwich",
-      "doc": "Sandwich (hamburger) en couches ; origine = sol, au milieu.",
-      "alias": {"fr": ["sandwich", "hamburger", "burger", "repas rapide", "casse-croûte"], "en": ["sandwich", "burger", "fast food", "snack"]},
+      "doc": "Sandwich baguette vu de côté (pain, salade, jambon, fromage) ; origine = sol, au milieu.",
+      "alias": {"fr": ["sandwich", "repas rapide", "casse-croûte"], "en": ["sandwich", "fast food", "snack"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -42, "y": -13, "w": 84, "h": 12, "fill": "#E0A458", "rx": 6},
+        {"type": "polygon", "closed": false, "points": [[-40, -15], [-32, -19], [-24, -15], [-16, -19], [-8, -15], [0, -19], [8, -15], [16, -19], [24, -15], [32, -19], [40, -15]], "color": "#3E8E3A", "width": 4},
+        {"type": "rect", "x": -38, "y": -21, "w": 76, "h": 5, "fill": "#F2A7A0", "rx": 2},
+        {"type": "rect", "x": -36, "y": -25, "w": 72, "h": 4, "fill": "#F6D365", "rx": 1},
+        {"type": "polygon", "points": [[-42, -25], [-40, -33], [-30, -39], [30, -39], [40, -33], [42, -25]], "fill": "#E0A458", "main": true},
+        {"type": "line", "x1": -24, "y1": -36, "x2": -16, "y2": -30, "color": "#B87A35", "width": 2},
+        {"type": "line", "x1": -4, "y1": -36, "x2": 4, "y2": -30, "color": "#B87A35", "width": 2},
+        {"type": "line", "x1": 16, "y1": -36, "x2": 24, "y2": -30, "color": "#B87A35", "width": 2}
+      ],
+      "anchors": {"ground": [0, 0], "top": [0, -39], "center": [0, -20]}
+    },
+    {
+      "name": "hamburger",
+      "doc": "Hamburger en couches (pain rond, steak, salade, tomate) ; origine = sol, au milieu.",
+      "alias": {"fr": ["hamburger", "burger", "fast-food"], "en": ["hamburger", "burger", "fast food"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1434,7 +1468,7 @@
     {
       "name": "bol",
       "doc": "Bol de riz ; origine = sol, au milieu.",
-      "alias": {"fr": ["bol", "riz", "soupe", "céréales", "repas"], "en": ["bowl", "rice", "soup", "cereal", "meal"]},
+      "alias": {"fr": ["bol", "riz", "soupe", "céréales"], "en": ["bowl", "rice", "soup", "cereal", "meal"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1448,7 +1482,7 @@
     {
       "name": "assiette",
       "doc": "Assiette vue de dessus, fourchette et couteau ; origine = centre.",
-      "alias": {"fr": ["assiette", "repas", "manger", "déjeuner", "dîner", "cantine", "couverts"], "en": ["plate", "meal", "eat", "lunch", "dinner", "cutlery"]},
+      "alias": {"fr": ["assiette", "repas", "manger", "déjeuner", "dîner", "couverts"], "en": ["plate", "meal", "eat", "lunch", "dinner", "cutlery"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1467,7 +1501,7 @@
     {
       "name": "raisin",
       "doc": "Grappe de raisin ; origine = bas de la grappe.",
-      "alias": {"fr": ["raisin", "grappe", "fruit", "vigne", "vendanges"], "en": ["grapes", "fruit", "vine"]},
+      "alias": {"fr": ["raisin", "grappe", "vigne", "vendanges"], "en": ["grapes", "fruit", "vine"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1486,7 +1520,7 @@
     {
       "name": "fraise",
       "doc": "Fraise ; origine = pointe.",
-      "alias": {"fr": ["fraise", "fruit", "fruits rouges"], "en": ["strawberry", "fruit", "berry"]},
+      "alias": {"fr": ["fraise", "fruits rouges"], "en": ["strawberry", "fruit", "berry"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1519,7 +1553,7 @@
     {
       "name": "raquette",
       "doc": "Raquette de tennis, manche en bas ; origine = centre du tamis.",
-      "alias": {"fr": ["raquette", "tennis", "badminton", "sport"], "en": ["racket", "tennis", "badminton", "sport"]},
+      "alias": {"fr": ["raquette", "tennis", "badminton"], "en": ["racket", "tennis", "badminton", "sport"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1538,7 +1572,7 @@
     {
       "name": "haltere",
       "doc": "Haltère (musculation, force) ; origine = centre.",
-      "alias": {"fr": ["haltère", "musculation", "force", "sport", "gym"], "en": ["dumbbell", "weights", "strength", "gym"]},
+      "alias": {"fr": ["haltère", "musculation", "gym"], "en": ["dumbbell", "weights", "strength", "gym"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1554,7 +1588,7 @@
     {
       "name": "chaussure",
       "doc": "Chaussure de sport, pointe vers la droite ; origine = sol, au milieu.",
-      "alias": {"fr": ["chaussure", "basket", "chaussure de sport", "course à pied", "marcher"], "en": ["shoe", "sneaker", "trainer", "running"]},
+      "alias": {"fr": ["chaussure", "basket", "chaussure de sport", "course à pied"], "en": ["shoe", "sneaker", "trainer", "running"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1584,7 +1618,7 @@
     {
       "name": "podium",
       "doc": "Podium à trois marches (1er au milieu) ; origine = sol, au milieu.",
-      "alias": {"fr": ["podium", "classement", "vainqueur", "compétition", "médaille"], "en": ["podium", "ranking", "winner", "competition"]},
+      "alias": {"fr": ["podium", "classement", "vainqueur", "compétition"], "en": ["podium", "ranking", "winner", "competition"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1599,7 +1633,7 @@
     {
       "name": "chronometre",
       "doc": "Chronomètre ; origine = centre du cadran.",
-      "alias": {"fr": ["chronomètre", "chrono", "vitesse", "course", "durée", "minuteur"], "en": ["stopwatch", "timer", "speed", "race"]},
+      "alias": {"fr": ["chronomètre", "chrono", "vitesse", "course", "minuteur"], "en": ["stopwatch", "timer", "speed", "race"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1615,23 +1649,26 @@
     },
     {
       "name": "natation",
-      "doc": "Nageur dans l'eau (natation, piscine) ; origine = fond de l'eau, au milieu.",
+      "doc": "Nageur en crawl (bras levé, bonnet rouge, corps sous la ligne d'eau) ; origine = fond de l'eau, au milieu.",
       "alias": {"fr": ["natation", "nager", "piscine", "nageur", "baignade"], "en": ["swimming", "swim", "pool", "swimmer"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
       "items": [
+        {"type": "ellipse", "cx": -10, "cy": -10, "rx": 18, "ry": 4.5, "fill": "#F2C9A0"},
         {"type": "polygon", "points": [[-40, 0], [-40, -10.0], [-35, -7.4], [-30, -7.4], [-25, -10.0], [-20, -12.6], [-15, -12.6], [-10, -10.0], [-5, -7.4], [0, -7.4], [5, -10.0], [10, -12.6], [15, -12.6], [20, -10.0], [25, -7.4], [30, -7.4], [35, -10.0], [40, -12.6], [40, 0]], "fill": "#6FA8DC", "main": true},
-        {"type": "circle", "cx": 10, "cy": -16, "r": 8, "fill": "#FAFAF7"},
-        {"type": "arc", "cx": -6, "cy": -10, "r": 14, "start": 200, "end": 330, "head": "none", "width": 3},
-        {"type": "line", "x1": 4, "y1": -10, "x2": 26, "y2": -10, "color": "#FFFFFF", "width": 2}
+        {"type": "polygon", "closed": false, "points": [[-2, -11], [-4, -23], [2, -31], [12, -32], [20, -27]], "width": 5, "color": "#D99A6C"},
+        {"type": "circle", "cx": 16, "cy": -14, "r": 6.5, "fill": "#F2C9A0"},
+        {"type": "polygon", "points": [[9.0, -14.5], [9.5, -17.2], [11.1, -19.4], [13.3, -21.0], [16.0, -21.5], [18.7, -21.0], [20.9, -19.4], [22.5, -17.2], [23.0, -14.5]], "fill": "#E25A4E", "width": 2},
+        {"type": "line", "x1": 26, "y1": -12, "x2": 32, "y2": -16, "color": "#FFFFFF", "width": 2},
+        {"type": "line", "x1": -32, "y1": -14, "x2": -38, "y2": -17, "color": "#FFFFFF", "width": 2}
       ],
-      "anchors": {"bottom": [0, 0], "top": [10, -24], "center": [0, -10], "head": [10, -16]}
+      "anchors": {"bottom": [0, 0], "top": [6, -32], "center": [0, -10], "head": [16, -14]}
     },
     {
       "name": "gelule",
       "doc": "Gélule (médicament), à tourner avec rotate ; origine = centre.",
-      "alias": {"fr": ["gélule", "médicament", "pilule", "comprimé", "traitement", "pharmacie"], "en": ["pill", "capsule", "medicine", "drug", "treatment"]},
+      "alias": {"fr": ["gélule", "médicament", "pilule", "traitement", "pharmacie"], "en": ["pill", "capsule", "medicine", "drug", "treatment"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1744,7 +1781,7 @@
     {
       "name": "brosse_a_dents",
       "doc": "Brosse à dents ; origine = centre.",
-      "alias": {"fr": ["brosse à dents", "dents", "hygiène", "se brosser les dents"], "en": ["toothbrush", "teeth", "brushing", "hygiene"]},
+      "alias": {"fr": ["brosse à dents", "se brosser les dents"], "en": ["toothbrush", "teeth", "brushing", "hygiene"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1761,7 +1798,7 @@
     {
       "name": "pouls",
       "doc": "Tracé du pouls (rythme cardiaque, électrocardiogramme) ; origine = centre.",
-      "alias": {"fr": ["pouls", "rythme cardiaque", "battement", "électrocardiogramme", "ECG", "vital"], "en": ["heartbeat", "pulse", "heart rate", "ECG"]},
+      "alias": {"fr": ["pouls", "rythme cardiaque", "battement", "électrocardiogramme", "vital"], "en": ["heartbeat", "pulse", "heart rate", "ECG"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1788,7 +1825,7 @@
     {
       "name": "marteau",
       "doc": "Marteau, manche en bas (outil, bricolage) ; origine = bas du manche.",
-      "alias": {"fr": ["marteau", "outil", "bricolage", "construire", "réparer"], "en": ["hammer", "tool", "DIY", "build", "repair"]},
+      "alias": {"fr": ["marteau", "outil", "bricolage", "construire"], "en": ["hammer", "tool", "DIY", "build", "repair"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1802,7 +1839,7 @@
     {
       "name": "cle_plate",
       "doc": "Clé plate (outil, mécanique, réparer) ; origine = centre.",
-      "alias": {"fr": ["clé plate", "clé à molette", "outil", "réparer", "mécanique", "réparation"], "en": ["wrench", "spanner", "tool", "repair"]},
+      "alias": {"fr": ["clé plate", "clé à molette", "réparer", "mécanique", "réparation"], "en": ["wrench", "spanner", "tool", "repair"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1817,7 +1854,7 @@
     {
       "name": "tracteur",
       "doc": "Tracteur, vers la droite (agriculture) ; origine = sol, au milieu.",
-      "alias": {"fr": ["tracteur", "agriculture", "ferme", "agriculteur", "champ", "récolte"], "en": ["tractor", "farming", "agriculture", "farm", "farmer"]},
+      "alias": {"fr": ["tracteur", "agriculture", "agriculteur", "champ", "récolte"], "en": ["tractor", "farming", "agriculture", "farm", "farmer"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1836,7 +1873,7 @@
     {
       "name": "chariot",
       "doc": "Chariot de supermarché (courses, achats) ; origine = sol, au milieu.",
-      "alias": {"fr": ["chariot", "caddie", "courses", "supermarché", "achats", "consommation"], "en": ["shopping cart", "trolley", "shopping", "groceries"]},
+      "alias": {"fr": ["chariot", "caddie", "supermarché", "consommation"], "en": ["shopping cart", "trolley", "shopping", "groceries"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1850,12 +1887,13 @@
         {"type": "circle", "cx": -20, "cy": -5, "r": 5, "fill": "#3A3F45"},
         {"type": "circle", "cx": 20, "cy": -5, "r": 5, "fill": "#3A3F45"}
       ],
-      "anchors": {"ground": [0, 0], "top": [0, -50], "center": [0, -36], "handle": [-46, -58]}
+      "anchors": {"ground": [0, 0], "top": [0, -50], "center": [0, -36], "handle": [-46, -58]},
+      "compat": {"anchors": {"caddie": {"ground": [0, 0], "handle": [-46, -58], "top": [0, -50], "basket": [0, -36], "front": [30.0, -46.8]}, "chariot_courses": {"sol": [0, 0], "poignee": [-46, -58], "panier": [0, -36]}}, "noms": ["caddie", "chariot_courses", "chariot de courses"]}
     },
     {
       "name": "document",
       "doc": "Document, page au coin plié (texte, fichier, rapport) ; origine = centre.",
-      "alias": {"fr": ["document", "feuille", "page", "texte", "fichier", "rapport", "papier"], "en": ["document", "page", "sheet", "file", "report", "paper"]},
+      "alias": {"fr": ["document", "page", "texte", "fichier", "rapport", "papier"], "en": ["document", "page", "sheet", "file", "report", "paper"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1864,7 +1902,8 @@
         {"type": "polygon", "points": [[12, -30], [12, -20], [22, -20]], "fill": "#AEB8C4", "width": 2},
         {"type": "line", "x1": -14, "y1": "-14 + 9 * i", "x2": "if(i < 4, 14, 2)", "y2": "-14 + 9 * i", "color": "#AEB8C4", "width": 2.5, "repeat": {"var": "i", "count": 5}}
       ],
-      "anchors": {"center": [0, 0], "top": [0, -30], "bottom": [0, 30], "left": [-22, 0], "right": [22, 0]}
+      "anchors": {"center": [0, 0], "top": [0, -30], "bottom": [0, 30], "left": [-22, 0], "right": [22, 0]},
+      "compat": {"anchors": {"fichier": {"center": [0, 0], "top": [0, -30], "bottom": [0, 30], "left": [-22, 0], "right": [22, 0]}}, "noms": ["fichier"]}
     },
     {
       "name": "dossier",
@@ -1899,7 +1938,7 @@
     {
       "name": "poussette",
       "doc": "Poussette, landau ; origine = sol, au milieu.",
-      "alias": {"fr": ["poussette", "landau", "bébé", "promenade"], "en": ["pram", "stroller", "pushchair", "baby"]},
+      "alias": {"fr": ["poussette", "landau", "promenade"], "en": ["pram", "stroller", "pushchair", "baby"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1915,7 +1954,7 @@
     {
       "name": "gateau_anniversaire",
       "doc": "Gâteau d'anniversaire vu de côté, avec n bougies (1 à 5) ; origine = sol, au milieu.",
-      "alias": {"fr": ["gâteau d'anniversaire", "anniversaire", "fête", "bougies", "célébrer"], "en": ["birthday cake", "birthday", "party", "candles", "celebrate"]},
+      "alias": {"fr": ["gâteau d'anniversaire", "anniversaire", "bougies", "célébrer"], "en": ["birthday cake", "birthday", "party", "candles", "celebrate"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1952,7 +1991,7 @@
     {
       "name": "pied",
       "doc": "Empreinte de pied (pied, marcher, trace) ; origine = talon.",
-      "alias": {"fr": ["pied", "empreinte", "trace de pas", "marcher", "pas"], "en": ["foot", "footprint", "step", "walk"]},
+      "alias": {"fr": ["pied", "trace de pas", "marcher", "pas"], "en": ["foot", "footprint", "step", "walk"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1969,7 +2008,7 @@
     {
       "name": "oreille",
       "doc": "Oreille (entendre, écouter, son) ; origine = bas du lobe.",
-      "alias": {"fr": ["oreille", "entendre", "écouter", "ouïe", "son"], "en": ["ear", "hear", "listen", "hearing"]},
+      "alias": {"fr": ["oreille", "entendre", "écouter", "ouïe"], "en": ["ear", "hear", "listen", "hearing"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -1997,7 +2036,7 @@
     {
       "name": "bouche",
       "doc": "Bouche, lèvres (parler, goût, manger) ; origine = centre.",
-      "alias": {"fr": ["bouche", "lèvres", "parler", "goût", "manger", "sourire"], "en": ["mouth", "lips", "speak", "taste", "eat"]},
+      "alias": {"fr": ["bouche", "lèvres", "parler", "goût", "sourire"], "en": ["mouth", "lips", "speak", "taste", "eat"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2010,7 +2049,7 @@
     {
       "name": "os",
       "doc": "Os (squelette, chien) ; origine = centre.",
-      "alias": {"fr": ["os", "squelette", "fracture", "calcium"], "en": ["bone", "skeleton", "fracture"]},
+      "alias": {"fr": ["os", "fracture", "calcium"], "en": ["bone", "skeleton", "fracture"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2027,17 +2066,19 @@
     },
     {
       "name": "muscle",
-      "doc": "Bras plié, biceps gonflé (force, effort) ; origine = bas du bras.",
-      "alias": {"fr": ["muscle", "force", "biceps", "fort", "effort", "musculation"], "en": ["muscle", "strength", "biceps", "strong", "effort"]},
+      "doc": "Bras fléchi (force, effort) : épaule à gauche, biceps bombé, avant-bras relevé, poing fermé en haut ; origine = bas du bras.",
+      "alias": {"fr": ["muscle", "force", "biceps", "fort", "effort"], "en": ["muscle", "strength", "biceps", "strong", "effort"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
       "items": [
-        {"type": "polygon", "points": [[-34, 0], [-32, -20], [-8, -32], [6, -46], [6, -60], [22, -60], [22, -40], [12, -16], [0, 0]], "fill": "#F2C9A0", "main": true},
-        {"type": "arc", "cx": -14, "cy": -24, "r": 12, "start": 200, "end": 330, "head": "none", "color": "#C98F5E", "width": 2.5},
-        {"type": "circle", "cx": 14, "cy": -64, "r": 9, "fill": "#F2C9A0", "main": true}
+        {"type": "polygon", "points": [[-44, -4], [-20, -2], [2, -2], [12, -5], [18, -12], [20, -24], [20, -48], [2, -48], [2, -32], [-4, -37], [-13, -42], [-24, -41], [-34, -35], [-41, -26], [-44, -16]], "fill": "#F2C9A0", "main": true},
+        {"type": "arc", "cx": -18, "cy": -27, "r": 11, "start": 195, "end": 330, "head": "none", "color": "#C98F5E", "width": 2.5},
+        {"type": "rect", "x": -2, "y": -70, "w": 26, "h": 24, "rx": 7, "fill": "#F2C9A0", "main": true},
+        {"type": "line", "x1": -1, "y1": -63, "x2": 9, "y2": -63, "width": 2, "color": "#C98F5E"},
+        {"type": "line", "x1": -1, "y1": -56, "x2": 9, "y2": -56, "width": 2, "color": "#C98F5E"}
       ],
-      "anchors": {"bottom": [-17, 0], "top": [14, -73], "center": [-6, -30]}
+      "anchors": {"bottom": [-16, -2], "top": [11, -70], "center": [-10, -24]}
     },
     {
       "name": "empreinte_digitale",
@@ -2076,7 +2117,7 @@
     {
       "name": "cochon",
       "doc": "Cochon vu de côté, vers la droite ; origine = sol.",
-      "alias": {"fr": ["cochon", "porc", "truie", "porcelet", "ferme"], "en": ["pig", "pork", "piglet", "farm"]},
+      "alias": {"fr": ["cochon", "porc", "truie", "porcelet"], "en": ["pig", "pork", "piglet", "farm"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2118,7 +2159,7 @@
     {
       "name": "poule",
       "doc": "Poule, vers la droite ; origine = pattes.",
-      "alias": {"fr": ["poule", "coq", "poulet", "poussin", "volaille", "ferme"], "en": ["hen", "chicken", "rooster", "poultry", "farm"]},
+      "alias": {"fr": ["poule", "coq", "poussin", "volaille"], "en": ["hen", "chicken", "rooster", "poultry", "farm"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2139,7 +2180,7 @@
     {
       "name": "canard",
       "doc": "Canard, vers la droite ; origine = bas du corps.",
-      "alias": {"fr": ["canard", "cane", "caneton", "mare"], "en": ["duck", "duckling", "pond"]},
+      "alias": {"fr": ["canard", "cane", "caneton"], "en": ["duck", "duckling", "pond"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2157,7 +2198,7 @@
     {
       "name": "souris",
       "doc": "Souris, vers la droite ; origine = sol.",
-      "alias": {"fr": ["souris", "rat", "rongeur"], "en": ["mouse", "rat", "rodent"]},
+      "alias": {"fr": ["souris", "rat"], "en": ["mouse", "rat", "rodent"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2175,7 +2216,7 @@
     {
       "name": "lion",
       "doc": "Lion vu de côté, vers la droite (crinière) ; origine = sol.",
-      "alias": {"fr": ["lion", "lionne", "fauve", "savane", "roi des animaux"], "en": ["lion", "lioness", "big cat", "savanna"]},
+      "alias": {"fr": ["lion", "lionne", "fauve", "roi des animaux"], "en": ["lion", "lioness", "big cat", "savanna"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2197,7 +2238,7 @@
     {
       "name": "elephant",
       "doc": "Éléphant vu de côté, vers la droite ; origine = sol.",
-      "alias": {"fr": ["éléphant", "trompe", "savane", "défense"], "en": ["elephant", "trunk", "tusk"]},
+      "alias": {"fr": ["éléphant", "trompe", "défense"], "en": ["elephant", "trunk", "tusk"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2267,7 +2308,7 @@
     {
       "name": "ours",
       "doc": "Ours assis, de face ; origine = sol.",
-      "alias": {"fr": ["ours", "ourson", "nounours", "forêt"], "en": ["bear", "teddy bear", "cub"]},
+      "alias": {"fr": ["ours", "ourson", "nounours"], "en": ["bear", "teddy bear", "cub"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2288,7 +2329,7 @@
     {
       "name": "serpent",
       "doc": "Serpent, tête à droite ; origine = sol, au milieu.",
-      "alias": {"fr": ["serpent", "vipère", "couleuvre", "reptile"], "en": ["snake", "serpent", "reptile"]},
+      "alias": {"fr": ["serpent", "vipère", "couleuvre"], "en": ["snake", "serpent", "reptile"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2304,7 +2345,7 @@
     {
       "name": "tortue",
       "doc": "Tortue, vers la droite ; origine = sol.",
-      "alias": {"fr": ["tortue", "reptile", "lenteur", "lent", "carapace"], "en": ["turtle", "tortoise", "slow", "shell"]},
+      "alias": {"fr": ["tortue", "reptile", "carapace"], "en": ["turtle", "tortoise", "slow", "shell"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2344,7 +2385,7 @@
     {
       "name": "papillon",
       "doc": "Papillon vu de dessus (ailes = couleur principale) ; origine = centre.",
-      "alias": {"fr": ["papillon", "chenille", "insecte", "métamorphose"], "en": ["butterfly", "caterpillar", "insect", "metamorphosis"]},
+      "alias": {"fr": ["papillon", "chenille", "métamorphose"], "en": ["butterfly", "caterpillar", "insect", "metamorphosis"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2361,22 +2402,25 @@
     },
     {
       "name": "fourmi",
-      "doc": "Fourmi, vers la droite ; origine = sol.",
-      "alias": {"fr": ["fourmi", "insecte", "fourmilière", "colonie"], "en": ["ant", "insect", "colony"]},
+      "doc": "Fourmi de profil, vers la droite : tête, thorax, abdomen, 6 pattes, 2 antennes ; origine = sol.",
+      "alias": {"fr": ["fourmi", "fourmilière", "colonie"], "en": ["ant", "insect", "colony"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
       "items": [
-        {"type": "line", "x1": -8, "y1": -10, "x2": -16, "y2": 0, "width": 2},
-        {"type": "line", "x1": -4, "y1": -10, "x2": -4, "y2": 0, "width": 2},
-        {"type": "line", "x1": 0, "y1": -10, "x2": 8, "y2": 0, "width": 2},
-        {"type": "line", "x1": -4, "y1": -12, "x2": -14, "y2": -20, "width": 1.5},
-        {"type": "ellipse", "cx": -17, "cy": -11, "rx": 9, "ry": 7, "fill": "#3A3F45", "main": true},
-        {"type": "circle", "cx": -4, "cy": -11, "r": 4.5, "fill": "#3A3F45", "main": true},
-        {"type": "circle", "cx": 9, "cy": -13, "r": 6, "fill": "#3A3F45", "main": true},
-        {"type": "polygon", "points": [[12, -18], [16, -26], [22, -28]], "closed": false, "width": 1.5}
+        {"type": "polygon", "closed": false, "points": [[1, -11], [8, -16], [15, 0]], "width": 1.5, "color": "#7A828C"},
+        {"type": "polygon", "closed": false, "points": [[-1, -10], [1, -16], [4, 0]], "width": 1.5, "color": "#7A828C"},
+        {"type": "polygon", "closed": false, "points": [[-3, -10], [-8, -4], [-14, 0]], "width": 1.5, "color": "#7A828C"},
+        {"type": "ellipse", "cx": -18, "cy": -12, "rx": 9, "ry": 6.5, "fill": "#3A3F45", "main": true},
+        {"type": "ellipse", "cx": -4, "cy": -11, "rx": 5, "ry": 3.8, "fill": "#3A3F45", "main": true},
+        {"type": "circle", "cx": 8, "cy": -13, "r": 5.5, "fill": "#3A3F45", "main": true},
+        {"type": "polygon", "closed": false, "points": [[10, -17], [15, -24], [21, -25]], "width": 1.5},
+        {"type": "polygon", "closed": false, "points": [[7, -18], [9, -27], [14, -30]], "width": 1.5},
+        {"type": "polygon", "closed": false, "points": [[-2, -10], [5, -15], [11, 0]], "width": 2},
+        {"type": "polygon", "closed": false, "points": [[-4, -9], [-3, -15], [-1, 0]], "width": 2},
+        {"type": "polygon", "closed": false, "points": [[-6, -9], [-11, -3], [-19, 0]], "width": 2}
       ],
-      "anchors": {"ground": [0, 0], "top": [16, -28], "center": [0, -12], "head": [9, -13]}
+      "anchors": {"ground": [0, 0], "top": [14, -30], "center": [0, -12], "head": [8, -13]}
     },
     {
       "name": "araignee",
@@ -2421,25 +2465,27 @@
     },
     {
       "name": "baleine",
-      "doc": "Baleine soufflant, vers la droite ; origine = bas, au milieu.",
-      "alias": {"fr": ["baleine", "cétacé", "océan", "mammifère marin"], "en": ["whale", "ocean", "marine mammal"]},
+      "doc": "Baleine soufflant, vers la droite : corps long, ventre clair strié, queue horizontale à deux lobes ; origine = bas, au milieu.",
+      "alias": {"fr": ["baleine", "cétacé", "mammifère marin"], "en": ["whale", "ocean", "marine mammal"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
       "items": [
-        {"type": "polygon", "points": [[-28, -24], [-46, -42], [-42, -24], [-48, -8], [-30, -16]], "fill": "#6FA8DC", "main": true},
-        {"type": "ellipse", "cx": 0, "cy": -20, "rx": 32, "ry": 18, "fill": "#6FA8DC", "main": true},
-        {"type": "arc", "cx": 4, "cy": -36, "r": 20, "start": 40, "end": 140, "head": "none", "color": "#FFFFFF", "width": 2.5},
-        {"type": "circle", "cx": 20, "cy": -22, "r": 1.8, "fill": "#2D2D2D", "width": 1},
+        {"type": "polygon", "points": [[-30, -26], [-46, -32], [-54, -40], [-66, -44], [-62, -38], [-56, -35], [-44, -36], [-34, -38], [-38, -36], [-48, -30], [-30, -14]], "fill": "#6FA8DC", "main": true},
+        {"type": "ellipse", "cx": 0, "cy": -18, "rx": 38, "ry": 15, "fill": "#6FA8DC", "main": true},
+        {"type": "polygon", "points": [[-20, -6], [0, -4], [24, -7], [32, -11], [8, -9], [-20, -9]], "fill": "#DCEAF6", "width": 1.5},
+        {"type": "line", "x1": -10, "y1": -7.5, "x2": 18, "y2": -8, "width": 1.2, "color": "#4F86C6"},
+        {"type": "circle", "cx": 24, "cy": -20, "r": 1.8, "fill": "#2D2D2D", "width": 1},
+        {"type": "polygon", "points": [[10, -14], [2, -8], [-2, -11]], "fill": "#4F86C6", "width": 1.5},
         {"type": "polygon", "points": [[8, -38], [6, -46], [0, -52]], "closed": false, "color": "#2F6FD0", "width": 2.5},
         {"type": "polygon", "points": [[10, -38], [12, -46], [18, -52]], "closed": false, "color": "#2F6FD0", "width": 2.5}
       ],
-      "anchors": {"bottom": [0, -2], "top": [9, -52], "center": [0, -20], "head": [22, -20]}
+      "anchors": {"bottom": [0, -3], "top": [9, -52], "center": [0, -18], "head": [26, -18]}
     },
     {
       "name": "dauphin",
       "doc": "Dauphin, vers la droite ; origine = centre.",
-      "alias": {"fr": ["dauphin", "cétacé", "océan", "mammifère marin"], "en": ["dolphin", "ocean", "marine mammal"]},
+      "alias": {"fr": ["dauphin"], "en": ["dolphin", "ocean", "marine mammal"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2499,7 +2545,7 @@
     {
       "name": "renard",
       "doc": "Renard, vers la droite ; origine = sol.",
-      "alias": {"fr": ["renard", "goupil", "forêt", "rusé"], "en": ["fox", "forest", "cunning"]},
+      "alias": {"fr": ["renard", "goupil", "rusé"], "en": ["fox", "forest", "cunning"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2520,29 +2566,29 @@
     },
     {
       "name": "loup",
-      "doc": "Loup, vers la droite ; origine = sol.",
-      "alias": {"fr": ["loup", "louve", "meute", "forêt"], "en": ["wolf", "pack", "forest"]},
+      "doc": "Loup massif qui hurle, tête levée vers la droite, queue basse ; origine = sol.",
+      "alias": {"fr": ["loup", "louve", "meute"], "en": ["wolf", "pack", "forest"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
       "items": [
-        {"type": "line", "x1": -20, "y1": -16, "x2": -20, "y2": 0, "width": 4, "color": "#3A3F45"},
-        {"type": "line", "x1": -12, "y1": -16, "x2": -12, "y2": 0, "width": 4, "color": "#3A3F45"},
-        {"type": "line", "x1": 4, "y1": -16, "x2": 4, "y2": 0, "width": 4, "color": "#3A3F45"},
-        {"type": "line", "x1": 12, "y1": -16, "x2": 12, "y2": 0, "width": 4, "color": "#3A3F45"},
-        {"type": "polygon", "points": [[-26, -26], [-44, -38], [-52, -28], [-40, -18]], "fill": "#AEB8C4", "main": true},
-        {"type": "ellipse", "cx": -6, "cy": -24, "rx": 22, "ry": 11, "fill": "#AEB8C4", "main": true},
-        {"type": "polygon", "points": [[8, -34], [12, -50], [18, -36]], "fill": "#AEB8C4", "main": true, "width": 2},
-        {"type": "polygon", "points": [[6, -30], [14, -40], [22, -36], [36, -26], [14, -20]], "fill": "#AEB8C4", "main": true},
-        {"type": "circle", "cx": 18, "cy": -32, "r": 1.8, "fill": "#2D2D2D", "width": 1},
-        {"type": "circle", "cx": 36, "cy": -26, "r": 2, "fill": "#2D2D2D", "width": 1}
+        {"type": "line", "x1": -24, "y1": -18, "x2": -24, "y2": 0, "width": 5, "color": "#3A3F45"},
+        {"type": "line", "x1": -15, "y1": -18, "x2": -15, "y2": 0, "width": 5, "color": "#3A3F45"},
+        {"type": "line", "x1": 6, "y1": -18, "x2": 6, "y2": 0, "width": 5, "color": "#3A3F45"},
+        {"type": "line", "x1": 15, "y1": -18, "x2": 15, "y2": 0, "width": 5, "color": "#3A3F45"},
+        {"type": "polygon", "points": [[-28, -26], [-44, -18], [-50, -6], [-42, -6], [-30, -16]], "fill": "#8E9AA8", "main": true},
+        {"type": "ellipse", "cx": -6, "cy": -27, "rx": 26, "ry": 13, "fill": "#8E9AA8", "main": true},
+        {"type": "polygon", "points": [[6, -36], [12, -50], [20, -58], [34, -68], [36, -62], [26, -50], [24, -38], [16, -26]], "fill": "#8E9AA8", "main": true},
+        {"type": "polygon", "points": [[13, -52], [12, -64], [20, -57]], "fill": "#8E9AA8", "width": 2},
+        {"type": "circle", "cx": 21, "cy": -53, "r": 1.8, "fill": "#2D2D2D", "width": 1},
+        {"type": "circle", "cx": 35, "cy": -66, "r": 2, "fill": "#2D2D2D", "width": 1}
       ],
-      "anchors": {"ground": [0, 0], "top": [12, -50], "center": [0, -24], "head": [18, -30], "tail": [-52, -28]}
+      "anchors": {"ground": [0, 0], "top": [34, -68], "center": [0, -26], "head": [21, -53], "tail": [-50, -6]}
     },
     {
       "name": "chevre",
       "doc": "Chèvre, vers la droite (cornes, barbiche) ; origine = sol.",
-      "alias": {"fr": ["chèvre", "bouc", "chevreau", "ferme", "lait de chèvre"], "en": ["goat", "kid", "farm"]},
+      "alias": {"fr": ["chèvre", "bouc", "chevreau", "lait de chèvre"], "en": ["goat", "kid", "farm"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2563,7 +2609,7 @@
     {
       "name": "crabe",
       "doc": "Crabe, vu de face ; origine = centre.",
-      "alias": {"fr": ["crabe", "crustacé", "plage", "mer"], "en": ["crab", "crustacean", "beach"]},
+      "alias": {"fr": ["crabe", "crustacé"], "en": ["crab", "crustacean", "beach"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2609,7 +2655,7 @@
     {
       "name": "ver_de_terre",
       "doc": "Ver de terre ; origine = sol, au milieu.",
-      "alias": {"fr": ["ver de terre", "ver", "lombric", "sol", "compost"], "en": ["earthworm", "worm", "soil"]},
+      "alias": {"fr": ["ver de terre", "ver", "lombric", "compost"], "en": ["earthworm", "worm", "soil"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2666,7 +2712,7 @@
     {
       "name": "champignon",
       "doc": "Champignon ; origine = sol.",
-      "alias": {"fr": ["champignon", "cèpe", "forêt", "cueillette"], "en": ["mushroom", "fungus", "forest"]},
+      "alias": {"fr": ["champignon", "cèpe", "cueillette"], "en": ["mushroom", "fungus", "forest"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2700,21 +2746,21 @@
     {
       "name": "palmier",
       "doc": "Palmier (île, plage, tropiques) ; origine = sol.",
-      "alias": {"fr": ["palmier", "plage", "île", "tropiques", "oasis"], "en": ["palm tree", "beach", "island", "tropics"]},
+      "alias": {"fr": ["palmier", "tropiques", "oasis"], "en": ["palm tree", "beach", "island", "tropics"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
       "items": [
-        {"type": "polygon", "points": [[-6, 0], [6, 0], [8, -66], [0, -66]], "fill": "#C98B5B"},
-        {"type": "polygon", "points": [[4, -66], [-26, -62.4], [-20, -64.4]], "fill": "#6BBF59", "main": true, "width": 2},
-        {"type": "polygon", "points": [[4, -66], [-20.0, -48], [-15.2, -58]], "fill": "#6BBF59", "main": true, "width": 2},
-        {"type": "polygon", "points": [[4, -66], [34, -62.4], [28, -64.4]], "fill": "#6BBF59", "main": true, "width": 2},
-        {"type": "polygon", "points": [[4, -66], [28.0, -48], [23.2, -58]], "fill": "#6BBF59", "main": true, "width": 2},
-        {"type": "polygon", "points": [[4, -66], [7.0, -84], [6.4, -74]], "fill": "#6BBF59", "main": true, "width": 2},
-        {"type": "circle", "cx": 0, "cy": -62, "r": 3.5, "fill": "#8A5A3B", "width": 1},
-        {"type": "circle", "cx": 7, "cy": -61, "r": 3.5, "fill": "#8A5A3B", "width": 1}
+        {"type": "polygon", "points": [[-6, 0], [6, 0], [7, -66], [1, -66]], "fill": "#C98B5B"},
+        {"type": "polygon", "points": [[4, -66], [-13.0, -78], [-30, -46], [-13.0, -66], [4, -63]], "fill": "#5BAF4A", "main": true, "width": 2},
+        {"type": "polygon", "points": [[4, -66], [-11.0, -78], [-26, -70], [-11.0, -66], [4, -63]], "fill": "#5BAF4A", "main": true, "width": 2},
+        {"type": "polygon", "points": [[4, -66], [20.0, -78], [36, -46], [20.0, -66], [4, -63]], "fill": "#5BAF4A", "main": true, "width": 2},
+        {"type": "polygon", "points": [[4, -66], [18.0, -80], [32, -72], [18.0, -68], [4, -63]], "fill": "#5BAF4A", "main": true, "width": 2},
+        {"type": "polygon", "points": [[4, -66], [6.0, -90], [8, -86], [6.0, -78], [4, -63]], "fill": "#5BAF4A", "main": true, "width": 2},
+        {"type": "circle", "cx": 1, "cy": -63, "r": 3.5, "fill": "#8A5A3B", "width": 1},
+        {"type": "circle", "cx": 7.5, "cy": -62, "r": 3.5, "fill": "#8A5A3B", "width": 1}
       ],
-      "anchors": {"ground": [0, 0], "top": [4, -84], "center": [0, -40]}
+      "anchors": {"ground": [0, 0], "top": [6, -84], "center": [0, -40]}
     },
     {
       "name": "herbe",
@@ -2731,7 +2777,7 @@
     {
       "name": "pousse",
       "doc": "Pousse dans la terre (germination, croissance) ; origine = sol, au milieu.",
-      "alias": {"fr": ["pousse", "germination", "croissance", "graine", "semis", "grandir"], "en": ["sprout", "seedling", "growth", "seed", "grow"]},
+      "alias": {"fr": ["pousse", "germination", "croissance", "semis", "grandir"], "en": ["sprout", "seedling", "growth", "seed", "grow"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2778,7 +2824,7 @@
     {
       "name": "dunes",
       "doc": "Dunes de sable (désert) ; origine = sol, au milieu.",
-      "alias": {"fr": ["dunes", "désert", "sable", "Sahara", "aride"], "en": ["dunes", "desert", "sand"]},
+      "alias": {"fr": ["dunes", "sable", "Sahara"], "en": ["dunes", "desert", "sand"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2786,12 +2832,13 @@
         {"type": "polygon", "points": [[-56, 0], [-51.1, -13.1], [-45.9, -17.6], [-40.0, -21.2], [-33.6, -23.8], [-26.9, -25.5], [-20.0, -26.0], [-13.1, -25.5], [-6.4, -23.8], [-0.0, -21.2], [5.9, -17.6], [11.1, -13.1], [10, 0]], "fill": "#D9B66A"},
         {"type": "polygon", "points": [[-20, 0], [-15.2, -3.6], [-9.6, -9.2], [-3.0, -13.8], [4.3, -17.2], [12.0, -19.3], [20.0, -20.0], [28.0, -19.3], [35.7, -17.2], [43.0, -13.8], [49.6, -9.2], [55.2, -3.6], [56, 0]], "fill": "#E8CF8E", "main": true}
       ],
-      "anchors": {"ground": [0, 0], "top": [20, -20], "center": [0, -10]}
+      "anchors": {"ground": [0, 0], "top": [20, -20], "center": [0, -10]},
+      "compat": {"anchors": {"desert": {"base": [0, 0], "top": [20, -20], "left": [-56.0, 0.0], "right": [56.0, 0.0]}}, "noms": ["desert", "zone aride"]}
     },
     {
       "name": "plage",
       "doc": "Plage : sable, mer et parasol ; origine = sol, au milieu.",
-      "alias": {"fr": ["plage", "vacances", "été", "bord de mer", "parasol"], "en": ["beach", "holiday", "summer", "seaside"]},
+      "alias": {"fr": ["plage", "vacances", "été", "bord de mer"], "en": ["beach", "holiday", "summer", "seaside"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2846,7 +2893,7 @@
     {
       "name": "brouillard",
       "doc": "Brouillard (bandes horizontales) ; origine = centre.",
-      "alias": {"fr": ["brouillard", "brume", "visibilité", "nuageux"], "en": ["fog", "mist", "haze"]},
+      "alias": {"fr": ["brouillard", "brume", "visibilité"], "en": ["fog", "mist", "haze"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2907,7 +2954,7 @@
     {
       "name": "planete_picto",
       "doc": "Planète à anneau (espace, astronomie) ; origine = centre.",
-      "alias": {"fr": ["planète", "Saturne", "espace", "astronomie", "système solaire"], "en": ["planet", "Saturn", "space", "astronomy"]},
+      "alias": {"fr": ["planète", "Saturne", "astronomie", "système solaire"], "en": ["planet", "Saturn", "space", "astronomy"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2937,7 +2984,7 @@
     {
       "name": "immeuble",
       "doc": "Immeuble d'habitation (ville) ; origine = sol, au milieu.",
-      "alias": {"fr": ["immeuble", "appartement", "ville", "bâtiment", "logement collectif"], "en": ["apartment building", "flats", "block", "city"]},
+      "alias": {"fr": ["immeuble", "appartement", "bâtiment", "logement collectif"], "en": ["apartment building", "flats", "block", "city"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -2991,7 +3038,7 @@
     {
       "name": "bibliotheque",
       "doc": "Bibliothèque : étagère de livres ; origine = sol, au milieu.",
-      "alias": {"fr": ["bibliothèque", "étagère", "livres", "lecture", "médiathèque"], "en": ["library", "bookshelf", "books", "reading"]},
+      "alias": {"fr": ["bibliothèque", "étagère", "livres", "médiathèque"], "en": ["library", "bookshelf", "books", "reading"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3019,7 +3066,7 @@
     {
       "name": "gare",
       "doc": "Gare (grande horloge, quai couvert) ; origine = sol, au milieu.",
-      "alias": {"fr": ["gare", "station", "quai", "voyage", "train"], "en": ["railway station", "train station", "platform", "travel"]},
+      "alias": {"fr": ["gare", "station", "quai"], "en": ["railway station", "train station", "platform", "travel"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3038,7 +3085,7 @@
     {
       "name": "stade",
       "doc": "Stade (sport, match, compétition) ; origine = sol, au milieu.",
-      "alias": {"fr": ["stade", "terrain de sport", "match", "compétition", "tribunes"], "en": ["stadium", "arena", "sports ground"]},
+      "alias": {"fr": ["stade", "terrain de sport", "match", "tribunes"], "en": ["stadium", "arena", "sports ground"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3077,7 +3124,7 @@
     {
       "name": "tente",
       "doc": "Tente de camping ; origine = sol, au milieu.",
-      "alias": {"fr": ["tente", "camping", "vacances", "bivouac", "camp"], "en": ["tent", "camping", "camp"]},
+      "alias": {"fr": ["tente", "camping", "bivouac", "camp"], "en": ["tent", "camping", "camp"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3106,7 +3153,7 @@
     {
       "name": "phare",
       "doc": "Phare sur son rocher (côte, navigation) ; origine = sol, au milieu.",
-      "alias": {"fr": ["phare", "côte", "navigation", "port", "lumière"], "en": ["lighthouse", "coast", "navigation"]},
+      "alias": {"fr": ["phare", "côte", "navigation"], "en": ["lighthouse", "coast", "navigation"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3125,7 +3172,7 @@
     {
       "name": "route",
       "doc": "Route en perspective (trajet, voyage, chemin) ; origine = bas, au milieu.",
-      "alias": {"fr": ["route", "chemin", "trajet", "voyage", "itinéraire", "rue"], "en": ["road", "route", "journey", "path", "street"]},
+      "alias": {"fr": ["route", "chemin", "trajet", "itinéraire", "rue"], "en": ["road", "route", "journey", "path", "street"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3162,7 +3209,7 @@
     {
       "name": "sens_interdit",
       "doc": "Panneau sens interdit (interdiction, règle) ; origine = centre.",
-      "alias": {"fr": ["sens interdit", "interdit", "interdiction", "panneau", "règle", "défense"], "en": ["no entry", "forbidden", "prohibited", "road sign"]},
+      "alias": {"fr": ["sens interdit", "interdit", "interdiction", "panneau"], "en": ["no entry", "forbidden", "prohibited", "road sign"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3191,7 +3238,7 @@
     {
       "name": "boite_aux_lettres",
       "doc": "Boîte aux lettres sur pied ; origine = sol, au milieu.",
-      "alias": {"fr": ["boîte aux lettres", "courrier", "poste", "lettre"], "en": ["mailbox", "letterbox", "post"]},
+      "alias": {"fr": ["boîte aux lettres", "courrier", "poste"], "en": ["mailbox", "letterbox", "post"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3207,7 +3254,7 @@
     {
       "name": "grange",
       "doc": "Grange, ferme (agriculture, campagne) ; origine = sol, au milieu.",
-      "alias": {"fr": ["grange", "ferme", "étable", "agriculture", "campagne"], "en": ["barn", "farm", "countryside"]},
+      "alias": {"fr": ["grange", "ferme", "étable"], "en": ["barn", "farm", "countryside"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3224,7 +3271,7 @@
     {
       "name": "puits",
       "doc": "Puits ; origine = sol, au milieu.",
-      "alias": {"fr": ["puits", "eau", "source", "village"], "en": ["well", "water well"]},
+      "alias": {"fr": ["puits", "source", "village"], "en": ["well", "water well"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3244,7 +3291,7 @@
     {
       "name": "moulin",
       "doc": "Moulin à vent (énergie du vent, campagne) ; origine = sol, au milieu.",
-      "alias": {"fr": ["moulin", "moulin à vent", "énergie éolienne", "vent", "farine"], "en": ["windmill", "wind power", "mill"]},
+      "alias": {"fr": ["moulin", "moulin à vent", "énergie éolienne", "farine"], "en": ["windmill", "wind power", "mill"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3263,7 +3310,7 @@
     {
       "name": "lunettes",
       "doc": "Lunettes ; origine = centre du pont.",
-      "alias": {"fr": ["lunettes", "vue", "myopie", "lire", "intellectuel"], "en": ["glasses", "spectacles", "eyesight"]},
+      "alias": {"fr": ["lunettes", "vue", "myopie", "intellectuel"], "en": ["glasses", "spectacles", "eyesight"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3279,7 +3326,7 @@
     {
       "name": "parapluie",
       "doc": "Parapluie ouvert (pluie, protection) ; origine = bas du manche.",
-      "alias": {"fr": ["parapluie", "pluie", "protection", "s'abriter"], "en": ["umbrella", "rain", "protection", "shelter"]},
+      "alias": {"fr": ["parapluie", "s'abriter"], "en": ["umbrella", "rain", "protection", "shelter"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3293,7 +3340,7 @@
     {
       "name": "ciseaux",
       "doc": "Ciseaux (découper, bricolage) ; origine = vis.",
-      "alias": {"fr": ["ciseaux", "découper", "couper", "bricolage"], "en": ["scissors", "cut", "crafts"]},
+      "alias": {"fr": ["ciseaux", "découper", "couper"], "en": ["scissors", "cut", "crafts"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3331,12 +3378,13 @@
         {"type": "line", "x1": 34, "y1": -9, "x2": 34, "y2": -5, "width": 1.5},
         {"type": "line", "x1": 42, "y1": -9, "x2": 42, "y2": -1, "width": 1.5}
       ],
-      "anchors": {"center": [0, 0], "top": [0, -9], "bottom": [0, 9], "left": [-44, 0], "right": [44, 0]}
+      "anchors": {"center": [0, 0], "top": [0, -9], "bottom": [0, 9], "left": [-44, 0], "right": [44, 0]},
+      "compat": {"anchors": {"regle_graduee": {"zero": [-44, 0], "end": [44, 0], "mid": [0, 0], "bottom": [0, 9]}}, "noms": ["regle_graduee"]}
     },
     {
       "name": "cartable",
       "doc": "Cartable d'écolier ; origine = sol, au milieu.",
-      "alias": {"fr": ["cartable", "école", "rentrée", "écolier", "fournitures"], "en": ["school bag", "satchel", "back to school"]},
+      "alias": {"fr": ["cartable", "rentrée", "écolier", "fournitures"], "en": ["school bag", "satchel", "back to school"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3370,7 +3418,7 @@
     {
       "name": "television",
       "doc": "Téléviseur (écran, médias) ; origine = sol, au milieu.",
-      "alias": {"fr": ["télévision", "télé", "écran", "médias", "émission"], "en": ["television", "TV", "screen", "media"]},
+      "alias": {"fr": ["télévision", "télé", "écran", "médias"], "en": ["television", "TV", "screen", "media"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3386,7 +3434,7 @@
     {
       "name": "radio",
       "doc": "Poste de radio ; origine = sol, au milieu.",
-      "alias": {"fr": ["radio", "poste de radio", "émission", "écouter", "musique"], "en": ["radio", "broadcast", "listen"]},
+      "alias": {"fr": ["radio", "poste de radio", "émission"], "en": ["radio", "broadcast", "listen"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3421,7 +3469,7 @@
     {
       "name": "casque_audio",
       "doc": "Casque audio (écouter, musique) ; origine = centre du serre-tête.",
-      "alias": {"fr": ["casque audio", "écouteurs", "musique", "écouter", "son"], "en": ["headphones", "music", "listen", "audio"]},
+      "alias": {"fr": ["casque audio", "écouteurs", "musique", "son"], "en": ["headphones", "music", "listen", "audio"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3452,7 +3500,7 @@
     {
       "name": "bougie",
       "doc": "Bougie allumée (lumière, fête, calme) ; origine = bas.",
-      "alias": {"fr": ["bougie", "flamme", "chandelle", "lumière"], "en": ["candle", "flame", "light"]},
+      "alias": {"fr": ["bougie", "chandelle"], "en": ["candle", "flame", "light"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3466,7 +3514,7 @@
     {
       "name": "valise",
       "doc": "Valise à roulettes (voyage, départ) ; origine = sol, au milieu.",
-      "alias": {"fr": ["valise", "voyage", "bagage", "départ", "vacances"], "en": ["suitcase", "luggage", "travel", "trip"]},
+      "alias": {"fr": ["valise", "voyage", "bagage", "départ"], "en": ["suitcase", "luggage", "travel", "trip"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3483,7 +3531,7 @@
     {
       "name": "ballon_baudruche",
       "doc": "Ballon de baudruche (fête, légèreté) ; origine = bas de la ficelle.",
-      "alias": {"fr": ["ballon de baudruche", "ballon", "fête", "anniversaire", "léger"], "en": ["balloon", "party", "birthday"]},
+      "alias": {"fr": ["ballon de baudruche", "fête", "léger"], "en": ["balloon", "party", "birthday"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3513,7 +3561,7 @@
     {
       "name": "poubelle",
       "doc": "Poubelle (déchets, tri) ; origine = sol, au milieu.",
-      "alias": {"fr": ["poubelle", "déchets", "ordures", "tri", "jeter", "recyclage"], "en": ["bin", "trash", "waste", "garbage", "rubbish"]},
+      "alias": {"fr": ["poubelle", "déchets", "ordures", "tri", "jeter"], "en": ["bin", "trash", "waste", "garbage", "rubbish"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3530,7 +3578,7 @@
     {
       "name": "refrigerateur",
       "doc": "Réfrigérateur (froid, conservation) ; origine = sol, au milieu.",
-      "alias": {"fr": ["réfrigérateur", "frigo", "froid", "conserver", "cuisine"], "en": ["fridge", "refrigerator", "cold", "kitchen"]},
+      "alias": {"fr": ["réfrigérateur", "frigo", "froid", "conserver"], "en": ["fridge", "refrigerator", "cold", "kitchen"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3577,7 +3625,7 @@
     {
       "name": "fenetre",
       "doc": "Fenêtre à croisillons et rideaux ; origine = centre.",
-      "alias": {"fr": ["fenêtre", "vitre", "lumière", "ouverture"], "en": ["window", "glass", "opening"]},
+      "alias": {"fr": ["fenêtre", "vitre", "ouverture"], "en": ["window", "glass", "opening"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3594,7 +3642,7 @@
     {
       "name": "carte_bancaire",
       "doc": "Carte bancaire générique (paiement) ; origine = centre.",
-      "alias": {"fr": ["carte bancaire", "carte bleue", "paiement", "payer", "banque"], "en": ["bank card", "credit card", "payment", "pay"]},
+      "alias": {"fr": ["carte bancaire", "carte bleue", "paiement", "payer"], "en": ["bank card", "credit card", "payment", "pay"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3609,7 +3657,7 @@
     {
       "name": "panier",
       "doc": "Panier en osier (courses, marché, pique-nique) ; origine = sol, au milieu.",
-      "alias": {"fr": ["panier", "courses", "marché", "pique-nique", "cueillette"], "en": ["basket", "shopping", "market", "picnic"]},
+      "alias": {"fr": ["panier", "courses", "pique-nique"], "en": ["basket", "shopping", "market", "picnic"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3627,7 +3675,8 @@
         {"type": "line", "x1": 24.0, "y1": -30, "x2": 19.200000000000003, "y2": 0, "color": "#8A5A3B", "width": 1.2},
         {"type": "line", "x1": -30, "y1": -16, "x2": 30, "y2": -16, "color": "#8A5A3B", "width": 2}
       ],
-      "anchors": {"ground": [0, 0], "top": [0, -52], "center": [0, -15], "handle": [0, -52]}
+      "anchors": {"ground": [0, 0], "top": [0, -52], "center": [0, -15], "handle": [0, -52]},
+      "compat": {"anchors": {"panier_achat": {"fond": [0, 0], "haut": [0, -52], "centre": [0, -15]}}, "noms": ["panier_achat", "panier d'achat", "panier moyen"]}
     },
     {
       "name": "tshirt",
@@ -3684,7 +3733,7 @@
     {
       "name": "camion_pompiers",
       "doc": "Camion de pompiers avec échelle, vers la droite ; origine = sol, au milieu.",
-      "alias": {"fr": ["camion de pompiers", "pompiers", "incendie", "secours", "urgence"], "en": ["fire engine", "fire truck", "firefighters", "emergency"]},
+      "alias": {"fr": ["camion de pompiers", "pompiers", "incendie", "urgence"], "en": ["fire engine", "fire truck", "firefighters", "emergency"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3727,17 +3776,20 @@
     },
     {
       "name": "sous_marin",
-      "doc": "Sous-marin, vers la droite ; origine = centre.",
-      "alias": {"fr": ["sous-marin", "plongée", "océan", "submersible"], "en": ["submarine", "dive", "ocean"]},
+      "doc": "Sous-marin, vers la droite : kiosque et périscope, hélice et gouverne à l'arrière ; origine = centre.",
+      "alias": {"fr": ["sous-marin", "plongée", "submersible"], "en": ["submarine", "dive", "ocean"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
       "items": [
+        {"type": "polygon", "points": [[-34, -12], [-46, -22], [-44, -8]], "fill": "#C9A227", "width": 2},
+        {"type": "line", "x1": -40, "y1": 0, "x2": -52, "y2": 0, "width": 2.5},
         {"type": "rect", "x": -8, "y": -26, "w": 22, "h": 12, "fill": "#F2C94C", "rx": 3, "main": true},
         {"type": "line", "x1": 4, "y1": -26, "x2": 4, "y2": -36, "width": 2.5},
         {"type": "line", "x1": 4, "y1": -36, "x2": 12, "y2": -36, "width": 2.5},
         {"type": "ellipse", "cx": 0, "cy": 0, "rx": 44, "ry": 16, "fill": "#F2C94C", "main": true},
-        {"type": "polygon", "points": [[-42, -4], [-54, -14], [-54, 14], [-42, 4]], "fill": "#F2C94C", "width": 2},
+        {"type": "ellipse", "cx": -53, "cy": -6, "rx": 2.5, "ry": 6, "fill": "#8A8F96", "width": 1.5},
+        {"type": "ellipse", "cx": -53, "cy": 6, "rx": 2.5, "ry": 6, "fill": "#8A8F96", "width": 1.5},
         {"type": "circle", "cx": -16, "cy": 0, "r": 5, "fill": "#DCEBF5", "width": 2},
         {"type": "circle", "cx": 2, "cy": 0, "r": 5, "fill": "#DCEBF5", "width": 2},
         {"type": "circle", "cx": 20, "cy": 0, "r": 5, "fill": "#DCEBF5", "width": 2}
@@ -3747,7 +3799,7 @@
     {
       "name": "montgolfiere",
       "doc": "Montgolfière (ballon, voyage, air chaud) ; origine = bas de la nacelle.",
-      "alias": {"fr": ["montgolfière", "ballon", "aérostat", "air chaud", "voyage"], "en": ["hot-air balloon", "balloon", "flight"]},
+      "alias": {"fr": ["montgolfière", "aérostat", "air chaud"], "en": ["hot-air balloon", "balloon", "flight"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3784,7 +3836,7 @@
     {
       "name": "tournevis",
       "doc": "Tournevis, pointe à droite ; origine = centre.",
-      "alias": {"fr": ["tournevis", "outil", "visser", "bricolage", "réparer"], "en": ["screwdriver", "tool", "screw", "repair"]},
+      "alias": {"fr": ["tournevis", "visser"], "en": ["screwdriver", "tool", "screw", "repair"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3800,7 +3852,7 @@
     {
       "name": "scie",
       "doc": "Scie égoïne, lame à droite ; origine = centre.",
-      "alias": {"fr": ["scie", "scier", "outil", "bois", "menuiserie"], "en": ["saw", "handsaw", "tool", "wood"]},
+      "alias": {"fr": ["scie", "scier", "bois", "menuiserie"], "en": ["saw", "handsaw", "tool", "wood"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3815,7 +3867,7 @@
     {
       "name": "pelle",
       "doc": "Pelle, lame en bas (creuser, jardinage, chantier) ; origine = pointe de la lame.",
-      "alias": {"fr": ["pelle", "creuser", "jardinage", "chantier", "terrassement"], "en": ["shovel", "spade", "dig", "gardening"]},
+      "alias": {"fr": ["pelle", "creuser", "chantier", "terrassement"], "en": ["shovel", "spade", "dig", "gardening"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3829,7 +3881,7 @@
     {
       "name": "arrosoir",
       "doc": "Arrosoir (jardinage, arroser) ; origine = sol, au milieu.",
-      "alias": {"fr": ["arrosoir", "arroser", "jardinage", "jardin", "eau"], "en": ["watering can", "water", "gardening"]},
+      "alias": {"fr": ["arrosoir", "arroser", "jardinage"], "en": ["watering can", "water", "gardening"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3847,7 +3899,7 @@
     {
       "name": "pinceau",
       "doc": "Pinceau (peindre, art) ; origine = centre.",
-      "alias": {"fr": ["pinceau", "peinture", "peindre", "art", "dessiner"], "en": ["paintbrush", "brush", "paint", "art"]},
+      "alias": {"fr": ["pinceau", "peinture", "peindre"], "en": ["paintbrush", "brush", "paint", "art"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3861,7 +3913,7 @@
     {
       "name": "seau",
       "doc": "Seau (eau, plage, ménage) ; origine = sol, au milieu.",
-      "alias": {"fr": ["seau", "eau", "ménage", "plage", "remplir"], "en": ["bucket", "pail", "water"]},
+      "alias": {"fr": ["seau", "eau", "remplir"], "en": ["bucket", "pail", "water"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -3875,7 +3927,7 @@
     {
       "name": "echelle",
       "doc": "Échelle (monter, étapes, progresser) ; origine = sol, au milieu.",
-      "alias": {"fr": ["échelle", "monter", "grimper", "étapes", "progresser"], "en": ["ladder", "climb", "steps", "progress"]},
+      "alias": {"fr": ["échelle", "monter", "grimper", "progresser"], "en": ["ladder", "climb", "steps", "progress"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",

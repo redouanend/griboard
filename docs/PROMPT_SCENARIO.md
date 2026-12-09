@@ -200,13 +200,13 @@ Une action ne désigne qu'un élément **déjà dessiné et pas effacé**.
 **general**
 - `lib:camion` (poids lourd) — accroches : ground, top, load, front, back ; origine = sol, au milieu ; emprise x -70..70, y -68..4
 - `lib:filet_eau` (filet d'eau, jet, écoulement) — L: 10–800 (120) — accroches : top, bottom ; origine = haut ; emprise x -4..4, y -4..124
-- `lib:fleche_force` (force, vecteur force, poussée) — L: 20–600 (80) — accroches : tail, tip, mid ; origine = point d'application ; emprise x -4..84, y -9..9
+- `lib:fleche_force` (vecteur force, poussée) — L: 20–600 (80) — accroches : tail, tip, mid ; origine = point d'application ; emprise x -4..84, y -9..9
 - `lib:nuage` — accroches : bottom, top ; origine au milieu de sa base ; emprise x -52..55, y -53..4
-- `lib:personnage` (adolescent, adulte, bonhomme, bébé, chanteur, cuisinier, enfant, écolier, employé, femme, homme, manifestant, médecin, ouvrier, personne, personne âgée, reine, roi, soldat, élève) — age: bebe|enfant|ado|jeune|adulte|age (adulte); sexe: homme|femme (homme); posture: debout|marche|assis|montre|court|leve_main|porte (debout); expression: content|neutre|triste|surpris|en_colere|malade|pensif|parle|rit|fatigue (content); etat: aucun|sain|malade|lunettes|fumeur|eleve (aucun); accessoire: aucun|canne|sac|livre|casquette|couronne|casque_soldat|bicorne|chapeau|blouse|tablier|casque_chantier|toque|sacoche|epee|pancarte|stethoscope|mallette|drapeau|micro|cartable (aucun) — accroches : feet, head_top, head, hand, hand_up, waist, sign ; origine = pieds ; emprise x -18..18, y -96..4
-- `lib:recipient` (récipient, bécher, cuve, bac) — w: 20–600 (80); h: 20–600 (90) — accroches : bottom, top, left_top, right_top, center ; origine = milieu du fond ; emprise x -50..44, y -94..4
+- `lib:personnage` (adolescent, adulte, bonhomme, chanteur, cuisinier, enfant, employé, femme, homme, manifestant, médecin, ouvrier, personne, personne âgée, reine, roi, soldat, élève) — age: bebe|enfant|ado|jeune|adulte|age (adulte); sexe: homme|femme (homme); posture: debout|marche|assis|montre|court|leve_main|porte (debout); expression: content|neutre|triste|surpris|en_colere|malade|pensif|parle|rit|fatigue (content); etat: aucun|sain|malade|lunettes|fumeur|eleve (aucun); accessoire: aucun|canne|sac|livre|casquette|couronne|casque_soldat|bicorne|chapeau|blouse|tablier|casque_chantier|toque|sacoche|epee|pancarte|stethoscope|mallette|drapeau|micro|cartable (aucun) — accroches : feet, head_top, head, hand, hand_up, waist, sign ; origine = pieds ; emprise x -18..18, y -96..4
+- `lib:recipient` (récipient, cuve, bac) — w: 20–600 (80); h: 20–600 (90) — accroches : bottom, top, left_top, right_top, center ; origine = milieu du fond ; emprise x -50..44, y -94..4
 - `lib:repere_sol` (repère du sol, niveau du sol) — accroches : center ; origine au milieu ; emprise x -26..26, y -4..12
-- `lib:robinet` (vanne) — accroches : out, handle, back ; origine = sortie de l'eau (bec, vers le bas) ; emprise x -100..12, y -58..0
-- `lib:soleil` (étoile) — accroches : center ; origine au centre ; emprise x -40..40, y -40..40
+- `lib:robinet` — accroches : out, handle, back ; origine = sortie de l'eau (bec, vers le bas) ; emprise x -100..12, y -58..0
+- `lib:soleil` — accroches : center ; origine au centre ; emprise x -40..40, y -40..40
 - `lib:voiture` (auto) — accroches : ground, top, front, back ; origine = sol, au milieu ; emprise x -56..56, y -50..4
 **genie-civil-mecanique**
 - `lib:amortisseur` (piston) — L: 40–600 (100) — accroches : left, right ; origine = bout gauche ; emprise x -4..104, y -16..16
@@ -219,15 +219,15 @@ Une action ne désigne qu'un élément **déjà dessiné et pas effacé**.
 - `lib:charge_repartie` (charge uniforme, charge linéique) — L: 40–1200 (200); n: 2–20 (7); H: 16–120 (36) — accroches : start, end, mid_top ; origine = début, sur la poutre), n flèches ; emprise x -10..210, y -39..3
 - `lib:charge_triangulaire` (charge linéairement variable, charge hydrostatique) — L: 40–1200 (200); n: 3–20 (7); H: 20–160 (50) — accroches : start, end, max ; emprise x -3..210, y -53..3
 - `lib:encastrement` (encastré, appui encastré) — accroches : face, top, bottom ; origine = face ; emprise x -13..4, y -34..40
-- `lib:levier` (balançoire, pivot) — L: 60–1200 (260); a: 0.05–0.95 (0.5) — accroches : pivot, left, right ; origine = pointe du pivot ; emprise x -134..134, y -12..32
+- `lib:levier` (balançoire) — L: 60–1200 (260); a: 0.05–0.95 (0.5) — accroches : pivot, left, right ; origine = pointe du pivot ; emprise x -134..134, y -12..32
 - `lib:masse` (bloc, solide) — a: 16–300 (50) — accroches : bottom, center, top, left, right ; origine au milieu de sa base ; emprise x -28..28, y -54..4
-- `lib:moment` (couple, moment appliqué) — r: 10–80 (22) — accroches : center, top ; emprise x -25..36, y -25..18
+- `lib:moment` (couple, moment appliqué) — r: 10–80 (22) — accroches : center, top ; emprise x -25..29, y -25..18
 - `lib:mur` (paroi, massif) — h: 30–800 (120); e: 8–200 (24) — accroches : face, top, bottom ; origine au milieu de sa face droite ; emprise x -6..4, y -64..64
 - `lib:noeud` (nœud, joint) — accroches : center ; emprise x -5..5, y -5..5
 - `lib:plan_incline` (plan incliné, pente, rampe) — L: 40–1200 (240); h: 10–700 (110) — accroches : bottom_left, bottom_right, top, mid_slope ; origine = coin bas gauche ; emprise x -4..244, y -114..4
 - `lib:poulie` — r: 10–120 (24) — accroches : axle, left, right, bottom, hook ; origine = axe ; emprise x -28..28, y -46..28
 - `lib:poutre` (barre) — L: 40–1400 (300); h: 6–60 (14) — accroches : left, right, mid, left_top, right_top, left_bottom, right_bottom, mid_top, mid_bottom ; origine au milieu de son bout gauche ; emprise x -4..304, y -10..10
-- `lib:poutre_treillis` (treillis, pont en treillis, ferme) — L: 80–1400 (400); h: 16–200 (40); n: 2–24 (8) — accroches : left_top, right_top, left_bottom, right_bottom, mid_top, mid_bottom ; origine = coin haut gauche ; emprise x -4..404, y -4..44
+- `lib:poutre_treillis` (treillis, pont en treillis) — L: 80–1400 (400); h: 16–200 (40); n: 2–24 (8) — accroches : left_top, right_top, left_bottom, right_bottom, mid_top, mid_bottom ; origine = coin haut gauche ; emprise x -4..404, y -4..44
 - `lib:ressort` — L: 30–600 (100) — accroches : left, right, top ; origine = bout gauche ; emprise x -3..103, y -13..13
 - `lib:roue` — r: 8–200 (24) — accroches : axle, bottom, top ; origine = axe ; emprise x -28..28, y -28..28
 - `lib:sol` (terrain, fondation) — L: 30–1600 (160) — accroches : center, left, right ; origine au milieu de la surface ; emprise x -84..84, y -4..15

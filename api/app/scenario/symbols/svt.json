@@ -130,20 +130,26 @@
         {"type": "circle", "cx": 228, "cy": 0, "r": 4, "fill": "#F7D9A8", "width": 2},
         {"type": "circle", "cx": 225, "cy": 20, "r": 4, "fill": "#F7D9A8", "width": 2}
       ],
-      "anchors": {"corps_cellulaire": [10, -12], "noyau": [-2, 0], "dendrite": [-48, -30], "axone": [30, 0], "gaine_myeline": [57, -8], "noeud_ranvier": [74, 0], "terminaison": [232, 0], "bouton": [225, 24], "center": [0, 0]}
+      "anchors": {"corps_cellulaire": [10, -12], "noyau": [-2, 0], "dendrite": [-48, -30], "axone": [30, 0], "gaine_myeline": [57, -8], "noeud_ranvier": [74, 0], "terminaison": [232, 0], "bouton": [225, 24], "center": [0, 0]},
+      "compat": {"anchors": {"neurone_myelinise": {"corps_cellulaire": [10, -12], "noyau": [-2, 0], "dendrite": [-48, -30], "cone_emergence": [29.6, 2.0], "axone": [30, 0], "myeline": [57, -8], "noeud_ranvier": [74, 0], "terminaison": [232, 0], "bouton_synaptique": [225, 24]}}, "noms": ["neurone_myelinise", "nœud de Ranvier"]}
     },
     {
       "name": "globule_rouge",
-      "doc": "Globule rouge (hématie) vu de face, centre plus clair (forme biconcave) ; origine = centre.",
+      "doc": "Hématie (globule rouge) : disque biconcave. Paramètre vue : face (pâleur centrale), profil (biconcave). Origine au centre ; diamètre 44 px (≈ 7,5 µm).",
       "alias": {"fr": ["globule rouge", "hématie", "érythrocyte", "sang"], "en": ["red blood cell", "erythrocyte", "RBC"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
+      "params": {
+        "vue": {"default": "face", "choices": ["face", "profil"]}
+      },
       "items": [
-        {"type": "circle", "cx": 0, "cy": 0, "r": 24, "fill": "#D9534F", "color": "#9E3330", "main": true},
-        {"type": "circle", "cx": 0, "cy": 0, "r": 11, "fill": "#EA9A96", "color": "#B54540", "width": 1.5}
+        {"type": "circle", "cx": 0, "cy": 0, "r": 22, "fill": "#E06666", "main": true, "if": {"vue": ["face"]}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 9, "fill": "#F2A0A0", "width": 1.5, "color": "#C55050", "if": {"vue": ["face"]}},
+        {"type": "path", "d": "M -22 -8 C -22 -14 -14 -14 -8 -10 C -4 -8 4 -8 8 -10 C 14 -14 22 -14 22 -8 L 22 8 C 22 14 14 14 8 10 C 4 8 -4 8 -8 10 C -14 14 -22 14 -22 8 Z", "fill": "#E06666", "main": true, "if": {"vue": ["profil"]}}
       ],
-      "anchors": {"center": [0, 0], "bord": [24, 0], "top": [0, -24]}
+      "anchors": {"center": [0.0, 0.0], "bord": [22, 0], "top": [0.0, -22.0]},
+      "compat": {"anchors": {"hematie": {"centre": [0, 0], "bord": [22, 0], "haut": [0, -22], "bas": [0, 22]}}, "noms": ["hematie", "hématies"]}
     },
     {
       "name": "chloroplaste",
@@ -196,23 +202,33 @@
         {"type": "rect", "x": -46, "y": 8, "w": 92, "h": 34, "fill": "#E3D4F0"},
         {"type": "rect", "x": "-27 + 16 * i", "y": 8, "w": 6, "h": 6, "fill": "#6FA8DC", "width": 1.5, "repeat": {"var": "i", "count": 4}}
       ],
-      "anchors": {"presynaptique": [0, -60], "vesicule": [-22, -24], "fente": [46, 0], "neurotransmetteur": [0, 0], "recepteur": [-24, 11], "postsynaptique": [0, 30]}
+      "anchors": {"presynaptique": [0, -60], "vesicule": [-22, -24], "fente": [46, 0], "neurotransmetteur": [0, 0], "recepteur": [-24, 11], "postsynaptique": [0, 30]},
+      "compat": {"anchors": {"synapse_med": {"bouton_presynaptique": [0, -60], "mitochondrie": [-11.8, -57.7], "vesicule": [-22, -24], "exocytose": [-22, -24], "membrane_presynaptique": [0, -60], "fente": [46, 0], "neurotransmetteur": [0, 0], "recepteur": [-24, 11], "membrane_postsynaptique": [0, 30], "neurone_postsynaptique": [0, 30]}}, "noms": ["synapse_med", "bouton présynaptique"]}
     },
     {
       "name": "anticorps",
-      "doc": "Anticorps (immunoglobuline en Y) : chaînes lourdes (bleu foncé), chaînes légères (bleu clair), deux sites de fixation de l'antigène en haut ; origine = centre (charnière).",
-      "alias": {"fr": ["anticorps", "immunoglobuline", "Ig", "réponse immunitaire"], "en": ["antibody", "immunoglobulin"]},
+      "doc": "Anticorps (immunoglobuline G) en Y : deux chaînes lourdes (bleu), deux chaînes légères (vert), ponts disulfure (rouge), deux sites de fixation de l'antigène en haut, fragment constant en bas. Paramètre antigene : non, oui (antigènes fixés). Origine à la charnière.",
+      "alias": {"fr": ["anticorps", "immunoglobuline", "Ig"], "en": ["antibody", "immunoglobulin"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
+      "params": {
+        "antigene": {"default": "non", "choices": ["non", "oui"]}
+      },
       "items": [
-        {"type": "line", "x1": 0, "y1": 40, "x2": 0, "y2": 0, "width": 6, "color": "#2F6FD0"},
-        {"type": "line", "x1": 0, "y1": 0, "x2": -26, "y2": -30, "width": 6, "color": "#2F6FD0"},
-        {"type": "line", "x1": 0, "y1": 0, "x2": 26, "y2": -30, "width": 6, "color": "#2F6FD0"},
-        {"type": "line", "x1": -15, "y1": -5, "x2": -32, "y2": -25, "width": 4, "color": "#6FA8DC"},
-        {"type": "line", "x1": 15, "y1": -5, "x2": 32, "y2": -25, "width": 4, "color": "#6FA8DC"}
+        {"type": "rect", "x": -9, "y": -2, "w": 8, "h": 52, "rx": 3, "fill": "#6FA8DC", "main": true, "width": 2},
+        {"type": "rect", "x": 1, "y": -2, "w": 8, "h": 52, "rx": 3, "fill": "#6FA8DC", "main": true, "width": 2},
+        {"type": "polygon", "points": [[-0.7, -5.0], [-34.1, -42.2], [-40.8, -36.1], [-7.3, 1.0]], "fill": "#6FA8DC", "main": true, "width": 2},
+        {"type": "polygon", "points": [[-20.1, -11.7], [-41.5, -35.5], [-47.5, -30.1], [-26.1, -6.3]], "fill": "#93C47D", "width": 2},
+        {"type": "polygon", "points": [[0.7, -5.0], [34.1, -42.2], [40.8, -36.1], [7.3, 1.0]], "fill": "#6FA8DC", "main": true, "width": 2},
+        {"type": "polygon", "points": [[20.1, -11.7], [41.5, -35.5], [47.5, -30.1], [26.1, -6.3]], "fill": "#93C47D", "width": 2},
+        {"type": "line", "x1": -1, "y1": 8, "x2": 1, "y2": 8, "width": 2.5, "color": "#C0392B"},
+        {"type": "line", "x1": -1, "y1": 14, "x2": 1, "y2": 14, "width": 2.5, "color": "#C0392B"},
+        {"type": "circle", "cx": -44, "cy": -46, "r": 8, "fill": "#F6B26B", "width": 2, "if": {"antigene": ["oui"]}},
+        {"type": "circle", "cx": 44, "cy": -46, "r": 8, "fill": "#F6B26B", "width": 2, "if": {"antigene": ["oui"]}}
       ],
-      "anchors": {"site_gauche": [-29, -32], "site_droit": [29, -32], "center": [0, 0], "fc": [0, 40]}
+      "anchors": {"site_gauche": [-43.0, -44.8], "site_droit": [43.0, -44.8], "center": [0.0, -2.7], "fc": [0.0, 50.0]},
+      "compat": {"anchors": {"anticorps_med": {"site_fixation_gauche": [-40, -42], "site_fixation_droit": [40, -42], "charniere": [0, 0], "fragment_constant": [0, 50], "chaine_lourde": [5, 30], "chaine_legere": [-40, -26], "antigene": [44, -54]}}, "noms": ["anticorps_med", "IgG", "chaîne lourde", "chaîne légère", "complexe immun", "antigène"]}
     },
     {
       "name": "coeur_schema",
@@ -236,7 +252,7 @@
     {
       "name": "poumons",
       "doc": "Poumons vus de face : trachée, bronches, poumon droit (à gauche du dessin) et poumon gauche avec l'encoche du cœur ; origine = bifurcation des bronches.",
-      "alias": {"fr": ["poumons", "poumon", "appareil respiratoire", "trachée", "bronches", "respiration"], "en": ["lungs", "lung", "respiratory system", "trachea", "bronchi"]},
+      "alias": {"fr": ["poumons", "poumon", "trachée", "bronches", "respiration"], "en": ["lungs", "lung", "respiratory system", "trachea", "bronchi"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -252,7 +268,7 @@
     {
       "name": "plante",
       "doc": "Plante à fleurs : tige, deux feuilles, fleur (facultative), racines sous le sol ; origine = collet (niveau du sol).",
-      "alias": {"fr": ["plante", "végétal", "plante à fleurs", "fleur"], "en": ["plant", "flowering plant", "flower"]},
+      "alias": {"fr": ["plante", "végétal", "plante à fleurs"], "en": ["plant", "flowering plant", "flower"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -278,7 +294,7 @@
     {
       "name": "feuille_plante",
       "doc": "Feuille : pétiole, limbe, nervure principale et nervures secondaires, pointe vers la droite ; origine = base du pétiole.",
-      "alias": {"fr": ["feuille", "limbe", "nervure", "feuille de plante"], "en": ["leaf", "leaf blade", "vein"]},
+      "alias": {"fr": ["limbe", "nervure", "feuille de plante"], "en": ["leaf", "leaf blade", "vein"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -316,7 +332,7 @@
       "priority": "P2",
       "items": [
         {"type": "line", "x1": "-30 + 15 * i", "y1": -20, "x2": "-33 + 15 * i", "y2": -28, "width": 1.5, "repeat": {"var": "i", "count": 5}},
-        {"type": "polygon", "closed": false, "points": [[48, 0], [58, -6], [68, 6], [78, -6], [88, 6], [96, 0]], "width": 2},
+        {"type": "polygon", "closed": false, "points": [[48, -0.0], [50, -3.5], [52, -5.7], [54, -5.7], [56, -3.5], [58, -0.0], [60, 3.5], [62, 5.7], [64, 5.7], [66, 3.5], [68, 0.0], [70, -3.5], [72, -5.7], [74, -5.7], [76, -3.5], [78, -0.0], [80, 3.5], [82, 5.7], [84, 5.7], [86, 3.5], [88, 0.0], [90, -3.5], [92, -5.7], [94, -5.7], [96, -3.5]], "width": 2},
         {"type": "rect", "x": -48, "y": -20, "w": 96, "h": 40, "rx": 20, "fill": "#B5D99C", "main": true},
         {"type": "rect", "x": -42, "y": -14, "w": 84, "h": 28, "rx": 14, "width": 1.5},
         {"type": "polygon", "points": [[-20, -2], [-12, -8], [-2, 0], [6, -8], [14, 0], [8, 6], [-4, 4], [-14, 8]], "width": 2, "color": "#8E5BB5"},
@@ -384,7 +400,7 @@
     {
       "name": "volcan_coupe",
       "doc": "Volcan en coupe : cône, cheminée, chambre magmatique sous le sol, coulée de lave, panache éruptif (facultatif) ; origine = milieu de la base du cône.",
-      "alias": {"fr": ["volcan", "volcan en coupe", "éruption", "chambre magmatique", "magma", "lave"], "en": ["volcano", "volcano cross-section", "eruption", "magma chamber", "lava"]},
+      "alias": {"fr": ["volcan en coupe", "éruption", "chambre magmatique", "magma", "lave"], "en": ["volcano", "volcano cross-section", "eruption", "magma chamber", "lava"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -408,7 +424,7 @@
     {
       "name": "rein",
       "doc": "Rein en coupe : cortex, pyramides de la médullaire, bassinet, uretère vers le bas, artère (rouge) et veine (bleue) au hile, à droite ; origine = centre.",
-      "alias": {"fr": ["rein", "néphron", "appareil urinaire", "uretère", "bassinet"], "en": ["kidney", "renal section", "ureter"]},
+      "alias": {"fr": ["rein", "uretère", "bassinet"], "en": ["kidney", "renal section", "ureter"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -427,7 +443,7 @@
     {
       "name": "cerveau_anatomie",
       "doc": "Encéphale vu de profil (avant à gauche) : cerveau et circonvolutions, cervelet, tronc cérébral ; origine = centre.",
-      "alias": {"fr": ["cerveau", "encéphale", "cortex", "cervelet", "système nerveux central"], "en": ["brain", "cerebrum", "cerebellum", "brainstem"]},
+      "alias": {"fr": ["encéphale", "cortex", "cervelet", "système nerveux central"], "en": ["brain", "cerebrum", "cerebellum", "brainstem"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -509,19 +525,28 @@
     },
     {
       "name": "globule_blanc",
-      "doc": "Globule blanc (polynucléaire) : noyau à plusieurs lobes, granulations ; origine = centre.",
-      "alias": {"fr": ["globule blanc", "leucocyte", "polynucléaire", "phagocyte", "cellule immunitaire"], "en": ["white blood cell", "leukocyte", "neutrophil"]},
+      "doc": "Leucocyte (globule blanc) au frottis coloré : cytoplasme pâle, noyau violet. Paramètre type : polynucleaire (neutrophile, noyau à 4 lobes), eosinophile (noyau bilobé, granulations orange), lymphocyte (petit, gros noyau rond), monocyte (grand, noyau en haricot). Origine au centre.",
+      "alias": {"fr": ["globule blanc", "leucocyte", "polynucléaire", "phagocyte"], "en": ["white blood cell", "leukocyte", "neutrophil"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
+      "params": {
+        "type": {"default": "polynucleaire", "choices": ["polynucleaire", "eosinophile", "lymphocyte", "monocyte"], "values": {"polynucleaire": 24, "eosinophile": 24, "lymphocyte": 19, "monocyte": 28}}
+      },
       "items": [
-        {"type": "circle", "cx": 0, "cy": 0, "r": 22, "fill": "#EEE6F7", "main": true},
-        {"type": "circle", "cx": -7, "cy": -4, "r": 6, "fill": "#8E5BB5", "width": 1.5},
-        {"type": "circle", "cx": 4, "cy": -8, "r": 6, "fill": "#8E5BB5", "width": 1.5},
-        {"type": "circle", "cx": 6, "cy": 4, "r": 6, "fill": "#8E5BB5", "width": 1.5},
-        {"type": "point", "x": "-10 + 6 * i", "y": "13 - 2 * i", "r": 1.6, "color": "#B5576E", "repeat": {"var": "i", "count": 4}}
+        {"type": "circle", "cx": 0, "cy": 0, "r": "type", "fill": "#E8E1F5", "main": true},
+        {"type": "circle", "cx": -11, "cy": -5, "r": 7, "fill": "#8E7CC3", "width": 2, "if": {"type": ["polynucleaire"]}},
+        {"type": "circle", "cx": -1, "cy": -12, "r": 6, "fill": "#8E7CC3", "width": 2, "if": {"type": ["polynucleaire"]}},
+        {"type": "circle", "cx": 10, "cy": -4, "r": 7, "fill": "#8E7CC3", "width": 2, "if": {"type": ["polynucleaire"]}},
+        {"type": "circle", "cx": 2, "cy": 9, "r": 6, "fill": "#8E7CC3", "width": 2, "if": {"type": ["polynucleaire"]}},
+        {"type": "circle", "cx": -9, "cy": -2, "r": 8, "fill": "#8E7CC3", "width": 2, "if": {"type": ["eosinophile"]}},
+        {"type": "circle", "cx": 9, "cy": -2, "r": 8, "fill": "#8E7CC3", "width": 2, "if": {"type": ["eosinophile"]}},
+        {"type": "point", "x": "15 * cos(i * pi / 4 + 0.4)", "y": "15 * sin(i * pi / 4 + 0.4) + 2", "r": 2.5, "color": "#E69138", "if": {"type": ["eosinophile"]}, "repeat": {"var": "i", "count": 8}},
+        {"type": "circle", "cx": 2, "cy": 0, "r": 14, "fill": "#8E7CC3", "width": 2, "if": {"type": ["lymphocyte"]}},
+        {"type": "path", "d": "M -14 -10 C -4 -18 14 -16 16 -4 C 18 8 8 16 -2 12 C -6 10 -8 4 -12 6 C -20 8 -22 -4 -14 -10 Z", "fill": "#8E7CC3", "width": 2, "if": {"type": ["monocyte"]}}
       ],
-      "anchors": {"center": [0, 0], "noyau": [4, -8], "membrane": [22, 0], "top": [0, -22]}
+      "anchors": {"center": [0.0, 0.0], "noyau": [0, -4], "membrane": ["type", 0], "top": [0.0, -24.0]},
+      "compat": {"anchors": {"leucocyte": {"centre": [0, 0], "noyau": [0, -4], "membrane": ["type", 0], "haut": [0, "-type"]}}, "noms": ["leucocyte", "neutrophile", "éosinophile", "monocyte"]}
     },
     {
       "name": "lymphocyte",
@@ -562,7 +587,7 @@
       "licence": "Griboard (dessin original)",
       "priority": "P1",
       "items": [
-        {"type": "polygon", "closed": false, "points": [[18, 0.0], [24, 4.8], [30, 2.9], [36, -2.9], [42, -4.8], [48, -0.0], [54, 4.8], [60, 2.9], [66, -2.9], [72, -4.8], [78, -0.0], [84, 4.8], [90, 2.9], [96, -2.9], [102, -4.8], [108, -0.0], [114, 4.8]], "width": 2},
+        {"type": "polygon", "closed": false, "points": [[18, 0.0], [20, 2.0], [22, 3.6], [24, 4.6], [26, 4.8], [28, 4.2], [30, 2.8], [32, 1.0], [34, -1.0], [36, -2.8], [38, -4.2], [40, -4.8], [42, -4.6], [44, -3.6], [46, -2.0], [48, -0.0], [50, 2.0], [52, 3.6], [54, 4.6], [56, 4.8], [58, 4.2], [60, 2.8], [62, 1.0], [64, -1.0], [66, -2.8], [68, -4.2], [70, -4.8], [72, -4.6], [74, -3.6], [76, -2.0], [78, -0.0], [80, 2.0], [82, 3.6], [84, 4.6], [86, 4.8], [88, 4.2], [90, 2.8], [92, 1.0], [94, -1.0], [96, -2.8], [98, -4.2], [100, -4.8], [102, -4.6], [104, -3.6], [106, -2.0], [108, -0.0], [110, 2.0], [112, 3.6], [114, 4.6]], "width": 2},
         {"type": "rect", "x": 8, "y": -3, "w": 12, "h": 6, "rx": 2, "fill": "#C9CED6", "width": 1.5},
         {"type": "ellipse", "cx": 0, "cy": 0, "rx": 10, "ry": 7, "fill": "#DCEBF5", "main": true, "width": 2},
         {"type": "ellipse", "cx": 1, "cy": 0, "rx": 5, "ry": 4, "fill": "#8E5BB5", "width": 1}
@@ -572,7 +597,7 @@
     {
       "name": "ovocyte",
       "doc": "Ovocyte : cytoplasme, noyau, zone pellucide et cellules de la corona radiata ; origine = centre.",
-      "alias": {"fr": ["ovocyte", "ovule", "gamète femelle", "fécondation", "zone pellucide"], "en": ["oocyte", "egg cell", "ovum", "female gamete"]},
+      "alias": {"fr": ["ovocyte", "ovule", "gamète femelle", "zone pellucide"], "en": ["oocyte", "egg cell", "ovum", "female gamete"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -630,20 +655,23 @@
     },
     {
       "name": "enzyme_substrat",
-      "doc": "Enzyme et substrat (modèle clé-serrure) : enzyme bleue avec son site actif en creux, substrat orange juste au-dessus (ou fixé : complexe) ; origine = centre de l'enzyme.",
+      "doc": "Enzyme et substrat (modèle clé-serrure) : enzyme avec son site actif, substrat de forme complémentaire. Paramètre etat : libre (substrat au-dessus), complexe (complexe enzyme-substrat), produits (le substrat coupé en deux s'éloigne). Origine au centre de l'enzyme.",
       "alias": {"fr": ["enzyme", "substrat", "site actif", "complexe enzyme-substrat", "clé-serrure", "catalyse"], "en": ["enzyme", "substrate", "active site", "lock and key"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
       "params": {
-        "complexe": {"default": "non", "choices": ["non", "oui"]}
+        "etat": {"default": "libre", "choices": ["libre", "complexe", "produits"]}
       },
       "items": [
-        {"type": "polygon", "points": [[-40, 30], [-40, -10], [-30, -26], [-12, -26], [-12, -10], [12, -10], [12, -26], [30, -26], [40, -10], [40, 30]], "fill": "#9FC5E8", "main": true},
-        {"type": "rect", "x": -11, "y": -50, "w": 22, "h": 17, "rx": 2, "fill": "#E8833A", "if": {"complexe": ["non"]}},
-        {"type": "rect", "x": -11, "y": -27, "w": 22, "h": 17, "rx": 2, "fill": "#E8833A", "if": {"complexe": ["oui"]}}
+        {"type": "path", "d": "M -44 0 C -46 -30 -30 -44 -14 -44 L -10 -44 L -10 -26 L 10 -26 L 10 -44 L 14 -44 C 30 -44 46 -30 44 0 C 42 30 20 44 0 44 C -20 44 -42 30 -44 0 Z", "fill": "#9FC5E8", "main": true},
+        {"type": "polygon", "points": [[-9, -62], [9, -62], [9, -76], [20, -76], [20, -94], [-20, -94], [-20, -76], [-9, -76]], "fill": "#F6B26B", "if": {"etat": ["libre"]}},
+        {"type": "polygon", "points": [[-9, -27], [9, -27], [9, -41], [20, -41], [20, -59], [-20, -59], [-20, -41], [-9, -41]], "fill": "#F6B26B", "if": {"etat": ["complexe"]}},
+        {"type": "polygon", "points": [[-31, -62], [-22, -62], [-22, -76], [-11, -76], [-11, -94], [-31, -94]], "fill": "#F6B26B", "if": {"etat": ["produits"]}},
+        {"type": "polygon", "points": [[22, -62], [31, -62], [31, -94], [11, -94], [11, -76], [22, -76]], "fill": "#F6B26B", "if": {"etat": ["produits"]}}
       ],
-      "anchors": {"enzyme": [0, 10], "site_actif": [0, -18], "substrat": [0, -42], "right": [40, 0], "bottom": [0, 30]}
+      "anchors": {"enzyme": [0, 14], "site_actif": [0, -35], "substrat": [0, -80], "right": [46.0, -7.8], "bottom": [0.0, 44.0]},
+      "compat": {"anchors": {"enzyme_substrat_med": {"enzyme": [0, 14], "site_actif": [0, -35], "substrat": [0, -80], "complexe": [0, -40]}}, "noms": ["enzyme_substrat_med"], "params": {"complexe": {"oui": {"etat": "complexe"}, "non": {"etat": "libre"}}}}
     },
     {
       "name": "graine",
@@ -662,7 +690,7 @@
     {
       "name": "fleur_coupe",
       "doc": "Fleur en coupe longitudinale : pédoncule, sépales, pétales, étamines (filet et anthère), pistil (ovaire et ovules, style, stigmate) ; origine = haut du pédoncule.",
-      "alias": {"fr": ["fleur en coupe", "organes de la fleur", "pistil", "étamine", "ovaire", "pollinisation"], "en": ["flower section", "flower anatomy", "pistil", "stamen", "ovary"]},
+      "alias": {"fr": ["fleur en coupe", "organes de la fleur", "pistil", "étamine", "ovaire"], "en": ["flower section", "flower anatomy", "pistil", "stamen", "ovary"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -737,7 +765,7 @@
     {
       "name": "champignon_coupe",
       "doc": "Champignon à chapeau en coupe : chapeau, lamelles, pied, mycélium sous le sol ; origine = base du pied (niveau du sol).",
-      "alias": {"fr": ["champignon", "champignon à chapeau", "mycélium", "lamelles", "décomposeur"], "en": ["mushroom", "fungus", "mycelium", "gills"]},
+      "alias": {"fr": ["champignon à chapeau", "mycélium", "lamelles", "décomposeur"], "en": ["mushroom", "fungus", "mycelium", "gills"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P2",
@@ -774,7 +802,7 @@
     {
       "name": "faille_inverse",
       "doc": "Faille inverse en coupe (compression) : le compartiment de gauche, au-dessus du plan de faille, monte ; quatre couches, flèches de mouvement ; origine = centre du plan de faille.",
-      "alias": {"fr": ["faille inverse", "chevauchement", "compression", "rejet"], "en": ["reverse fault", "thrust fault", "compression"]},
+      "alias": {"fr": ["faille inverse", "chevauchement", "compression"], "en": ["reverse fault", "thrust fault", "compression"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -795,7 +823,7 @@
     {
       "name": "pli",
       "doc": "Pli en coupe : anticlinal (bombé vers le haut) ou synclinal (en creux), trois couches, plan axial en pointillés ; origine = charnière de la couche du haut, sur l'axe.",
-      "alias": {"fr": ["pli", "anticlinal", "synclinal", "plissement", "compression"], "en": ["fold", "anticline", "syncline", "folding"]},
+      "alias": {"fr": ["pli", "anticlinal", "synclinal", "plissement"], "en": ["fold", "anticline", "syncline", "folding"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -813,7 +841,7 @@
     {
       "name": "structure_terre",
       "doc": "Structure interne de la Terre (disques concentriques) : croûte, manteau, noyau externe liquide, graine (noyau interne) ; origine = centre.",
-      "alias": {"fr": ["structure du globe", "structure interne de la Terre", "croûte", "manteau", "noyau terrestre", "graine"], "en": ["Earth's structure", "Earth's interior", "crust", "mantle", "core"]},
+      "alias": {"fr": ["structure du globe", "structure interne de la Terre", "croûte", "manteau", "noyau terrestre"], "en": ["Earth's structure", "Earth's interior", "crust", "mantle", "core"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",

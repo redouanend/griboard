@@ -234,272 +234,38 @@
    }
   },
   {
-   "name": "bcg_vedette",
-   "doc": "Pictogramme vedette (étoile) de la matrice BCG, origine au centre.",
-   "alias": {
-    "fr": [
-     "vedette",
-     "étoile",
-     "star BCG"
+    "name": "bcg_vedette",
+    "doc": "Pictogramme vedette (étoile) de la matrice BCG, origine au centre.",
+    "alias": {"fr": ["vedette", "star BCG"], "en": ["star", "BCG star"]},
+    "source": "Griboard",
+    "licence": "Griboard (dessin original)",
+    "priority": "P1",
+    "items": [
+      {"type": "polygon", "points": [[0.0, -24.0], [5.9, -8.1], [22.8, -7.4], [9.5, 3.1], [14.1, 19.4], [0.0, 10.0], [-14.1, 19.4], [-9.5, 3.1], [-22.8, -7.4], [-5.9, -8.1]], "fill": "#E8B931", "main": true}
     ],
-    "en": [
-     "star",
-     "BCG star"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P1",
-   "items": [
-    {
-     "type": "polygon",
-     "points": [
-      [
-       0.0,
-       -24.0
-      ],
-      [
-       5.9,
-       -8.1
-      ],
-      [
-       22.8,
-       -7.4
-      ],
-      [
-       9.5,
-       3.1
-      ],
-      [
-       14.1,
-       19.4
-      ],
-      [
-       0.0,
-       10.0
-      ],
-      [
-       -14.1,
-       19.4
-      ],
-      [
-       -9.5,
-       3.1
-      ],
-      [
-       -22.8,
-       -7.4
-      ],
-      [
-       -5.9,
-       -8.1
-      ]
-     ],
-     "fill": "#E8B931",
-     "main": true
-    }
-   ],
-   "anchors": {
-    "centre": [
-     0,
-     0
-    ],
-    "haut": [
-     0,
-     -24
-    ],
-    "bas": [
-     0,
-     20
-    ]
-   }
+    "anchors": {"centre": [0, 0], "haut": [0, -24], "bas": [0, 20]}
   },
   {
-   "name": "bcg_vache_a_lait",
-   "doc": "Pictogramme vache à lait de la matrice BCG : tête de vache de face, origine au centre.",
-   "alias": {
-    "fr": [
-     "vache à lait",
-     "vache",
-     "cash cow"
+    "name": "bcg_vache_a_lait",
+    "doc": "Pictogramme vache à lait de la matrice BCG : tête de vache de face, origine au centre.",
+    "alias": {"fr": ["vache à lait", "cash cow"], "en": ["cash cow", "cow"]},
+    "source": "Griboard",
+    "licence": "Griboard (dessin original)",
+    "priority": "P1",
+    "items": [
+      {"type": "polygon", "points": [[-14, -16], [-32, -20], [-28, -8], [-14, -8]], "fill": "#C98B5B", "width": 2},
+      {"type": "polygon", "points": [[14, -16], [32, -20], [28, -8], [14, -8]], "fill": "#C98B5B", "width": 2},
+      {"type": "polygon", "points": [[-12, -18], [-18, -30], [-8, -20]], "fill": "#F3EBDD", "width": 2},
+      {"type": "polygon", "points": [[12, -18], [18, -30], [8, -20]], "fill": "#F3EBDD", "width": 2},
+      {"type": "rect", "x": -16, "y": -20, "w": 32, "h": 38, "fill": "#FFFFFF", "rx": 12, "main": true},
+      {"type": "polygon", "points": [[-16, -12], [-6, -20], [2, -20], [-4, -8], [-16, -2]], "fill": "#3A3F45", "width": 2},
+      {"type": "ellipse", "cx": 0, "cy": 14, "rx": 15, "ry": 10, "fill": "#E7A1B0"},
+      {"type": "point", "x": -6, "y": -4, "r": 2.2},
+      {"type": "point", "x": 7, "y": -4, "r": 2.2},
+      {"type": "point", "x": -6, "y": 14, "r": 2},
+      {"type": "point", "x": 6, "y": 14, "r": 2}
     ],
-    "en": [
-     "cash cow",
-     "cow"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P1",
-   "items": [
-    {
-     "type": "polygon",
-     "points": [
-      [
-       -14,
-       -16
-      ],
-      [
-       -32,
-       -20
-      ],
-      [
-       -28,
-       -8
-      ],
-      [
-       -14,
-       -8
-      ]
-     ],
-     "fill": "#C98B5B",
-     "width": 2
-    },
-    {
-     "type": "polygon",
-     "points": [
-      [
-       14,
-       -16
-      ],
-      [
-       32,
-       -20
-      ],
-      [
-       28,
-       -8
-      ],
-      [
-       14,
-       -8
-      ]
-     ],
-     "fill": "#C98B5B",
-     "width": 2
-    },
-    {
-     "type": "polygon",
-     "points": [
-      [
-       -12,
-       -18
-      ],
-      [
-       -18,
-       -30
-      ],
-      [
-       -8,
-       -20
-      ]
-     ],
-     "fill": "#F3EBDD",
-     "width": 2
-    },
-    {
-     "type": "polygon",
-     "points": [
-      [
-       12,
-       -18
-      ],
-      [
-       18,
-       -30
-      ],
-      [
-       8,
-       -20
-      ]
-     ],
-     "fill": "#F3EBDD",
-     "width": 2
-    },
-    {
-     "type": "rect",
-     "x": -16,
-     "y": -20,
-     "w": 32,
-     "h": 38,
-     "fill": "#FFFFFF",
-     "rx": 12,
-     "main": true
-    },
-    {
-     "type": "polygon",
-     "points": [
-      [
-       -16,
-       -12
-      ],
-      [
-       -6,
-       -20
-      ],
-      [
-       2,
-       -20
-      ],
-      [
-       -4,
-       -8
-      ],
-      [
-       -16,
-       -2
-      ]
-     ],
-     "fill": "#3A3F45",
-     "width": 2
-    },
-    {
-     "type": "ellipse",
-     "cx": 0,
-     "cy": 14,
-     "rx": 15,
-     "ry": 10,
-     "fill": "#E7A1B0"
-    },
-    {
-     "type": "point",
-     "x": -6,
-     "y": -4,
-     "r": 2.2
-    },
-    {
-     "type": "point",
-     "x": 7,
-     "y": -4,
-     "r": 2.2
-    },
-    {
-     "type": "point",
-     "x": -6,
-     "y": 14,
-     "r": 2
-    },
-    {
-     "type": "point",
-     "x": 6,
-     "y": 14,
-     "r": 2
-    }
-   ],
-   "anchors": {
-    "centre": [
-     0,
-     0
-    ],
-    "haut": [
-     0,
-     -30
-    ],
-    "bas": [
-     0,
-     24
-    ]
-   }
+    "anchors": {"centre": [0, 0], "haut": [0, -30], "bas": [0, 24]}
   },
   {
    "name": "bcg_dilemme",
@@ -3404,117 +3170,20 @@
    }
   },
   {
-   "name": "colis",
-   "doc": "Carton (colis) en perspective, scotch sur le dessus, origine = sol au milieu.",
-   "alias": {
-    "fr": [
-     "carton",
-     "paquet",
-     "marchandise"
+    "name": "colis",
+    "doc": "Carton (colis) en perspective, scotch sur le dessus, origine = sol au milieu.",
+    "alias": {"fr": ["carton", "marchandise"], "en": ["parcel", "package", "cardboard box"]},
+    "source": "Griboard",
+    "licence": "Griboard (dessin original)",
+    "priority": "P1",
+    "items": [
+      {"type": "rect", "x": -28, "y": -44, "w": 44, "h": 44, "fill": "#D9A96B", "main": true},
+      {"type": "polygon", "points": [[-28, -44], [-14, -58], [30, -58], [16, -44]], "fill": "#E8C08A"},
+      {"type": "polygon", "points": [[16, -44], [30, -58], [30, -14], [16, 0]], "fill": "#B98A5E"},
+      {"type": "polygon", "closed": false, "points": [[-8, -44], [6, -58]], "width": 5, "color": "#8A6A4A"},
+      {"type": "line", "x1": -6, "y1": -44, "x2": -6, "y2": -28, "width": 5, "color": "#8A6A4A"}
     ],
-    "en": [
-     "parcel",
-     "package",
-     "cardboard box"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P1",
-   "items": [
-    {
-     "type": "rect",
-     "x": -28,
-     "y": -44,
-     "w": 44,
-     "h": 44,
-     "fill": "#D9A96B",
-     "main": true
-    },
-    {
-     "type": "polygon",
-     "points": [
-      [
-       -28,
-       -44
-      ],
-      [
-       -14,
-       -58
-      ],
-      [
-       30,
-       -58
-      ],
-      [
-       16,
-       -44
-      ]
-     ],
-     "fill": "#E8C08A"
-    },
-    {
-     "type": "polygon",
-     "points": [
-      [
-       16,
-       -44
-      ],
-      [
-       30,
-       -58
-      ],
-      [
-       30,
-       -14
-      ],
-      [
-       16,
-       0
-      ]
-     ],
-     "fill": "#B98A5E"
-    },
-    {
-     "type": "polygon",
-     "closed": false,
-     "points": [
-      [
-       -8,
-       -44
-      ],
-      [
-       6,
-       -58
-      ]
-     ],
-     "width": 5,
-     "color": "#8A6A4A"
-    },
-    {
-     "type": "line",
-     "x1": -6,
-     "y1": -44,
-     "x2": -6,
-     "y2": -28,
-     "width": 5,
-     "color": "#8A6A4A"
-    }
-   ],
-   "anchors": {
-    "sol": [
-     0,
-     0
-    ],
-    "haut": [
-     1,
-     -58
-    ],
-    "centre": [
-     0,
-     -26
-    ]
-   }
+    "anchors": {"sol": [0, 0], "haut": [1, -58], "centre": [0, -26]}
   },
   {
    "name": "bureau",
@@ -3710,182 +3379,23 @@
    }
   },
   {
-   "name": "poignee_de_main",
-   "doc": "Poignée de main (accord, partenariat) : deux avant-bras en manches de couleurs différentes, origine au centre des mains.",
-   "alias": {
-    "fr": [
-     "accord",
-     "partenariat",
-     "négociation"
+    "name": "poignee_de_main",
+    "doc": "Poignée de main (accord, partenariat) : deux avant-bras en manches de couleurs différentes, origine au centre des mains.",
+    "alias": {"fr": ["accord", "partenariat", "négociation"], "en": ["handshake", "agreement", "partnership", "deal"]},
+    "source": "Griboard",
+    "licence": "Griboard (dessin original)",
+    "priority": "P1",
+    "items": [
+      {"type": "polygon", "points": [[-70, 4], [-44, -18], [-30, -2], [-56, 20]], "fill": "#6FA8DC"},
+      {"type": "polygon", "points": [[70, 4], [44, -18], [30, -2], [56, 20]], "fill": "#F2C94C"},
+      {"type": "polygon", "points": [[-38, -14], [-10, -20], [16, -14], [20, -2], [0, 8], [-30, 4]], "fill": "#F2D4A7", "width": 2.5},
+      {"type": "polygon", "points": [[38, -14], [14, -20], [-14, -10], [-18, 2], [-8, 10], [12, 12], [32, 2]], "fill": "#F2D4A7", "width": 2.5},
+      {"type": "line", "x1": -12, "y1": -9, "x2": -2, "y2": -2, "width": 2},
+      {"type": "line", "x1": -6, "y1": -13, "x2": 4, "y2": -6, "width": 2},
+      {"type": "line", "x1": -14, "y1": -4, "x2": -6, "y2": 4, "width": 2}
     ],
-    "en": [
-     "handshake",
-     "agreement",
-     "partnership",
-     "deal"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P1",
-   "items": [
-    {
-     "type": "polygon",
-     "points": [
-      [
-       -70,
-       4
-      ],
-      [
-       -44,
-       -18
-      ],
-      [
-       -30,
-       -2
-      ],
-      [
-       -56,
-       20
-      ]
-     ],
-     "fill": "#6FA8DC"
-    },
-    {
-     "type": "polygon",
-     "points": [
-      [
-       70,
-       4
-      ],
-      [
-       44,
-       -18
-      ],
-      [
-       30,
-       -2
-      ],
-      [
-       56,
-       20
-      ]
-     ],
-     "fill": "#F2C94C"
-    },
-    {
-     "type": "polygon",
-     "points": [
-      [
-       -38,
-       -14
-      ],
-      [
-       -10,
-       -20
-      ],
-      [
-       16,
-       -14
-      ],
-      [
-       20,
-       -2
-      ],
-      [
-       0,
-       8
-      ],
-      [
-       -30,
-       4
-      ]
-     ],
-     "fill": "#F2D4A7",
-     "width": 2.5
-    },
-    {
-     "type": "polygon",
-     "points": [
-      [
-       38,
-       -14
-      ],
-      [
-       14,
-       -20
-      ],
-      [
-       -14,
-       -10
-      ],
-      [
-       -18,
-       2
-      ],
-      [
-       -8,
-       10
-      ],
-      [
-       12,
-       12
-      ],
-      [
-       32,
-       2
-      ]
-     ],
-     "fill": "#F2D4A7",
-     "width": 2.5
-    },
-    {
-     "type": "line",
-     "x1": -12,
-     "y1": -9,
-     "x2": -2,
-     "y2": -2,
-     "width": 2
-    },
-    {
-     "type": "line",
-     "x1": -6,
-     "y1": -13,
-     "x2": 4,
-     "y2": -6,
-     "width": 2
-    },
-    {
-     "type": "line",
-     "x1": -14,
-     "y1": -4,
-     "x2": -6,
-     "y2": 4,
-     "width": 2
-    }
-   ],
-   "anchors": {
-    "centre": [
-     0,
-     0
-    ],
-    "haut": [
-     0,
-     -22
-    ],
-    "bas": [
-     0,
-     16
-    ],
-    "gauche": [
-     -70,
-     4
-    ],
-    "droite": [
-     70,
-     4
-    ]
-   }
+    "anchors": {"centre": [0, 0], "haut": [0, -22], "bas": [0, 16], "gauche": [-70, 4], "droite": [70, 4]},
+    "compat": {"anchors": {"poignee_main": {"center": [0, 0], "left": [-70, 4], "right": [70, 4], "top": [0, -22], "bottom": [0, 16]}}, "noms": ["poignee_main", "alliance", "coopération", "entente"]}
   },
   {
    "name": "facture",
@@ -4029,147 +3539,25 @@
    }
   },
   {
-   "name": "caisse_enregistreuse",
-   "doc": "Caisse enregistreuse : tiroir, corps incliné avec clavier, écran sur pied ; origine = sol au milieu.",
-   "alias": {
-    "fr": [
-     "caisse",
-     "point de vente",
-     "encaissement"
+    "name": "caisse_enregistreuse",
+    "doc": "Caisse enregistreuse : tiroir, corps incliné avec clavier, écran sur pied ; origine = sol au milieu.",
+    "alias": {"fr": ["caisse", "point de vente"], "en": ["cash register", "till", "point of sale", "POS"]},
+    "source": "Griboard",
+    "licence": "Griboard (dessin original)",
+    "priority": "P1",
+    "items": [
+      {"type": "rect", "x": -62, "y": -26, "w": 124, "h": 26, "fill": "#8A94A0"},
+      {"type": "line", "x1": -16, "y1": -13, "x2": 16, "y2": -13, "width": 3},
+      {"type": "polygon", "points": [[-56, -26], [56, -26], [46, -72], [-46, -72]], "fill": "#E7E9EC", "main": true},
+      {"type": "point", "x": "-28 + 13 * i", "y": -56, "r": 3, "repeat": {"var": "i", "count": 3}},
+      {"type": "point", "x": "-28 + 13 * i", "y": -45, "r": 3, "repeat": {"var": "i", "count": 3}},
+      {"type": "point", "x": "-28 + 13 * i", "y": -34, "r": 3, "repeat": {"var": "i", "count": 3}},
+      {"type": "rect", "x": 10, "y": -58, "w": 32, "h": 22, "fill": "#DCEBF5", "width": 2},
+      {"type": "line", "x1": 30, "y1": -72, "x2": 30, "y2": -84, "width": 4},
+      {"type": "rect", "x": 4, "y": -108, "w": 54, "h": 26, "fill": "#3A3F45"},
+      {"type": "rect", "x": 9, "y": -103, "w": 44, "h": 16, "fill": "#BFE3C0", "width": 1.5}
     ],
-    "en": [
-     "cash register",
-     "till",
-     "point of sale",
-     "POS"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P1",
-   "items": [
-    {
-     "type": "rect",
-     "x": -62,
-     "y": -26,
-     "w": 124,
-     "h": 26,
-     "fill": "#8A94A0"
-    },
-    {
-     "type": "line",
-     "x1": -16,
-     "y1": -13,
-     "x2": 16,
-     "y2": -13,
-     "width": 3
-    },
-    {
-     "type": "polygon",
-     "points": [
-      [
-       -56,
-       -26
-      ],
-      [
-       56,
-       -26
-      ],
-      [
-       46,
-       -72
-      ],
-      [
-       -46,
-       -72
-      ]
-     ],
-     "fill": "#E7E9EC",
-     "main": true
-    },
-    {
-     "type": "point",
-     "x": "-28 + 13 * i",
-     "y": -56,
-     "r": 3,
-     "repeat": {
-      "var": "i",
-      "count": 3
-     }
-    },
-    {
-     "type": "point",
-     "x": "-28 + 13 * i",
-     "y": -45,
-     "r": 3,
-     "repeat": {
-      "var": "i",
-      "count": 3
-     }
-    },
-    {
-     "type": "point",
-     "x": "-28 + 13 * i",
-     "y": -34,
-     "r": 3,
-     "repeat": {
-      "var": "i",
-      "count": 3
-     }
-    },
-    {
-     "type": "rect",
-     "x": 10,
-     "y": -58,
-     "w": 32,
-     "h": 22,
-     "fill": "#DCEBF5",
-     "width": 2
-    },
-    {
-     "type": "line",
-     "x1": 30,
-     "y1": -72,
-     "x2": 30,
-     "y2": -84,
-     "width": 4
-    },
-    {
-     "type": "rect",
-     "x": 4,
-     "y": -108,
-     "w": 54,
-     "h": 26,
-     "fill": "#3A3F45"
-    },
-    {
-     "type": "rect",
-     "x": 9,
-     "y": -103,
-     "w": 44,
-     "h": 16,
-     "fill": "#BFE3C0",
-     "width": 1.5
-    }
-   ],
-   "anchors": {
-    "sol": [
-     0,
-     0
-    ],
-    "ecran": [
-     31,
-     -95
-    ],
-    "tiroir": [
-     0,
-     -13
-    ],
-    "haut": [
-     31,
-     -108
-    ]
-   }
+    "anchors": {"sol": [0, 0], "ecran": [31, -95], "tiroir": [0, -13], "haut": [31, -108]}
   },
   {
    "name": "graphique_barres",
@@ -4262,237 +3650,6 @@
     "centre": [
      70,
      -50
-    ]
-   }
-  },
-  {
-   "name": "graphique_secteurs",
-   "doc": "Pictogramme de graphique en secteurs (camembert : 45 %, 30 %, 25 %), origine au centre. part1… = milieu de chaque part, bord1… = au bord (étiquette à l'extérieur).",
-   "alias": {
-    "fr": [
-     "graphique en secteurs",
-     "camembert",
-     "diagramme circulaire"
-    ],
-    "en": [
-     "pie chart",
-     "circle graph"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P1",
-   "items": [
-    {
-     "type": "polygon",
-     "points": [
-      [
-       0,
-       0
-      ],
-      [
-       0.0,
-       -60.0
-      ],
-      [
-       16.7,
-       -57.6
-      ],
-      [
-       32.1,
-       -50.7
-      ],
-      [
-       45.0,
-       -39.7
-      ],
-      [
-       54.3,
-       -25.5
-      ],
-      [
-       59.3,
-       -9.4
-      ],
-      [
-       59.5,
-       7.5
-      ],
-      [
-       55.1,
-       23.8
-      ],
-      [
-       46.2,
-       38.2
-      ],
-      [
-       33.7,
-       49.6
-      ],
-      [
-       18.5,
-       57.1
-      ]
-     ],
-     "fill": "#6FA8DC",
-     "width": 2.5
-    },
-    {
-     "type": "polygon",
-     "points": [
-      [
-       0,
-       0
-      ],
-      [
-       18.5,
-       57.1
-      ],
-      [
-       7.5,
-       59.5
-      ],
-      [
-       -3.8,
-       59.9
-      ],
-      [
-       -14.9,
-       58.1
-      ],
-      [
-       -25.5,
-       54.3
-      ],
-      [
-       -35.3,
-       48.5
-      ],
-      [
-       -43.7,
-       41.1
-      ],
-      [
-       -50.7,
-       32.1
-      ],
-      [
-       -55.8,
-       22.1
-      ],
-      [
-       -58.9,
-       11.2
-      ],
-      [
-       -60.0,
-       0.0
-      ]
-     ],
-     "fill": "#F2C94C",
-     "width": 2.5
-    },
-    {
-     "type": "polygon",
-     "points": [
-      [
-       0,
-       0
-      ],
-      [
-       -60.0,
-       0.0
-      ],
-      [
-       -59.3,
-       -9.4
-      ],
-      [
-       -57.1,
-       -18.5
-      ],
-      [
-       -53.5,
-       -27.2
-      ],
-      [
-       -48.5,
-       -35.3
-      ],
-      [
-       -42.4,
-       -42.4
-      ],
-      [
-       -35.3,
-       -48.5
-      ],
-      [
-       -27.2,
-       -53.5
-      ],
-      [
-       -18.5,
-       -57.1
-      ],
-      [
-       -9.4,
-       -59.3
-      ],
-      [
-       -0.0,
-       -60.0
-      ]
-     ],
-     "fill": "#7CC47F",
-     "width": 2.5
-    }
-   ],
-   "anchors": {
-    "centre": [
-     0,
-     0
-    ],
-    "haut": [
-     0,
-     -60
-    ],
-    "bas": [
-     0,
-     60
-    ],
-    "gauche": [
-     -60,
-     0
-    ],
-    "droite": [
-     60,
-     0
-    ],
-    "part1": [
-     35.6,
-     -5.6
-    ],
-    "bord1": [
-     63.2,
-     -10.0
-    ],
-    "part2": [
-     -21.2,
-     29.1
-    ],
-    "bord2": [
-     -37.6,
-     51.8
-    ],
-    "part3": [
-     -25.5,
-     -25.5
-    ],
-    "bord3": [
-     -45.3,
-     -45.3
     ]
    }
   },
@@ -4924,83 +4081,18 @@
    }
   },
   {
-   "name": "pert_noeud",
-   "doc": "Nœud (étape) d'un réseau PERT : cercle de rayon 42 coupé en trois, origine au centre. Points numero (moitié haute), tot (date au plus tôt, en bas à gauche), tard (date au plus tard, en bas à droite) : textes de taille s, side below, gap 0 ; gauche, droite pour les flèches des tâches.",
-   "alias": {
-    "fr": [
-     "PERT",
-     "nœud PERT",
-     "étape"
+    "name": "pert_noeud",
+    "doc": "Nœud (étape) d'un réseau PERT : cercle de rayon 42 coupé en trois, origine au centre. Points numero (moitié haute), tot (date au plus tôt, en bas à gauche), tard (date au plus tard, en bas à droite) : textes de taille s, side below, gap 0 ; gauche, droite pour les flèches des tâches.",
+    "alias": {"fr": ["PERT", "nœud PERT"], "en": ["PERT node", "PERT event", "critical path"]},
+    "source": "Griboard",
+    "licence": "Griboard (dessin original)",
+    "priority": "P2",
+    "items": [
+      {"type": "circle", "cx": 0, "cy": 0, "r": 42, "fill": "#FFFFFF", "main": true},
+      {"type": "line", "x1": -42, "y1": 0, "x2": 42, "y2": 0, "width": 2},
+      {"type": "line", "x1": 0, "y1": 0, "x2": 0, "y2": 42, "width": 2}
     ],
-    "en": [
-     "PERT node",
-     "PERT event",
-     "critical path"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P2",
-   "items": [
-    {
-     "type": "circle",
-     "cx": 0,
-     "cy": 0,
-     "r": 42,
-     "fill": "#FFFFFF",
-     "main": true
-    },
-    {
-     "type": "line",
-     "x1": -42,
-     "y1": 0,
-     "x2": 42,
-     "y2": 0,
-     "width": 2
-    },
-    {
-     "type": "line",
-     "x1": 0,
-     "y1": 0,
-     "x2": 0,
-     "y2": 42,
-     "width": 2
-    }
-   ],
-   "anchors": {
-    "numero": [
-     0,
-     -36
-    ],
-    "tot": [
-     -20,
-     4
-    ],
-    "tard": [
-     20,
-     4
-    ],
-    "centre": [
-     0,
-     0
-    ],
-    "gauche": [
-     -42,
-     0
-    ],
-    "droite": [
-     42,
-     0
-    ],
-    "haut": [
-     0,
-     -42
-    ],
-    "bas": [
-     0,
-     42
-    ]
-   }
+    "anchors": {"numero": [0, -36], "tot": [-20, 4], "tard": [20, 4], "centre": [0, 0], "gauche": [-42, 0], "droite": [42, 0], "haut": [0, -42], "bas": [0, 42]}
   },
   {
    "name": "mpm_tache",
@@ -5377,123 +4469,6 @@
    }
   },
   {
-   "name": "cible_marketing",
-   "doc": "Cible (ciblage marketing, objectif) : trois anneaux rouge et blanc et une fléchette plantée au centre ; origine au centre. anneau1… anneau3 = bord droit de chaque anneau (segment : side right).",
-   "alias": {
-    "fr": [
-     "cible",
-     "ciblage",
-     "cœur de cible"
-    ],
-    "en": [
-     "target",
-     "targeting",
-     "goal",
-     "bullseye"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P2",
-   "items": [
-    {
-     "type": "circle",
-     "cx": 0,
-     "cy": 0,
-     "r": 60,
-     "fill": "#E25A4E",
-     "main": true
-    },
-    {
-     "type": "circle",
-     "cx": 0,
-     "cy": 0,
-     "r": 40,
-     "fill": "#FFFFFF"
-    },
-    {
-     "type": "circle",
-     "cx": 0,
-     "cy": 0,
-     "r": 20,
-     "fill": "#E25A4E"
-    },
-    {
-     "type": "line",
-     "x1": 0,
-     "y1": 0,
-     "x2": 48,
-     "y2": -48,
-     "width": 4,
-     "color": "#3A3F45"
-    },
-    {
-     "type": "polygon",
-     "points": [
-      [
-       48,
-       -48
-      ],
-      [
-       50,
-       -64
-      ],
-      [
-       56,
-       -56
-      ]
-     ],
-     "fill": "#F2C94C",
-     "width": 2
-    },
-    {
-     "type": "polygon",
-     "points": [
-      [
-       48,
-       -48
-      ],
-      [
-       64,
-       -50
-      ],
-      [
-       56,
-       -56
-      ]
-     ],
-     "fill": "#F2C94C",
-     "width": 2
-    }
-   ],
-   "anchors": {
-    "centre": [
-     0,
-     0
-    ],
-    "anneau1": [
-     20,
-     0
-    ],
-    "anneau2": [
-     40,
-     0
-    ],
-    "anneau3": [
-     60,
-     0
-    ],
-    "haut": [
-     0,
-     -60
-    ],
-    "bas": [
-     0,
-     60
-    ]
-   }
-  },
-  {
    "name": "carte_positionnement",
    "doc": "Carte de positionnement (mapping perceptuel) : deux axes croisés à doubles flèches, w × h, origine au croisement. Points haut, bas, gauche, droite (bouts des axes : critères) ; q1… q4 = milieu des quarts (haut droite, haut gauche, bas gauche, bas droite) pour poser les marques.",
    "alias": {
@@ -5687,226 +4662,6 @@
     "gauche": [
      -44,
      0
-    ]
-   }
-  },
-  {
-   "name": "panier_achat",
-   "doc": "Panier d'achat à anse (commerce en ligne, panier moyen) ; origine = milieu du fond.",
-   "alias": {
-    "fr": [
-     "panier",
-     "panier d'achat",
-     "panier moyen"
-    ],
-    "en": [
-     "shopping basket",
-     "basket",
-     "e-commerce",
-     "average basket"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P2",
-   "items": [
-    {
-     "type": "arc",
-     "cx": 0,
-     "cy": -34,
-     "r": 30,
-     "start": 180,
-     "end": 360,
-     "head": "none",
-     "width": 4
-    },
-    {
-     "type": "polygon",
-     "points": [
-      [
-       -46,
-       -34
-      ],
-      [
-       46,
-       -34
-      ],
-      [
-       36,
-       0
-      ],
-      [
-       -36,
-       0
-      ]
-     ],
-     "fill": "#C98B5B",
-     "main": true
-    },
-    {
-     "type": "line",
-     "x1": -46,
-     "y1": -34,
-     "x2": 46,
-     "y2": -34,
-     "width": 5
-    },
-    {
-     "type": "line",
-     "x1": "-24 + 16 * i",
-     "y1": -28,
-     "x2": "-20 + 13 * i",
-     "y2": -6,
-     "width": 2,
-     "repeat": {
-      "var": "i",
-      "count": 4
-     }
-    }
-   ],
-   "anchors": {
-    "fond": [
-     0,
-     0
-    ],
-    "haut": [
-     0,
-     -64
-    ],
-    "centre": [
-     0,
-     -20
-    ]
-   }
-  },
-  {
-   "name": "chariot_courses",
-   "doc": "Chariot de supermarché vu de côté, poignée à gauche ; origine = sol au milieu.",
-   "alias": {
-    "fr": [
-     "chariot",
-     "caddie",
-     "chariot de courses"
-    ],
-    "en": [
-     "shopping cart",
-     "trolley",
-     "supermarket"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P2",
-   "items": [
-    {
-     "type": "polygon",
-     "closed": false,
-     "points": [
-      [
-       -56,
-       -80
-      ],
-      [
-       -44,
-       -80
-      ],
-      [
-       -30,
-       -26
-      ],
-      [
-       44,
-       -26
-      ]
-     ],
-     "width": 4
-    },
-    {
-     "type": "polygon",
-     "points": [
-      [
-       -40,
-       -66
-      ],
-      [
-       54,
-       -66
-      ],
-      [
-       44,
-       -34
-      ],
-      [
-       -32,
-       -34
-      ]
-     ],
-     "fill": "#E7E9EC",
-     "main": true
-    },
-    {
-     "type": "line",
-     "x1": "-24 + 20 * i",
-     "y1": -66,
-     "x2": "-20 + 18 * i",
-     "y2": -34,
-     "width": 2,
-     "repeat": {
-      "var": "i",
-      "count": 4
-     }
-    },
-    {
-     "type": "line",
-     "x1": -36,
-     "y1": -50,
-     "x2": 49,
-     "y2": -50,
-     "width": 2
-    },
-    {
-     "type": "line",
-     "x1": -30,
-     "y1": -26,
-     "x2": -24,
-     "y2": -12,
-     "width": 3
-    },
-    {
-     "type": "line",
-     "x1": 40,
-     "y1": -26,
-     "x2": 34,
-     "y2": -12,
-     "width": 3
-    },
-    {
-     "type": "circle",
-     "cx": -24,
-     "cy": -7,
-     "r": 7,
-     "fill": "#3A3F45"
-    },
-    {
-     "type": "circle",
-     "cx": 34,
-     "cy": -7,
-     "r": 7,
-     "fill": "#3A3F45"
-    }
-   ],
-   "anchors": {
-    "sol": [
-     0,
-     0
-    ],
-    "poignee": [
-     -56,
-     -80
-    ],
-    "panier": [
-     8,
-     -50
     ]
    }
   },
@@ -6252,159 +5007,16 @@
    }
   },
   {
-   "name": "code_barres",
-   "doc": "Code-barres générique (barres d'épaisseurs variées, sans chiffres) ; origine = milieu du bas.",
-   "alias": {
-    "fr": [
-     "code barre",
-     "référence produit",
-     "scanner"
+    "name": "code_barres",
+    "doc": "Code-barres générique (barres droites d'épaisseurs variées, barres de garde plus longues, sans chiffres) ; origine = milieu du bas.",
+    "alias": {"fr": ["code barre", "référence produit", "scanner"], "en": ["barcode", "bar code", "product code"]},
+    "source": "Griboard",
+    "licence": "Griboard (dessin original)",
+    "priority": "P2",
+    "items": [
+      {"type": "path", "d": "M-40.4 -50H-37.6V0H-41.0ZM-32.7 -50H-31.3V-7H-33.0ZM-27.7 -50H-26.3V-7H-28.0ZM-23.75 -50H-20.25V-7H-24.5ZM-14.7 -50H-13.3V-7H-15.0ZM-10.05 -50H-7.95V-7H-10.5ZM-3.7 -50H-2.3V0H-4.0ZM0.25 -50H3.75V0H-0.5ZM9.3 -50H10.7V-7H9.0ZM13.95 -50H16.05V-7H13.5ZM20.3 -50H21.7V-7H20.0ZM24.6 -50H27.4V-7H24.0ZM32.3 -50H33.7V-7H32.0ZM36.95 -50H39.05V0H36.5Z", "fill": "#2D2D2D", "main": true}
     ],
-    "en": [
-     "barcode",
-     "bar code",
-     "product code"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P2",
-   "items": [
-    {
-     "type": "line",
-     "x1": -39,
-     "y1": -50,
-     "x2": -39,
-     "y2": 0,
-     "width": 4
-    },
-    {
-     "type": "line",
-     "x1": -32,
-     "y1": -50,
-     "x2": -32,
-     "y2": 0,
-     "width": 2
-    },
-    {
-     "type": "line",
-     "x1": -27,
-     "y1": -50,
-     "x2": -27,
-     "y2": 0,
-     "width": 2
-    },
-    {
-     "type": "line",
-     "x1": -22,
-     "y1": -50,
-     "x2": -22,
-     "y2": 0,
-     "width": 5
-    },
-    {
-     "type": "line",
-     "x1": -14,
-     "y1": -50,
-     "x2": -14,
-     "y2": 0,
-     "width": 2
-    },
-    {
-     "type": "line",
-     "x1": -9,
-     "y1": -50,
-     "x2": -9,
-     "y2": 0,
-     "width": 3
-    },
-    {
-     "type": "line",
-     "x1": -3,
-     "y1": -50,
-     "x2": -3,
-     "y2": 0,
-     "width": 2
-    },
-    {
-     "type": "line",
-     "x1": 2,
-     "y1": -50,
-     "x2": 2,
-     "y2": 0,
-     "width": 5
-    },
-    {
-     "type": "line",
-     "x1": 10,
-     "y1": -50,
-     "x2": 10,
-     "y2": 0,
-     "width": 2
-    },
-    {
-     "type": "line",
-     "x1": 15,
-     "y1": -50,
-     "x2": 15,
-     "y2": 0,
-     "width": 3
-    },
-    {
-     "type": "line",
-     "x1": 21,
-     "y1": -50,
-     "x2": 21,
-     "y2": 0,
-     "width": 2
-    },
-    {
-     "type": "line",
-     "x1": 26,
-     "y1": -50,
-     "x2": 26,
-     "y2": 0,
-     "width": 4
-    },
-    {
-     "type": "line",
-     "x1": 33,
-     "y1": -50,
-     "x2": 33,
-     "y2": 0,
-     "width": 2
-    },
-    {
-     "type": "line",
-     "x1": 38,
-     "y1": -50,
-     "x2": 38,
-     "y2": 0,
-     "width": 3
-    }
-   ],
-   "anchors": {
-    "bas": [
-     0,
-     0
-    ],
-    "haut": [
-     0,
-     -50
-    ],
-    "centre": [
-     0,
-     -25
-    ],
-    "gauche": [
-     -40,
-     -25
-    ],
-    "droite": [
-     40,
-     -25
-    ]
-   }
+    "anchors": {"bas": [0, 0], "haut": [0, -50], "centre": [0, -25], "gauche": [-40, -25], "droite": [40, -25]}
   },
   {
    "name": "frng_bfr",
@@ -7115,142 +5727,6 @@
    }
   },
   {
-   "name": "graphique_courbe",
-   "doc": "Pictogramme de graphique en courbe (évolution en hausse, points marqués), origine à l'origine des axes. Pour de vraies données, utiliser un repère (axes, curve).",
-   "alias": {
-    "fr": [
-     "graphique en courbe",
-     "courbe",
-     "évolution"
-    ],
-    "en": [
-     "line chart",
-     "line graph",
-     "trend"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P2",
-   "items": [
-    {
-     "type": "polygon",
-     "closed": false,
-     "points": [
-      [
-       0,
-       -116
-      ],
-      [
-       0,
-       0
-      ],
-      [
-       146,
-       0
-      ]
-     ],
-     "width": 3
-    },
-    {
-     "type": "polygon",
-     "closed": false,
-     "points": [
-      [
-       10,
-       -30
-      ],
-      [
-       34,
-       -46
-      ],
-      [
-       58,
-       -38
-      ],
-      [
-       82,
-       -64
-      ],
-      [
-       106,
-       -58
-      ],
-      [
-       130,
-       -92
-      ]
-     ],
-     "width": 4,
-     "color": "#2F6FD0"
-    },
-    {
-     "type": "point",
-     "x": 10,
-     "y": -30,
-     "r": 4.5,
-     "color": "#2F6FD0"
-    },
-    {
-     "type": "point",
-     "x": 34,
-     "y": -46,
-     "r": 4.5,
-     "color": "#2F6FD0"
-    },
-    {
-     "type": "point",
-     "x": 58,
-     "y": -38,
-     "r": 4.5,
-     "color": "#2F6FD0"
-    },
-    {
-     "type": "point",
-     "x": 82,
-     "y": -64,
-     "r": 4.5,
-     "color": "#2F6FD0"
-    },
-    {
-     "type": "point",
-     "x": 106,
-     "y": -58,
-     "r": 4.5,
-     "color": "#2F6FD0"
-    },
-    {
-     "type": "point",
-     "x": 130,
-     "y": -92,
-     "r": 4.5,
-     "color": "#2F6FD0"
-    }
-   ],
-   "anchors": {
-    "origine": [
-     0,
-     0
-    ],
-    "debut": [
-     10,
-     -30
-    ],
-    "fin": [
-     130,
-     -92
-    ],
-    "haut": [
-     0,
-     -116
-    ],
-    "droite": [
-     146,
-     0
-    ]
-   }
-  },
-  {
    "name": "cascade_tresorerie",
    "doc": "Graphique en cascade de la trésorerie : trésorerie de début (bleue), flux d'exploitation (+, vert), d'investissement (−, rouge), de financement (+, vert), trésorerie de fin (bleue), reliés par des pointillés ; origine = début de la ligne de base. b1… b5 = haut de chaque barre (montant : side above). Proportions fixes : pictogramme, pas un moteur de données.",
    "alias": {
@@ -7391,73 +5867,18 @@
    }
   },
   {
-   "name": "palette",
-   "doc": "Palette de manutention en bois vue de côté (planches et dés) ; origine = sol au milieu ; point dessus pour poser des lib:colis.",
-   "alias": {
-    "fr": [
-     "palette de manutention",
-     "stock",
-     "manutention"
+    "name": "palette",
+    "doc": "Palette de manutention en bois vue de côté (planches et dés) ; origine = sol au milieu ; point dessus pour poser des lib:colis.",
+    "alias": {"fr": ["palette de manutention"], "en": ["pallet", "wooden pallet"]},
+    "source": "Griboard",
+    "licence": "Griboard (dessin original)",
+    "priority": "P2",
+    "items": [
+      {"type": "rect", "x": -60, "y": -24, "w": 120, "h": 7, "fill": "#C9A27A", "main": true},
+      {"type": "rect", "x": "-60 + 51 * i", "y": -17, "w": 18, "h": 11, "fill": "#B98A5E", "width": 2, "repeat": {"var": "i", "count": 3}},
+      {"type": "rect", "x": -60, "y": -6, "w": 120, "h": 6, "fill": "#C9A27A", "width": 2}
     ],
-    "en": [
-     "pallet",
-     "wooden pallet"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P2",
-   "items": [
-    {
-     "type": "rect",
-     "x": -60,
-     "y": -24,
-     "w": 120,
-     "h": 7,
-     "fill": "#C9A27A",
-     "main": true
-    },
-    {
-     "type": "rect",
-     "x": "-60 + 51 * i",
-     "y": -17,
-     "w": 18,
-     "h": 11,
-     "fill": "#B98A5E",
-     "width": 2,
-     "repeat": {
-      "var": "i",
-      "count": 3
-     }
-    },
-    {
-     "type": "rect",
-     "x": -60,
-     "y": -6,
-     "w": 120,
-     "h": 6,
-     "fill": "#C9A27A",
-     "width": 2
-    }
-   ],
-   "anchors": {
-    "sol": [
-     0,
-     0
-    ],
-    "dessus": [
-     0,
-     -24
-    ],
-    "gauche": [
-     -60,
-     -12
-    ],
-    "droite": [
-     60,
-     -12
-    ]
-   }
+    "anchors": {"sol": [0, 0], "dessus": [0, -24], "gauche": [-60, -12], "droite": [60, -12]}
   },
   {
    "name": "chariot_elevateur",
@@ -7587,117 +6008,23 @@
    }
   },
   {
-   "name": "rayonnage",
-   "doc": "Rayonnage d'entrepôt (trois étagères chargées de cartons) ; origine = sol au milieu.",
-   "alias": {
-    "fr": [
-     "étagère",
-     "stock",
-     "stockage"
+    "name": "rayonnage",
+    "doc": "Rayonnage d'entrepôt (trois étagères chargées de cartons) ; origine = sol au milieu.",
+    "alias": {"fr": ["étagère", "stockage"], "en": ["shelving", "storage rack", "inventory", "stock"]},
+    "source": "Griboard",
+    "licence": "Griboard (dessin original)",
+    "priority": "P2",
+    "items": [
+      {"type": "line", "x1": -70, "y1": 0, "x2": -70, "y2": -150, "width": 4},
+      {"type": "line", "x1": 70, "y1": 0, "x2": 70, "y2": -150, "width": 4},
+      {"type": "line", "x1": -70, "y1": "-6 - 48 * i", "x2": 70, "y2": "-6 - 48 * i", "width": 4, "repeat": {"var": "i", "count": 3}},
+      {"type": "rect", "x": -60, "y": -40, "w": 34, "h": 34, "fill": "#D9A96B", "width": 2},
+      {"type": "rect", "x": -20, "y": -34, "w": 28, "h": 28, "fill": "#D9A96B", "width": 2},
+      {"type": "rect", "x": 24, "y": -88, "w": 38, "h": 34, "fill": "#D9A96B", "width": 2},
+      {"type": "rect", "x": -58, "y": -86, "w": 30, "h": 32, "fill": "#D9A96B", "width": 2},
+      {"type": "rect", "x": -30, "y": -134, "w": 40, "h": 32, "fill": "#D9A96B", "width": 2}
     ],
-    "en": [
-     "shelving",
-     "storage rack",
-     "inventory",
-     "stock"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P2",
-   "items": [
-    {
-     "type": "line",
-     "x1": -70,
-     "y1": 0,
-     "x2": -70,
-     "y2": -150,
-     "width": 4
-    },
-    {
-     "type": "line",
-     "x1": 70,
-     "y1": 0,
-     "x2": 70,
-     "y2": -150,
-     "width": 4
-    },
-    {
-     "type": "line",
-     "x1": -70,
-     "y1": "-6 - 48 * i",
-     "x2": 70,
-     "y2": "-6 - 48 * i",
-     "width": 4,
-     "repeat": {
-      "var": "i",
-      "count": 3
-     }
-    },
-    {
-     "type": "rect",
-     "x": -60,
-     "y": -40,
-     "w": 34,
-     "h": 34,
-     "fill": "#D9A96B",
-     "width": 2
-    },
-    {
-     "type": "rect",
-     "x": -20,
-     "y": -34,
-     "w": 28,
-     "h": 28,
-     "fill": "#D9A96B",
-     "width": 2
-    },
-    {
-     "type": "rect",
-     "x": 24,
-     "y": -88,
-     "w": 38,
-     "h": 34,
-     "fill": "#D9A96B",
-     "width": 2
-    },
-    {
-     "type": "rect",
-     "x": -58,
-     "y": -86,
-     "w": 30,
-     "h": 32,
-     "fill": "#D9A96B",
-     "width": 2
-    },
-    {
-     "type": "rect",
-     "x": -30,
-     "y": -134,
-     "w": 40,
-     "h": 32,
-     "fill": "#D9A96B",
-     "width": 2
-    }
-   ],
-   "anchors": {
-    "sol": [
-     0,
-     0
-    ],
-    "haut": [
-     0,
-     -150
-    ],
-    "gauche": [
-     -70,
-     -75
-    ],
-    "droite": [
-     70,
-     -75
-    ]
-   }
+    "anchors": {"sol": [0, 0], "haut": [0, -150], "gauche": [-70, -75], "droite": [70, -75]}
   },
   {
    "name": "calculatrice",
@@ -8665,88 +6992,20 @@
    }
   },
   {
-   "name": "cycle_etapes",
-   "doc": "Cycle de n étapes (3 à 6) en pastilles sur un cercle de rayon 160, reliées par des flèches dans le sens horaire, la première en haut ; origine au centre. e1… e6 = centre des pastilles (nom de l'étape à côté) ; les points au-delà de n retombent sur la dernière. Cycle d'exploitation : n = 5 (achats, stocks, production, ventes, encaissements).",
-   "alias": {
-    "fr": [
-     "cycle",
-     "cycle d'exploitation",
-     "cycle de vente"
-    ],
-    "en": [
-     "cycle",
-     "operating cycle",
-     "loop"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P2",
-   "params": {
-    "n": {
-     "default": 4,
-     "min": 3,
-     "max": 6
-    }
-   },
-   "items": [
-    {
-     "type": "arc",
-     "cx": 0,
-     "cy": 0,
-     "r": 160,
-     "start": "-90 + 360 * i / n + 14",
-     "end": "-90 + 360 * (i + 1) / n - 14",
-     "head": "end",
-     "width": 3,
-     "repeat": {
-      "var": "i",
-      "count": "n"
-     }
+    "name": "cycle_etapes",
+    "doc": "Cycle de n étapes (3 à 6) en pastilles sur un cercle de rayon 160, reliées par des flèches dans le sens horaire, la première en haut ; origine au centre. e1… e6 = centre des pastilles (nom de l'étape à côté) ; les points au-delà de n retombent sur la dernière. Cycle d'exploitation : n = 5 (achats, stocks, production, ventes, encaissements).",
+    "alias": {"fr": ["cycle d'exploitation", "cycle de vente"], "en": ["cycle", "operating cycle", "loop"]},
+    "source": "Griboard",
+    "licence": "Griboard (dessin original)",
+    "priority": "P2",
+    "params": {
+      "n": {"default": 4, "min": 3, "max": 6}
     },
-    {
-     "type": "circle",
-     "cx": "160 * cos(-pi / 2 + 2 * pi * i / n)",
-     "cy": "160 * sin(-pi / 2 + 2 * pi * i / n)",
-     "r": 30,
-     "fill": "#F2C94C",
-     "main": true,
-     "repeat": {
-      "var": "i",
-      "count": "n"
-     }
-    }
-   ],
-   "anchors": {
-    "e1": [
-     "160 * cos(-pi / 2 + 2 * pi * (min(1, n) - 1) / n)",
-     "160 * sin(-pi / 2 + 2 * pi * (min(1, n) - 1) / n)"
+    "items": [
+      {"type": "arc", "cx": 0, "cy": 0, "r": 160, "start": "-90 + 360 * i / n + 14", "end": "-90 + 360 * (i + 1) / n - 14", "head": "end", "width": 3, "repeat": {"var": "i", "count": "n"}},
+      {"type": "circle", "cx": "160 * cos(-pi / 2 + 2 * pi * i / n)", "cy": "160 * sin(-pi / 2 + 2 * pi * i / n)", "r": 30, "fill": "#F2C94C", "main": true, "repeat": {"var": "i", "count": "n"}}
     ],
-    "e2": [
-     "160 * cos(-pi / 2 + 2 * pi * (min(2, n) - 1) / n)",
-     "160 * sin(-pi / 2 + 2 * pi * (min(2, n) - 1) / n)"
-    ],
-    "e3": [
-     "160 * cos(-pi / 2 + 2 * pi * (min(3, n) - 1) / n)",
-     "160 * sin(-pi / 2 + 2 * pi * (min(3, n) - 1) / n)"
-    ],
-    "e4": [
-     "160 * cos(-pi / 2 + 2 * pi * (min(4, n) - 1) / n)",
-     "160 * sin(-pi / 2 + 2 * pi * (min(4, n) - 1) / n)"
-    ],
-    "e5": [
-     "160 * cos(-pi / 2 + 2 * pi * (min(5, n) - 1) / n)",
-     "160 * sin(-pi / 2 + 2 * pi * (min(5, n) - 1) / n)"
-    ],
-    "e6": [
-     "160 * cos(-pi / 2 + 2 * pi * (min(6, n) - 1) / n)",
-     "160 * sin(-pi / 2 + 2 * pi * (min(6, n) - 1) / n)"
-    ],
-    "centre": [
-     0,
-     0
-    ]
-   }
+    "anchors": {"e1": ["160 * cos(-pi / 2 + 2 * pi * (min(1, n) - 1) / n)", "160 * sin(-pi / 2 + 2 * pi * (min(1, n) - 1) / n)"], "e2": ["160 * cos(-pi / 2 + 2 * pi * (min(2, n) - 1) / n)", "160 * sin(-pi / 2 + 2 * pi * (min(2, n) - 1) / n)"], "e3": ["160 * cos(-pi / 2 + 2 * pi * (min(3, n) - 1) / n)", "160 * sin(-pi / 2 + 2 * pi * (min(3, n) - 1) / n)"], "e4": ["160 * cos(-pi / 2 + 2 * pi * (min(4, n) - 1) / n)", "160 * sin(-pi / 2 + 2 * pi * (min(4, n) - 1) / n)"], "e5": ["160 * cos(-pi / 2 + 2 * pi * (min(5, n) - 1) / n)", "160 * sin(-pi / 2 + 2 * pi * (min(5, n) - 1) / n)"], "e6": ["160 * cos(-pi / 2 + 2 * pi * (min(6, n) - 1) / n)", "160 * sin(-pi / 2 + 2 * pi * (min(6, n) - 1) / n)"], "centre": [0, 0]}
   },
   {
    "name": "pareto",
@@ -9054,131 +7313,23 @@
    }
   },
   {
-   "name": "bpmn_porte",
-   "doc": "Porte (passerelle) BPMN en losange, origine au centre : type = exclusive (croix : un seul chemin, décision) ou parallele (plus : tous les chemins).",
-   "alias": {
-    "fr": [
-     "porte",
-     "passerelle",
-     "décision"
-    ],
-    "en": [
-     "gateway",
-     "decision",
-     "BPMN gateway"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P2",
-   "params": {
-    "type": {
-     "default": "exclusive",
-     "choices": [
-      "exclusive",
-      "parallele"
-     ]
-    }
-   },
-   "items": [
-    {
-     "type": "polygon",
-     "points": [
-      [
-       0,
-       -30
-      ],
-      [
-       30,
-       0
-      ],
-      [
-       0,
-       30
-      ],
-      [
-       -30,
-       0
-      ]
-     ],
-     "fill": "#FBE8A9",
-     "main": true
+    "name": "bpmn_porte",
+    "doc": "Porte (passerelle) BPMN en losange, origine au centre : type = exclusive (croix : un seul chemin, décision) ou parallele (plus : tous les chemins).",
+    "alias": {"fr": ["passerelle", "décision"], "en": ["gateway", "decision", "BPMN gateway"]},
+    "source": "Griboard",
+    "licence": "Griboard (dessin original)",
+    "priority": "P2",
+    "params": {
+      "type": {"default": "exclusive", "choices": ["exclusive", "parallele"]}
     },
-    {
-     "type": "line",
-     "x1": -10,
-     "y1": -10,
-     "x2": 10,
-     "y2": 10,
-     "width": 4,
-     "if": {
-      "type": [
-       "exclusive"
-      ]
-     }
-    },
-    {
-     "type": "line",
-     "x1": -10,
-     "y1": 10,
-     "x2": 10,
-     "y2": -10,
-     "width": 4,
-     "if": {
-      "type": [
-       "exclusive"
-      ]
-     }
-    },
-    {
-     "type": "line",
-     "x1": -13,
-     "y1": 0,
-     "x2": 13,
-     "y2": 0,
-     "width": 4,
-     "if": {
-      "type": [
-       "parallele"
-      ]
-     }
-    },
-    {
-     "type": "line",
-     "x1": 0,
-     "y1": -13,
-     "x2": 0,
-     "y2": 13,
-     "width": 4,
-     "if": {
-      "type": [
-       "parallele"
-      ]
-     }
-    }
-   ],
-   "anchors": {
-    "centre": [
-     0,
-     0
+    "items": [
+      {"type": "polygon", "points": [[0, -30], [30, 0], [0, 30], [-30, 0]], "fill": "#FBE8A9", "main": true},
+      {"type": "line", "x1": -10, "y1": -10, "x2": 10, "y2": 10, "width": 4, "if": {"type": ["exclusive"]}},
+      {"type": "line", "x1": -10, "y1": 10, "x2": 10, "y2": -10, "width": 4, "if": {"type": ["exclusive"]}},
+      {"type": "line", "x1": -13, "y1": 0, "x2": 13, "y2": 0, "width": 4, "if": {"type": ["parallele"]}},
+      {"type": "line", "x1": 0, "y1": -13, "x2": 0, "y2": 13, "width": 4, "if": {"type": ["parallele"]}}
     ],
-    "gauche": [
-     -30,
-     0
-    ],
-    "droite": [
-     30,
-     0
-    ],
-    "haut": [
-     0,
-     -30
-    ],
-    "bas": [
-     0,
-     30
-    ]
-   }
+    "anchors": {"centre": [0, 0], "gauche": [-30, 0], "droite": [30, 0], "haut": [0, -30], "bas": [0, 30]}
   },
   {
    "name": "matrice_kraljic",
@@ -10002,197 +8153,24 @@
    }
   },
   {
-   "name": "jauge",
-   "doc": "Jauge d'indicateur (KPI) en demi-cercle rouge, jaune, vert, aiguille sur valeur (0 à 100) ; origine = pivot de l'aiguille. Point pointe = bout de l'aiguille.",
-   "alias": {
-    "fr": [
-     "indicateur",
-     "KPI",
-     "tableau de bord"
-    ],
-    "en": [
-     "gauge",
-     "KPI",
-     "dashboard indicator",
-     "speedometer"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P2",
-   "params": {
-    "valeur": {
-     "default": 70,
-     "min": 0,
-     "max": 100
-    }
-   },
-   "items": [
-    {
-     "type": "polygon",
-     "points": [
-      [
-       0,
-       0
-      ],
-      [
-       -64.0,
-       0.0
-      ],
-      [
-       -63.0,
-       -11.1
-      ],
-      [
-       -60.1,
-       -21.9
-      ],
-      [
-       -55.4,
-       -32.0
-      ],
-      [
-       -49.0,
-       -41.1
-      ],
-      [
-       -41.1,
-       -49.0
-      ],
-      [
-       -32.0,
-       -55.4
-      ]
-     ],
-     "fill": "#E25A4E",
-     "width": 2
+    "name": "jauge",
+    "doc": "Jauge d'indicateur (KPI) en demi-cercle rouge, jaune, vert, aiguille sur valeur (0 à 100) ; origine = pivot de l'aiguille. Point pointe = bout de l'aiguille.",
+    "alias": {"fr": ["indicateur", "KPI"], "en": ["gauge", "KPI", "dashboard indicator", "speedometer"]},
+    "source": "Griboard",
+    "licence": "Griboard (dessin original)",
+    "priority": "P2",
+    "params": {
+      "valeur": {"default": 70, "min": 0, "max": 100}
     },
-    {
-     "type": "polygon",
-     "points": [
-      [
-       0,
-       0
-      ],
-      [
-       -32.0,
-       -55.4
-      ],
-      [
-       -21.9,
-       -60.1
-      ],
-      [
-       -11.1,
-       -63.0
-      ],
-      [
-       -0.0,
-       -64.0
-      ],
-      [
-       11.1,
-       -63.0
-      ],
-      [
-       21.9,
-       -60.1
-      ],
-      [
-       32.0,
-       -55.4
-      ]
-     ],
-     "fill": "#F2C94C",
-     "width": 2
-    },
-    {
-     "type": "polygon",
-     "points": [
-      [
-       0,
-       0
-      ],
-      [
-       32.0,
-       -55.4
-      ],
-      [
-       41.1,
-       -49.0
-      ],
-      [
-       49.0,
-       -41.1
-      ],
-      [
-       55.4,
-       -32.0
-      ],
-      [
-       60.1,
-       -21.9
-      ],
-      [
-       63.0,
-       -11.1
-      ],
-      [
-       64.0,
-       -0.0
-      ]
-     ],
-     "fill": "#7CC47F",
-     "width": 2
-    },
-    {
-     "type": "ellipse",
-     "cx": 0,
-     "cy": 0,
-     "rx": 38,
-     "ry": 38,
-     "fill": "#FFFFFF",
-     "width": 2
-    },
-    {
-     "type": "line",
-     "x1": 0,
-     "y1": 0,
-     "x2": "54 * cos(pi * (1 + valeur / 100))",
-     "y2": "54 * sin(pi * (1 + valeur / 100))",
-     "width": 4,
-     "color": "#3A3F45"
-    },
-    {
-     "type": "circle",
-     "cx": 0,
-     "cy": 0,
-     "r": 6,
-     "fill": "#3A3F45"
-    }
-   ],
-   "anchors": {
-    "centre": [
-     0,
-     0
+    "items": [
+      {"type": "polygon", "points": [[0, 0], [-64.0, 0.0], [-63.0, -11.1], [-60.1, -21.9], [-55.4, -32.0], [-49.0, -41.1], [-41.1, -49.0], [-32.0, -55.4]], "fill": "#E25A4E", "width": 2},
+      {"type": "polygon", "points": [[0, 0], [-32.0, -55.4], [-21.9, -60.1], [-11.1, -63.0], [-0.0, -64.0], [11.1, -63.0], [21.9, -60.1], [32.0, -55.4]], "fill": "#F2C94C", "width": 2},
+      {"type": "polygon", "points": [[0, 0], [32.0, -55.4], [41.1, -49.0], [49.0, -41.1], [55.4, -32.0], [60.1, -21.9], [63.0, -11.1], [64.0, -0.0]], "fill": "#7CC47F", "width": 2},
+      {"type": "ellipse", "cx": 0, "cy": 0, "rx": 38, "ry": 38, "fill": "#FFFFFF", "width": 2},
+      {"type": "line", "x1": 0, "y1": 0, "x2": "54 * cos(pi * (1 + valeur / 100))", "y2": "54 * sin(pi * (1 + valeur / 100))", "width": 4, "color": "#3A3F45"},
+      {"type": "circle", "cx": 0, "cy": 0, "r": 6, "fill": "#3A3F45"}
     ],
-    "pointe": [
-     "54 * cos(pi * (1 + valeur / 100))",
-     "54 * sin(pi * (1 + valeur / 100))"
-    ],
-    "gauche": [
-     -64,
-     0
-    ],
-    "droite": [
-     64,
-     0
-    ],
-    "haut": [
-     0,
-     -64
-    ]
-   }
+    "anchors": {"centre": [0, 0], "pointe": ["54 * cos(pi * (1 + valeur / 100))", "54 * sin(pi * (1 + valeur / 100))"], "gauche": [-64, 0], "droite": [64, 0], "haut": [0, -64]}
   },
   {
    "name": "cv",
@@ -10439,205 +8417,17 @@
    }
   },
   {
-   "name": "qr_code",
-   "doc": "Code QR générique (motif décoratif, non lisible) ; origine au centre.",
-   "alias": {
-    "fr": [
-     "code QR",
-     "paiement mobile",
-     "flasher"
+    "name": "qr_code",
+    "doc": "Code QR générique (trois repères d'angle nets, modules sur une grille ; motif décoratif, non lisible) ; origine au centre.",
+    "alias": {"fr": ["code QR", "paiement mobile", "flasher"], "en": ["QR code"]},
+    "source": "Griboard",
+    "licence": "Griboard (dessin original)",
+    "priority": "P3",
+    "items": [
+      {"type": "rect", "x": -40, "y": -40, "w": 80, "h": 80, "fill": "#FFFFFF", "width": 2, "main": true},
+      {"type": "path", "d": "M-34 -34h28v4h-28ZM-34 -10h28v4h-28ZM-34 -30h4v20h-4ZM-10 -30h4v20h-4ZM-26 -26h12v12h-12ZM6 -34h28v4h-28ZM6 -10h28v4h-28ZM6 -30h4v20h-4ZM30 -30h4v20h-4ZM14 -26h12v12h-12ZM-34 6h28v4h-28ZM-34 30h28v4h-28ZM-34 10h4v20h-4ZM-10 10h4v20h-4ZM-26 14h12v12h-12ZM-2 -34h4v4h-4ZM-2 -30h4v4h-4ZM-2 -22h4v4h-4ZM-2 -14h4v4h-4ZM-2 -10h4v4h-4ZM-34 -2h4v4h-4ZM-30 -2h4v4h-4ZM-26 -2h4v4h-4ZM-22 -2h4v4h-4ZM-18 -2h4v4h-4ZM-10 -2h4v4h-4ZM-6 -2h4v4h-4ZM10 -2h4v4h-4ZM18 -2h4v4h-4ZM26 -2h4v4h-4ZM30 -2h4v4h-4ZM-2 2h4v4h-4ZM2 2h4v4h-4ZM10 2h4v4h-4ZM22 2h4v4h-4ZM30 2h4v4h-4ZM-2 6h4v4h-4ZM2 6h4v4h-4ZM10 6h4v4h-4ZM14 6h4v4h-4ZM26 6h4v4h-4ZM2 10h4v4h-4ZM22 10h4v4h-4ZM30 10h4v4h-4ZM-2 14h4v4h-4ZM6 14h4v4h-4ZM14 14h4v4h-4ZM-2 18h4v4h-4ZM-2 22h4v4h-4ZM18 22h4v4h-4ZM22 22h4v4h-4ZM30 22h4v4h-4ZM2 26h4v4h-4ZM6 26h4v4h-4ZM10 26h4v4h-4ZM18 26h4v4h-4ZM22 26h4v4h-4ZM26 26h4v4h-4ZM-2 30h4v4h-4ZM2 30h4v4h-4ZM22 30h4v4h-4ZM26 30h4v4h-4ZM30 30h4v4h-4Z", "fill": "#2D2D2D"}
     ],
-    "en": [
-     "QR code"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P3",
-   "items": [
-    {
-     "type": "rect",
-     "x": -40,
-     "y": -40,
-     "w": 80,
-     "h": 80,
-     "fill": "#FFFFFF",
-     "width": 2,
-     "main": true
-    },
-    {
-     "type": "rect",
-     "x": -35,
-     "y": -35,
-     "w": 26,
-     "h": 26,
-     "width": 4
-    },
-    {
-     "type": "rect",
-     "x": -27,
-     "y": -27,
-     "w": 10,
-     "h": 10,
-     "fill": "#3A3F45",
-     "width": 1
-    },
-    {
-     "type": "rect",
-     "x": 9,
-     "y": -35,
-     "w": 26,
-     "h": 26,
-     "width": 4
-    },
-    {
-     "type": "rect",
-     "x": 17,
-     "y": -27,
-     "w": 10,
-     "h": 10,
-     "fill": "#3A3F45",
-     "width": 1
-    },
-    {
-     "type": "rect",
-     "x": -35,
-     "y": 9,
-     "w": 26,
-     "h": 26,
-     "width": 4
-    },
-    {
-     "type": "rect",
-     "x": -27,
-     "y": 17,
-     "w": 10,
-     "h": 10,
-     "fill": "#3A3F45",
-     "width": 1
-    },
-    {
-     "type": "rect",
-     "x": 5,
-     "y": -35,
-     "w": 9,
-     "h": 9,
-     "fill": "#3A3F45",
-     "width": 1
-    },
-    {
-     "type": "rect",
-     "x": 25,
-     "y": -25,
-     "w": 9,
-     "h": 9,
-     "fill": "#3A3F45",
-     "width": 1
-    },
-    {
-     "type": "rect",
-     "x": 5,
-     "y": -5,
-     "w": 9,
-     "h": 9,
-     "fill": "#3A3F45",
-     "width": 1
-    },
-    {
-     "type": "rect",
-     "x": 25,
-     "y": 5,
-     "w": 9,
-     "h": 9,
-     "fill": "#3A3F45",
-     "width": 1
-    },
-    {
-     "type": "rect",
-     "x": -35,
-     "y": 5,
-     "w": 9,
-     "h": 9,
-     "fill": "#3A3F45",
-     "width": 1
-    },
-    {
-     "type": "rect",
-     "x": -15,
-     "y": 15,
-     "w": 9,
-     "h": 9,
-     "fill": "#3A3F45",
-     "width": 1
-    },
-    {
-     "type": "rect",
-     "x": 15,
-     "y": 25,
-     "w": 9,
-     "h": 9,
-     "fill": "#3A3F45",
-     "width": 1
-    },
-    {
-     "type": "rect",
-     "x": 25,
-     "y": 25,
-     "w": 9,
-     "h": 9,
-     "fill": "#3A3F45",
-     "width": 1
-    },
-    {
-     "type": "rect",
-     "x": 5,
-     "y": 15,
-     "w": 9,
-     "h": 9,
-     "fill": "#3A3F45",
-     "width": 1
-    },
-    {
-     "type": "rect",
-     "x": -5,
-     "y": -15,
-     "w": 9,
-     "h": 9,
-     "fill": "#3A3F45",
-     "width": 1
-    },
-    {
-     "type": "rect",
-     "x": 15,
-     "y": -15,
-     "w": 9,
-     "h": 9,
-     "fill": "#3A3F45",
-     "width": 1
-    }
-   ],
-   "anchors": {
-    "centre": [
-     0,
-     0
-    ],
-    "haut": [
-     0,
-     -40
-    ],
-    "bas": [
-     0,
-     40
-    ],
-    "gauche": [
-     -40,
-     0
-    ],
-    "droite": [
-     40,
-     0
-    ]
-   }
+    "anchors": {"centre": [0, 0], "haut": [0, -40], "bas": [0, 40], "gauche": [-40, 0], "droite": [40, 0]}
   },
   {
    "name": "pourcentage",

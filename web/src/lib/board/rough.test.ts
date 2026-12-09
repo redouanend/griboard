@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_AMPLITUDE, ROUGH_MARGIN, maxDeviation, roughD, roughWidth, seedOf } from "./rough";
+import { MAX_AMPLITUDE, ROUGH_MARGIN, SHORT_RUN, maxDeviation, roughD, roughWidth, seedOf } from "./rough";
 import { arcPoints, dimensionLines, shapeParts, waveRows } from "./shapes";
 import type { Element } from "./state";
 
@@ -46,6 +46,20 @@ describe("hand-drawn stroke", () => {
         expect(Math.abs(Math.hypot(mx, my) - r)).toBeLessThan(2.2); // wobble (1.5) + overshoot, no sag
       }
     }
+  });
+
+  it("L3: leaves a short run straight (a minus sign, a small arrow head), not the long ones", () => {
+    // a "−" of 10 px: no chevron
+    expect(roughD([[0, 0], [10, 0]], false, seedOf("moins"), 1)).toBe("M0 0L10 0");
+    // a small V arrow head: neither wobble nor overshoot past its tip
+    const v: Pt[] = [[0, 0], [8, 4], [0, 8]];
+    expect(roughD(v, false, seedOf("tete"), 1)).toBe("M0 0L8 4M8 4L0 8");
+    // a short side next to a long one: only the short one stays straight
+    const d = roughD([[0, 0], [10, 0], [10, 200]], false, seedOf("mixte"), 1);
+    const runs = d.split("M").filter(Boolean);
+    expect(runs[0]).toBe("0 0L10 0");
+    expect(runs[1].split("L").length).toBeGreaterThan(10);
+    expect(SHORT_RUN).toBeLessThanOrEqual(30);
   });
 
   it("intensity 0 is the plain polyline, width varies a little", () => {

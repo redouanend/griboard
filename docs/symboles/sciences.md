@@ -209,3 +209,25 @@ Noms déjà pris par un domaine fusionné avant (ordre : pictos, sciences, mecan
 - `appareil_photo` supprimé : même objet, même usage que `appareil_photo` (pictos).
 - `cerveau` renommé `cerveau_anatomie` : objet ou usage différent de le picto `cerveau` (pictos) reste l'icône.
 - `champignon` renommé `champignon_coupe` : objet ou usage différent de picto `champignon` (pictos).
+
+## Revue L3 (09/12)
+
+D'après `docs/revue/symboles-L2.md` ; résumé dans `docs/SYMBOLES.md`.
+
+**physique**
+
+- Retouches : `lignes_champ_aimant` (refait : lignes qui sortent du nord et rentrent par le sud) ; `oeil` (refait : œil en coupe de profil) ; `spectre_absorption` (bandes de couleur sans contour, raies noires franches (`path`, sans tremblé)) ; `electron` (« − » droit (moteur)) ; `desintegration` (pointe de flèche nette (moteur)).
+- Symboles gardés qui reprennent un doublon d'un autre domaine : `satellite_artificiel` ← `satellite`.
+- Alias : 8 retirés (un mot ne vise qu'un symbole du domaine ; jamais le nom d'un autre symbole).
+
+**chimie**
+
+- Retouches : `sgh05_corrosif` (éprouvettes inclinées dessinées, gouttes, main et barre séparées, encoches) ; `erlenmeyer` (liquide rentré dans les parois) ; `allonge_coudee` (trait de 2 au lieu de 2,5) ; `dean_stark` (bras latéral écarté, rodage en haut, deux phases dans le tube) ; `fiole_jaugee` (panse ronde, col long et fin, un trait de jauge).
+- Symboles gardés qui reprennent un doublon d'un autre domaine : `thermometre_labo` ← `thermometre`.
+- Alias : 7 retirés (un mot ne vise qu'un symbole du domaine ; jamais le nom d'un autre symbole).
+
+**svt**
+
+- Retouches : `spermatozoide` (flagelle en sinusoïde douce (et celui de `bacterie`)).
+- Symboles gardés qui reprennent un doublon d'un autre domaine : `globule_rouge` ← `hematie`, `globule_blanc` ← `leucocyte`, `neurone_biologique` ← `neurone_myelinise`, `synapse` ← `synapse_med`, `enzyme_substrat` ← `enzyme_substrat_med`, `anticorps` ← `anticorps_med`.
+- Alias : 15 retirés (un mot ne vise qu'un symbole du domaine ; jamais le nom d'un autre symbole).
