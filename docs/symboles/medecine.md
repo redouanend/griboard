@@ -20,8 +20,15 @@ Ici, le niveau supérieur (PASS, LAS, études de santé), avec des noms distinct
 | `alveole` | P1 | — | bronchiole, air, paroi, capillaire, o2, co2, sang_arrive, sang_repart, hematie |
 | `rein_coupe` | P1 | — | capsule, cortex, medullaire, pyramide, bassinet, hile, uretere, artere_renale, veine_renale |
 | `nephron` | P1 | — | glomerule, capsule_bowman, arteriole_afferente, arteriole_efferente, tube_proximal, anse_descendante, anse_ascendante, anse_henle, tube_distal, tube_collecteur, urine |
+| `foie` | P1 | — | lobe_droit, lobe_gauche, ligament_falciforme, vesicule_biliaire, canal_choledoque, veine_porte, artere_hepatique, hile, haut |
+| `estomac` | P1 | — | oesophage, cardia, fundus, corps, antre, pylore, duodenum, petite_courbure, grande_courbure |
+| `tube_digestif` | P1 | — | oesophage, foie, vesicule_biliaire, estomac, pancreas, intestin_grele, colon_ascendant, colon_transverse, colon_descendant, appendice, rectum |
 | `cerveau_lobes` | P1 | — | lobe_frontal, lobe_parietal, lobe_occipital, lobe_temporal, cervelet, tronc_cerebral, sillon_central, scissure_laterale, avant, haut |
+| `cerveau_coupe` | P1 | — | cortex, corps_calleux, thalamus, hypothalamus, hypophyse, mesencephale, pont, bulbe, cervelet, moelle_epiniere, avant, haut |
 | `oeil_coupe` | P1 | — | cornee, pupille, iris, cristallin, ligament_suspenseur, corps_vitre, retine, sclerotique, fovea, nerf_optique |
+| `oreille_coupe` | P1 | — | pavillon, conduit_auditif, tympan, osselets, oreille_moyenne, trompe_eustache, vestibule, canaux_semicirculaires, cochlee, nerf_auditif, os_temporal |
+| `peau_coupe` | P1 | — | epiderme, derme, hypoderme, poil, follicule, glande_sebacee, muscle_arrecteur, glande_sudoripare, pore, vaisseaux, recepteur, adipocyte |
+| `dent_coupe` | P1 | — | couronne, email, dentine, pulpe, canal, racine, apex, collet, gencive, os_alveolaire |
 
 ## ✅ Squelette et muscles
 
@@ -29,7 +36,12 @@ Ici, le niveau supérieur (PASS, LAS, études de santé), avec des noms distinct
 |---|---|---|---|
 | `squelette` | P1 | — | feet, head_top, crane, colonne, clavicule, cotes, bassin, humerus, main, femur, tibia, pied |
 | `crane` | P1 | — | frontal, parietal, temporal, orbite_droite, orbite_gauche, ouverture_nasale, zygomatique, maxillaire, dents, mandibule, menton |
+| `colonne_vertebrale` | P1 | — | cervicales, thoraciques, lombaires, sacrum, coccyx, haut, avant, arriere |
 | `vertebre` | P1 | moelle : non, oui | corps, avant, foramen, pedicule, apophyse_transverse_gauche, apophyse_transverse_droite, lame, apophyse_epineuse |
+| `os_long` | P1 | — | epiphyse_proximale, diaphyse, epiphyse_distale, os_spongieux, os_compact, cavite_medullaire, cartilage_articulaire, bas |
+| `articulation_synoviale` | P1 | — | os_superieur, os_inferieur, cartilage, cavite, liquide_synovial, capsule, haut, bas |
+| `muscle_squelettique` | P1 | — | ventre, faisceau, tendon_origine, tendon_insertion, bas |
+| `sarcomere` | P1 | etat : relache, contracte | strie_z, strie_z_droite, actine, myosine, ligne_m, bande_a, bande_i |
 
 ## ✅ Histologie et cellules
 
@@ -40,6 +52,8 @@ Ici, le niveau supérieur (PASS, LAS, études de santé), avec des noms distinct
 | `plaquette` | P1 | etat : repos, activee | centre, bord, haut |
 | `neurone_myelinise` | P1 | — | corps_cellulaire, noyau, dendrite, cone_emergence, axone, myeline, noeud_ranvier, terminaison, bouton_synaptique |
 | `synapse` | P1 | — | bouton_presynaptique, mitochondrie, vesicule, exocytose, membrane_presynaptique, fente, neurotransmetteur, recepteur, membrane_postsynaptique, neurone_postsynaptique |
+| `epithelium` | P1 | type : pavimenteux, cubique, prismatique | cellule, noyau, pole_apical, membrane_basale, microvillosites, bas |
+| `fibre_musculaire` | P1 | — | fibre, noyau, strie, myofibrille, gauche |
 
 ## ✅ Physiologie
 
@@ -48,6 +62,7 @@ Ici, le niveau supérieur (PASS, LAS, études de santé), avec des noms distinct
 | `potentiel_action` | P1 | — | origine, axe_temps, axe_potentiel, repos, seuil, zero_mv, stimulation, depolarisation, pic, repolarisation, hyperpolarisation |
 | `ecg` | P1 | n (1 à 6) | debut, fin, p, q, r, s, t, r_suivant, intervalle_pr, segment_st |
 | `courbe_glycemie` | P1 | profil : sain, diabetique, les_deux | origine, axe_temps, axe_glycemie, repas, pic_sain, pic_diabetique, un_g_l, zone_normale |
+| `boucle_regulation` | P1 | — | variable, capteur, centre, effecteur, retrocontrole, milieu |
 
 ## ✅ Biochimie
 
@@ -76,3 +91,12 @@ Ici, le niveau supérieur (PASS, LAS, études de santé), avec des noms distinct
 | `tensiometre` | P1 | — | brassard, manometre, aiguille, poire, tubulure, haut |
 | `thermometre_medical` | P1 | — | pointe, ecran, bouton, manche |
 | `microscope` | P1 | — | pied, lampe, platine, lame, objectif, revolver, tube, oculaire, vis, potence |
+
+## ✅ Autres
+
+| Symbole | Prio | Paramètres | Points d'accroche |
+|---|---|---|---|
+| `anticorps` | P1 | antigene : non, oui | site_fixation_gauche, site_fixation_droit, charniere, fragment_constant, chaine_lourde, chaine_legere, antigene |
+| `moelle_coupe` | P1 | — | substance_grise, substance_blanche, corne_dorsale, corne_ventrale, canal_central, racine_dorsale, ganglion_spinal, racine_ventrale, nerf_spinal, nerf_spinal_droit, dorsal, ventral |
+| `vaisseau_coupe` | P2 | type : artere, veine, capillaire | lumiere, paroi, exterieur, haut, bas |
+| `appareil_urinaire` | P2 | — | rein_droit, rein_gauche, surrenale, hile, uretere, vessie, uretre, haut |

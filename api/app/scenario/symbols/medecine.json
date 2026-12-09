@@ -5205,6 +5205,2904 @@
           -72
         ]
       }
+    },
+    {
+      "name": "oreille_coupe",
+      "doc": "Oreille en coupe frontale (oreille droite, l'extérieur à gauche) : pavillon, conduit auditif, tympan, osselets (marteau, enclume, étrier), caisse du tympan, trompe d'Eustache, vestibule, canaux semi-circulaires, cochlée, nerf auditif, dans l'os temporal. Origine au tympan.",
+      "alias": {
+        "fr": [
+          "oreille",
+          "oreille en coupe",
+          "oreille interne",
+          "oreille moyenne",
+          "tympan",
+          "osselets",
+          "cochlée",
+          "canaux semi-circulaires"
+        ],
+        "en": [
+          "ear",
+          "ear cross-section",
+          "inner ear",
+          "middle ear",
+          "eardrum",
+          "ossicles",
+          "cochlea"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "rect",
+          "x": -82,
+          "y": -70,
+          "w": 190,
+          "h": 140,
+          "rx": 24,
+          "fill": "#EFE6D2",
+          "width": 2
+        },
+        {
+          "type": "path",
+          "d": "M -96 -56 C -120 -40 -122 20 -100 40 C -94 46 -86 40 -88 30 C -90 20 -84 14 -80 10 L -80 -10 C -88 -22 -92 -40 -82 -52 C -78 -58 -86 -62 -96 -56 Z",
+          "fill": "#F4C7AE",
+          "main": true
+        },
+        {
+          "type": "rect",
+          "x": -82,
+          "y": -9,
+          "w": 74,
+          "h": 18,
+          "fill": "#FBE3D6",
+          "width": 2.5
+        },
+        {
+          "type": "path",
+          "d": "M 14 22 C 20 40 34 54 50 66",
+          "width": 7,
+          "color": "#E0A890"
+        },
+        {
+          "type": "rect",
+          "x": -6,
+          "y": -30,
+          "w": 36,
+          "h": 52,
+          "rx": 10,
+          "fill": "#EAF4FB",
+          "width": 2.5
+        },
+        {
+          "type": "line",
+          "x1": -10,
+          "y1": -16,
+          "x2": -4,
+          "y2": 16,
+          "width": 3.5,
+          "color": "#C55050"
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -4,
+              8
+            ],
+            [
+              -2,
+              -16
+            ],
+            [
+              4,
+              -22
+            ],
+            [
+              9,
+              -16
+            ],
+            [
+              2,
+              -12
+            ]
+          ],
+          "fill": "#F3E9D2",
+          "width": 2
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              8,
+              -18
+            ],
+            [
+              16,
+              -22
+            ],
+            [
+              19,
+              -10
+            ],
+            [
+              13,
+              -3
+            ]
+          ],
+          "fill": "#F3E9D2",
+          "width": 2
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              16,
+              -8
+            ],
+            [
+              28,
+              -13
+            ],
+            [
+              28,
+              3
+            ]
+          ],
+          "fill": "#F3E9D2",
+          "width": 2
+        },
+        {
+          "type": "ellipse",
+          "cx": 37,
+          "cy": -5,
+          "rx": 8,
+          "ry": 11,
+          "fill": "#D5C6EE",
+          "width": 2.5
+        },
+        {
+          "type": "ellipse",
+          "cx": 32,
+          "cy": -30,
+          "rx": 8,
+          "ry": 12,
+          "width": 4,
+          "color": "#8E7CC3"
+        },
+        {
+          "type": "ellipse",
+          "cx": 46,
+          "cy": -27,
+          "rx": 12,
+          "ry": 7,
+          "width": 4,
+          "color": "#8E7CC3"
+        },
+        {
+          "type": "ellipse",
+          "cx": 40,
+          "cy": -42,
+          "rx": 7,
+          "ry": 5,
+          "width": 4,
+          "color": "#8E7CC3"
+        },
+        {
+          "type": "path",
+          "d": "M 44 14 A 12 12 0 1 1 68 14 A 9 9 0 1 1 50 14 A 6 6 0 1 1 62 14 A 3 3 0 1 1 56 14",
+          "width": 5,
+          "color": "#8E7CC3"
+        },
+        {
+          "type": "path",
+          "d": "M 68 6 C 80 0 92 -4 106 -4",
+          "width": 7,
+          "color": "#D9B75E"
+        }
+      ],
+      "anchors": {
+        "pavillon": [
+          -114,
+          -10
+        ],
+        "conduit_auditif": [
+          -50,
+          0
+        ],
+        "tympan": [
+          -7,
+          0
+        ],
+        "osselets": [
+          8,
+          -18
+        ],
+        "oreille_moyenne": [
+          12,
+          14
+        ],
+        "trompe_eustache": [
+          50,
+          66
+        ],
+        "vestibule": [
+          37,
+          -5
+        ],
+        "canaux_semicirculaires": [
+          40,
+          -48
+        ],
+        "cochlee": [
+          56,
+          14
+        ],
+        "nerf_auditif": [
+          106,
+          -4
+        ],
+        "os_temporal": [
+          86,
+          -56
+        ]
+      }
+    },
+    {
+      "name": "peau_coupe",
+      "doc": "Peau en coupe (bloc) : épiderme et papilles, derme (vaisseaux, poil et follicule, glande sébacée, muscle arrecteur, glande sudoripare et pore, récepteur et nerf), hypoderme et adipocytes. Origine au centre.",
+      "alias": {
+        "fr": [
+          "peau",
+          "peau en coupe",
+          "épiderme",
+          "derme",
+          "hypoderme",
+          "follicule pileux",
+          "glande sudoripare",
+          "glande sébacée"
+        ],
+        "en": [
+          "skin",
+          "skin cross-section",
+          "epidermis",
+          "dermis",
+          "hypodermis",
+          "hair follicle",
+          "sweat gland"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "rect",
+          "x": -100,
+          "y": 20,
+          "w": 200,
+          "h": 60,
+          "fill": "#FBE9B7"
+        },
+        {
+          "type": "circle",
+          "cx": "-84 + 28 * i",
+          "cy": 52,
+          "r": 11,
+          "fill": "#F7D774",
+          "width": 1.5,
+          "repeat": {
+            "var": "i",
+            "count": 7
+          }
+        },
+        {
+          "type": "rect",
+          "x": -100,
+          "y": -60,
+          "w": 200,
+          "h": 80,
+          "fill": "#F2C4B4"
+        },
+        {
+          "type": "path",
+          "d": "M -100 -84 L 100 -84 L 100 -60 C 92 -53 83 -67 75 -60 C 67 -53 58 -67 50 -60 C 42 -53 33 -67 25 -60 C 17 -53 8 -67 0 -60 C -8 -53 -17 -67 -25 -60 C -33 -53 -42 -67 -50 -60 C -58 -53 -67 -67 -75 -60 C -83 -53 -92 -67 -100 -60 Z",
+          "fill": "#F6D9C6",
+          "main": true
+        },
+        {
+          "type": "path",
+          "d": "M -100 -4 C -60 -14 -20 6 20 -6 C 50 -16 80 -2 100 -8",
+          "width": 3,
+          "color": "#C0392B"
+        },
+        {
+          "type": "path",
+          "d": "M -100 8 C -60 -2 -20 18 20 6 C 50 -4 80 10 100 4",
+          "width": 3,
+          "color": "#2F6FD0"
+        },
+        {
+          "type": "line",
+          "x1": -36,
+          "y1": -4,
+          "x2": -16,
+          "y2": -56,
+          "width": 2.5,
+          "color": "#C76F5E"
+        },
+        {
+          "type": "ellipse",
+          "cx": -44,
+          "cy": 6,
+          "rx": 9,
+          "ry": 18,
+          "fill": "#E8A090",
+          "width": 2
+        },
+        {
+          "type": "line",
+          "x1": -44,
+          "y1": 0,
+          "x2": -58,
+          "y2": -106,
+          "width": 3.5,
+          "color": "#5B4636"
+        },
+        {
+          "type": "ellipse",
+          "cx": -30,
+          "cy": -22,
+          "rx": 8,
+          "ry": 6,
+          "fill": "#F6E2A8",
+          "width": 2
+        },
+        {
+          "type": "path",
+          "d": "M 32 40 C 28 30 48 30 46 40 C 44 50 30 48 34 40 C 38 32 52 36 48 46",
+          "width": 3,
+          "color": "#4E9A85"
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              46,
+              36
+            ],
+            [
+              44,
+              -20
+            ],
+            [
+              40,
+              -60
+            ],
+            [
+              44,
+              -84
+            ]
+          ],
+          "width": 2.5,
+          "color": "#4E9A85",
+          "closed": false
+        },
+        {
+          "type": "ellipse",
+          "cx": 70,
+          "cy": -46,
+          "rx": 6,
+          "ry": 9,
+          "fill": "#E3D7F5",
+          "width": 2
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              70,
+              -37
+            ],
+            [
+              80,
+              16
+            ],
+            [
+              100,
+              24
+            ]
+          ],
+          "width": 2.5,
+          "color": "#C9A24A",
+          "closed": false
+        }
+      ],
+      "anchors": {
+        "epiderme": [
+          -90,
+          -74
+        ],
+        "derme": [
+          -90,
+          -30
+        ],
+        "hypoderme": [
+          -90,
+          74
+        ],
+        "poil": [
+          -58,
+          -106
+        ],
+        "follicule": [
+          -44,
+          22
+        ],
+        "glande_sebacee": [
+          -30,
+          -22
+        ],
+        "muscle_arrecteur": [
+          -24,
+          -36
+        ],
+        "glande_sudoripare": [
+          40,
+          44
+        ],
+        "pore": [
+          44,
+          -84
+        ],
+        "vaisseaux": [
+          100,
+          -2
+        ],
+        "recepteur": [
+          70,
+          -46
+        ],
+        "adipocyte": [
+          -84,
+          52
+        ]
+      }
+    },
+    {
+      "name": "dent_coupe",
+      "doc": "Dent (molaire) en coupe : émail, dentine, pulpe et canaux, deux racines, gencive, os alvéolaire. Origine au collet, au milieu.",
+      "alias": {
+        "fr": [
+          "dent",
+          "dent en coupe",
+          "molaire",
+          "émail",
+          "dentine",
+          "pulpe dentaire",
+          "racine"
+        ],
+        "en": [
+          "tooth",
+          "tooth cross-section",
+          "molar",
+          "enamel",
+          "dentin",
+          "pulp",
+          "root"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "rect",
+          "x": -56,
+          "y": 14,
+          "w": 112,
+          "h": 72,
+          "rx": 6,
+          "fill": "#E8DCC0",
+          "hatch": {
+            "angle": 45,
+            "gap": 9
+          },
+          "width": 2
+        },
+        {
+          "type": "rect",
+          "x": -56,
+          "y": 14,
+          "w": 112,
+          "h": 72,
+          "rx": 6,
+          "width": 2.5
+        },
+        {
+          "type": "rect",
+          "x": -56,
+          "y": -8,
+          "w": 112,
+          "h": 26,
+          "rx": 12,
+          "fill": "#F4A9B8"
+        },
+        {
+          "type": "path",
+          "d": "M -30 -60 C -30 -82 30 -82 30 -60 L 28 -10 L 24 62 C 22 72 12 72 10 62 L 6 12 L -6 12 L -10 62 C -12 72 -22 72 -24 62 L -28 -10 Z",
+          "fill": "#F7EFD9",
+          "main": true
+        },
+        {
+          "type": "path",
+          "d": "M -30 -60 C -30 -82 30 -82 30 -60 L 29 -18 L 22 -22 L 22 -58 C 22 -70 -22 -70 -22 -58 L -22 -22 L -29 -18 Z",
+          "fill": "#E4F0F8"
+        },
+        {
+          "type": "path",
+          "d": "M -13 -48 C -13 -58 13 -58 13 -48 L 11 0 L 17 60 L 14 60 L 6 4 L -6 4 L -14 60 L -17 60 L -11 0 Z",
+          "fill": "#F28B82",
+          "width": 2
+        }
+      ],
+      "anchors": {
+        "couronne": [
+          0,
+          -76
+        ],
+        "email": [
+          -26,
+          -54
+        ],
+        "dentine": [
+          24,
+          -30
+        ],
+        "pulpe": [
+          0,
+          -40
+        ],
+        "canal": [
+          -15,
+          50
+        ],
+        "racine": [
+          -17,
+          66
+        ],
+        "apex": [
+          17,
+          70
+        ],
+        "collet": [
+          -29,
+          -8
+        ],
+        "gencive": [
+          -46,
+          0
+        ],
+        "os_alveolaire": [
+          -46,
+          70
+        ]
+      }
+    },
+    {
+      "name": "foie",
+      "doc": "Foie vu de face (lobe droit à gauche de l'image) : ligament falciforme, vésicule biliaire, canaux biliaires et cholédoque (vert), veine porte (bleue), artère hépatique (rouge). Origine au centre.",
+      "alias": {
+        "fr": [
+          "foie",
+          "vésicule biliaire",
+          "bile",
+          "cholédoque",
+          "veine porte",
+          "lobe hépatique"
+        ],
+        "en": [
+          "liver",
+          "gallbladder",
+          "bile duct",
+          "portal vein",
+          "hepatic lobe"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "line",
+          "x1": 26,
+          "y1": 64,
+          "x2": 10,
+          "y2": 12,
+          "width": 7,
+          "color": "#2F6FD0"
+        },
+        {
+          "type": "line",
+          "x1": 16,
+          "y1": 64,
+          "x2": 3,
+          "y2": 14,
+          "width": 3,
+          "color": "#C0392B"
+        },
+        {
+          "type": "line",
+          "x1": -2,
+          "y1": 16,
+          "x2": 4,
+          "y2": 64,
+          "width": 3.5,
+          "color": "#6AA84F"
+        },
+        {
+          "type": "path",
+          "d": "M -96 -20 C -100 -60 -40 -66 20 -60 C 60 -56 96 -50 96 -36 C 96 -24 60 -4 20 10 C -20 24 -60 34 -80 20 C -94 10 -94 0 -96 -20 Z",
+          "fill": "#C27B6E",
+          "main": true
+        },
+        {
+          "type": "path",
+          "d": "M 6 -60 C 3 -40 3 -10 8 12",
+          "width": 2
+        },
+        {
+          "type": "path",
+          "d": "M -36 14 C -48 30 -42 50 -28 48 C -16 46 -18 28 -24 12 Z",
+          "fill": "#93C47D",
+          "width": 2.5
+        },
+        {
+          "type": "path",
+          "d": "M -26 18 C -18 22 -8 20 -2 16",
+          "width": 3,
+          "color": "#6AA84F"
+        }
+      ],
+      "anchors": {
+        "lobe_droit": [
+          -56,
+          -20
+        ],
+        "lobe_gauche": [
+          54,
+          -38
+        ],
+        "ligament_falciforme": [
+          5,
+          -44
+        ],
+        "vesicule_biliaire": [
+          -32,
+          36
+        ],
+        "canal_choledoque": [
+          4,
+          64
+        ],
+        "veine_porte": [
+          26,
+          64
+        ],
+        "artere_hepatique": [
+          16,
+          64
+        ],
+        "hile": [
+          6,
+          12
+        ],
+        "haut": [
+          0,
+          -64
+        ]
+      }
+    },
+    {
+      "name": "estomac",
+      "doc": "Estomac vu de face : œsophage, cardia, fundus, corps, antre, pylore, début du duodénum ; petite et grande courbures, plis de la muqueuse. Origine au centre.",
+      "alias": {
+        "fr": [
+          "estomac",
+          "œsophage",
+          "pylore",
+          "cardia",
+          "fundus",
+          "duodénum"
+        ],
+        "en": [
+          "stomach",
+          "esophagus",
+          "pylorus",
+          "cardia",
+          "fundus",
+          "duodenum"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "path",
+          "d": "M -6 -100 L -4 -48 C -6 -20 -20 14 -46 22 L -64 22 L -64 66 L -50 66 L -50 42 C -30 62 10 68 30 58 C 58 46 66 10 62 -36 C 58 -76 20 -82 6 -56 L 6 -100 Z",
+          "fill": "#F4B6A6",
+          "main": true
+        },
+        {
+          "type": "path",
+          "d": "M 22 -30 C 32 -18 22 -6 32 6 C 40 16 30 28 40 36",
+          "width": 1.5,
+          "color": "#C76F5E"
+        },
+        {
+          "type": "path",
+          "d": "M 40 -44 C 50 -32 40 -20 50 -8 C 56 2 48 12 54 22",
+          "width": 1.5,
+          "color": "#C76F5E"
+        },
+        {
+          "type": "path",
+          "d": "M 0 30 C 10 42 -4 50 8 56",
+          "width": 1.5,
+          "color": "#C76F5E"
+        },
+        {
+          "type": "line",
+          "x1": -50,
+          "y1": 22,
+          "x2": -50,
+          "y2": 42,
+          "width": 5
+        }
+      ],
+      "anchors": {
+        "oesophage": [
+          0,
+          -100
+        ],
+        "cardia": [
+          -4,
+          -48
+        ],
+        "fundus": [
+          40,
+          -72
+        ],
+        "corps": [
+          40,
+          10
+        ],
+        "antre": [
+          -16,
+          52
+        ],
+        "pylore": [
+          -50,
+          32
+        ],
+        "duodenum": [
+          -57,
+          66
+        ],
+        "petite_courbure": [
+          -14,
+          4
+        ],
+        "grande_courbure": [
+          63,
+          0
+        ]
+      }
+    },
+    {
+      "name": "tube_digestif",
+      "doc": "Appareil digestif (vue de face, le côté droit du patient à gauche) : œsophage, foie et vésicule, estomac, pancréas, intestin grêle, côlon (ascendant, transverse, descendant), appendice, rectum. Origine au centre.",
+      "alias": {
+        "fr": [
+          "appareil digestif",
+          "tube digestif",
+          "système digestif",
+          "intestin",
+          "côlon",
+          "intestin grêle",
+          "pancréas"
+        ],
+        "en": [
+          "digestive system",
+          "digestive tract",
+          "gut",
+          "intestine",
+          "colon",
+          "small intestine",
+          "pancreas"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "line",
+          "x1": 0,
+          "y1": -124,
+          "x2": 8,
+          "y2": -52,
+          "width": 9,
+          "color": "#E39B8B"
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -44,
+              84
+            ],
+            [
+              -50,
+              18
+            ],
+            [
+              -46,
+              10
+            ],
+            [
+              -40,
+              8
+            ],
+            [
+              44,
+              8
+            ],
+            [
+              52,
+              12
+            ],
+            [
+              54,
+              18
+            ],
+            [
+              50,
+              76
+            ],
+            [
+              40,
+              92
+            ],
+            [
+              16,
+              100
+            ],
+            [
+              6,
+              124
+            ]
+          ],
+          "width": 13,
+          "color": "#C9A88A",
+          "closed": false
+        },
+        {
+          "type": "line",
+          "x1": -44,
+          "y1": 86,
+          "x2": -38,
+          "y2": 100,
+          "width": 5,
+          "color": "#C9A88A"
+        },
+        {
+          "type": "path",
+          "d": "M -30 24 C 0 20 30 24 30 34 C 30 44 -30 40 -30 50 C -30 60 30 56 30 66 C 30 76 -30 72 -30 80 C -30 86 -38 86 -42 84",
+          "width": 6,
+          "color": "#F2A58E"
+        },
+        {
+          "type": "path",
+          "d": "M -10 -6 C 10 -14 40 -16 58 -10 C 52 -2 20 0 -10 2 Z",
+          "fill": "#F6E2A8",
+          "width": 2.5
+        },
+        {
+          "type": "path",
+          "d": "M -86 -60 C -76 -82 10 -84 30 -66 C 16 -50 -30 -34 -78 -32 C -90 -36 -92 -50 -86 -60 Z",
+          "fill": "#C27B6E"
+        },
+        {
+          "type": "ellipse",
+          "cx": -42,
+          "cy": -32,
+          "rx": 7,
+          "ry": 10,
+          "fill": "#93C47D",
+          "width": 2
+        },
+        {
+          "type": "path",
+          "d": "M 8 -60 C 40 -78 62 -50 52 -22 C 46 -4 16 0 2 -8 L 2 -20 C 20 -16 34 -28 26 -46 L 8 -50 Z",
+          "fill": "#F4B6A6",
+          "main": true
+        }
+      ],
+      "anchors": {
+        "oesophage": [
+          0,
+          -124
+        ],
+        "foie": [
+          -50,
+          -58
+        ],
+        "vesicule_biliaire": [
+          -42,
+          -26
+        ],
+        "estomac": [
+          44,
+          -40
+        ],
+        "pancreas": [
+          36,
+          -10
+        ],
+        "intestin_grele": [
+          0,
+          46
+        ],
+        "colon_ascendant": [
+          -50,
+          50
+        ],
+        "colon_transverse": [
+          0,
+          8
+        ],
+        "colon_descendant": [
+          54,
+          50
+        ],
+        "appendice": [
+          -38,
+          100
+        ],
+        "rectum": [
+          6,
+          124
+        ]
+      }
+    },
+    {
+      "name": "articulation_synoviale",
+      "doc": "Articulation synoviale (genou, coude… en coupe) : extrémités osseuses, cartilages articulaires (bleu), cavité et liquide synovial, capsule articulaire. Origine au centre de la cavité.",
+      "alias": {
+        "fr": [
+          "articulation",
+          "articulation synoviale",
+          "cartilage articulaire",
+          "liquide synovial",
+          "capsule articulaire",
+          "genou"
+        ],
+        "en": [
+          "joint",
+          "synovial joint",
+          "articular cartilage",
+          "synovial fluid",
+          "joint capsule"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "ellipse",
+          "cx": 0,
+          "cy": 0,
+          "rx": 46,
+          "ry": 30,
+          "fill": "#D6EAF8",
+          "width": 0.5,
+          "color": "#D6EAF8"
+        },
+        {
+          "type": "path",
+          "d": "M -24 -110 L -24 -40 C -42 -30 -42 -8 -20 -6 L 20 -6 C 42 -8 42 -30 24 -40 L 24 -110",
+          "fill": "#F3E9D2",
+          "main": true
+        },
+        {
+          "type": "path",
+          "d": "M -24 110 L -24 40 C -42 30 -42 8 -20 6 L 20 6 C 42 8 42 30 24 40 L 24 110",
+          "fill": "#F3E9D2",
+          "main": true
+        },
+        {
+          "type": "path",
+          "d": "M -37 -18 C -36 -8 -30 -6 -20 -6 L 20 -6 C 30 -6 36 -8 37 -18 C 32 -12 26 -12 20 -12 L -20 -12 C -26 -12 -32 -12 -37 -18 Z",
+          "fill": "#8FC1E3",
+          "width": 2
+        },
+        {
+          "type": "path",
+          "d": "M -37 18 C -36 8 -30 6 -20 6 L 20 6 C 30 6 36 8 37 18 C 32 12 26 12 20 12 L -20 12 C -26 12 -32 12 -37 18 Z",
+          "fill": "#8FC1E3",
+          "width": 2
+        },
+        {
+          "type": "path",
+          "d": "M -24 -56 C -60 -40 -60 40 -24 56",
+          "width": 4,
+          "color": "#8E7CC3"
+        },
+        {
+          "type": "path",
+          "d": "M 24 -56 C 60 -40 60 40 24 56",
+          "width": 4,
+          "color": "#8E7CC3"
+        }
+      ],
+      "anchors": {
+        "os_superieur": [
+          0,
+          -90
+        ],
+        "os_inferieur": [
+          0,
+          90
+        ],
+        "cartilage": [
+          30,
+          -10
+        ],
+        "cavite": [
+          0,
+          0
+        ],
+        "liquide_synovial": [
+          -42,
+          0
+        ],
+        "capsule": [
+          51,
+          0
+        ],
+        "haut": [
+          0,
+          -110
+        ],
+        "bas": [
+          0,
+          110
+        ]
+      }
+    },
+    {
+      "name": "muscle_squelettique",
+      "doc": "Muscle squelettique : corps charnu en fuseau, faisceaux de fibres, tendons d'origine et d'insertion. Origine au centre.",
+      "alias": {
+        "fr": [
+          "muscle",
+          "muscle squelettique",
+          "muscle strié",
+          "tendon",
+          "biceps",
+          "faisceau musculaire"
+        ],
+        "en": [
+          "muscle",
+          "skeletal muscle",
+          "tendon",
+          "muscle belly",
+          "fascicle"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "path",
+          "d": "M -96 -6 L -150 -3 L -150 3 L -96 6 Z",
+          "fill": "#F3ECDD",
+          "width": 2.5
+        },
+        {
+          "type": "path",
+          "d": "M 96 -6 L 150 -3 L 150 3 L 96 6 Z",
+          "fill": "#F3ECDD",
+          "width": 2.5
+        },
+        {
+          "type": "path",
+          "d": "M -100 0 C -60 -38 60 -38 100 0 C 60 38 -60 38 -100 0 Z",
+          "fill": "#F4B6A6",
+          "main": true
+        },
+        {
+          "type": "path",
+          "d": "M -84 -8 C -40 -24 40 -24 84 -8",
+          "width": 1.5,
+          "color": "#C76F5E"
+        },
+        {
+          "type": "path",
+          "d": "M -92 0 L 92 0",
+          "width": 1.5,
+          "color": "#C76F5E"
+        },
+        {
+          "type": "path",
+          "d": "M -84 8 C -40 24 40 24 84 8",
+          "width": 1.5,
+          "color": "#C76F5E"
+        }
+      ],
+      "anchors": {
+        "ventre": [
+          0,
+          -28
+        ],
+        "faisceau": [
+          0,
+          -18
+        ],
+        "tendon_origine": [
+          -150,
+          0
+        ],
+        "tendon_insertion": [
+          150,
+          0
+        ],
+        "bas": [
+          0,
+          28
+        ]
+      }
+    },
+    {
+      "name": "fibre_musculaire",
+      "doc": "Fibre (cellule) musculaire striée : cylindre strié, noyaux en périphérie, myofibrilles qui dépassent à droite. Origine au centre.",
+      "alias": {
+        "fr": [
+          "fibre musculaire",
+          "cellule musculaire",
+          "cellule musculaire striée",
+          "myofibrille",
+          "rhabdomyocyte"
+        ],
+        "en": [
+          "muscle fiber",
+          "muscle cell",
+          "myofibril",
+          "striated muscle cell"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "line",
+          "x1": 80,
+          "y1": "-12 + 12 * i",
+          "x2": 114,
+          "y2": "-14 + 14 * i",
+          "width": 4.5,
+          "color": "#E39B8B",
+          "repeat": {
+            "var": "i",
+            "count": 3
+          }
+        },
+        {
+          "type": "rect",
+          "x": -100,
+          "y": -20,
+          "w": 184,
+          "h": 40,
+          "rx": 20,
+          "fill": "#F4B6A6",
+          "main": true
+        },
+        {
+          "type": "line",
+          "x1": "-86 + 11 * i",
+          "y1": -18,
+          "x2": "-86 + 11 * i",
+          "y2": 18,
+          "width": 2,
+          "color": "#C76F5E",
+          "repeat": {
+            "var": "i",
+            "count": 16
+          }
+        },
+        {
+          "type": "ellipse",
+          "cx": -60,
+          "cy": -17,
+          "rx": 9,
+          "ry": 4,
+          "fill": "#8E7CC3",
+          "width": 1.5
+        },
+        {
+          "type": "ellipse",
+          "cx": 0,
+          "cy": -18,
+          "rx": 9,
+          "ry": 4,
+          "fill": "#8E7CC3",
+          "width": 1.5
+        },
+        {
+          "type": "ellipse",
+          "cx": 46,
+          "cy": -17,
+          "rx": 9,
+          "ry": 4,
+          "fill": "#8E7CC3",
+          "width": 1.5
+        }
+      ],
+      "anchors": {
+        "fibre": [
+          -20,
+          20
+        ],
+        "noyau": [
+          0,
+          -18
+        ],
+        "strie": [
+          -31,
+          0
+        ],
+        "myofibrille": [
+          114,
+          0
+        ],
+        "gauche": [
+          -100,
+          0
+        ]
+      }
+    },
+    {
+      "name": "sarcomere",
+      "doc": "Sarcomère : stries Z, filaments fins d'actine (rouge), filaments épais de myosine (violet), ligne M. Paramètre etat : relache, contracte (les stries Z se rapprochent, l'actine glisse vers la ligne M). Origine sur la ligne M.",
+      "alias": {
+        "fr": [
+          "sarcomère",
+          "actine",
+          "myosine",
+          "strie Z",
+          "contraction musculaire",
+          "glissement des filaments"
+        ],
+        "en": [
+          "sarcomere",
+          "actin",
+          "myosin",
+          "Z line",
+          "sliding filament",
+          "muscle contraction"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "etat": {
+          "default": "relache",
+          "choices": [
+            "relache",
+            "contracte"
+          ],
+          "values": {
+            "relache": 100,
+            "contracte": 72
+          }
+        }
+      },
+      "items": [
+        {
+          "type": "line",
+          "x1": "-etat",
+          "y1": -46,
+          "x2": "-etat",
+          "y2": 46,
+          "width": 4.5
+        },
+        {
+          "type": "line",
+          "x1": "etat",
+          "y1": -46,
+          "x2": "etat",
+          "y2": 46,
+          "width": 4.5
+        },
+        {
+          "type": "line",
+          "x1": "-etat",
+          "y1": "-30 + 20 * i",
+          "x2": "-etat + 68",
+          "y2": "-30 + 20 * i",
+          "width": 2.5,
+          "color": "#C0392B",
+          "repeat": {
+            "var": "i",
+            "count": 4
+          }
+        },
+        {
+          "type": "line",
+          "x1": "etat",
+          "y1": "-30 + 20 * i",
+          "x2": "etat - 68",
+          "y2": "-30 + 20 * i",
+          "width": 2.5,
+          "color": "#C0392B",
+          "repeat": {
+            "var": "i",
+            "count": 4
+          }
+        },
+        {
+          "type": "rect",
+          "x": -50,
+          "y": "-23 + 20 * i",
+          "w": 100,
+          "h": 6,
+          "rx": 3,
+          "fill": "#8E7CC3",
+          "width": 1.5,
+          "repeat": {
+            "var": "i",
+            "count": 3
+          }
+        },
+        {
+          "type": "line",
+          "x1": 0,
+          "y1": -40,
+          "x2": 0,
+          "y2": 40,
+          "width": 1.5,
+          "dash": true,
+          "color": "#8A8F96"
+        }
+      ],
+      "anchors": {
+        "strie_z": [
+          "-etat",
+          -46
+        ],
+        "strie_z_droite": [
+          "etat",
+          -46
+        ],
+        "actine": [
+          "-etat + 20",
+          -30
+        ],
+        "myosine": [
+          30,
+          -20
+        ],
+        "ligne_m": [
+          0,
+          40
+        ],
+        "bande_a": [
+          0,
+          -46
+        ],
+        "bande_i": [
+          "-etat + 10",
+          46
+        ]
+      }
+    },
+    {
+      "name": "epithelium",
+      "doc": "Épithélium simple sur sa membrane basale (violet), une rangée de 5 cellules à noyau. Paramètre type : pavimenteux (cellules plates), cubique, prismatique (cellules hautes, microvillosités). Origine au milieu de la membrane basale.",
+      "alias": {
+        "fr": [
+          "épithélium",
+          "cellule épithéliale",
+          "épithélium prismatique",
+          "épithélium cubique",
+          "épithélium pavimenteux",
+          "microvillosités",
+          "membrane basale"
+        ],
+        "en": [
+          "epithelium",
+          "epithelial cell",
+          "columnar epithelium",
+          "cuboidal epithelium",
+          "squamous epithelium",
+          "microvilli",
+          "basement membrane"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "type": {
+          "default": "prismatique",
+          "choices": [
+            "pavimenteux",
+            "cubique",
+            "prismatique"
+          ],
+          "values": {
+            "pavimenteux": 14,
+            "cubique": 40,
+            "prismatique": 72
+          }
+        }
+      },
+      "items": [
+        {
+          "type": "rect",
+          "x": "-100 + 40 * i",
+          "y": "-type",
+          "w": 40,
+          "h": "type",
+          "fill": "#F6D5C3",
+          "main": true,
+          "width": 2.5,
+          "repeat": {
+            "var": "i",
+            "count": 5
+          }
+        },
+        {
+          "type": "ellipse",
+          "cx": "-80 + 40 * i",
+          "cy": "-0.42 * type",
+          "rx": "12 - type / 14",
+          "ry": "type / 5.5",
+          "fill": "#8E7CC3",
+          "width": 1.5,
+          "repeat": {
+            "var": "i",
+            "count": 5
+          }
+        },
+        {
+          "type": "line",
+          "x1": "-95 + 13 * i",
+          "y1": -72,
+          "x2": "-95 + 13 * i",
+          "y2": -80,
+          "width": 2,
+          "repeat": {
+            "var": "i",
+            "count": 15
+          },
+          "if": {
+            "type": [
+              "prismatique"
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "x1": -106,
+          "y1": 0,
+          "x2": 106,
+          "y2": 0,
+          "width": 4.5,
+          "color": "#8E7CC3"
+        }
+      ],
+      "anchors": {
+        "cellule": [
+          -100,
+          "-type / 2"
+        ],
+        "noyau": [
+          -80,
+          "-0.42 * type"
+        ],
+        "pole_apical": [
+          0,
+          "-type"
+        ],
+        "membrane_basale": [
+          106,
+          0
+        ],
+        "microvillosites": [
+          -56,
+          -80
+        ],
+        "bas": [
+          0,
+          10
+        ]
+      }
+    },
+    {
+      "name": "os_long",
+      "doc": "Os long (fémur) en coupe longitudinale : épiphyses en os spongieux (hachures), cartilages articulaires (bleu), diaphyse en os compact, cavité médullaire et moelle jaune. Origine au centre.",
+      "alias": {
+        "fr": [
+          "os long",
+          "fémur",
+          "os",
+          "diaphyse",
+          "épiphyse",
+          "os compact",
+          "os spongieux",
+          "moelle osseuse"
+        ],
+        "en": [
+          "long bone",
+          "femur",
+          "bone",
+          "diaphysis",
+          "epiphysis",
+          "compact bone",
+          "spongy bone",
+          "bone marrow"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "path",
+          "d": "M -14 -70 C -30 -80 -40 -100 -30 -116 C -20 -128 20 -128 30 -116 C 40 -100 30 -80 14 -70 L 14 70 C 30 80 40 100 30 116 C 20 128 -20 128 -30 116 C -40 100 -30 80 -14 70 Z",
+          "fill": "#F3E9D2",
+          "main": true
+        },
+        {
+          "type": "ellipse",
+          "cx": 0,
+          "cy": -100,
+          "rx": 26,
+          "ry": 20,
+          "fill": "#C9AE7C",
+          "hatch": {
+            "angle": 45,
+            "gap": 6
+          },
+          "width": 0.5,
+          "color": "#F3E9D2"
+        },
+        {
+          "type": "ellipse",
+          "cx": 0,
+          "cy": 100,
+          "rx": 26,
+          "ry": 20,
+          "fill": "#C9AE7C",
+          "hatch": {
+            "angle": -45,
+            "gap": 6
+          },
+          "width": 0.5,
+          "color": "#F3E9D2"
+        },
+        {
+          "type": "rect",
+          "x": -7,
+          "y": -78,
+          "w": 14,
+          "h": 156,
+          "rx": 6,
+          "fill": "#F6E2A8",
+          "width": 2
+        },
+        {
+          "type": "path",
+          "d": "M -30 -116 C -20 -128 20 -128 30 -116",
+          "width": 6,
+          "color": "#8FC1E3"
+        },
+        {
+          "type": "path",
+          "d": "M -30 116 C -20 128 20 128 30 116",
+          "width": 6,
+          "color": "#8FC1E3"
+        }
+      ],
+      "anchors": {
+        "epiphyse_proximale": [
+          26,
+          -100
+        ],
+        "diaphyse": [
+          14,
+          0
+        ],
+        "epiphyse_distale": [
+          26,
+          100
+        ],
+        "os_spongieux": [
+          -16,
+          -98
+        ],
+        "os_compact": [
+          -11,
+          30
+        ],
+        "cavite_medullaire": [
+          0,
+          -30
+        ],
+        "cartilage_articulaire": [
+          0,
+          -126
+        ],
+        "bas": [
+          0,
+          127
+        ]
+      }
+    },
+    {
+      "name": "colonne_vertebrale",
+      "doc": "Colonne vertébrale de profil (avant à gauche) : 7 cervicales, 12 thoraciques, 5 lombaires, sacrum, coccyx ; courbures (lordoses cervicale et lombaire, cyphose thoracique). Origine au haut du sacrum.",
+      "alias": {
+        "fr": [
+          "colonne vertébrale",
+          "rachis",
+          "vertèbres",
+          "cervicales",
+          "lombaires",
+          "lordose",
+          "cyphose",
+          "sacrum"
+        ],
+        "en": [
+          "spine",
+          "vertebral column",
+          "spinal column",
+          "lordosis",
+          "kyphosis",
+          "sacrum"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "rect",
+          "x": "-8 - 6 * sin(pi * i / 6)",
+          "y": "-232 + 10 * i",
+          "w": 16,
+          "h": 8,
+          "rx": 2,
+          "fill": "#F3E9D2",
+          "width": 2,
+          "repeat": {
+            "var": "i",
+            "count": 7
+          }
+        },
+        {
+          "type": "rect",
+          "x": "-10 + 10 * sin(pi * i / 11)",
+          "y": "-160 + 11 * i",
+          "w": 20,
+          "h": 9,
+          "rx": 2,
+          "fill": "#F3E9D2",
+          "width": 2,
+          "repeat": {
+            "var": "i",
+            "count": 12
+          }
+        },
+        {
+          "type": "rect",
+          "x": "-13 - 10 * sin(pi * (i + 0.5) / 5)",
+          "y": "-27 + 14 * i",
+          "w": 26,
+          "h": 11,
+          "rx": 3,
+          "fill": "#F3E9D2",
+          "width": 2,
+          "repeat": {
+            "var": "i",
+            "count": 5
+          }
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -12,
+              44
+            ],
+            [
+              12,
+              44
+            ],
+            [
+              22,
+              78
+            ],
+            [
+              12,
+              96
+            ],
+            [
+              2,
+              88
+            ]
+          ],
+          "fill": "#F3E9D2",
+          "main": true
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              6,
+              98
+            ],
+            [
+              12,
+              98
+            ],
+            [
+              10,
+              110
+            ],
+            [
+              6,
+              108
+            ]
+          ],
+          "fill": "#F3E9D2",
+          "width": 2
+        }
+      ],
+      "anchors": {
+        "cervicales": [
+          -16,
+          -200
+        ],
+        "thoraciques": [
+          12,
+          -100
+        ],
+        "lombaires": [
+          -24,
+          10
+        ],
+        "sacrum": [
+          16,
+          70
+        ],
+        "coccyx": [
+          9,
+          110
+        ],
+        "haut": [
+          -8,
+          -232
+        ],
+        "avant": [
+          -40,
+          -40
+        ],
+        "arriere": [
+          40,
+          -110
+        ]
+      }
+    },
+    {
+      "name": "boucle_regulation",
+      "doc": "Boucle de régulation (rétrocontrôle négatif) : 4 étapes sur un cercle, dans le sens horaire, reliées par des flèches courbes, et le signe moins du rétrocontrôle. Les étiquettes se posent à côté des points d'accroche (variable en haut, capteur à droite, centre intégrateur en bas, effecteur à gauche). Origine au centre.",
+      "alias": {
+        "fr": [
+          "boucle de régulation",
+          "rétrocontrôle",
+          "rétrocontrôle négatif",
+          "feedback",
+          "homéostasie",
+          "système de régulation"
+        ],
+        "en": [
+          "feedback loop",
+          "negative feedback",
+          "homeostasis",
+          "regulation loop"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "arc",
+          "cx": 0,
+          "cy": 0,
+          "r": 70,
+          "start": 282,
+          "end": 348,
+          "width": 3
+        },
+        {
+          "type": "arc",
+          "cx": 0,
+          "cy": 0,
+          "r": 70,
+          "start": 12,
+          "end": 78,
+          "width": 3
+        },
+        {
+          "type": "arc",
+          "cx": 0,
+          "cy": 0,
+          "r": 70,
+          "start": 102,
+          "end": 168,
+          "width": 3
+        },
+        {
+          "type": "arc",
+          "cx": 0,
+          "cy": 0,
+          "r": 70,
+          "start": 192,
+          "end": 258,
+          "width": 3
+        },
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": -70,
+          "r": 12,
+          "fill": "#F6C744",
+          "main": true
+        },
+        {
+          "type": "circle",
+          "cx": 70,
+          "cy": 0,
+          "r": 12,
+          "fill": "#9FC5E8"
+        },
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": 70,
+          "r": 12,
+          "fill": "#B4A7D6"
+        },
+        {
+          "type": "circle",
+          "cx": -70,
+          "cy": 0,
+          "r": 12,
+          "fill": "#93C47D"
+        },
+        {
+          "type": "circle",
+          "cx": -50,
+          "cy": -50,
+          "r": 10,
+          "fill": "#F4F1EA",
+          "width": 2
+        },
+        {
+          "type": "line",
+          "x1": -55,
+          "y1": -50,
+          "x2": -45,
+          "y2": -50,
+          "width": 3
+        }
+      ],
+      "anchors": {
+        "variable": [
+          0,
+          -82
+        ],
+        "capteur": [
+          82,
+          0
+        ],
+        "centre": [
+          0,
+          82
+        ],
+        "effecteur": [
+          -82,
+          0
+        ],
+        "retrocontrole": [
+          -58,
+          -58
+        ],
+        "milieu": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "cerveau_coupe",
+      "doc": "Encéphale en coupe sagittale médiane (avant à gauche) : cortex, corps calleux, thalamus, hypothalamus, hypophyse, tronc cérébral (mésencéphale, pont, bulbe), cervelet et arbre de vie. Origine au centre.",
+      "alias": {
+        "fr": [
+          "cerveau en coupe",
+          "coupe sagittale du cerveau",
+          "corps calleux",
+          "thalamus",
+          "hypothalamus",
+          "hypophyse",
+          "cervelet",
+          "tronc cérébral"
+        ],
+        "en": [
+          "brain sagittal section",
+          "corpus callosum",
+          "thalamus",
+          "hypothalamus",
+          "pituitary gland",
+          "cerebellum",
+          "brainstem"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "path",
+          "d": "M 4 6 L 24 6 C 26 30 30 50 28 86 L 12 86 C 12 50 6 30 4 6 Z",
+          "fill": "#E6B8A2"
+        },
+        {
+          "type": "ellipse",
+          "cx": 15,
+          "cy": 32,
+          "rx": 13,
+          "ry": 12,
+          "fill": "#E6B8A2"
+        },
+        {
+          "type": "path",
+          "d": "M 40 26 C 50 18 84 20 88 36 C 90 52 70 62 52 58 C 40 54 34 38 40 26 Z",
+          "fill": "#D5A6BD"
+        },
+        {
+          "type": "path",
+          "d": "M 44 40 L 72 32 M 56 36 L 78 46 M 52 38 L 62 54",
+          "width": 1.5,
+          "color": "#FBF6EE"
+        },
+        {
+          "type": "path",
+          "d": "M -90 -10 C -96 -60 -40 -90 10 -86 C 60 -82 92 -50 90 -10 C 88 10 70 20 50 22 L 22 26 C 0 30 -40 30 -60 24 C -80 18 -88 6 -90 -10 Z",
+          "fill": "#F2C6B4",
+          "main": true
+        },
+        {
+          "type": "path",
+          "d": "M -50 -20 C -40 -50 30 -54 50 -24 C 54 -16 48 -12 42 -18 C 26 -42 -34 -40 -42 -16 C -44 -10 -52 -12 -50 -20 Z",
+          "fill": "#FBF6EE"
+        },
+        {
+          "type": "ellipse",
+          "cx": 2,
+          "cy": -6,
+          "rx": 16,
+          "ry": 10,
+          "fill": "#C9A0DC",
+          "width": 2.5
+        },
+        {
+          "type": "ellipse",
+          "cx": -18,
+          "cy": 10,
+          "rx": 8,
+          "ry": 6,
+          "fill": "#F6B26B",
+          "width": 2
+        },
+        {
+          "type": "line",
+          "x1": -20,
+          "y1": 16,
+          "x2": -23,
+          "y2": 26,
+          "width": 2
+        },
+        {
+          "type": "circle",
+          "cx": -24,
+          "cy": 30,
+          "r": 5,
+          "fill": "#E06666",
+          "width": 2
+        },
+        {
+          "type": "path",
+          "d": "M 4 6 L 24 6 L 24 26 L 4 26 Z",
+          "fill": "#E6B8A2",
+          "width": 0.5,
+          "color": "#E6B8A2"
+        }
+      ],
+      "anchors": {
+        "cortex": [
+          -60,
+          -60
+        ],
+        "corps_calleux": [
+          0,
+          -44
+        ],
+        "thalamus": [
+          2,
+          -6
+        ],
+        "hypothalamus": [
+          -18,
+          10
+        ],
+        "hypophyse": [
+          -24,
+          35
+        ],
+        "mesencephale": [
+          14,
+          12
+        ],
+        "pont": [
+          15,
+          40
+        ],
+        "bulbe": [
+          20,
+          70
+        ],
+        "cervelet": [
+          70,
+          52
+        ],
+        "moelle_epiniere": [
+          20,
+          86
+        ],
+        "avant": [
+          -92,
+          -10
+        ],
+        "haut": [
+          10,
+          -86
+        ]
+      }
+    },
+    {
+      "name": "anticorps",
+      "doc": "Anticorps (immunoglobuline G) en Y : deux chaînes lourdes (bleu), deux chaînes légères (vert), ponts disulfure (rouge), deux sites de fixation de l'antigène en haut, fragment constant en bas. Paramètre antigene : non, oui (antigènes fixés). Origine à la charnière.",
+      "alias": {
+        "fr": [
+          "anticorps",
+          "immunoglobuline",
+          "IgG",
+          "chaîne lourde",
+          "chaîne légère",
+          "complexe immun",
+          "antigène"
+        ],
+        "en": [
+          "antibody",
+          "immunoglobulin",
+          "IgG",
+          "heavy chain",
+          "light chain",
+          "antigen",
+          "immune complex"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "antigene": {
+          "default": "non",
+          "choices": [
+            "non",
+            "oui"
+          ]
+        }
+      },
+      "items": [
+        {
+          "type": "rect",
+          "x": -9,
+          "y": -2,
+          "w": 8,
+          "h": 52,
+          "rx": 3,
+          "fill": "#6FA8DC",
+          "main": true,
+          "width": 2
+        },
+        {
+          "type": "rect",
+          "x": 1,
+          "y": -2,
+          "w": 8,
+          "h": 52,
+          "rx": 3,
+          "fill": "#6FA8DC",
+          "main": true,
+          "width": 2
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -0.7,
+              -5.0
+            ],
+            [
+              -34.1,
+              -42.2
+            ],
+            [
+              -40.8,
+              -36.1
+            ],
+            [
+              -7.3,
+              1.0
+            ]
+          ],
+          "fill": "#6FA8DC",
+          "main": true,
+          "width": 2
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -20.1,
+              -11.7
+            ],
+            [
+              -41.5,
+              -35.5
+            ],
+            [
+              -47.5,
+              -30.1
+            ],
+            [
+              -26.1,
+              -6.3
+            ]
+          ],
+          "fill": "#93C47D",
+          "width": 2
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              0.7,
+              -5.0
+            ],
+            [
+              34.1,
+              -42.2
+            ],
+            [
+              40.8,
+              -36.1
+            ],
+            [
+              7.3,
+              1.0
+            ]
+          ],
+          "fill": "#6FA8DC",
+          "main": true,
+          "width": 2
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              20.1,
+              -11.7
+            ],
+            [
+              41.5,
+              -35.5
+            ],
+            [
+              47.5,
+              -30.1
+            ],
+            [
+              26.1,
+              -6.3
+            ]
+          ],
+          "fill": "#93C47D",
+          "width": 2
+        },
+        {
+          "type": "line",
+          "x1": -1,
+          "y1": 8,
+          "x2": 1,
+          "y2": 8,
+          "width": 2.5,
+          "color": "#C0392B"
+        },
+        {
+          "type": "line",
+          "x1": -1,
+          "y1": 14,
+          "x2": 1,
+          "y2": 14,
+          "width": 2.5,
+          "color": "#C0392B"
+        },
+        {
+          "type": "circle",
+          "cx": -44,
+          "cy": -46,
+          "r": 8,
+          "fill": "#F6B26B",
+          "width": 2,
+          "if": {
+            "antigene": [
+              "oui"
+            ]
+          }
+        },
+        {
+          "type": "circle",
+          "cx": 44,
+          "cy": -46,
+          "r": 8,
+          "fill": "#F6B26B",
+          "width": 2,
+          "if": {
+            "antigene": [
+              "oui"
+            ]
+          }
+        }
+      ],
+      "anchors": {
+        "site_fixation_gauche": [
+          -40,
+          -42
+        ],
+        "site_fixation_droit": [
+          40,
+          -42
+        ],
+        "charniere": [
+          0,
+          0
+        ],
+        "fragment_constant": [
+          0,
+          50
+        ],
+        "chaine_lourde": [
+          5,
+          30
+        ],
+        "chaine_legere": [
+          -40,
+          -26
+        ],
+        "antigene": [
+          44,
+          -54
+        ]
+      }
+    },
+    {
+      "name": "moelle_coupe",
+      "doc": "Moelle épinière en coupe transversale (dorsal en haut) : substance blanche, substance grise en papillon (cornes dorsales et ventrales), canal de l'épendyme, racines dorsales avec ganglion spinal, racines ventrales, nerfs spinaux. Origine au canal central.",
+      "alias": {
+        "fr": [
+          "moelle épinière",
+          "moelle en coupe",
+          "substance grise",
+          "substance blanche",
+          "racine dorsale",
+          "racine ventrale",
+          "ganglion spinal",
+          "nerf rachidien"
+        ],
+        "en": [
+          "spinal cord",
+          "spinal cord cross-section",
+          "grey matter",
+          "white matter",
+          "dorsal root",
+          "ventral root",
+          "dorsal root ganglion",
+          "spinal nerve"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -26,
+              -34
+            ],
+            [
+              -50,
+              -46
+            ],
+            [
+              -62,
+              -42
+            ]
+          ],
+          "width": 4,
+          "color": "#C9A24A",
+          "closed": false
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              26,
+              -34
+            ],
+            [
+              50,
+              -46
+            ],
+            [
+              62,
+              -42
+            ]
+          ],
+          "width": 4,
+          "color": "#C9A24A",
+          "closed": false
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -70,
+              -36
+            ],
+            [
+              -86,
+              -14
+            ],
+            [
+              -114,
+              -8
+            ]
+          ],
+          "width": 5,
+          "color": "#C9A24A",
+          "closed": false
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              70,
+              -36
+            ],
+            [
+              86,
+              -14
+            ],
+            [
+              114,
+              -8
+            ]
+          ],
+          "width": 5,
+          "color": "#C9A24A",
+          "closed": false
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -32,
+              22
+            ],
+            [
+              -60,
+              14
+            ],
+            [
+              -86,
+              -14
+            ]
+          ],
+          "width": 4,
+          "color": "#C9A24A",
+          "closed": false
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              32,
+              22
+            ],
+            [
+              60,
+              14
+            ],
+            [
+              86,
+              -14
+            ]
+          ],
+          "width": 4,
+          "color": "#C9A24A",
+          "closed": false
+        },
+        {
+          "type": "ellipse",
+          "cx": -66,
+          "cy": -40,
+          "rx": 9,
+          "ry": 6,
+          "fill": "#F9D99A",
+          "width": 2
+        },
+        {
+          "type": "ellipse",
+          "cx": 66,
+          "cy": -40,
+          "rx": 9,
+          "ry": 6,
+          "fill": "#F9D99A",
+          "width": 2
+        },
+        {
+          "type": "ellipse",
+          "cx": 0,
+          "cy": 0,
+          "rx": 50,
+          "ry": 38,
+          "fill": "#FBF6EE",
+          "main": true
+        },
+        {
+          "type": "path",
+          "d": "M -6 -4 C -14 -10 -18 -30 -24 -34 C -30 -36 -32 -28 -28 -20 C -26 -12 -36 -2 -36 10 C -36 24 -24 28 -14 22 C -8 18 -6 10 0 8 C 6 10 8 18 14 22 C 24 28 36 24 36 10 C 36 -2 26 -12 28 -20 C 32 -28 30 -36 24 -34 C 18 -30 14 -10 6 -4 Z",
+          "fill": "#B4A7D6"
+        },
+        {
+          "type": "point",
+          "x": 0,
+          "y": 2,
+          "r": 2.5
+        }
+      ],
+      "anchors": {
+        "substance_grise": [
+          -30,
+          6
+        ],
+        "substance_blanche": [
+          0,
+          -34
+        ],
+        "corne_dorsale": [
+          -26,
+          -32
+        ],
+        "corne_ventrale": [
+          -30,
+          22
+        ],
+        "canal_central": [
+          0,
+          2
+        ],
+        "racine_dorsale": [
+          -46,
+          -44
+        ],
+        "ganglion_spinal": [
+          -66,
+          -46
+        ],
+        "racine_ventrale": [
+          -56,
+          16
+        ],
+        "nerf_spinal": [
+          -114,
+          -8
+        ],
+        "nerf_spinal_droit": [
+          114,
+          -8
+        ],
+        "dorsal": [
+          0,
+          -38
+        ],
+        "ventral": [
+          0,
+          38
+        ]
+      }
+    },
+    {
+      "name": "vaisseau_coupe",
+      "doc": "Vaisseau sanguin en coupe transversale. Paramètre type : artere (paroi épaisse, intima, media musculaire, adventice, lumière ronde rouge), veine (paroi mince, lumière large et aplatie, bleue), capillaire (une couche de cellules, une hématie). Origine au centre.",
+      "alias": {
+        "fr": [
+          "vaisseau sanguin",
+          "artère",
+          "veine",
+          "capillaire",
+          "paroi artérielle",
+          "media",
+          "intima"
+        ],
+        "en": [
+          "blood vessel",
+          "artery",
+          "vein",
+          "capillary",
+          "arterial wall",
+          "tunica media"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "type": {
+          "default": "artere",
+          "choices": [
+            "artere",
+            "veine",
+            "capillaire"
+          ],
+          "values": {
+            "artere": 40,
+            "veine": 46,
+            "capillaire": 16
+          }
+        }
+      },
+      "items": [
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": 0,
+          "r": 40,
+          "fill": "#F7DCC9",
+          "main": true,
+          "if": {
+            "type": [
+              "artere"
+            ]
+          }
+        },
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": 0,
+          "r": 32,
+          "fill": "#E8998D",
+          "width": 2,
+          "if": {
+            "type": [
+              "artere"
+            ]
+          }
+        },
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": 0,
+          "r": 18,
+          "fill": "#F9E0D8",
+          "width": 2,
+          "if": {
+            "type": [
+              "artere"
+            ]
+          }
+        },
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": 0,
+          "r": 15,
+          "fill": "#E57373",
+          "width": 1.5,
+          "if": {
+            "type": [
+              "artere"
+            ]
+          }
+        },
+        {
+          "type": "ellipse",
+          "cx": 0,
+          "cy": 0,
+          "rx": 46,
+          "ry": 30,
+          "fill": "#F7DCC9",
+          "main": true,
+          "if": {
+            "type": [
+              "veine"
+            ]
+          }
+        },
+        {
+          "type": "ellipse",
+          "cx": 0,
+          "cy": 0,
+          "rx": 40,
+          "ry": 25,
+          "fill": "#E8998D",
+          "width": 2,
+          "if": {
+            "type": [
+              "veine"
+            ]
+          }
+        },
+        {
+          "type": "ellipse",
+          "cx": 0,
+          "cy": 0,
+          "rx": 36,
+          "ry": 21,
+          "fill": "#7FA7D9",
+          "width": 1.5,
+          "if": {
+            "type": [
+              "veine"
+            ]
+          }
+        },
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": 0,
+          "r": 16,
+          "fill": "#F9E0D8",
+          "main": true,
+          "if": {
+            "type": [
+              "capillaire"
+            ]
+          }
+        },
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": 0,
+          "r": 12,
+          "fill": "#F8E8E8",
+          "width": 1.5,
+          "if": {
+            "type": [
+              "capillaire"
+            ]
+          }
+        },
+        {
+          "type": "ellipse",
+          "cx": 0,
+          "cy": 0,
+          "rx": 9,
+          "ry": 6,
+          "fill": "#E06666",
+          "width": 1.5,
+          "if": {
+            "type": [
+              "capillaire"
+            ]
+          }
+        }
+      ],
+      "anchors": {
+        "lumiere": [
+          0,
+          0
+        ],
+        "paroi": [
+          "type * 0.8",
+          0
+        ],
+        "exterieur": [
+          "type",
+          0
+        ],
+        "haut": [
+          0,
+          "-type"
+        ],
+        "bas": [
+          0,
+          "type"
+        ]
+      }
+    },
+    {
+      "name": "appareil_urinaire",
+      "doc": "Appareil urinaire vu de face (côté droit du patient à gauche) : reins et glandes surrénales, uretères, vessie, urètre. Origine au centre.",
+      "alias": {
+        "fr": [
+          "appareil urinaire",
+          "système urinaire",
+          "reins",
+          "uretères",
+          "vessie",
+          "urètre",
+          "surrénale"
+        ],
+        "en": [
+          "urinary system",
+          "kidneys",
+          "ureters",
+          "bladder",
+          "urethra",
+          "adrenal gland"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {
+          "type": "path",
+          "d": "M -42 -36 C -30 -6 -30 34 -14 54",
+          "width": 4,
+          "color": "#D9B75E"
+        },
+        {
+          "type": "path",
+          "d": "M 42 -40 C 30 -10 30 34 14 54",
+          "width": 4,
+          "color": "#D9B75E"
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -64,
+              -66
+            ],
+            [
+              -52,
+              -82
+            ],
+            [
+              -40,
+              -68
+            ]
+          ],
+          "fill": "#F6B26B",
+          "width": 2
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              64,
+              -72
+            ],
+            [
+              52,
+              -88
+            ],
+            [
+              40,
+              -74
+            ]
+          ],
+          "fill": "#F6B26B",
+          "width": 2
+        },
+        {
+          "type": "path",
+          "d": "M -50 -70 C -78 -70 -78 0 -50 0 C -40 0 -36 -10 -40 -20 C -44 -28 -44 -42 -40 -50 C -36 -60 -38 -70 -50 -70 Z",
+          "fill": "#C9776B",
+          "main": true
+        },
+        {
+          "type": "path",
+          "d": "M 50 -76 C 78 -76 78 -6 50 -6 C 40 -6 36 -16 40 -26 C 44 -34 44 -48 40 -56 C 36 -66 38 -76 50 -76 Z",
+          "fill": "#C9776B",
+          "main": true
+        },
+        {
+          "type": "path",
+          "d": "M -20 50 C -32 52 -32 80 -14 90 L -4 94 L 4 94 L 14 90 C 32 80 32 52 20 50 C 10 44 -10 44 -20 50 Z",
+          "fill": "#F6E2A8"
+        },
+        {
+          "type": "line",
+          "x1": 0,
+          "y1": 94,
+          "x2": 0,
+          "y2": 116,
+          "width": 4,
+          "color": "#D9B75E"
+        }
+      ],
+      "anchors": {
+        "rein_droit": [
+          -60,
+          -36
+        ],
+        "rein_gauche": [
+          60,
+          -42
+        ],
+        "surrenale": [
+          -52,
+          -84
+        ],
+        "hile": [
+          -40,
+          -36
+        ],
+        "uretere": [
+          -30,
+          20
+        ],
+        "vessie": [
+          0,
+          70
+        ],
+        "uretre": [
+          0,
+          116
+        ],
+        "haut": [
+          0,
+          -90
+        ]
+      }
     }
   ]
 }
