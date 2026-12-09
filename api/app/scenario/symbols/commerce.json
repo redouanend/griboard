@@ -6,11 +6,9 @@
    "doc": "Matrice SWOT (FFOM) : quatre cases, origine au centre ; largeur w, hauteur h. Haut = interne (forces en vert à gauche, faiblesses en rouge à droite), bas = externe (opportunités en bleu, menaces en jaune). Les points forces, faiblesses, opportunites, menaces sont sous le bord haut de chaque case (titre : near, side below, gap 4) ; interne / externe à gauche des lignes, positif / negatif au-dessus des colonnes.",
    "alias": {
     "fr": [
-     "SWOT",
      "FFOM",
      "matrice SWOT",
-     "forces faiblesses opportunités menaces",
-     "diagnostic stratégique"
+     "forces faiblesses opportunités menaces"
     ],
     "en": [
      "SWOT",
@@ -116,14 +114,12 @@
   },
   {
    "name": "matrice_bcg",
-   "doc": "Matrice BCG, origine au centre de la grille (w × h) : en haut à gauche vedettes, en haut à droite dilemmes, en bas à gauche vaches à lait, en bas à droite poids morts. Axe vertical = croissance du marché (vers le haut), axe horizontal = part de marché relative (forte à gauche, flèche vers la gauche). Points des cases sous leur bord haut ; poser les pictogrammes lib:bcg_* et les bulles lib:bulle_bcg dans les cases.",
+   "doc": "Matrice BCG, origine au centre de la grille (w × h). Axe vertical = croissance du marché (vers le haut), axe horizontal = part de marché relative (forte à gauche, flèche vers la gauche). Points des cases sous leur bord haut ; poser les pictogrammes lib:bcg_* et les bulles lib:bulle_bcg dans les cases.",
    "alias": {
     "fr": [
-     "matrice BCG",
      "BCG",
      "Boston Consulting Group",
-     "portefeuille d'activités",
-     "matrice croissance part de marché"
+     "portefeuille d'activités"
     ],
     "en": [
      "BCG matrix",
@@ -512,8 +508,7 @@
     "fr": [
      "dilemme",
      "point d'interrogation",
-     "question mark BCG",
-     "enfant à problème"
+     "question mark BCG"
     ],
     "en": [
      "question mark",
@@ -662,7 +657,6 @@
    "alias": {
     "fr": [
      "bulle",
-     "bulle BCG",
      "domaine d'activité stratégique",
      "DAS"
     ],
@@ -718,13 +712,12 @@
   },
   {
    "name": "porter_5_forces",
-   "doc": "Les 5 forces de Porter, origine au centre : rivalité entre concurrents (case orange du milieu), nouveaux entrants (haut), produits de substitution (bas), pouvoir de négociation des fournisseurs (gauche) et des clients (droite), quatre flèches vers le centre. Points des cases sous leur bord haut (titre : side below, gap 4) ; f_* = milieu de chaque flèche.",
+   "doc": "Les 5 forces de Porter, origine au centre, rivalité au milieu, entrants en haut, substituts en bas, fournisseurs à gauche, clients à droite. Points des cases sous leur bord haut (titre : side below, gap 4) ; f_* = milieu de chaque flèche.",
    "alias": {
     "fr": [
      "5 forces de Porter",
      "cinq forces de Porter",
-     "forces concurrentielles",
-     "modèle de Porter"
+     "forces concurrentielles"
     ],
     "en": [
      "Porter's five forces",
@@ -985,7 +978,6 @@
    "doc": "Grille PESTEL, origine au centre (690 × 240) : en haut politique, économique, socioculturel ; en bas technologique, écologique, légal. Points sous le bord haut de chaque case.",
    "alias": {
     "fr": [
-     "PESTEL",
      "PESTLE",
      "analyse PESTEL",
      "macro-environnement"
@@ -1089,14 +1081,12 @@
   },
   {
    "name": "mix_4p",
-   "doc": "Marketing mix 4P, origine au centre : disque central (cible, point « cible » pour son étiquette) relié à quatre cases : produit (haut), prix (droite), communication (bas), distribution (gauche). Points sous le bord haut des cases.",
+   "doc": "Marketing mix 4P, origine au centre. Points sous le bord haut des cases.",
    "alias": {
     "fr": [
      "4P",
      "mix marketing",
-     "marketing mix",
-     "plan de marchéage",
-     "produit prix distribution communication"
+     "marketing mix"
     ],
     "en": [
      "4P",
@@ -1210,7 +1200,7 @@
   },
   {
    "name": "mix_7p",
-   "doc": "Marketing mix des services 7P, origine au centre : disque central (cible) et sept cases en anneau, dans le sens horaire depuis le haut : produit, prix, distribution, communication, personnel, processus, preuve physique. Points sous le bord haut des cases.",
+   "doc": "Marketing mix des services 7P, origine au centre. Points sous le bord haut des cases.",
    "alias": {
     "fr": [
      "7P",
@@ -1388,15 +1378,13 @@
    }
   },
   {
-   "name": "entonnoir",
+   "name": "entonnoir_conversion",
    "doc": "Entonnoir de conversion (funnel) de n étages (3 à 6), origine au milieu du bord haut, 560 de large en haut, 72 de haut par étage. e1… = sous le bord haut de chaque étage (nom de l'étape : side below, gap 4) ; d1… = à droite de chaque étage (taux, effectif : side right). Les points e et d au-delà de n retombent sur le dernier étage.",
    "alias": {
     "fr": [
      "entonnoir de conversion",
      "funnel",
-     "tunnel de conversion",
-     "entonnoir de vente",
-     "AIDA"
+     "tunnel de conversion"
     ],
     "en": [
      "conversion funnel",
@@ -1801,7 +1789,6 @@
    "doc": "Fiche persona, origine en haut à gauche (420 × 240) : portrait générique à gauche, zone du nom à droite, trois champs en dessous (âge et métier, besoins, freins). style = gabarit (champs vides pour écrire : points nom, champ1, champ2, champ3, side below, gap 4) ou picto (lignes grises à la place du texte, pour une petite icône).",
    "alias": {
     "fr": [
-     "persona",
      "fiche persona",
      "client type",
      "profil client"
@@ -1990,7 +1977,6 @@
    "doc": "Parcours client : flèche horizontale et n étapes (3 à 7) en pastilles jaunes, origine = première étape, longueur L jusqu'à la dernière. e1… = centre de chaque pastille (étape : side above ou below ; émotion : poser un personnage) ; les points au-delà de n retombent sur le dernier.",
    "alias": {
     "fr": [
-     "parcours client",
      "customer journey",
      "expérience client",
      "étapes d'achat"
@@ -2082,11 +2068,9 @@
    "doc": "Bilan en grandes masses, origine en haut à gauche, deux colonnes de 260 : actif à gauche, passif à droite, ligne d'en-tête de 44 (points actif, passif). Hauteurs des blocs : a1 actif immobilisé, a2 actif circulant, a3 trésorerie active ; p1 capitaux propres, p2 dettes financières, p3 dettes d'exploitation (à court terme). Les totaux actif et passif doivent être égaux. Points a1… p3 sous le bord haut des blocs (side below, gap 4).",
    "alias": {
     "fr": [
-     "bilan",
      "bilan comptable",
      "bilan fonctionnel",
-     "actif passif",
-     "grandes masses du bilan"
+     "actif passif"
     ],
     "en": [
      "balance sheet",
@@ -2252,9 +2236,7 @@
     "fr": [
      "compte de résultat",
      "charges et produits",
-     "bénéfice",
-     "perte",
-     "résultat net"
+     "bénéfice"
     ],
     "en": [
      "income statement",
@@ -2398,7 +2380,6 @@
    "doc": "Compte en T, origine au milieu du trait horizontal (largeur w, hauteur h) : débit à gauche, crédit à droite. Points titre (au-dessus : side above), debit et credit (en-têtes : side below), solde_debit et solde_credit (en bas de chaque colonne).",
    "alias": {
     "fr": [
-     "compte en T",
      "compte",
      "débit crédit",
      "écriture comptable"
@@ -2474,11 +2455,9 @@
    "doc": "Axe du temps d'un échéancier de flux : n périodes (1 à 10) de longueur pas, graduées, origine = date 0. t0… t10 = graduations (poser les flèches lib:flux_tresorerie dessus, dates : side below) ; les points au-delà de n retombent sur le dernier.",
    "alias": {
     "fr": [
-     "échéancier",
      "échéancier de flux",
      "axe des flux",
-     "flux de trésorerie actualisés",
-     "ligne du temps"
+     "flux de trésorerie actualisés"
     ],
     "en": [
      "cash flow timeline",
@@ -2581,10 +2560,7 @@
     "fr": [
      "flux de trésorerie",
      "encaissement",
-     "décaissement",
-     "flux entrant",
-     "flux sortant",
-     "cash flow"
+     "décaissement"
     ],
     "en": [
      "cash flow arrow",
@@ -2660,14 +2636,12 @@
   },
   {
    "name": "seuil_rentabilite",
-   "doc": "Seuil de rentabilité (point mort), origine à l'origine des axes (quantités ou chiffre d'affaires vers la droite, montants vers le haut) : droite du chiffre d'affaires (bleue), coûts fixes (horizontale pointillée), coût total (rouge), zone de perte (rouge pâle) et de bénéfice (vert pâle). Points seuil (intersection), q_seuil (projection sur l'axe), ca, ct, cf (bouts des droites), perte, benefice (milieu des zones).",
+   "doc": "Seuil de rentabilité (point mort), origine à l'origine des axes (quantités ou chiffre d'affaires vers la droite, montants vers le haut). Points seuil (intersection), q_seuil (projection sur l'axe), ca, ct, cf (bouts des droites), perte, benefice (milieu des zones).",
    "alias": {
     "fr": [
      "seuil de rentabilité",
      "point mort",
-     "SR",
-     "coûts fixes et variables",
-     "marge sur coût variable"
+     "SR"
     ],
     "en": [
      "break-even point",
@@ -2820,15 +2794,12 @@
   },
   {
    "name": "offre_demande",
-   "doc": "Offre et demande, origine à l'origine des axes (quantité vers la droite, prix vers le haut) : offre croissante (bleue), demande décroissante (rouge), équilibre et projections pointillées. offre / demande = fixe, hausse (courbe déplacée vers la droite, pointillée) ou baisse (vers la gauche) ; le nouvel équilibre est marqué. Points equilibre, prix, quantite (projections), offre, demande (bouts des courbes), offre2, demande2, equilibre2, prix2, quantite2.",
+   "doc": "Offre et demande, origine à l'origine des axes (quantité vers la droite, prix vers le haut). offre / demande = fixe, hausse (courbe déplacée vers la droite, pointillée) ou baisse (vers la gauche) ; le nouvel équilibre est marqué. Points equilibre, prix, quantite (projections), offre, demande (bouts des courbes), offre2, demande2, equilibre2, prix2, quantite2.",
    "alias": {
     "fr": [
      "offre et demande",
      "courbe d'offre",
-     "courbe de demande",
-     "équilibre du marché",
-     "loi de l'offre et de la demande",
-     "prix d'équilibre"
+     "courbe de demande"
     ],
     "en": [
      "supply and demand",
@@ -3107,11 +3078,9 @@
    "doc": "Intérêts composés : n barres (3 à 10) de hauteur 60 × (1 + t)^i, origine = pied de la première barre ; bas bleu = capital de départ, haut vert = intérêts accumulés. Points debut et fin (haut de la première et de la dernière barre), axe (bout de l'axe).",
    "alias": {
     "fr": [
-     "intérêts composés",
      "capitalisation",
      "placement",
-     "croissance exponentielle",
-     "épargne"
+     "croissance exponentielle"
     ],
     "en": [
      "compound interest",
@@ -3195,9 +3164,7 @@
     "fr": [
      "case d'organigramme",
      "organigramme",
-     "poste",
-     "service",
-     "boîte"
+     "poste"
     ],
     "en": [
      "org chart box",
@@ -3264,7 +3231,6 @@
    "doc": "Lien d'organigramme en équerre : descend de dy / 2, se décale de dx (négatif = vers la gauche), redescend. Origine = haut (bas de la case du chef), point bas = haut de la case du subordonné.",
    "alias": {
     "fr": [
-     "lien hiérarchique",
      "lien d'organigramme",
      "rattachement"
     ],
@@ -3333,7 +3299,6 @@
    "doc": "Entrepôt vu de face (toit à deux pans, grande porte à rideau, quai), origine = sol au milieu.",
    "alias": {
     "fr": [
-     "entrepôt",
      "plateforme logistique",
      "stock",
      "dépôt"
@@ -3443,11 +3408,9 @@
    "doc": "Carton (colis) en perspective, scotch sur le dessus, origine = sol au milieu.",
    "alias": {
     "fr": [
-     "colis",
      "carton",
      "paquet",
-     "marchandise",
-     "livraison"
+     "marchandise"
     ],
     "en": [
      "parcel",
@@ -3558,7 +3521,6 @@
    "doc": "Bureau (poste de travail) vu de côté : plateau, caisson, écran ; origine = sol sous le milieu du plateau. Point place = où poser les pieds d'un lib:personnage posture assis (assis face au bureau).",
    "alias": {
     "fr": [
-     "bureau",
      "poste de travail",
      "open space",
      "lieu de travail"
@@ -3661,11 +3623,9 @@
    "doc": "Réunion vue de dessus : table ovale et huit participants autour, documents sur la table ; origine au centre de la table.",
    "alias": {
     "fr": [
-     "réunion",
      "table de réunion",
      "comité",
-     "conseil d'administration",
-     "séminaire"
+     "conseil d'administration"
     ],
     "en": [
      "meeting",
@@ -3754,11 +3714,9 @@
    "doc": "Poignée de main (accord, partenariat) : deux avant-bras en manches de couleurs différentes, origine au centre des mains.",
    "alias": {
     "fr": [
-     "poignée de main",
      "accord",
      "partenariat",
-     "négociation",
-     "deal"
+     "négociation"
     ],
     "en": [
      "handshake",
@@ -3930,184 +3888,13 @@
    }
   },
   {
-   "name": "contrat",
-   "doc": "Contrat : feuille au coin plié, lignes de texte, signature et sceau ; origine = milieu du bas.",
-   "alias": {
-    "fr": [
-     "contrat",
-     "accord écrit",
-     "convention",
-     "document signé",
-     "engagement"
-    ],
-    "en": [
-     "contract",
-     "agreement",
-     "signed document"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P1",
-   "items": [
-    {
-     "type": "polygon",
-     "points": [
-      [
-       -45,
-       -120
-      ],
-      [
-       25,
-       -120
-      ],
-      [
-       45,
-       -100
-      ],
-      [
-       45,
-       0
-      ],
-      [
-       -45,
-       0
-      ]
-     ],
-     "fill": "#FFFFFF",
-     "main": true
-    },
-    {
-     "type": "polygon",
-     "points": [
-      [
-       25,
-       -120
-      ],
-      [
-       25,
-       -100
-      ],
-      [
-       45,
-       -100
-      ]
-     ],
-     "fill": "#E7E9EC",
-     "width": 2
-    },
-    {
-     "type": "line",
-     "x1": -33,
-     "y1": "-100 + 13 * i",
-     "x2": 15,
-     "y2": "-100 + 13 * i",
-     "width": 2,
-     "color": "#7D8793",
-     "repeat": {
-      "var": "i",
-      "count": 2
-     }
-    },
-    {
-     "type": "line",
-     "x1": -33,
-     "y1": "-74 + 13 * i",
-     "x2": 33,
-     "y2": "-74 + 13 * i",
-     "width": 2,
-     "color": "#7D8793",
-     "repeat": {
-      "var": "i",
-      "count": 3
-     }
-    },
-    {
-     "type": "polygon",
-     "closed": false,
-     "points": [
-      [
-       2,
-       -18
-      ],
-      [
-       8,
-       -28
-      ],
-      [
-       12,
-       -14
-      ],
-      [
-       18,
-       -26
-      ],
-      [
-       22,
-       -16
-      ],
-      [
-       34,
-       -20
-      ]
-     ],
-     "width": 2,
-     "color": "#2F6FD0"
-    },
-    {
-     "type": "line",
-     "x1": 0,
-     "y1": -12,
-     "x2": 36,
-     "y2": -12,
-     "width": 1.5
-    },
-    {
-     "type": "circle",
-     "cx": -24,
-     "cy": -20,
-     "r": 9,
-     "fill": "#E25A4E",
-     "width": 2
-    }
-   ],
-   "anchors": {
-    "bas": [
-     0,
-     0
-    ],
-    "haut": [
-     0,
-     -120
-    ],
-    "centre": [
-     0,
-     -60
-    ],
-    "signature": [
-     18,
-     -20
-    ],
-    "droite": [
-     45,
-     -60
-    ],
-    "gauche": [
-     -45,
-     -60
-    ]
-   }
-  },
-  {
    "name": "facture",
    "doc": "Facture : feuille avec en-tête, lignes d'articles en tableau et case du total en bas à droite ; origine = milieu du bas. Point total = case du total.",
    "alias": {
     "fr": [
-     "facture",
      "note",
      "devis",
-     "bon de commande",
-     "pièce comptable"
+     "bon de commande"
     ],
     "en": [
      "invoice",
@@ -4246,11 +4033,9 @@
    "doc": "Caisse enregistreuse : tiroir, corps incliné avec clavier, écran sur pied ; origine = sol au milieu.",
    "alias": {
     "fr": [
-     "caisse enregistreuse",
      "caisse",
      "point de vente",
-     "encaissement",
-     "terminal de paiement"
+     "encaissement"
     ],
     "en": [
      "cash register",
@@ -4387,138 +4172,13 @@
    }
   },
   {
-   "name": "carte_bancaire",
-   "doc": "Carte bancaire générique (sans marque) : puce, numéro en pointillés, symbole sans contact ; origine au centre ; couleur réglable (fill).",
-   "alias": {
-    "fr": [
-     "carte bancaire",
-     "carte de paiement",
-     "carte bleue",
-     "CB",
-     "paiement par carte"
-    ],
-    "en": [
-     "credit card",
-     "debit card",
-     "bank card",
-     "payment card"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P1",
-   "items": [
-    {
-     "type": "rect",
-     "x": -60,
-     "y": -38,
-     "w": 120,
-     "h": 76,
-     "fill": "#6FA8DC",
-     "rx": 8,
-     "main": true
-    },
-    {
-     "type": "rect",
-     "x": -46,
-     "y": -18,
-     "w": 24,
-     "h": 18,
-     "fill": "#E8B931",
-     "rx": 3,
-     "width": 2
-    },
-    {
-     "type": "line",
-     "x1": -46,
-     "y1": -9,
-     "x2": -22,
-     "y2": -9,
-     "width": 1.5
-    },
-    {
-     "type": "line",
-     "x1": -34,
-     "y1": -18,
-     "x2": -34,
-     "y2": 0,
-     "width": 1.5
-    },
-    {
-     "type": "line",
-     "x1": "-46 + 24 * i",
-     "y1": 16,
-     "x2": "-32 + 24 * i",
-     "y2": 16,
-     "width": 4,
-     "color": "#FFFFFF",
-     "repeat": {
-      "var": "i",
-      "count": 4
-     }
-    },
-    {
-     "type": "line",
-     "x1": -46,
-     "y1": 28,
-     "x2": -10,
-     "y2": 28,
-     "width": 3,
-     "color": "#FFFFFF"
-    },
-    {
-     "type": "arc",
-     "cx": 26,
-     "cy": -10,
-     "r": "5 + 6 * i",
-     "start": -40,
-     "end": 40,
-     "head": "none",
-     "width": 2,
-     "color": "#FFFFFF",
-     "repeat": {
-      "var": "i",
-      "count": 3
-     }
-    }
-   ],
-   "anchors": {
-    "centre": [
-     0,
-     0
-    ],
-    "haut": [
-     0,
-     -38
-    ],
-    "bas": [
-     0,
-     38
-    ],
-    "puce": [
-     -34,
-     -9
-    ],
-    "gauche": [
-     -60,
-     0
-    ],
-    "droite": [
-     60,
-     0
-    ]
-   }
-  },
-  {
    "name": "graphique_barres",
    "doc": "Pictogramme de graphique en barres (quatre barres de couleurs différentes), origine à l'origine des axes. Pour de vraies données, utiliser un repère (axes) ou le moteur de tableau.",
    "alias": {
     "fr": [
      "graphique en barres",
      "histogramme",
-     "diagramme en bâtons",
-     "graphique",
-     "statistiques"
+     "diagramme en bâtons"
     ],
     "en": [
      "bar chart",
@@ -4612,9 +4272,7 @@
     "fr": [
      "graphique en secteurs",
      "camembert",
-     "diagramme circulaire",
-     "répartition",
-     "parts de marché"
+     "diagramme circulaire"
     ],
     "en": [
      "pie chart",
@@ -4840,14 +4498,12 @@
   },
   {
    "name": "maslow",
-   "doc": "Pyramide des besoins de Maslow, origine au milieu de la base (520 × 400), cinq étages du bas vers le haut : n1 physiologiques, n2 sécurité, n3 appartenance, n4 estime, n5 accomplissement (centre de chaque étage) ; l1… l5 = à droite de chaque étage (étiquette : side right).",
+   "doc": "Pyramide des besoins de Maslow, origine au milieu de la base (520 × 400), étages n1 physiologiques à n5 accomplissement du bas vers le haut ; l1… l5 = à droite de chaque étage (étiquette : side right).",
    "alias": {
     "fr": [
      "pyramide de Maslow",
-     "Maslow",
      "hiérarchie des besoins",
-     "besoins",
-     "pyramide"
+     "besoins"
     ],
     "en": [
      "Maslow's pyramid",
@@ -5019,14 +4675,12 @@
   },
   {
    "name": "ishikawa",
-   "doc": "Diagramme d'Ishikawa (causes-effet, arête de poisson), origine au milieu de l'arête : case rouge de l'effet à droite (point effet sous son bord haut), six arêtes de causes (5M + 1) : c1… c3 en haut (étiquette side above), c4… c6 en bas (side below).",
+   "doc": "Diagramme d'Ishikawa (causes-effet, arête de poisson), origine au milieu de l'arête, effet à droite, causes c1 à c3 en haut et c4 à c6 en bas.",
    "alias": {
     "fr": [
-     "Ishikawa",
      "diagramme causes-effet",
      "arête de poisson",
-     "5M",
-     "diagramme d'Ishikawa"
+     "5M"
     ],
     "en": [
      "Ishikawa diagram",
@@ -5146,10 +4800,8 @@
    "alias": {
     "fr": [
      "diagramme de Gantt",
-     "Gantt",
      "planning",
-     "planification de projet",
-     "rétroplanning"
+     "planification de projet"
     ],
     "en": [
      "Gantt chart",
@@ -5278,10 +4930,7 @@
     "fr": [
      "PERT",
      "nœud PERT",
-     "étape",
-     "réseau PERT",
-     "date au plus tôt",
-     "chemin critique"
+     "étape"
     ],
     "en": [
      "PERT node",
@@ -5360,9 +5009,7 @@
     "fr": [
      "MPM",
      "tâche MPM",
-     "méthode des potentiels",
-     "graphe MPM",
-     "ordonnancement"
+     "méthode des potentiels"
     ],
     "en": [
      "MPM task",
@@ -5438,13 +5085,12 @@
   },
   {
    "name": "matrice_ansoff",
-   "doc": "Matrice d'Ansoff, origine au centre (480 × 360) : colonnes produits existants (col1) / nouveaux (col2) et lignes marchés existants (ligne1) / nouveaux (ligne2), en-têtes dans des cases grises (points sous leur bord haut) ; cases penetration, dev_produits, dev_marches, diversification (points sous leur bord haut). Flèches d'axes juste au-dessus (produits) et à gauche (marchés) des en-têtes ; axe_x, axe_y = leurs pointes.",
+   "doc": "Matrice d'Ansoff, origine au centre (480 × 360) ; cases penetration, dev_produits, dev_marches, diversification (points sous leur bord haut). Flèches d'axes juste au-dessus (produits) et à gauche (marchés) des en-têtes ; axe_x, axe_y = leurs pointes.",
    "alias": {
     "fr": [
      "matrice d'Ansoff",
      "Ansoff",
-     "stratégies de croissance",
-     "diversification"
+     "stratégies de croissance"
     ],
     "en": [
      "Ansoff matrix",
@@ -5585,14 +5231,12 @@
   },
   {
    "name": "matrice_eisenhower",
-   "doc": "Matrice d'Eisenhower (priorités), origine au centre (480 × 360) : colonnes urgent (col1) / non urgent (col2), lignes important (ligne1) / non important (ligne2), en-têtes dans des cases grises ; cases faire (rouge), planifier, deleguer, eliminer (points sous leur bord haut).",
+   "doc": "Matrice d'Eisenhower (priorités), origine au centre (480 × 360) ; cases faire (rouge), planifier, deleguer, eliminer (points sous leur bord haut).",
    "alias": {
     "fr": [
      "matrice d'Eisenhower",
      "Eisenhower",
-     "urgent important",
-     "gestion des priorités",
-     "gestion du temps"
+     "urgent important"
     ],
     "en": [
      "Eisenhower matrix",
@@ -5733,15 +5377,13 @@
    }
   },
   {
-   "name": "cible",
+   "name": "cible_marketing",
    "doc": "Cible (ciblage marketing, objectif) : trois anneaux rouge et blanc et une fléchette plantée au centre ; origine au centre. anneau1… anneau3 = bord droit de chaque anneau (segment : side right).",
    "alias": {
     "fr": [
      "cible",
      "ciblage",
-     "cœur de cible",
-     "objectif",
-     "segment"
+     "cœur de cible"
     ],
     "en": [
      "target",
@@ -5858,9 +5500,7 @@
     "fr": [
      "carte de positionnement",
      "mapping",
-     "positionnement",
-     "carte perceptuelle",
-     "mix de positionnement"
+     "positionnement"
     ],
     "en": [
      "perceptual map",
@@ -5946,12 +5586,9 @@
    "doc": "Mégaphone (communication, publicité, annonce), tourné vers la droite ; origine au centre.",
    "alias": {
     "fr": [
-     "mégaphone",
      "porte-voix",
      "communication",
-     "publicité",
-     "promotion",
-     "annonce"
+     "publicité"
     ],
     "en": [
      "megaphone",
@@ -6060,10 +5697,7 @@
     "fr": [
      "panier",
      "panier d'achat",
-     "panier moyen",
-     "e-commerce",
-     "commerce en ligne",
-     "achat"
+     "panier moyen"
     ],
     "en": [
      "shopping basket",
@@ -6152,10 +5786,7 @@
     "fr": [
      "chariot",
      "caddie",
-     "chariot de courses",
-     "supermarché",
-     "grande distribution",
-     "courses"
+     "chariot de courses"
     ],
     "en": [
      "shopping cart",
@@ -6286,10 +5917,7 @@
     "fr": [
      "étiquette",
      "étiquette de prix",
-     "prix",
-     "solde",
-     "promotion",
-     "tarif"
+     "prix"
     ],
     "en": [
      "price tag",
@@ -6382,9 +6010,7 @@
     "fr": [
      "ticket de caisse",
      "ticket",
-     "reçu",
-     "note",
-     "addition"
+     "reçu"
     ],
     "en": [
      "receipt",
@@ -6516,9 +6142,7 @@
     "fr": [
      "terminal de paiement",
      "TPE",
-     "paiement par carte",
-     "terminal",
-     "encaissement"
+     "paiement par carte"
     ],
     "en": [
      "card terminal",
@@ -6632,11 +6256,9 @@
    "doc": "Code-barres générique (barres d'épaisseurs variées, sans chiffres) ; origine = milieu du bas.",
    "alias": {
     "fr": [
-     "code-barres",
      "code barre",
      "référence produit",
-     "scanner",
-     "traçabilité"
+     "scanner"
     ],
     "en": [
      "barcode",
@@ -6791,10 +6413,7 @@
     "fr": [
      "FRNG",
      "BFR",
-     "fonds de roulement",
-     "besoin en fonds de roulement",
-     "trésorerie nette",
-     "bilan fonctionnel"
+     "fonds de roulement"
     ],
     "en": [
      "working capital",
@@ -6887,15 +6506,12 @@
   },
   {
    "name": "courbes_couts",
-   "doc": "Courbes de coûts à court terme, origine à l'origine des axes (quantité vers la droite, coût vers le haut) : coût moyen CM (bleu, en U), coût variable moyen CVM (vert, pointillé), coût marginal Cm (rouge) qui coupe CVM et CM en leur minimum. Points cm, cvm, cmg (bouts des courbes), min_cm, min_cvm (croisements).",
+   "doc": "Courbes de coûts à court terme, origine à l'origine des axes (quantité vers la droite, coût vers le haut). Points cm, cvm, cmg (bouts des courbes), min_cm, min_cvm (croisements).",
    "alias": {
     "fr": [
      "courbes de coûts",
      "coût moyen",
-     "coût marginal",
-     "coût variable moyen",
-     "CM en U",
-     "optimum technique"
+     "coût marginal"
     ],
     "en": [
      "cost curves",
@@ -7225,14 +6841,12 @@
   },
   {
    "name": "lorenz",
-   "doc": "Courbe de Lorenz, origine à l'origine (carré 300 × 300 : part cumulée de la population vers la droite, des revenus vers le haut) : diagonale d'égalité parfaite (pointillée), courbe de Lorenz (bleue), aire de concentration en rouge pâle (indice de Gini = 2 × cette aire). Points egalite, courbe, aire, coin (100 %, 100 %).",
+   "doc": "Courbe de Lorenz, origine à l'origine (carré 300 × 300). Points egalite, courbe, aire, coin (100 %, 100 %).",
    "alias": {
     "fr": [
      "courbe de Lorenz",
-     "Lorenz",
      "indice de Gini",
-     "inégalités",
-     "concentration"
+     "inégalités"
     ],
     "en": [
      "Lorenz curve",
@@ -7501,106 +7115,13 @@
    }
   },
   {
-   "name": "chandelier",
-   "doc": "Chandelier (bougie) de cours de bourse : sens = hausse (verte : ouverture en bas, clôture en haut) ou baisse (rouge : l'inverse) ; mèche du plus bas au plus haut ; origine = plus bas.",
-   "alias": {
-    "fr": [
-     "chandelier",
-     "bougie",
-     "chandelier japonais",
-     "cours de bourse",
-     "action"
-    ],
-    "en": [
-     "candlestick",
-     "candle",
-     "stock price"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P3",
-   "params": {
-    "sens": {
-     "default": "hausse",
-     "choices": [
-      "hausse",
-      "baisse"
-     ],
-     "values": {
-      "hausse": 1,
-      "baisse": -1
-     }
-    }
-   },
-   "items": [
-    {
-     "type": "line",
-     "x1": 0,
-     "y1": 0,
-     "x2": 0,
-     "y2": -120,
-     "width": 3
-    },
-    {
-     "type": "rect",
-     "x": -14,
-     "y": -94,
-     "w": 28,
-     "h": 60,
-     "fill": "#7CC47F",
-     "width": 2.5,
-     "if": {
-      "sens": [
-       "hausse"
-      ]
-     }
-    },
-    {
-     "type": "rect",
-     "x": -14,
-     "y": -94,
-     "w": 28,
-     "h": 60,
-     "fill": "#E25A4E",
-     "width": 2.5,
-     "if": {
-      "sens": [
-       "baisse"
-      ]
-     }
-    }
-   ],
-   "anchors": {
-    "bas": [
-     0,
-     0
-    ],
-    "haut": [
-     0,
-     -120
-    ],
-    "ouverture": [
-     14,
-     "-64 - 30 * sens"
-    ],
-    "cloture": [
-     14,
-     "-64 + 30 * sens"
-    ]
-   }
-  },
-  {
    "name": "graphique_courbe",
    "doc": "Pictogramme de graphique en courbe (évolution en hausse, points marqués), origine à l'origine des axes. Pour de vraies données, utiliser un repère (axes, curve).",
    "alias": {
     "fr": [
      "graphique en courbe",
      "courbe",
-     "évolution",
-     "croissance",
-     "tendance",
-     "cours"
+     "évolution"
     ],
     "en": [
      "line chart",
@@ -7736,9 +7257,7 @@
     "fr": [
      "cascade",
      "graphique en cascade",
-     "tableau de flux de trésorerie",
-     "variation de trésorerie",
-     "flux de trésorerie"
+     "tableau de flux de trésorerie"
     ],
     "en": [
      "waterfall chart",
@@ -7876,7 +7395,6 @@
    "doc": "Palette de manutention en bois vue de côté (planches et dés) ; origine = sol au milieu ; point dessus pour poser des lib:colis.",
    "alias": {
     "fr": [
-     "palette",
      "palette de manutention",
      "stock",
      "manutention"
@@ -7946,11 +7464,9 @@
    "doc": "Chariot élévateur vu de côté, fourches vers la droite (relevées de h) ; origine = sol au milieu du chariot. Point fourche = où poser une lib:palette.",
    "alias": {
     "fr": [
-     "chariot élévateur",
      "Fenwick",
      "manutention",
-     "cariste",
-     "entrepôt"
+     "cariste"
     ],
     "en": [
      "forklift",
@@ -8071,92 +7587,13 @@
    }
   },
   {
-   "name": "conteneur",
-   "doc": "Conteneur maritime vu de côté (tôle ondulée), couleur réglable ; origine = sol au milieu.",
-   "alias": {
-    "fr": [
-     "conteneur",
-     "container",
-     "fret",
-     "transport maritime",
-     "import export",
-     "commerce international"
-    ],
-    "en": [
-     "shipping container",
-     "container",
-     "freight"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P2",
-   "items": [
-    {
-     "type": "rect",
-     "x": -90,
-     "y": -76,
-     "w": 180,
-     "h": 76,
-     "fill": "#D9705A",
-     "main": true
-    },
-    {
-     "type": "line",
-     "x1": "-78 + 13 * i",
-     "y1": -68,
-     "x2": "-78 + 13 * i",
-     "y2": -8,
-     "width": 2,
-     "repeat": {
-      "var": "i",
-      "count": 13
-     }
-    },
-    {
-     "type": "rect",
-     "x": -90,
-     "y": -76,
-     "w": 180,
-     "h": 8,
-     "fill": "#B85A46",
-     "width": 2
-    }
-   ],
-   "anchors": {
-    "sol": [
-     0,
-     0
-    ],
-    "haut": [
-     0,
-     -76
-    ],
-    "centre": [
-     0,
-     -38
-    ],
-    "gauche": [
-     -90,
-     -38
-    ],
-    "droite": [
-     90,
-     -38
-    ]
-   }
-  },
-  {
    "name": "rayonnage",
    "doc": "Rayonnage d'entrepôt (trois étagères chargées de cartons) ; origine = sol au milieu.",
    "alias": {
     "fr": [
-     "rayonnage",
      "étagère",
      "stock",
-     "stockage",
-     "inventaire",
-     "rayon"
+     "stockage"
     ],
     "en": [
      "shelving",
@@ -8267,11 +7704,9 @@
    "doc": "Calculatrice (calcul, comptabilité) ; origine = milieu du bas.",
    "alias": {
     "fr": [
-     "calculatrice",
      "calcul",
      "comptabilité",
-     "chiffrage",
-     "budget"
+     "chiffrage"
     ],
     "en": [
      "calculator",
@@ -8383,11 +7818,9 @@
    "doc": "Tampon encreur posé (validation, administration) ; origine = milieu du bas.",
    "alias": {
     "fr": [
-     "tampon",
      "cachet",
      "validation",
-     "administration",
-     "approuvé"
+     "administration"
     ],
     "en": [
      "rubber stamp",
@@ -8456,9 +7889,7 @@
     "fr": [
      "flèche de processus",
      "chevron",
-     "étape",
-     "processus",
-     "procédure"
+     "étape"
     ],
     "en": [
      "process arrow",
@@ -8546,11 +7977,9 @@
    "doc": "Matrice McKinsey (GE) 3 × 3, origine au centre (360 × 360) : attrait du marché vers le haut, atouts de l'entreprise vers la gauche (forts à gauche) ; vert = investir, jaune = maintenir, rouge = abandonner. c11… c33 = centre de chaque case (ligne puis colonne, depuis le haut à gauche) ; axe_attrait, axe_atouts = bouts des flèches.",
    "alias": {
     "fr": [
-     "matrice McKinsey",
      "McKinsey",
      "matrice GE",
-     "attrait du marché",
-     "atouts concurrentiels"
+     "attrait du marché"
     ],
     "en": [
      "GE-McKinsey matrix",
@@ -8709,9 +8138,7 @@
     "fr": [
      "roue de Deming",
      "PDCA",
-     "amélioration continue",
-     "qualité",
-     "planifier faire vérifier agir"
+     "amélioration continue"
     ],
     "en": [
      "Deming wheel",
@@ -8958,11 +8385,9 @@
    "doc": "Business Model Canvas (9 blocs), origine en haut à gauche (1050 × 550) : partenaires clés, activités clés / ressources clés, proposition de valeur (au centre), relations clients / canaux, segments de clientèle ; en bas structure de coûts et sources de revenus. Points sous le bord haut de chaque bloc.",
    "alias": {
     "fr": [
-     "business model canvas",
      "BMC",
      "modèle économique",
-     "canvas",
-     "modèle d'affaires"
+     "canvas"
     ],
     "en": [
      "business model canvas",
@@ -9092,15 +8517,12 @@
   },
   {
    "name": "strategies_generiques",
-   "doc": "Stratégies génériques de Porter, origine au centre : colonnes avantage par les coûts (col1) / par la différenciation (col2), lignes cible large (ligne1) / étroite (ligne2), en-têtes dans des cases grises ; cases domination (par les coûts), differenciation, focalisation_couts, focalisation_diff (points sous leur bord haut).",
+   "doc": "Stratégies génériques de Porter, origine au centre ; cases domination (par les coûts), differenciation, focalisation_couts, focalisation_diff (points sous leur bord haut).",
    "alias": {
     "fr": [
-     "stratégies génériques",
      "stratégies de Porter",
      "domination par les coûts",
-     "différenciation",
-     "focalisation",
-     "niche"
+     "différenciation"
     ],
     "en": [
      "generic strategies",
@@ -9249,10 +8671,7 @@
     "fr": [
      "cycle",
      "cycle d'exploitation",
-     "cycle de vente",
-     "processus cyclique",
-     "boucle",
-     "cercle vertueux"
+     "cycle de vente"
     ],
     "en": [
      "cycle",
@@ -9335,10 +8754,8 @@
    "alias": {
     "fr": [
      "diagramme de Pareto",
-     "Pareto",
      "loi des 80/20",
-     "analyse ABC",
-     "méthode ABC"
+     "analyse ABC"
     ],
     "en": [
      "Pareto chart",
@@ -9541,7 +8958,6 @@
     "fr": [
      "début",
      "événement de début",
-     "BPMN début",
      "démarrage du processus"
     ],
     "en": [
@@ -9593,7 +9009,6 @@
     "fr": [
      "fin",
      "événement de fin",
-     "BPMN fin",
      "fin du processus"
     ],
     "en": [
@@ -9645,10 +9060,7 @@
     "fr": [
      "porte",
      "passerelle",
-     "décision",
-     "branchement",
-     "condition",
-     "BPMN"
+     "décision"
     ],
     "en": [
      "gateway",
@@ -9775,9 +9187,7 @@
     "fr": [
      "matrice de Kraljic",
      "Kraljic",
-     "politique d'achat",
-     "portefeuille achats",
-     "achats stratégiques"
+     "politique d'achat"
     ],
     "en": [
      "Kraljic matrix",
@@ -9875,9 +9285,7 @@
     "fr": [
      "matrice des risques",
      "cartographie des risques",
-     "probabilité impact",
-     "criticité",
-     "gestion des risques"
+     "probabilité impact"
     ],
     "en": [
      "risk matrix",
@@ -10036,8 +9444,7 @@
     "fr": [
      "courbe d'expérience",
      "effet d'expérience",
-     "économies d'échelle",
-     "courbe d'apprentissage"
+     "économies d'échelle"
     ],
     "en": [
      "experience curve",
@@ -10171,11 +9578,7 @@
     "fr": [
      "option",
      "call",
-     "put",
-     "profil de gain",
-     "payoff",
-     "prix d'exercice",
-     "produits dérivés"
+     "put"
     ],
     "en": [
      "option payoff",
@@ -10285,11 +9688,9 @@
    "doc": "Frontière efficiente de Markowitz : risque (écart-type) vers la droite, rendement vers le haut ; partie haute (efficiente) en trait plein bleu, partie basse en pointillé, portefeuilles possibles en points gris à droite ; origine à l'origine des axes. Points min_variance, efficiente (bout haut), inefficiente (bout bas).",
    "alias": {
     "fr": [
-     "frontière efficiente",
      "Markowitz",
      "diversification",
-     "rendement risque",
-     "portefeuille"
+     "rendement risque"
     ],
     "en": [
      "efficient frontier",
@@ -10473,9 +9874,7 @@
     "fr": [
      "courbe des taux",
      "structure par terme",
-     "taux d'intérêt",
-     "maturité",
-     "courbe inversée"
+     "taux d'intérêt"
     ],
     "en": [
      "yield curve",
@@ -10607,12 +10006,9 @@
    "doc": "Jauge d'indicateur (KPI) en demi-cercle rouge, jaune, vert, aiguille sur valeur (0 à 100) ; origine = pivot de l'aiguille. Point pointe = bout de l'aiguille.",
    "alias": {
     "fr": [
-     "jauge",
      "indicateur",
      "KPI",
-     "tableau de bord",
-     "compteur",
-     "performance"
+     "tableau de bord"
     ],
     "en": [
      "gauge",
@@ -10799,98 +10195,13 @@
    }
   },
   {
-   "name": "mallette",
-   "doc": "Mallette d'affaires (entreprise, rendez-vous professionnel, emploi) ; origine = milieu du bas.",
-   "alias": {
-    "fr": [
-     "mallette",
-     "attaché-case",
-     "porte-documents",
-     "affaires",
-     "emploi",
-     "entreprise"
-    ],
-    "en": [
-     "briefcase",
-     "business",
-     "job"
-    ]
-   },
-   "source": "Griboard",
-   "licence": "Griboard (dessin original)",
-   "priority": "P2",
-   "items": [
-    {
-     "type": "rect",
-     "x": -18,
-     "y": -78,
-     "w": 36,
-     "h": 16,
-     "rx": 6,
-     "width": 5
-    },
-    {
-     "type": "rect",
-     "x": -50,
-     "y": -66,
-     "w": 100,
-     "h": 66,
-     "fill": "#8A5A3B",
-     "rx": 8,
-     "main": true
-    },
-    {
-     "type": "line",
-     "x1": -50,
-     "y1": -40,
-     "x2": 50,
-     "y2": -40,
-     "width": 2
-    },
-    {
-     "type": "rect",
-     "x": -8,
-     "y": -46,
-     "w": 16,
-     "h": 12,
-     "fill": "#E8B931",
-     "width": 2
-    }
-   ],
-   "anchors": {
-    "bas": [
-     0,
-     0
-    ],
-    "haut": [
-     0,
-     -78
-    ],
-    "centre": [
-     0,
-     -33
-    ],
-    "gauche": [
-     -50,
-     -33
-    ],
-    "droite": [
-     50,
-     -33
-    ]
-   }
-  },
-  {
    "name": "cv",
    "doc": "Curriculum vitae : feuille avec photo d'identité générique, nom en gras et rubriques ; origine = milieu du bas.",
    "alias": {
     "fr": [
-     "CV",
      "curriculum vitae",
      "candidature",
-     "recrutement",
-     "candidat",
-     "ressources humaines"
+     "recrutement"
     ],
     "en": [
      "CV",
@@ -10993,13 +10304,9 @@
    "doc": "Porte-conteneurs (commerce international, fret maritime) vu de côté, proue à droite ; origine = ligne de flottaison au milieu.",
    "alias": {
     "fr": [
-     "porte-conteneurs",
      "cargo",
      "navire",
-     "fret maritime",
-     "commerce international",
-     "importation",
-     "exportation"
+     "fret maritime"
     ],
     "en": [
      "container ship",
@@ -11136,7 +10443,6 @@
    "doc": "Code QR générique (motif décoratif, non lisible) ; origine au centre.",
    "alias": {
     "fr": [
-     "QR code",
      "code QR",
      "paiement mobile",
      "flasher"
@@ -11338,12 +10644,9 @@
    "doc": "Pastille « pourcentage » (promotion, remise, taux, soldes) : disque rouge et signe % blanc ; origine au centre.",
    "alias": {
     "fr": [
-     "pourcentage",
      "remise",
      "promotion",
-     "soldes",
-     "réduction",
-     "taux"
+     "soldes"
     ],
     "en": [
      "percentage",
@@ -11420,10 +10723,7 @@
     "fr": [
      "gestion des stocks",
      "dents de scie",
-     "stock de sécurité",
-     "point de commande",
-     "modèle de Wilson",
-     "réapprovisionnement"
+     "stock de sécurité"
     ],
     "en": [
      "inventory management",
@@ -11551,10 +10851,7 @@
     "fr": [
      "décomposition du prix",
      "prix de vente",
-     "marge",
-     "coût d'achat",
-     "TVA",
-     "prix HT TTC"
+     "marge"
     ],
     "en": [
      "price breakdown",
@@ -11654,10 +10951,7 @@
     "fr": [
      "tableau de bord",
      "dashboard",
-     "reporting",
-     "indicateurs",
-     "pilotage",
-     "contrôle de gestion"
+     "reporting"
     ],
     "en": [
      "dashboard",

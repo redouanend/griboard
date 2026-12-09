@@ -1498,7 +1498,7 @@
       }
     },
     {
-      "name": "synapse",
+      "name": "synapse_med",
       "doc": "Synapse chimique : bouton présynaptique (mitochondrie, vésicules, exocytose), fente synaptique et neurotransmetteurs, membrane postsynaptique et récepteurs. Le message va de haut en bas. Origine au milieu de la fente.",
       "alias": {
         "fr": [
@@ -2067,7 +2067,7 @@
       }
     },
     {
-      "name": "enzyme_substrat",
+      "name": "enzyme_substrat_med",
       "doc": "Enzyme et substrat (modèle clé-serrure) : enzyme avec son site actif, substrat de forme complémentaire. Paramètre etat : libre (substrat au-dessus), complexe (complexe enzyme-substrat), produits (le substrat coupé en deux s'éloigne). Origine au centre de l'enzyme.",
       "alias": {
         "fr": [
@@ -3134,65 +3134,6 @@
       }
     },
     {
-      "name": "gelule",
-      "doc": "Gélule horizontale en deux demi-coques (la couleur principale est celle de la demi-coque gauche). Origine au centre.",
-      "alias": {
-        "fr": [
-          "gélule",
-          "capsule",
-          "médicament",
-          "comprimé"
-        ],
-        "en": [
-          "capsule",
-          "pill",
-          "medicine"
-        ]
-      },
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P1",
-      "items": [
-        {
-          "type": "rect",
-          "x": -2,
-          "y": -12,
-          "w": 34,
-          "h": 24,
-          "rx": 12,
-          "fill": "#F2C94C"
-        },
-        {
-          "type": "rect",
-          "x": -32,
-          "y": -12,
-          "w": 36,
-          "h": 24,
-          "rx": 12,
-          "fill": "#E06666",
-          "main": true
-        }
-      ],
-      "anchors": {
-        "centre": [
-          0,
-          0
-        ],
-        "gauche": [
-          -32,
-          0
-        ],
-        "droite": [
-          32,
-          0
-        ],
-        "haut": [
-          0,
-          -12
-        ]
-      }
-    },
-    {
       "name": "comprime",
       "doc": "Comprimé vu de dessus. Paramètre forme : rond, secable (barre de sécabilité), ovale. Origine au centre.",
       "alias": {
@@ -3294,7 +3235,7 @@
       }
     },
     {
-      "name": "seringue",
+      "name": "seringue_graduee",
       "doc": "Seringue horizontale, aiguille à droite : corps gradué, liquide, piston, ailettes. Paramètre V (remplissage, 0,1 à 1). Origine au centre du corps.",
       "alias": {
         "fr": [
@@ -4003,85 +3944,6 @@
         "haut": [
           66,
           -80
-        ]
-      }
-    },
-    {
-      "name": "thermometre_medical",
-      "doc": "Thermomètre médical électronique, sonde à droite : corps (couleur principale), écran, bouton, pointe métallique. Origine au centre.",
-      "alias": {
-        "fr": [
-          "thermomètre",
-          "thermomètre médical",
-          "température",
-          "fièvre"
-        ],
-        "en": [
-          "thermometer",
-          "medical thermometer",
-          "fever",
-          "temperature"
-        ]
-      },
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P1",
-      "items": [
-        {
-          "type": "rect",
-          "x": 30,
-          "y": -4,
-          "w": 28,
-          "h": 8,
-          "rx": 4,
-          "fill": "#AEB8C4",
-          "width": 2
-        },
-        {
-          "type": "rect",
-          "x": -56,
-          "y": -10,
-          "w": 90,
-          "h": 20,
-          "rx": 10,
-          "fill": "#DCEBF5",
-          "main": true
-        },
-        {
-          "type": "rect",
-          "x": -40,
-          "y": -5,
-          "w": 30,
-          "h": 10,
-          "rx": 2,
-          "fill": "#CFE8D5",
-          "width": 2
-        },
-        {
-          "type": "circle",
-          "cx": 10,
-          "cy": 0,
-          "r": 4,
-          "fill": "#E06666",
-          "width": 1.5
-        }
-      ],
-      "anchors": {
-        "pointe": [
-          58,
-          0
-        ],
-        "ecran": [
-          -25,
-          0
-        ],
-        "bouton": [
-          10,
-          0
-        ],
-        "manche": [
-          -56,
-          0
         ]
       }
     },
@@ -5905,7 +5767,7 @@
       }
     },
     {
-      "name": "estomac",
+      "name": "estomac_med",
       "doc": "Estomac vu de face : œsophage, cardia, fundus, corps, antre, pylore, début du duodénum ; petite et grande courbures, plis de la muqueuse. Origine au centre.",
       "alias": {
         "fr": [
@@ -7301,7 +7163,7 @@
       }
     },
     {
-      "name": "anticorps",
+      "name": "anticorps_med",
       "doc": "Anticorps (immunoglobuline G) en Y : deux chaînes lourdes (bleu), deux chaînes légères (vert), ponts disulfure (rouge), deux sites de fixation de l'antigène en haut, fragment constant en bas. Paramètre antigene : non, oui (antigènes fixés). Origine à la charnière.",
       "alias": {
         "fr": [
@@ -9955,7 +9817,7 @@
       }
     },
     {
-      "name": "ampoule",
+      "name": "ampoule_injectable",
       "doc": "Ampoule de verre injectable : tête, col à casser (anneau rouge), corps et liquide (couleur principale). Origine au fond.",
       "alias": {
         "fr": [

@@ -34,7 +34,7 @@ Déjà ailleurs (non refaits) : `ressort`, `amortisseur`, `masse`, `poulie`, `pl
 | Symbole | Prio | Alias | Paramètres | Accroches |
 |---|---|---|---|---|
 | `lib:roue_dentee` | P2 | roue dentée, pignon, engrenage droit, roue | `r` (16…160, défaut 40); `z` (6…24, défaut 12) | `axle`, `top`, `bottom`, `left`, `right`, `pitch_right` |
-| `lib:engrenage` | P2 | engrenage, train d'engrenages, roues dentées, réducteur | `r1` (8…200, défaut 30); `r2` (8…200, défaut 50) | `c1`, `c2`, `contact`, `top1`, `top2`, `bottom1`, `bottom2` |
+| `lib:engrenage_cinematique` | P2 | engrenage, train d'engrenages, roues dentées, réducteur | `r1` (8…200, défaut 30); `r2` (8…200, défaut 50) | `c1`, `c2`, `contact`, `top1`, `top2`, `bottom1`, `bottom2` |
 | `lib:roue_vis` | P2 | roue et vis sans fin, vis sans fin, roue à vis | `r` (16…200, défaut 40) | `wheel`, `contact`, `worm_left`, `worm_right`, `top` |
 | `lib:pignon_cremaillere` | P2 | pignon-crémaillère, crémaillère, pignon et crémaillère | `L` (80…300, défaut 220) | `pinion`, `contact`, `rack_left`, `rack_right`, `rack_bottom`, `top` |
 | `lib:poulie_courroie` | P2 | poulie-courroie, courroie, transmission par courroie, poulies | `r1` (10…80, défaut 28); `r2` (10…80, défaut 46); `a` (170…1000, défaut 170) | `c1`, `c2`, `top`, `bottom`, `left`, `right` |
@@ -59,8 +59,6 @@ Déjà ailleurs (non refaits) : `ressort`, `amortisseur`, `masse`, `poulie`, `pl
 
 | Symbole | Prio | Alias | Paramètres | Accroches |
 |---|---|---|---|---|
-| `lib:vecteur_sortant` | P1 | vecteur sortant, vers l'avant, point dans un cercle | — | `center`, `right`, `top` |
-| `lib:vecteur_entrant` | P1 | vecteur entrant, vers l'arrière, croix dans un cercle | — | `center`, `right`, `top` |
 | `lib:repere_2d` | P1 | repère, axes, base, repère orthonormé | `L` (20…400, défaut 80); `z` (non / sortant / entrant, défaut non) | `o`, `x`, `y` |
 | `lib:changement_base` | P1 | changement de base, figure de calcul, rotation de base, figure plane | `L` (40…400, défaut 100); `t` (5…85, défaut 30) | `o`, `x`, `y`, `x1`, `y1`, `angle` |
 
@@ -109,3 +107,11 @@ Déjà ailleurs (non refaits) : `ressort`, `amortisseur`, `masse`, `poulie`, `pl
 - Les normes ISO 3952 et ISO 1219 sont payantes : les formes sont reconstituées d'après les conventions des cours. En vue de bout, pivot et pivot glissant ont le même dessin ; la ponctuelle ressemble à la linéaire rectiligne en vue `face` (d'où `cote` par défaut).
 - La glissière est dessinée sur une barre à double trait pour la distinguer du pivot glissant.
 - Le prompt du scénario liste aujourd'hui tous les symboles : avec ce domaine il dépasse la limite de 12 000 tokens (décision du chat principal : index du seul domaine de la leçon).
+
+## Doublons (L2, 09/12)
+
+Noms déjà pris par un domaine fusionné avant (ordre : pictos, sciences, mecanique, electricite, informatique, maths-info-eco, commerce, humanites, medecine).
+
+- `vecteur_sortant` supprimé : même objet, même usage que `vecteur_sortant` (physique).
+- `vecteur_entrant` supprimé : même objet, même usage que `vecteur_entrant` (physique).
+- `engrenage` renommé `engrenage_cinematique` : objet ou usage différent de picto `engrenage` (pictos).

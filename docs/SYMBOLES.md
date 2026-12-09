@@ -1,54 +1,130 @@
 # Bibliothèque de symboles, par domaine
 
-**Inventaire complet et priorisé par domaine : `docs/recherche/symboles-par-domaine.md`** (recherche du 29/11/2026 : sept couches, symboles normalisés, moteurs, bonhomme, pictogrammes, licences, feuille de route). La liste ci-dessous est un résumé ; le rapport fait foi.
+**Inventaire complet et priorisé par domaine : `docs/recherche/symboles-par-domaine.md`** (recherche du 29/11/2026). Le détail de chaque domaine (paramètres, accroches, choix de dessin) est dans `docs/symboles/<domaine>.md` ; ce fichier en est le résumé (mis à jour en L2, 09/12/2026).
 
-Trois couches : la bibliothèque intégrée (`lib:…`), les symboles définis par le scénario (`header.symbols`) quand il en manque un, et le dessin libre. La bibliothèque grandit domaine par domaine ; les symboles que le modèle redessine souvent passent en priorité.
+Trois couches : la bibliothèque intégrée (`lib:…`), les symboles définis par le scénario (`header.symbols`) quand il en manque un, et le dessin libre. Aperçu : page `/dev/symboles` (points d'accroche en rouge). Format : `docs/SCENARIO.md`, « Symboles ».
 
-État : ✅ fait · ⏳ plus tard (bloc H)
+Fichiers : `api/app/scenario/symbols/<domaine>.json` (nom du fichier = domaine). **Base du prompt** (toujours envoyée) : `general`, `genie-civil` et la règle des `pictos` (`lib:<mot>`) ; les autres domaines ne sont envoyés qu'aux leçons de leur matière (`api/app/generation/domains.py`, L1). Un nom `lib:` est unique dans toute la bibliothèque (L2 : `pictos` garde les siens, puis l'ordre de fusion des bibliothèques).
 
-Fichiers : `api/app/scenario/symbols/genie-civil.json`, `general.json` ; aperçu : page `/dev/symboles` (points d'accroche en rouge). Format : `docs/SCENARIO.md`, « Symboles ».
+## Résumé
 
-## ✅ Génie civil et mécanique des structures (S05b)
-✅ `appui_simple`, `appui_rouleaux`, `articulation`, `encastrement`, `appui_elastique`, `charge_ponctuelle` (L), `charge_repartie` (L, n, H), `charge_triangulaire` (L, n, H), `moment` (r), `poutre` (L, h), `poutre_treillis` (L, h, n panneaux), `noeud`, `cable` (L, flèche s), `tirant` (L), `sol` (L, hachuré), `mur` (h, e, hachuré). ⏳ fondation.
+| Domaine | Symboles |
+|---|---|
+| general | 10 |
+| genie-civil | 23 |
+| pictos | 226 |
+| physique | 51 |
+| chimie | 59 |
+| svt | 50 |
+| mecanique-si | 54 |
+| electricite | 81 |
+| informatique | 91 |
+| maths-info-eco | 55 |
+| commerce | 85 |
+| humanites | 84 |
+| medecine | 69 |
+| **total** | **938** |
 
-## ✅ Mécanique (S05b)
-✅ `ressort` (L), `amortisseur` (L), `masse` (a), `poulie` (r), `plan_incline` (L, h), `roue` (r), `levier` (L, a : position du pivot). ⏳ pendule, engrenage, vérin.
+## general
 
-## ✅ Général (S05b)
-✅ `robinet`, `filet_eau` (L), `recipient` (w, h), `fleche_force` (L), `repere_sol`, `voiture`, `camion` (caisse = couleur principale), `soleil`, `nuage`.
+Fichier `general.json` (domaine `general`).
 
-## ✅ Bonhomme et accessoires (S05b, complété en S05c)
-✅ `personnage` : **age** bebe, enfant, ado, jeune, adulte, age (âgé) ; **sexe** homme, femme (cheveux, robe) ; **posture** debout, marche, assis, montre, court, leve_main, porte (tient une caisse) ; **expression** (10) content, neutre, triste, surpris, en_colere, malade, pensif, parle, rit, fatigue ; **etat** aucun, sain, malade (thermomètre), lunettes, fumeur, eleve (sac à dos) ; **accessoire** (16) aucun, canne, sac, livre, casquette, couronne, casque_soldat, bicorne, chapeau, blouse (médecin), tablier, casque_chantier, toque, sacoche, epee, pancarte. `flip` pour le tourner. Points d'accroche : `feet`, `head_top`, `head`, `hand`, `hand_up`, `waist`, `sign` (centre de la pancarte), utilisables par `from` / `to` et par `near` (`"roi.feet"`).
-- **Personnages réels** : bonhomme générique + accessoire d'époque + étiquette du nom (`near: "<id>.feet"`), jamais de portrait (décision).
-- **Foules et proportions** : moteurs `crowd` et `icon_array` (`docs/SCENARIO.md`, « Moteurs »).
-- ⏳ Autres accessoires (lot suivant) : stéthoscope, mallette, drapeau, micro, cartable.
+| Nombre | Noms |
+|---|---|
+| 10 | `robinet`, `filet_eau`, `recipient`, `fleche_force`, `repere_sol`, `voiture`, `camion`, `soleil`, `nuage`, `personnage` |
 
-## ⏳ Électricité et électronique
-Pile, générateur, résistance, condensateur, bobine, interrupteur, lampe, diode, LED, transistor, ampèremètre, voltmètre, masse, fil et nœud, transformateur, moteur, porte logique (ET, OU, NON).
+## genie-civil
 
-## ⏳ Physique (ondes, optique, thermo)
-Lentille convergente et divergente, miroir, prisme, rayon lumineux, source, écran, œil, onde, diapason, aimant et lignes de champ, thermomètre, piston et cylindre, gaz en boîte.
+Fichier `genie-civil.json` (domaine `genie-civil-mecanique`).
 
-## ⏳ Chimie de labo
-Bécher, erlenmeyer, burette, pipette, ballon, tube à essai, éprouvette graduée, entonnoir, agitateur, bec Bunsen, balance, flacon, montage de titrage et de distillation.
+| Nombre | Noms |
+|---|---|
+| 23 | `appui_simple`, `appui_rouleaux`, `articulation`, `encastrement`, `appui_elastique`, `charge_ponctuelle`, `charge_repartie`, `charge_triangulaire`, `moment`, `poutre`, `poutre_treillis`, `noeud`, `cable`, `tirant`, `sol`, `mur`, `ressort`, `amortisseur`, `masse`, `poulie`, `plan_incline`, `roue`, `levier` |
 
-## ⏳ Chimie moléculaire
-Atomes et liaisons (déjà prévus avec le moteur molécules), orbitales, flèches de mécanisme, cycle benzénique, tableau périodique simplifié.
+## pictos
 
-## ⏳ Biologie et santé
-Cellule animale et végétale, ADN, neurone, cœur, poumons, rein, organe générique, bactérie, virus, enzyme, membrane, chaîne alimentaire.
+Fichier `pictos.json` (domaine `pictos`). Détail : `docs/symboles/pictos.md`.
 
-## ⏳ Informatique et IA
-Neurone artificiel, couche de réseau, ordinateur, serveur, base de données, nuage, flèche de flux, matrice, arbre, graphe et nœud, pile et file, tableau mémoire.
+| Nombre | Noms |
+|---|---|
+| 226 | `maison`, `ecole`, `hopital`, `magasin`, `velo`, `bus`, `train`, `avion`, `bateau`, `arbre`, `fleur`, `montagne`, `mer`, `lune`, `pluie`, `flocon`, `goutte`, `feu`, `chien`, `chat`, `oiseau`, `poisson`, `vache`, `cheval`, `abeille`, `telephone`, `ordinateur`, `livre`, `horloge`, `sac`, `cle`, `lampe_chevet`, `lit`, `table`, `chaise`, `piece`, `billet`, `pomme`, `pain`, `gateau`, `emotion`, `ampoule`, `point_interrogation`, `point_exclamation`, `coche`, `croix`, `loupe`, `cible`, `engrenage`, `balance_plateaux`, `coeur_picto`, `cerveau`, `oeil_picto`, `sablier`, `globe`, `cadenas`, `lien`, `cycle`, `escalier`, `de`, `urne`, `carte`, `roue_loterie`, `ballon`, `trophee`, `medaille`, `calendrier`, `enveloppe`, `crayon`, `cadeau`, `etoile`, `eclair`, `arc_en_ciel`, `vent`, `famille`, `banane`, `carotte`, `fromage`, `oeuf`, `lait`, `verre`, `tasse`, `sandwich`, `viande`, `bol`, `assiette`, `raisin`, `fraise`, `tomate`, `raquette`, `haltere`, `chaussure`, `sifflet`, `podium`, `chronometre`, `natation`, `gelule`, `seringue`, `thermometre_medical`, `pansement`, `dent`, `masque`, `savon`, `brosse_a_dents`, `pouls`, `mallette`, `marteau`, `cle_plate`, `tracteur`, `chariot`, `document`, `dossier`, `bebe`, `poussette`, `gateau_anniversaire`, `main`, `pied`, `oreille`, `nez`, `bouche`, `os`, `muscle`, `empreinte_digitale`, `lapin`, `cochon`, `mouton`, `poule`, `canard`, `souris`, `lion`, `elephant`, `girafe`, `singe`, `ours`, `serpent`, `tortue`, `grenouille`, `papillon`, `fourmi`, `araignee`, `escargot`, `baleine`, `dauphin`, `pingouin`, `hibou`, `renard`, `loup`, `chevre`, `crabe`, `coccinelle`, `ver_de_terre`, `dinosaure`, `feuille`, `champignon`, `cactus`, `palmier`, `herbe`, `pousse`, `volcan`, `ile`, `dunes`, `plage`, `riviere`, `colline`, `orage`, `brouillard`, `tornade`, `eclaircie`, `etoile_filante`, `planete_picto`, `fusee`, `immeuble`, `mairie`, `musee`, `bibliotheque`, `gare`, `stade`, `restaurant`, `tente`, `pont`, `phare`, `route`, `feu_tricolore`, `sens_interdit`, `banc`, `boite_aux_lettres`, `grange`, `puits`, `moulin`, `lunettes`, `parapluie`, `ciseaux`, `regle`, `cartable`, `tableau_ecole`, `television`, `radio`, `appareil_photo`, `casque_audio`, `montre_bracelet`, `bougie`, `valise`, `ballon_baudruche`, `lampe_torche`, `poubelle`, `refrigerateur`, `casserole`, `porte`, `fenetre`, `carte_bancaire`, `panier`, `tshirt`, `moto`, `helicoptere`, `camion_pompiers`, `trottinette`, `sous_marin`, `montgolfiere`, `paquebot`, `tournevis`, `scie`, `pelle`, `arrosoir`, `pinceau`, `seau`, `echelle` |
 
-## ⏳ Économie et gestion
-Graphique offre-demande (repère prêt), usine, magasin, pièce et billet, banque, ménage, État, flèches de flux.
+## physique
 
-## ⏳ Histoire et géographie
-Carte simplifiée, frise chronologique, château, couronne, épée, bateau, drapeau générique, montagne, fleuve, ville.
+Fichier `physique.json` (domaine `physique`). Détail : `docs/symboles/sciences.md`.
 
-## ⏳ Mathématiques
-Rapporteur, compas, équerre, angle marqué, codage des longueurs égales, angle droit, solides (cube, cylindre, cône, sphère, pyramide), diagramme de Venn, arbre de probabilités, dé, pièce.
+| Nombre | Noms |
+|---|---|
+| 51 | `lentille_convergente`, `lentille_divergente`, `miroir_plan`, `miroir_spherique`, `prisme`, `rayon_lumineux`, `source_lumineuse`, `laser`, `ecran_optique`, `oeil`, `fibre_optique`, `diapason`, `haut_parleur`, `microphone`, `aimant_droit`, `aimant_u`, `vecteur_sortant`, `vecteur_entrant`, `solenoide`, `spire`, `atome`, `noyau_atomique`, `niveaux_energie`, `photon`, `dioptre_plan`, `fente_diffraction`, `fentes_young`, `reseau_diffraction`, `polariseur`, `onde_sinusoidale`, `corde_vibrante`, `vibreur`, `cuve_ondes`, `onde_plane`, `spectre_continu`, `spectre_emission`, `spectre_absorption`, `lampe_spectrale`, `prisme_dispersion`, `charge_electrique`, `lignes_champ_charge`, `champ_uniforme`, `lignes_champ_aimant`, `boussole`, `rails_laplace`, `orbite_elliptique`, `satellite_artificiel`, `lunette_astronomique`, `desintegration`, `electron`, `lunette_afocale` |
 
-## ⏳ Littérature et langues
-Livre, plume, bulle de dialogue, masque de théâtre, schéma actantiel (repère prêt).
+## chimie
+
+Fichier `chimie.json` (domaine `chimie`). Détail : `docs/symboles/sciences.md`.
+
+| Nombre | Noms |
+|---|---|
+| 59 | `becher`, `erlenmeyer`, `fiole_jaugee`, `eprouvette_graduee`, `burette`, `pipette_jaugee`, `ballon_fond_rond`, `tube_essai`, `refrigerant`, `ampoule_decanter`, `bec_bunsen`, `agitateur_magnetique`, `barreau_aimante`, `ph_metre`, `sonde_ph`, `balance_labo`, `potence_labo`, `chauffe_ballon`, `entonnoir`, `sgh01_explosif`, `sgh02_inflammable`, `sgh03_comburant`, `sgh04_gaz_sous_pression`, `sgh05_corrosif`, `sgh06_toxique`, `sgh07_nocif`, `sgh08_danger_sante`, `sgh09_environnement`, `thermometre_labo`, `fiole_a_vide`, `entonnoir_buchner`, `verre_de_montre`, `cristallisoir`, `bain_glace`, `spatule`, `coupelle_pesee`, `dean_stark`, `colonne_vigreux`, `tete_distillation`, `allonge_coudee`, `support_elevateur`, `flacon_compte_gouttes`, `pissette`, `pipette_pasteur`, `poire_aspiration`, `plaque_ccm`, `cuve_ccm`, `lampe_uv`, `conductimetre`, `cellule_conductimetrique`, `pont_salin`, `lame_metallique`, `pile_electrochimique`, `electrolyseur`, `lunettes_protection`, `gants_protection`, `hotte`, `flacon_reactif`, `baguette_verre` |
+
+## svt
+
+Fichier `svt.json` (domaine `svt`). Détail : `docs/symboles/sciences.md`.
+
+| Nombre | Noms |
+|---|---|
+| 50 | `cellule_animale`, `cellule_vegetale`, `noyau_cellule`, `mitochondrie`, `adn`, `chromosome`, `neurone_biologique`, `globule_rouge`, `chloroplaste`, `stomate`, `synapse`, `anticorps`, `coeur_schema`, `poumons`, `plante`, `feuille_plante`, `racine_plante`, `bacterie`, `virus`, `boite_petri`, `couches_geologiques`, `volcan_coupe`, `rein`, `cerveau_anatomie`, `estomac`, `villosite_intestinale`, `alveoles_pulmonaires`, `vaisseau_sanguin`, `globule_blanc`, `lymphocyte`, `plaquettes_sanguines`, `spermatozoide`, `ovocyte`, `membrane_plasmique`, `arnm`, `ribosome_traduction`, `enzyme_substrat`, `graine`, `fleur_coupe`, `grain_pollen`, `levure`, `bacteriophage`, `champignon_coupe`, `faille_normale`, `faille_inverse`, `pli`, `structure_terre`, `subduction`, `dorsale`, `seisme` |
+
+## mecanique-si
+
+Fichier `mecanique-si.json` (domaine `mecanique-si`). Détail : `docs/symboles/mecanique-si.md`.
+
+| Nombre | Noms |
+|---|---|
+| 54 | `liaison_pivot`, `liaison_pivot_glissant`, `liaison_glissiere`, `liaison_helicoidale`, `liaison_rotule`, `liaison_spherique_doigt`, `liaison_appui_plan`, `liaison_lineaire_annulaire`, `liaison_lineaire_rectiligne`, `liaison_ponctuelle`, `liaison_encastrement`, `surface_libre`, `reservoir`, `conduite`, `venturi`, `manometre_u`, `pompe`, `compresseur`, `turbine`, `detendeur`, `vanne`, `echangeur`, `echangeur_tubes`, `chaudiere`, `piston_cylindre`, `gaz_boite`, `thermometre`, `source_chaude`, `source_froide`, `roue_dentee`, `engrenage_cinematique`, `roue_vis`, `pignon_cremaillere`, `poulie_courroie`, `came`, `bielle_manivelle`, `verin`, `moteur`, `pendule`, `palan`, `clapet`, `tuyere`, `pitot`, `ventilateur`, `eolienne`, `repere_2d`, `changement_base`, `engrenage_conique`, `cardan`, `distributeur`, `etape_grafcet`, `transition_grafcet`, `turboreacteur`, `tour_refroidissement` |
+
+## electricite
+
+Fichier `electricite.json` (domaine `electricite`). Détail : `docs/symboles/electricite.md`.
+
+| Nombre | Noms |
+|---|---|
+| 81 | `fil_elec`, `noeud_elec`, `croisement_fils`, `borne_elec`, `masse_elec`, `terre_elec`, `rail_vcc`, `fleche_tension`, `fleche_courant`, `source_tension`, `source_courant`, `source_alternative`, `pile_elec`, `resistance`, `resistance_variable`, `potentiometre`, `condensateur`, `condensateur_polarise`, `bobine`, `fusible`, `interrupteur`, `bouton_poussoir`, `lampe_elec`, `diode`, `led`, `photodiode`, `zener`, `voltmetre`, `amperemetre`, `ohmmetre`, `oscilloscope`, `ali`, `bloc_transfert`, `sommateur`, `point_prelevement`, `transistor_npn`, `transistor_pnp`, `mosfet_n`, `mosfet_p`, `thyristor`, `relais`, `disjoncteur`, `sectionneur`, `contacteur`, `moteur_elec`, `generateur_elec`, `transformateur`, `source_tension_commandee`, `source_courant_commandee`, `antenne`, `porte_et`, `porte_non_et`, `porte_ou`, `porte_non_ou`, `porte_ou_exclusif`, `porte_non`, `bascule_rs`, `bascule_d`, `bascule_jk`, `bascule_t`, `photoresistance`, `thermistance`, `diode_schottky`, `pont_graetz`, `relais_thermique`, `hacheur`, `onduleur`, `redresseur`, `can`, `cna`, `igbt`, `triac`, `diac`, `phototransistor`, `optocoupleur`, `quartz`, `cable_blinde`, `conducteurs_multiples`, `haut_parleur_circuit`, `microphone_circuit`, `buzzer` |
+
+## informatique
+
+Fichier `informatique.json` (domaine `informatique`). Détail : `docs/symboles/informatique.md`.
+
+| Nombre | Noms |
+|---|---|
+| 91 | `switch_reseau`, `pare_feu`, `modem`, `point_acces_wifi`, `antenne_relais`, `cable_reseau`, `paquet`, `trame`, `pile_osi`, `pile_tcpip`, `etiquette_ip`, `topologie_etoile`, `topologie_bus`, `topologie_anneau`, `topologie_maillee`, `cases_memoire`, `pointeur`, `noeud_liste`, `pile_donnees`, `file_donnees`, `noeud_arbre`, `table_hachage`, `processus`, `thread`, `cpu`, `disque`, `conteneur`, `machine_virtuelle`, `repartiteur_charge`, `file_messages`, `interface_api`, `microservice`, `pipeline_cicd`, `depot_git`, `commit_git`, `cluster`, `classe_uml`, `acteur_uml`, `cas_utilisation`, `systeme_uml`, `etat_uml`, `etat_initial`, `etat_final`, `decision_uml`, `barre_synchro`, `lien_uml`, `ligne_de_vie`, `note_uml`, `paquetage_uml`, `entite_er`, `association_er`, `attribut_er`, `sous_programme`, `connecteur_iso`, `cle_chiffrement`, `certificat`, `attaque`, `hamecon`, `bouclier`, `bogue`, `mot_de_passe`, `barrette_ram`, `ecran_terminal`, `liaison_sans_fil`, `echange_requete`, `signal_numerique`, `tas_tableau`, `grille_2d`, `noeud_double`, `etat_automate`, `boucle_automate`, `von_neumann`, `pile_couches`, `zone_reseau`, `smartphone`, `baie_serveurs`, `tunnel_vpn`, `navigateur_web`, `bucket_stockage`, `pod`, `port_rj45`, `satellite`, `interblocage`, `memoire_cache`, `ddos`, `clavier`, `souris_ordinateur`, `cle_usb`, `activation_uml`, `fragment_uml`, `composant_uml` |
+
+## maths-info-eco
+
+Fichier `maths-info-eco.json` (domaine `maths-info-eco`). Détail : `docs/symboles/maths-info-eco.md`.
+
+| Nombre | Noms |
+|---|---|
+| 55 | `angle_droit`, `codage_egal`, `arc_angle`, `cube`, `pave`, `cylindre`, `cone`, `sphere`, `pyramide`, `prisme_droit`, `piece_pile_face`, `fourche_proba`, `neurone_artificiel`, `couche_reseau`, `ordinateur_bureau`, `serveur`, `base_donnees`, `nuage_informatique`, `routeur`, `usine`, `banque`, `menage`, `etat`, `entreprise`, `graphique_tendance`, `pieces_monnaie`, `compas`, `rapporteur`, `equerre`, `fichier`, `robot`, `puce`, `tableau_pixels`, `filtre_convolution`, `marche`, `caddie`, `balance_commerciale`, `contrat`, `regle_graduee`, `venn`, `croix_point`, `codage_parallele`, `commutateur`, `disque_dur`, `wifi`, `cartes_caracteristiques`, `vecteur_colonne`, `terminal`, `fenetre_navigateur`, `tirelire`, `sac_argent`, `porte_monnaie`, `chandelier`, `conteneur_maritime`, `camembert` |
+
+## commerce
+
+Fichier `commerce.json` (domaine `commerce-gestion`). Détail : `docs/symboles/commerce.md`.
+
+| Nombre | Noms |
+|---|---|
+| 85 | `swot`, `matrice_bcg`, `bcg_vedette`, `bcg_vache_a_lait`, `bcg_dilemme`, `bcg_poids_mort`, `bulle_bcg`, `porter_5_forces`, `chaine_valeur`, `pestel`, `mix_4p`, `mix_7p`, `entonnoir_conversion`, `cycle_vie_produit`, `persona`, `parcours_client`, `bilan`, `compte_resultat`, `compte_en_t`, `echeancier`, `flux_tresorerie`, `seuil_rentabilite`, `offre_demande`, `interets_composes`, `case_organigramme`, `lien_hierarchique`, `entrepot`, `colis`, `bureau`, `reunion`, `poignee_de_main`, `facture`, `caisse_enregistreuse`, `graphique_barres`, `graphique_secteurs`, `maslow`, `ishikawa`, `gantt`, `pert_noeud`, `mpm_tache`, `matrice_ansoff`, `matrice_eisenhower`, `cible_marketing`, `carte_positionnement`, `megaphone`, `panier_achat`, `chariot_courses`, `etiquette_prix`, `ticket_caisse`, `terminal_paiement`, `code_barres`, `frng_bfr`, `courbes_couts`, `lorenz`, `graphique_courbe`, `cascade_tresorerie`, `palette`, `chariot_elevateur`, `rayonnage`, `calculatrice`, `tampon`, `fleche_processus`, `matrice_mckinsey`, `roue_deming`, `business_model_canvas`, `strategies_generiques`, `cycle_etapes`, `pareto`, `bpmn_debut`, `bpmn_fin`, `bpmn_porte`, `matrice_kraljic`, `matrice_risques`, `courbe_experience`, `payoff_option`, `frontiere_efficiente`, `courbe_taux`, `jauge`, `cv`, `porte_conteneurs`, `qr_code`, `pourcentage`, `gestion_stock`, `decomposition_prix`, `tableau_bord` |
+
+## humanites
+
+Fichier `humanites.json` (domaine `humanites`). Détail : `docs/symboles/humanites.md`.
+
+| Nombre | Noms |
+|---|---|
+| 84 | `ville`, `figure_ponctuel`, `port`, `aeroport`, `frontiere`, `flux`, `axe`, `front`, `zone`, `rose_des_vents`, `fleche_nord`, `echelle_graphique`, `fleuve`, `foret`, `desert`, `couronne`, `epee`, `glaive`, `bouclier_ecu`, `parchemin`, `traite`, `urne_vote`, `drapeau`, `epees_croisees`, `colombe`, `chaine_brisee`, `balance_justice`, `tribunal`, `hemicycle`, `loi`, `bulle_dialogue`, `plume`, `chateau_fort`, `temple_antique`, `eglise`, `mosquee`, `pyramide_egypte`, `navire_voile`, `caravelle`, `canon_ancien`, `usine_xixe`, `train_vapeur`, `avion_ancien`, `char`, `masque_theatre`, `drapeau_pays`, `palette_peintre`, `chevalet`, `portee`, `cle_sol`, `cle_fa`, `ronde`, `blanche`, `noire`, `croche`, `double_croche`, `silence`, `diese`, `bemol`, `becarre`, `explosion`, `bonnet_phrygien`, `barricade`, `tranchee`, `barbeles`, `mur_briques`, `missile`, `galere`, `cathedrale`, `colonne`, `arc_architecture`, `clavier_piano`, `facade_maritime`, `detroit`, `derrick`, `mine`, `parasol`, `epi`, `barrage`, `marteau_juge`, `iceberg`, `encrier`, `poignee_main`, `main_levee` |
+
+## medecine
+
+Fichier `medecine.json` (domaine `medecine`). Détail : `docs/symboles/medecine.md`.
+
+| Nombre | Noms |
+|---|---|
+| 69 | `coeur_coupe`, `circulation_double`, `appareil_respiratoire`, `alveole`, `rein_coupe`, `nephron`, `neurone_myelinise`, `synapse_med`, `potentiel_action`, `ecg`, `courbe_glycemie`, `enzyme_substrat_med`, `membrane_bicouche`, `recepteur_ligand`, `canal_ionique`, `hematie`, `leucocyte`, `plaquette`, `comprime`, `seringue_graduee`, `perfusion`, `courbe_concentration`, `stethoscope`, `tensiometre`, `microscope`, `vertebre`, `crane`, `squelette`, `oeil_coupe`, `cerveau_lobes`, `oreille_coupe`, `peau_coupe`, `dent_coupe`, `foie`, `estomac_med`, `tube_digestif`, `articulation_synoviale`, `muscle_squelettique`, `fibre_musculaire`, `sarcomere`, `epithelium`, `os_long`, `colonne_vertebrale`, `boucle_regulation`, `cerveau_coupe`, `anticorps_med`, `moelle_coupe`, `vaisseau_coupe`, `appareil_urinaire`, `bassin`, `main_os`, `coeur_externe`, `reflexe_myotatique`, `ilot_langerhans`, `thyroide`, `spirogramme`, `courbe_dose_effet`, `courbe_michaelis`, `courbe_pression_arterielle`, `reponse_immunitaire`, `pompe_na_k`, `ampoule_injectable`, `flacon_medicament`, `inhalateur`, `otoscope`, `oxymetre`, `marteau_reflexe`, `tube_prelevement`, `lame_lamelle` |

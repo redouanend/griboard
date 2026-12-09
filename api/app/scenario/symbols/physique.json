@@ -1,0 +1,858 @@
+{
+  "domain": "physique",
+  "symbols": [
+    {
+      "name": "lentille_convergente",
+      "doc": "Lentille mince convergente (trait vertical, pointes vers l'extérieur), axe optique en pointillés, foyers marqués ; origine = centre optique O.",
+      "alias": {"fr": ["lentille convergente", "lentille mince convergente", "lentille", "loupe"], "en": ["converging lens", "convex lens", "thin lens"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "h": {"default": 120, "min": 30, "max": 600},
+        "f": {"default": 80, "min": 20, "max": 300},
+        "axe": {"default": "oui", "choices": ["oui", "non"]}
+      },
+      "items": [
+        {"type": "line", "x1": "-2.5 * f", "y1": 0, "x2": "2.5 * f", "y2": 0, "width": 1.5, "dash": true, "if": {"axe": ["oui"]}},
+        {"type": "arrow", "head": "both", "x1": 0, "y1": "h / 2", "x2": 0, "y2": "-h / 2"},
+        {"type": "line", "x1": "-f", "y1": -5, "x2": "-f", "y2": 5, "width": 2},
+        {"type": "line", "x1": "f", "y1": -5, "x2": "f", "y2": 5, "width": 2}
+      ],
+      "anchors": {"O": [0, 0], "F": ["-f", 0], "F2": ["f", 0], "top": [0, "-h / 2"], "bottom": [0, "h / 2"], "axe_gauche": ["-2.5 * f", 0], "axe_droite": ["2.5 * f", 0]}
+    },
+    {
+      "name": "lentille_divergente",
+      "doc": "Lentille mince divergente (pointes vers l'intérieur), axe optique en pointillés, foyers marqués (F′ à gauche) ; origine = centre optique O.",
+      "alias": {"fr": ["lentille divergente", "lentille mince divergente", "lentille concave"], "en": ["diverging lens", "concave lens"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "h": {"default": 120, "min": 30, "max": 600},
+        "f": {"default": 80, "min": 20, "max": 300},
+        "axe": {"default": "oui", "choices": ["oui", "non"]}
+      },
+      "items": [
+        {"type": "line", "x1": "-2.5 * f", "y1": 0, "x2": "2.5 * f", "y2": 0, "width": 1.5, "dash": true, "if": {"axe": ["oui"]}},
+        {"type": "line", "x1": 0, "y1": "-h / 2", "x2": 0, "y2": "h / 2"},
+        {"type": "polygon", "closed": false, "points": [[-9, "-h / 2"], [0, "-h / 2 + 10"], [9, "-h / 2"]]},
+        {"type": "polygon", "closed": false, "points": [[-9, "h / 2"], [0, "h / 2 - 10"], [9, "h / 2"]]},
+        {"type": "line", "x1": "-f", "y1": -5, "x2": "-f", "y2": 5, "width": 2},
+        {"type": "line", "x1": "f", "y1": -5, "x2": "f", "y2": 5, "width": 2}
+      ],
+      "anchors": {"O": [0, 0], "F": ["f", 0], "F2": ["-f", 0], "top": [0, "-h / 2"], "bottom": [0, "h / 2"], "axe_gauche": ["-2.5 * f", 0], "axe_droite": ["2.5 * f", 0]}
+    },
+    {
+      "name": "miroir_plan",
+      "doc": "Miroir plan vertical de hauteur h, face réfléchissante à gauche, dos hachuré à droite ; origine = centre de la face.",
+      "alias": {"fr": ["miroir plan", "miroir", "surface réfléchissante"], "en": ["plane mirror", "flat mirror", "mirror"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "h": {"default": 120, "min": 30, "max": 400}
+      },
+      "items": [
+        {"type": "line", "x1": 0, "y1": "-h / 2", "x2": 0, "y2": "h / 2", "width": 4},
+        {"type": "line", "x1": 0, "y1": "-h / 2 + 12 + 12 * i", "x2": 9, "y2": "-h / 2 + 3 + 12 * i", "width": 2, "repeat": {"var": "i", "count": "h / 12"}}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, "-h / 2"], "bottom": [0, "h / 2"], "normale": [-50, 0]}
+    },
+    {
+      "name": "miroir_spherique",
+      "doc": "Miroir sphérique de rayon R, concave ou convexe, vu en coupe, face réfléchissante à gauche, dos hachuré ; origine = sommet S, centre C et foyer F sur l'axe.",
+      "alias": {"fr": ["miroir sphérique", "miroir concave", "miroir convexe", "miroir courbe"], "en": ["spherical mirror", "concave mirror", "convex mirror"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "R": {"default": 160, "min": 60, "max": 600},
+        "type": {"default": "concave", "choices": ["concave", "convexe"], "values": {"concave": -1, "convexe": 1}}
+      },
+      "items": [
+        {"type": "arc", "cx": "type * R", "cy": 0, "r": "R", "start": "90 + 90 * type - 22", "end": "90 + 90 * type + 22", "head": "none", "width": 4},
+        {"type": "line", "x1": "type * R + R * cos((90 + 90 * type - 18 + 7.2 * i) * pi / 180)", "y1": "R * sin((90 + 90 * type - 18 + 7.2 * i) * pi / 180)", "x2": "type * R + R * cos((90 + 90 * type - 18 + 7.2 * i) * pi / 180) + 9", "y2": "R * sin((90 + 90 * type - 18 + 7.2 * i) * pi / 180) - 9", "width": 2, "repeat": {"var": "i", "count": 6}}
+      ],
+      "anchors": {"S": [0, 0], "C": ["type * R", 0], "F": ["type * R / 2", 0], "top": ["0.073 * R * type", "-0.375 * R"], "bottom": ["0.073 * R * type", "0.375 * R"]}
+    },
+    {
+      "name": "prisme",
+      "doc": "Prisme de verre (triangle équilatéral de côté a, sommet en haut) ; origine = milieu de la base.",
+      "alias": {"fr": ["prisme", "prisme de verre", "dispersion"], "en": ["prism", "glass prism"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "a": {"default": 100, "min": 30, "max": 400}
+      },
+      "items": [
+        {"type": "polygon", "points": [["-a / 2", 0], ["a / 2", 0], [0, "-0.866 * a"]], "fill": "#E3F1FB", "main": true}
+      ],
+      "anchors": {"base": [0, 0], "apex": [0, "-0.866 * a"], "face_gauche": ["-a / 4", "-0.433 * a"], "face_droite": ["a / 4", "-0.433 * a"], "center": [0, "-0.289 * a"]}
+    },
+    {
+      "name": "rayon_lumineux",
+      "doc": "Rayon lumineux de longueur L vers la droite, flèche au milieu (tourner avec rotate) ; origine = départ.",
+      "alias": {"fr": ["rayon lumineux", "rayon", "faisceau", "rayon incident", "rayon réfléchi", "rayon réfracté"], "en": ["light ray", "ray", "beam"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 160, "min": 30, "max": 900}
+      },
+      "items": [
+        {"type": "arrow", "x1": 0, "y1": 0, "x2": "L / 2 + 6", "y2": 0, "width": 2.5, "color": "#D9534F"},
+        {"type": "line", "x1": "L / 2", "y1": 0, "x2": "L", "y2": 0, "width": 2.5, "color": "#D9534F"}
+      ],
+      "anchors": {"start": [0, 0], "end": ["L", 0], "mid": ["L / 2", 0]}
+    },
+    {
+      "name": "source_lumineuse",
+      "doc": "Source de lumière (ampoule allumée sur son culot) ; origine = centre de l'ampoule.",
+      "alias": {"fr": ["source lumineuse", "source de lumière", "ampoule", "lampe"], "en": ["light source", "light bulb"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -7, "y": 12, "w": 14, "h": 12, "rx": 2, "fill": "#AEB8C4", "width": 2},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 15, "fill": "#F6C744", "main": true},
+        {"type": "line", "x1": "21 * cos((-150 + 30 * i) * pi / 180)", "y1": "21 * sin((-150 + 30 * i) * pi / 180)", "x2": "30 * cos((-150 + 30 * i) * pi / 180)", "y2": "30 * sin((-150 + 30 * i) * pi / 180)", "width": 2.5, "color": "#C98A00", "repeat": {"var": "i", "count": 5}}
+      ],
+      "anchors": {"center": [0, 0], "base": [0, 24], "right": [15, 0], "left": [-15, 0]}
+    },
+    {
+      "name": "laser",
+      "doc": "Laser (boîtier gris, faisceau vers la droite) ; origine = sortie du faisceau.",
+      "alias": {"fr": ["laser", "pointeur laser", "source laser"], "en": ["laser"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -76, "y": -14, "w": 70, "h": 28, "rx": 4, "fill": "#8A8F95", "main": true},
+        {"type": "rect", "x": -6, "y": -7, "w": 6, "h": 14, "fill": "#6B7280", "width": 2},
+        {"type": "circle", "cx": -62, "cy": 0, "r": 4, "fill": "#D9534F", "width": 2}
+      ],
+      "anchors": {"out": [0, 0], "back": [-76, 0], "top": [-41, -14]}
+    },
+    {
+      "name": "ecran_optique",
+      "doc": "Écran d'observation vertical de hauteur h ; origine = centre de la face éclairée (à gauche).",
+      "alias": {"fr": ["écran", "écran d'observation", "écran optique"], "en": ["screen", "projection screen"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "h": {"default": 140, "min": 30, "max": 500}
+      },
+      "items": [
+        {"type": "rect", "x": 0, "y": "-h / 2", "w": 8, "h": "h", "fill": "#E9E4D8", "main": true},
+        {"type": "line", "x1": 4, "y1": "h / 2", "x2": 4, "y2": "h / 2 + 14", "width": 3},
+        {"type": "line", "x1": -12, "y1": "h / 2 + 14", "x2": 20, "y2": "h / 2 + 14", "width": 3}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, "-h / 2"], "bottom": [0, "h / 2"], "foot": [4, "h / 2 + 14"]}
+    },
+    {
+      "name": "oeil",
+      "doc": "Œil vu de profil, qui regarde vers la droite ; origine = centre de l'œil, pupille à droite.",
+      "alias": {"fr": ["œil", "oeil", "observateur", "vision"], "en": ["eye", "observer"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "closed": false, "points": [[-24, 0], [-14, -10], [0, -15], [14, -13], [20, -9]], "width": 3},
+        {"type": "polygon", "closed": false, "points": [[-24, 0], [-14, 9], [0, 13], [14, 12], [20, 8]], "width": 3},
+        {"type": "arc", "cx": 8, "cy": 0, "r": 11, "start": -75, "end": 75, "head": "none", "width": 2.5},
+        {"type": "ellipse", "cx": 17, "cy": 0, "rx": 2.5, "ry": 5, "fill": "#2D2D2D", "width": 1.5}
+      ],
+      "anchors": {"center": [0, 0], "pupille": [19, 0], "back": [-24, 0]}
+    },
+    {
+      "name": "fibre_optique",
+      "doc": "Fibre optique droite de longueur 240 (gaine et cœur), rayon guidé en zigzag par réflexion totale ; origine = entrée.",
+      "alias": {"fr": ["fibre optique", "fibre", "guide d'onde", "réflexion totale"], "en": ["optical fibre", "optical fiber", "light guide"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": 0, "y": -14, "w": 240, "h": 28, "rx": 4, "fill": "#E3F1FB"},
+        {"type": "rect", "x": 0, "y": -8, "w": 240, "h": 16, "fill": "#BFE0F7", "width": 1.5, "main": true},
+        {"type": "polygon", "closed": false, "points": [[0.0, 0], [30.0, -6], [60.0, 6], [90.0, -6], [120.0, 6], [150.0, -6], [180.0, 6], [210.0, -6], [240.0, 0]], "width": 2, "color": "#D9534F"}
+      ],
+      "anchors": {"in": [0, 0], "out": [240, 0], "gaine": [120, -14], "coeur": [120, 0]}
+    },
+    {
+      "name": "diapason",
+      "doc": "Diapason (deux branches et un manche) ; origine = pied du manche.",
+      "alias": {"fr": ["diapason", "source sonore", "son pur"], "en": ["tuning fork"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "vibre": {"default": "non", "choices": ["non", "oui"]}
+      },
+      "items": [
+        {"type": "polygon", "closed": false, "points": [[-11, -100], [-11, -36], [-7, -28], [0, -25], [7, -28], [11, -36], [11, -100]], "width": 6, "color": "#6B7280"},
+        {"type": "line", "x1": 0, "y1": -25, "x2": 0, "y2": 0, "width": 6, "color": "#6B7280"},
+        {"type": "arc", "cx": -11, "cy": -88, "r": 10, "start": 150, "end": 210, "head": "none", "width": 2, "if": {"vibre": ["oui"]}},
+        {"type": "arc", "cx": 11, "cy": -88, "r": 10, "start": -30, "end": 30, "head": "none", "width": 2, "if": {"vibre": ["oui"]}}
+      ],
+      "anchors": {"foot": [0, 0], "top": [0, -100], "branche_gauche": [-11, -80], "branche_droite": [11, -80]}
+    },
+    {
+      "name": "haut_parleur",
+      "doc": "Haut-parleur (symbole normalisé : bobine et pavillon), son vers la droite ; origine = centre de la bobine.",
+      "alias": {"fr": ["haut-parleur", "enceinte", "émetteur sonore"], "en": ["loudspeaker", "speaker"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "son": {"default": "non", "choices": ["non", "oui"]}
+      },
+      "items": [
+        {"type": "rect", "x": -10, "y": -12, "w": 12, "h": 24, "fill": "#AEB8C4"},
+        {"type": "polygon", "points": [[2, -12], [22, -28], [22, 28], [2, 12]], "fill": "#AEB8C4", "main": true},
+        {"type": "arc", "cx": 22, "cy": 0, "r": 12, "start": -45, "end": 45, "head": "none", "width": 2, "if": {"son": ["oui"]}},
+        {"type": "arc", "cx": 22, "cy": 0, "r": 22, "start": -45, "end": 45, "head": "none", "width": 2, "if": {"son": ["oui"]}}
+      ],
+      "anchors": {"center": [0, 0], "front": [22, 0], "in1": [-10, -6], "in2": [-10, 6]}
+    },
+    {
+      "name": "microphone",
+      "doc": "Microphone (symbole normalisé : cercle et trait tangent), son reçu par la gauche ; origine = centre.",
+      "alias": {"fr": ["micro", "microphone", "récepteur sonore", "capteur sonore"], "en": ["microphone", "mic"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 14, "fill": "#FAFAF7", "main": true},
+        {"type": "line", "x1": -14, "y1": -16, "x2": -14, "y2": 16, "width": 4},
+        {"type": "line", "x1": 14, "y1": 0, "x2": 26, "y2": 0, "width": 2.5}
+      ],
+      "anchors": {"center": [0, 0], "front": [-14, 0], "out": [26, 0]}
+    },
+    {
+      "name": "aimant_droit",
+      "doc": "Aimant droit de longueur L : pôle nord rouge à gauche, pôle sud bleu à droite ; origine = centre.",
+      "alias": {"fr": ["aimant droit", "aimant", "barreau aimanté", "dipôle magnétique"], "en": ["bar magnet", "magnet"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 120, "min": 40, "max": 400}
+      },
+      "items": [
+        {"type": "rect", "x": "-L / 2", "y": -14, "w": "L / 2", "h": 28, "fill": "#E25A4E"},
+        {"type": "rect", "x": 0, "y": -14, "w": "L / 2", "h": 28, "fill": "#6FA8DC"}
+      ],
+      "anchors": {"center": [0, 0], "nord": ["-L / 2", 0], "sud": ["L / 2", 0], "N": ["-L / 4", 0], "S": ["L / 4", 0], "top": [0, -14], "bottom": [0, 14]}
+    },
+    {
+      "name": "aimant_u",
+      "doc": "Aimant en U (fer à cheval), pôles en bas : nord rouge à gauche, sud bleu à droite ; origine = milieu de l'entrefer.",
+      "alias": {"fr": ["aimant en U", "fer à cheval", "aimant fer à cheval"], "en": ["horseshoe magnet", "U magnet"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "arc", "cx": 0, "cy": -40, "r": 30, "start": 180, "end": 360, "head": "none", "width": 16, "color": "#8A8F95"},
+        {"type": "rect", "x": -38, "y": -40, "w": 16, "h": 40, "fill": "#E25A4E"},
+        {"type": "rect", "x": 22, "y": -40, "w": 16, "h": 40, "fill": "#6FA8DC"}
+      ],
+      "anchors": {"entrefer": [0, -20], "nord": [-30, 0], "sud": [30, 0], "top": [0, -78]}
+    },
+    {
+      "name": "vecteur_sortant",
+      "doc": "Vecteur perpendiculaire au tableau, vers le lecteur (⊙ : cercle et point) ; origine = centre.",
+      "alias": {"fr": ["vers le lecteur", "sortant", "perpendiculaire sortant", "courant sortant", "champ sortant", "point cerclé"], "en": ["out of the page", "out of the board", "dot in circle"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 10, "fill": "#FAFAF7", "width": 2.5},
+        {"type": "point", "x": 0, "y": 0, "r": 3}
+      ],
+      "anchors": {"center": [0, 0], "right": [10, 0], "top": [0, -10]}
+    },
+    {
+      "name": "vecteur_entrant",
+      "doc": "Vecteur perpendiculaire au tableau, qui s'éloigne du lecteur (⊗ : cercle et croix) ; origine = centre.",
+      "alias": {"fr": ["vers le tableau", "entrant", "perpendiculaire entrant", "courant entrant", "champ entrant", "croix cerclée"], "en": ["into the page", "into the board", "cross in circle"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 10, "fill": "#FAFAF7", "width": 2.5},
+        {"type": "line", "x1": -7, "y1": -7, "x2": 7, "y2": 7, "width": 2.5},
+        {"type": "line", "x1": 7, "y1": -7, "x2": -7, "y2": 7, "width": 2.5}
+      ],
+      "anchors": {"center": [0, 0], "right": [10, 0], "top": [0, -10]}
+    },
+    {
+      "name": "solenoide",
+      "doc": "Bobine longue (solénoïde) d'axe horizontal, n spires sur la longueur L, deux fils de sortie en bas ; origine = centre.",
+      "alias": {"fr": ["solénoïde", "bobine longue", "bobine de champ", "électroaimant", "spires"], "en": ["solenoid", "coil", "field coil"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 140, "min": 40, "max": 500},
+        "n": {"default": 7, "min": 2, "max": 20}
+      },
+      "items": [
+        {"type": "ellipse", "cx": "-L / 2 + L * (i + 0.5) / n", "cy": 0, "rx": "L / (2 * n) + 3", "ry": 22, "width": 2.5, "color": "#E8833A", "repeat": {"var": "i", "count": "n"}},
+        {"type": "line", "x1": "-L / 2 + L / (2 * n)", "y1": 22, "x2": "-L / 2 + L / (2 * n)", "y2": 40, "width": 2.5, "color": "#E8833A"},
+        {"type": "line", "x1": "L / 2 - L / (2 * n)", "y1": 22, "x2": "L / 2 - L / (2 * n)", "y2": 40, "width": 2.5, "color": "#E8833A"}
+      ],
+      "anchors": {"center": [0, 0], "in": ["-L / 2 + L / (2 * n)", 40], "out": ["L / 2 - L / (2 * n)", 40], "axe_gauche": ["-L / 2 - 20", 0], "axe_droite": ["L / 2 + 20", 0], "top": [0, -22]}
+    },
+    {
+      "name": "spire",
+      "doc": "Spire circulaire vue de biais (ellipse), courant amené par deux fils en bas ; origine = centre.",
+      "alias": {"fr": ["spire", "boucle de courant", "spire circulaire"], "en": ["current loop", "circular loop", "turn"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 18, "ry": 40, "width": 3, "color": "#E8833A"},
+        {"type": "line", "x1": -4, "y1": 40, "x2": -4, "y2": 62, "width": 2.5, "color": "#E8833A"},
+        {"type": "line", "x1": 4, "y1": 39, "x2": 4, "y2": 62, "width": 2.5, "color": "#E8833A"}
+      ],
+      "anchors": {"center": [0, 0], "in": [-4, 62], "out": [4, 62], "top": [0, -40], "axe_gauche": [-50, 0], "axe_droite": [50, 0]}
+    },
+    {
+      "name": "atome",
+      "doc": "Atome, modèle planétaire : noyau et n couches électroniques (2 électrons dessinés par couche) ; origine = noyau.",
+      "alias": {"fr": ["atome", "modèle de Bohr", "modèle planétaire", "électron", "couche électronique"], "en": ["atom", "Bohr model", "electron shell"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "n": {"default": 2, "min": 1, "max": 4}
+      },
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": "22 + 16 * i", "width": 1.5, "color": "#6B7280", "repeat": {"var": "i", "count": "n"}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 9, "fill": "#E25A4E", "width": 2, "main": true},
+        {"type": "point", "x": "(22 + 16 * i) * cos((-60 + 50 * i) * pi / 180)", "y": "(22 + 16 * i) * sin((-60 + 50 * i) * pi / 180)", "r": 4, "color": "#2F6FD0", "repeat": {"var": "i", "count": "n"}},
+        {"type": "point", "x": "-(22 + 16 * i) * cos((-60 + 50 * i) * pi / 180)", "y": "-(22 + 16 * i) * sin((-60 + 50 * i) * pi / 180)", "r": 4, "color": "#2F6FD0", "repeat": {"var": "i", "count": "n"}}
+      ],
+      "anchors": {"noyau": [0, 0], "electron": ["22 * cos(-60 * pi / 180)", "22 * sin(-60 * pi / 180)"], "couche_ext": [0, "-6 - 16 * n"], "right": ["6 + 16 * n", 0]}
+    },
+    {
+      "name": "noyau_atomique",
+      "doc": "Noyau atomique : protons (rouges) et neutrons (gris) serrés ; origine = centre.",
+      "alias": {"fr": ["noyau atomique", "noyau", "nucléons", "protons et neutrons"], "en": ["atomic nucleus", "nucleus", "nucleons"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 6.5, "fill": "#E25A4E", "width": 2},
+        {"type": "circle", "cx": 11, "cy": 0, "r": 6.5, "fill": "#C9CED6", "width": 2},
+        {"type": "circle", "cx": -11, "cy": 0, "r": 6.5, "fill": "#E25A4E", "width": 2},
+        {"type": "circle", "cx": 5.5, "cy": -9.5, "r": 6.5, "fill": "#C9CED6", "width": 2},
+        {"type": "circle", "cx": -5.5, "cy": -9.5, "r": 6.5, "fill": "#E25A4E", "width": 2},
+        {"type": "circle", "cx": 5.5, "cy": 9.5, "r": 6.5, "fill": "#C9CED6", "width": 2},
+        {"type": "circle", "cx": -5.5, "cy": 9.5, "r": 6.5, "fill": "#E25A4E", "width": 2},
+        {"type": "circle", "cx": 16.5, "cy": -9.5, "r": 6.5, "fill": "#C9CED6", "width": 2},
+        {"type": "circle", "cx": -16.5, "cy": 9.5, "r": 6.5, "fill": "#E25A4E", "width": 2},
+        {"type": "circle", "cx": 0, "cy": -19, "r": 6.5, "fill": "#C9CED6", "width": 2},
+        {"type": "circle", "cx": 0, "cy": 19, "r": 6.5, "fill": "#E25A4E", "width": 2},
+        {"type": "circle", "cx": 16.5, "cy": 9.5, "r": 6.5, "fill": "#C9CED6", "width": 2},
+        {"type": "circle", "cx": -16.5, "cy": -9.5, "r": 6.5, "fill": "#E25A4E", "width": 2}
+      ],
+      "anchors": {"center": [0, 0], "proton": [-11, 0], "neutron": [11, 0], "top": [0, -26], "right": [23, 0]}
+    },
+    {
+      "name": "niveaux_energie",
+      "doc": "Diagramme de niveaux d'énergie : axe E vertical, n niveaux (En en −1/n², fondamental en bas, échelle H) ; origine = niveau fondamental, à gauche.",
+      "alias": {"fr": ["niveaux d'énergie", "diagramme énergétique", "diagramme de niveaux", "transition électronique"], "en": ["energy levels", "energy level diagram"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "n": {"default": 4, "min": 2, "max": 6},
+        "w": {"default": 140, "min": 40, "max": 500},
+        "H": {"default": 160, "min": 60, "max": 500}
+      },
+      "items": [
+        {"type": "arrow", "x1": -16, "y1": 16, "x2": -16, "y2": "-H - 24", "width": 2.5},
+        {"type": "line", "x1": 0, "y1": "-H * (1 - 1 / ((i + 1) * (i + 1)))", "x2": "w", "y2": "-H * (1 - 1 / ((i + 1) * (i + 1)))", "width": 3, "repeat": {"var": "i", "count": "n"}}
+      ],
+      "anchors": {"n1": ["w / 2", "-H * 0.0"], "n2": ["w / 2", "-H * 0.75"], "n3": ["w / 2", "-H * 0.8889"], "n4": ["w / 2", "-H * 0.9375"], "n5": ["w / 2", "-H * 0.96"], "n6": ["w / 2", "-H * 0.9722"], "axe_E": [-16, "-H - 24"], "label": ["w + 10", 0]}
+    },
+    {
+      "name": "photon",
+      "doc": "Photon (flèche ondulée de longueur L vers la droite, tourner avec rotate) ; origine = départ.",
+      "alias": {"fr": ["photon", "lumière", "rayonnement", "hν", "émission", "absorption"], "en": ["photon", "wavy arrow", "radiation"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 90, "min": 30, "max": 400}
+      },
+      "items": [
+        {"type": "polygon", "closed": false, "points": [["L * 0.0", 0.0], ["L * 0.0625", 7.0], ["L * 0.125", 0.0], ["L * 0.1875", -7.0], ["L * 0.25", -0.0], ["L * 0.3125", 7.0], ["L * 0.375", 0.0], ["L * 0.4375", -7.0], ["L * 0.5", -0.0], ["L * 0.5625", 7.0], ["L * 0.625", 0.0], ["L * 0.6875", -7.0], ["L * 0.75", -0.0], ["L * 0.8125", 7.0], ["L * 0.875", 0.0], ["L * 0.9375", -7.0], ["L * 1.0", -0.0]], "width": 2.5, "color": "#C98A00"},
+        {"type": "arrow", "x1": "L", "y1": 0, "x2": "L + 14", "y2": 0, "width": 2.5, "color": "#C98A00"}
+      ],
+      "anchors": {"start": [0, 0], "end": ["L + 14", 0], "mid": ["L / 2", 0]}
+    },
+    {
+      "name": "dioptre_plan",
+      "doc": "Dioptre plan horizontal de largeur L : milieu 1 en haut (air), milieu 2 en bas (eau, verre ; couleur principale), normale en pointillés ; origine = point d'incidence I.",
+      "alias": {"fr": ["dioptre", "dioptre plan", "interface", "réfraction", "normale", "surface de séparation"], "en": ["plane interface", "refraction", "boundary", "normal line"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 200, "min": 60, "max": 800}
+      },
+      "items": [
+        {"type": "rect", "x": "-L / 2", "y": 0, "w": "L", "h": 60, "fill": "#BFE0F7", "color": "#BFE0F7", "width": 1, "main": true},
+        {"type": "line", "x1": "-L / 2", "y1": 0, "x2": "L / 2", "y2": 0, "width": 3},
+        {"type": "line", "x1": 0, "y1": -70, "x2": 0, "y2": 70, "width": 1.5, "dash": true}
+      ],
+      "anchors": {"I": [0, 0], "normale_haut": [0, -70], "normale_bas": [0, 70], "milieu1": ["-L / 2 + 16", -24], "milieu2": ["-L / 2 + 16", 30], "right": ["L / 2", 0]}
+    },
+    {
+      "name": "fente_diffraction",
+      "doc": "Fente fine de largeur a dans une plaque opaque verticale (diffraction) ; origine = centre de la fente.",
+      "alias": {"fr": ["fente", "fente fine", "diffraction", "obstacle"], "en": ["slit", "single slit", "diffraction"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "a": {"default": 12, "min": 2, "max": 60}
+      },
+      "items": [
+        {"type": "rect", "x": -4, "y": -70, "w": 8, "h": "70 - a / 2", "fill": "#3A3F45"},
+        {"type": "rect", "x": -4, "y": "a / 2", "w": 8, "h": "70 - a / 2", "fill": "#3A3F45"}
+      ],
+      "anchors": {"fente": [0, 0], "top": [0, -70], "bottom": [0, 70], "bord_haut": [0, "-a / 2"], "bord_bas": [0, "a / 2"]}
+    },
+    {
+      "name": "fentes_young",
+      "doc": "Fentes d'Young : deux fentes de largeur a, distantes de b, dans une plaque opaque verticale ; origine = milieu entre les fentes.",
+      "alias": {"fr": ["fentes d'Young", "double fente", "interférences", "trous d'Young"], "en": ["Young's double slit", "double slit", "interference"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "a": {"default": 6, "min": 2, "max": 30},
+        "b": {"default": 36, "min": 10, "max": 120}
+      },
+      "items": [
+        {"type": "rect", "x": -4, "y": -70, "w": 8, "h": "70 - b / 2 - a / 2", "fill": "#3A3F45"},
+        {"type": "rect", "x": -4, "y": "-b / 2 + a / 2", "w": 8, "h": "b - a", "fill": "#3A3F45"},
+        {"type": "rect", "x": -4, "y": "b / 2 + a / 2", "w": 8, "h": "70 - b / 2 - a / 2", "fill": "#3A3F45"}
+      ],
+      "anchors": {"center": [0, 0], "fente1": [0, "-b / 2"], "fente2": [0, "b / 2"], "top": [0, -70], "bottom": [0, 70]}
+    },
+    {
+      "name": "reseau_diffraction",
+      "doc": "Réseau de diffraction (plaque verticale à traits réguliers) ; origine = centre.",
+      "alias": {"fr": ["réseau", "réseau de diffraction", "réseau optique"], "en": ["diffraction grating", "grating"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -4, "y": -60, "w": 8, "h": 120, "fill": "#FFFFFF"},
+        {"type": "rect", "x": -4, "y": "-58 + 12 * i", "w": 8, "h": 7, "fill": "#3A3F45", "width": 1, "repeat": {"var": "i", "count": 10}}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -60], "bottom": [0, 60]}
+    },
+    {
+      "name": "polariseur",
+      "doc": "Polariseur (disque, axe de polarisation en double flèche, tourner avec rotate) ; origine = centre.",
+      "alias": {"fr": ["polariseur", "analyseur", "filtre polarisant", "polarisation"], "en": ["polarizer", "polariser", "analyzer"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 30, "fill": "#E9E4D8", "main": true},
+        {"type": "arrow", "head": "both", "x1": 0, "y1": 22, "x2": 0, "y2": -22, "width": 2.5}
+      ],
+      "anchors": {"center": [0, 0], "axe": [0, -22], "bord": [30, 0]}
+    },
+    {
+      "name": "onde_sinusoidale",
+      "doc": "Onde sinusoïdale sur trois longueurs d'onde λ (lam), amplitude A, axe en pointillés ; origine = début, sur l'axe ; accroches pour coter λ et A.",
+      "alias": {"fr": ["onde", "sinusoïde", "onde progressive", "longueur d'onde", "onde sur une corde", "période spatiale"], "en": ["wave", "sine wave", "wavelength", "travelling wave"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "lam": {"default": 80, "min": 20, "max": 300},
+        "A": {"default": 22, "min": 4, "max": 120}
+      },
+      "items": [
+        {"type": "line", "x1": 0, "y1": 0, "x2": "3 * lam", "y2": 0, "width": 1.5, "dash": true},
+        {"type": "polygon", "closed": false, "points": [["lam * 0.0", "-A * 0.0"], ["lam * 0.0833", "-A * 0.5"], ["lam * 0.1667", "-A * 0.866"], ["lam * 0.25", "-A * 1.0"], ["lam * 0.3333", "-A * 0.866"], ["lam * 0.4167", "-A * 0.5"], ["lam * 0.5", "-A * 0.0"], ["lam * 0.5833", "-A * -0.5"], ["lam * 0.6667", "-A * -0.866"], ["lam * 0.75", "-A * -1.0"], ["lam * 0.8333", "-A * -0.866"], ["lam * 0.9167", "-A * -0.5"], ["lam * 1.0", "-A * -0.0"], ["lam * 1.0833", "-A * 0.5"], ["lam * 1.1667", "-A * 0.866"], ["lam * 1.25", "-A * 1.0"], ["lam * 1.3333", "-A * 0.866"], ["lam * 1.4167", "-A * 0.5"], ["lam * 1.5", "-A * 0.0"], ["lam * 1.5833", "-A * -0.5"], ["lam * 1.6667", "-A * -0.866"], ["lam * 1.75", "-A * -1.0"], ["lam * 1.8333", "-A * -0.866"], ["lam * 1.9167", "-A * -0.5"], ["lam * 2.0", "-A * -0.0"], ["lam * 2.0833", "-A * 0.5"], ["lam * 2.1667", "-A * 0.866"], ["lam * 2.25", "-A * 1.0"], ["lam * 2.3333", "-A * 0.866"], ["lam * 2.4167", "-A * 0.5"], ["lam * 2.5", "-A * 0.0"], ["lam * 2.5833", "-A * -0.5"], ["lam * 2.6667", "-A * -0.866"], ["lam * 2.75", "-A * -1.0"], ["lam * 2.8333", "-A * -0.866"], ["lam * 2.9167", "-A * -0.5"], ["lam * 3.0", "-A * -0.0"]], "width": 3, "color": "#2F6FD0"}
+      ],
+      "anchors": {"start": [0, 0], "end": ["3 * lam", 0], "crete": ["lam / 4", "-A"], "creux": ["3 * lam / 4", "A"], "crete2": ["5 * lam / 4", "-A"], "lambda_debut": ["lam / 4", "-A - 14"], "lambda_fin": ["5 * lam / 4", "-A - 14"], "amplitude": ["9 * lam / 4", 0]}
+    },
+    {
+      "name": "corde_vibrante",
+      "doc": "Corde vibrante fixée aux deux bouts (longueur L), ondes stationnaires à n fuseaux (enveloppe haute et basse) ; origine = bout gauche.",
+      "alias": {"fr": ["corde vibrante", "ondes stationnaires", "fuseaux", "corde de Melde", "nœuds et ventres"], "en": ["vibrating string", "standing waves", "harmonics"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "L": {"default": 240, "min": 60, "max": 800},
+        "n": {"default": 2, "min": 1, "max": 6},
+        "A": {"default": 24, "min": 4, "max": 100}
+      },
+      "items": [
+        {"type": "polygon", "closed": false, "points": [["L * 0.0", "-A * sin(n * pi * 0.0)"], ["L * 0.0312", "-A * sin(n * pi * 0.0312)"], ["L * 0.0625", "-A * sin(n * pi * 0.0625)"], ["L * 0.0938", "-A * sin(n * pi * 0.0938)"], ["L * 0.125", "-A * sin(n * pi * 0.125)"], ["L * 0.1562", "-A * sin(n * pi * 0.1562)"], ["L * 0.1875", "-A * sin(n * pi * 0.1875)"], ["L * 0.2188", "-A * sin(n * pi * 0.2188)"], ["L * 0.25", "-A * sin(n * pi * 0.25)"], ["L * 0.2812", "-A * sin(n * pi * 0.2812)"], ["L * 0.3125", "-A * sin(n * pi * 0.3125)"], ["L * 0.3438", "-A * sin(n * pi * 0.3438)"], ["L * 0.375", "-A * sin(n * pi * 0.375)"], ["L * 0.4062", "-A * sin(n * pi * 0.4062)"], ["L * 0.4375", "-A * sin(n * pi * 0.4375)"], ["L * 0.4688", "-A * sin(n * pi * 0.4688)"], ["L * 0.5", "-A * sin(n * pi * 0.5)"], ["L * 0.5312", "-A * sin(n * pi * 0.5312)"], ["L * 0.5625", "-A * sin(n * pi * 0.5625)"], ["L * 0.5938", "-A * sin(n * pi * 0.5938)"], ["L * 0.625", "-A * sin(n * pi * 0.625)"], ["L * 0.6562", "-A * sin(n * pi * 0.6562)"], ["L * 0.6875", "-A * sin(n * pi * 0.6875)"], ["L * 0.7188", "-A * sin(n * pi * 0.7188)"], ["L * 0.75", "-A * sin(n * pi * 0.75)"], ["L * 0.7812", "-A * sin(n * pi * 0.7812)"], ["L * 0.8125", "-A * sin(n * pi * 0.8125)"], ["L * 0.8438", "-A * sin(n * pi * 0.8438)"], ["L * 0.875", "-A * sin(n * pi * 0.875)"], ["L * 0.9062", "-A * sin(n * pi * 0.9062)"], ["L * 0.9375", "-A * sin(n * pi * 0.9375)"], ["L * 0.9688", "-A * sin(n * pi * 0.9688)"], ["L * 1.0", "-A * sin(n * pi * 1.0)"]], "width": 2.5, "color": "#2F6FD0"},
+        {"type": "polygon", "closed": false, "points": [["L * 0.0", "A * sin(n * pi * 0.0)"], ["L * 0.0312", "A * sin(n * pi * 0.0312)"], ["L * 0.0625", "A * sin(n * pi * 0.0625)"], ["L * 0.0938", "A * sin(n * pi * 0.0938)"], ["L * 0.125", "A * sin(n * pi * 0.125)"], ["L * 0.1562", "A * sin(n * pi * 0.1562)"], ["L * 0.1875", "A * sin(n * pi * 0.1875)"], ["L * 0.2188", "A * sin(n * pi * 0.2188)"], ["L * 0.25", "A * sin(n * pi * 0.25)"], ["L * 0.2812", "A * sin(n * pi * 0.2812)"], ["L * 0.3125", "A * sin(n * pi * 0.3125)"], ["L * 0.3438", "A * sin(n * pi * 0.3438)"], ["L * 0.375", "A * sin(n * pi * 0.375)"], ["L * 0.4062", "A * sin(n * pi * 0.4062)"], ["L * 0.4375", "A * sin(n * pi * 0.4375)"], ["L * 0.4688", "A * sin(n * pi * 0.4688)"], ["L * 0.5", "A * sin(n * pi * 0.5)"], ["L * 0.5312", "A * sin(n * pi * 0.5312)"], ["L * 0.5625", "A * sin(n * pi * 0.5625)"], ["L * 0.5938", "A * sin(n * pi * 0.5938)"], ["L * 0.625", "A * sin(n * pi * 0.625)"], ["L * 0.6562", "A * sin(n * pi * 0.6562)"], ["L * 0.6875", "A * sin(n * pi * 0.6875)"], ["L * 0.7188", "A * sin(n * pi * 0.7188)"], ["L * 0.75", "A * sin(n * pi * 0.75)"], ["L * 0.7812", "A * sin(n * pi * 0.7812)"], ["L * 0.8125", "A * sin(n * pi * 0.8125)"], ["L * 0.8438", "A * sin(n * pi * 0.8438)"], ["L * 0.875", "A * sin(n * pi * 0.875)"], ["L * 0.9062", "A * sin(n * pi * 0.9062)"], ["L * 0.9375", "A * sin(n * pi * 0.9375)"], ["L * 0.9688", "A * sin(n * pi * 0.9688)"], ["L * 1.0", "A * sin(n * pi * 1.0)"]], "width": 2.5, "color": "#6FA8DC"},
+        {"type": "rect", "x": -8, "y": -14, "w": 8, "h": 28, "fill": "#6B7280"},
+        {"type": "rect", "x": "L", "y": -14, "w": 8, "h": 28, "fill": "#6B7280"}
+      ],
+      "anchors": {"gauche": [0, 0], "droite": ["L", 0], "ventre": ["L / (2 * n)", "-A"], "noeud": ["L / n", 0], "center": ["L / 2", 0]}
+    },
+    {
+      "name": "vibreur",
+      "doc": "Vibreur (boîtier relié au GBF) avec sa tige ; origine = bout de la tige, où s'accroche la corde.",
+      "alias": {"fr": ["vibreur", "excitateur", "générateur de vibrations"], "en": ["vibrator", "mechanical vibrator", "wave driver"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -56, "y": -16, "w": 40, "h": 36, "rx": 4, "fill": "#AEB8C4", "main": true},
+        {"type": "line", "x1": -16, "y1": 0, "x2": 0, "y2": 0, "width": 4},
+        {"type": "line", "x1": -8, "y1": -9, "x2": -8, "y2": -5, "width": 2},
+        {"type": "line", "x1": -8, "y1": 5, "x2": -8, "y2": 9, "width": 2}
+      ],
+      "anchors": {"attache": [0, 0], "base": [-36, 20], "fils": [-56, 6], "top": [-36, -16]}
+    },
+    {
+      "name": "cuve_ondes",
+      "doc": "Cuve à ondes vue de dessus : source ponctuelle au centre et fronts d'onde circulaires ; origine = source.",
+      "alias": {"fr": ["cuve à ondes", "ondes circulaires", "ondes à la surface de l'eau", "fronts d'onde"], "en": ["ripple tank", "circular waves", "wavefronts"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -90, "y": -70, "w": 180, "h": 140, "rx": 6, "fill": "#BFE0F7", "main": true},
+        {"type": "circle", "cx": 0, "cy": 0, "r": "12 + 16 * i", "width": 2, "color": "#2F6FD0", "repeat": {"var": "i", "count": 4}},
+        {"type": "point", "x": 0, "y": 0, "r": 4}
+      ],
+      "anchors": {"source": [0, 0], "front": [44, 0], "lambda_debut": [28, 0], "lambda_fin": [44, 0], "bord": [90, 0], "gauche": [-90, 0], "haut": [0, -70], "bas": [0, 70]}
+    },
+    {
+      "name": "onde_plane",
+      "doc": "Onde plane : fronts d'onde rectilignes parallèles espacés de λ (lam), propagation vers la droite ; origine = premier front, au milieu.",
+      "alias": {"fr": ["onde plane", "fronts d'onde plans", "ondes rectilignes"], "en": ["plane wave", "plane wavefronts"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "lam": {"default": 26, "min": 8, "max": 120}
+      },
+      "items": [
+        {"type": "line", "x1": "lam * i", "y1": -50, "x2": "lam * i", "y2": 50, "width": 2, "color": "#2F6FD0", "repeat": {"var": "i", "count": 5}},
+        {"type": "arrow", "x1": "4 * lam + 10", "y1": 0, "x2": "4 * lam + 40", "y2": 0, "width": 2.5}
+      ],
+      "anchors": {"start": [0, 0], "direction": ["4 * lam + 40", 0], "lambda_debut": [0, -56], "lambda_fin": ["lam", -56]}
+    },
+    {
+      "name": "spectre_continu",
+      "doc": "Spectre continu de la lumière blanche, du violet (gauche) au rouge (droite) ; origine = bord gauche, à mi-hauteur.",
+      "alias": {"fr": ["spectre continu", "spectre de la lumière blanche", "arc-en-ciel", "décomposition de la lumière"], "en": ["continuous spectrum", "visible spectrum", "rainbow"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": 0, "y": -15, "w": 20, "h": 30, "fill": "#7B3FA0", "color": "#7B3FA0", "width": 1},
+        {"type": "rect", "x": 20, "y": -15, "w": 20, "h": 30, "fill": "#3B4FC4", "color": "#3B4FC4", "width": 1},
+        {"type": "rect", "x": 40, "y": -15, "w": 20, "h": 30, "fill": "#2F9FD0", "color": "#2F9FD0", "width": 1},
+        {"type": "rect", "x": 60, "y": -15, "w": 20, "h": 30, "fill": "#3FA34A", "color": "#3FA34A", "width": 1},
+        {"type": "rect", "x": 80, "y": -15, "w": 20, "h": 30, "fill": "#E8D23A", "color": "#E8D23A", "width": 1},
+        {"type": "rect", "x": 100, "y": -15, "w": 20, "h": 30, "fill": "#E8833A", "color": "#E8833A", "width": 1},
+        {"type": "rect", "x": 120, "y": -15, "w": 20, "h": 30, "fill": "#D9342B", "color": "#D9342B", "width": 1},
+        {"type": "rect", "x": 0, "y": -15, "w": 140, "h": 30, "width": 2}
+      ],
+      "anchors": {"violet": [0, 0], "rouge": [140, 0], "top": [70, -15], "bottom": [70, 15]}
+    },
+    {
+      "name": "spectre_emission",
+      "doc": "Spectre de raies d'émission (fond noir, quatre raies colorées, type hydrogène), violet à gauche ; origine = bord gauche, à mi-hauteur.",
+      "alias": {"fr": ["spectre d'émission", "spectre de raies", "raies d'émission"], "en": ["emission spectrum", "line spectrum"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": 0, "y": -15, "w": 140, "h": 30, "fill": "#2D2D2D", "main": true},
+        {"type": "line", "x1": 4.7, "y1": -13, "x2": 4.7, "y2": 13, "width": 3, "color": "#7B3FA0"},
+        {"type": "line", "x1": 15.9, "y1": -13, "x2": 15.9, "y2": 13, "width": 3, "color": "#3B4FC4"},
+        {"type": "line", "x1": 40.1, "y1": -13, "x2": 40.1, "y2": 13, "width": 3, "color": "#2F9FD0"},
+        {"type": "line", "x1": 119.5, "y1": -13, "x2": 119.5, "y2": 13, "width": 3, "color": "#D9342B"}
+      ],
+      "anchors": {"raie1": [4.7, -15], "raie2": [15.9, -15], "raie3": [40.1, -15], "raie4": [119.5, -15], "left": [0, 0], "right": [140, 0], "bottom": [70, 15]}
+    },
+    {
+      "name": "spectre_absorption",
+      "doc": "Spectre de raies d'absorption (spectre continu barré de quatre raies noires, type hydrogène) ; origine = bord gauche, à mi-hauteur.",
+      "alias": {"fr": ["spectre d'absorption", "raies d'absorption", "raies noires"], "en": ["absorption spectrum", "absorption lines"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": 0, "y": -15, "w": 20, "h": 30, "fill": "#7B3FA0", "color": "#7B3FA0", "width": 1},
+        {"type": "rect", "x": 20, "y": -15, "w": 20, "h": 30, "fill": "#3B4FC4", "color": "#3B4FC4", "width": 1},
+        {"type": "rect", "x": 40, "y": -15, "w": 20, "h": 30, "fill": "#2F9FD0", "color": "#2F9FD0", "width": 1},
+        {"type": "rect", "x": 60, "y": -15, "w": 20, "h": 30, "fill": "#3FA34A", "color": "#3FA34A", "width": 1},
+        {"type": "rect", "x": 80, "y": -15, "w": 20, "h": 30, "fill": "#E8D23A", "color": "#E8D23A", "width": 1},
+        {"type": "rect", "x": 100, "y": -15, "w": 20, "h": 30, "fill": "#E8833A", "color": "#E8833A", "width": 1},
+        {"type": "rect", "x": 120, "y": -15, "w": 20, "h": 30, "fill": "#D9342B", "color": "#D9342B", "width": 1},
+        {"type": "rect", "x": 0, "y": -15, "w": 140, "h": 30, "width": 2},
+        {"type": "line", "x1": 4.7, "y1": -14, "x2": 4.7, "y2": 14, "width": 3, "color": "#2D2D2D"},
+        {"type": "line", "x1": 15.9, "y1": -14, "x2": 15.9, "y2": 14, "width": 3, "color": "#2D2D2D"},
+        {"type": "line", "x1": 40.1, "y1": -14, "x2": 40.1, "y2": 14, "width": 3, "color": "#2D2D2D"},
+        {"type": "line", "x1": 119.5, "y1": -14, "x2": 119.5, "y2": 14, "width": 3, "color": "#2D2D2D"}
+      ],
+      "anchors": {"raie1": [4.7, -15], "raie2": [15.9, -15], "raie3": [40.1, -15], "raie4": [119.5, -15], "left": [0, 0], "right": [140, 0], "bottom": [70, 15]}
+    },
+    {
+      "name": "lampe_spectrale",
+      "doc": "Lampe spectrale (boîtier, fenêtre de sortie à droite) ; origine = milieu du socle.",
+      "alias": {"fr": ["lampe spectrale", "lampe à vapeur", "lampe au sodium", "lampe à hydrogène"], "en": ["spectral lamp", "discharge lamp", "sodium lamp"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -26, "y": -64, "w": 52, "h": 58, "rx": 4, "fill": "#6B7280", "main": true},
+        {"type": "rect", "x": 20, "y": -44, "w": 8, "h": 18, "fill": "#F6C744", "width": 2},
+        {"type": "rect", "x": -32, "y": -6, "w": 64, "h": 6, "fill": "#AEB8C4", "width": 2}
+      ],
+      "anchors": {"out": [28, -35], "base": [0, 0], "top": [0, -64]}
+    },
+    {
+      "name": "prisme_dispersion",
+      "doc": "Dispersion de la lumière blanche par un prisme : rayon blanc incident à gauche, rayons rouge, vert et violet émergents à droite ; origine = milieu de la base.",
+      "alias": {"fr": ["dispersion", "prisme et lumière blanche", "décomposition de la lumière blanche", "prisme dispersif"], "en": ["dispersion", "prism dispersion", "white light through a prism"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-50, 0], [50, 0], [0, -86.6]], "fill": "#E3F1FB", "main": true},
+        {"type": "arrow", "x1": -120, "y1": -16, "x2": -28, "y2": -39, "width": 3, "color": "#6B7280"},
+        {"type": "line", "x1": -28, "y1": -39, "x2": 29, "y2": -36, "width": 2, "color": "#6B7280"},
+        {"type": "line", "x1": 29, "y1": -36, "x2": 112, "y2": -14, "width": 2.5, "color": "#D9342B"},
+        {"type": "line", "x1": 29, "y1": -36, "x2": 110, "y2": 4, "width": 2.5, "color": "#3FA34A"},
+        {"type": "line", "x1": 29, "y1": -36, "x2": 104, "y2": 22, "width": 2.5, "color": "#7B3FA0"}
+      ],
+      "anchors": {"incident": [-120, -16], "entree": [-28, -39], "sortie": [29, -36], "rouge": [112, -14], "vert": [110, 4], "violet": [104, 22], "apex": [0, -86.6], "base": [0, 0]}
+    },
+    {
+      "name": "charge_electrique",
+      "doc": "Charge électrique ponctuelle : disque rouge marqué + (positive) ou bleu marqué − (négative) ; origine = centre.",
+      "alias": {"fr": ["charge électrique", "charge ponctuelle", "charge positive", "charge négative", "ion"], "en": ["electric charge", "point charge", "positive charge", "negative charge"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "signe": {"default": "plus", "choices": ["plus", "moins"]}
+      },
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 12, "fill": "#E25A4E", "if": {"signe": ["plus"]}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 12, "fill": "#6FA8DC", "if": {"signe": ["moins"]}},
+        {"type": "line", "x1": -6, "y1": 0, "x2": 6, "y2": 0, "width": 2.5},
+        {"type": "line", "x1": 0, "y1": -6, "x2": 0, "y2": 6, "width": 2.5, "if": {"signe": ["plus"]}}
+      ],
+      "anchors": {"center": [0, 0], "right": [12, 0], "top": [0, -12]}
+    },
+    {
+      "name": "lignes_champ_charge",
+      "doc": "Lignes de champ électrique d'une charge ponctuelle : 8 flèches radiales, sortantes (charge +) ou entrantes (charge −) ; origine = charge.",
+      "alias": {"fr": ["champ électrique", "lignes de champ électrique", "champ d'une charge", "champ radial"], "en": ["electric field lines", "radial field", "field of a point charge"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "signe": {"default": "plus", "choices": ["plus", "moins"]}
+      },
+      "items": [
+        {"type": "arrow", "x1": "18 * cos((i * 45) * pi / 180)", "y1": "18 * sin((i * 45) * pi / 180)", "x2": "52 * cos((i * 45) * pi / 180)", "y2": "52 * sin((i * 45) * pi / 180)", "width": 2, "color": "#6B7280", "repeat": {"var": "i", "count": 8}, "if": {"signe": ["plus"]}},
+        {"type": "arrow", "x1": "52 * cos((i * 45) * pi / 180)", "y1": "52 * sin((i * 45) * pi / 180)", "x2": "18 * cos((i * 45) * pi / 180)", "y2": "18 * sin((i * 45) * pi / 180)", "width": 2, "color": "#6B7280", "repeat": {"var": "i", "count": 8}, "if": {"signe": ["moins"]}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 12, "fill": "#E25A4E", "if": {"signe": ["plus"]}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 12, "fill": "#6FA8DC", "if": {"signe": ["moins"]}},
+        {"type": "line", "x1": -6, "y1": 0, "x2": 6, "y2": 0, "width": 2.5},
+        {"type": "line", "x1": 0, "y1": -6, "x2": 0, "y2": 6, "width": 2.5, "if": {"signe": ["plus"]}}
+      ],
+      "anchors": {"charge": [0, 0], "ligne": [52, 0], "E": [36, -36], "right": [52, 0]}
+    },
+    {
+      "name": "champ_uniforme",
+      "doc": "Champ électrique uniforme entre deux plaques (condensateur plan) : plaque + rouge à gauche, plaque − bleue à droite, 5 flèches de champ ; origine = centre.",
+      "alias": {"fr": ["champ uniforme", "condensateur plan", "champ électrique uniforme", "plaques chargées"], "en": ["uniform electric field", "parallel plates", "parallel-plate capacitor"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -62, "y": -54, "w": 8, "h": 108, "fill": "#E25A4E"},
+        {"type": "rect", "x": 54, "y": -54, "w": 8, "h": 108, "fill": "#6FA8DC"},
+        {"type": "arrow", "x1": -46, "y1": "-40 + 20 * i", "x2": 46, "y2": "-40 + 20 * i", "width": 2, "color": "#6B7280", "repeat": {"var": "i", "count": 5}}
+      ],
+      "anchors": {"center": [0, 0], "plaque_plus": [-58, 0], "plaque_moins": [58, 0], "E": [0, -40], "top": [0, -54], "bottom": [0, 54]}
+    },
+    {
+      "name": "lignes_champ_aimant",
+      "doc": "Aimant droit (nord rouge à gauche) et ses lignes de champ magnétique, orientées du nord vers le sud à l'extérieur ; origine = centre de l'aimant.",
+      "alias": {"fr": ["lignes de champ magnétique", "spectre magnétique", "champ d'un aimant", "carte de champ"], "en": ["magnetic field lines", "field of a bar magnet", "magnetic field map"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": "70 + 16 * i", "ry": "28 + 14 * i", "width": 1.5, "color": "#6B7280", "repeat": {"var": "i", "count": 3}},
+        {"type": "arrow", "x1": -5, "y1": "-28 - 14 * i", "x2": 5, "y2": "-28 - 14 * i", "width": 2, "color": "#6B7280", "repeat": {"var": "i", "count": 3}},
+        {"type": "arrow", "x1": -5, "y1": "28 + 14 * i", "x2": 5, "y2": "28 + 14 * i", "width": 2, "color": "#6B7280", "repeat": {"var": "i", "count": 3}},
+        {"type": "rect", "x": -50, "y": -12, "w": 50, "h": 24, "fill": "#E25A4E"},
+        {"type": "rect", "x": 0, "y": -12, "w": 50, "h": 24, "fill": "#6FA8DC"}
+      ],
+      "anchors": {"center": [0, 0], "nord": [-50, 0], "sud": [50, 0], "ligne": [0, -42], "B": [0, -56], "right": [102, 0]}
+    },
+    {
+      "name": "boussole",
+      "doc": "Boussole (aiguille aimantée : pointe nord rouge vers le haut ; tourner avec rotate) ; origine = centre.",
+      "alias": {"fr": ["boussole", "aiguille aimantée", "compas"], "en": ["compass", "magnetic needle"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 22, "fill": "#FAFAF7", "main": true},
+        {"type": "polygon", "points": [[0, -18], [5, 0], [-5, 0]], "fill": "#E25A4E", "width": 1.5},
+        {"type": "polygon", "points": [[0, 18], [5, 0], [-5, 0]], "fill": "#AEB8C4", "width": 1.5},
+        {"type": "point", "x": 0, "y": 0, "r": 2}
+      ],
+      "anchors": {"center": [0, 0], "nord": [0, -18], "sud": [0, 18], "right": [22, 0]}
+    },
+    {
+      "name": "rails_laplace",
+      "doc": "Rails de Laplace vus de dessus : deux rails, tige mobile (cuivre) posée dessus, champ magnétique entrant (⊗) ; alimentation par la gauche ; origine = milieu de l'entrée.",
+      "alias": {"fr": ["rails de Laplace", "force de Laplace", "tige mobile", "rails"], "en": ["Laplace rails", "rail gun", "Lorentz force on a rod"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": "40 + 140 * i", "cy": -18, "r": 6, "width": 1.5, "color": "#6B7280", "repeat": {"var": "i", "count": 2}},
+        {"type": "circle", "cx": "40 + 140 * i", "cy": 18, "r": 6, "width": 1.5, "color": "#6B7280", "repeat": {"var": "i", "count": 2}},
+        {"type": "line", "x1": "36 + 140 * i", "y1": -22, "x2": "44 + 140 * i", "y2": -14, "width": 1.5, "color": "#6B7280", "repeat": {"var": "i", "count": 2}},
+        {"type": "line", "x1": "36 + 140 * i", "y1": 14, "x2": "44 + 140 * i", "y2": 22, "width": 1.5, "color": "#6B7280", "repeat": {"var": "i", "count": 2}},
+        {"type": "line", "x1": "44 + 140 * i", "y1": -22, "x2": "36 + 140 * i", "y2": -14, "width": 1.5, "color": "#6B7280", "repeat": {"var": "i", "count": 2}},
+        {"type": "line", "x1": "44 + 140 * i", "y1": 14, "x2": "36 + 140 * i", "y2": 22, "width": 1.5, "color": "#6B7280", "repeat": {"var": "i", "count": 2}},
+        {"type": "line", "x1": 0, "y1": -40, "x2": 220, "y2": -40, "width": 4, "color": "#6B7280"},
+        {"type": "line", "x1": 0, "y1": 40, "x2": 220, "y2": 40, "width": 4, "color": "#6B7280"},
+        {"type": "rect", "x": 120, "y": -50, "w": 8, "h": 100, "rx": 2, "fill": "#E8833A", "main": true}
+      ],
+      "anchors": {"entree_haut": [0, -40], "entree_bas": [0, 40], "tige": [124, 0], "force": [128, 0], "rail_haut": [220, -40], "rail_bas": [220, 40], "B": [40, -18]}
+    },
+    {
+      "name": "orbite_elliptique",
+      "doc": "Orbite elliptique (pointillés) : astre central à un foyer, planète en haut, sens de parcours ; origine = centre de l'ellipse.",
+      "alias": {"fr": ["orbite", "orbite elliptique", "lois de Kepler", "ellipse", "planète", "satellite en orbite"], "en": ["elliptical orbit", "orbit", "Kepler's laws"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 100, "ry": 80, "width": 1.5, "dash": true},
+        {"type": "circle", "cx": -60, "cy": 0, "r": 13, "fill": "#F6C744", "color": "#C98A00", "main": true},
+        {"type": "circle", "cx": 0, "cy": -80, "r": 7, "fill": "#6FA8DC", "width": 2},
+        {"type": "arrow", "x1": 14, "y1": -92, "x2": -14, "y2": -92, "width": 2},
+        {"type": "point", "x": 60, "y": 0, "r": 2.5}
+      ],
+      "anchors": {"center": [0, 0], "astre": [-60, 0], "planete": [0, -80], "perihelie": [-100, 0], "aphelie": [100, 0], "foyer2": [60, 0], "bottom": [0, 80]}
+    },
+    {
+      "name": "satellite_artificiel",
+      "doc": "Satellite artificiel : corps, deux panneaux solaires, antenne ; origine = centre.",
+      "alias": {"fr": ["satellite", "satellite artificiel", "sonde spatiale"], "en": ["satellite", "artificial satellite", "spacecraft"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -14, "y1": 0, "x2": 14, "y2": 0, "width": 2},
+        {"type": "rect", "x": -46, "y": -8, "w": 30, "h": 16, "fill": "#6FA8DC", "width": 2},
+        {"type": "rect", "x": 16, "y": -8, "w": 30, "h": 16, "fill": "#6FA8DC", "width": 2},
+        {"type": "rect", "x": -11, "y": -11, "w": 22, "h": 22, "rx": 2, "fill": "#AEB8C4", "main": true},
+        {"type": "line", "x1": 0, "y1": -11, "x2": 0, "y2": -22, "width": 2},
+        {"type": "arc", "cx": 0, "cy": -20, "r": 7, "start": 200, "end": 340, "head": "none", "width": 2}
+      ],
+      "anchors": {"center": [0, 0], "panneau_gauche": [-31, 0], "panneau_droit": [31, 0], "antenne": [0, -24], "right": [46, 0]}
+    },
+    {
+      "name": "lunette_astronomique",
+      "doc": "Lunette astronomique sur trépied, tube incliné, objectif en haut à droite ; origine = milieu entre les pieds.",
+      "alias": {"fr": ["lunette astronomique", "télescope", "lunette", "observation du ciel"], "en": ["telescope", "refracting telescope"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": 0, "y1": -66, "x2": -30, "y2": 0, "width": 3, "color": "#8A6A4A"},
+        {"type": "line", "x1": 0, "y1": -66, "x2": 30, "y2": 0, "width": 3, "color": "#8A6A4A"},
+        {"type": "line", "x1": 0, "y1": -66, "x2": 0, "y2": 0, "width": 3, "color": "#8A6A4A"},
+        {"type": "polygon", "points": [[-58.2, -52.8], [36.1, -96.8], [34.4, -100.4], [48.9, -107.1], [59.9, -83.6], [45.4, -76.8], [43.7, -80.4], [-50.6, -36.5]], "fill": "#AEB8C4", "main": true}
+      ],
+      "anchors": {"pieds": [0, 0], "objectif": [54.4, -95.4], "oculaire": [-54.4, -44.6], "monture": [0, -70]}
+    },
+    {
+      "name": "desintegration",
+      "doc": "Désintégration radioactive : noyau père à gauche, particule émise en haut à droite (type alpha : noyau d'hélium ; beta : électron ou positon ; gamma : photon ondulé) ; origine = noyau.",
+      "alias": {"fr": ["désintégration", "radioactivité", "désintégration alpha", "désintégration bêta", "rayonnement gamma", "émission radioactive"], "en": ["radioactive decay", "alpha decay", "beta decay", "gamma ray"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "type": {"default": "alpha", "choices": ["alpha", "beta", "gamma"]}
+      },
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 5.5, "fill": "#E25A4E", "width": 1.5},
+        {"type": "circle", "cx": 9, "cy": 0, "r": 5.5, "fill": "#C9CED6", "width": 1.5},
+        {"type": "circle", "cx": -9, "cy": 0, "r": 5.5, "fill": "#E25A4E", "width": 1.5},
+        {"type": "circle", "cx": 4.5, "cy": -8, "r": 5.5, "fill": "#C9CED6", "width": 1.5},
+        {"type": "circle", "cx": -4.5, "cy": -8, "r": 5.5, "fill": "#E25A4E", "width": 1.5},
+        {"type": "circle", "cx": 4.5, "cy": 8, "r": 5.5, "fill": "#C9CED6", "width": 1.5},
+        {"type": "circle", "cx": -4.5, "cy": 8, "r": 5.5, "fill": "#E25A4E", "width": 1.5},
+        {"type": "arrow", "x1": 16, "y1": -6, "x2": 40, "y2": -18, "width": 2.5, "if": {"type": ["alpha", "beta"]}},
+        {"type": "circle", "cx": 50, "cy": -24, "r": 5, "fill": "#E25A4E", "width": 1.5, "if": {"type": ["alpha"]}},
+        {"type": "circle", "cx": 59, "cy": -24, "r": 5, "fill": "#C9CED6", "width": 1.5, "if": {"type": ["alpha"]}},
+        {"type": "circle", "cx": 54.5, "cy": -16, "r": 5, "fill": "#E25A4E", "width": 1.5, "if": {"type": ["alpha"]}},
+        {"type": "circle", "cx": 54.5, "cy": -32, "r": 5, "fill": "#C9CED6", "width": 1.5, "if": {"type": ["alpha"]}},
+        {"type": "circle", "cx": 52, "cy": -24, "r": 6, "fill": "#6FA8DC", "width": 1.5, "if": {"type": ["beta"]}},
+        {"type": "polygon", "closed": false, "points": [[16.0, -6.0], [18.5, -3.0], [21.0, -8.0], [23.5, -13.0], [26.0, -10.0], [28.5, -7.0], [31.0, -12.0], [33.5, -17.0], [36.0, -14.0], [38.5, -11.0], [41.0, -16.0], [43.5, -21.0], [46.0, -18.0], [48.5, -15.0], [51.0, -20.0], [53.5, -25.0], [56.0, -22.0]], "width": 2.5, "color": "#C98A00", "if": {"type": ["gamma"]}},
+        {"type": "arrow", "x1": 56, "y1": -22, "x2": 66, "y2": -26, "width": 2.5, "color": "#C98A00", "if": {"type": ["gamma"]}}
+      ],
+      "anchors": {"noyau": [0, 0], "particule": [54, -24], "fleche": [28, -12], "bottom": [0, 14]}
+    },
+    {
+      "name": "electron",
+      "doc": "Électron (petit disque bleu marqué −) ; origine = centre.",
+      "alias": {"fr": ["électron", "particule chargée négativement"], "en": ["electron"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 8, "fill": "#6FA8DC", "main": true, "width": 2},
+        {"type": "line", "x1": -4, "y1": 0, "x2": 4, "y2": 0, "width": 2}
+      ],
+      "anchors": {"center": [0, 0], "right": [8, 0]}
+    },
+    {
+      "name": "lunette_afocale",
+      "doc": "Lunette afocale modélisée : objectif L1 (f1 = 120) et oculaire L2 (f2 = 40) convergents, foyer image de L1 confondu avec le foyer objet de L2 ; origine = centre de L1.",
+      "alias": {"fr": ["lunette afocale", "système afocal", "lunette astronomique (modèle)", "objectif et oculaire"], "en": ["afocal telescope", "afocal system", "objective and eyepiece"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": -135, "y1": 0, "x2": 220, "y2": 0, "width": 1.5, "dash": true},
+        {"type": "arrow", "head": "both", "x1": 0, "y1": 50, "x2": 0, "y2": -50},
+        {"type": "arrow", "head": "both", "x1": 160, "y1": 30, "x2": 160, "y2": -30},
+        {"type": "line", "x1": 120, "y1": -5, "x2": 120, "y2": 5, "width": 2},
+        {"type": "line", "x1": -120, "y1": -5, "x2": -120, "y2": 5, "width": 2},
+        {"type": "line", "x1": 200, "y1": -5, "x2": 200, "y2": 5, "width": 2}
+      ],
+      "anchors": {"O1": [0, 0], "O2": [160, 0], "F1p": [120, 0], "F2": [120, 0], "F1": [-120, 0], "F2p": [200, 0], "top1": [0, -50], "top2": [160, -30]}
+    }
+  ]
+}

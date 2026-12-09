@@ -185,7 +185,7 @@
       "anchors": {"center": [0, 0], "n": [0, -26], "bottom": [0, 20]}
     },
     {
-      "name": "echelle",
+      "name": "echelle_graphique",
       "doc": "Échelle graphique : barre de longueur L en n segments alternés ; origine = début (à gauche, en bas). Écrire « 0 » et la distance près de start et end.",
       "alias": {"fr": ["échelle", "échelle graphique", "barre d'échelle"], "en": ["scale bar", "map scale"]},
       "source": "Griboard",
@@ -200,19 +200,6 @@
         {"type": "rect", "x": "(2 * i + 1) * L / n", "y": -8, "w": "L / n", "h": 8, "fill": "#FFFFFF", "width": 2, "repeat": {"var": "i", "count": "n / 2"}}
       ],
       "anchors": {"start": [0, 0], "end": ["L", 0], "mid": ["L / 2", 0], "top": ["L / 2", -8]}
-    },
-    {
-      "name": "montagne",
-      "doc": "Montagne (pictogramme de relief) : deux sommets, neige sur le plus haut ; origine = base, au milieu.",
-      "alias": {"fr": ["montagne", "relief", "massif", "chaîne de montagnes", "sommet"], "en": ["mountain", "relief", "range"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P2",
-      "items": [
-        {"type": "polygon", "points": [[-28, 0], [-10, -28], [1, -12], [11, -22], [28, 0]], "fill": "#B5835A", "color": "#6B4A2E", "main": true, "width": 2.5},
-        {"type": "polygon", "points": [[-15.1, -20], [-10, -28], [-4.9, -20], [-8, -22], [-11, -19]], "fill": "#FFFFFF", "color": "#6B4A2E", "width": 1.5}
-      ],
-      "anchors": {"base": [0, 0], "top": [-10, -28], "left": [-28, 0], "right": [28, 0]}
     },
     {
       "name": "fleuve",
@@ -263,7 +250,7 @@
     {
       "name": "couronne",
       "doc": "Couronne (royauté, monarchie) ; origine = milieu de la base.",
-      "alias": {"fr": ["couronne", "royauté", "monarchie", "roi", "pouvoir royal"], "en": ["crown", "monarchy", "kingship"]},
+      "alias": {"fr": ["couronne", "royauté", "monarchie", "pouvoir royal"], "en": ["crown", "monarchy", "kingship"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -308,7 +295,7 @@
       "anchors": {"guard": [0, -4], "tip": [0, -48], "pommel": [0, 21]}
     },
     {
-      "name": "bouclier",
+      "name": "bouclier_ecu",
       "doc": "Bouclier (écu) ; origine = centre. Couleur = fill.",
       "alias": {"fr": ["bouclier", "écu", "défense", "protection", "blason"], "en": ["shield", "defence", "escutcheon"]},
       "source": "Griboard",
@@ -354,7 +341,7 @@
       "anchors": {"center": [0, 0], "top": [0, -32], "seal": [14, 22], "bottom": [0, 30]}
     },
     {
-      "name": "urne",
+      "name": "urne_vote",
       "doc": "Urne de vote transparente, un bulletin dans la fente ; origine = milieu du fond.",
       "alias": {"fr": ["urne", "vote", "élection", "suffrage", "bulletin", "scrutin"], "en": ["ballot box", "vote", "election"]},
       "source": "Griboard",
@@ -524,29 +511,6 @@
         {"type": "line", "x1": -11, "y1": 16, "x2": 15, "y2": 16, "width": 2, "color": "#E8B931"}
       ],
       "anchors": {"center": [0, 0], "top": [-2, -30], "bottom": [-2, 28], "label": [2, -13]}
-    },
-    {
-      "name": "livre",
-      "doc": "Livre ouvert (ouvert) ou fermé (ferme) : lecture, œuvre, savoir ; origine = centre.",
-      "alias": {"fr": ["livre", "lecture", "œuvre", "roman", "savoir", "cahier"], "en": ["book", "reading", "novel"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P1",
-      "params": {
-        "etat": {"default": "ouvert", "choices": ["ouvert", "ferme"]}
-      },
-      "items": [
-        {"type": "polygon", "points": [[0, 26], [-36, 22], [-36, -8], [0, -4], [36, -8], [36, 22]], "fill": "#6FA8DC", "main": true, "width": 2.5, "if": {"etat": ["ouvert"]}},
-        {"type": "polygon", "points": [[0, -2], [-14, -8], [-32, -6], [-32, 19], [-14, 17], [0, 22]], "fill": "#FFFFFF", "width": 2, "if": {"etat": ["ouvert"]}},
-        {"type": "polygon", "points": [[0, -2], [14, -8], [32, -6], [32, 19], [14, 17], [0, 22]], "fill": "#FFFFFF", "width": 2, "if": {"etat": ["ouvert"]}},
-        {"type": "line", "x1": -27, "y1": "-1 + 6 * i", "x2": -6, "y2": "1 + 6 * i", "width": 1.5, "color": "#8A8F95", "repeat": {"var": "i", "count": 3}, "if": {"etat": ["ouvert"]}},
-        {"type": "line", "x1": 6, "y1": "1 + 6 * i", "x2": 27, "y2": "-1 + 6 * i", "width": 1.5, "color": "#8A8F95", "repeat": {"var": "i", "count": 3}, "if": {"etat": ["ouvert"]}},
-        {"type": "rect", "x": -18, "y": -26, "w": 40, "h": 50, "rx": 2, "fill": "#FFFFFF", "width": 2, "if": {"etat": ["ferme"]}},
-        {"type": "rect", "x": -22, "y": -28, "w": 40, "h": 50, "rx": 3, "fill": "#6FA8DC", "main": true, "width": 2.5, "if": {"etat": ["ferme"]}},
-        {"type": "line", "x1": -16, "y1": -28, "x2": -16, "y2": 22, "width": 2, "if": {"etat": ["ferme"]}},
-        {"type": "line", "x1": -8, "y1": -16, "x2": 10, "y2": -16, "width": 2, "color": "#FFFFFF", "if": {"etat": ["ferme"]}}
-      ],
-      "anchors": {"center": [0, 0], "top": [0, -8], "bottom": [0, 26], "left": [-36, 8], "right": [36, 8]}
     },
     {
       "name": "bulle_dialogue",
@@ -893,7 +857,7 @@
       "anchors": {"foot": [0, 0], "top": [0, -89], "flag": [36, -56], "tip": [72, -56]}
     },
     {
-      "name": "palette",
+      "name": "palette_peintre",
       "doc": "Palette de peintre avec touches de couleur et pinceau ; origine = centre.",
       "alias": {"fr": ["palette", "peinture", "arts plastiques", "peintre", "couleurs"], "en": ["palette", "painting", "painter"]},
       "source": "Griboard",
@@ -1241,29 +1205,6 @@
         {"type": "line", "x1": -7, "y1": -46, "x2": 7, "y2": -46, "width": 2}
       ],
       "anchors": {"base": [0, 0], "tip": [0, -80], "middle": [0, -40]}
-    },
-    {
-      "name": "porte_conteneurs",
-      "doc": "Porte-conteneurs (mondialisation, commerce maritime), vers la droite ; origine = ligne de flottaison, au milieu.",
-      "alias": {"fr": ["porte-conteneurs", "conteneur", "mondialisation", "commerce maritime", "cargo", "conteneurisation"], "en": ["container ship", "cargo ship", "globalisation"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P2",
-      "items": [
-        {"type": "rect", "x": -46, "y": -30, "w": 18, "h": 10, "fill": "#E25A4E", "width": 1.5},
-        {"type": "rect", "x": -28, "y": -30, "w": 18, "h": 10, "fill": "#2F6FD0", "width": 1.5},
-        {"type": "rect", "x": -10, "y": -30, "w": 18, "h": 10, "fill": "#F2C94C", "width": 1.5},
-        {"type": "rect", "x": 8, "y": -30, "w": 18, "h": 10, "fill": "#5BA35B", "width": 1.5},
-        {"type": "rect", "x": -37, "y": -40, "w": 18, "h": 10, "fill": "#E25A4E", "width": 1.5},
-        {"type": "rect", "x": -19, "y": -40, "w": 18, "h": 10, "fill": "#2F6FD0", "width": 1.5},
-        {"type": "rect", "x": -1, "y": -40, "w": 18, "h": 10, "fill": "#F2C94C", "width": 1.5},
-        {"type": "rect", "x": 17, "y": -40, "w": 18, "h": 10, "fill": "#5BA35B", "width": 1.5},
-        {"type": "rect", "x": -58, "y": -44, "w": 12, "h": 24, "fill": "#FFFFFF", "width": 2},
-        {"type": "line", "x1": -55, "y1": -38, "x2": -49, "y2": -38, "width": 2, "color": "#2F6FD0"},
-        {"type": "polygon", "points": [[-62, -20], [54, -20], [64, -26], [54, 0], [-58, 0]], "fill": "#2F4F8F", "main": true, "width": 2.5},
-        {"type": "line", "x1": -58, "y1": -6, "x2": 56, "y2": -6, "width": 2, "color": "#B23A2E"}
-      ],
-      "anchors": {"waterline": [0, 0], "top": [-52, -44], "bow": [64, -26], "stern": [-62, -20], "deck": [0, -20]}
     },
     {
       "name": "galere",

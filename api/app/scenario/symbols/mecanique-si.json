@@ -246,33 +246,6 @@
       "anchors": {"center": [0, 0], "s1": [-40, 0], "s2": [0, -40]}
     },
     {
-      "name": "vecteur_sortant",
-      "doc": "Vecteur perpendiculaire au plan, vers le lecteur (⊙) ; origine au centre.",
-      "alias": {"fr": ["vecteur sortant", "vers l'avant", "point dans un cercle"], "en": ["out of plane vector", "dot in circle"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P1",
-      "items": [
-        {"type": "circle", "cx": 0, "cy": 0, "r": 10, "fill": "#FAFAF7", "main": true, "width": 2.5},
-        {"type": "point", "x": 0, "y": 0, "r": 3}
-      ],
-      "anchors": {"center": [0, 0], "right": [10, 0], "top": [0, -10]}
-    },
-    {
-      "name": "vecteur_entrant",
-      "doc": "Vecteur perpendiculaire au plan, s'éloignant du lecteur (⊗) ; origine au centre.",
-      "alias": {"fr": ["vecteur entrant", "vers l'arrière", "croix dans un cercle"], "en": ["into plane vector", "cross in circle"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P1",
-      "items": [
-        {"type": "circle", "cx": 0, "cy": 0, "r": 10, "fill": "#FAFAF7", "main": true, "width": 2.5},
-        {"type": "line", "x1": -6.5, "y1": -6.5, "x2": 6.5, "y2": 6.5, "width": 2.5},
-        {"type": "line", "x1": -6.5, "y1": 6.5, "x2": 6.5, "y2": -6.5, "width": 2.5}
-      ],
-      "anchors": {"center": [0, 0], "right": [10, 0], "top": [0, -10]}
-    },
-    {
       "name": "surface_libre",
       "doc": "Surface libre d'un liquide : ligne d'eau de longueur L et triangle ▽ posé dessus, deux traits dessous ; origine = niveau, au milieu.",
       "alias": {"fr": ["surface libre", "niveau d'eau", "niveau du liquide"], "en": ["free surface", "water level"]},
@@ -604,7 +577,7 @@
       "anchors": {"axle": [0, 0], "top": [0, "-r - 6"], "bottom": [0, "r + 6"], "left": ["-r - 6", 0], "right": ["r + 6", 0], "pitch_right": ["r", 0]}
     },
     {
-      "name": "engrenage",
+      "name": "engrenage_cinematique",
       "doc": "Engrenage extérieur en schéma cinématique (ISO 3952) : cercles primitifs tangents, roue 1 (rayon r1, axe c1 = origine) et roue 2 (bleue, rayon r2, axe c2 à droite).",
       "alias": {"fr": ["engrenage", "train d'engrenages", "roues dentées", "réducteur"], "en": ["gear pair", "gear train", "gears"]},
       "source": "Griboard",

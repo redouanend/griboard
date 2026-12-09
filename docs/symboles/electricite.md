@@ -88,8 +88,15 @@ Conventions :
 | `quartz` | P3 |  | a, b, label | Q |
 | `cable_blinde` | P3 |  | a, b, blindage, label |  |
 | `conducteurs_multiples` | P2 | `n` (2–5) | a, b, label |  |
-| `haut_parleur` | P2 |  | a, b, label |  |
-| `microphone` | P2 |  | a, b, label |  |
+| `haut_parleur_circuit` | P2 |  | a, b, label |  |
+| `microphone_circuit` | P2 |  | a, b, label |  |
 | `buzzer` | P3 |  | a, b, label |  |
 
 Licence : dessins originaux Griboard d'après la description des formes normalisées (aucune source tierce copiée).
+
+## Doublons (L2, 09/12)
+
+Noms déjà pris par un domaine fusionné avant (ordre : pictos, sciences, mecanique, electricite, informatique, maths-info-eco, commerce, humanites, medecine).
+
+- `haut_parleur` renommé `haut_parleur_circuit` : objet ou usage différent de `haut_parleur` (physique, symbole normalisé).
+- `microphone` renommé `microphone_circuit` : objet ou usage différent de `microphone` (physique).

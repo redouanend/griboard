@@ -1,6 +1,6 @@
-# Bibliothèque de symboles : sciences (`sciences.json`)
+# Bibliothèque de symboles : sciences (`physique.json`, `chimie.json`, `svt.json`)
 
-Branche `lib-sciences`. Fichier : `api/app/scenario/symbols/sciences.json` (domaine `sciences`). Aperçu : `/dev/symboles`.
+Branche `lib-sciences`. **Depuis L2 (09/12), le fichier `sciences.json` est coupé en trois domaines** pour tenir sous 18 000 jetons (base + domaine ; `sciences.json` seul en faisait ≈ 22 300, et ≈ 18 700 même sans aucun alias) : `api/app/scenario/symbols/physique.json` (lots 1 et 3 : optique, ondes, électromagnétisme, atome, spectres, champs, astronomie ; 51), `chimie.json` (verrerie du lot 1, pictogrammes SGH du lot 2, lot 4 ; 59) et `svt.json` (SVT et géologie des lots 2 et 5 ; 50). Aucun symbole retiré par la coupe. Aperçu : `/dev/symboles`.
 Tous les dessins sont originaux (`source: Griboard`, `licence: Griboard (dessin original)`) ; les pictogrammes SGH sont redessinés d'après la description réglementaire, sans copier de fichier.
 
 Conventions :
@@ -117,9 +117,7 @@ Pictogrammes SGH (P1) : losange à bord rouge, symbole noir, origine au centre, 
 | `rails_laplace` | P1 | — | entree_haut, entree_bas, tige, force, rail_haut, rail_bas, B |
 | `orbite_elliptique` | P2 | — | center, astre, planete, perihelie, aphelie, foyer2, bottom |
 | `satellite_artificiel` | P2 | — | center, panneau_gauche, panneau_droit, antenne, right |
-| `fusee` | P2 | flamme | nez, center, base, flamme, right |
 | `lunette_astronomique` | P2 | — | pieds, objectif, oculaire, monture |
-| `appareil_photo` | P2 | — | objectif, top, flash, right |
 | `desintegration` | P1 | type (alpha/beta/gamma) | noyau, particule, fleche, bottom |
 | `electron` | P2 | — | center, right |
 | `lunette_afocale` | P1 | — | O1, O2, F1, F1p (F′1), F2, F2p (F′2), top1, top2 |
@@ -165,7 +163,7 @@ Pictogrammes SGH (P1) : losange à bord rouge, symbole noir, origine au centre, 
 | Symbole | Prio | Paramètres | Accroches |
 |---|---|---|---|
 | `rein` | P2 | — | cortex, medullaire, bassinet, uretere, artere, veine, center |
-| `cerveau` | P2 | — | lobe_frontal, lobe_occipital, cortex, cervelet, tronc_cerebral, center |
+| `cerveau_anatomie` | P2 | — | lobe_frontal, lobe_occipital, cortex, cervelet, tronc_cerebral, center |
 | `estomac` | P2 | — | oesophage, cardia, fundus, corps, pylore, duodenum, center |
 | `villosite_intestinale` | P2 | — | base, epithelium, capillaire, chylifere, sommet |
 | `alveoles_pulmonaires` | P1 | — | bronchiole, alveole, capillaire, sang_pauvre, sang_riche, top |
@@ -184,7 +182,7 @@ Pictogrammes SGH (P1) : losange à bord rouge, symbole noir, origine au centre, 
 | `grain_pollen` | P2 | — | center, bord |
 | `levure` | P2 | — | cellule_mere, bourgeon, noyau, vacuole, right |
 | `bacteriophage` | P2 | — | tete, adn, queue, fibres, fixation, top |
-| `champignon` | P2 | — | chapeau, lamelles, pied, mycelium, sol |
+| `champignon_coupe` | P2 | — | chapeau, lamelles, pied, mycelium, sol |
 | `faille_normale` | P1 | — | faille, compartiment_gauche, compartiment_droit, rejet, surface, bottom |
 | `faille_inverse` | P1 | — | faille, compartiment_gauche, compartiment_droit, rejet, surface, bottom |
 | `pli` | P1 | t (anticlinal/synclinal) | charniere, flanc_gauche, flanc_droit, plan_axial, couche1…couche3 |
@@ -193,12 +191,21 @@ Pictogrammes SGH (P1) : losange à bord rouge, symbole noir, origine au centre, 
 | `dorsale` | P1 | — | axe, plaque_gauche, plaque_droite, magma, ocean, manteau |
 | `seisme` | P1 | — | epicentre, foyer, faille, ondes, surface |
 
-`champignon` contient un `path` (chapeau) : pas de `flip`.
+`champignon_coupe` contient un `path` (chapeau) : pas de `flip`.
 
 ## Total
 
-162 symboles (lot 1 : 43, lot 2 : 31, lot 3 : 29, lot 4 : 31, lot 5 : 28). Ce qui relève des moteurs (caryotype, arbre généalogique, échiquier de croisement, chaînes trophiques, diagrammes) n'est pas dessiné en symbole.
+162 symboles dessinés (lot 1 : 43, lot 2 : 31, lot 3 : 29, lot 4 : 31, lot 5 : 28) ; 160 après L2 (deux doublons supprimés), répartis en physique 51, chimie 59, svt 50. Ce qui relève des moteurs (caryotype, arbre généalogique, échiquier de croisement, chaînes trophiques, diagrammes) n'est pas dessiné en symbole.
 
 ## Note pour la fusion
 
 Ajouter des symboles change l'index généré de `docs/PROMPT_SCENARIO.md` (contrôlé par la CI). En cas de conflit avec une autre bibliothèque, relancer `uv run python -m app.scenario.cli index --write` après la fusion plutôt que résoudre à la main.
+
+## Doublons (L2, 09/12)
+
+Noms déjà pris par un domaine fusionné avant (ordre : pictos, sciences, mecanique, electricite, informatique, maths-info-eco, commerce, humanites, medecine).
+
+- `fusee` supprimé : même objet, même usage que `fusee` (pictos).
+- `appareil_photo` supprimé : même objet, même usage que `appareil_photo` (pictos).
+- `cerveau` renommé `cerveau_anatomie` : objet ou usage différent de le picto `cerveau` (pictos) reste l'icône.
+- `champignon` renommé `champignon_coupe` : objet ou usage différent de picto `champignon` (pictos).

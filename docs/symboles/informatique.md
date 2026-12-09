@@ -12,7 +12,7 @@ Réutilisés d'autres conversations (pas redessinés ici) : ordinateur, serveur,
 - `pare_feu` : Pare-feu (firewall) : mur de briques ; origine = centre.
 - `modem` : Modem (box) : boîtier gris, voyants verts, prise de ligne à droite.
 - `point_acces_wifi` : Point d'accès Wi-Fi (access point) : boîtier plat et trois ondes au-dessus ; origine = dessous du boîtier.
-- `antenne` : Antenne émettrice : mât sur trépied et ondes de part et d'autre du sommet ; origine = pied.
+- `antenne_relais` : Antenne émettrice : mât sur trépied et ondes de part et d'autre du sommet ; origine = pied.
 - `cable_reseau` — L (160) : Câble réseau de longueur L avec une fiche à chaque bout ; origine = bout gauche.
 - `paquet` : Paquet réseau : en-tête (bleu) à gauche, données (jaune) à droite ; origine = centre.
 - `trame` : Trame (frame) : en-tête (bleu), données (jaune), contrôle d'erreur FCS (vert) ; origine = centre.
@@ -109,9 +109,8 @@ Réutilisés d'autres conversations (pas redessinés ici) : ordinateur, serveur,
 - `interblocage` (P3) : Interblocage (deadlock) : processus P1 et P2 (boîtes vertes), ressources R1 en haut et R2 en bas (ronds jaunes) ; flèche pleine = ressource tenue, pointillée = ressource demandée ; textes sous « p1 », « p2 » (gap 0), sous « r2 » et au-dessus de « r1 » ; origine = centre.
 - `memoire_cache` (P3) : Mémoire cache (petite mémoire rapide, éclair) ; origine = centre.
 - `clavier` (P3) : Clavier (périphérique d'entrée) ; origine = centre.
-- `souris` (P3) : Souris (périphérique d'entrée) avec son câble ; origine = centre.
+- `souris_ordinateur` (P3) : Souris (périphérique d'entrée) avec son câble ; origine = centre.
 - `cle_usb` (P3) : Clé USB (stockage amovible) ; origine = centre du corps, prise à droite.
-- `sablier` (P3) : Sablier (attente, latence, délai) ; origine = centre.
 
 ### Réseau et cloud
 
@@ -128,7 +127,6 @@ Réutilisés d'autres conversations (pas redessinés ici) : ordinateur, serveur,
 ### Sécurité
 
 - `ddos` (P3) : Déni de service distribué (DDoS) : six machines (points m1 à m6, m1 à droite, sens horaire) qui envoient des flèches vers une cible ; origine = centre de la cible.
-- `empreinte_digitale` (P3) : Empreinte digitale (authentification biométrique) ; origine = centre.
 
 ### UML
 
@@ -141,3 +139,12 @@ Laissés à « Maths, informatique, économie » (IA) : CNN, RNN, Transformer, a
 ## Doublons laissés aux autres conversations
 
 Routeur, poste client (= `ordinateur`), DNS (= serveur + étiquette « DNS ») : non dessinés ici. Clé générique et cadenas : « Maths, informatique, économie » ; ici seulement `cle_chiffrement` (publique verte, privée rouge).
+
+## Doublons (L2, 09/12)
+
+Noms déjà pris par un domaine fusionné avant (ordre : pictos, sciences, mecanique, electricite, informatique, maths-info-eco, commerce, humanites, medecine).
+
+- `sablier` supprimé : même objet, même usage que `sablier` (pictos).
+- `empreinte_digitale` supprimé : même objet, même usage que `empreinte_digitale` (pictos).
+- `souris` renommé `souris_ordinateur` : objet ou usage différent de l'animal `souris` (pictos).
+- `antenne` renommé `antenne_relais` : objet ou usage différent de `antenne` (électricité, symbole de circuit).

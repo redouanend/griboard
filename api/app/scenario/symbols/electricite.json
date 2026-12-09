@@ -1520,7 +1520,7 @@
       "anchors": {"a": [-40, 0], "b": [40, 0], "label": [0, -18]}
     },
     {
-      "name": "haut_parleur",
+      "name": "haut_parleur_circuit",
       "doc": "Haut-parleur : aimant (rectangle) et membrane ; bornes en haut et en bas. Origine = centre de l'aimant.",
       "alias": {"fr": ["haut-parleur", "enceinte"], "en": ["loudspeaker", "speaker"]},
       "source": "Griboard, d'après CEI 60617",
@@ -1535,7 +1535,7 @@
       "anchors": {"a": [-10, -26], "b": [-10, 26], "label": [22, -18]}
     },
     {
-      "name": "microphone",
+      "name": "microphone_circuit",
       "doc": "Microphone : cercle et membrane tangente à gauche. Origine = centre.",
       "alias": {"fr": ["microphone", "micro"], "en": ["microphone", "mic"]},
       "source": "Griboard, d'après CEI 60617",

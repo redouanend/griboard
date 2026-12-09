@@ -21,7 +21,7 @@ Ici, le niveau supérieur (PASS, LAS, études de santé), avec des noms distinct
 | `rein_coupe` | P1 | — | capsule, cortex, medullaire, pyramide, bassinet, hile, uretere, artere_renale, veine_renale |
 | `nephron` | P1 | — | glomerule, capsule_bowman, arteriole_afferente, arteriole_efferente, tube_proximal, anse_descendante, anse_ascendante, anse_henle, tube_distal, tube_collecteur, urine |
 | `foie` | P1 | — | lobe_droit, lobe_gauche, ligament_falciforme, vesicule_biliaire, canal_choledoque, veine_porte, artere_hepatique, hile, haut |
-| `estomac` | P1 | — | oesophage, cardia, fundus, corps, antre, pylore, duodenum, petite_courbure, grande_courbure |
+| `estomac_med` | P1 | — | oesophage, cardia, fundus, corps, antre, pylore, duodenum, petite_courbure, grande_courbure |
 | `tube_digestif` | P1 | — | oesophage, foie, vesicule_biliaire, estomac, pancreas, intestin_grele, colon_ascendant, colon_transverse, colon_descendant, appendice, rectum |
 | `cerveau_lobes` | P1 | — | lobe_frontal, lobe_parietal, lobe_occipital, lobe_temporal, cervelet, tronc_cerebral, sillon_central, scissure_laterale, avant, haut |
 | `cerveau_coupe` | P1 | — | cortex, corps_calleux, thalamus, hypothalamus, hypophyse, mesencephale, pont, bulbe, cervelet, moelle_epiniere, avant, haut |
@@ -51,7 +51,7 @@ Ici, le niveau supérieur (PASS, LAS, études de santé), avec des noms distinct
 | `leucocyte` | P1 | type : polynucleaire, eosinophile, lymphocyte, monocyte | centre, noyau, membrane, haut |
 | `plaquette` | P1 | etat : repos, activee | centre, bord, haut |
 | `neurone_myelinise` | P1 | — | corps_cellulaire, noyau, dendrite, cone_emergence, axone, myeline, noeud_ranvier, terminaison, bouton_synaptique |
-| `synapse` | P1 | — | bouton_presynaptique, mitochondrie, vesicule, exocytose, membrane_presynaptique, fente, neurotransmetteur, recepteur, membrane_postsynaptique, neurone_postsynaptique |
+| `synapse_med` | P1 | — | bouton_presynaptique, mitochondrie, vesicule, exocytose, membrane_presynaptique, fente, neurotransmetteur, recepteur, membrane_postsynaptique, neurone_postsynaptique |
 | `epithelium` | P1 | type : pavimenteux, cubique, prismatique | cellule, noyau, pole_apical, membrane_basale, microvillosites, bas |
 | `fibre_musculaire` | P1 | — | fibre, noyau, strie, myofibrille, gauche |
 
@@ -68,7 +68,7 @@ Ici, le niveau supérieur (PASS, LAS, études de santé), avec des noms distinct
 
 | Symbole | Prio | Paramètres | Points d'accroche |
 |---|---|---|---|
-| `enzyme_substrat` | P1 | etat : libre, complexe, produits | enzyme, site_actif, substrat, complexe |
+| `enzyme_substrat_med` | P1 | etat : libre, complexe, produits | enzyme, site_actif, substrat, complexe |
 | `membrane_bicouche` | P1 | L (64 à 240) | gauche, droite, exterieur, interieur, tete, queues |
 | `recepteur_ligand` | P1 | etat : libre, lie | recepteur, site_liaison, ligand, exterieur, interieur, signal, membrane |
 | `canal_ionique` | P1 | etat : ferme, ouvert | pore, ion, sous_unite, porte, exterieur, interieur, sortie, membrane |
@@ -77,9 +77,8 @@ Ici, le niveau supérieur (PASS, LAS, études de santé), avec des noms distinct
 
 | Symbole | Prio | Paramètres | Points d'accroche |
 |---|---|---|---|
-| `gelule` | P1 | — | centre, gauche, droite, haut |
 | `comprime` | P1 | forme : rond, secable, ovale | centre, bord, haut |
-| `seringue` | P1 | V (0.1 à 1) | aiguille, embout, corps, contenu, piston, ailette |
+| `seringue_graduee` | P1 | V (0.1 à 1) | aiguille, embout, corps, contenu, piston, ailette |
 | `perfusion` | P1 | — | crochet, poche, chambre, regulateur, tubulure, graduation |
 | `courbe_concentration` | P1 | voie : orale, iv | origine, axe_temps, axe_concentration, cmax, tmax, pic, elimination, c0 |
 
@@ -89,14 +88,13 @@ Ici, le niveau supérieur (PASS, LAS, études de santé), avec des noms distinct
 |---|---|---|---|
 | `stethoscope` | P1 | — | pavillon, embout_gauche, embout_droit, lyre, tubulure, haut |
 | `tensiometre` | P1 | — | brassard, manometre, aiguille, poire, tubulure, haut |
-| `thermometre_medical` | P1 | — | pointe, ecran, bouton, manche |
 | `microscope` | P1 | — | pied, lampe, platine, lame, objectif, revolver, tube, oculaire, vis, potence |
 
 ## ✅ Autres
 
 | Symbole | Prio | Paramètres | Points d'accroche |
 |---|---|---|---|
-| `anticorps` | P1 | antigene : non, oui | site_fixation_gauche, site_fixation_droit, charniere, fragment_constant, chaine_lourde, chaine_legere, antigene |
+| `anticorps_med` | P1 | antigene : non, oui | site_fixation_gauche, site_fixation_droit, charniere, fragment_constant, chaine_lourde, chaine_legere, antigene |
 | `moelle_coupe` | P1 | — | substance_grise, substance_blanche, corne_dorsale, corne_ventrale, canal_central, racine_dorsale, ganglion_spinal, racine_ventrale, nerf_spinal, nerf_spinal_droit, dorsal, ventral |
 | `vaisseau_coupe` | P2 | type : artere, veine, capillaire | lumiere, paroi, exterieur, haut, bas |
 | `appareil_urinaire` | P2 | — | rein_droit, rein_gauche, surrenale, hile, uretere, vessie, uretre, haut |
@@ -112,7 +110,7 @@ Ici, le niveau supérieur (PASS, LAS, études de santé), avec des noms distinct
 | `courbe_pression_arterielle` | P3 | n (1 à 4) | origine, axe_temps, axe_pression, systolique, diastolique, pic, incisure |
 | `reponse_immunitaire` | P2 | — | origine, axe_temps, axe_anticorps, premier_contact, second_contact, reponse_primaire, reponse_secondaire |
 | `pompe_na_k` | P2 | — | pompe, sodium, potassium, atp, exterieur, interieur, membrane |
-| `ampoule` | P2 | — | fond, liquide, corps, col, tete |
+| `ampoule_injectable` | P2 | — | fond, liquide, corps, col, tete |
 | `flacon_medicament` | P2 | — | fond, bouchon, etiquette, corps |
 | `inhalateur` | P2 | — | bas, cartouche, embout, corps, nuage |
 | `otoscope` | P3 | — | pointe, speculum, tete, oculaire, manche |
@@ -120,3 +118,16 @@ Ici, le niveau supérieur (PASS, LAS, études de santé), avec des noms distinct
 | `marteau_reflexe` | P3 | — | bout, manche, tete, pointe, cote |
 | `tube_prelevement` | P3 | contenu : sang, centrifuge | fond, bouchon, contenu, plasma, culot |
 | `lame_lamelle` | P3 | — | lame, lamelle, echantillon, depoli, bas |
+
+## Doublons (L2, 09/12)
+
+Noms déjà pris par un domaine fusionné avant (ordre : pictos, sciences, mecanique, electricite, informatique, maths-info-eco, commerce, humanites, medecine).
+
+- `gelule` supprimé : même objet, même usage que `gelule` (pictos).
+- `thermometre_medical` supprimé : même objet, même usage que `thermometre_medical` (pictos).
+- `ampoule` renommé `ampoule_injectable` : objet ou usage différent de l'ampoule d'idée `ampoule` (pictos).
+- `seringue` renommé `seringue_graduee` : objet ou usage différent de picto `seringue` (pictos).
+- `synapse` renommé `synapse_med` : objet ou usage différent de `synapse` (svt).
+- `anticorps` renommé `anticorps_med` : objet ou usage différent de `anticorps` (svt).
+- `estomac` renommé `estomac_med` : objet ou usage différent de `estomac` (svt).
+- `enzyme_substrat` renommé `enzyme_substrat_med` : objet ou usage différent de `enzyme_substrat` (svt).

@@ -154,7 +154,7 @@
       "anchors": {"a": [-40, 0], "b": [30, 0], "c": [52, -22], "d": [-18, -22], "s": [6, -86], "h": [6, -11], "apex": [6, -86]}
     },
     {
-      "name": "prisme",
+      "name": "prisme_droit",
       "doc": "Prisme droit à base triangulaire (ABC en bas, A'B'C' en haut, notés a2, b2, c2) en perspective cavalière, arêtes cachées en pointillés ; origine = A.",
       "alias": {"fr": ["prisme", "prisme droit", "prisme triangulaire"], "en": ["prism", "triangular prism"]},
       "source": "Griboard",
@@ -503,19 +503,6 @@
       "anchors": {"center": [0, 0], "top": [0, -32], "bottom": [0, 32], "left": [-24, 0], "right": [24, 0]}
     },
     {
-      "name": "dossier",
-      "doc": "Dossier (répertoire) jaune avec onglet ; origine = centre.",
-      "alias": {"fr": ["dossier", "répertoire", "classeur"], "en": ["folder", "directory"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P2",
-      "items": [
-        {"type": "polygon", "points": [[-34, 22], [-34, -26], [-14, -26], [-8, -20], [34, -20], [34, 22]], "fill": "#E8B931"},
-        {"type": "polygon", "points": [[-34, 22], [-30, -10], [38, -10], [34, 22]], "fill": "#F2C94C", "main": true}
-      ],
-      "anchors": {"center": [0, 4], "top": [0, -26], "bottom": [0, 22], "left": [-34, 4], "right": [34, 4]}
-    },
-    {
       "name": "robot",
       "doc": "Robot (IA, agent) : tête carrée à antenne et yeux ronds, corps, bras et jambes ; origine = pieds.",
       "alias": {"fr": ["robot", "IA", "intelligence artificielle", "agent", "automate", "chatbot"], "en": ["robot", "AI", "bot", "agent"]},
@@ -681,7 +668,7 @@
       "anchors": {"center": [0, 0], "top": [0, -38], "bottom": [0, 38], "left": [-28, 0], "right": [28, 0], "signature": [-6, 24], "seal": [16, 26]}
     },
     {
-      "name": "regle",
+      "name": "regle_graduee",
       "doc": "Règle graduée de 12 cm (graduation tous les 10 px, grande tous les 50) ; origine = graduation 0, sur le bord gradué (en haut).",
       "alias": {"fr": ["règle", "règle graduée", "mesurer"], "en": ["ruler", "straightedge"]},
       "source": "Griboard",
@@ -759,25 +746,6 @@
       "anchors": {"bottom": [0, 0], "top": [0, -22], "left": [-48, -11], "right": [48, -11], "center": [0, -11]}
     },
     {
-      "name": "pare_feu",
-      "doc": "Pare-feu (firewall) : mur de briques rouges avec une flamme ; origine = milieu du bas.",
-      "alias": {"fr": ["pare-feu", "firewall", "filtrage", "sécurité réseau"], "en": ["firewall"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P2",
-      "items": [
-        {"type": "rect", "x": -34, "y": -50, "w": 68, "h": 50, "fill": "#D9785A", "main": true},
-        {"type": "line", "x1": -34, "y1": "-10 - 10 * i", "x2": 34, "y2": "-10 - 10 * i", "width": 2, "repeat": {"var": "i", "count": 4}},
-        {"type": "line", "x1": "-17 + 17 * i", "y1": -10, "x2": "-17 + 17 * i", "y2": 0, "width": 2, "repeat": {"var": "i", "count": 3}},
-        {"type": "line", "x1": "-25 + 17 * i", "y1": -20, "x2": "-25 + 17 * i", "y2": -10, "width": 2, "repeat": {"var": "i", "count": 4}},
-        {"type": "line", "x1": "-17 + 17 * i", "y1": -30, "x2": "-17 + 17 * i", "y2": -20, "width": 2, "repeat": {"var": "i", "count": 3}},
-        {"type": "line", "x1": "-25 + 17 * i", "y1": -40, "x2": "-25 + 17 * i", "y2": -30, "width": 2, "repeat": {"var": "i", "count": 4}},
-        {"type": "line", "x1": "-17 + 17 * i", "y1": -50, "x2": "-17 + 17 * i", "y2": -40, "width": 2, "repeat": {"var": "i", "count": 3}},
-        {"type": "polygon", "points": [[0, -76], [9, -62], [7, -52], [-7, -52], [-9, -62], [-3, -58]], "fill": "#F6A13A", "color": "#C9671B", "width": 2}
-      ],
-      "anchors": {"bottom": [0, 0], "top": [0, -76], "left": [-34, -25], "right": [34, -25], "center": [0, -25]}
-    },
-    {
       "name": "disque_dur",
       "doc": "Disque dur (stockage) : boîtier, plateau et bras de lecture ; origine = centre.",
       "alias": {"fr": ["disque dur", "stockage", "disque", "mémoire de masse", "HDD"], "en": ["hard drive", "disk", "storage", "HDD"]},
@@ -792,22 +760,6 @@
         {"type": "circle", "cx": 20, "cy": 30, "r": 3.5, "fill": "#3A3F45", "width": 1.5}
       ],
       "anchors": {"center": [0, 0], "top": [0, -40], "bottom": [0, 40], "left": [-30, 0], "right": [30, 0]}
-    },
-    {
-      "name": "cle_usb",
-      "doc": "Clé USB : corps bleu, embout métallique à droite ; origine = centre (horizontale).",
-      "alias": {"fr": ["clé USB", "USB", "support amovible"], "en": ["USB stick", "USB drive", "flash drive"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P3",
-      "items": [
-        {"type": "rect", "x": 14, "y": -9, "w": 20, "h": 18, "rx": 1, "fill": "#E3E6EA", "width": 2},
-        {"type": "rect", "x": 20, "y": -4, "w": 4, "h": 3, "fill": "#3A3F45", "width": 1},
-        {"type": "rect", "x": 27, "y": -4, "w": 4, "h": 3, "fill": "#3A3F45", "width": 1},
-        {"type": "rect", "x": -34, "y": -13, "w": 48, "h": 26, "rx": 6, "fill": "#6FA8DC", "main": true},
-        {"type": "circle", "cx": -25, "cy": 0, "r": 3, "width": 2}
-      ],
-      "anchors": {"center": [0, 0], "plug": [34, 0], "left": [-34, 0], "top": [0, -13], "bottom": [0, 13]}
     },
     {
       "name": "wifi",
@@ -926,23 +878,6 @@
       "anchors": {"ground": [0, 0], "top": [0, -70], "center": [0, -24], "left": [-36, -16], "right": [36, -16]}
     },
     {
-      "name": "carte_bancaire",
-      "doc": "Carte bancaire vue de face : puce dorée, bande et numéro en pointillés ; origine = centre.",
-      "alias": {"fr": ["carte bancaire", "carte bleue", "CB", "paiement par carte", "paiement"], "en": ["credit card", "bank card", "debit card", "card payment"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P2",
-      "items": [
-        {"type": "rect", "x": -42, "y": -26, "w": 84, "h": 52, "rx": 6, "fill": "#6FA8DC", "main": true},
-        {"type": "rect", "x": -32, "y": -14, "w": 16, "h": 12, "rx": 2, "fill": "#F2C94C", "width": 1.5},
-        {"type": "line", "x1": -32, "y1": 8, "x2": 32, "y2": 8, "width": 3, "dash": true},
-        {"type": "line", "x1": -32, "y1": 17, "x2": -10, "y2": 17, "width": 2},
-        {"type": "circle", "cx": 24, "cy": -14, "r": 6, "fill": "#E25A4E", "width": 1.5},
-        {"type": "circle", "cx": 31, "cy": -14, "r": 6, "fill": "#F2C94C", "fill_opacity": 0.85, "width": 1.5}
-      ],
-      "anchors": {"center": [0, 0], "top": [0, -26], "bottom": [0, 26], "left": [-42, 0], "right": [42, 0], "chip": [-24, -8]}
-    },
-    {
       "name": "porte_monnaie",
       "doc": "Portefeuille (porte-monnaie) en cuir avec rabat et bouton, un billet qui dépasse ; origine = centre.",
       "alias": {"fr": ["portefeuille", "porte-monnaie", "budget", "pouvoir d'achat", "dépenses"], "en": ["wallet", "purse", "budget", "spending"]},
@@ -975,7 +910,7 @@
       "anchors": {"center": [0, 0], "high": [0, -40], "low": [0, 40], "open": [-9, "22 * sens"], "close": [9, "-22 * sens"]}
     },
     {
-      "name": "conteneur",
+      "name": "conteneur_maritime",
       "doc": "Conteneur maritime (commerce international, échanges) : caisson orange nervuré ; origine = sol, au milieu.",
       "alias": {"fr": ["conteneur", "container", "commerce international", "fret", "échanges commerciaux"], "en": ["shipping container", "container", "international trade", "freight"]},
       "source": "Griboard",

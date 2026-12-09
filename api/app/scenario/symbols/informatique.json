@@ -59,7 +59,7 @@
       "anchors": {"bottom": [0, 0], "center": [0, -8], "left": [-32, -8], "right": [32, -8], "waves": [0, -50]}
     },
     {
-      "name": "antenne",
+      "name": "antenne_relais",
       "doc": "Antenne émettrice : mât sur trépied et ondes de part et d'autre du sommet ; origine = pied.",
       "alias": {"fr": ["antenne", "antenne relais", "émetteur"], "en": ["antenna", "radio mast", "transmitter"]},
       "source": "Griboard",
@@ -1390,19 +1390,6 @@
       "anchors": {"center": [0, 0], "top": [0, -22], "bottom": [0, 22], "left": [-22, 0], "right": [22, 0], "m1": [86.0, 0.0], "m2": [43.0, 74.5], "m3": [-43.0, 74.5], "m4": [-86.0, 0.0], "m5": [-43.0, -74.5], "m6": [43.0, -74.5]}
     },
     {
-      "name": "empreinte_digitale",
-      "doc": "Empreinte digitale (authentification biométrique) ; origine = centre.",
-      "alias": {"fr": ["empreinte digitale", "biométrie", "authentification biométrique"], "en": ["fingerprint", "biometrics", "biometric authentication"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P3",
-      "items": [
-        {"type": "arc", "cx": 0, "cy": 4, "r": "6 + 7 * i", "start": 160, "end": 380, "head": "none", "width": 2.5, "repeat": {"var": "i", "count": 4}},
-        {"type": "line", "x1": 0, "y1": 4, "x2": 0, "y2": 18, "width": 2.5}
-      ],
-      "anchors": {"center": [0, 0], "top": [0, -27], "bottom": [0, 30], "left": [-27, 4], "right": [27, 4]}
-    },
-    {
       "name": "clavier",
       "doc": "Clavier (périphérique d'entrée) ; origine = centre.",
       "alias": {"fr": ["clavier", "périphérique d'entrée", "entrée"], "en": ["keyboard", "input device"]},
@@ -1418,7 +1405,7 @@
       "anchors": {"center": [0.0, 0.0], "top": [0.0, -18], "bottom": [0.0, 18], "left": [-50, 0.0], "right": [50, 0.0]}
     },
     {
-      "name": "souris",
+      "name": "souris_ordinateur",
       "doc": "Souris (périphérique d'entrée) avec son câble ; origine = centre.",
       "alias": {"fr": ["souris", "périphérique d'entrée"], "en": ["mouse", "computer mouse", "input device"]},
       "source": "Griboard",
@@ -1447,22 +1434,6 @@
         {"type": "rect", "x": 25, "y": -4, "w": 4, "h": 3, "fill": "#3A3F45", "width": 1}
       ],
       "anchors": {"center": [-8, 0], "left": [-30, 0], "tip": [32, 0], "top": [-8, -12], "bottom": [-8, 12]}
-    },
-    {
-      "name": "sablier",
-      "doc": "Sablier (attente, latence, délai) ; origine = centre.",
-      "alias": {"fr": ["sablier", "attente", "latence", "délai", "temps"], "en": ["hourglass", "waiting", "latency", "timeout"]},
-      "source": "Griboard",
-      "licence": "Griboard (dessin original)",
-      "priority": "P3",
-      "items": [
-        {"type": "polygon", "points": [[-15, -28], [15, -28], [2, 0], [15, 28], [-15, 28], [-2, 0]], "fill": "#DCEBF5", "width": 2.5},
-        {"type": "polygon", "points": [[-9, -15], [9, -15], [1, -2], [-1, -2]], "fill": "#F2C94C", "width": 1.5},
-        {"type": "polygon", "points": [[-12, 26], [12, 26], [0, 14]], "fill": "#F2C94C", "width": 1.5},
-        {"type": "rect", "x": -20, "y": -34, "w": 40, "h": 6, "rx": 2, "fill": "#8A5A3B", "main": true, "width": 2},
-        {"type": "rect", "x": -20, "y": 28, "w": 40, "h": 6, "rx": 2, "fill": "#8A5A3B", "main": true, "width": 2}
-      ],
-      "anchors": {"center": [0, 0], "top": [0, -34], "bottom": [0, 34], "left": [-20, 0], "right": [20, 0]}
     },
     {
       "name": "activation_uml",
