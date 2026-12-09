@@ -521,3 +521,5 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - Pas le mot « révision » dans le bouton ni dans les offres.
 
 - **Plafond par domaine** (09/12, Redouane) : base + un domaine < 18 000 jetons (≈ 6 000 par domaine) ; 3 alias au plus et `doc` d'une ligne. Doublons de noms : `pictos` garde les siens, les autres domaines suffixent ou suppriment.
+
+- **Juridique, vérifié le 09/12** (Redouane, guichet INPI) : activités déjà déclarées au RNE (établissement Carrieretudes) : « soutien à l'enseignement » (principale) et « exploitation de portails Internet : vente en ligne de contenus pédagogiques numériques et d'abonnements », qui couvre Griboard : aucune activité ajoutée. Code APE INSEE 58.11Z (édition de livres) incohérent, correction facultative auprès de l'INSEE. Médiateur de la consommation : celui de Carrieretudes (le reprendre dans les CGV de B0). Speechify : formule gratuite jusqu'aux premiers inscrits, puis Starter.
