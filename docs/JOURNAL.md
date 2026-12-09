@@ -825,3 +825,4 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Tests : pytest 1440 verts ; Vitest 787 verts ; `tsc`, `eslint`, `ruff` (et `ruff format`) propres ; build OK ; e2e un fichier à la fois : `b0b-temps` 4, `b0a-comptes` 2, `s14d` 8, `s14-accueil` 7, `s14e` 5, `sn4-eleve` 3, `lecon-nouvelle` 20.
 - Retouches : `s14d.spec.ts` attend le vrai solde (plus « 18 min » simulées, sauf `?offre=`) ; `fil-fake.ts` accepte `id` et `startBody`.
 - Écarts : la page `/connexion` mise en page ici (prévu pour B0e) car c'était court.
+- CI rouge au 1er envoi (`test_s13s::test_lesson_as_fast_without_database`) : le contrôle de départ attendait une base injoignable jusqu'au délai de connexion (2 s). Corrigé : attente bornée à 0,8 s (`START_DB_WAIT_S`, puis la base est mise de côté et la leçon part), base lue par le module `app.db` ; `conftest.py` remet le garde de la base à zéro à chaque test.

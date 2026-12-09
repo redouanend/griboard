@@ -623,6 +623,7 @@ _Décision du 08/12 : après S13zf et S13zg, on passe à S14 ; les nouveaux reto
 - Le bonus réseaux est sur déclaration, rien n'est vérifié ; règles de Meta et TikTok à vérifier avant de l'allumer.
 - L'élève abonné n'est alimenté que par le champ `plan` du compte : Stripe le remplira en B0c.
 - `/admin` minimal (un tableau du jour), sans historique ni graphique.
+- Base lente ou injoignable au départ d'une leçon (plus de 0,8 s, `START_DB_WAIT_S`) : la leçon part sans contrôle du solde ni du plafond, et la base est mise de côté 120 s (comme les journaux).
 
 ## Fait en B0a (09/12, branche `b0a-comptes`)
 - API : `app/accounts/` (modèles, service), `app/routes/comptes.py` (`/auth/moi`, `/auth/email`, `/auth/email/lien`, `/auth/google`, `/auth/google/callback`, `/auth/deconnexion`, `/compte/essai`, `/compte/export`, `/compte/effacer`, `/tableaux…`), adaptateurs `email.py` et `google_oauth.py` (limites d'appels, 429/5xx retentés), migration `0006_accounts.py`, `/health` annonce `email` et `google`.

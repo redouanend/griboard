@@ -7,6 +7,7 @@
 Without a database (DATABASE_URL empty) nothing is counted: `{"comptes": false}`.
 """
 
+import asyncio
 import logging
 from collections import defaultdict
 from typing import Annotated, Any
@@ -17,16 +18,18 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
+from app import db as db_module
 from app.accounts import garde, temps
 from app.accounts import service as accounts
 from app.accounts.models import Device, LessonUsage, Student, now
 from app.config import Settings, get_settings
-from app.db import GUARD, get_sessionmaker
+from app.db import get_sessionmaker
 from app.routes.comptes import DEVICE, DEVICE_DAYS, SESSION, Db, Who, _cookie, check_csrf, need
 
 router = APIRouter(tags=["temps"])
 log = logging.getLogger(__name__)
 LESSON_ID = r"^[A-Za-z0-9_-]{1,40}$"
+START_DB_WAIT_S = 0.8  # the start of a lesson never waits longer on the database
 
 
 async def _balance(db, student: Student | None, device: Device, settings: Settings) -> dict:
@@ -112,13 +115,15 @@ async def bonus(request: Request, db: Db, who: Who) -> JSONResponse:
 async def start_check(request: Request) -> tuple[str | None, str | None]:
     """Before a lesson starts: (student id, device id) of who starts it, or `garde.Refused`.
     The limits of starts always apply; the balance and the daily cap need the database (out
-    of reach: the lesson starts, one log line)."""
+    of reach or slower than START_DB_WAIT_S: the lesson starts, one log line)."""
     garde.check(request, "demarrage")
     settings = get_settings()
-    if not settings.database_url or not GUARD.available():
+    guard = db_module.GUARD
+    if not settings.database_url or not guard.available():
         return None, None
-    try:
-        async with get_sessionmaker()() as db:
+
+    async def read() -> tuple[str | None, str | None]:
+        async with db_module.get_sessionmaker()() as db:
             who = await accounts.current(db, request.cookies.get(SESSION))
             cookie = request.cookies.get(DEVICE)
             device = await db.get(Device, accounts.digest(cookie)) if cookie else None
@@ -126,10 +131,13 @@ async def start_check(request: Request) -> tuple[str | None, str | None]:
             await garde.may_start(db, student, device or Device(id="", anon_min=0.0), settings)
             await db.commit()
             return (student.id if student else None), (device.id if device else None)
+
+    try:
+        return await asyncio.wait_for(read(), START_DB_WAIT_S)
     except garde.Refused:
         raise
-    except Exception as exc:  # noqa: BLE001 - the database never stops a lesson
-        GUARD.failed(exc)
+    except Exception as exc:  # noqa: BLE001 - the database never stops (nor slows) a lesson
+        guard.failed(exc)
         return None, None
 
 
