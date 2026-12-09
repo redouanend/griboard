@@ -482,6 +482,7 @@ Regroupe les essais encore non cochés de « Après S12 » à « Après S13g » 
 
 ## Cadre (dès que possible, avant de vendre)
 
+- [ ] **E-mail à Emilie** (décision du 09/12) : décrire les playlists de tableaux par matière (programme français, incluses dans l'abonnement, sans calendrier ni parcours) et l'export du tableau de la leçon ; garder sa réponse écrite (voir `DECISIONS.md`, « Packs et avenant n°1 avec Emilie »).
 - [ ] Vérifier (avec un avocat ou un expert-comptable) qu'on peut lancer ce produit **dans la micro-entreprise Carrieretudes**, avec un **avenant à l'accord de cofondateurs, signé par Emilie et Lo**, qui dit qu'ils n'ont aucune part ni promesse sur ce produit. Objectif : ne pas créer de nouvelle structure.
 - [ ] Demander au médiateur de la consommation de Carrieretudes si son adhésion peut couvrir ce deuxième site (souvent possible pour la même entreprise) ; sinon, en prendre un.
 - [ ] Vérifier que le chiffre d'affaires des deux produits réunis reste sous le plafond de la micro-entreprise.
