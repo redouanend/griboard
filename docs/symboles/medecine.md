@@ -100,3 +100,23 @@ Ici, le niveau supérieur (PASS, LAS, études de santé), avec des noms distinct
 | `moelle_coupe` | P1 | — | substance_grise, substance_blanche, corne_dorsale, corne_ventrale, canal_central, racine_dorsale, ganglion_spinal, racine_ventrale, nerf_spinal, nerf_spinal_droit, dorsal, ventral |
 | `vaisseau_coupe` | P2 | type : artere, veine, capillaire | lumiere, paroi, exterieur, haut, bas |
 | `appareil_urinaire` | P2 | — | rein_droit, rein_gauche, surrenale, hile, uretere, vessie, uretre, haut |
+| `bassin` | P2 | — | aile_iliaque, crete_iliaque, sacrum, coccyx, cotyle, foramen_obture, symphyse_pubienne, ischion, haut, droite |
+| `main_os` | P2 | — | carpe, metacarpe, phalange_proximale, phalange_moyenne, phalange_distale, pouce, radius, ulna |
+| `coeur_externe` | P2 | — | aorte, tronc_pulmonaire, vcs, oreillette_droite, ventricule_droit, ventricule_gauche, apex, coronaire_droite, interventriculaire, circonflexe |
+| `reflexe_myotatique` | P2 | — | moelle, synapse, ganglion, neurone_sensitif, motoneurone, neurone_moteur, fuseau, muscle, plaque_motrice, etirement, gauche |
+| `ilot_langerhans` | P2 | — | ilot, cellule_beta, cellule_alpha, capillaire, bord |
+| `thyroide` | P2 | — | isthme, lobe_droit, lobe_gauche, trachee, larynx |
+| `spirogramme` | P2 | — | origine, axe_temps, axe_volume, volume_courant, vri, vre, volume_residuel, inspiration_max, expiration_max |
+| `courbe_dose_effet` | P3 | courbes : une, deux | origine, axe_dose, axe_effet, emax, ce50, demi_effet, point_ce50, decalee |
+| `courbe_michaelis` | P3 | — | origine, axe_substrat, axe_vitesse, vmax, km, demi_vmax, point_km |
+| `courbe_pression_arterielle` | P3 | n (1 à 4) | origine, axe_temps, axe_pression, systolique, diastolique, pic, incisure |
+| `reponse_immunitaire` | P2 | — | origine, axe_temps, axe_anticorps, premier_contact, second_contact, reponse_primaire, reponse_secondaire |
+| `pompe_na_k` | P2 | — | pompe, sodium, potassium, atp, exterieur, interieur, membrane |
+| `ampoule` | P2 | — | fond, liquide, corps, col, tete |
+| `flacon_medicament` | P2 | — | fond, bouchon, etiquette, corps |
+| `inhalateur` | P2 | — | bas, cartouche, embout, corps, nuage |
+| `otoscope` | P3 | — | pointe, speculum, tete, oculaire, manche |
+| `oxymetre` | P3 | — | ecran, doigt, pince, capteur, bas |
+| `marteau_reflexe` | P3 | — | bout, manche, tete, pointe, cote |
+| `tube_prelevement` | P3 | contenu : sang, centrifuge | fond, bouchon, contenu, plasma, culot |
+| `lame_lamelle` | P3 | — | lame, lamelle, echantillon, depoli, bas |
