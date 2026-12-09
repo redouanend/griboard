@@ -38,8 +38,45 @@ Suffixes `_picto` / `_plateaux` : `coeur`, `oeil` et `balance` restent libres po
 
 Accessoires ajoutés au bonhomme (`general.json`, paramètre `accessoire`) : `stethoscope`, `mallette`, `drapeau` (générique rouge), `micro` (sur pied), `cartable`.
 
-## Lots suivants (prévus)
+## Lot 3 (P1, 40 pictos ; ballon redessiné)
 
-- Lot 3 : travail et métiers, sport, santé (sans emblème réservé), nourriture courante (suite), famille (suite).
-- Lot 4 et suivants : corps humain, animaux (suite), plantes, ciel, objets du quotidien (suite), bâtiments et lieux (suite), véhicules (suite), outils.
-- Accessoires du bonhomme dans `general.json` (stéthoscope, mallette, drapeau, micro, cartable) : avec accord préalable.
+| Thème | Symboles (paramètres) |
+|---|---|
+| Nourriture | `banane`, `carotte`, `fromage`, `oeuf`, `lait`, `verre`, `tasse`, `sandwich`, `viande`, `bol`, `assiette`, `raisin`, `fraise`, `tomate` |
+| Sport | `raquette`, `haltere`, `chaussure`, `sifflet`, `podium`, `chronometre`, `natation` |
+| Santé (sans croix) | `gelule`, `seringue`, `thermometre_medical`, `pansement`, `dent`, `masque`, `savon`, `brosse_a_dents`, `pouls` |
+| Travail | `mallette`, `marteau`, `cle_plate`, `tracteur`, `chariot`, `document`, `dossier` |
+| Famille | `bebe`, `poussette`, `gateau_anniversaire` (n bougies) |
+
+`thermometre_medical` laisse `thermometre` à la physique.
+
+## Lot 4 (P1/P2, 37 pictos)
+
+| Thème | Symboles |
+|---|---|
+| Corps (parties visibles ; les organes restent à la biologie) | `main`, `pied`, `oreille`, `nez`, `bouche`, `os`, `muscle`, `empreinte_digitale` |
+| Animaux | `lapin`, `cochon`, `mouton`, `poule`, `canard`, `souris`, `lion`, `elephant`, `girafe`, `singe`, `ours`, `serpent`, `tortue`, `grenouille`, `papillon`, `fourmi`, `araignee`, `escargot`, `baleine`, `dauphin`, `pingouin`, `hibou`, `renard`, `loup`, `chevre`, `crabe`, `coccinelle`, `ver_de_terre`, `dinosaure` |
+
+## Lot 5 (P1/P2, 37 pictos)
+
+| Thème | Symboles (paramètres) |
+|---|---|
+| Plantes et paysage | `feuille`, `champignon`, `cactus`, `palmier`, `herbe`, `pousse`, `volcan`, `ile`, `dunes`, `plage`, `riviere`, `colline` |
+| Ciel et météo | `orage`, `brouillard`, `tornade`, `eclaircie`, `etoile_filante`, `planete_picto`, `fusee` |
+| Bâtiments et lieux | `immeuble`, `mairie`, `musee`, `bibliotheque`, `gare`, `stade`, `restaurant`, `tente`, `pont`, `phare`, `route`, `feu_tricolore` (couleur : rouge, orange, vert), `sens_interdit`, `banc`, `boite_aux_lettres`, `grange`, `puits`, `moulin` |
+
+Laissés aux autres domaines : `fleuve`, `ville`, `chateau` (histoire-géographie), `usine`, `banque` (économie), lieux de culte (non dessinés ici). `planete_picto` laisse `planete` à la physique.
+
+## Lot 6 (P1/P2, 37 pictos)
+
+| Thème | Symboles |
+|---|---|
+| Objets du quotidien | `lunettes`, `parapluie`, `ciseaux`, `regle`, `cartable`, `tableau_ecole`, `television`, `radio`, `appareil_photo`, `casque_audio`, `montre_bracelet`, `bougie`, `valise`, `ballon_baudruche`, `lampe_torche`, `poubelle`, `refrigerateur`, `casserole`, `porte`, `fenetre`, `carte_bancaire`, `panier`, `tshirt` |
+| Véhicules | `moto`, `helicoptere`, `camion_pompiers`, `trottinette`, `sous_marin`, `montgolfiere`, `paquebot` |
+| Outils | `tournevis`, `scie`, `pelle`, `arrosoir`, `pinceau`, `seau`, `echelle` |
+
+## Bilan
+
+**226 pictogrammes** dans `pictos.json` (lots 1 à 6), plus 5 accessoires du bonhomme dans `general.json`. La liste de ce fichier est terminée.
+
+Reste pour atteindre les ≈ 450 entrées du rapport (`docs/recherche/symboles-par-domaine.md`) : à mesurer d'abord sur les mots réellement demandés par les leçons (S07), puis dessiner par lots de la même façon. Pistes : vêtements, instruments de musique (si la musique n'a pas son domaine), métiers par leurs outils, aliments du monde, fournitures scolaires, jeux et jouets, objets anciens pour l'histoire (en accord avec le domaine histoire).
