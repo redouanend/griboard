@@ -17,7 +17,7 @@
         {"type": "line", "x1": -24, "y1": -48, "x2": -24, "y2": -32, "width": 2},
         {"type": "line", "x1": 24, "y1": -48, "x2": 24, "y2": -32, "width": 2}
       ],
-      "anchors": {"ground": [0, 0], "top": [0, -100], "door": [0, -17], "left": [-40, -30], "right": [40, -30]}
+      "anchors": {"ground": [0, 0], "top": [0, -100], "door": [0, -17], "left": [-40, -30], "right": [40, -30], "center": [0.0, -50.0]}
     },
     {
       "name": "ecole",
@@ -39,7 +39,7 @@
         {"type": "rect", "x": 14, "y": -50, "w": 14, "h": 14, "fill": "#DCEBF5", "width": 2},
         {"type": "rect", "x": 34, "y": -50, "w": 14, "h": 14, "fill": "#DCEBF5", "width": 2}
       ],
-      "anchors": {"ground": [0, 0], "top": [0, -110], "door": [0, -16], "left": [-55, -30], "right": [55, -30]}
+      "anchors": {"ground": [0, 0], "top": [0, -110], "door": [0, -16], "left": [-55, -30], "right": [55, -30], "center": [0.0, -55.0]}
     },
     {
       "name": "hopital",
@@ -62,7 +62,7 @@
         {"type": "rect", "x": 20, "y": -40, "w": 12, "h": 12, "fill": "#DCEBF5", "width": 2},
         {"type": "rect", "x": -11, "y": -26, "w": 22, "h": 26, "fill": "#DCEBF5"}
       ],
-      "anchors": {"ground": [0, 0], "top": [0, -96], "sign": [0, -78], "door": [0, -13], "left": [-40, -48], "right": [40, -48]}
+      "anchors": {"ground": [0, 0], "top": [0, -96], "sign": [0, -78], "door": [0, -13], "left": [-40, -48], "right": [40, -48], "center": [0.0, -48.0]}
     },
     {
       "name": "magasin",
@@ -82,7 +82,7 @@
         {"type": "rect", "x": -38, "y": -42, "w": 40, "h": 28, "fill": "#DCEBF5", "width": 2},
         {"type": "rect", "x": 12, "y": -42, "w": 22, "h": 42, "fill": "#8A5A3B"}
       ],
-      "anchors": {"ground": [0, 0], "top": [0, -80], "sign": [0, -71], "door": [23, -21], "left": [-45, -30], "right": [45, -30]}
+      "anchors": {"ground": [0, 0], "top": [0, -80], "sign": [0, -71], "door": [23, -21], "left": [-45, -30], "right": [45, -30], "center": [0.0, -40.0]}
     },
     {
       "name": "velo",
@@ -101,7 +101,7 @@
         {"type": "line", "x1": 10, "y1": -48, "x2": 20, "y2": -50, "width": 4},
         {"type": "circle", "cx": -4, "cy": -16, "r": 3, "fill": "#3A3F45", "width": 2}
       ],
-      "anchors": {"ground": [0, 0], "seat": [-13, -47], "handlebar": [16, -49], "front_wheel": [28, -16], "back_wheel": [-28, -16], "pedal": [-4, -16]}
+      "anchors": {"ground": [0, 0], "top": [16, -49], "seat": [-13, -47], "handlebar": [16, -49], "front_wheel": [28, -16], "back_wheel": [-28, -16], "pedal": [-4, -16], "center": [8.0, -24.5]}
     },
     {
       "name": "bus",
@@ -122,7 +122,7 @@
         {"type": "circle", "cx": -36, "cy": -10, "r": 10, "fill": "#3A3F45"},
         {"type": "circle", "cx": 36, "cy": -10, "r": 10, "fill": "#3A3F45"}
       ],
-      "anchors": {"ground": [0, 0], "top": [0, -58], "front": [60, -30], "back": [-60, -30], "door": [47, -30]}
+      "anchors": {"ground": [0, 0], "top": [0, -58], "front": [60, -30], "back": [-60, -30], "door": [47, -30], "center": [0.0, -29.0]}
     },
     {
       "name": "train",
@@ -145,7 +145,7 @@
         {"type": "circle", "cx": 24, "cy": -7, "r": 6, "fill": "#3A3F45"},
         {"type": "circle", "cx": 40, "cy": -7, "r": 6, "fill": "#3A3F45"}
       ],
-      "anchors": {"ground": [0, 0], "top": [-10, -58], "front": [60, -21], "back": [-62, -35]}
+      "anchors": {"ground": [0, 0], "top": [-10, -58], "front": [60, -21], "back": [-62, -35], "center": [-5.0, -29.0]}
     },
     {
       "name": "avion",
@@ -177,7 +177,7 @@
         {"type": "polygon", "points": [[-5, -78], [-5, -22], [-34, -22]], "fill": "#FFFFFF"},
         {"type": "polygon", "points": [[-50, -16], [50, -16], [38, 0], [-38, 0]], "fill": "#8A5A3B", "main": true}
       ],
-      "anchors": {"bottom": [0, 0], "deck": [0, -16], "top": [0, -94], "front": [50, -16], "back": [-50, -16]}
+      "anchors": {"bottom": [0, 0], "deck": [0, -16], "top": [0, -94], "front": [50, -16], "back": [-50, -16], "center": [0.0, -47.0]}
     },
     {
       "name": "arbre",
@@ -198,7 +198,7 @@
         {"type": "polygon", "points": [[-27, -46], [0, -80], [27, -46]], "fill": "#6BBF59", "main": true, "if": {"espece": ["sapin"]}},
         {"type": "polygon", "points": [[-19, -70], [0, -96], [19, -70]], "fill": "#6BBF59", "main": true, "if": {"espece": ["sapin"]}}
       ],
-      "anchors": {"ground": [0, 0], "top": [0, -96], "crown": [0, -62], "trunk": [0, -14]}
+      "anchors": {"ground": [0, 0], "top": [0, -96], "crown": [0, -62], "trunk": [0, -14], "center": [0.0, -48.0]}
     },
     {
       "name": "fleur",
@@ -226,7 +226,7 @@
         {"type": "polygon", "points": [[-60, 0], [-10, -80], [14, -44], [28, -62], [64, 0]], "fill": "#AEB8C4", "main": true},
         {"type": "polygon", "points": [[-23, -59], [-10, -80], [4, -58], [-3, -63], [-10, -56], [-16, -63]], "fill": "#FFFFFF", "width": 2}
       ],
-      "anchors": {"ground": [0, 0], "top": [-10, -80], "peak2": [28, -62], "left": [-60, 0], "right": [64, 0]}
+      "anchors": {"ground": [0, 0], "top": [-10, -80], "peak2": [28, -62], "left": [-60, 0], "right": [64, 0], "center": [-5.0, -40.0]}
     },
     {
       "name": "mer",
@@ -240,7 +240,7 @@
         {"type": "arc", "cx": -24, "cy": -12, "r": 8, "start": 200, "end": 340, "head": "none", "color": "#FFFFFF", "width": 2},
         {"type": "arc", "cx": 22, "cy": -16, "r": 8, "start": 200, "end": 340, "head": "none", "color": "#FFFFFF", "width": 2}
       ],
-      "anchors": {"surface": [0, -30], "bottom": [0, 0], "left": [-60, -30], "right": [60, -30]}
+      "anchors": {"surface": [0, -30], "top": [0, -34], "bottom": [0, 0], "left": [-60, -30], "right": [60, -30], "center": [0.0, -17.0]}
     },
     {
       "name": "lune",
@@ -327,7 +327,7 @@
         {"type": "polygon", "points": [[18, -54], [12, -50], [14, -36], [21, -42]], "fill": "#8A5A3B", "width": 2},
         {"type": "circle", "cx": 27, "cy": -49, "r": 1.8, "fill": "#2D2D2D", "width": 1}
       ],
-      "anchors": {"ground": [0, 0], "head": [24, -46], "back": [-4, -44], "mouth": [40, -38], "tail": [-40, -50]}
+      "anchors": {"ground": [0, 0], "top": [24, -57], "head": [24, -46], "back": [-4, -44], "mouth": [40, -38], "tail": [-40, -50], "center": [12.0, -28.5]}
     },
     {
       "name": "chat",
@@ -350,7 +350,7 @@
         {"type": "line", "x1": 5, "y1": -49, "x2": 19, "y2": -51, "width": 1.5},
         {"type": "line", "x1": 5, "y1": -47, "x2": 19, "y2": -43, "width": 1.5}
       ],
-      "anchors": {"ground": [0, 0], "head": [0, -54], "top": [0, -76], "tail": [26, -40]}
+      "anchors": {"ground": [0, 0], "head": [0, -54], "top": [0, -76], "tail": [26, -40], "center": [0.0, -38.0]}
     },
     {
       "name": "oiseau",
@@ -369,7 +369,7 @@
         {"type": "circle", "cx": 17, "cy": -34, "r": 1.8, "fill": "#2D2D2D", "width": 1},
         {"type": "polygon", "points": [[-12, -24], [6, -26], [0, -14], [-14, -16]], "fill": "#2F6FD0", "width": 2}
       ],
-      "anchors": {"ground": [0, 0], "head": [15, -32], "beak": [32, -31], "top": [15, -41], "tail": [-34, -24]}
+      "anchors": {"ground": [0, 0], "head": [15, -32], "beak": [32, -31], "top": [15, -41], "tail": [-34, -24], "center": [7.5, -20.5]}
     },
     {
       "name": "poisson",
@@ -412,7 +412,7 @@
         {"type": "circle", "cx": 38, "cy": -48, "r": 1.5, "fill": "#2D2D2D", "width": 1},
         {"type": "circle", "cx": 32, "cy": -62, "r": 1.8, "fill": "#2D2D2D", "width": 1}
       ],
-      "anchors": {"ground": [0, 0], "head": [32, -58], "back": [-4, -56], "udder": [-4, -26], "tail": [-42, -28]}
+      "anchors": {"ground": [0, 0], "top": [32, -71], "head": [32, -58], "back": [-4, -56], "udder": [-4, -26], "tail": [-42, -28], "center": [16.0, -35.5]}
     },
     {
       "name": "cheval",
@@ -434,7 +434,7 @@
         {"type": "polygon", "points": [[10, -52], [17, -72], [22, -78]], "closed": false, "color": "#3A3F45", "width": 4},
         {"type": "circle", "cx": 29, "cy": -70, "r": 1.8, "fill": "#2D2D2D", "width": 1}
       ],
-      "anchors": {"ground": [0, 0], "head": [32, -68], "back": [-6, -55], "saddle": [-6, -55], "tail": [-40, -18]}
+      "anchors": {"ground": [0, 0], "top": [24, -86], "head": [32, -68], "back": [-6, -55], "saddle": [-6, -55], "tail": [-40, -18], "center": [12.0, -43.0]}
     },
     {
       "name": "abeille",
@@ -454,7 +454,7 @@
         {"type": "line", "x1": 22, "y1": -8, "x2": 26, "y2": -17, "width": 2},
         {"type": "line", "x1": 19, "y1": -8, "x2": 19, "y2": -17, "width": 2}
       ],
-      "anchors": {"center": [0, 0], "head": [20, -2], "top": [2, -27], "sting": [-26, 1]}
+      "anchors": {"center": [0, 0], "bottom": [0, 12], "head": [20, -2], "top": [2, -27], "sting": [-26, 1]}
     },
     {
       "name": "telephone",
@@ -469,7 +469,7 @@
         {"type": "line", "x1": -5, "y1": -58.5, "x2": 5, "y2": -58.5, "color": "#AEB8C4", "width": 2},
         {"type": "circle", "cx": 0, "cy": -5.5, "r": 2.8, "fill": "#FFFFFF", "width": 1.5}
       ],
-      "anchors": {"bottom": [0, 0], "top": [0, -62], "screen": [0, -33], "left": [-17, -31], "right": [17, -31]}
+      "anchors": {"bottom": [0, 0], "top": [0, -62], "screen": [0, -33], "left": [-17, -31], "right": [17, -31], "center": [0.0, -31.0]}
     },
     {
       "name": "ordinateur",
@@ -484,7 +484,7 @@
         {"type": "polygon", "points": [[-46, 0], [46, 0], [38, -12], [-38, -12]], "fill": "#AEB8C4"},
         {"type": "line", "x1": -10, "y1": -5, "x2": 10, "y2": -5, "width": 2}
       ],
-      "anchors": {"ground": [0, 0], "screen": [0, -36], "top": [0, -60], "keyboard": [0, -6]}
+      "anchors": {"ground": [0, 0], "screen": [0, -36], "top": [0, -60], "keyboard": [0, -6], "center": [0.0, -30.0]}
     },
     {
       "name": "livre",
@@ -533,7 +533,7 @@
         {"type": "arc", "cx": 0, "cy": -44, "r": 12, "start": 180, "end": 360, "head": "none", "width": 3},
         {"type": "polygon", "points": [[-24, -44], [24, -44], [28, 0], [-28, 0]], "fill": "#C98B5B", "main": true}
       ],
-      "anchors": {"ground": [0, 0], "handle": [0, -56], "center": [0, -22]}
+      "anchors": {"ground": [0, 0], "top": [0, -56], "handle": [0, -56], "center": [0, -22]}
     },
     {
       "name": "cle",
@@ -549,7 +549,7 @@
         {"type": "circle", "cx": -22, "cy": 0, "r": 11, "fill": "#E8B931", "color": "#A67C00", "main": true},
         {"type": "circle", "cx": -24, "cy": 0, "r": 4, "fill": "#FFFFFF", "color": "#A67C00", "width": 2}
       ],
-      "anchors": {"center": [0, 0], "ring": [-22, 0], "tip": [26, 0], "teeth": [20, 8]}
+      "anchors": {"center": [0, 0], "top": [-22, -11], "bottom": [-22, 11], "ring": [-22, 0], "tip": [26, 0], "teeth": [20, 8]}
     },
     {
       "name": "lampe_chevet",
@@ -570,7 +570,7 @@
         {"type": "line", "x1": -32, "y1": -60, "x2": -44, "y2": -62, "color": "#C98A00", "width": 2.5, "if": {"etat": ["allumee"]}},
         {"type": "line", "x1": 32, "y1": -60, "x2": 44, "y2": -62, "color": "#C98A00", "width": 2.5, "if": {"etat": ["allumee"]}}
       ],
-      "anchors": {"ground": [0, 0], "shade": [0, -60], "top": [0, -74]}
+      "anchors": {"ground": [0, 0], "shade": [0, -60], "top": [0, -74], "center": [0.0, -37.0]}
     },
     {
       "name": "lit",
@@ -589,7 +589,7 @@
         {"type": "rect", "x": -56, "y": -56, "w": 8, "h": 56, "fill": "#8A5A3B", "rx": 2},
         {"type": "rect", "x": 48, "y": -40, "w": 8, "h": 40, "fill": "#8A5A3B", "rx": 2}
       ],
-      "anchors": {"ground": [0, 0], "pillow": [-36, -42], "top": [10, -34], "left": [-56, -28], "right": [56, -28]}
+      "anchors": {"ground": [0, 0], "pillow": [-36, -42], "top": [10, -34], "left": [-56, -28], "right": [56, -28], "center": [5.0, -17.0]}
     },
     {
       "name": "table",
@@ -603,7 +603,7 @@
         {"type": "rect", "x": 38, "y": -44, "w": 6, "h": 44, "fill": "#C98B5B", "main": true},
         {"type": "rect", "x": -52, "y": -52, "w": 104, "h": 8, "fill": "#C98B5B", "rx": 2, "main": true}
       ],
-      "anchors": {"ground": [0, 0], "top": [0, -52], "left": [-52, -52], "right": [52, -52]}
+      "anchors": {"ground": [0, 0], "top": [0, -52], "left": [-52, -52], "right": [52, -52], "center": [0.0, -26.0]}
     },
     {
       "name": "chaise",
@@ -618,7 +618,7 @@
         {"type": "rect", "x": -18, "y": -76, "w": 6, "h": 44, "fill": "#C98B5B", "rx": 2, "main": true},
         {"type": "rect", "x": -18, "y": -38, "w": 38, "h": 6, "fill": "#C98B5B", "rx": 2, "main": true}
       ],
-      "anchors": {"ground": [0, 0], "seat": [2, -38], "back": [-15, -76]}
+      "anchors": {"ground": [0, 0], "top": [-15, -76], "seat": [2, -38], "back": [-15, -76], "center": [-7.5, -38.0]}
     },
     {
       "name": "piece",
@@ -680,7 +680,7 @@
         {"type": "line", "x1": -3.0, "y1": 4.0, "x2": 4.0, "y2": -6.0, "color": "#A0642A", "width": 2.5},
         {"type": "line", "x1": 10.2, "y1": -0.8, "x2": 17.2, "y2": -10.8, "color": "#A0642A", "width": 2.5}
       ],
-      "anchors": {"center": [0, 0], "left": [-26, 10], "right": [26, -10]}
+      "anchors": {"center": [0, 0], "top": [0, -12], "bottom": [0, 12], "left": [-26, 10], "right": [26, -10]}
     },
     {
       "name": "gateau",
@@ -802,7 +802,7 @@
       "items": [
         {"type": "polygon", "points": [[-20, 0], [-6, 14], [22, -18]], "closed": false, "color": "#2E8B3E", "width": 8}
       ],
-      "anchors": {"center": [0, 0], "left": [-20, 0], "tip": [22, -18]}
+      "anchors": {"center": [0, 0], "top": [22, -18], "bottom": [-6, 14], "left": [-20, 0], "tip": [22, -18]}
     },
     {
       "name": "croix",
@@ -829,7 +829,7 @@
         {"type": "circle", "cx": 0, "cy": 0, "r": 18, "fill": "#DCEBF5", "color": "#3A3F45", "width": 4, "main": true},
         {"type": "arc", "cx": 0, "cy": 0, "r": 11, "start": 200, "end": 250, "head": "none", "color": "#FFFFFF", "width": 3}
       ],
-      "anchors": {"center": [0, 0], "handle": [32, 32], "top": [0, -18]}
+      "anchors": {"center": [0, 0], "handle": [32, 32], "top": [0, -18], "bottom": [0, 18]}
     },
     {
       "name": "cible",
@@ -861,7 +861,7 @@
         {"type": "polygon", "points": [[21.3, -5.3], [28.6, -4.5], [28.6, 4.5], [21.3, 5.3], [18.9, 11.3], [23.5, 17.0], [17.0, 23.5], [11.3, 18.9], [5.3, 21.3], [4.5, 28.6], [-4.5, 28.6], [-5.3, 21.3], [-11.3, 18.9], [-17.0, 23.5], [-23.5, 17.0], [-18.9, 11.3], [-21.3, 5.3], [-28.6, 4.5], [-28.6, -4.5], [-21.3, -5.3], [-18.9, -11.3], [-23.5, -17.0], [-17.0, -23.5], [-11.3, -18.9], [-5.3, -21.3], [-4.5, -28.6], [4.5, -28.6], [5.3, -21.3], [11.3, -18.9], [17.0, -23.5], [23.5, -17.0], [18.9, -11.3]], "fill": "#AEB8C4", "main": true},
         {"type": "circle", "cx": 0, "cy": 0, "r": 8, "fill": "#FFFFFF", "width": 2.5}
       ],
-      "anchors": {"center": [0, 0], "top": [0, -29], "right": [29, 0]}
+      "anchors": {"center": [0, 0], "top": [0, -29], "bottom": [0, 29], "right": [29, 0]}
     },
     {
       "name": "balance_plateaux",
@@ -885,7 +885,7 @@
         {"type": "polygon", "points": [[-50, "-32 + penche"], [-22, "-32 + penche"], [-28, "-24 + penche"], [-44, "-24 + penche"]], "fill": "#E8B931", "main": true},
         {"type": "polygon", "points": [[22, "-32 - penche"], [50, "-32 - penche"], [44, "-24 - penche"], [28, "-24 - penche"]], "fill": "#E8B931", "main": true}
       ],
-      "anchors": {"ground": [0, 0], "top": [0, -64], "left_pan": [-36, "-32 + penche"], "right_pan": [36, "-32 - penche"]}
+      "anchors": {"ground": [0, 0], "top": [0, -64], "left_pan": [-36, "-32 + penche"], "right_pan": [36, "-32 - penche"], "center": [0.0, -32.0]}
     },
     {
       "name": "coeur_picto",
@@ -930,7 +930,7 @@
         {"type": "circle", "cx": 0, "cy": 0, "r": 5, "fill": "#2D2D2D", "width": 1},
         {"type": "circle", "cx": -3, "cy": -4, "r": 2, "fill": "#FFFFFF", "color": "#FFFFFF", "width": 1}
       ],
-      "anchors": {"center": [0, 0], "left": [-32, 0], "right": [32, 0]}
+      "anchors": {"center": [0, 0], "top": [0, -15], "bottom": [0, 15], "left": [-32, 0], "right": [32, 0]}
     },
     {
       "name": "sablier",
@@ -995,7 +995,7 @@
         {"type": "rect", "x": -34, "y": -9, "w": 38, "h": 18, "rx": 9, "color": "#6B7280", "width": 5},
         {"type": "rect", "x": -4, "y": -9, "w": 38, "h": 18, "rx": 9, "color": "#6B7280", "width": 5}
       ],
-      "anchors": {"center": [0, 0], "left": [-34, 0], "right": [34, 0]}
+      "anchors": {"center": [0, 0], "top": [0, -9], "bottom": [0, 9], "left": [-34, 0], "right": [34, 0]}
     },
     {
       "name": "cycle",
@@ -1020,7 +1020,7 @@
       "items": [
         {"type": "polygon", "points": [[-36, 0], [-36, -16], [-18, -16], [-18, -32], [0, -32], [0, -48], [18, -48], [18, -64], [36, -64], [36, 0]], "fill": "#F2D4A7", "main": true}
       ],
-      "anchors": {"ground": [0, 0], "step1": [-27, -16], "step2": [-9, -32], "step3": [9, -48], "step4": [27, -64], "top": [27, -64]}
+      "anchors": {"ground": [0, 0], "step1": [-27, -16], "step2": [-9, -32], "step3": [9, -48], "step4": [27, -64], "top": [27, -64], "center": [13.5, -32.0]}
     },
     {
       "name": "de",
@@ -1104,7 +1104,7 @@
         {"type": "circle", "cx": 0, "cy": 0, "r": 4, "fill": "#3A3F45", "width": 1},
         {"type": "polygon", "points": [[-7, -46], [7, -46], [0, -32]], "fill": "#3A3F45", "width": 1.5}
       ],
-      "anchors": {"center": [0, 0], "pointer": [0, -36], "ground": [0, 52]}
+      "anchors": {"center": [0, 0], "top": [0, -46], "pointer": [0, -36], "ground": [0, 52]}
     },
     {
       "name": "ballon",
@@ -1135,7 +1135,7 @@
         {"type": "rect", "x": -14, "y": -21, "w": 28, "h": 8, "fill": "#8A5A3B", "rx": 2},
         {"type": "rect", "x": -18, "y": -13, "w": 36, "h": 13, "fill": "#8A5A3B", "rx": 2}
       ],
-      "anchors": {"ground": [0, 0], "top": [0, -64], "cup": [0, -50]}
+      "anchors": {"ground": [0, 0], "top": [0, -64], "cup": [0, -50], "center": [0.0, -32.0]}
     },
     {
       "name": "medaille",
@@ -1196,7 +1196,7 @@
         {"type": "polygon", "points": [[18, -6], [34, 0], [18, 6]], "fill": "#F2D4A7", "width": 2.5},
         {"type": "polygon", "points": [[28, -2.2], [34, 0], [28, 2.2]], "fill": "#2D2D2D", "width": 1}
       ],
-      "anchors": {"center": [0, 0], "tip": [34, 0], "end": [-42, 0]}
+      "anchors": {"center": [0, 0], "top": [0, -6], "bottom": [0, 6], "tip": [34, 0], "end": [-42, 0]}
     },
     {
       "name": "cadeau",
@@ -1252,7 +1252,7 @@
         {"type": "arc", "cx": 0, "cy": 0, "r": 22, "start": 180, "end": 360, "head": "none", "color": "#6BBF59", "width": 6},
         {"type": "arc", "cx": 0, "cy": 0, "r": 16, "start": 180, "end": 360, "head": "none", "color": "#6FA8DC", "width": 6}
       ],
-      "anchors": {"ground": [0, 0], "top": [0, -40], "left": [-40, 0], "right": [40, 0]}
+      "anchors": {"ground": [0, 0], "top": [0, -40], "left": [-40, 0], "right": [40, 0], "center": [0.0, -20.0]}
     },
     {
       "name": "vent",
@@ -1268,7 +1268,7 @@
         {"type": "line", "x1": -26, "y1": 14, "x2": 6, "y2": 14, "color": "#2F6FD0"},
         {"type": "arc", "cx": 6, "cy": 20, "r": 6, "start": -90, "end": 150, "head": "none", "color": "#2F6FD0"}
       ],
-      "anchors": {"center": [0, 0], "left": [-38, 0], "right": [26, 0]}
+      "anchors": {"center": [0, 0], "top": [0, -26], "bottom": [0, 26], "left": [-38, 0], "right": [26, 0]}
     },
     {
       "name": "famille",
@@ -1285,7 +1285,7 @@
         {"type": "circle", "cx": 0, "cy": -38, "r": 6, "fill": "#FAFAF7"},
         {"type": "rect", "x": -7, "y": -30, "w": 14, "h": 30, "fill": "#F2C94C", "rx": 6}
       ],
-      "anchors": {"ground": [0, 0], "top": [0, -72], "left": [-31, -30], "right": [31, -30]}
+      "anchors": {"ground": [0, 0], "top": [0, -72], "left": [-31, -30], "right": [31, -30], "center": [0.0, -36.0]}
     }
   ]
 }

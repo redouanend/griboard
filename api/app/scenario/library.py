@@ -14,8 +14,11 @@ be kept only for some values (`"if": {"posture": ["sit"]}`), or be repeated
 """
 
 import copy
+import difflib
 import json
 import math
+import re
+import unicodedata
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -48,6 +51,53 @@ def library() -> dict[str, dict[str, Any]]:
                 raise ValueError(f"duplicate library symbol {sym['name']!r}")
             out[sym["name"]] = {**sym, "domain": data["domain"]}
     return out
+
+
+# --- French aliases (pictograms "imager les mots") -------------------------------------------
+
+PICTO_DOMAIN = "pictos"  # left out of the prompt index: reached by `lib:<French word>`
+_NO_ALIAS = frozenset({"personnage"})  # its aliases need parameters (crown, coat...)
+_NAME = r"[a-z][a-z0-9_]{0,31}"  # the pattern of `Use.symbol`
+
+
+def slug(word: str) -> str:
+    """A French word or phrase as a `lib:` name: lower case, no accent, `_` between words."""
+    word = word.lower().replace("œ", "oe").replace("æ", "ae")
+    ascii_ = unicodedata.normalize("NFKD", word).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "_", ascii_).strip("_")
+
+
+@lru_cache(maxsize=1)
+def aliases() -> dict[str, str]:
+    """slug of a French alias -> library symbol name (`lib:chien`, `lib:goutte_d_eau`).
+
+    Symbol names win over aliases; an alias shared by several symbols goes to the one that
+    lists it earliest (then by name)."""
+    lib = library()
+    best: dict[str, tuple[int, str]] = {}
+    for name, sym in lib.items():
+        if name in _NO_ALIAS:
+            continue
+        for rank, word in enumerate(sym.get("alias", {}).get("fr", [])):
+            key = slug(word)
+            if key in lib or not re.fullmatch(_NAME, key):
+                continue
+            if key not in best or (rank, name) < best[key]:
+                best[key] = (rank, name)
+    return {key: name for key, (_, name) in best.items()}
+
+
+def resolve(name: str) -> str | None:
+    """The library symbol a `lib:` name stands for: its own name or one of its French aliases."""
+    if name in library():
+        return name
+    return aliases().get(name)
+
+
+def suggestions(name: str, n: int = 4) -> list[str]:
+    """Close `lib:` names (symbol names and French aliases) for an unknown one."""
+    pool = sorted(set(library()) | set(aliases()))
+    return difflib.get_close_matches(name, pool, n=n, cutoff=0.6)
 
 
 # --- Parameters and drawings in local coordinates --------------------------------------------
@@ -184,10 +234,12 @@ def _add(base: Any, delta: float) -> Any:
 
 def _symbol(ref: str, local: dict[str, dict], path: str) -> dict:
     if ref.startswith("lib:"):
-        sym = library().get(ref[4:])
-        if sym is None:
-            raise SymbolError(f"{path}.symbol", f"unknown library symbol {ref!r}")
-        return sym
+        name = resolve(ref[4:])
+        if name is None:
+            near = ", ".join(f"lib:{s}" for s in suggestions(ref[4:]))
+            hint = f" (close: {near})" if near else " (draw it freely or use header.symbols)"
+            raise SymbolError(f"{path}.symbol", f"unknown library symbol {ref!r}{hint}")
+        return library()[name]
     if ref not in local:
         raise SymbolError(f"{path}.symbol", f"unknown symbol {ref!r} (not in header.symbols)")
     return local[ref]

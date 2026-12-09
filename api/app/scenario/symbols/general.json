@@ -219,7 +219,7 @@
         {"type": "polygon", "closed": false, "width": 2, "points": [[11, "-36 * age + 3"], [11, "-36 * age"], [19, "-36 * age"], [19, "-36 * age + 3"]], "if": {"accessoire": ["mallette"]}},
         {"type": "rect", "x": 4, "y": "-36 * age + 3", "w": 22, "h": 15, "rx": 2, "fill": "#6B4A2E", "width": 2, "if": {"accessoire": ["mallette"]}},
         {"type": "line", "x1": 14, "y1": "-36 * age", "x2": 16, "y2": "-96 * age", "width": 3, "color": "#8A6A4A", "if": {"accessoire": ["drapeau"]}},
-        {"type": "polygon", "points": [[16, "-96 * age"], [44, "-93 * age"], [44, "-93 * age + 16"], [16, "-96 * age + 16"]], "fill": "#E25A4E", "width": 2, "if": {"accessoire": ["drapeau"]}},
+        {"type": "polygon", "points": [[16, "-96 * age"], [40, "-93 * age"], [40, "-93 * age + 16"], [16, "-96 * age + 16"]], "fill": "#E25A4E", "width": 2, "if": {"accessoire": ["drapeau"]}},
         {"type": "line", "x1": 14, "y1": 0, "x2": 32, "y2": 0, "width": 3, "color": "#3A3F45", "if": {"accessoire": ["micro"]}},
         {"type": "line", "x1": 23, "y1": 0, "x2": 23, "y2": "-70 * age + 2", "width": 2.5, "color": "#3A3F45", "if": {"accessoire": ["micro"]}},
         {"type": "polygon", "closed": false, "width": 2.5, "color": "#3A3F45", "points": [[23, "-70 * age + 2"], [17, "-70 * age - 2"]], "if": {"accessoire": ["micro"]}},

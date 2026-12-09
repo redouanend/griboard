@@ -9,6 +9,8 @@ Règles de ce fichier :
 - `main` sur le remplissage qu'on peut changer par `use.fill` (couleur de la voiture, du pelage, de la couverture…) ;
 - santé sans croix rouge ni croix verte (emblèmes protégés) : l'hôpital porte le panneau « H ».
 
+Le prompt ne liste pas les pictos un par un (plafond de 12 000 jetons hors exemples) : une seule ligne donne la règle `lib:<mot>` (nom ou alias français, sans accent, `_` entre les mots, résolu par le code) et les paramètres. Conséquences pour les lots suivants : des **alias français riches** (c'est par eux que le modèle trouve un picto), **peu de paramètres** (chacun coûte de la place dans le prompt), et chaque picto a les accroches `center`, `top`, et `ground` ou `bottom`.
+
 Noms communs pris ici, à **réutiliser** par les autres domaines plutôt que redessinés : `maison`, `magasin`, `bateau`, `montagne`, `ordinateur`, `livre`, `horloge`, `piece`, `billet`. La lampe s'appelle `lampe_chevet` pour laisser `lampe` au symbole électrique (CEI).
 
 ## Lot 1 (P1, 40 pictos)
