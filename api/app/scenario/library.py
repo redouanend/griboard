@@ -53,6 +53,17 @@ def library() -> dict[str, dict[str, Any]]:
     return out
 
 
+@lru_cache(maxsize=1)
+def library_files() -> dict[str, list[str]]:
+    """L1: file stem (`electricite`, `medecine`...: the domain of the lesson prompt) -> names
+    of its symbols, in file order."""
+    out: dict[str, list[str]] = {}
+    for file in sorted(LIB_DIR.glob("*.json")):
+        data = json.loads(file.read_text(encoding="utf-8"))
+        out[file.stem] = [sym["name"] for sym in data["symbols"]]
+    return out
+
+
 # --- French aliases (pictograms "imager les mots") -------------------------------------------
 
 PICTO_DOMAIN = "pictos"  # left out of the prompt index: reached by `lib:<French word>`

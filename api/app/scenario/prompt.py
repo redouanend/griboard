@@ -18,13 +18,14 @@ import math
 import re
 import types
 import typing
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel
 
 from . import models
-from .library import PICTO_DOMAIN, library
+from .library import PICTO_DOMAIN, library, library_files
 
 REPO = Path(__file__).resolve().parents[3]
 PROMPT_FILE = REPO / "docs" / "PROMPT_SCENARIO.md"
@@ -41,6 +42,10 @@ _HIDDEN_ACTION = {"pieces"}  # set by the code (the pieces of an engine part)
 _COMMON = {"color", "role", "width", "dash", "fill", "fill_opacity", "fill2", "hatch"}
 # models shown by a short name defined in the prompt
 _SHORT = {"Check": "check", "InZone": "place", "Anchor": "place", "Center": "place"}
+# L1: the symbol files listed in the fixed index of the prompt (with the `pictos` line); the
+# other files (one per domain: electricite, medecine...) are listed only in the lessons of
+# their domain (`domain_index()`, sent after the cached base)
+BASE_FILES = ("general", "genie-civil")
 # chars per token, for the estimates (French text and JSON on the Claude tokenizer: 3 to 3.5)
 CHARS_PER_TOKEN = 3.2
 
@@ -146,13 +151,13 @@ def _origin(doc: str) -> str:
     return f" ; origine {text}"
 
 
-def symbol_extents() -> dict[str, tuple[int, int, int, int]]:
-    """Ink box (x0, x1, y0, y1) of every built-in symbol around its origin, scale 1, default
-    parameters, as the validator measures it (rounded to the pixel)."""
+def symbol_extents(names: list[str] | None = None) -> dict[str, tuple[int, int, int, int]]:
+    """Ink box (x0, x1, y0, y1) of every built-in symbol (or of `names`) around its origin,
+    scale 1, default parameters, as the validator measures it (rounded to the pixel)."""
     from .check import validate_scenario as check_scenario
     from .validate import _Pass, _Shared
 
-    names = sorted(library())
+    names = sorted(library() if names is None else names)
     out: dict[str, tuple[int, int, int, int]] = {}
     ox, oy = 800, 450
     for start in range(0, len(names), 18):  # at most 20 steps per scenario
@@ -197,12 +202,13 @@ def symbol_extents() -> dict[str, tuple[int, int, int, int]]:
     return out
 
 
-def symbol_index() -> list[str]:
-    extents = symbol_extents()
+def _symbol_lines(names: list[str]) -> list[str]:
+    """The detailed lines of these symbols, grouped under their domain."""
+    lib = library()
+    extents = symbol_extents(names)
     lines, domain = [], None
-    for name, sym in sorted(library().items(), key=lambda kv: (kv[1]["domain"], kv[0])):
-        if sym["domain"] == PICTO_DOMAIN:
-            continue  # reached by `lib:<French word>`: see picto_index()
+    for name in sorted(names, key=lambda n: (lib[n]["domain"], n)):
+        sym = lib[name]
         if sym["domain"] != domain:
             domain = sym["domain"]
             lines.append(f"**{domain}**")
@@ -221,7 +227,51 @@ def symbol_index() -> list[str]:
             x0, x1, y0, y1 = extents[name]
             extent = f" ; emprise x {x0}..{x1}, y {y0}..{y1}"
         lines.append(" ".join(parts) + _origin(sym.get("doc", "")) + extent)
-    return lines + picto_index()
+    return lines
+
+
+def symbol_index() -> list[str]:
+    """The fixed index of the prompt: the base files (BASE_FILES), then the pictogram rule.
+    The other files are left out, however many there are (L1: see `domain_index()`)."""
+    files = library_files()
+    names = [n for stem in BASE_FILES for n in files.get(stem, [])]
+    names = [n for n in names if library()[n]["domain"] != PICTO_DOMAIN]
+    return _symbol_lines(names) + picto_index()
+
+
+def domain_files() -> list[str]:
+    """The symbol files a lesson may add to its prompt (neither base nor pictograms)."""
+    lib = library()
+    return [
+        stem
+        for stem, names in library_files().items()
+        if stem not in BASE_FILES and not any(lib[n]["domain"] == PICTO_DOMAIN for n in names)
+    ]
+
+
+@lru_cache(maxsize=32)
+def _domain_block(stem: str) -> str:
+    names = library_files().get(stem, [])
+    if not names:
+        return ""
+    return "\n".join([f"### Symboles `lib:` du domaine {stem}", *_symbol_lines(names)])
+
+
+def domain_index(domains: tuple[str, ...] | list[str]) -> str:
+    """L1: the detailed list (same format as the base index) of the symbols of `domains`
+    (file stems); base, pictogram and absent files are skipped. Empty when none is left."""
+    allowed = set(domain_files())
+    blocks = []
+    for stem in dict.fromkeys(domains):
+        if stem in allowed and (block := _domain_block(stem)):
+            blocks.append(block)
+    if not blocks:
+        return ""
+    head = (
+        "## Symboles du domaine de cette leçon\n\nEn plus de l'index ci-dessus, ces symboles "
+        "`lib:` (même format) conviennent à la matière de cette leçon."
+    )
+    return "\n\n".join([head, *blocks]) + "\n"
 
 
 def picto_index() -> list[str]:

@@ -21,7 +21,7 @@ import re
 import time
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.generation.budget import Budget
@@ -29,6 +29,7 @@ from app.generation.extract import ExtractError, StreamSplitter, extract_json
 from app.generation.journal import CallRecord, Journal, MemoryJournal, error_messages
 from app.generation.prompts import (
     LessonRequest,
+    lesson_extra,
     lesson_message,
     repair_message,
     system_prompt,
@@ -324,14 +325,20 @@ class Generator:
         await self.journal.add(record)
 
     async def _draft(
-        self, llm: LimitedLLM, spec: ModelSpec, messages: list[LLMMessage], first: bool
+        self,
+        llm: LimitedLLM,
+        spec: ModelSpec,
+        messages: list[LLMMessage],
+        first: bool,
+        extra: str = "",
     ) -> tuple[LLMResponse, float]:
         """Stream one answer; the delay before the first complete step when `first`."""
         start = time.monotonic()
         splitter = StreamSplitter() if first else None
         first_step = 0.0
         final: LLMResponse | None = None
-        request = request_for(spec, self.system, messages)
+        # L1: the base system prompt (cached), then the lesson's own lines (its domains)
+        request = replace(request_for(spec, self.system, messages), system_extra=extra)
         if self.budget is not None:
             self.budget.check(spec, request)  # raises BudgetExceeded
         async for item in llm.stream(request):
@@ -349,6 +356,7 @@ class Generator:
         result = GenerationResult(lesson or uuid.uuid4().hex[:12], False, None, "echec")
         start = time.monotonic()
         user = LLMMessage("user", lesson_message(request))
+        extra = lesson_extra(request)  # L1: the symbols of the lesson's domains
         best: dict[str, Any] | None = None
         reason = ""
         for rank, spec in enumerate(self.chain):
@@ -365,7 +373,7 @@ class Generator:
             for n in range(self.max_repairs + 1):
                 label = prefix + ("premier_jet" if n == 0 else f"reprise_{n}")
                 try:
-                    response, first_step = await self._draft(llm, spec, messages, n == 0)
+                    response, first_step = await self._draft(llm, spec, messages, n == 0, extra)
                 except ProviderError as err:
                     await self._log(result, spec, role, label, None, "erreur", reason=str(err))
                     reason = f"{spec.name}: erreur du fournisseur ({type(err).__name__})"

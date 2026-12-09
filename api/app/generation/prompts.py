@@ -9,6 +9,9 @@
   `executor_prompt()` = scenario prompt + docs/PROMPT_EXECUTANT.md (each file after its first
   `---` line); the messages that give the executor the plan section by section, its repairs
   (with the plan of the step) and the escalation of one step to the architect.
+- L1: `lesson_extra()`: the one entry point for what a lesson adds after the cached base
+  (`system_extra`): the detailed symbols of its domains (`domain_index()`, chosen by
+  `app.generation.domains` without any call), then the tone of the tutor.
 """
 
 import re
@@ -16,8 +19,9 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from app.generation.domains import choose_domains
 from app.scenario.pace import step_words, step_words_aimed, target_words
-from app.scenario.prompt import PROMPT_FILE, REPO
+from app.scenario.prompt import PROMPT_FILE, REPO, domain_files, domain_index
 from app.scenario.report import Problem
 
 REPAIR_FILE = REPO / "docs" / "PROMPT_REPRISE.md"
@@ -83,6 +87,28 @@ def architect_prompt() -> str:
 @lru_cache
 def executor_prompt() -> str:
     return combined_prompt(EXECUTOR_FILE)
+
+
+def lesson_domains(req: LessonRequest, title: str = "") -> tuple[str, ...]:
+    """L1: the symbol domains of the lesson (file stems present, two at most)."""
+    return choose_domains(
+        req.statement, title=title, source=req.source, mode=req.mode, available=domain_files()
+    )
+
+
+def lesson_extra(
+    req: LessonRequest,
+    title: str = "",
+    tone: str = "",
+    domains: tuple[str, ...] | None = None,
+) -> str:
+    """L1: the system lines of one lesson, sent after the common base (own cache point, the
+    base stays the same bytes for every lesson): its domain symbols, then the tutor's tone.
+    `domains`: already chosen for this lesson (else chosen here)."""
+    if domains is None:
+        domains = lesson_domains(req, title)
+    parts = [domain_index(domains).strip(), tone.strip()]
+    return "\n\n".join(p for p in parts if p)
 
 
 def _escape(text: str) -> str:

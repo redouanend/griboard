@@ -776,3 +776,13 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Point 4 : ACTIONS « Après I1 » (mesure de départ, ≈ 0,30 $), non lancée pendant la session.
 - Écarts : le banc ne rejoue pas les règles du navigateur ; trois cas « reconstruits » (phrase exacte de l'essai non notée) ne comptent pas dans les 23 réels ; quatre phrases tronquées dans le PDF du rapport ont été complétées (dit dans leur `source`) ; les textes des exemples n°5 et n°15 du rapport n'ont pas été lus (remplacés par des cas écrits).
 - Tests : pytest 1322 verts (16 nouveaux : `test_i1.py` 7, `test_i1_banc.py` 9) ; Vitest 799 verts (4 nouveaux, `presented.test.ts`) ; `ruff`, `tsc`, `eslint` sans erreur ; e2e (Chrome, un fichier à la fois) : `lecon-nouvelle` 20, `reponses` 11.
+
+## L1 — Le prompt ne porte que le domaine de la leçon (09/12/2026, branche `l1-index-domaine`)
+
+- Point 1 : base fixe de l'index (`BASE_FILES = ("general", "genie-civil")` + ligne `pictos`) dans `api/app/scenario/prompt.py` ; `library_files()` (nom du fichier → symboles) dans `library.py`. `PROMPT_SCENARIO.md` inchangé (`cli index --check` vert).
+- Point 2 : `domain_index(domains)` (même format, extents mesurés, cache par fichier) ; `lesson_extra(req, title, tone, domains)` dans `app/generation/prompts.py`, seul point d'entrée, envoyé en `system_extra` (après la base en cache, avant le ton) par `progressive.py`, `loop.py`, `fil.py` (`FilSession.domains`, choisi une fois).
+- Point 3 : `app/generation/domains.py`, table matière → domaines par mots (sans accent, mots de 4 lettres ou moins entiers) ; énoncé et titre comptent double, cours limité à 4 000 caractères ; deux domaines au plus, aucun si inconnu ; domaines sans fichier retirés.
+- Point 4 : `tests/test_l1_domains.py` (17 : base inchangée et < 12 000 avec 3 faux domaines de 150 symboles, chaque domaine + base < 14 000, 8 énoncés de la recette, mixte / inconnu, ordre domaine puis ton, les trois générateurs). Test `test_prompt_recette` adapté (seuls les fichiers de base sont listés). Docs : `SCENARIO.md`, `sessions/H-chats.md`.
+- Mesures hors dépôt (fichiers des branches `lib-*`) : base 11 935 ; base + commerce 15 089, sciences 14 583, medecine 14 380 (> 14 000) ; electricite 13 557, humanites 13 701, maths-info-eco 13 427. Doublons de noms entre branches : entonnoir, prisme, urne, montagne, livre, de, piece, ordinateur, billet.
+- Écarts : la base mesure ≈ 11 935 jetons et non ≈ 10 100 ; le mode duo n'est pas branché (hors liste du prompt).
+- Tests : pytest 1353 verts ; `ruff check`, `ruff format --check` sans erreur.
