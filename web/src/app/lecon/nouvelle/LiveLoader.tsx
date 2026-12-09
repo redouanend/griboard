@@ -62,6 +62,9 @@ import { twice } from "@/lib/lesson/retry";
 import { prepErrorText, reportRetry, type StopReason } from "@/lib/lesson/stop";
 import type { Scenario } from "@/lib/scenario/types";
 import { BOARD_GONE, boardOf, localBoards, type BoardState } from "@/lib/tableaux/store";
+import { keepLesson, loadLesson, type KeptLesson } from "@/lib/lesson/revisit";
+
+import { Reread } from "./Reread";
 
 import "@/lib/board/fonts.css";
 
@@ -161,6 +164,7 @@ const BLOCK_TITLES: Record<BlockAction, string> = { expliquer: "Détaille-moi ç
 export function LiveLoader() {
   const [fil, dispatch] = useReducer(filReducer, FIL_START);
   const [prepared, setPrepared] = useState<Ready | null>(null);
+  const [reread, setReread] = useState<KeptLesson | null>(null); // SN4: expired, read again from the browser
   const [error, setError] = useState("");
   const params = useSearchParams();
   const req = useMemo(() => liveRequest(new URLSearchParams(params.toString())), [params]);
@@ -289,7 +293,10 @@ export function LiveLoader() {
           // S11g: a page loaded again: the lesson written so far, nothing written again
           const [res] = await Promise.all([fetch(`/api/generation/fil/${resumed}`), loadFonts().then(clearWidths)]);
           if (res.status === 404) {
-            keepBoardState(resumed, "expiree"); // S14e: « plus disponible » in « Mes tableaux »
+            // SN4: the copy kept in this browser is read again (nothing generated again)
+            const copy = loadLesson(window.localStorage, resumed);
+            keepBoardState(resumed, copy ? "a_relire" : "expiree"); // S14e: « Mes tableaux »
+            if (copy) return setReread(copy);
             throw new Error(EXPIRED);
           }
           if (!res.ok) throw new Error(`erreur ${res.status}`);
@@ -367,6 +374,11 @@ export function LiveLoader() {
     const id = now.current.id;
     if (id) saveKept(window.localStorage, id, { events: events.current, hidden: now.current.hidden });
   }, []);
+  // SN4: a copy of the lesson written so far (header and steps), read again once the API has
+  // forgotten it (lib/lesson/revisit.ts)
+  useEffect(() => {
+    if (fil.id && fil.header && fil.steps.length) keepLesson(window.localStorage, fil.id, { header: fil.header, steps: fil.steps });
+  }, [fil.id, fil.header, fil.steps]);
   useEffect(() => keep(), [fil.hidden, keep]);
 
   /** The step after `after` (`mode`: the student changed it), or a mini-step for `question`. */
@@ -386,7 +398,7 @@ export function LiveLoader() {
       const out = kind === "suite" ? await twice(send, { onRetry: (reason) => reportRetry(id, reason, after) }) : await send();
       if (out.status === 404) {
         setError(EXPIRED); // S11g: never started again by itself
-        keepBoardState(id, "expiree");
+        keepBoardState(id, loadLesson(window.localStorage, id) ? "a_relire" : "expiree"); // SN4
       }
       dispatch(filAnswer(kind, after, out, hold, latest.current.get(after) !== seq));
     } catch (e) {
@@ -657,8 +669,8 @@ export function LiveLoader() {
     markDelay("reactionEnd");
   };
   /** S12: the answer to the question of `stepId`, judged by the API (code, then the model). */
-  const judge = async (stepId: string, text: string, attempt: number, gribou = false): Promise<Judged> => {
-    const out = await post(`/api/generation/fil/${now.current.id}/reponse`, { step: stepId, text, attempt, gribou });
+  const judge = async (stepId: string, text: string, attempt: number, gribou = false, wrong = 0): Promise<Judged> => {
+    const out = await post(`/api/generation/fil/${now.current.id}/reponse`, { step: stepId, text, attempt, gribou, faux: wrong });
     if (out.type === "plafond") return { type: "plafond", message: String(out.message ?? "") };
     if (out.type !== "verdict") return { type: "verdict", verdict: null };
     return out as unknown as Judged;
@@ -913,6 +925,7 @@ export function LiveLoader() {
       </div>
     );
   }
+  if (reread && resumed) return <Reread id={resumed} lesson={reread} />;
   if (error || fail) {
     return (
       <p className="lesson-loading" role="alert" data-testid="live-error">

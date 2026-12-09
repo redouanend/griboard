@@ -6,7 +6,8 @@ import { plain, type Mode } from "@/lib/home/mode";
 
 import { guessSubject, SUBJECT_IDS, type Subject, type SubjectSource } from "./subject";
 
-export type BoardState = "en_cours" | "terminee" | "expiree";
+// SN4: `a_relire`: the API no longer has the lesson, its copy in this browser can be read again
+export type BoardState = "en_cours" | "terminee" | "expiree" | "a_relire";
 
 export interface SavedBoard {
   /** The session of the lesson (API). */
@@ -40,7 +41,7 @@ export const MAX_QUERY = 1200;
 
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
 const MODES: readonly Mode[] = ["exercise", "notion", "exam"];
-const STATES: readonly BoardState[] = ["en_cours", "terminee", "expiree"];
+const STATES: readonly BoardState[] = ["en_cours", "terminee", "expiree", "a_relire"];
 
 function valid(raw: unknown): SavedBoard | null {
   const b = (raw ?? {}) as Record<string, unknown>;
@@ -193,4 +194,5 @@ export const STATE_LABELS: Record<BoardState, string> = {
   en_cours: "En cours",
   terminee: "Terminée",
   expiree: "Plus disponible",
+  a_relire: "À relire (sans voix)",
 };

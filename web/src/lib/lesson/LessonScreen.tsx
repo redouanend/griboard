@@ -35,13 +35,16 @@ import { keyAction, panKey } from "./keys";
 import { usePanGestures } from "./pan";
 import { TimePill } from "@/components/offers/TimePill";
 import { cleanName, DEFAULT_SETTINGS, loadSettings, NAME_MAX, saveSettings, type Settings } from "./settings";
-import { clearResume, loadResume, planStates, saveResume, type Delay, type Saved } from "./cahier";
+import { clearResume, loadResume, loadResumeAtStep, planStates, saveResume, type Delay, type Saved } from "./cahier";
 import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
 import { Subtitle, subtitlePx } from "./Subtitle";
 import { NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type Verdict, type VerdictPlan } from "./answer-flow";
 import { floor } from "./floor";
 import { resumeAnswer, RESUME_ASK_S } from "./resume-ask";
+import { readEndTuning, speechEnd } from "./endpoint";
+import { revisitNote } from "./revisit";
+import { CONFIDENCE_ASK, CONFIDENCE_LABELS, CONFIDENCE_LEVELS, CONFIDENCE_WAIT_S, REDO_TEXT, checkReply, confidenceAnswer, keySteps, type Confidence } from "./confidence";
 import { gribouAsks, gribouByLevel, gribouCue, mayAskNow, tutorAsked, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
 import { useGribouVisit } from "./gribou-place";
 import { shortAnswer, spoken as spokenLog, studentFilter } from "./spoken";
@@ -76,6 +79,8 @@ export const LIVE_STALL_MS = 45_000;
 export const WAIT_PHRASE_FIRST_MS = 900;
 
 export interface LessonScreenProps {
+  /** SN4: the key of a position kept by the same lesson played « au fil » (read again). */
+  resumeFrom?: string;
   name: string; // example name (URL)
   prepared: Prepared & { scenario: Scenario };
   /** S08n: the student picked another board font: the notebook is laid out again with it. */
@@ -133,7 +138,7 @@ export interface LiveHooks {
    * (`onSayUrl`: one voice at a time) once « Bonjour … ! » is over. */
   cardSay?: { url: string; text: string } | null;
   /** S12: an answer judged by the API (the code, then the exchange model). */
-  onJudge?: (stepId: string, text: string, attempt: number, gribou?: boolean) => Promise<Judged>; // S13h: Gribou asked
+  onJudge?: (stepId: string, text: string, attempt: number, gribou?: boolean, wrong?: number) => Promise<Judged>; // S13h: Gribou asked; SN4: wrong answers so far
   /** S12: a raised hand: a short spoken answer (its text and sound), then the lesson goes on.
    * S13: any intervention (`sentence`: the one being said): oral, board (a mini-step after the
    * step) or refocus. */
@@ -221,7 +226,7 @@ function useMedia(query: string): boolean {
   return match;
 }
 
-export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, onFont }: LessonScreenProps) {
+export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, onFont, resumeFrom }: LessonScreenProps) {
   const scenario = prepared.scenario;
   const cahier = prepared.layout?.cahier;
   const rootRef = useRef<HTMLDivElement>(null);
@@ -326,9 +331,17 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S13ze: the sentence cut is said again after an answer on the board (lib/lesson/detour.ts)
   const detour = useRef<Detour | null>(null);
   const [haltAt, setHaltAt] = useState<number | null>(null);
+  // SN4: the confidence scale after a key notion (lib/lesson/confidence.ts): the lesson stops at
+  // the end of these steps, once each; only where the tutor can answer (a live lesson, « Je
+  // participe »)
+  const scaleOn = (!!live?.onOther || !!live?.onHand) && live?.mode !== "expose";
+  const keyIds = useMemo(() => new Set(scaleOn ? keySteps(scenario) : []), [scaleOn, scenario]);
+  const confSeenRef = useRef<ReadonlySet<string>>(new Set());
+  const [confSeen, setConfSeen] = useState<ReadonlySet<string>>(() => new Set());
+  const atStepEnd = useCallback((stepId: string) => atAnnexEnd(stepId) || (keyIds.has(stepId) && !confSeenRef.current.has(stepId)), [atAnnexEnd, keyIds]);
   const p = usePlayer(scenario, {
     haltAt,
-    pauseAtStepEnd: atAnnexEnd,
+    pauseAtStepEnd: atStepEnd,
     stepMode: settings.stepMode, onPerf: showFps ? setPerf : undefined, controlRef: control, ready,
     voices: voiceOn ? live?.voices : undefined, voicePause: live?.voicePause, voicePauses: live?.voicePauses, voiceStepPause: live?.voiceStepPause, voiceClock,
     transitions: following,
@@ -533,13 +546,22 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S11g: a lesson « au fil » is kept under its session (a page loaded again takes it up)
   const keptName = live ? (live.resumeKey ?? "") : name;
   const resumable = !!cahier && !!keptName;
-  const [resume, setResume] = useState<Saved | null>(() => (resumable ? loadResume(window.localStorage, keptName, lesson.length) : null));
+  const [resume, setResume] = useState<Saved | null>(() => (!resumable ? null
+    : loadResume(window.localStorage, keptName, lesson.length) ?? (resumeFrom ? loadResumeAtStep(window.localStorage, resumeFrom, lesson) : null)));
+  // SN4: a board opened again shows its last state behind the card (nothing plays before
+  // « Reprendre »), with a one-sentence recall and the next objective
+  useEffect(() => {
+    if (!resume) return;
+    p.restore(resume.seg, resume.shown, resume.decided);
+    p.setPlaying(false);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the page opens
+  const revisit = useMemo(() => (resume ? revisitNote(scenario, lesson[resume.seg]?.stepId) : null), [resume, scenario, lesson]);
   useEffect(() => {
     if (!resumable || !started) return;
     if (p.ended) clearResume(window.localStorage, keptName);
     else if (pos.seg > 0)
-      saveResume(window.localStorage, keptName, { seg: pos.seg, shown: [...p.shown], decided: [...p.decided], at: Date.now() });
-  }, [resumable, started, p.ended, pos.seg, p.shown, p.decided, keptName]);
+      saveResume(window.localStorage, keptName, { seg: pos.seg, shown: [...p.shown], decided: [...p.decided], at: Date.now(), step: lesson[pos.seg]?.stepId });
+  }, [resumable, started, p.ended, pos.seg, p.shown, p.decided, keptName, lesson]);
   const liveEnded = live?.onEnded;
   useEffect(() => {
     if (started && p.ended) liveEnded?.(); // S13k: the loader offers the next exercise
@@ -864,12 +886,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setJudging(true);
     const failed: Judged = { type: "verdict", verdict: null };
     const asked = gribouOn && gribouAsked.current.has(stepId);
-    void Promise.resolve(hooks.current?.onJudge?.(stepId, text, attempt, asked) ?? failed)
+    const hintCount = scenario.steps.find((st) => st.id === stepId)?.question?.hints.length ?? 1;
+    void Promise.resolve(hooks.current?.onJudge?.(stepId, text, attempt, asked, tries.current[stepId]?.faux ?? 0) ?? failed)
       .catch(() => failed)
       .then((j) => {
         setJudging(false);
         if (flow.current !== id) return; // the student did something else meanwhile
-        const judged = planVerdict(j, tries.current[stepId] ?? NO_TRIES);
+        const judged = planVerdict(j, tries.current[stepId] ?? NO_TRIES, hintCount);
         const plan = asked ? withGribou(judged, j.type === "verdict" ? j.verdict : null) : judged;
         if (!plan.gribou) setVisit(null); // not judged: no reaction, the tutor goes on
         tries.current[stepId] = plan.tries;
@@ -896,6 +919,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const [micError, setMicError] = useState("");
   const mic = useRef<Listening | null>(null);
   // S13y: the tuning recording (?dev=1), the number of each recognition, our microphone track
+  const endTuning = useRef(readEndTuning()); // SN4: the delays of the end of speech (tunable)
   const tape = useRef<MicRecorder | null>(null);
   const recN = useRef(0);
   const trackRef = useRef<() => unknown>(() => null);
@@ -1237,7 +1261,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       autoSend: true,
       silenceMs: SPEECH_END_MS,
       // S13x: longer when the sentence visibly goes on; S13zd: not for an answer (« je sais pas »)
-      endMs: (heard) => (answerWait.current ? SPEECH_END_MS : speechEndMs(heard)),
+      // SN4: adaptive (lib/lesson/endpoint.ts): shorter when the sentence is clearly over
+      endMs: (heard, final) => speechEnd(heard, { final, answer: answerWait.current, tuning: endTuning.current }).ms,
       track: trackRef.current(),
       noFallback: true, // S13y: an error is retried, never a 60 s recording in its place
     });
@@ -1404,7 +1429,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   };
   /** S13u: the first part of a question cut before any reply, joined to what is heard now. */
   const composed = (heard: string) => (draftPrefix.current && !heard.startsWith(draftPrefix.current) ? draftPrefix.current + heard : heard);
-  const sendHand = (heard: string, again = false) => {
+  // SN4: `shown`: what the history shows instead; `verify` (« Je saurais le refaire »): the
+  // answer to the check question goes back to the tutor, who says if it is right
+  const sendHand = (heard: string, again = false, shown?: string, verify = false) => {
     const h = handPlan.current;
     const text = composed(heard);
     draftPrefix.current = "";
@@ -1427,7 +1454,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const cut = () => !cutFlow.live(gen); // S13u: the student spoke over this answer
     const mine = { text, replied: false };
     asked.current = mine;
-    setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
+    setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: shown ?? text }]);
     markDelay("sent", "speechEnd", "speechToText", true);
     const failed: HandReply = { text: "Je n'ai pas bien saisi, on continue.", voiceUrl: null };
     void Promise.resolve(hooks.current?.onHand?.(text, said, beatAt(h?.seg ?? pos.seg), boardItems(elsNow.current)) ?? failed)
@@ -1459,9 +1486,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         if (r.check && !again && handNow.current === "answering" && cutFlow.to(gen, "check")) {
           const answer = await awaitCheck();
           if ((handNow.current as string) !== "checking") return; // closed meanwhile
-          if (answer && wantsMore(answer)) {
+          if (answer && (verify || wantsMore(answer))) {
             setHandReply("");
-            return sendHand(answer, true);
+            return sendHand(verify ? checkReply(r.check, answer) : answer, true, answer);
           }
           if (answer) setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: answer }]);
           setHand("answering");
@@ -1853,9 +1880,65 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const t = window.setTimeout(() => setResumeLeft((n) => n - 1), 1000);
     return () => window.clearTimeout(t);
   }, [resumeAsk, resumeBusy, resumeLeft]);
+  // SN4: the confidence scale: shown while the lesson waits at the end of a key step
+  const [confBusy, setConfBusy] = useState<string | null>(null); // the tutor answers a choice
+  const [confLeft, setConfLeft] = useState(CONFIDENCE_WAIT_S);
+  const confOpen = p.stepPause && !onAnnex && !cutNote && !confBusy && !!seg && keyIds.has(seg.stepId) && !confSeen.has(seg.stepId);
+  const confAsk = confOpen && !hand;
+  const confGo = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    confGo.current = () => p.resume();
+  });
+  const seenConfidence = (stepId: string) => {
+    confSeenRef.current = new Set(confSeenRef.current).add(stepId);
+    setConfSeen(confSeenRef.current);
+    setConfLeft(CONFIDENCE_WAIT_S);
+  };
+  const pickConfidence = (level: Confidence, said?: string) => {
+    if (!seg) return;
+    const stepId = seg.stepId;
+    seenConfidence(stepId);
+    setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: said ?? CONFIDENCE_LABELS[level] }]);
+    if (level === "perdu" && canOther) {
+      setConfBusy(stepId);
+      return explainOther(); // the existing « Explique-moi autrement »
+    }
+    if (level === "refaire" && live?.onHand) {
+      setConfBusy(stepId);
+      return sendHand(REDO_TEXT, false, said ?? CONFIDENCE_LABELS[level], true); // a check question (`verifie`)
+    }
+    p.resume();
+  };
+  // the tutor is done with the choice (the page « Autrement » is asked, the check is over): on
+  useEffect(() => {
+    if (!confBusy || hand || cutNote) return;
+    setConfBusy(null); // eslint-disable-line react-hooks/set-state-in-effect -- the answer is over
+    if (p.stepPause && seg?.stepId === confBusy) confGo.current();
+  }, [confBusy, hand, cutNote]); // eslint-disable-line react-hooks/exhaustive-deps -- when the answer ends
+  const confBusyNow = listening || !!pending;
+  useEffect(() => {
+    if (!confAsk || confBusyNow) return;
+    if (confLeft <= 0) {
+      if (seg) seenConfidence(seg.stepId);
+      return confGo.current(); // nothing chosen: the lesson goes on
+    }
+    const t = window.setTimeout(() => setConfLeft((n) => n - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [confAsk, confBusyNow, confLeft]); // eslint-disable-line react-hooks/exhaustive-deps -- the countdown
   const send = (spoken?: string, open = false) => {
     const text = (spoken ?? draft).trim();
     if (!text) return;
+    if (confAsk || (confOpen && hand === "open")) {
+      // SN4: said aloud (or typed): one of the three levels; anything else is a question
+      const level = confidenceAnswer(text);
+      if (level) {
+        if (hand) closeHand(false); // the voice opened the floor: it is an answer to the scale
+        setDraft("");
+        setVoiced("");
+        stopMic();
+        return pickConfidence(level, text);
+      }
+    }
     if (resumeAsk && !hand) {
       // S13u: the answer to « On reprend ? »; anything else is a question (the page stays open)
       const r = resumeAnswer(text);
@@ -2322,6 +2405,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             pendingFigures={pendingFigures} figureMoves={cahier ? moves : undefined} reduced={reduced}
             onBlockAction={blockActions} links={live?.links} pointed={pointed} />
 
+          {confAsk && (
+              <div className="resume-ask confidence" role="group" aria-label={CONFIDENCE_ASK} data-testid="confidence">
+                <span>{CONFIDENCE_ASK}</span>
+                {CONFIDENCE_LEVELS.map((level) => (
+                  <button type="button" key={level} data-action={`confidence-${level}`} onClick={() => pickConfidence(level)}>{CONFIDENCE_LABELS[level]}</button>
+                ))}
+              </div>
+          )}
           {resumeAsk && (
               <div className="resume-ask" role="status" data-testid="resume-ask">
                 <span>On reprend ?{resumeBusy ? "" : ` ${resumeLeft} s`}</span>
@@ -2461,6 +2552,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           {!started && resume && (
             <div className="resume-card" role="dialog" aria-label="Petite pause">
               <p className="resume-title">Petite pause</p>
+              {revisit && <p data-testid="revisit-recall">{revisit.recall}</p>}
+              {revisit?.next && <p data-testid="revisit-next">{revisit.next}</p>}
               <p>On s&apos;y remet ?</p>
               <div className="resume-actions">
                 <button className="text-btn primary" data-action="resume-lesson" onClick={() => {

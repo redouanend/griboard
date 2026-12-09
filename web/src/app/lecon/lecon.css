@@ -1700,6 +1700,24 @@
   z-index: 12;
 }
 .resume-ask button { border-radius: 999px; padding: 4px 12px; }
+/* SN4: a lesson read again from the browser (the API no longer has it) */
+.reread-note {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  max-width: min(92vw, 720px);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--float);
+  box-shadow: 0 2px 8px #0003;
+  font-size: 0.9rem;
+}
+/* SN4: the confidence scale (three choices after a key notion) */
+.resume-ask.confidence { flex-wrap: wrap; justify-content: center; border-radius: 18px; max-width: min(92%, 640px); }
+.resume-ask.confidence span { font-weight: 600; }
 
 /* S13k: the next exercise of the same document, at the end of a lesson (not modal) */
 .next-exercise {

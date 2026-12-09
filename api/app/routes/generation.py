@@ -49,7 +49,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.config import Settings, get_settings
 from app.entree import store as entree_store
@@ -316,6 +316,14 @@ class AnswerBody(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
     attempt: int = Field(default=1, ge=1, le=20)
     gribou: bool = False  # S13h: Gribou asked and reacts first (no reaction in the relance)
+    faux: int = 0  # SN4: wrong answers already given at this question (the help grows)
+
+    @field_validator("faux", mode="before")
+    @classmethod
+    def _faux_never_fails(cls, value):
+        """An unreadable count is ignored (0), never a refused answer."""
+        ok = isinstance(value, int) and not isinstance(value, bool) and value >= 0
+        return min(value, 20) if ok else 0
 
 
 class BoardItem(BaseModel):
@@ -1121,6 +1129,7 @@ async def fil_answer(session_id: str, body: AnswerBody) -> dict:
         llm=llm,
         tone=generator.tone,
         gribou=body.gribou,
+        wrong=body.faux,
     )
     if found.by == "modele":
         await _log_exchange(session, generator, spec, body.step, "jugement", found)

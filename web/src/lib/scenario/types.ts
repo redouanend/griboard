@@ -24,6 +24,10 @@ export interface Header {
    * @maxItems 8
    */
   objectifs?: string[];
+  /**
+   * @maxItems 3
+   */
+  notions_cles?: string[];
   schema_situation?: boolean;
   /**
    * @minItems 1

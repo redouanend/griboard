@@ -1174,6 +1174,18 @@ class Header(_Model):
     # covers, in order; for an exercise, what each question asks to know how to do): the plan
     # covers them, the tutor announces them
     objectifs: list[_text(80)] = Field(default_factory=list, max_length=8)
+    # SN4: the plan steps that end a key notion: the player asks the student where they are
+    # (confidence scale) after them; anything unreadable is dropped, never a refused header
+    notions_cles: list[str] = Field(default_factory=list, max_length=3)
+
+    @field_validator("notions_cles", mode="before")
+    @classmethod
+    def _key_steps_never_fail(cls, value):
+        if not isinstance(value, list):
+            return []
+        ids = [v for v in value if isinstance(v, str) and 0 < len(v) <= 40]
+        return list(dict.fromkeys(ids))[:3]
+
     # S13z2: a science exercise whose situation can be drawn (a ski jump, a circuit): its
     # first step draws the schema, the resolution goes on over it (check.py)
     schema_situation: bool = False

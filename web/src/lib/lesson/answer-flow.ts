@@ -54,8 +54,9 @@ export type Judged =
   | { type: "verdict"; verdict: Verdict | null; by?: "code" | "modele"; missing?: string; relance?: string; voice?: { url?: string | null } | null }
   | { type: "plafond"; message: string };
 
-/** The tries already used at a question: one more after « presque », a hint after the 1st
- * « faux », the solution after the 2nd. « hors sujet » uses none. */
+/** The tries already used at a question: one more after « presque » ; SN4: after « faux », the
+ * help grows (a lead, then a reminder, then a part of the solution said with the solution):
+ * see `planVerdict`. « hors sujet » uses none. */
 export interface Tries {
   presque: number;
   faux: number;
@@ -78,7 +79,13 @@ export interface VerdictPlan {
 
 export const OFF_TOPIC = "Revenons à la question…";
 
-export function planVerdict(j: Judged, tries: Tries = NO_TRIES): VerdictPlan {
+/** SN4: the wrong answers a question takes before its solution: the 3rd one gets a part of the
+ * solution (the model's relance), then the whole solution. */
+export const WRONG_MAX = 3;
+
+/** `hints`: the hints the question holds (shown one by one, the student tries again while a
+ * new one, or a relance of the model, helps more than the last time). */
+export function planVerdict(j: Judged, tries: Tries = NO_TRIES, hints = 1): VerdictPlan {
   if (j.type === "plafond") return { say: null, voiceUrl: null, message: j.message, ok: null, next: "solution", tries, correct: null };
   const voiceUrl = j.voice?.url ?? null;
   const told = (j.relance ?? "").trim();
@@ -98,9 +105,12 @@ export function planVerdict(j: Judged, tries: Tries = NO_TRIES): VerdictPlan {
     case "faux": {
       const t = { ...tries, faux: tries.faux + 1 };
       const first = t.faux === 1;
+      // SN4: a lead, then a reminder (the 2nd hint, or the model's relance), then the solution;
+      // the 3rd wrong answer always ends (its relance gave a part of the solution)
+      const again = first || (t.faux < WRONG_MAX && (!!told || hints >= t.faux));
       return {
-        ...base, say: voiceUrl ? null : first ? "erreur" : "solution", tries: t, ok: false,
-        message: missing || told || "Pas tout à fait.", next: first ? "hint" : "solution",
+        ...base, say: voiceUrl ? null : first ? "erreur" : again ? "indice" : "solution", tries: t, ok: false,
+        message: missing || told || "Pas tout à fait.", next: again ? "hint" : "solution",
       };
     }
     case "hors_sujet":
