@@ -52,6 +52,8 @@ from app.generation.prompts import (
     fil_repair_message,
     fil_start_message,
     is_mini,
+    lesson_domains,
+    lesson_extra,
     level_header,
     plan_count,
     plan_need,
@@ -150,6 +152,8 @@ class FilSession:
     source: dict = field(default_factory=dict)  # S09: the document read (title, thumbnail)
     video_minutes: int = 0  # S10: minutes of the student's time counted for a video read
     refused: bool = False  # S13k: the request asked for forbidden content (nothing written)
+    # L1: the symbol domains of the lesson (their detailed list follows the cached base)
+    domains: tuple[str, ...] | None = None
     sensitive: bool = False  # S13k: a sensitive subject: the sobriety instruction is in the tone
     exchanges: int = 0  # S12: answers judged and raised hands (ECHANGES_MAX)
     # S13: each intervention: form chosen, next step kept or not, latency, cost (comparer)
@@ -287,11 +291,18 @@ class FilGenerator:
         messages: list[LLMMessage],
         forced: bool = True,
         cap: int = STEP_MAX_TOKENS,
+        session: FilSession | None = None,
     ):
         """The request; with the forced format of the model (not for the start: the header is
         not in the forced schema, the validator checks it); `max_tokens` at most `cap`."""
         req = request_for(spec, self.system, messages)
-        req = replace(req, max_tokens=min(req.max_tokens, cap), system_extra=self.tone)
+        extra = self.tone
+        if session is not None:
+            if session.domains is None:  # L1: chosen once, at the start (same bytes afterwards)
+                title = str(session.source.get("title", ""))
+                session.domains = lesson_domains(session.request, title)
+            extra = lesson_extra(session.request, tone=self.tone, domains=session.domains)
+        req = replace(req, max_tokens=min(req.max_tokens, cap), system_extra=extra)
         if spec.forced and forced:
             req = replace(req, schema=answer_schema())
         return req
@@ -375,7 +386,7 @@ class FilGenerator:
                     text = response.text if response else compact({"step": raw})
                 else:
                     try:
-                        response = await llm.complete(self._request(spec, convo))
+                        response = await llm.complete(self._request(spec, convo, session=session))
                     except ProviderError as err:
                         await self._log(
                             session, spec, name, expect, None, "erreur", reason=str(err)
@@ -455,7 +466,9 @@ class FilGenerator:
             # S08o: an almost valid JSON part repaired; S11g2: the beats of step 1 one by one
             splitter = StreamSplitter(repair=True, beats=self.on_beat is not None)
             try:
-                req = self._request(self.spec, [user], forced=False, cap=START_MAX_TOKENS)
+                req = self._request(
+                    self.spec, [user], forced=False, cap=START_MAX_TOKENS, session=session
+                )
                 if get_settings().debut_sans_reflexion:  # S13r: the header at once
                     req = replace(req, no_thinking=True)
                 async for item in llm.stream(req):
@@ -613,7 +626,9 @@ class FilGenerator:
             try:
                 with call_context(priority=self.priority):
                     response = await self.llm_for(spec).complete(
-                        self._request(spec, [user], forced=False, cap=START_MAX_TOKENS)
+                        self._request(
+                            spec, [user], forced=False, cap=START_MAX_TOKENS, session=session
+                        )
                     )
             except ProviderError as err:
                 problem = Problem("provider", "", "", (), str(err)[:300])
@@ -658,7 +673,9 @@ class FilGenerator:
         try:
             with call_context(priority=self.priority):
                 response = await self.llm_for(self.spec).complete(
-                    self._request(self.spec, convo, forced=False, cap=START_MAX_TOKENS)
+                    self._request(
+                        self.spec, convo, forced=False, cap=START_MAX_TOKENS, session=session
+                    )
                 )
         except ProviderError as err:
             await self._log(session, self.spec, name, "", None, "erreur", reason=str(err))

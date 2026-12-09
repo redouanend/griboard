@@ -11,7 +11,7 @@ from app.config import get_settings
 from app.main import app
 from app.scenario import prompt, recette
 from app.scenario.cli import main as cli
-from app.scenario.library import PICTO_DOMAIN, library
+from app.scenario.library import PICTO_DOMAIN, library, library_files
 from app.scenario.models import ENGINE_TYPES
 from app.scenario.validate import validate_scenario
 
@@ -24,8 +24,10 @@ TRIAL = recette.SCENARIOS_DIR / "01-equation.json"
 def test_index_is_stable_and_lists_every_element_and_symbol():
     block = prompt.index_block()
     assert block == prompt.index_block()
-    # pictograms are reached by `lib:<French word>` and left out of the list (lib-pictos)
-    listed = [n for n, s in library().items() if s["domain"] != PICTO_DOMAIN]
+    # pictograms are reached by `lib:<French word>` and left out of the list (lib-pictos);
+    # L1: only the base files are listed (a domain is added to the lessons of that domain)
+    base = {n for stem in prompt.BASE_FILES for n in library_files()[stem]}
+    listed = [n for n, s in library().items() if s["domain"] != PICTO_DOMAIN and n in base]
     for name in listed:
         assert f"`lib:{name}`" in block
     for kind in ENGINE_TYPES | {"text", "math", "list", "note", "use", "axes", "curve", "group"}:

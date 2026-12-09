@@ -28,7 +28,7 @@ import re
 import time
 import uuid
 from collections.abc import AsyncIterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.generation.extract import ExtractError, StreamSplitter, extract_json
@@ -37,6 +37,7 @@ from app.generation.loop import LLMFor, _llm_for_real, compact, depends_on
 from app.generation.prompts import (
     LessonRequest,
     continue_message,
+    lesson_extra,
     lesson_message,
     repair_message,
     system_prompt,
@@ -132,12 +133,21 @@ class ProgressiveGenerator:
         self.records.append(record)
         await self.journal.add(record)
 
+    def _request(self, spec: ModelSpec, messages: list[LLMMessage], extra: str):
+        """L1: the base system prompt (cached), then the lesson's own lines (its domains)."""
+        return replace(request_for(spec, self.system, messages), system_extra=extra)
+
     async def _produce(
-        self, llm: LimitedLLM, spec: ModelSpec, messages: list[LLMMessage], out: asyncio.Queue
+        self,
+        llm: LimitedLLM,
+        spec: ModelSpec,
+        messages: list[LLMMessage],
+        out: asyncio.Queue,
+        extra: str = "",
     ) -> None:
         splitter = StreamSplitter()
         try:
-            async for item in llm.stream(request_for(spec, self.system, messages)):
+            async for item in llm.stream(self._request(spec, messages, extra)):
                 if isinstance(item, LLMResponse):
                     await out.put(("final", item))
                 else:
@@ -160,6 +170,7 @@ class ProgressiveGenerator:
         step_id: str,
         errors: list[Problem],
         role: str,
+        extra: str = "",
     ):
         """Up to max_repairs repairs of one step. Returns (report or None, last errors)."""
         for n in range(1, self.max_repairs + 1):
@@ -171,7 +182,7 @@ class ProgressiveGenerator:
                 LLMMessage("user", repair_message(errors, [step_id])),
             ]
             try:
-                response = await llm.complete(request_for(spec, self.system, messages))
+                response = await llm.complete(self._request(spec, messages, extra))
             except ProviderError as err:
                 await self._log(lesson, spec, role, label, None, "erreur", reason=str(err))
                 return None, errors
@@ -200,6 +211,7 @@ class ProgressiveGenerator:
         lesson = lesson or uuid.uuid4().hex[:12]
         start = time.monotonic()
         user = LLMMessage("user", lesson_message(request))
+        extra = lesson_extra(request)  # L1: the symbols of the lesson's domains
         messages = [user]
         if resume:
             done = [s.id for s in resume[1]]
@@ -217,7 +229,7 @@ class ProgressiveGenerator:
             parts: asyncio.Queue = asyncio.Queue()
             on_wait = lambda position, q=parts: q.put_nowait(("wait", position))  # noqa: E731
             with call_context(priority=self.priority, on_wait=on_wait):
-                producer = asyncio.create_task(self._produce(llm, spec, messages, parts))
+                producer = asyncio.create_task(self._produce(llm, spec, messages, parts, extra))
             header: Header | None = resume[0] if resume else None
             accepted: list[Step] = list(resume[1]) if resume else []
             removed: dict[str, dict] = {}  # removed step id -> its raw step
@@ -279,7 +291,17 @@ class ProgressiveGenerator:
                     if report is None or not report.ok:
                         draft_errors += errors
                         report, errors = await self._repair_step(
-                            llm, spec, lesson, user, header, accepted, raw, step_id, errors, role
+                            llm,
+                            spec,
+                            lesson,
+                            user,
+                            header,
+                            accepted,
+                            raw,
+                            step_id,
+                            errors,
+                            role,
+                            extra,
                         )
                     if report is not None and report.ok:
                         fixes += len(report.fixes)
