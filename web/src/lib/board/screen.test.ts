@@ -2,7 +2,7 @@
 // stays out of the zones the floating controls cover, the drag bounds follow.
 import { describe, expect, it } from "vitest";
 
-import { clampView, elasticView, READ_SCALE_MAX, ROOM_BOTTOM, ROOM_TOP, screenEdges, screenView, viewBounds, type Insets } from "./camera";
+import { clampView, elasticView, READ_SCALE_MAX, ROOM_BOTTOM, ROOM_TOP, screenEdges, screenView, viewBounds, type Insets, tuckedUnderTop } from "./camera";
 
 type Box = [number, number, number, number];
 const INSETS: Insets = { top: 60, right: 0, bottom: 120, left: 0 };
@@ -84,5 +84,20 @@ describe("drag bounds in full screen", () => {
   it("without edges the bounds are those of before (pages, tests)", () => {
     expect(viewBounds([0, 0, 1600, 900], 3000).y).toEqual([0, 2100]);
     expect(screenEdges([0, 0], INSETS)).toEqual([0, 0]);
+  });
+});
+
+describe("C3: a card left as a strip behind the top pills", () => {
+  // a screen 720 px high showing 1080 notebook px: 2/3 screen px per notebook px
+  const view = (y: number): [number, number, number, number] => [0, y, 1920, 1080];
+  const card: [number, number, number, number] = [1400, 20, 320, 500]; // bottom at 520
+  it("is tucked when the top of the screen cuts it and its end lies behind the pills", () => {
+    expect(tuckedUnderTop(card, view(420), 720, 60)).toBe(true); // 67 px left, pills 60 + slack
+  });
+  it("is not when it is whole, gone, or still readable under the pills", () => {
+    expect(tuckedUnderTop(card, view(-90), 720, 60)).toBe(false); // whole
+    expect(tuckedUnderTop(card, view(600), 720, 60)).toBe(false); // gone above the screen
+    expect(tuckedUnderTop(card, view(200), 720, 60)).toBe(false); // 213 px of it show
+    expect(tuckedUnderTop(card, view(420), 0, 60)).toBe(false);
   });
 });
