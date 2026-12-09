@@ -248,6 +248,8 @@ export function LiveLoader() {
   const [source, setSource] = useState<LessonSource | null>(null);
   const [choice, setChoice] = useState<FoundExercise[] | null>(null);
   const [missing, setMissing] = useState<MissingFigure | null>(null); // S13k2: a figure the statement refers to
+  const startedAt = useRef(0); // C1: when this lesson came on screen (the end card says « N min »)
+  const [endMinutes, setEndMinutes] = useState(0);
   const [ended, setEnded] = useState(false); // S13k: the lesson was played to its end
   const [nextShut, setNextShut] = useState(false); // S14f: « Revoir le tableau » on the end card
   const onSource = (ev: Record<string, unknown> | null | undefined) => {
@@ -461,6 +463,7 @@ export function LiveLoader() {
         if (!res.ok || !body.scenario || !body.layout) throw new Error(prepErrorText(res.status, body));
         if (seq <= applied.current) return;
         applied.current = seq;
+        if (!startedAt.current) startedAt.current = Date.now();
         setPrepared({ ...body, rev });
         setPrepFailed("");
       } catch (e) {
@@ -1028,6 +1031,7 @@ export function LiveLoader() {
         },
         onFinish: () => setFinished(true),
         onEnded: () => {
+          setEndMinutes(Math.round((Date.now() - startedAt.current) / 60_000)); // C1: the real time spent
           setEnded(true);
           keepBoardState(fil.id, "terminee"); // S14e
         },
@@ -1085,7 +1089,7 @@ export function LiveLoader() {
     {choice && req && <ChoiceCard exercises={choice} onPick={(i) => startExercise(req, i)} />}
     {missing && req?.lecture && <FigureCard missing={missing} lecture={req.lecture} onGo={(figure) => startExercise(req, missing.exercice, figure)} />}
     {ended && !nextShut && (
-      <EndCard title={prepared.scenario.header.title} next={req?.lecture ? source?.next : undefined} total={source?.exercises ?? 0}
+      <EndCard title={prepared.scenario.header.title} minutes={endMinutes} next={req?.lecture ? source?.next : undefined} total={source?.exercises ?? 0}
         onNext={() => req && source?.next && startExercise(req, source.next.index)} onReview={() => setNextShut(true)} />
     )}
     {source && (source.thumbnail || source.name || source.url) && <SourceCard source={source} />}
@@ -1167,24 +1171,36 @@ function ChoiceCard({ exercises, onPick }: { exercises: FoundExercise[]; onPick:
  * document (S13k: the reading is kept by the API, nothing is read again), the board again, a
  * new lesson. Quiz and revision sheet come with block K: not shown. Not modal: a question can
  * still be asked. */
-function EndCard({ title, next, total, onNext, onReview }: { title: string; next?: { index: number; title: string } | null; total: number; onNext: () => void; onReview: () => void }) {
+function EndCard({ title, minutes, next, total, onNext, onReview }: { title: string; minutes: number; next?: { index: number; title: string } | null; total: number; onNext: () => void; onReview: () => void }) {
   const choices = endChoices(!!next);
+  // C1: a large card in the middle of the veiled board (mock-up Fin): the handwritten title next
+  // to Gribou, the choices as full-width blocks; the summary gives the minutes only when known
+  const summary = [title, minutes >= 1 ? `${minutes} min` : ""].filter(Boolean).join(" · ");
   return (
-    <div className="next-exercise end-card" role="region" aria-labelledby="end-card-title" data-testid="end-card">
-      <h2 id="end-card-title">Bravo, c&apos;est fini !</h2>
-      {title && <p className="end-card-lesson">{title}</p>}
-      <p className="end-card-ask">Et maintenant ?</p>
-      <div className="end-card-actions">
-        {choices.includes("next") && next && (
-          <button type="button" className="live-go" data-action="next-exercise" data-testid="next-exercise" onClick={onNext}>
-            Exercice suivant <span>{next.title}{total > 1 ? ` (${next.index + 1} sur ${total})` : ""}</span>
-          </button>
-        )}
-        <button type="button" className="text-btn" data-action="end-review" onClick={onReview}>Revoir le tableau</button>
-        <Link className="text-btn" data-action="end-new" href="/">Nouvelle leçon</Link>
+    <>
+      <div className="end-veil" aria-hidden="true" />
+      <div className="next-exercise end-card" role="region" aria-labelledby="end-card-title" data-testid="end-card">
+        <div className="end-card-head">
+          {/* eslint-disable-next-line @next/next/no-img-element -- the static mascot */}
+          <img src="/gribou.svg" alt="" width={64} height={64} />
+          <div>
+            <h2 id="end-card-title">Bravo, c&apos;est fini !</h2>
+            {summary && <p className="end-card-lesson" data-testid="end-card-summary">{summary}</p>}
+          </div>
+        </div>
+        <p className="end-card-ask">Et maintenant ?</p>
+        <div className="end-card-actions">
+          {choices.includes("next") && next && (
+            <button type="button" className="end-choice primary" data-action="next-exercise" data-testid="next-exercise" onClick={onNext}>
+              Exercice suivant <span>{next.title}{total > 1 ? ` (${next.index + 1} sur ${total})` : ""}</span>
+            </button>
+          )}
+          <button type="button" className="end-choice" data-action="end-review" onClick={onReview}>Revoir le tableau</button>
+          <Link className="end-choice" data-action="end-new" href="/">Nouvelle leçon</Link>
+        </div>
+        <Link className="end-card-boards" data-action="end-boards" href="/tableaux">Mes tableaux</Link>
       </div>
-      <Link className="end-card-boards" data-action="end-boards" href="/tableaux">Mes tableaux</Link>
-    </div>
+    </>
   );
 }
 

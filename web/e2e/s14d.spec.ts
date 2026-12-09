@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { begin, fakeFil, reservoir } from "./fil-fake";
+import { openMore } from "./more";
 
 // S14d: the tutors and the offers. The card « Avec qui tu veux travailler ? » holds the start
 // of a lesson asked on the home page (first lesson: the four tutors; later: the tutor kept,
@@ -169,6 +170,8 @@ test("S14d: the pill is in the lesson too, and the page still holds on a phone",
   await begin(page);
   await expect(page.locator(".lesson-frame")).toBeVisible({ timeout: 60_000 });
   await expect(page.locator(".time-pill.at-lesson")).toContainText("18 min cette semaine");
+  await openMore(page); // C1: in a lesson, the time and « Passer à Major » sit in the menu « ⋯ »
+  await expect(page.locator(".time-pill.at-lesson")).toBeVisible();
   await page.locator('.time-pill.at-lesson [data-action="major-open"]').click();
   await expect(dialog(page)).toBeVisible();
   await page.locator('[data-action="major-close"]').click();

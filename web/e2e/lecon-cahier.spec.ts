@@ -6,6 +6,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { begin, fakeFil, reservoir } from "./fil-fake";
+import { openMore } from "./more";
 
 const frame = (page: Page) => page.locator(".lesson-frame");
 const board = (page: Page) => page.locator(".lesson-frame svg.board");
@@ -465,6 +466,7 @@ test("the notebook is laid out with the student's font, again when it changes (S
   expect([...new Set(asked)]).toEqual(["Caveat"]); // the default font (twice in dev: React runs effects twice)
   const lines = async () => page.evaluate(() => document.querySelectorAll("[data-el='t_enonce'] text").length);
   const before = await lines();
+  await openMore(page); // C1: the settings sit in the menu « ⋯ »
   await page.getByRole("button", { name: "Réglages" }).click();
   const relaid = page.waitForResponse((r) => r.url().includes("police=Lexend"));
   await page.locator(".panel.settings select").first().selectOption("Lexend");
@@ -487,8 +489,14 @@ test("S11h: the notebook fills the window, the controls float in pills, a pause 
   const right = page.locator(".chrome-pill.top-right");
   await expect(left.getByRole("link", { name: "Retour à l'accueil" })).toBeVisible();
   await expect(right.getByLabel("Vitesse")).toBeVisible();
+  // C1: the voice and the settings are in the menu « ⋯ » of the same pill; Escape closes it
+  await expect(right.locator('[data-action="voice"]')).toBeHidden();
+  await openMore(page);
   await expect(right.locator('[data-action="voice"]')).toBeVisible();
   await expect(right.getByRole("button", { name: "Réglages" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("more-menu")).toBeHidden();
+  await expect(right.locator('[data-action="more"]')).toBeFocused();
   await expect(right.locator('[data-action="end-lesson"]')).toBeVisible();
   await expect(page.locator(".gribou")).toBeVisible();
   const play = (await page.locator(".chrome-pill.bottom-right").boundingBox())!;
@@ -529,6 +537,7 @@ test("S11h: a phone in landscape: compact pills, the secondary commands in the s
   await page.waitForTimeout(800);
   await page.screenshot({ path: "../docs/retours/S11h/telephone.png" });
   await expect(page.getByRole("button", { name: "Historique" })).toBeHidden();
+  await openMore(page);
   await page.getByRole("button", { name: "Réglages" }).click();
   await page.locator('[data-action="open-history"]').click();
   await expect(page.locator(".panel.history")).toBeVisible();
