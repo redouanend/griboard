@@ -12,6 +12,8 @@ _À lire en premier par Claude quand un nouveau chat du projet GriBoard commence
   5. il tient à jour les docs **dans le dépôt et dans le Project** (section 4).
 - **Une session à la fois** : chaque prompt part de `main` à jour. On ne lance la suivante qu'après la fusion de la précédente. Les nouveaux retours de Redouane vont dans la **session suivante**, jamais dans celle qui tourne déjà.
 
+- **Modèle des sessions** (09/12, 18 h 50, Redouane) : les sessions lancées par le chat tournent avec **Opus 5.5** (`model: "opus"`) ; **Fable seulement pour les revues** (revue de code de B0, revue de la bibliothèque, audits).
+
 ## 2. Le dépôt
 - GitHub : `redouanend/griboard`. Dans le chat, le clone est dans `/home/claude/griboard` (sinon : `gh repo clone redouanend/griboard /home/claude/griboard`). `git` et `gh` marchent ; aucune dépendance du projet n'est installée là, et l'installation de paquets dépend du réglage réseau du compte.
 - Sur le PC de Redouane : `C:\Users\redou\Desktop\ANDIAY\Projet\griboard`. Si le chat est relié par l'application de bureau, le dossier est visible par `device_bash` sous `$HOME/mnt/griboard`, dans une machine Linux sans réseau vers PyPI ou npm. **Ne rien y modifier pendant qu'une session Claude Code tourne.**
