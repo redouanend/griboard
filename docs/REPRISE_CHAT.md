@@ -66,6 +66,7 @@ git merge --no-ff -q $B -m "Merge <branche>: …" && git push -q origin main
 
 ## 5 bis. Conversations de dessin du bloc H (09/12)
 - Lancées en parallèle par Redouane avec `docs/sessions/H-chats.md` (6 domaines) ; chacune pousse sa branche `lib-<domaine>` et un fichier JSON à elle. **Le chat principal vérifie et fusionne** ces branches comme les autres (CI verte, aperçu `/dev/symboles`), puis met `docs/SYMBOLES.md` à jour à partir de `docs/symboles/*.md`.
+- **Quand toutes les conversations ont fini leurs lots** (demande de Redouane, 09/12) : une **revue complète** de la bibliothèque par un agent indépendant (Fable, Chrome) : vérification technique (tests, doublons entre fichiers, alias, points d'accroche, licences), planches de tous les symboles, **appréciation visuelle** domaine par domaine (style homogène, lisibilité à petite taille, exactitude des normes) et **liste des améliorations visuelles** classée par priorité, dans `docs/recherche/revue-bibliotheque.md`, envoyée à Redouane avant toute correction.
 
 ## 6. Ce qui a mal marché, à ne pas refaire
 - Grossir un prompt pendant qu'une session tourne : elle lit l'ancienne version, et ses points dépassent le budget.
