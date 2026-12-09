@@ -645,7 +645,18 @@ export interface Beat {
    * @maxItems 400
    */
   do?: (
-    Draw | Reveal | Erase | Highlight | PointAt | Animate | Clock | SetVar | Section | Strike | Mark
+    | Draw
+    | Reveal
+    | Erase
+    | Highlight
+    | PointAt
+    | Animate
+    | Clock
+    | SetVar
+    | Section
+    | Strike
+    | Mark
+    | Annotate
   )[];
 }
 /**
@@ -714,6 +725,7 @@ export interface Text {
   size?: "s" | "m" | "l" | "xl";
   bold?: boolean;
   aside?: boolean;
+  points_to?: string | null;
 }
 /**
  * A number written in a text is right: `expr` (variables, defs, consts) equals `value`.
@@ -1435,6 +1447,23 @@ export interface Mark {
   nth?: number;
   color?: string | null;
   pieces?: string[] | null;
+}
+/**
+ * SN3: a short remark added later next to an element already on the board, with a small
+ * arrow towards it (a legend, a unit, « attention au signe »).
+ *
+ * Replaced by the code with a small text placed near the target (`points_to`). A wrong one
+ * (unknown or erased target, no room next to it) is left out by the code: never an error.
+ *
+ * This interface was referenced by `Scenario`'s JSON-Schema
+ * via the `definition` "Annotate".
+ */
+export interface Annotate {
+  do: "annotate";
+  id: string;
+  text: string;
+  side?: "right" | "below" | "left" | "above";
+  arrow?: boolean;
 }
 /**
  * This interface was referenced by `Scenario`'s JSON-Schema

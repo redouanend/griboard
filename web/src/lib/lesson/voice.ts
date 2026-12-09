@@ -8,7 +8,7 @@
 // - `voicedSteps`: how many steps may play (a step whose voice is not there yet waits, like a
 //   step not written yet);
 // - `audioCommand`: what the <audio> element must do at a given moment of the player.
-import { splitBeat, withWriting, writeFloor, type Action, type Segment } from "@/lib/board/timing";
+import { ACTIVE, MUTE_MAX, WRITE_CPS, splitBeat, withWriting, writeFloor, writes, type Action, type Segment } from "@/lib/board/timing";
 
 import { estimateWordTimings, type WordTiming } from "./words";
 
@@ -43,9 +43,59 @@ export interface Pauses {
   linked: number; // between two linked ideas
   definition: number; // after a definition or a framed result
   before: number; // before a result, a title or a question
+  rhythm?: Rhythm; // SN3: the tutor's own pace
+}
+
+/** SN3: the pace of a tutor (api config/tuteurs.toml, `rythme`): factors around 1, applied by
+ * the player only (the audio and its cache never change). */
+export interface Rhythm {
+  pauses: number; // pauses after a beat (the result stays within the pauses of SN1)
+  writing: number; // speed of the hand
+  silences: number; // end of a step, silence between a writing and its sentence
+  variation: number; // 0..0.3: the pauses vary from a beat to the next
+}
+export const RHYTHM: Rhythm = { pauses: 1, writing: 1, silences: 1, variation: 0 };
+export const RHYTHM_MIN = 0.8;
+export const RHYTHM_MAX = 1.25;
+const WAVE = [-1, 0.5, 0, 1, -0.5]; // variation of the pauses, beat after beat (no randomness)
+
+/** The rhythm sent by the API, each factor kept in its bounds (an invalid one: 1). */
+export function readRhythm(raw: unknown): Rhythm {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const f = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.min(RHYTHM_MAX, Math.max(RHYTHM_MIN, v)) : 1);
+  const variation = typeof r.variation === "number" && Number.isFinite(r.variation) ? Math.min(0.3, Math.max(0, r.variation)) : 0;
+  return { pauses: f(r.pauses), writing: f(r.writing), silences: f(r.silences), variation };
+}
+
+/** The pause after beat `i` at the tutor's pace: never out of the pauses of SN1 (the shortest
+ * and the longest of `linked`, `definition`, `before` and the plain one). */
+export function tutorPause(base: number, i: number, plain: number, pauses: Pauses): number {
+  const r = pauses.rhythm;
+  if (!r) return base;
+  const all = [plain, pauses.linked, pauses.definition, pauses.before];
+  const scaled = base * r.pauses * (1 + r.variation * WAVE[i % WAVE.length]);
+  return Math.min(Math.max(...all), Math.max(Math.min(...all), scaled));
+}
+
+/** SN3: voice and writing of a said beat, together or one after the other. */
+export type Stagger = "together" | "write-first" | "speak-first";
+export const STAGGER_WRITE_MAX = 1.2; // longest writing (s) done in silence, before or after the voice
+export const STAGGER_SHORT_S = 2.5; // a sentence this short is said first, then written
+export const STAGGER_LONG_S = 4; // a sentence this long comments what was just written
+export const STAGGER_GAP = 0.2; // silence between the writing and the voice
+
+/** How a beat is played, from the length of its sentence (`said`, s of voice) and of what it
+ * writes (`writing`, s for the hand): a short text with a long sentence is written first, in
+ * silence, then commented; a short sentence is said first, then written in silence; else the
+ * hand writes while the tutor speaks. Only beats that write and do nothing else (never a
+ * title: it opens its step with the sentence). */
+export function staggerOf(said: number, writing: number, acts: Action[]): Stagger {
+  if (!acts.length || !acts.every((x) => writes(x) && x.do !== "section") || writing <= 0 || writing > STAGGER_WRITE_MAX) return "together";
+  if (said <= STAGGER_SHORT_S) return "speak-first";
+  return said >= STAGGER_LONG_S ? "write-first" : "together";
 }
 export const PAUSES: Pauses = { linked: 0.3, definition: 0.5, before: 0.7 };
-export type PauseKind = keyof Pauses | "plain";
+export type PauseKind = "linked" | "definition" | "before" | "plain";
 
 const LINK = /^(donc|et|or|mais|car|puis|ainsi|alors|ensuite|autrement dit|c'est-à-dire|c’est-à-dire|d'où|d’où|ce qui|soit|du coup|en effet|par exemple|parce que)[\s,]/i;
 const DEFINES = /\b(on appelle|s'appelle|s’appelle|est appelée?s?|par définition|on définit|on note|c'est ce qu'on appelle|c’est ce qu’on appelle)\b/i;
@@ -108,12 +158,36 @@ export function withVoice(lesson: Segment[], voices: VoiceMap | undefined, pause
     // S11f: a beat whose writing needs more than its voice lasts longer (the tutor is silent)
     // SN1: the pause follows the meaning; a beat of a group already ends on `gap` s of silence
     const kind = pauseKind(seg, lesson[i + 1]);
-    const after = Math.max(0, (kind === "plain" ? pause : pauses[kind]) - (beat.gap ?? 0));
-    const said = withWriting(beat.duration + after, writeFloor(acts0)); // S13n: ≤ 1.5 s silent
-    const dur = said + (lastOfSolution ? SOLUTION_TAIL : 0) + (lastOfStep ? stepPause : 0);
-    const acts = splitBeat(acts0, dur - (lastOfStep ? stepPause : 0)); // the pause stays silent
-    const words = beat.words && beat.words.length ? beat.words : estimateWordTimings(seg.say, beat.duration / 0.9);
+    const rhythm = pauses.rhythm ?? RHYTHM;
+    const after = Math.max(0, tutorPause(kind === "plain" ? pause : pauses[kind], i, pause, pauses) - (beat.gap ?? 0));
+    const endPause = lastOfStep ? stepPause * rhythm.silences : 0;
+    // SN3: the hand of the tutor writes at its own speed, in a larger or smaller part of the beat
+    const share = Math.min(0.95, Math.max(0.6, ACTIVE / rhythm.writing));
+    const hand = writeFloor(acts0, WRITE_CPS * rhythm.writing) * ACTIVE; // s the hand needs
+    const floor = hand / share;
+    // SN3: voice and writing one after the other (never a beat of a group: one file goes on)
+    const mode = beat.start === undefined ? staggerOf(beat.duration, hand, acts0) : "together";
+    const gap = Math.min(STAGGER_GAP * rhythm.silences, MUTE_MAX - hand); // silent writing ≤ 1.5 s
+    let lead = 0; // s of silent writing before the voice
+    let said: number;
+    let acts: Segment["acts"];
+    if (mode === "write-first") {
+      lead = hand + gap;
+      said = lead + beat.duration + after;
+      acts = splitBeat(acts0, hand, undefined, 1);
+    } else if (mode === "speak-first") {
+      const t0 = beat.duration + gap;
+      said = Math.max(beat.duration + after, t0 + hand + 0.1);
+      acts = splitBeat(acts0, hand, undefined, 1).map((a) => ({ ...a, t0: a.t0 + t0, t1: a.t1 + t0 }));
+    } else {
+      said = withWriting(beat.duration + after, floor); // S13n: ≤ 1.5 s silent
+      acts = splitBeat(acts0, said + (lastOfSolution ? SOLUTION_TAIL : 0), undefined, share); // the pause stays silent
+    }
+    const dur = said + (lastOfSolution ? SOLUTION_TAIL : 0) + endPause;
+    const words0 = beat.words && beat.words.length ? beat.words : estimateWordTimings(seg.say, beat.duration / 0.9);
+    const words = lead ? words0.map((w) => ({ ...w, start: w.start + lead, end: w.end + lead })) : words0;
     const audio: NonNullable<Segment["audio"]> = { url: beat.url, duration: beat.duration };
+    if (lead) audio.at = lead;
     if (beat.start !== undefined) audio.from = beat.start;
     return { ...seg, dur, acts, words, audio };
   });

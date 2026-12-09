@@ -12,7 +12,7 @@ import { pressMoved } from "@/lib/lesson/blocks";
 import { checkBoxes, type BoxIssue } from "./check";
 import { prewarm, texToSvg } from "./math";
 import { dist, eraserMs, penAt, PEN_REST_MS, travelMs, wipedZone, type Pt } from "./gestures";
-import { FLUO, MARK_INK, MARK_WIDTH, boxPath, crossPath, ellipsePath, fitLoops, fluoBand, loopStart, seedOf as markSeed, shares, tickPath, underlinePath, unionBox } from "./marks";
+import { ANNOTATE_GAP, FLUO, MARK_INK, MARK_WIDTH, annotationArrow, boxPath, crossPath, ellipsePath, fitLoops, fluoBand, loopStart, seedOf as markSeed, shares, tickPath, underlinePath, unionBox } from "./marks";
 import type { Annex, AskLayout, AxesLayout, Block, Box, ElLayout, FigureLayout, Layout, Line, ListLayout, MarkLayout, MathLayout, NoteLayout, Prepared, TextLayout } from "./prepared";
 import { roughD, roughWidth, seedOf } from "./rough";
 import { gridParts, inkBounds, partProgress, shapeParts, sidePoint, tickParts, type Part } from "./shapes";
@@ -1095,6 +1095,27 @@ export function Board(props: BoardProps) {
   const active = shownEls.find((e) => e.draw > 0 && e.draw < 1 && !e.fade && !e.isAsk);
   const moves = movesOf(shownEls, layout, byId, scenario.header, state.env, axesOf, baseEnvs);
 
+  // SN3: an annotation (`annotate`) points at its target with a small arrow, traced as the
+  // end of its text is written; it leaves with its text or with its target
+  const arrows = shownEls.map((e) => {
+    const aim = e.isAsk ? null : (e.el as { points_to?: string | null }).points_to;
+    const lay = layout.els[e.id] as { box: Box; near?: { gap: number } } | undefined;
+    const target = aim ? shownEls.find((t) => t.id === aim) : undefined;
+    const to = aim ? (layout.els[aim] as { box?: Box } | undefined)?.box : undefined;
+    if (!aim || !lay || !target || !to || (lay.near?.gap ?? 0) < ANNOTATE_GAP || e.draw < 0.7) return null;
+    const move = (b: Box, id: string): Box => [b[0] + (shifts[id]?.[0] ?? 0) + (moves[id]?.[0] ?? 0), b[1] + (shifts[id]?.[1] ?? 0) + (moves[id]?.[1] ?? 0), b[2], b[3]];
+    const d = annotationArrow(move(lay.box, e.id), move(to, aim), markSeed(e.id));
+    if (!d) return null;
+    const p = Math.min(1, (e.draw - 0.7) / 0.3);
+    return (
+      <g key={`arrow-${e.id}`} data-annotation-arrow={aim} pointerEvents="none" opacity={(1 - e.erase) * (1 - target.erase)}
+        stroke={(e.el as { color?: string | null }).color ?? MARK_INK[theme]} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none">
+        <path d={d.shaft} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} />
+        {p >= 1 && <path d={d.head} />}
+      </g>
+    );
+  });
+
   const body = shownEls.map((e) => {
     const dep = deps.get(e.id) ?? { names: [], live: [] };
     const stepId = e.isAsk ? e.id.slice(4) : "";
@@ -1406,6 +1427,7 @@ export function Board(props: BoardProps) {
         })}
         {markNodes(true)}
         {body.filter((b) => !b.note).map((b) => b.node)}
+        {arrows}
         {markNodes(false)}
         {body.filter((b) => b.note).map((b) => b.node)}
         {cahier && props.links && <BlockLinks links={props.links} blocks={cahier.blocks} drawn={drawnIds} at={(b) => (b.kind === "figure" ? shifted(b.id, b.box) : b.box)} />}

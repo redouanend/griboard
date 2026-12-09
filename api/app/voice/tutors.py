@@ -52,6 +52,31 @@ LONG_STATEMENT = 400  # characters: above, only the first sentence is read
 _SENTENCE = r"(.+?[.!?…])(\s|$)"  # a sentence and what ends it
 
 
+# SN3: `rythme` of a tutor (TOML key -> key sent to the player, bounds). Factors around 1:
+# pauses after a beat (the player keeps the result within the pauses of SN1), speed of the
+# hand, length of the silences; `variation`: how much the pauses change from a beat to the next.
+RHYTHM = {"pauses": 1.0, "writing": 1.0, "silences": 1.0, "variation": 0.0}
+_RHYTHM_KEYS = {
+    "pauses": ("pauses", 0.8, 1.25),
+    "ecriture": ("writing", 0.8, 1.25),
+    "silences": ("silences", 0.8, 1.25),
+    "variation": ("variation", 0.0, 0.3),
+}
+
+
+def _rhythm(tid: str, raw: dict) -> dict[str, float]:
+    out = dict(RHYTHM)
+    unknown = sorted(set(raw) - set(_RHYTHM_KEYS))
+    if unknown:
+        raise ValueError(f"tutor {tid!r}: unknown rhythm keys {', '.join(unknown)}")
+    for key, value in raw.items():
+        name, lo, hi = _RHYTHM_KEYS[key]
+        if isinstance(value, bool) or not isinstance(value, int | float) or not lo <= value <= hi:
+            raise ValueError(f"tutor {tid!r}: rythme.{key} must be between {lo} and {hi}")
+        out[name] = float(value)
+    return out
+
+
 @dataclass(frozen=True)
 class Tutor:
     id: str
@@ -65,6 +90,8 @@ class Tutor:
     rest: str
     relances: dict[str, tuple[str, ...]] = field(default_factory=dict)
     method: str = ""  # S14d: the tutor's own way of teaching (a few lines of the prompt)
+    # SN3: the tutor's own pace, applied by the player only (never the audio nor its cache)
+    rhythm: dict[str, float] = field(default_factory=lambda: dict(RHYTHM))
 
     def tone(self) -> str:
         """The lines added to the system prompt after its common part (own cache point):
@@ -101,6 +128,7 @@ class Tutor:
             "summary": self.summary,
             "voice": self.voice,
             "relances": {s: len(self.relances.get(s, ())) for s in SITUATIONS},
+            "rhythm": dict(self.rhythm),
         }
 
 
@@ -138,6 +166,7 @@ def parse(data: dict, voices: set[str] | None = None, default: str = "") -> Tuto
             rest=raw.get("reste", "Je lis le reste avec toi au tableau."),
             relances={s: tuple(str(t) for t in relances[s]) for s in SITUATIONS},
             method=raw.get("methode", ""),
+            rhythm=_rhythm(tid, raw.get("rythme", {})),
         )
     chosen = default or data.get("defaut", "")
     if chosen not in tutors:

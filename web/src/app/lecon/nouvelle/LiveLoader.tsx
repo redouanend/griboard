@@ -57,7 +57,7 @@ import { askNextAtStart } from "@/lib/lesson/ahead";
 import { checkName, NAME_REFUSED } from "@/lib/lesson/names";
 import { spoken } from "@/lib/lesson/spoken";
 import { phraseUrl, playPhrase, RelancePicker, type Situation, type Tutor } from "@/lib/lesson/tutors";
-import { readStepVoice, stepSig, voicedSteps, PAUSES, STEP_PAUSE, VOICE_PAUSE, type Pauses, type StepVoice } from "@/lib/lesson/voice";
+import { readRhythm, readStepVoice, stepSig, voicedSteps, PAUSES, STEP_PAUSE, VOICE_PAUSE, type Pauses, type StepVoice } from "@/lib/lesson/voice";
 import { twice } from "@/lib/lesson/retry";
 import { prepErrorText, reportRetry, type StopReason } from "@/lib/lesson/stop";
 import type { Scenario } from "@/lib/scenario/types";
@@ -277,6 +277,8 @@ export function LiveLoader() {
       if (got?.id) {
         tutorRef.current = got.id;
         setTutor(got);
+        const rhythm = readRhythm((got as { rhythm?: unknown }).rhythm); // SN3: the tutor's pace
+        setVoicePauses((old) => ({ ...old, rhythm }));
       }
     };
     (async () => {
@@ -466,7 +468,11 @@ export function LiveLoader() {
     tutorRef.current = id;
     const out = await post(`/api/generation/fil/${lesson}/tuteur`, { tuteur: id });
     const got = (out as { tutor?: Tutor }).tutor;
-    if (got?.id) setTutor(got);
+    if (got?.id) {
+      setTutor(got);
+      const rhythm = readRhythm((got as { rhythm?: unknown }).rhythm); // SN3
+      setVoicePauses((old) => ({ ...old, rhythm }));
+    }
     for (const stepId of [...askedVoice.current.keys()]) if (!begun.current.has(stepId)) askedVoice.current.delete(stepId);
     setVoiceGen((g) => g + 1);
   };

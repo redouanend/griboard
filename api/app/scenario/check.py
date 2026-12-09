@@ -616,6 +616,22 @@ def _beats(ctx: _Ctx, path: str, beats: list[Beat]) -> None:
                     beat.do[:] = [x for x in beat.do if x is not act]
                     ctx.fixes.append((ctx.step_id, act.id, f"{act.do}: left out ({why})"))
                 continue
+            if isinstance(act, Draw) and getattr(act.el, "points_to", None):
+                # SN3: an annotation only adds a remark: left out if wrong, never an error
+                n, known = len(ctx.issues), act.el.id in ctx.elements
+                if act.el.points_to not in own:
+                    _ref(ctx, f"{apath}.id", act.el.points_to)
+                if len(ctx.issues) == n:
+                    _element(ctx, f"{apath}.el{{{act.el.id}}}", act.el)
+                if len(ctx.issues) > n:
+                    why = ctx.issues[n].msg
+                    del ctx.issues[n:]
+                    if not known:
+                        ctx.elements.pop(act.el.id, None)
+                        ctx.texts.pop(act.el.id, None)
+                    beat.do[:] = [x for x in beat.do if x is not act]
+                    ctx.fixes.append((ctx.step_id, act.el.points_to, f"annotate: left out ({why})"))
+                continue
             if isinstance(act, Draw):
                 _element(ctx, f"{apath}.el{{{act.el.id}}}", act.el)
             elif isinstance(act, Erase):

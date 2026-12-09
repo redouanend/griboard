@@ -149,6 +149,9 @@ class Text(_Written):
     # cahier (S08i): in the right-hand column, like a sticky note, top-aligned with the text
     # being written ("Au programme", a reminder); asides written in a row share one card
     aside: bool = False
+    # set by the code (SN3): this text is the annotation of that element (`annotate`); placed
+    # ANNOTATE_GAP away from it, the player draws a small arrow from it to the element
+    points_to: Id | None = None
 
 
 class Math(_Written):
@@ -941,6 +944,24 @@ class Mark(_Model):
     pieces: list[Id] | None = Field(None, max_length=EXPANDED_MAX)
 
 
+ANNOTATE_GAP = 44  # room left for the arrow between an annotation and its target
+
+
+class Annotate(_Model):
+    """SN3: a short remark added later next to an element already on the board, with a small
+    arrow towards it (a legend, a unit, « attention au signe »).
+
+    Replaced by the code with a small text placed near the target (`points_to`). A wrong one
+    (unknown or erased target, no room next to it) is left out by the code: never an error.
+    """
+
+    do: Literal["annotate"]
+    id: Id  # the element annotated
+    text: _text(60)
+    side: Literal["right", "below", "left", "above"] = "right"
+    arrow: bool = True
+
+
 Action = Annotated[
     Draw
     | Reveal
@@ -952,7 +973,8 @@ Action = Annotated[
     | SetVar
     | Section
     | Strike
-    | Mark,
+    | Mark
+    | Annotate,
     Field(discriminator="do"),
 ]
 

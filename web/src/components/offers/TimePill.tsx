@@ -9,7 +9,8 @@ import { readPlan, timeLeft, type TimeLeft } from "@/lib/offers/offers";
 import { MajorDialog } from "./MajorDialog";
 import "./offers.css";
 
-export function TimePill({ place }: { place: "home" | "lesson" }) {
+/** SN3: `onOpen`, called when the window « Passer à Major » opens (the lesson pauses). */
+export function TimePill({ place, onOpen }: { place: "home" | "lesson"; onOpen?: () => void }) {
   const [time, setTime] = useState<TimeLeft | null>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -22,7 +23,10 @@ export function TimePill({ place }: { place: "home" | "lesson" }) {
       <div className={`time-pill ${place}`} data-slot="temps" data-testid="time-pill" data-plan={time.plan}>
         <span className="time-pill-left" title="Temps de leçon restant (valeur d'essai)">{time.label}</span>
         {time.upgrade && (
-          <button type="button" className="time-pill-major" data-action="major-open" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          <button type="button" className="time-pill-major" data-action="major-open" aria-haspopup="dialog" onClick={() => {
+            onOpen?.();
+            setOpen(true);
+          }}>
             Passer à Major
           </button>
         )}

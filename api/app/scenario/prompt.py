@@ -35,7 +35,8 @@ PROMPT_EXAMPLES = ("reservoir", "probas-cahier")
 # fields filled by the code (never written), and the common fields given once in the prompt
 # `in` (cahier only) is left to the cahier prompt (v5): the pages prompt does not list it
 # fit (S08l), shift (S08o): set by the code
-_HIDDEN = {"type", "of", "anchors", "box", "in_", "fit", "shift"}
+# points_to (SN3): set by the code (the text of an `annotate`)
+_HIDDEN = {"type", "of", "anchors", "box", "in_", "fit", "shift", "points_to"}
 _HIDDEN_ACTION = {"pieces"}  # set by the code (the pieces of an engine part)
 _COMMON = {"color", "role", "width", "dash", "fill", "fill_opacity", "fill2", "hatch"}
 # models shown by a short name defined in the prompt
