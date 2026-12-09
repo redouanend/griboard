@@ -85,3 +85,30 @@ Conventions :
 | `fleche_processus` | P2 | w, h | centre, titre, gauche, droite, haut, bas |
 | `matrice_mckinsey` | P3 | — | c11, c12, c13, c21, c22, c23, c31, c32, c33, axe_attrait, axe_atouts, centre |
 | `roue_deming` | P3 | — | plan, do, check, act, centre, haut, bas |
+
+## Lot 3 : canvas, processus BPMN, marchés financiers, stocks, pictogrammes ✅
+
+| Symbole | Prio | Paramètres | Points d'accroche |
+|---|---|---|---|
+| `business_model_canvas` | P2 | — | partenaires, activites, ressources, proposition, relations, canaux, segments, couts, revenus, bas |
+| `strategies_generiques` | P2 | — | domination, differenciation, focalisation_couts, focalisation_diff, col1, col2, ligne1, ligne2, axe_x, axe_y, centre |
+| `cycle_etapes` | P2 | n | e1, e2, e3, e4, e5, e6, centre |
+| `pareto` | P2 | — | origine, axe_y, droite, seuil_80, courbe, b1 |
+| `bpmn_debut` | P2 | — | centre, gauche, droite, haut, bas |
+| `bpmn_fin` | P2 | — | centre, gauche, droite, haut, bas |
+| `bpmn_porte` | P2 | type | centre, gauche, droite, haut, bas |
+| `matrice_kraljic` | P3 | — | leviers, strategiques, simples, critiques, axe_enjeu, axe_risque, centre |
+| `matrice_risques` | P3 | — | c11, c12, c13, c21, c22, c23, c31, c32, c33, axe_proba, axe_impact, centre |
+| `courbe_experience` | P3 | — | origine, axe_y, axe_x, debut, fin |
+| `payoff_option` | P3 | type, position | origine, axe_cours, axe_gain, strike, point_mort, prime, fin |
+| `frontiere_efficiente` | P3 | — | origine, axe_risque, axe_rendement, min_variance, efficiente, inefficiente |
+| `courbe_taux` | P3 | forme | origine, axe_taux, axe_maturite, debut, fin |
+| `jauge` | P2 | valeur | centre, pointe, gauche, droite, haut |
+| `mallette` | P2 | — | bas, haut, centre, gauche, droite |
+| `cv` | P2 | — | bas, haut, centre, photo, droite, gauche |
+| `porte_conteneurs` | P2 | — | flottaison, pont, haut, avant, arriere |
+| `qr_code` | P3 | — | centre, haut, bas, gauche, droite |
+| `pourcentage` | P2 | — | centre, haut, bas, gauche, droite |
+| `gestion_stock` | P2 | — | origine, axe_temps, axe_stock, stock_max, stock_securite, point_commande, livraison, commande |
+| `decomposition_prix` | P2 | ca, m, tva | pied, cout, marge, tva, ht, ttc |
+| `tableau_bord` | P3 | — | bas, haut, centre, gauche, droite |
