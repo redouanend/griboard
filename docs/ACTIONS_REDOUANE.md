@@ -298,6 +298,19 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] **Brevets** (2 min) : chercher « ThetaWave » et « ahaboard » sur https://worldwide.espacenet.com/patent/search?q=thetawave et https://patents.google.com/?assignee=thetawave (sites non lisibles par Claude). Un dépôt récent n'est publié qu'environ 18 mois après : refaire la recherche avant le lancement et le signaler à l'avocat.
 - [ ] **Avocat** : relire l'interface (libellés reformulés en S14), les CGU, et vérifier marque (« Griboard » vs « ahaboard » à l'INPI et à l'EUIPO) et parasitisme.
 
+## Après B0d — Mise en ligne sur le VPS (0 $ ; pas à pas : `docs/DEPLOIEMENT.md`)
+Rien n'a été déployé par B0d (pas d'accès SSH dans la session) : tout est prêt et testé (CI « images » : pile de production, Caddy, sauvegarde, retour arrière). Dans l'ordre :
+- [ ] **Accès SSH** au VPS depuis ton PC (`ssh ubuntu@57.129.171.83`), puis utilisateur `griboard-deploy`, dossier `/srv/griboard`, clé SSH dédiée (DEPLOIEMENT §3).
+- [ ] **DNS** (zone OVH de griboard.fr) : A `griboard.fr` et `www` → `57.129.171.83` ; AAAA seulement si l'IPv6 du VPS est configurée ; ne pas toucher aux enregistrements Resend ni aux MX (§2).
+- [ ] **`.env` de production** dans `/srv/griboard/.env` (droits 600), d'après ton `.env` local + la liste du §4 (`POSTGRES_PASSWORD`, `PUBLIC_URL=https://griboard.fr`, fournisseurs réels, `ADMIN_EMAILS`, `ALERTE_*`).
+- [ ] **Secrets GitHub** de l'environnement `production` : `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` (empreinte vérifiée) (§5).
+- [ ] **Caddy** : ajouter le bloc `griboard.caddy` au Caddy de Carrieretudes (`import`, `caddy validate`, `systemctl reload caddy`), vérifier que Carrieretudes répond toujours (§6 ; cas D = autre serveur web : s'arrêter et le dire).
+- [ ] **Premier déploiement** : B0d fusionnée, workflow « images » vert sur `main`, puis `gh workflow run deploy -f version=sha-<7>` (§7) ; minuterie de sauvegarde installée ; cache des voix copié.
+- [ ] **Google** (console, client « Griboard ») : origine `https://griboard.fr` et adresse de retour **`https://griboard.fr/api/auth/google/callback`** (garder celle de localhost).
+- [ ] **Stripe** (mode test) : point de terminaison **`https://griboard.fr/api/stripe/webhook`** avec les 5 événements (« Après B0c »), son secret dans `STRIPE_WEBHOOK_SECRET` du `.env` du VPS, « Envoyer un événement test » → 200.
+- [ ] **Vérifications** (§8) : site en HTTPS, `www` redirigé, en-têtes de sécurité, `/api/health`, connexion Google, lien par e-mail, `/admin`.
+- [ ] **De temps en temps** : rapatrier une sauvegarde hebdomadaire sur ton PC (elles sont sur le disque du VPS).
+
 ## Après B0c — Paiement Stripe, mode test (0 $)
 - [ ] **Base** : `cd api; uv sync; uv run alembic upgrade head` (dépendance `stripe` ajoutée ; migration `0008` : client Stripe du compte, minutes de l'offre, « je certifie être étudiant », événements reçus).
 - [ ] **Dashboard Stripe (mode test)** : vérifier que les 5 prix ont bien leur **clé de recherche** (`griboard_mensuel`, `griboard_trimestriel`, `griboard_annuel`, `griboard_etudiant`, `griboard_pass_revision`) et que chaque **produit** a `minutes` (et `days=7` pour le pass) dans ses métadonnées ; **portail client** (Paramètres → Billing → Portail client) : activer résiliation (à la fin de la période), changement de carte, factures, puis enregistrer.
@@ -320,11 +333,11 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] **Confidentialité** (avec les CGU) : dire que les clés de l'offre d'essai (empreintes de l'e-mail et de l'appareil) sont gardées après l'effacement du compte, pour qu'il n'y ait qu'un essai.
 
 ## Avant B0 — Bêta avec les premiers clients (décision du 07/12/2026)
-- [x] **VPS** (09/12) : celui de Carrieretudes chez OVH (VPS-1, 2 vCores, 4 Go, 40 Go, Londres, Ubuntu 24.04, IPv4 57.129.171.83). Suffit pour la bêta (Carrieretudes < 10 élèves) ; build du site dans la CI, pas sur le VPS ; VPS-2 si la bêta payante dépasse quelques dizaines d'élèves simultanés. Reste : accès SSH pour le déploiement (B0).
-- [x] **Nom de domaine** (09/12) : **griboard.fr** chez OVH, 1 an, 5,99 € TTC (commande 266020160), DNSSEC + 1 compte e-mail Zimbra Starter inclus. griboard.ai écarté (2 ans minimum, ≥ 165 € TTC). Reste : pointer le DNS sur le VPS (B0).
+- [x] **VPS** (09/12) : celui de Carrieretudes chez OVH (VPS-1, 2 vCores, 4 Go, 40 Go, Londres, Ubuntu 24.04, IPv4 57.129.171.83). Suffit pour la bêta (Carrieretudes < 10 élèves) ; build du site dans la CI, pas sur le VPS ; VPS-2 si la bêta payante dépasse quelques dizaines d'élèves simultanés. Reste : accès SSH pour le déploiement (« Après B0d »).
+- [x] **Nom de domaine** (09/12) : **griboard.fr** chez OVH, 1 an, 5,99 € TTC (commande 266020160), DNSSEC + 1 compte e-mail Zimbra Starter inclus. griboard.ai écarté (2 ans minimum, ≥ 165 € TTC). Reste : pointer le DNS sur le VPS (« Après B0d »).
 - [ ] **E-mails** : Resend (compte Carrieretudes) : domaine **griboard.fr ajouté le 09/12** (région Irlande), 4 enregistrements mis dans la zone OVH (DKIM `resend._domainkey`, CNAME `rsend` et `send`, DMARC `_dmarc` en `p=none`) ; vérification en cours (quelques heures). Reste : clé API Resend « griboard » (envoi seulement) dans `.env` (`RESEND_API_KEY`) ; `contact@griboard.fr` sur le compte Zimbra inclus.
 - [x] **Stripe** (09/12) : compte Carrieretudes, mode test, 5 produits « Griboard … » (Mensuel 14,99 €/mois, Trimestriel 38,97 €/3 mois, Annuel 119,88 €/an, Étudiant 9,99 €/mois, Pass révision 9,99 € unique) ; métadonnées `app=griboard`, `plan`, `minutes` (et `days=7` pour le pass) ; clés de recherche `griboard_<plan>`. Reste : clés test et secret du webhook dans `.env` (« Après B0c ») ; passage en live le jour J.
-- [x] **Connexion Google** (09/12) : projet Google Cloud `griboard`, écran de consentement « Griboard » (externe), client OAuth « Griboard » (Application web), origine `http://localhost:3000`, retours `http://localhost:3000/api/auth/callback/google` et `http://localhost:8000/auth/google/callback` (garder celui que B0 utilise) ; ID et secret dans `.env` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`). Reste : ajouter `https://griboard.fr` et son adresse de retour à la mise en ligne.
+- [x] **Connexion Google** (09/12) : projet Google Cloud `griboard`, écran de consentement « Griboard » (externe), client OAuth « Griboard » (Application web), origine `http://localhost:3000`, retours `http://localhost:3000/api/auth/callback/google` et `http://localhost:8000/auth/google/callback` (garder celui que B0 utilise) ; ID et secret dans `.env` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`). Reste : ajouter `https://griboard.fr` et son adresse de retour `https://griboard.fr/api/auth/google/callback` à la mise en ligne (« Après B0d »).
 - [ ] **Juridique avant d'encaisser** :
   - vérifier que la micro-entreprise couvre ce service (activité, TVA, plafonds) ;
   - médiateur de la consommation ;

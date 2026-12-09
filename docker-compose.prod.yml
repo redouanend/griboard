@@ -47,7 +47,7 @@ services:
     volumes:
       - apidata:/data  # voice cache, video cache, error journal
     ports:
-      - "127.0.0.1:${GRIBOARD_API_PORT:-8100}:8000"
+      - "${GRIBOARD_BIND:-127.0.0.1}:${GRIBOARD_API_PORT:-8100}:8000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -61,7 +61,7 @@ services:
     environment:
       NODE_OPTIONS: --max-old-space-size=192
     ports:
-      - "127.0.0.1:${GRIBOARD_WEB_PORT:-3100}:3000"
+      - "${GRIBOARD_BIND:-127.0.0.1}:${GRIBOARD_WEB_PORT:-3100}:3000"
     depends_on:
       - api
     mem_limit: 320m

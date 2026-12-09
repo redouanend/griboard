@@ -21,6 +21,8 @@ prev="$(grep -E '^GRIBOARD_VERSION=' "$env_file" | tail -1 | cut -d= -f2 || true
 HEALTH_TRIES="${HEALTH_TRIES:-45}"
 
 set_version() {
+  # the variable of the shell would win over .env for docker compose: both are set
+  export GRIBOARD_VERSION="$1"
   if grep -qE '^GRIBOARD_VERSION=' "$env_file"; then
     sed -i "s/^GRIBOARD_VERSION=.*/GRIBOARD_VERSION=$1/" "$env_file"
   else
