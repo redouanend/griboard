@@ -135,8 +135,8 @@
     },
     {
       "name": "personnage",
-      "doc": "Bonhomme paramétrable, origine = pieds. age : bebe, enfant, ado, jeune, adulte, age (âgé) ; sexe : homme, femme ; posture : debout, marche, assis, montre (bras levé à droite), court, leve_main, porte (tient une caisse) ; expression : content, neutre, triste, surpris, en_colere, malade, pensif, parle, rit, fatigue ; etat : aucun, sain, malade, lunettes, fumeur, eleve (sac à dos) ; accessoire : aucun, canne, sac, livre, casquette, couronne, casque_soldat, bicorne, chapeau, blouse, tablier, casque_chantier, toque, sacoche, epee, pancarte. flip pour le tourner vers la gauche. Personnage réel : bonhomme + accessoire d’époque + étiquette du nom.",
-      "alias": {"fr": ["adolescent", "adulte", "bonhomme", "bébé", "cuisinier", "enfant", "femme", "homme", "manifestant", "médecin", "ouvrier", "personnage", "personne", "personne âgée", "reine", "roi", "soldat", "élève"], "en": ["person", "stick figure", "character"]},
+      "doc": "Bonhomme paramétrable, origine = pieds. age : bebe, enfant, ado, jeune, adulte, age (âgé) ; sexe : homme, femme ; posture : debout, marche, assis, montre (bras levé à droite), court, leve_main, porte (tient une caisse) ; expression : content, neutre, triste, surpris, en_colere, malade, pensif, parle, rit, fatigue ; etat : aucun, sain, malade, lunettes, fumeur, eleve (sac à dos) ; accessoire : aucun, canne, sac, livre, casquette, couronne, casque_soldat, bicorne, chapeau, blouse, tablier, casque_chantier, toque, sacoche, epee, pancarte, stethoscope, mallette, drapeau (générique, sans couleurs nationales), micro (sur pied), cartable. flip pour le tourner vers la gauche. Personnage réel : bonhomme + accessoire d’époque + étiquette du nom.",
+      "alias": {"fr": ["adolescent", "adulte", "bonhomme", "bébé", "chanteur", "cuisinier", "enfant", "écolier", "employé", "femme", "homme", "manifestant", "médecin", "ouvrier", "personnage", "personne", "personne âgée", "reine", "roi", "soldat", "élève"], "en": ["person", "stick figure", "character"]},
       "source": "Griboard",
       "licence": "Griboard (dessin original)",
       "priority": "P1",
@@ -146,7 +146,7 @@
         "posture": {"default": "debout", "choices": ["debout", "marche", "assis", "montre", "court", "leve_main", "porte"]},
         "expression": {"default": "content", "choices": ["content", "neutre", "triste", "surpris", "en_colere", "malade", "pensif", "parle", "rit", "fatigue"]},
         "etat": {"default": "aucun", "choices": ["aucun", "sain", "malade", "lunettes", "fumeur", "eleve"]},
-        "accessoire": {"default": "aucun", "choices": ["aucun", "canne", "sac", "livre", "casquette", "couronne", "casque_soldat", "bicorne", "chapeau", "blouse", "tablier", "casque_chantier", "toque", "sacoche", "epee", "pancarte"]}
+        "accessoire": {"default": "aucun", "choices": ["aucun", "canne", "sac", "livre", "casquette", "couronne", "casque_soldat", "bicorne", "chapeau", "blouse", "tablier", "casque_chantier", "toque", "sacoche", "epee", "pancarte", "stethoscope", "mallette", "drapeau", "micro", "cartable"]}
       },
       "items": [
         {"type": "circle", "cx": 0, "cy": "-70 * age - 11", "r": 11, "fill": "#FAFAF7"},
@@ -213,7 +213,21 @@
         {"type": "line", "x1": 14, "y1": "-36 * age", "x2": 32, "y2": "-74 * age", "width": 3, "color": "#6B7280", "if": {"accessoire": ["epee"]}},
         {"type": "line", "x1": 9, "y1": "-44 * age", "x2": 19, "y2": "-39 * age", "width": 3, "color": "#8A5A3B", "if": {"accessoire": ["epee"]}},
         {"type": "line", "x1": 14, "y1": "-36 * age", "x2": 16, "y2": "-96 * age", "width": 3, "color": "#8A6A4A", "if": {"accessoire": ["pancarte"]}},
-        {"type": "rect", "x": -6, "y": "-96 * age - 26", "w": 44, "h": 26, "fill": "#FFFFFF", "width": 2, "if": {"accessoire": ["pancarte"]}}
+        {"type": "rect", "x": -6, "y": "-96 * age - 26", "w": 44, "h": 26, "fill": "#FFFFFF", "width": 2, "if": {"accessoire": ["pancarte"]}},
+        {"type": "polygon", "closed": false, "width": 2, "color": "#3A3F45", "points": [[-5, "-64 * age"], [-7, "-52 * age"], [0, "-46 * age"], [7, "-52 * age"], [5, "-64 * age"]], "if": {"accessoire": ["stethoscope"]}},
+        {"type": "circle", "cx": 0, "cy": "-46 * age + 3", "r": 3.5, "fill": "#AEB8C4", "width": 1.5, "if": {"accessoire": ["stethoscope"]}},
+        {"type": "polygon", "closed": false, "width": 2, "points": [[11, "-36 * age + 3"], [11, "-36 * age"], [19, "-36 * age"], [19, "-36 * age + 3"]], "if": {"accessoire": ["mallette"]}},
+        {"type": "rect", "x": 4, "y": "-36 * age + 3", "w": 22, "h": 15, "rx": 2, "fill": "#6B4A2E", "width": 2, "if": {"accessoire": ["mallette"]}},
+        {"type": "line", "x1": 14, "y1": "-36 * age", "x2": 16, "y2": "-96 * age", "width": 3, "color": "#8A6A4A", "if": {"accessoire": ["drapeau"]}},
+        {"type": "polygon", "points": [[16, "-96 * age"], [44, "-93 * age"], [44, "-93 * age + 16"], [16, "-96 * age + 16"]], "fill": "#E25A4E", "width": 2, "if": {"accessoire": ["drapeau"]}},
+        {"type": "line", "x1": 14, "y1": 0, "x2": 32, "y2": 0, "width": 3, "color": "#3A3F45", "if": {"accessoire": ["micro"]}},
+        {"type": "line", "x1": 23, "y1": 0, "x2": 23, "y2": "-70 * age + 2", "width": 2.5, "color": "#3A3F45", "if": {"accessoire": ["micro"]}},
+        {"type": "polygon", "closed": false, "width": 2.5, "color": "#3A3F45", "points": [[23, "-70 * age + 2"], [17, "-70 * age - 2"]], "if": {"accessoire": ["micro"]}},
+        {"type": "ellipse", "cx": 14, "cy": "-70 * age - 5", "rx": 4.5, "ry": 6, "fill": "#3A3F45", "width": 1.5, "if": {"accessoire": ["micro"]}},
+        {"type": "polygon", "closed": false, "width": 2, "points": [[11, "-36 * age + 3"], [11, "-36 * age"], [19, "-36 * age"], [19, "-36 * age + 3"]], "if": {"accessoire": ["cartable"]}},
+        {"type": "rect", "x": 5, "y": "-36 * age + 3", "w": 20, "h": 17, "rx": 3, "fill": "#E25A4E", "width": 2, "if": {"accessoire": ["cartable"]}},
+        {"type": "rect", "x": 5, "y": "-36 * age + 3", "w": 20, "h": 8, "rx": 3, "fill": "#C0392B", "width": 2, "if": {"accessoire": ["cartable"]}},
+        {"type": "rect", "x": 13, "y": "-36 * age + 9", "w": 4, "h": 4, "fill": "#E8B931", "width": 1, "if": {"accessoire": ["cartable"]}}
       ],
       "anchors": {"feet": [0, 0], "head_top": [0, "-70 * age - 22"], "head": [0, "-70 * age - 11"], "hand": [14, "-36 * age"], "hand_up": [28, "-80 * age"], "waist": [0, "-40 * age"], "sign": [16, "-96 * age - 13"]}
     }
