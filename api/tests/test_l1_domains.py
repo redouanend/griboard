@@ -73,7 +73,7 @@ def test_the_base_index_ignores_the_domain_files(lib_dir) -> None:
     write_domain(lib_dir, "medecine", 150)
     write_domain(lib_dir, "commerce", 150, domain="commerce-gestion")
     _clear()
-    assert len(prompt.domain_files()) == 3
+    assert {"electricite", "medecine", "commerce"} <= set(prompt.domain_files())
     # the generated prompt does not change, whatever the number of domain files
     assert prompt.render(text) == text
     block = prompt.index_block()
@@ -136,13 +136,13 @@ def statement(num: int) -> str:
     "num, expected",
     [
         (1, ("maths-info-eco",)),  # maths
-        (3, ("mecanique",)),  # civil engineering (the genie-civil file is in the base)
+        (3, ("mecanique-si",)),  # civil engineering (the genie-civil file is in the base)
         (6, ("electricite",)),  # capacitor charge
-        (8, ("sciences",)),  # titration
+        (8, ("chimie",)),  # titration
         (10, ("informatique", "maths-info-eco")),  # backpropagation
         (12, ("humanites",)),  # La Fontaine
         (14, ("maths-info-eco", "commerce")),  # tax on a market
-        (16, ("sciences", "medecine")),  # blood sugar regulation
+        (16, ("svt", "medecine")),  # blood sugar regulation
     ],
 )
 def test_domains_of_eight_statements_of_the_acceptance_set(num, expected) -> None:

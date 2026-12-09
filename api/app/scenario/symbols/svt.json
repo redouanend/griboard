@@ -1,0 +1,881 @@
+{
+  "domain": "svt",
+  "symbols": [
+    {
+      "name": "cellule_animale",
+      "doc": "Cellule animale schématique : membrane, cytoplasme, noyau et nucléole, deux mitochondries, appareil de Golgi, ribosomes ; origine = centre.",
+      "alias": {"fr": ["cellule animale", "cellule", "cellule eucaryote"], "en": ["animal cell", "cell", "eukaryotic cell"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 72, "ry": 52, "fill": "#FBE3D6", "main": true},
+        {"type": "ellipse", "cx": -12, "cy": -4, "rx": 22, "ry": 18, "fill": "#D9B8EA", "width": 2.5},
+        {"type": "circle", "cx": -6, "cy": -8, "r": 5, "fill": "#8E5BB5", "width": 1.5},
+        {"type": "ellipse", "cx": 36, "cy": -20, "rx": 12, "ry": 6, "fill": "#F5A98F", "width": 2},
+        {"type": "polygon", "closed": false, "points": [[27, -20], [31, -24], [34, -16], [38, -24], [41, -16], [45, -20]], "width": 1.2},
+        {"type": "ellipse", "cx": 32, "cy": 26, "rx": 12, "ry": 6, "fill": "#F5A98F", "width": 2},
+        {"type": "polygon", "closed": false, "points": [[23, 26], [27, 22], [30, 30], [34, 22], [37, 30], [41, 26]], "width": 1.2},
+        {"type": "arc", "cx": -38, "cy": 44, "r": "12 + 5 * i", "start": 215, "end": 325, "head": "none", "width": 2, "color": "#C98B5B", "repeat": {"var": "i", "count": 3}},
+        {"type": "point", "x": "-6 + 7 * i", "y": "-38 + 2 * i", "r": 2, "repeat": {"var": "i", "count": 5}}
+      ],
+      "anchors": {"membrane": [72, 0], "cytoplasme": [52, 4], "noyau": [-12, -4], "nucleole": [-6, -8], "mitochondrie": [36, -20], "golgi": [-38, 27], "ribosome": [8, -34], "center": [0, 0]}
+    },
+    {
+      "name": "cellule_vegetale",
+      "doc": "Cellule végétale schématique : paroi, membrane, grande vacuole, noyau, chloroplastes ; origine = centre.",
+      "alias": {"fr": ["cellule végétale", "cellule de plante"], "en": ["plant cell"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -72, "y": -52, "w": 144, "h": 104, "rx": 8, "fill": "#E9F3DC", "width": 4, "color": "#3F7F2F", "main": true},
+        {"type": "rect", "x": -65, "y": -45, "w": 130, "h": 90, "rx": 6, "width": 1.5},
+        {"type": "ellipse", "cx": 14, "cy": 4, "rx": 38, "ry": 30, "fill": "#E6F2FB", "width": 2},
+        {"type": "ellipse", "cx": -42, "cy": -20, "rx": 13, "ry": 11, "fill": "#D9B8EA", "width": 2},
+        {"type": "point", "x": -40, "y": -22, "r": 3, "color": "#8E5BB5"},
+        {"type": "ellipse", "cx": -46, "cy": 22, "rx": 9, "ry": 5, "fill": "#5DA34A", "width": 1.5},
+        {"type": "ellipse", "cx": -20, "cy": 36, "rx": 9, "ry": 5, "fill": "#5DA34A", "width": 1.5},
+        {"type": "ellipse", "cx": 50, "cy": -34, "rx": 9, "ry": 5, "fill": "#5DA34A", "width": 1.5},
+        {"type": "ellipse", "cx": 56, "cy": 32, "rx": 9, "ry": 5, "fill": "#5DA34A", "width": 1.5},
+        {"type": "ellipse", "cx": -14, "cy": -34, "rx": 9, "ry": 5, "fill": "#5DA34A", "width": 1.5}
+      ],
+      "anchors": {"paroi": [72, 0], "membrane": [65, 20], "vacuole": [14, 4], "noyau": [-42, -20], "chloroplaste": [50, -34], "cytoplasme": [-34, 4], "center": [0, 0]}
+    },
+    {
+      "name": "noyau_cellule",
+      "doc": "Noyau cellulaire : double enveloppe, nucléole, chromatine ; origine = centre.",
+      "alias": {"fr": ["noyau", "noyau cellulaire", "enveloppe nucléaire", "nucléole", "chromatine"], "en": ["cell nucleus", "nucleus", "nuclear envelope"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 44, "fill": "#EEDDF5", "main": true},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 38, "width": 1.5},
+        {"type": "polygon", "closed": false, "points": [[-28, -8], [-20, -18], [-12, -6], [-20, 6], [-10, 16], [0, 6], [4, 20], [16, 12], [22, 24]], "width": 1.8, "color": "#8E5BB5"},
+        {"type": "circle", "cx": 12, "cy": -10, "r": 10, "fill": "#8E5BB5", "width": 1.5}
+      ],
+      "anchors": {"enveloppe": [44, 0], "nucleole": [12, -10], "chromatine": [-20, 6], "center": [0, 0]}
+    },
+    {
+      "name": "mitochondrie",
+      "doc": "Mitochondrie en coupe : membrane externe, membrane interne repliée en crêtes, matrice ; origine = centre.",
+      "alias": {"fr": ["mitochondrie", "respiration cellulaire", "crêtes mitochondriales"], "en": ["mitochondrion", "mitochondria"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 52, "ry": 24, "fill": "#F5A98F", "main": true},
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 46, "ry": 18, "fill": "#FBD9CC", "width": 1.5},
+        {"type": "polygon", "closed": false, "points": [[-42, 0], [-30, -16], [-18, 16], [-6, -16], [6, 16], [18, -16], [30, 16], [42, 0]], "width": 2, "color": "#B5543A"}
+      ],
+      "anchors": {"membrane_externe": [0, -24], "membrane_interne": [-30, -16], "crete": [6, 16], "matrice": [-12, 2], "center": [0, 0]}
+    },
+    {
+      "name": "adn",
+      "doc": "Double hélice d'ADN horizontale (longueur 240), deux brins (bleu, rouge) reliés par des paires de bases ; origine = début, sur l'axe.",
+      "alias": {"fr": ["ADN", "double hélice", "acide désoxyribonucléique", "gène", "brin d'ADN"], "en": ["DNA", "double helix", "gene"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": "10 + 20 * i", "y1": "18 * sin(2 * pi * (10 + 20 * i) / 80)", "x2": "10 + 20 * i", "y2": "-18 * sin(2 * pi * (10 + 20 * i) / 80)", "width": 2, "color": "#6B7280", "repeat": {"var": "i", "count": 12}},
+        {"type": "polygon", "closed": false, "points": [[0, 0.0], [10, 12.7], [20, 18.0], [30, 12.7], [40, 0.0], [50, -12.7], [60, -18.0], [70, -12.7], [80, -0.0], [90, 12.7], [100, 18.0], [110, 12.7], [120, 0.0], [130, -12.7], [140, -18.0], [150, -12.7], [160, -0.0], [170, 12.7], [180, 18.0], [190, 12.7], [200, 0.0], [210, -12.7], [220, -18.0], [230, -12.7], [240, -0.0]], "width": 3, "color": "#2F6FD0"},
+        {"type": "polygon", "closed": false, "points": [[0, -0.0], [10, -12.7], [20, -18.0], [30, -12.7], [40, -0.0], [50, 12.7], [60, 18.0], [70, 12.7], [80, 0.0], [90, -12.7], [100, -18.0], [110, -12.7], [120, -0.0], [130, 12.7], [140, 18.0], [150, 12.7], [160, 0.0], [170, -12.7], [180, -18.0], [190, -12.7], [200, -0.0], [210, 12.7], [220, 18.0], [230, 12.7], [240, 0.0]], "width": 3, "color": "#D9534F"}
+      ],
+      "anchors": {"start": [0, 0], "end": [240, 0], "brin1": [20, 18], "brin2": [20, -18], "base": [50, 0], "top": [120, -18], "bottom": [120, 18]}
+    },
+    {
+      "name": "chromosome",
+      "doc": "Chromosome : à deux chromatides (X) ou à une chromatide (I), centromère marqué ; origine = centromère.",
+      "alias": {"fr": ["chromosome", "chromatide", "centromère", "chromosome dupliqué"], "en": ["chromosome", "chromatid", "centromere"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "type": {"default": "double", "choices": ["double", "simple"]}
+      },
+      "items": [
+        {"type": "group", "rotate": 15, "items": [{"type": "rect", "x": -7, "y": -46, "w": 14, "h": 92, "rx": 7, "fill": "#9B7CC9", "width": 2.5, "main": true}], "if": {"type": ["double"]}},
+        {"type": "group", "rotate": -15, "items": [{"type": "rect", "x": -7, "y": -46, "w": 14, "h": 92, "rx": 7, "fill": "#9B7CC9", "width": 2.5, "main": true}], "if": {"type": ["double"]}},
+        {"type": "rect", "x": -7, "y": -46, "w": 14, "h": 92, "rx": 7, "fill": "#9B7CC9", "width": 2.5, "main": true, "if": {"type": ["simple"]}},
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 6, "ry": 4, "fill": "#5E3F8F", "width": 1.5}
+      ],
+      "anchors": {"centromere": [0, 0], "chromatide": [13, -40], "bras": [0, -44], "top": [0, -46], "bottom": [0, 46]}
+    },
+    {
+      "name": "neurone_biologique",
+      "doc": "Neurone : dendrites, corps cellulaire et noyau, axone avec gaine de myéline (nœuds de Ranvier), terminaisons ; message vers la droite ; origine = centre du corps cellulaire.",
+      "alias": {"fr": ["neurone", "cellule nerveuse", "axone", "dendrite", "gaine de myéline", "neurone biologique"], "en": ["neuron", "nerve cell", "axon", "dendrite", "myelin"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "closed": false, "points": [[-12, -10], [-34, -28], [-48, -30]], "width": 2.5},
+        {"type": "polygon", "closed": false, "points": [[-34, -28], [-38, -44]], "width": 2.5},
+        {"type": "polygon", "closed": false, "points": [[-17, 3], [-40, 6], [-54, -2]], "width": 2.5},
+        {"type": "polygon", "closed": false, "points": [[-40, 6], [-52, 16]], "width": 2.5},
+        {"type": "polygon", "closed": false, "points": [[-9, 14], [-22, 36], [-20, 48]], "width": 2.5},
+        {"type": "polygon", "closed": false, "points": [[-5, -16], [-10, -40]], "width": 2.5},
+        {"type": "polygon", "closed": false, "points": [[5, -16], [10, -36]], "width": 2.5},
+        {"type": "polygon", "closed": false, "points": [[6, 16], [12, 34]], "width": 2.5},
+        {"type": "line", "x1": 16, "y1": 0, "x2": 200, "y2": 0, "width": 3},
+        {"type": "rect", "x": "44 + 34 * i", "y": -8, "w": 26, "h": 16, "rx": 8, "fill": "#FCEFC7", "width": 2, "repeat": {"var": "i", "count": 4}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 17, "fill": "#F7D9A8", "main": true},
+        {"type": "circle", "cx": -2, "cy": 0, "r": 6, "fill": "#D9B8EA", "width": 2},
+        {"type": "polygon", "closed": false, "points": [[200, 0], [222, -18]], "width": 2.5},
+        {"type": "line", "x1": 200, "y1": 0, "x2": 224, "y2": 0, "width": 2.5},
+        {"type": "polygon", "closed": false, "points": [[200, 0], [222, 18]], "width": 2.5},
+        {"type": "circle", "cx": 225, "cy": -20, "r": 4, "fill": "#F7D9A8", "width": 2},
+        {"type": "circle", "cx": 228, "cy": 0, "r": 4, "fill": "#F7D9A8", "width": 2},
+        {"type": "circle", "cx": 225, "cy": 20, "r": 4, "fill": "#F7D9A8", "width": 2}
+      ],
+      "anchors": {"corps_cellulaire": [10, -12], "noyau": [-2, 0], "dendrite": [-48, -30], "axone": [30, 0], "gaine_myeline": [57, -8], "noeud_ranvier": [74, 0], "terminaison": [232, 0], "bouton": [225, 24], "center": [0, 0]}
+    },
+    {
+      "name": "globule_rouge",
+      "doc": "Globule rouge (hématie) vu de face, centre plus clair (forme biconcave) ; origine = centre.",
+      "alias": {"fr": ["globule rouge", "hématie", "érythrocyte", "sang"], "en": ["red blood cell", "erythrocyte", "RBC"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 24, "fill": "#D9534F", "color": "#9E3330", "main": true},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 11, "fill": "#EA9A96", "color": "#B54540", "width": 1.5}
+      ],
+      "anchors": {"center": [0, 0], "bord": [24, 0], "top": [0, -24]}
+    },
+    {
+      "name": "chloroplaste",
+      "doc": "Chloroplaste en coupe : double enveloppe, thylakoïdes empilés en granums, stroma ; origine = centre.",
+      "alias": {"fr": ["chloroplaste", "photosynthèse", "thylakoïde", "granum"], "en": ["chloroplast", "thylakoid", "granum"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 50, "ry": 24, "fill": "#B5D99C", "color": "#3F7F2F", "main": true},
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 45, "ry": 19, "width": 1.5, "color": "#3F7F2F"},
+        {"type": "line", "x1": -34, "y1": 0, "x2": 34, "y2": 0, "width": 1.5, "color": "#3F7F2F"},
+        {"type": "rect", "x": "-34 + 20 * i", "y": -9, "w": 12, "h": 4, "fill": "#5DA34A", "color": "#3F7F2F", "width": 1.2, "repeat": {"var": "i", "count": 4}},
+        {"type": "rect", "x": "-34 + 20 * i", "y": -2, "w": 12, "h": 4, "fill": "#5DA34A", "color": "#3F7F2F", "width": 1.2, "repeat": {"var": "i", "count": 4}},
+        {"type": "rect", "x": "-34 + 20 * i", "y": 5, "w": 12, "h": 4, "fill": "#5DA34A", "color": "#3F7F2F", "width": 1.2, "repeat": {"var": "i", "count": 4}}
+      ],
+      "anchors": {"enveloppe": [0, -24], "granum": [-28, -7], "thylakoide": [-8, 7], "stroma": [0, 14], "center": [0, 0]}
+    },
+    {
+      "name": "stomate",
+      "doc": "Stomate vu de face : deux cellules de garde autour de l'ostiole (ouvert ou fermé), dans l'épiderme ; origine = ostiole.",
+      "alias": {"fr": ["stomate", "ostiole", "cellule de garde", "épiderme de feuille"], "en": ["stoma", "stomata", "guard cell"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "o": {"default": "ouvert", "choices": ["ouvert", "ferme"], "values": {"ouvert": 5, "ferme": 1.5}}
+      },
+      "items": [
+        {"type": "rect", "x": -46, "y": -52, "w": 92, "h": 104, "rx": 4, "fill": "#F3F7EC", "width": 1.5},
+        {"type": "ellipse", "cx": -12, "cy": 0, "rx": 14, "ry": 36, "fill": "#B5D99C", "color": "#3F7F2F", "width": 2.5, "main": true},
+        {"type": "ellipse", "cx": 12, "cy": 0, "rx": 14, "ry": 36, "fill": "#B5D99C", "color": "#3F7F2F", "width": 2.5, "main": true},
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": "o", "ry": 22, "fill": "#2D2D2D", "color": "#2D2D2D", "width": 1.5},
+        {"type": "point", "x": -14, "y": "-18 + 18 * i", "r": 2.5, "color": "#3F7F2F", "repeat": {"var": "i", "count": 3}},
+        {"type": "point", "x": 14, "y": "-18 + 18 * i", "r": 2.5, "color": "#3F7F2F", "repeat": {"var": "i", "count": 3}}
+      ],
+      "anchors": {"ostiole": [0, 0], "cellule_de_garde": [20, -14], "epiderme": [-40, -44], "top": [0, -52], "right": [46, 0]}
+    },
+    {
+      "name": "synapse",
+      "doc": "Synapse chimique : bouton présynaptique (vésicules) en haut, fente synaptique, membrane postsynaptique et récepteurs en bas ; origine = milieu de la fente.",
+      "alias": {"fr": ["synapse", "synapse chimique", "fente synaptique", "neurotransmetteur", "vésicule synaptique"], "en": ["synapse", "chemical synapse", "synaptic cleft", "neurotransmitter"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-10, -80], [-10, -52], [-36, -32], [-38, -8], [38, -8], [36, -32], [10, -52], [10, -80]], "fill": "#F7D9A8", "main": true},
+        {"type": "circle", "cx": "-22 + 15 * i", "cy": -24, "r": 5.5, "fill": "#F9E79F", "width": 1.5, "repeat": {"var": "i", "count": 4}},
+        {"type": "point", "x": "-20 + 10 * i", "y": "2 * sin(i * 2)", "r": 2, "color": "#C98A00", "repeat": {"var": "i", "count": 5}},
+        {"type": "rect", "x": -46, "y": 8, "w": 92, "h": 34, "fill": "#E3D4F0"},
+        {"type": "rect", "x": "-27 + 16 * i", "y": 8, "w": 6, "h": 6, "fill": "#6FA8DC", "width": 1.5, "repeat": {"var": "i", "count": 4}}
+      ],
+      "anchors": {"presynaptique": [0, -60], "vesicule": [-22, -24], "fente": [46, 0], "neurotransmetteur": [0, 0], "recepteur": [-24, 11], "postsynaptique": [0, 30]}
+    },
+    {
+      "name": "anticorps",
+      "doc": "Anticorps (immunoglobuline en Y) : chaînes lourdes (bleu foncé), chaînes légères (bleu clair), deux sites de fixation de l'antigène en haut ; origine = centre (charnière).",
+      "alias": {"fr": ["anticorps", "immunoglobuline", "Ig", "réponse immunitaire"], "en": ["antibody", "immunoglobulin"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": 0, "y1": 40, "x2": 0, "y2": 0, "width": 6, "color": "#2F6FD0"},
+        {"type": "line", "x1": 0, "y1": 0, "x2": -26, "y2": -30, "width": 6, "color": "#2F6FD0"},
+        {"type": "line", "x1": 0, "y1": 0, "x2": 26, "y2": -30, "width": 6, "color": "#2F6FD0"},
+        {"type": "line", "x1": -15, "y1": -5, "x2": -32, "y2": -25, "width": 4, "color": "#6FA8DC"},
+        {"type": "line", "x1": 15, "y1": -5, "x2": 32, "y2": -25, "width": 4, "color": "#6FA8DC"}
+      ],
+      "anchors": {"site_gauche": [-29, -32], "site_droit": [29, -32], "center": [0, 0], "fc": [0, 40]}
+    },
+    {
+      "name": "coeur_schema",
+      "doc": "Cœur schématique vu de face (côté droit du cœur à gauche du dessin) : oreillettes et ventricules (droits bleus, gauches rouges), veine cave, artère pulmonaire, aorte, veines pulmonaires ; origine = entre les ventricules, en haut.",
+      "alias": {"fr": ["cœur", "coeur", "double circulation", "oreillette", "ventricule", "circulation sanguine"], "en": ["heart", "double circulation", "atrium", "ventricle"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -50, "y": -86, "w": 12, "h": 26, "fill": "#8FB8E8", "width": 2.5},
+        {"type": "rect", "x": 38, "y": -86, "w": 12, "h": 26, "fill": "#E89A94", "width": 2.5},
+        {"type": "rect", "x": -15, "y": -86, "w": 9, "h": 70, "fill": "#8FB8E8", "width": 2.5},
+        {"type": "rect", "x": 6, "y": -94, "w": 9, "h": 78, "fill": "#E89A94", "width": 2.5},
+        {"type": "rect", "x": -58, "y": -62, "w": 36, "h": 40, "rx": 10, "fill": "#8FB8E8"},
+        {"type": "rect", "x": 22, "y": -62, "w": 36, "h": 40, "rx": 10, "fill": "#E89A94"},
+        {"type": "polygon", "points": [[-54, -16], [-6, -16], [-6, 60], [-22, 48], [-40, 28], [-54, 4]], "fill": "#8FB8E8"},
+        {"type": "polygon", "points": [[6, -16], [54, -16], [54, 4], [40, 28], [22, 48], [6, 60]], "fill": "#E89A94"}
+      ],
+      "anchors": {"oreillette_droite": [-40, -42], "oreillette_gauche": [40, -42], "ventricule_droit": [-28, 14], "ventricule_gauche": [28, 14], "veine_cave": [-44, -86], "veines_pulmonaires": [44, -86], "artere_pulmonaire": [-10, -86], "aorte": [10, -94], "apex": [0, 60]}
+    },
+    {
+      "name": "poumons",
+      "doc": "Poumons vus de face : trachée, bronches, poumon droit (à gauche du dessin) et poumon gauche avec l'encoche du cœur ; origine = bifurcation des bronches.",
+      "alias": {"fr": ["poumons", "poumon", "appareil respiratoire", "trachée", "bronches", "respiration"], "en": ["lungs", "lung", "respiratory system", "trachea", "bronchi"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-10, -34], [-22, -56], [-38, -54], [-52, -36], [-60, -6], [-64, 26], [-58, 44], [-34, 40], [-12, 32], [-8, 0]], "fill": "#F2A7B0", "main": true},
+        {"type": "polygon", "points": [[10, -34], [22, -56], [38, -54], [52, -36], [60, -6], [64, 26], [58, 44], [36, 40], [20, 34], [14, 20], [22, 8], [10, 0]], "fill": "#F2A7B0", "main": true},
+        {"type": "rect", "x": -5, "y": -84, "w": 10, "h": 50, "fill": "#E9E4D8", "width": 2},
+        {"type": "line", "x1": -5, "y1": "-76 + 10 * i", "x2": 5, "y2": "-76 + 10 * i", "width": 1.5, "color": "#6B7280", "repeat": {"var": "i", "count": 4}},
+        {"type": "polygon", "closed": false, "points": [[-22, -10], [-4, -34], [4, -34], [22, -10]], "width": 4}
+      ],
+      "anchors": {"trachee": [0, -70], "bronche_droite": [-18, -16], "bronche_gauche": [18, -16], "poumon_droit": [-42, 6], "poumon_gauche": [44, 6], "base": [0, 46], "top": [0, -84]}
+    },
+    {
+      "name": "plante",
+      "doc": "Plante à fleurs : tige, deux feuilles, fleur (facultative), racines sous le sol ; origine = collet (niveau du sol).",
+      "alias": {"fr": ["plante", "végétal", "plante à fleurs", "fleur"], "en": ["plant", "flowering plant", "flower"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "fleur": {"default": "oui", "choices": ["oui", "non"]}
+      },
+      "items": [
+        {"type": "rect", "x": -70, "y": 0, "w": 140, "h": 56, "fill": "#EFE3CF", "color": "#EFE3CF", "width": 1},
+        {"type": "line", "x1": -70, "y1": 0, "x2": 70, "y2": 0, "width": 3, "color": "#8A6A4A"},
+        {"type": "polygon", "closed": false, "points": [[0, 0], [2, 20], [-2, 40], [0, 52]], "width": 2.5, "color": "#8A6A4A"},
+        {"type": "polygon", "closed": false, "points": [[1, 14], [-22, 28], [-30, 42]], "width": 2, "color": "#8A6A4A"},
+        {"type": "polygon", "closed": false, "points": [[1, 14], [20, 26], [30, 40]], "width": 2, "color": "#8A6A4A"},
+        {"type": "polygon", "closed": false, "points": [[-1, 32], [-16, 46]], "width": 2, "color": "#8A6A4A"},
+        {"type": "polygon", "closed": false, "points": [[-1, 32], [14, 46]], "width": 2, "color": "#8A6A4A"},
+        {"type": "line", "x1": 0, "y1": 0, "x2": 0, "y2": -112, "width": 4, "color": "#5DA34A"},
+        {"type": "polygon", "points": [[0, -40], [-14, -53], [-34, -57], [-48, -50], [-33, -41], [-14, -37]], "fill": "#B5D99C", "color": "#3F7F2F", "width": 2, "main": true},
+        {"type": "polygon", "points": [[0, -70], [14, -83], [34, -87], [48, -80], [33, -71], [14, -67]], "fill": "#B5D99C", "color": "#3F7F2F", "width": 2, "main": true},
+        {"type": "circle", "cx": "11 * cos((90 + 72 * i) * pi / 180)", "cy": "-124 + 11 * sin((90 + 72 * i) * pi / 180)", "r": 8, "fill": "#F4A3C0", "width": 2, "repeat": {"var": "i", "count": 5}, "if": {"fleur": ["oui"]}},
+        {"type": "circle", "cx": 0, "cy": -124, "r": 6, "fill": "#F6C744", "width": 2, "if": {"fleur": ["oui"]}}
+      ],
+      "anchors": {"collet": [0, 0], "sol": [60, 0], "tige": [0, -96], "feuille": [-40, -52], "racine": [-28, 38], "fleur": [0, -124], "sommet": [0, -112]}
+    },
+    {
+      "name": "feuille_plante",
+      "doc": "Feuille : pétiole, limbe, nervure principale et nervures secondaires, pointe vers la droite ; origine = base du pétiole.",
+      "alias": {"fr": ["feuille", "limbe", "nervure", "feuille de plante"], "en": ["leaf", "leaf blade", "vein"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[20, -0.0], [30, -11.4], [45, -22.9], [60, -31.2], [80, -37.2], [100, -37.2], [120, -31.2], [135, -22.9], [148, -13.2], [160, -0.0], [148, 13.2], [135, 22.9], [120, 31.2], [100, 37.2], [80, 37.2], [60, 31.2], [45, 22.9], [30, 11.4]], "fill": "#B5D99C", "color": "#3F7F2F", "main": true},
+        {"type": "line", "x1": 0, "y1": 0, "x2": 158, "y2": 0, "width": 2.5, "color": "#3F7F2F"},
+        {"type": "line", "x1": "40 + 22 * i", "y1": 0, "x2": "56 + 22 * i", "y2": "-0.7 * 38 * sin(pi * (36 + 22 * i) / 140)", "width": 1.5, "color": "#3F7F2F", "repeat": {"var": "i", "count": 5}},
+        {"type": "line", "x1": "40 + 22 * i", "y1": 0, "x2": "56 + 22 * i", "y2": "0.7 * 38 * sin(pi * (36 + 22 * i) / 140)", "width": 1.5, "color": "#3F7F2F", "repeat": {"var": "i", "count": 5}}
+      ],
+      "anchors": {"petiole": [10, 0], "base": [20, 0], "limbe": [90, -30], "nervure": [90, 0], "apex": [160, 0], "bord": [90, 38]}
+    },
+    {
+      "name": "racine_plante",
+      "doc": "Racine : racine principale, racines secondaires, zone des poils absorbants, coiffe à la pointe ; origine = collet (en haut).",
+      "alias": {"fr": ["racine", "poil absorbant", "poils absorbants", "coiffe", "racine de plante"], "en": ["root", "root hair", "root cap"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": 5, "y1": 30, "x2": 36, "y2": 60, "width": 2.5, "color": "#8A6A4A"},
+        {"type": "line", "x1": -5, "y1": 44, "x2": -32, "y2": 74, "width": 2.5, "color": "#8A6A4A"},
+        {"type": "line", "x1": -4, "y1": "86 + 8 * i", "x2": -17, "y2": "88 + 8 * i", "width": 1.5, "color": "#8A6A4A", "repeat": {"var": "i", "count": 6}},
+        {"type": "line", "x1": 4, "y1": "86 + 8 * i", "x2": 17, "y2": "88 + 8 * i", "width": 1.5, "color": "#8A6A4A", "repeat": {"var": "i", "count": 6}},
+        {"type": "polygon", "points": [[-7, 0], [7, 0], [4, 138], [0, 146], [-4, 138]], "fill": "#E8D3B0", "color": "#8A6A4A", "width": 2.5, "main": true},
+        {"type": "ellipse", "cx": 0, "cy": 148, "rx": 5, "ry": 9, "fill": "#C98B5B", "color": "#8A6A4A", "width": 2}
+      ],
+      "anchors": {"collet": [0, 0], "racine_secondaire": [36, 60], "poils_absorbants": [17, 108], "coiffe": [0, 157], "right": [7, 20]}
+    },
+    {
+      "name": "bacterie",
+      "doc": "Bactérie (bacille) : paroi, membrane, chromosome circulaire replié, plasmide, flagelle à droite, pili ; origine = centre.",
+      "alias": {"fr": ["bactérie", "bacille", "procaryote", "microbe"], "en": ["bacterium", "bacteria", "bacillus", "prokaryote"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": "-30 + 15 * i", "y1": -20, "x2": "-33 + 15 * i", "y2": -28, "width": 1.5, "repeat": {"var": "i", "count": 5}},
+        {"type": "polygon", "closed": false, "points": [[48, 0], [58, -6], [68, 6], [78, -6], [88, 6], [96, 0]], "width": 2},
+        {"type": "rect", "x": -48, "y": -20, "w": 96, "h": 40, "rx": 20, "fill": "#B5D99C", "main": true},
+        {"type": "rect", "x": -42, "y": -14, "w": 84, "h": 28, "rx": 14, "width": 1.5},
+        {"type": "polygon", "points": [[-20, -2], [-12, -8], [-2, 0], [6, -8], [14, 0], [8, 6], [-4, 4], [-14, 8]], "width": 2, "color": "#8E5BB5"},
+        {"type": "circle", "cx": 28, "cy": 4, "r": 4, "width": 1.5, "color": "#8E5BB5"},
+        {"type": "point", "x": "-32 + 6 * i", "y": "8 - 2 * i", "r": 1.8, "repeat": {"var": "i", "count": 3}}
+      ],
+      "anchors": {"paroi": [0, -20], "membrane": [-42, 0], "chromosome": [-2, 0], "plasmide": [28, 4], "flagelle": [92, 0], "pili": [-33, -28], "ribosome": [-32, 8], "center": [0, 0]}
+    },
+    {
+      "name": "virus",
+      "doc": "Virus enveloppé : enveloppe et spicules, capside, génome (ARN ou ADN) ; origine = centre.",
+      "alias": {"fr": ["virus", "virion", "capside", "virus enveloppé"], "en": ["virus", "virion", "capsid", "enveloped virus"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": "26 * cos((18 + 36 * i) * pi / 180)", "y1": "26 * sin((18 + 36 * i) * pi / 180)", "x2": "36 * cos((18 + 36 * i) * pi / 180)", "y2": "36 * sin((18 + 36 * i) * pi / 180)", "width": 2, "repeat": {"var": "i", "count": 10}},
+        {"type": "point", "x": "38 * cos((18 + 36 * i) * pi / 180)", "y": "38 * sin((18 + 36 * i) * pi / 180)", "r": 3.5, "color": "#8E5BB5", "repeat": {"var": "i", "count": 10}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 26, "fill": "#C9A0DC", "main": true},
+        {"type": "polygon", "points": [[15.0, 0.0], [7.5, 13.0], [-7.5, 13.0], [-15.0, 0.0], [-7.5, -13.0], [7.5, -13.0]], "fill": "#EEDDF5", "width": 2},
+        {"type": "polygon", "closed": false, "points": [[-8, -3], [-4, 4], [0, -3], [4, 4], [8, -3]], "width": 2, "color": "#D9534F"}
+      ],
+      "anchors": {"enveloppe": [26, 0], "spicule": [36.1, 11.7], "capside": [0, -13], "genome": [0, 0], "center": [0, 0]}
+    },
+    {
+      "name": "boite_petri",
+      "doc": "Boîte de Petri vue de dessus : gélose et colonies ; origine = centre.",
+      "alias": {"fr": ["boîte de Petri", "gélose", "culture bactérienne", "colonies"], "en": ["Petri dish", "agar plate", "bacterial culture"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 55, "fill": "#F7F7F2", "width": 2},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 49, "fill": "#F6EFD8", "main": true},
+        {"type": "point", "x": "32 * cos(i * 2.4)", "y": "28 * sin(i * 2.4)", "r": 4.5, "color": "#D9A63A", "repeat": {"var": "i", "count": 7}}
+      ],
+      "anchors": {"center": [0, 0], "bord": [55, 0], "colonie": [32, 0], "gelose": [0, -40]}
+    },
+    {
+      "name": "couches_geologiques",
+      "doc": "Coupe de quatre couches sédimentaires horizontales de largeur w, avec figurés : grès (points), calcaire (briques), argile (tirets), socle granitique (croix) ; origine = surface, en haut à gauche.",
+      "alias": {"fr": ["couches géologiques", "strates", "coupe géologique", "couches sédimentaires", "figurés", "stratigraphie"], "en": ["rock layers", "strata", "geological cross-section", "sedimentary layers"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "w": {"default": 220, "min": 80, "max": 800}
+      },
+      "items": [
+        {"type": "rect", "x": 0, "y": 0, "w": "w", "h": 30, "fill": "#EAD9A2", "main": true},
+        {"type": "point", "x": "w * (0.08 + 0.16 * i)", "y": "15 + 7 * sin(i * 2.1)", "r": 2, "color": "#9C7F3A", "repeat": {"var": "i", "count": 6}},
+        {"type": "rect", "x": 0, "y": 30, "w": "w", "h": 30, "fill": "#E6E2D6"},
+        {"type": "line", "x1": 0, "y1": 45, "x2": "w", "y2": 45, "width": 1.5, "color": "#8A8F95"},
+        {"type": "line", "x1": "w * (0.1 + 0.2 * i)", "y1": 30, "x2": "w * (0.1 + 0.2 * i)", "y2": 45, "width": 1.5, "color": "#8A8F95", "repeat": {"var": "i", "count": 5}},
+        {"type": "line", "x1": "w * 0.2 * (i + 1)", "y1": 45, "x2": "w * 0.2 * (i + 1)", "y2": 60, "width": 1.5, "color": "#8A8F95", "repeat": {"var": "i", "count": 4}},
+        {"type": "rect", "x": 0, "y": 60, "w": "w", "h": 30, "fill": "#B9C7D6"},
+        {"type": "line", "x1": 6, "y1": 70, "x2": "w - 6", "y2": 70, "width": 1.5, "dash": true, "color": "#5F7286"},
+        {"type": "line", "x1": 6, "y1": 80, "x2": "w - 6", "y2": 80, "width": 1.5, "dash": true, "color": "#5F7286"},
+        {"type": "rect", "x": 0, "y": 90, "w": "w", "h": 30, "fill": "#E9B9A8"},
+        {"type": "line", "x1": "w * (0.1 + 0.27 * i) - 4", "y1": 105, "x2": "w * (0.1 + 0.27 * i) + 4", "y2": 105, "width": 2, "color": "#9E4A3A", "repeat": {"var": "i", "count": 4}},
+        {"type": "line", "x1": "w * (0.1 + 0.27 * i)", "y1": 101, "x2": "w * (0.1 + 0.27 * i)", "y2": 109, "width": 2, "color": "#9E4A3A", "repeat": {"var": "i", "count": 4}}
+      ],
+      "anchors": {"surface": ["w / 2", 0], "couche1": ["w", 15], "couche2": ["w", 45], "couche3": ["w", 75], "couche4": ["w", 105], "base": ["w / 2", 120], "left": [0, 60]}
+    },
+    {
+      "name": "volcan_coupe",
+      "doc": "Volcan en coupe : cône, cheminée, chambre magmatique sous le sol, coulée de lave, panache éruptif (facultatif) ; origine = milieu de la base du cône.",
+      "alias": {"fr": ["volcan", "volcan en coupe", "éruption", "chambre magmatique", "magma", "lave"], "en": ["volcano", "volcano cross-section", "eruption", "magma chamber", "lava"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "eruption": {"default": "oui", "choices": ["oui", "non"]}
+      },
+      "items": [
+        {"type": "rect", "x": -130, "y": 0, "w": 260, "h": 62, "fill": "#CDBFA6"},
+        {"type": "ellipse", "cx": 0, "cy": 34, "rx": 46, "ry": 18, "fill": "#E8833A", "color": "#B5543A"},
+        {"type": "polygon", "points": [[-110, 0], [-24, -90], [-10, -84], [10, -84], [24, -90], [110, 0]], "fill": "#A98B6D", "main": true},
+        {"type": "polygon", "points": [[-6, 18], [6, 18], [6, -86], [-6, -86]], "fill": "#E25A4E", "color": "#B5543A", "width": 1.5},
+        {"type": "polygon", "points": [[10, -84], [24, -90], [40, -70], [58, -50], [52, -45], [34, -62], [18, -78]], "fill": "#E25A4E", "color": "#B5543A", "width": 1.5},
+        {"type": "circle", "cx": -12, "cy": -116, "r": 16, "fill": "#8A8F95", "width": 2, "if": {"eruption": ["oui"]}},
+        {"type": "circle", "cx": 14, "cy": -124, "r": 18, "fill": "#8A8F95", "width": 2, "if": {"eruption": ["oui"]}},
+        {"type": "circle", "cx": 0, "cy": -150, "r": 20, "fill": "#8A8F95", "width": 2, "if": {"eruption": ["oui"]}},
+        {"type": "point", "x": -34, "y": -108, "r": 4, "color": "#D9534F", "if": {"eruption": ["oui"]}},
+        {"type": "point", "x": 38, "y": -112, "r": 4, "color": "#D9534F", "if": {"eruption": ["oui"]}}
+      ],
+      "anchors": {"cratere": [0, -86], "cheminee": [0, -40], "chambre_magmatique": [0, 34], "cone": [-60, -40], "coulee": [48, -56], "panache": [0, -150], "sol": [-120, 0], "top": [0, -170]}
+    },
+    {
+      "name": "rein",
+      "doc": "Rein en coupe : cortex, pyramides de la médullaire, bassinet, uretère vers le bas, artère (rouge) et veine (bleue) au hile, à droite ; origine = centre.",
+      "alias": {"fr": ["rein", "néphron", "appareil urinaire", "uretère", "bassinet"], "en": ["kidney", "renal section", "ureter"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": 14, "y1": -8, "x2": 46, "y2": -16, "width": 4, "color": "#D9534F"},
+        {"type": "line", "x1": 14, "y1": -2, "x2": 46, "y2": 2, "width": 4, "color": "#2F6FD0"},
+        {"type": "polygon", "closed": false, "points": [[16, 8], [26, 30], [24, 70]], "width": 5, "color": "#D9B45A"},
+        {"type": "polygon", "points": [[14.0, 0.0], [18.4, 17.1], [21.9, 32.1], [16.4, 43.3], [5.9, 49.2], [-5.9, 49.2], [-17.0, 43.3], [-26.0, 32.1], [-31.9, 17.1], [-34.0, 0.0], [-31.9, -17.1], [-26.0, -32.1], [-17.0, -43.3], [-5.9, -49.2], [5.9, -49.2], [16.4, -43.3], [21.9, -32.1], [18.4, -17.1]], "fill": "#C9645A", "main": true},
+        {"type": "polygon", "points": [[-24, -32], [-8, -36], [2, -14]], "fill": "#E39A8F", "width": 1.5},
+        {"type": "polygon", "points": [[-28, -8], [-28, 8], [0, 0]], "fill": "#E39A8F", "width": 1.5},
+        {"type": "polygon", "points": [[-24, 32], [-8, 36], [2, 14]], "fill": "#E39A8F", "width": 1.5},
+        {"type": "polygon", "points": [[0, -16], [12, -6], [18, 0], [12, 6], [0, 16], [6, 0]], "fill": "#F2D4A7", "width": 1.5}
+      ],
+      "anchors": {"cortex": [-28, -36], "medullaire": [-14, -8], "bassinet": [10, 0], "uretere": [24, 70], "artere": [46, -16], "veine": [46, 2], "center": [0, 0]}
+    },
+    {
+      "name": "cerveau_anatomie",
+      "doc": "Encéphale vu de profil (avant à gauche) : cerveau et circonvolutions, cervelet, tronc cérébral ; origine = centre.",
+      "alias": {"fr": ["cerveau", "encéphale", "cortex", "cervelet", "système nerveux central"], "en": ["brain", "cerebrum", "cerebellum", "brainstem"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[8, 18], [20, 18], [18, 54], [10, 54]], "fill": "#E9C3CF", "width": 2.5},
+        {"type": "ellipse", "cx": 34, "cy": 24, "rx": 20, "ry": 12, "fill": "#E59AAE", "width": 2.5},
+        {"type": "polygon", "points": [[-60, 10], [-66, -10], [-58, -32], [-38, -48], [-10, -54], [20, -50], [44, -38], [58, -18], [60, 2], [50, 14], [30, 14], [0, 20], [-30, 20]], "fill": "#F2B8C6", "main": true},
+        {"type": "polygon", "closed": false, "points": [[-44, -24], [-34, -36], [-22, -26], [-12, -40], [0, -30], [12, -42], [24, -30], [38, -34]], "width": 1.8, "color": "#B5576E"},
+        {"type": "polygon", "closed": false, "points": [[-52, -2], [-40, -12], [-28, -4], [-16, -16], [-4, -6], [8, -18], [22, -8], [34, -16], [48, -6]], "width": 1.8, "color": "#B5576E"},
+        {"type": "line", "x1": -32, "y1": 8, "x2": 8, "y2": 0, "width": 2, "color": "#B5576E"}
+      ],
+      "anchors": {"lobe_frontal": [-50, -20], "lobe_occipital": [52, -10], "cortex": [-10, -54], "cervelet": [44, 28], "tronc_cerebral": [14, 50], "center": [0, -10]}
+    },
+    {
+      "name": "estomac",
+      "doc": "Estomac (en J) avec œsophage en haut et départ du duodénum en bas à gauche ; origine = centre.",
+      "alias": {"fr": ["estomac", "appareil digestif", "œsophage", "pylore", "digestion"], "en": ["stomach", "digestive system", "oesophagus"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -11, "y": -88, "w": 12, "h": 32, "fill": "#F2C4B8", "width": 2.5},
+        {"type": "polygon", "closed": false, "points": [[-48, 30], [-60, 38], [-66, 56]], "width": 9, "color": "#E8A890"},
+        {"type": "polygon", "points": [[-10, -60], [2, -60], [6, -42], [20, -30], [30, -8], [30, 18], [20, 38], [0, 46], [-26, 44], [-44, 36], [-52, 28], [-42, 22], [-22, 28], [-2, 22], [6, 8], [4, -12], [-6, -30], [-12, -44]], "fill": "#F2B8A0", "main": true}
+      ],
+      "anchors": {"oesophage": [-5, -88], "cardia": [-4, -58], "fundus": [20, -30], "corps": [18, 4], "pylore": [-48, 30], "duodenum": [-66, 56], "center": [0, 0]}
+    },
+    {
+      "name": "villosite_intestinale",
+      "doc": "Villosité intestinale (coupe) : épithélium, capillaires sanguins (rouge), vaisseau chylifère central (jaune) ; origine = milieu de la base.",
+      "alias": {"fr": ["villosité intestinale", "villosité", "intestin grêle", "absorption intestinale", "chylifère"], "en": ["intestinal villus", "villus", "small intestine", "lacteal"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[-18, 0], [-18, -88], [-13, -100], [0, -106], [13, -100], [18, -88], [18, 0]], "fill": "#F6C9B0", "main": true},
+        {"type": "polygon", "closed": false, "points": [[-9, -2], [-9, -86], [0, -94], [9, -86], [9, -2]], "width": 2, "color": "#D9534F"},
+        {"type": "line", "x1": 0, "y1": -2, "x2": 0, "y2": -80, "width": 3, "color": "#C98A00"},
+        {"type": "line", "x1": -14, "y1": "-20 - 18 * i", "x2": -18, "y2": "-20 - 18 * i", "width": 1.2, "repeat": {"var": "i", "count": 4}}
+      ],
+      "anchors": {"base": [0, 0], "epithelium": [18, -50], "capillaire": [9, -40], "chylifere": [0, -60], "sommet": [0, -106]}
+    },
+    {
+      "name": "alveoles_pulmonaires",
+      "doc": "Alvéoles pulmonaires en grappe au bout d'une bronchiole, réseau de capillaires (rouge et bleu) ; origine = entrée de la bronchiole, en bas.",
+      "alias": {"fr": ["alvéole pulmonaire", "alvéoles", "bronchiole", "échanges gazeux", "hématose"], "en": ["pulmonary alveoli", "alveolus", "bronchiole", "gas exchange"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -5, "y": -14, "w": 10, "h": 14, "fill": "#E9C3CF", "width": 2},
+        {"type": "circle", "cx": -18, "cy": -40, "r": 14, "fill": "#F7C6CE", "main": true},
+        {"type": "circle", "cx": 0, "cy": -48, "r": 14, "fill": "#F7C6CE", "main": true},
+        {"type": "circle", "cx": 18, "cy": -40, "r": 14, "fill": "#F7C6CE", "main": true},
+        {"type": "circle", "cx": -12, "cy": -22, "r": 14, "fill": "#F7C6CE", "main": true},
+        {"type": "circle", "cx": 12, "cy": -22, "r": 14, "fill": "#F7C6CE", "main": true},
+        {"type": "polygon", "closed": false, "points": [[-36, -10], [-30, -36], [-14, -56], [6, -60], [26, -52], [34, -30], [38, -8]], "width": 2.5, "color": "#D9534F"},
+        {"type": "polygon", "closed": false, "points": [[-40, -16], [-34, -44], [-16, -64]], "width": 2.5, "color": "#2F6FD0"}
+      ],
+      "anchors": {"bronchiole": [0, 0], "alveole": [0, -48], "capillaire": [34, -30], "sang_pauvre": [-40, -16], "sang_riche": [38, -8], "top": [0, -62]}
+    },
+    {
+      "name": "vaisseau_sanguin",
+      "doc": "Vaisseau sanguin en coupe transversale : artère (paroi épaisse, lumière étroite) ou veine (paroi fine, lumière large et aplatie) ; origine = centre.",
+      "alias": {"fr": ["vaisseau sanguin", "artère", "veine", "paroi", "lumière du vaisseau"], "en": ["blood vessel", "artery", "vein", "vessel cross-section"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "type": {"default": "artere", "choices": ["artere", "veine"]}
+      },
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 26, "fill": "#F2C4B8", "width": 3, "main": true, "if": {"type": ["artere"]}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 12, "fill": "#E8746C", "width": 2, "if": {"type": ["artere"]}},
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 30, "ry": 20, "fill": "#C9D6EE", "width": 3, "main": true, "if": {"type": ["veine"]}},
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 25, "ry": 15, "fill": "#7C9ACF", "width": 2, "if": {"type": ["veine"]}}
+      ],
+      "anchors": {"center": [0, 0], "lumiere": [0, 0], "paroi": [0, -20], "bord": [28, 0]}
+    },
+    {
+      "name": "globule_blanc",
+      "doc": "Globule blanc (polynucléaire) : noyau à plusieurs lobes, granulations ; origine = centre.",
+      "alias": {"fr": ["globule blanc", "leucocyte", "polynucléaire", "phagocyte", "cellule immunitaire"], "en": ["white blood cell", "leukocyte", "neutrophil"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 22, "fill": "#EEE6F7", "main": true},
+        {"type": "circle", "cx": -7, "cy": -4, "r": 6, "fill": "#8E5BB5", "width": 1.5},
+        {"type": "circle", "cx": 4, "cy": -8, "r": 6, "fill": "#8E5BB5", "width": 1.5},
+        {"type": "circle", "cx": 6, "cy": 4, "r": 6, "fill": "#8E5BB5", "width": 1.5},
+        {"type": "point", "x": "-10 + 6 * i", "y": "13 - 2 * i", "r": 1.6, "color": "#B5576E", "repeat": {"var": "i", "count": 4}}
+      ],
+      "anchors": {"center": [0, 0], "noyau": [4, -8], "membrane": [22, 0], "top": [0, -22]}
+    },
+    {
+      "name": "lymphocyte",
+      "doc": "Lymphocyte : gros noyau rond qui occupe presque toute la cellule, récepteurs en Y facultatifs ; origine = centre.",
+      "alias": {"fr": ["lymphocyte", "lymphocyte B", "lymphocyte T", "cellule immunitaire"], "en": ["lymphocyte", "B cell", "T cell"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "recepteurs": {"default": "non", "choices": ["non", "oui"]}
+      },
+      "items": [
+        {"type": "line", "x1": "18 * cos((i * 72 - 90) * pi / 180)", "y1": "18 * sin((i * 72 - 90) * pi / 180)", "x2": "26 * cos((i * 72 - 90) * pi / 180)", "y2": "26 * sin((i * 72 - 90) * pi / 180)", "width": 2, "color": "#2F6FD0", "repeat": {"var": "i", "count": 5}, "if": {"recepteurs": ["oui"]}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 18, "fill": "#EEE6F7", "main": true},
+        {"type": "circle", "cx": 1, "cy": 1, "r": 13, "fill": "#8E5BB5", "width": 1.5}
+      ],
+      "anchors": {"center": [0, 0], "noyau": [1, 1], "membrane": [18, 0], "recepteur": [0, -26]}
+    },
+    {
+      "name": "plaquettes_sanguines",
+      "doc": "Plaquettes sanguines (trois petits fragments) ; origine = centre.",
+      "alias": {"fr": ["plaquettes", "plaquettes sanguines", "thrombocytes", "coagulation"], "en": ["platelets", "thrombocytes"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "ellipse", "cx": -10, "cy": -4, "rx": 7, "ry": 4, "fill": "#D9B8EA", "width": 1.5, "main": true},
+        {"type": "ellipse", "cx": 8, "cy": -8, "rx": 6, "ry": 4, "fill": "#D9B8EA", "width": 1.5, "main": true},
+        {"type": "ellipse", "cx": 3, "cy": 7, "rx": 7, "ry": 3.5, "fill": "#D9B8EA", "width": 1.5, "main": true}
+      ],
+      "anchors": {"center": [0, 0], "right": [14, -8]}
+    },
+    {
+      "name": "spermatozoide",
+      "doc": "Spermatozoïde : tête (acrosome, noyau), pièce intermédiaire, flagelle ondulé vers la droite ; origine = centre de la tête.",
+      "alias": {"fr": ["spermatozoïde", "gamète mâle", "fécondation", "reproduction"], "en": ["sperm cell", "spermatozoon", "male gamete"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "closed": false, "points": [[18, 0.0], [24, 4.8], [30, 2.9], [36, -2.9], [42, -4.8], [48, -0.0], [54, 4.8], [60, 2.9], [66, -2.9], [72, -4.8], [78, -0.0], [84, 4.8], [90, 2.9], [96, -2.9], [102, -4.8], [108, -0.0], [114, 4.8]], "width": 2},
+        {"type": "rect", "x": 8, "y": -3, "w": 12, "h": 6, "rx": 2, "fill": "#C9CED6", "width": 1.5},
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 10, "ry": 7, "fill": "#DCEBF5", "main": true, "width": 2},
+        {"type": "ellipse", "cx": 1, "cy": 0, "rx": 5, "ry": 4, "fill": "#8E5BB5", "width": 1}
+      ],
+      "anchors": {"tete": [0, 0], "acrosome": [-10, 0], "piece_intermediaire": [14, -3], "flagelle": [70, 0], "right": [114, 0]}
+    },
+    {
+      "name": "ovocyte",
+      "doc": "Ovocyte : cytoplasme, noyau, zone pellucide et cellules de la corona radiata ; origine = centre.",
+      "alias": {"fr": ["ovocyte", "ovule", "gamète femelle", "fécondation", "zone pellucide"], "en": ["oocyte", "egg cell", "ovum", "female gamete"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": "54 * cos(i * 30 * pi / 180)", "cy": "54 * sin(i * 30 * pi / 180)", "r": 6, "fill": "#F7E3C8", "width": 1.5, "repeat": {"var": "i", "count": 12}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 46, "fill": "#F7EFD8", "width": 2},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 38, "fill": "#FBE3D6", "main": true},
+        {"type": "circle", "cx": -8, "cy": -6, "r": 10, "fill": "#D9B8EA", "width": 2}
+      ],
+      "anchors": {"center": [0, 0], "noyau": [-8, -6], "cytoplasme": [16, 14], "zone_pellucide": [0, -42], "corona": [54, 0], "membrane": [38, 0]}
+    },
+    {
+      "name": "membrane_plasmique",
+      "doc": "Membrane plasmique : bicouche de phospholipides (têtes hydrophiles rondes, queues hydrophobes vers l'intérieur) et une protéine transmembranaire à droite ; extérieur en haut ; origine = milieu de la bicouche.",
+      "alias": {"fr": ["membrane plasmique", "bicouche lipidique", "phospholipides", "membrane cellulaire", "protéine membranaire"], "en": ["cell membrane", "plasma membrane", "lipid bilayer", "phospholipid"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": "-66 + 22 * i", "y1": -14, "x2": "-66 + 22 * i", "y2": -2, "width": 2, "color": "#C98A00", "repeat": {"var": "i", "count": 6}},
+        {"type": "line", "x1": "-66 + 22 * i", "y1": 2, "x2": "-66 + 22 * i", "y2": 14, "width": 2, "color": "#C98A00", "repeat": {"var": "i", "count": 6}},
+        {"type": "circle", "cx": "-66 + 22 * i", "cy": -19, "r": 5.5, "fill": "#6FA8DC", "width": 1.5, "repeat": {"var": "i", "count": 6}},
+        {"type": "circle", "cx": "-66 + 22 * i", "cy": 19, "r": 5.5, "fill": "#6FA8DC", "width": 1.5, "repeat": {"var": "i", "count": 6}},
+        {"type": "ellipse", "cx": 76, "cy": 0, "rx": 14, "ry": 34, "fill": "#C9A0DC", "main": true}
+      ],
+      "anchors": {"bicouche": [-30, 0], "tete_hydrophile": [-66, -19], "queue_hydrophobe": [-44, -8], "proteine": [76, 0], "exterieur": [0, -40], "interieur": [0, 40], "right": [90, 0]}
+    },
+    {
+      "name": "arnm",
+      "doc": "ARN messager : un seul brin horizontal (longueur 200) avec ses bases, extrémité 5′ à gauche ; origine = extrémité 5′.",
+      "alias": {"fr": ["ARN messager", "ARNm", "ARN", "transcription", "brin d'ARN"], "en": ["mRNA", "messenger RNA", "RNA strand"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": 0, "y1": 0, "x2": 200, "y2": 0, "width": 3, "color": "#E8833A"},
+        {"type": "line", "x1": "8 + 12 * i", "y1": 0, "x2": "8 + 12 * i", "y2": -10, "width": 2, "color": "#E8833A", "repeat": {"var": "i", "count": 16}}
+      ],
+      "anchors": {"debut": [0, 0], "fin": [200, 0], "codon": [26, -10], "base": [8, -10], "center": [100, 0]}
+    },
+    {
+      "name": "ribosome_traduction",
+      "doc": "Traduction : ribosome (petite et grande sous-unités) sur un ARN messager horizontal, chaîne polypeptidique qui s'allonge en haut à droite ; origine = centre du ribosome, sur l'ARNm.",
+      "alias": {"fr": ["ribosome", "traduction", "synthèse des protéines", "chaîne polypeptidique", "polypeptide"], "en": ["ribosome", "translation", "protein synthesis", "polypeptide chain"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": -100, "y1": 0, "x2": 100, "y2": 0, "width": 3, "color": "#E8833A"},
+        {"type": "ellipse", "cx": 0, "cy": 12, "rx": 30, "ry": 12, "fill": "#9FC5E8", "width": 2.5},
+        {"type": "ellipse", "cx": 0, "cy": -18, "rx": 34, "ry": 20, "fill": "#6FA8DC", "main": true},
+        {"type": "circle", "cx": "14 + 12 * i", "cy": "-38 - 9 * i", "r": 6, "fill": "#F2C94C", "width": 1.5, "repeat": {"var": "i", "count": 5}}
+      ],
+      "anchors": {"ribosome": [0, 0], "arnm": [-90, 0], "petite_sous_unite": [0, 24], "grande_sous_unite": [0, -38], "chaine": [62, -74], "acide_amine": [14, -38], "right": [100, 0]}
+    },
+    {
+      "name": "enzyme_substrat",
+      "doc": "Enzyme et substrat (modèle clé-serrure) : enzyme bleue avec son site actif en creux, substrat orange juste au-dessus (ou fixé : complexe) ; origine = centre de l'enzyme.",
+      "alias": {"fr": ["enzyme", "substrat", "site actif", "complexe enzyme-substrat", "clé-serrure", "catalyse"], "en": ["enzyme", "substrate", "active site", "lock and key"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "complexe": {"default": "non", "choices": ["non", "oui"]}
+      },
+      "items": [
+        {"type": "polygon", "points": [[-40, 30], [-40, -10], [-30, -26], [-12, -26], [-12, -10], [12, -10], [12, -26], [30, -26], [40, -10], [40, 30]], "fill": "#9FC5E8", "main": true},
+        {"type": "rect", "x": -11, "y": -50, "w": 22, "h": 17, "rx": 2, "fill": "#E8833A", "if": {"complexe": ["non"]}},
+        {"type": "rect", "x": -11, "y": -27, "w": 22, "h": 17, "rx": 2, "fill": "#E8833A", "if": {"complexe": ["oui"]}}
+      ],
+      "anchors": {"enzyme": [0, 10], "site_actif": [0, -18], "substrat": [0, -42], "right": [40, 0], "bottom": [0, 30]}
+    },
+    {
+      "name": "graine",
+      "doc": "Graine en coupe : tégument, cotylédon (réserves), embryon (plantule et radicule) à gauche ; origine = centre.",
+      "alias": {"fr": ["graine", "semence", "germination", "cotylédon", "embryon"], "en": ["seed", "seed section", "cotyledon", "embryo"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 36, "ry": 23, "fill": "#C9A06A", "main": true},
+        {"type": "ellipse", "cx": 2, "cy": 0, "rx": 30, "ry": 18, "fill": "#F2E6C8", "width": 2},
+        {"type": "polygon", "points": [[-26, -4], [-14, -10], [-10, 0], [-14, 8], [-26, 6]], "fill": "#B5D99C", "color": "#3F7F2F", "width": 1.5}
+      ],
+      "anchors": {"tegument": [0, -23], "cotyledon": [10, 0], "embryon": [-20, 0], "center": [0, 0]}
+    },
+    {
+      "name": "fleur_coupe",
+      "doc": "Fleur en coupe longitudinale : pédoncule, sépales, pétales, étamines (filet et anthère), pistil (ovaire et ovules, style, stigmate) ; origine = haut du pédoncule.",
+      "alias": {"fr": ["fleur en coupe", "organes de la fleur", "pistil", "étamine", "ovaire", "pollinisation"], "en": ["flower section", "flower anatomy", "pistil", "stamen", "ovary"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": 0, "y1": 0, "x2": 0, "y2": 50, "width": 4, "color": "#5DA34A"},
+        {"type": "polygon", "points": [[-4, -2], [-30, -14], [-36, -6], [-10, 4]], "fill": "#5DA34A", "width": 2},
+        {"type": "polygon", "points": [[4, -2], [30, -14], [36, -6], [10, 4]], "fill": "#5DA34A", "width": 2},
+        {"type": "polygon", "points": [[-8, -6], [-40, -50], [-52, -40], [-40, -20], [-14, -2]], "fill": "#F4A3C0", "width": 2, "main": true},
+        {"type": "polygon", "points": [[8, -6], [40, -50], [52, -40], [40, -20], [14, -2]], "fill": "#F4A3C0", "width": 2, "main": true},
+        {"type": "line", "x1": -10, "y1": -6, "x2": -22, "y2": -44, "width": 2},
+        {"type": "line", "x1": 10, "y1": -6, "x2": 22, "y2": -44, "width": 2},
+        {"type": "ellipse", "cx": -22, "cy": -48, "rx": 4, "ry": 7, "fill": "#F6C744", "width": 1.5},
+        {"type": "ellipse", "cx": 22, "cy": -48, "rx": 4, "ry": 7, "fill": "#F6C744", "width": 1.5},
+        {"type": "ellipse", "cx": 0, "cy": -14, "rx": 9, "ry": 12, "fill": "#B5D99C", "color": "#3F7F2F", "width": 2},
+        {"type": "point", "x": 0, "y": -18, "r": 2.2, "color": "#3F7F2F"},
+        {"type": "point", "x": 0, "y": -10, "r": 2.2, "color": "#3F7F2F"},
+        {"type": "line", "x1": 0, "y1": -26, "x2": 0, "y2": -52, "width": 2.5, "color": "#3F7F2F"},
+        {"type": "ellipse", "cx": 0, "cy": -55, "rx": 6, "ry": 3, "fill": "#5DA34A", "width": 1.5}
+      ],
+      "anchors": {"pedoncule": [0, 50], "sepale": [-34, -8], "petale": [-46, -40], "etamine": [-16, -26], "anthere": [22, -48], "pistil": [0, -40], "ovaire": [9, -14], "ovule": [0, -10], "stigmate": [0, -58], "style": [0, -40]}
+    },
+    {
+      "name": "grain_pollen",
+      "doc": "Grain de pollen (sphère à spicules) ; origine = centre.",
+      "alias": {"fr": ["grain de pollen", "pollen", "pollinisation"], "en": ["pollen grain", "pollen"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": "16 * cos(i * 30 * pi / 180)", "y1": "16 * sin(i * 30 * pi / 180)", "x2": "22 * cos(i * 30 * pi / 180)", "y2": "22 * sin(i * 30 * pi / 180)", "width": 2, "color": "#C98A00", "repeat": {"var": "i", "count": 12}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 16, "fill": "#F6C744", "color": "#C98A00", "main": true},
+        {"type": "point", "x": -5, "y": -4, "r": 2, "color": "#C98A00"},
+        {"type": "point", "x": 5, "y": 3, "r": 2, "color": "#C98A00"}
+      ],
+      "anchors": {"center": [0, 0], "bord": [22, 0]}
+    },
+    {
+      "name": "levure",
+      "doc": "Levure qui bourgeonne : cellule mère et bourgeon à droite, noyaux et vacuole ; origine = centre de la cellule mère.",
+      "alias": {"fr": ["levure", "champignon unicellulaire", "fermentation", "bourgeonnement"], "en": ["yeast", "budding yeast", "fermentation"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "ellipse", "cx": 32, "cy": -8, "rx": 13, "ry": 11, "fill": "#F2E6C8", "width": 2.5},
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 24, "ry": 20, "fill": "#F2E6C8", "main": true},
+        {"type": "circle", "cx": -6, "cy": -4, "r": 5, "fill": "#D9B8EA", "width": 1.5},
+        {"type": "circle", "cx": 8, "cy": 7, "r": 6, "fill": "#E6F2FB", "width": 1.5},
+        {"type": "point", "x": 33, "y": -8, "r": 3, "color": "#8E5BB5"}
+      ],
+      "anchors": {"cellule_mere": [0, 0], "bourgeon": [32, -8], "noyau": [-6, -4], "vacuole": [8, 7], "right": [45, -8]}
+    },
+    {
+      "name": "bacteriophage",
+      "doc": "Bactériophage : tête icosaédrique (ADN), queue, plaque basale et fibres ; origine = bout de la queue (où il se fixe sur la bactérie).",
+      "alias": {"fr": ["bactériophage", "phage", "virus de bactérie"], "en": ["bacteriophage", "phage"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[13.9, -32.0], [0.0, -24.0], [-13.9, -32.0], [-13.9, -48.0], [-0.0, -56.0], [13.9, -48.0]], "fill": "#C9A0DC", "main": true},
+        {"type": "polygon", "closed": false, "points": [[-6, -44], [0, -36], [6, -44]], "width": 2, "color": "#D9534F"},
+        {"type": "rect", "x": -4, "y": -24, "w": 8, "h": 18, "fill": "#AEB8C4", "width": 2},
+        {"type": "rect", "x": -10, "y": -6, "w": 20, "h": 4, "fill": "#6B7280", "width": 1.5},
+        {"type": "polygon", "closed": false, "points": [[-8, -2], [-20, 6], [-16, 14]], "width": 2},
+        {"type": "polygon", "closed": false, "points": [[8, -2], [20, 6], [16, 14]], "width": 2},
+        {"type": "polygon", "closed": false, "points": [[-3, -2], [-8, 10]], "width": 2},
+        {"type": "polygon", "closed": false, "points": [[3, -2], [8, 10]], "width": 2}
+      ],
+      "anchors": {"tete": [0, -40], "adn": [0, -40], "queue": [4, -15], "fibres": [20, 6], "fixation": [0, 0], "top": [0, -56]}
+    },
+    {
+      "name": "champignon_coupe",
+      "doc": "Champignon à chapeau en coupe : chapeau, lamelles, pied, mycélium sous le sol ; origine = base du pied (niveau du sol).",
+      "alias": {"fr": ["champignon", "champignon à chapeau", "mycélium", "lamelles", "décomposeur"], "en": ["mushroom", "fungus", "mycelium", "gills"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "closed": false, "points": [[0, 0], [-10, 14], [-26, 18]], "width": 1.5, "color": "#B8A27A"},
+        {"type": "polygon", "closed": false, "points": [[0, 0], [8, 16], [24, 20]], "width": 1.5, "color": "#B8A27A"},
+        {"type": "line", "x1": -34, "y1": 0, "x2": 34, "y2": 0, "width": 2.5, "color": "#8A6A4A"},
+        {"type": "rect", "x": -7, "y": -50, "w": 14, "h": 50, "rx": 4, "fill": "#F2E6C8", "width": 2.5},
+        {"type": "path", "d": "M -40 -48 A 40 34 0 0 1 40 -48 Z", "fill": "#C98B5B", "main": true},
+        {"type": "line", "x1": "-34 + 9.7 * i", "y1": -48, "x2": "-30 + 8.6 * i", "y2": -54, "width": 1.5, "color": "#7A4F2E", "repeat": {"var": "i", "count": 8}}
+      ],
+      "anchors": {"chapeau": [0, -70], "lamelles": [20, -51], "pied": [7, -24], "mycelium": [24, 20], "sol": [34, 0]}
+    },
+    {
+      "name": "faille_normale",
+      "doc": "Faille normale en coupe (extension) : le compartiment de gauche, au-dessus du plan de faille, descend ; trois couches décalées, flèches de mouvement ; origine = centre du plan de faille.",
+      "alias": {"fr": ["faille normale", "faille", "extension", "rejet", "compartiment effondré"], "en": ["normal fault", "fault", "extension"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[25.0, -50], [100, -50], [100, -15], [7.5, -15]], "fill": "#EAD9A2", "width": 2},
+        {"type": "polygon", "points": [[7.5, -15], [100, -15], [100, 20], [-10.0, 20]], "fill": "#B9C7D6", "width": 2},
+        {"type": "polygon", "points": [[-10.0, 20], [100, 20], [100, 50], [-25.0, 50]], "fill": "#E9B9A8", "width": 2},
+        {"type": "polygon", "points": [[-100, -30], [15.0, -30], [-2.5, 5], [-100, 5]], "fill": "#EAD9A2", "width": 2},
+        {"type": "polygon", "points": [[-100, 5], [-2.5, 5], [-20.0, 40], [-100, 40]], "fill": "#B9C7D6", "width": 2},
+        {"type": "polygon", "points": [[-100, 40], [-20.0, 40], [-25.0, 50], [-100, 50]], "fill": "#E9B9A8", "width": 2},
+        {"type": "line", "x1": -25, "y1": 50, "x2": 25.0, "y2": -50, "width": 3.5, "color": "#D9534F"},
+        {"type": "arrow", "x1": -3.5, "y1": -15.2, "x2": -14.3, "y2": 6.2, "width": 2.5},
+        {"type": "arrow", "x1": 3.5, "y1": 15.2, "x2": 14.3, "y2": -6.2, "width": 2.5}
+      ],
+      "anchors": {"faille": [0, 0], "compartiment_gauche": [-70, 0], "compartiment_droit": [70, 0], "rejet": [-60, -30], "surface": [60, -50], "bottom": [0, 50]}
+    },
+    {
+      "name": "faille_inverse",
+      "doc": "Faille inverse en coupe (compression) : le compartiment de gauche, au-dessus du plan de faille, monte ; quatre couches, flèches de mouvement ; origine = centre du plan de faille.",
+      "alias": {"fr": ["faille inverse", "chevauchement", "compression", "rejet"], "en": ["reverse fault", "thrust fault", "compression"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[25.0, -50], [100, -50], [100, -15], [7.5, -15]], "fill": "#EAD9A2", "width": 2},
+        {"type": "polygon", "points": [[7.5, -15], [100, -15], [100, 20], [-10.0, 20]], "fill": "#B9C7D6", "width": 2},
+        {"type": "polygon", "points": [[-10.0, 20], [100, 20], [100, 50], [-25.0, 50]], "fill": "#E9B9A8", "width": 2},
+        {"type": "polygon", "points": [[-100, -70], [35.0, -70], [17.5, -35], [-100, -35]], "fill": "#EAD9A2", "width": 2},
+        {"type": "polygon", "points": [[-100, -35], [17.5, -35], [0.0, 0], [-100, 0]], "fill": "#B9C7D6", "width": 2},
+        {"type": "polygon", "points": [[-100, 0], [0.0, 0], [-17.5, 35], [-100, 35]], "fill": "#E9B9A8", "width": 2},
+        {"type": "polygon", "points": [[-100, 35], [-17.5, 35], [-25, 50], [-100, 50]], "fill": "#C9B79C", "width": 2},
+        {"type": "line", "x1": -25, "y1": 50, "x2": 35.0, "y2": -70, "width": 3.5, "color": "#D9534F"},
+        {"type": "arrow", "x1": -14.3, "y1": 6.2, "x2": -3.5, "y2": -15.2, "width": 2.5},
+        {"type": "arrow", "x1": 14.3, "y1": -6.2, "x2": 3.5, "y2": 15.2, "width": 2.5}
+      ],
+      "anchors": {"faille": [0, 0], "compartiment_gauche": [-70, 0], "compartiment_droit": [70, 0], "rejet": [-60, -70], "surface": [60, -50], "bottom": [0, 50]}
+    },
+    {
+      "name": "pli",
+      "doc": "Pli en coupe : anticlinal (bombé vers le haut) ou synclinal (en creux), trois couches, plan axial en pointillés ; origine = charnière de la couche du haut, sur l'axe.",
+      "alias": {"fr": ["pli", "anticlinal", "synclinal", "plissement", "compression"], "en": ["fold", "anticline", "syncline", "folding"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "t": {"default": "anticlinal", "choices": ["anticlinal", "synclinal"], "values": {"anticlinal": -1, "synclinal": 1}}
+      },
+      "items": [
+        {"type": "polygon", "points": [[-100, "0 + t * 30 * 0.0"], [-80, "0 + t * 30 * 0.309"], [-60, "0 + t * 30 * 0.5878"], [-40, "0 + t * 30 * 0.809"], [-20, "0 + t * 30 * 0.9511"], [0, "0 + t * 30 * 1.0"], [20, "0 + t * 30 * 0.9511"], [40, "0 + t * 30 * 0.809"], [60, "0 + t * 30 * 0.5878"], [80, "0 + t * 30 * 0.309"], [100, "0 + t * 30 * 0.0"], [100, "22 + t * 30 * 0.0"], [80, "22 + t * 30 * 0.309"], [60, "22 + t * 30 * 0.5878"], [40, "22 + t * 30 * 0.809"], [20, "22 + t * 30 * 0.9511"], [0, "22 + t * 30 * 1.0"], [-20, "22 + t * 30 * 0.9511"], [-40, "22 + t * 30 * 0.809"], [-60, "22 + t * 30 * 0.5878"], [-80, "22 + t * 30 * 0.309"], [-100, "22 + t * 30 * 0.0"]], "fill": "#EAD9A2", "width": 2},
+        {"type": "polygon", "points": [[-100, "22 + t * 30 * 0.0"], [-80, "22 + t * 30 * 0.309"], [-60, "22 + t * 30 * 0.5878"], [-40, "22 + t * 30 * 0.809"], [-20, "22 + t * 30 * 0.9511"], [0, "22 + t * 30 * 1.0"], [20, "22 + t * 30 * 0.9511"], [40, "22 + t * 30 * 0.809"], [60, "22 + t * 30 * 0.5878"], [80, "22 + t * 30 * 0.309"], [100, "22 + t * 30 * 0.0"], [100, "44 + t * 30 * 0.0"], [80, "44 + t * 30 * 0.309"], [60, "44 + t * 30 * 0.5878"], [40, "44 + t * 30 * 0.809"], [20, "44 + t * 30 * 0.9511"], [0, "44 + t * 30 * 1.0"], [-20, "44 + t * 30 * 0.9511"], [-40, "44 + t * 30 * 0.809"], [-60, "44 + t * 30 * 0.5878"], [-80, "44 + t * 30 * 0.309"], [-100, "44 + t * 30 * 0.0"]], "fill": "#B9C7D6", "width": 2},
+        {"type": "polygon", "points": [[-100, "44 + t * 30 * 0.0"], [-80, "44 + t * 30 * 0.309"], [-60, "44 + t * 30 * 0.5878"], [-40, "44 + t * 30 * 0.809"], [-20, "44 + t * 30 * 0.9511"], [0, "44 + t * 30 * 1.0"], [20, "44 + t * 30 * 0.9511"], [40, "44 + t * 30 * 0.809"], [60, "44 + t * 30 * 0.5878"], [80, "44 + t * 30 * 0.309"], [100, "44 + t * 30 * 0.0"], [100, "66 + t * 30 * 0.0"], [80, "66 + t * 30 * 0.309"], [60, "66 + t * 30 * 0.5878"], [40, "66 + t * 30 * 0.809"], [20, "66 + t * 30 * 0.9511"], [0, "66 + t * 30 * 1.0"], [-20, "66 + t * 30 * 0.9511"], [-40, "66 + t * 30 * 0.809"], [-60, "66 + t * 30 * 0.5878"], [-80, "66 + t * 30 * 0.309"], [-100, "66 + t * 30 * 0.0"]], "fill": "#E9B9A8", "width": 2},
+        {"type": "line", "x1": 0, "y1": "30 * t - 20", "x2": 0, "y2": "30 * t + 84", "width": 1.5, "dash": true, "color": "#D9534F"}
+      ],
+      "anchors": {"charniere": [0, "30 * t"], "flanc_gauche": [-80, "30 * t * 0.31 + 11"], "flanc_droit": [80, "30 * t * 0.31 + 11"], "plan_axial": [0, "30 * t + 84"], "couche1": [100, 11], "couche2": [100, 33], "couche3": [100, 55]}
+    },
+    {
+      "name": "structure_terre",
+      "doc": "Structure interne de la Terre (disques concentriques) : croûte, manteau, noyau externe liquide, graine (noyau interne) ; origine = centre.",
+      "alias": {"fr": ["structure du globe", "structure interne de la Terre", "croûte", "manteau", "noyau terrestre", "graine"], "en": ["Earth's structure", "Earth's interior", "crust", "mantle", "core"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 80, "fill": "#A98B6D", "main": true},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 74, "fill": "#E8A05A", "width": 2},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 42, "fill": "#F2C94C", "width": 2},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 20, "fill": "#F6E27A", "width": 2}
+      ],
+      "anchors": {"croute": [0, -77], "manteau": [0, -58], "noyau_externe": [0, -31], "graine": [0, 0], "right": [80, 0], "left": [-80, 0], "bottom": [0, 80]}
+    },
+    {
+      "name": "subduction",
+      "doc": "Zone de subduction en coupe : plaque océanique (à gauche, sous l'océan) qui plonge sous la plaque continentale (à droite), fosse, volcan, manteau ; origine = fosse.",
+      "alias": {"fr": ["subduction", "zone de subduction", "fosse océanique", "convergence", "tectonique des plaques"], "en": ["subduction zone", "oceanic trench", "plate convergence", "plate tectonics"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -130, "y": -4, "w": 260, "h": 94, "fill": "#F2C49A", "width": 2},
+        {"type": "rect", "x": -130, "y": -44, "w": 130, "h": 24, "fill": "#BFE0F7", "color": "#8DBFE6", "width": 1.5},
+        {"type": "polygon", "points": [[-130, -20], [0, -20], [70, 74], [56, 84], [-8, -2], [-130, -2]], "fill": "#6E6259", "main": true},
+        {"type": "polygon", "points": [[2, -24], [40, -32], [130, -36], [130, 12], [60, 16], [24, 6]], "fill": "#D9C2A0"},
+        {"type": "polygon", "points": [[48, -31], [60, -52], [72, -32]], "fill": "#A98B6D", "width": 2},
+        {"type": "arrow", "x1": -100, "y1": -11, "x2": -50, "y2": -11, "width": 3, "color": "#FFFFFF"}
+      ],
+      "anchors": {"fosse": [0, -22], "plaque_oceanique": [-80, -11], "plaque_continentale": [100, -12], "volcan": [60, -52], "manteau": [-60, 50], "ocean": [-60, -32], "plongement": [50, 50]}
+    },
+    {
+      "name": "dorsale",
+      "doc": "Dorsale océanique en coupe : deux plaques qui s'écartent (flèches), remontée de magma dans l'axe, océan au-dessus ; origine = axe de la dorsale.",
+      "alias": {"fr": ["dorsale", "dorsale océanique", "rift", "divergence", "accrétion", "expansion océanique"], "en": ["mid-ocean ridge", "spreading ridge", "divergent boundary"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -130, "y": -60, "w": 260, "h": 34, "fill": "#BFE0F7", "color": "#8DBFE6", "width": 1.5},
+        {"type": "rect", "x": -130, "y": -4, "w": 260, "h": 60, "fill": "#F2C49A", "width": 2},
+        {"type": "polygon", "points": [[-8, -26], [8, -26], [24, 56], [-24, 56]], "fill": "#E8833A", "main": true},
+        {"type": "polygon", "points": [[-130, -26], [-8, -30], [-8, -22], [-130, 2]], "fill": "#6E6259"},
+        {"type": "polygon", "points": [[130, -26], [8, -30], [8, -22], [130, 2]], "fill": "#6E6259"},
+        {"type": "arrow", "x1": -50, "y1": -42, "x2": -100, "y2": -42, "width": 3},
+        {"type": "arrow", "x1": 50, "y1": -42, "x2": 100, "y2": -42, "width": 3}
+      ],
+      "anchors": {"axe": [0, -30], "plaque_gauche": [-80, -14], "plaque_droite": [80, -14], "magma": [0, 30], "ocean": [0, -50], "manteau": [-80, 30]}
+    },
+    {
+      "name": "seisme",
+      "doc": "Séisme en coupe : surface du sol, faille en pointillés, foyer (hypocentre, étoile rouge) en profondeur, épicentre en surface à sa verticale, ondes sismiques ; origine = épicentre.",
+      "alias": {"fr": ["séisme", "tremblement de terre", "foyer", "hypocentre", "épicentre", "ondes sismiques"], "en": ["earthquake", "focus", "hypocenter", "epicenter", "seismic waves"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -100, "y": 0, "w": 200, "h": 90, "fill": "#C9B79C", "width": 2, "main": true},
+        {"type": "line", "x1": -28, "y1": 90, "x2": 35, "y2": 0, "width": 2, "dash": true},
+        {"type": "arc", "cx": 0, "cy": 50, "r": "18 + 14 * i", "start": 200, "end": 340, "head": "none", "width": 2, "color": "#D9534F", "repeat": {"var": "i", "count": 3}},
+        {"type": "polygon", "points": [[10.0, 50.0], [4.2, 51.7], [7.1, 57.1], [1.7, 54.2], [0.0, 60.0], [-1.7, 54.2], [-7.1, 57.1], [-4.2, 51.7], [-10.0, 50.0], [-4.2, 48.3], [-7.1, 42.9], [-1.7, 45.8], [-0.0, 40.0], [1.7, 45.8], [7.1, 42.9], [4.2, 48.3]], "fill": "#D9534F", "width": 1.5},
+        {"type": "line", "x1": 0, "y1": 2, "x2": 0, "y2": 38, "width": 1.5, "dash": true, "color": "#6B7280"},
+        {"type": "point", "x": 0, "y": 0, "r": 4.5, "color": "#D9534F"}
+      ],
+      "anchors": {"epicentre": [0, 0], "foyer": [0, 50], "faille": [-14, 70], "ondes": [0, 18], "surface": [80, 0]}
+    }
+  ]
+}

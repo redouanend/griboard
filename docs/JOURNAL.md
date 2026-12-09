@@ -802,6 +802,15 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Retouches nécessaires : le bouton Focus reste sur le tableau fini ; pendant la visite la barre du bas est refermée (sinon la main levée est cachée) et la carte « Petite pause » n'est pas affichée.
 - Tests : pytest 1370 verts ; Vitest 769 verts ; `tsc`, `eslint` propres ; e2e un fichier à la fois : `sg2-visite` 3, `s14f` 4, `s14-accueil` 7, `s14e` 5, `s14d` 8, `sg1-gribou` 4, `lecon-cahier` 17.
 - Écarts : depuis une leçon en cours, pas de suite sur l'accueil ; Mes tableaux montré par l'étagère de l'accueil.
+
+## L2 — Intégrer les 9 bibliothèques de symboles (09/12/2026, branche `l2-bibliotheques`)
+- Point 1 : 9 fusions `--no-ff` dans l'ordre prévu, sans conflit ; changement de `PROMPT_SCENARIO.md` venu de `lib-pictos` retiré puis ligne `pictos` régénérée (identique) par `cli index --write`, exigée par `test_prompt_is_up_to_date`.
+- Point 2 : 40 noms en double ; 20 suppressions (humanites : montagne, livre, porte_conteneurs ; informatique : sablier, empreinte_digitale ; maths-info-eco : dossier, carte_bancaire, pare_feu, cle_usb ; commerce : mallette, carte_bancaire, conteneur, contrat, chandelier ; medecine : gelule, thermometre_medical ; sciences : fusee, appareil_photo ; mecanique-si : vecteur_sortant, vecteur_entrant) et 22 renommages (cerveau_anatomie, champignon_coupe, engrenage_cinematique, haut_parleur_circuit, microphone_circuit, souris_ordinateur, antenne_relais, regle_graduee, prisme_droit, conteneur_maritime, entonnoir_conversion, cible_marketing, urne_vote, echelle_graphique, bouclier_ecu, palette_peintre, ampoule_injectable, seringue_graduee, synapse_med, anticorps_med, estomac_med, enzyme_substrat_med). Fichiers JSON modifiés sans reformatage.
+- Point 3 : `sciences.json` (≈ 10 300 jetons, ≈ 7 250 même sans alias) coupé en `physique`, `chimie`, `svt` ; `domains.py` vise les vrais fichiers (`mecanique-si`…) ; commerce raccourci (alias, 13 `doc`) de 7 007 à 5 731 jetons ; tous les domaines sous 18 000 avec la base (max commerce 17 688).
+- Point 4 : `docs/SYMBOLES.md` régénéré (938 symboles) ; `docs/symboles/*.md` mis à jour (section « Doublons (L2, 09/12) ») ; e2e nouveau `web/e2e/symboles.spec.ts`.
+- Tests : pytest 1531 verts (4 nouveaux, `test_l2_bibliotheques.py` ; 4 attentes de `test_l1_domains.py` mises aux vrais fichiers) ; Vitest 769 verts ; `tsc`, `ruff` propres ; e2e `symboles.spec.ts` 1 vert (Chrome, Next `--webpack`, ports 3771/8771).
+- Écarts : coupe de `sciences` (le raccourcissement seul ne suffisait pas) ; ligne `pictos` du prompt régénérée ; alias « roi » retiré de `couronne` (test des pictos) ; e2e de la page créé (il n'existait pas).
+
 ## B0a — Comptes (Google et e-mail), tableaux sur le serveur (09/12/2026, branche `b0a-comptes`)
 - Point 1 : tables (migration `0006`), Google (code + PKCE, `GOOGLE_OAUTH_PROVIDER`), lien magique (15 min, usage unique, Resend par `app/providers/email.py`, jetables refusés), cookies `HttpOnly`/`Secure`/`SameSite=Lax`, rotation à la connexion, CSRF en double envoi lié à la session.
 - Point 2 : leçon sans compte (appareil anonyme `gb_appareil`) ; compte demandé à 10 min de leçon, pour garder les tableaux, pour payer ; rattachement de l'appareil et des tableaux du navigateur à la connexion ; une offre d'essai par e-mail et par appareil.
@@ -818,3 +827,8 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Point 4 : banc 86 cas (+6), critère `effacer`, juge informé des gestes ; banc simulé vert ; aucune mesure payée (commande dans ACTIONS « Après I3 », estimée 0,309 $).
 - Tests : pytest 1387 verts (dont `test_i3.py` 17) ; Vitest 772 verts (`wiped.test.ts`, `presented.test.ts`) ; `tsc` : seule l'erreur préexistante `LayoutProps` (types Next absents du worktree) ; ruff, eslint propres. Pas d'e2e (worktree sans serveur Next).
 - Tests adaptés : la vérification « C'est plus clair ? » attend désormais la réponse (plus de « je reprends » après une question) ; une décision « tableau » doit dire ce qu'elle écrit.
+
+## L2 (reprise) — Fusion de main dans `l2-bibliotheques` (09/12/2026)
+- CI du commit 7421276 verte (run 48395837126) ; rien ne manquait du prompt L2 (doublons réglés dans l'ordre pictos → médecine, les 226 pictos gardent leurs noms ; `docs/SYMBOLES.md` à jour).
+- `origin/main` fusionnée (I3, SG2, B0a, plafond 18 000) : conflits seulement dans `docs/ETAT.md` et `docs/JOURNAL.md`, résolus par union.
+- Tests après fusion : pytest 1579 verts ; Vitest 783 verts (80 fichiers). Pas d'e2e relancé : aucun symbole ni la page `/dev/symboles` touchés par la fusion (`symboles.spec.ts` lancé en L2).

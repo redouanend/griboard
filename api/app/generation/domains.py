@@ -49,7 +49,7 @@ SUBJECTS: dict[str, Subject] = {
         ),
     ),
     "mecanique": Subject(
-        ("mecanique",),
+        ("mecanique-si",),
         _words(
             "poutre; appui; moment flechissant; effort tranchant; pont; treillis; kn; ressort; "
             "poulie; engrenage; levier; solide; statique; resistance des materiaux; rdm; piston; "
@@ -57,7 +57,7 @@ SUBJECTS: dict[str, Subject] = {
         ),
     ),
     "physique": Subject(
-        ("sciences", "mecanique"),
+        ("physique", "mecanique-si"),
         _words(
             "chute; vitesse; acceleration; trajectoire; lance; projectile; pesanteur; gravit; "
             "frottement; onde; optique; lentille; lumiere; energie cinetique; energie "
@@ -65,7 +65,7 @@ SUBJECTS: dict[str, Subject] = {
         ),
     ),
     "chimie": Subject(
-        ("sciences",),
+        ("chimie",),
         _words(
             "molecule; reaction chimique; reactif; equilibrer; combustion; titrage; ph; pka; "
             "acide; base forte; soude; mol/l; mol; atome; ion; oxydo; chimi; methane; burette; "
@@ -73,7 +73,7 @@ SUBJECTS: dict[str, Subject] = {
         ),
     ),
     "biologie": Subject(
-        ("sciences", "medecine"),
+        ("svt", "medecine"),
         _words(
             "cellule; glycemie; insuline; glucagon; adn; gene; enzyme; photosynthese; biolog; "
             "svt; organisme; hormone; mitose; meiose; ecosysteme; evolution des especes"
