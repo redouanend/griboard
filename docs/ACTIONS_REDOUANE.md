@@ -2,6 +2,13 @@
 
 Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers. Chaque ligne dit **avant quelle session** elle doit être faite. Claude rappelle la prochaine action avant de donner le prompt concerné. Cocher quand c'est fait.
 
+## Réveil du 09/12 — Dans cet ordre (nuit : S13zg, S14, S14d, S14e, S14f, SN1 à SN4 fusionnées, aucun e2e lancé)
+- [ ] `git checkout main; git pull`, puis `cd api; uv sync` et `cd web; npm install`.
+- [ ] **API fermée** (Playwright démarre une API simulée ; 0 $). Dans `web`, **un fichier à la fois**, coller dans le chat la sortie de ceux qui sont rouges :
+  `npx playwright test e2e/s14-accueil.spec.ts`, puis `e2e/s14d.spec.ts`, `e2e/s14e.spec.ts`, `e2e/s14f.spec.ts`, `e2e/s13zg.spec.ts`, `e2e/sn2-gestes.spec.ts`, `e2e/sn3-rythme.spec.ts`, `e2e/sn4-eleve.spec.ts`, puis les anciens touchés : `e2e/lecon-cahier.spec.ts`, `e2e/lecon-nouvelle.spec.ts`, `e2e/reponses.spec.ts`, `e2e/s13zc.spec.ts`, `e2e/s13k2.spec.ts`, `e2e/entree-photo.spec.ts`.
+- [ ] Ensuite seulement : l'essai complet « Après S14f » puis « Après SN4 » (plus bas), avec `?dev=1`.
+- [ ] Les choix laissés ouverts cette nuit sont dans `ETAT.md` (« À décider ») : je te les poserai en questionnaire.
+
 ## Après S13z2 — Formules dites et écrites, schémas (≈ 0,20 $)
 Leçons réelles (`docker compose up`, puis http://localhost:3000/lecon/nouvelle), voix Speechify.
 - [ ] **Formule avec des moins et des indices**, à écouter : « Une notion » : « somme des termes d'une suite géométrique de U_p à U_n », puis « Mon exercice » : « Résoudre −3x + 5 = −10 ». Attendu : « u pé », « u enne » (jamais « up » à l'anglaise), « moins 3x », « moins 10 » ; aucun moins oublié.
