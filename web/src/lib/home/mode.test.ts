@@ -104,4 +104,11 @@ describe("S14: the mode guessed on the home page", () => {
     expect(modeOf({ text: "", link: true }, null)).toBe("notion");
     expect(modeOf({ text: "", fileName: "photo.jpg" }, "exam")).toBe("exam");
   });
+
+  it("09/12: more verbs of an exercise (résout, trouve, cherche, prouve…), not after an article", () => {
+    for (const ex of ["Résout l'équation 2x + 1 = 5", "Trouve la valeur de x", "Cherche le minimum de f", "Prouve que la suite converge", "Établis la relation de récurrence", "Étudie les variations de f sur [0 ; 2]", "Estime la hauteur de la tour", "Représente graphiquement la fonction", "Construis le triangle ABC", "Indique le réactif limitant", "Rédige la conclusion du raisonnement"])
+      expect(modeOf({ text: ex }, null)).toBe("exercise");
+    for (const notion of ["comment trouver une primitive", "la preuve par récurrence", "donne-moi un cours sur les suites", "explique pourquoi le ciel est bleu", "les dérivées"])
+      expect(modeOf({ text: notion }, null)).toBe("notion");
+  });
 });

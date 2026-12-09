@@ -30,8 +30,10 @@ const NUMBERED = /(^|\s)(\d[).]|[a-d]\))\s/;
 
 // C2 (trial of 09/12: « Isole x dans 4x+3 » was a notion): the verbs of an exercise said as an
 // order or an infinitive. Some are also nouns (« la dérive des continents », « la trace d'une
-// matrice ») or a method asked (« comment factoriser ») : not counted after such a word.
-const TASK_VERBS = /\b(isole|isoler|isolez|simplifie|simplifier|simplifiez|developpe|developper|developpez|factorise|factoriser|factorisez|derive|deriver|derivez|integre|integrer|integrez|trace|tracer|tracez|encadre|encadrer|encadrez|compare|comparer|comparez|verifie|verifier|verifiez|exprime|exprimer|exprimez|convertis|convertir|convertissez|complete|completer|completez|equilibre|equilibrer|equilibrez|conjugue|conjuguer|conjuguez|traduis|traduire|traduisez)\b/g;
+// matrice ») or a method asked. 09/12: résout, trouve, cherche, prouve, établis, applique,
+// représente, construis, étudie, estime, évalue, indique, réponds, rédige were missing
+// (« comment trouver » or « la preuve » stay notions) (« comment factoriser ») : not counted after such a word.
+const TASK_VERBS = /\b(isole|isoler|isolez|simplifie|simplifier|simplifiez|developpe|developper|developpez|factorise|factoriser|factorisez|derive|deriver|derivez|integre|integrer|integrez|trace|tracer|tracez|encadre|encadrer|encadrez|compare|comparer|comparez|verifie|verifier|verifiez|exprime|exprimer|exprimez|convertis|convertir|convertissez|complete|completer|completez|equilibre|equilibrer|equilibrez|conjugue|conjuguer|conjuguez|traduis|traduire|traduisez|resout|resolve|resous|trouve|trouver|trouvez|cherche|chercher|cherchez|prouve|prouver|prouvez|etablis|etablir|etablissez|applique|appliquer|appliquez|represente|representer|representez|construis|construire|construisez|etudie|etudier|etudiez|estime|estimer|estimez|evalue|evaluer|evaluez|indique|indiquer|indiquez|reponds|repondre|repondez|redige|rediger|redigez)\b/g;
 const NOT_AN_ORDER = /(^|[\s'])(la|le|les|l|un|une|sa|son|ses|ta|ton|du|de|des|d|ce|cette|comment|savoir|apprendre a|pour|quoi|est)[\s']$/;
 function asksATask(t: string): boolean {
   for (const m of t.matchAll(TASK_VERBS)) {
