@@ -12,7 +12,7 @@ import { revealRows, TITLE, titleFrame, titlePx, titleRows, type TitleFrame } fr
 
 const START: TitleFrame = { write: 0, underline: 0, done: false };
 const WRITTEN: TitleFrame = { write: 1, underline: 1, done: true };
-const UNDERLINE_SHARE = 0.56; // of the last row, centred (the mock-up)
+const UNDERLINE_SHARE = 0.56; // of the last row, centred (the mock-up); C2: under the letters, not through them
 
 export function HandTitle({ text = TITLE }: { text?: string }) {
   const box = useRef<HTMLHeadingElement>(null);
@@ -62,7 +62,7 @@ export function HandTitle({ text = TITLE }: { text?: string }) {
   const reveal = laid ? revealRows(laid.rows, f.write) : null;
   const last = laid?.rows.at(-1);
   const under = last
-    ? underlinePath([last.x + (last.w * (1 - UNDERLINE_SHARE)) / 2, last.top, last.w * UNDERLINE_SHARE, last.h], seedOf("accueil"))
+    ? underlinePath([last.x + (last.w * (1 - UNDERLINE_SHARE)) / 2, last.top, last.w * UNDERLINE_SHARE, last.h], seedOf("accueil"), true)
     : "";
   return (
     <h1 ref={box} className="home-title" aria-label={text} data-testid="home-title" data-written={ready && f.done ? "1" : "0"}

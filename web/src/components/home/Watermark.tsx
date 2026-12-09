@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 
 import { DEFAULT_FONT, loadFonts } from "@/lib/board/fonts";
 import { useReducedMotion } from "@/lib/home/motion";
-import { nextScene, SCENE_FADE_MS, SCENE_MS, SCENES, sceneUrl, WATERMARK_OPACITY, type Scene } from "@/lib/home/scenes";
+import { metric, nextScene, SCENE_FADE_MS, SCENE_MS, SCENES, sceneUrl, WATERMARK_OPACITY, type Scene } from "@/lib/home/scenes";
 import { preparerUrl } from "@/lib/lesson/settings";
 
 import type { ReadyScene } from "./WatermarkScene";
@@ -28,7 +28,7 @@ async function loadScene(scene: Scene): Promise<ReadyScene | null> {
     const res = await fetch(preparerUrl(DEFAULT_FONT.key), {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(await src.json()),
+      body: scene.metric ? metric(await src.text()) : await src.text(),
     });
     const body = await res.json();
     if (!res.ok || !body.scenario || !body.layout) return null;

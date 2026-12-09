@@ -19,7 +19,7 @@ export const SUBJECTS: readonly SubjectLook[] = [
   { id: "physique", label: "Physique", paper: "#DDF2F3", ink: "#0E8C96" },
   { id: "chimie", label: "Chimie", paper: "#FBEFC9", ink: "#B7860B" },
   { id: "svt", label: "SVT", paper: "#F9DCE5", ink: "#C2416B" },
-  { id: "histoire", label: "Histoire-géo", paper: "#F7E3D4", ink: "#D85A30" },
+  { id: "histoire", label: "Histoire", paper: "#F7E3D4", ink: "#D85A30" },
   { id: "informatique", label: "Informatique", paper: "#E3EFD9", ink: "#4E7A2E" },
   { id: "lettres", label: "Lettres", paper: "#E3E8F5", ink: "#3B5B8C" },
   { id: "langues", label: "Langues", paper: "#F3E1F1", ink: "#9B4A93" },

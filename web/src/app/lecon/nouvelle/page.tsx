@@ -3,6 +3,8 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 
+import { BoardWait } from "@/lib/lesson/BoardWait";
+
 import { LessonKey } from "./LessonKey";
 import "../lecon.css";
 
@@ -19,7 +21,7 @@ export const viewport: Viewport = {
 
 export default function NewLessonPage() {
   return (
-    <Suspense fallback={<p className="lesson-loading">Le tuteur prépare ta leçon…</p>}>
+    <Suspense fallback={<BoardWait text="" />}>
       <LessonKey />
     </Suspense>
   );

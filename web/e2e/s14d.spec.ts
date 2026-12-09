@@ -24,7 +24,30 @@ async function ask(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/lecon\/nouvelle\?.*carte=1/);
 }
 
-test("S14d: first lesson: the four tutors with portrait and preview, the lesson waits for the choice", async ({ page }) => {
+/** C2: the voices of the card, without sound: each `play` and `pause` of an audio element kept
+ * (`play:lea`, `pause`), the preview of a tutor answered here (no voice asked to the API). */
+async function spyVoices(page: Page): Promise<() => Promise<string[]>> {
+  await page.route("**/api/voix/tuteurs/*/dire/apercu", (route) => {
+    const id = route.request().url().match(/tuteurs\/([^/]+)\/dire/)![1];
+    return route.fulfill({ json: { url: `/voix-test/${id}.wav`, text: "" } });
+  });
+  await page.addInitScript(() => {
+    const w = window as unknown as { __voices: string[] };
+    w.__voices = [];
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      const m = this.src.match(/voix-test\/([a-z]+)\.wav/);
+      if (m) w.__voices.push(`play:${m[1]}`);
+      return Promise.resolve();
+    };
+    HTMLMediaElement.prototype.pause = function (this: HTMLMediaElement) {
+      if (/voix-test\//.test(this.src)) w.__voices.push("pause");
+    };
+  });
+  return () => page.evaluate(() => (window as unknown as { __voices: string[] }).__voices);
+}
+
+test("S14d: first lesson: the four tutors with portrait, a click chooses and plays the voice, the lesson waits for the choice", async ({ page }) => {
+  const voices = await spyVoices(page);
   await fakeFil(page, { raw: await reservoir(page), tutor: TUTOR("samuel", "Samuel") });
   await ask(page);
   await expect(card(page)).toHaveAttribute("data-mode", "first");
@@ -33,23 +56,46 @@ test("S14d: first lesson: the four tutors with portrait and preview, the lesson 
     const one = card(page).locator(`[data-tutor="${id}"]`);
     await expect(one).toContainText(name);
     await expect(one.locator("img")).toHaveAttribute("src", `/tuteurs/${id}.svg`);
-    await expect(one.getByRole("button", { name: `Écouter ${name}` })).toBeVisible();
   }
+  // C2: no « Écouter » button any more
+  await expect(card(page).getByRole("button", { name: /Écouter/ })).toHaveCount(0);
+  await expect(card(page).locator('[data-action="tutor-listen"]')).toHaveCount(0);
   // the default tutor is preselected; the lesson is written behind but not started
   await expect(card(page).locator('[data-tutor="samuel"] .tutor-choice-pick')).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('[data-action="tutor-go"]')).toHaveText("C'est parti avec Samuel");
   await expect(page.locator(".lesson-frame")).toBeVisible({ timeout: 60_000 });
   await expect(page.locator(".lesson-frame[data-started]")).toHaveCount(0);
-  // a preview of the voice (simulated API: a silent sound or none), the card stays
-  await card(page).getByRole("button", { name: "Écouter Léa" }).click();
+  // C2: until the tutor is chosen, only the paper and the card: no pill, no bottom bar, no
+  // subtitle, no Gribou, nothing on the board
+  await expect(page.locator(".lesson")).toHaveAttribute("data-bare", "1");
+  for (const hidden of [".lesson-top", ".chrome-pill.top-left", ".chrome-pill.top-right", ".lesson-controls", ".ask-input", ".lesson-frame svg.board"]) {
+    await expect(page.locator(hidden).first()).toBeHidden();
+  }
+  await expect(page.getByText("Le tuteur prépare ta leçon")).toHaveCount(0);
+  expect(await voices()).toEqual([]); // nothing is heard before a click
+  // C2: a click on a tutor chooses it and plays its voice at once, the card stays
+  await card(page).locator('[data-tutor="hugo"] .tutor-choice-pick').click();
+  await expect(card(page).locator('[data-tutor="hugo"] .tutor-choice-pick')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-action="tutor-go"]')).toHaveText("C'est parti avec Hugo");
+  await expect.poll(voices).toContain("play:hugo");
   await expect(card(page)).toBeVisible();
+  // a click on another one cuts the first voice and plays the second
   // Léa is chosen: kept in the browser, the lesson changes tutor, then starts
   await card(page).locator('[data-tutor="lea"] .tutor-choice-pick').click();
   await expect(page.locator('[data-action="tutor-go"]')).toHaveText("C'est parti avec Léa");
+  await expect.poll(voices).toContain("play:lea");
+  const heard = await voices();
+  expect(heard.filter((v) => v.startsWith("play:"))).toEqual(["play:hugo", "play:lea"]);
+  expect(heard.slice(heard.indexOf("play:hugo") + 1, heard.indexOf("play:lea"))).toContain("pause");
   await page.screenshot({ path: "e2e/captures/s14d-tuteurs.png" });
   await page.locator('[data-action="tutor-go"]').click();
   await expect(card(page)).toHaveCount(0);
   await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 });
+  // the card gone: the voice of the card is cut, the pills and the bottom bar are back
+  expect((await voices()).at(-1)).toBe("pause");
+  await expect(page.locator(".lesson")).not.toHaveAttribute("data-bare", "1");
+  await expect(page.locator(".chrome-pill.top-right")).toBeVisible();
+  await expect(page.locator(".ask-input")).toBeVisible();
   expect(await keptTutor(page)).toBe("lea");
   const changes = (await filCalls(page)).filter((c) => c.url.endsWith("/tuteur"));
   expect(changes.map((c) => c.body.tuteur)).toEqual(["lea"]);
@@ -147,10 +193,31 @@ test("S14d: the window « Passer à Major »: four cards in minutes, the monthly
   await expect(dialog(page).locator(".major-grid")).not.toContainText(/\d\s?h\b|heure/);
   await expect(dialog(page).getByTestId("major-compare")).toContainText("Prof particulier ≈ 30 €/h · Major ≈ 2 €/h");
   await expect(dialog(page).locator(".major-asset")).toHaveCount(2);
-  // « Je suis étudiant »: a discreet link, its offer behind it
-  await expect(dialog(page).getByTestId("major-student-line")).toHaveCount(0);
+  // « Je suis étudiant »: a discreet link; C2: a fifth card in the same style behind it
+  const student = dialog(page).locator('[data-offer="etudiant"]');
+  await expect(student).toHaveCount(0);
   await dialog(page).locator('[data-action="major-student"]').click();
-  await expect(dialog(page).getByTestId("major-student-line")).toContainText("9,99 €/mois · 240 min");
+  await expect(cards).toHaveCount(5);
+  await expect(student.locator(".major-name")).toHaveText("Étudiant");
+  await expect(student.locator(".major-price")).toHaveText("9,99 € /mois");
+  await expect(student.locator(".major-detail")).toContainText("240 min");
+  // same style as the other cards, on the same row
+  const [fifth, first] = [await student.boundingBox(), await dialog(page).locator('[data-offer="pass"]').boundingBox()];
+  expect(Math.abs(fifth!.y - first!.y)).toBeLessThan(2);
+  expect(Math.abs(fifth!.height - first!.height)).toBeLessThan(2);
+  await expect(student).toHaveCSS("border-radius", "14px");
+  // « Choisir » only once « Je certifie être étudiant » is ticked; then the same note, no payment
+  const box = student.getByRole("checkbox", { name: "Je certifie être étudiant" });
+  const choose = student.getByRole("button", { name: "Choisir" });
+  await expect(box).not.toBeChecked();
+  await expect(choose).toBeDisabled();
+  await expect(dialog(page).getByTestId("major-note")).toHaveText("");
+  await box.check();
+  await expect(choose).toBeEnabled();
+  await choose.click();
+  await expect(dialog(page).getByTestId("major-note")).toContainText("Le paiement arrive bientôt");
+  await box.uncheck();
+  await expect(choose).toBeDisabled();
   await page.screenshot({ path: "e2e/captures/s14d-major.png" });
   // no payment: a choice only says that it comes later; « Envoyer à mes parents » does nothing yet
   await dialog(page).locator('[data-offer="mensuel"] button').click();

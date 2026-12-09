@@ -33,6 +33,46 @@ describe("S14: the mode guessed on the home page", () => {
     expect(guessMode(text)).toBe(mode);
   });
 
+  // C2 (trial of 09/12, 16 h 23): the verbs of an exercise and a literal expression
+  it.each([
+    ["Isole x dans 4x+3", "exercise"],
+    ["isoler x", "exercise"],
+    ["Simplifie cette fraction", "exercise"],
+    ["Développe puis réduis (x+2)(x-3)", "exercise"],
+    ["Factorise l'expression", "exercise"],
+    ["Dérive cette fonction", "exercise"],
+    ["Trace la courbe de f", "exercise"],
+    ["Encadre racine de 7 entre deux entiers", "exercise"],
+    ["Compare ces deux fractions", "exercise"],
+    ["Vérifie que le triangle est rectangle", "exercise"],
+    ["Exprime y en fonction de x", "exercise"],
+    ["Résous cette équation", "exercise"],
+    ["4x+3", "exercise"],
+    ["2a-b", "exercise"],
+    ["x^2 - 4", "exercise"],
+    ["3 + 2x", "exercise"],
+    ["que vaut a+b", "exercise"],
+  ])("C2: « %s » → %s", (text, mode) => {
+    expect(guessMode(text)).toBe(mode);
+  });
+
+  it.each([
+    "les dérivées",
+    "la dérive des continents",
+    "la trace d'une matrice",
+    "comment factoriser",
+    "le développé limité",
+    "les oméga-3",
+    "le covid-19",
+    "le C++",
+    "la Seconde Guerre mondiale (1939-1945)",
+    "l'identité remarquable",
+    "y a-t-il une vie sur Mars",
+    "les vitamines A et D",
+  ])("C2: « %s » stays a notion", (text) => {
+    expect(guessMode(text)).toBe("notion");
+  });
+
   it("a long pasted text is a statement", () => {
     expect(guessMode("mot ".repeat(40))).toBe("exercise");
   });

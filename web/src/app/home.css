@@ -29,8 +29,13 @@
 /* the watermark: at the top only, very light, no frame, fading out downwards */
 .home-watermark {
   position: absolute;
-  inset: 0 0 auto 0;
-  height: min(42vh, 360px);
+  /* C2: at the top centre only, like the mock-up: never under the logo (top left) nor behind
+     the shelf (left) or the pill of the minutes (top right) */
+  top: 0;
+  left: 50%;
+  width: min(calc(100% - 760px), 680px);
+  transform: translateX(-50%);
+  height: min(30vh, 240px);
   overflow: hidden;
   pointer-events: none;
   transition: opacity 1s ease;
@@ -38,8 +43,17 @@
   mask-image: linear-gradient(#000 60%, transparent);
 }
 .home-watermark-board {
-  width: min(100%, 1100px);
-  margin: 0 auto;
+  width: 100%;
+}
+@media (max-width: 1000px) {
+  /* a narrow window: the whole width, under the line of the logo */
+  .home-watermark {
+    top: 64px;
+    left: 0;
+    width: 100%;
+    transform: none;
+    height: min(34vh, 260px);
+  }
 }
 
 .home-header {
@@ -172,8 +186,11 @@
   outline: none;
   background: transparent;
   color: var(--ink);
-  font: 16px/1.45 inherit;
+  /* C2: `font: 16px/1.45 inherit` was not a valid declaration (the field fell back to the
+     browser's fixed-width font) */
   font-family: inherit;
+  font-size: 16px;
+  line-height: 1.45;
 }
 .home-card textarea::placeholder {
   color: #8a877e;

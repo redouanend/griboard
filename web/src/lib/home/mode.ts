@@ -28,13 +28,27 @@ const QUANTITY = /\d\s?(m\/s|km\/h|km|cm|mm|m|kg|mg|hz|mol|ml|min|°c|°|%|€)(
 const EQUATION = /(\d\s*=|=\s*[-+]?\d|[a-z]\s*\(\s*[a-z]\s*\)\s*=)/;
 const NUMBERED = /(^|\s)(\d[).]|[a-d]\))\s/;
 
+// C2 (trial of 09/12: « Isole x dans 4x+3 » was a notion): the verbs of an exercise said as an
+// order or an infinitive. Some are also nouns (« la dérive des continents », « la trace d'une
+// matrice ») or a method asked (« comment factoriser ») : not counted after such a word.
+const TASK_VERBS = /\b(isole|isoler|isolez|simplifie|simplifier|simplifiez|developpe|developper|developpez|factorise|factoriser|factorisez|derive|deriver|derivez|integre|integrer|integrez|trace|tracer|tracez|encadre|encadrer|encadrez|compare|comparer|comparez|verifie|verifier|verifiez|exprime|exprimer|exprimez|convertis|convertir|convertissez|complete|completer|completez|equilibre|equilibrer|equilibrez|conjugue|conjuguer|conjuguez|traduis|traduire|traduisez)\b/g;
+const NOT_AN_ORDER = /(^|[\s'])(la|le|les|l|un|une|sa|son|ses|ta|ton|du|de|des|d|ce|cette|comment|savoir|apprendre a|pour|quoi|est)[\s']$/;
+function asksATask(t: string): boolean {
+  for (const m of t.matchAll(TASK_VERBS)) {
+    if (!NOT_AN_ORDER.test(t.slice(0, m.index))) return true;
+  }
+  return false;
+}
+// an expression with a letter and operations: « 4x+3 », « 2a-b », « x^2 - 4 », « a+b »
+const EXPRESSION = /(\d[a-z]\b\s*[-+*/^]\s*[\da-z(]|\b[a-z]\s*[-+*/^]\s*\d|\b[a-z]\s*[+*^]\s*[a-z]\b|\d\s*[-+*/]\s*\d*[a-z]\b(?!['\w]))/;
+
 /** The mode guessed from a typed (or pasted) text. */
 export function guessMode(text: string): Mode {
   const t = plain(text);
   if (!t) return DEFAULT_MODE;
   if (STARTS_AS_EXERCISE.test(t)) return "exercise";
   if (EXAM.test(t)) return "exam";
-  if (EXERCISE_WORDS.test(t) || QUANTITY.test(t) || EQUATION.test(t) || NUMBERED.test(t) || t.length >= LONG_TEXT) return "exercise";
+  if (EXERCISE_WORDS.test(t) || asksATask(t) || EXPRESSION.test(t) || QUANTITY.test(t) || EQUATION.test(t) || NUMBERED.test(t) || t.length >= LONG_TEXT) return "exercise";
   return "notion";
 }
 

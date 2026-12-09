@@ -23,6 +23,7 @@ Estimation : **facile** (CSS ou libellé, moins d'une heure), **moyen** (structu
 - Côté site, la police d'interface de la leçon est `system-ui` (`lecon.css:23`) : ici elle ressemble à Inter, sur Windows ce sera Segoe UI.
 
 ## 1. Écran de leçon (`lecon.png`, `lecon-epingle.png`)
+**C2 : pas fait** — « Au programme » passe encore sous la pilule du haut à droite quand la caméra monte à l'étape 1 (il reste une bande jaune sous la pilule) : le post-it est dans la marge du cahier et défile avec lui ; le corriger demande de toucher à la caméra (`web/src/lib/board/camera.ts`) ou d'épingler le post-it, hors du budget de C2. À reprendre.
 
 **C1 (09/12, branche `c1-lecon`) : fait** — points 1 à 9 (pilules : contenu de la maquette, le reste dans le menu « ⋯ », portrait du tuteur, Focus avec libellé, pastille bleu-vert, « 1× » sans liste, Terminer en texte, plus d'emoji dans les pilules ni dans le champ, estompage ramené à 90 %), 10 (marge haute = hauteur réelle des pilules + 16 px, le papier s'efface sous elles), 12 (pastilles foncées, 13 px), 17 (bandeau foncé, texte blanc ≈ 16 px), 18 à 20 (champ « Pose une question… ou parle », micro, main levée ; « Explique-moi autrement » et « Passer » dans le menu « ⋯ » ; phrase d'aide en info-bulle au-dessus du micro), 22 (« Passer à Major » dans le menu « ⋯ ») ; carte de fin (section 6) : points 1 à 4, le lien « Mes tableaux » reste, discret, en bas de la carte. `lecon.png` et `fin.png` refaites. **Reste** — 11 (marge gauche du texte 36 px, non touchée : elle vient de la mise en page du cahier), 13 (cadre du bloc), 14 et 16 (à vérifier sur une vraie leçon), 17 en partie (pas de mots clés en gras : le scénario ne les marque pas pour la voix ; les mots déjà dits sont blancs, les suivants un peu plus clairs), 21 (Gribou dans son disque), section 6 point 3 en partie (durée réelle « N min » seulement à partir d'1 min, pas de score), `lecon-epingle.png` non refaite ; le haut du « Au programme » peut dépasser sous la pilule de droite au début (bande jaune).
 
@@ -55,6 +56,7 @@ En bas :
 22. **« Passer à Major » dans la leçon** — absent de la maquette de leçon. Site : bouton plein bleu-vert, l'élément le plus voyant de la barre du haut. Aucune des décisions citées ne le demande ici. *facile*
 
 ## 2. Accueil (`accueil.png`, `accueil-vide.png`)
+**C2 (09/12, branche `c2-reste`) : fait** — points 1 (trait sous les lettres ; sa place en largeur était déjà celle de la maquette : centré, 56 % du titre), 2 (filigrane en haut au centre seulement, plus sous le logo, ni derrière l'étagère, ni sous la pilule des minutes ; exemple du cône affiché **en mètres**, « 2 m³/min ») et 3 (champ en Inter 16 px). **Reste** : 4 (voulu), 5 (étagère : 5 cahiers, titres sur 2 lignes), 6 (avatar, bloc B0). Le mode deviné reconnaît les verbes d'exercice et une expression littérale (« Isole x dans 4x+3 » → « Un exercice »). Captures refaites.
 1. **Soulignement du titre** — maquette : trait sous « que tu veux apprendre », sous les lettres. Site : trait **décalé vers la gauche** (de « ce » à « appren ») et **qui traverse le bas des lettres**. *facile*
 2. **Filigrane** — maquette : parabole et formules très pâles, en haut au centre, sans rien toucher. Site : croquis pâle (« Réservoir conique », robinet, cône) en haut à gauche, **sous le logo et derrière l'étagère**, coupé. *moyen*
 3. **Champ de saisie, police** — maquette : Inter 16 px. Site : texte d'exemple en petite police **à chasse fixe**. Cause probable : `font: 16px/1.45 inherit` (`home.css:175`) n'est pas une déclaration valide. *facile*
@@ -65,18 +67,21 @@ En bas :
 8. Sans étagère (`accueil-vide.png`) : mêmes écarts 1 à 4 ; le centre est bien centré.
 
 ## 3. Carte du tuteur (`tuteur.png`)
+**C2 : fait** — point 1 (« Griboard Caveat »). Point 4 : **plus de bouton « Écouter »** (décision du 09/12) : un clic sur un tuteur le choisit et joue sa voix, un clic sur un autre coupe la première. Point 2 : **écart voulu** (décision du 09/12, 16 h 23) : derrière la carte, seulement le papier (ni titre, ni pilule, ni Gribou, ni barre du bas) ; plus d'écran « Le tuteur prépare ta leçon… » (la phrase s'écrit au feutre sur le papier quand il n'y a pas de carte). Point 3 inchangé (voulu). Capture refaite.
 1. **Titre et prénoms** — maquette : Caveat (manuscrite). Site : **police à empattements grasse** : `font-family: Caveat, cursive` (`lecon.css:1777` et `1823`) alors que la police du site s'appelle « Griboard Caveat » ; sur Windows ce sera la police `cursive` du système. *facile*
 2. **Derrière la carte** — maquette : le tableau en train de s'écrire (titre souligné), pilule « ← Leçon » en haut à gauche, Gribou en bas à gauche. Site : fond vide avec « Le tuteur prépare ta leçon… » centré en haut ; ni pilule ni Gribou. *moyen*
 3. **Note du bas** — maquette : « Les fois suivantes : ton tuteur est préchoisi, la carte reste 3 s avec « Changer ». » Site : « Les fois suivantes, ton tuteur est déjà choisi : tu gardes 5 s pour en changer. » (voulu : 5 s, « Bouton Lancer la leçon retiré ».)
 4. **Cartes des tuteurs** — maquette : « ▶ Écouter » suit le texte (hauteurs variables). Site : « ▶ Écouter » aligné en bas, portraits ronds de 74 px (maquette : emplacement carré de 84 px, image absente). Mineur. *facile*
 
 ## 4. Fenêtre « Passer à Major » (`major.png`)
+**C2 : fait** — points 1 (« Griboard Caveat ») et 2 (plus de vide sous « Je suis étudiant » : la ligne de note ne prend de place que remplie). **Carte Étudiant** : au clic sur « Je suis étudiant », 5e carte « Étudiant » (9,99 €/mois · 240 min), case « Je certifie être étudiant », « Choisir » actif seulement case cochée, « Le paiement arrive bientôt » (aucun paiement). Capture refaite (état avant le clic, comme la maquette).
 1. **Titre « Griboard Major »** — maquette : Caveat 44 px. Site : **police à empattements grasse** (même cause : `offers.css:98`, `font-family: Caveat, cursive`). *facile*
 2. **Hauteur de la fenêtre** — maquette : 458 px. Site : 504 px, avec ≈ 45 px vides sous « Je suis étudiant ». *facile*
 3. Les 4 cartes, « Le plus choisi » sur le Mensuel, la ligne de comparaison, « Je suis étudiant », « Envoyer à mes parents » : **conformes**. (voulu : Mensuel mis en avant, prix par mois, lien étudiant discret, « Autres écrans, décisions pour S14 » ; « Envoyer à mes parents », « Risque juridique… ».)
 4. « (au clic : 9,99 €/mois · 240 min) » est une note de la maquette, pas un élément : le site l'affiche après le clic.
 
 ## 5. Mes tableaux (`tableaux.png`)
+**C2 : fait** — points 1 (une pastille « Tous les modes » au bout de la rangée des matières ; ses 4 choix s'ouvrent dessous), 2 (« Histoire »), 3 (plus de ligne « En cours / Terminée » ; « Cette leçon n'est plus disponible » reste dite), 4 (« Les plus récents d'abord »). **Reste** : 5 (position, cartes un peu moins hautes que la maquette), 6 (trait sous le logo, à trancher). Capture refaite.
 1. **Filtre par mode** — maquette : une seule pastille « Tous les modes » au bout de la rangée des matières. Site : **une deuxième rangée** de 4 pastilles (Tous les modes, Une notion, Un exercice, Un examen), et le trait de séparation reste seul en fin de première rangée. (voulu : filtre par matière et par mode, « Autres écrans, décisions pour S14 » ; la forme, non.) *facile*
 2. **Libellé de matière** — maquette : « Histoire ». Site : « Histoire-géo » (pastille et carte). *facile*
 3. **Ligne d'état** — maquette : rien. Site : « En cours » / « Terminée » sous chaque carte. En trop. *facile*
@@ -85,6 +90,7 @@ En bas :
 6. **Logo** — maquette de cette page : sans trait dessous. Site : avec le trait bleu-vert (comme la maquette d'accueil). Incohérence entre maquettes, à trancher.
 
 ## 6. Carte de fin (`fin.png`)
+**C2 (ajout du 09/12, 17 h 04) : la carte se ferme** par une croix « × » en haut à droite ou par Échap ; le tableau final reste visible, comme « Revoir le tableau ». `fin.png` non refaite.
 1. **Place et taille** — maquette : grande carte **au centre** (560 × 400 px), tableau **voilé** derrière. Site : petite carte (≈ 415 × 180 px) **en bas au centre**, sans voile, posée sur le sous-titre et la barre du bas ; pilules de la leçon toujours actives. *moyen*
 2. **Titre** — maquette : « Bravo, c'est fini ! » en Caveat ≈ 40 px, à gauche, **Gribou à côté**. Site : gras d'interface ≈ 18 px, centré, **sans Gribou**. *facile*
 3. **Ligne de résumé** — maquette : « Saut à ski · 12 min · 3 questions sur 3 ». Site : le titre entier de la leçon seulement (ni durée ni score). *moyen*

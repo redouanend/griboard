@@ -58,6 +58,30 @@ test.describe("wide screen", () => {
     await expect(frame(page)).toBeVisible();
   });
 
+  test("C2: the end card simply closes: the cross « × » or Escape, the final board stays", async ({ page }) => {
+    await open(page);
+    const card = page.getByTestId("end-card");
+    await page.locator('[data-action="end-lesson"]').click();
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    const cross = card.getByRole("button", { name: "Fermer" });
+    await expect(cross).toHaveText("×");
+    // at the top right of the card
+    const [c, x] = [await card.boundingBox(), await cross.boundingBox()];
+    expect(x!.x + x!.width).toBeGreaterThan(c!.x + c!.width - 40);
+    expect(x!.y).toBeLessThan(c!.y + 40);
+    await cross.click();
+    await expect(card).toHaveCount(0);
+    await expect(page.locator(".end-veil")).toHaveCount(0);
+    await expect(frame(page)).toBeVisible();
+    // Escape does the same
+    await open(page);
+    await page.locator('[data-action="end-lesson"]').click();
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    await page.keyboard.press("Escape");
+    await expect(card).toHaveCount(0);
+    await expect(frame(page)).toBeVisible();
+  });
+
   test("a new word is pinned in the right margin once it is free; a click goes back to its step", async ({ page }) => {
     await open(page, true);
     const pin = page.locator('[data-pin="word"]');
