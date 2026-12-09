@@ -1,0 +1,435 @@
+"""Accounts (B0a): sign-in (Google, magic link), the account, the boards of the student.
+
+Cookies, all `Secure` and `SameSite=Lax`:
+- `gb_session` (HttpOnly): the session, replaced at each sign-in;
+- `gb_csrf` (read by the page): sent back in `X-CSRF-Token` by every route that writes
+  (double submit), and bound to the session once signed in;
+- `gb_appareil` (HttpOnly): the anonymous device, attached to the account at sign-in;
+- `gb_oauth` (HttpOnly, 15 min): the state of a Google consent, checked at its return.
+Without a database (DATABASE_URL empty) `/auth/moi` says the accounts are off; the rest 503.
+"""
+
+import hmac
+from collections.abc import AsyncIterator
+from functools import lru_cache
+from typing import Annotated, Any
+from urllib.parse import urlencode, urlsplit, urlunsplit
+
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response
+from fastapi.responses import JSONResponse, RedirectResponse
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.accounts import service
+from app.accounts.models import AuthSession, Student
+from app.accounts.service import AccountError, digest
+from app.config import get_settings
+from app.db import get_sessionmaker
+from app.providers.email import EmailMessage, LimitedEmail, build_email
+from app.providers.errors import ProviderError
+from app.providers.google_oauth import LimitedOAuth, build_google_oauth, challenge
+
+SESSION = "gb_session"
+CSRF = "gb_csrf"
+DEVICE = "gb_appareil"
+OAUTH = "gb_oauth"
+CSRF_HEADER = "x-csrf-token"
+CALLBACK_PATH = "/api/auth/google/callback"  # as seen from the web origin (see ACTIONS)
+DEVICE_DAYS = 400
+
+router = APIRouter(tags=["comptes"])
+
+
+# --- dependencies ----------------------------------------------------------------------------
+
+
+async def database() -> AsyncIterator[AsyncSession]:
+    if not get_settings().database_url:
+        raise HTTPException(503, "Les comptes ne sont pas disponibles ici.")
+    async with get_sessionmaker()() as session:
+        yield session
+
+
+@lru_cache
+def email_sender() -> LimitedEmail:
+    return build_email(get_settings())
+
+
+@lru_cache
+def google_oauth() -> LimitedOAuth:
+    return build_google_oauth(get_settings())
+
+
+Db = Annotated[AsyncSession, Depends(database)]
+
+
+def redirect_uri() -> str:
+    return get_settings().public_url.rstrip("/") + CALLBACK_PATH
+
+
+def _cookie(response: Response, name: str, value: str, max_age: int, http_only: bool = True):
+    response.set_cookie(
+        name,
+        value,
+        max_age=max_age,
+        path="/",
+        secure=get_settings().cookie_secure,
+        httponly=http_only,
+        samesite="lax",
+    )
+
+
+def _drop(response: Response, name: str) -> None:
+    response.delete_cookie(name, path="/", secure=get_settings().cookie_secure, samesite="lax")
+
+
+def _session_cookies(response: Response, signed: service.SignedIn) -> None:
+    days = get_settings().session_days
+    _cookie(response, SESSION, signed.session_token, days * 86400)
+    _cookie(response, CSRF, signed.csrf_token, days * 86400, http_only=False)
+
+
+def _refused(exc: AccountError, status: int = 400) -> JSONResponse:
+    return JSONResponse({"detail": str(exc), "code": exc.code}, status_code=status)
+
+
+async def signed_in(request: Request, db: Db) -> tuple[Student, AuthSession] | None:
+    return await service.current(db, request.cookies.get(SESSION))
+
+
+Who = Annotated[tuple[Student, AuthSession] | None, Depends(signed_in)]
+
+
+def check_csrf(request: Request, who: tuple[Student, AuthSession] | None) -> None:
+    """Every route that writes: the header equals the cookie (and the session's token)."""
+    sent = request.headers.get(CSRF_HEADER, "")
+    kept = request.cookies.get(CSRF, "")
+    if not sent or not kept or not hmac.compare_digest(sent, kept):
+        raise HTTPException(403, "Requête refusée (jeton CSRF).")
+    if who is not None and not hmac.compare_digest(digest(sent), who[1].csrf_hash):
+        raise HTTPException(403, "Requête refusée (jeton CSRF).")
+
+
+def need(who: tuple[Student, AuthSession] | None) -> Student:
+    if who is None:
+        raise HTTPException(401, "Connecte-toi d'abord.")
+    return who[0]
+
+
+def _with(path: str, **params: str) -> str:
+    parts = urlsplit(path)
+    query = parts.query + ("&" if parts.query else "") + urlencode(params)
+    return urlunsplit(("", "", parts.path, query, parts.fragment))
+
+
+def _student(student: Student) -> dict[str, Any]:
+    return {
+        "id": student.id,
+        "email": student.email,
+        "nom": student.display_name,
+        "age": student.declared_age,
+    }
+
+
+# --- who is there ----------------------------------------------------------------------------
+
+
+@router.get("/auth/moi")
+async def me(request: Request) -> JSONResponse:
+    settings = get_settings()
+    if not settings.database_url:
+        return JSONResponse({"comptes": False, "connecte": False, "eleve": None})
+    async with get_sessionmaker()() as db:
+        who = await service.current(db, request.cookies.get(SESSION))
+        fresh_device, device = await service.device_of(db, request.cookies.get(DEVICE))
+        body: dict[str, Any] = {"comptes": True, "connecte": who is not None, "eleve": None}
+        csrf = request.cookies.get(CSRF, "")
+        new_csrf = ""
+        if who is not None:
+            body["eleve"] = _student(who[0])
+            body["essai_disponible"] = await service.trial_available(db, who[0], device.id)
+            if not csrf or digest(csrf) != who[1].csrf_hash:  # lost cookie: a new token
+                new_csrf = service.token()
+                who[1].csrf_hash = digest(new_csrf)
+        elif not csrf:
+            new_csrf = service.token()
+        await db.commit()
+    response = JSONResponse(body)
+    if fresh_device:
+        _cookie(response, DEVICE, fresh_device, DEVICE_DAYS * 86400)
+    if new_csrf:
+        _cookie(response, CSRF, new_csrf, settings.session_days * 86400, http_only=False)
+    return response
+
+
+# --- magic link ------------------------------------------------------------------------------
+
+
+class EmailAsk(BaseModel):
+    email: str = Field(max_length=320)
+    age: int | None = None
+    next: str = Field(default="/", max_length=2000)
+
+
+def magic_message(to: str, link: str, minutes: int, request_id: str) -> EmailMessage:
+    text = (
+        "Bonjour,\n\n"
+        f"Pour te connecter à Griboard, ouvre ce lien (valable {minutes} minutes, "
+        f"une seule fois) :\n{link}\n\n"
+        "Si tu n'as rien demandé, ignore ce message : personne ne peut se connecter sans lui.\n\n"
+        "Gribou, de Griboard"
+    )
+    html = (
+        "<p>Bonjour,</p>"
+        f"<p>Pour te connecter à Griboard, ouvre ce lien (valable {minutes} minutes, "
+        "une seule fois) :</p>"
+        f'<p><a href="{link}">Me connecter à Griboard</a></p>'
+        "<p>Si tu n'as rien demandé, ignore ce message : personne ne peut se connecter "
+        "sans lui.</p><p>Gribou, de Griboard</p>"
+    )
+    return EmailMessage(
+        to=to,
+        subject="Ton lien de connexion à Griboard",
+        text=text,
+        html=html,
+        idempotency_key=f"lien-{request_id[:32]}",
+    )
+
+
+@router.post("/auth/email")
+async def ask_link(
+    request: Request,
+    db: Db,
+    who: Who,
+    ask: EmailAsk,
+    sender: Annotated[LimitedEmail, Depends(email_sender)],
+) -> JSONResponse:
+    check_csrf(request, who)
+    settings = get_settings()
+    try:
+        email = service.clean_email(ask.email)
+        _, device = await service.device_of(db, request.cookies.get(DEVICE))
+        raw = await service.start_email(
+            db,
+            email,
+            ask.age,
+            device.id,
+            ask.next,
+            settings.magic_link_minutes,
+            settings.magic_links_per_hour,
+        )
+    except AccountError as exc:
+        return _refused(exc, 429 if exc.code == "trop" else 400)
+    await db.commit()
+    link = settings.public_url.rstrip("/") + "/connexion?" + urlencode({"jeton": raw})
+    try:
+        await sender.send(magic_message(email, link, settings.magic_link_minutes, digest(raw)))
+    except ProviderError:
+        return JSONResponse(
+            {"detail": "L'e-mail n'a pas pu partir : réessaie dans un instant.", "code": "envoi"},
+            status_code=502,
+        )
+    return JSONResponse({"envoye": True})
+
+
+class LinkUse(BaseModel):
+    jeton: str = Field(max_length=200)
+
+
+@router.post("/auth/email/lien")
+async def use_link(request: Request, db: Db, who: Who, use: LinkUse) -> JSONResponse:
+    check_csrf(request, who)
+    try:
+        login = await service.take_request(db, "email", use.jeton)
+        await db.commit()  # used, even if what follows fails
+        _, device = await service.device_of(db, request.cookies.get(DEVICE))
+        signed = await service.sign_in(
+            db,
+            login.email or "",
+            login.declared_age,
+            "",
+            device.id,
+            request.cookies.get(SESSION),
+            get_settings().session_days,
+        )
+    except AccountError as exc:
+        return _refused(exc)
+    await db.commit()
+    response = JSONResponse({"connecte": True, "suite": login.next_path})
+    _session_cookies(response, signed)
+    return response
+
+
+# --- Google ----------------------------------------------------------------------------------
+
+
+@router.get("/auth/google")
+async def google_start(
+    request: Request,
+    db: Db,
+    oauth: Annotated[LimitedOAuth, Depends(google_oauth)],
+    age: int | None = None,
+    next: str = "/",
+) -> Response:
+    back = service.safe_next(next)
+    try:
+        _, device = await service.device_of(db, request.cookies.get(DEVICE))
+        state, verifier = await service.start_google(db, age, device.id, back)
+    except AccountError as exc:
+        return RedirectResponse(_with(back, compte=exc.code), status_code=303)
+    await db.commit()
+    response = RedirectResponse(
+        oauth.authorize_url(state, challenge(verifier), redirect_uri()), status_code=303
+    )
+    _cookie(response, OAUTH, state, service.GOOGLE_REQUEST_MIN * 60)
+    return response
+
+
+@router.get("/auth/google/callback")
+async def google_back(
+    request: Request,
+    db: Db,
+    oauth: Annotated[LimitedOAuth, Depends(google_oauth)],
+    code: str = "",
+    state: str = "",
+    error: str = "",
+) -> Response:
+    kept = request.cookies.get(OAUTH, "")
+    # the state must be the one this browser started (no sign-in pushed by another site)
+    if not state or not kept or not hmac.compare_digest(state, kept):
+        return _google_fail("/", "google")
+    try:
+        login = await service.take_request(db, "google", state)
+    except AccountError:
+        return _google_fail("/", "google")
+    await db.commit()
+    back = login.next_path
+    if error or not code:
+        return _google_fail(back, "annule")
+    try:
+        identity = await oauth.exchange(code, login.verifier or "", redirect_uri())
+    except ProviderError:
+        return _google_fail(back, "google")
+    if not identity.email_verified:
+        return _google_fail(back, "google")
+    try:
+        email = identity.email.strip().lower()
+        signed = await service.sign_in(
+            db,
+            email,
+            login.declared_age,
+            identity.name,
+            login.device_id,
+            request.cookies.get(SESSION),
+            get_settings().session_days,
+        )
+    except AccountError as exc:
+        return _google_fail(back, exc.code)
+    await db.commit()
+    response = RedirectResponse(_with(back, compte="ok"), status_code=303)
+    _session_cookies(response, signed)
+    _drop(response, OAUTH)
+    return response
+
+
+def _google_fail(back: str, code: str) -> Response:
+    response = RedirectResponse(_with(back, compte=code), status_code=303)
+    _drop(response, OAUTH)
+    return response
+
+
+# --- the session, the account ----------------------------------------------------------------
+
+
+@router.post("/auth/deconnexion")
+async def sign_out(request: Request, db: Db, who: Who) -> JSONResponse:
+    check_csrf(request, who)
+    await service.sign_out(db, request.cookies.get(SESSION))
+    await db.commit()
+    response = JSONResponse({"connecte": False})
+    _drop(response, SESSION)
+    _cookie(response, CSRF, service.token(), get_settings().session_days * 86400, False)
+    return response
+
+
+@router.post("/compte/essai")
+async def trial(request: Request, db: Db, who: Who) -> JSONResponse:
+    check_csrf(request, who)
+    student = need(who)
+    _, device = await service.device_of(db, request.cookies.get(DEVICE))
+    granted = await service.claim_trial(db, student, device.id)
+    await db.commit()
+    return JSONResponse({"accorde": granted})
+
+
+@router.get("/compte/export")
+async def export(db: Db, who: Who) -> JSONResponse:
+    data = await service.export(db, need(who))
+    return JSONResponse(
+        data,
+        headers={"Content-Disposition": 'attachment; filename="griboard-mes-donnees.json"'},
+    )
+
+
+class Erase(BaseModel):
+    confirmer: bool = False
+
+
+@router.post("/compte/effacer")
+async def erase(request: Request, db: Db, who: Who, body: Erase) -> JSONResponse:
+    check_csrf(request, who)
+    student = need(who)
+    if not body.confirmer:
+        raise HTTPException(400, "Confirme l'effacement de ton compte.")
+    await service.erase(db, student)
+    await db.commit()
+    response = JSONResponse({"efface": True})
+    _drop(response, SESSION)
+    _cookie(response, CSRF, service.token(), get_settings().session_days * 86400, False)
+    return response
+
+
+# --- the boards ------------------------------------------------------------------------------
+
+
+@router.get("/tableaux")
+async def boards(db: Db, who: Who) -> JSONResponse:
+    return JSONResponse({"boards": await service.list_boards(db, need(who))})
+
+
+@router.put("/tableaux/{board_id}")
+async def save(
+    request: Request, db: Db, who: Who, board_id: str, board: Annotated[dict, Body()]
+) -> JSONResponse:
+    check_csrf(request, who)
+    student = need(who)
+    if board.get("id") != board_id or not await service.save_board(db, student, board):
+        raise HTTPException(422, "Tableau invalide.")
+    await db.commit()
+    return JSONResponse({"ok": True})
+
+
+class StateIn(BaseModel):
+    state: str = Field(max_length=16)
+
+
+@router.post("/tableaux/{board_id}/etat")
+async def set_state(
+    request: Request, db: Db, who: Who, board_id: str, body: StateIn
+) -> JSONResponse:
+    check_csrf(request, who)
+    found = await service.set_board_state(db, need(who), board_id, body.state)
+    await db.commit()
+    return JSONResponse({"ok": found})
+
+
+class Import(BaseModel):
+    boards: list[Any] = Field(default_factory=list, max_length=200)
+
+
+@router.post("/tableaux/import")
+async def import_boards(request: Request, db: Db, who: Who, body: Import) -> JSONResponse:
+    check_csrf(request, who)
+    kept = await service.import_boards(db, need(who), body.boards)
+    await db.commit()
+    return JSONResponse({"importes": kept})

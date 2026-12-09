@@ -23,7 +23,14 @@ export default defineConfig({
       cwd: "../api",
       // S11h: the e2e never depend on the local .env (a misspelled provider, a real key):
       // simulated lesson, fake voice and transcription, so they can never spend anything
-      env: { LLM_PROVIDER: "simule", TTS_PROVIDER: "fake", STT_PROVIDER: "fake", LIVE_ENABLED: "false" },
+      // B0a: accounts on a SQLite file of the e2e (tables made at startup), Google and the
+      // e-mails simulated (never a call to Google nor to Resend)
+      env: {
+        LLM_PROVIDER: "simule", TTS_PROVIDER: "fake", STT_PROVIDER: "fake", LIVE_ENABLED: "false",
+        EMAIL_PROVIDER: "fake", GOOGLE_OAUTH_PROVIDER: "fake", GOOGLE_FAKE_EMAIL: "eleve-e2e@exemple.fr",
+        DATABASE_URL: "sqlite+aiosqlite:///./var/comptes-e2e.db", DB_CREATE_ALL: "true",
+        PUBLIC_URL: "http://localhost:3000",
+      },
       url: "http://localhost:8000/health",
       reuseExistingServer: true,
       timeout: 60_000,

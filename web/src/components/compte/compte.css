@@ -1,0 +1,71 @@
+/* B0a: the account window (cream paper, one turquoise, like « Passer à Major »). */
+.compte-back {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(31, 42, 42, 0.32);
+  font-family: Inter, system-ui, sans-serif;
+}
+.compte {
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 26px 28px;
+  border-radius: 20px;
+  background: #fbf8f1;
+  color: #1f2a2a;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+}
+.compte-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.compte h2 { margin: 0 0 6px; font: 700 22px Inter, system-ui, sans-serif; }
+.compte p { margin: 0 0 14px; font-size: 14px; line-height: 1.45; }
+.compte label { display: grid; gap: 4px; margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+.compte input {
+  padding: 10px 12px;
+  border: 1px solid #ddd6c4;
+  border-radius: 10px;
+  background: #fff;
+  font: 15px Inter, system-ui, sans-serif;
+}
+.compte-age input { width: 7em; }
+.compte-btn {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 10px;
+  border: 1px solid #ddd6c4;
+  border-radius: 99px;
+  background: #fff;
+  color: #1f2a2a;
+  font: 600 15px Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+.compte-btn.main { border: 0; background: #0e8c96; color: #fff; }
+.compte-btn:disabled { opacity: 0.55; cursor: default; }
+.compte-btn:focus-visible, .compte input:focus-visible, .compte-close:focus-visible { outline: 2px solid #0e8c96; outline-offset: 2px; }
+.compte-or { text-align: center; color: #6b6b5f; margin: 4px 0 10px !important; }
+.compte-close { border: 0; background: none; font-size: 24px; line-height: 1; cursor: pointer; color: #1f2a2a; }
+.compte-note { min-height: 1.2em; color: #0e6c74; }
+.compte-note.bad { color: #a23b2a; }
+.compte-small { font-size: 12px !important; color: #6b6b5f; }
+/* the line of « Mes tableaux » and the part of the settings */
+.compte-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 18px; font: 14px Inter, system-ui, sans-serif; }
+.compte-line button, .compte-section button, .compte-section a {
+  padding: 6px 14px;
+  border: 1px solid #ddd6c4;
+  border-radius: 99px;
+  background: #fff;
+  color: #1f2a2a;
+  font: 600 13px Inter, system-ui, sans-serif;
+  cursor: pointer;
+  text-decoration: none;
+}
+.compte-line button.main { border: 0; background: #0e8c96; color: #fff; }
+.compte-section { display: grid; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(0, 0, 0, 0.1); }
+.compte-section h3 { margin: 0; font-size: 14px; }
+.compte-section .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.compte-section .danger { color: #a23b2a; }
