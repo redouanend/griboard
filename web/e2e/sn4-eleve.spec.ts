@@ -10,9 +10,10 @@ import { expect, test } from "@playwright/test";
 
 test("SN4: a board opened again: its last state, a recall, the next objective", async ({ page }) => {
   await page.addInitScript(() => {
-    window.localStorage.setItem("griboard.reprise.cone", JSON.stringify({ seg: 8, shown: [], decided: [], at: Date.now(), step: "" }));
+    // the position is only kept (and taken up) in the « cahier » layout: its example, its key
+    window.localStorage.setItem("griboard.reprise.cone-cahier", JSON.stringify({ seg: 8, shown: [], decided: [], at: Date.now(), step: "" }));
   });
-  await page.goto("/lecon/cone");
+  await page.goto("/lecon/cone-cahier");
   const card = page.getByRole("dialog", { name: "Petite pause" });
   await expect(card).toBeVisible({ timeout: 60_000 });
   await expect(card.getByTestId("revisit-recall")).toContainText("La dernière fois");
@@ -37,15 +38,17 @@ test("SN4: a lesson the API no longer has is read again from the browser, nothin
   page.on("request", (r) => {
     if (r.url().includes("/api/generation/")) asked.push(`${r.method()} ${new URL(r.url()).pathname}`);
   });
-  // the copy: the example « cone », as a lesson « au fil » would have kept it
+  // the copy: the example « cone-cahier » (a lesson « au fil » is always a « cahier »), as a lesson « au fil » would have kept it
   await page.goto("/");
   await page.evaluate(async () => {
-    const lesson = await (await fetch("/api/scenario/exemples/cone")).json();
+    const lesson = await (await fetch("/api/scenario/exemples/cone-cahier")).json();
     window.localStorage.setItem("griboard.lecon.sn4gone", JSON.stringify({ v: 1, header: lesson.header, steps: lesson.steps }));
     window.localStorage.setItem("griboard.lecons", JSON.stringify(["sn4gone"]));
     window.localStorage.setItem("griboard.reprise.fil-sn4gone", JSON.stringify({ seg: 9, shown: [], decided: [], at: Date.now(), step: lesson.steps[1].id }));
   });
-  await page.goto("/lecon/nouvelle?session=sn4gone");
+  // the address « Mes tableaux » opens: the request of the lesson, then its session (without a
+  // request, /lecon/nouvelle is the form)
+  await page.goto("/lecon/nouvelle?enonce=x&session=sn4gone");
   await expect(page.getByTestId("reread-note")).toContainText("Relecture", { timeout: 60_000 });
   const card = page.getByRole("dialog", { name: "Petite pause" });
   await expect(card.getByTestId("revisit-recall")).toBeVisible();
@@ -54,6 +57,6 @@ test("SN4: a lesson the API no longer has is read again from the browser, nothin
   // only the session was asked (404): no generation, no voice, no question to the tutor
   expect(asked).toEqual(["GET /api/generation/fil/sn4gone"]);
   // a session without a copy still says it is gone
-  await page.goto("/lecon/nouvelle?session=sn4nocopy");
+  await page.goto("/lecon/nouvelle?enonce=x&session=sn4nocopy");
   await expect(page.getByTestId("live-error")).toContainText("n'est plus disponible", { timeout: 60_000 });
 });
