@@ -446,10 +446,18 @@ def _eval(args: argparse.Namespace) -> int:
     wanted = {w.strip() for w in args.cas.split(",") if w.strip()}
     if wanted:
         cases = [c for c in cases if c.id in wanted or c.categorie in wanted]
-    tutor = registry.get(settings.role_echanges)
-    judge = None if args.sans_juge else registry.get(args.juge)
+    # I4: the tutor measured: the model of the exchanges by default (haiku), or another one
+    try:
+        tutor = registry.get(args.tuteur or settings.role_echanges)
+        judge = None if args.sans_juge else registry.get(args.juge)
+    except KeyError as err:
+        print(err.args[0])
+        return 1
     estimated = bench.estimate(cases, fixtures, tutor, judge)
-    print(f"{len(cases)} cas ; coût estimé {estimated:.3f} $ ; plafond {args.budget:.2f} $")
+    print(
+        f"{len(cases)} cas ; tuteur {tutor.name} ; juge {judge.name if judge else 'aucun'} ; "
+        f"coût estimé {estimated:.3f} $ ; plafond {args.budget:.2f} $"
+    )
     if args.estimer:
         return 0
 
@@ -588,6 +596,9 @@ def main(argv: list[str] | None = None) -> int:
     bench.add_argument("--simule", action="store_true", help="simulated models, no API call")
     bench.add_argument("--sans-juge", action="store_true", help="deterministic layer only")
     bench.add_argument("--juge", default="sonnet-bas", help="model of the judge (registry)")
+    bench.add_argument(
+        "--tuteur", default="", help="model of the tutor (registry; default: ROLE_ECHANGES)"
+    )
     bench.add_argument("--cas", default="", help="ids or categories, comma-separated")
     bench.add_argument("--etiquette", default="depart", help="name of the measure (file)")
     bench.add_argument("--sortie", type=Path, default=None, help="default: docs/retours/I1")

@@ -727,3 +727,10 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] Lancer : `cd api; uv run python -m app.scenario.cli eval interruptions --budget 0.40 --etiquette apres-i3` (relancer avec `--budget 0.50` si « arrêté avant la fin »).
 - [ ] Envoyer `docs/retours/I1/mesure-apres-i3.md` à Claude dans le chat (ou le pousser).
 - [ ] Essai à la voix (5 min) : « Efface la dernière ligne » (le pinceau passe, la ligne disparaît), « Fais un dessin du cône déplié » (page annexe avec le dessin), « Il reste combien d'étapes ? » (nombre et titres justes), une réponse juste à « À toi » (« Oui, c'est exact », jamais « presque »), une question du tuteur (la leçon attend ta réponse).
+
+## Après I4 — Mesures du banc après I4, Haiku puis Sonnet (≈ 0,31 $ + ≈ 1,42 $, vrais modèles)
+À comparer à `apres-i3` (80,1/100, 27 validés, 36 échecs, 3 critiques).
+- [ ] Coûts estimés, sans appel : ajouter `--estimer` aux deux commandes ci-dessous.
+- [ ] `cd api; uv run python -m app.scenario.cli eval interruptions --budget 0.40 --etiquette apres-i4`
+- [ ] `cd api; uv run python -m app.scenario.cli eval interruptions --tuteur sonnet --budget 1.50 --etiquette apres-i4-sonnet` (si « arrêté avant la fin » : `--budget 1.80` ; si beaucoup de « décision illisible (format…) » : sortie coupée, relancer avec `--tuteur sonnet-bas`).
+- [ ] Envoyer `docs/retours/I1/mesure-apres-i4.md` et `mesure-apres-i4-sonnet.md` à Claude dans le chat (ou les pousser).

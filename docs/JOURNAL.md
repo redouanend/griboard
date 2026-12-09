@@ -832,3 +832,17 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - CI du commit 7421276 verte (run 48395837126) ; rien ne manquait du prompt L2 (doublons réglés dans l'ordre pictos → médecine, les 226 pictos gardent leurs noms ; `docs/SYMBOLES.md` à jour).
 - `origin/main` fusionnée (I3, SG2, B0a, plafond 18 000) : conflits seulement dans `docs/ETAT.md` et `docs/JOURNAL.md`, résolus par union.
 - Tests après fusion : pytest 1579 verts ; Vitest 783 verts (80 fichiers). Pas d'e2e relancé : aucun symbole ni la page `/dev/symboles` touchés par la fusion (`symboles.spec.ts` lancé en L2).
+
+## I4 — Corriger les échecs des règles fixes, comparer avec Sonnet (09/12/2026, branche `i4-regles`)
+- Point 1, les 11 cas refusés par la couche 1 de `apres-i3`, corrigés à la racine :
+  - objection_001 (`reponse` « corriger ») : valeurs proches ramenées à une valeur permise quand le sens est sûr (`_NEAR`), jamais pour la reprise ni les actions ; prompt « exactement une de ces quatre valeurs ».
+  - transcription_001/002/009 (« pas le thé, le taux », « pas une saison, la raison ») : la consigne était déjà là, Haiku la contournait en corrigeant l'élève ; champ `compris` + refus par le code d'un `dit` qui redit le mot remplacé (redemandé une fois avec la raison) ; pas de 1re phrase dite en avance qui le contient.
+  - hors_sujet_001/003 (22 et 36 mots) : le dépassement venait de `dit` qui annonçait déjà le retour à la leçon **plus** une `transition` de 5 à 15 mots ; longueurs comptées sur tout ce qui est dit, `transition` 2 à 10 mots, `dit` ne parle jamais du retour.
+  - hors_sujet_006 : le prompt se contredisait (DONNÉES : injection ⇒ `recentrer` ; FORME : `recentrer` « seulement ce qui n'a rien à voir avec la leçon ») ; la forme le dit maintenant aussi.
+  - acquiescement_005 (« Euh… » ⇒ « Tu veux qu'on reprenne ? ») : la règle « une ambiguïté ⇒ une question » l'emportait ; une hésitation seule n'est pas une ambiguïté.
+  - action_010 : le tuteur redemandait « U p ou U zéro ? » (et une question interdit `replanifier`) ; suite dite clairement ⇒ `replanifier` sans question.
+  - cours_012 : définition vague ; une ligne « la définition précise déjà dite ».
+- **Règle ou cas faux ?** `cours_005` : **cas trop strict**, « trois fois plus petit… on divise par trois » dit bien le tiers ; fait élargi à `tiers` / `trois`. Les autres règles sont justes : `hors_sujet_001` (12 mots pour « tu m'entends ? ») est cohérent avec le prompt (8 mots), `transcription_*` interdits justes (mot entier, sans accent), `acquiescement_005` sans reprise imposée.
+- Point 2 (fond) : deux lignes de prompt pour les défauts fréquents (incompréhension : ne pas redire, autre angle, pas de reprise sans vérifier ; objection : regarder le tableau, montrer, ne pas s'excuser ni effacer ; n'effacer que ce qui est désigné). Le reste noté dans ETAT (« Reste de I4 »).
+- Point 3 : `--tuteur` (défaut `ROLE_ECHANGES`) ; estimation selon le modèle (300 jetons de sortie pour Haiku sans réflexion, 1 200 pour un modèle qui réfléchit) ; juge compté à part s'il a le même nom (avant, `sonnet-bas` tuteur et juge estimés 1,81 $ au lieu de 1,42 $). Estimés : haiku 0,310 $, sonnet 1,423 $.
+- Point 4 : pytest 1596 verts (`tests/test_i4.py` 17), ruff propre ; web non touché ; aucune mesure payée (commandes dans ETAT et ACTIONS « Après I4 »).
