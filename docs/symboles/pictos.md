@@ -38,8 +38,19 @@ Suffixes `_picto` / `_plateaux` : `coeur`, `oeil` et `balance` restent libres po
 
 Accessoires ajoutés au bonhomme (`general.json`, paramètre `accessoire`) : `stethoscope`, `mallette`, `drapeau` (générique rouge), `micro` (sur pied), `cartable`.
 
+## Lot 3 (P1, 40 pictos ; ballon redessiné)
+
+| Thème | Symboles (paramètres) |
+|---|---|
+| Nourriture | `banane`, `carotte`, `fromage`, `oeuf`, `lait`, `verre`, `tasse`, `sandwich`, `viande`, `bol`, `assiette`, `raisin`, `fraise`, `tomate` |
+| Sport | `raquette`, `haltere`, `chaussure`, `sifflet`, `podium`, `chronometre`, `natation` |
+| Santé (sans croix) | `gelule`, `seringue`, `thermometre_medical`, `pansement`, `dent`, `masque`, `savon`, `brosse_a_dents`, `pouls` |
+| Travail | `mallette`, `marteau`, `cle_plate`, `tracteur`, `chariot`, `document`, `dossier` |
+| Famille | `bebe`, `poussette`, `gateau_anniversaire` (n bougies) |
+
+`thermometre_medical` laisse `thermometre` à la physique.
+
 ## Lots suivants (prévus)
 
-- Lot 3 : travail et métiers, sport, santé (sans emblème réservé), nourriture courante (suite), famille (suite).
 - Lot 4 et suivants : corps humain, animaux (suite), plantes, ciel, objets du quotidien (suite), bâtiments et lieux (suite), véhicules (suite), outils.
 - Accessoires du bonhomme dans `general.json` (stéthoscope, mallette, drapeau, micro, cartable) : avec accord préalable.
