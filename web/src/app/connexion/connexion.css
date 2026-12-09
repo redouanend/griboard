@@ -1,0 +1,38 @@
+/* B0b: the sign-in page: the card centred on the paper of the site */
+.connexion-main {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 24px 18px 12vh;
+}
+.connexion-card {
+  width: min(440px, 100%);
+  box-sizing: border-box;
+  padding: 28px 28px 20px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(31, 42, 42, 0.08);
+  text-align: center;
+}
+.connexion-card h1 {
+  margin: 0 0 8px;
+  font: 700 38px "Griboard Caveat", Caveat, cursive;
+  color: var(--ink);
+}
+/* the inner block of the account window, without its own frame here */
+.connexion-card .compte {
+  width: auto;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.connexion-page a.home-logo {
+  color: var(--ink);
+  text-decoration: none;
+}
+.connexion-card .compte-note:empty {
+  display: none;
+}

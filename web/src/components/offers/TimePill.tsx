@@ -1,10 +1,13 @@
 "use client";
 // S14d: the time pill at the top right (home page and lesson). A free student: « 18 min cette
 // semaine » then the turquoise button « Passer à Major »; a subscriber: the minutes left only.
-// SIMULATED values (lib/offers/offers.ts): no account nor quota before B0.
+// B0b: the real balance of the API (GET /temps, then each report of the lesson), the rest shown
+// in lessons (« il te reste environ 2 leçons »). Without accounts (no database): the SIMULATED
+// values of lib/offers/offers.ts.
 import { useEffect, useState } from "react";
 
-import { readPlan, timeLeft, type TimeLeft } from "@/lib/offers/offers";
+import { readPlan, simulatedAsked, timeLeft, type TimeLeft } from "@/lib/offers/offers";
+import { currentBalance, lessonsLine, onBalance, pillLabel, type Balance } from "@/lib/temps/temps";
 
 import { MajorDialog } from "./MajorDialog";
 import "./offers.css";
@@ -14,14 +17,29 @@ export function TimePill({ place, onOpen }: { place: "home" | "lesson"; onOpen?:
   const [time, setTime] = useState<TimeLeft | null>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    // read in the browser only (the address and the storage), after the first render
-    void Promise.resolve().then(() => setTime(timeLeft(readPlan(window.location.search, window.localStorage))));
+    let on = true;
+    const show = (b: Balance) => {
+      if (!on) return;
+      // read in the browser only (the address and the storage), after the first render
+      // the developer setting (`?offre=`, kept in the browser) still shows the simulated values
+      if (!b.comptes || simulatedAsked(window.location.search, window.localStorage)) setTime(timeLeft(readPlan(window.location.search, window.localStorage)));
+      else setTime({ plan: b.abonne ? "abonne" : "gratuit", minutes: b.minutes, label: pillLabel(b), upgrade: !b.abonne, lessons: lessonsLine(b) });
+    };
+    void currentBalance().then(show);
+    const off = onBalance(show);
+    return () => {
+      on = false;
+      off();
+    };
   }, []);
   if (!time) return <div className={`time-pill at-${place}`} data-slot="temps" data-testid="time-pill" hidden />;
   return (
     <>
-      <div className={`time-pill at-${place}`} data-slot="temps" data-testid="time-pill" data-plan={time.plan}>
-        <span className="time-pill-left" title="Temps de leçon restant (valeur d'essai)">{time.label}</span>
+      <div className={`time-pill at-${place}`} data-slot="temps" data-testid="time-pill" data-plan={time.plan} data-minutes={Math.floor(time.minutes)}>
+        <span className="time-pill-left" title={time.lessons ? `Temps de leçon restant : ${time.lessons}` : "Temps de leçon restant (valeur d'essai)"}>
+          {time.label}
+          {time.lessons && <small className="time-pill-lessons" data-testid="time-pill-lessons">{time.lessons}</small>}
+        </span>
         {time.upgrade && (
           <button type="button" className="time-pill-major" data-action="major-open" data-visite="major" aria-haspopup="dialog" onClick={() => {
             onOpen?.();

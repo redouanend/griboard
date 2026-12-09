@@ -286,3 +286,10 @@
 @media (max-width: 460px) {
   .major-grid { grid-template-columns: minmax(0, 1fr); }
 }
+/* B0b: the rest in lessons, under the minutes */
+.time-pill-left { display: flex; flex-direction: column; line-height: 1.15; }
+.time-pill-lessons { font-size: 11px; color: #5b6766; }
+.time-pill.at-lesson .time-pill-lessons { display: none; }
+.major-bonus { margin: 12px 0 0; padding: 10px 14px; border: 1px dashed #0e8c96; border-radius: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font: 14px Inter, system-ui, sans-serif; }
+.major-bonus a { color: #0e8c96; font-weight: 600; }
+.major-bonus button { border: 0; border-radius: 99px; background: #0e8c96; color: #fff; padding: 6px 14px; font: 600 13px Inter, system-ui, sans-serif; cursor: pointer; }

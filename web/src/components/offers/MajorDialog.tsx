@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 
 import { AccountDialog } from "@/components/compte/AccountDialog";
 import { useMe } from "@/components/compte/useMe";
+import { currentBalance, onBalance, takeBonus, type Bonus } from "@/lib/temps/temps";
 import { ASSETS, COMPARISON, euros, MONTH_MINUTES, OFFERS, STUDENT_OFFER } from "@/lib/offers/offers";
 
 export function MajorDialog({ onClose }: { onClose: () => void }) {
@@ -17,6 +18,20 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
   const [note, setNote] = useState("");
   const [account, setAccount] = useState(false); // B0a: an account to pay
   const me = useMe();
+  const [bonus, setBonus] = useState<Bonus | null>(null); // B0b: the social bonus (BONUS_RESEAUX)
+  useEffect(() => {
+    let on = true;
+    void currentBalance().then((b) => on && setBonus(b.bonus));
+    const off = onBalance((b) => on && setBonus(b.bonus));
+    return () => {
+      on = false;
+      off();
+    };
+  }, []);
+  const claim = async () => {
+    const got = await takeBonus();
+    setNote(got?.granted ? `Merci ! ${bonus?.minutes ?? 20} minutes ajoutées.` : "Le bonus n'a pas pu être ajouté.");
+  };
   const close = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -76,6 +91,14 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
           <span><b>Prof particulier</b> ≈ {COMPARISON.teacher} €/h · <b className="major-t">Major</b> ≈ {COMPARISON.major} €/h</span>
           {ASSETS.map((a) => <span key={a} className="major-asset">· {a}</span>)}
         </p>
+        {bonus && (
+          <p className="major-bonus" data-testid="major-bonus">
+            <span>{bonus.minutes} min offertes : suis Gribou</span>
+            {bonus.instagram && <a href={bonus.instagram} target="_blank" rel="noopener noreferrer">Instagram</a>}
+            {bonus.tiktok && <a href={bonus.tiktok} target="_blank" rel="noopener noreferrer">TikTok</a>}
+            <button type="button" data-action="bonus-done" onClick={() => void claim()}>C&apos;est fait</button>
+          </p>
+        )}
         <div className="major-foot">
           <button type="button" className="major-student" data-action="major-student" aria-expanded={student} onClick={() => setStudent(!student)}>
             Je suis étudiant

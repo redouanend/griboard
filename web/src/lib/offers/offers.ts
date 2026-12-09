@@ -76,6 +76,15 @@ export function readPlan(search: string, store: Store | null | undefined): Plan 
   }
 }
 
+/** B0b: the simulated plan was asked (`?offre=` or kept): it wins over the real balance. */
+export function simulatedAsked(search: string, store: Store | null | undefined): boolean {
+  try {
+    return isPlan(new URLSearchParams(search).get(PLAN_PARAM)) || isPlan(store?.getItem(PLAN_KEY));
+  } catch {
+    return false;
+  }
+}
+
 export interface TimeLeft {
   plan: Plan;
   minutes: number;
@@ -83,6 +92,8 @@ export interface TimeLeft {
   label: string;
   /** « Passer à Major » next to it (free students only). */
   upgrade: boolean;
+  /** B0b: « il te reste environ 2 leçons » (the real balance only). */
+  lessons?: string;
 }
 
 export function timeLeft(plan: Plan): TimeLeft {

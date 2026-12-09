@@ -818,3 +818,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Point 4 : banc 86 cas (+6), critère `effacer`, juge informé des gestes ; banc simulé vert ; aucune mesure payée (commande dans ACTIONS « Après I3 », estimée 0,309 $).
 - Tests : pytest 1387 verts (dont `test_i3.py` 17) ; Vitest 772 verts (`wiped.test.ts`, `presented.test.ts`) ; `tsc` : seule l'erreur préexistante `LayoutProps` (types Next absents du worktree) ; ruff, eslint propres. Pas d'e2e (worktree sans serveur Next).
 - Tests adaptés : la vérification « C'est plus clair ? » attend désormais la réponse (plus de « je reprends » après une question) ; une décision « tableau » doit dire ce qu'elle écrit.
+
+## B0b — Temps compté, offre gratuite, garde-fous (09/12/2026, branche `b0b-temps`)
+- Reprise d'une session interrompue sans commit : la partie API (minutes, soldes, garde-fous, `/admin/resume`, migration `0007`, `test_b0b_temps.py`) était faite ; commitée, puis `origin/main` (I3) fusionnée sans conflit (`generation.py` fusionné automatiquement).
+- Ajouté : la leçon est enregistrée à son départ (`temps.started` appelé par `/fil`) ; côté web, `lib/temps/temps.ts` (solde partagé, horloge des morceaux, envois), `LessonTimer` dans la leçon, pilule sur le vrai solde (reste en leçons), carte d'un départ refusé (`live-guard`, Major / compte / repos / trop), bonus dans la carte Major, page `/admin`, page `/connexion` centrée.
+- Tests : pytest 1440 verts ; Vitest 787 verts ; `tsc`, `eslint`, `ruff` (et `ruff format`) propres ; build OK ; e2e un fichier à la fois : `b0b-temps` 4, `b0a-comptes` 2, `s14d` 8, `s14-accueil` 7, `s14e` 5, `sn4-eleve` 3, `lecon-nouvelle` 20.
+- Retouches : `s14d.spec.ts` attend le vrai solde (plus « 18 min » simulées, sauf `?offre=`) ; `fil-fake.ts` accepte `id` et `startBody`.
+- Écarts : la page `/connexion` mise en page ici (prévu pour B0e) car c'était court.

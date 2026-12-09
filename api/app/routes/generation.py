@@ -655,6 +655,7 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
     generator = fil_generator_for(settings)
     generator.tone = tutor.tone()  # S11d
     session = FilSession(request, body.fil_mode)
+    temps_routes.started(session.id, student_id, device_id)  # B0b: reports bounded from here
     name = body.voix or tutor_voice(settings, tutor)
     voice = lesson_voice(settings, name, session.id, body.student, body.voix_active)
     _forget_old()
