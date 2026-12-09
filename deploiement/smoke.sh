@@ -50,7 +50,8 @@ limits=0
 for c in $(compose ps -q); do limits=$((limits + $(docker inspect -f '{{.HostConfig.Memory}}' "$c"))); done
 (( limits > 0 && limits <= 1610612736 )) || fail "memory limits: $limits bytes"
 ok "memory limits: $((limits / 1048576)) MB in all"
-docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' $(compose ps -q)
+mapfile -t ids < <(compose ps -q)
+docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' "${ids[@]}"
 curl -fsS "http://127.0.0.1:8100/health" | grep -q '"simulated":true' || fail "api not simulated"
 curl -fsS "http://127.0.0.1:3100/api/health" | grep -q '"status":"ok"' || fail "web -> api rewrite"
 ok "site -> api inside the stack"

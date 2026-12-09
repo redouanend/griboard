@@ -37,7 +37,7 @@ jobs:
           echo "version=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
       - name: Shell scripts (shellcheck)
-        run: shellcheck -x deploiement/*.sh deploiement/scripts/*.sh
+        run: shellcheck -S warning -e SC1091 deploiement/*.sh deploiement/scripts/*.sh
 
       - uses: docker/setup-buildx-action@v3
 

@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # B0d: shared by the scripts of the VPS (sourced, not run). Layout of the VPS (docs/DEPLOIEMENT.md):
 #   /srv/griboard/docker-compose.prod.yml, /srv/griboard/.env, /srv/griboard/scripts/*.sh
 GRIBOARD_DIR="${GRIBOARD_DIR:-/srv/griboard}"
