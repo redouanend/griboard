@@ -209,7 +209,7 @@ export async function* followStart(
     if (res && !res.ok && !id) {
       // B0b: a start refused by the guards (no minutes, no account, Gribou rests, too many)
       const code = await res.clone().json().then((b: { code?: unknown }) => String(b?.code ?? "")).catch(() => "");
-      if (["compte", "solde", "repos"].includes(code)) throw new Error(`garde-${code}`);
+      if (["compte", "solde", "repos", "base"].includes(code)) throw new Error(`garde-${code}`);
       if (res.status === 429) throw new Error("garde-trop");
       throw new Error(res.status === 409 ? "busy" : `erreur ${res.status}`);
     }

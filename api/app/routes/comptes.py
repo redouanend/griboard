@@ -26,6 +26,7 @@ from app.accounts.service import AccountError, digest
 from app.config import get_settings
 from app.db import get_sessionmaker
 from app.legal import TERMS_VERSION
+from app.providers.check import simulation_allowed
 from app.providers.email import EmailMessage, LimitedEmail, build_email
 from app.providers.errors import ProviderError
 from app.providers.google_oauth import LimitedOAuth, build_google_oauth, challenge
@@ -294,8 +295,10 @@ async def google_start(
     email_simule: str = "",
 ) -> Response:
     back = service.safe_next(next)
-    # B0e: the e2e sign each test in with its own account; the fake provider only
-    hint = email_simule.strip().lower()[:254] if oauth.name == "fake" and email_simule else None
+    # B0e: the e2e sign each test in with its own account; B0f: the fake provider only, and
+    # never on the public site
+    door = simulation_allowed(get_settings(), oauth.name)
+    hint = email_simule.strip().lower()[:254] if door and email_simule else None
     try:
         _, device = await service.device_of(db, request.cookies.get(DEVICE))
         state, verifier = await service.start_google(
@@ -340,7 +343,8 @@ async def google_back(
         return _google_fail(back, "google")
     try:
         email = identity.email.strip().lower()
-        if oauth.name == "fake" and login.email:  # B0e: the account asked by an e2e
+        # B0e: the account asked by an e2e (B0f: never on the public site)
+        if login.email and simulation_allowed(get_settings(), oauth.name):
             email = login.email
         signed = await service.sign_in(
             db,
@@ -412,11 +416,13 @@ async def erase(request: Request, db: Db, who: Who, body: Erase) -> JSONResponse
     student = need(who)
     if not body.confirmer:
         raise HTTPException(400, "Confirme l'effacement de ton compte.")
-    if student.stripe_subscription_id:  # B0c: an erased account is never charged again
+    # B0c: an erased account is never charged again; B0f: every subscription of its customer
+    if student.stripe_subscription_id or student.stripe_customer_id:
+        from app.accounts.paiement import cancel_all
         from app.routes.paiement import payments
 
         try:
-            await payments().cancel(student.stripe_subscription_id)
+            await cancel_all(student, payments())
         except ProviderError as exc:
             raise HTTPException(502, "Ton abonnement n'a pas pu être résilié : réessaie.") from exc
     await service.erase(db, student)

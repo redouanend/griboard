@@ -45,7 +45,7 @@ ok "no dev tools in the production dependencies"
 export DATABASE_URL="postgresql+psycopg://griboard@127.0.0.1:$PG_PORT/griboard"
 export LLM_PROVIDER=simule TTS_PROVIDER=fake STT_PROVIDER=fake EMAIL_PROVIDER=fake \
   GOOGLE_OAUTH_PROVIDER=fake STRIPE_PROVIDER=fake LIVE_ENABLED=false \
-  PUBLIC_URL=https://griboard.fr IP_DEPUIS_PROXY=true \
+  PUBLIC_URL=https://griboard.test IP_DEPUIS_PROXY=true \
   ERREURS_FICHIER="$WORK/data/journal/erreurs.jsonl" \
   VOIX_CACHE_DIR="$WORK/data/voix-cache" VIDEO_CACHE_DIR="$WORK/data/video-cache"
 (cd "$ROOT/api" && "$WORK/venv/bin/alembic" upgrade head >"$WORK/alembic.log" 2>&1) \

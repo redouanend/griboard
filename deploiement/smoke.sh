@@ -33,6 +33,7 @@ EMAIL_PROVIDER=fake
 GOOGLE_OAUTH_PROVIDER=fake
 STRIPE_PROVIDER=fake
 ADMIN_EMAILS=admin@exemple.fr
+PUBLIC_URL=https://griboard.test
 V
 
 export DEPLOIE_SANS_PULL=1
@@ -53,6 +54,14 @@ ok "memory limits: $((limits / 1048576)) MB in all"
 mapfile -t ids < <(compose ps -q)
 docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' "${ids[@]}"
 curl -fsS "http://127.0.0.1:8100/health" | grep -q '"simulated":true' || fail "api not simulated"
+curl -fsS "http://127.0.0.1:8100/health" | grep -q '"base":"ok"' || fail "api health without its database"
+# B0f: on the public site (https://griboard.fr) a simulated sign-in or payment never starts
+if out="$(timeout 90 docker run --rm -e PUBLIC_URL=https://griboard.fr -e GOOGLE_OAUTH_PROVIDER=fake \
+  "$GRIBOARD_REGISTRY/griboard-api:$GRIBOARD_VERSION" 2>&1)"; then
+  fail "the api started in production with simulated providers"
+fi
+grep -q "is simulated: the public site needs the real one" <<<"$out" || { echo "$out"; fail "refusal"; }
+ok "the api refuses to start in production with simulated providers"
 curl -fsS "http://127.0.0.1:3100/api/health" | grep -q '"status":"ok"' || fail "web -> api rewrite"
 ok "site -> api inside the stack"
 [[ "$(compose exec -T api id -u)" != 0 ]] || fail "the api runs as root"

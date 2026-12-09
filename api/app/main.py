@@ -1,14 +1,21 @@
 """FastAPI application entry point."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 
 from app import erreurs
 from app.accounts.garde import Refused
 from app.config import get_settings
-from app.providers.check import provider_modes, report_unknown_providers, simulated
+from app.providers.check import (
+    check_production,
+    provider_modes,
+    report_unknown_providers,
+    simulated,
+)
 from app.routes.comptes import router as comptes_router
 from app.routes.entree import router as entree_router
 from app.routes.generation import router as generation_router
@@ -25,6 +32,7 @@ from app.routes.voix import router as voix_router
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     # S11h: a misspelled provider (e.g. TTS_PROVIDER=register) is logged at startup
     report_unknown_providers(get_settings())
+    check_production(get_settings())  # B0f: never the simulated sign-in / payment in production
     if get_settings().db_create_all:  # B0a: SQLite of the tests / e2e (no migrations there)
         await create_tables()
     journal = erreurs.install(get_settings())  # B0d: journal of the errors, e-mail alert
@@ -59,13 +67,39 @@ if get_settings().live_enabled:  # S13u: Gemini Live kept but off (LIVE_ENABLED=
     app.include_router(live_router)
 
 
+HEALTH_DB_TIMEOUT_S = 3.0
+
+
+async def database_state() -> str:
+    """B0f: "ok", "aucune" (no DATABASE_URL: accounts off) or "erreur" (out of reach)."""
+    if not get_settings().database_url:
+        return "aucune"
+    from sqlalchemy import text
+
+    from app.db import get_engine
+
+    async def ping() -> None:
+        async with get_engine().connect() as conn:
+            await conn.execute(text("SELECT 1"))
+
+    try:
+        await asyncio.wait_for(ping(), HEALTH_DB_TIMEOUT_S)
+    except Exception:  # noqa: BLE001 - any failure: not healthy
+        return "erreur"
+    return "ok"
+
+
 @app.get("/health")
-async def health() -> dict:
+async def health() -> JSONResponse:
     # S13k2: which providers answer, so that the e2e refuse an API that would pay (names of
-    # the configuration only, never a secret)
+    # the configuration only, never a secret). B0f: the database answers too (deploie.sh and
+    # the healthcheck of the image: an API without its Postgres is not healthy, 503)
     settings = get_settings()
-    return {
-        "status": "ok",
+    base = await database_state()
+    body = {
+        "status": "erreur" if base == "erreur" else "ok",
+        "base": base,
         "providers": provider_modes(settings),
         "simulated": simulated(settings),
     }
+    return JSONResponse(body, status_code=503 if base == "erreur" else 200)
