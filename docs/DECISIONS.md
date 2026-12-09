@@ -510,3 +510,8 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 
 - **Petites décisions du 09/12 (19 h 48, Redouane)** : carte du tuteur sombre en mode « Tableau sombre » ; aucune phrase d'attente pendant « Bonjour » ; pause 0,45 s ; « Je n'ai pas bien saisi » gardé comme réponse de secours, seulement si nécessaire.
 - **Comptes partagés avec Carrieretudes** (09/12) : Stripe, VPS OVH et Resend (compte Carrieretudes ; l'offre gratuite accepte 3 domaines).
+- **Packs et avenant n°1 avec Emilie** (09/12/2026, Redouane) : l'avenant autorise le tutorat au tableau mais interdit de vendre un carnet d'apprentissage ou une mission de révision, et décrit le Projet comme « sans parcours sur l'année ni dossier de révision livré ».
+  - Les **packs** (par exemple « Bac maths + physique ») sont donc **des heures de tuteur ou des tableaux par matière**, sans programme planifié.
+  - En fin de leçon, on propose seulement **le tableau de ta leçon exporté** (image ou PDF du tableau tel qu'il a été écrit) : pas de fiche ou de dossier de révision rédigé à part. Cela remplace la « fiche de révision générée » prévue au bloc K.
+  - Mots à éviter dans les offres : « parcours », « programme », « carnet », « fiche de révision », « dossier de révision ».
+  - Garder par écrit la confirmation d'Emilie (e-mail) ; un avenant n°2 serait nécessaire pour un programme planifié ou une fiche rédigée.
