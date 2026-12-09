@@ -1,0 +1,539 @@
+{
+  "domain": "maths-info-eco",
+  "symbols": [
+    {
+      "name": "angle_droit",
+      "doc": "Codage de l'angle droit : petit carré au sommet, côtés le long de +x et de −y (tourner avec rotate) ; origine = sommet.",
+      "alias": {"fr": ["angle droit", "codage angle droit", "perpendiculaire"], "en": ["right angle mark", "right angle"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[12, 0], [12, -12], [0, -12]], "closed": false, "width": 2}
+      ],
+      "anchors": {"vertex": [0, 0], "label": [20, -20]}
+    },
+    {
+      "name": "codage_egal",
+      "doc": "Codage de longueurs égales : n petits traits obliques (1 à 3) en travers d'un segment horizontal ; origine = milieu du segment codé.",
+      "alias": {"fr": ["codage", "longueurs égales", "segments égaux", "codage de longueurs"], "en": ["equal length mark", "tick mark"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "n": {"default": 1, "min": 1, "max": 3}
+      },
+      "items": [
+        {"type": "line", "x1": "6 * i - 3 * (n - 1) - 3", "y1": 7, "x2": "6 * i - 3 * (n - 1) + 3", "y2": -7, "width": 2, "repeat": {"var": "i", "count": "n"}}
+      ],
+      "anchors": {"center": [0, 0], "label": [0, -16]}
+    },
+    {
+      "name": "arc_angle",
+      "doc": "Arc d'angle au sommet : de l'axe +x jusqu'à a degrés vers le haut (sens direct), n arcs (1 à 3) pour coder des angles égaux ; origine = sommet.",
+      "alias": {"fr": ["arc d'angle", "angle marqué", "codage d'angle", "angles égaux"], "en": ["angle arc", "angle mark"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "a": {"default": 50, "min": 5, "max": 355},
+        "r": {"default": 24, "min": 8, "max": 120},
+        "n": {"default": 1, "min": 1, "max": 3}
+      },
+      "items": [
+        {"type": "arc", "cx": 0, "cy": 0, "r": "r + 5 * i", "start": "-a", "end": 0, "head": "none", "width": 2, "repeat": {"var": "i", "count": "n"}}
+      ],
+      "anchors": {"vertex": [0, 0], "label": ["(r + 18) * cos(a * pi / 360)", "-(r + 18) * sin(a * pi / 360)"], "side1": ["r + 30", 0], "side2": ["(r + 30) * cos(a * pi / 180)", "-(r + 30) * sin(a * pi / 180)"]}
+    },
+    {
+      "name": "cube",
+      "doc": "Cube d'arête a en perspective cavalière, arêtes cachées en pointillés ; sommets ABCD (base) et EFGH (dessus) ; origine = A (coin avant gauche du bas).",
+      "alias": {"fr": ["cube", "hexaèdre"], "en": ["cube"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "a": {"default": 60, "min": 20, "max": 300}
+      },
+      "items": [
+        {"type": "polygon", "points": [[0, 0], ["a", 0], ["a", "-a"], [0, "-a"]], "fill": "#DCEBF5", "main": true},
+        {"type": "polygon", "points": [[0, "-a"], ["a", "-a"], ["1.35 * a", "-1.35 * a"], ["0.35 * a", "-1.35 * a"]], "fill": "#EEF5FB"},
+        {"type": "polygon", "points": [["a", 0], ["1.35 * a", "-0.35 * a"], ["1.35 * a", "-1.35 * a"], ["a", "-a"]], "fill": "#BFD7EE"},
+        {"type": "polygon", "closed": false, "points": [[0, 0], ["0.35 * a", "-0.35 * a"], ["1.35 * a", "-0.35 * a"]], "dash": true, "width": 2},
+        {"type": "polygon", "closed": false, "points": [["0.35 * a", "-0.35 * a"], ["0.35 * a", "-1.35 * a"]], "dash": true, "width": 2}
+      ],
+      "anchors": {"a": [0, 0], "b": ["a", 0], "c": ["1.35 * a", "-0.35 * a"], "d": ["0.35 * a", "-0.35 * a"], "e": [0, "-a"], "f": ["a", "-a"], "g": ["1.35 * a", "-1.35 * a"], "h": ["0.35 * a", "-1.35 * a"], "center": ["0.675 * a", "-0.675 * a"]}
+    },
+    {
+      "name": "pave",
+      "doc": "Pavé droit (parallélépipède rectangle) en perspective cavalière : longueur L, hauteur H, profondeur P ; arêtes cachées en pointillés ; sommets ABCD (base) et EFGH ; origine = A.",
+      "alias": {"fr": ["pavé", "pavé droit", "parallélépipède rectangle", "boîte"], "en": ["cuboid", "rectangular box", "rectangular prism"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 90, "min": 20, "max": 400},
+        "H": {"default": 50, "min": 20, "max": 400},
+        "P": {"default": 50, "min": 10, "max": 300}
+      },
+      "items": [
+        {"type": "polygon", "points": [[0, 0], ["L", 0], ["L", "-H"], [0, "-H"]], "fill": "#DCEBF5", "main": true},
+        {"type": "polygon", "points": [[0, "-H"], ["L", "-H"], ["L + 0.35 * P", "-H - 0.35 * P"], ["0.35 * P", "-H - 0.35 * P"]], "fill": "#EEF5FB"},
+        {"type": "polygon", "points": [["L", 0], ["L + 0.35 * P", "-0.35 * P"], ["L + 0.35 * P", "-H - 0.35 * P"], ["L", "-H"]], "fill": "#BFD7EE"},
+        {"type": "polygon", "closed": false, "points": [[0, 0], ["0.35 * P", "-0.35 * P"], ["L + 0.35 * P", "-0.35 * P"]], "dash": true, "width": 2},
+        {"type": "polygon", "closed": false, "points": [["0.35 * P", "-0.35 * P"], ["0.35 * P", "-H - 0.35 * P"]], "dash": true, "width": 2}
+      ],
+      "anchors": {"a": [0, 0], "b": ["L", 0], "c": ["L + 0.35 * P", "-0.35 * P"], "d": ["0.35 * P", "-0.35 * P"], "e": [0, "-H"], "f": ["L", "-H"], "g": ["L + 0.35 * P", "-H - 0.35 * P"], "h": ["0.35 * P", "-H - 0.35 * P"], "center": ["L / 2 + 0.175 * P", "-H / 2 - 0.175 * P"]}
+    },
+    {
+      "name": "cylindre",
+      "doc": "Cylindre de révolution droit, base en ellipse, demi-cercle caché de la base en pointillés, axe en pointillés ; origine = centre de la base.",
+      "alias": {"fr": ["cylindre", "cylindre de révolution"], "en": ["cylinder"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[-34, -76], [-34, 0], [-32.8, 2.6], [-29.4, 5], [-24, 7.1], [-17, 8.7], [-8.8, 9.7], [0, 10], [8.8, 9.7], [17, 8.7], [24, 7.1], [29.4, 5], [32.8, 2.6], [34, 0], [34, -76]], "fill": "#DCEBF5", "main": true},
+        {"type": "ellipse", "cx": 0, "cy": -76, "rx": 34, "ry": 10, "fill": "#EEF5FB"},
+        {"type": "polygon", "closed": false, "points": [[-34, 0], [-32.8, -2.6], [-29.4, -5], [-24, -7.1], [-17, -8.7], [-8.8, -9.7], [0, -10], [8.8, -9.7], [17, -8.7], [24, -7.1], [29.4, -5], [32.8, -2.6], [34, 0]], "dash": true, "width": 2},
+        {"type": "line", "x1": 0, "y1": 0, "x2": 0, "y2": -76, "dash": true, "width": 2},
+        {"type": "line", "x1": 0, "y1": 0, "x2": 34, "y2": 0, "width": 2},
+        {"type": "point", "x": 0, "y": 0, "r": 2.5},
+        {"type": "point", "x": 0, "y": -76, "r": 2.5}
+      ],
+      "anchors": {"base": [0, 0], "top": [0, -76], "radius": [17.0, 0], "left": [-34, -38.0], "right": [34, -38.0], "axis": [0, -38.0]}
+    },
+    {
+      "name": "cone",
+      "doc": "Cône de révolution : sommet en haut, base en ellipse (moitié arrière en pointillés), hauteur et rayon tracés ; origine = centre de la base.",
+      "alias": {"fr": ["cône", "cône de révolution"], "en": ["cone"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[0, -84], [-38, 0], [-36.7, 2.6], [-32.9, 5], [-26.9, 7.1], [-19, 8.7], [-9.8, 9.7], [0, 10], [9.8, 9.7], [19, 8.7], [26.9, 7.1], [32.9, 5], [36.7, 2.6], [38, 0]], "fill": "#DCEBF5", "main": true},
+        {"type": "polygon", "closed": false, "points": [[-38, 0], [-36.7, -2.6], [-32.9, -5], [-26.9, -7.1], [-19, -8.7], [-9.8, -9.7], [0, -10], [9.8, -9.7], [19, -8.7], [26.9, -7.1], [32.9, -5], [36.7, -2.6], [38, 0]], "dash": true, "width": 2},
+        {"type": "line", "x1": 0, "y1": 0, "x2": 0, "y2": -84, "dash": true, "width": 2},
+        {"type": "line", "x1": 0, "y1": 0, "x2": 38, "y2": 0, "width": 2},
+        {"type": "polygon", "points": [[8, 0], [8, -8], [0, -8]], "closed": false, "width": 1.5},
+        {"type": "point", "x": 0, "y": 0, "r": 2.5}
+      ],
+      "anchors": {"base": [0, 0], "apex": [0, -84], "radius": [19.0, 0], "height": [0, -42.0], "left": [-38, 0], "right": [38, 0], "slant": [19.0, -42.0]}
+    },
+    {
+      "name": "sphere",
+      "doc": "Sphère (boule) : contour, équateur en ellipse (moitié arrière en pointillés), centre et rayon ; origine = centre.",
+      "alias": {"fr": ["sphère", "boule"], "en": ["sphere", "ball"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 40, "fill": "#DCEBF5", "main": true},
+        {"type": "polygon", "closed": false, "points": [[40, 0], [38.6, 2.8], [34.6, 5.5], [28.3, 7.8], [20, 9.5], [10.4, 10.6], [0, 11], [-10.4, 10.6], [-20, 9.5], [-28.3, 7.8], [-34.6, 5.5], [-38.6, 2.8], [-40, 0]], "width": 2},
+        {"type": "polygon", "closed": false, "points": [[-40, 0], [-38.6, -2.8], [-34.6, -5.5], [-28.3, -7.8], [-20, -9.5], [-10.4, -10.6], [0, -11], [10.4, -10.6], [20, -9.5], [28.3, -7.8], [34.6, -5.5], [38.6, -2.8], [40, 0]], "dash": true, "width": 2},
+        {"type": "line", "x1": 0, "y1": 0, "x2": 40, "y2": 0, "width": 2},
+        {"type": "point", "x": 0, "y": 0, "r": 2.5}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -40], "bottom": [0, 40], "left": [-40, 0], "right": [40, 0], "radius": [20, 0]}
+    },
+    {
+      "name": "pyramide",
+      "doc": "Pyramide à base carrée (ABCD) et sommet S en perspective cavalière ; arêtes cachées et hauteur [SH] en pointillés ; origine = milieu de la base avant.",
+      "alias": {"fr": ["pyramide", "pyramide à base carrée", "tétraèdre"], "en": ["pyramid", "square pyramid"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[6, -86], [-40, 0], [30, 0]], "fill": "#DCEBF5", "main": true},
+        {"type": "polygon", "points": [[6, -86], [30, 0], [52, -22]], "fill": "#BFD7EE"},
+        {"type": "polygon", "closed": false, "points": [[-40, 0], [-18, -22], [52, -22]], "dash": true, "width": 2},
+        {"type": "polygon", "closed": false, "points": [[-18, -22], [6, -86]], "dash": true, "width": 2},
+        {"type": "polygon", "closed": false, "points": [[6, -86], [6, -11]], "dash": true, "width": 2},
+        {"type": "point", "x": 6, "y": -11, "r": 2.5}
+      ],
+      "anchors": {"a": [-40, 0], "b": [30, 0], "c": [52, -22], "d": [-18, -22], "s": [6, -86], "h": [6, -11], "apex": [6, -86]}
+    },
+    {
+      "name": "prisme",
+      "doc": "Prisme droit à base triangulaire (ABC en bas, A'B'C' en haut, notés a2, b2, c2) en perspective cavalière, arêtes cachées en pointillés ; origine = A.",
+      "alias": {"fr": ["prisme", "prisme droit", "prisme triangulaire"], "en": ["prism", "triangular prism"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "polygon", "points": [[0, 0], [64, 0], [64, -74], [0, -74]], "fill": "#DCEBF5", "main": true},
+        {"type": "polygon", "points": [[0, -74], [64, -74], [26, -98]], "fill": "#EEF5FB"},
+        {"type": "polygon", "closed": false, "points": [[0, 0], [26, -24], [64, 0]], "dash": true, "width": 2},
+        {"type": "polygon", "closed": false, "points": [[26, -24], [26, -98]], "dash": true, "width": 2}
+      ],
+      "anchors": {"a": [0, 0], "b": [64, 0], "c": [26, -24], "a2": [0, -74], "b2": [64, -74], "c2": [26, -98], "center": [32, -37]}
+    },
+    {
+      "name": "de",
+      "doc": "Dé à six faces vu de face, face visible = 1 à 6 (points) ; origine = centre de la face.",
+      "alias": {"fr": ["dé", "dé à jouer", "dé cubique"], "en": ["die", "dice"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "face": {"default": 5, "choices": [1, 2, 3, 4, 5, 6]}
+      },
+      "items": [
+        {"type": "rect", "x": -26, "y": -26, "w": 52, "h": 52, "rx": 8, "fill": "#FFFFFF", "main": true},
+        {"type": "point", "x": -13, "y": -13, "r": 4.5, "color": "#3A3F45", "if": {"face": [2, 3, 4, 5, 6]}},
+        {"type": "point", "x": 13, "y": 13, "r": 4.5, "color": "#3A3F45", "if": {"face": [2, 3, 4, 5, 6]}},
+        {"type": "point", "x": 13, "y": -13, "r": 4.5, "color": "#3A3F45", "if": {"face": [4, 5, 6]}},
+        {"type": "point", "x": -13, "y": 13, "r": 4.5, "color": "#3A3F45", "if": {"face": [4, 5, 6]}},
+        {"type": "point", "x": 0, "y": 0, "r": 4.5, "color": "#3A3F45", "if": {"face": [1, 3, 5]}},
+        {"type": "point", "x": -13, "y": 0, "r": 4.5, "color": "#3A3F45", "if": {"face": [6]}},
+        {"type": "point", "x": 13, "y": 0, "r": 4.5, "color": "#3A3F45", "if": {"face": [6]}}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -26], "bottom": [0, 26], "left": [-26, 0], "right": [26, 0]}
+    },
+    {
+      "name": "piece",
+      "doc": "Pièce de monnaie pour le pile ou face : face = profil d'une tête, pile = chiffre 1 ; origine = centre.",
+      "alias": {"fr": ["pièce", "pile ou face", "pile", "face", "lancer de pièce"], "en": ["coin", "coin toss", "heads", "tails"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "face": {"default": "face", "choices": ["face", "pile"]}
+      },
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 26, "fill": "#F2C94C", "main": true},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 20, "width": 1.5},
+        {"type": "circle", "cx": 1, "cy": -5, "r": 7, "width": 2, "if": {"face": ["face"]}},
+        {"type": "polygon", "closed": false, "points": [[-11, 14], [-8, 6], [-2, 3], [4, 3], [10, 6], [12, 14]], "width": 2, "if": {"face": ["face"]}},
+        {"type": "polygon", "closed": false, "points": [[-5, -7], [2, -12], [2, 12]], "width": 3, "if": {"face": ["pile"]}},
+        {"type": "line", "x1": -4, "y1": 12, "x2": 8, "y2": 12, "width": 3, "if": {"face": ["pile"]}}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -26], "bottom": [0, 26], "left": [-26, 0], "right": [26, 0]}
+    },
+    {
+      "name": "urne",
+      "doc": "Urne ouverte avec des boules rouges, bleues et vertes (0 à 5 de chaque) ; origine = milieu du fond.",
+      "alias": {"fr": ["urne", "boules", "tirage", "sac de boules"], "en": ["urn", "balls", "draw"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "rouges": {"default": 3, "min": 0, "max": 5},
+        "bleues": {"default": 2, "min": 0, "max": 5},
+        "vertes": {"default": 0, "min": 0, "max": 5}
+      },
+      "items": [
+        {"type": "polygon", "points": [[-48, -66], [-42, -60], [-44, -10], [-34, 0], [34, 0], [44, -10], [42, -60], [48, -66]], "closed": false},
+        {"type": "circle", "cx": "-32 + 16 * (i - 5 * floor((i) / 5))", "cy": "-10 - 15 * floor((i) / 5)", "r": 6.5, "fill": "#E25A4E", "width": 2, "repeat": {"var": "i", "count": "rouges"}},
+        {"type": "circle", "cx": "-32 + 16 * (rouges + i - 5 * floor((rouges + i) / 5))", "cy": "-10 - 15 * floor((rouges + i) / 5)", "r": 6.5, "fill": "#2F6FD0", "width": 2, "repeat": {"var": "i", "count": "bleues"}},
+        {"type": "circle", "cx": "-32 + 16 * (rouges + bleues + i - 5 * floor((rouges + bleues + i) / 5))", "cy": "-10 - 15 * floor((rouges + bleues + i) / 5)", "r": 6.5, "fill": "#4CAF50", "width": 2, "repeat": {"var": "i", "count": "vertes"}}
+      ],
+      "anchors": {"bottom": [0, 0], "top": [0, -66], "left": [-44, -33], "right": [44, -33], "out": [0, -80]}
+    },
+    {
+      "name": "carte_jouer",
+      "doc": "Carte à jouer vue de face, couleur cœur, carreau, pique ou trèfle (sans valeur écrite : l'ajouter en étiquette au coin) ; origine = centre.",
+      "alias": {"fr": ["carte", "carte à jouer", "jeu de cartes", "cœur", "carreau", "pique", "trèfle"], "en": ["playing card", "card", "hearts", "diamonds", "spades", "clubs"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "couleur": {"default": "coeur", "choices": ["coeur", "carreau", "pique", "trefle"]}
+      },
+      "items": [
+        {"type": "rect", "x": -24, "y": -34, "w": 48, "h": 68, "rx": 5, "fill": "#FFFFFF", "main": true},
+        {"type": "polygon", "points": [[0, -3.3], [0.8, -5.7], [5, -9.1], [11.1, -8], [14.1, -2.4], [11.1, 4], [5, 9.6], [0.8, 14.1], [0, 16.1], [-0.8, 14.1], [-5, 9.6], [-11.1, 4], [-14.1, -2.4], [-11.1, -8], [-5, -9.1], [-0.8, -5.7]], "fill": "#D9534F", "color": "#D9534F", "width": 1.5, "if": {"couleur": ["coeur"]}},
+        {"type": "polygon", "points": [[-14, -23.3], [-13.7, -24.2], [-12.1, -25.5], [-9.8, -25.1], [-8.6, -22.9], [-9.8, -20.5], [-12.1, -18.4], [-13.7, -16.6], [-14, -15.9], [-14.3, -16.6], [-15.9, -18.4], [-18.2, -20.5], [-19.4, -22.9], [-18.2, -25.1], [-15.9, -25.5], [-14.3, -24.2]], "fill": "#D9534F", "color": "#D9534F", "width": 1.5, "if": {"couleur": ["coeur"]}},
+        {"type": "polygon", "points": [[14, 20.7], [14.3, 19.8], [15.9, 18.5], [18.2, 18.9], [19.4, 21.1], [18.2, 23.5], [15.9, 25.6], [14.3, 27.4], [14, 28.1], [13.7, 27.4], [12.1, 25.6], [9.8, 23.5], [8.6, 21.1], [9.8, 18.9], [12.1, 18.5], [13.7, 19.8]], "fill": "#D9534F", "color": "#D9534F", "width": 1.5, "if": {"couleur": ["coeur"]}},
+        {"type": "polygon", "points": [[0, -15.4], [11, 0], [0, 15.4], [-11, 0]], "fill": "#D9534F", "color": "#D9534F", "width": 1.5, "if": {"couleur": ["carreau"]}},
+        {"type": "polygon", "points": [[-14, -27.9], [-9.8, -22], [-14, -16.1], [-18.2, -22]], "fill": "#D9534F", "color": "#D9534F", "width": 1.5, "if": {"couleur": ["carreau"]}},
+        {"type": "polygon", "points": [[14, 16.1], [18.2, 22], [14, 27.9], [9.8, 22]], "fill": "#D9534F", "color": "#D9534F", "width": 1.5, "if": {"couleur": ["carreau"]}},
+        {"type": "polygon", "points": [[0, 3.3], [0.8, 5.7], [5, 9.1], [11.1, 8], [14.1, 2.4], [11.1, -4], [5, -9.6], [0.8, -14.1], [0, -16.1], [-0.8, -14.1], [-5, -9.6], [-11.1, -4], [-14.1, 2.4], [-11.1, 8], [-5, 9.1], [-0.8, 5.7]], "fill": "#3A3F45", "color": "#3A3F45", "width": 1.5, "if": {"couleur": ["pique"]}},
+        {"type": "polygon", "points": [[0, 4.4], [5.5, 15.4], [-5.5, 15.4]], "fill": "#3A3F45", "color": "#3A3F45", "width": 1.5, "if": {"couleur": ["pique"]}},
+        {"type": "polygon", "points": [[-14, -20.7], [-13.7, -19.8], [-12.1, -18.5], [-9.8, -18.9], [-8.6, -21.1], [-9.8, -23.5], [-12.1, -25.6], [-13.7, -27.4], [-14, -28.1], [-14.3, -27.4], [-15.9, -25.6], [-18.2, -23.5], [-19.4, -21.1], [-18.2, -18.9], [-15.9, -18.5], [-14.3, -19.8]], "fill": "#3A3F45", "color": "#3A3F45", "width": 1.5, "if": {"couleur": ["pique"]}},
+        {"type": "polygon", "points": [[-14, -20.3], [-11.9, -16.1], [-16.1, -16.1]], "fill": "#3A3F45", "color": "#3A3F45", "width": 1.5, "if": {"couleur": ["pique"]}},
+        {"type": "polygon", "points": [[14, 23.3], [14.3, 24.2], [15.9, 25.5], [18.2, 25.1], [19.4, 22.9], [18.2, 20.5], [15.9, 18.4], [14.3, 16.6], [14, 15.9], [13.7, 16.6], [12.1, 18.4], [9.8, 20.5], [8.6, 22.9], [9.8, 25.1], [12.1, 25.5], [13.7, 24.2]], "fill": "#3A3F45", "color": "#3A3F45", "width": 1.5, "if": {"couleur": ["pique"]}},
+        {"type": "polygon", "points": [[14, 23.7], [16.1, 27.9], [11.9, 27.9]], "fill": "#3A3F45", "color": "#3A3F45", "width": 1.5, "if": {"couleur": ["pique"]}},
+        {"type": "circle", "cx": 0, "cy": -6.6, "r": 6.1, "fill": "#3A3F45", "color": "#3A3F45", "width": 1.5, "if": {"couleur": ["trefle"]}},
+        {"type": "circle", "cx": -6.6, "cy": 3.3, "r": 6.1, "fill": "#3A3F45", "color": "#3A3F45", "width": 1.5, "if": {"couleur": ["trefle"]}},
+        {"type": "circle", "cx": 6.6, "cy": 3.3, "r": 6.1, "fill": "#3A3F45", "color": "#3A3F45", "width": 1.5, "if": {"couleur": ["trefle"]}},
+        {"type": "polygon", "points": [[0, 2.2], [4.4, 15.4], [-4.4, 15.4]], "fill": "#3A3F45", "color": "#3A3F45", "width": 1.5, "if": {"couleur": ["trefle"]}},
+        {"type": "circle", "cx": -14, "cy": -24.5, "r": 2.3, "fill": "#3A3F45", "color": "#3A3F45", "width": 1.5, "if": {"couleur": ["trefle"]}},
+        {"type": "circle", "cx": -16.5, "cy": -20.7, "r": 2.3, "fill": "#3A3F45", "color": "#3A3F45", "width": 1.5, "if": {"couleur": ["trefle"]}},
+        {"type": "circle", "cx": -11.5, "cy": -20.7, "r": 2.3, "fill": "#3A3F45", "color": "#3A3F45", "width": 1.5, "if": {"couleur": ["trefle"]}},
+        {"type": "polygon", "points": [[-14, -21.2], [-12.3, -16.1], [-15.7, -16.1]], "fill": "#3A3F45", "color": "#3A3F45", "width": 1.5, "if": {"couleur": ["trefle"]}},
+        {"type": "circle", "cx": 14, "cy": 19.5, "r": 2.3, "fill": "#3A3F45", "color": "#3A3F45", "width": 1.5, "if": {"couleur": ["trefle"]}},
+        {"type": "circle", "cx": 11.5, "cy": 23.3, "r": 2.3, "fill": "#3A3F45", "color": "#3A3F45", "width": 1.5, "if": {"couleur": ["trefle"]}},
+        {"type": "circle", "cx": 16.5, "cy": 23.3, "r": 2.3, "fill": "#3A3F45", "color": "#3A3F45", "width": 1.5, "if": {"couleur": ["trefle"]}},
+        {"type": "polygon", "points": [[14, 22.8], [15.7, 27.9], [12.3, 27.9]], "fill": "#3A3F45", "color": "#3A3F45", "width": 1.5, "if": {"couleur": ["trefle"]}}
+      ],
+      "anchors": {"center": [0, 0], "corner": [-14, -24], "top": [0, -34], "bottom": [0, 34], "left": [-24, 0], "right": [24, 0]}
+    },
+    {
+      "name": "fourche_proba",
+      "doc": "Élément d'arbre de probabilités : un nœud et n branches (2 à 4) de longueur L, écart vertical H entre les bouts ; b1…b4 = bouts des branches (de haut en bas), p1…p4 = place du poids (probabilité) au-dessus du milieu de chaque branche ; origine = nœud. Chaîner les fourches pour bâtir un arbre (ou utiliser le moteur tree).",
+      "alias": {"fr": ["arbre de probabilités", "branche", "arbre pondéré", "fourche"], "en": ["probability tree", "tree branch", "probability branch"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "n": {"default": 2, "min": 2, "max": 4},
+        "L": {"default": 90, "min": 30, "max": 400},
+        "H": {"default": 60, "min": 16, "max": 300}
+      },
+      "items": [
+        {"type": "line", "x1": 0, "y1": 0, "x2": "L", "y2": "(i - (n - 1) / 2) * H", "width": 2.5, "repeat": {"var": "i", "count": "n"}},
+        {"type": "point", "x": 0, "y": 0, "r": 4},
+        {"type": "point", "x": "L", "y": "(i - (n - 1) / 2) * H", "r": 4, "repeat": {"var": "i", "count": "n"}}
+      ],
+      "anchors": {"root": [0, 0], "b1": ["L", "(min(0, n - 1) - (n - 1) / 2) * H"], "p1": ["L / 2", "(min(0, n - 1) - (n - 1) / 2) * H / 2 - 12"], "b2": ["L", "(min(1, n - 1) - (n - 1) / 2) * H"], "p2": ["L / 2", "(min(1, n - 1) - (n - 1) / 2) * H / 2 - 12"], "b3": ["L", "(min(2, n - 1) - (n - 1) / 2) * H"], "p3": ["L / 2", "(min(2, n - 1) - (n - 1) / 2) * H / 2 - 12"], "b4": ["L", "(min(3, n - 1) - (n - 1) / 2) * H"], "p4": ["L / 2", "(min(3, n - 1) - (n - 1) / 2) * H / 2 - 12"]}
+    },
+    {
+      "name": "neurone_artificiel",
+      "doc": "Neurone artificiel (perceptron) : n entrées fléchées (1 à 4) vers un disque (somme pondérée et activation, petite sigmoïde dessinée), une sortie fléchée ; x1…x4 = départ des entrées, w1…w4 = place des poids ; origine = centre du disque.",
+      "alias": {"fr": ["neurone artificiel", "perceptron", "neurone formel", "unité"], "en": ["artificial neuron", "perceptron", "unit"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "n": {"default": 3, "min": 1, "max": 4}
+      },
+      "items": [
+        {"type": "arrow", "x1": -92, "y1": "(i - (n - 1) / 2) * 26", "x2": "-24 * 92 / sqrt(8464 + ((i - (n - 1) / 2) * 26) ^ 2)", "y2": "24 * ((i - (n - 1) / 2) * 26) / sqrt(8464 + ((i - (n - 1) / 2) * 26) ^ 2)", "width": 2, "repeat": {"var": "i", "count": "n"}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 24, "fill": "#FCE3C4", "main": true},
+        {"type": "polygon", "closed": false, "width": 2, "points": [[-13, 7], [-6, 6], [-2, 2], [2, -2], [6, -6], [13, -7]]},
+        {"type": "arrow", "x1": 24, "y1": 0, "x2": 80, "y2": 0, "width": 2}
+      ],
+      "anchors": {"center": [0, 0], "out": [80, 0], "x1": [-92, "(min(0, n - 1) - (n - 1) / 2) * 26"], "w1": [-58, "(min(0, n - 1) - (n - 1) / 2) * 26 * 0.72 - 9"], "x2": [-92, "(min(1, n - 1) - (n - 1) / 2) * 26"], "w2": [-58, "(min(1, n - 1) - (n - 1) / 2) * 26 * 0.72 - 9"], "x3": [-92, "(min(2, n - 1) - (n - 1) / 2) * 26"], "w3": [-58, "(min(2, n - 1) - (n - 1) / 2) * 26 * 0.72 - 9"], "x4": [-92, "(min(3, n - 1) - (n - 1) / 2) * 26"], "w4": [-58, "(min(3, n - 1) - (n - 1) / 2) * 26 * 0.72 - 9"]}
+    },
+    {
+      "name": "couche_reseau",
+      "doc": "Couche d'un réseau de neurones : n neurones (1 à 6) empilés verticalement, écart 34 ; n1…n6 = centres (de haut en bas) pour y brancher les liaisons ; origine = centre de la couche.",
+      "alias": {"fr": ["couche", "couche de neurones", "couche cachée", "couche d'entrée", "couche de sortie"], "en": ["layer", "neural network layer", "hidden layer"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "n": {"default": 4, "min": 1, "max": 6}
+      },
+      "items": [
+        {"type": "rect", "x": -22, "y": "-(n - 1) * 17 - 22", "w": 44, "h": "(n - 1) * 34 + 44", "rx": 16, "dash": true, "width": 1.5, "color": "#8A8F95"},
+        {"type": "circle", "cx": 0, "cy": "(i - (n - 1) / 2) * 34", "r": 12, "fill": "#FCE3C4", "main": true, "repeat": {"var": "i", "count": "n"}}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, "-(n - 1) * 17 - 16"], "bottom": [0, "(n - 1) * 17 + 16"], "n1": [0, "(min(0, n - 1) - (n - 1) / 2) * 34"], "n2": [0, "(min(1, n - 1) - (n - 1) / 2) * 34"], "n3": [0, "(min(2, n - 1) - (n - 1) / 2) * 34"], "n4": [0, "(min(3, n - 1) - (n - 1) / 2) * 34"], "n5": [0, "(min(4, n - 1) - (n - 1) / 2) * 34"], "n6": [0, "(min(5, n - 1) - (n - 1) / 2) * 34"]}
+    },
+    {
+      "name": "ordinateur",
+      "doc": "Ordinateur de bureau : écran sur pied et clavier ; origine = milieu du bas (sous le clavier).",
+      "alias": {"fr": ["ordinateur", "PC", "poste de travail", "client"], "en": ["computer", "PC", "desktop", "workstation"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -38, "y": -78, "w": 76, "h": 50, "rx": 4, "fill": "#AEB8C4"},
+        {"type": "rect", "x": -32, "y": -72, "w": 64, "h": 38, "rx": 2, "fill": "#DCEBF5", "width": 2, "main": true},
+        {"type": "polygon", "points": [[-6, -28], [6, -28], [9, -16], [-9, -16]], "fill": "#AEB8C4", "width": 2},
+        {"type": "line", "x1": -20, "y1": -16, "x2": 20, "y2": -16},
+        {"type": "polygon", "points": [[-36, -10], [36, -10], [40, 0], [-40, 0]], "fill": "#AEB8C4", "width": 2},
+        {"type": "line", "x1": -30, "y1": -5, "x2": 30, "y2": -5, "width": 1.5, "dash": true}
+      ],
+      "anchors": {"bottom": [0, 0], "screen": [0, -53], "top": [0, -78], "left": [-38, -53], "right": [38, -53]}
+    },
+    {
+      "name": "serveur",
+      "doc": "Serveur : baie de trois unités empilées avec voyants verts ; origine = milieu du sol.",
+      "alias": {"fr": ["serveur", "baie", "machine distante"], "en": ["server", "rack server", "host"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -28, "y": "-26 - 26 * i", "w": 56, "h": 22, "rx": 3, "fill": "#AEB8C4", "main": true, "repeat": {"var": "i", "count": 3}},
+        {"type": "point", "x": -18, "y": "-15 - 26 * i", "r": 2.5, "color": "#2E8B57", "repeat": {"var": "i", "count": 3}},
+        {"type": "line", "x1": -6, "y1": "-15 - 26 * i", "x2": 20, "y2": "-15 - 26 * i", "width": 2, "repeat": {"var": "i", "count": 3}},
+        {"type": "line", "x1": -14, "y1": -4, "x2": -14, "y2": 0},
+        {"type": "line", "x1": 14, "y1": -4, "x2": 14, "y2": 0}
+      ],
+      "anchors": {"bottom": [0, 0], "top": [0, -82], "left": [-28, -41], "right": [28, -41], "center": [0, -41]}
+    },
+    {
+      "name": "base_donnees",
+      "doc": "Base de données : cylindre à trois disques (icône usuelle) ; origine = milieu du bas.",
+      "alias": {"fr": ["base de données", "BDD", "stockage", "SGBD"], "en": ["database", "DB", "storage"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[-32, -66], [-32, 0], [-30.9, 2.3], [-27.7, 4.5], [-22.6, 6.4], [-16, 7.8], [-8.3, 8.7], [0, 9], [8.3, 8.7], [16, 7.8], [22.6, 6.4], [27.7, 4.5], [30.9, 2.3], [32, 0], [32, -66]], "fill": "#F6DFA0", "main": true},
+        {"type": "ellipse", "cx": 0, "cy": -66, "rx": 32, "ry": 9, "fill": "#FBEFCB"},
+        {"type": "polygon", "closed": false, "width": 2, "points": [[-32, -22], [-30.9, -19.7], [-27.7, -17.5], [-22.6, -15.6], [-16, -14.2], [-8.3, -13.3], [0, -13], [8.3, -13.3], [16, -14.2], [22.6, -15.6], [27.7, -17.5], [30.9, -19.7], [32, -22]]},
+        {"type": "polygon", "closed": false, "width": 2, "points": [[-32, -44], [-30.9, -41.7], [-27.7, -39.5], [-22.6, -37.6], [-16, -36.2], [-8.3, -35.3], [0, -35], [8.3, -35.3], [16, -36.2], [22.6, -37.6], [27.7, -39.5], [30.9, -41.7], [32, -44]]}
+      ],
+      "anchors": {"bottom": [0, 9], "top": [0, -75], "left": [-32, -33.0], "right": [32, -33.0], "center": [0, -33.0]}
+    },
+    {
+      "name": "nuage_informatique",
+      "doc": "Nuage informatique (cloud, Internet) : nuage bleu clair contouré, distinct du nuage météo ; origine = milieu de la base.",
+      "alias": {"fr": ["nuage informatique", "cloud", "Internet", "informatique en nuage"], "en": ["cloud", "cloud computing", "Internet"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[-38, 0], [-42.2, -0.8], [-45.8, -3.2], [-48.2, -6.8], [-49, -11], [-45.7, -18.8], [-42.5, -21.1], [-39.2, -21.9], [-35.9, -31.1], [-32.7, -34.2], [-29.4, -36], [-26.1, -36.8], [-22.9, -37], [-19.6, -37.5], [-16.3, -43.2], [-13.1, -46.4], [-9.8, -48.6], [-6.5, -50], [-3.3, -50.7], [0, -51], [3.3, -50.7], [6.5, -50], [9.8, -48.6], [13.1, -46.4], [16.3, -43.2], [19.6, -37.5], [22.9, -37], [26.1, -36.8], [29.4, -36], [32.7, -34.2], [35.9, -31.1], [39.2, -21.9], [42.5, -21.1], [45.7, -18.8], [49, -11], [48.2, -6.8], [45.8, -3.2], [42.2, -0.8], [38, 0]], "fill": "#DCEBF5", "color": "#2F6FD0", "main": true},
+        {"type": "arrow", "x1": -8, "y1": -6, "x2": -8, "y2": -30, "width": 2, "color": "#2F6FD0"},
+        {"type": "arrow", "x1": 8, "y1": -30, "x2": 8, "y2": -6, "width": 2, "color": "#2F6FD0"}
+      ],
+      "anchors": {"bottom": [0, 0], "top": [0, -51], "left": [-49, -11], "right": [49, -11], "center": [0, -20]}
+    },
+    {
+      "name": "routeur",
+      "doc": "Routeur (box) : boîtier, deux antennes et voyants ; origine = milieu du bas.",
+      "alias": {"fr": ["routeur", "box", "passerelle", "commutateur"], "en": ["router", "gateway", "modem"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -40, "y": -24, "w": 80, "h": 24, "rx": 7, "fill": "#AEB8C4", "main": true},
+        {"type": "line", "x1": -26, "y1": -24, "x2": -32, "y2": -58},
+        {"type": "line", "x1": 26, "y1": -24, "x2": 32, "y2": -58},
+        {"type": "point", "x": -20, "y": -12, "r": 2.5, "color": "#2E8B57"},
+        {"type": "point", "x": -8, "y": -12, "r": 2.5, "color": "#2E8B57"},
+        {"type": "point", "x": 4, "y": -12, "r": 2.5, "color": "#2E8B57"},
+        {"type": "line", "x1": 14, "y1": -12, "x2": 30, "y2": -12, "width": 2}
+      ],
+      "anchors": {"bottom": [0, 0], "left": [-40, -12], "right": [40, -12], "top": [0, -24], "center": [0, -12]}
+    },
+    {
+      "name": "usine",
+      "doc": "Usine : bâtiment à toit en dents de scie, cheminée qui fume, fenêtres ; origine = sol, au milieu. Agent économique « entreprise de production ».",
+      "alias": {"fr": ["usine", "industrie", "production", "fabrique"], "en": ["factory", "plant", "industry"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": 26, "y": -82, "w": 12, "h": 50, "fill": "#C98B5B"},
+        {"type": "polygon", "points": [[-46, 0], [-46, -36], [-24, -52], [-24, -36], [-2, -52], [-2, -36], [20, -52], [20, -36], [46, -36], [46, 0]], "fill": "#F2D4A7", "main": true},
+        {"type": "rect", "x": "-38 + 22 * i", "y": -26, "w": 12, "h": 12, "fill": "#DCEBF5", "width": 2, "repeat": {"var": "i", "count": 3}},
+        {"type": "rect", "x": 30, "y": -24, "w": 10, "h": 24, "fill": "#C98B5B", "width": 2},
+        {"type": "circle", "cx": 34, "cy": -92, "r": 6, "fill": "#E3E6EA", "color": "#8A8F95", "width": 2},
+        {"type": "circle", "cx": 44, "cy": -102, "r": 8, "fill": "#E3E6EA", "color": "#8A8F95", "width": 2}
+      ],
+      "anchors": {"ground": [0, 0], "top": [0, -52], "left": [-46, -20], "right": [46, -20], "center": [0, -20], "smoke": [44, -102]}
+    },
+    {
+      "name": "banque",
+      "doc": "Banque : façade à fronton et quatre colonnes (temple), médaillon doré ; origine = sol, au milieu. Agent économique « institution financière ».",
+      "alias": {"fr": ["banque", "institution financière", "banque centrale", "établissement de crédit"], "en": ["bank", "financial institution"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[-46, -58], [0, -84], [46, -58]], "fill": "#E9E3D5", "main": true},
+        {"type": "rect", "x": -48, "y": -10, "w": 96, "h": 10, "fill": "#E9E3D5"},
+        {"type": "line", "x1": -44, "y1": -58, "x2": 44, "y2": -58},
+        {"type": "rect", "x": "-36 + 22 * i", "y": -54, "w": 8, "h": 44, "fill": "#FFFFFF", "width": 2, "repeat": {"var": "i", "count": 4}},
+        {"type": "line", "x1": -44, "y1": -54, "x2": 44, "y2": -54, "width": 2},
+        {"type": "circle", "cx": 0, "cy": -68, "r": 6, "fill": "#F2C94C", "width": 2}
+      ],
+      "anchors": {"ground": [0, 0], "top": [0, -84], "left": [-48, -30], "right": [48, -30], "center": [0, -32]}
+    },
+    {
+      "name": "menage",
+      "doc": "Ménage : maison (murs, toit rouge, porte, fenêtre) ; origine = sol, au milieu. Agent économique « ménage » (consommation, travail, épargne).",
+      "alias": {"fr": ["ménage", "maison", "foyer", "famille", "logement"], "en": ["household", "house", "home"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -36, "y": -48, "w": 72, "h": 48, "fill": "#FBE7B5", "main": true},
+        {"type": "polygon", "points": [[-46, -46], [0, -82], [46, -46]], "fill": "#E25A4E"},
+        {"type": "rect", "x": -24, "y": -30, "w": 14, "h": 30, "fill": "#C98B5B", "width": 2},
+        {"type": "rect", "x": 6, "y": -36, "w": 20, "h": 16, "fill": "#DCEBF5", "width": 2},
+        {"type": "line", "x1": 16, "y1": -36, "x2": 16, "y2": -20, "width": 1.5}
+      ],
+      "anchors": {"ground": [0, 0], "top": [0, -82], "left": [-36, -24], "right": [36, -24], "center": [0, -26], "door": [-17, -15]}
+    },
+    {
+      "name": "etat",
+      "doc": "État (administrations publiques) : bâtiment à dôme et colonnes surmonté d'un drapeau (couleur principale = drapeau) ; origine = sol, au milieu.",
+      "alias": {"fr": ["État", "administrations publiques", "gouvernement", "administration", "pouvoirs publics"], "en": ["state", "government", "public administration"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": 0, "y1": -84, "x2": 0, "y2": -112, "width": 2.5},
+        {"type": "polygon", "points": [[0, -112], [22, -106], [0, -100]], "fill": "#2F6FD0", "main": true, "width": 2},
+        {"type": "polygon", "points": [[-22, -58], [-20.9, -65.4], [-17.8, -72.1], [-12.9, -77.4], [-6.8, -80.8], [0, -82], [6.8, -80.8], [12.9, -77.4], [17.8, -72.1], [20.9, -65.4], [22, -58]], "fill": "#E9E3D5"},
+        {"type": "rect", "x": -46, "y": -58, "w": 92, "h": 8, "fill": "#E9E3D5"},
+        {"type": "rect", "x": "-38 + 18 * i", "y": -50, "w": 6, "h": 40, "fill": "#FFFFFF", "width": 2, "repeat": {"var": "i", "count": 5}},
+        {"type": "rect", "x": -50, "y": -10, "w": 100, "h": 10, "fill": "#E9E3D5"}
+      ],
+      "anchors": {"ground": [0, 0], "top": [0, -112], "flag": [11, -106], "left": [-50, -30], "right": [50, -30], "center": [0, -30]}
+    },
+    {
+      "name": "entreprise",
+      "doc": "Entreprise (siège, bureaux) : immeuble de bureaux à fenêtres en grille et porte vitrée ; origine = sol, au milieu. Agent économique « société non financière ».",
+      "alias": {"fr": ["entreprise", "société", "siège social", "bureaux", "firme"], "en": ["company", "firm", "business", "office building"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -30, "y": -96, "w": 60, "h": 96, "fill": "#C9D6E3", "main": true},
+        {"type": "rect", "x": "-21 + 16 * (i - 3 * floor(i / 3))", "y": "-86 + 16 * floor(i / 3)", "w": 10, "h": 10, "fill": "#DCEBF5", "width": 1.5, "repeat": {"var": "i", "count": 12}},
+        {"type": "rect", "x": -9, "y": -20, "w": 18, "h": 20, "fill": "#DCEBF5", "width": 2},
+        {"type": "line", "x1": 0, "y1": -20, "x2": 0, "y2": 0, "width": 1.5}
+      ],
+      "anchors": {"ground": [0, 0], "top": [0, -96], "left": [-30, -48], "right": [30, -48], "center": [0, -48]}
+    },
+    {
+      "name": "graphique_tendance",
+      "doc": "Graphique de tendance : petits axes et courbe brisée fléchée, en hausse (vert) ou en baisse (rouge) ; origine = croisement des axes.",
+      "alias": {"fr": ["graphique en hausse", "graphique en baisse", "hausse", "baisse", "croissance", "récession", "tendance", "courbe"], "en": ["rising chart", "falling chart", "trend", "growth", "decline"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "sens": {"default": "hausse", "choices": ["hausse", "baisse"]}
+      },
+      "items": [
+        {"type": "polygon", "points": [[0, -70], [0, 0], [86, 0]], "closed": false, "width": 2.5},
+        {"type": "polygon", "points": [[8, -14], [26, -30], [40, -22], [58, -44]], "closed": false, "color": "#2E8B57", "if": {"sens": ["hausse"]}},
+        {"type": "arrow", "x1": 58, "y1": -44, "x2": 76, "y2": -62, "color": "#2E8B57", "if": {"sens": ["hausse"]}},
+        {"type": "polygon", "points": [[8, -60], [26, -42], [40, -50], [58, -28]], "closed": false, "color": "#D9534F", "if": {"sens": ["baisse"]}},
+        {"type": "arrow", "x1": 58, "y1": -28, "x2": 76, "y2": -10, "color": "#D9534F", "if": {"sens": ["baisse"]}}
+      ],
+      "anchors": {"origin": [0, 0], "x_axis": [86, 0], "y_axis": [0, -70], "center": [40, -36]}
+    },
+    {
+      "name": "pieces_monnaie",
+      "doc": "Pile de n pièces de monnaie (1 à 6) vues de biais ; origine = milieu du bas.",
+      "alias": {"fr": ["pièces", "pièces de monnaie", "monnaie", "argent", "épargne", "pile de pièces"], "en": ["coins", "money", "stack of coins", "savings"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "n": {"default": 4, "min": 1, "max": 6}
+      },
+      "items": [
+        {"type": "rect", "x": -24, "y": "-8 - 7 * i", "w": 48, "h": 7, "fill": "#D9A92E", "width": 2, "repeat": {"var": "i", "count": "n"}},
+        {"type": "ellipse", "cx": 0, "cy": "-8 - 7 * i", "rx": 24, "ry": 7, "fill": "#F2C94C", "width": 2, "main": true, "repeat": {"var": "i", "count": "n"}}
+      ],
+      "anchors": {"bottom": [0, 0], "top": [0, "-15 - 7 * (n - 1)"], "left": [-24, "-4 - 3.5 * n"], "right": [24, "-4 - 3.5 * n"]}
+    },
+    {
+      "name": "billet",
+      "doc": "Billet de banque : rectangle vert, cadre intérieur, médaillon central et coins ; origine = centre.",
+      "alias": {"fr": ["billet", "billet de banque", "argent", "monnaie fiduciaire", "liquidités"], "en": ["banknote", "bill", "cash", "money"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -44, "y": -24, "w": 88, "h": 48, "rx": 3, "fill": "#B7DDB0", "main": true},
+        {"type": "rect", "x": -38, "y": -18, "w": 76, "h": 36, "rx": 2, "width": 1.5, "color": "#2E8B57"},
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 12, "ry": 13, "fill": "#E3F2DF", "width": 2, "color": "#2E8B57"},
+        {"type": "circle", "cx": -28, "cy": -8, "r": 4, "width": 1.5, "color": "#2E8B57"},
+        {"type": "circle", "cx": 28, "cy": 8, "r": 4, "width": 1.5, "color": "#2E8B57"}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -24], "bottom": [0, 24], "left": [-44, 0], "right": [44, 0], "corner": [-28, -8]}
+    }
+  ]
+}
