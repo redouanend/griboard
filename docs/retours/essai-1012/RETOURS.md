@@ -1,0 +1,9 @@
+# Essai de Redouane, nuit du 09 au 10/12 (après B0e)
+
+À corriger dans la session de corrections après la revue Fable de B0.
+
+1. **Fenêtre du compte** : retirer le champ « Ton âge » ; garder seulement la case « J'ai 15 ans ou plus et j'accepte les CGU et la politique de confidentialité » (l'API garde la date et la version du consentement).
+2. **Prénom à la première connexion** : demander le prénom à la création du compte (prérempli avec le prénom donné par Google, modifiable), enregistré sur le compte et utilisé par le tuteur (aujourd'hui, réglage « Ton prénom » seulement dans la leçon).
+3. **Échelle de confiance prise pour une question** : après « Je crois avoir compris » (choix proposé par SN4), une épingle « Ta question : Je crois avoir compris » apparaît dans la marge. Un choix de l'échelle de confiance n'est pas une question : pas d'épingle « Ta question ».
+4. **Pilule du temps après « Se déconnecter »** : elle garde « 20 min cette semaine » du compte au lieu de « 30 min offertes, en créant ton compte » ; relire le solde à la déconnexion.
+5. **Erreur « Unexpected token 'I', "Internal S"... is not valid JSON »** vue pendant la leçon : aucune erreur 500 dans le journal de l'API (une réponse de Next.js « Internal Server Error », peut-être pendant un redémarrage de l'API, ou l'appel `incident`). Lire en JSON seulement si la réponse est du JSON, sinon message clair ; retrouver l'appel en cause.
