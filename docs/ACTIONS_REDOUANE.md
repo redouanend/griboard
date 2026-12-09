@@ -299,7 +299,7 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] **Avocat** : relire l'interface (libellés reformulés en S14), les CGU, et vérifier marque (« Griboard » vs « ahaboard » à l'INPI et à l'EUIPO) et parasitisme.
 
 ## Après B0c — Paiement Stripe, mode test (0 $)
-- [ ] **Base** : `cd api; uv sync; uv run alembic upgrade head` (dépendance `stripe` ajoutée ; migration `0008` : client Stripe du compte, minutes de l'offre, « je certifie être étudiant », événements reçus).
+- [x] **Base** : `cd api; uv sync; uv run alembic upgrade head` (dépendance `stripe` ajoutée ; migration `0008` : client Stripe du compte, minutes de l'offre, « je certifie être étudiant », événements reçus).
 - [ ] **Dashboard Stripe (mode test)** : vérifier que les 5 prix ont bien leur **clé de recherche** (`griboard_mensuel`, `griboard_trimestriel`, `griboard_annuel`, `griboard_etudiant`, `griboard_pass_revision`) et que chaque **produit** a `minutes` (et `days=7` pour le pass) dans ses métadonnées ; **portail client** (Paramètres → Billing → Portail client) : activer résiliation (à la fin de la période), changement de carte, factures, puis enregistrer.
 - [ ] **`.env`** : `STRIPE_PROVIDER=stripe`, `STRIPE_SECRET_KEY=sk_test_…`, `STRIPE_PUBLISHABLE_KEY=pk_test_…` (gardée pour le jour J, inutile au Checkout hébergé), `STRIPE_WEBHOOK_SECRET=whsec_…` (celui qu'affiche `stripe listen`, ci-dessous).
 - [ ] **Essai manuel** (PowerShell, Stripe CLI installée et `stripe login` fait), dans un 2e terminal pendant que l'API tourne :
@@ -308,12 +308,12 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] **Jour J** (hors B0c) : clés live, point de terminaison du webhook `https://griboard.fr/api/stripe/webhook` déclaré dans le Dashboard avec les 5 événements ci-dessus (son secret dans `STRIPE_WEBHOOK_SECRET`).
 
 ## Après B0b — Temps compté et garde-fous (0 $)
-- [ ] **Base** : `cd api; uv run alembic upgrade head` (migration `0007`, minutes et leçons).
-- [ ] **`.env`** : `ADMIN_EMAILS=<ton e-mail>` ; garder `PLAFOND_JOUR_USD=20` (ou ajuster) ; `BONUS_RESEAUX=false` tant que les règles de Meta et TikTok ne sont pas vérifiées (puis `BONUS_INSTAGRAM_URL` et `BONUS_TIKTOK_URL`).
+- [x] **Base** : `cd api; uv run alembic upgrade head` (migration `0007`, minutes et leçons).
+- [x] **`.env`** : `ADMIN_EMAILS=<ton e-mail>` ; garder `PLAFOND_JOUR_USD=20` (ou ajuster) ; `BONUS_RESEAUX=false` tant que les règles de Meta et TikTok ne sont pas vérifiées (puis `BONUS_INSTAGRAM_URL` et `BONUS_TIKTOK_URL`).
 - [ ] **Essai** dans Chrome : la pilule baisse pendant une leçon (recharger l'accueil après la leçon) ; `/admin` connecté avec l'e-mail admin, puis avec un autre compte (« Page réservée »).
 
 ## Après B0a — Comptes (0 $)
-- [ ] **Base** : `cd api; uv run alembic upgrade head` (migration `0006`, tables des comptes).
+- [x] **Base** : `cd api; uv run alembic upgrade head` (migration `0006`, tables des comptes).
 - [x] **Console Google** (fait le 09/12 : une seule adresse de retour, test user ajouté ; connexion Google essayée, OK) (projet `griboard`, client OAuth « Griboard ») : garder **une seule** adresse de retour, `http://localhost:3000/api/auth/google/callback` (retirer `…/api/auth/callback/google` et `http://localhost:8000/auth/google/callback`) ; à la mise en ligne, ajouter `https://griboard.fr/api/auth/google/callback`.
 - [x] **`.env`** : `GOOGLE_OAUTH_PROVIDER=google` (avec `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` déjà mis), `EMAIL_PROVIDER=resend` et `RESEND_API_KEY` une fois le domaine vérifié chez Resend, `PUBLIC_URL=http://localhost:3000`.
 - [ ] **Essai** dans Chrome : une leçon sans compte ; pour ne pas attendre 10 min, dans la console : `localStorage.setItem("griboard.temps-sans-compte", "600000")` puis « Lecture » ; « Continuer avec Google » ; « Mes tableaux » ; dans Réglages : exporter, se déconnecter, se reconnecter par lien e-mail, effacer le compte.
