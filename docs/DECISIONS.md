@@ -533,3 +533,7 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - Escalade (I2) : on attend la mesure `apres-i4-sonnet` avant de brancher un modèle plus fort.
   - « On reprend ? » (`resume-ask.ts`) : mots-clés gardés, **seulement si la phrase entière est le mot-clé** (« oui », « vas-y », « attends »…). Une phrase plus longue qui commence par un mot-clé (« oui mais j'ai pas compris… ») passe par l'appel d'intervention.
   - À faire dans une petite session (après B0b) : ces deux changements (visite à l'écrit, `resume-ask.ts`).
+- 09/12 21 h 45 (Redouane, points venus de I3) :
+  - Question du tuteur sans réponse : après ≈ 15 s, Gribou relance une fois (« Tu veux que je continue ? ») avec un bouton « On continue », puis la leçon reste en pause. Pas de reprise seule.
+  - Retour en arrière après un effacement : on montre le tableau tel qu'il était à ce moment, puis les éléments s'effacent de nouveau au même endroit de la leçon.
+  - À faire dans la même petite session que la visite à l'écrit et `resume-ask.ts`.
