@@ -1,0 +1,1091 @@
+{
+  "domain": "mecanique-si",
+  "symbols": [
+    {
+      "name": "liaison_pivot",
+      "doc": "Liaison pivot (ISO 3952), axe horizontal. vue face : arbre (solide 2, bleu) dans un palier (solide 1) avec ses deux butées ; vue bout : axe perpendiculaire au plan (cercles). Solide 1 rattaché en s1 (dessous) ; bati=oui ajoute le bâti hachuré. Tourner avec rotate.",
+      "alias": {"fr": ["pivot", "articulation", "liaison rotoïde"], "en": ["revolute joint", "pivot joint", "hinge"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "vue": {"default": "face", "choices": ["face", "bout"], "values": {"face": 1, "bout": 0}},
+        "bati": {"default": "non", "choices": ["non", "oui"]}
+      },
+      "items": [
+        {"type": "rect", "x": -16, "y": -10, "w": 32, "h": 20, "fill": "#FAFAF7", "main": true, "if": {"vue": ["face"]}},
+        {"type": "line", "x1": 0, "y1": 10, "x2": 0, "y2": 30, "if": {"vue": ["face"]}},
+        {"type": "line", "x1": -40, "y1": 0, "x2": 40, "y2": 0, "color": "#2F6FD0", "if": {"vue": ["face"]}},
+        {"type": "line", "x1": -21, "y1": -7, "x2": -21, "y2": 7, "color": "#2F6FD0", "if": {"vue": ["face"]}},
+        {"type": "line", "x1": 21, "y1": -7, "x2": 21, "y2": 7, "color": "#2F6FD0", "if": {"vue": ["face"]}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 14, "fill": "#FAFAF7", "main": true, "if": {"vue": ["bout"]}},
+        {"type": "line", "x1": 0, "y1": 14, "x2": 0, "y2": 30, "if": {"vue": ["bout"]}},
+        {"type": "line", "x1": 6, "y1": 0, "x2": 40, "y2": 0, "color": "#2F6FD0", "if": {"vue": ["bout"]}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 6, "fill": "#DCEBF5", "color": "#2F6FD0", "width": 2.5, "if": {"vue": ["bout"]}},
+        {"type": "line", "x1": -18, "y1": 30, "x2": 18, "y2": 30, "if": {"bati": ["oui"]}},
+        {"type": "line", "x1": "-12 + 9 * i", "y1": 30, "x2": "-20 + 9 * i", "y2": 39, "width": 2, "repeat": {"var": "i", "count": 4}, "if": {"bati": ["oui"]}}
+      ],
+      "anchors": {"center": [0, 0], "s1": [0, 30], "s2_left": ["-40 * vue", 0], "s2_right": [40, 0]}
+    },
+    {
+      "name": "liaison_pivot_glissant",
+      "doc": "Liaison pivot glissant (ISO 3952) : comme le pivot sans butées (vue face) ; vue bout identique au pivot (norme). Solide 1 en s1, solide 2 (bleu) aux bouts de l'arbre.",
+      "alias": {"fr": ["pivot glissant", "liaison verrou", "cylindrique"], "en": ["cylindrical joint", "sliding pivot"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "vue": {"default": "face", "choices": ["face", "bout"], "values": {"face": 1, "bout": 0}},
+        "bati": {"default": "non", "choices": ["non", "oui"]}
+      },
+      "items": [
+        {"type": "rect", "x": -16, "y": -10, "w": 32, "h": 20, "fill": "#FAFAF7", "main": true, "if": {"vue": ["face"]}},
+        {"type": "line", "x1": 0, "y1": 10, "x2": 0, "y2": 30, "if": {"vue": ["face"]}},
+        {"type": "line", "x1": -40, "y1": 0, "x2": 40, "y2": 0, "color": "#2F6FD0", "if": {"vue": ["face"]}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 14, "fill": "#FAFAF7", "main": true, "if": {"vue": ["bout"]}},
+        {"type": "line", "x1": 0, "y1": 14, "x2": 0, "y2": 30, "if": {"vue": ["bout"]}},
+        {"type": "line", "x1": 6, "y1": 0, "x2": 40, "y2": 0, "color": "#2F6FD0", "if": {"vue": ["bout"]}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 6, "fill": "#DCEBF5", "color": "#2F6FD0", "width": 2.5, "if": {"vue": ["bout"]}},
+        {"type": "line", "x1": -18, "y1": 30, "x2": 18, "y2": 30, "if": {"bati": ["oui"]}},
+        {"type": "line", "x1": "-12 + 9 * i", "y1": 30, "x2": "-20 + 9 * i", "y2": 39, "width": 2, "repeat": {"var": "i", "count": 4}, "if": {"bati": ["oui"]}}
+      ],
+      "anchors": {"center": [0, 0], "s1": [0, 30], "s2_left": ["-40 * vue", 0], "s2_right": [40, 0]}
+    },
+    {
+      "name": "liaison_glissiere",
+      "doc": "Liaison glissière (ISO 3952) : coulisseau (solide 1) sur une barre à section carrée (solide 2, bleu). vue bout : carré dans un carré.",
+      "alias": {"fr": ["glissière", "liaison prismatique", "coulisseau"], "en": ["prismatic joint", "slider", "slide"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "vue": {"default": "face", "choices": ["face", "bout"], "values": {"face": 1, "bout": 0}},
+        "bati": {"default": "non", "choices": ["non", "oui"]}
+      },
+      "items": [
+        {"type": "line", "x1": -40, "y1": -4, "x2": 40, "y2": -4, "color": "#2F6FD0", "width": 2.5, "if": {"vue": ["face"]}},
+        {"type": "line", "x1": -40, "y1": 4, "x2": 40, "y2": 4, "color": "#2F6FD0", "width": 2.5, "if": {"vue": ["face"]}},
+        {"type": "rect", "x": -16, "y": -10, "w": 32, "h": 20, "fill": "#FAFAF7", "main": true, "if": {"vue": ["face"]}},
+        {"type": "line", "x1": 0, "y1": 10, "x2": 0, "y2": 30, "if": {"vue": ["face"]}},
+        {"type": "rect", "x": -14, "y": -14, "w": 28, "h": 28, "fill": "#FAFAF7", "main": true, "if": {"vue": ["bout"]}},
+        {"type": "line", "x1": 0, "y1": 14, "x2": 0, "y2": 30, "if": {"vue": ["bout"]}},
+        {"type": "line", "x1": 6, "y1": 0, "x2": 40, "y2": 0, "color": "#2F6FD0", "if": {"vue": ["bout"]}},
+        {"type": "rect", "x": -6, "y": -6, "w": 12, "h": 12, "fill": "#DCEBF5", "color": "#2F6FD0", "width": 2.5, "if": {"vue": ["bout"]}},
+        {"type": "line", "x1": -18, "y1": 30, "x2": 18, "y2": 30, "if": {"bati": ["oui"]}},
+        {"type": "line", "x1": "-12 + 9 * i", "y1": 30, "x2": "-20 + 9 * i", "y2": 39, "width": 2, "repeat": {"var": "i", "count": 4}, "if": {"bati": ["oui"]}}
+      ],
+      "anchors": {"center": [0, 0], "s1": [0, 30], "s2_left": ["-40 * vue", 0], "s2_right": [40, 0]}
+    },
+    {
+      "name": "liaison_helicoidale",
+      "doc": "Liaison hélicoïdale (vis-écrou, ISO 3952) : écrou (solide 1) sur une vis (solide 2, bleu) marquée d'un zigzag de filet. vue bout : cercles et filet.",
+      "alias": {"fr": ["hélicoïdale", "vis-écrou", "liaison glissière hélicoïdale"], "en": ["helical joint", "screw joint"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "vue": {"default": "face", "choices": ["face", "bout"], "values": {"face": 1, "bout": 0}},
+        "bati": {"default": "non", "choices": ["non", "oui"]}
+      },
+      "items": [
+        {"type": "rect", "x": -16, "y": -10, "w": 32, "h": 20, "fill": "#FAFAF7", "main": true, "if": {"vue": ["face"]}},
+        {"type": "line", "x1": 0, "y1": 10, "x2": 0, "y2": 30, "if": {"vue": ["face"]}},
+        {"type": "line", "x1": -40, "y1": 0, "x2": 40, "y2": 0, "color": "#2F6FD0", "if": {"vue": ["face"]}},
+        {"type": "polygon", "closed": false, "width": 2, "color": "#2F6FD0", "points": [[-12, -7], [-6, 7], [0, -7], [6, 7], [12, -7]], "if": {"vue": ["face"]}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 14, "fill": "#FAFAF7", "main": true, "if": {"vue": ["bout"]}},
+        {"type": "line", "x1": 0, "y1": 14, "x2": 0, "y2": 30, "if": {"vue": ["bout"]}},
+        {"type": "line", "x1": 6, "y1": 0, "x2": 40, "y2": 0, "color": "#2F6FD0", "if": {"vue": ["bout"]}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 6, "fill": "#DCEBF5", "color": "#2F6FD0", "width": 2.5, "if": {"vue": ["bout"]}},
+        {"type": "arc", "cx": 0, "cy": 0, "r": 10, "start": 200, "end": 340, "head": "none", "width": 2, "color": "#2F6FD0", "if": {"vue": ["bout"]}},
+        {"type": "line", "x1": -18, "y1": 30, "x2": 18, "y2": 30, "if": {"bati": ["oui"]}},
+        {"type": "line", "x1": "-12 + 9 * i", "y1": 30, "x2": "-20 + 9 * i", "y2": 39, "width": 2, "repeat": {"var": "i", "count": 4}, "if": {"bati": ["oui"]}}
+      ],
+      "anchors": {"center": [0, 0], "s1": [0, 30], "s2_left": ["-40 * vue", 0], "s2_right": [40, 0]}
+    },
+    {
+      "name": "liaison_rotule",
+      "doc": "Liaison sphérique / rotule (ISO 3952) : boule (solide 2, bleu, tige vers s2) dans une calotte (solide 1, vers s1). Même dessin dans toutes les vues.",
+      "alias": {"fr": ["rotule", "sphérique", "liaison sphérique"], "en": ["ball joint", "spherical joint"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "bati": {"default": "non", "choices": ["non", "oui"]}
+      },
+      "items": [
+        {"type": "arc", "cx": 0, "cy": 0, "r": 16, "start": 40, "end": 320, "head": "none"},
+        {"type": "line", "x1": 0, "y1": 16, "x2": 0, "y2": 30},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 10, "fill": "#DCEBF5", "color": "#2F6FD0", "width": 2.5},
+        {"type": "line", "x1": 10, "y1": 0, "x2": 40, "y2": 0, "color": "#2F6FD0"},
+        {"type": "line", "x1": -18, "y1": 30, "x2": 18, "y2": 30, "if": {"bati": ["oui"]}},
+        {"type": "line", "x1": "-12 + 9 * i", "y1": 30, "x2": "-20 + 9 * i", "y2": 39, "width": 2, "repeat": {"var": "i", "count": 4}, "if": {"bati": ["oui"]}}
+      ],
+      "anchors": {"center": [0, 0], "s1": [0, 30], "s2": [40, 0]}
+    },
+    {
+      "name": "liaison_spherique_doigt",
+      "doc": "Liaison sphérique à doigt (ISO 3952) : rotule dont la boule porte un doigt (bleu) engagé dans une rainure de la calotte (en haut).",
+      "alias": {"fr": ["sphérique à doigt", "rotule à doigt"], "en": ["spherical joint with pin", "pin-slot ball joint"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "bati": {"default": "non", "choices": ["non", "oui"]}
+      },
+      "items": [
+        {"type": "arc", "cx": 0, "cy": 0, "r": 16, "start": 40, "end": 255, "head": "none"},
+        {"type": "arc", "cx": 0, "cy": 0, "r": 16, "start": 285, "end": 320, "head": "none"},
+        {"type": "line", "x1": 0, "y1": 16, "x2": 0, "y2": 30},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 10, "fill": "#DCEBF5", "color": "#2F6FD0", "width": 2.5},
+        {"type": "line", "x1": 10, "y1": 0, "x2": 40, "y2": 0, "color": "#2F6FD0"},
+        {"type": "line", "x1": 0, "y1": -10, "x2": 0, "y2": -24, "color": "#2F6FD0", "width": 3.5},
+        {"type": "line", "x1": -18, "y1": 30, "x2": 18, "y2": 30, "if": {"bati": ["oui"]}},
+        {"type": "line", "x1": "-12 + 9 * i", "y1": 30, "x2": "-20 + 9 * i", "y2": 39, "width": 2, "repeat": {"var": "i", "count": 4}, "if": {"bati": ["oui"]}}
+      ],
+      "anchors": {"center": [0, 0], "s1": [0, 30], "s2": [40, 0], "finger": [0, -24]}
+    },
+    {
+      "name": "liaison_appui_plan",
+      "doc": "Liaison appui plan (ISO 3952) : deux plans parallèles en contact ; solide 1 en dessous (s1), solide 2 (bleu) au-dessus (s2).",
+      "alias": {"fr": ["appui plan", "liaison plane", "plan sur plan"], "en": ["planar joint", "plane contact"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "bati": {"default": "non", "choices": ["non", "oui"]}
+      },
+      "items": [
+        {"type": "line", "x1": -30, "y1": 4, "x2": 30, "y2": 4},
+        {"type": "line", "x1": 0, "y1": 4, "x2": 0, "y2": 30},
+        {"type": "line", "x1": -30, "y1": -4, "x2": 30, "y2": -4, "color": "#2F6FD0"},
+        {"type": "line", "x1": 0, "y1": -4, "x2": 0, "y2": -30, "color": "#2F6FD0"},
+        {"type": "line", "x1": -18, "y1": 30, "x2": 18, "y2": 30, "if": {"bati": ["oui"]}},
+        {"type": "line", "x1": "-12 + 9 * i", "y1": 30, "x2": "-20 + 9 * i", "y2": 39, "width": 2, "repeat": {"var": "i", "count": 4}, "if": {"bati": ["oui"]}}
+      ],
+      "anchors": {"contact": [0, 0], "s1": [0, 30], "s2": [0, -30], "left": [-30, 0], "right": [30, 0]}
+    },
+    {
+      "name": "liaison_lineaire_annulaire",
+      "doc": "Liaison linéaire annulaire / sphère-cylindre (ISO 3952) : boule (solide 2, bleu) dans un cylindre (solide 1). vue face : cylindre en long ; vue bout : cercle dans un cercle.",
+      "alias": {"fr": ["linéaire annulaire", "sphère-cylindre"], "en": ["sphere-cylinder joint", "annular linear joint"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "vue": {"default": "face", "choices": ["face", "bout"], "values": {"face": 1, "bout": 0}},
+        "bati": {"default": "non", "choices": ["non", "oui"]}
+      },
+      "items": [
+        {"type": "line", "x1": -30, "y1": -11, "x2": 30, "y2": -11, "if": {"vue": ["face"]}},
+        {"type": "line", "x1": -30, "y1": 11, "x2": 30, "y2": 11, "if": {"vue": ["face"]}},
+        {"type": "line", "x1": 0, "y1": 11, "x2": 0, "y2": 30, "if": {"vue": ["face"]}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 12, "fill": "#FAFAF7", "main": true, "if": {"vue": ["bout"]}},
+        {"type": "line", "x1": 0, "y1": 12, "x2": 0, "y2": 30, "if": {"vue": ["bout"]}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 9, "fill": "#DCEBF5", "color": "#2F6FD0", "width": 2.5},
+        {"type": "line", "x1": 9, "y1": 0, "x2": 40, "y2": 0, "color": "#2F6FD0", "if": {"vue": ["face"]}},
+        {"type": "point", "x": 0, "y": 0, "r": 2.5, "color": "#2F6FD0", "if": {"vue": ["bout"]}},
+        {"type": "line", "x1": -18, "y1": 30, "x2": 18, "y2": 30, "if": {"bati": ["oui"]}},
+        {"type": "line", "x1": "-12 + 9 * i", "y1": 30, "x2": "-20 + 9 * i", "y2": 39, "width": 2, "repeat": {"var": "i", "count": 4}, "if": {"bati": ["oui"]}}
+      ],
+      "anchors": {"center": [0, 0], "s1": [0, 30], "s2": ["40 * vue", 0]}
+    },
+    {
+      "name": "liaison_lineaire_rectiligne",
+      "doc": "Liaison linéaire rectiligne / cylindre-plan (ISO 3952) : cylindre (solide 2, bleu) posé sur un plan (solide 1). vue cote : le cylindre de profil (rectangle, contact le long d'une ligne) ; vue face : le cylindre en bout (cercle).",
+      "alias": {"fr": ["linéaire rectiligne", "cylindre-plan"], "en": ["line contact joint", "cylinder-plane joint"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "vue": {"default": "cote", "choices": ["cote", "face"], "values": {"cote": 1, "face": 0}},
+        "bati": {"default": "non", "choices": ["non", "oui"]}
+      },
+      "items": [
+        {"type": "line", "x1": -30, "y1": 0, "x2": 30, "y2": 0},
+        {"type": "line", "x1": 0, "y1": 0, "x2": 0, "y2": 30},
+        {"type": "rect", "x": -18, "y": -16, "w": 36, "h": 16, "fill": "#DCEBF5", "color": "#2F6FD0", "width": 2.5, "if": {"vue": ["cote"]}},
+        {"type": "circle", "cx": 0, "cy": -9, "r": 9, "fill": "#DCEBF5", "color": "#2F6FD0", "width": 2.5, "if": {"vue": ["face"]}},
+        {"type": "line", "x1": 0, "y1": "-16 * vue - 18 * (1 - vue)", "x2": 0, "y2": -40, "color": "#2F6FD0"},
+        {"type": "line", "x1": -18, "y1": 30, "x2": 18, "y2": 30, "if": {"bati": ["oui"]}},
+        {"type": "line", "x1": "-12 + 9 * i", "y1": 30, "x2": "-20 + 9 * i", "y2": 39, "width": 2, "repeat": {"var": "i", "count": 4}, "if": {"bati": ["oui"]}}
+      ],
+      "anchors": {"contact": [0, 0], "s1": [0, 30], "s2": [0, -40], "left": [-30, 0], "right": [30, 0]}
+    },
+    {
+      "name": "liaison_ponctuelle",
+      "doc": "Liaison ponctuelle / sphère-plan (ISO 3952) : boule (solide 2, bleu) posée sur un plan (solide 1). Même dessin dans toutes les vues.",
+      "alias": {"fr": ["ponctuelle", "sphère-plan", "contact ponctuel"], "en": ["point contact joint", "sphere-plane joint"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "bati": {"default": "non", "choices": ["non", "oui"]}
+      },
+      "items": [
+        {"type": "line", "x1": -30, "y1": 0, "x2": 30, "y2": 0},
+        {"type": "line", "x1": 0, "y1": 0, "x2": 0, "y2": 30},
+        {"type": "circle", "cx": 0, "cy": -10, "r": 10, "fill": "#DCEBF5", "color": "#2F6FD0", "width": 2.5},
+        {"type": "line", "x1": 0, "y1": -20, "x2": 0, "y2": -40, "color": "#2F6FD0"},
+        {"type": "line", "x1": -18, "y1": 30, "x2": 18, "y2": 30, "if": {"bati": ["oui"]}},
+        {"type": "line", "x1": "-12 + 9 * i", "y1": 30, "x2": "-20 + 9 * i", "y2": 39, "width": 2, "repeat": {"var": "i", "count": 4}, "if": {"bati": ["oui"]}}
+      ],
+      "anchors": {"contact": [0, 0], "s1": [0, 30], "s2": [0, -40], "left": [-30, 0], "right": [30, 0]}
+    },
+    {
+      "name": "liaison_encastrement",
+      "doc": "Liaison encastrement (ISO 3952) entre deux solides : barres soudées, triangle plein dans l'angle. Solide 1 vers la gauche (s1), solide 2 (bleu) vers le haut (s2). Pour un appui de poutre encastré, voir lib:encastrement.",
+      "alias": {"fr": ["liaison encastrement", "liaison fixe", "liaison complète", "soudure"], "en": ["rigid joint", "fixed joint", "welded joint"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": -40, "y1": 0, "x2": 0, "y2": 0},
+        {"type": "line", "x1": 0, "y1": 0, "x2": 0, "y2": -40, "color": "#2F6FD0"},
+        {"type": "polygon", "points": [[0, 0], [-14, 0], [0, -14]], "fill": "#2D2D2D", "width": 2}
+      ],
+      "anchors": {"center": [0, 0], "s1": [-40, 0], "s2": [0, -40]}
+    },
+    {
+      "name": "vecteur_sortant",
+      "doc": "Vecteur perpendiculaire au plan, vers le lecteur (⊙) ; origine au centre.",
+      "alias": {"fr": ["vecteur sortant", "vers l'avant", "point dans un cercle"], "en": ["out of plane vector", "dot in circle"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 10, "fill": "#FAFAF7", "main": true, "width": 2.5},
+        {"type": "point", "x": 0, "y": 0, "r": 3}
+      ],
+      "anchors": {"center": [0, 0], "right": [10, 0], "top": [0, -10]}
+    },
+    {
+      "name": "vecteur_entrant",
+      "doc": "Vecteur perpendiculaire au plan, s'éloignant du lecteur (⊗) ; origine au centre.",
+      "alias": {"fr": ["vecteur entrant", "vers l'arrière", "croix dans un cercle"], "en": ["into plane vector", "cross in circle"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 10, "fill": "#FAFAF7", "main": true, "width": 2.5},
+        {"type": "line", "x1": -6.5, "y1": -6.5, "x2": 6.5, "y2": 6.5, "width": 2.5},
+        {"type": "line", "x1": -6.5, "y1": 6.5, "x2": 6.5, "y2": -6.5, "width": 2.5}
+      ],
+      "anchors": {"center": [0, 0], "right": [10, 0], "top": [0, -10]}
+    },
+    {
+      "name": "surface_libre",
+      "doc": "Surface libre d'un liquide : ligne d'eau de longueur L et triangle ▽ posé dessus, deux traits dessous ; origine = niveau, au milieu.",
+      "alias": {"fr": ["surface libre", "niveau d'eau", "niveau du liquide"], "en": ["free surface", "water level"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 60, "min": 20, "max": 800}
+      },
+      "items": [
+        {"type": "line", "x1": "-L / 2", "y1": 0, "x2": "L / 2", "y2": 0, "color": "#2F6FD0", "width": 2.5},
+        {"type": "polygon", "points": [[0, 0], [-8, -13], [8, -13]], "width": 2.5},
+        {"type": "line", "x1": -8, "y1": 6, "x2": 8, "y2": 6, "width": 2},
+        {"type": "line", "x1": -4, "y1": 11, "x2": 4, "y2": 11, "width": 2}
+      ],
+      "anchors": {"level": [0, 0], "left": ["-L / 2", 0], "right": ["L / 2", 0], "top": [0, -13]}
+    },
+    {
+      "name": "reservoir",
+      "doc": "Réservoir de largeur w et hauteur h rempli de liquide jusqu'à niveau (fraction de h) ; ferme=oui ajoute le couvercle. Origine = milieu du fond ; sortie en bas à droite (outlet).",
+      "alias": {"fr": ["réservoir", "cuve", "bassin", "citerne"], "en": ["tank", "reservoir"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "w": {"default": 140, "min": 40, "max": 800},
+        "h": {"default": 120, "min": 30, "max": 700},
+        "niveau": {"default": 0.7, "min": 0.05, "max": 1},
+        "ferme": {"default": "non", "choices": ["non", "oui"]}
+      },
+      "items": [
+        {"type": "rect", "x": "-w / 2", "y": "-h * niveau", "w": "w", "h": "h * niveau", "fill": "#BFD9F2", "color": "#BFD9F2", "width": 1, "main": true},
+        {"type": "line", "x1": "-w / 2", "y1": "-h * niveau", "x2": "w / 2", "y2": "-h * niveau", "color": "#2F6FD0", "width": 2},
+        {"type": "polygon", "closed": false, "points": [["-w / 2", "-h"], ["-w / 2", 0], ["w / 2", 0], ["w / 2", "-h"]]},
+        {"type": "line", "x1": "-w / 2", "y1": "-h", "x2": "w / 2", "y2": "-h", "if": {"ferme": ["oui"]}}
+      ],
+      "anchors": {"bottom": [0, 0], "surface": [0, "-h * niveau"], "left_top": ["-w / 2", "-h"], "right_top": ["w / 2", "-h"], "outlet": ["w / 2", -14], "inlet": ["-w / 2", "-h + 16"], "center": [0, "-h / 2"]}
+    },
+    {
+      "name": "conduite",
+      "doc": "Conduite (tuyau) horizontale de longueur L et diamètre D, pleine de fluide, flèche du sens d'écoulement (fleche=non pour l'ôter) ; origine = entrée, sur l'axe.",
+      "alias": {"fr": ["conduite", "tuyau", "canalisation", "tube"], "en": ["pipe", "duct"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 200, "min": 40, "max": 1400},
+        "D": {"default": 30, "min": 8, "max": 200},
+        "fleche": {"default": "oui", "choices": ["oui", "non"]}
+      },
+      "items": [
+        {"type": "rect", "x": 0, "y": "-D / 2", "w": "L", "h": "D", "fill": "#BFD9F2", "color": "#BFD9F2", "width": 1, "main": true},
+        {"type": "line", "x1": 0, "y1": "-D / 2", "x2": "L", "y2": "-D / 2"},
+        {"type": "line", "x1": 0, "y1": "D / 2", "x2": "L", "y2": "D / 2"},
+        {"type": "arrow", "x1": "L * 0.4", "y1": 0, "x2": "L * 0.6", "y2": 0, "color": "#2F6FD0", "width": 2.5, "if": {"fleche": ["oui"]}}
+      ],
+      "anchors": {"in": [0, 0], "out": ["L", 0], "mid": ["L / 2", 0], "top": ["L / 2", "-D / 2"], "bottom": ["L / 2", "D / 2"], "in_top": [0, "-D / 2"], "out_top": ["L", "-D / 2"]}
+    },
+    {
+      "name": "venturi",
+      "doc": "Tube de Venturi de longueur L : section d'entrée D, col d. Origine = entrée, sur l'axe ; s1 et s2 : milieu des sections 1 (entrée) et 2 (col), s1_top et s2_top sur la paroi.",
+      "alias": {"fr": ["venturi", "tube de Venturi", "rétrécissement"], "en": ["Venturi tube", "Venturi meter"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 260, "min": 80, "max": 1200},
+        "D": {"default": 64, "min": 20, "max": 300},
+        "d": {"default": 30, "min": 8, "max": 280}
+      },
+      "items": [
+        {"type": "polygon", "fill": "#BFD9F2", "color": "#BFD9F2", "width": 1, "main": true, "points": [[0, "-D / 2"], ["L * 0.25", "-D / 2"], ["L * 0.42", "-d / 2"], ["L * 0.5", "-d / 2"], ["L * 0.85", "-D / 2"], ["L", "-D / 2"], ["L", "D / 2"], ["L * 0.85", "D / 2"], ["L * 0.5", "d / 2"], ["L * 0.42", "d / 2"], ["L * 0.25", "D / 2"], [0, "D / 2"]]},
+        {"type": "polygon", "closed": false, "points": [[0, "-D / 2"], ["L * 0.25", "-D / 2"], ["L * 0.42", "-d / 2"], ["L * 0.5", "-d / 2"], ["L * 0.85", "-D / 2"], ["L", "-D / 2"]]},
+        {"type": "polygon", "closed": false, "points": [[0, "D / 2"], ["L * 0.25", "D / 2"], ["L * 0.42", "d / 2"], ["L * 0.5", "d / 2"], ["L * 0.85", "D / 2"], ["L", "D / 2"]]}
+      ],
+      "anchors": {"in": [0, 0], "out": ["L", 0], "s1": ["L * 0.12", 0], "s2": ["L * 0.46", 0], "s1_top": ["L * 0.12", "-D / 2"], "s2_top": ["L * 0.46", "-d / 2"]}
+    },
+    {
+      "name": "manometre_u",
+      "doc": "Manomètre à tube en U de hauteur h, écart de niveau dh (positif : liquide plus haut à droite, pression plus forte à gauche) ; branches écartées de w. Origine = bas du U, au milieu.",
+      "alias": {"fr": ["manomètre en U", "tube en U", "manomètre différentiel"], "en": ["U-tube manometer", "manometer"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "h": {"default": 140, "min": 60, "max": 600},
+        "w": {"default": 60, "min": 30, "max": 300},
+        "dh": {"default": 40, "min": -100, "max": 100}
+      },
+      "items": [
+        {"type": "polygon", "fill": "#BFD9F2", "color": "#BFD9F2", "width": 1, "main": true, "points": [["-w / 2 - 6", "-h / 2 + dh / 2"], ["-w / 2 - 6", 6], ["w / 2 + 6", 6], ["w / 2 + 6", "-h / 2 - dh / 2"], ["w / 2 - 6", "-h / 2 - dh / 2"], ["w / 2 - 6", -6], ["-w / 2 + 6", -6], ["-w / 2 + 6", "-h / 2 + dh / 2"]]},
+        {"type": "line", "x1": "-w / 2 - 6", "y1": "-h / 2 + dh / 2", "x2": "-w / 2 + 6", "y2": "-h / 2 + dh / 2", "color": "#2F6FD0", "width": 2},
+        {"type": "line", "x1": "w / 2 - 6", "y1": "-h / 2 - dh / 2", "x2": "w / 2 + 6", "y2": "-h / 2 - dh / 2", "color": "#2F6FD0", "width": 2},
+        {"type": "polygon", "closed": false, "width": 2.5, "points": [["-w / 2 - 6", "-h"], ["-w / 2 - 6", 6], ["w / 2 + 6", 6], ["w / 2 + 6", "-h"]]},
+        {"type": "polygon", "closed": false, "width": 2.5, "points": [["-w / 2 + 6", "-h"], ["-w / 2 + 6", -6], ["w / 2 - 6", -6], ["w / 2 - 6", "-h"]]}
+      ],
+      "anchors": {"bottom": [0, 6], "left_top": ["-w / 2", "-h"], "right_top": ["w / 2", "-h"], "level_left": ["-w / 2 - 6", "-h / 2 + dh / 2"], "level_right": ["w / 2 + 6", "-h / 2 - dh / 2"]}
+    },
+    {
+      "name": "pompe",
+      "doc": "Pompe (ISO 1219) : cercle, triangle plein vers le refoulement ; écoulement de gauche (in) à droite (out) ; shaft : arbre d'entraînement (dessous).",
+      "alias": {"fr": ["pompe", "pompe hydraulique", "circulateur"], "en": ["pump"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -36, "y1": 0, "x2": -22, "y2": 0},
+        {"type": "line", "x1": 22, "y1": 0, "x2": 36, "y2": 0},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 22, "fill": "#FAFAF7", "main": true},
+        {"type": "polygon", "points": [[21, 0], [7, -9], [7, 9]], "fill": "#2D2D2D", "width": 2}
+      ],
+      "anchors": {"in": [-36, 0], "out": [36, 0], "center": [0, 0], "shaft": [0, 22], "top": [0, -22]}
+    },
+    {
+      "name": "compresseur",
+      "doc": "Compresseur (schéma de machine thermique) : trapèze qui se rétrécit dans le sens de l'écoulement (gauche → droite) ; top et bottom pour la flèche de travail W ou l'arbre.",
+      "alias": {"fr": ["compresseur"], "en": ["compressor"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": -42, "y1": 0, "x2": -30, "y2": 0},
+        {"type": "line", "x1": 30, "y1": 0, "x2": 42, "y2": 0},
+        {"type": "polygon", "points": [[-30, -30], [30, -13], [30, 13], [-30, 30]], "fill": "#FAFAF7", "main": true}
+      ],
+      "anchors": {"in": [-42, 0], "out": [42, 0], "center": [0, 0], "top": [0, -21.5], "bottom": [0, 21.5], "shaft_left": [-30, 0], "shaft_right": [30, 0]}
+    },
+    {
+      "name": "turbine",
+      "doc": "Turbine (schéma de machine thermique) : trapèze qui s'élargit dans le sens de l'écoulement (gauche → droite) ; top et bottom pour la flèche de travail W ou l'arbre.",
+      "alias": {"fr": ["turbine", "détente motrice"], "en": ["turbine"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -42, "y1": 0, "x2": -30, "y2": 0},
+        {"type": "line", "x1": 30, "y1": 0, "x2": 42, "y2": 0},
+        {"type": "polygon", "points": [[-30, -13], [30, -30], [30, 30], [-30, 13]], "fill": "#FAFAF7", "main": true}
+      ],
+      "anchors": {"in": [-42, 0], "out": [42, 0], "center": [0, 0], "top": [0, -21.5], "bottom": [0, 21.5], "shaft_left": [-30, 0], "shaft_right": [30, 0]}
+    },
+    {
+      "name": "detendeur",
+      "doc": "Détendeur (vanne de détente réglable) : deux triangles opposés barrés d'une flèche oblique ; écoulement de gauche (in) à droite (out).",
+      "alias": {"fr": ["détendeur", "vanne de détente", "organe de détente"], "en": ["expansion valve", "throttling valve"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": -28, "y1": 0, "x2": -16, "y2": 0},
+        {"type": "line", "x1": 16, "y1": 0, "x2": 28, "y2": 0},
+        {"type": "polygon", "points": [[-16, -10], [0, 0], [-16, 10]], "fill": "#FAFAF7", "main": true},
+        {"type": "polygon", "points": [[16, -10], [0, 0], [16, 10]], "fill": "#FAFAF7", "main": true},
+        {"type": "arrow", "x1": -13, "y1": 15, "x2": 14, "y2": -16, "width": 2}
+      ],
+      "anchors": {"in": [-28, 0], "out": [28, 0], "center": [0, 0], "top": [0, -16], "bottom": [0, 12]}
+    },
+    {
+      "name": "vanne",
+      "doc": "Vanne (robinet de conduite) : deux triangles opposés et tige à volant ; etat=fermee les noircit. Écoulement de gauche (in) à droite (out).",
+      "alias": {"fr": ["vanne", "robinet-vanne", "valve"], "en": ["valve", "gate valve"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "etat": {"default": "ouverte", "choices": ["ouverte", "fermee"]}
+      },
+      "items": [
+        {"type": "line", "x1": -28, "y1": 0, "x2": -16, "y2": 0},
+        {"type": "line", "x1": 16, "y1": 0, "x2": 28, "y2": 0},
+        {"type": "polygon", "points": [[-16, -10], [0, 0], [-16, 10]], "fill": "#FAFAF7", "main": true, "if": {"etat": ["ouverte"]}},
+        {"type": "polygon", "points": [[16, -10], [0, 0], [16, 10]], "fill": "#FAFAF7", "main": true, "if": {"etat": ["ouverte"]}},
+        {"type": "polygon", "points": [[-16, -10], [0, 0], [-16, 10]], "fill": "#2D2D2D", "main": false, "if": {"etat": ["fermee"]}},
+        {"type": "polygon", "points": [[16, -10], [0, 0], [16, 10]], "fill": "#2D2D2D", "main": false, "if": {"etat": ["fermee"]}},
+        {"type": "line", "x1": 0, "y1": 0, "x2": 0, "y2": -20, "width": 2.5},
+        {"type": "line", "x1": -9, "y1": -20, "x2": 9, "y2": -20}
+      ],
+      "anchors": {"in": [-28, 0], "out": [28, 0], "center": [0, 0], "handle": [0, -20]}
+    },
+    {
+      "name": "echangeur",
+      "doc": "Échangeur de chaleur (ISO 10628) : calandre ronde traversée par un serpentin. Fluide du serpentin de a_in (gauche) à a_out (droite), fluide de la calandre de b_in (haut) à b_out (bas). Sert aussi pour le condenseur et l'évaporateur.",
+      "alias": {"fr": ["échangeur", "échangeur de chaleur", "condenseur", "évaporateur", "serpentin"], "en": ["heat exchanger", "condenser", "evaporator"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "line", "x1": 0, "y1": -36, "x2": 0, "y2": -24},
+        {"type": "line", "x1": 0, "y1": 24, "x2": 0, "y2": 36},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 24, "fill": "#FAFAF7", "main": true},
+        {"type": "polygon", "closed": false, "color": "#C0392B", "width": 2.5, "points": [[-36, 0], [-18, 0], [-12, -11], [-5, 11], [2, -11], [9, 11], [15, 0], [36, 0]]}
+      ],
+      "anchors": {"a_in": [-36, 0], "a_out": [36, 0], "b_in": [0, -36], "b_out": [0, 36], "center": [0, 0]}
+    },
+    {
+      "name": "echangeur_tubes",
+      "doc": "Échangeur à deux courants (tube dans tube) vu en coupe : fluide chaud en haut (rouge, de gauche à droite), fluide froid en bas (bleu) ; sens=co_courant (même sens) ou contre_courant. Origine au centre.",
+      "alias": {"fr": ["échangeur co-courant", "échangeur contre-courant", "échangeur tubulaire", "tube dans tube"], "en": ["parallel-flow heat exchanger", "counterflow heat exchanger", "double-pipe heat exchanger"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "sens": {"default": "contre_courant", "choices": ["co_courant", "contre_courant"]}
+      },
+      "items": [
+        {"type": "rect", "x": -50, "y": -22, "w": 100, "h": 44, "fill": "#FAFAF7", "main": true},
+        {"type": "line", "x1": -50, "y1": 0, "x2": 50, "y2": 0, "width": 2},
+        {"type": "arrow", "x1": -38, "y1": -11, "x2": 38, "y2": -11, "color": "#C0392B", "width": 2.5},
+        {"type": "arrow", "x1": -38, "y1": 11, "x2": 38, "y2": 11, "color": "#2F6FD0", "width": 2.5, "if": {"sens": ["co_courant"]}},
+        {"type": "arrow", "x1": 38, "y1": 11, "x2": -38, "y2": 11, "color": "#2F6FD0", "width": 2.5, "if": {"sens": ["contre_courant"]}}
+      ],
+      "anchors": {"hot_left": [-50, -11], "hot_right": [50, -11], "cold_left": [-50, 11], "cold_right": [50, 11], "center": [0, 0], "top": [0, -22], "bottom": [0, 22]}
+    },
+    {
+      "name": "chaudiere",
+      "doc": "Chaudière (générateur de vapeur) : caisson, serpentin d'eau (in à gauche, out à droite) chauffé par trois flammes ; origine = milieu du bas.",
+      "alias": {"fr": ["chaudière", "générateur de vapeur", "bouilleur", "foyer"], "en": ["boiler", "steam generator"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -42, "y": -76, "w": 84, "h": 76, "fill": "#FAFAF7", "main": true},
+        {"type": "polygon", "closed": false, "color": "#2F6FD0", "width": 2.5, "points": [[-54, -44], [-30, -44], [-24, -62], [-14, -44], [-6, -62], [4, -44], [12, -62], [22, -44], [28, -62], [54, -62]]},
+        {"type": "polygon", "points": [["-26 + 18 * i", -6], ["-18 + 18 * i", -28], ["-10 + 18 * i", -6]], "fill": "#F39C3D", "color": "#D9534F", "width": 2, "repeat": {"var": "i", "count": 3}}
+      ],
+      "anchors": {"in": [-54, -44], "out": [54, -62], "bottom": [0, 0], "top": [0, -76], "fire": [0, -16]}
+    },
+    {
+      "name": "piston_cylindre",
+      "doc": "Cylindre fermé à gauche (fond, origine) de longueur L et diamètre D, gaz jusqu'au piston placé à la fraction x de L, tige vers la droite. rotate: -90 pour un cylindre vertical.",
+      "alias": {"fr": ["piston", "cylindre", "piston et cylindre", "seringue", "gaz enfermé"], "en": ["piston", "cylinder", "piston-cylinder"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 160, "min": 60, "max": 800},
+        "D": {"default": 70, "min": 24, "max": 300},
+        "x": {"default": 0.5, "min": 0.1, "max": 0.9}
+      },
+      "items": [
+        {"type": "rect", "x": 0, "y": "-D / 2", "w": "L * x", "h": "D", "fill": "#F6E3B4", "color": "#F6E3B4", "width": 1, "main": true},
+        {"type": "polygon", "closed": false, "points": [["L", "-D / 2"], [0, "-D / 2"], [0, "D / 2"], ["L", "D / 2"]]},
+        {"type": "line", "x1": "L * x + 14", "y1": 0, "x2": "L + 40", "y2": 0, "width": 5},
+        {"type": "rect", "x": "L * x", "y": "-D / 2 + 2", "w": 14, "h": "D - 4", "fill": "#C9D3D6"}
+      ],
+      "anchors": {"fond": [0, 0], "gaz": ["L * x / 2", 0], "piston": ["L * x + 7", 0], "tige": ["L + 40", 0], "top": ["L / 2", "-D / 2"], "bottom": ["L / 2", "D / 2"]}
+    },
+    {
+      "name": "gaz_boite",
+      "doc": "Gaz dans une boîte (vue microscopique) : n molécules réparties (toujours au même endroit), avec une petite flèche de vitesse chacune (fleches=non pour les ôter). Origine = milieu du bas.",
+      "alias": {"fr": ["gaz", "gaz en boîte", "molécules", "agitation thermique", "gaz parfait"], "en": ["gas in a box", "ideal gas", "gas molecules"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "w": {"default": 130, "min": 50, "max": 600},
+        "h": {"default": 96, "min": 40, "max": 500},
+        "n": {"default": 12, "min": 2, "max": 15},
+        "fleches": {"default": "oui", "choices": ["oui", "non"]}
+      },
+      "items": [
+        {"type": "rect", "x": "-w / 2", "y": "-h", "w": "w", "h": "h", "fill": "#FAFAF7", "main": true},
+        {"type": "point", "x": "-w / 2 + w * (0.1 + 0.8 * (0.5 + i * 0.7549 - floor(0.5 + i * 0.7549)))", "y": "-h + h * (0.12 + 0.76 * (0.5 + i * 0.5698 - floor(0.5 + i * 0.5698)))", "r": 4, "color": "#2F6FD0", "repeat": {"var": "i", "count": "n"}},
+        {"type": "arrow", "x1": "-w / 2 + w * (0.1 + 0.8 * (0.5 + i * 0.7549 - floor(0.5 + i * 0.7549)))", "y1": "-h + h * (0.12 + 0.76 * (0.5 + i * 0.5698 - floor(0.5 + i * 0.5698)))", "x2": "-w / 2 + w * (0.1 + 0.8 * (0.5 + i * 0.7549 - floor(0.5 + i * 0.7549))) + 22 * cos(i * 2.4)", "y2": "-h + h * (0.12 + 0.76 * (0.5 + i * 0.5698 - floor(0.5 + i * 0.5698))) + 22 * sin(i * 2.4)", "width": 1.5, "color": "#2F6FD0", "repeat": {"var": "i", "count": "n"}, "if": {"fleches": ["oui"]}}
+      ],
+      "anchors": {"bottom": [0, 0], "center": [0, "-h / 2"], "top": [0, "-h"], "left": ["-w / 2", "-h / 2"], "right": ["w / 2", "-h / 2"]}
+    },
+    {
+      "name": "thermometre",
+      "doc": "Thermomètre à liquide vertical : réservoir rouge (origine), colonne montée à la fraction niveau de la tige, cinq graduations ; level = haut de la colonne.",
+      "alias": {"fr": ["thermomètre", "température"], "en": ["thermometer"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "niveau": {"default": 0.55, "min": 0, "max": 1}
+      },
+      "items": [
+        {"type": "rect", "x": -6, "y": -112, "w": 12, "h": 106, "rx": 6, "fill": "#FAFAF7", "main": true, "width": 2.5},
+        {"type": "rect", "x": -2.5, "y": "-8 - 96 * niveau", "w": 5, "h": "96 * niveau + 8", "fill": "#D9534F", "color": "#D9534F", "width": 1},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 11, "fill": "#D9534F", "width": 2.5},
+        {"type": "line", "x1": 6, "y1": "-24 - 18 * i", "x2": 13, "y2": "-24 - 18 * i", "width": 1.5, "repeat": {"var": "i", "count": 5}}
+      ],
+      "anchors": {"bulb": [0, 0], "top": [0, -112], "level": [6, "-8 - 96 * niveau"], "right": [13, -60]}
+    },
+    {
+      "name": "source_chaude",
+      "doc": "Source chaude (thermostat, réservoir de chaleur) : bloc rouge pâle et ondes de chaleur ; origine au centre, flèche Q vers top/bottom/left/right.",
+      "alias": {"fr": ["source chaude", "réservoir chaud", "thermostat chaud", "foyer chaud"], "en": ["hot reservoir", "heat source"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -50, "y": -26, "w": 100, "h": 52, "rx": 10, "fill": "#F8C9B8", "color": "#C0392B", "main": true},
+        {"type": "polygon", "closed": false, "color": "#C0392B", "width": 2.5, "repeat": {"var": "i", "count": 3}, "points": [["-22 + 22 * i", 14], ["-27 + 22 * i", 7], ["-22 + 22 * i", 0], ["-27 + 22 * i", -7], ["-22 + 22 * i", -14]]}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -26], "bottom": [0, 26], "left": [-50, 0], "right": [50, 0]}
+    },
+    {
+      "name": "source_froide",
+      "doc": "Source froide (thermostat froid) : bloc bleu pâle et flocon ; origine au centre, flèche Q vers top/bottom/left/right.",
+      "alias": {"fr": ["source froide", "réservoir froid", "thermostat froid"], "en": ["cold reservoir", "heat sink"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {"type": "rect", "x": -50, "y": -26, "w": 100, "h": 52, "rx": 10, "fill": "#CFE2F5", "color": "#2F6FD0", "main": true},
+        {"type": "line", "x1": "-14 * cos(i * pi / 3 + pi / 2)", "y1": "-14 * sin(i * pi / 3 + pi / 2)", "x2": "14 * cos(i * pi / 3 + pi / 2)", "y2": "14 * sin(i * pi / 3 + pi / 2)", "color": "#2F6FD0", "width": 2.5, "repeat": {"var": "i", "count": 3}}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -26], "bottom": [0, 26], "left": [-50, 0], "right": [50, 0]}
+    },
+    {
+      "name": "roue_dentee",
+      "doc": "Roue dentée (engrenage droit) de rayon primitif r et z dents ; origine = axe. Pour un schéma cinématique, voir lib:engrenage.",
+      "alias": {"fr": ["roue dentée", "pignon", "engrenage droit", "roue"], "en": ["gear", "spur gear", "cogwheel"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "r": {"default": 40, "min": 16, "max": 160},
+        "z": {"default": 12, "min": 6, "max": 24}
+      },
+      "items": [
+        {"type": "polygon", "points": [["0 + (r - 4) * cos(2 * pi * i / z - 0.5 * pi / z)", "0 + (r - 4) * sin(2 * pi * i / z - 0.5 * pi / z)"], ["0 + (r + 6) * cos(2 * pi * i / z - 0.28 * pi / z)", "0 + (r + 6) * sin(2 * pi * i / z - 0.28 * pi / z)"], ["0 + (r + 6) * cos(2 * pi * i / z + 0.28 * pi / z)", "0 + (r + 6) * sin(2 * pi * i / z + 0.28 * pi / z)"], ["0 + (r - 4) * cos(2 * pi * i / z + 0.5 * pi / z)", "0 + (r - 4) * sin(2 * pi * i / z + 0.5 * pi / z)"]], "fill": "#C9D3D6", "width": 2, "repeat": {"var": "i", "count": "z"}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": "r - 4", "fill": "#C9D3D6", "main": true, "width": 2.5},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 6, "fill": "#FAFAF7", "width": 2},
+        {"type": "point", "x": 0, "y": 0, "r": 2}
+      ],
+      "anchors": {"axle": [0, 0], "top": [0, "-r - 6"], "bottom": [0, "r + 6"], "left": ["-r - 6", 0], "right": ["r + 6", 0], "pitch_right": ["r", 0]}
+    },
+    {
+      "name": "engrenage",
+      "doc": "Engrenage extérieur en schéma cinématique (ISO 3952) : cercles primitifs tangents, roue 1 (rayon r1, axe c1 = origine) et roue 2 (bleue, rayon r2, axe c2 à droite).",
+      "alias": {"fr": ["engrenage", "train d'engrenages", "roues dentées", "réducteur"], "en": ["gear pair", "gear train", "gears"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "r1": {"default": 30, "min": 8, "max": 200},
+        "r2": {"default": 50, "min": 8, "max": 200}
+      },
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": "r1", "fill": "#FAFAF7", "main": true},
+        {"type": "circle", "cx": "r1 + r2", "cy": 0, "r": "r2", "fill": "#FAFAF7", "main": true, "color": "#2F6FD0"},
+        {"type": "point", "x": 0, "y": 0, "r": 3.5},
+        {"type": "point", "x": "r1 + r2", "y": 0, "r": 3.5, "color": "#2F6FD0"}
+      ],
+      "anchors": {"c1": [0, 0], "c2": ["r1 + r2", 0], "contact": ["r1", 0], "top1": [0, "-r1"], "top2": ["r1 + r2", "-r2"], "bottom1": [0, "r1"], "bottom2": ["r1 + r2", "r2"]}
+    },
+    {
+      "name": "roue_vis",
+      "doc": "Roue et vis sans fin : roue (cercle primitif, axe = origine) entraînée par une vis (bleue) tangente en dessous, d'axe horizontal (worm_left, worm_right).",
+      "alias": {"fr": ["roue et vis sans fin", "vis sans fin", "roue à vis"], "en": ["worm gear", "worm and wheel", "worm drive"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "r": {"default": 40, "min": 16, "max": 200}
+      },
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": "r", "fill": "#FAFAF7", "main": true},
+        {"type": "point", "x": 0, "y": 0, "r": 3.5},
+        {"type": "line", "x1": -60, "y1": "r + 9", "x2": 60, "y2": "r + 9", "color": "#2F6FD0"},
+        {"type": "rect", "x": -32, "y": "r", "w": 64, "h": 18, "fill": "#DCEBF5", "color": "#2F6FD0", "width": 2.5},
+        {"type": "polygon", "closed": false, "color": "#2F6FD0", "width": 2, "points": [[-26, "r + 16"], [-18, "r + 2"], [-10, "r + 16"], [-2, "r + 2"], [6, "r + 16"], [14, "r + 2"], [22, "r + 16"]]}
+      ],
+      "anchors": {"wheel": [0, 0], "contact": [0, "r"], "worm_left": [-60, "r + 9"], "worm_right": [60, "r + 9"], "top": [0, "-r"]}
+    },
+    {
+      "name": "pignon_cremaillere",
+      "doc": "Pignon (10 dents, rayon primitif 30, origine = axe) engrené sur une crémaillère (bleue) horizontale de longueur L en dessous.",
+      "alias": {"fr": ["pignon-crémaillère", "crémaillère", "pignon et crémaillère"], "en": ["rack and pinion", "rack"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "L": {"default": 220, "min": 80, "max": 300}
+      },
+      "items": [
+        {"type": "polygon", "points": [["0 + (30 - 4) * cos(2 * pi * i / 10 - 0.5 * pi / 10)", "0 + (30 - 4) * sin(2 * pi * i / 10 - 0.5 * pi / 10)"], ["0 + (30 + 6) * cos(2 * pi * i / 10 - 0.28 * pi / 10)", "0 + (30 + 6) * sin(2 * pi * i / 10 - 0.28 * pi / 10)"], ["0 + (30 + 6) * cos(2 * pi * i / 10 + 0.28 * pi / 10)", "0 + (30 + 6) * sin(2 * pi * i / 10 + 0.28 * pi / 10)"], ["0 + (30 - 4) * cos(2 * pi * i / 10 + 0.5 * pi / 10)", "0 + (30 - 4) * sin(2 * pi * i / 10 + 0.5 * pi / 10)"]], "fill": "#C9D3D6", "width": 2, "repeat": {"var": "i", "count": 10}},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 26, "fill": "#C9D3D6", "main": true, "width": 2.5},
+        {"type": "point", "x": 0, "y": 0, "r": 3.5},
+        {"type": "polygon", "color": "#2F6FD0", "fill": "#DCEBF5", "width": 2, "repeat": {"var": "i", "count": "(2 * floor(L / (2 * (2 * pi * 30 / 10))) + 1)"}, "points": [["(2 * pi * 30 / 10) * (i - ((2 * floor(L / (2 * (2 * pi * 30 / 10))) + 1) - 1) / 2 - 0.25)", 37], ["(2 * pi * 30 / 10) * (i - ((2 * floor(L / (2 * (2 * pi * 30 / 10))) + 1) - 1) / 2 - 0.12)", 27], ["(2 * pi * 30 / 10) * (i - ((2 * floor(L / (2 * (2 * pi * 30 / 10))) + 1) - 1) / 2 + 0.12)", 27], ["(2 * pi * 30 / 10) * (i - ((2 * floor(L / (2 * (2 * pi * 30 / 10))) + 1) - 1) / 2 + 0.25)", 37]]},
+        {"type": "rect", "x": "-L / 2", "y": 36, "w": "L", "h": 14, "fill": "#DCEBF5", "color": "#2F6FD0", "width": 2.5}
+      ],
+      "anchors": {"pinion": [0, 0], "contact": [0, 30], "rack_left": ["-L / 2", 43], "rack_right": ["L / 2", 43], "rack_bottom": [0, 50], "top": [0, -36]}
+    },
+    {
+      "name": "poulie_courroie",
+      "doc": "Poulies et courroie : poulie 1 (rayon r1, axe = origine), poulie 2 (rayon r2) à l'entraxe a vers la droite, courroie tendue (brins tangents). Une poulie seule : lib:poulie.",
+      "alias": {"fr": ["poulie-courroie", "courroie", "transmission par courroie", "poulies"], "en": ["belt drive", "pulley and belt"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "r1": {"default": 28, "min": 10, "max": 80},
+        "r2": {"default": 46, "min": 10, "max": 80},
+        "a": {"default": 170, "min": 170, "max": 1000}
+      },
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": "r1", "fill": "#C9D3D6", "main": true, "width": 2},
+        {"type": "circle", "cx": "a", "cy": 0, "r": "r2", "fill": "#C9D3D6", "main": true, "width": 2},
+        {"type": "point", "x": 0, "y": 0, "r": 3.5},
+        {"type": "point", "x": "a", "y": 0, "r": 3.5},
+        {"type": "arc", "cx": 0, "cy": 0, "r": "r1", "start": "90 - (asin(((r1 - r2) / a)) * 180 / pi)", "end": "270 + (asin(((r1 - r2) / a)) * 180 / pi)", "head": "none", "width": 4, "color": "#3A3F45"},
+        {"type": "arc", "cx": "a", "cy": 0, "r": "r2", "start": "(asin(((r1 - r2) / a)) * 180 / pi) - 90", "end": "90 - (asin(((r1 - r2) / a)) * 180 / pi)", "head": "none", "width": 4, "color": "#3A3F45"},
+        {"type": "line", "x1": "r1 * ((r1 - r2) / a)", "y1": "-r1 * sqrt(1 - ((r1 - r2) / a) ^ 2)", "x2": "a + r2 * ((r1 - r2) / a)", "y2": "-r2 * sqrt(1 - ((r1 - r2) / a) ^ 2)", "width": 4, "color": "#3A3F45"},
+        {"type": "line", "x1": "r1 * ((r1 - r2) / a)", "y1": "r1 * sqrt(1 - ((r1 - r2) / a) ^ 2)", "x2": "a + r2 * ((r1 - r2) / a)", "y2": "r2 * sqrt(1 - ((r1 - r2) / a) ^ 2)", "width": 4, "color": "#3A3F45"}
+      ],
+      "anchors": {"c1": [0, 0], "c2": ["a", 0], "top": ["a / 2", "-(r1 + r2) / 2"], "bottom": ["a / 2", "(r1 + r2) / 2"], "left": ["-r1", 0], "right": ["a + r2", 0]}
+    },
+    {
+      "name": "came",
+      "doc": "Came excentrique (disque de rayon r, excentré de exc, tourné de a degrés autour de l'axe = origine) et poussoir à plateau (bleu) guidé verticalement au-dessus.",
+      "alias": {"fr": ["came", "came excentrique", "excentrique", "poussoir"], "en": ["cam", "eccentric cam", "cam and follower"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "r": {"default": 34, "min": 12, "max": 120},
+        "exc": {"default": 14, "min": 0, "max": 40},
+        "a": {"default": 60, "min": -360, "max": 360}
+      },
+      "items": [
+        {"type": "circle", "cx": "exc * cos(a * pi / 180)", "cy": "-exc * sin(a * pi / 180)", "r": "r", "fill": "#C9D3D6", "main": true},
+        {"type": "point", "x": 0, "y": 0, "r": 4},
+        {"type": "line", "x1": 0, "y1": "(-exc * sin(a * pi / 180) - sqrt(r ^ 2 - (exc * cos(a * pi / 180)) ^ 2))", "x2": 0, "y2": "(-exc * sin(a * pi / 180) - sqrt(r ^ 2 - (exc * cos(a * pi / 180)) ^ 2)) - 84", "color": "#2F6FD0", "width": 3.5},
+        {"type": "line", "x1": -20, "y1": "(-exc * sin(a * pi / 180) - sqrt(r ^ 2 - (exc * cos(a * pi / 180)) ^ 2))", "x2": 20, "y2": "(-exc * sin(a * pi / 180) - sqrt(r ^ 2 - (exc * cos(a * pi / 180)) ^ 2))", "color": "#2F6FD0", "width": 4},
+        {"type": "line", "x1": -9, "y1": "-r - exc - 62", "x2": -9, "y2": "-r - exc - 36", "width": 2.5},
+        {"type": "line", "x1": 9, "y1": "-r - exc - 62", "x2": 9, "y2": "-r - exc - 36", "width": 2.5}
+      ],
+      "anchors": {"pivot": [0, 0], "contact": [0, "(-exc * sin(a * pi / 180) - sqrt(r ^ 2 - (exc * cos(a * pi / 180)) ^ 2))"], "top": [0, "(-exc * sin(a * pi / 180) - sqrt(r ^ 2 - (exc * cos(a * pi / 180)) ^ 2)) - 84"], "cam_center": ["exc * cos(a * pi / 180)", "-exc * sin(a * pi / 180)"], "bottom": [0, "r + exc"]}
+    },
+    {
+      "name": "bielle_manivelle",
+      "doc": "Système bielle-manivelle : manivelle OA (rayon r, angle a en degrés, O = origine sur le bâti), bielle AB (bleue, longueur l), piston B guidé sur l'axe horizontal.",
+      "alias": {"fr": ["bielle-manivelle", "bielle", "manivelle", "système bielle-manivelle"], "en": ["slider-crank", "crank and connecting rod"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "r": {"default": 40, "min": 10, "max": 100},
+        "l": {"default": 130, "min": 110, "max": 500},
+        "a": {"default": 50, "min": -360, "max": 360}
+      },
+      "items": [
+        {"type": "line", "x1": "l - r - 26", "y1": -13, "x2": "l + r + 26", "y2": -13, "width": 2.5},
+        {"type": "line", "x1": "l - r - 26", "y1": 13, "x2": "l + r + 26", "y2": 13, "width": 2.5},
+        {"type": "polygon", "points": [[0, 0], [-11, 18], [11, 18]], "width": 2.5},
+        {"type": "line", "x1": "-12 + 8 * i", "y1": 18, "x2": "-18 + 8 * i", "y2": 25, "width": 2, "repeat": {"var": "i", "count": 4}},
+        {"type": "line", "x1": 0, "y1": 0, "x2": "r * cos(a * pi / 180)", "y2": "-r * sin(a * pi / 180)", "width": 4},
+        {"type": "line", "x1": "r * cos(a * pi / 180)", "y1": "-r * sin(a * pi / 180)", "x2": "(r * cos(a * pi / 180) + sqrt(l ^ 2 - (r * sin(a * pi / 180)) ^ 2))", "y2": 0, "color": "#2F6FD0", "width": 3.5},
+        {"type": "rect", "x": "(r * cos(a * pi / 180) + sqrt(l ^ 2 - (r * sin(a * pi / 180)) ^ 2)) - 14", "y": -11, "w": 28, "h": 22, "fill": "#C9D3D6", "main": true},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 5, "fill": "#FAFAF7", "width": 2},
+        {"type": "circle", "cx": "r * cos(a * pi / 180)", "cy": "-r * sin(a * pi / 180)", "r": 5, "fill": "#FAFAF7", "width": 2},
+        {"type": "circle", "cx": "(r * cos(a * pi / 180) + sqrt(l ^ 2 - (r * sin(a * pi / 180)) ^ 2))", "cy": 0, "r": 5, "fill": "#FAFAF7", "width": 2}
+      ],
+      "anchors": {"o": [0, 0], "a": ["r * cos(a * pi / 180)", "-r * sin(a * pi / 180)"], "b": ["(r * cos(a * pi / 180) + sqrt(l ^ 2 - (r * sin(a * pi / 180)) ^ 2))", 0], "piston_right": ["(r * cos(a * pi / 180) + sqrt(l ^ 2 - (r * sin(a * pi / 180)) ^ 2)) + 14", 0], "guide_end": ["l + r + 26", 0]}
+    },
+    {
+      "name": "verin",
+      "doc": "Vérin (ISO 1219) de longueur L, fond à gauche (origine), tige sortie de la fraction s de sa course. effet=double : deux orifices ; effet=simple : un orifice et ressort de rappel.",
+      "alias": {"fr": ["vérin", "vérin pneumatique", "vérin hydraulique", "actionneur"], "en": ["cylinder", "actuator", "pneumatic cylinder", "hydraulic cylinder"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "L": {"default": 140, "min": 60, "max": 600},
+        "s": {"default": 0.5, "min": 0, "max": 1},
+        "effet": {"default": "double", "choices": ["double", "simple"]}
+      },
+      "items": [
+        {"type": "rect", "x": 0, "y": -16, "w": "L", "h": 32, "fill": "#FAFAF7", "main": true},
+        {"type": "line", "x1": "(10 + (L - 26) * s)", "y1": 0, "x2": "(10 + (L - 26) * s) + L", "y2": 0, "width": 4},
+        {"type": "line", "x1": "(10 + (L - 26) * s)", "y1": -14, "x2": "(10 + (L - 26) * s)", "y2": 14, "width": 5},
+        {"type": "polygon", "closed": false, "width": 2, "points": [["(10 + (L - 26) * s) + (L - (10 + (L - 26) * s)) * 0 / 6", 0], ["(10 + (L - 26) * s) + (L - (10 + (L - 26) * s)) * 1 / 6", -9], ["(10 + (L - 26) * s) + (L - (10 + (L - 26) * s)) * 2 / 6", 9], ["(10 + (L - 26) * s) + (L - (10 + (L - 26) * s)) * 3 / 6", -9], ["(10 + (L - 26) * s) + (L - (10 + (L - 26) * s)) * 4 / 6", 9], ["(10 + (L - 26) * s) + (L - (10 + (L - 26) * s)) * 5 / 6", -9], ["(10 + (L - 26) * s) + (L - (10 + (L - 26) * s)) * 6 / 6", 0]], "if": {"effet": ["simple"]}},
+        {"type": "line", "x1": 6, "y1": -16, "x2": 6, "y2": -30},
+        {"type": "line", "x1": "L - 6", "y1": -16, "x2": "L - 6", "y2": -30, "if": {"effet": ["double"]}}
+      ],
+      "anchors": {"fond": [0, 0], "tige": ["(10 + (L - 26) * s) + L", 0], "port_a": [6, -30], "port_b": ["L - 6", -30], "piston": ["(10 + (L - 26) * s)", 0], "bottom": ["L / 2", 16]}
+    },
+    {
+      "name": "moteur",
+      "doc": "Moteur électrique (CEI) : cercle marqué M, arbre de sortie à droite (shaft).",
+      "alias": {"fr": ["moteur", "moteur électrique", "actionneur rotatif"], "en": ["motor", "electric motor"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": 22, "y1": 0, "x2": 44, "y2": 0, "width": 4},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 22, "fill": "#FAFAF7", "main": true},
+        {"type": "polygon", "closed": false, "width": 2.5, "points": [[-9, 9], [-9, -9], [0, 3], [9, -9], [9, 9]]}
+      ],
+      "anchors": {"center": [0, 0], "shaft": [44, 0], "left": [-22, 0], "top": [0, -22], "bottom": [0, 22]}
+    },
+    {
+      "name": "pendule",
+      "doc": "Pendule simple : fil de longueur L accroché au support (origine), écarté de a degrés de la verticale (positif vers la droite), boule de rayon r. repere=oui : verticale en pointillés et arc de l'angle.",
+      "alias": {"fr": ["pendule", "pendule simple", "balancier"], "en": ["pendulum", "simple pendulum"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "L": {"default": 140, "min": 40, "max": 600},
+        "a": {"default": 25, "min": -80, "max": 80},
+        "r": {"default": 12, "min": 4, "max": 40},
+        "repere": {"default": "oui", "choices": ["oui", "non"]}
+      },
+      "items": [
+        {"type": "line", "x1": -30, "y1": 0, "x2": 30, "y2": 0},
+        {"type": "line", "x1": "-26 + 11 * i", "y1": 0, "x2": "-20 + 11 * i", "y2": -9, "width": 2, "repeat": {"var": "i", "count": 5}},
+        {"type": "line", "x1": 0, "y1": 0, "x2": 0, "y2": "L + r", "dash": true, "width": 1.5, "if": {"repere": ["oui"]}},
+        {"type": "arc", "cx": 0, "cy": 0, "r": "0.35 * L", "start": "90 - a", "end": 90, "head": "none", "width": 1.5, "if": {"repere": ["oui"]}},
+        {"type": "line", "x1": 0, "y1": 0, "x2": "L * sin(a * pi / 180)", "y2": "L * cos(a * pi / 180)", "width": 2},
+        {"type": "point", "x": 0, "y": 0, "r": 3.5},
+        {"type": "circle", "cx": "L * sin(a * pi / 180)", "cy": "L * cos(a * pi / 180)", "r": "r", "fill": "#C9D3D6", "main": true}
+      ],
+      "anchors": {"pivot": [0, 0], "bob": ["L * sin(a * pi / 180)", "L * cos(a * pi / 180)"], "mid": ["L * sin(a * pi / 180) / 2", "L * cos(a * pi / 180) / 2"], "angle": ["0.45 * L * sin(a * pi / 360)", "0.45 * L * cos(a * pi / 360)"], "bottom": [0, "L + r"]}
+    },
+    {
+      "name": "palan",
+      "doc": "Palan à deux brins (moufle) : poulie fixe accrochée au plafond (origine au plafond), poulie mobile à la hauteur H dessous ; charge accrochée en load (lib:masse), effort en effort.",
+      "alias": {"fr": ["palan", "moufle", "palan à deux brins", "poulie mobile"], "en": ["block and tackle", "hoist", "pulley system"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "H": {"default": 110, "min": 40, "max": 500},
+        "r": {"default": 18, "min": 10, "max": 60}
+      },
+      "items": [
+        {"type": "line", "x1": "-2 * r - 20", "y1": 0, "x2": "2 * r + 20", "y2": 0},
+        {"type": "line", "x1": "-2 * r - 14 + (4 * r + 28) * i / 6", "y1": 0, "x2": "-2 * r - 8 + (4 * r + 28) * i / 6", "y2": -9, "width": 2, "repeat": {"var": "i", "count": 7}},
+        {"type": "line", "x1": "r", "y1": 0, "x2": "r", "y2": 34, "width": 2.5},
+        {"type": "circle", "cx": "r", "cy": 34, "r": "r", "fill": "#C9D3D6", "main": true, "width": 2.5},
+        {"type": "circle", "cx": "-r", "cy": "34 + H", "r": "r", "fill": "#C9D3D6", "main": true, "width": 2.5},
+        {"type": "point", "x": "r", "y": 34, "r": 3},
+        {"type": "point", "x": "-r", "y": "34 + H", "r": 3},
+        {"type": "line", "x1": "-2 * r", "y1": 0, "x2": "-2 * r", "y2": "34 + H", "width": 2.5, "color": "#8A6A4A"},
+        {"type": "arc", "cx": "-r", "cy": "34 + H", "r": "r", "start": 0, "end": 180, "head": "none", "width": 2.5, "color": "#8A6A4A"},
+        {"type": "line", "x1": 0, "y1": "34 + H", "x2": 0, "y2": 34, "width": 2.5, "color": "#8A6A4A"},
+        {"type": "arc", "cx": "r", "cy": 34, "r": "r", "start": 180, "end": 360, "head": "none", "width": 2.5, "color": "#8A6A4A"},
+        {"type": "line", "x1": "2 * r", "y1": 34, "x2": "2 * r", "y2": "H + 74", "width": 2.5, "color": "#8A6A4A"},
+        {"type": "line", "x1": "-r", "y1": "34 + H", "x2": "-r", "y2": "34 + H + r + 16", "width": 2.5}
+      ],
+      "anchors": {"ceiling": [0, 0], "effort": ["2 * r", "H + 74"], "load": ["-r", "34 + H + r + 16"], "upper": ["r", 34], "lower": ["-r", "34 + H"]}
+    },
+    {
+      "name": "clapet",
+      "doc": "Clapet anti-retour (ISO 1219) : bille sur un siège en V ; passage libre de gauche (in) à droite (out), bloqué dans l'autre sens.",
+      "alias": {"fr": ["clapet anti-retour", "clapet", "valve anti-retour"], "en": ["check valve", "non-return valve"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -30, "y1": 0, "x2": -11, "y2": 0},
+        {"type": "polygon", "closed": false, "points": [[3, -13], [-11, 0], [3, 13]]},
+        {"type": "circle", "cx": 2, "cy": 0, "r": 7, "fill": "#FAFAF7", "main": true, "width": 2.5},
+        {"type": "line", "x1": 9, "y1": 0, "x2": 30, "y2": 0}
+      ],
+      "anchors": {"in": [-30, 0], "out": [30, 0], "center": [0, 0], "top": [0, -13]}
+    },
+    {
+      "name": "tuyere",
+      "doc": "Tuyère convergente-divergente (de Laval) de longueur L : entrée D, col d, sortie Ds ; origine = entrée sur l'axe. choc=oui : onde de choc droite dans le divergent (anchor shock).",
+      "alias": {"fr": ["tuyère", "tuyère de Laval", "convergent-divergent"], "en": ["nozzle", "de Laval nozzle", "converging-diverging nozzle"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "params": {
+        "L": {"default": 240, "min": 80, "max": 1000},
+        "D": {"default": 80, "min": 20, "max": 300},
+        "d": {"default": 26, "min": 6, "max": 200},
+        "Ds": {"default": 96, "min": 20, "max": 400},
+        "choc": {"default": "non", "choices": ["non", "oui"]}
+      },
+      "items": [
+        {"type": "polygon", "fill": "#F6E3B4", "color": "#F6E3B4", "width": 1, "main": true, "points": [[0, "-D / 2"], ["L * 0.3", "-d / 2"], ["L", "-Ds / 2"], ["L", "Ds / 2"], ["L * 0.3", "d / 2"], [0, "D / 2"]]},
+        {"type": "polygon", "closed": false, "points": [[0, "-D / 2"], ["L * 0.3", "-d / 2"], ["L", "-Ds / 2"]]},
+        {"type": "polygon", "closed": false, "points": [[0, "D / 2"], ["L * 0.3", "d / 2"], ["L", "Ds / 2"]]},
+        {"type": "line", "x1": "L * 0.72", "y1": "-(d + (Ds - d) * 0.6) / 2", "x2": "L * 0.72", "y2": "(d + (Ds - d) * 0.6) / 2", "width": 4, "color": "#C0392B", "if": {"choc": ["oui"]}}
+      ],
+      "anchors": {"in": [0, 0], "throat": ["L * 0.3", 0], "out": ["L", 0], "throat_top": ["L * 0.3", "-d / 2"], "out_top": ["L", "-Ds / 2"], "shock": ["L * 0.72", "-(d + (Ds - d) * 0.6) / 2"]}
+    },
+    {
+      "name": "pitot",
+      "doc": "Tube de Pitot : embout ouvert face à l'écoulement (vers la gauche, origine = nez), coude, tube montant de hauteur h.",
+      "alias": {"fr": ["tube de Pitot", "Pitot", "sonde de Pitot"], "en": ["Pitot tube"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "h": {"default": 90, "min": 30, "max": 400}
+      },
+      "items": [
+        {"type": "polygon", "closed": false, "width": 4, "points": [[0, 0], [44, 0], [44, "-h"]]},
+        {"type": "line", "x1": 0, "y1": -5, "x2": 0, "y2": 5, "width": 2}
+      ],
+      "anchors": {"nose": [0, 0], "bend": [44, 0], "top": [44, "-h"]}
+    },
+    {
+      "name": "ventilateur",
+      "doc": "Ventilateur : hélice à trois pales dans un cercle ; origine au centre.",
+      "alias": {"fr": ["ventilateur", "soufflante", "hélice"], "en": ["fan", "blower"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 24, "fill": "#FAFAF7", "main": true},
+        {"type": "polygon", "fill": "#C9D3D6", "width": 2, "repeat": {"var": "i", "count": 3}, "points": [[0, 0], ["19 * cos(2 * pi * i / 3 - 0.35)", "19 * sin(2 * pi * i / 3 - 0.35)"], ["19 * cos(2 * pi * i / 3 + 0.25)", "19 * sin(2 * pi * i / 3 + 0.25)"]]},
+        {"type": "point", "x": 0, "y": 0, "r": 3.5}
+      ],
+      "anchors": {"center": [0, 0], "left": [-24, 0], "right": [24, 0], "top": [0, -24], "bottom": [0, 24]}
+    },
+    {
+      "name": "eolienne",
+      "doc": "Éolienne : mât, nacelle, rotor à trois pales ; origine = pied du mât, hauteur h.",
+      "alias": {"fr": ["éolienne", "aérogénérateur"], "en": ["wind turbine"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "params": {
+        "h": {"default": 150, "min": 60, "max": 600}
+      },
+      "items": [
+        {"type": "polygon", "points": [[-7, 0], [7, 0], [3, "-h"], [-3, "-h"]], "fill": "#E4E8EA", "main": true, "width": 2.5},
+        {"type": "rect", "x": -6, "y": "-h - 7", "w": 22, "h": 12, "rx": 3, "fill": "#E4E8EA", "width": 2.5},
+        {"type": "polygon", "fill": "#FAFAF7", "width": 2, "repeat": {"var": "i", "count": 3}, "points": [[-8, "-h - 1"], ["-8 + 0.55 * h * cos(2 * pi * i / 3 - pi / 2 - 0.09)", "-h - 1 + 0.55 * h * sin(2 * pi * i / 3 - pi / 2 - 0.09)"], ["-8 + 0.55 * h * cos(2 * pi * i / 3 - pi / 2 + 0.2)", "-h - 1 + 0.55 * h * sin(2 * pi * i / 3 - pi / 2 + 0.2)"]]},
+        {"type": "circle", "cx": -8, "cy": "-h - 1", "r": 5, "fill": "#C9D3D6", "width": 2}
+      ],
+      "anchors": {"base": [0, 0], "hub": [-8, "-h - 1"], "top": [-8, "-1.55 * h - 1"], "mast_mid": [0, "-h / 2"]}
+    },
+    {
+      "name": "repere_2d",
+      "doc": "Repère orthonormé du plan : axe x vers la droite, axe y vers le haut (longueur L), origine O ; z=sortant ou entrant ajoute ⊙ ou ⊗ en O.",
+      "alias": {"fr": ["repère", "axes", "base", "repère orthonormé"], "en": ["coordinate frame", "axes", "reference frame"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 80, "min": 20, "max": 400},
+        "z": {"default": "non", "choices": ["non", "sortant", "entrant"]}
+      },
+      "items": [
+        {"type": "arrow", "x1": 0, "y1": 0, "x2": "L", "y2": 0, "width": 2.5},
+        {"type": "arrow", "x1": 0, "y1": 0, "x2": 0, "y2": "-L", "width": 2.5},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 7, "fill": "#FAFAF7", "width": 2, "if": {"z": ["sortant", "entrant"]}},
+        {"type": "point", "x": 0, "y": 0, "r": 2.5, "if": {"z": ["sortant"]}},
+        {"type": "line", "x1": -4.5, "y1": -4.5, "x2": 4.5, "y2": 4.5, "width": 2, "if": {"z": ["entrant"]}},
+        {"type": "line", "x1": -4.5, "y1": 4.5, "x2": 4.5, "y2": -4.5, "width": 2, "if": {"z": ["entrant"]}}
+      ],
+      "anchors": {"o": [0, 0], "x": ["L", 0], "y": [0, "-L"]}
+    },
+    {
+      "name": "changement_base",
+      "doc": "Figure de changement de base : base (x, y) en noir, base (x1, y1) en bleu tournée de t degrés (sens direct), arcs de l'angle, z commun ⊙ en O. Étiqueter θ en angle.",
+      "alias": {"fr": ["changement de base", "figure de calcul", "rotation de base", "figure plane"], "en": ["change of basis", "rotation figure", "frame rotation"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {"default": 100, "min": 40, "max": 400},
+        "t": {"default": 30, "min": 5, "max": 85}
+      },
+      "items": [
+        {"type": "arc", "cx": 0, "cy": 0, "r": "0.55 * L", "start": "-t", "end": 0, "head": "none", "width": 1.5},
+        {"type": "arc", "cx": 0, "cy": 0, "r": "0.55 * L", "start": "-90 - t", "end": -90, "head": "none", "width": 1.5},
+        {"type": "arrow", "x1": 0, "y1": 0, "x2": "L", "y2": 0, "width": 2.5},
+        {"type": "arrow", "x1": 0, "y1": 0, "x2": 0, "y2": "-L", "width": 2.5},
+        {"type": "arrow", "x1": 0, "y1": 0, "x2": "L * cos(t * pi / 180)", "y2": "-L * sin(t * pi / 180)", "width": 2.5, "color": "#2F6FD0"},
+        {"type": "arrow", "x1": 0, "y1": 0, "x2": "-L * sin(t * pi / 180)", "y2": "-L * cos(t * pi / 180)", "width": 2.5, "color": "#2F6FD0"},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 7, "fill": "#FAFAF7", "width": 2},
+        {"type": "point", "x": 0, "y": 0, "r": 2.5}
+      ],
+      "anchors": {"o": [0, 0], "x": ["L", 0], "y": [0, "-L"], "x1": ["L * cos(t * pi / 180)", "-L * sin(t * pi / 180)"], "y1": ["-L * sin(t * pi / 180)", "-L * cos(t * pi / 180)"], "angle": ["0.7 * L * cos(t * pi / 180 / 2)", "-0.7 * L * sin(t * pi / 180 / 2)"]}
+    },
+    {
+      "name": "engrenage_conique",
+      "doc": "Engrenage conique en schéma (ISO 3952) : deux roues tronconiques en contact le long d'une génératrice, arbres à 90° concourants au sommet commun (apex = origine) ; roue 1 sur l'arbre horizontal (s1, à gauche), roue 2 (bleue) sur l'arbre vertical (s2, en haut).",
+      "alias": {"fr": ["engrenage conique", "renvoi d'angle", "couple conique"], "en": ["bevel gear", "bevel gears", "right-angle drive"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "items": [
+        {"type": "line", "x1": -80, "y1": 0, "x2": -30, "y2": 0, "width": 3.5},
+        {"type": "line", "x1": 0, "y1": -30, "x2": 0, "y2": -80, "width": 3.5, "color": "#2F6FD0"},
+        {"type": "polygon", "points": [[-30, -30], [-16, -16], [-16, 16], [-30, 30]], "fill": "#FAFAF7", "main": true},
+        {"type": "polygon", "points": [[-30, -30], [-16, -16], [16, -16], [30, -30]], "fill": "#DCEBF5", "color": "#2F6FD0"},
+        {"type": "point", "x": 0, "y": 0, "r": 2.5}
+      ],
+      "anchors": {"apex": [0, 0], "s1": [-80, 0], "s2": [0, -80], "contact": [-23, -23], "wheel1": [-30, 0], "wheel2": [0, -30]}
+    },
+    {
+      "name": "cardan",
+      "doc": "Joint de cardan (joint universel) : fourche 1 au bout de l'arbre 1 (gauche, s1), croisillon au centre (origine), fourche 2 et arbre 2 (bleus) inclinés de a degrés (s2).",
+      "alias": {"fr": ["cardan", "joint de cardan", "joint universel", "croisillon"], "en": ["universal joint", "cardan joint", "U-joint"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "params": {
+        "a": {"default": 25, "min": -60, "max": 60}
+      },
+      "items": [
+        {"type": "line", "x1": -76, "y1": 0, "x2": -24, "y2": 0, "width": 3.5},
+        {"type": "polygon", "closed": false, "points": [[-4, -18], [-24, -18], [-24, 18], [-4, 18]]},
+        {"type": "line", "x1": 0, "y1": -14, "x2": 0, "y2": 14, "width": 2.5},
+        {"type": "line", "x1": -8, "y1": 0, "x2": 8, "y2": 0, "width": 2.5},
+        {"type": "polygon", "closed": false, "color": "#2F6FD0", "points": [["(4) * cos(a * pi / 180) + (-11) * sin(a * pi / 180)", "-(4) * sin(a * pi / 180) + (-11) * cos(a * pi / 180)"], ["(20) * cos(a * pi / 180) + (-11) * sin(a * pi / 180)", "-(20) * sin(a * pi / 180) + (-11) * cos(a * pi / 180)"], ["(20) * cos(a * pi / 180) + (11) * sin(a * pi / 180)", "-(20) * sin(a * pi / 180) + (11) * cos(a * pi / 180)"], ["(4) * cos(a * pi / 180) + (11) * sin(a * pi / 180)", "-(4) * sin(a * pi / 180) + (11) * cos(a * pi / 180)"]]},
+        {"type": "line", "x1": "(20) * cos(a * pi / 180) + (0) * sin(a * pi / 180)", "y1": "-(20) * sin(a * pi / 180) + (0) * cos(a * pi / 180)", "x2": "(76) * cos(a * pi / 180) + (0) * sin(a * pi / 180)", "y2": "-(76) * sin(a * pi / 180) + (0) * cos(a * pi / 180)", "width": 3.5, "color": "#2F6FD0"},
+        {"type": "circle", "cx": 0, "cy": 0, "r": 4, "fill": "#FAFAF7", "width": 2}
+      ],
+      "anchors": {"center": [0, 0], "s1": [-76, 0], "s2": ["(76) * cos(a * pi / 180) + (0) * sin(a * pi / 180)", "-(76) * sin(a * pi / 180) + (0) * cos(a * pi / 180)"], "top": [0, -18], "bottom": [0, 18]}
+    },
+    {
+      "name": "distributeur",
+      "doc": "Distributeur (ISO 1219), deux cases : à gauche la position commandée (bobine), à droite la position de repos (ressort) où sont branchés les orifices. type=4_2 : P, T en bas, A, B en haut ; type=3_2 : P, R en bas, A en haut.",
+      "alias": {"fr": ["distributeur", "électrovanne", "distributeur 4/2", "distributeur 3/2"], "en": ["directional control valve", "solenoid valve", "spool valve"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "params": {
+        "type": {"default": "4_2", "choices": ["4_2", "3_2"]}
+      },
+      "items": [
+        {"type": "rect", "x": -30, "y": -30, "w": 30, "h": 30, "fill": "#FAFAF7", "main": true, "width": 2.5},
+        {"type": "rect", "x": 0, "y": -30, "w": 30, "h": 30, "fill": "#FAFAF7", "main": true, "width": 2.5},
+        {"type": "rect", "x": -44, "y": -22, "w": 14, "h": 14, "fill": "#FAFAF7", "width": 2},
+        {"type": "line", "x1": -42, "y1": -8, "x2": -32, "y2": -22, "width": 2},
+        {"type": "polygon", "closed": false, "width": 2, "points": [[30, -15], [33, -21], [37, -9], [41, -21], [45, -9], [48, -15]]},
+        {"type": "line", "x1": 8, "y1": 0, "x2": 8, "y2": 10, "width": 2.5},
+        {"type": "line", "x1": 22, "y1": 0, "x2": 22, "y2": 10, "width": 2.5},
+        {"type": "line", "x1": 8, "y1": -30, "x2": 8, "y2": -40, "width": 2.5},
+        {"type": "line", "x1": 22, "y1": -30, "x2": 22, "y2": -40, "width": 2.5, "if": {"type": ["4_2"]}},
+        {"type": "arrow", "x1": 8, "y1": 0, "x2": 8, "y2": -30, "width": 2, "if": {"type": ["4_2"]}},
+        {"type": "arrow", "x1": 22, "y1": -30, "x2": 22, "y2": 0, "width": 2, "if": {"type": ["4_2"]}},
+        {"type": "arrow", "x1": -22, "y1": 0, "x2": -8, "y2": -30, "width": 2, "if": {"type": ["4_2"]}},
+        {"type": "arrow", "x1": -22, "y1": -30, "x2": -8, "y2": 0, "width": 2, "if": {"type": ["4_2"]}},
+        {"type": "arrow", "x1": 8, "y1": -30, "x2": 22, "y2": 0, "width": 2, "if": {"type": ["3_2"]}},
+        {"type": "line", "x1": 8, "y1": 0, "x2": 8, "y2": -8, "width": 2, "if": {"type": ["3_2"]}},
+        {"type": "line", "x1": 3, "y1": -8, "x2": 13, "y2": -8, "width": 2.5, "if": {"type": ["3_2"]}},
+        {"type": "arrow", "x1": -22, "y1": 0, "x2": -22, "y2": -30, "width": 2, "if": {"type": ["3_2"]}},
+        {"type": "line", "x1": -8, "y1": 0, "x2": -8, "y2": -8, "width": 2, "if": {"type": ["3_2"]}},
+        {"type": "line", "x1": -13, "y1": -8, "x2": -3, "y2": -8, "width": 2.5, "if": {"type": ["3_2"]}}
+      ],
+      "anchors": {"p": [8, 10], "t": [22, 10], "a": [8, -40], "b": [22, -40], "solenoid": [-44, -15], "spring": [48, -15]}
+    },
+    {
+      "name": "etape_grafcet",
+      "doc": "Étape de GRAFCET (CEI 60848) : carré de 40 ; initiale=oui : double carré ; active=oui : jeton. Numéro en étiquette sur center ; action à droite (action).",
+      "alias": {"fr": ["étape", "étape GRAFCET", "GRAFCET", "étape initiale"], "en": ["GRAFCET step", "SFC step"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "params": {
+        "initiale": {"default": "non", "choices": ["non", "oui"]},
+        "active": {"default": "non", "choices": ["non", "oui"]}
+      },
+      "items": [
+        {"type": "line", "x1": 0, "y1": -36, "x2": 0, "y2": -20, "width": 2.5},
+        {"type": "line", "x1": 0, "y1": 20, "x2": 0, "y2": 36, "width": 2.5},
+        {"type": "rect", "x": -20, "y": -20, "w": 40, "h": 40, "fill": "#FAFAF7", "main": true, "width": 2.5},
+        {"type": "rect", "x": -15, "y": -15, "w": 30, "h": 30, "width": 2, "if": {"initiale": ["oui"]}},
+        {"type": "point", "x": 0, "y": 11, "r": 3.5, "if": {"active": ["oui"]}},
+        {"type": "line", "x1": 20, "y1": 0, "x2": 34, "y2": 0, "width": 2}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -36], "bottom": [0, 36], "action": [34, 0]}
+    },
+    {
+      "name": "transition_grafcet",
+      "doc": "Transition de GRAFCET : barre horizontale sur la liaison verticale ; réceptivité en étiquette à droite (receptivity).",
+      "alias": {"fr": ["transition", "transition GRAFCET", "réceptivité"], "en": ["GRAFCET transition", "SFC transition"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "items": [
+        {"type": "line", "x1": 0, "y1": -22, "x2": 0, "y2": 22, "width": 2.5},
+        {"type": "line", "x1": -12, "y1": 0, "x2": 12, "y2": 0, "width": 4.5}
+      ],
+      "anchors": {"center": [0, 0], "top": [0, -22], "bottom": [0, 22], "receptivity": [16, 0]}
+    },
+    {
+      "name": "turboreacteur",
+      "doc": "Turboréacteur (silhouette en coupe) : entrée d'air à gauche avec soufflante, corps, tuyère et jet à droite ; origine au centre de l'entrée.",
+      "alias": {"fr": ["turboréacteur", "réacteur", "moteur d'avion", "turbofan"], "en": ["jet engine", "turbojet", "turbofan"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "items": [
+        {"type": "polygon", "points": [[0, -34], [100, -30], [140, -18], [140, 18], [100, 30], [0, 34]], "fill": "#E4E8EA", "main": true},
+        {"type": "polygon", "points": [[20, -14], [110, -12], [150, 0], [110, 12], [20, 14]], "fill": "#C9D3D6", "width": 2},
+        {"type": "line", "x1": 6, "y1": -30, "x2": 6, "y2": 30, "width": 2.5},
+        {"type": "line", "x1": "14 + 9 * i", "y1": -11, "x2": "14 + 9 * i", "y2": 11, "width": 1.5, "repeat": {"var": "i", "count": 3}},
+        {"type": "polygon", "closed": false, "color": "#F39C3D", "width": 2.5, "points": [[150, -8], [168, -12], [176, -4], [190, -10]]},
+        {"type": "polygon", "closed": false, "color": "#F39C3D", "width": 2.5, "points": [[150, 8], [166, 12], [176, 4], [190, 10]]}
+      ],
+      "anchors": {"inlet": [0, 0], "outlet": [150, 0], "jet": [190, 0], "top": [70, -32], "bottom": [70, 32]}
+    },
+    {
+      "name": "tour_refroidissement",
+      "doc": "Tour de refroidissement de centrale (silhouette hyperboloïde) avec panache de vapeur ; origine = milieu du pied, hauteur h.",
+      "alias": {"fr": ["tour de refroidissement", "centrale", "centrale thermique", "centrale nucléaire", "aéroréfrigérant"], "en": ["cooling tower", "power plant"]},
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "params": {
+        "h": {"default": 120, "min": 40, "max": 500}
+      },
+      "items": [
+        {"type": "polygon", "fill": "#E4E8EA", "main": true, "points": [["-0.42 * h", 0], ["-0.24 * h", "-0.55 * h"], ["-0.27 * h", "-h"], ["0.27 * h", "-h"], ["0.24 * h", "-0.55 * h"], ["0.42 * h", 0]]},
+        {"type": "line", "x1": "-0.5 * h", "y1": 0, "x2": "0.5 * h", "y2": 0},
+        {"type": "circle", "cx": "-0.12 * h + 0.16 * h * i", "cy": "-1.12 * h - 0.06 * h * i", "r": "0.13 * h", "fill": "#FAFAF7", "color": "#8A8F98", "width": 2, "repeat": {"var": "i", "count": 3}}
+      ],
+      "anchors": {"base": [0, 0], "top": [0, "-h"], "plume": [0, "-1.3 * h"], "left": ["-0.42 * h", 0], "right": ["0.42 * h", 0]}
+    }
+  ]
+}
