@@ -2,9 +2,8 @@
 // Dev page (S05b): the whole built-in symbol library at a glance, with its anchors.
 import { useEffect, useState } from "react";
 
-import "@/lib/board/fonts.css";
 import { StaticDrawing, type Theme } from "@/lib/board/Board";
-import { DEFAULT_FONT, INK, loadFonts } from "@/lib/board/fonts";
+import { DEFAULT_FONT } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import type { Element } from "@/lib/board/state";
 import { BOARD_BG } from "@/lib/board/text";
@@ -21,7 +20,6 @@ interface Sym {
   priority?: string;
   alias?: { fr: string[]; en: string[] };
   params?: Record<string, { default: number | string }>;
-  exemple?: string; // example label, handwritten at the `label` (or `centre`) anchor
   variants: Variant[];
 }
 
@@ -41,7 +39,6 @@ export default function Symboles() {
   const [rough, setRough] = useState(1);
   const [error, setError] = useState("");
   useEffect(() => {
-    loadFonts().catch(() => undefined);
     fetch("/api/scenario/symboles")
       .then((r) => r.json())
       .then((d) => setSymbols(d.symbols))
@@ -76,25 +73,9 @@ export default function Symboles() {
                   {Object.entries(v.group.anchors).map(([n, [x, y]]) => (
                     <g key={n}>
                       <circle cx={x} cy={y} r={size / 110} fill="#E0245E" />
-                      {/* the example label stands at this anchor: its name would overlap it */}
-                      {!(s.exemple && n === (v.group.anchors.label ? "label" : "centre")) && (
-                      <text x={x + size / 80} y={y - size / 80} fontSize={size / 18} fill="#E0245E" fontFamily={`"${DEFAULT_FONT.family}"`}>{n}</text>
-                      )}
+                      <text x={x + size / 80} y={y - size / 80} fontSize={size / 22} fill="#E0245E">{n}</text>
                     </g>
                   ))}
-                  {s.exemple && (v.group.anchors.label ?? v.group.anchors.centre) && (
-                    <text
-                      x={(v.group.anchors.label ?? v.group.anchors.centre)[0]}
-                      y={(v.group.anchors.label ?? v.group.anchors.centre)[1] + size / 40}
-                      textAnchor="middle"
-                      fontSize={size / 9}
-                      fill={INK[theme]}
-                      fontFamily={`"${DEFAULT_FONT.family}"`}
-                      data-exemple={s.exemple}
-                    >
-                      {s.exemple}
-                    </text>
-                  )}
                 </svg>
                 <figcaption style={{ fontSize: 12 }}>
                   <strong>lib:{s.name}</strong> {s.priority} · {s.domain}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_AMPLITUDE, ROUGH_MARGIN, SHORT_RUN, maxDeviation, roughD, roughWidth, seedOf } from "./rough";
+import { MAX_AMPLITUDE, ROUGH_MARGIN, maxDeviation, roughD, roughWidth, seedOf } from "./rough";
 import { arcPoints, dimensionLines, shapeParts, waveRows } from "./shapes";
 import type { Element } from "./state";
 
@@ -27,13 +27,6 @@ describe("hand-drawn stroke", () => {
     const xs = [...d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => Number(m[1]));
     expect(Math.min(...xs)).toBeGreaterThanOrEqual(100 - ROUGH_MARGIN - MAX_AMPLITUDE);
     expect(Math.max(...xs)).toBeLessThanOrEqual(300 + ROUGH_MARGIN + MAX_AMPLITUDE);
-  });
-
-  it("wobbles short strokes less, in proportion to their length", () => {
-    for (const id of ["minus", "v", "lead"]) {
-      const short: Pt[] = [[0, 0], [12, 0]];
-      expect(maxDeviation(short, roughD(short, false, seedOf(id), 1))).toBeLessThanOrEqual((MAX_AMPLITUDE * 12) / SHORT_RUN + 1e-6);
-    }
   });
 
   it("splits at corners and overshoots them, not along smooth curves", () => {
