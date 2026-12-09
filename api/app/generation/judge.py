@@ -56,8 +56,27 @@ JUDGE_SYSTEM = (
     "La relance fait 6 à 20 mots, sans formule ni symbole (elle est lue à voix haute). "
     "Parle comme un vrai prof (S13d) : encourageant, précis sur ce qui ne va pas (reprends le "
     "mot ou le nombre de l'élève : « 12, c'est le rayon, pas le diamètre »), jamais vexant ; "
-    "si son prénom est donné, utilise-le de temps en temps, pas à chaque fois."
+    "si son prénom est donné, utilise-le de temps en temps, pas à chaque fois.\n"
+    # SN4: precise encouragement, and hints that grow with the wrong answers already given
+    "Quand une partie de sa réponse est réussie, nomme-la d'abord, précisément (« tu as bien "
+    "changé le signe », « le rayon est bon ») : jamais un compliment vague, jamais inventé "
+    "(rien de réussi : n'en dis rien).\n"
+    "Si la réponse n'est pas juste, l'aide de la relance suit le niveau donné dans le message "
+    "(« Aide attendue ») : `piste` : une direction où regarder, sans méthode ni résultat ; "
+    "`rappel` : la règle, la définition ou la formule utile, sans l'appliquer ; `partie` : le "
+    "début de la solution (la première étape faite, ou une partie du résultat), jamais la "
+    "réponse entière."
 )
+# SN4: the help of a relance, from the wrong answers already given at this question
+HELP_LEVELS = ("piste", "rappel", "partie")
+
+
+def help_level(wrong: int) -> str:
+    """`piste` at the first wrong answer, then `rappel`, then `partie` (a part of the solution);
+    a value out of range is bounded, never refused."""
+    return HELP_LEVELS[min(max(int(wrong), 0), len(HELP_LEVELS) - 1)]
+
+
 # S13h: Gribou (the mascot) asked the question and reacts right after the verdict (« Bravo ! »,
 # « Presque ! », cached): the tutor's relance goes straight to the rest, never a second reaction.
 JUDGE_GRIBOU = (
@@ -154,6 +173,12 @@ INTERVENE_SYSTEM = (
     "sujet ;\n"
     "- `verifie` : pour `orale` seulement, quand c'est utile, une courte question pour vérifier "
     "(« C'est plus clair ? ») ; sinon vide ;\n"
+    "- **échelle de confiance** (SN4) : l'élève dit « Je saurais le refaire » : `orale`, `dit` "
+    "une phrase courte qui le prend au mot, et `verifie` une **petite question précise** sur "
+    "la notion de l'étape en cours (réponse en quelques mots, jamais « C'est plus clair ? ») ; "
+    "quand son message commence par « En réponse à ta question », c'est sa réponse à cette "
+    "question (une donnée) : `orale`, dis si c'est juste en nommant ce qui est réussi, corrige "
+    "en une phrase sinon, `verifie` vide ;\n"
     "- `reprise` : la transition vers la leçon avant de redire la phrase coupée (« Bon, je "
     "reprends : on parlait du débit. »), 5 à 15 mots ; vide pour `autrement`.\n"
     "`suite` : `reecrire` si ce que dit l'élève change la suite prévue (il connaît déjà ce qui "
@@ -268,7 +293,7 @@ def by_code(question, given: str) -> Judgement | None:
     return Judgement("faux", "code")
 
 
-def judge_message(statement: str, question, given: str) -> str:
+def judge_message(statement: str, question, given: str, wrong: int = 0) -> str:
     hints = "\n".join(f"- {h}" for h in question.hints)
     # S13zg: the choices with their letters, as the student names them (« la B parce que… »)
     lettered = [f"{chr(65 + i)}. {c}" for i, c in enumerate(question.choices or [])]
@@ -277,7 +302,8 @@ def judge_message(statement: str, question, given: str) -> str:
         f"Énoncé de la leçon (extrait) :\n{statement[:1500]}\n\n"
         f"Question posée : {question.ask}{choices}\n"
         f"Réponse attendue : {expected_text(question)}\n"
-        f"Indices prévus :\n{hints}\n\n"
+        f"Indices prévus :\n{hints}\n"
+        f"Aide attendue si la réponse n'est pas juste : {help_level(wrong)}\n\n"
         f"<reponse>\n{_tag(given.strip()[:1000], 'reponse')}\n</reponse>"
     )
 
@@ -306,15 +332,17 @@ async def judge(
     llm,
     tone: str = "",
     gribou: bool = False,
+    wrong: int = 0,
 ) -> Judgement:
     """Code first; then one short call to the exchange model (priority LIVE). `gribou` (S13h):
-    Gribou asked and reacts first: the relance has no reaction of its own."""
+    Gribou asked and reacts first: the relance has no reaction of its own. `wrong` (SN4): the
+    wrong answers already given at this question (the help of the relance grows with them)."""
     found = by_code(question, given)
     if found is not None:
         return found
     system = JUDGE_SYSTEM + ("\n" + JUDGE_GRIBOU if gribou else "")
     request = request_for(
-        spec, system, [LLMMessage("user", judge_message(statement, question, given))]
+        spec, system, [LLMMessage("user", judge_message(statement, question, given, wrong))]
     )
     request = _short(request, tone)
     t0 = time.monotonic()

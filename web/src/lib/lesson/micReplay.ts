@@ -4,7 +4,8 @@
 // `replay` runs the levels through the voice detector and the transcripts through the echo
 // filter and the cut gate, with the thresholds of the code as it is now: the thresholds are
 // tuned on real recordings (docs/recette/micro-locales/, never pushed), not on simulated ones.
-import { cutsTutor, meaningful, RoomLevel, VoiceDetector, DEFAULT_TUNING } from "./interrupt";
+import { cutsTutor, meaningful, RoomLevel, speechEndMs, VoiceDetector, DEFAULT_TUNING } from "./interrupt";
+import { DEFAULT_END_TUNING, speechEnd, type EndTuning } from "./endpoint";
 import { SpokenLog, studentFilter } from "./spoken";
 
 export const RECORD_MS = 60_000;
@@ -23,7 +24,7 @@ export interface MicRecording {
 
 export interface ReplayLine {
   t: number; // ms from the start
-  kind: "voix" | "écho" | "attend" | "coupe" | "coupe (fin de parole)" | "rien";
+  kind: "voix" | "écho" | "attend" | "coupe" | "coupe (fin de parole)" | "rien" | "fin de parole" | "fin trop tôt";
   text: string;
 }
 
@@ -36,10 +37,43 @@ export interface Replay {
   quiet: number; // the threshold in the quiet at the end
   peakTutor: number; // the loudest level while the application spoke (its echo in the microphone)
   recordedCuts: number; // what happened when it was recorded
+  // SN4: the end of speech of each recognition, with the delays of now and those of before SN4
+  ends: number; // recognitions that heard words
+  endMs: number; // mean wait after the last words (ms)
+  endMsBefore: number; // the same with the rule of S13x
+  early: number; // pauses inside a sentence longer than the wait: the speech would be cut there
+  earlyBefore: number;
+}
+
+/** SN4: the end of speech of one recognition. The file keeps no « final » flag: the last
+ * transcript of a recognition is taken as final, the others as provisional. A pause between
+ * two transcripts longer than the wait at the first one would have ended the speech there. */
+export function replayEnds(heard: { t: number; text: string }[], tuning: EndTuning = DEFAULT_END_TUNING) {
+  let early = 0;
+  let earlyBefore = 0;
+  const lines: ReplayLine[] = [];
+  heard.forEach((h, i) => {
+    const last = i === heard.length - 1;
+    const d = speechEnd(h.text, { final: last, tuning });
+    const before = speechEndMs(h.text);
+    if (last) {
+      lines.push({ t: h.t, kind: "fin de parole", text: `attente ${d.ms} ms (${d.why}) ; avant SN4 : ${before} ms — « ${h.text} »` });
+      return;
+    }
+    const gap = heard[i + 1].t - h.t;
+    if (gap > before) earlyBefore++;
+    if (gap > d.ms) {
+      early++;
+      lines.push({ t: h.t, kind: "fin trop tôt", text: `pause de ${gap} ms > attente ${d.ms} ms (${d.why}) — « ${h.text} »` });
+    }
+  });
+  const end = heard.length ? speechEnd(heard[heard.length - 1].text, { final: true, tuning }).ms : 0;
+  const endBefore = heard.length ? speechEndMs(heard[heard.length - 1].text) : 0;
+  return { lines, early, earlyBefore, end, endBefore };
 }
 
 /** What the code of now decides on a recording. */
-export function replay(rec: MicRecording): Replay {
+export function replay(rec: MicRecording, endTuning: EndTuning = DEFAULT_END_TUNING): Replay {
   const lines: ReplayLine[] = [];
   // 1. the levels through the detector
   const room = new RoomLevel();
@@ -96,6 +130,18 @@ export function replay(rec: MicRecording): Replay {
       });
     });
   }
+  // 3. SN4: the end of speech of each recognition
+  const ends = { n: 0, ms: 0, before: 0, early: 0, earlyBefore: 0 };
+  for (const id of recs) {
+    const e = replayEnds(rec.heard.filter((h) => h.rec === id && h.text.trim()), endTuning);
+    if (!e.lines.length && !e.end) continue;
+    ends.n++;
+    ends.ms += e.end;
+    ends.before += e.endBefore;
+    ends.early += e.early;
+    ends.earlyBefore += e.earlyBefore;
+    lines.push(...e.lines);
+  }
   steps.sort((a, b) => a.t - b.t);
   for (const s of steps) {
     now = s.t;
@@ -106,17 +152,20 @@ export function replay(rec: MicRecording): Replay {
   return {
     lines, voices, cuts, echoes, noise: room.noise, quiet, peakTutor,
     recordedCuts: rec.events.filter((e) => e.what.startsWith("cut")).length,
+    ends: ends.n, endMs: ends.n ? Math.round(ends.ms / ends.n) : 0, endMsBefore: ends.n ? Math.round(ends.before / ends.n) : 0,
+    early: ends.early, earlyBefore: ends.earlyBefore,
   };
 }
 
 /** The replay as text (the command prints it). */
-export function replayText(rec: MicRecording): string {
-  const r = replay(rec);
+export function replayText(rec: MicRecording, endTuning: EndTuning = DEFAULT_END_TUNING): string {
+  const r = replay(rec, endTuning);
   const s = (ms: number) => `${(ms / 1000).toFixed(2).padStart(6)} s`;
   const head = [
     `Enregistrement du ${rec.startedAt}, ${(rec.durationMs / 1000).toFixed(1)} s, ${rec.levels.length} niveaux, ${rec.heard.length} transcriptions, ${rec.said.length} phrases de l'application.`,
     `Bruit de fond : ${r.noise.toFixed(4)} ; seuil au calme : ${r.quiet.toFixed(4)} ; niveau le plus fort pendant que l'application parle (son écho dans le micro) : ${r.peakTutor.toFixed(4)}.`,
     `Avec le code d'aujourd'hui : ${r.voices} voix détectées, ${r.echoes} échos écartés, ${r.cuts} coupures. À l'enregistrement : ${r.recordedCuts} coupures.`,
+    `Fin de parole (attentes ${endTuning.doneMs} / ${endTuning.baseMs} / ${endTuning.openMs} ms : finie / neutre / ouverte) : ${r.ends} prises de parole, attente moyenne ${r.endMs} ms (avant SN4 : ${r.endMsBefore} ms) ; phrases coupées à une pause : ${r.early} (avant SN4 : ${r.earlyBefore}).`,
     "",
   ];
   return [...head, ...r.lines.map((l) => `${s(l.t)}  ${l.kind.padEnd(22)} ${l.text}`)].join("\n");

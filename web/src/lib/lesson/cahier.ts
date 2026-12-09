@@ -32,6 +32,7 @@ export interface Saved {
   shown: string[];
   decided: string[];
   at: number; // ms since epoch
+  step?: string; // SN4: the id of the step being played (the same lesson read again: `loadResumeAtStep`)
 }
 
 export const RESUME_PREFIX = "griboard.reprise.";
@@ -45,6 +46,21 @@ export function loadResume(storage: Pick<Storage, "getItem">, name: string, segm
     if (typeof seg !== "number" || !Number.isInteger(seg) || seg <= 0 || seg >= segments) return null;
     const strings = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string") : []);
     return { seg, shown: strings(shown), decided: strings(decided), at: typeof at === "number" ? at : 0 };
+  } catch {
+    return null;
+  }
+}
+
+/** SN4: the position kept under `name` by another shape of the same lesson (played « au fil »
+ * with its opening steps, read again without them): the first segment of the step it was at. */
+export function loadResumeAtStep(storage: Pick<Storage, "getItem">, name: string, segments: readonly { stepId: string }[]): Saved | null {
+  try {
+    const raw = JSON.parse(storage.getItem(RESUME_PREFIX + name) ?? "null") as Partial<Saved> | null;
+    if (!raw || typeof raw.step !== "string") return null;
+    const seg = segments.findIndex((s) => s.stepId === raw.step);
+    if (seg <= 0) return null;
+    const strings = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string") : []);
+    return { seg, shown: strings(raw.shown), decided: strings(raw.decided), at: typeof raw.at === "number" ? raw.at : 0, step: raw.step };
   } catch {
     return null;
   }

@@ -3047,6 +3047,13 @@
           "maxItems": 8,
           "type": "array"
         },
+        "notions_cles": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 3,
+          "type": "array"
+        },
         "schema_situation": {
           "default": false,
           "type": "boolean"
