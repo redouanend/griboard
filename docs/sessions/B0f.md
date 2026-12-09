@@ -1,0 +1,10 @@
+# B0f — Corrections bloquantes de la revue B0 (sécurité, minutes, paiement)
+
+Branche `b0f-corrections`. Lire `docs/ETAT.md` (par lignes), le rapport `docs/revue/B0.md` (revue Fable du 10/12) et la fin de `docs/DECISIONS.md` (09/12). Corriger à la racine, avec un test par problème qui échoue avant et passe après. Ne pas grossir : 4 points.
+
+1. **C1 et I6** : l'API refuse de démarrer en production (`PUBLIC_URL` en https, ou `ENV=production`) si Google, Stripe ou l'e-mail sont en `fake` ; `email_simule` et `/paiement/simule` n'existent qu'en `fake` **et** hors production. `deploy.yml` sans valeur par défaut (version exigée) ; `deploie.sh` garde la version précédente même si on redéploie la même étiquette ; `/health` vérifie la base (une API sans Postgres échoue au contrôle).
+2. **C2 et I1** : les minutes sont débitées par le serveur, pas seulement par les envois du navigateur (au départ de chaque leçon un minimum, puis le temps réel ; une leçon sans envoi est comptée sur son temps serveur) ; le plafond du jour s'applique à tous, abonnés compris. Base indisponible : jamais de leçon sans compte vérifié (un cookie `gb_session` inconnu ne suffit pas) ; le contrôle après départ (B0e) s'applique.
+3. **I2 et I3 + décisions du 09/12** : un seul abonnement actif par compte (Checkout refusé si un autre Checkout est ouvert ou si un abonnement existe ; un abonnement en trop reçu par webhook est résilié et remboursé, et noté) ; un Pass n'écrase pas une offre annuelle (minutes ajoutées). **Remboursement = fin de l'offre** (résiliation Stripe immédiate, plus de minutes) ; un remboursement d'un ancien paiement ne touche pas la période en cours ; **délai de grâce de 24 h** au renouvellement ; l'effacement du compte résilie tous les abonnements.
+4. **Tests et doc** : un test par scénario du rapport (C1, C2, I1, I2, I3, I6), tout simulé ; ETAT (« Reste de la revue B0 » : les points non bloquants restants, renvoyés à B0g) ; ACTIONS si une variable change.
+
+Aucun appel réel à une API payante.
