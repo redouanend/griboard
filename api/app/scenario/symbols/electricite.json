@@ -1173,6 +1173,396 @@
         {"type": "polygon", "points": [[-30, 14], [-22, 20], [-30, 26]], "closed": false, "width": 2}
       ],
       "anchors": {"t": [-50, -20], "h": [-50, 20], "q": [50, -20], "q_barre": [50, 20], "label": [0, -50]}
+    },
+    {
+      "name": "photoresistance",
+      "doc": "Photorésistance (LDR) : résistance et deux flèches entrantes (lumière). Origine = centre.",
+      "alias": {"fr": ["photorésistance", "LDR", "résistance photosensible", "capteur de lumière"], "en": ["photoresistor", "LDR", "light-dependent resistor"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "exemple": "LDR",
+      "params": {
+        "style": {"default": "cei", "choices": ["cei", "us"]}
+      },
+      "items": [
+        {"type": "line", "x1": -40, "y1": 0, "x2": -20, "y2": 0},
+        {"type": "line", "x1": 20, "y1": 0, "x2": 40, "y2": 0},
+        {"type": "rect", "x": -20, "y": -8, "w": 40, "h": 16, "fill": "#FAFAF7", "main": true, "if": {"style": ["cei"]}},
+        {"type": "polygon", "points": [[-20, 0], [-17, -8], [-10, 8], [-3, -8], [3, 8], [10, -8], [17, 8], [20, 0]], "closed": false, "if": {"style": ["us"]}},
+        {"type": "arrow", "x1": 2, "y1": -30, "x2": 8, "y2": -14, "width": 2},
+        {"type": "arrow", "x1": 12, "y1": -30, "x2": 18, "y2": -14, "width": 2}
+      ],
+      "anchors": {"a": [-40, 0], "b": [40, 0], "label": [-26, -20]}
+    },
+    {
+      "name": "thermistance",
+      "doc": "Thermistance (CTN / CTP) : résistance barrée d'un trait oblique à pied horizontal. Origine = centre.",
+      "alias": {"fr": ["thermistance", "CTN", "CTP", "capteur de température"], "en": ["thermistor", "NTC", "PTC", "temperature sensor"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "exemple": "CTN",
+      "params": {
+        "style": {"default": "cei", "choices": ["cei", "us"]}
+      },
+      "items": [
+        {"type": "line", "x1": -40, "y1": 0, "x2": -20, "y2": 0},
+        {"type": "line", "x1": 20, "y1": 0, "x2": 40, "y2": 0},
+        {"type": "rect", "x": -20, "y": -8, "w": 40, "h": 16, "fill": "#FAFAF7", "main": true, "if": {"style": ["cei"]}},
+        {"type": "polygon", "points": [[-20, 0], [-17, -8], [-10, 8], [-3, -8], [3, 8], [10, -8], [17, 8], [20, 0]], "closed": false, "if": {"style": ["us"]}},
+        {"type": "polygon", "points": [[-26, 14], [-18, 14], [18, -16]], "closed": false, "width": 2}
+      ],
+      "anchors": {"a": [-40, 0], "b": [40, 0], "label": [0, -26]}
+    },
+    {
+      "name": "diode_schottky",
+      "doc": "Diode Schottky : barre de cathode en S. Origine = centre.",
+      "alias": {"fr": ["diode Schottky", "Schottky"], "en": ["Schottky diode"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "exemple": "D",
+      "items": [
+        {"type": "line", "x1": -40, "y1": 0, "x2": -10, "y2": 0},
+        {"type": "line", "x1": 10, "y1": 0, "x2": 40, "y2": 0},
+        {"type": "polygon", "points": [[-10, -12], [-10, 12], [10, 0]], "fill": "#FAFAF7", "main": true},
+        {"type": "polygon", "points": [[4, 8], [4, 12], [10, 12], [10, -12], [16, -12], [16, -8]], "closed": false}
+      ],
+      "anchors": {"anode": [-40, 0], "cathode": [40, 0], "label": [0, -28]}
+    },
+    {
+      "name": "pont_graetz",
+      "doc": "Pont de Graetz (redresseur double alternance) : quatre diodes en losange, entrées alternatives à gauche et à droite, + en haut, − en bas. Origine = centre.",
+      "alias": {"fr": ["pont de Graetz", "pont de diodes", "redresseur double alternance"], "en": ["bridge rectifier", "Graetz bridge", "diode bridge"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "polygon", "points": [[-40, 0], [0, -40], [40, 0], [0, 40]]},
+        {"type": "polygon", "points": [[-20.0, -8.69], [-31.31, -20.0], [-14.34, -25.66]], "fill": "#FAFAF7", "main": true},
+        {"type": "line", "x1": -8.69, "y1": -20.0, "x2": -20.0, "y2": -31.31},
+        {"type": "polygon", "points": [[31.31, -20.0], [20.0, -8.69], [14.34, -25.66]], "fill": "#FAFAF7", "main": true},
+        {"type": "line", "x1": 20.0, "y1": -31.31, "x2": 8.69, "y2": -20.0},
+        {"type": "polygon", "points": [[-8.69, 20.0], [-20.0, 31.31], [-25.66, 14.34]], "fill": "#FAFAF7", "main": true},
+        {"type": "line", "x1": -20.0, "y1": 8.69, "x2": -31.31, "y2": 20.0},
+        {"type": "polygon", "points": [[20.0, 31.31], [8.69, 20.0], [25.66, 14.34]], "fill": "#FAFAF7", "main": true},
+        {"type": "line", "x1": 31.31, "y1": 20.0, "x2": 20.0, "y2": 8.69},
+        {"type": "line", "x1": -56, "y1": 0, "x2": -40, "y2": 0},
+        {"type": "line", "x1": 40, "y1": 0, "x2": 56, "y2": 0},
+        {"type": "line", "x1": 0, "y1": -56, "x2": 0, "y2": -40},
+        {"type": "line", "x1": 0, "y1": 40, "x2": 0, "y2": 56}
+      ],
+      "anchors": {"ac1": [-56, 0], "ac2": [56, 0], "plus": [0, -56], "moins": [0, 56], "label": [-40, -40]}
+    },
+    {
+      "name": "relais_thermique",
+      "doc": "Relais thermique (protection contre les surcharges) : rectangle et élément bilame en créneau. Origine = centre.",
+      "alias": {"fr": ["relais thermique", "protection thermique", "bilame"], "en": ["thermal overload relay", "overload relay"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "exemple": "F₁",
+      "items": [
+        {"type": "line", "x1": -40, "y1": 0, "x2": -16, "y2": 0},
+        {"type": "line", "x1": 16, "y1": 0, "x2": 40, "y2": 0},
+        {"type": "rect", "x": -16, "y": -10, "w": 32, "h": 20, "fill": "#FAFAF7", "main": true},
+        {"type": "polygon", "points": [[-10, 4], [-4, 4], [-4, -4], [4, -4], [4, 4], [10, 4]], "closed": false, "width": 2}
+      ],
+      "anchors": {"a": [-40, 0], "b": [40, 0], "label": [0, -24]}
+    },
+    {
+      "name": "hacheur",
+      "doc": "Hacheur (convertisseur continu-continu). Carré barré d'une diagonale, grandeur d'entrée en haut à gauche, de sortie en bas à droite ; entrée a, sortie b. Origine = centre.",
+      "alias": {"fr": ["hacheur", "convertisseur continu-continu", "convertisseur DC-DC"], "en": ["DC-DC converter", "chopper"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -40, "y1": 0, "x2": -25, "y2": 0},
+        {"type": "line", "x1": 25, "y1": 0, "x2": 40, "y2": 0},
+        {"type": "rect", "x": -25, "y": -25, "w": 50, "h": 50, "fill": "#FAFAF7", "main": true},
+        {"type": "line", "x1": -25, "y1": 25, "x2": 25, "y2": -25, "width": 2},
+        {"type": "line", "x1": -17, "y1": -14, "x2": -7, "y2": -14, "width": 2},
+        {"type": "line", "x1": -17, "y1": -10, "x2": -7, "y2": -10, "width": 2},
+        {"type": "line", "x1": 7, "y1": 10, "x2": 17, "y2": 10, "width": 2},
+        {"type": "line", "x1": 7, "y1": 14, "x2": 17, "y2": 14, "width": 2}
+      ],
+      "anchors": {"a": [-40, 0], "b": [40, 0], "label": [0, -36]}
+    },
+    {
+      "name": "onduleur",
+      "doc": "Onduleur (convertisseur continu-alternatif). Carré barré d'une diagonale, grandeur d'entrée en haut à gauche, de sortie en bas à droite ; entrée a, sortie b. Origine = centre.",
+      "alias": {"fr": ["onduleur", "convertisseur continu-alternatif"], "en": ["inverter", "DC-AC converter"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -40, "y1": 0, "x2": -25, "y2": 0},
+        {"type": "line", "x1": 25, "y1": 0, "x2": 40, "y2": 0},
+        {"type": "rect", "x": -25, "y": -25, "w": 50, "h": 50, "fill": "#FAFAF7", "main": true},
+        {"type": "line", "x1": -25, "y1": 25, "x2": 25, "y2": -25, "width": 2},
+        {"type": "line", "x1": -17, "y1": -14, "x2": -7, "y2": -14, "width": 2},
+        {"type": "line", "x1": -17, "y1": -10, "x2": -7, "y2": -10, "width": 2},
+        {"type": "arc", "cx": 9, "cy": 12, "r": 3, "start": 180, "end": 360, "head": "none", "width": 2},
+        {"type": "arc", "cx": 15, "cy": 12, "r": 3, "start": 0, "end": 180, "head": "none", "width": 2}
+      ],
+      "anchors": {"a": [-40, 0], "b": [40, 0], "label": [0, -36]}
+    },
+    {
+      "name": "redresseur",
+      "doc": "Redresseur (convertisseur alternatif-continu). Carré barré d'une diagonale, grandeur d'entrée en haut à gauche, de sortie en bas à droite ; entrée a, sortie b. Origine = centre.",
+      "alias": {"fr": ["redresseur", "convertisseur alternatif-continu"], "en": ["rectifier", "AC-DC converter"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "line", "x1": -40, "y1": 0, "x2": -25, "y2": 0},
+        {"type": "line", "x1": 25, "y1": 0, "x2": 40, "y2": 0},
+        {"type": "rect", "x": -25, "y": -25, "w": 50, "h": 50, "fill": "#FAFAF7", "main": true},
+        {"type": "line", "x1": -25, "y1": 25, "x2": 25, "y2": -25, "width": 2},
+        {"type": "arc", "cx": -15, "cy": -12, "r": 3, "start": 180, "end": 360, "head": "none", "width": 2},
+        {"type": "arc", "cx": -9, "cy": -12, "r": 3, "start": 0, "end": 180, "head": "none", "width": 2},
+        {"type": "line", "x1": 7, "y1": 10, "x2": 17, "y2": 10, "width": 2},
+        {"type": "line", "x1": 7, "y1": 14, "x2": 17, "y2": 14, "width": 2}
+      ],
+      "anchors": {"a": [-40, 0], "b": [40, 0], "label": [0, -36]}
+    },
+    {
+      "name": "can",
+      "doc": "CAN (convertisseur analogique-numérique) : rectangle et diagonale, ~ (analogique) à gauche, # (numérique) à droite. Origine = centre.",
+      "alias": {"fr": ["CAN", "convertisseur analogique-numérique"], "en": ["ADC", "analog-to-digital converter"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "items": [
+        {"type": "line", "x1": -40, "y1": 0, "x2": -30, "y2": 0},
+        {"type": "line", "x1": 30, "y1": 0, "x2": 40, "y2": 0},
+        {"type": "rect", "x": -30, "y": -20, "w": 60, "h": 40, "fill": "#FAFAF7", "main": true},
+        {"type": "line", "x1": -30, "y1": 20, "x2": 30, "y2": -20, "width": 2},
+        {"type": "arc", "cx": -19, "cy": -6, "r": 3, "start": 180, "end": 360, "head": "none", "width": 2},
+        {"type": "arc", "cx": -13, "cy": -6, "r": 3, "start": 0, "end": 180, "head": "none", "width": 2},
+        {"type": "line", "x1": 14, "y1": 0, "x2": 14, "y2": 12, "width": 2},
+        {"type": "line", "x1": 18, "y1": 0, "x2": 18, "y2": 12, "width": 2},
+        {"type": "line", "x1": 10, "y1": 4, "x2": 22, "y2": 4, "width": 2},
+        {"type": "line", "x1": 10, "y1": 8, "x2": 22, "y2": 8, "width": 2}
+      ],
+      "anchors": {"a": [-40, 0], "b": [40, 0], "label": [0, -30]}
+    },
+    {
+      "name": "cna",
+      "doc": "CNA (convertisseur numérique-analogique) : # (numérique) à gauche, ~ (analogique) à droite. Origine = centre.",
+      "alias": {"fr": ["CNA", "convertisseur numérique-analogique"], "en": ["DAC", "digital-to-analog converter"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "items": [
+        {"type": "line", "x1": -40, "y1": 0, "x2": -30, "y2": 0},
+        {"type": "line", "x1": 30, "y1": 0, "x2": 40, "y2": 0},
+        {"type": "rect", "x": -30, "y": -20, "w": 60, "h": 40, "fill": "#FAFAF7", "main": true},
+        {"type": "line", "x1": -30, "y1": 20, "x2": 30, "y2": -20, "width": 2},
+        {"type": "line", "x1": -18, "y1": -12, "x2": -18, "y2": 0, "width": 2},
+        {"type": "line", "x1": -14, "y1": -12, "x2": -14, "y2": 0, "width": 2},
+        {"type": "line", "x1": -22, "y1": -8, "x2": -10, "y2": -8, "width": 2},
+        {"type": "line", "x1": -22, "y1": -4, "x2": -10, "y2": -4, "width": 2},
+        {"type": "arc", "cx": 13, "cy": 6, "r": 3, "start": 180, "end": 360, "head": "none", "width": 2},
+        {"type": "arc", "cx": 19, "cy": 6, "r": 3, "start": 0, "end": 180, "head": "none", "width": 2}
+      ],
+      "anchors": {"a": [-40, 0], "b": [40, 0], "label": [0, -30]}
+    },
+    {
+      "name": "igbt",
+      "doc": "IGBT : grille isolée à gauche, collecteur en haut, émetteur en bas (flèche sortante). Origine = centre.",
+      "alias": {"fr": ["IGBT", "transistor bipolaire à grille isolée"], "en": ["IGBT", "insulated-gate bipolar transistor"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "exemple": "T₁",
+      "params": {
+        "boitier": {"default": "oui", "choices": ["oui", "non"]}
+      },
+      "items": [
+        {"type": "circle", "cx": 4, "cy": 0, "r": 24, "fill": "#FAFAF7", "main": true, "if": {"boitier": ["oui"]}},
+        {"type": "line", "x1": -40, "y1": 12, "x2": -16, "y2": 12},
+        {"type": "line", "x1": -16, "y1": -14, "x2": -16, "y2": 14},
+        {"type": "line", "x1": -10, "y1": -14, "x2": -10, "y2": 14, "width": 4},
+        {"type": "polygon", "points": [[-10, -7], [10, -20], [10, -40]], "closed": false},
+        {"type": "arrow", "x1": -10, "y1": 7, "x2": 10, "y2": 20},
+        {"type": "line", "x1": 10, "y1": 20, "x2": 10, "y2": 40}
+      ],
+      "anchors": {"grille": [-40, 12], "collecteur": [10, -40], "emetteur": [10, 40], "label": [38, -8]}
+    },
+    {
+      "name": "triac",
+      "doc": "Triac : deux thyristors tête-bêche, gâchette côté a2. Origine = centre.",
+      "alias": {"fr": ["triac"], "en": ["triac", "bidirectional thyristor"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "exemple": "Tr",
+      "items": [
+        {"type": "line", "x1": -40, "y1": 0, "x2": -10, "y2": 0},
+        {"type": "line", "x1": 10, "y1": 0, "x2": 40, "y2": 0},
+        {"type": "line", "x1": -10, "y1": -14, "x2": -10, "y2": 14},
+        {"type": "line", "x1": 10, "y1": -14, "x2": 10, "y2": 14},
+        {"type": "polygon", "points": [[-10, -14], [-10, 0], [10, -7]], "fill": "#FAFAF7", "main": true},
+        {"type": "polygon", "points": [[10, 0], [10, 14], [-10, 7]], "fill": "#FAFAF7", "main": true},
+        {"type": "polygon", "points": [[10, 10], [20, 20], [20, 32]], "closed": false, "width": 2.5}
+      ],
+      "anchors": {"a1": [-40, 0], "a2": [40, 0], "gachette": [20, 32], "label": [0, -26]}
+    },
+    {
+      "name": "diac",
+      "doc": "Diac : deux diodes tête-bêche sans gâchette. Origine = centre.",
+      "alias": {"fr": ["diac"], "en": ["diac"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "items": [
+        {"type": "line", "x1": -40, "y1": 0, "x2": -10, "y2": 0},
+        {"type": "line", "x1": 10, "y1": 0, "x2": 40, "y2": 0},
+        {"type": "line", "x1": -10, "y1": -14, "x2": -10, "y2": 14},
+        {"type": "line", "x1": 10, "y1": -14, "x2": 10, "y2": 14},
+        {"type": "polygon", "points": [[-10, -14], [-10, 0], [10, -7]], "fill": "#FAFAF7", "main": true},
+        {"type": "polygon", "points": [[10, 0], [10, 14], [-10, 7]], "fill": "#FAFAF7", "main": true}
+      ],
+      "anchors": {"a1": [-40, 0], "a2": [40, 0], "label": [0, -26]}
+    },
+    {
+      "name": "phototransistor",
+      "doc": "Phototransistor NPN : sans fil de base, deux flèches entrantes ; collecteur en haut, émetteur en bas. Origine = centre.",
+      "alias": {"fr": ["phototransistor"], "en": ["phototransistor"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "exemple": "T₁",
+      "params": {
+        "boitier": {"default": "oui", "choices": ["oui", "non"]}
+      },
+      "items": [
+        {"type": "circle", "cx": 4, "cy": 0, "r": 24, "fill": "#FAFAF7", "main": true, "if": {"boitier": ["oui"]}},
+        {"type": "line", "x1": -10, "y1": -14, "x2": -10, "y2": 14, "width": 4},
+        {"type": "polygon", "points": [[-10, -7], [10, -20], [10, -40]], "closed": false},
+        {"type": "arrow", "x1": -10, "y1": 7, "x2": 10, "y2": 20},
+        {"type": "line", "x1": 10, "y1": 20, "x2": 10, "y2": 40},
+        {"type": "arrow", "x1": -36, "y1": -22, "x2": -22, "y2": -10, "width": 2},
+        {"type": "arrow", "x1": -36, "y1": -10, "x2": -22, "y2": 2, "width": 2}
+      ],
+      "anchors": {"collecteur": [10, -40], "emetteur": [10, 40], "label": [38, -8]}
+    },
+    {
+      "name": "optocoupleur",
+      "doc": "Optocoupleur : DEL (anode, cathode) à gauche, phototransistor (collecteur, émetteur) à droite, dans un boîtier. Origine = centre.",
+      "alias": {"fr": ["optocoupleur", "photocoupleur"], "en": ["optocoupler", "optoisolator"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "items": [
+        {"type": "rect", "x": -40, "y": -30, "w": 80, "h": 60, "rx": 3, "fill": "#FAFAF7", "main": true},
+        {"type": "line", "x1": -20, "y1": -30, "x2": -20, "y2": -8},
+        {"type": "line", "x1": -20, "y1": 6, "x2": -20, "y2": 30},
+        {"type": "polygon", "points": [[-28, -8], [-12, -8], [-20, 6]], "fill": "#FAFAF7"},
+        {"type": "line", "x1": -28, "y1": 6, "x2": -12, "y2": 6},
+        {"type": "arrow", "x1": -8, "y1": -6, "x2": 4, "y2": -6, "width": 2},
+        {"type": "arrow", "x1": -8, "y1": 4, "x2": 4, "y2": 4, "width": 2},
+        {"type": "line", "x1": 12, "y1": -12, "x2": 12, "y2": 12, "width": 4},
+        {"type": "polygon", "points": [[12, -5], [24, -14], [24, -30]], "closed": false},
+        {"type": "arrow", "x1": 12, "y1": 5, "x2": 24, "y2": 14},
+        {"type": "line", "x1": 24, "y1": 14, "x2": 24, "y2": 30}
+      ],
+      "anchors": {"anode": [-20, -30], "cathode": [-20, 30], "collecteur": [24, -30], "emetteur": [24, 30], "label": [0, -40]}
+    },
+    {
+      "name": "quartz",
+      "doc": "Quartz (résonateur) : lame entre deux électrodes. Origine = centre.",
+      "alias": {"fr": ["quartz", "résonateur à quartz", "oscillateur à quartz"], "en": ["crystal", "quartz crystal", "crystal oscillator"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "exemple": "Q",
+      "items": [
+        {"type": "line", "x1": -40, "y1": 0, "x2": -11, "y2": 0},
+        {"type": "line", "x1": 11, "y1": 0, "x2": 40, "y2": 0},
+        {"type": "line", "x1": -11, "y1": -12, "x2": -11, "y2": 12},
+        {"type": "line", "x1": 11, "y1": -12, "x2": 11, "y2": 12},
+        {"type": "rect", "x": -6, "y": -14, "w": 12, "h": 28, "fill": "#FAFAF7", "main": true}
+      ],
+      "anchors": {"a": [-40, 0], "b": [40, 0], "label": [0, -24]}
+    },
+    {
+      "name": "cable_blinde",
+      "doc": "Câble blindé : conducteur entouré d'un blindage (pointillé) relié en bas. Origine = centre.",
+      "alias": {"fr": ["câble blindé", "blindage", "câble coaxial"], "en": ["shielded cable", "screened cable", "coaxial cable"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "items": [
+        {"type": "line", "x1": -40, "y1": 0, "x2": 40, "y2": 0},
+        {"type": "ellipse", "cx": 0, "cy": 0, "rx": 18, "ry": 10, "width": 2, "dash": true},
+        {"type": "line", "x1": 0, "y1": 10, "x2": 0, "y2": 24, "width": 2}
+      ],
+      "anchors": {"a": [-40, 0], "b": [40, 0], "blindage": [0, 24], "label": [0, -20]}
+    },
+    {
+      "name": "conducteurs_multiples",
+      "doc": "Faisceau de n conducteurs en un seul trait (traits obliques : L1 L2 L3, triphasé). Origine = centre.",
+      "alias": {"fr": ["conducteurs multiples", "faisceau", "ligne triphasée", "L1 L2 L3"], "en": ["multiple conductors", "bus", "three-phase line"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "params": {
+        "n": {"default": 3, "min": 2, "max": 5}
+      },
+      "items": [
+        {"type": "line", "x1": -40, "y1": 0, "x2": 40, "y2": 0},
+        {"type": "line", "x1": "-6 * (n - 1) + 12 * i - 4", "y1": 8, "x2": "-6 * (n - 1) + 12 * i + 4", "y2": -8, "width": 2, "repeat": {"var": "i", "count": "n"}}
+      ],
+      "anchors": {"a": [-40, 0], "b": [40, 0], "label": [0, -18]}
+    },
+    {
+      "name": "haut_parleur",
+      "doc": "Haut-parleur : aimant (rectangle) et membrane ; bornes en haut et en bas. Origine = centre de l'aimant.",
+      "alias": {"fr": ["haut-parleur", "enceinte"], "en": ["loudspeaker", "speaker"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "rect", "x": -14, "y": -8, "w": 8, "h": 16, "fill": "#FAFAF7", "main": true},
+        {"type": "polygon", "points": [[-6, -8], [8, -20], [8, 20], [-6, 8]], "fill": "#FAFAF7"},
+        {"type": "line", "x1": -10, "y1": -8, "x2": -10, "y2": -26},
+        {"type": "line", "x1": -10, "y1": 8, "x2": -10, "y2": 26}
+      ],
+      "anchors": {"a": [-10, -26], "b": [-10, 26], "label": [22, -18]}
+    },
+    {
+      "name": "microphone",
+      "doc": "Microphone : cercle et membrane tangente à gauche. Origine = centre.",
+      "alias": {"fr": ["microphone", "micro"], "en": ["microphone", "mic"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P2",
+      "items": [
+        {"type": "circle", "cx": 0, "cy": 0, "r": 12, "fill": "#FAFAF7", "main": true},
+        {"type": "line", "x1": -12, "y1": -14, "x2": -12, "y2": 14},
+        {"type": "line", "x1": -12, "y1": -8, "x2": -40, "y2": -8},
+        {"type": "line", "x1": -12, "y1": 8, "x2": -40, "y2": 8}
+      ],
+      "anchors": {"a": [-40, -8], "b": [-40, 8], "label": [0, -24]}
+    },
+    {
+      "name": "buzzer",
+      "doc": "Buzzer (sonnerie) : dôme sur une base ; bornes en bas. Origine = milieu de la base.",
+      "alias": {"fr": ["buzzer", "sonnerie", "ronfleur"], "en": ["buzzer", "bell", "beeper"]},
+      "source": "Griboard, d'après CEI 60617",
+      "licence": "Griboard (dessin original)",
+      "priority": "P3",
+      "items": [
+        {"type": "arc", "cx": 0, "cy": 0, "r": 14, "start": 180, "end": 360, "head": "none"},
+        {"type": "line", "x1": -16, "y1": 0, "x2": 16, "y2": 0},
+        {"type": "line", "x1": -6, "y1": 0, "x2": -6, "y2": 22},
+        {"type": "line", "x1": 6, "y1": 0, "x2": 6, "y2": 22}
+      ],
+      "anchors": {"a": [-6, 22], "b": [6, 22], "label": [0, -24]}
     }
   ]
 }

@@ -70,5 +70,26 @@ Conventions :
 | `bascule_d` | P2 |  | d, h, q, q_barre, label |  |
 | `bascule_jk` | P2 |  | j, h, k, q, q_barre, label |  |
 | `bascule_t` | P2 |  | t, h, q, q_barre, label |  |
+| `photoresistance` | P3 | `style` (cei/us) | a, b, label | LDR |
+| `thermistance` | P2 | `style` (cei/us) | a, b, label | CTN |
+| `diode_schottky` | P3 |  | anode, cathode, label | D |
+| `pont_graetz` | P2 |  | ac1, ac2, plus, moins, label |  |
+| `relais_thermique` | P2 |  | a, b, label | F₁ |
+| `hacheur` | P2 |  | a, b, label |  |
+| `onduleur` | P2 |  | a, b, label |  |
+| `redresseur` | P2 |  | a, b, label |  |
+| `can` | P3 |  | a, b, label |  |
+| `cna` | P3 |  | a, b, label |  |
+| `igbt` | P3 | `boitier` (oui/non) | grille, collecteur, emetteur, label | T₁ |
+| `triac` | P3 |  | a1, a2, gachette, label | Tr |
+| `diac` | P3 |  | a1, a2, label |  |
+| `phototransistor` | P3 | `boitier` (oui/non) | collecteur, emetteur, label | T₁ |
+| `optocoupleur` | P3 |  | anode, cathode, collecteur, emetteur, label |  |
+| `quartz` | P3 |  | a, b, label | Q |
+| `cable_blinde` | P3 |  | a, b, blindage, label |  |
+| `conducteurs_multiples` | P2 | `n` (2–5) | a, b, label |  |
+| `haut_parleur` | P2 |  | a, b, label |  |
+| `microphone` | P2 |  | a, b, label |  |
+| `buzzer` | P3 |  | a, b, label |  |
 
 Licence : dessins originaux Griboard d'après la description des formes normalisées (aucune source tierce copiée).
