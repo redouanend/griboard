@@ -519,3 +519,5 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - **Quiz** (tous les plans) : quelques questions sur ce que montre le tableau, générées par Haiku ou pré-générées avec la leçon (coût quasi nul) ; une notion ratée propose « revoir ce passage du tableau » (retour à l'étape concernée).
   - **Exercice corrigé** (plans payants) : sur ce qui a été vu au tableau, posé et corrigé **au tableau, en direct, à l'oral** comme la leçon, jamais livré comme un document d'exercices (avenant n°1 : pas de « mission de révision ») ; il consomme des minutes du forfait ; le plan gratuit a **un essai offert**, puis cadenas.
   - Pas le mot « révision » dans le bouton ni dans les offres.
+
+- **Plafond par domaine** (09/12, Redouane) : base + un domaine < 18 000 jetons (≈ 6 000 par domaine) ; 3 alias au plus et `doc` d'une ligne. Doublons de noms : `pictos` garde les siens, les autres domaines suffixent ou suppriment.

@@ -23,7 +23,7 @@ from tests.test_generation import HAIKU, RAW, dumps, limited
 ROOT = Path(__file__).parents[2]
 ENONCES = ROOT / "docs" / "recette" / "ENONCES.md"
 BASE_MAX = 12000
-DOMAIN_MAX = 14000
+DOMAIN_MAX = 18000  # 09/12 (Redouane): base ≈ 12 000 + one domain ≈ 6 000 at most
 
 
 def _clear() -> None:
@@ -110,7 +110,7 @@ def test_domain_index_has_the_base_format_and_skips_base_and_absent_files(lib_di
     assert prompt.domain_index(()) == "" and prompt.domain_index(("absent",)) == ""
 
 
-def test_each_domain_alone_with_the_base_stays_under_14000_tokens(lib_dir) -> None:
+def test_each_domain_alone_with_the_base_stays_under_18000_tokens(lib_dir) -> None:
     base = prompt.prompt_sizes(prompt.PROMPT_FILE.read_text(encoding="utf-8"))
     write_domain(lib_dir, "faux-domaine", 30)
     _clear()
