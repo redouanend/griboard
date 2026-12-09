@@ -24,5 +24,14 @@ Règles du domaine : symboles extrémistes jamais dessinés (étiquette texte) ;
 
 Noms choisis pour éviter les doublons avec les autres domaines : `balance_justice` (la chimie aura sa balance), `usine_xixe` (l'économie aura son usine).
 
-## Lot 2 (P2) ⏳
-Château fort, temple antique, église, mosquée, pyramide, navire à voile, caravelle, canon, usine du XIXe (`usine_xixe`), train à vapeur, avion ancien, char ; drapeaux nationaux exacts ; masque de théâtre ; arts et musique (palette, chevalet, portée, clés de sol et de fa, ronde, blanche, noire, croche, double croche, silences, dièse, bémol).
+## Lot 2 (P2) ✅
+
+**Histoire — bâtiments, navires, machines** : `chateau_fort`, `temple_antique`, `eglise`, `mosquee`, `pyramide_egypte`, `navire_voile`, `caravelle` (voiles à croix rouge), `canon_ancien`, `usine_xixe`, `train_vapeur`, `avion_ancien` (biplan), `char`.
+
+**Drapeaux exacts** : `drapeau_pays` (pays : france, italie, belgique, irlande, allemagne, union_europeenne), à plat, proportions officielles (France et Italie 2:3, Belgique 13:15, Irlande 1:2, Allemagne 3:5, Europe 2:3 avec douze étoiles sur un cercle de rayon h/3). Couleurs : France bleu #002654 (Pantone 282c, teinte foncée reprise depuis 2020) et rouge #ED2939 ; autres pays, teintes de référence usuelles. Ne pas forcer `color` ni `fill` sur un drapeau exact. Autre pays : `drapeau` générique + étiquette.
+
+**Lettres et arts** : `masque_theatre` (comédie et tragédie), `palette`, `chevalet`.
+
+**Musique** (interligne 10 px, une note monte de 5 px par degré) : `portee` (L ; accroches line1 à line5), `cle_sol` (sur la 2e ligne), `cle_fa` (sur la 4e ligne), `ronde`, `blanche`, `noire`, `croche`, `double_croche` (hampe : haut, bas), `silence` (valeur : pause, demi_pause, soupir, demi_soupir, quart_soupir ; origine = 3e ligne), `diese`, `bemol`, `becarre` (P3).
+
+Noms choisis pour éviter les doublons : `pyramide_egypte` (les maths auront la pyramide solide), `canon_ancien` (la physique peut avoir un canon de tir), `usine_xixe`.
