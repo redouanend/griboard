@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { signIn } from "./compte";
 import { begin } from "./fil-fake";
 
 // S13z: one click on « Lancer » = one lesson. The real (simulated) API, no fake fetch: the
@@ -12,6 +13,7 @@ test("one click on the form: one POST /generation/fil, one lesson, the greeting 
     if (r.method() === "POST" && path === "/api/generation/fil") posts.push(r.url());
     if (r.method() === "GET" && /^\/api\/generation\/fil\/[^/]+$/.test(path)) states.push(path); // a lesson taken up again
   });
+  await signIn(page); // B0e: no lesson without an account
   await page.goto("/lecon/nouvelle");
   const form = page.getByTestId("live-form");
   await form.locator("textarea").first().fill("Résoudre 2x + 3 = 7");

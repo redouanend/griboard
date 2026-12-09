@@ -2,8 +2,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  addAnonTime, ageProblem, anonTime, csrfFrom, FREE_LESSON_MS, googleHref, hereWithout, mustAsk, NOBODY, readMe, returnMessage, writeInit,
+  ageProblem, csrfFrom, googleHref, hereWithout, NOBODY, readMe, returnMessage, writeInit,
 } from "./account";
+import { keepRequest, PENDING_KEY, PENDING_MAX_MS, takeRequest } from "./pending";
 
 const memory = () => {
   const m = new Map<string, string>();
@@ -40,7 +41,7 @@ describe("the account", () => {
   });
 
   it("goes to Google through the API and comes back here", () => {
-    expect(googleHref(17, "/lecon/nouvelle?enonce=x")).toBe("/api/auth/google?age=17&next=%2Flecon%2Fnouvelle%3Fenonce%3Dx");
+    expect(googleHref(17, "/lecon/nouvelle?enonce=x")).toBe("/api/auth/google?age=17&next=%2Flecon%2Fnouvelle%3Fenonce%3Dx&cgu=1");
     expect(hereWithout({ pathname: "/lecon/nouvelle", search: "?enonce=x&compte=age" })).toBe("/lecon/nouvelle?enonce=x");
     expect(hereWithout({ pathname: "/tableaux", search: "?compte=ok" })).toBe("/tableaux");
   });
@@ -51,17 +52,20 @@ describe("the account", () => {
     expect(returnMessage("annule")).toBe("Connexion annulée.");
     expect(returnMessage("age")).toContain("15 ans");
     expect(returnMessage("google")).toContain("n'a pas abouti");
+    expect(returnMessage("cgu")).toContain("conditions d'utilisation");
   });
 
-  it("asks the account past 10 minutes of lesson without one", () => {
+  it("keeps the request typed during the sign-in, once, one hour at most (B0e)", () => {
     const store = memory();
-    expect(anonTime(store)).toBe(0);
-    addAnonTime(store, FREE_LESSON_MS - 1000);
-    const anon = { comptes: true, connecte: false, eleve: null };
-    expect(mustAsk(anon, anonTime(store))).toBe(false);
-    expect(mustAsk(anon, addAnonTime(store, 1000))).toBe(true);
-    expect(mustAsk({ ...anon, connecte: true, eleve: { id: "s", email: "e", nom: null, age: 16 } }, FREE_LESSON_MS * 2)).toBe(false);
-    expect(mustAsk(NOBODY, FREE_LESSON_MS * 2)).toBe(false); // no accounts on this API
-    expect(addAnonTime(store, -5)).toBe(FREE_LESSON_MS);
+    keepRequest(store, { text: "Isole x dans 4x+3", mode: "exercise", link: "", pages: "", file: false }, 1000);
+    expect(store.getItem(PENDING_KEY)).toContain("4x+3");
+    expect(takeRequest(store, 2000)).toEqual({ text: "Isole x dans 4x+3", mode: "exercise", link: "", pages: "", file: false, at: 1000 });
+    expect(takeRequest(store, 2000)).toBeNull(); // forgotten once taken
+    keepRequest(store, { text: "x", mode: null, link: "", pages: "", file: true }, 0);
+    expect(takeRequest(store, PENDING_MAX_MS + 1)).toBeNull(); // too old
+    store.setItem(PENDING_KEY, "{pas du json");
+    expect(takeRequest(store)).toBeNull();
+    store.setItem(PENDING_KEY, JSON.stringify({ text: 3, mode: "autre", at: 5 }));
+    expect(takeRequest(store, 10)).toEqual({ text: "", mode: null, link: "", pages: "", file: false, at: 5 });
   });
 });

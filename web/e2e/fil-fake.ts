@@ -17,6 +17,7 @@ export interface Fake {
   startStatus?: number; // S11h: POST …/fil answers this HTTP error (e.g. 500: a provider misspelled)
   startBody?: Record<string, unknown>; // B0b: …with this JSON body (e.g. {code: "solde"}: a start refused by the guards)
   id?: string; // B0b: the id of the session (default « t1 »): a fresh lesson for the minutes counted by the API
+  session?: Ev; // B0e: more fields of the event `session` (e.g. {controle: "differe"}: a slow database)
   failAfter?: string; // the first /suite calls after this step fail (« Réessayer la suite »)
   failTimes?: number; // S13z: how many of them fail (default 2: the call and its unseen retry); 1 with `failStatus`: a passing 500
   failStatus?: number; // S13z: they fail with this HTTP error instead of an error answer
@@ -185,7 +186,7 @@ export async function fakeFil(page: Page, fake: Fake) {
           return new Response(`event: end\ndata: ${JSON.stringify(end)}\n\n`, { headers: { "content-type": "text/event-stream" } });
         }
         w.__filStartAt = performance.now(); // S13e: the click, for the time to the board
-        const evs: Ev[] = [{ type: "session", id: fake.id ?? "t1", mode: body.fil_mode, ...(fake.tutor ? { tutor: fake.tutor } : {}) }];
+        const evs: Ev[] = [{ type: "session", id: fake.id ?? "t1", mode: body.fil_mode, ...(fake.tutor ? { tutor: fake.tutor } : {}), ...(fake.session ?? {}) }];
         if (fake.wait) evs.push({ type: "wait", position: fake.wait });
         if (fake.startFails) evs.push({ type: "end", status: "echec", reason: "timeout" });
         else evs.push({ type: "header", header: fake.raw.header }, { type: "step", step: fake.raw.steps[0], plan }, { type: "end", status: "valide" });

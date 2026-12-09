@@ -82,7 +82,7 @@ def csrf(c: TestClient) -> dict[str, str]:
 
 
 def google(c: TestClient, age: int | None = 17, next_path: str = "/tableaux"):
-    params = {"next": next_path} | ({"age": str(age)} if age is not None else {})
+    params = {"next": next_path, "cgu": "1"} | ({"age": str(age)} if age is not None else {})
     start = c.get("/auth/google", params=params, follow_redirects=False)
     assert start.status_code == 303
     target = urlsplit(start.headers["location"])
@@ -107,7 +107,9 @@ def link_token(message: EmailMessage) -> str:
 
 
 def magic(c: TestClient, email: str = "eleve@exemple.fr", age: int = 16) -> dict:
-    asked = c.post("/auth/email", json={"email": email, "age": age, "next": "/"}, headers=csrf(c))
+    asked = c.post(
+        "/auth/email", json={"email": email, "age": age, "next": "/", "cgu": True}, headers=csrf(c)
+    )
     assert asked.status_code == 200, asked.text
     used = c.post("/auth/email/lien", json={"jeton": link_token(outbox(c)[-1])}, headers=csrf(c))
     assert used.status_code == 200, used.text
@@ -156,7 +158,7 @@ def test_google_sign_in_sets_a_strict_session_cookie(client) -> None:
 
 
 def test_google_refuses_a_state_this_browser_did_not_start(client) -> None:
-    start = client.get("/auth/google", params={"age": "17"}, follow_redirects=False)
+    start = client.get("/auth/google", params={"age": "17", "cgu": "1"}, follow_redirects=False)
     query = {k: v[0] for k, v in parse_qs(urlsplit(start.headers["location"]).query).items()}
     put_cookie(client, "gb_oauth", "another-state")
     back = client.get("/auth/google/callback", params=query, follow_redirects=False)
@@ -165,7 +167,7 @@ def test_google_refuses_a_state_this_browser_did_not_start(client) -> None:
 
 
 def test_google_state_is_used_once_and_age_is_checked(client) -> None:
-    start = client.get("/auth/google", params={"age": "17"}, follow_redirects=False)
+    start = client.get("/auth/google", params={"age": "17", "cgu": "1"}, follow_redirects=False)
     query = {k: v[0] for k, v in parse_qs(urlsplit(start.headers["location"]).query).items()}
     state = client.cookies.get("gb_oauth")
     first = client.get("/auth/google/callback", params=query, follow_redirects=False)
@@ -181,7 +183,7 @@ def test_google_state_is_used_once_and_age_is_checked(client) -> None:
 def test_google_new_account_needs_an_age_and_cancel_is_said(client) -> None:
     _, back = google(client, age=None)
     assert back.headers["location"] == "/tableaux?compte=age"
-    start = client.get("/auth/google", params={"age": "18"}, follow_redirects=False)
+    start = client.get("/auth/google", params={"age": "18", "cgu": "1"}, follow_redirects=False)
     state = parse_qs(urlsplit(start.headers["location"]).query)["state"][0]
     cancel = client.get(
         "/auth/google/callback",

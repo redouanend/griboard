@@ -314,3 +314,7 @@
   font-size: 14px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
 }
+/* B0e: the CGV box, before any payment */
+.major-terms { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 0; font-size: 13px; line-height: 1.4; text-align: left; }
+.major-terms input { margin-top: 2px; }
+.major-terms a, .major-vat a { color: inherit; }

@@ -30,6 +30,8 @@ export interface Balance {
   periode: string; // "sans_compte", "offertes", "semaine", "mois", "pass"
   bonus: Bonus | null;
   repos: boolean; // Gribou rests (the daily cap): free students only
+  /** B0e: without an account, the minutes a new account gets (no lesson without one). */
+  offertes?: number;
 }
 
 export const NO_ACCOUNTS: Balance = { comptes: false, connecte: false, offre: "", abonne: false, minutes: 0, lecons: 0, periode: "", bonus: null, repos: false };
@@ -58,6 +60,7 @@ export function readBalance(raw: unknown): Balance {
     periode: str(o.periode),
     bonus: b ? { minutes: num(b.minutes), instagram: str(b.instagram), tiktok: str(b.tiktok) } : null,
     repos: o.repos === true,
+    ...(o.connecte !== true && num(o.offertes) > 0 ? { offertes: num(o.offertes) } : {}),
   };
 }
 
@@ -74,6 +77,7 @@ export function pillLabel(b: Balance): string {
   if (b.abonne) return `${m} min restantes`;
   if (b.periode === "semaine") return `${m} min cette semaine`;
   if (b.periode === "offertes") return `${m} min offertes`;
+  if (!b.connecte && b.offertes) return `${Math.floor(b.offertes)} min offertes`; // B0e
   return `${m} min sans compte`;
 }
 
@@ -178,4 +182,33 @@ export type Refusal = "compte" | "solde" | "repos" | "trop";
 export function refusalOf(message: string): Refusal | null {
   const code = message.startsWith("garde-") ? message.slice(6) : "";
   return code === "compte" || code === "solde" || code === "repos" || code === "trop" ? code : null;
+}
+
+// --- B0e: the check made after a start (a slow database) ----------------------------------------
+
+export const LATE_POLL_MS = 700;
+export const LATE_POLL_TRIES = 45;
+
+/** Asks the API until the check after the start is done: the refusal (the lesson stops with
+ * the usual card), or null (it goes on). Never throws. */
+export async function lateCheck(
+  lessonId: string,
+  fetcher: typeof fetch = fetch,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+  tries = LATE_POLL_TRIES,
+): Promise<Refusal | null> {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const res = await fetcher(apiPath(`temps/lecon/${encodeURIComponent(lessonId)}/controle`), { cache: "no-store" });
+      if (res.ok) {
+        const body = (await res.json()) as { pret?: unknown; arret?: { code?: unknown } | null };
+        if (body.arret && typeof body.arret.code === "string") return refusalOf(`garde-${body.arret.code}`);
+        if (body.pret === true) return null;
+      }
+    } catch {
+      // the network: asked again
+    }
+    await sleep(LATE_POLL_MS);
+  }
+  return null;
 }

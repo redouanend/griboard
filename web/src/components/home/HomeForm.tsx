@@ -4,8 +4,14 @@
 // (lib/home/mode.ts), its bubble lights up, a click changes it. « Allons au tableau » starts
 // the lesson straight on the board, by the same start as the form of /lecon/nouvelle (which
 // stays for the developer mode): no choice of « Interactif / Exposé » nor of a length here.
+// B0e: an account from the first click: without one, « Allons au tableau » keeps the request
+// (lib/compte/pending.ts) and opens the account window; the lesson starts at the return.
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+
+import { AccountDialog } from "@/components/compte/AccountDialog";
+import { currentMe, returnMessage } from "@/lib/compte/account";
+import { keepFile, keepRequest, RESUME_PARAM, takeFile as takeKeptFile, takeRequest } from "@/lib/compte/pending";
 
 import { modeOf, MODES, type Mode } from "@/lib/home/mode";
 import { markDelay } from "@/lib/lesson/gribou";
@@ -27,6 +33,7 @@ export function HomeForm() {
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [account, setAccount] = useState(false); // B0e: the account window (no account yet)
 
   // a link may also be pasted in the field itself
   const typed = linkKind(text) ? text.trim() : "";
@@ -58,25 +65,76 @@ export function HomeForm() {
     }
   };
 
-  const start = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!ready || sending) return;
+  interface Ask {
+    text: string;
+    mode: Mode;
+    file: File | null;
+    url: string;
+    pages: string;
+  }
+  const go = async (ask: Ask) => {
     markDelay("click"); // the start is measured from here (?dev=1)
-    const req: LiveRequest = { statement: text, mode, level: "", stops: "guide", deroule: "interactif" };
-    if (!file && !url) {
+    const req: LiveRequest = { statement: ask.text, mode: ask.mode, level: "", stops: "guide", deroule: "interactif" };
+    if (!ask.file && !ask.url) {
       router.push(`/lecon/nouvelle?${liveQuery(req)}${CARD_TAIL}${devTail()}`);
       return;
     }
     setSending(true);
-    const out = file ? await uploadFile(file, pages) : await sendLink(url);
+    const out = ask.file ? await uploadFile(ask.file, ask.pages) : await sendLink(ask.url);
     if ("error" in out) {
       setSending(false);
       setError(out.error);
-      if (file && PAGES_CODES.has(out.code)) setAskPages(true);
+      if (ask.file && PAGES_CODES.has(out.code)) setAskPages(true);
       return;
     }
     router.push(`/lecon/nouvelle?${liveQuery({ ...req, lecture: out.id })}${CARD_TAIL}${devTail()}`);
   };
+
+  const start = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!ready || sending) return;
+    const me = await currentMe();
+    if (me.comptes && !me.connecte) {
+      // B0e: kept during the sign-in (Google leaves this page), the lesson starts at the return
+      keepRequest(window.localStorage, { text, mode: chosen, link: file ? "" : link, pages, file: !!file });
+      if (file) await keepFile(file);
+      setAccount(true);
+      return;
+    }
+    await go({ text, mode, file, url, pages });
+  };
+
+  // B0e: back from the sign-in: the request kept; signed in, the lesson starts
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (resumed.current) return;
+    resumed.current = true;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get(RESUME_PARAM) !== "1") return;
+    const kept = takeRequest(window.localStorage);
+    window.history.replaceState(null, "", window.location.pathname + devTail().replace("&", "?"));
+    if (!kept) return;
+    void (async () => {
+      const kf = kept.file ? await takeKeptFile() : null;
+      const me = await currentMe();
+      setText(kept.text);
+      setChosen(kept.mode);
+      setFile(kf);
+      setPages(kept.pages);
+      if (kept.link) {
+        setLink(kept.link);
+        setLinkOpen(true);
+      }
+      if (!me.connecte) {
+        setError(returnMessage(params.get("compte")) || "Connecte-toi pour aller au tableau.");
+        return;
+      }
+      const keptUrl = kf ? "" : linkKind(kept.link) ? kept.link.trim() : linkKind(kept.text) ? kept.text.trim() : "";
+      const keptMode = modeOf({ text: linkKind(kept.text) ? "" : kept.text, fileName: kf?.name, link: !!keptUrl }, kept.mode);
+      await go({ text: kept.text, mode: keptMode, file: kf, url: keptUrl, pages: kept.pages });
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, at the return of a sign-in
+  }, []);
 
   return (
     <form className="home-form" data-testid="home-form" onSubmit={start}>
@@ -141,6 +199,7 @@ export function HomeForm() {
         </div>
       </div>
       <p className="home-hint">Le mode s&apos;allume tout seul pendant que tu écris ; un clic le change.</p>
+      {account && <AccountDialog reason="depart" next={`/?${RESUME_PARAM}=1`} onClose={() => setAccount(false)} />}
     </form>
   );
 }

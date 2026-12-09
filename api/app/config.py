@@ -180,7 +180,8 @@ class Settings(BaseSettings):
     db_create_all: bool = False
 
     # B0b, the minutes of lesson (counted by the server, brought back to the speed 1x)
-    temps_sans_compte_min: float = 10.0  # without an account, per browser
+    # B0e (DECISIONS 09/12 22 h 15): an account from the first click, no lesson without one
+    temps_sans_compte_min: float = 0.0  # without an account, per browser
     temps_offert_min: float = 30.0  # free: offered once (the trial)...
     temps_semaine_min: float = 20.0  # ...then this many per week (Monday 0 h, Europe/Paris)
     minutes_par_lecon: float = 8.0  # « il te reste environ N leçons »
@@ -215,6 +216,18 @@ class Settings(BaseSettings):
     stripe_publishable_key: str = ""  # not used by the hosted Checkout; kept for the launch
     stripe_webhook_secret: str = ""
     payments_max_concurrency: int = 4
+
+    # B0e, the legal pages (/mentions-legales, /cgu, /cgv, /confidentialite, read by GET /legal):
+    # the publisher (individual entrepreneur), the contact, the consumer mediator of Carrieretudes
+    legal_editeur: str = ""  # the name of the individual entrepreneur
+    legal_siren: str = "131 805 814"
+    legal_adresse: str = ""
+    legal_contact: str = "contact@griboard.fr"
+    legal_mediateur_nom: str = ""
+    legal_mediateur_coordonnees: str = ""  # address and website of the mediator
+    legal_hebergement: str = "Londres (Royaume-Uni)"  # where the OVH server stands
+    # « Signaler un problème »: reports per hour and per account
+    signalements_par_heure: int = 5
 
 
 @lru_cache

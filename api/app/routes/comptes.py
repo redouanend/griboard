@@ -25,6 +25,7 @@ from app.accounts.models import AuthSession, Student, aware, now
 from app.accounts.service import AccountError, digest
 from app.config import get_settings
 from app.db import get_sessionmaker
+from app.legal import TERMS_VERSION
 from app.providers.email import EmailMessage, LimitedEmail, build_email
 from app.providers.errors import ProviderError
 from app.providers.google_oauth import LimitedOAuth, build_google_oauth, challenge
@@ -182,6 +183,7 @@ class EmailAsk(BaseModel):
     email: str = Field(max_length=320)
     age: int | None = None
     next: str = Field(default="/", max_length=2000)
+    cgu: bool = False  # B0e: « J'accepte les CGU » ticked (required to create the account)
 
 
 def magic_message(to: str, link: str, minutes: int, request_id: str) -> EmailMessage:
@@ -231,6 +233,7 @@ async def ask_link(
             ask.next,
             settings.magic_link_minutes,
             settings.magic_links_per_hour,
+            TERMS_VERSION if ask.cgu else None,
         )
     except AccountError as exc:
         return _refused(exc, 429 if exc.code == "trop" else 400)
@@ -265,6 +268,7 @@ async def use_link(request: Request, db: Db, who: Who, use: LinkUse) -> JSONResp
             device.id,
             request.cookies.get(SESSION),
             get_settings().session_days,
+            login.terms_version,
         )
         if signed.created:  # B0b: the offered minutes (the trial), once
             await temps.grant_trial(db, signed.student, device.id, get_settings())
@@ -286,11 +290,17 @@ async def google_start(
     oauth: Annotated[LimitedOAuth, Depends(google_oauth)],
     age: int | None = None,
     next: str = "/",
+    cgu: bool = False,
+    email_simule: str = "",
 ) -> Response:
     back = service.safe_next(next)
+    # B0e: the e2e sign each test in with its own account; the fake provider only
+    hint = email_simule.strip().lower()[:254] if oauth.name == "fake" and email_simule else None
     try:
         _, device = await service.device_of(db, request.cookies.get(DEVICE))
-        state, verifier = await service.start_google(db, age, device.id, back)
+        state, verifier = await service.start_google(
+            db, age, device.id, back, TERMS_VERSION if cgu else None, hint
+        )
     except AccountError as exc:
         return RedirectResponse(_with(back, compte=exc.code), status_code=303)
     await db.commit()
@@ -330,6 +340,8 @@ async def google_back(
         return _google_fail(back, "google")
     try:
         email = identity.email.strip().lower()
+        if oauth.name == "fake" and login.email:  # B0e: the account asked by an e2e
+            email = login.email
         signed = await service.sign_in(
             db,
             email,
@@ -338,6 +350,7 @@ async def google_back(
             login.device_id,
             request.cookies.get(SESSION),
             get_settings().session_days,
+            login.terms_version,
         )
         if signed.created:  # B0b: the offered minutes (the trial), once
             await temps.grant_trial(db, signed.student, login.device_id, get_settings())

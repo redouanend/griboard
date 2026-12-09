@@ -6,6 +6,8 @@
 // certifie être étudiant », « Choisir » usable only once it is ticked (still no payment).
 // B0c: « Choisir » / « Passer à Major » open the Stripe Checkout of the offer (an account
 // first); the student box is sent with it (kept with its date). « TVA non applicable ».
+// B0e: the box « 15 ans et plus, CGV, service tout de suite » before any payment (kept by the
+// API with its version and date); links to the CGV and the privacy policy.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -18,6 +20,7 @@ import { checkout, VAT_LINE, withoutPayment, type OfferId } from "@/lib/paiement
 export function MajorDialog({ onClose }: { onClose: () => void }) {
   const [student, setStudent] = useState(false);
   const [certified, setCertified] = useState(false);
+  const [terms, setTerms] = useState(false); // B0e: the CGV box
   const [note, setNote] = useState("");
   const [account, setAccount] = useState(false); // B0a: an account to pay
   const me = useMe();
@@ -58,6 +61,10 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
     }
     if (!me.connecte) {
       setAccount(true);
+      return;
+    }
+    if (!terms) {
+      setNote("Coche la case des conditions de vente (CGV) pour continuer.");
       return;
     }
     setBusy(true);
@@ -115,7 +122,16 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
             <button type="button" data-action="bonus-done" onClick={() => void claim()}>C&apos;est fait</button>
           </p>
         )}
-        <p className="major-vat" data-testid="major-vat">{VAT_LINE}</p>
+        <label className="major-terms" data-testid="major-terms">
+          <input type="checkbox" data-action="major-cgv" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
+          <span>
+            J&apos;ai 15 ans ou plus, j&apos;accepte les <a href="/cgv" target="_blank">conditions de vente (CGV)</a> et je demande que
+            le service commence tout de suite (rétractation : seulement la part non utilisée).
+          </span>
+        </label>
+        <p className="major-vat" data-testid="major-vat">
+          {VAT_LINE} · <a href="/cgv" target="_blank" data-legal="cgv">CGV</a> · <a href="/confidentialite" target="_blank" data-legal="confidentialite">Confidentialité</a>
+        </p>
         <div className="major-foot">
           <button type="button" className="major-student" data-action="major-student" aria-expanded={student} onClick={() => setStudent(!student)}>
             Je suis étudiant

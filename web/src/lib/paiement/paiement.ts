@@ -40,8 +40,9 @@ async function link(path: string, body: unknown, fetcher: typeof fetch): Promise
 }
 
 /** The Checkout of `offer`, back to `next` (a path of this site). */
+/** B0e: called once the box « 15 ans et plus, CGV, service tout de suite » is ticked (`cgv`). */
 export function checkout(offer: OfferId, next: string, student = false, fetcher: typeof fetch = fetch): Promise<Link> {
-  return link("paiement/checkout", { offre: offer, etudiant: student, suite: next }, fetcher);
+  return link("paiement/checkout", { offre: offer, etudiant: student, suite: next, cgv: true }, fetcher);
 }
 
 /** The Stripe customer portal, back to `next`. */

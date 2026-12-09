@@ -8,8 +8,11 @@ Without a database (DATABASE_URL empty) nothing is counted: `{"comptes": false}`
 """
 
 import asyncio
+import contextlib
 import logging
 from collections import defaultdict
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -48,6 +51,8 @@ async def _balance(db, student: Student | None, device: Device, settings: Settin
             "tiktok": settings.bonus_tiktok_url,
         }
     body["repos"] = not held.subscriber and await garde.resting(db, settings)
+    if student is None:  # B0e: what a new account gets (the pill without an account)
+        body["offertes"] = settings.temps_offert_min
     return body
 
 
@@ -92,7 +97,8 @@ async def lesson_report(
     settings = get_settings()
     out = await _balance(db, student, device, settings)
     await db.commit()
-    return JSONResponse(out | {"compte": round(counted, 3)})
+    # B0e: a lesson refused by the check made after its start
+    return JSONResponse(out | {"compte": round(counted, 3), "arret": late_refusal(lesson_id)})
 
 
 @router.post("/temps/bonus")
@@ -112,33 +118,112 @@ async def bonus(request: Request, db: Db, who: Who) -> JSONResponse:
 # --- the start of a lesson (app/routes/generation.py) ----------------------------------------
 
 
-async def start_check(request: Request) -> tuple[str | None, str | None]:
-    """Before a lesson starts: (student id, device id) of who starts it, or `garde.Refused`.
-    The limits of starts always apply; the balance and the daily cap need the database (out
-    of reach or slower than START_DB_WAIT_S: the lesson starts, one log line)."""
+@dataclass
+class Start:
+    """Who starts a lesson; `deferred`: the database was slower than START_DB_WAIT_S, the
+    balance and the daily cap are checked just after the start (`check_late`)."""
+
+    student_id: str | None = None
+    device_id: str | None = None
+    deferred: bool = False
+
+
+async def _who_may_start(cookies: dict[str, str], settings: Settings) -> Start:
+    async with db_module.get_sessionmaker()() as db:
+        who = await accounts.current(db, cookies.get(SESSION))
+        cookie = cookies.get(DEVICE)
+        device = await db.get(Device, accounts.digest(cookie)) if cookie else None
+        student = who[0] if who else None
+        await garde.may_start(db, student, device or Device(id="", anon_min=0.0), settings)
+        await db.commit()
+        return Start(student.id if student else None, device.id if device else None)
+
+
+async def start_check(request: Request) -> Start:
+    """Before a lesson starts: who starts it, or `garde.Refused`. The limits of starts always
+    apply. B0e: an account from the first click: no session cookie, refused at once (no
+    database read). The balance and the daily cap need the database: out of reach, the lesson
+    starts (one log line); slower than START_DB_WAIT_S, it starts and is checked just after."""
     garde.check(request, "demarrage")
     settings = get_settings()
+    if not settings.database_url:
+        return Start()
+    if not request.cookies.get(SESSION) and settings.temps_sans_compte_min <= 0:
+        raise garde.Refused(401, "compte", garde.ACCOUNT)
     guard = db_module.GUARD
-    if not settings.database_url or not guard.available():
-        return None, None
-
-    async def read() -> tuple[str | None, str | None]:
-        async with db_module.get_sessionmaker()() as db:
-            who = await accounts.current(db, request.cookies.get(SESSION))
-            cookie = request.cookies.get(DEVICE)
-            device = await db.get(Device, accounts.digest(cookie)) if cookie else None
-            student = who[0] if who else None
-            await garde.may_start(db, student, device or Device(id="", anon_min=0.0), settings)
-            await db.commit()
-            return (student.id if student else None), (device.id if device else None)
-
+    if not guard.available():
+        return Start()
+    cookies = dict(request.cookies)
     try:
-        return await asyncio.wait_for(read(), START_DB_WAIT_S)
+        return await asyncio.wait_for(_who_may_start(cookies, settings), START_DB_WAIT_S)
     except garde.Refused:
         raise
+    except TimeoutError:  # slow, not down: checked just after the start (check_late)
+        log.warning("lesson start: database slower than %.1f s, checked after", START_DB_WAIT_S)
+        return Start(deferred=True)
     except Exception as exc:  # noqa: BLE001 - the database never stops (nor slows) a lesson
         guard.failed(exc)
-        return None, None
+        return Start()
+
+
+# B0e: the checks made after a start (lesson id -> None while running, else the refusal or "")
+_LATE: dict[str, garde.Refused | str | None] = {}
+LATE_KEPT = 2000
+LATE_TIMEOUT_S = 30.0
+
+
+def late_refusal(lesson_id: str) -> dict[str, str] | None:
+    found = _LATE.get(lesson_id)
+    if isinstance(found, garde.Refused):
+        return {"code": found.code, "detail": found.message}
+    return None
+
+
+def check_late(
+    request: Request, lesson_id: str, on_refused: Callable[[garde.Refused], None]
+) -> asyncio.Task:
+    """The check of a start that did not wait for a slow database: a refusal stops the lesson
+    (`on_refused`) and is said to the browser (GET /temps/lecon/{id}/controle)."""
+    cookies = dict(request.cookies)
+    settings = get_settings()
+    _LATE[lesson_id] = None
+    while len(_LATE) > LATE_KEPT:
+        del _LATE[next(iter(_LATE))]
+
+    async def run() -> None:
+        try:
+            start = await asyncio.wait_for(_who_may_start(cookies, settings), LATE_TIMEOUT_S)
+        except garde.Refused as refused:
+            _LATE[lesson_id] = refused
+            log.info("lesson %s stopped after its start: %s", lesson_id, refused.code)
+            on_refused(refused)
+            return
+        except Exception as exc:  # noqa: BLE001 - down: the lesson goes on, as before B0e
+            db_module.GUARD.failed(exc)
+            _LATE[lesson_id] = ""
+            return
+        _LATE[lesson_id] = ""
+        if start.student_id or start.device_id:  # the lesson is known with its owner
+            await _own(lesson_id, start)
+
+    return asyncio.create_task(run())
+
+
+async def _own(lesson_id: str, start: Start) -> None:
+    with contextlib.suppress(Exception):
+        async with get_sessionmaker()() as db:
+            row = await db.get(LessonUsage, lesson_id)
+            if row is not None and row.student_id is None:
+                row.student_id, row.device_id = start.student_id, start.device_id
+                await db.commit()
+
+
+@router.get("/temps/lecon/{lesson_id}/controle")
+async def late_check_state(lesson_id: Annotated[str, PathParam(pattern=LESSON_ID)]) -> JSONResponse:
+    """B0e: the check after a start: `pret` once done, `arret` when the lesson must stop."""
+    return JSONResponse(
+        {"pret": _LATE.get(lesson_id, "") is not None, "arret": late_refusal(lesson_id)}
+    )
 
 
 def started(lesson_id: str, student_id: str | None, device_id: str | None) -> None:

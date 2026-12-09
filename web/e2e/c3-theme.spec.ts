@@ -5,6 +5,7 @@
 // the API that writes the lesson are simulated in the browser (fil-fake.ts): no model called.
 import { expect, test, type Page } from "@playwright/test";
 
+import { signIn } from "./compte";
 import { begin, fakeFil, reservoir } from "./fil-fake";
 
 const SETTINGS_KEY = "griboard.reglages";
@@ -59,6 +60,7 @@ test("C3: « Tableau sombre »: the paper and the interface turn dark together",
 
 test("C3: the card of the tutors on a dark device: the paper behind it, the logo at the top left", async ({ page }) => {
   await fakeFil(page, { raw: await reservoir(page), tutor: TUTOR });
+  await signIn(page); // B0e: an account from the first click
   await page.goto("/");
   await page.locator("#home-ask").fill("Un réservoir conique se remplit à 2 m³/min. À quelle vitesse monte l'eau ?");
   await page.locator('[data-action="home-start"]').click();

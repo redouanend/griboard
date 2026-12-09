@@ -464,7 +464,7 @@ def _drop(key: str) -> None:
     _FIL.pop(key, None)
     _VOICE.pop(key, None)
     _FEEDS.pop(key, None)
-    for tasks in (_MINIS, _HOOKS, _CHECKS):
+    for tasks in (_MINIS, _HOOKS, _CHECKS, _LATE_CHECKS):
         task = tasks.pop(key, None)
         if task is not None and not task.done():
             task.cancel()
@@ -636,7 +636,8 @@ async def _from_reading(
 @router.post("/fil")
 async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
     # B0b: limits of starts, the balance (a lesson started always ends), the daily cap
-    student_id, device_id = await temps_routes.start_check(http)
+    start = await temps_routes.start_check(http)
+    student_id, device_id = start.student_id, start.device_id
     settings = get_settings()
     upload = None
     if body.lecture:
@@ -661,7 +662,6 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
     _forget_old()
     _FIL[session.id] = (session, generator)
     _VOICE[session.id] = voice
-    temps_routes.started(session.id, student_id, device_id)
     generator.on_beat = voice.warm  # S11g2: the beats of step 1 said as they come
     # S11d: the spoken start while step 1 is written; S11g: « Bonjour … ! »; S11g2: no
     # statement read (step 1 explains it), the texts go to the player (its step `accueil`)
@@ -696,6 +696,8 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
         },
         "tutor": tutor.public(),
     }
+    if start.deferred:  # B0e: slow database: the balance is checked just after the start
+        hello["controle"] = "differe"
 
     feed = _Feed()
     feed.add(hello)
@@ -777,12 +779,22 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
             feed.close()
 
     feed.task = asyncio.create_task(write())
+    if start.deferred:
+
+        def stop(_refused) -> None:  # no minutes (or the cap): the lesson stops here
+            _LATE_CHECKS.pop(session.id, None)  # this very task: never cancelled by _drop
+            if feed.task is not None and not feed.task.done():
+                feed.task.cancel()
+            _drop(session.id)
+
+        _LATE_CHECKS[session.id] = temps_routes.check_late(http, session.id, stop)
     return _event_stream(feed.follow())
 
 
 _HOOKS: dict[str, asyncio.Task] = {}
 HOOK_PART = "_accroche"
 _CHECKS: dict[str, asyncio.Task] = {}  # S13k: the content check of a lesson's request
+_LATE_CHECKS: dict[str, asyncio.Task] = {}  # B0e: the balance checked after a slow start
 
 
 class _Gate:

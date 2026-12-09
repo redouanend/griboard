@@ -23,6 +23,7 @@ from app.accounts import paiement
 from app.accounts.models import now
 from app.config import get_settings
 from app.db import get_sessionmaker
+from app.legal import TERMS_VERSION
 from app.providers.errors import ProviderError
 from app.providers.payments import FakePayments, LimitedPayments, SignatureError, build_payments
 from app.routes.comptes import Db, Who, _with, check_csrf, need
@@ -53,6 +54,9 @@ def _back(path: str, **params: str) -> str:
 class CheckoutIn(BaseModel):
     offre: str = Field(max_length=16)
     etudiant: bool = False  # « Je certifie être étudiant »
+    # B0e: « J'ai 15 ans ou plus, j'accepte les CGV et je demande à commencer tout de suite »
+    # (the waiver of the withdrawal right for a service started at once), kept with its date
+    cgv: bool = False
     suite: str = Field(default="/", max_length=2000)
 
 
@@ -70,6 +74,8 @@ async def checkout(
         paiement.check_can_buy(student, body.offre)
     except paiement.CannotBuy as exc:
         return JSONResponse({"detail": str(exc), "code": exc.code}, status_code=409)
+    if not body.cgv:
+        raise HTTPException(400, "Coche la case des conditions de vente (CGV) pour continuer.")
     try:
         price = (await pay.prices()).get(body.offre)
         if price is None:
@@ -78,6 +84,7 @@ async def checkout(
         customer = await paiement.customer_of(db, student, pay)
         if body.offre == "etudiant":
             student.student_declared_at = now()
+        student.sales_terms_version, student.sales_terms_at = TERMS_VERSION, now()
         await db.commit()
         link = await pay.checkout(
             customer,

@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { signIn } from "./compte";
+
 // S13k2: a statement that refers to a figure the document does not hold. The real (simulated)
 // API, no fake fetch: the simulated reading flags « Figure N » as missing. The lesson waits on
 // the card (nothing written), then starts with the figure sent, or without it.
@@ -11,6 +13,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const written = (page: import("@playwright/test").Page) => page.locator(".lesson-frame [data-content]");
 
 async function sendStatement(page: import("@playwright/test").Page): Promise<void> {
+  await signIn(page); // B0e: no lesson without an account
   await page.goto("/lecon/nouvelle");
   const form = page.getByTestId("live-form");
   await form.locator('input[type="file"]').first().setInputFiles({ name: "enonce.txt", mimeType: "text/plain", buffer: Buffer.from(STATEMENT, "utf-8") });

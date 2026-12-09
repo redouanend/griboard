@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { signIn } from "./compte";
 import { begin, fakeFil, reservoir } from "./fil-fake";
 
 // S14: the home page. The title is written with the felt pen, the mode is guessed while the
@@ -25,9 +26,9 @@ test("S14: arrival: the logo, the title written with the felt pen then underline
   await expect(title(page)).toHaveAttribute("data-share", "1.00");
   await expect(title(page).locator("text").first()).toHaveAttribute("font-family", /Caveat/);
   await expect(page.getByTestId("home-title-underline")).toHaveAttribute("stroke", "#0E8C96");
-  // S14d: the time pill is there (simulated values); the account is a placeholder
+  // S14d: the time pill is there; B0e: the account button works (a window without an account)
   await expect(page.getByTestId("time-pill")).toBeVisible();
-  await expect(page.locator(".home-account")).toBeDisabled();
+  await expect(page.locator(".home-account")).toBeEnabled();
   // nothing of the old form here
   await expect(page.getByText("Je participe")).toHaveCount(0);
   await expect(page.getByText("J'écoute")).toHaveCount(0);
@@ -65,6 +66,7 @@ test("S14: the mode is guessed while typing or when a file is picked; a click ch
 
 test("S14: « Allons au tableau » starts the lesson straight on the board, with the guessed mode", async ({ page }) => {
   await fakeFil(page, { raw: await reservoir(page) });
+  await signIn(page); // B0e: an account from the first click
   await page.goto("/");
   await field(page).fill("Un réservoir conique se remplit à 2 m³/min. À quelle vitesse monte l'eau ?");
   await expect(bubble(page, "exercise")).toHaveAttribute("aria-pressed", "true");
@@ -87,6 +89,7 @@ test("S14: « Allons au tableau » starts the lesson straight on the board, with
 
 test("S14: the Enter key starts too, with the mode chosen by a click", async ({ page }) => {
   await fakeFil(page, { raw: await reservoir(page) });
+  await signIn(page); // B0e: an account from the first click
   await page.goto("/");
   await field(page).fill("les suites géométriques");
   await bubble(page, "exam").click();

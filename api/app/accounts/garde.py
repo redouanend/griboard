@@ -27,7 +27,7 @@ WINDOW_S = 3600.0
 TOO_MANY = "Doucement : trop de demandes en peu de temps. Réessaie dans un moment."
 RESTING = "Gribou se repose, reviens demain."
 EMPTY = "Tu as utilisé tes minutes de leçon : passe à Major pour continuer."
-ACCOUNT = "Crée ton compte pour continuer : c'est gratuit."
+ACCOUNT = "Crée ton compte pour lancer ta leçon : c'est gratuit."
 SPENT_KEEP_S = 60.0
 
 # what each kind of call counts against: the settings (per account, per IP address)

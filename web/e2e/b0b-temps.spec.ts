@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { signIn } from "./compte";
 import { begin, fakeFil, reservoir, type Raw } from "./fil-fake";
 
 // B0b: the minutes of lesson counted by the API (a SQLite file, simulated lesson « au fil »).
@@ -21,10 +22,11 @@ async function short(page: Page): Promise<Raw> {
 }
 
 test("B0b: the balance goes down while the lesson plays", async ({ page, context }) => {
-  await context.clearCookies(); // a new browser: 10 minutes without an account
+  await context.clearCookies();
+  await signIn(page); // B0e: an account from the first click: 30 minutes offered
   await page.goto("/");
   const pill = page.getByTestId("time-pill").first();
-  await expect(pill).toHaveAttribute("data-minutes", "10", { timeout: 30_000 });
+  await expect(pill).toHaveAttribute("data-minutes", "30", { timeout: 30_000 });
   await expect(page.getByTestId("time-pill-lessons").first()).toContainText("il te reste environ");
   await fakeFil(page, { raw: await reservoir(page), id: `b0b${Date.now()}` });
   await page.goto("/lecon/nouvelle?enonce=x&vitesse=2");
@@ -32,10 +34,10 @@ test("B0b: the balance goes down while the lesson plays", async ({ page, context
   await begin(page);
   await page.waitForTimeout(8000);
   await page.goto("/"); // the lesson leaves: its time is sent
-  await expect.poll(() => minutes(page), { timeout: 15_000 }).toBeLessThan(10);
-  expect(await minutes(page)).toBeGreaterThan(9); // ≈ 8 s × 2 at most, bounded by the API
+  await expect.poll(() => minutes(page), { timeout: 15_000 }).toBeLessThan(30);
+  expect(await minutes(page)).toBeGreaterThan(29); // ≈ 8 s × 2 at most, bounded by the API
   await page.reload();
-  await expect(page.getByTestId("time-pill").first()).toHaveAttribute("data-minutes", "9");
+  await expect(page.getByTestId("time-pill").first()).toHaveAttribute("data-minutes", "29");
 });
 
 test("B0b: no minutes left: the card « Passer à Major »; Gribou resting says so", async ({ page }) => {
