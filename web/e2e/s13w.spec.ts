@@ -117,7 +117,9 @@ const interventions = async (page: Page) => (await calls(page)).filter((c) => c.
 test("the tutor's echo and a cough do nothing; a question: silence, one answer, check, back, the sentence again", async ({ page }) => {
   await fakeMic(page);
   const raw = await reservoir(page);
-  await fakeFil(page, { raw, voice: 2, check: "C'est plus clair ?", back: "Je reprends : on regardait le cône." });
+  // I2: « oui » to the check goes to the model too, which decides a silence that resumes
+  const yesDecision = { intentions: ["acquiescement"], reponse: "taire", reprise: "auto" };
+  await fakeFil(page, { raw, voice: 2, check: "C'est plus clair ?", back: "Je reprends : on regardait le cône.", decisions: [{}, yesDecision] });
   await page.goto("/lecon/nouvelle?enonce=x&vitesse=1&deroule=expose&dev=1");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   await begin(page);
@@ -181,17 +183,22 @@ test("the tutor's echo and a cough do nothing; a question: silence, one answer, 
   expect(after.seg - cutAt.seg).toBeLessThanOrEqual(1);
   expect(after.seg).toBeGreaterThanOrEqual(cutAt.seg);
   if (after.seg === cutAt.seg) expect(after.time).toBeLessThanOrEqual(cutAt.time + 1.2); // read up to 1 s after it resumed (poll)
-  expect(await interventions(page)).toBe(1);
+  expect(await interventions(page)).toBe(2); // I2: the question, then « oui » (a silence)
   expect(await bar(page)).toBe("");
 
-  // the fixed sequence, once, in order, and its delays
+  // the fixed sequence, in order, and its delays. I2: the answer to the check is a turn of its
+  // own (the model decides): the question's turn ends at the check, « oui » says the transition
   const all = await flowLog();
-  const marks = all.filter((m) => m.gen === all.at(-1)?.gen);
-  expect(marks.map((m) => m.phase)).toEqual(["silence", "reaction", "answer", "check", "back", "lesson"]);
-  const at = (phase: string) => marks.find((m) => m.phase === phase)!.t;
+  const gens = [...new Set(all.map((m) => m.gen))];
+  expect(gens).toHaveLength(2);
+  const first = all.filter((m) => m.gen === gens[0]).map((m) => m.phase);
+  expect(first).toEqual(["silence", "reaction", "answer", "check"]);
+  const marks = all.filter((m) => m.gen === gens[1]);
+  expect(marks.map((m) => m.phase).slice(-2)).toEqual(["back", "lesson"]);
+  const firstMarks = all.filter((m) => m.gen === gens[0]);
+  const at = (phase: string) => (firstMarks.find((m) => m.phase === phase) ?? marks.find((m) => m.phase === phase))!.t;
   expect(at("silence") - q.from).toBeLessThan(500 + 300); // S13x: the 3rd word
   expect(at("reaction") - q.to).toBeLessThan(1600); // end of the speech (S13x: 1.3 s) → the tutor takes over
   expect(at("answer") - at("reaction")).toBeLessThan(1000);
   expect(at("back") - yes.to).toBeLessThan(1600); // « oui », end of the speech (1.3 s) → « Je reprends »
-  expect(new Set(all.map((m) => m.gen)).size).toBe(1);
 });

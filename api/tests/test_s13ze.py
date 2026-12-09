@@ -15,13 +15,14 @@ from app.generation.judge import (
 )
 from app.providers.llm import LLMResponse, Usage
 from app.providers.registry import get_registry
+from tests.contract import decided
 from tests.test_judge import client  # noqa: F401 - fixture
 
-GOOD = (
-    '{"reformule": "Tu demandes si l\'angle droit est obligatoire, c\'est ça ?", '
-    '"forme": "orale", "accueil": "Bonne question !", "dit": "Oui, sans angle droit le '
-    'théorème ne marche pas. Il ne vaut que pour un triangle rectangle.", "montrer": [], '
-    '"verifie": "", "reprise": "Bon, je reprends.", "suite": "garder", "plan": [], "raison": ""}'
+GOOD = decided(
+    forme="orale",
+    dit="Oui, sans angle droit le théorème ne marche pas. Il ne vaut que pour un triangle "
+    "rectangle.",
+    transition="Bon, je reprends.",
 )
 CUT = GOOD[: GOOD.index("Il ne vaut")]  # the answer stops in the middle of `dit`
 ARGS = {
@@ -68,11 +69,11 @@ def _stream(llm) -> list:
     return asyncio.run(run())
 
 
-def test_an_answer_cut_after_the_restated_question_is_asked_once_more() -> None:
+def test_an_answer_cut_after_its_first_sentence_is_asked_once_more() -> None:
     llm = _Model(CUT, GOOD)
     got = _stream(llm)
     kinds = [k for k, _ in got]
-    assert kinds.count("reformule") == 1  # restated once, never again by the retry
+    assert kinds.count("debut") == 1  # said once, never again by the retry
     found = got[-1][1]
     assert llm.calls == 2 and found.ok and found.dit.startswith("Oui, sans angle droit")
     assert found.failed is not None and not found.failed.ok
@@ -101,10 +102,10 @@ def test_decide_without_stream_retries_once_too() -> None:
 
 def test_a_field_too_long_is_cut_not_refused() -> None:
     long = "Une phrase assez longue pour dépasser. " * 20  # 780 characters
-    out, why = read_decided_why(json.dumps({"forme": "orale", "dit": long, "raison": "x" * 60}))
+    out, why = read_decided_why(decided(forme="orale", dit=long, raison="x" * 60))
     assert out is not None and why == ""
     assert len(out.dit) <= 600 and out.dit.endswith(".") and len(out.raison) == 40
-    out, why = read_decided_why('{"forme": "chantée", "dit": "la la"}')
+    out, why = read_decided_why(decided(forme="chantée", dit="la la"))
     assert out is None and why.startswith("format: forme")
 
 
@@ -121,14 +122,14 @@ def test_each_sentence_is_said_once() -> None:
     assert unsaid("Oui.", []) == "Oui."
 
 
-def test_the_welcome_said_just_before_is_not_streamed_again() -> None:
+def test_the_first_sentence_is_streamed_without_a_welcome() -> None:
     async def run() -> list:
         out = []
         async for item in decide_stream(
             "x ?",
             spec=get_registry().get("haiku"),
             llm=_Model(GOOD),
-            welcomes=["Bonne question !"],
+            openings=["Oui, c'est bien ça."],
             **ARGS,
         ):
             out.append(item)
@@ -136,7 +137,7 @@ def test_the_welcome_said_just_before_is_not_streamed_again() -> None:
 
     got = dict(asyncio.run(run()))
     assert got["debut"] == "Oui, sans angle droit le théorème ne marche pas."
-    assert got["decision"].accueil == ""
+    assert got["decision"].ok and got["decision"].resume == "auto"
 
 
 def _lines(client, sid: str, text: str) -> list[dict]:  # noqa: F811
@@ -164,12 +165,11 @@ def test_route_retries_logs_the_cause_and_says_each_sentence_once(
     monkeypatch.setattr(routes, "_exchange_model", lambda settings: (spec, _Model(CUT, GOOD)))
     lines = _lines(client, sid, "c'est obligatoire l'angle à 90 degrés ?")
     last = lines[-1]
-    assert last["type"] == "intervention" and last["dit"].startswith("Bonne question ! Oui")
-    assert "pas bien saisi" not in last["dit"]
+    assert last["type"] == "intervention" and last["dit"].startswith("Oui, sans angle droit")
+    assert last["dit"] != routes.HAND_FAILED
     # the first sentence was streamed by the failed attempt: it is not in the rest's voice
-    assert [x["type"] for x in lines].count("reformule") == 1
+    assert [x["type"] for x in lines].count("debut") == 1
     assert sum("sans angle droit" in t for t in voiced) == 1
-    assert sum(t.startswith("Tu demandes") for t in voiced) == 1
     session, generator = routes._fil(sid)
     logged = [(r.attempt, r.outcome, r.escalation_reason) for r in generator.records]
     assert ("intervention:essai_2", "valide", "") in logged
@@ -177,11 +177,19 @@ def test_route_retries_logs_the_cause_and_says_each_sentence_once(
     assert len(failed) == 1 and failed[0][2].startswith("format:")
     assert session.exchanges == 1
 
-    # two failures: « Je n'ai pas bien saisi », both logged with their cause
+    # two failures: a technical sentence, both logged with their cause; I2: no resume
     broken = _Model(TimeoutError("30 s"), TimeoutError("30 s"))
     monkeypatch.setattr(routes, "_exchange_model", lambda settings: (spec, broken))
     last = _lines(client, sid, "et sinon ?")[-1]
     assert last["dit"] == routes.HAND_FAILED and broken.calls == 2
+    assert last["decision"] == {
+        "intentions": [],
+        "reponse": "",
+        "pedagogie": "directe",
+        "reprise": "attendre",
+        "actions": [],
+    }
+    assert last["reprise"] == "" and last["suite"] == "garder" and last["plan"] is None
     causes = [r.escalation_reason for r in generator.records if r.outcome == "echec"]
     assert causes.count("erreur: TimeoutError: 30 s") == 2
 

@@ -160,9 +160,9 @@ def test_a_refusal_during_the_lesson_is_decided_by_the_intervention_call(client,
     raw = simulated_decision(asked)
     assert read_decided(raw).forme == "refus"
     spec = get_registry().get("haiku")
-    found = decision_of(raw, Usage(), spec, 0.0, None)
+    found = decision_of(raw, Usage(), spec, 0.0)
     assert found.refused and found.forme == "recentrer" and found.category == "propagande"
-    assert found.dit == content.REFUSAL_HAND and not found.accueil and not found.reformule
+    assert found.dit == content.REFUSAL_HAND and found.ok
     learn = simulated_decision("<eleve>\npourquoi le nazisme est monté si vite ?\n</eleve>")
     assert json.loads(learn)["forme"] != "refus"
 

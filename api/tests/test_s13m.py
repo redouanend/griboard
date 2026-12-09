@@ -85,7 +85,7 @@ def test_a_lesson_without_intervention_has_no_annex(client) -> None:  # noqa: F8
     assert "annexes" not in out["layout"]["cahier"]
 
 
-# --- S13m point 2: the decision streamed, the restated question first ------------------------
+# --- S13m point 2: the decision streamed (I2: the decision first, no restated question) -------
 
 
 def test_a_field_is_read_once_whole() -> None:
@@ -98,10 +98,10 @@ def test_a_field_is_read_once_whole() -> None:
     assert streamed_field('{"reformule": "", "forme": "tableau"', "forme") == "tableau"
 
 
-def test_the_decision_is_streamed_restated_question_first() -> None:
+def test_the_decision_is_streamed_decision_first() -> None:
     import asyncio
 
-    from app.generation.judge import SIMULATED_RESTATED, decide_stream
+    from app.generation.judge import decide_stream
     from app.providers.simulated import SimulatedLLM
     from tests.test_judge import SPEC
 
@@ -120,12 +120,12 @@ def test_the_decision_is_streamed_restated_question_first() -> None:
         return out
 
     events = asyncio.run(run())
-    assert [k for k, _ in events] == ["reformule", "forme", "decision"]
-    assert events[0][1] == SIMULATED_RESTATED and events[1][1] == "tableau"
-    assert events[2][1].forme == "tableau" and events[2][1].reformule == SIMULATED_RESTATED
+    assert [k for k, _ in events] == ["forme", "decision"]
+    assert events[0][1] == "tableau" and events[1][1].forme == "tableau"
+    assert events[1][1].intentions == ["question_cours"] and events[1][1].resume == "auto"
 
 
-def test_route_streams_the_restated_question_then_the_answer(client) -> None:  # noqa: F811
+def test_route_streams_the_first_sentence_then_the_answer(client) -> None:  # noqa: F811
     from tests.test_judge import start
 
     sid = start(client)
@@ -133,16 +133,11 @@ def test_route_streams_the_restated_question_then_the_answer(client) -> None:  #
     body = {"after": "s1", "text": "Pourquoi on garde ça en tête ?"}
     with client.stream("POST", url, json=body) as res:
         lines = [json.loads(x) for x in "".join(res.iter_text()).splitlines() if x.strip()]
-    kinds = [x["type"] for x in lines if x["type"] != "debut"]  # S13r: the first sentence
-    assert kinds == ["forme", "reformule", "intervention"] or kinds == [
-        "reformule",
-        "forme",
-        "intervention",
-    ]
-    assert [x["type"] for x in lines][-1] == "intervention"
+    # I2: no restated question: the first sentence of the answer is the first thing said
+    assert [x["type"] for x in lines] == ["forme", "debut", "intervention"]
+    assert lines[1]["text"].startswith("Tu as bien vu")
     assert lines[-1]["forme"] == "orale" and lines[-1]["dit"]
-    assert "c'est ça" not in lines[-1]["dit"]  # said first, not again
-    # off the subject: nothing restated
+    # off the subject: the first sentence is not streamed (said with the decision)
     body = {"after": "s1", "text": "Tu aimes le foot ?"}
     with client.stream("POST", url, json=body) as res:
         lines = [json.loads(x) for x in "".join(res.iter_text()).splitlines() if x.strip()]

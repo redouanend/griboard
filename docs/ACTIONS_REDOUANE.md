@@ -697,3 +697,10 @@ Le banc passe 80 phrases d'élève par le tuteur (Haiku, comme dans une leçon) 
 - [ ] Le résultat est dans `docs/retours/I1/mesure-depart.md` (tableau par catégorie, cas en échec) et `mesure-depart.json` (chaque réponse du tuteur). Envoyer le `.md` à Claude dans le chat, ou le pousser sur la branche.
 - [ ] Lire 5 ou 6 cas en échec dans le `.json` (champ `dit`) et dire si la note du juge te semble juste : un juge trop sévère ou trop gentil se corrige avant I2.
 - Essai gratuit (modèle simulé, pour voir la forme du rapport) : ajouter `--simule`.
+
+## Après I2 — Mesure du banc après « un seul chemin » (≈ 0,30 $, vrais modèles)
+Même banc, même juge, avec le nouveau contrat de décision et le nouveau prompt. À comparer à la mesure `depart` (juge 61,3/100, 1 validé, 9 à améliorer, 67 échecs, 17 critiques).
+- [ ] Coût estimé, sans appel : `cd api; uv run python -m app.scenario.cli eval interruptions --estimer`.
+- [ ] Lancer : `cd api; uv run python -m app.scenario.cli eval interruptions --budget 0.30 --etiquette apres-i2` (relancer avec `--budget 0.50` si « arrêté avant la fin »).
+- [ ] Envoyer `docs/retours/I1/mesure-apres-i2.md` à Claude dans le chat (ou le pousser), avec `mesure-depart.md` si pas encore poussé.
+- [ ] Essai à la voix (5 min) : « Attends, je note » (silence, pause, rien ne reprend avant ▶), « Plus lentement », « On est à quelle étape ? », « Tu m'entends ? », une vraie question (la 1re phrase dit déjà quelque chose, plus de « Bonne question »).

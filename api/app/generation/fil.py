@@ -163,7 +163,7 @@ class FilSession:
     # S13b: the approaches already taken by « Explique-moi autrement », by step
     approaches: dict[str, list[str]] = field(default_factory=dict)
     origin: dict[str, str] = field(default_factory=dict)  # a mini-step or a rest: its step
-    welcomes: list[str] = field(default_factory=list)  # S13d: said to the interventions
+    openings: list[str] = field(default_factory=list)  # I2: first sentences of the answers
     # S13zb: the « Au programme » lists of the board (the player's `g_prog`, then one per
     # change of plan) with the plan ids of their items, and the beat that strikes the useless
     # lines and writes the new ones, put at the start of the step `before`

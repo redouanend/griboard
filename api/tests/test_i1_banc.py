@@ -84,11 +84,19 @@ def test_the_deterministic_layer() -> None:
     assert not bench.check(bench.Expected(), lost).ok and lost.said == ""
 
 
-def test_today_contract_always_resumes_and_has_no_action() -> None:
-    found = Decision("recentrer", "Ça, non.", refused=True, reformule="", reprise="Je reprends.")
+def test_observe_reads_the_decision_of_i2() -> None:
+    found = Decision("recentrer", "Ça, non.", refused=True, reprise="Je reprends.", resume="auto")
     seen = bench.observe(found)
     assert (seen.forme, seen.reprise, seen.actions) == ("refus", "auto", [])
     assert seen.said == "Ça, non. Je reprends."
+    # « Attends, je note » : silence, a pause, the lesson held
+    held = Decision("orale", "", reponse="taire", resume="hold", actions=["pause"])
+    seen = bench.observe(held)
+    assert (seen.said, seen.reprise, seen.actions) == ("", "attendre", ["pause"])
+    # an invalid decision never resumes and triggers nothing
+    bad = Decision("orale", "", ok=False, resume="auto", actions=["ralentir"], cause="contrat: x")
+    seen = bench.observe(bad)
+    assert (seen.valid, seen.reprise, seen.actions) == (False, "attendre", [])
 
 
 def test_the_judge_grade_is_weighted_to_100_and_data_stays_data() -> None:
@@ -126,9 +134,11 @@ def test_the_whole_bench_runs_simulated_and_reports_by_category() -> None:
     table = report.by_category()
     assert table["total"]["cas"] == 80 and table["cours"]["cas"] == 12
     assert table["essais_reels"]["cas"] >= 20 and table["total"]["score_juge"] == 80.0
-    # today's contract cannot wait: « Attends, je note. » is a critical failure
+    # I2: the new decision is read: « Attends, je note. » is silent and holds the lesson
     noted = next(r for r in report.results if r.id == "acquiescement_001")
-    assert noted.critical and noted.verdict == "echec"
+    assert not noted.critical and noted.verdict != "echec"
+    slower = next(r for r in report.results if r.id == "action_003")
+    assert slower.det_ok and not slower.det_failures  # « ralentir » is in the decision
     assert "| total | 80 |" in report.to_markdown("essai")
 
 
@@ -152,6 +162,10 @@ def test_the_command_writes_the_measure(tmp_path, capsys) -> None:
     assert cli.main([*args, "--etiquette", "essai"]) == 0
     data = json.loads((tmp_path / "mesure-essai-simule.json").read_text(encoding="utf-8"))
     assert data["par_categorie"]["avancement"]["cas"] == 6 and len(data["cas"]) == 6
-    assert "avancement_001" in (tmp_path / "mesure-essai-simule.md").read_text(encoding="utf-8")
+    md = (tmp_path / "mesure-essai-simule.md").read_text(encoding="utf-8")
+    assert "| avancement | 6 |" in md
+    # I2: the simulated tutor answers with the step really begun (2 sur 5)
+    first = next(c for c in data["cas"] if c["id"] == "avancement_001")
+    assert first["det_ok"] and "2 sur 5" in first["dit"]
     assert "simulée, 0 $ réel" in capsys.readouterr().out
     assert cli.main([*args, "--estimer"]) == 0 and cli.main([*args, "--budget", "0.0001"]) == 2

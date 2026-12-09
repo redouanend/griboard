@@ -776,3 +776,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Point 4 : ACTIONS « Après I1 » (mesure de départ, ≈ 0,30 $), non lancée pendant la session.
 - Écarts : le banc ne rejoue pas les règles du navigateur ; trois cas « reconstruits » (phrase exacte de l'essai non notée) ne comptent pas dans les 23 réels ; quatre phrases tronquées dans le PDF du rapport ont été complétées (dit dans leur `source`) ; les textes des exemples n°5 et n°15 du rapport n'ont pas été lus (remplacés par des cas écrits).
 - Tests : pytest 1322 verts (16 nouveaux : `test_i1.py` 7, `test_i1_banc.py` 9) ; Vitest 799 verts (4 nouveaux, `presented.test.ts`) ; `ruff`, `tsc`, `eslint` sans erreur ; e2e (Chrome, un fichier à la fois) : `lecon-nouvelle` 20, `reponses` 11.
+
+## I2 — Un seul chemin de compréhension (09/12/2026, branche `i2-chemin`)
+- Point 1 : contrat de décision (intentions, réponse, pédagogie, reprise, actions) avant la réponse, validé par le code (`contradiction`) ; invalide ou flux coupé → rien, phrase de panne, la leçon attend.
+- Point 2 : règles S1 à S13 de l'inventaire retirées (navigateur et prompt) ; S14 gardée comme secours technique, phrase revue ; `by_code` et `without_reaction` gardés.
+- Point 3 : signe d'écoute non verbal (« Je t'écoute… », Gribou `data-ecoute`) ; plus de reformulation ni d'accueil ; dernières ouvertures dans le prompt.
+- Point 4 : prompt réécrit (rapport partie 5) et complété par la mesure de départ reçue pendant la session ; le banc en simulé lit la nouvelle décision (`observe`).
+- Latence simulée (0,35 s + 120 jetons/s) jusqu'à la 1re phrase informative : 0,761 s → 0,736 s (avant, une reformulation générique venait à 0,494 s).
+- Tests : pytest 1335 verts ; Vitest 759 verts (3 nouveaux `i2.test.ts` ; tests des règles retirées supprimés) ; `ruff`, `tsc`, `eslint` propres ; e2e un fichier à la fois : `lecon-nouvelle` 20, `reponses` 11, `s13zd` 1, `s13zc` 3, `sn3-rythme` 2, `sn4-eleve` 3, `depart-seul` 2, `s13v` 1, `s13w` 1, `s13y` 3, `sg1-gribou` 4, `s13ze` 1, `s13q-ecoute` 1.
+- Écarts : JSON gardé (pas de NDJSON) ; `pedagogie` après `dit` pour ne pas retarder la 1re phrase ; `escalader` dit comme une réponse ; `resume-ask.ts` (« On reprend ? ») non touché, hors inventaire.

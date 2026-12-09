@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { reactionTo } from "./chat";
 import { tutorAsked } from "./gribou";
 import { cutsTutor, speechEndMs, SPEECH_END_LONG_MS, tutorWord } from "./interrupt";
 import { replay, type MicRecording } from "./micReplay";
@@ -144,25 +143,6 @@ describe("S13zd, point 2: a short answer while « À toi » waits", () => {
     expect(filter("vingt")).toBe("");
     expect(filter("vingt 20")).toBe("vingt 20"); // one word alone is judged again with the next ones
     expect(studentFilter(log, () => "", undefined, (w) => shortAnswer(log, w))("trente")).toBe("trente");
-  });
-});
-
-describe("S13zd, point 3: the reaction fits the whole sentence", () => {
-  it.each([
-    ["je comprends pas", "autrement"],
-    ["non mais j'ai toujours pas compris", "autrement"],
-    ["j'ai rien compris à cette étape", "autrement"],
-    ["je suis perdu", "autrement"],
-    // the trial: a precise question after « j'ai pas compris »: never « autrement »
-    ["j'ai pas compris l'exercice porte sur quoi", "ecoute"],
-    ["j'ai pas l'exercice porte sur quoi", "ecoute"],
-    ["je ne peux pas je comprends pas d'où vient ta formule de thé que tu as donné comment tu l'as calculer", "ecoute"],
-    ["je comprends pas pourquoi le 2 descend", "ecoute"],
-    ["j'ai pas compris, tu peux me redonner la valeur de la pente entre les deux points", "ecoute"],
-    ["pourquoi le 2 descend devant ?", "bonne_question"],
-    ["j'ai pas", null], // too short: no reaction (the sentence goes on, see speechEndMs)
-  ] as const)("« %s » → %s", (text, reaction) => {
-    expect(reactionTo(text)).toBe(reaction);
   });
 });
 

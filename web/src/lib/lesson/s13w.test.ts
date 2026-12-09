@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { reactionTo, repeatsReaction } from "./chat";
 import { CutFlow } from "./cutflow";
 import { cutsTutor, isEcho, studentWords } from "./interrupt";
 import { SpokenLog } from "./spoken";
@@ -68,33 +67,3 @@ describe("S13w: the tutor's own voice is never the student (the trial of 07/12)"
   });
 });
 
-describe("S13w: a reaction that fits, or none", () => {
-  it.each([
-    ["pourquoi le 2 descend devant ?", "bonne_question"],
-    ["comment on trouve la dérivée", "bonne_question"],
-    ["est-ce que ça marche avec x cube", "bonne_question"],
-    ["je comprends pas", "autrement"],
-    ["j'ai rien compris à cette étape", "autrement"],
-    ["mais non c'est faux", "voyons"],
-    ["je suis pas d'accord avec ça", "voyons"],
-    ["ah oui c'est comme pour les carrés", "ecoute"],
-    ["on l'a déjà vu en cours", "ecoute"],
-    ["euh", null], // noise
-    ["hum hum", null],
-    ["pourquoi", null], // too short to be sure
-    ["mais", null],
-    ["pourquoi est-ce que le", null], // a sentence cut
-    ["et si on prend un", null],
-    ["le 2", null],
-  ] as const)("« %s » → %s", (text, reaction) => {
-    expect(reactionTo(text)).toBe(reaction);
-  });
-
-  it("the first sentence never repeats the reaction", () => {
-    expect(repeatsReaction("Bonne question…", "Bonne question ! Tu demandes pourquoi le 2 descend.")).toBe(true);
-    expect(repeatsReaction("Ah, bonne question…", "Bonne question, regarde.")).toBe(false);
-    expect(repeatsReaction("Bonne question…", "Tu demandes pourquoi le 2 descend.")).toBe(false);
-    expect(repeatsReaction("", "Bonne question.")).toBe(false);
-    expect(repeatsReaction("D'accord…", "D'accord, regarde.")).toBe(true);
-  });
-});

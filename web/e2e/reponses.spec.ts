@@ -3,7 +3,7 @@
 // answer); the microphone is a simulated speech recognition (no real microphone).
 import { expect, test, type Page } from "@playwright/test";
 
-import { begin, calls, fakeFil, reservoir, type Ev } from "./fil-fake";
+import { begin, calls, fakeFil, reservoir, type Ev, type FakeDecision } from "./fil-fake";
 
 const frame = (page: Page) => page.locator(".lesson-frame");
 const bar = (page: Page) => page.getByTestId("answer-bar");
@@ -12,13 +12,13 @@ test.use({ viewport: { width: 1280, height: 720 } });
 
 /** The lesson until the question of s3 (« augmente / diminue / reste la même »). */
 async function atQuestion(
-  page: Page, verdicts: Ev[], extra: { deroule?: string; gribou?: boolean; forme?: "orale" | "tableau" | "recentrer"; hand?: string } = {},
+  page: Page, verdicts: Ev[], extra: { deroule?: string; gribou?: boolean; forme?: "orale" | "tableau" | "recentrer"; hand?: string; decision?: FakeDecision } = {},
 ) {
   const raw = await reservoir(page);
   if (extra.gribou === false) {
     await page.addInitScript(() => localStorage.setItem("griboard.reglages", JSON.stringify({ gribou: false })));
   }
-  await fakeFil(page, { raw, verdicts, forme: extra.forme, hand: extra.hand });
+  await fakeFil(page, { raw, verdicts, forme: extra.forme, hand: extra.hand, decision: extra.decision });
   const deroule = extra.deroule ? `&deroule=${extra.deroule}` : "";
   await page.goto("/lecon/nouvelle?enonce=" + encodeURIComponent("Un réservoir conique se remplit…") + `&vitesse=10${deroule}`);
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
@@ -131,8 +131,10 @@ test("S13d, the raised hand: no interruption; at the end of the step « Tu as un
   expect(sent[0]).toMatchObject({ text: "Pourquoi le cône ?" });
 });
 
-test("S13d, the raised hand: « non » → the lesson goes on, nothing sent; lowered → nothing asked", async ({ page }) => {
-  await atQuestion(page, []);
+test("S13d, the raised hand: « non » → the model decides a silence, the lesson goes on; lowered → nothing asked", async ({ page }) => {
+  // I2: no keyword list (« non », « c'est bon »…) any more: the words go to the model, which
+  // decides to say nothing and to resume
+  await atQuestion(page, [], { decision: { intentions: ["acquiescement"], reponse: "taire", reprise: "auto" } });
   await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 120_000 });
   const hand = page.locator('[data-action="hand"]');
   await hand.click();
@@ -144,7 +146,10 @@ test("S13d, the raised hand: « non » → the lesson goes on, nothing sent; low
   await expect(bar(page).locator("input")).toBeVisible({ timeout: 10_000 });
   await answer(page, "Non, c'est bon");
   await expect(bar(page).locator("input")).toBeHidden({ timeout: 10_000 });
-  expect((await calls(page)).filter((c) => c.kind === "intervention")).toHaveLength(0);
+  const sent = (await calls(page)).filter((c) => c.kind === "intervention");
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({ text: "Non, c'est bon" });
+  await expect(frame(page)).toHaveAttribute("data-status", "playing", { timeout: 10_000 });
 });
 
 test("S13: a character typed interrupts; a question that needs a calculation gets a mini-step", async ({ page }) => {

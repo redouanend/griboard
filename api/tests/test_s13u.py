@@ -54,5 +54,5 @@ def test_scenario_prompt_has_the_complete_method_rule_and_example() -> None:
 def test_intervention_prompt_annex_rule() -> None:
     from app.generation.judge import INTERVENE_SYSTEM
 
-    assert "tout calcul à plusieurs étapes" in INTERVENE_SYSTEM
-    assert "fais-le au tableau" in INTERVENE_SYSTEM
+    assert "un nouveau calcul à plusieurs étapes, un schéma, ou s'il le demande" in INTERVENE_SYSTEM
+    assert "fais-le au tableau" not in INTERVENE_SYSTEM  # I2: no trigger words (S11)

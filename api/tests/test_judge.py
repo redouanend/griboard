@@ -18,6 +18,7 @@ from app.generation.judge import (
 from app.providers.registry import get_registry
 from app.providers.simulated import ScriptedLLM, SimulatedLLM
 from app.scenario.models import Question
+from tests.contract import decided
 
 SPEC = get_registry().get("haiku")
 STATEMENT = "Un réservoir conique se remplit à débit constant."
@@ -188,7 +189,7 @@ def test_simulated_model_judges() -> None:
 
 def test_hand_answer() -> None:
     reply = {"forme": "orale", "dit": "Parce que le cône s'élargit.", "suite": "garder"}
-    llm = ScriptedLLM(replies=[json.dumps(reply)])
+    llm = ScriptedLLM(replies=[decided(reply)])
     out = run(
         decide(
             "Pourquoi ?",

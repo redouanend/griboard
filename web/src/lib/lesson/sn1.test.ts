@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 
 import type { Segment } from "@/lib/board/timing";
 
-import { reactionTo } from "./chat";
 import { GribouPicker } from "./gribou";
 import { freshVariant, RECENT, RelancePicker, type Tutor } from "./tutors";
 import { audioCommand, pauseKind, PAUSES, readStepVoice, withVoice, type StepVoice, type VoiceMap } from "./voice";
@@ -85,10 +84,4 @@ describe("reactions without repetition (SN1)", () => {
     for (let i = 0; i < said.length; i++) expect(said.slice(Math.max(0, i - RECENT), i)).not.toContain(said[i]);
   });
 
-  it("stays quiet when the student said nothing important", () => {
-    for (const t of ["ok", "Ok d'accord.", "ah oui je vois", "D'accord, merci !", "oui oui c'est bon", "euh", "mmh ok"]) expect(reactionTo(t)).toBeNull();
-    expect(reactionTo("je crois que la dérivée est nulle ici")).toBe("ecoute");
-    expect(reactionTo("pourquoi on divise par deux ?")).toBe("bonne_question");
-    expect(reactionTo("j'ai rien compris")).toBe("autrement");
-  });
 });

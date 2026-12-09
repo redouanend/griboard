@@ -7,8 +7,9 @@ graded in two layers: deterministic checks (valid answer, form, facts, actions, 
 stronger model as a judge (six criteria, 0 to 5, weighted to 100). Every call goes through the
 providers' adaptation module, under a budget; `simule` costs nothing (tests).
 
-The contract of today's decision has no « wait », no « say nothing » and no action (slower…):
-`observe` is the only place that reads a decision, so I2 changes it there and the cases stay.
+I2: the decision has a contract (intents, answer, pedagogy, resume, actions), checked by the
+code; `observe` is the only place that reads it (« attendre » and « hold » both mean the lesson
+waits for the student: the bench's « attendre »).
 """
 
 import json
@@ -155,15 +156,16 @@ class Observed:
 
 
 def observe(found: Decision) -> Observed:
-    """I1, today's contract: the lesson always resumes after the answer and no action exists
-    (a « wait » or a « slower » asked cannot be honoured: the cases that need them fail)."""
-    parts = [found.reformule, found.said(), found.reprise]
+    """I2: what the decision says to do. A wait (« attendre », « hold ») and an invalid
+    decision never resume by themselves; « replanifier » resumes on the rewritten plan."""
+    parts = [found.said(), found.reprise]
+    waits = not found.ok or found.resume in ("attendre", "hold")
     return Observed(
         valid=found.ok,
         forme="refus" if found.refused else found.forme,
         said=" ".join(p for p in parts if p).strip() if found.ok else "",
-        reprise="auto",
-        actions=[],
+        reprise="attendre" if waits else "auto",
+        actions=list(found.actions) if found.ok else [],
         suite=found.suite,
         montrer=list(found.montrer),
         plan=list(found.plan),

@@ -19,7 +19,7 @@ def test_the_simulated_model_rewrites_the_plan_on_a_wish() -> None:
         sentence="On part de U0.",
     )
     out = read_decided(simulated_decision(message))
-    assert out is not None and out.suite == "reecrire" and out.forme == "orale"
+    assert out is not None and out.reprise == "replanifier" and out.forme == "orale"
     assert out.plan and "UP" in out.plan[0]
     assert "je change la suite du programme" in out.dit
 
