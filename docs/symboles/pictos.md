@@ -23,9 +23,21 @@ Noms communs pris ici, à **réutiliser** par les autres domaines plutôt que re
 | Argent | `piece`, `billet` |
 | Nourriture | `pomme`, `pain`, `gateau` (n parts, k colorées : fractions) |
 
+## Lot 2 (P1, 35 pictos)
+
+| Thème | Symboles (paramètres) |
+|---|---|
+| Émotions | `emotion` (emotion : content, rit, triste, en_colere, surpris, peur, degout, amoureux, fatigue, pensif, neutre) |
+| Concepts et connecteurs | `ampoule`, `point_interrogation`, `point_exclamation`, `coche`, `croix`, `loupe`, `cible` (fleche : oui, non), `engrenage`, `balance_plateaux` (penche : equilibre, gauche, droite), `coeur_picto`, `cerveau`, `oeil_picto`, `sablier`, `globe`, `cadenas` (etat : ferme, ouvert), `lien`, `cycle`, `escalier` |
+| Hasard | `de` (face 1 à 6), `urne` (r rouges, b bleues, r + b ≤ 15), `carte` (couleur : coeur, carreau, pique, trefle), `roue_loterie` (n secteurs) |
+| Courants | `ballon`, `trophee`, `medaille`, `calendrier`, `enveloppe`, `crayon`, `cadeau`, `etoile`, `eclair`, `arc_en_ciel`, `vent`, `famille` |
+
+Suffixes `_picto` / `_plateaux` : `coeur`, `oeil` et `balance` restent libres pour les symboles de biologie, d'optique et de chimie (balance de labo). `de` (dé) est pris ici : les maths le réutilisent.
+
+Accessoires ajoutés au bonhomme (`general.json`, paramètre `accessoire`) : `stethoscope`, `mallette`, `drapeau` (générique rouge), `micro` (sur pied), `cartable`.
+
 ## Lots suivants (prévus)
 
-- Lot 2 (P1) : émotions en pictogrammes (visages), concepts et connecteurs (ampoule, ?, !, coche, croix, loupe, cible, engrenage, balance, cœur, cerveau, œil, sablier, globe, cadenas, lien, cycle), hasard (dé, urne et boules, cartes, roue).
-- Lot 3 : famille, travail, sport, santé (sans emblème réservé), nourriture courante (suite).
+- Lot 3 : travail et métiers, sport, santé (sans emblème réservé), nourriture courante (suite), famille (suite).
 - Lot 4 et suivants : corps humain, animaux (suite), plantes, ciel, objets du quotidien (suite), bâtiments et lieux (suite), véhicules (suite), outils.
 - Accessoires du bonhomme dans `general.json` (stéthoscope, mallette, drapeau, micro, cartable) : avec accord préalable.
