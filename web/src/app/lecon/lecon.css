@@ -1030,7 +1030,7 @@
 .tutor-card.on { border-color: var(--accent, #1a9e9e); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #1a9e9e) 30%, transparent); }
 .tutor-card label { flex: 1; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; cursor: pointer; }
 .tutor-card input { position: absolute; opacity: 0; pointer-events: none; }
-.tutor-initial { grid-row: span 2; width: 36px; height: 36px; border-radius: 50%; color: #fff; display: grid; place-items: center; font-weight: 700; }
+.tutor-initial { grid-row: span 2; width: 36px; height: 36px; border-radius: 50%; color: #fff; display: grid; place-items: center; font-weight: 700; object-fit: cover; }
 .tutor-name { font-weight: 600; }
 .tutor-summary { font-size: 0.85em; opacity: 0.8; }
 .tutor-preview { border: 0; background: transparent; font-size: 1.1em; cursor: pointer; padding: 6px; }

@@ -2,6 +2,7 @@
 // S11d: the choice of the tutor: four cards (initial on a coloured disc, name, character in one
 // line, ▶ preview said in the tutor's voice). Gribou stays the mascot: the tutors have no face.
 import { useEffect, useRef, useState } from "react";
+import { portraitUrl } from "./tutor-choice";
 
 import { chosenTutor, phraseUrl, playPhrase, readTutors, type TutorList } from "./tutors";
 
@@ -73,7 +74,8 @@ export function TutorCards({ value, onChange, compact = false, onPreview }: {
         <div key={t.id} className={`tutor-card${t.id === chosen.id ? " on" : ""}`} data-tutor={t.id}>
           <label>
             <input type="radio" name="tuteur" value={t.id} checked={t.id === chosen.id} onChange={() => onChange(t.id)} />
-            <span className="tutor-initial" style={{ background: t.color }} aria-hidden="true">{t.name.slice(0, 1)}</span>
+            {/* eslint-disable-next-line @next/next/no-img-element -- a small static SVG portrait */}
+            <img className="tutor-initial" src={portraitUrl(t.id)} alt="" width={36} height={36} style={{ background: t.color }} />
             <span className="tutor-name">{t.name}</span>
             {!compact && <span className="tutor-summary">{t.summary}</span>}
           </label>
