@@ -70,6 +70,7 @@ import { watchFreeze } from "./freeze";
 import { Pins } from "./Pins";
 import { drawnBoxes, marginFree, PIN_MIN_WIDTH, pinStrip, questionPin, shownPins, wordPins, type PinStatement } from "./pins";
 import { boardItems, pointedBlocks, pointTimes, spokenMs, type BoardItem } from "./pointing";
+import { presentedNow, type Presented } from "./presented";
 import { delayText, reportStop, stopLine, type StopReason } from "./stop";
 import type { Pauses, VoiceMap } from "./voice";
 
@@ -147,10 +148,10 @@ export interface LiveHooks {
   /** S12: a raised hand: a short spoken answer (its text and sound), then the lesson goes on.
    * S13: any intervention (`sentence`: the one being said): oral, board (a mini-step after the
    * step) or refocus. */
-  onHand?: (text: string, sentence: string, beat?: number | null, board?: BoardItem[]) => Promise<HandReply>; // S13v: board
+  onHand?: (text: string, sentence: string, beat?: number | null, board?: BoardItem[], shown?: Presented) => Promise<HandReply>; // S13v: board; I1: what was really presented
   /** S13v: the student's provisional words (an intervention prepared before the end of speech). */
   onReact?: (what: BlockAction | "autrement") => void; // S13v: a click on an action: said at once
-  onHeard?: (text: string, sentence: string, beat: number | null, board: BoardItem[]) => void;
+  onHeard?: (text: string, sentence: string, beat: number | null, board: BoardItem[], shown?: Presented) => void;
   /** S13b: « Explique-moi autrement » at the beat `beat` of the step being played: resolves
    * once the mini-step « Autrement » is there (played at once). */
   onOther?: (beat: number | null) => Promise<HandReply>;
@@ -1510,8 +1511,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const composed = (heard: string) => (draftPrefix.current && !heard.startsWith(draftPrefix.current) ? draftPrefix.current + heard : heard);
   // SN4: `shown`: what the history shows instead; `verify` (« Je saurais le refaire »): the
   // answer to the check question goes back to the tutor, who says if it is right
+  // I1: what was really presented at segment `at` (sentences said, element being written, the
+  // question awaited: « À toi », or the check « C'est plus clair ? » being answered)
+  const checkAsked = useRef("");
+  const presentedAt = (at: number): Presented =>
+    presentedNow(lesson.slice(0, at + 1).map((sg) => sg.say), at, elsNow.current, checkAsked.current || (p.waiting ? step.question?.ask ?? "" : ""));
   const sendHand = (heard: string, again = false, shown?: string, verify = false) => {
     const h = handPlan.current;
+    const presented = presentedAt(h?.seg ?? pos.seg);
+    checkAsked.current = "";
     const text = composed(heard);
     draftPrefix.current = "";
     const said = lesson[h?.seg ?? pos.seg]?.say ?? "";
@@ -1536,7 +1544,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: shown ?? text }]);
     markDelay("sent", "speechEnd", "speechToText", true);
     const failed: HandReply = { text: "Je n'ai pas bien saisi, on continue.", voiceUrl: null };
-    void Promise.resolve(hooks.current?.onHand?.(text, said, beatAt(h?.seg ?? pos.seg), boardItems(elsNow.current)) ?? failed)
+    void Promise.resolve(hooks.current?.onHand?.(text, said, beatAt(h?.seg ?? pos.seg), boardItems(elsNow.current), presented) ?? failed)
       .catch(() => failed)
       .then(async (r) => {
         if (cut()) return;
@@ -1567,6 +1575,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           if ((handNow.current as string) !== "checking") return; // closed meanwhile
           if (answer && (verify || wantsMore(answer))) {
             setHandReply("");
+            checkAsked.current = r.check; // I1: the question this answer replies to
             return sendHand(verify ? checkReply(r.check, answer) : answer, true, answer);
           }
           if (answer) setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: answer }]);
@@ -1604,7 +1613,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     heardRef.current = (words: string) => {
       if (p.waiting || handNow.current === "checking") return;
       const h = handPlan.current;
-      hooks.current?.onHeard?.(composed(words), lesson[h?.seg ?? pos.seg]?.say ?? "", beatAt(h?.seg ?? pos.seg), boardItems(elsNow.current));
+      hooks.current?.onHeard?.(composed(words), lesson[h?.seg ?? pos.seg]?.say ?? "", beatAt(h?.seg ?? pos.seg), boardItems(elsNow.current), presentedAt(h?.seg ?? pos.seg));
     };
   });
   const [cutNote, setCutNote] = useState("");

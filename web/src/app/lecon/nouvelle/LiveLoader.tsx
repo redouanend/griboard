@@ -25,6 +25,7 @@
 // added by the player (lib/lesson/opening.ts): `accueil` (« Bonjour … ! », voice `_debut`),
 // then, once the header came, `programme` (« Aujourd'hui, on voit … » and the title, « Au
 // programme … » and the plan in the margin, voice `_plan`); step 1 explains the statement.
+import type { Presented } from "@/lib/lesson/presented";
 import { otherWayReaction, reactionTo, reactsAtOnce, repeatsReaction, smallTalk } from "@/lib/lesson/chat";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -679,35 +680,36 @@ export function LiveLoader() {
   /** S12: a raised hand; S13: any intervention. The tutor chooses: oral (said now), refocus
    * (said now) or board: a cached « Je te montre au tableau… », then a mini-step written in
    * background, played after the step being played. What was said joins the events. */
-  const earlyCtx = useRef<{ sentence: string; beat: number | null; board: BoardItem[] }>({ sentence: "", beat: null, board: [] });
+  const earlyCtx = useRef<{ sentence: string; beat: number | null; board: BoardItem[]; shown?: Presented }>({ sentence: "", beat: null, board: [] });
   const early = useRef<EarlyAnswer<Tape<Record<string, unknown>, Record<string, unknown>>> | null>(null);
   const earlyAnswer = () =>
     (early.current ??= new EarlyAnswer((text, signal) => {
       const c = earlyCtx.current;
-      return askTape(text, c.sentence, c.beat, c.board, signal, true);
+      return askTape(text, c.sentence, c.beat, c.board, signal, true, c.shown);
     }, undefined, undefined, (tape) => {
       // S13y: prepared whole, then thrown away: not one of the student's exchanges, and the
       // mini-step it started is cancelled (a call still running is aborted: the API sees it)
       if (tape.done) void fetch(`/api/generation/fil/${now.current.id}/intervention/jetee`, { method: "POST" }).catch(() => undefined);
     }));
   /** S13v: the intervention asked, its lines recorded (played at the end of the speech). */
-  const askTape = (text: string, sentence: string, beat: number | null, board: BoardItem[], signal?: AbortSignal, early = false) => {
+  const askTape = (text: string, sentence: string, beat: number | null, board: BoardItem[], signal?: AbortSignal, early = false, shown?: Presented) => {
     const at = playing.current;
     return new Tape<Record<string, unknown>, Record<string, unknown>>((push) => postLines(`/api/generation/fil/${now.current.id}/intervention/flux`, {
       after: at, text, sentence: sentence.slice(0, 400), events: events.current, beat,
       tableau: board.slice(-60), // S13v: what is drawn (data), to show it while answering orally
       early, // S13y: prepared from provisional words (may be thrown away)
+      etat: shown, // I1: what was really presented (sentences said, element being written, question awaited)
       reagi: reactsAtOnce(text, voiceRef.current && !!tutor), // S13zf: « Bonne question… » said at once: no welcome of the model after it
     }, push, signal));
   };
   /** S13v: the student's provisional words (not an echo, no question « À toi » awaited): the
    * intervention prepared once they are stable (early.ts); never small talk nor the opening. */
-  const heard = (text: string, sentence: string, beat: number | null, board: BoardItem[]) => {
+  const heard = (text: string, sentence: string, beat: number | null, board: BoardItem[], shown?: Presented) => {
     if (!playing.current || smallTalk(text) || text.trim().split(/\s+/).length < 2) return;
-    earlyCtx.current = { sentence, beat, board };
+    earlyCtx.current = { sentence, beat, board, shown };
     earlyAnswer().heard(text);
   };
-  const handUp = async (text: string, sentence: string, beat: number | null = null, board: BoardItem[] = []): Promise<HandReply> => {
+  const handUp = async (text: string, sentence: string, beat: number | null = null, board: BoardItem[] = [], shown?: Presented): Promise<HandReply> => {
     const at = playing.current;
     // S13u: the student spoke over this answer (onHush): its sentences still to come are dropped
     const gen = handGen.current;
@@ -738,7 +740,7 @@ export function LiveLoader() {
     // « D'accord… »), an annex page opened as soon as the answer goes on the board
     let first: Promise<void> = Promise.resolve();
     // S13v: prepared while the student spoke (same final words), else asked now
-    const tape = earlyAnswer().take(text) ?? askTape(text, sentence, beat, board);
+    const tape = earlyAnswer().take(text) ?? askTape(text, sentence, beat, board, undefined, false, shown);
     let restated = false; // S13ze: the question is restated once, even when the answer is asked again
     const onLine = (line: Record<string, unknown>) => {
       if (line.type === "forme" && (line.forme === "tableau" || line.forme === "autrement")) {
@@ -767,12 +769,12 @@ export function LiveLoader() {
     };
     let out = await tape.play(onLine);
     // S13y: too many answers thrown away for this question: asked now, with the final words
-    if (out.type === "refus") out = await askTape(text, sentence, beat, board).play(onLine);
+    if (out.type === "refus") out = await askTape(text, sentence, beat, board, undefined, false, shown).play(onLine);
     // S13ze: the answer was lost on its way (stream cut, error of the API) after the question
     // was restated: its cause is logged and it is asked once more before « Je n'ai pas bien saisi »
     if (lostAnswer(out) && gen === handGen.current) {
       console.warn(`[griboard] réponse perdue (${lostCause(out)}) : redemandée`);
-      out = await askTape(text, sentence, beat, board).play(onLine);
+      out = await askTape(text, sentence, beat, board, undefined, false, shown).play(onLine);
       if (lostAnswer(out)) console.warn(`[griboard] réponse perdue une 2e fois (${lostCause(out)})`);
     }
     await hook;

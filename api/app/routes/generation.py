@@ -71,6 +71,7 @@ from app.generation.fil import (
 from app.generation.fil import _dump as dump_model
 from app.generation.journal import CallRecord, Journal, MemoryJournal
 from app.generation.judge import Decision, Judgement, decide, decide_stream, judge, unsaid
+from app.generation.presented import PresentationState, Shown, present
 from app.generation.progressive import ProgressiveGenerator, ResumeInvalid, check_resume, sse
 from app.generation.prompts import LessonRequest, is_mini
 from app.generation.queue import StudentBusy, StudentSlots
@@ -350,6 +351,9 @@ class HandBody(BaseModel):
     # S13zf: a reaction (« Bonne question… », « D'accord… ») is said at once by the browser:
     # the model's welcome is not said after it
     reagi: bool = False
+    # I1: what was really presented and that only the browser knows (last sentences said,
+    # element being written, question awaited): data, part of the state sent to the model
+    etat: Shown | None = None
 
 
 class OtherBody(BaseModel):
@@ -1166,6 +1170,19 @@ async def fil_intervene(session_id: str, body: HandBody) -> dict:
     return await _answered(session_id, session, generator, body, spec, found)
 
 
+def _presented(session: FilSession, body: HandBody) -> PresentationState:
+    """I1: the state really presented when the student spoke (never what is only generated)."""
+    return present(
+        plan=[(p.id, p.title) for p in session.header.plan] if session.header else [],
+        after=body.after,
+        shown=body.etat,
+        board=[(b.id, b.texte, b.type) for b in body.tableau],
+        events=[e.model_dump() for e in body.events],
+        attempts=session.interventions,
+        sentence=body.sentence,
+    )
+
+
 def _decide_args(session: FilSession, generator: FilGenerator, body: HandBody, spec, llm) -> dict:
     plan = [p.title for p in session.header.plan] if session.header else []
     title = ""
@@ -1183,6 +1200,7 @@ def _decide_args(session: FilSession, generator: FilGenerator, body: HandBody, s
         "mode": session.request.mode,
         "board": [(b.id, b.texte, b.type) for b in body.tableau],
         "reacted": body.reagi,
+        "state": _presented(session, body),
     }
 
 
@@ -1302,6 +1320,7 @@ async def _answered(
         safety.log_refusal(session.id, found.category, "intervention")
     session.interventions.append(
         {
+            "step": body.after,  # I1: the explanations already tried on a step
             "forme": found.forme,
             "suite": found.suite,
             "ok": found.ok,
@@ -1458,7 +1477,14 @@ async def fil_other(session_id: str, body: OtherBody) -> dict:
         session_id, generator, session, body.after, text, events, "autrement", beat=body.beat
     )
     session.interventions.append(
-        {"forme": "autrement", "suite": "garder", "ok": True, "latency_s": 0.0, "cost_usd": 0.0}
+        {
+            "step": body.after,
+            "forme": "autrement",
+            "suite": "garder",
+            "ok": True,
+            "latency_s": 0.0,
+            "cost_usd": 0.0,
+        }
     )
     settings = get_settings()
     return {

@@ -426,6 +426,69 @@ def _rapport(args: argparse.Namespace) -> int:
 PING_MODELS = {"anthropic": "haiku", "gemini": "gemini-flash-lite", "openrouter": "mistral-large"}
 
 
+def _eval(args: argparse.Namespace) -> int:
+    """I1: `eval interruptions`: the bench of the tutor's understanding (api/evaluations), each
+    case through the production decision then graded, under a budget. `--simule`: no cost."""
+    import asyncio
+
+    from app.config import get_settings
+    from app.providers.llm import get_llm
+    from app.providers.registry import get_registry
+    from evaluations import interruptions as bench
+
+    settings = get_settings()
+    registry = get_registry(settings)
+    fixtures, cases = bench.load_fixtures(), bench.load_cases()
+    wrong = bench.problems(cases, fixtures)
+    if wrong:
+        print("\n".join(wrong))
+        return 1
+    wanted = {w.strip() for w in args.cas.split(",") if w.strip()}
+    if wanted:
+        cases = [c for c in cases if c.id in wanted or c.categorie in wanted]
+    tutor = registry.get(settings.role_echanges)
+    judge = None if args.sans_juge else registry.get(args.juge)
+    estimated = bench.estimate(cases, fixtures, tutor, judge)
+    print(f"{len(cases)} cas ; coût estimé {estimated:.3f} $ ; plafond {args.budget:.2f} $")
+    if args.estimer:
+        return 0
+
+    def provider(spec):
+        return get_llm(provider="simule" if args.simule else spec.provider)
+
+    def shown(r) -> None:
+        score = "—" if r.score is None else f"{r.score:.0f}"
+        print(f"{r.id:22} {r.verdict:12} juge {score:>3}  {'; '.join(r.det_failures)[:90]}")
+
+    report = asyncio.run(
+        bench.run(
+            cases,
+            fixtures,
+            tutor=tutor,
+            tutor_llm=provider(tutor),
+            judge=judge,
+            judge_llm=provider(judge) if judge else None,
+            budget_usd=args.budget,
+            on_case=shown,
+        )
+    )
+    out_dir = args.sortie or Path(__file__).resolve().parents[3] / "docs" / "retours" / "I1"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    label = args.etiquette + ("-simule" if args.simule else "")
+    (out_dir / f"mesure-{label}.json").write_text(
+        json.dumps(report.to_json(), ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+    )
+    text = report.to_markdown(label)
+    (out_dir / f"mesure-{label}.md").write_text(text, encoding="utf-8")
+    print(text.split("## Cas en échec")[0])
+    paid = "simulée, 0 $ réel" if args.simule else "réelle"
+    print(f"dépense ({paid}) : {report.spent_usd:.4f} $ ; rapport : {out_dir}")
+    if report.stopped:
+        print(f"arrêté avant la fin : {report.stopped}")
+        return 2
+    return 0
+
+
 def _ping(args: argparse.Namespace) -> int:
     import asyncio
 
@@ -517,12 +580,25 @@ def main(argv: list[str] | None = None) -> int:
     ping.add_argument(
         "--fournisseur", default="tous", choices=["anthropic", "gemini", "openrouter", "tous"]
     )
+    ev = sub.add_parser("eval", help="evaluation benches (I1)").add_subparsers(
+        dest="eval_command", required=True
+    )
+    bench = ev.add_parser("interruptions", help="the tutor's understanding of an intervention")
+    bench.add_argument("--budget", type=float, default=0.30, help="dollars, never exceeded")
+    bench.add_argument("--simule", action="store_true", help="simulated models, no API call")
+    bench.add_argument("--sans-juge", action="store_true", help="deterministic layer only")
+    bench.add_argument("--juge", default="sonnet-bas", help="model of the judge (registry)")
+    bench.add_argument("--cas", default="", help="ids or categories, comma-separated")
+    bench.add_argument("--etiquette", default="depart", help="name of the measure (file)")
+    bench.add_argument("--sortie", type=Path, default=None, help="default: docs/retours/I1")
+    bench.add_argument("--estimer", action="store_true", help="print the estimate, no call")
     from app.voice import cli as voice_cli
 
     voice_cli.add_parser(sub)
     args = parser.parse_args(argv)
     commands = {
         "voix": voice_cli.run,
+        "eval": _eval,
         "valider": _valider,
         "index": _index,
         "recette": _recette,

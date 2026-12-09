@@ -1,0 +1,236 @@
+{
+ "second_degre_2_sur_5": {
+  "enonce": "Résoudre l'équation x² - 5x + 6 = 0.",
+  "mode": "exercise",
+  "plan": [
+   "Identifier a, b et c",
+   "Calculer le discriminant",
+   "Interpréter le discriminant",
+   "Calculer les racines",
+   "Vérifier les solutions"
+  ],
+  "etat": {
+   "etape": 2,
+   "etapes": 5,
+   "titre": "Calculer le discriminant",
+   "dites": [
+    "On a repéré a égale un, b égale moins cinq et c égale six.",
+    "Le discriminant se calcule avec b carré moins quatre a c.",
+    "Ici, b vaut moins cinq."
+   ],
+   "tableau": [
+    {
+     "id": "b11",
+     "type": "texte",
+     "sens": "x² - 5x + 6 = 0"
+    },
+    {
+     "id": "b12",
+     "type": "formule",
+     "sens": "a = 1,\\ b = -5,\\ c = 6"
+    },
+    {
+     "id": "b13",
+     "type": "formule",
+     "sens": "\\Delta = b^2 - 4ac"
+    },
+    {
+     "id": "b14",
+     "type": "formule",
+     "sens": "\\Delta = (-5)^2 - 4 \\times 1 \\times 6"
+    }
+   ],
+   "en_cours": "b14",
+   "echanges": [],
+   "tentatives": [],
+   "question": ""
+  }
+ },
+ "derivee_2_sur_4": {
+  "enonce": "Comprendre le nombre dérivé d'une fonction en un point.",
+  "mode": "notion",
+  "plan": [
+   "La pente entre deux points",
+   "Le taux d'accroissement",
+   "Passer à la limite",
+   "Le nombre dérivé"
+  ],
+  "etat": {
+   "etape": 2,
+   "etapes": 4,
+   "titre": "Le taux d'accroissement",
+   "dites": [
+    "On a vu que la pente entre deux points de la courbe dit si elle monte vite.",
+    "Cette pente entre a et a plus h s'appelle le taux d'accroissement.",
+    "On divise l'écart des images par l'écart h entre les deux points."
+   ],
+   "tableau": [
+    {
+     "id": "d1",
+     "type": "figure",
+     "sens": "courbe de f ; points A(a, f(a)) et B(a+h, f(a+h)) ; sécante (AB)"
+    },
+    {
+     "id": "d2",
+     "type": "texte",
+     "sens": "Taux d'accroissement entre a et a + h"
+    },
+    {
+     "id": "d3",
+     "type": "formule",
+     "sens": "\\frac{f(a+h) - f(a)}{h}"
+    }
+   ],
+   "en_cours": "d3",
+   "echanges": [],
+   "tentatives": [],
+   "question": ""
+  }
+ },
+ "cone_3_sur_4": {
+  "enonce": "Calculer le volume d'un cône de rayon 3 cm et de hauteur 4 cm.",
+  "mode": "exercise",
+  "plan": [
+   "Ce qu'on cherche",
+   "L'aire du disque de base",
+   "Le volume du cône",
+   "Application numérique"
+  ],
+  "etat": {
+   "etape": 3,
+   "etapes": 4,
+   "titre": "Le volume du cône",
+   "dites": [
+    "La base du cône est un disque de rayon r.",
+    "L'aire du disque de base vaut pi fois le rayon au carré.",
+    "Le volume du cône, c'est un tiers de l'aire de la base fois la hauteur."
+   ],
+   "tableau": [
+    {
+     "id": "c1",
+     "type": "figure",
+     "sens": "cône ; rayon r = 3 cm ; hauteur h = 4 cm"
+    },
+    {
+     "id": "c2",
+     "type": "formule",
+     "sens": "A = \\pi r^2"
+    },
+    {
+     "id": "c3",
+     "type": "formule",
+     "sens": "V = \\frac{1}{3} \\pi r^2 h"
+    }
+   ],
+   "en_cours": "c3",
+   "echanges": [],
+   "tentatives": [],
+   "question": ""
+  }
+ },
+ "suite_1_sur_4": {
+  "enonce": "Calculer la somme des termes d'une suite géométrique à partir de U_0.",
+  "mode": "exercise",
+  "plan": [
+   "La suite et sa raison",
+   "La somme à partir de U_0",
+   "Le calcul de la somme",
+   "Bilan"
+  ],
+  "etat": {
+   "etape": 1,
+   "etapes": 4,
+   "titre": "La suite et sa raison",
+   "dites": [
+    "Une suite géométrique, c'est une suite où on multiplie toujours par le même nombre.",
+    "Ce nombre s'appelle la raison, on la note q.",
+    "On part du premier terme, U zéro."
+   ],
+   "tableau": [
+    {
+     "id": "s1",
+     "type": "texte",
+     "sens": "Suite géométrique de premier terme U_0 et de raison q"
+    },
+    {
+     "id": "s2",
+     "type": "formule",
+     "sens": "U_{n+1} = q \\times U_n"
+    }
+   ],
+   "en_cours": "s2",
+   "echanges": [],
+   "tentatives": [],
+   "question": ""
+  }
+ },
+ "pythagore_2_sur_3": {
+  "enonce": "Calculer l'hypoténuse d'un triangle rectangle de côtés 3 et 4.",
+  "mode": "exercise",
+  "plan": [
+   "Le triangle rectangle",
+   "Le théorème de Pythagore",
+   "Le calcul"
+  ],
+  "etat": {
+   "etape": 2,
+   "etapes": 3,
+   "titre": "Le théorème de Pythagore",
+   "dites": [
+    "Le plus grand côté, en face de l'angle droit, s'appelle l'hypoténuse.",
+    "Le théorème de Pythagore dit que le carré de l'hypoténuse est égal à la somme des carrés des deux autres côtés."
+   ],
+   "tableau": [
+    {
+     "id": "p1",
+     "type": "figure",
+     "sens": "triangle ABC rectangle en A ; AB = 3 ; AC = 4 ; hypoténuse BC"
+    },
+    {
+     "id": "p2",
+     "type": "formule",
+     "sens": "BC^2 = AB^2 + AC^2"
+    }
+   ],
+   "en_cours": "p2",
+   "echanges": [],
+   "tentatives": [],
+   "question": ""
+  }
+ },
+ "nazisme_1_sur_4": {
+  "enonce": "Comprendre la montée du nazisme en Allemagne entre 1919 et 1933.",
+  "mode": "notion",
+  "plan": [
+   "L'Allemagne après 1918",
+   "La crise de 1929",
+   "L'arrivée au pouvoir en 1933",
+   "Bilan"
+  ],
+  "etat": {
+   "etape": 1,
+   "etapes": 4,
+   "titre": "L'Allemagne après 1918",
+   "dites": [
+    "Après la défaite de 1918, l'Allemagne devient une république, la République de Weimar.",
+    "Le traité de Versailles lui impose de lourdes réparations."
+   ],
+   "tableau": [
+    {
+     "id": "n1",
+     "type": "texte",
+     "sens": "1919 : République de Weimar"
+    },
+    {
+     "id": "n2",
+     "type": "texte",
+     "sens": "Traité de Versailles : réparations, territoires perdus"
+    }
+   ],
+   "en_cours": "n2",
+   "echanges": [],
+   "tentatives": [],
+   "question": ""
+  }
+ }
+}

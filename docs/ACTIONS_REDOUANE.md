@@ -688,3 +688,12 @@ _Estelle est plus forte (niveau réglé avant le WAV) et peut redire une phrase 
 - [ ] **Début de leçon** : quand le tuteur passe à l'étape 1, le bas du « Au programme » ne reste plus derrière la pilule du haut à droite (il s'efface). Dire si tu préfères qu'il reste visible ailleurs (épinglé dans la marge).
 - [ ] **Accueil** : le filigrane est plus grand (jusqu'au milieu de l'écran) ; dire si le titre reste parfaitement lisible et si la taille convient, avec et sans étagère.
 - [ ] Lancer l'e2e (un seul fichier) : `cd web; npx playwright test e2e/c3-theme.spec.ts`.
+
+## Après I1 — Mesure de départ du banc d'essai des interventions (≈ 0,30 $, vrais modèles)
+Le banc passe 80 phrases d'élève par le tuteur (Haiku, comme dans une leçon) puis les fait noter par un juge (Sonnet). Il s'arrête de lui-même avant de dépasser le plafond. À faire **avant I2**, pour comparer après.
+- [ ] Vérifier que `.env` contient `ANTHROPIC_API_KEY` et que le réseau laisse passer `api.anthropic.com` (partage de connexion si besoin).
+- [ ] Coût estimé, sans aucun appel : `cd api; uv run python -m app.scenario.cli eval interruptions --estimer` (attendu ≈ 0,28 $).
+- [ ] Lancer la mesure : `cd api; uv run python -m app.scenario.cli eval interruptions --budget 0.30 --etiquette depart` (sans `--simule`, la commande appelle les vrais modèles quel que soit `LLM_PROVIDER`). Durée ≈ 8 à 10 min. Si la commande finit par « arrêté avant la fin », relancer avec `--budget 0.50`.
+- [ ] Le résultat est dans `docs/retours/I1/mesure-depart.md` (tableau par catégorie, cas en échec) et `mesure-depart.json` (chaque réponse du tuteur). Envoyer le `.md` à Claude dans le chat, ou le pousser sur la branche.
+- [ ] Lire 5 ou 6 cas en échec dans le `.json` (champ `dit`) et dire si la note du juge te semble juste : un juge trop sévère ou trop gentil se corrige avant I2.
+- Essai gratuit (modèle simulé, pour voir la forme du rapport) : ajouter `--simule`.
