@@ -2,7 +2,7 @@
 
 Fichier : `api/app/scenario/symbols/mecanique-si.json` (domaine `mecanique-si`), branche `lib-mecanique`. Aperçu : page `/dev/symboles`. Format : `docs/SCENARIO.md`, « Symboles ».
 
-**49 symboles**, tous dessins originaux Griboard (licence « Griboard (dessin original) »), redessinés d'après les conventions des cours ; aucune source externe copiée.
+**56 symboles**, tous dessins originaux Griboard (licence « Griboard (dessin original) »), redessinés d'après les conventions des cours ; aucune source externe copiée.
 
 Conventions communes :
 - trait principal 3, traits secondaires et hachures 2 ; corps creux remplis de blanc, pièces en gris clair, fluides en bleu pâle, gaz en jaune pâle ;
@@ -42,6 +42,8 @@ Déjà ailleurs (non refaits) : `ressort`, `amortisseur`, `masse`, `poulie`, `pl
 | `lib:bielle_manivelle` | P2 | bielle-manivelle, bielle, manivelle, système bielle-manivelle | `r` (10…100, défaut 40); `l` (110…500, défaut 130); `a` (-360…360, défaut 50) | `o`, `a`, `b`, `piston_right`, `guide_end` |
 | `lib:pendule` | P2 | pendule, pendule simple, balancier | `L` (40…600, défaut 140); `a` (-80…80, défaut 25); `r` (4…40, défaut 12); `repere` (oui / non, défaut oui) | `pivot`, `bob`, `mid`, `angle`, `bottom` |
 | `lib:palan` | P2 | palan, moufle, palan à deux brins, poulie mobile | `H` (40…500, défaut 110); `r` (10…60, défaut 18) | `ceiling`, `effort`, `load`, `upper`, `lower` |
+| `lib:engrenage_conique` | P3 | engrenage conique, renvoi d'angle, couple conique | — | `apex`, `s1`, `s2`, `contact`, `wheel1`, `wheel2` |
+| `lib:cardan` | P3 | cardan, joint de cardan, joint universel, croisillon | `a` (-60…60, défaut 25) | `center`, `s1`, `s2`, `top`, `bottom` |
 
 ## Actionneurs et automatisme
 
@@ -49,6 +51,9 @@ Déjà ailleurs (non refaits) : `ressort`, `amortisseur`, `masse`, `poulie`, `pl
 |---|---|---|---|---|
 | `lib:verin` | P2 | vérin, vérin pneumatique, vérin hydraulique, actionneur | `L` (60…600, défaut 140); `s` (0…1, défaut 0.5); `effet` (double / simple, défaut double) | `fond`, `tige`, `port_a`, `port_b`, `piston`, `bottom` |
 | `lib:moteur` | P2 | moteur, moteur électrique, actionneur rotatif | — | `center`, `shaft`, `left`, `top`, `bottom` |
+| `lib:distributeur` | P3 | distributeur, électrovanne, distributeur 4/2, distributeur 3/2 | `type` (4_2 / 3_2, défaut 4_2) | `p`, `t`, `a`, `b`, `solenoid`, `spring` |
+| `lib:etape_grafcet` | P3 | étape, étape GRAFCET, GRAFCET, étape initiale | `initiale` (non / oui, défaut non); `active` (non / oui, défaut non) | `center`, `top`, `bottom`, `action` |
+| `lib:transition_grafcet` | P3 | transition, transition GRAFCET, réceptivité | — | `center`, `top`, `bottom`, `receptivity` |
 
 ## Repères et vecteurs
 
@@ -71,7 +76,7 @@ Déjà ailleurs (non refaits) : `ressort`, `amortisseur`, `masse`, `poulie`, `pl
 | `lib:pompe` | P2 | pompe, pompe hydraulique, circulateur | — | `in`, `out`, `center`, `shaft`, `top` |
 | `lib:vanne` | P2 | vanne, robinet-vanne, valve | `etat` (ouverte / fermee, défaut ouverte) | `in`, `out`, `center`, `handle` |
 | `lib:clapet` | P2 | clapet anti-retour, clapet, valve anti-retour | — | `in`, `out`, `center`, `top` |
-| `lib:tuyere` | P3 | tuyère, tuyère de Laval, convergent-divergent | `L` (80…1000, défaut 240); `D` (20…300, défaut 80); `d` (6…200, défaut 26); `Ds` (20…400, défaut 96) | `in`, `throat`, `out`, `throat_top`, `out_top` |
+| `lib:tuyere` | P3 | tuyère, tuyère de Laval, convergent-divergent | `L` (80…1000, défaut 240); `D` (20…300, défaut 80); `d` (6…200, défaut 26); `Ds` (20…400, défaut 96); `choc` (non / oui, défaut non) | `in`, `throat`, `out`, `throat_top`, `out_top`, `shock` |
 | `lib:pitot` | P2 | tube de Pitot, Pitot, sonde de Pitot | `h` (30…400, défaut 90) | `nose`, `bend`, `top` |
 
 ## Machines et énergie
@@ -86,6 +91,8 @@ Déjà ailleurs (non refaits) : `ressort`, `amortisseur`, `masse`, `poulie`, `pl
 | `lib:chaudiere` | P2 | chaudière, générateur de vapeur, bouilleur, foyer | — | `in`, `out`, `bottom`, `top`, `fire` |
 | `lib:ventilateur` | P3 | ventilateur, soufflante, hélice | — | `center`, `left`, `right`, `top`, `bottom` |
 | `lib:eolienne` | P3 | éolienne, aérogénérateur | `h` (60…600, défaut 150) | `base`, `hub`, `top`, `mast_mid` |
+| `lib:turboreacteur` | P3 | turboréacteur, réacteur, moteur d'avion, turbofan | — | `inlet`, `outlet`, `jet`, `top`, `bottom` |
+| `lib:tour_refroidissement` | P3 | tour de refroidissement, centrale, centrale thermique, centrale nucléaire, aéroréfrigérant | `h` (40…500, défaut 120) | `base`, `top`, `plume`, `left`, `right` |
 
 ## Thermodynamique
 
