@@ -1,16 +1,15 @@
 "use client";
 // S14: the watermark at the top of the home page: example lessons (lib/home/scenes.ts) played
 // by the real player, very light, taking turns about every 7 s with a fade. No voice, no model
-// call: the examples come from the API as they are written (GET /scenario/exemples) and are
-// laid out by it (POST /scenario/preparer). Nothing for « prefers-reduced-motion », nothing
-// when the API does not answer. The player is loaded after the title is written.
+// call: B0d, the examples already laid out are static files (/filigrane/<name>.json, written by
+// scripts/filigrane.py), no call to the API. Nothing for « prefers-reduced-motion », nothing
+// when a file cannot be loaded. The player is loaded after the title is written.
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 
-import { DEFAULT_FONT, loadFonts } from "@/lib/board/fonts";
+import { loadFonts } from "@/lib/board/fonts";
 import { useReducedMotion } from "@/lib/home/motion";
-import { metric, nextScene, SCENE_FADE_MS, SCENE_MS, SCENES, sceneUrl, WATERMARK_OPACITY, type Scene } from "@/lib/home/scenes";
-import { preparerUrl } from "@/lib/lesson/settings";
+import { nextScene, SCENE_FADE_MS, SCENE_MS, SCENES, sceneUrl, WATERMARK_OPACITY, type Scene } from "@/lib/home/scenes";
 
 import type { ReadyScene } from "./WatermarkScene";
 
@@ -23,13 +22,7 @@ async function loadScene(scene: Scene): Promise<ReadyScene | null> {
   try {
     const url = sceneUrl(scene);
     if (!url) return null;
-    const src = await fetch(url);
-    if (!src.ok) return null;
-    const res = await fetch(preparerUrl(DEFAULT_FONT.key), {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: scene.metric ? metric(await src.text()) : await src.text(),
-    });
+    const res = await fetch(url);
     const body = await res.json();
     if (!res.ok || !body.scenario || !body.layout) return null;
     await loadFonts();

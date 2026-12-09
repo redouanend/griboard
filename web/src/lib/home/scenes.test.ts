@@ -7,7 +7,7 @@ describe("S14: the scenes of the watermark", () => {
     expect(SCENES.length).toBeGreaterThanOrEqual(3);
     expect(SCENES.length).toBeLessThanOrEqual(4);
     expect(new Set(SCENES.map((s) => s.subject)).size).toBe(SCENES.length);
-    for (const s of SCENES) expect(sceneUrl(s)).toBe(`/api/scenario/exemples/${s.example}`);
+    for (const s of SCENES) expect(sceneUrl(s)).toBe(`/filigrane/${s.example}.json`);
     expect(sceneUrl({ example: "inconnu", subject: "x", step: 0 })).toBeNull();
   });
 

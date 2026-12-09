@@ -1,0 +1,11 @@
+# B0d: every day at 03:40 (Europe/Paris on the VPS); a missed run (VPS off) runs at boot
+[Unit]
+Description=Sauvegarde quotidienne de Griboard
+
+[Timer]
+OnCalendar=*-*-* 03:40:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

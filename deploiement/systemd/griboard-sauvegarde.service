@@ -1,0 +1,12 @@
+# B0d: backup of the database of Griboard (deploiement/scripts/sauvegarde.sh)
+# Installed in /etc/systemd/system by docs/DEPLOIEMENT.md, with griboard-sauvegarde.timer
+[Unit]
+Description=Sauvegarde Postgres de Griboard
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=griboard-deploy
+Environment=GRIBOARD_DIR=/srv/griboard
+ExecStart=/srv/griboard/scripts/sauvegarde.sh

@@ -25,11 +25,13 @@ export function nextScene(i: number, n = SCENES.length): number {
   return n > 0 ? (i + 1) % n : 0;
 }
 
+/** B0d: the scene already laid out, a static file (web/public/filigrane, written by
+ * scripts/filigrane.py with `metric` applied): no call to the API on the home page. */
 export function sceneUrl(scene: Scene): string | null {
-  return EXAMPLES.includes(scene.example) ? `/api/scenario/exemples/${scene.example}` : null;
+  return EXAMPLES.includes(scene.example) ? `/filigrane/${scene.example}.json` : null;
 }
 
-/** C2: the cone example is written in feet (« 2 ft³/min »): on the home page it is shown in
+/** C2 (B0d: applied by scripts/filigrane.py, which repeats it in Python): the cone example is written in feet (« 2 ft³/min »): on the home page it is shown in
  * metres (same numbers; only the watermark, the example itself is unchanged). `json`: the text
  * of the example as the API gives it. */
 export function metric(json: string): string {

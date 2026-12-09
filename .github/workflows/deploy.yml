@@ -1,0 +1,69 @@
+name: deploy
+
+# B0d: deploys a version of the images to the VPS. MANUAL ONLY (Actions > deploy > Run
+# workflow): never on a push. Over SSH with a dedicated key (secrets of the environment
+# `production`: VPS_HOST, VPS_USER, VPS_SSH_KEY, VPS_KNOWN_HOSTS). Copies docker-compose.prod.yml
+# and deploiement/scripts to /srv/griboard, then runs scripts/deploie.sh: pull, backup,
+# migrations, start, /health, rollback to the previous images if it fails (docs/DEPLOIEMENT.md).
+# The Caddy block is not touched here (shared with Carrieretudes: changed by hand).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Images à déployer : sha-<7 caractères> (Actions > images) ou main"
+        required: true
+        default: main
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ inputs.version }}
+      DIR: /srv/griboard
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version
+        run: '[[ "$VERSION" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "bad version: $VERSION"; exit 1; }'
+
+      - name: SSH key
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host vps\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' \
+            "${{ secrets.VPS_HOST }}" "${{ secrets.VPS_USER }}" > ~/.ssh/config
+
+      - name: Copy the compose file and the scripts
+        run: |
+          ssh vps "mkdir -p $DIR/scripts"
+          scp docker-compose.prod.yml "vps:$DIR/docker-compose.prod.yml"
+          scp deploiement/scripts/*.sh "vps:$DIR/scripts/"
+          ssh vps "chmod +x $DIR/scripts/*.sh"
+
+      - name: Log in to GHCR on the VPS (token of this run, expires with it)
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | ssh vps "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
+
+      - name: Deploy
+        run: ssh vps "GRIBOARD_DIR=$DIR $DIR/scripts/deploie.sh '$VERSION'"
+
+      - name: Log out of GHCR
+        if: always()
+        run: ssh vps "docker logout ghcr.io" || true
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy
