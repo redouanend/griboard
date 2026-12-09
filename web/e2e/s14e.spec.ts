@@ -62,7 +62,10 @@ test("S14e: the shelf: one notebook per lesson, colour by subject, folds into an
   // floating, away from the edge, and never over the field
   const box = await shelf(page).boundingBox();
   const field = await page.locator(".home-card").boundingBox();
-  expect(box?.x).toBe(18);
+  // 18 px from the edge; the shelf is zoomed 1.15 on a wide window (merge `home-zoom`, 09/12):
+  // its left edge is then at 18 × 1.15
+  const zoom = Number(await shelf(page).evaluate((el) => getComputedStyle(el).zoom)) || 1;
+  expect(box!.x).toBeCloseTo(18 * zoom, 0);
   expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThan(field?.x ?? 0);
   await page.screenshot({ path: "e2e/captures/s14e-etagere.png" });
   // folded: one icon, kept when the page is loaded again
@@ -131,19 +134,33 @@ test("S14e: the big page: by date, filters by subject and by mode, search in the
   await expect(cards.nth(0)).toContainText("Maths · Un exercice");
   await expect(cards.nth(0)).toContainText("Aujourd'hui");
   await expect(cards.nth(2)).toContainText("Hier");
-  await expect(cards.nth(3)).toContainText("Terminée");
+  // C2: no line « En cours / Terminée » under a card (mock-up)
+  await expect(cards.filter({ hasText: /En cours|Terminée/ })).toHaveCount(0);
+  await expect(page.locator(".boards-state")).toHaveCount(0);
   await expect(cards.nth(1).locator(".boards-cover")).toHaveCSS("background-color", "rgb(247, 227, 212)");
   // only the subjects the student has
-  await expect(page.locator("[data-subject-filter]")).toHaveText(["Toutes les matières", "Maths", "Histoire-géo", "Informatique"]);
+  await expect(page.locator("[data-subject-filter]")).toHaveText(["Toutes les matières", "Maths", "Histoire", "Informatique"]);
   await page.screenshot({ path: "e2e/captures/s14e-tableaux.png" });
   await page.locator('[data-subject-filter="maths"]').click();
   await expect(page.locator('[data-subject-filter="maths"]')).toHaveAttribute("aria-pressed", "true");
   await expect(titles()).toHaveText(["Réservoir conique", "Théorème de Pythagore"]);
+  // C2: the modes behind one chip « Tous les modes », on the row of the subjects
+  const modeChip = page.locator('[data-action="mode-filter"]');
+  await expect(modeChip).toHaveText("Tous les modes");
+  await expect(page.locator("[data-mode-filter]")).toHaveCount(0);
+  const [chipBox, subjectBox] = [await modeChip.boundingBox(), await page.locator('[data-subject-filter=""]').boundingBox()];
+  expect(Math.abs(chipBox!.y - subjectBox!.y)).toBeLessThan(4);
+  await modeChip.click();
+  await expect(page.locator("[data-mode-filter]")).toHaveText(["Tous les modes", "Une notion", "Un exercice", "Un examen"]);
   await page.locator('[data-mode-filter="notion"]').click();
+  await expect(modeChip).toHaveText("Une notion");
+  await expect(modeChip).toHaveAttribute("aria-pressed", "true");
   await expect(titles()).toHaveText(["Théorème de Pythagore"]);
   await page.locator('[data-subject-filter=""]').click();
   await expect(titles()).toHaveText(["La montée du nazisme", "Théorème de Pythagore", "Les CNN"]);
+  await modeChip.click();
   await page.locator('[data-mode-filter=""]').click();
+  await expect(modeChip).toHaveText("Tous les modes");
   // the search: no accents nor capitals needed
   await page.locator("#boards-search").fill("theoreme");
   await expect(titles()).toHaveText(["Théorème de Pythagore"]);

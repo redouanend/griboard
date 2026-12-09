@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { nextScene, SCENE_MS, SCENES, sceneUrl, WATERMARK_OPACITY } from "./scenes";
+import { metric, nextScene, SCENE_MS, SCENES, sceneUrl, WATERMARK_OPACITY } from "./scenes";
 
 describe("S14: the scenes of the watermark", () => {
   it("3 or 4 existing examples of different subjects", () => {
@@ -16,5 +16,11 @@ describe("S14: the scenes of the watermark", () => {
     expect(WATERMARK_OPACITY).toBeCloseTo(0.18);
     expect([0, 1, 2, 3].map((i) => nextScene(i, 4))).toEqual([1, 2, 3, 0]);
     expect(nextScene(0, 0)).toBe(0);
+  });
+
+  it("C2: the cone example is shown in metres on the home page", () => {
+    const json = JSON.stringify({ unit: "ft/min", text: "Débit : 2 ft³/min", say: "dix pieds de haut, deux pieds cubes par minute, un pied", soft: "softly" });
+    expect(JSON.parse(metric(json))).toEqual({ unit: "m/min", text: "Débit : 2 m³/min", say: "dix mètres de haut, deux mètres cubes par minute, un mètre", soft: "softly" });
+    expect(SCENES.find((s) => s.example === "cone")?.metric).toBe(true);
   });
 });

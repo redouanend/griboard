@@ -95,7 +95,7 @@
 }
 .major h2 {
   margin: 0;
-  font-family: Caveat, cursive;
+  font-family: "Griboard Caveat", Caveat, cursive;
   font-size: 48px;
   font-weight: 700;
   line-height: 1;
@@ -187,6 +187,35 @@
   background: #0e8c96;
   color: #fff;
 }
+/* C2: the fifth card (« Étudiant ») after « Je suis étudiant » */
+.major-grid.with-student {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.major-grid.with-student li { padding: 16px 14px; }
+.major-grid.with-student li.featured { padding: 15px 13px; }
+.major-certify {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 24px;
+  margin: 4px 0 6px;
+  font-size: 13px;
+  color: #1f2a2a;
+  cursor: pointer;
+}
+.major-certify input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: #0e8c96;
+}
+.major-grid button:disabled {
+  border-color: #ddd6c4;
+  color: #8a877e;
+  cursor: default;
+}
 .major-compare {
   display: flex;
   flex-wrap: wrap;
@@ -243,7 +272,12 @@
   font-size: 13px;
   color: #55524a;
 }
+.major-note:empty {
+  min-height: 0;
+  margin: 0;
+}
 @media (max-width: 860px) {
+  .major-grid.with-student { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .major { padding: 20px; }
   .major h2 { font-size: 38px; }
   .major-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; }

@@ -1774,7 +1774,7 @@
 }
 .tutor-choice h2 {
   margin: 0 0 6px;
-  font-family: Caveat, cursive;
+  font-family: "Griboard Caveat", Caveat, cursive;
   font-size: 44px;
   font-weight: 700;
   line-height: 1.05;
@@ -1820,7 +1820,7 @@
   cursor: pointer;
 }
 .tutor-choice-name {
-  font-family: Caveat, cursive;
+  font-family: "Griboard Caveat", Caveat, cursive;
   font-size: 28px;
   font-weight: 700;
   line-height: 1;
@@ -1829,18 +1829,10 @@
   font-size: 13px;
   color: #55524a;
 }
-.tutor-choice-listen {
-  align-self: flex-start;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: 600 13px Inter, system-ui, sans-serif;
+/* C2: no « Écouter » button: the card clicked plays its voice (a small sign while it is heard) */
+.tutor-choice-grid li[data-playing="1"] .tutor-choice-name::after {
+  content: " ♪";
   color: #0e8c96;
-  cursor: pointer;
-}
-.tutor-choice-listen[aria-pressed="true"] {
-  text-decoration: underline;
 }
 .tutor-choice-foot {
   display: flex;
@@ -2520,6 +2512,21 @@ button.pin {
   box-shadow: 0 16px 48px rgba(31, 42, 42, 0.22);
   text-align: left;
 }
+.end-card-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  font: 400 26px/1 Inter, system-ui, sans-serif;
+  color: #55524a;
+  cursor: pointer;
+}
+.end-card-close:hover { background: rgba(31, 42, 42, 0.08); }
+.end-card-close:focus-visible { outline: 2px solid #0e8c96; }
 .end-card-head {
   display: flex;
   align-items: center;
@@ -2612,4 +2619,39 @@ button.pin {
 @media (max-width: 520px) {
   .end-card.end-card h2 { font-size: 32px; }
   .next-exercise.end-card { padding: 20px; }
+}
+
+/* C2: the start of a lesson: the paper of the board at once (no waiting screen), the waiting
+   phrase written on it with the felt pen */
+.board-wait {
+  position: fixed;
+  inset: 0;
+  background: #fbf8f1;
+}
+.board-wait-text {
+  margin: 0;
+  padding: 96px 56px 0;
+  font: 700 40px/1.15 "Griboard Caveat", Caveat, cursive;
+  color: #1f2a2b;
+}
+.board-wait-text > span {
+  display: inline-block;
+  animation: board-wait-write 1.4s linear both;
+}
+@keyframes board-wait-write {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board-wait-text > span { animation: none; }
+}
+@media (max-width: 640px) {
+  .board-wait-text { padding: 80px 20px 0; font-size: 30px; }
+}
+/* C2: until the tutor is chosen (card open), only the paper: no board content, no pill, no
+   bottom bar, no subtitle, no Gribou */
+.lesson[data-bare="1"] > :not(.lesson-stage),
+.lesson[data-bare="1"] .lesson-stage > :not(.lesson-frame),
+.lesson[data-bare="1"] .lesson-frame > * {
+  visibility: hidden !important;
 }

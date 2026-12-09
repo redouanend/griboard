@@ -28,7 +28,7 @@ export const OFFERS: readonly Offer[] = [
 ];
 
 /** Behind « Je suis étudiant » (on declaration). */
-export const STUDENT_OFFER = { cents: 999, minutes: 240 } as const;
+export const STUDENT_OFFER = { name: "Étudiant", cents: 999, minutes: 240, detail: "240 min par mois · sur simple déclaration" } as const;
 
 /** The comparison with a private teacher, per hour (rounded: 14,99 € for 420 min ≈ 2,14 €/h). */
 export const COMPARISON = { teacher: 30, major: 2 } as const;

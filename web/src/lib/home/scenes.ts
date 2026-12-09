@@ -6,11 +6,12 @@ export interface Scene {
   example: string; // a name of lib/lesson/examples.ts
   subject: string;
   step: number; // index of the step the scene starts at
+  metric?: boolean; // C2: an example written in feet is shown in metres
 }
 
 /** Four subjects (the « pages » examples: one board of 1600 × 900 at a time). */
 export const SCENES: readonly Scene[] = [
-  { example: "cone", subject: "maths", step: 1 },
+  { example: "cone", subject: "maths", step: 1, metric: true },
   { example: "histoire", subject: "histoire", step: 0 },
   { example: "pont", subject: "physique", step: 2 },
   { example: "gradient", subject: "informatique", step: 2 },
@@ -26,4 +27,14 @@ export function nextScene(i: number, n = SCENES.length): number {
 
 export function sceneUrl(scene: Scene): string | null {
   return EXAMPLES.includes(scene.example) ? `/api/scenario/exemples/${scene.example}` : null;
+}
+
+/** C2: the cone example is written in feet (« 2 ft³/min »): on the home page it is shown in
+ * metres (same numbers; only the watermark, the example itself is unchanged). `json`: the text
+ * of the example as the API gives it. */
+export function metric(json: string): string {
+  return json
+    .replace(/\bft\b/g, "m")
+    .replace(/\bpieds cubes\b/g, "mètres cubes")
+    .replace(/\bpied(s?)\b/g, "mètre$1");
 }

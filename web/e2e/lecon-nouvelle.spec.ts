@@ -225,6 +225,11 @@ test("before the first step: the tutor prepares the lesson (place in the queue)"
   await fakeFil(page, { raw, wait: 3 });
   await page.goto("/lecon/nouvelle?enonce=cone&vitesse=10");
   await expect(page.getByTestId("live-waiting")).toHaveText(/place 3/, { timeout: 60_000 });
+  // C2: no waiting screen: already the paper of the board, the phrase written on it by hand
+  await expect(page.getByTestId("board-wait")).toBeVisible();
+  await expect(page.getByTestId("board-wait")).toHaveCSS("background-color", "rgb(251, 248, 241)");
+  await expect(page.getByTestId("live-waiting")).toHaveCSS("font-family", /Griboard Caveat/);
+  await expect(page.locator(".lesson-loading")).toHaveCount(0);
   await release(page);
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
 });

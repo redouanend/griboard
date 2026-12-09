@@ -2,13 +2,16 @@
 // S14d: the window « Passer à Major »: four cards (the monthly one put forward), prices and
 // minutes of the beta grid (lib/offers/offers.ts), one line of comparison with a private
 // teacher, « Je suis étudiant », « Envoyer à mes parents ». NO payment yet (Stripe: B0).
+// C2: « Je suis étudiant » adds a fifth card in the same style (« Étudiant »): a box « Je
+// certifie être étudiant », « Choisir » usable only once it is ticked (still no payment).
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { ASSETS, COMPARISON, euros, MONTH_MINUTES, OFFERS, studentLine } from "@/lib/offers/offers";
+import { ASSETS, COMPARISON, euros, MONTH_MINUTES, OFFERS, STUDENT_OFFER } from "@/lib/offers/offers";
 
 export function MajorDialog({ onClose }: { onClose: () => void }) {
   const [student, setStudent] = useState(false);
+  const [certified, setCertified] = useState(false);
   const [note, setNote] = useState("");
   const close = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
@@ -36,7 +39,7 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
           </div>
           <button type="button" className="major-close" ref={close} aria-label="Fermer" data-action="major-close" onClick={onClose}>×</button>
         </div>
-        <ul className="major-grid">
+        <ul className={`major-grid${student ? " with-student" : ""}`}>
           {OFFERS.map((o) => (
             <li key={o.id} className={o.featured ? "featured" : ""} data-offer={o.id}>
               {o.featured && <span className="major-badge">Le plus choisi</span>}
@@ -46,18 +49,27 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
               <button type="button" data-action="major-choose" onClick={soon}>{o.featured ? "Passer à Major" : "Choisir"}</button>
             </li>
           ))}
+          {student && (
+            <li data-offer="etudiant">
+              <span className="major-name">{STUDENT_OFFER.name}</span>
+              <span className="major-price">{euros(STUDENT_OFFER.cents)}<small> /mois</small></span>
+              <span className="major-detail">{STUDENT_OFFER.detail}</span>
+              <label className="major-certify">
+                <input type="checkbox" data-action="major-certify" checked={certified} onChange={(e) => setCertified(e.target.checked)} />
+                <span>Je certifie être étudiant</span>
+              </label>
+              <button type="button" data-action="major-choose" disabled={!certified} onClick={soon}>Choisir</button>
+            </li>
+          )}
         </ul>
         <p className="major-compare" data-testid="major-compare">
           <span><b>Prof particulier</b> ≈ {COMPARISON.teacher} €/h · <b className="major-t">Major</b> ≈ {COMPARISON.major} €/h</span>
           {ASSETS.map((a) => <span key={a} className="major-asset">· {a}</span>)}
         </p>
         <div className="major-foot">
-          <span>
-            <button type="button" className="major-student" data-action="major-student" aria-expanded={student} onClick={() => setStudent(!student)}>
-              Je suis étudiant
-            </button>
-            {student && <span className="major-student-line" data-testid="major-student-line"> {studentLine()}, sur simple déclaration</span>}
-          </span>
+          <button type="button" className="major-student" data-action="major-student" aria-expanded={student} onClick={() => setStudent(!student)}>
+            Je suis étudiant
+          </button>
           {/* no action yet: the page for the parents comes with the payment (bloc J) */}
           <button type="button" className="major-parents" data-action="major-parents">Envoyer à mes parents</button>
         </div>

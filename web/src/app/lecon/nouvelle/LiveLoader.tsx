@@ -52,6 +52,7 @@ import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } fr
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
 import { TutorCards } from "@/lib/lesson/TutorCards";
 import { TutorChoice } from "@/lib/lesson/TutorChoice";
+import { BoardWait, WAIT_TEXT } from "@/lib/lesson/BoardWait";
 import { waitFor, wantsCard } from "@/lib/lesson/tutor-choice";
 import { askNextAtStart } from "@/lib/lesson/ahead";
 import { checkName, NAME_REFUSED } from "@/lib/lesson/names";
@@ -943,12 +944,12 @@ export function LiveLoader() {
   // S14d: the same card (same key) before and after the board opens: its state is kept
   const tutorCard = cardOpen && !refused ? <TutorChoice key="tutor-choice" setting={cardSetting} onDone={closeCard} /> : null;
   if (!prepared || (fil.position && !fil.header)) {
-    // a short moment: the fonts, the session (S11g2: then the board, at once)
+    // C2: a short moment (the fonts, the session): already the paper of the board, never a bare
+    // waiting screen; the waiting phrase is written on it with the felt pen. While the card of
+    // the tutors is open: the paper and the card, nothing else
     return (
       <>
-      <p className="lesson-loading" role="status" data-testid="live-waiting">
-        {fil.position ? `Le tuteur termine d'autres leçons (place ${fil.position})…` : "Le tuteur prépare ta leçon…"}
-      </p>
+      <BoardWait text={cardOpen ? "" : fil.position ? `Le tuteur termine d'autres leçons (place ${fil.position})…` : WAIT_TEXT} />
       {tutorCard}
       </>
     );
@@ -981,6 +982,7 @@ export function LiveLoader() {
         closeAnnex,
         voiceStepPause,
         autoStart: !cardOpen, // S14d: held behind the card of the tutors; else it starts by itself
+        bare: cardOpen, // C2: until the tutor is chosen, the paper and the card only
         tutorPick,
         // S13zf: no wait phrase while the document is read nor on a card; the card's phrase is
         // said by the lesson's voice player
@@ -1176,10 +1178,24 @@ function EndCard({ title, minutes, next, total, onNext, onReview }: { title: str
   // C1: a large card in the middle of the veiled board (mock-up Fin): the handwritten title next
   // to Gribou, the choices as full-width blocks; the summary gives the minutes only when known
   const summary = [title, minutes >= 1 ? `${minutes} min` : ""].filter(Boolean).join(" · ");
+  // C2 (09/12, 17 h 04): the card simply closes (« × » or Escape) and leaves the final board,
+  // like « Revoir le tableau »
+  const close = useRef(onReview);
+  useEffect(() => {
+    close.current = onReview;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) close.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   return (
     <>
       <div className="end-veil" aria-hidden="true" />
       <div className="next-exercise end-card" role="region" aria-labelledby="end-card-title" data-testid="end-card">
+        <button type="button" className="end-card-close" data-action="end-close" aria-label="Fermer" onClick={onReview}>×</button>
         <div className="end-card-head">
           {/* eslint-disable-next-line @next/next/no-img-element -- the static mascot */}
           <img src="/gribou.svg" alt="" width={64} height={64} />

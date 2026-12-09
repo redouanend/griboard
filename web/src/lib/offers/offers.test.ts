@@ -29,7 +29,7 @@ describe("S14d: the grid of the beta, in minutes (DECISIONS, 08/12)", () => {
   });
 
   it("keeps the student offer behind its link", () => {
-    expect(STUDENT_OFFER).toEqual({ cents: 999, minutes: 240 });
+    expect(STUDENT_OFFER).toMatchObject({ cents: 999, minutes: 240 });
     expect(studentLine()).toBe("9,99 €/mois · 240 min");
   });
 

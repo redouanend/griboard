@@ -125,6 +125,9 @@ export interface LiveHooks {
   onVoice?: (on: boolean) => void; // the « Voix » setting (read at load, then each change)
   /** The lesson starts by itself; `false` holds it (the card of the tutors is open). */
   autoStart?: boolean;
+  /** C2: the card of the tutors is open: only the paper shows (no board content, no pill, no
+   * bottom bar, no subtitle, no Gribou). */
+  bare?: boolean;
   onTutor?: (id: string) => void; // the tutor setting (read at load, then each change)
   tutorPick?: string; // S14d: the tutor chosen on the card before the lesson: the setting follows
   /** A moment for a short phrase of the tutor; resolves once it was said (S11e: one voice at a
@@ -2400,6 +2403,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
 
   return (
     <div ref={rootRef} className="lesson" data-theme={theme} data-compact={compact ? "1" : "0"}
+      data-bare={live?.bare ? "1" : undefined}
       data-layout={cahier ? "plein" : "pages"}
       data-chrome={chromeHidden ? "hidden" : quiet ? "quiet" : "shown"} data-focus={focused ? "1" : "0"} data-reduced={reduced ? "1" : "0"}
       onPointerDown={() => {

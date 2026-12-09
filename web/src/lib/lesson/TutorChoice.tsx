@@ -1,7 +1,9 @@
 "use client";
 // S14d: the card « Avec qui tu veux travailler ? » over the board, while the lesson is written
-// (it hides the wait). First lesson: the four tutors with their portrait and a preview of
-// their voice. Later: the tutor kept, 5 s with « Changer », then the lesson starts.
+// (it hides the wait). First lesson: the four tutors with their portrait. C2: no « Écouter »
+// button: a click on a tutor chooses it and plays its voice at once; a click on another one
+// cuts the first voice and plays the second. Later: the tutor kept, 5 s with « Changer », then
+// the lesson starts.
 import { useEffect, useRef, useState } from "react";
 
 import { fetchTutors, previewTutor } from "./TutorCards";
@@ -21,6 +23,7 @@ export function TutorChoice({ setting, onDone }: {
   const [leaving, setLeaving] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
   const done = useRef(false);
+  const turn = useRef(0); // the last click on a tutor: only its voice plays
   const finish = (id: string, clicked: boolean) => {
     if (done.current) return;
     done.current = true;
@@ -54,22 +57,27 @@ export function TutorChoice({ setting, onDone }: {
 
   if (!list) return null;
   const tutor = list.tutors.find((t) => t.id === picked) ?? list.tutors[0];
-  const preview = async (id: string) => {
+  /** C2: one click chooses the tutor and plays its voice; the voice of the tutor clicked before
+   * is cut at once (also when its sound had not come yet: `turn`). */
+  const choose = async (id: string) => {
+    setPicked(id);
     const el = (audio.current ??= new Audio());
+    const mine = ++turn.current;
     setPlaying(id);
     try {
       await previewTutor(id, {
         stop: () => el.pause(),
         fetchUrl: async (tid) => {
           const body = (await (await fetch(phraseUrl(tid, "apercu"))).json()) as { url?: unknown };
-          return typeof body.url === "string" ? body.url : null;
+          // another tutor clicked meanwhile, or the card left: this voice is never started
+          return mine === turn.current && !done.current && typeof body.url === "string" ? body.url : null;
         },
         play: (url) => playPhrase(el, url),
       });
     } catch {
       // no preview (network): the card stays usable
     } finally {
-      setPlaying((p) => (p === id ? "" : p));
+      setPlaying((p) => (p === id && mine === turn.current ? "" : p));
     }
   };
 
@@ -97,16 +105,14 @@ export function TutorChoice({ setting, onDone }: {
         <p className="tutor-choice-lead">Ton tableau s&apos;écrit pendant que tu choisis. Tu pourras changer de tuteur à tout moment.</p>
         <ul className="tutor-choice-grid">
           {list.tutors.map((t) => (
-            <li key={t.id} className={t.id === picked ? "on" : ""} data-tutor={t.id}>
+            <li key={t.id} className={t.id === picked ? "on" : ""} data-tutor={t.id} data-playing={playing === t.id ? "1" : undefined}>
               <button type="button" className="tutor-choice-pick" aria-pressed={t.id === picked} disabled={leaving}
-                onClick={() => setPicked(t.id)}>
+                onClick={() => void choose(t.id)}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- a small static drawing */}
                 <img src={portraitUrl(t.id)} alt="" width={84} height={84} />
                 <span className="tutor-choice-name">{t.name}</span>
                 <span className="tutor-choice-summary">{t.summary}</span>
               </button>
-              <button type="button" className="tutor-choice-listen" data-action="tutor-listen" aria-label={`Écouter ${t.name}`}
-                aria-pressed={playing === t.id} disabled={leaving} onClick={() => void preview(t.id)}>▶ Écouter</button>
             </li>
           ))}
         </ul>
