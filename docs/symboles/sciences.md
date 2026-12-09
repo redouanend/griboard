@@ -160,9 +160,44 @@ Pictogrammes SGH (P1) : losange à bord rouge, symbole noir, origine au centre, 
 | `flacon_reactif` | P1 | — | bottom, top, etiquette, pictogramme, right |
 | `baguette_verre` | P2 | — | bottom, top, center |
 
-## Reste à faire
+## Lot 5 — SVT complémentaire et géologie (28)
 
-SVT (organes, cellules du sang, reproduction, biologie moléculaire, plante) ; géologie (failles, plis, structure du globe, tectonique).
+| Symbole | Prio | Paramètres | Accroches |
+|---|---|---|---|
+| `rein` | P2 | — | cortex, medullaire, bassinet, uretere, artere, veine, center |
+| `cerveau` | P2 | — | lobe_frontal, lobe_occipital, cortex, cervelet, tronc_cerebral, center |
+| `estomac` | P2 | — | oesophage, cardia, fundus, corps, pylore, duodenum, center |
+| `villosite_intestinale` | P2 | — | base, epithelium, capillaire, chylifere, sommet |
+| `alveoles_pulmonaires` | P1 | — | bronchiole, alveole, capillaire, sang_pauvre, sang_riche, top |
+| `vaisseau_sanguin` | P2 | type (artere/veine) | center, lumiere, paroi, bord |
+| `globule_blanc` | P1 | — | center, noyau, membrane, top |
+| `lymphocyte` | P1 | recepteurs | center, noyau, membrane, recepteur |
+| `plaquettes_sanguines` | P2 | — | center, right |
+| `spermatozoide` | P1 | — | tete, acrosome, piece_intermediaire, flagelle, right |
+| `ovocyte` | P1 | — | center, noyau, cytoplasme, zone_pellucide, corona, membrane |
+| `membrane_plasmique` | P1 | — | bicouche, tete_hydrophile, queue_hydrophobe, proteine, exterieur, interieur, right |
+| `arnm` | P1 | — | debut (5′), fin, codon, base, center |
+| `ribosome_traduction` | P1 | — | ribosome, arnm, petite_sous_unite, grande_sous_unite, chaine, acide_amine, right |
+| `enzyme_substrat` | P1 | complexe | enzyme, site_actif, substrat, right, bottom |
+| `graine` | P2 | — | tegument, cotyledon, embryon, center |
+| `fleur_coupe` | P1 | — | pedoncule, sepale, petale, etamine, anthere, pistil, ovaire, ovule, stigmate, style |
+| `grain_pollen` | P2 | — | center, bord |
+| `levure` | P2 | — | cellule_mere, bourgeon, noyau, vacuole, right |
+| `bacteriophage` | P2 | — | tete, adn, queue, fibres, fixation, top |
+| `champignon` | P2 | — | chapeau, lamelles, pied, mycelium, sol |
+| `faille_normale` | P1 | — | faille, compartiment_gauche, compartiment_droit, rejet, surface, bottom |
+| `faille_inverse` | P1 | — | faille, compartiment_gauche, compartiment_droit, rejet, surface, bottom |
+| `pli` | P1 | t (anticlinal/synclinal) | charniere, flanc_gauche, flanc_droit, plan_axial, couche1…couche3 |
+| `structure_terre` | P1 | — | croute, manteau, noyau_externe, graine, right, left, bottom |
+| `subduction` | P1 | — | fosse, plaque_oceanique, plaque_continentale, volcan, manteau, ocean, plongement |
+| `dorsale` | P1 | — | axe, plaque_gauche, plaque_droite, magma, ocean, manteau |
+| `seisme` | P1 | — | epicentre, foyer, faille, ondes, surface |
+
+`champignon` contient un `path` (chapeau) : pas de `flip`.
+
+## Total
+
+162 symboles (lot 1 : 43, lot 2 : 31, lot 3 : 29, lot 4 : 31, lot 5 : 28). Ce qui relève des moteurs (caryotype, arbre généalogique, échiquier de croisement, chaînes trophiques, diagrammes) n'est pas dessiné en symbole.
 
 ## Note pour la fusion
 
