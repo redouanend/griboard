@@ -83,4 +83,5 @@ def test_one_real_provider_is_enough_to_refuse(changed: dict, free: bool) -> Non
     }
     settings = Settings(_env_file=None, **(base | changed))
     assert simulated(settings) is free
-    assert set(provider_modes(settings)) == {"llm", "tts", "stt", "live", "email", "google", "paiement"}
+    kinds = {"llm", "tts", "stt", "live", "email", "google", "paiement"}
+    assert set(provider_modes(settings)) == kinds
