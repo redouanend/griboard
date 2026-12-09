@@ -1,6 +1,6 @@
 // S14d: the card « Avec qui tu veux travailler ? », shown on the board while the lesson is
 // written. First lesson (no tutor kept in the browser): the four tutors, the default one
-// preselected. Later: the tutor kept, a short card (3 s) with « Changer », then the lesson
+// preselected. Later: the tutor kept, a short card (5 s) with « Changer », then the lesson
 // starts. Pure helpers (tested by vitest); the card itself is TutorChoice.tsx.
 import { chosenTutor, type Tutor, type TutorList } from "./tutors";
 
@@ -9,7 +9,7 @@ import { chosenTutor, type Tutor, type TutorList } from "./tutors";
 export const CARD_PARAM = "carte";
 export const CARD_TAIL = `&${CARD_PARAM}=1`;
 /** How long the short card stays when the tutor is already chosen. */
-export const KNOWN_MS = 3000;
+export const KNOWN_MS = 5000; // 09/12 (Redouane): 2 s more to read « Tu travailles avec … »
 
 export function wantsCard(params: URLSearchParams): boolean {
   return params.get(CARD_PARAM) === "1";
