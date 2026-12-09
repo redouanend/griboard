@@ -527,3 +527,9 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - **Revue Fable de B0 regroupée** (09/12, 21 h 02, Redouane) : les sessions B0a à B0e sont vérifiées et fusionnées une à une comme d'habitude (CI, secrets, conflits, relecture du diff) ; **une seule revue de code approfondie par Fable** sur l'ensemble de B0, quand B0e est fusionnée, avant l'ouverture de la bêta.
 
 - 09/12 (L2, Redouane) : sciences coupée en physique, chimie, SVT (validé) ; un doublon supprimé reste valide mais n'apparaît que dans la liste du domaine qui l'a gardé (accepté) ; les quatre symboles de médecine gardés sous *_med (accepté).
+- 09/12 21 h 40 (Redouane) :
+  - Visite guidée (SG2) : les phrases de Gribou s'affichent **à l'écrit** dans sa bulle, **son coupé par défaut**, avec un bouton pour activer la voix. Textes gardés.
+  - Visite lancée pendant une leçon non finie : elle s'arrête après les étapes de la leçon (comportement actuel gardé).
+  - Escalade (I2) : on attend la mesure `apres-i4-sonnet` avant de brancher un modèle plus fort.
+  - « On reprend ? » (`resume-ask.ts`) : mots-clés gardés, **seulement si la phrase entière est le mot-clé** (« oui », « vas-y », « attends »…). Une phrase plus longue qui commence par un mot-clé (« oui mais j'ai pas compris… ») passe par l'appel d'intervention.
+  - À faire dans une petite session (après B0b) : ces deux changements (visite à l'écrit, `resume-ask.ts`).
