@@ -1,0 +1,78 @@
+# Bibliothèque de symboles : médecine et santé (bloc H)
+
+Fichier : `api/app/scenario/symbols/medecine.json` (domaine `medecine`), branche `lib-medecine`. Aperçu : page `/dev/symboles`. Format : `docs/SCENARIO.md`, « Symboles ».
+
+Style : schémas de manuel au trait de feutre, jamais réalistes ni sanglants ; pas de croix rouge ni d'emblème protégé, pas de nudité, pas de blessure. Code couleur : sang riche en O2 en rouge, pauvre en O2 en bleu ; os crème, nerf jaune, myéline lilas ; courbes de mesure en bleu, pointillés gris pour les repères. Pas de texte dans les dessins : les légendes se posent sur les points d'accroche (`near: "<id>.<point>"`). Tous les symboles : dessin original Griboard.
+
+Limites : 32 dessins et 12 points d'accroche par symbole ; un symbole dessiné avec `path` ne peut pas être retourné (`flip`).
+
+## Doublons possibles avec « Physique, chimie, SVT » (`sciences.json`)
+
+Ici, le niveau supérieur (PASS, LAS, études de santé), avec des noms distincts pour ne pas entrer en collision : `neurone_myelinise` (≈ neurone), `hematie` (≈ globule rouge), `coeur_coupe` (≈ cœur), `appareil_respiratoire` (≈ poumons), `membrane_bicouche` (≈ membrane de la cellule). À trancher à la fusion.
+
+## ✅ Anatomie
+
+| Symbole | Prio | Paramètres | Points d'accroche |
+|---|---|---|---|
+| `coeur_coupe` | P1 | — | od, og, vd, vg, septum, apex, valve_tricuspide, valve_mitrale, vcs, aorte, artere_pulmonaire, veines_pulmonaires |
+| `circulation_double` | P1 | — | od, og, vd, vg, poumons, organes, artere_pulmonaire, veines_pulmonaires, aorte, veines_caves |
+| `appareil_respiratoire` | P1 | — | trachee, bronche_droite, bronche_gauche, poumon_droit, poumon_gauche, lobe_superieur_droit, lobe_moyen, lobe_inferieur_droit, lobe_superieur_gauche, lobe_inferieur_gauche, incisure_cardiaque, base |
+| `alveole` | P1 | — | bronchiole, air, paroi, capillaire, o2, co2, sang_arrive, sang_repart, hematie |
+| `rein_coupe` | P1 | — | capsule, cortex, medullaire, pyramide, bassinet, hile, uretere, artere_renale, veine_renale |
+| `nephron` | P1 | — | glomerule, capsule_bowman, arteriole_afferente, arteriole_efferente, tube_proximal, anse_descendante, anse_ascendante, anse_henle, tube_distal, tube_collecteur, urine |
+| `cerveau_lobes` | P1 | — | lobe_frontal, lobe_parietal, lobe_occipital, lobe_temporal, cervelet, tronc_cerebral, sillon_central, scissure_laterale, avant, haut |
+| `oeil_coupe` | P1 | — | cornee, pupille, iris, cristallin, ligament_suspenseur, corps_vitre, retine, sclerotique, fovea, nerf_optique |
+
+## ✅ Squelette et muscles
+
+| Symbole | Prio | Paramètres | Points d'accroche |
+|---|---|---|---|
+| `squelette` | P1 | — | feet, head_top, crane, colonne, clavicule, cotes, bassin, humerus, main, femur, tibia, pied |
+| `crane` | P1 | — | frontal, parietal, temporal, orbite_droite, orbite_gauche, ouverture_nasale, zygomatique, maxillaire, dents, mandibule, menton |
+| `vertebre` | P1 | moelle : non, oui | corps, avant, foramen, pedicule, apophyse_transverse_gauche, apophyse_transverse_droite, lame, apophyse_epineuse |
+
+## ✅ Histologie et cellules
+
+| Symbole | Prio | Paramètres | Points d'accroche |
+|---|---|---|---|
+| `hematie` | P1 | vue : face, profil | centre, bord, haut, bas |
+| `leucocyte` | P1 | type : polynucleaire, eosinophile, lymphocyte, monocyte | centre, noyau, membrane, haut |
+| `plaquette` | P1 | etat : repos, activee | centre, bord, haut |
+| `neurone_myelinise` | P1 | — | corps_cellulaire, noyau, dendrite, cone_emergence, axone, myeline, noeud_ranvier, terminaison, bouton_synaptique |
+| `synapse` | P1 | — | bouton_presynaptique, mitochondrie, vesicule, exocytose, membrane_presynaptique, fente, neurotransmetteur, recepteur, membrane_postsynaptique, neurone_postsynaptique |
+
+## ✅ Physiologie
+
+| Symbole | Prio | Paramètres | Points d'accroche |
+|---|---|---|---|
+| `potentiel_action` | P1 | — | origine, axe_temps, axe_potentiel, repos, seuil, zero_mv, stimulation, depolarisation, pic, repolarisation, hyperpolarisation |
+| `ecg` | P1 | n (1 à 6) | debut, fin, p, q, r, s, t, r_suivant, intervalle_pr, segment_st |
+| `courbe_glycemie` | P1 | profil : sain, diabetique, les_deux | origine, axe_temps, axe_glycemie, repas, pic_sain, pic_diabetique, un_g_l, zone_normale |
+
+## ✅ Biochimie
+
+| Symbole | Prio | Paramètres | Points d'accroche |
+|---|---|---|---|
+| `enzyme_substrat` | P1 | etat : libre, complexe, produits | enzyme, site_actif, substrat, complexe |
+| `membrane_bicouche` | P1 | L (64 à 240) | gauche, droite, exterieur, interieur, tete, queues |
+| `recepteur_ligand` | P1 | etat : libre, lie | recepteur, site_liaison, ligand, exterieur, interieur, signal, membrane |
+| `canal_ionique` | P1 | etat : ferme, ouvert | pore, ion, sous_unite, porte, exterieur, interieur, sortie, membrane |
+
+## ✅ Pharmacologie
+
+| Symbole | Prio | Paramètres | Points d'accroche |
+|---|---|---|---|
+| `gelule` | P1 | — | centre, gauche, droite, haut |
+| `comprime` | P1 | forme : rond, secable, ovale | centre, bord, haut |
+| `seringue` | P1 | V (0.1 à 1) | aiguille, embout, corps, contenu, piston, ailette |
+| `perfusion` | P1 | — | crochet, poche, chambre, regulateur, tubulure, graduation |
+| `courbe_concentration` | P1 | voie : orale, iv | origine, axe_temps, axe_concentration, cmax, tmax, pic, elimination, c0 |
+
+## ✅ Instruments
+
+| Symbole | Prio | Paramètres | Points d'accroche |
+|---|---|---|---|
+| `stethoscope` | P1 | — | pavillon, embout_gauche, embout_droit, lyre, tubulure, haut |
+| `tensiometre` | P1 | — | brassard, manometre, aiguille, poire, tubulure, haut |
+| `thermometre_medical` | P1 | — | pointe, ecran, bouton, manche |
+| `microscope` | P1 | — | pied, lampe, platine, lame, objectif, revolver, tube, oculaire, vis, potence |

@@ -1,0 +1,5210 @@
+{
+  "domain": "medecine",
+  "symbols": [
+    {
+      "name": "coeur_coupe",
+      "doc": "Cœur en coupe frontale (vue de face : le côté droit du patient est à gauche) : oreillettes et ventricules, septum, valves auriculo-ventriculaires, veines caves, artère pulmonaire, aorte, veines pulmonaires. Sang pauvre en O2 en bleu, riche en rouge. Origine au centre.",
+      "alias": {
+        "fr": [
+          "cœur",
+          "cœur en coupe",
+          "coeur",
+          "cavités cardiaques",
+          "oreillette",
+          "ventricule"
+        ],
+        "en": [
+          "heart",
+          "heart cross-section",
+          "cardiac chambers"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "path",
+          "d": "M -32 -50 L -32 -76 C -32 -86 -26 -90 -16 -90 L 64 -90 L 64 -77 L -12 -77 C -16 -77 -18 -75 -18 -71 L -18 -50 Z",
+          "fill": "#7FA7D9"
+        },
+        {
+          "type": "path",
+          "d": "M -2 -50 C -4 -96 10 -112 42 -112 C 72 -112 86 -94 86 -64 L 72 -64 C 72 -86 62 -98 42 -98 C 22 -98 12 -88 12 -50 Z",
+          "fill": "#E57373"
+        },
+        {
+          "type": "rect",
+          "x": -66,
+          "y": -104,
+          "w": 16,
+          "h": 56,
+          "fill": "#7FA7D9"
+        },
+        {
+          "type": "rect",
+          "x": -86,
+          "y": -26,
+          "w": 16,
+          "h": 44,
+          "fill": "#7FA7D9"
+        },
+        {
+          "type": "rect",
+          "x": 56,
+          "y": -50,
+          "w": 30,
+          "h": 9,
+          "fill": "#E57373"
+        },
+        {
+          "type": "rect",
+          "x": 56,
+          "y": -34,
+          "w": 30,
+          "h": 9,
+          "fill": "#E57373"
+        },
+        {
+          "type": "path",
+          "d": "M -72 -40 C -78 10 -44 70 8 96 C 60 62 80 12 74 -40 C 70 -62 42 -66 22 -58 L -30 -58 C -56 -64 -72 -56 -72 -40 Z",
+          "fill": "#F4B6A6",
+          "main": true
+        },
+        {
+          "type": "ellipse",
+          "cx": -40,
+          "cy": -32,
+          "rx": 24,
+          "ry": 20,
+          "fill": "#7FA7D9",
+          "width": 2.5
+        },
+        {
+          "type": "ellipse",
+          "cx": 40,
+          "cy": -34,
+          "rx": 22,
+          "ry": 18,
+          "fill": "#E57373",
+          "width": 2.5
+        },
+        {
+          "type": "path",
+          "d": "M -58 0 L -10 0 L -8 62 C -32 50 -56 28 -58 0 Z",
+          "fill": "#7FA7D9",
+          "width": 2.5
+        },
+        {
+          "type": "path",
+          "d": "M 6 0 L 52 0 C 54 30 36 60 8 70 Z",
+          "fill": "#E57373",
+          "width": 2.5
+        },
+        {
+          "type": "line",
+          "x1": -54,
+          "y1": -10,
+          "x2": -46,
+          "y2": 6,
+          "width": 3
+        },
+        {
+          "type": "line",
+          "x1": -16,
+          "y1": -10,
+          "x2": -24,
+          "y2": 6,
+          "width": 3
+        },
+        {
+          "type": "line",
+          "x1": 18,
+          "y1": -14,
+          "x2": 25,
+          "y2": 5,
+          "width": 3
+        },
+        {
+          "type": "line",
+          "x1": 46,
+          "y1": -14,
+          "x2": 38,
+          "y2": 5,
+          "width": 3
+        }
+      ],
+      "anchors": {
+        "od": [
+          -40,
+          -32
+        ],
+        "og": [
+          40,
+          -34
+        ],
+        "vd": [
+          -32,
+          24
+        ],
+        "vg": [
+          26,
+          24
+        ],
+        "septum": [
+          -1,
+          30
+        ],
+        "apex": [
+          8,
+          96
+        ],
+        "valve_tricuspide": [
+          -35,
+          -2
+        ],
+        "valve_mitrale": [
+          32,
+          -4
+        ],
+        "vcs": [
+          -58,
+          -104
+        ],
+        "aorte": [
+          42,
+          -112
+        ],
+        "artere_pulmonaire": [
+          64,
+          -83
+        ],
+        "veines_pulmonaires": [
+          86,
+          -38
+        ]
+      }
+    },
+    {
+      "name": "circulation_double",
+      "doc": "Double circulation (schéma fonctionnel) : cœur en 4 cases (droit à gauche, bleu ; gauche à droite, rouge), petite circulation vers les poumons en haut, grande circulation vers les organes en bas. Origine au centre du cœur.",
+      "alias": {
+        "fr": [
+          "double circulation",
+          "circulation sanguine",
+          "petite circulation",
+          "grande circulation",
+          "circulation pulmonaire",
+          "circulation systémique"
+        ],
+        "en": [
+          "double circulation",
+          "pulmonary circulation",
+          "systemic circulation",
+          "blood circulation"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "rect",
+          "x": -50,
+          "y": -124,
+          "w": 100,
+          "h": 34,
+          "rx": 10,
+          "fill": "#F7D3DC"
+        },
+        {
+          "type": "path",
+          "d": "M -40 -107 C -32 -118 -24 -96 -16 -107 C -8 -118 0 -96 8 -107 C 16 -118 24 -96 32 -107 C 36 -112 40 -110 42 -107",
+          "width": 2,
+          "color": "#C0392B"
+        },
+        {
+          "type": "rect",
+          "x": -50,
+          "y": 90,
+          "w": 100,
+          "h": 34,
+          "rx": 10,
+          "fill": "#F7D3DC"
+        },
+        {
+          "type": "path",
+          "d": "M -40 107 C -32 96 -24 118 -16 107 C -8 96 0 118 8 107 C 16 96 24 118 32 107 C 36 102 40 104 42 107",
+          "width": 2,
+          "color": "#C0392B"
+        },
+        {
+          "type": "rect",
+          "x": -42,
+          "y": -32,
+          "w": 38,
+          "h": 30,
+          "rx": 4,
+          "fill": "#7FA7D9"
+        },
+        {
+          "type": "rect",
+          "x": 4,
+          "y": -32,
+          "w": 38,
+          "h": 30,
+          "rx": 4,
+          "fill": "#E57373"
+        },
+        {
+          "type": "rect",
+          "x": -42,
+          "y": 2,
+          "w": 38,
+          "h": 30,
+          "rx": 4,
+          "fill": "#7FA7D9"
+        },
+        {
+          "type": "rect",
+          "x": 4,
+          "y": 2,
+          "w": 38,
+          "h": 30,
+          "rx": 4,
+          "fill": "#E57373"
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -42,
+              17
+            ],
+            [
+              -70,
+              17
+            ],
+            [
+              -70,
+              -107
+            ]
+          ],
+          "color": "#2F6FD0",
+          "closed": false
+        },
+        {
+          "type": "arrow",
+          "x1": -70,
+          "y1": -107,
+          "x2": -52,
+          "y2": -107,
+          "color": "#2F6FD0"
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              50,
+              -107
+            ],
+            [
+              70,
+              -107
+            ],
+            [
+              70,
+              -17
+            ]
+          ],
+          "color": "#C0392B",
+          "closed": false
+        },
+        {
+          "type": "arrow",
+          "x1": 70,
+          "y1": -17,
+          "x2": 44,
+          "y2": -17,
+          "color": "#C0392B"
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              42,
+              17
+            ],
+            [
+              90,
+              17
+            ],
+            [
+              90,
+              107
+            ]
+          ],
+          "color": "#C0392B",
+          "closed": false
+        },
+        {
+          "type": "arrow",
+          "x1": 90,
+          "y1": 107,
+          "x2": 52,
+          "y2": 107,
+          "color": "#C0392B"
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -50,
+              107
+            ],
+            [
+              -90,
+              107
+            ],
+            [
+              -90,
+              -17
+            ]
+          ],
+          "color": "#2F6FD0",
+          "closed": false
+        },
+        {
+          "type": "arrow",
+          "x1": -90,
+          "y1": -17,
+          "x2": -44,
+          "y2": -17,
+          "color": "#2F6FD0"
+        },
+        {
+          "type": "arrow",
+          "x1": -23,
+          "y1": -12,
+          "x2": -23,
+          "y2": 12,
+          "width": 2
+        },
+        {
+          "type": "arrow",
+          "x1": 23,
+          "y1": -12,
+          "x2": 23,
+          "y2": 12,
+          "width": 2
+        }
+      ],
+      "anchors": {
+        "od": [
+          -23,
+          -17
+        ],
+        "og": [
+          23,
+          -17
+        ],
+        "vd": [
+          -23,
+          17
+        ],
+        "vg": [
+          23,
+          17
+        ],
+        "poumons": [
+          0,
+          -124
+        ],
+        "organes": [
+          0,
+          124
+        ],
+        "artere_pulmonaire": [
+          -70,
+          -50
+        ],
+        "veines_pulmonaires": [
+          70,
+          -60
+        ],
+        "aorte": [
+          90,
+          60
+        ],
+        "veines_caves": [
+          -90,
+          60
+        ]
+      }
+    },
+    {
+      "name": "appareil_respiratoire",
+      "doc": "Trachée, bronches souches et poumons (vue de face : poumon droit à gauche, 3 lobes ; poumon gauche à droite, 2 lobes et incisure cardiaque). Origine au centre.",
+      "alias": {
+        "fr": [
+          "poumons",
+          "appareil respiratoire",
+          "trachée",
+          "bronches",
+          "lobes pulmonaires"
+        ],
+        "en": [
+          "lungs",
+          "respiratory system",
+          "trachea",
+          "bronchi"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "path",
+          "d": "M -16 -62 C -40 -60 -74 -20 -78 40 C -79 58 -70 64 -54 58 C -40 54 -26 56 -14 60 L -14 -50 Z",
+          "fill": "#F4AFC0",
+          "main": true
+        },
+        {
+          "type": "path",
+          "d": "M 16 -62 C 40 -60 74 -20 78 40 C 79 58 70 64 54 58 C 44 55 36 56 30 58 C 30 40 22 30 14 30 L 14 -50 Z",
+          "fill": "#F4AFC0",
+          "main": true
+        },
+        {
+          "type": "line",
+          "x1": -77,
+          "y1": 10,
+          "x2": -36,
+          "y2": 10,
+          "width": 2
+        },
+        {
+          "type": "line",
+          "x1": -22,
+          "y1": -40,
+          "x2": -60,
+          "y2": 58,
+          "width": 2
+        },
+        {
+          "type": "line",
+          "x1": 22,
+          "y1": -40,
+          "x2": 58,
+          "y2": 58,
+          "width": 2
+        },
+        {
+          "type": "rect",
+          "x": -8,
+          "y": -112,
+          "w": 16,
+          "h": 62,
+          "rx": 3,
+          "fill": "#CFE8F3"
+        },
+        {
+          "type": "line",
+          "x1": -8,
+          "y1": "-104 + 9 * i",
+          "x2": 8,
+          "y2": "-104 + 9 * i",
+          "width": 1.5,
+          "repeat": {
+            "var": "i",
+            "count": 6
+          }
+        },
+        {
+          "type": "path",
+          "d": "M -8 -52 L -36 -26 L -28 -19 L 0 -42 L 28 -19 L 36 -26 L 8 -52 Z",
+          "fill": "#CFE8F3"
+        }
+      ],
+      "anchors": {
+        "trachee": [
+          0,
+          -112
+        ],
+        "bronche_droite": [
+          -32,
+          -22
+        ],
+        "bronche_gauche": [
+          32,
+          -22
+        ],
+        "poumon_droit": [
+          -50,
+          20
+        ],
+        "poumon_gauche": [
+          50,
+          20
+        ],
+        "lobe_superieur_droit": [
+          -52,
+          -14
+        ],
+        "lobe_moyen": [
+          -62,
+          28
+        ],
+        "lobe_inferieur_droit": [
+          -36,
+          48
+        ],
+        "lobe_superieur_gauche": [
+          40,
+          -10
+        ],
+        "lobe_inferieur_gauche": [
+          62,
+          40
+        ],
+        "incisure_cardiaque": [
+          24,
+          40
+        ],
+        "base": [
+          0,
+          64
+        ]
+      }
+    },
+    {
+      "name": "alveole",
+      "doc": "Alvéole pulmonaire et capillaire : air de la bronchiole en haut, sang qui arrive pauvre en O2 (bleu, à gauche) et repart riche (rouge, à droite) ; flèches O2 (rouge, vers le sang) et CO2 (bleue, vers l'air). Origine au centre de l'alvéole.",
+      "alias": {
+        "fr": [
+          "alvéole",
+          "alvéole pulmonaire",
+          "échanges gazeux",
+          "hématose",
+          "barrière alvéolo-capillaire"
+        ],
+        "en": [
+          "alveolus",
+          "pulmonary alveolus",
+          "gas exchange"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "line",
+          "x1": -9,
+          "y1": -110,
+          "x2": -9,
+          "y2": -60
+        },
+        {
+          "type": "line",
+          "x1": 9,
+          "y1": -110,
+          "x2": 9,
+          "y2": -60
+        },
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": -20,
+          "r": 42,
+          "fill": "#EAF4FB",
+          "main": true
+        },
+        {
+          "type": "rect",
+          "x": -74,
+          "y": 26,
+          "w": 74,
+          "h": 22,
+          "fill": "#7FA7D9",
+          "width": 2.5
+        },
+        {
+          "type": "rect",
+          "x": 0,
+          "y": 26,
+          "w": 74,
+          "h": 22,
+          "fill": "#E57373",
+          "width": 2.5
+        },
+        {
+          "type": "ellipse",
+          "cx": -44,
+          "cy": 37,
+          "rx": 8,
+          "ry": 5,
+          "fill": "#D9534F",
+          "width": 1.5
+        },
+        {
+          "type": "ellipse",
+          "cx": 42,
+          "cy": 37,
+          "rx": 8,
+          "ry": 5,
+          "fill": "#D9534F",
+          "width": 1.5
+        },
+        {
+          "type": "arrow",
+          "x1": -14,
+          "y1": -12,
+          "x2": -14,
+          "y2": 36,
+          "color": "#C0392B"
+        },
+        {
+          "type": "arrow",
+          "x1": 14,
+          "y1": 38,
+          "x2": 14,
+          "y2": -10,
+          "color": "#2F6FD0"
+        },
+        {
+          "type": "arrow",
+          "x1": -100,
+          "y1": 37,
+          "x2": -78,
+          "y2": 37,
+          "width": 2.5
+        },
+        {
+          "type": "arrow",
+          "x1": 78,
+          "y1": 37,
+          "x2": 100,
+          "y2": 37,
+          "width": 2.5
+        }
+      ],
+      "anchors": {
+        "bronchiole": [
+          0,
+          -110
+        ],
+        "air": [
+          0,
+          -36
+        ],
+        "paroi": [
+          -40,
+          -6
+        ],
+        "capillaire": [
+          0,
+          48
+        ],
+        "o2": [
+          -14,
+          12
+        ],
+        "co2": [
+          14,
+          12
+        ],
+        "sang_arrive": [
+          -100,
+          37
+        ],
+        "sang_repart": [
+          100,
+          37
+        ],
+        "hematie": [
+          42,
+          37
+        ]
+      }
+    },
+    {
+      "name": "rein_coupe",
+      "doc": "Rein en coupe frontale, hile à droite : capsule, cortex, pyramides de la médullaire, bassinet, uretère, artère (rouge) et veine (bleue) rénales. Origine au centre.",
+      "alias": {
+        "fr": [
+          "rein",
+          "rein en coupe",
+          "cortex rénal",
+          "médullaire",
+          "bassinet",
+          "uretère",
+          "hile rénal"
+        ],
+        "en": [
+          "kidney",
+          "kidney cross-section",
+          "renal cortex",
+          "renal medulla",
+          "renal pelvis",
+          "ureter"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "rect",
+          "x": 24,
+          "y": -26,
+          "w": 50,
+          "h": 9,
+          "fill": "#E57373",
+          "width": 2.5
+        },
+        {
+          "type": "rect",
+          "x": 24,
+          "y": -14,
+          "w": 50,
+          "h": 10,
+          "fill": "#7FA7D9",
+          "width": 2.5
+        },
+        {
+          "type": "path",
+          "d": "M 30 8 C 40 40 32 80 34 112 L 44 112 C 42 80 50 40 42 6 Z",
+          "fill": "#F6E2A8",
+          "width": 2.5
+        },
+        {
+          "type": "path",
+          "d": "M 10 -82 C -40 -86 -62 -40 -62 0 C -62 40 -40 86 10 82 C 40 78 46 50 30 30 C 22 18 22 -18 30 -30 C 46 -50 40 -78 10 -82 Z",
+          "fill": "#E0A090",
+          "main": true
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -37.3,
+              33.5
+            ],
+            [
+              -16.0,
+              48.4
+            ],
+            [
+              -9.5,
+              16.4
+            ]
+          ],
+          "fill": "#B5655A",
+          "width": 2
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -48.8,
+              9.3
+            ],
+            [
+              -37.8,
+              32.9
+            ],
+            [
+              -16.1,
+              8.5
+            ]
+          ],
+          "fill": "#B5655A",
+          "width": 2
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -48.0,
+              -13.0
+            ],
+            [
+              -48.0,
+              13.0
+            ],
+            [
+              -18.0,
+              0.0
+            ]
+          ],
+          "fill": "#B5655A",
+          "width": 2
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -37.8,
+              -32.9
+            ],
+            [
+              -48.8,
+              -9.3
+            ],
+            [
+              -16.1,
+              -8.5
+            ]
+          ],
+          "fill": "#B5655A",
+          "width": 2
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -16.0,
+              -48.4
+            ],
+            [
+              -37.3,
+              -33.5
+            ],
+            [
+              -9.5,
+              -16.4
+            ]
+          ],
+          "fill": "#B5655A",
+          "width": 2
+        },
+        {
+          "type": "path",
+          "d": "M 8 -24 C -6 -20 -8 20 8 26 C 20 22 32 14 42 8 L 42 -8 C 32 -14 20 -22 8 -24 Z",
+          "fill": "#F6E2A8",
+          "width": 2.5
+        }
+      ],
+      "anchors": {
+        "capsule": [
+          -30,
+          -72
+        ],
+        "cortex": [
+          -56,
+          -20
+        ],
+        "medullaire": [
+          -24,
+          0
+        ],
+        "pyramide": [
+          -27,
+          -20
+        ],
+        "bassinet": [
+          12,
+          0
+        ],
+        "hile": [
+          34,
+          0
+        ],
+        "uretere": [
+          39,
+          112
+        ],
+        "artere_renale": [
+          74,
+          -22
+        ],
+        "veine_renale": [
+          74,
+          -9
+        ]
+      }
+    },
+    {
+      "name": "nephron",
+      "doc": "Néphron (schéma fonctionnel) : glomérule dans la capsule de Bowman, artérioles afférente et efférente, tube contourné proximal, anse de Henle (branches descendante et ascendante), tube contourné distal, tube collecteur. Origine au centre.",
+      "alias": {
+        "fr": [
+          "néphron",
+          "nephron",
+          "glomérule",
+          "anse de Henle",
+          "tube contourné",
+          "tube collecteur",
+          "capsule de Bowman"
+        ],
+        "en": [
+          "nephron",
+          "glomerulus",
+          "loop of Henle",
+          "collecting duct",
+          "Bowman's capsule"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "line",
+          "x1": -100,
+          "y1": -82,
+          "x2": -70,
+          "y2": -74,
+          "color": "#C0392B"
+        },
+        {
+          "type": "line",
+          "x1": -100,
+          "y1": -60,
+          "x2": -70,
+          "y2": -66,
+          "color": "#C0392B"
+        },
+        {
+          "type": "circle",
+          "cx": -58,
+          "cy": -70,
+          "r": 18,
+          "fill": "#FBE3C9"
+        },
+        {
+          "type": "circle",
+          "cx": -58,
+          "cy": -70,
+          "r": 10,
+          "fill": "#E57373",
+          "width": 2
+        },
+        {
+          "type": "path",
+          "d": "M -64 -74 C -60 -80 -54 -76 -56 -70 C -58 -64 -52 -62 -52 -68",
+          "width": 1.5
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -40,
+              -70
+            ],
+            [
+              -30,
+              -84
+            ],
+            [
+              -20,
+              -62
+            ],
+            [
+              -10,
+              -84
+            ],
+            [
+              0,
+              -62
+            ],
+            [
+              10,
+              -76
+            ]
+          ],
+          "width": 7,
+          "color": "#E39B5B",
+          "closed": false
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              10,
+              -76
+            ],
+            [
+              10,
+              74
+            ]
+          ],
+          "width": 5,
+          "color": "#6FA8DC",
+          "closed": false
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              10,
+              74
+            ],
+            [
+              12,
+              82
+            ],
+            [
+              18,
+              86
+            ],
+            [
+              24,
+              82
+            ],
+            [
+              26,
+              74
+            ]
+          ],
+          "width": 5,
+          "color": "#6FA8DC",
+          "closed": false
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              26,
+              74
+            ],
+            [
+              26,
+              -40
+            ]
+          ],
+          "width": 7,
+          "color": "#76B39D",
+          "closed": false
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              26,
+              -40
+            ],
+            [
+              36,
+              -56
+            ],
+            [
+              46,
+              -38
+            ],
+            [
+              56,
+              -56
+            ],
+            [
+              64,
+              -44
+            ],
+            [
+              80,
+              -44
+            ]
+          ],
+          "width": 7,
+          "color": "#A68BD0",
+          "closed": false
+        },
+        {
+          "type": "line",
+          "x1": 80,
+          "y1": -110,
+          "x2": 80,
+          "y2": 112,
+          "width": 10,
+          "color": "#E8B930"
+        }
+      ],
+      "anchors": {
+        "glomerule": [
+          -58,
+          -70
+        ],
+        "capsule_bowman": [
+          -58,
+          -88
+        ],
+        "arteriole_afferente": [
+          -100,
+          -82
+        ],
+        "arteriole_efferente": [
+          -100,
+          -60
+        ],
+        "tube_proximal": [
+          -15,
+          -84
+        ],
+        "anse_descendante": [
+          10,
+          10
+        ],
+        "anse_ascendante": [
+          26,
+          10
+        ],
+        "anse_henle": [
+          18,
+          86
+        ],
+        "tube_distal": [
+          46,
+          -56
+        ],
+        "tube_collecteur": [
+          80,
+          40
+        ],
+        "urine": [
+          80,
+          112
+        ]
+      }
+    },
+    {
+      "name": "neurone_myelinise",
+      "doc": "Neurone (motoneurone) : dendrites, corps cellulaire et noyau, cône d'émergence, axone entouré de gaines de myéline séparées par des nœuds de Ranvier, arborisation terminale et boutons synaptiques. L'influx va de gauche à droite. Origine au centre du corps cellulaire.",
+      "alias": {
+        "fr": [
+          "neurone",
+          "neurone myélinisé",
+          "motoneurone",
+          "axone",
+          "dendrite",
+          "gaine de myéline",
+          "nœud de Ranvier"
+        ],
+        "en": [
+          "neuron",
+          "myelinated neuron",
+          "motor neuron",
+          "axon",
+          "dendrite",
+          "myelin sheath",
+          "node of Ranvier"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -44,
+              -12
+            ],
+            [
+              -40,
+              -26
+            ],
+            [
+              -22,
+              -30
+            ],
+            [
+              -10,
+              -18
+            ],
+            [
+              6,
+              -6
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              -8,
+              18
+            ],
+            [
+              -22,
+              30
+            ],
+            [
+              -40,
+              26
+            ],
+            [
+              -46,
+              10
+            ]
+          ],
+          "fill": "#F9D99A",
+          "main": true
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -40,
+              -26
+            ],
+            [
+              -52,
+              -48
+            ],
+            [
+              -66,
+              -56
+            ]
+          ],
+          "width": 2.5,
+          "closed": false
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -52,
+              -48
+            ],
+            [
+              -50,
+              -64
+            ]
+          ],
+          "width": 2,
+          "closed": false
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -22,
+              -30
+            ],
+            [
+              -20,
+              -52
+            ],
+            [
+              -8,
+              -64
+            ]
+          ],
+          "width": 2.5,
+          "closed": false
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -44,
+              -12
+            ],
+            [
+              -70,
+              -16
+            ],
+            [
+              -84,
+              -6
+            ]
+          ],
+          "width": 2.5,
+          "closed": false
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -46,
+              10
+            ],
+            [
+              -68,
+              20
+            ],
+            [
+              -74,
+              38
+            ]
+          ],
+          "width": 2.5,
+          "closed": false
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -22,
+              30
+            ],
+            [
+              -26,
+              52
+            ],
+            [
+              -14,
+              64
+            ]
+          ],
+          "width": 2.5,
+          "closed": false
+        },
+        {
+          "type": "circle",
+          "cx": -22,
+          "cy": 0,
+          "r": 9,
+          "fill": "#C9A24A",
+          "width": 2
+        },
+        {
+          "type": "line",
+          "x1": 6,
+          "y1": 0,
+          "x2": 196,
+          "y2": 0
+        },
+        {
+          "type": "rect",
+          "x": "24 + 38 * i",
+          "y": -7,
+          "w": 30,
+          "h": 14,
+          "rx": 7,
+          "fill": "#E3D7F5",
+          "repeat": {
+            "var": "i",
+            "count": 4
+          }
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              176,
+              0
+            ],
+            [
+              196,
+              -20
+            ],
+            [
+              210,
+              -24
+            ]
+          ],
+          "width": 2.5,
+          "closed": false
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              196,
+              0
+            ],
+            [
+              214,
+              0
+            ]
+          ],
+          "width": 2.5,
+          "closed": false
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              176,
+              0
+            ],
+            [
+              196,
+              20
+            ],
+            [
+              210,
+              24
+            ]
+          ],
+          "width": 2.5,
+          "closed": false
+        },
+        {
+          "type": "circle",
+          "cx": 214,
+          "cy": -25,
+          "r": 5,
+          "fill": "#F9D99A",
+          "width": 2
+        },
+        {
+          "type": "circle",
+          "cx": 219,
+          "cy": 0,
+          "r": 5,
+          "fill": "#F9D99A",
+          "width": 2
+        },
+        {
+          "type": "circle",
+          "cx": 214,
+          "cy": 25,
+          "r": 5,
+          "fill": "#F9D99A",
+          "width": 2
+        }
+      ],
+      "anchors": {
+        "corps_cellulaire": [
+          -22,
+          -18
+        ],
+        "noyau": [
+          -22,
+          0
+        ],
+        "dendrite": [
+          -66,
+          -56
+        ],
+        "cone_emergence": [
+          6,
+          0
+        ],
+        "axone": [
+          16,
+          0
+        ],
+        "myeline": [
+          39,
+          -7
+        ],
+        "noeud_ranvier": [
+          58,
+          0
+        ],
+        "terminaison": [
+          196,
+          0
+        ],
+        "bouton_synaptique": [
+          219,
+          0
+        ]
+      }
+    },
+    {
+      "name": "synapse",
+      "doc": "Synapse chimique : bouton présynaptique (mitochondrie, vésicules, exocytose), fente synaptique et neurotransmetteurs, membrane postsynaptique et récepteurs. Le message va de haut en bas. Origine au milieu de la fente.",
+      "alias": {
+        "fr": [
+          "synapse",
+          "synapse chimique",
+          "fente synaptique",
+          "neurotransmetteur",
+          "vésicule synaptique",
+          "bouton présynaptique"
+        ],
+        "en": [
+          "synapse",
+          "chemical synapse",
+          "synaptic cleft",
+          "neurotransmitter",
+          "synaptic vesicle"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "path",
+          "d": "M -40 -110 L -40 -64 C -62 -44 -62 -12 -50 -6 L 50 -6 C 62 -12 62 -44 40 -64 L 40 -110",
+          "fill": "#F9D99A",
+          "main": true
+        },
+        {
+          "type": "ellipse",
+          "cx": -18,
+          "cy": -80,
+          "rx": 14,
+          "ry": 7,
+          "fill": "#F5B7A0",
+          "width": 2
+        },
+        {
+          "type": "circle",
+          "cx": -30,
+          "cy": -34,
+          "r": 7,
+          "fill": "#CDE7F0",
+          "width": 2
+        },
+        {
+          "type": "circle",
+          "cx": -12,
+          "cy": -46,
+          "r": 7,
+          "fill": "#CDE7F0",
+          "width": 2
+        },
+        {
+          "type": "circle",
+          "cx": 10,
+          "cy": -36,
+          "r": 7,
+          "fill": "#CDE7F0",
+          "width": 2
+        },
+        {
+          "type": "circle",
+          "cx": 28,
+          "cy": -48,
+          "r": 7,
+          "fill": "#CDE7F0",
+          "width": 2
+        },
+        {
+          "type": "circle",
+          "cx": -14,
+          "cy": -22,
+          "r": 7,
+          "fill": "#CDE7F0",
+          "width": 2
+        },
+        {
+          "type": "path",
+          "d": "M 6 -6 C 6 -18 22 -18 22 -6",
+          "fill": "#CDE7F0",
+          "width": 2
+        },
+        {
+          "type": "point",
+          "x": "-2 + 8 * i",
+          "y": "5 + 3 * sin(2 * i)",
+          "r": 2.5,
+          "color": "#2E8B57",
+          "repeat": {
+            "var": "i",
+            "count": 5
+          }
+        },
+        {
+          "type": "rect",
+          "x": -70,
+          "y": 14,
+          "w": 140,
+          "h": 40,
+          "fill": "#F3E3B5"
+        },
+        {
+          "type": "rect",
+          "x": "-34 + 18 * i",
+          "y": 8,
+          "w": 8,
+          "h": 9,
+          "rx": 2,
+          "fill": "#76A5AF",
+          "width": 2,
+          "repeat": {
+            "var": "i",
+            "count": 4
+          }
+        }
+      ],
+      "anchors": {
+        "bouton_presynaptique": [
+          0,
+          -100
+        ],
+        "mitochondrie": [
+          -18,
+          -80
+        ],
+        "vesicule": [
+          28,
+          -48
+        ],
+        "exocytose": [
+          14,
+          -12
+        ],
+        "membrane_presynaptique": [
+          -46,
+          -6
+        ],
+        "fente": [
+          0,
+          4
+        ],
+        "neurotransmetteur": [
+          14,
+          5
+        ],
+        "recepteur": [
+          20,
+          8
+        ],
+        "membrane_postsynaptique": [
+          -60,
+          14
+        ],
+        "neurone_postsynaptique": [
+          0,
+          54
+        ]
+      }
+    },
+    {
+      "name": "potentiel_action",
+      "doc": "Potentiel d'action enregistré (axes temps et potentiel de membrane) : repos vers −70 mV, seuil (pointillés), dépolarisation, pic vers +30 mV, repolarisation, hyperpolarisation, retour au repos. Origine à l'origine des axes (−90 mV).",
+      "alias": {
+        "fr": [
+          "potentiel d'action",
+          "PA",
+          "influx nerveux",
+          "dépolarisation",
+          "repolarisation",
+          "potentiel de membrane"
+        ],
+        "en": [
+          "action potential",
+          "membrane potential",
+          "depolarization",
+          "repolarization"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "arrow",
+          "x1": 0,
+          "y1": 0,
+          "x2": 250,
+          "y2": 0,
+          "width": 2.5
+        },
+        {
+          "type": "arrow",
+          "x1": 0,
+          "y1": 0,
+          "x2": 0,
+          "y2": -180,
+          "width": 2.5
+        },
+        {
+          "type": "line",
+          "x1": 0,
+          "y1": -42,
+          "x2": 236,
+          "y2": -42,
+          "width": 1.5,
+          "dash": true,
+          "color": "#8A8F96"
+        },
+        {
+          "type": "line",
+          "x1": 0,
+          "y1": -108,
+          "x2": 236,
+          "y2": -108,
+          "width": 1.5,
+          "dash": true,
+          "color": "#8A8F96"
+        },
+        {
+          "type": "path",
+          "d": "M 0 -24 L 60 -24 C 66 -24 68 -36 72 -42 C 76 -58 80 -140 86 -144 C 92 -140 96 -60 100 -20 C 104 -6 112 -8 124 -15 C 140 -22 150 -24 236 -24",
+          "color": "#2F6FD0",
+          "width": 3.5
+        }
+      ],
+      "anchors": {
+        "origine": [
+          0,
+          0
+        ],
+        "axe_temps": [
+          250,
+          0
+        ],
+        "axe_potentiel": [
+          0,
+          -180
+        ],
+        "repos": [
+          30,
+          -24
+        ],
+        "seuil": [
+          236,
+          -42
+        ],
+        "zero_mv": [
+          236,
+          -108
+        ],
+        "stimulation": [
+          60,
+          -24
+        ],
+        "depolarisation": [
+          79,
+          -90
+        ],
+        "pic": [
+          86,
+          -144
+        ],
+        "repolarisation": [
+          96,
+          -80
+        ],
+        "hyperpolarisation": [
+          108,
+          -8
+        ]
+      }
+    },
+    {
+      "name": "ecg",
+      "doc": "Tracé d'ECG (dérivation type D2) : n battements de 80 px avec onde P, complexe QRS et onde T sur la ligne de base. Paramètre n (1 à 6). Origine au début de la ligne de base.",
+      "alias": {
+        "fr": [
+          "ECG",
+          "électrocardiogramme",
+          "tracé ECG",
+          "onde P",
+          "complexe QRS",
+          "onde T",
+          "rythme cardiaque"
+        ],
+        "en": [
+          "ECG",
+          "EKG",
+          "electrocardiogram",
+          "QRS complex",
+          "P wave",
+          "T wave"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "n": {
+          "default": 3,
+          "min": 1,
+          "max": 6
+        }
+      },
+      "items": [
+        {
+          "type": "polygon",
+          "points": [
+            [
+              "80 * i + 0",
+              0
+            ],
+            [
+              "80 * i + 10",
+              0
+            ],
+            [
+              "80 * i + 13",
+              -5
+            ],
+            [
+              "80 * i + 16",
+              -7
+            ],
+            [
+              "80 * i + 19",
+              -5
+            ],
+            [
+              "80 * i + 22",
+              0
+            ],
+            [
+              "80 * i + 30",
+              0
+            ],
+            [
+              "80 * i + 33",
+              4
+            ],
+            [
+              "80 * i + 37",
+              -48
+            ],
+            [
+              "80 * i + 41",
+              10
+            ],
+            [
+              "80 * i + 44",
+              0
+            ],
+            [
+              "80 * i + 52",
+              0
+            ],
+            [
+              "80 * i + 57",
+              -7
+            ],
+            [
+              "80 * i + 62",
+              -11
+            ],
+            [
+              "80 * i + 67",
+              -7
+            ],
+            [
+              "80 * i + 72",
+              0
+            ],
+            [
+              "80 * i + 80",
+              0
+            ]
+          ],
+          "width": 2.5,
+          "repeat": {
+            "var": "i",
+            "count": "n"
+          },
+          "closed": false
+        }
+      ],
+      "anchors": {
+        "debut": [
+          0,
+          0
+        ],
+        "fin": [
+          "80 * n",
+          0
+        ],
+        "p": [
+          16,
+          -7
+        ],
+        "q": [
+          33,
+          4
+        ],
+        "r": [
+          37,
+          -48
+        ],
+        "s": [
+          41,
+          10
+        ],
+        "t": [
+          62,
+          -11
+        ],
+        "r_suivant": [
+          117,
+          -48
+        ],
+        "intervalle_pr": [
+          22,
+          0
+        ],
+        "segment_st": [
+          48,
+          0
+        ]
+      }
+    },
+    {
+      "name": "courbe_glycemie",
+      "doc": "Glycémie après un repas (axes temps et glycémie) : repas (flèche), pic puis retour à la normale chez le sujet sain (bleu), pic haut et retour lent chez le diabétique (rouge) ; zone normale entre deux pointillés. Paramètre profil : sain, diabetique, les_deux. Origine à l'origine des axes (0 g/L ; 1 g/L = 80 px).",
+      "alias": {
+        "fr": [
+          "glycémie",
+          "courbe de glycémie",
+          "hyperglycémie provoquée",
+          "HGPO",
+          "diabète",
+          "test de tolérance au glucose"
+        ],
+        "en": [
+          "blood glucose",
+          "glycaemia curve",
+          "glucose tolerance test",
+          "OGTT",
+          "diabetes"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "profil": {
+          "default": "sain",
+          "choices": [
+            "sain",
+            "diabetique",
+            "les_deux"
+          ]
+        }
+      },
+      "items": [
+        {
+          "type": "arrow",
+          "x1": 0,
+          "y1": 0,
+          "x2": 250,
+          "y2": 0,
+          "width": 2.5
+        },
+        {
+          "type": "arrow",
+          "x1": 0,
+          "y1": 0,
+          "x2": 0,
+          "y2": -200,
+          "width": 2.5
+        },
+        {
+          "type": "line",
+          "x1": 0,
+          "y1": -56,
+          "x2": 236,
+          "y2": -56,
+          "width": 1.5,
+          "dash": true,
+          "color": "#8A8F96"
+        },
+        {
+          "type": "line",
+          "x1": 0,
+          "y1": -88,
+          "x2": 236,
+          "y2": -88,
+          "width": 1.5,
+          "dash": true,
+          "color": "#8A8F96"
+        },
+        {
+          "type": "arrow",
+          "x1": 40,
+          "y1": -196,
+          "x2": 40,
+          "y2": -176,
+          "width": 2.5
+        },
+        {
+          "type": "path",
+          "d": "M 0 -80 L 40 -80 C 60 -80 70 -130 90 -130 C 110 -130 130 -86 160 -78 C 180 -74 200 -80 236 -80",
+          "color": "#2F6FD0",
+          "width": 3.5,
+          "if": {
+            "profil": [
+              "sain",
+              "les_deux"
+            ]
+          }
+        },
+        {
+          "type": "path",
+          "d": "M 0 -110 L 40 -110 C 60 -110 80 -175 110 -178 C 150 -178 190 -140 236 -125",
+          "color": "#C0392B",
+          "width": 3.5,
+          "if": {
+            "profil": [
+              "diabetique",
+              "les_deux"
+            ]
+          }
+        }
+      ],
+      "anchors": {
+        "origine": [
+          0,
+          0
+        ],
+        "axe_temps": [
+          250,
+          0
+        ],
+        "axe_glycemie": [
+          0,
+          -200
+        ],
+        "repas": [
+          40,
+          -196
+        ],
+        "pic_sain": [
+          90,
+          -130
+        ],
+        "pic_diabetique": [
+          110,
+          -178
+        ],
+        "un_g_l": [
+          0,
+          -80
+        ],
+        "zone_normale": [
+          236,
+          -72
+        ]
+      }
+    },
+    {
+      "name": "enzyme_substrat",
+      "doc": "Enzyme et substrat (modèle clé-serrure) : enzyme avec son site actif, substrat de forme complémentaire. Paramètre etat : libre (substrat au-dessus), complexe (complexe enzyme-substrat), produits (le substrat coupé en deux s'éloigne). Origine au centre de l'enzyme.",
+      "alias": {
+        "fr": [
+          "enzyme",
+          "substrat",
+          "site actif",
+          "complexe enzyme-substrat",
+          "catalyse",
+          "clé-serrure"
+        ],
+        "en": [
+          "enzyme",
+          "substrate",
+          "active site",
+          "enzyme-substrate complex",
+          "lock and key"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "etat": {
+          "default": "libre",
+          "choices": [
+            "libre",
+            "complexe",
+            "produits"
+          ]
+        }
+      },
+      "items": [
+        {
+          "type": "path",
+          "d": "M -44 0 C -46 -30 -30 -44 -14 -44 L -10 -44 L -10 -26 L 10 -26 L 10 -44 L 14 -44 C 30 -44 46 -30 44 0 C 42 30 20 44 0 44 C -20 44 -42 30 -44 0 Z",
+          "fill": "#9FC5E8",
+          "main": true
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -9,
+              -62
+            ],
+            [
+              9,
+              -62
+            ],
+            [
+              9,
+              -76
+            ],
+            [
+              20,
+              -76
+            ],
+            [
+              20,
+              -94
+            ],
+            [
+              -20,
+              -94
+            ],
+            [
+              -20,
+              -76
+            ],
+            [
+              -9,
+              -76
+            ]
+          ],
+          "fill": "#F6B26B",
+          "if": {
+            "etat": [
+              "libre"
+            ]
+          }
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -9,
+              -27
+            ],
+            [
+              9,
+              -27
+            ],
+            [
+              9,
+              -41
+            ],
+            [
+              20,
+              -41
+            ],
+            [
+              20,
+              -59
+            ],
+            [
+              -20,
+              -59
+            ],
+            [
+              -20,
+              -41
+            ],
+            [
+              -9,
+              -41
+            ]
+          ],
+          "fill": "#F6B26B",
+          "if": {
+            "etat": [
+              "complexe"
+            ]
+          }
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -31,
+              -62
+            ],
+            [
+              -22,
+              -62
+            ],
+            [
+              -22,
+              -76
+            ],
+            [
+              -11,
+              -76
+            ],
+            [
+              -11,
+              -94
+            ],
+            [
+              -31,
+              -94
+            ]
+          ],
+          "fill": "#F6B26B",
+          "if": {
+            "etat": [
+              "produits"
+            ]
+          }
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              22,
+              -62
+            ],
+            [
+              31,
+              -62
+            ],
+            [
+              31,
+              -94
+            ],
+            [
+              11,
+              -94
+            ],
+            [
+              11,
+              -76
+            ],
+            [
+              22,
+              -76
+            ]
+          ],
+          "fill": "#F6B26B",
+          "if": {
+            "etat": [
+              "produits"
+            ]
+          }
+        }
+      ],
+      "anchors": {
+        "enzyme": [
+          0,
+          14
+        ],
+        "site_actif": [
+          0,
+          -35
+        ],
+        "substrat": [
+          0,
+          -80
+        ],
+        "complexe": [
+          0,
+          -40
+        ]
+      }
+    },
+    {
+      "name": "membrane_bicouche",
+      "doc": "Membrane plasmique (bicouche de phospholipides) : têtes hydrophiles (bleu) sur les deux faces, queues hydrophobes (hachures). Paramètre L (longueur, 64 à 240). Origine au milieu du bord gauche ; extérieur en haut.",
+      "alias": {
+        "fr": [
+          "membrane",
+          "membrane plasmique",
+          "bicouche lipidique",
+          "bicouche de phospholipides",
+          "phospholipide"
+        ],
+        "en": [
+          "cell membrane",
+          "plasma membrane",
+          "lipid bilayer",
+          "phospholipid bilayer"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "L": {
+          "default": 160,
+          "min": 64,
+          "max": 240
+        }
+      },
+      "items": [
+        {
+          "type": "rect",
+          "x": 0,
+          "y": -10,
+          "w": "L",
+          "h": 20,
+          "fill": "#D9B75E",
+          "hatch": {
+            "angle": 90,
+            "gap": 5
+          },
+          "width": 1,
+          "color": "#D9B75E"
+        },
+        {
+          "type": "circle",
+          "cx": "8 + 16 * i",
+          "cy": -14,
+          "r": 4.5,
+          "fill": "#7FB3D5",
+          "width": 1.5,
+          "repeat": {
+            "var": "i",
+            "count": "L / 16"
+          }
+        },
+        {
+          "type": "circle",
+          "cx": "8 + 16 * i",
+          "cy": 14,
+          "r": 4.5,
+          "fill": "#7FB3D5",
+          "width": 1.5,
+          "repeat": {
+            "var": "i",
+            "count": "L / 16"
+          }
+        }
+      ],
+      "anchors": {
+        "gauche": [
+          0,
+          0
+        ],
+        "droite": [
+          "L",
+          0
+        ],
+        "exterieur": [
+          "L / 2",
+          -24
+        ],
+        "interieur": [
+          "L / 2",
+          24
+        ],
+        "tete": [
+          8,
+          -14
+        ],
+        "queues": [
+          8,
+          0
+        ]
+      }
+    },
+    {
+      "name": "recepteur_ligand",
+      "doc": "Récepteur membranaire et son ligand : protéine transmembranaire avec un site de liaison en creux, dans une bicouche. Paramètre etat : libre (ligand au-dessus), lie (ligand fixé, flèche du signal vers l'intérieur). Origine au centre ; extérieur en haut.",
+      "alias": {
+        "fr": [
+          "récepteur",
+          "récepteur membranaire",
+          "ligand",
+          "hormone",
+          "liaison ligand-récepteur",
+          "transduction"
+        ],
+        "en": [
+          "receptor",
+          "membrane receptor",
+          "ligand",
+          "ligand binding",
+          "signal transduction"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "etat": {
+          "default": "libre",
+          "choices": [
+            "libre",
+            "lie"
+          ]
+        }
+      },
+      "items": [
+        {
+          "type": "rect",
+          "x": -80,
+          "y": -10,
+          "w": 160,
+          "h": 20,
+          "fill": "#D9B75E",
+          "hatch": {
+            "angle": 90,
+            "gap": 5
+          },
+          "width": 1,
+          "color": "#D9B75E"
+        },
+        {
+          "type": "circle",
+          "cx": "-72 + 16 * i",
+          "cy": -14,
+          "r": 4.5,
+          "fill": "#7FB3D5",
+          "width": 1.5,
+          "repeat": {
+            "var": "i",
+            "count": 10
+          }
+        },
+        {
+          "type": "circle",
+          "cx": "-72 + 16 * i",
+          "cy": 14,
+          "r": 4.5,
+          "fill": "#7FB3D5",
+          "width": 1.5,
+          "repeat": {
+            "var": "i",
+            "count": 10
+          }
+        },
+        {
+          "type": "path",
+          "d": "M -16 40 L -16 -30 C -16 -44 -6 -44 -6 -34 L -6 -26 L 6 -26 L 6 -34 C 6 -44 16 -44 16 -30 L 16 40 Z",
+          "fill": "#93C47D",
+          "main": true
+        },
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": -72,
+          "r": 7,
+          "fill": "#E06666",
+          "if": {
+            "etat": [
+              "libre"
+            ]
+          }
+        },
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": -32,
+          "r": 6,
+          "fill": "#E06666",
+          "if": {
+            "etat": [
+              "lie"
+            ]
+          }
+        },
+        {
+          "type": "arrow",
+          "x1": 0,
+          "y1": 46,
+          "x2": 0,
+          "y2": 72,
+          "width": 2.5,
+          "if": {
+            "etat": [
+              "lie"
+            ]
+          }
+        }
+      ],
+      "anchors": {
+        "recepteur": [
+          16,
+          0
+        ],
+        "site_liaison": [
+          0,
+          -32
+        ],
+        "ligand": [
+          0,
+          -72
+        ],
+        "exterieur": [
+          -60,
+          -40
+        ],
+        "interieur": [
+          -60,
+          40
+        ],
+        "signal": [
+          0,
+          72
+        ],
+        "membrane": [
+          -80,
+          0
+        ]
+      }
+    },
+    {
+      "name": "canal_ionique",
+      "doc": "Canal ionique dans la membrane : deux sous-unités autour d'un pore. Paramètre etat : ferme (porte en travers, l'ion reste dehors), ouvert (flèche de l'ion à travers le pore). Origine au centre du pore ; extérieur en haut.",
+      "alias": {
+        "fr": [
+          "canal ionique",
+          "canal",
+          "canal sodium",
+          "canal potassium",
+          "pore",
+          "transport passif"
+        ],
+        "en": [
+          "ion channel",
+          "channel",
+          "sodium channel",
+          "potassium channel",
+          "pore"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "etat": {
+          "default": "ferme",
+          "choices": [
+            "ferme",
+            "ouvert"
+          ]
+        }
+      },
+      "items": [
+        {
+          "type": "rect",
+          "x": -80,
+          "y": -10,
+          "w": 68,
+          "h": 20,
+          "fill": "#D9B75E",
+          "hatch": {
+            "angle": 90,
+            "gap": 5
+          },
+          "width": 1,
+          "color": "#D9B75E"
+        },
+        {
+          "type": "rect",
+          "x": 12,
+          "y": -10,
+          "w": 68,
+          "h": 20,
+          "fill": "#D9B75E",
+          "hatch": {
+            "angle": 90,
+            "gap": 5
+          },
+          "width": 1,
+          "color": "#D9B75E"
+        },
+        {
+          "type": "circle",
+          "cx": "-72 + 16 * i",
+          "cy": -14,
+          "r": 4.5,
+          "fill": "#7FB3D5",
+          "width": 1.5,
+          "repeat": {
+            "var": "i",
+            "count": 4
+          }
+        },
+        {
+          "type": "circle",
+          "cx": "-72 + 16 * i",
+          "cy": 14,
+          "r": 4.5,
+          "fill": "#7FB3D5",
+          "width": 1.5,
+          "repeat": {
+            "var": "i",
+            "count": 4
+          }
+        },
+        {
+          "type": "circle",
+          "cx": "24 + 16 * i",
+          "cy": -14,
+          "r": 4.5,
+          "fill": "#7FB3D5",
+          "width": 1.5,
+          "repeat": {
+            "var": "i",
+            "count": 4
+          }
+        },
+        {
+          "type": "circle",
+          "cx": "24 + 16 * i",
+          "cy": 14,
+          "r": 4.5,
+          "fill": "#7FB3D5",
+          "width": 1.5,
+          "repeat": {
+            "var": "i",
+            "count": 4
+          }
+        },
+        {
+          "type": "rect",
+          "x": -28,
+          "y": -36,
+          "w": 16,
+          "h": 72,
+          "rx": 6,
+          "fill": "#76A5AF",
+          "main": true
+        },
+        {
+          "type": "rect",
+          "x": 12,
+          "y": -36,
+          "w": 16,
+          "h": 72,
+          "rx": 6,
+          "fill": "#76A5AF",
+          "main": true
+        },
+        {
+          "type": "line",
+          "x1": -12,
+          "y1": -30,
+          "x2": 12,
+          "y2": -30,
+          "width": 5,
+          "color": "#3A3F45",
+          "if": {
+            "etat": [
+              "ferme"
+            ]
+          }
+        },
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": -54,
+          "r": 6,
+          "fill": "#F6C744",
+          "width": 2
+        },
+        {
+          "type": "arrow",
+          "x1": 0,
+          "y1": -44,
+          "x2": 0,
+          "y2": 52,
+          "width": 2.5,
+          "if": {
+            "etat": [
+              "ouvert"
+            ]
+          }
+        }
+      ],
+      "anchors": {
+        "pore": [
+          0,
+          0
+        ],
+        "ion": [
+          0,
+          -54
+        ],
+        "sous_unite": [
+          -28,
+          0
+        ],
+        "porte": [
+          0,
+          -30
+        ],
+        "exterieur": [
+          -60,
+          -40
+        ],
+        "interieur": [
+          -60,
+          40
+        ],
+        "sortie": [
+          0,
+          52
+        ],
+        "membrane": [
+          80,
+          0
+        ]
+      }
+    },
+    {
+      "name": "hematie",
+      "doc": "Hématie (globule rouge) : disque biconcave. Paramètre vue : face (pâleur centrale), profil (biconcave). Origine au centre ; diamètre 44 px (≈ 7,5 µm).",
+      "alias": {
+        "fr": [
+          "hématie",
+          "globule rouge",
+          "érythrocyte",
+          "hématies"
+        ],
+        "en": [
+          "red blood cell",
+          "erythrocyte",
+          "RBC"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "vue": {
+          "default": "face",
+          "choices": [
+            "face",
+            "profil"
+          ]
+        }
+      },
+      "items": [
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": 0,
+          "r": 22,
+          "fill": "#E06666",
+          "main": true,
+          "if": {
+            "vue": [
+              "face"
+            ]
+          }
+        },
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": 0,
+          "r": 9,
+          "fill": "#F2A0A0",
+          "width": 1.5,
+          "color": "#C55050",
+          "if": {
+            "vue": [
+              "face"
+            ]
+          }
+        },
+        {
+          "type": "path",
+          "d": "M -22 -8 C -22 -14 -14 -14 -8 -10 C -4 -8 4 -8 8 -10 C 14 -14 22 -14 22 -8 L 22 8 C 22 14 14 14 8 10 C 4 8 -4 8 -8 10 C -14 14 -22 14 -22 8 Z",
+          "fill": "#E06666",
+          "main": true,
+          "if": {
+            "vue": [
+              "profil"
+            ]
+          }
+        }
+      ],
+      "anchors": {
+        "centre": [
+          0,
+          0
+        ],
+        "bord": [
+          22,
+          0
+        ],
+        "haut": [
+          0,
+          -22
+        ],
+        "bas": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "name": "leucocyte",
+      "doc": "Leucocyte (globule blanc) au frottis coloré : cytoplasme pâle, noyau violet. Paramètre type : polynucleaire (neutrophile, noyau à 4 lobes), eosinophile (noyau bilobé, granulations orange), lymphocyte (petit, gros noyau rond), monocyte (grand, noyau en haricot). Origine au centre.",
+      "alias": {
+        "fr": [
+          "leucocyte",
+          "globule blanc",
+          "polynucléaire",
+          "neutrophile",
+          "éosinophile",
+          "lymphocyte",
+          "monocyte"
+        ],
+        "en": [
+          "white blood cell",
+          "leukocyte",
+          "neutrophil",
+          "eosinophil",
+          "lymphocyte",
+          "monocyte"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "type": {
+          "default": "polynucleaire",
+          "choices": [
+            "polynucleaire",
+            "eosinophile",
+            "lymphocyte",
+            "monocyte"
+          ],
+          "values": {
+            "polynucleaire": 24,
+            "eosinophile": 24,
+            "lymphocyte": 19,
+            "monocyte": 28
+          }
+        }
+      },
+      "items": [
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": 0,
+          "r": "type",
+          "fill": "#E8E1F5",
+          "main": true
+        },
+        {
+          "type": "circle",
+          "cx": -11,
+          "cy": -5,
+          "r": 7,
+          "fill": "#8E7CC3",
+          "width": 2,
+          "if": {
+            "type": [
+              "polynucleaire"
+            ]
+          }
+        },
+        {
+          "type": "circle",
+          "cx": -1,
+          "cy": -12,
+          "r": 6,
+          "fill": "#8E7CC3",
+          "width": 2,
+          "if": {
+            "type": [
+              "polynucleaire"
+            ]
+          }
+        },
+        {
+          "type": "circle",
+          "cx": 10,
+          "cy": -4,
+          "r": 7,
+          "fill": "#8E7CC3",
+          "width": 2,
+          "if": {
+            "type": [
+              "polynucleaire"
+            ]
+          }
+        },
+        {
+          "type": "circle",
+          "cx": 2,
+          "cy": 9,
+          "r": 6,
+          "fill": "#8E7CC3",
+          "width": 2,
+          "if": {
+            "type": [
+              "polynucleaire"
+            ]
+          }
+        },
+        {
+          "type": "circle",
+          "cx": -9,
+          "cy": -2,
+          "r": 8,
+          "fill": "#8E7CC3",
+          "width": 2,
+          "if": {
+            "type": [
+              "eosinophile"
+            ]
+          }
+        },
+        {
+          "type": "circle",
+          "cx": 9,
+          "cy": -2,
+          "r": 8,
+          "fill": "#8E7CC3",
+          "width": 2,
+          "if": {
+            "type": [
+              "eosinophile"
+            ]
+          }
+        },
+        {
+          "type": "point",
+          "x": "15 * cos(i * pi / 4 + 0.4)",
+          "y": "15 * sin(i * pi / 4 + 0.4) + 2",
+          "r": 2.5,
+          "color": "#E69138",
+          "if": {
+            "type": [
+              "eosinophile"
+            ]
+          },
+          "repeat": {
+            "var": "i",
+            "count": 8
+          }
+        },
+        {
+          "type": "circle",
+          "cx": 2,
+          "cy": 0,
+          "r": 14,
+          "fill": "#8E7CC3",
+          "width": 2,
+          "if": {
+            "type": [
+              "lymphocyte"
+            ]
+          }
+        },
+        {
+          "type": "path",
+          "d": "M -14 -10 C -4 -18 14 -16 16 -4 C 18 8 8 16 -2 12 C -6 10 -8 4 -12 6 C -20 8 -22 -4 -14 -10 Z",
+          "fill": "#8E7CC3",
+          "width": 2,
+          "if": {
+            "type": [
+              "monocyte"
+            ]
+          }
+        }
+      ],
+      "anchors": {
+        "centre": [
+          0,
+          0
+        ],
+        "noyau": [
+          0,
+          -4
+        ],
+        "membrane": [
+          "type",
+          0
+        ],
+        "haut": [
+          0,
+          "-type"
+        ]
+      }
+    },
+    {
+      "name": "plaquette",
+      "doc": "Plaquette (thrombocyte), à l'échelle de l'hématie (≈ 2 à 3 µm). Paramètre etat : repos (disque à granules), activee (étoilée, pseudopodes). Origine au centre.",
+      "alias": {
+        "fr": [
+          "plaquette",
+          "thrombocyte",
+          "plaquette sanguine",
+          "plaquette activée"
+        ],
+        "en": [
+          "platelet",
+          "thrombocyte",
+          "activated platelet"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "etat": {
+          "default": "repos",
+          "choices": [
+            "repos",
+            "activee"
+          ]
+        }
+      },
+      "items": [
+        {
+          "type": "ellipse",
+          "cx": 0,
+          "cy": 0,
+          "rx": 10,
+          "ry": 7,
+          "fill": "#C9A0DC",
+          "main": true,
+          "width": 2,
+          "if": {
+            "etat": [
+              "repos"
+            ]
+          }
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              0,
+              -12
+            ],
+            [
+              3,
+              -4
+            ],
+            [
+              12,
+              -6
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              10,
+              10
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              -6,
+              12
+            ],
+            [
+              -4,
+              3
+            ],
+            [
+              -12,
+              2
+            ],
+            [
+              -4,
+              -3
+            ]
+          ],
+          "fill": "#C9A0DC",
+          "main": true,
+          "width": 2,
+          "if": {
+            "etat": [
+              "activee"
+            ]
+          }
+        },
+        {
+          "type": "point",
+          "x": -3,
+          "y": -1,
+          "r": 1.6,
+          "color": "#674EA7"
+        },
+        {
+          "type": "point",
+          "x": 3,
+          "y": 2,
+          "r": 1.6,
+          "color": "#674EA7"
+        },
+        {
+          "type": "point",
+          "x": 2,
+          "y": -3,
+          "r": 1.6,
+          "color": "#674EA7"
+        }
+      ],
+      "anchors": {
+        "centre": [
+          0,
+          0
+        ],
+        "bord": [
+          12,
+          0
+        ],
+        "haut": [
+          0,
+          -12
+        ]
+      }
+    },
+    {
+      "name": "gelule",
+      "doc": "Gélule horizontale en deux demi-coques (la couleur principale est celle de la demi-coque gauche). Origine au centre.",
+      "alias": {
+        "fr": [
+          "gélule",
+          "capsule",
+          "médicament",
+          "comprimé"
+        ],
+        "en": [
+          "capsule",
+          "pill",
+          "medicine"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "rect",
+          "x": -2,
+          "y": -12,
+          "w": 34,
+          "h": 24,
+          "rx": 12,
+          "fill": "#F2C94C"
+        },
+        {
+          "type": "rect",
+          "x": -32,
+          "y": -12,
+          "w": 36,
+          "h": 24,
+          "rx": 12,
+          "fill": "#E06666",
+          "main": true
+        }
+      ],
+      "anchors": {
+        "centre": [
+          0,
+          0
+        ],
+        "gauche": [
+          -32,
+          0
+        ],
+        "droite": [
+          32,
+          0
+        ],
+        "haut": [
+          0,
+          -12
+        ]
+      }
+    },
+    {
+      "name": "comprime",
+      "doc": "Comprimé vu de dessus. Paramètre forme : rond, secable (barre de sécabilité), ovale. Origine au centre.",
+      "alias": {
+        "fr": [
+          "comprimé",
+          "cachet",
+          "pilule",
+          "comprimé sécable",
+          "médicament"
+        ],
+        "en": [
+          "tablet",
+          "pill",
+          "scored tablet"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "forme": {
+          "default": "rond",
+          "choices": [
+            "rond",
+            "secable",
+            "ovale"
+          ]
+        }
+      },
+      "items": [
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": 0,
+          "r": 18,
+          "fill": "#E9EEF3",
+          "main": true,
+          "if": {
+            "forme": [
+              "rond",
+              "secable"
+            ]
+          }
+        },
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": 0,
+          "r": 13,
+          "width": 1.5,
+          "color": "#8A8F96",
+          "if": {
+            "forme": [
+              "rond"
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "x1": -14,
+          "y1": 0,
+          "x2": 14,
+          "y2": 0,
+          "width": 2.5,
+          "if": {
+            "forme": [
+              "secable"
+            ]
+          }
+        },
+        {
+          "type": "ellipse",
+          "cx": 0,
+          "cy": 0,
+          "rx": 26,
+          "ry": 14,
+          "fill": "#E9EEF3",
+          "main": true,
+          "if": {
+            "forme": [
+              "ovale"
+            ]
+          }
+        }
+      ],
+      "anchors": {
+        "centre": [
+          0,
+          0
+        ],
+        "bord": [
+          18,
+          0
+        ],
+        "haut": [
+          0,
+          -18
+        ]
+      }
+    },
+    {
+      "name": "seringue",
+      "doc": "Seringue horizontale, aiguille à droite : corps gradué, liquide, piston, ailettes. Paramètre V (remplissage, 0,1 à 1). Origine au centre du corps.",
+      "alias": {
+        "fr": [
+          "seringue",
+          "injection",
+          "piqûre",
+          "aiguille",
+          "vaccin"
+        ],
+        "en": [
+          "syringe",
+          "injection",
+          "needle",
+          "vaccine"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "V": {
+          "default": 0.5,
+          "min": 0.1,
+          "max": 1
+        }
+      },
+      "items": [
+        {
+          "type": "rect",
+          "x": "20 - 78 * V",
+          "y": -8,
+          "w": "78 * V",
+          "h": 16,
+          "fill": "#9FC5E8",
+          "width": 0.5,
+          "color": "#9FC5E8",
+          "main": true
+        },
+        {
+          "type": "rect",
+          "x": -60,
+          "y": -10,
+          "w": 80,
+          "h": 20,
+          "rx": 2,
+          "fill": "#E4F0F8",
+          "fill_opacity": 0.35
+        },
+        {
+          "type": "line",
+          "x1": "-50 + 10 * i",
+          "y1": -10,
+          "x2": "-50 + 10 * i",
+          "y2": -4,
+          "width": 1.5,
+          "repeat": {
+            "var": "i",
+            "count": 7
+          }
+        },
+        {
+          "type": "line",
+          "x1": -60,
+          "y1": -20,
+          "x2": -60,
+          "y2": 20,
+          "width": 4
+        },
+        {
+          "type": "rect",
+          "x": "14 - 78 * V",
+          "y": -9,
+          "w": 6,
+          "h": 18,
+          "fill": "#3A3F45",
+          "width": 1.5
+        },
+        {
+          "type": "line",
+          "x1": -96,
+          "y1": 0,
+          "x2": "14 - 78 * V",
+          "y2": 0,
+          "width": 4
+        },
+        {
+          "type": "line",
+          "x1": -96,
+          "y1": -12,
+          "x2": -96,
+          "y2": 12,
+          "width": 5
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              20,
+              -5
+            ],
+            [
+              30,
+              -3
+            ],
+            [
+              30,
+              3
+            ],
+            [
+              20,
+              5
+            ]
+          ],
+          "fill": "#AEB8C4",
+          "width": 2
+        },
+        {
+          "type": "line",
+          "x1": 30,
+          "y1": 0,
+          "x2": 78,
+          "y2": 0,
+          "width": 1.5
+        }
+      ],
+      "anchors": {
+        "aiguille": [
+          78,
+          0
+        ],
+        "embout": [
+          30,
+          0
+        ],
+        "corps": [
+          -20,
+          -10
+        ],
+        "contenu": [
+          0,
+          0
+        ],
+        "piston": [
+          -96,
+          0
+        ],
+        "ailette": [
+          -60,
+          -20
+        ]
+      }
+    },
+    {
+      "name": "perfusion",
+      "doc": "Perfusion : poche suspendue (liquide = couleur principale), chambre compte-gouttes avec une goutte, tubulure et régulateur à molette. Origine au crochet en haut.",
+      "alias": {
+        "fr": [
+          "perfusion",
+          "poche de perfusion",
+          "goutte-à-goutte",
+          "intraveineuse",
+          "IV",
+          "soluté"
+        ],
+        "en": [
+          "IV drip",
+          "infusion",
+          "IV bag",
+          "drip"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "line",
+          "x1": 0,
+          "y1": 0,
+          "x2": 0,
+          "y2": 14,
+          "width": 2.5
+        },
+        {
+          "type": "rect",
+          "x": -26,
+          "y": 14,
+          "w": 52,
+          "h": 66,
+          "rx": 8,
+          "fill": "#E4F0F8"
+        },
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": 22,
+          "r": 3.5,
+          "width": 2
+        },
+        {
+          "type": "rect",
+          "x": -22,
+          "y": 34,
+          "w": 44,
+          "h": 42,
+          "rx": 5,
+          "fill": "#CFE2F3",
+          "width": 0.5,
+          "color": "#CFE2F3",
+          "main": true
+        },
+        {
+          "type": "line",
+          "x1": 16,
+          "y1": "40 + 9 * i",
+          "x2": 24,
+          "y2": "40 + 9 * i",
+          "width": 1.5,
+          "repeat": {
+            "var": "i",
+            "count": 4
+          }
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -6,
+              80
+            ],
+            [
+              6,
+              80
+            ],
+            [
+              4,
+              90
+            ],
+            [
+              -4,
+              90
+            ]
+          ],
+          "fill": "#AEB8C4",
+          "width": 2
+        },
+        {
+          "type": "rect",
+          "x": -7,
+          "y": 90,
+          "w": 14,
+          "h": 26,
+          "rx": 3,
+          "fill": "#E4F0F8"
+        },
+        {
+          "type": "point",
+          "x": 0,
+          "y": 102,
+          "r": 2.5,
+          "color": "#2F6FD0"
+        },
+        {
+          "type": "path",
+          "d": "M 0 116 C 0 150 30 160 20 210",
+          "width": 2.5
+        },
+        {
+          "type": "rect",
+          "x": 6,
+          "y": 144,
+          "w": 16,
+          "h": 14,
+          "rx": 2,
+          "fill": "#AEB8C4",
+          "width": 2
+        },
+        {
+          "type": "circle",
+          "cx": 14,
+          "cy": 151,
+          "r": 4,
+          "fill": "#3A3F45",
+          "width": 1.5
+        }
+      ],
+      "anchors": {
+        "crochet": [
+          0,
+          0
+        ],
+        "poche": [
+          0,
+          55
+        ],
+        "chambre": [
+          0,
+          102
+        ],
+        "regulateur": [
+          22,
+          151
+        ],
+        "tubulure": [
+          20,
+          210
+        ],
+        "graduation": [
+          24,
+          49
+        ]
+      }
+    },
+    {
+      "name": "courbe_concentration",
+      "doc": "Pharmacocinétique : concentration plasmatique en fonction du temps (axes). Paramètre voie : orale (montée jusqu'au Cmax au Tmax, pointillés, puis élimination), iv (bolus intraveineux : décroissance dès t = 0). Origine à l'origine des axes.",
+      "alias": {
+        "fr": [
+          "concentration plasmatique",
+          "pharmacocinétique",
+          "Cmax",
+          "Tmax",
+          "demi-vie",
+          "courbe de concentration",
+          "élimination"
+        ],
+        "en": [
+          "plasma concentration",
+          "pharmacokinetics",
+          "concentration-time curve",
+          "Cmax",
+          "Tmax",
+          "half-life"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "voie": {
+          "default": "orale",
+          "choices": [
+            "orale",
+            "iv"
+          ]
+        }
+      },
+      "items": [
+        {
+          "type": "arrow",
+          "x1": 0,
+          "y1": 0,
+          "x2": 250,
+          "y2": 0,
+          "width": 2.5
+        },
+        {
+          "type": "arrow",
+          "x1": 0,
+          "y1": 0,
+          "x2": 0,
+          "y2": -180,
+          "width": 2.5
+        },
+        {
+          "type": "line",
+          "x1": 0,
+          "y1": -140,
+          "x2": 60,
+          "y2": -140,
+          "width": 1.5,
+          "dash": true,
+          "color": "#8A8F96",
+          "if": {
+            "voie": [
+              "orale"
+            ]
+          }
+        },
+        {
+          "type": "line",
+          "x1": 60,
+          "y1": -140,
+          "x2": 60,
+          "y2": 0,
+          "width": 1.5,
+          "dash": true,
+          "color": "#8A8F96",
+          "if": {
+            "voie": [
+              "orale"
+            ]
+          }
+        },
+        {
+          "type": "path",
+          "d": "M 0 0 C 20 -110 40 -140 60 -140 C 90 -140 110 -80 140 -50 C 170 -24 200 -12 236 -6",
+          "color": "#2F6FD0",
+          "width": 3.5,
+          "if": {
+            "voie": [
+              "orale"
+            ]
+          }
+        },
+        {
+          "type": "path",
+          "d": "M 0 -160 C 30 -100 60 -62 100 -38 C 140 -18 190 -8 236 -4",
+          "color": "#2F6FD0",
+          "width": 3.5,
+          "if": {
+            "voie": [
+              "iv"
+            ]
+          }
+        }
+      ],
+      "anchors": {
+        "origine": [
+          0,
+          0
+        ],
+        "axe_temps": [
+          250,
+          0
+        ],
+        "axe_concentration": [
+          0,
+          -180
+        ],
+        "cmax": [
+          0,
+          -140
+        ],
+        "tmax": [
+          60,
+          0
+        ],
+        "pic": [
+          60,
+          -140
+        ],
+        "elimination": [
+          150,
+          -42
+        ],
+        "c0": [
+          0,
+          -160
+        ]
+      }
+    },
+    {
+      "name": "stethoscope",
+      "doc": "Stéthoscope : embouts auriculaires, lyre, tubulure, pavillon (couleur principale). Origine au pavillon.",
+      "alias": {
+        "fr": [
+          "stéthoscope",
+          "auscultation"
+        ],
+        "en": [
+          "stethoscope",
+          "auscultation"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -22,
+              -172
+            ],
+            [
+              -26,
+              -160
+            ],
+            [
+              -22,
+              -122
+            ],
+            [
+              0,
+              -92
+            ]
+          ],
+          "width": 3.5,
+          "closed": false
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              22,
+              -172
+            ],
+            [
+              26,
+              -160
+            ],
+            [
+              22,
+              -122
+            ],
+            [
+              0,
+              -92
+            ]
+          ],
+          "width": 3.5,
+          "closed": false
+        },
+        {
+          "type": "circle",
+          "cx": -21,
+          "cy": -175,
+          "r": 4,
+          "fill": "#3A3F45",
+          "width": 1.5
+        },
+        {
+          "type": "circle",
+          "cx": 21,
+          "cy": -175,
+          "r": 4,
+          "fill": "#3A3F45",
+          "width": 1.5
+        },
+        {
+          "type": "path",
+          "d": "M 0 -92 C 0 -50 -46 -44 -40 -8 C -34 22 -10 20 -10 0",
+          "width": 4,
+          "color": "#4A5560"
+        },
+        {
+          "type": "circle",
+          "cx": -10,
+          "cy": 14,
+          "r": 14,
+          "fill": "#AEB8C4",
+          "main": true
+        },
+        {
+          "type": "circle",
+          "cx": -10,
+          "cy": 14,
+          "r": 8,
+          "fill": "#DCEBF5",
+          "width": 2
+        }
+      ],
+      "anchors": {
+        "pavillon": [
+          -10,
+          14
+        ],
+        "embout_gauche": [
+          -21,
+          -175
+        ],
+        "embout_droit": [
+          21,
+          -175
+        ],
+        "lyre": [
+          0,
+          -92
+        ],
+        "tubulure": [
+          -40,
+          -8
+        ],
+        "haut": [
+          0,
+          -178
+        ]
+      }
+    },
+    {
+      "name": "tensiometre",
+      "doc": "Tensiomètre manuel : brassard (couleur principale), manomètre à cadran et aiguille, poire de gonflage, tubulures. Origine au centre du brassard.",
+      "alias": {
+        "fr": [
+          "tensiomètre",
+          "brassard",
+          "sphygmomanomètre",
+          "pression artérielle",
+          "tension artérielle"
+        ],
+        "en": [
+          "blood pressure monitor",
+          "sphygmomanometer",
+          "blood pressure cuff"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "path",
+          "d": "M 10 -20 C 10 -50 24 -56 42 -56",
+          "width": 2.5
+        },
+        {
+          "type": "path",
+          "d": "M 0 20 C 0 56 30 62 58 54",
+          "width": 2.5
+        },
+        {
+          "type": "rect",
+          "x": -70,
+          "y": -20,
+          "w": 90,
+          "h": 40,
+          "rx": 8,
+          "fill": "#6FA8DC",
+          "main": true
+        },
+        {
+          "type": "line",
+          "x1": -58,
+          "y1": -8,
+          "x2": -58,
+          "y2": 8,
+          "width": 2
+        },
+        {
+          "type": "line",
+          "x1": -50,
+          "y1": -8,
+          "x2": -50,
+          "y2": 8,
+          "width": 2
+        },
+        {
+          "type": "circle",
+          "cx": 66,
+          "cy": -56,
+          "r": 24,
+          "fill": "#F4F1EA"
+        },
+        {
+          "type": "line",
+          "x1": "66 + 17 * cos(pi * (0.75 + 0.1875 * i))",
+          "y1": "-56 + 17 * sin(pi * (0.75 + 0.1875 * i))",
+          "x2": "66 + 22 * cos(pi * (0.75 + 0.1875 * i))",
+          "y2": "-56 + 22 * sin(pi * (0.75 + 0.1875 * i))",
+          "width": 1.5,
+          "repeat": {
+            "var": "i",
+            "count": 9
+          }
+        },
+        {
+          "type": "line",
+          "x1": 66,
+          "y1": -56,
+          "x2": 78,
+          "y2": -68,
+          "width": 2.5,
+          "color": "#C0392B"
+        },
+        {
+          "type": "circle",
+          "cx": 66,
+          "cy": -56,
+          "r": 2.5,
+          "fill": "#3A3F45",
+          "width": 1
+        },
+        {
+          "type": "ellipse",
+          "cx": 66,
+          "cy": 64,
+          "rx": 13,
+          "ry": 19,
+          "fill": "#3A3F45",
+          "width": 2
+        }
+      ],
+      "anchors": {
+        "brassard": [
+          -25,
+          0
+        ],
+        "manometre": [
+          66,
+          -56
+        ],
+        "aiguille": [
+          78,
+          -68
+        ],
+        "poire": [
+          66,
+          64
+        ],
+        "tubulure": [
+          0,
+          40
+        ],
+        "haut": [
+          66,
+          -80
+        ]
+      }
+    },
+    {
+      "name": "thermometre_medical",
+      "doc": "Thermomètre médical électronique, sonde à droite : corps (couleur principale), écran, bouton, pointe métallique. Origine au centre.",
+      "alias": {
+        "fr": [
+          "thermomètre",
+          "thermomètre médical",
+          "température",
+          "fièvre"
+        ],
+        "en": [
+          "thermometer",
+          "medical thermometer",
+          "fever",
+          "temperature"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "rect",
+          "x": 30,
+          "y": -4,
+          "w": 28,
+          "h": 8,
+          "rx": 4,
+          "fill": "#AEB8C4",
+          "width": 2
+        },
+        {
+          "type": "rect",
+          "x": -56,
+          "y": -10,
+          "w": 90,
+          "h": 20,
+          "rx": 10,
+          "fill": "#DCEBF5",
+          "main": true
+        },
+        {
+          "type": "rect",
+          "x": -40,
+          "y": -5,
+          "w": 30,
+          "h": 10,
+          "rx": 2,
+          "fill": "#CFE8D5",
+          "width": 2
+        },
+        {
+          "type": "circle",
+          "cx": 10,
+          "cy": 0,
+          "r": 4,
+          "fill": "#E06666",
+          "width": 1.5
+        }
+      ],
+      "anchors": {
+        "pointe": [
+          58,
+          0
+        ],
+        "ecran": [
+          -25,
+          0
+        ],
+        "bouton": [
+          10,
+          0
+        ],
+        "manche": [
+          -56,
+          0
+        ]
+      }
+    },
+    {
+      "name": "microscope",
+      "doc": "Microscope optique vu de côté : pied, potence (couleur principale), platine avec lame, lampe, revolver et objectif, tube, oculaire, vis de mise au point. Origine sous le pied.",
+      "alias": {
+        "fr": [
+          "microscope",
+          "microscope optique",
+          "observation microscopique",
+          "lame",
+          "oculaire",
+          "objectif"
+        ],
+        "en": [
+          "microscope",
+          "light microscope",
+          "slide",
+          "eyepiece",
+          "objective"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -50,
+              0
+            ],
+            [
+              50,
+              0
+            ],
+            [
+              44,
+              -14
+            ],
+            [
+              -44,
+              -14
+            ]
+          ],
+          "fill": "#7D8FA3",
+          "main": true
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              14,
+              -14
+            ],
+            [
+              34,
+              -14
+            ],
+            [
+              40,
+              -60
+            ],
+            [
+              32,
+              -110
+            ],
+            [
+              12,
+              -130
+            ],
+            [
+              2,
+              -120
+            ],
+            [
+              18,
+              -100
+            ],
+            [
+              22,
+              -60
+            ]
+          ],
+          "fill": "#7D8FA3",
+          "main": true
+        },
+        {
+          "type": "circle",
+          "cx": -6,
+          "cy": -30,
+          "r": 6,
+          "fill": "#F6C744",
+          "width": 2
+        },
+        {
+          "type": "rect",
+          "x": -44,
+          "y": -64,
+          "w": 74,
+          "h": 6,
+          "fill": "#3A3F45",
+          "width": 2
+        },
+        {
+          "type": "rect",
+          "x": -26,
+          "y": -68,
+          "w": 34,
+          "h": 4,
+          "fill": "#DCEBF5",
+          "width": 1.5
+        },
+        {
+          "type": "rect",
+          "x": -11,
+          "y": -92,
+          "w": 10,
+          "h": 18,
+          "rx": 2,
+          "fill": "#AEB8C4",
+          "width": 2
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -22,
+              -100
+            ],
+            [
+              10,
+              -100
+            ],
+            [
+              6,
+              -90
+            ],
+            [
+              -18,
+              -90
+            ]
+          ],
+          "fill": "#7D8FA3",
+          "width": 2
+        },
+        {
+          "type": "rect",
+          "x": -16,
+          "y": -150,
+          "w": 20,
+          "h": 50,
+          "fill": "#7D8FA3",
+          "main": true
+        },
+        {
+          "type": "rect",
+          "x": -12,
+          "y": -172,
+          "w": 12,
+          "h": 22,
+          "rx": 2,
+          "fill": "#3A3F45",
+          "width": 2
+        },
+        {
+          "type": "circle",
+          "cx": 28,
+          "cy": -60,
+          "r": 9,
+          "fill": "#3A3F45",
+          "width": 2
+        },
+        {
+          "type": "circle",
+          "cx": 28,
+          "cy": -60,
+          "r": 4,
+          "fill": "#AEB8C4",
+          "width": 1.5
+        }
+      ],
+      "anchors": {
+        "pied": [
+          0,
+          0
+        ],
+        "lampe": [
+          -6,
+          -30
+        ],
+        "platine": [
+          -40,
+          -61
+        ],
+        "lame": [
+          -9,
+          -66
+        ],
+        "objectif": [
+          -6,
+          -74
+        ],
+        "revolver": [
+          -6,
+          -95
+        ],
+        "tube": [
+          -6,
+          -125
+        ],
+        "oculaire": [
+          -6,
+          -172
+        ],
+        "vis": [
+          28,
+          -60
+        ],
+        "potence": [
+          36,
+          -80
+        ]
+      }
+    },
+    {
+      "name": "vertebre",
+      "doc": "Vertèbre (lombaire) en vue supérieure, avant en haut : corps vertébral, pédicules, apophyses transverses, lames, apophyse épineuse, foramen vertébral. Paramètre moelle : non (foramen vide), oui (moelle épinière en jaune). Origine au centre du foramen.",
+      "alias": {
+        "fr": [
+          "vertèbre",
+          "vertèbre lombaire",
+          "corps vertébral",
+          "apophyse épineuse",
+          "foramen vertébral",
+          "canal rachidien"
+        ],
+        "en": [
+          "vertebra",
+          "lumbar vertebra",
+          "vertebral body",
+          "spinous process",
+          "vertebral foramen"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "params": {
+        "moelle": {
+          "default": "non",
+          "choices": [
+            "non",
+            "oui"
+          ]
+        }
+      },
+      "items": [
+        {
+          "type": "path",
+          "d": "M -22 -28 L -28 -12 L -62 -10 L -64 2 L -30 4 L -12 24 L -6 52 L 6 52 L 12 24 L 30 4 L 64 2 L 62 -10 L 28 -12 L 22 -28 Z",
+          "fill": "#F3E9D2",
+          "main": true
+        },
+        {
+          "type": "ellipse",
+          "cx": 0,
+          "cy": -46,
+          "rx": 38,
+          "ry": 26,
+          "fill": "#F3E9D2",
+          "main": true
+        },
+        {
+          "type": "path",
+          "d": "M -14 -16 C -24 -6 -18 14 0 16 C 18 14 24 -6 14 -16 Z",
+          "fill": "#FFFFFF",
+          "width": 2.5,
+          "if": {
+            "moelle": [
+              "non"
+            ]
+          }
+        },
+        {
+          "type": "path",
+          "d": "M -14 -16 C -24 -6 -18 14 0 16 C 18 14 24 -6 14 -16 Z",
+          "fill": "#F9D99A",
+          "width": 2.5,
+          "if": {
+            "moelle": [
+              "oui"
+            ]
+          }
+        }
+      ],
+      "anchors": {
+        "corps": [
+          0,
+          -46
+        ],
+        "avant": [
+          0,
+          -72
+        ],
+        "foramen": [
+          0,
+          0
+        ],
+        "pedicule": [
+          -26,
+          -12
+        ],
+        "apophyse_transverse_gauche": [
+          -64,
+          -4
+        ],
+        "apophyse_transverse_droite": [
+          64,
+          -4
+        ],
+        "lame": [
+          -14,
+          22
+        ],
+        "apophyse_epineuse": [
+          0,
+          52
+        ]
+      }
+    },
+    {
+      "name": "crane",
+      "doc": "Crâne vu de face (schéma) : voûte, orbites, ouverture nasale, maxillaire et dents, mandibule, os zygomatiques. Origine au centre.",
+      "alias": {
+        "fr": [
+          "crâne",
+          "boîte crânienne",
+          "os du crâne",
+          "squelette de la tête"
+        ],
+        "en": [
+          "skull",
+          "cranium"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "path",
+          "d": "M -50 -10 C -56 -70 -30 -100 0 -100 C 30 -100 56 -70 50 -10 C 48 4 44 12 40 18 L 34 46 C 30 62 18 72 0 74 C -18 72 -30 62 -34 46 L -40 18 C -44 12 -48 4 -50 -10 Z",
+          "fill": "#F3E9D2",
+          "main": true
+        },
+        {
+          "type": "path",
+          "d": "M -34 -28 C -34 -38 -8 -38 -8 -28 L -8 -12 C -8 -4 -34 -4 -34 -12 Z",
+          "fill": "#8C7B6B",
+          "width": 2.5
+        },
+        {
+          "type": "path",
+          "d": "M 8 -28 C 8 -38 34 -38 34 -28 L 34 -12 C 34 -4 8 -4 8 -12 Z",
+          "fill": "#8C7B6B",
+          "width": 2.5
+        },
+        {
+          "type": "path",
+          "d": "M 0 0 C -8 8 -10 20 -6 24 L 0 22 L 6 24 C 10 20 8 8 0 0 Z",
+          "fill": "#8C7B6B",
+          "width": 2.5
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -42,
+              4
+            ],
+            [
+              -30,
+              10
+            ],
+            [
+              -18,
+              8
+            ]
+          ],
+          "width": 2,
+          "closed": false
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              42,
+              4
+            ],
+            [
+              30,
+              10
+            ],
+            [
+              18,
+              8
+            ]
+          ],
+          "width": 2,
+          "closed": false
+        },
+        {
+          "type": "rect",
+          "x": -18,
+          "y": 36,
+          "w": 36,
+          "h": 9,
+          "rx": 2,
+          "fill": "#FFFFFF",
+          "width": 2
+        },
+        {
+          "type": "line",
+          "x1": "-12 + 6 * i",
+          "y1": 36,
+          "x2": "-12 + 6 * i",
+          "y2": 45,
+          "width": 1.5,
+          "repeat": {
+            "var": "i",
+            "count": 5
+          }
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -34,
+              46
+            ],
+            [
+              -20,
+              50
+            ],
+            [
+              20,
+              50
+            ],
+            [
+              34,
+              46
+            ]
+          ],
+          "width": 2,
+          "closed": false
+        }
+      ],
+      "anchors": {
+        "frontal": [
+          0,
+          -70
+        ],
+        "parietal": [
+          -44,
+          -50
+        ],
+        "temporal": [
+          -50,
+          -4
+        ],
+        "orbite_droite": [
+          -21,
+          -20
+        ],
+        "orbite_gauche": [
+          21,
+          -20
+        ],
+        "ouverture_nasale": [
+          0,
+          14
+        ],
+        "zygomatique": [
+          -36,
+          8
+        ],
+        "maxillaire": [
+          0,
+          32
+        ],
+        "dents": [
+          0,
+          40
+        ],
+        "mandibule": [
+          0,
+          66
+        ],
+        "menton": [
+          0,
+          74
+        ]
+      }
+    },
+    {
+      "name": "squelette",
+      "doc": "Squelette entier de face (schéma) : crâne, colonne, clavicules, côtes et sternum, bassin, humérus, radius et ulna, mains, fémurs, tibias et fibulas, pieds. Origine aux pieds (hauteur 260 px).",
+      "alias": {
+        "fr": [
+          "squelette",
+          "squelette humain",
+          "os",
+          "système osseux",
+          "ossature"
+        ],
+        "en": [
+          "skeleton",
+          "human skeleton",
+          "bones",
+          "skeletal system"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "ellipse",
+          "cx": 0,
+          "cy": -238,
+          "rx": 17,
+          "ry": 20,
+          "fill": "#F3E9D2",
+          "main": true
+        },
+        {
+          "type": "path",
+          "d": "M -10 -226 C -10 -212 10 -212 10 -226",
+          "width": 2.5
+        },
+        {
+          "type": "line",
+          "x1": 0,
+          "y1": -216,
+          "x2": 0,
+          "y2": -126,
+          "width": 6,
+          "dash": true
+        },
+        {
+          "type": "line",
+          "x1": -4,
+          "y1": -206,
+          "x2": -30,
+          "y2": -202,
+          "width": 4
+        },
+        {
+          "type": "line",
+          "x1": 4,
+          "y1": -206,
+          "x2": 30,
+          "y2": -202,
+          "width": 4
+        },
+        {
+          "type": "ellipse",
+          "cx": 0,
+          "cy": "-190 + 11 * i",
+          "rx": 24,
+          "ry": 6,
+          "width": 2,
+          "repeat": {
+            "var": "i",
+            "count": 5
+          }
+        },
+        {
+          "type": "rect",
+          "x": -3,
+          "y": -202,
+          "w": 6,
+          "h": 36,
+          "rx": 2,
+          "fill": "#F3E9D2",
+          "width": 2
+        },
+        {
+          "type": "path",
+          "d": "M -6 -140 L -30 -144 C -36 -130 -30 -116 -14 -112 L -6 -120 L 6 -120 L 14 -112 C 30 -116 36 -130 30 -144 L 6 -140 Z",
+          "fill": "#F3E9D2",
+          "main": true
+        },
+        {
+          "type": "line",
+          "x1": -32,
+          "y1": -200,
+          "x2": -40,
+          "y2": -152,
+          "width": 5
+        },
+        {
+          "type": "line",
+          "x1": 32,
+          "y1": -200,
+          "x2": 40,
+          "y2": -152,
+          "width": 5
+        },
+        {
+          "type": "line",
+          "x1": -38,
+          "y1": -150,
+          "x2": -42,
+          "y2": -108,
+          "width": 3
+        },
+        {
+          "type": "line",
+          "x1": -43,
+          "y1": -150,
+          "x2": -48,
+          "y2": -108,
+          "width": 3
+        },
+        {
+          "type": "line",
+          "x1": 38,
+          "y1": -150,
+          "x2": 42,
+          "y2": -108,
+          "width": 3
+        },
+        {
+          "type": "line",
+          "x1": 43,
+          "y1": -150,
+          "x2": 48,
+          "y2": -108,
+          "width": 3
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -50,
+              -106
+            ],
+            [
+              -40,
+              -106
+            ],
+            [
+              -38,
+              -90
+            ],
+            [
+              -46,
+              -84
+            ],
+            [
+              -52,
+              -90
+            ]
+          ],
+          "fill": "#F3E9D2",
+          "width": 2
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              50,
+              -106
+            ],
+            [
+              40,
+              -106
+            ],
+            [
+              38,
+              -90
+            ],
+            [
+              46,
+              -84
+            ],
+            [
+              52,
+              -90
+            ]
+          ],
+          "fill": "#F3E9D2",
+          "width": 2
+        },
+        {
+          "type": "line",
+          "x1": -17,
+          "y1": -118,
+          "x2": -14,
+          "y2": -64,
+          "width": 5
+        },
+        {
+          "type": "line",
+          "x1": 17,
+          "y1": -118,
+          "x2": 14,
+          "y2": -64,
+          "width": 5
+        },
+        {
+          "type": "line",
+          "x1": -13,
+          "y1": -60,
+          "x2": -12,
+          "y2": -8,
+          "width": 4
+        },
+        {
+          "type": "line",
+          "x1": -19,
+          "y1": -58,
+          "x2": -18,
+          "y2": -10,
+          "width": 2.5
+        },
+        {
+          "type": "line",
+          "x1": 13,
+          "y1": -60,
+          "x2": 12,
+          "y2": -8,
+          "width": 4
+        },
+        {
+          "type": "line",
+          "x1": 19,
+          "y1": -58,
+          "x2": 18,
+          "y2": -10,
+          "width": 2.5
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              -21,
+              -6
+            ],
+            [
+              -8,
+              -6
+            ],
+            [
+              -4,
+              0
+            ],
+            [
+              -24,
+              0
+            ]
+          ],
+          "fill": "#F3E9D2",
+          "width": 2
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              21,
+              -6
+            ],
+            [
+              8,
+              -6
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              24,
+              0
+            ]
+          ],
+          "fill": "#F3E9D2",
+          "width": 2
+        }
+      ],
+      "anchors": {
+        "feet": [
+          0,
+          0
+        ],
+        "head_top": [
+          0,
+          -258
+        ],
+        "crane": [
+          0,
+          -238
+        ],
+        "colonne": [
+          0,
+          -150
+        ],
+        "clavicule": [
+          -20,
+          -204
+        ],
+        "cotes": [
+          -24,
+          -168
+        ],
+        "bassin": [
+          -26,
+          -130
+        ],
+        "humerus": [
+          -36,
+          -176
+        ],
+        "main": [
+          -46,
+          -90
+        ],
+        "femur": [
+          -16,
+          -92
+        ],
+        "tibia": [
+          -12,
+          -34
+        ],
+        "pied": [
+          -14,
+          -3
+        ]
+      }
+    },
+    {
+      "name": "oeil_coupe",
+      "doc": "Œil en coupe horizontale, la lumière arrive par la gauche : cornée, iris et pupille, cristallin et ligaments suspenseurs, sclérotique, rétine (rouge), fovéa, corps vitré, nerf optique. Origine au centre du globe.",
+      "alias": {
+        "fr": [
+          "œil",
+          "oeil",
+          "œil en coupe",
+          "globe oculaire",
+          "rétine",
+          "cristallin",
+          "cornée",
+          "iris"
+        ],
+        "en": [
+          "eye",
+          "eye cross-section",
+          "eyeball",
+          "retina",
+          "lens",
+          "cornea",
+          "iris"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "rect",
+          "x": 44,
+          "y": -9,
+          "w": 40,
+          "h": 18,
+          "rx": 3,
+          "fill": "#F9D99A",
+          "width": 2.5
+        },
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": 0,
+          "r": 52,
+          "fill": "#FBF6EE",
+          "main": true
+        },
+        {
+          "type": "circle",
+          "cx": 0,
+          "cy": 0,
+          "r": 46,
+          "width": 3,
+          "color": "#E39B9B"
+        },
+        {
+          "type": "path",
+          "d": "M -36 -36 C -70 -22 -70 22 -36 36",
+          "fill": "#DCEBF5",
+          "width": 2.5
+        },
+        {
+          "type": "line",
+          "x1": -40,
+          "y1": -26,
+          "x2": -40,
+          "y2": -8,
+          "width": 5,
+          "color": "#5B8C5A"
+        },
+        {
+          "type": "line",
+          "x1": -40,
+          "y1": 8,
+          "x2": -40,
+          "y2": 26,
+          "width": 5,
+          "color": "#5B8C5A"
+        },
+        {
+          "type": "ellipse",
+          "cx": -30,
+          "cy": 0,
+          "rx": 7,
+          "ry": 17,
+          "fill": "#CFE2F3",
+          "width": 2.5
+        },
+        {
+          "type": "line",
+          "x1": -34,
+          "y1": -30,
+          "x2": -30,
+          "y2": -17,
+          "width": 1.5
+        },
+        {
+          "type": "line",
+          "x1": -34,
+          "y1": 30,
+          "x2": -30,
+          "y2": 17,
+          "width": 1.5
+        },
+        {
+          "type": "point",
+          "x": 46,
+          "y": 6,
+          "r": 3.5,
+          "color": "#C55050"
+        }
+      ],
+      "anchors": {
+        "cornee": [
+          -60,
+          0
+        ],
+        "pupille": [
+          -40,
+          0
+        ],
+        "iris": [
+          -40,
+          -17
+        ],
+        "cristallin": [
+          -30,
+          0
+        ],
+        "ligament_suspenseur": [
+          -32,
+          -24
+        ],
+        "corps_vitre": [
+          6,
+          0
+        ],
+        "retine": [
+          32,
+          -33
+        ],
+        "sclerotique": [
+          0,
+          -52
+        ],
+        "fovea": [
+          46,
+          6
+        ],
+        "nerf_optique": [
+          84,
+          0
+        ]
+      }
+    },
+    {
+      "name": "cerveau_lobes",
+      "doc": "Encéphale vu de côté (hémisphère gauche, avant à gauche) : lobes frontal (bleu), pariétal (jaune), occipital (rouge), temporal (vert), cervelet, tronc cérébral ; sillon central et scissure latérale. Origine au centre.",
+      "alias": {
+        "fr": [
+          "cerveau",
+          "encéphale",
+          "lobes cérébraux",
+          "lobe frontal",
+          "lobe pariétal",
+          "lobe occipital",
+          "lobe temporal",
+          "cervelet",
+          "tronc cérébral"
+        ],
+        "en": [
+          "brain",
+          "cerebral lobes",
+          "frontal lobe",
+          "parietal lobe",
+          "occipital lobe",
+          "temporal lobe",
+          "cerebellum",
+          "brainstem"
+        ]
+      },
+      "source": "Griboard",
+      "licence": "Griboard (dessin original)",
+      "priority": "P1",
+      "items": [
+        {
+          "type": "polygon",
+          "points": [
+            [
+              20,
+              20
+            ],
+            [
+              36,
+              22
+            ],
+            [
+              34,
+              72
+            ],
+            [
+              22,
+              72
+            ]
+          ],
+          "fill": "#E6B8A2"
+        },
+        {
+          "type": "path",
+          "d": "M 40 22 C 50 16 76 14 86 20 C 92 30 80 46 60 46 C 46 46 36 34 40 22 Z",
+          "fill": "#D5A6BD"
+        },
+        {
+          "type": "path",
+          "d": "M 48 30 C 60 26 74 26 82 28 M 50 38 C 60 36 72 36 78 36",
+          "width": 1.5
+        },
+        {
+          "type": "path",
+          "d": "M 10 -70 C -30 -74 -80 -60 -90 -20 C -92 -6 -80 2 -60 0 L -50 -5 L -10 -12 Z",
+          "fill": "#9FC5E8"
+        },
+        {
+          "type": "path",
+          "d": "M 10 -70 C 40 -68 58 -60 66 -50 L 56 -14 L 30 -20 L -10 -12 Z",
+          "fill": "#FFE599"
+        },
+        {
+          "type": "path",
+          "d": "M 66 -50 C 84 -36 92 -10 86 10 C 80 18 70 18 60 14 L 56 -14 Z",
+          "fill": "#F4A6A6"
+        },
+        {
+          "type": "path",
+          "d": "M -50 -5 L -10 -12 L 30 -20 L 56 -14 L 60 14 C 40 26 0 30 -30 26 C -50 22 -62 12 -50 -5 Z",
+          "fill": "#B6D7A8"
+        }
+      ],
+      "anchors": {
+        "lobe_frontal": [
+          -50,
+          -40
+        ],
+        "lobe_parietal": [
+          25,
+          -48
+        ],
+        "lobe_occipital": [
+          74,
+          -15
+        ],
+        "lobe_temporal": [
+          5,
+          10
+        ],
+        "cervelet": [
+          64,
+          34
+        ],
+        "tronc_cerebral": [
+          28,
+          66
+        ],
+        "sillon_central": [
+          0,
+          -41
+        ],
+        "scissure_laterale": [
+          -10,
+          -12
+        ],
+        "avant": [
+          -90,
+          -20
+        ],
+        "haut": [
+          10,
+          -72
+        ]
+      }
+    }
+  ]
+}
