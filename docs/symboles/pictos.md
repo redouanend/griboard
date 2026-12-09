@@ -57,9 +57,18 @@ Accessoires ajoutés au bonhomme (`general.json`, paramètre `accessoire`) : `st
 | Corps (parties visibles ; les organes restent à la biologie) | `main`, `pied`, `oreille`, `nez`, `bouche`, `os`, `muscle`, `empreinte_digitale` |
 | Animaux | `lapin`, `cochon`, `mouton`, `poule`, `canard`, `souris`, `lion`, `elephant`, `girafe`, `singe`, `ours`, `serpent`, `tortue`, `grenouille`, `papillon`, `fourmi`, `araignee`, `escargot`, `baleine`, `dauphin`, `pingouin`, `hibou`, `renard`, `loup`, `chevre`, `crabe`, `coccinelle`, `ver_de_terre`, `dinosaure` |
 
+## Lot 5 (P1/P2, 37 pictos)
+
+| Thème | Symboles (paramètres) |
+|---|---|
+| Plantes et paysage | `feuille`, `champignon`, `cactus`, `palmier`, `herbe`, `pousse`, `volcan`, `ile`, `dunes`, `plage`, `riviere`, `colline` |
+| Ciel et météo | `orage`, `brouillard`, `tornade`, `eclaircie`, `etoile_filante`, `planete_picto`, `fusee` |
+| Bâtiments et lieux | `immeuble`, `mairie`, `musee`, `bibliotheque`, `gare`, `stade`, `restaurant`, `tente`, `pont`, `phare`, `route`, `feu_tricolore` (couleur : rouge, orange, vert), `sens_interdit`, `banc`, `boite_aux_lettres`, `grange`, `puits`, `moulin` |
+
+Laissés aux autres domaines : `fleuve`, `ville`, `chateau` (histoire-géographie), `usine`, `banque` (économie), lieux de culte (non dessinés ici). `planete_picto` laisse `planete` à la physique.
+
 ## Lots suivants (prévus, fin de la liste de ce fichier)
 
-- Lot 5 : plantes et paysage, ciel et météo (suite), bâtiments et lieux (suite).
 - Lot 6 : objets du quotidien (suite), véhicules (suite), outils.
 - Lot 4 et suivants : corps humain, animaux (suite), plantes, ciel, objets du quotidien (suite), bâtiments et lieux (suite), véhicules (suite), outils.
 - Accessoires du bonhomme dans `general.json` (stéthoscope, mallette, drapeau, micro, cartable) : avec accord préalable.
