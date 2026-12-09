@@ -2105,11 +2105,511 @@ button.pin {
   .ear-chip { animation: none; }
 }
 
-/* e2e fix (09/12): the time pill takes its place in the top-right pill (it was laid out over
-   it): below 1600 px the top-right pill keeps its icons only, and the title always keeps a
-   readable width */
-@media (max-width: 1600px) {
-  .lesson[data-layout="plein"] .top-right .text-btn .label { display: none; }
-  .lesson[data-layout="plein"] .top-right .time-pill.at-lesson .time-pill-left { display: none; }
+/* ───────── C1 (09/12): the lesson screen as the mock-up (Lecon.dc.html, Fin.dc.html) ───────── */
+.lesson[data-layout="plein"] .lesson-top {
+  padding: calc(14px + env(safe-area-inset-top)) 18px 10px;
+  gap: 12px;
 }
-.lesson[data-layout="plein"] .top-left .lesson-title { min-width: 9em; }
+/* the paper stays clear under the pills: what scrolled up fades out before them */
+.lesson[data-layout="plein"] .lesson-top::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -10px 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(#fbf8f1 78%, rgba(251, 248, 241, 0));
+}
+.lesson[data-layout="plein"][data-theme="dark"] .lesson-top::before {
+  background: linear-gradient(#1e232a 78%, rgba(30, 35, 42, 0));
+}
+.lesson[data-layout="plein"][data-focus="1"] .lesson-top::before {
+  display: none;
+}
+.lesson[data-layout="plein"] .chrome-pill {
+  background: #fff;
+  border-color: rgba(31, 42, 42, 0.12);
+  box-shadow: 0 2px 8px rgba(31, 42, 42, 0.06);
+  backdrop-filter: none;
+}
+.lesson[data-layout="plein"][data-theme="dark"] .chrome-pill {
+  background: #262c35;
+  border-color: rgba(230, 236, 238, 0.16);
+}
+/* top-left: back, title, « Étape N sur M » (a click on the step opens the plan) */
+.lesson[data-layout="plein"] .top-left {
+  max-width: none;
+  flex: 0 1 auto;
+  gap: 6px;
+  padding: 0 14px 0 4px;
+  min-height: 36px;
+}
+.lesson[data-layout="plein"] .top-left .icon-btn {
+  height: 32px;
+  min-width: 32px;
+  font-size: 15px;
+  border-radius: 999px;
+}
+.lesson[data-layout="plein"] .top-left .lesson-title {
+  min-width: 4em;
+  font-size: 14px;
+  font-weight: 700;
+}
+.lesson[data-layout="plein"] .top-left .plan {
+  flex: 0 0 auto;
+}
+.lesson[data-layout="plein"] .top-left .plan-head {
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--muted);
+  cursor: pointer;
+  overflow: visible;
+  display: inline-flex;
+  align-items: center;
+}
+.lesson[data-layout="plein"] .top-left .plan-head:hover {
+  background: var(--hover);
+}
+/* the count of finished steps stays for screen readers (the plan shows it when open) */
+.lesson[data-layout="plein"] .top-left .plan-count {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* top-right: mode, speed, tutor, Focus, Terminer, « ⋯ » */
+.lesson[data-layout="plein"] .top-right {
+  gap: 4px;
+  padding: 3px 6px;
+  min-height: 36px;
+}
+.lesson[data-layout="plein"] .top-right .text-btn,
+.lesson[data-layout="plein"] .top-right .icon-btn {
+  height: 30px;
+  font-size: 13px;
+  border-radius: 999px;
+  padding: 0 10px;
+}
+.lesson[data-layout="plein"] .fil-mode {
+  border: 0;
+  gap: 2px;
+  overflow: visible;
+}
+.lesson[data-layout="plein"] .fil-mode .text-btn {
+  border-radius: 999px;
+  padding: 0 12px;
+  color: var(--muted);
+}
+.lesson[data-layout="plein"] .fil-mode .text-btn[aria-pressed="true"] {
+  background: #ddf0f1;
+  color: #1f2a2a;
+  font-weight: 700;
+}
+.lesson[data-layout="plein"] .speed-btn {
+  min-width: 34px;
+  padding: 0 6px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.tutor-chip {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba(31, 42, 42, 0.12);
+  border-radius: 50%;
+  background: #f3efe6;
+  overflow: hidden;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.tutor-chip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lesson[data-layout="plein"] .top-right .focus-toggle {
+  gap: 4px;
+  border: 1px solid rgba(31, 42, 42, 0.16);
+  font-weight: 600;
+  opacity: 1;
+}
+.lesson[data-layout="plein"] .top-right .finish {
+  margin-left: 0;
+  border: 0;
+  color: var(--muted);
+}
+.lesson[data-layout="plein"] .top-right .finish .label {
+  display: none;
+}
+.more {
+  position: relative;
+  display: inline-flex;
+}
+.lesson[data-layout="plein"] .top-right .more-toggle {
+  min-width: 30px;
+  padding: 0 6px;
+  font-size: 18px;
+  line-height: 1;
+}
+.more-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: -6px;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 232px;
+  padding: 8px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid rgba(31, 42, 42, 0.12);
+  box-shadow: 0 10px 30px rgba(31, 42, 42, 0.18);
+  color: #1f2a2a;
+}
+.more-menu[hidden] {
+  display: none;
+}
+.more-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.more-item:hover:not(:disabled) {
+  background: rgba(31, 42, 42, 0.07);
+}
+.more-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.more-state {
+  font-size: 12px;
+  color: #5f6b6b;
+}
+.more-menu .time-pill.at-lesson:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 8px 2px 0;
+  border: 0;
+  border-top: 1px solid rgba(31, 42, 42, 0.1);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.more-menu .time-pill.at-lesson .time-pill-left {
+  padding: 0 8px;
+  font-size: 12px;
+  color: #5f6b6b;
+}
+.lesson[data-theme="dark"] .more-menu {
+  background: #262c35;
+  border-color: rgba(230, 236, 238, 0.16);
+  color: #e8eef0;
+}
+.lesson[data-theme="dark"] .more-item:hover:not(:disabled) {
+  background: rgba(230, 236, 238, 0.1);
+}
+.lesson[data-theme="dark"] .more-state,
+.lesson[data-theme="dark"] .more-menu .time-pill.at-lesson .time-pill-left {
+  color: #b9c3c6;
+}
+/* pills no longer fade to 40 % without the mouse: a light dimming only (readable) */
+.lesson[data-layout="plein"][data-chrome="quiet"] .chrome-pill,
+.lesson[data-layout="plein"][data-chrome="quiet"] .gribou {
+  opacity: 0.9;
+}
+/* bottom: one field « Pose une question… ou parle » with two round buttons (microphone, hand) */
+.lesson[data-layout="plein"] .lesson-controls {
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+.lesson[data-layout="plein"] .ask-field {
+  position: relative;
+  width: min(545px, calc(100% - 2 * var(--side-room)));
+  min-width: 300px;
+  height: 52px;
+  gap: 8px;
+  padding: 0 8px 0 6px;
+  border-radius: 26px;
+  box-shadow: 0 4px 16px rgba(31, 42, 42, 0.08);
+}
+.ask-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  color: #6f7b7b;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: text;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ask-input:disabled {
+  cursor: default;
+}
+.lesson[data-theme="dark"] .ask-input {
+  color: #b9c3c6;
+}
+.lesson[data-layout="plein"] .ask-field [data-action="listen"],
+.lesson[data-layout="plein"] .ask-field [data-action="hand"],
+.lesson[data-layout="plein"] .ask-field .soon .text-btn {
+  flex: 0 0 auto;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  color: #1f2a2a;
+  opacity: 1;
+}
+.lesson[data-layout="plein"] .ask-field [data-action="listen"] {
+  background: #ddf0f1;
+  color: #0e8c96;
+}
+.lesson[data-layout="plein"] .ask-field [data-action="listen"][data-off="1"] {
+  background: #eceae4;
+  color: #6f7b7b;
+}
+.lesson[data-layout="plein"] .ask-field [data-action="hand"],
+.lesson[data-layout="plein"] .ask-field .soon .text-btn {
+  background: #f3efe6;
+}
+.lesson[data-layout="plein"] .ask-field [data-action="hand"][data-up="1"] {
+  background: #ffe9a8;
+}
+.lesson[data-layout="plein"] .ask-field .label {
+  display: none;
+}
+.lesson[data-layout="plein"] .ask-field .glyph {
+  display: block;
+}
+.lesson[data-layout="plein"] .ask-field .note:not(.listen-note) {
+  display: none; /* the note is written in the field itself */
+}
+/* « Tu peux me couper… »: a tooltip over the microphone, said once */
+.lesson[data-layout="plein"] .ask-field .listen-note {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  right: 0;
+  max-width: min(420px, 90vw);
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(31, 42, 42, 0.9);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+/* transport: ⏮ ⏸ ⏭ */
+.lesson[data-layout="plein"] .bottom-right {
+  right: 18px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  height: 52px;
+  gap: 6px;
+  padding: 0 14px;
+}
+.lesson[data-layout="plein"] .bottom-right .icon-btn {
+  border-radius: 50%;
+}
+.lesson[data-layout="plein"] .bottom-right .icon-btn.play {
+  background: #0e8c96;
+  color: #fff;
+}
+/* the answer bar takes the place of the field: same shape */
+.lesson[data-layout="plein"] .answer-bar {
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  background: #fff;
+  border-color: rgba(31, 42, 42, 0.12);
+  border-radius: 26px;
+  box-shadow: 0 4px 16px rgba(31, 42, 42, 0.08);
+  backdrop-filter: none;
+}
+.lesson[data-layout="plein"][data-theme="dark"] .answer-bar {
+  background: #262c35;
+}
+/* subtitle: a dark band, white text (the words to come a little lighter) */
+.lesson[data-layout="plein"] .subtitle {
+  bottom: calc(84px + env(safe-area-inset-bottom));
+}
+.lesson[data-layout="plein"] .subtitle .pill {
+  padding: 0.6em 1.1em;
+  background: rgba(31, 42, 42, 0.88);
+  box-shadow: none;
+  font-family: Inter, system-ui, sans-serif;
+  color: #fff;
+}
+.lesson[data-layout="plein"] .subtitle .w {
+  color: rgba(255, 255, 255, 0.72);
+}
+.lesson[data-layout="plein"] .subtitle .w.said {
+  color: #fff;
+}
+.lesson[data-layout="plein"] .gribou-subtitle .who {
+  color: #8fd8dd;
+}
+.lesson[data-layout="plein"] .follow-btn,
+.lesson[data-layout="plein"] .visualizing {
+  bottom: calc(140px + env(safe-area-inset-bottom));
+}
+/* the actions on a block: dark pills, white text (13 px on a 1280 px screen) */
+.block-bar {
+  gap: 8px;
+  font: 600 16px/1 Inter, system-ui, sans-serif;
+}
+.block-bar button {
+  height: 38px;
+  padding: 0 15px;
+  font: inherit; /* a button does not inherit the font by itself: it stayed at ≈ 10 px */
+  border: 0;
+  background: #1f2a2a;
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+.block-bar button:hover,
+.block-bar button:focus-visible {
+  background: #0e8c96;
+  color: #fff;
+}
+/* the end card: a large card in the middle of the veiled board */
+.end-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  background: rgba(31, 42, 42, 0.16);
+  pointer-events: none; /* not modal: the board and the field stay usable */
+}
+.next-exercise.end-card {
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  width: min(560px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 30px;
+  border-radius: 20px;
+  background: #fbf8f1;
+  color: #1f2a2a;
+  box-shadow: 0 16px 48px rgba(31, 42, 42, 0.22);
+  text-align: left;
+}
+.end-card-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.end-card-head img {
+  flex: 0 0 auto;
+}
+.end-card.end-card h2 {
+  margin: 0;
+  font: 700 40px/1.1 "Griboard Caveat", Caveat, cursive;
+}
+.end-card .end-card-lesson {
+  margin: 2px 0 0;
+  font-size: 13px;
+  opacity: 0.75;
+}
+.end-card .end-card-ask {
+  margin: 18px 0 12px;
+  font-size: 14px;
+  font-weight: 400;
+}
+.end-card-actions {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 12px;
+}
+.end-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 1px solid rgba(31, 42, 42, 0.16);
+  border-radius: 12px;
+  background: #fff;
+  color: #1f2a2a;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.end-choice:hover {
+  border-color: #0e8c96;
+}
+.end-choice.primary {
+  border-color: #0e8c96;
+  background: #0e8c96;
+  color: #fff;
+}
+.end-choice span {
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.9;
+}
+.end-card-boards {
+  margin-top: 16px;
+  font-size: 12px;
+}
+/* small screens keep their own sizes */
+.lesson[data-layout="plein"][data-compact="1"] .ask-field {
+  width: auto;
+  min-width: 0;
+  height: 44px;
+}
+.lesson[data-layout="plein"][data-compact="1"] .ask-input {
+  display: none;
+}
+.lesson[data-layout="plein"][data-compact="1"] .bottom-right {
+  height: 44px;
+}
+.lesson[data-layout="plein"][data-compact="1"] .subtitle .pill {
+  padding: 0.3em 0.9em;
+}
+.lesson[data-layout="plein"][data-compact="1"] .top-left .plan-head {
+  display: inline-flex; /* the plan stays one tap away on a phone */
+  font-size: 12px;
+}
+.lesson[data-layout="plein"][data-compact="1"] .subtitle {
+  bottom: calc(54px + env(safe-area-inset-bottom));
+}
+.lesson[data-layout="plein"][data-compact="1"] .top-right .focus-label,
+.lesson[data-layout="plein"][data-compact="1"] .top-right .tutor-chip {
+  display: none;
+}
+@media (max-width: 520px) {
+  .end-card.end-card h2 { font-size: 32px; }
+  .next-exercise.end-card { padding: 20px; }
+}

@@ -34,6 +34,7 @@ import { OPENING, openingCount, unsaidOpening } from "./opening";
 import { keyAction, panKey } from "./keys";
 import { usePanGestures } from "./pan";
 import { TimePill } from "@/components/offers/TimePill";
+import { portraitUrl } from "./tutor-choice";
 import { cleanName, DEFAULT_SETTINGS, loadSettings, NAME_MAX, saveSettings, type Settings } from "./settings";
 import { clearResume, loadResume, loadResumeAtStep, planStates, saveResume, type Delay, type Saved } from "./cahier";
 import type { FilEvent, FilMode } from "./fil";
@@ -59,9 +60,9 @@ import { blockBarOn } from "./blocks";
 import { cutsTutor, meaningful, FADE_MS, HALF_VOLUME, isEcho, LISTEN_SENTENCE, SPEECH_END_MS, speechEndMs, startVoiceWatch, stopPoint, type MicReading, type StopPlan, type VoiceWatch } from "./interrupt";
 import { wordTimingsOf } from "./words";
 import { useVoiceClock } from "./useVoiceAudio";
-import { fetchTutors, TutorCards } from "./TutorCards";
+import { fetchTutors, TutorCards, useTutors } from "./TutorCards";
 import { CHECK_MAX_MS, CHECK_MS, isNothing, NOTICE_MS, settingNotice, wantsMore } from "./intervene";
-import { situationOf, type Situation } from "./tutors";
+import { chosenTutor, situationOf, type Situation } from "./tutors";
 import { planAhead, programmeView, TICK, TRANSITION_TAIL, waitsOnPlan, withTransitions } from "./transitions";
 import { isPiece, planPlace } from "./sync";
 import { watchFreeze } from "./freeze";
@@ -212,7 +213,40 @@ const QUIET_MS = 4000; // S11h: the floating controls grow quieter after this ti
 /** S11h: screen px covered by the floating controls (top pills; bottom: answer bar, subtitle,
  * Gribou, the playback pill), on a computer and on a phone in landscape. */
 const INSETS: Insets = { top: 64, right: 0, bottom: 124, left: 0 };
+const TOP_GAP = 16; // free paper between the top pills and the first line (mock-up: text at 80 px)
+const SUBTITLE_SHARE = 0.76; // C1: the subtitle of a notebook on a wide screen: ≈ 16 px at 1280 px (mock-up)
 const INSETS_COMPACT: Insets = { top: 48, right: 0, bottom: 72, left: 0 };
+
+/** C1: the portrait of the tutor of this lesson, a small disc in the top-right pill (a click:
+ * the settings, where the tutor is chosen). Nothing while the list of tutors is not known. */
+function TutorChip({ setting, onClick }: { setting: string; onClick: () => void }) {
+  const list = useTutors();
+  if (!list) return null;
+  const tutor = chosenTutor(list, setting);
+  return (
+    <button className="tutor-chip" data-action="tutor" data-tutor={tutor.id} onClick={onClick}
+      aria-label={`Ton tuteur : ${tutor.name}`} title={`Ton tuteur : ${tutor.name} (clic : en changer)`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a small static SVG portrait */}
+      <img src={portraitUrl(tutor.id)} alt="" width={26} height={26} />
+    </button>
+  );
+}
+
+/** C1: the two round buttons of the bottom field (drawn, no emoji: the same on every system). */
+function MicIcon() {
+  return (
+    <svg className="glyph" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+    </svg>
+  );
+}
+function HandIcon() {
+  return (
+    <svg className="glyph" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V14M17 12.5V9a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8L3.3 15a1.6 1.6 0 0 1 2.5-2L8 15" />
+    </svg>
+  );
+}
 
 function useMedia(query: string): boolean {
   const [match, setMatch] = useState(false);
@@ -459,10 +493,20 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S11h: the notebook fills the screen; the view of the beat lands where no control covers it
   const [screen, setScreen] = useState<[number, number]>([0, 0]);
   const [barExtra, setBarExtra] = useState(0); // the answer bar, taller than the room kept for it
+  // C1: the top pills, measured: the view of a beat starts under them, whatever their height
+  const topRef = useRef<HTMLElement>(null);
+  const [topH, setTopH] = useState(0);
+  useEffect(() => {
+    const el = topRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setTopH(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const insets = useMemo<Insets>(() => {
     const base = compact ? INSETS_COMPACT : INSETS;
-    return { ...base, bottom: base.bottom + barExtra };
-  }, [compact, barExtra]);
+    return { ...base, top: Math.max(base.top, topH ? topH + TOP_GAP : 0), bottom: base.bottom + barExtra };
+  }, [compact, barExtra, topH]);
   // S13g: waiting for a step that opens the next section, the camera waits on the « Au
   // programme » (next item highlighted) until the step comes and its passage ticks it
   const planWait = liveWaiting && following && planView ? waitsOnPlan(scenario, lesson[lesson.length - 1]?.stepId ?? "") : null;
@@ -568,6 +612,29 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   }, [started, p.ended]); // eslint-disable-line react-hooks/exhaustive-deps -- once, when it ends
   // the plan stays folded (a small tab), and opens for a moment when a step is ticked
   const [planOpen, setPlanOpen] = useState(false);
+  // C1: the menu « ⋯ » of the top-right pill (sound, subtitles, history, report, full screen,
+  // settings, « Passer à Major »): closed by Escape or a click outside
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const modal = () => !!document.querySelector('[role="dialog"][aria-modal="true"]'); // the window opened from the menu
+    const down = (e: PointerEvent) => {
+      if (!modal() && !moreRef.current?.contains(e.target as Node)) setMoreOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || modal()) return;
+      e.stopPropagation();
+      setMoreOpen(false);
+      moreRef.current?.querySelector<HTMLElement>(".more-toggle")?.focus();
+    };
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("keydown", key, true);
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("keydown", key, true);
+    };
+  }, [moreOpen]);
   const [planFlash, setPlanFlash] = useState(false);
 
   // Felt-pen noise.
@@ -2308,7 +2375,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const id = window.setTimeout(() => setPlanFlash(false), 3000);
     return () => window.clearTimeout(id);
   }, [planFlash, planDone]);
-  const justDone = planFlash ? shownPlan[planDone - 1]?.title : undefined;
 
   // S11h: the same controls sit in the top-right pill of a notebook, in the bottom bar of pages
   const speedSelect = (
@@ -2321,10 +2387,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     <button className="icon-btn secondary" onClick={() => set("subtitles", !settings.subtitles)} aria-pressed={settings.subtitles}
       aria-label="Sous-titres" title="Sous-titres (S)">CC</button>
   );
-  const voiceButton = (
-    <button className="icon-btn" data-action="voice" onClick={() => set("voice", !settings.voice)} aria-pressed={settings.voice}
-      aria-label={settings.voice ? "Couper la voix" : "Activer la voix"} title="Voix">{settings.voice ? "🔊" : "🔇"}</button>
-  );
   const settingsButton = (
     <button className="icon-btn" onClick={() => setPanel(panel === "settings" ? "" : "settings")} aria-label="Réglages"
       aria-expanded={panel === "settings"} title="Réglages">⚙</button>
@@ -2332,6 +2394,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S11h: a pause asked by the student (not a question, not a panel): a card in the middle
   // it steps aside while the student explores the notebook (« Suivez-moi » brings it back)
   const pauseCard = !!cahier && started && status === "paused" && camera.follow && !barOpen && !panel && !p.waiting && !liveStop && !fullNotebook;
+
+  // S11h: the subtitle is sized as in a 16:9 frame; C1: smaller on a wide notebook (mock-up)
+  const subW = cahier && screen[1] > 0 ? Math.min(frameW, (screen[1] * 16) / 9) * (compact ? 1 : SUBTITLE_SHARE) : frameW;
 
   return (
     <div ref={rootRef} className="lesson" data-theme={theme} data-compact={compact ? "1" : "0"}
@@ -2344,23 +2409,18 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         setTouches((n) => n + 1);
       }}
       onPointerMove={cahier ? (e) => e.pointerType === "mouse" && wake() : undefined}>
-      <header className="lesson-top" aria-label="Barre du haut">
+      <header ref={topRef} className="lesson-top" aria-label="Barre du haut">
         <div className="chrome-pill top-left">
         <Link className="icon-btn" href="/" aria-label="Retour à l'accueil" title="Retour">←</Link>
         <h1 className="lesson-title">{scenario.header.title}</h1>
-        <span className="lesson-step" data-testid="step-label">
-          {OPENING.has(step.id) ? "Introduction" : <>
-            Étape {inPlan.n} sur {inPlan.total}
-            <span className="label"> · {planOf(owner.id)?.title ?? owner.id}{inPlan.mini ? " · Question" : ""}</span>
-          </>}
-        </span>
-        {cahier && (
+        {cahier ? (
+          // C1: the title and the step only (mock-up); the plan opens on a click on the step
           <div className="plan" data-open={planOpen ? "1" : "0"}>
-            <button className="text-btn plan-head" onClick={() => setPlanOpen(!planOpen)} aria-expanded={planOpen}
-              aria-label="Plan de résolution" title="Plan de résolution">
-              ☰<span className="label"> Plan</span> <span className="plan-count">{planDone}/{plan.length}</span>
+            <button className="plan-head lesson-step" data-testid="step-label" onClick={() => setPlanOpen(!planOpen)} aria-expanded={planOpen}
+              title="Voir le plan de résolution">
+              {OPENING.has(step.id) ? "Introduction" : <>Étape {inPlan.n} sur {inPlan.total}{inPlan.mini ? " · Question" : ""}</>}
+              <span className="plan-count">{planDone}/{plan.length}</span>
             </button>
-            {justDone && <span className="plan-flash" role="status">✓ {justDone}</span>}
             {planOpen && (
               <ol aria-label="Étapes du plan">
                 {shownPlan.map((entry, i) => (
@@ -2372,11 +2432,18 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
               </ol>
             )}
           </div>
+        ) : (
+          <span className="lesson-step" data-testid="step-label">
+            {OPENING.has(step.id) ? "Introduction" : <>
+              Étape {inPlan.n} sur {inPlan.total}
+              <span className="label"> · {planOf(owner.id)?.title ?? owner.id}{inPlan.mini ? " · Question" : ""}</span>
+            </>}
+          </span>
         )}
         </div>
         <span className="spacer" />
         <div className="chrome-pill top-right">
-        {live && <TimePill place="lesson" onOpen={() => p.setPlaying(false)} />}
+        {live && !cahier && <TimePill place="lesson" onOpen={() => p.setPlaying(false)} />}
         {live?.onMode && live.mode && (
           <div className="fil-mode" role="group" aria-label="Déroulé de la leçon">
             {(["interactif", "expose"] as const).map((m) => (
@@ -2389,22 +2456,60 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             ))}
           </div>
         )}
-        {cahier && <>{speedSelect}{voiceButton}{subtitlesButton}</>}
-        <button className="text-btn secondary" onClick={() => setPanel(panel === "history" ? "" : "history")} aria-label="Historique"
-          aria-expanded={panel === "history"} title="Historique">🕘<span className="label"> Historique</span></button>
-        <button className="text-btn secondary" onClick={() => setPanel(panel === "report" ? "" : "report")} aria-label="Signaler une erreur"
-          aria-expanded={panel === "report"} title="Signaler une erreur">⚑<span className="label"> Signaler une erreur</span></button>
-        {fsOk && (
-          <button className="icon-btn" onClick={toggleFullscreen} aria-label={fs ? "Quitter le plein écran" : "Plein écran"}
-            title="Plein écran (F)" aria-pressed={fs}>⛶</button>
-        )}
-        {cahier && settingsButton}
-        {cahier && started && !p.ended && (
-          <button className="text-btn focus-toggle" data-action="focus" aria-pressed={focus} onClick={() => setFocus(true)}
-            aria-label="Mode focus" title="Mode focus : le tableau et le sous-titre seulement (Échap pour revenir)">◎<span className="label"> Focus</span></button>
-        )}
-        {cahier && started && !p.ended && (
-          <button className="text-btn finish" data-action="end-lesson" onClick={finishLesson}>Terminer<span className="label">&nbsp;la leçon</span></button>
+        {cahier ? (
+          <>
+            {/* C1: a plain « 1× » (each click: the next speed), no browser list */}
+            <button className="text-btn speed-btn" data-action="speed" aria-label={`Vitesse ${speedLabel(p.speed)}`} title="Vitesse (clic : vitesse suivante)"
+              onClick={() => { const v = SPEEDS[(SPEEDS.indexOf(p.speed) + 1) % SPEEDS.length]; setSpeed(v); set("speed", v); }}>{speedLabel(p.speed)}</button>
+            <TutorChip setting={settings.tutor} onClick={() => setPanel(panel === "settings" ? "" : "settings")} />
+            {started && !p.ended && (
+              <button className="text-btn focus-toggle" data-action="focus" aria-pressed={focus} onClick={() => setFocus(true)}
+                aria-label="Mode focus" title="Mode focus : le tableau et le sous-titre seulement (Échap pour revenir)">
+                <span aria-hidden="true">⛶</span><span className="focus-label"> Focus</span></button>
+            )}
+            {started && !p.ended && (
+              <button className="text-btn finish" data-action="end-lesson" onClick={finishLesson}>Terminer<span className="label">&nbsp;la leçon</span></button>
+            )}
+            <div className="more" ref={moreRef} data-open={moreOpen ? "1" : "0"}>
+              <button className="icon-btn more-toggle" data-action="more" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen}
+                aria-controls="lesson-more" aria-label="Plus de commandes" title="Plus de commandes">⋯</button>
+              {/* always in the page (the time pill owns the window « Passer à Major »), shown on a click */}
+              <div id="lesson-more" className="more-menu" role="group" aria-label="Plus de commandes" hidden={!moreOpen} data-testid="more-menu"
+                onClick={(e) => { if ((e.target as HTMLElement).closest("[data-close]")) setMoreOpen(false); }}>
+                <button className="more-item" data-action="voice" onClick={() => set("voice", !settings.voice)} aria-pressed={settings.voice}
+                  aria-label={settings.voice ? "Couper la voix" : "Activer la voix"}>Son<span className="more-state">{settings.voice ? "activé" : "coupé"}</span></button>
+                <button className="more-item" onClick={() => set("subtitles", !settings.subtitles)} aria-pressed={settings.subtitles}
+                  aria-label="Sous-titres" title="Sous-titres (S)">Sous-titres<span className="more-state">{settings.subtitles ? "affichés" : "cachés"}</span></button>
+                <button className="more-item" data-close onClick={() => setPanel(panel === "history" ? "" : "history")} aria-label="Historique"
+                  aria-expanded={panel === "history"}>Historique</button>
+                <button className="more-item" data-close onClick={() => setPanel(panel === "report" ? "" : "report")} aria-label="Signaler une erreur"
+                  aria-expanded={panel === "report"}>Signaler une erreur</button>
+                {fsOk && (
+                  <button className="more-item" data-close onClick={toggleFullscreen} aria-label={fs ? "Quitter le plein écran" : "Plein écran"}
+                    title="Plein écran (F)" aria-pressed={fs}>{fs ? "Quitter le plein écran" : "Plein écran"}</button>
+                )}
+                <button className="more-item" data-close onClick={() => setPanel(panel === "settings" ? "" : "settings")} aria-label="Réglages"
+                  aria-expanded={panel === "settings"}>Réglages</button>
+                {canOther && (
+                  <button className="more-item" data-close data-action="other" onClick={explainOther} disabled={p.waiting || !started || !!cutNote || !!hand}
+                    aria-label="Explique-moi autrement">Explique-moi autrement</button>
+                )}
+                <button className="more-item" data-close data-action="skip" onClick={() => { setStarted(true); p.skip(); }} aria-label="Passer">Passer ce passage</button>
+                {live && <TimePill place="lesson" onOpen={() => p.setPlaying(false)} />}
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <button className="text-btn secondary" onClick={() => setPanel(panel === "history" ? "" : "history")} aria-label="Historique"
+              aria-expanded={panel === "history"} title="Historique">🕘<span className="label"> Historique</span></button>
+            <button className="text-btn secondary" onClick={() => setPanel(panel === "report" ? "" : "report")} aria-label="Signaler une erreur"
+              aria-expanded={panel === "report"} title="Signaler une erreur">⚑<span className="label"> Signaler une erreur</span></button>
+            {fsOk && (
+              <button className="icon-btn" onClick={toggleFullscreen} aria-label={fs ? "Quitter le plein écran" : "Plein écran"}
+                title="Plein écran (F)" aria-pressed={fs}>⛶</button>
+            )}
+          </>
         )}
         </div>
       </header>
@@ -2542,11 +2647,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           )}
 
           {gribouLine && settings.subtitles && (
-            <GribouSubtitle line={gribouLine} px={subtitlePx(cahier && screen[1] > 0 ? Math.min(frameW, (screen[1] * 16) / 9) : frameW)} />
+            <GribouSubtitle line={gribouLine} px={subtitlePx(subW)} />
           )}
           {subtitleOn && !gribouLine && (
             <Subtitle seg={seg} t={pos.t} lines={compact ? 2 : 1}
-              frameWidth={cahier && screen[1] > 0 ? Math.min(frameW, (screen[1] * 16) / 9) /* S11h: as in a 16:9 frame */ : frameW} />
+              frameWidth={subW} />
           )}
 
           {liveStop && (
@@ -2708,9 +2813,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           </button>
         )}
         <button className="icon-btn" onClick={p.next} aria-label="Temps suivant" title="Temps suivant (→)">⏭</button>
-        <button className="text-btn" data-action="skip" onClick={() => { setStarted(true); p.skip(); }} aria-label="Passer" title="Passer">
-          ⤼<span className="label"> Passer</span>
-        </button>
+        {/* C1: in a notebook « Passer » sits in the menu « ⋯ » (mock-up: ⏮ ⏸ ⏭ only) */}
+        {!cahier && (
+          <button className="text-btn" data-action="skip" onClick={() => { setStarted(true); p.skip(); }} aria-label="Passer" title="Passer">
+            ⤼<span className="label"> Passer</span>
+          </button>
+        )}
         {/* S13e: no row of dots in the notebook (the steps written ahead do not show): the
             progress is in « Au programme » */}
         {!cahier && <nav className="progress" aria-label="Étapes">
@@ -2725,8 +2833,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         </nav>}
         </div>
         {!cahier && <>{speedSelect}{subtitlesButton}</>}
-        <div className="chrome-pill bottom-center" hidden={!!cahier && (barShown || (compact && !canHand))}>
-        {canOther ? (
+        <div className={`chrome-pill bottom-center${cahier ? " ask-field" : ""}`} hidden={!!cahier && (barShown || (compact && !canHand))}>
+        {cahier ? (
+          // C1: one field (mock-up); a click or a typed character opens the bar, as a typed key did
+          <button className="ask-input" data-action="ask" disabled={!started || !!hand || p.waiting}
+            onClick={() => { if (canHand) interrupt("typed"); else { p.setPlaying(false); setBarOpen(true); } }}>{cutNote ? cutNote : "Pose une question… ou parle"}</button>
+        ) : canOther ? (
           <button className="text-btn" data-action="other" onClick={explainOther} disabled={p.waiting || !started || !!cutNote || !!hand}
             aria-label="Explique-moi autrement" title="Explique-moi autrement">↺<span className="label"> {cutNote ? cutNote : "Explique-moi autrement"}</span></button>
         ) : (
@@ -2739,7 +2851,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           <button className="icon-btn" data-action="listen" data-off={settings.listen && !listenOff ? "0" : "1"}
             {...micHold} onClick={() => (micHeld.current ? (micHeld.current = false) : toggleListen())} aria-pressed={settings.listen && !listenOff}
             title={settings.listen && !listenOff ? "Couper le micro" : listenOff ? "Micro refusé : l'écoute continue est coupée" : "Activer le micro (me couper en parlant)"}
-            aria-label={settings.listen && !listenOff ? "Couper le micro" : "Activer le micro"}>🎙️</button>
+            aria-label={settings.listen && !listenOff ? "Couper le micro" : "Activer le micro"}>{cahier ? <MicIcon /> : "🎙️"}</button>
         )}
         {listenNote && <span className="note listen-note" role="status" data-testid="listen-note">{LISTEN_SENTENCE}</span>}
         {/* S13e: one button for the raised hand (« J'ai une question » was a duplicate) */}
@@ -2747,10 +2859,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           <button className="text-btn" data-action="hand" onClick={raiseHand} aria-pressed={handUp !== null} data-up={handUp !== null ? "1" : "0"}
             disabled={!started || (!!hand && handUp === null)}
             aria-label={handUp !== null ? "Baisser la main" : HAND_LABEL} title={handUp !== null ? "Main levée : je te donne la parole à la fin de l'étape (H pour la baisser)" : `${HAND_LABEL} (H)`}>
-            ✋<span className="label"> {handUp !== null ? "Main levée" : "J'ai une question"}</span></button>
+            {cahier ? <HandIcon /> : "✋"}<span className="label"> {handUp !== null ? "Main levée" : "J'ai une question"}</span></button>
         ) : (
           <span className="soon" title="Bientôt">
-            <button className="text-btn" disabled aria-label={`${HAND_LABEL} (bientôt)`}>✋<span className="label"> J&apos;ai une question</span></button>
+            <button className="text-btn" disabled aria-label={`${HAND_LABEL} (bientôt)`}>{cahier ? <HandIcon /> : "✋"}<span className="label"> J&apos;ai une question</span></button>
           </span>
         )}
         </div>

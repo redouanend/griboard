@@ -5,6 +5,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { begin, calls, fakeFil, release, reservoir, type Step } from "./fil-fake";
+import { openMore } from "./more";
 
 const frame = (page: Page) => page.locator(".lesson-frame");
 
@@ -42,6 +43,7 @@ test("interactive: a step is asked when the one before starts; a wrong answer ge
     return prep.at(-1)?.fil?.sans_solution;
   }).toEqual([]);
   await expect(frame(page)).toHaveAttribute("data-step", "s4", { timeout: 60_000 });
+  await openMore(page);
   await page.getByRole("button", { name: "Historique" }).click();
   await expect(page.locator(".panel.history")).toContainText("Reprenons autrement", { timeout: 30_000 });
   await page.screenshot({ path: "e2e/captures/fil-reecrite.png" });
@@ -125,6 +127,7 @@ test("« Explique-moi autrement »: the step is cut after the beat being played,
   await begin(page);
   await expect(frame(page)).toHaveAttribute("data-step", "s1", { timeout: 30_000 });
   await expect(frame(page)).toHaveAttribute("data-status", "playing", { timeout: 30_000 });
+  await openMore(page); // C1: « Explique-moi autrement » sits in the menu « ⋯ »
   await page.locator('[data-action="other"]').click();
   await expect.poll(async () => (await calls(page)).find((c) => c.kind === "autrement")).toMatchObject({ after: "s1" });
   expect([0, 1]).toContain((await calls(page)).find((c) => c.kind === "autrement")?.beat);

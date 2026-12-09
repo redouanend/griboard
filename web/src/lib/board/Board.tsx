@@ -773,8 +773,8 @@ function PendingFigure({ id, box, dark }: { id: string; box: Box; dark: boolean 
 
 /** Frame around a whole block of the notebook, on hover or touch (S08e); the place of the
  * future action bar (S13) is kept above it. */
-const BAR_W = 420;
-const BAR_H = 44;
+const BAR_W = 520; // C1: room for the three dark pills at 13 px on screen
+const BAR_H = 48;
 
 function BlockFrame({ block, onAction }: { block: Block; onAction?: (block: string, action: BlockActionName) => void }) {
   const [x, y, w, h] = block.box;
