@@ -6,7 +6,7 @@ import { EXAMPLES } from "../src/lib/lesson/examples";
 
 async function playToEnd(page: Page) {
   const frame = page.locator(".lesson-frame");
-  await page.locator('[data-action="start"]').click();
+  await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
   for (let guard = 0; guard < 60; guard++) {
     await expect(frame).toHaveAttribute("data-status", /ended|waiting/, { timeout: 120_000 });
     if ((await frame.getAttribute("data-status")) === "ended") return expectCleanEnd(page);

@@ -292,8 +292,8 @@ export async function reservoir(page: Page): Promise<Raw> {
 }
 
 
-/** S11h: a lesson « au fil » starts by itself after the gesture of the form (S11g2), else by
- * its button: clicks « Lancer la leçon » only when it is there. */
+/** The lesson starts by itself (the « Lancer la leçon » button is gone): waits for it. Still
+ * clicks the old button if a page shows one. */
 export async function begin(page: Page): Promise<void> {
   const button = page.locator('[data-action="start"]');
   await expect(button.or(page.locator(".lesson-frame[data-started]")).first()).toBeVisible({ timeout: 60_000 });

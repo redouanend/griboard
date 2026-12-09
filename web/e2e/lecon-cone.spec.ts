@@ -65,7 +65,7 @@ test.describe("computer", () => {
     expect(Math.abs(box.width / box.height - 16 / 9)).toBeLessThan(0.01);
     expect(box.height).toBeGreaterThan(720 - 44 - 52 - 30);
 
-    await page.locator('[data-action="start"]').click();
+    await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
     await expect(frame(page)).toHaveAttribute("data-status", "playing");
     await seekMidSentence(page, 1);
     await setSpeed(page, 0.5);
@@ -168,7 +168,7 @@ test.describe("computer", () => {
     await page.emulateMedia({ colorScheme: "dark" });
     await open(page);
     await expect(page.locator(".lesson")).toHaveAttribute("data-theme", "dark");
-    await page.locator('[data-action="start"]').click();
+    await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
     await seekMidSentence(page, 3);
     await setSpeed(page, 0.5);
     await page.locator('[data-action="play"]').click();
@@ -187,7 +187,7 @@ test.describe("phone in landscape", () => {
     await expect(page.locator(".rotate")).toHaveCount(0);
     const box = (await frame(page).boundingBox())!;
     expect(box.height).toBeGreaterThan(385); // the board takes the whole height
-    await page.locator('[data-action="start"]').click();
+    await expect(page.locator(".lesson-frame[data-started]")).toBeVisible({ timeout: 60_000 }); // starts by itself
     await seekMidSentence(page, 1);
     await page.locator('[data-action="play"]').click();
     await expect(root).toHaveAttribute("data-chrome", "hidden", { timeout: 6_000 });

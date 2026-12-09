@@ -53,6 +53,15 @@ export class VoiceClock {
   private speed = 1;
   private on = false;
   private offs: (() => void)[] = [];
+  /** The browser refused the sound (no gesture of the student yet), or lets it play again:
+   * the lesson goes on without the voice and asks for a touch. */
+  private onBlocked: ((blocked: boolean) => void) | null = null;
+  watchBlocked(fn: (blocked: boolean) => void): () => void {
+    this.onBlocked = fn;
+    return () => {
+      if (this.onBlocked === fn) this.onBlocked = null;
+    };
+  }
 
   constructor(make: () => AudioEl, private base = "") {
     this.els = [make(), make()];
@@ -69,6 +78,7 @@ export class VoiceClock {
       };
       listen("playing", () => {
         this.heard = true;
+        this.onBlocked?.(false);
       });
       listen("loadedmetadata", () => {
         if (this.seekTo !== null) a.currentTime = this.seekTo;
@@ -161,7 +171,9 @@ export class VoiceClock {
   }
 
   setSpeed(speed: number): void {
-    this.speed = speed;
+    // the browser throws outside its range (Chrome: 0.0625 to 16); the tests play faster
+    this.speed = Math.min(16, Math.max(0.0625, speed));
+    speed = this.speed;
     for (const a of this.els) a.playbackRate = speed;
   }
 
@@ -233,8 +245,13 @@ export class VoiceClock {
     if (floor.busy(this.holder)) return;
     this.release ??= floor.claim(this.holder);
     const pass = this.pass;
-    this.audio.play().catch(() => {
-      if (this.pass === pass && this.phase === "wait") this.phase = "silent"; // refused: silent beat
+    this.audio.play().catch((e: unknown) => {
+      // refused (no gesture yet: NotAllowedError) or failed: a silent beat, with its estimated
+      // duration; the lesson never waits for a voice that cannot play
+      if ((e as { name?: string } | null)?.name === "NotAllowedError") this.onBlocked?.(true);
+      if (this.pass !== pass || this.phase !== "wait") return;
+      this.phase = "silent";
+      this.dropFloor();
     });
   }
 }

@@ -122,7 +122,7 @@ export interface LiveHooks {
   voicePauses?: Pauses; // SN1: pauses by the meaning of the beat
   voiceStepPause?: number; // S11f: pause after the last beat of a step (s)
   onVoice?: (on: boolean) => void; // the « Voix » setting (read at load, then each change)
-  /** S11d: the spoken start is over (a gesture was made): the lesson starts by itself. */
+  /** The lesson starts by itself; `false` holds it (the card of the tutors is open). */
   autoStart?: boolean;
   onTutor?: (id: string) => void; // the tutor setting (read at load, then each change)
   tutorPick?: string; // S14d: the tutor chosen on the card before the lesson: the setting follows
@@ -2158,12 +2158,37 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setBarOpen(false);
     p.togglePlay();
   };
-  // S11d: after the spoken start (the student's gesture was the « Lancer la leçon » of the form),
-  // step 1 follows by itself
-  const autoStart = !!live?.autoStart;
+  // The lesson always starts by itself (no « Lancer la leçon » button any more), except behind
+  // the « Petite pause » card and while the loader holds it (`autoStart: false`: tutor card).
+  const autoStart = live?.autoStart ?? true;
   useEffect(() => {
     if (autoStart && !started && !resume) void Promise.resolve().then(play);
   }, [autoStart]); // eslint-disable-line react-hooks/exhaustive-deps -- once, when allowed
+  // The browser blocks the sound before a first gesture: the board goes on (silent beats, their
+  // estimated durations, the subtitle) and a small pill asks for a touch; the first click or key
+  // anywhere unlocks the sound, which comes back with the next sentence.
+  const [soundBlocked, setSoundBlocked] = useState(false);
+  useEffect(() => voiceClock?.watchBlocked(setSoundBlocked), [voiceClock]);
+  useEffect(() => {
+    if (!started) return;
+    const ua = (navigator as { userActivation?: { hasBeenActive?: boolean } }).userActivation;
+    if (ua && !ua.hasBeenActive) setSoundBlocked(true); // eslint-disable-line react-hooks/set-state-in-effect -- read once, when the lesson starts
+  }, [started]);
+  const soundWanted = (settings.voice && !!live?.voices) || settings.felt > 0;
+  const soundPill = started && soundBlocked && soundWanted;
+  useEffect(() => {
+    if (!soundPill) return;
+    const unlock = () => {
+      unlockSound();
+      setSoundBlocked(false);
+    };
+    window.addEventListener("pointerdown", unlock, true);
+    window.addEventListener("keydown", unlock, true);
+    return () => {
+      window.removeEventListener("pointerdown", unlock, true);
+      window.removeEventListener("keydown", unlock, true);
+    };
+  }, [soundPill]); // eslint-disable-line react-hooks/exhaustive-deps -- the felt sound is read live
 
   // Keyboard shortcuts.
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
@@ -2571,10 +2596,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
               </div>
             </div>
           )}
-          {!started && !resume && (
-            <button className="start-btn" onClick={play} data-action="start" aria-label="Lancer la leçon">
-              ▶<span>Lancer la leçon</span>
-            </button>
+          {soundPill && (
+            <p className="sound-pill" role="status" data-testid="sound-pill">🔊 Touche l&apos;écran pour le son</p>
           )}
           {started && status === "playing" && !barOpen && (
             <button className="bubble" onClick={() => { p.setPlaying(false); setBarOpen(true); }}
