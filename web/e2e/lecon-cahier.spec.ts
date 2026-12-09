@@ -299,7 +299,7 @@ async function framed(page: Page, block: string | undefined, figures: string[]) 
     // S11h: the notebook fills the screen; the text in progress never goes under a floating
     // control: below the top pills, above the bottom ones and the subtitle band over them
     const tops = [...document.querySelectorAll(".chrome-pill.top-left, .chrome-pill.top-right")].map((e) => e.getBoundingClientRect().bottom);
-    const lows = [...document.querySelectorAll(".chrome-pill.bottom-right, .gribou, .answer-bar")].map((e) => e.getBoundingClientRect().top);
+    const lows = [...document.querySelectorAll(".chrome-pill.bottom-right, .gribou:not([data-out]), .answer-bar")].map((e) => e.getBoundingClientRect().top);
     const SUBTITLE = 44;
     const view = { left: r.left, right: r.right, top: Math.max(r.top, ...tops), bottom: Math.min(r.bottom, ...lows) - SUBTITLE };
     const union = (els: Element[]) => {
@@ -498,7 +498,8 @@ test("S11h: the notebook fills the window, the controls float in pills, a pause 
   await expect(page.getByTestId("more-menu")).toBeHidden();
   await expect(right.locator('[data-action="more"]')).toBeFocused();
   await expect(right.locator('[data-action="end-lesson"]')).toBeVisible();
-  await expect(page.locator(".gribou")).toBeVisible();
+  await expect(page.locator(".gribou")).toHaveCount(1); // SG1: there, hidden at rest (it comes by itself)
+  await expect(page.locator('.gribou[data-out="1"]')).toBeHidden();
   const play = (await page.locator(".chrome-pill.bottom-right").boundingBox())!;
   expect(play.x + play.width).toBeGreaterThan(1200); // bottom right
   expect(play.y + play.height).toBeGreaterThan(680);

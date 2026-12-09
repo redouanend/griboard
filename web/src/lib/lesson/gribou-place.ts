@@ -23,7 +23,7 @@ export const GAP = 10; // between the box and Gribou
 export const EDGE = 6; // kept from the edges of the screen
 export const TRIP_MS = 700; // the hop from the corner to the box (and back)
 
-function overlaps(a: Rect, b: Rect): boolean {
+export function overlaps(a: Rect, b: Rect): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
@@ -56,9 +56,14 @@ export function gribouSpot(bubble: Rect, size: number, area: Rect, hard: Rect[],
 /** The interface Gribou never covers (its own subtitle included). */
 export const HARD = [".subtitle", ".gribou-subtitle", ".answer-bar", ".chrome-pill", ".lesson-controls", ".setting-notice", ".follow-btn", ".resume-card"];
 
-function rectIn(el: Element, origin: DOMRect): Rect {
+export function rectIn(el: Element, origin: DOMRect): Rect {
   const r = el.getBoundingClientRect();
   return { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height };
+}
+
+/** Top left of Gribou's square of `size` (scaled from its bottom left) when it is in its corner. */
+export function homeOf(el: HTMLElement, size: number): { x: number; y: number } {
+  return { x: el.offsetLeft, y: el.offsetTop + el.offsetHeight - size };
 }
 
 /** One visit (or the way back, `stepId` null): moves the DOM node, no React state. */
@@ -82,12 +87,12 @@ function visit(el: HTMLElement, stepId: string | null, trip: number, at: { curre
     const box = parent.querySelector(`[data-el="ask:${CSS.escape(stepId)}"] > rect`);
     if (!box) return;
     const origin = parent.getBoundingClientRect();
-    const size = el.offsetWidth * 1.15; // a bit bigger when it asks
+    const size = el.offsetWidth * (el.dataset.big === "1" ? 1.4 : 1.15); // a bit bigger when it asks, sometimes more (SG1)
     const hard = HARD.flatMap((sel) => [...parent.querySelectorAll(sel)]).filter((n) => n !== el && !el.contains(n)).map((n) => rectIn(n, origin));
     const soft = [...parent.querySelectorAll("[data-el]")].filter((n) => !n.getAttribute("data-el")?.startsWith("ask:")).map((n) => rectIn(n, origin));
     const area = { x: 0, y: 0, w: origin.width, h: origin.height };
     const spot = gribouSpot(rectIn(box, origin), size, area, hard, soft);
-    const home = { x: el.offsetLeft, y: el.offsetTop + el.offsetHeight - size }; // scaled from the bottom left
+    const home = homeOf(el, size);
     const next = spot ? { x: spot.x - home.x, y: spot.y - home.y } : { x: 0, y: 0 };
     if (!arrived) {
       arrived = true;

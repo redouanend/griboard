@@ -48,6 +48,7 @@ import { revisitNote } from "./revisit";
 import { CONFIDENCE_ASK, CONFIDENCE_LABELS, CONFIDENCE_LEVELS, CONFIDENCE_WAIT_S, REDO_TEXT, checkReply, confidenceAnswer, keySteps, type Confidence } from "./confidence";
 import { gribouAsks, gribouByLevel, gribouCue, mayAskNow, tutorAsked, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
 import { useGribouVisit } from "./gribou-place";
+import { GRIBOU_LEVELS, isBig, useGribouActs, type GribouLevel } from "./gribou-anim";
 import { shortAnswer, spoken as spokenLog, studentFilter } from "./spoken";
 import { downloadRecording, startMicRecording, type MicRecorder } from "./micRecord";
 import { RECORD_MS } from "./micReplay";
@@ -2219,9 +2220,20 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     ), 500);
     return () => window.clearInterval(t);
   }, []);
-  const [gribouFolded, setGribouFolded] = useState(false); // S11h: Gribou, bottom left
-  const gribouRef = useRef<HTMLButtonElement>(null);
+  const gribouRef = useRef<HTMLDivElement>(null);
   useGribouVisit(gribouRef, cahier ? visit : null, reduced); // S13h: Gribou joins the « À toi » box
+  // SG1: Gribou is hidden at rest; it comes for its questions and reactions, and on its own (a
+  // peek between two sentences, a walk to an element shown, a pose while waiting, a loop traced)
+  const writesFormula = [seg, seg.dur < 3 ? lesson[pos.seg + 1] : undefined].some((sg) => sg?.acts.some((a) => a.act.do === "draw" && a.act.el.type === "math"));
+  const shownEl = state.els.find((e) => e.hl && e.hl.p < 1 && !seg.acts.some((a) => a.act.do === "draw" && a.act.el.id === e.id))?.id
+    ?? (seg.acts.find((a) => a.act.do === "point" && pos.t >= a.t0 && pos.t <= a.t1 + 1)?.act as { id?: string } | undefined)?.id ?? pointed[0] ?? "";
+  const tracing = state.marks.find((m) => (m.act.do === "circle" || m.act.do === "box") && m.p > 0 && m.p < 1)?.key ?? "";
+  const gribouBusy = !!visit || mood !== "" || !!gribouLine || !!hand || !!handUp || onAnnex || p.waiting;
+  const gribouAct = useGribouActs(gribouRef, {
+    level: settings.gribouVue, reduced, on: !!cahier && started && status === "playing" && !p.ended, busy: gribouBusy,
+    seg: pos.seg, time: state.time, writesFormula, shown: shownEl, tracing, stepId: step.id, waiting: !!visualizing && started,
+  });
+  const gribouBig = isBig(scenario.steps.findIndex((st) => st.id === visit));
   const play = () => {
     unlockSound();
     setStarted(true);
@@ -2797,12 +2809,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           onClick={recordMic}>{recLeft ? `Enregistrement… ${recLeft} s (arrêter)` : "Enregistrer 60 s"}</button>
       )}
       {cahier && (
-        <button ref={gribouRef} className="gribou" data-folded={gribouFolded ? "1" : "0"} data-speaking={speaking ? "1" : "0"} data-mood={mood || undefined}
-          data-away={visit ? "1" : undefined}
-          onClick={() => setGribouFolded(!gribouFolded)} aria-label={gribouFolded ? "Montrer Gribou" : "Replier Gribou"} title="Gribou">
+        <div ref={gribouRef} className="gribou" aria-hidden="true" data-testid="gribou" data-level={settings.gribouVue} data-mood={mood || undefined}
+          data-away={visit ? "1" : undefined} data-big={visit && gribouBig ? "1" : undefined}
+          data-out={!visit && !mood && !gribouAct ? "1" : undefined}
+          data-act={gribouAct?.act} data-pose={gribouAct?.pose || undefined} data-flip={gribouAct?.flip ? "1" : undefined}>
           {mood === "ask" && <span className="gribou-bubble" aria-hidden="true">?</span>}
-          <GribouFigure mood={mood} />
-        </button>
+          <GribouFigure mood={mood} pose={gribouAct?.pose} look={gribouAct?.look} />
+        </div>
       )}
       {notice && <div className="setting-notice" role="status" data-testid="setting-notice">{notice}</div>}
       <footer className="lesson-controls" aria-label="Commandes">
@@ -2951,6 +2964,11 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
       <label className="check"><input type="checkbox" checked={settings.subtitles} onChange={(e) => set("subtitles", e.target.checked)} /> Sous-titres</label>
       <label className="check"><input type="checkbox" checked={settings.stepMode} onChange={(e) => set("stepMode", e.target.checked)} /> Pas à pas (chaque phrase attend « Suivant »)</label>
       <label className="check"><input type="checkbox" data-setting="gribou" checked={settings.gribouChoisi ? settings.gribou : gribouDefault} onChange={(e) => set("gribou", e.target.checked)} /> Gribou pose les questions (« Je participe »)</label>
+      <label>Gribou
+        <select data-setting="gribouVue" value={settings.gribouVue} onChange={(e) => set("gribouVue", e.target.value as GribouLevel)}>
+          {GRIBOU_LEVELS.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}
+        </select>
+      </label>
       <label className="check"><input type="checkbox" data-setting="micAuto" checked={settings.micAuto} onChange={(e) => set("micAuto", e.target.checked)} /> Micro : envoyer après un court silence</label>
       <label>Bruit du feutre : {settings.felt === 0 ? "coupé" : `${Math.round(settings.felt * 100)} %`}
         <input type="range" data-setting="felt" min={0} max={1} step={0.05} value={settings.felt}
