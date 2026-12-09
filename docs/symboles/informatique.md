@@ -1,4 +1,4 @@
-# Bibliothèque « informatique » (bloc H, branche `lib-informatique`)
+# Bibliothèque « informatique » (bloc H, branche `lib-informatique`) — 93 symboles
 
 Fichier : `api/app/scenario/symbols/informatique.json` · aperçu : `/dev/symboles` (domaine « informatique »). Dessins originaux Griboard. Format : `docs/SCENARIO.md`, « Symboles ».
 
@@ -91,6 +91,52 @@ Réutilisés d'autres conversations (pas redessinés ici) : ordinateur, serveur,
 - `liaison_sans_fil` (P2) — L (140) : Liaison sans fil (éclair en zigzag) de longueur L ; origine = bout gauche.
 - `echange_requete` (P2) — L (200) : Échange client-serveur : requête (flèche du haut, vers la droite) et réponse (flèche du bas, vers la gauche), longueur L ; origine = bout gauche, entre les flèches ; étiquettes au-dessus de « req » et sous « rep ».
 - `signal_numerique` (P2) : Signal numérique (créneaux 0 1 1 0 1 0 0 1) ; origine = début, niveau bas.
+
+## Lot 3 (P2 et P3)
+
+### Structures de données et automates
+
+- `tas_tableau` (P2) : Tas (arbre binaire) rangé dans un tableau de 7 cases : arcs du parent i vers ses fils 2i+1 et 2i+2 ; b0..b6 au milieu du bord bas des cases (indices en dessous) ; origine = bord gauche, milieu.
+- `grille_2d` (P2) — r (3), c (4), w (36) : Tableau à deux dimensions (matrice en mémoire) : r lignes, c colonnes, cases de côté w ; origine = coin haut gauche.
+- `noeud_double` (P2) : Maillon de liste doublement chaînée : « prev » (case gauche), valeur, « next » (case droite), un point d'où part chaque pointeur ; origine = bord gauche, milieu.
+- `etat_automate` (P2) — type (normal) : État d'automate (cercle) : normal, initial (flèche entrante), final (double cercle) ou les deux ; origine = centre. Texte : `near` « label », `side: below`, `gap: 0`, taille s, chevauchement déclaré.
+- `boucle_automate` (P2) : Boucle d'un état sur lui-même (transition réflexive) au-dessus d'un état_automate posé au même point ; étiquette au-dessus de « label » ; origine = centre de l'état.
+
+### Architecture et systèmes
+
+- `von_neumann` (P2) : Architecture de von Neumann : mémoire en haut, processeur (unité de commande UC, unité arithmétique et logique UAL) et entrées / sorties en bas, reliés par le bus ; origine = coin haut gauche ; textes sous « memoire », « cpu », « uc », « ual », « es » (gap 0).
+- `pile_couches` (P2) — n (4), w (200) : Architecture en couches : n boîtes empilées (couche 1 en bas), couleurs alternées ; textes sous « c1 » .. « c6 » (gap 0) ; origine = bas, milieu.
+- `interblocage` (P3) : Interblocage (deadlock) : processus P1 et P2 (boîtes vertes), ressources R1 en haut et R2 en bas (ronds jaunes) ; flèche pleine = ressource tenue, pointillée = ressource demandée ; textes sous « p1 », « p2 » (gap 0), sous « r2 » et au-dessus de « r1 » ; origine = centre.
+- `memoire_cache` (P3) : Mémoire cache (petite mémoire rapide, éclair) ; origine = centre.
+- `clavier` (P3) : Clavier (périphérique d'entrée) ; origine = centre.
+- `souris` (P3) : Souris (périphérique d'entrée) avec son câble ; origine = centre.
+- `cle_usb` (P3) : Clé USB (stockage amovible) ; origine = centre du corps, prise à droite.
+- `sablier` (P3) : Sablier (attente, latence, délai) ; origine = centre.
+
+### Réseau et cloud
+
+- `zone_reseau` (P2) — w (300), h (200) : Zone de réseau (LAN, DMZ, sous-réseau, région de cloud) : cadre pointillé arrondi w × h ; titre sous « titre » ; origine = coin haut gauche.
+- `smartphone` (P2) : Smartphone (client mobile) ; origine = centre.
+- `baie_serveurs` (P2) : Baie de serveurs (rack, centre de données) : cinq unités avec voyants ; origine = centre.
+- `tunnel_vpn` (P2) — L (200) : Tunnel (VPN, connexion chiffrée) de longueur L : tube avec le flux au milieu ; origine = entrée (à gauche).
+- `navigateur_web` (P2) : Navigateur web (client web) : fenêtre avec barre d'adresse, image et lignes de texte ; origine = centre.
+- `bucket_stockage` (P2) : Stockage objet (seau, « bucket » de cloud) ; origine = centre.
+- `pod` (P3) : Pod (orchestration de conteneurs) : deux conteneurs dans un cadre pointillé ; origine = centre.
+- `port_rj45` (P3) : Prise réseau RJ45 (vue de face) ; origine = centre.
+- `satellite` (P3) : Satellite (liaison satellitaire) : corps, deux panneaux solaires, antenne vers le bas ; origine = centre.
+
+### Sécurité
+
+- `ddos` (P3) : Déni de service distribué (DDoS) : six machines (points m1 à m6, m1 à droite, sens horaire) qui envoient des flèches vers une cible ; origine = centre de la cible.
+- `empreinte_digitale` (P3) : Empreinte digitale (authentification biométrique) ; origine = centre.
+
+### UML
+
+- `activation_uml` (P3) — L (80) : Barre d'activation (diagramme de séquence), hauteur L, à poser sur une ligne_de_vie ; origine = haut, milieu.
+- `fragment_uml` (P3) — w (320), h (180), separe (non) : Fragment combiné (diagramme de séquence : loop, alt, opt) : cadre w × h, étiquette en pentagone en haut à gauche (opérateur sous « operateur », gap 0), séparateur pointillé au milieu si separe = oui ; gardes à droite de « garde1 » et « garde2 » ; origine = coin haut gauche.
+- `composant_uml` (P3) : Composant UML : boîte avec l'icône à deux languettes en haut à droite ; origine = centre. Texte : `near` « label », `side: below`, `gap: 0`, taille s, chevauchement déclaré.
+
+Laissés à « Maths, informatique, économie » (IA) : CNN, RNN, Transformer, autoencodeur, GAN, matrice de confusion, courbe ROC.
 
 ## Doublons laissés aux autres conversations
 
