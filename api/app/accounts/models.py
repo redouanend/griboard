@@ -53,6 +53,16 @@ class Student(Base):
     period_key: Mapped[str] = mapped_column(String(32), default="", server_default="")
     period_used: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
     bonus_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # B0c, payment (migration 0008): the Stripe customer and subscription of the account, the
+    # minutes of the plan (metadata of the Stripe product), « Je certifie être étudiant » (when)
+    stripe_customer_id: Mapped[str | None] = mapped_column(
+        String(64), unique=True, index=True, nullable=True
+    )
+    stripe_subscription_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    plan_minutes: Mapped[float | None] = mapped_column(Float, nullable=True)
+    student_declared_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class AuthSession(Base):
@@ -149,3 +159,15 @@ class LessonUsage(Base):
     last_event_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     minutes: Mapped[float] = mapped_column(Float, default=0.0)
     hidden_ms: Mapped[int] = mapped_column(Integer, default=0)  # the hidden tab, in a row
+
+
+class StripeEvent(Base):
+    """B0c: a webhook event of Stripe already handled (its id): a replayed event does nothing.
+    No link to the student (kept after an account is erased: ids and types only)."""
+
+    __tablename__ = "stripe_events"
+
+    id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    type: Mapped[str] = mapped_column(String(80), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(24), nullable=False, default="")
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

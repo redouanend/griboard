@@ -10,6 +10,7 @@ import { readPlan, simulatedAsked, timeLeft, type TimeLeft } from "@/lib/offers/
 import { currentBalance, lessonsLine, onBalance, pillLabel, type Balance } from "@/lib/temps/temps";
 
 import { MajorDialog } from "./MajorDialog";
+import { PaymentReturn } from "./PaymentReturn";
 import "./offers.css";
 
 /** SN3: `onOpen`, called when the window « Passer à Major » opens (the lesson pauses). */
@@ -50,6 +51,7 @@ export function TimePill({ place, onOpen }: { place: "home" | "lesson"; onOpen?:
         )}
       </div>
       {open && <MajorDialog onClose={() => setOpen(false)} />}
+      <PaymentReturn />
     </>
   );
 }

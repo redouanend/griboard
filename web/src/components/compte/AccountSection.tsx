@@ -1,14 +1,24 @@
 "use client";
 // B0a: the account in the settings: who is signed in, export of the data (JSON), sign out,
 // erase the account and its data (now: within 24 h at the latest, as promised).
+// B0c: the offer running and « Gérer mon abonnement » (the Stripe portal: cancel, card, bills).
 import { useState } from "react";
 
 import { eraseAccount, EXPORT_HREF, refreshMe, signOut } from "@/lib/compte/account";
+import { portal, withoutPayment } from "@/lib/paiement/paiement";
 import { forgetLocal } from "@/lib/tableaux/store";
 
 import { AccountDialog } from "./AccountDialog";
 import { useMe } from "./useMe";
 import "./compte.css";
+
+const OFFER_NAMES: Record<string, string> = {
+  mensuel: "Major mensuel",
+  trimestriel: "Major trimestriel",
+  annuel: "Major annuel",
+  etudiant: "Étudiant",
+  pass: "Pass révision",
+};
 
 export function AccountSection() {
   const me = useMe();
@@ -16,6 +26,12 @@ export function AccountSection() {
   const [confirm, setConfirm] = useState(false);
   const [message, setMessage] = useState("");
   if (!me || !me.comptes) return null;
+  const manage = async () => {
+    const out = await portal(withoutPayment(window.location));
+    if (out.ok) window.location.assign(out.url);
+    else setMessage(out.message);
+  };
+  const paid = me.paiement;
   const leave = async (erase: boolean) => {
     const out = erase ? await eraseAccount() : await signOut();
     if (!out.ok) {
@@ -33,6 +49,17 @@ export function AccountSection() {
       {me.connecte && me.eleve ? (
         <>
           <span data-testid="account-email">Connecté : {me.eleve.email}</span>
+          {paid?.offre && (
+            <span data-testid="account-offer">
+              Offre : {OFFER_NAMES[paid.offre] ?? paid.offre}
+              {paid.fin && ` · payée jusqu'au ${new Date(paid.fin).toLocaleDateString("fr-FR")}`}
+            </span>
+          )}
+          {paid?.gerer && (
+            <div className="row">
+              <button type="button" data-action="account-portal" onClick={() => void manage()}>Gérer mon abonnement</button>
+            </div>
+          )}
           <div className="row">
             <a href={EXPORT_HREF} download="griboard-mes-donnees.json" data-action="account-export">Exporter mes données</a>
             <button type="button" data-action="account-signout" onClick={() => void leave(false)}>Se déconnecter</button>

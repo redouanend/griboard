@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accounts import garde, service, temps
-from app.accounts.models import AuthSession, Student
+from app.accounts.models import AuthSession, Student, aware, now
 from app.accounts.service import AccountError, digest
 from app.config import get_settings
 from app.db import get_sessionmaker
@@ -131,6 +131,18 @@ def _student(student: Student) -> dict[str, Any]:
     }
 
 
+def _payment(student: Student) -> dict[str, Any]:
+    """B0c: the offer running (or None), its end, and whether the Stripe portal can open."""
+    running = temps.plan_active(student, now())
+    end = student.plan_ends_at if running else None
+    return {
+        "offre": student.plan if running else None,
+        "fin": aware(end).isoformat() if end else None,
+        "abonnement": running and bool(student.stripe_subscription_id),
+        "gerer": bool(student.stripe_customer_id),
+    }
+
+
 # --- who is there ----------------------------------------------------------------------------
 
 
@@ -148,6 +160,7 @@ async def me(request: Request) -> JSONResponse:
         if who is not None:
             body["eleve"] = _student(who[0])
             body["essai_disponible"] = await service.trial_available(db, who[0], device.id)
+            body["paiement"] = _payment(who[0])
             if not csrf or digest(csrf) != who[1].csrf_hash:  # lost cookie: a new token
                 new_csrf = service.token()
                 who[1].csrf_hash = digest(new_csrf)
@@ -386,6 +399,13 @@ async def erase(request: Request, db: Db, who: Who, body: Erase) -> JSONResponse
     student = need(who)
     if not body.confirmer:
         raise HTTPException(400, "Confirme l'effacement de ton compte.")
+    if student.stripe_subscription_id:  # B0c: an erased account is never charged again
+        from app.routes.paiement import payments
+
+        try:
+            await payments().cancel(student.stripe_subscription_id)
+        except ProviderError as exc:
+            raise HTTPException(502, "Ton abonnement n'a pas pu être résilié : réessaie.") from exc
     await service.erase(db, student)
     await db.commit()
     response = JSONResponse({"efface": True})

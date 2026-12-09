@@ -9,7 +9,7 @@ export const PAID_API =
   "Ferme ton API : elle utilise les vrais fournisseurs. " +
   "Les tests e2e ne paient jamais : arrête le serveur du port 8000 (Playwright relancera une API simulée), " +
   "ou lance-le avec LLM_PROVIDER=simule, TTS_PROVIDER=fake, STT_PROVIDER=fake, LIVE_ENABLED=false, " +
-  "EMAIL_PROVIDER=fake et GOOGLE_OAUTH_PROVIDER=fake.";
+  "EMAIL_PROVIDER=fake, GOOGLE_OAUTH_PROVIDER=fake et STRIPE_PROVIDER=fake.";
 
 /** The message that stops the run, or "" when the API is simulated. `health`: the body of
  * GET /health. An API that does not say its providers (older code) is refused too. */
