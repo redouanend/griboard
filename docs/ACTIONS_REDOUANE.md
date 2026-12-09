@@ -299,10 +299,11 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 - [ ] **Avocat** : relire l'interface (libellés reformulés en S14), les CGU, et vérifier marque (« Griboard » vs « ahaboard » à l'INPI et à l'EUIPO) et parasitisme.
 
 ## Avant B0 — Bêta avec les premiers clients (décision du 07/12/2026)
-- [ ] **VPS** (Hetzner ou Scaleway, ≈ 10 à 40 € par mois, dans l'UE) et accès SSH.
-- [ ] **Nom de domaine** (griboard.ai ou .fr) pointé sur le VPS.
-- [ ] **Stripe** : compte en mode test, produits aux prix de test (9,99 / 12,99 / 14,99 €), clé et secret du webhook ; passage en live le jour J.
-- [ ] **Connexion Google** (écran de consentement OAuth, client « Application web ») et service d'**e-mails** (domaine vérifié).
+- [x] **VPS** (09/12) : celui de Carrieretudes chez OVH (VPS-1, 2 vCores, 4 Go, 40 Go, Londres, Ubuntu 24.04, IPv4 57.129.171.83). Suffit pour la bêta (Carrieretudes < 10 élèves) ; build du site dans la CI, pas sur le VPS ; VPS-2 si la bêta payante dépasse quelques dizaines d'élèves simultanés. Reste : accès SSH pour le déploiement (B0).
+- [x] **Nom de domaine** (09/12) : **griboard.fr** chez OVH, 1 an, 5,99 € TTC (commande 266020160), DNSSEC + 1 compte e-mail Zimbra Starter inclus. griboard.ai écarté (2 ans minimum, ≥ 165 € TTC). Reste : pointer le DNS sur le VPS (B0).
+- [ ] **E-mails** : `contact@griboard.fr` (compte Zimbra inclus) ; Resend avec griboard.fr vérifié (SPF, DKIM, DMARC) pour `no-reply@`.
+- [x] **Stripe** (09/12) : compte Carrieretudes, mode test, 5 produits « Griboard … » (Mensuel 14,99 €/mois, Trimestriel 38,97 €/3 mois, Annuel 119,88 €/an, Étudiant 9,99 €/mois, Pass révision 9,99 € unique) ; métadonnées `app=griboard`, `plan`, `minutes` (et `days=7` pour le pass) ; clés de recherche `griboard_<plan>`. Reste : clés test et secret du webhook dans `.env` (B0) ; passage en live le jour J.
+- [x] **Connexion Google** (09/12) : projet Google Cloud `griboard`, écran de consentement « Griboard » (externe), client OAuth « Griboard » (Application web), origine `http://localhost:3000`, retours `http://localhost:3000/api/auth/callback/google` et `http://localhost:8000/auth/google/callback` (garder celui que B0 utilise) ; ID et secret dans `.env` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`). Reste : ajouter `https://griboard.fr` et son adresse de retour à la mise en ligne.
 - [ ] **Juridique avant d'encaisser** :
   - vérifier que la micro-entreprise couvre ce service (activité, TVA, plafonds) ;
   - médiateur de la consommation ;
