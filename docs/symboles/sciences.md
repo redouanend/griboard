@@ -90,9 +90,43 @@ Pictogrammes SGH (P1) : losange à bord rouge, symbole noir, origine au centre, 
 
 `coeur_schema` et `poumons` suivent la convention des schémas de face : le côté droit du corps est à gauche du dessin.
 
-## Reste à faire (lots suivants, si demandé)
+## Lot 3 — physique : diffraction, ondes, spectres, champs, astronomie, radioactivité (29)
 
-Lunette afocale et dioptre, fentes d'Young, onde sur une corde, cuve à ondes, thermomètre, piston-cylindre ; Büchner, Dean-Stark, verre de montre, cristallisoir, montages composés (titrage, reflux, distillation) en exemples ; bactériophage, organes (rein, estomac), caryotype et arbre généalogique (plutôt des moteurs), figurés de failles et de plis, structure du globe, limites de plaques.
+| Symbole | Prio | Paramètres | Accroches |
+|---|---|---|---|
+| `dioptre_plan` | P1 | L | I, normale_haut, normale_bas, milieu1, milieu2, right |
+| `fente_diffraction` | P1 | a | fente, top, bottom, bord_haut, bord_bas |
+| `fentes_young` | P1 | a, b | center, fente1, fente2, top, bottom |
+| `reseau_diffraction` | P2 | — | center, top, bottom |
+| `polariseur` | P2 | — | center, axe, bord |
+| `onde_sinusoidale` | P1 | lam (λ), A | start, end, crete, creux, crete2, lambda_debut, lambda_fin, amplitude |
+| `corde_vibrante` | P2 | L, n (fuseaux), A | gauche, droite, ventre, noeud, center |
+| `vibreur` | P2 | — | attache, base, fils, top |
+| `cuve_ondes` | P1 | — | source, front, lambda_debut, lambda_fin, bord, gauche, haut, bas |
+| `onde_plane` | P2 | lam | start, direction, lambda_debut, lambda_fin |
+| `spectre_continu` | P1 | — | violet, rouge, top, bottom |
+| `spectre_emission` | P1 | — | raie1…raie4, left, right, bottom |
+| `spectre_absorption` | P1 | — | raie1…raie4, left, right, bottom |
+| `lampe_spectrale` | P2 | — | out, base, top |
+| `prisme_dispersion` | P1 | — | incident, entree, sortie, rouge, vert, violet, apex, base |
+| `charge_electrique` | P1 | signe (plus/moins) | center, right, top |
+| `lignes_champ_charge` | P1 | signe | charge, ligne, E, right |
+| `champ_uniforme` | P1 | — | center, plaque_plus, plaque_moins, E, top, bottom |
+| `lignes_champ_aimant` | P1 | — | center, nord, sud, ligne, B, right |
+| `boussole` | P1 | — | center, nord, sud, right |
+| `rails_laplace` | P1 | — | entree_haut, entree_bas, tige, force, rail_haut, rail_bas, B |
+| `orbite_elliptique` | P2 | — | center, astre, planete, perihelie, aphelie, foyer2, bottom |
+| `satellite_artificiel` | P2 | — | center, panneau_gauche, panneau_droit, antenne, right |
+| `fusee` | P2 | flamme | nez, center, base, flamme, right |
+| `lunette_astronomique` | P2 | — | pieds, objectif, oculaire, monture |
+| `appareil_photo` | P2 | — | objectif, top, flash, right |
+| `desintegration` | P1 | type (alpha/beta/gamma) | noyau, particule, fleche, bottom |
+| `electron` | P2 | — | center, right |
+| `lunette_afocale` | P1 | — | O1, O2, F1, F1p (F′1), F2, F2p (F′2), top1, top2 |
+
+## Reste à faire
+
+Chimie (verrerie et montages complémentaires, électrochimie, CCM, équipements de protection) ; SVT (organes, cellules du sang, reproduction, biologie moléculaire, plante) ; géologie (failles, plis, structure du globe, tectonique).
 
 ## Note pour la fusion
 
