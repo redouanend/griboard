@@ -188,6 +188,8 @@ def test_route_retries_logs_the_cause_and_says_each_sentence_once(
         "pedagogie": "directe",
         "reprise": "attendre",
         "actions": [],
+        "effacer": [],
+        "verdict": "",
     }
     assert last["reprise"] == "" and last["suite"] == "garder" and last["plan"] is None
     causes = [r.escalation_reason for r in generator.records if r.outcome == "echec"]
