@@ -11,7 +11,16 @@ R11 (essai du 10/12 18 h 28, point 77): measured 19 to 23 s after a restart on t
 the whole warm-up in one thread weighed on the first lesson (the GIL taken from the event loop
 that streams it). It is now done in short pieces, the most needed first (the board font, then
 the bold ones, then the formula glyphs), each its own thread call; between two pieces it waits
-while a lesson starts (`starting`, `WAIT_MAX_S` at most): the first lesson never waits for it."""
+while a lesson starts (`starting`, `WAIT_MAX_S` at most): the first lesson never waits for it.
+
+R14 (retour 82, reproduced three times: the first lesson 40 to 70 s after a restart, the
+database set aside with an empty « () » and two 500 of the proxy): the warm-up paused only
+while step 1 was written, and took up again right after, when the lesson's voices, layouts and
+database writes all come at once. A thread that computes fonts takes the GIL from the event loop
+(measured here: 60 database writes 0.15 s alone, 15.5 s with a computing thread, one of them
+timing out with a bare `TimeoutError`). Now it waits while any lesson asks the API
+(`active`, called for each request of a lesson; QUIET_S of silence before the next piece), and
+the database pool is opened first (`db.open_pool`): no connection is made during a start."""
 
 from __future__ import annotations
 
@@ -24,8 +33,21 @@ from collections.abc import Callable, Iterator
 log = logging.getLogger(__name__)
 
 WAIT_MAX_S = 60.0  # a lesson start lasting longer never stops the warm-up for good
+QUIET_S = 15.0  # R14: seconds without a request of a lesson before the next piece
 _POLL_S = 0.2
 _starting = 0  # lessons being started now
+_last_active = float("-inf")  # R14: the last request of a lesson (monotonic)
+
+
+def active() -> None:
+    """R14: a request of a lesson now (the warm-up waits QUIET_S after the last one)."""
+    global _last_active
+    _last_active = time.monotonic()
+
+
+def busy() -> bool:
+    """A lesson starts, or asked the API less than QUIET_S ago: the warm-up waits."""
+    return _starting > 0 or time.monotonic() - _last_active < QUIET_S
 
 
 @contextlib.contextmanager
@@ -33,10 +55,12 @@ def starting() -> Iterator[None]:
     """A lesson is starting: the warm-up waits between two pieces until it is over."""
     global _starting
     _starting += 1
+    active()
     try:
         yield
     finally:
         _starting -= 1
+        active()
 
 
 def pieces() -> list[tuple[str, Callable[[], object]]]:
@@ -76,10 +100,13 @@ async def warm() -> None:
     piece, giving way to a lesson that starts."""
     t0 = time.monotonic()
     work = 0.0
+    from app.db import open_pool
+
+    await open_pool()  # R14: the connections of the first lesson, made before any lesson
     try:
         for name, run in pieces():
             waited = 0.0
-            while _starting and waited < WAIT_MAX_S:
+            while busy() and waited < WAIT_MAX_S:
                 await asyncio.sleep(_POLL_S)
                 waited += _POLL_S
             t = time.monotonic()

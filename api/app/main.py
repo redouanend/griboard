@@ -75,6 +75,26 @@ async def create_tables() -> None:
 
 
 app = FastAPI(title="Griboard API", version="0.1.0", lifespan=lifespan)
+
+
+class LessonActivity:
+    """R14 (retour 82): each request of a lesson tells the warm-up to wait (`warm.active`): it
+    never computes in a thread while a lesson is asking the API."""
+
+    PREFIXES = ("/generation/", "/scenario/", "/voix/", "/entree/", "/examen/", "/temps/lecon/")
+
+    def __init__(self, inner) -> None:
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] == "http" and scope.get("path", "").startswith(self.PREFIXES):
+            from app.warm import active
+
+            active()
+        await self.inner(scope, receive, send)
+
+
+app.add_middleware(LessonActivity)
 app.include_router(scenario_router)
 app.include_router(generation_router)
 app.include_router(voix_router)

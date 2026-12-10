@@ -24,6 +24,7 @@ export interface Fake {
   rewrite?: Record<string, Step>; // after -> the next step, written again after a wrong answer
   holdAfter?: string; // /suite after this step waits for window.__filRelease()
   voice?: number; // S11c: each beat said, this many seconds of silence (default: no voice)
+  voiceFails?: Record<string, number>; // R14: GET …/voix/{part} answers a bare 500 this many times
   state?: number; // S11g: GET …/fil/t1 (a page loaded again) gives this many steps
   gone?: boolean; // S11g: GET …/fil/t1 answers 404 (the lesson expired)
   verdicts?: Ev[]; // S12: what POST …/reponse answers, in turn (then « juste »)
@@ -89,6 +90,11 @@ export async function fakeFil(page: Page, fake: Fake) {
         // S11c: GET …/voix/{step}, apart from the calls that write the lesson
         const voiced = (w.__voix = ((w.__voix as string[] | undefined) ?? []).concat(said[1])) as string[];
         void voiced;
+        const fails = fake.voiceFails ?? {};
+        if ((fails[said[1]] ?? 0) > 0) {
+          fails[said[1]] -= 1;
+          return new Response("Internal Server Error", { status: 500 });
+        }
         if (!fake.voice) return json({ type: "none", step: said[1] });
         const seconds = fake.voice;
         const rate = 8000;

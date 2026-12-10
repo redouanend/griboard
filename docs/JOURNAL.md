@@ -1114,3 +1114,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - 81 : `api/app/scenario/letters.py` (nouveau : `board_letters`, `without_letters`, `unnamed_letters`, `letters_error`), `api/app/generation/fil.py` (`_named` dans `_write`, reprise partielle de la question pour `question_letters`).
 - Tests : pytest 2265 (`test_r13_lettres.py` 22), Vitest 921 (`r13.test.ts` 2), build OK, e2e `reponses` 13/13 (Chrome).
 - Reste : voir « Reste de R13 » dans ETAT.
+
+## R14 — Une erreur passagère n'arrête plus la leçon ; base jamais mise de côté au départ (10/12/2026, branche `r14-depart-robuste`)
+- Retour 82 (essai de 21 h, et deux autres fois : 1re leçon 40 à 70 s après un redémarrage).
+- Causes reproduites : pool plein (5 + 10, 2 s) par les écritures de fond du départ ; préchauffage repris après l'étape 1, fil qui garde le GIL (60 écritures : 0,15 s → 15,5 s, `TimeoutError` sans message = « () ») ; sur Postgres, clé en double entre `started` et la vérification différée du départ (leçon arrêtée « base »).
+- API : `api/app/db.py` (`WRITE_SLOTS`, pool 10 + 10 et 10 s, `slow`, `SLOW_STRIKES`, `described`, `open_pool`, garde nommé), `api/app/routes/temps.py` (`_may_start`, `_start_failed`, `started` tolérant), `api/app/warm.py` (`active`, `busy`, `QUIET_S`, pool ouvert d'abord), `api/app/main.py` (`LessonActivity`).
+- Site : `web/src/lib/lesson/retry.ts` (`fetchAgain`, `sendSoft`), `LiveLoader.tsx` (voix, préparation : `PREP_ROUNDS`, `/depart`), `lib/lesson/stop.ts`, `lib/temps/temps.ts`.
+- CI : service Postgres 16 (`TEST_POSTGRES_URL`).
+- Tests : pytest 2276 (+3 Postgres, verts en local), Vitest 929, build OK, e2e `lecon-nouvelle` 21/21, `g2-depart` 2/2 (Chrome, build de production).
+- Reste : voir « Reste de R14 » dans ETAT.

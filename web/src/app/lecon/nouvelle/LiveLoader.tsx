@@ -73,7 +73,7 @@ import { checkName, NAME_REFUSED } from "@/lib/lesson/names";
 import { spoken } from "@/lib/lesson/spoken";
 import { phraseUrl, playPhrase, RelancePicker, type Situation, type Tutor } from "@/lib/lesson/tutors";
 import { readRhythm, readStepVoice, stepSig, voicedSteps, PAUSES, STEP_PAUSE, VOICE_PAUSE, type Pauses, type StepVoice } from "@/lib/lesson/voice";
-import { twice } from "@/lib/lesson/retry";
+import { fetchAgain, passingStatus, sendSoft, twice } from "@/lib/lesson/retry";
 import { prepErrorText, reportRetry, type StopReason } from "@/lib/lesson/stop";
 import type { Scenario } from "@/lib/scenario/types";
 import { boardStore } from "@/lib/compte/boards";
@@ -134,6 +134,10 @@ function keepBoardState(id: string, state: BoardState): void {
   }
 }
 
+// R14: a layout missed (5xx, network, after its two new tries) is asked again this much later,
+// PREP_ROUNDS times in a row at most, before the card « Gribou n'a pas pu finir ce tableau »
+const PREP_ROUNDS = 2;
+const PREP_AGAIN_MS = 1500;
 const RELANCE_WAIT_MS = 3000; // S11e: longest wait for a relance (the lesson waits for it)
 const GRIBOU_QUESTION_WAIT_MS = 20000; // S13h: the question, made when its step arrives (Gemini ≈ 5 s)
 
@@ -216,6 +220,7 @@ export function LiveLoader() {
   const [finished, setFinished] = useState(false); // « Terminer la leçon » after a stop
   const [prepTry, setPrepTry] = useState(0); // S13n: « Réessayer » prepares the same steps again
   const [prepFailed, setPrepFailed] = useState(""); // S08l: a later preparation failed (S13n: its error)
+  const prepRounds = useRef(0); // R14: preparations missed in a row (5xx, network), each tried 3 times
   // S08n: the student's board font, the notebook's lines are cut with it (read in the browser)
   const [font, setFont] = useState<string | null>(null);
   useEffect(() => {
@@ -507,7 +512,8 @@ export function LiveLoader() {
     let got: StepVoice | "none" = "none";
     askedVoice.current.set(stepId, sig);
     try {
-      const res = await fetch(`/api/generation/fil/${id}/voix/${encodeURIComponent(stepId)}`);
+      // R14: a 5xx or a network cut tried again twice, then the step plays without sound
+      const res = await fetchAgain(() => fetch(`/api/generation/fil/${id}/voix/${encodeURIComponent(stepId)}`));
       if (res.ok) got = readStepVoice(await res.json(), sig);
     } catch {
       // network error: the step plays without sound, the lesson goes on
@@ -521,7 +527,7 @@ export function LiveLoader() {
     const at = postedAt.current;
     if (!id || at === null || seenSent.current.has(quoi)) return;
     seenSent.current.add(quoi);
-    void post(`/api/generation/fil/${id}/depart`, { quoi, depuis_ms: Math.round(performance.now() - at) }).catch(() => undefined);
+    void sendSoft(`/api/generation/fil/${id}/depart`, { quoi, depuis_ms: Math.round(performance.now() - at) }); // R14: tried again
   };
 
   /** S11g: what a page loaded again needs, kept in the browser. */
@@ -612,8 +618,13 @@ export function LiveLoader() {
         try {
           // S11g2: the opening steps are said by the parts of the spoken start
           const part = OPENING.has(stepId) ? (stepId === ACCUEIL ? "_debut" : "_plan") : stepId;
-          const res = await fetch(`/api/generation/fil/${fil.id}/voix/${encodeURIComponent(part)}`);
+          // R14 (retour 82: a 500 of the proxy on « _debut » stopped the lesson): tried again
+          // twice; still failing, this time is shown with its subtitles only
+          const res = await fetchAgain(() => fetch(`/api/generation/fil/${fil.id}/voix/${encodeURIComponent(part)}`), {
+            onRetry: (reason, n) => console.warn(`[griboard] voix ${part} : nouvel essai ${n} (${reason})`),
+          });
           if (res.ok) got = readStepVoice(await res.json(), sig);
+          else if (passingStatus(res.status)) console.warn(`[griboard] voix ${part} : sans voix (erreur ${res.status})`);
         } catch {
           // network error: no sound for this step, the lesson goes on
         }
@@ -630,25 +641,40 @@ export function LiveLoader() {
     const seq = ++asked.current;
     const rev = fil.rev;
     (async () => {
+      let passing = true; // R14: a 5xx or the network (not a layout refused by the validator)
       try {
-        const res = await fetch(preparerUrl(font, true), {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(scenario),
-        });
+        // R14 (retour 82): a 500 of the proxy tried again twice, after a short delay
+        const res = await fetchAgain(
+          () => fetch(preparerUrl(font, true), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(scenario) }),
+          { onRetry: (reason, n) => console.warn(`[griboard] préparation : nouvel essai ${n} (${reason})`) },
+        );
+        passing = passingStatus(res.status);
         // B0g (test of 10/12): a bare « Internal Server Error » of the proxy is not JSON
         const body = await readJson(res);
         if (!body) throw new Error(unreachableText(res.status));
         // S13n: the HTTP code and the validator's first problem, never thrown away
         if (!res.ok || !body.scenario || !body.layout) throw new Error(prepErrorText(res.status, body));
+        prepRounds.current = 0;
         if (seq <= applied.current) return;
         applied.current = seq;
         if (!startedAt.current) startedAt.current = Date.now();
         setPrepared({ ...body, rev });
         setPrepFailed("");
       } catch (e) {
-        if (!applied.current) setError((e as Error).message);
-        else if (seq === asked.current) setPrepFailed((e as Error).message || "préparation : erreur"); // the lesson may wait for it
+        const message = (e as Error).message || "préparation : erreur";
+        if (passing && prepRounds.current < PREP_ROUNDS) {
+          // R14: the lesson goes on with the layout it has (or Gribou's screen waits); the whole
+          // lesson received so far is laid out again a little later, or by the next revision
+          prepRounds.current += 1;
+          console.warn(`[griboard] préparation manquée (${message}) : la leçon continue, nouvel essai`);
+          window.setTimeout(() => {
+            if (seq === asked.current) setPrepTry((t) => t + 1);
+          }, PREP_AGAIN_MS);
+          return;
+        }
+        prepRounds.current = 0;
+        if (!applied.current) setError(message);
+        else if (seq === asked.current) setPrepFailed(message); // the lesson may wait for it
       }
     })();
   }, [fil.rev, font, opening, prepTry, quiet]); // eslint-disable-line react-hooks/exhaustive-deps -- the steps of this revision
