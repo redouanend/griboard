@@ -851,6 +851,7 @@ export function LiveLoader() {
   const judge = async (stepId: string, text: string, attempt: number, gribou = false, wrong = 0): Promise<Judged> => {
     const out = await post(`/api/generation/fil/${now.current.id}/reponse`, { step: stepId, text, attempt, gribou, faux: wrong });
     if (out.type === "plafond") return { type: "plafond", message: String(out.message ?? "") };
+    if (out.type === "question") return { type: "question" }; // R12: asked as an intervention
     if (out.type !== "verdict") return { type: "verdict", verdict: null };
     return out as unknown as Judged;
   };

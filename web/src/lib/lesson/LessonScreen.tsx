@@ -1054,7 +1054,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const attempts = useRef<Record<string, number>>({});
   const [judging, setJudging] = useState(false);
   const [verdicts, setVerdicts] = useState<Record<string, VerdictPlan>>({});
-  const judgeAnswer = (stepId: string, text: string) => {
+  // R12 (point 78): a question typed in the answer box goes the way of any intervention
+  const askTyped = useRef<(text: string) => boolean>(() => false);
+  const judgeAnswer = (stepId: string, text: string, entry?: object) => {
     const id = ++flow.current;
     const attempt = (attempts.current[stepId] ?? 0) + 1;
     attempts.current[stepId] = attempt;
@@ -1067,6 +1069,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       .then((j) => {
         setJudging(false);
         if (flow.current !== id) return; // the student did something else meanwhile
+        if (j.type === "question") {
+          // R12: never judged, no try counted; the question of the step stays awaited
+          attempts.current[stepId] = attempt - 1;
+          if (askTyped.current(text) && entry) setLog((l) => l.filter((e) => e !== entry));
+          return;
+        }
         const judged = planVerdict(j, tries.current[stepId] ?? NO_TRIES, hintCount);
         const plan = asked ? withGribou(judged, j.type === "verdict" ? j.verdict : null) : judged;
         if (!plan.gribou) setVisit(null); // not judged: no reaction, the tutor goes on
@@ -1711,7 +1719,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     });
   // I2: `back`, the transition of the answer whose check this replies to: said when the model
   // decides a silence that resumes (« oui » to « C'est plus clair ? »)
-  const sendHand = (heard: string, again = false, shown?: string, verify = false, back?: HandReply["back"]) => {
+  // R12: `typedAsk`: a question typed in the answer box of « À toi » (pinned « Ta question »)
+  const sendHand = (heard: string, again = false, shown?: string, verify = false, back?: HandReply["back"], typedAsk = false) => {
     const h = handPlan.current;
     const presented = presentedAt(h?.seg ?? pos.seg);
     checkAsked.current = "";
@@ -1737,7 +1746,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     // (`again`) or the confidence scale (`verify`): only questions are pinned « Ta question »
     // R2 (test of 10/12, point 33): a request of an action (« Attends, je note », « Tu peux
     // aller plus vite ? ») is never a question, whatever the path (answer box included)
-    const ask = !verify && !again && !(p.waiting && !!question && !asking) && !actionRequest(text);
+    const ask = !verify && !again && (typedAsk || !(p.waiting && !!question && !asking)) && !actionRequest(text);
     const entry = { seg: pos.seg, who: "eleve" as const, text: shown ?? text, ...(ask ? { ask } : {}) };
     setLog((l) => [...l, entry]);
     markDelay("sent", "speechEnd", "speechToText", true);
@@ -2301,8 +2310,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       ]);
       if (!question) p.setPlaying(true);
     } else if (question && live?.onJudge) {
-      setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
-      judgeAnswer(step.id, text);
+      const entry = { seg: pos.seg, who: "eleve" as const, text };
+      setLog((l) => [...l, entry]);
+      judgeAnswer(step.id, text, entry);
     } else if (question) {
       setAnswered((a) => ({ ...a, [step.id]: text }));
       setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
@@ -2334,6 +2344,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   };
   useEffect(() => {
     sendRef.current = send;
+    // R12: the question asked while the question of the step stays awaited (R11: the board
+    // paused, a short answer, then the question of the step again, its choices still there)
+    askTyped.current = (text) => {
+      if (!live?.onHand || !started || hand) return false;
+      handPlan.current = { seg: pos.seg, plan: null, trigger: "hand" };
+      setHand("open");
+      handNow.current = "open";
+      sendHand(text, false, undefined, false, undefined, true);
+      return true;
+    };
   });
   const decideNow = (withSolution: boolean) => {
     flow.current++;
