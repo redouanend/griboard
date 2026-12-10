@@ -228,6 +228,9 @@ export function filDone(state: FilState, preparedSteps: number, preparedRev: num
 /** The answer of /suite or /question as an action. */
 export function filAnswer(kind: "suite" | "question", at: string, body: Record<string, unknown>, hold = false, stale = false): FilAction {
   if (stale || body.type === "stale") return { type: "dropped", hold };
+  // R11: asked about a step a mini-step was inserted after meanwhile: the API says after which
+  // step its answer goes (never the mini-step thrown away)
+  if (typeof body.apres === "string" && body.apres) at = body.apres;
   // C3: the plan revision the answer was written for (an older one is dropped by the reducer)
   const r = body.revision;
   const revision = typeof r === "number" && Number.isInteger(r) && r >= 0 ? r : undefined;

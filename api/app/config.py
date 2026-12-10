@@ -124,6 +124,11 @@ class Settings(BaseSettings):
     # is validated and sent alone (the board and the voice start on it)
     lecture_premieres_pages: int = 2
     lecture_suite_attente_s: float = 12.0
+    # R11 (feedback 75): a notion of a document with a text layer starts on the text the code
+    # extracted from its first pages (no model); the model reads the whole part beside it, for
+    # the next steps. False: the first pages are read by the model first (C4).
+    lecture_texte_brut: bool = True
+    lecture_texte_brut_min: int = 300  # characters of text the first pages must hold at least
     premier_temps_seul: bool = True
     # S12: exchanges of a lesson (answers judged, raised hands) before « je continue la leçon »
     echanges_max: int = 30

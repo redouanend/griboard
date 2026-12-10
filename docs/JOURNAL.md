@@ -1091,3 +1091,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Leçon : `gribou-size.ts` (petit / moyen / gros, `thinksNow`) ; `gribou-anim.ts` (échelle par acte, `bottomPeekSpot`, pose `scratch`) ; `GribouFigure.tsx` (pose `scratch`) ; `LessonScreen.tsx` (attente pendant « Je t'écoute… », `data-size`).
 - Tests : pytest 2168 (`test_g2_gribou.py` 2), Vitest 908 (`g2.test.ts` 11), build OK, e2e `g2-depart` 2/2 (`fil-fake` : `progress`, `planAfterRead`), `sg1-gribou` 4/4, `lecon-nouvelle` 20/20, `reponses` 11/11, `s13zg` 3/3, `lecon-cahier` 17/17 (Chrome). Captures `docs/retours/G2/`.
 - Reste : voir « Reste de G2 » dans ETAT.
+
+## R11 — Corrections de l'essai de 18 h 28 (10/12/2026, branche `r11-essai-1828`)
+- `main` (G2) fusionnée dans la branche avant le travail (avance rapide, aucun conflit).
+- Tableau : `api/app/scenario/drop.py` (`with_first_beat`, `broken_figures`, `dangling`, `WITHOUT_FIGURE`), `api/app/generation/fil.py` (`_write(first_beat=…)`, `FIL_FIRST_KEPT`).
+- Questions : `fil.py` (`chained`, `_after` → `apres`, `_split` des étapes à question, `BACK_TO_QUESTION`, `ask(waiting=…)`), `routes/generation.py` (`_awaiting`, voix du reste avec `relance`), `coherence.py` (`without_no`, `early_ok(heard)`), `judge.py` ; site : `lib/lesson/fil.ts` (`apres`), `lib/lesson/annex-hold.ts` (nouveau), `LessonScreen.tsx` (pause pendant que la page s'écrit, saut vers la mini-étape), `LiveLoader.tsx` (voix du reste).
+- Départ : `routes/entree.py` (`raw_start`, `_raw_result`, dans `read_part` et à l'envoi), `entree/store.py` (`raw_start`), `config.py` (`LECTURE_TEXTE_BRUT`, `LECTURE_TEXTE_BRUT_MIN`), `routes/generation.py` (`reading_progress`, `warming_paused`), `app/warm.py` (morceaux, `starting`).
+- Accueil : `components/tableaux/Shelf.tsx` (repliée sous 1 100 px) ; e2e `r11-accueil.spec.ts` (titre de 360 à 1 440 px, étagère, un clic → tableau en build de production).
+- Tests : pytest 2215, Vitest 918, build OK, e2e listés dans ETAT.
+- Reste : voir « Reste de R11 » dans ETAT.

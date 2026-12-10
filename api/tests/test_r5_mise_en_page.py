@@ -11,7 +11,14 @@ from app.generation.fil import FilGenerator, FilSession
 from app.generation.journal import CallRecord, DbJournal
 from app.providers.simulated import ScriptedLLM
 from app.scenario.check import validate_header
-from app.scenario.drop import definitions, figure_of, keep_without, leave_out, targets
+from app.scenario.drop import (
+    WITHOUT_FIGURE,
+    definitions,
+    figure_of,
+    keep_without,
+    leave_out,
+    targets,
+)
 from app.scenario.report import Problem
 from app.scenario.validate import validate_step
 from tests.g1_cases import _EXAMPLE
@@ -114,7 +121,8 @@ def test_a_structure_error_of_a_figure_element_leaves_it_out() -> None:
     assert kept is not None and kept.report.ok
     assert kept.figures == ["f_schema"] and "a1" in kept.dropped
     said = [b.say for b in kept.report.step.beats]
-    assert said[-1] == "Voici le schéma." and len(said) == len(INVALID["beats"])  # voice kept
+    # R11: the beat that only showed the figure gone tells it simply (voice kept)
+    assert said[-1] == WITHOUT_FIGURE and len(said) == len(INVALID["beats"])
 
 
 def test_a_label_that_finds_no_place_is_left_out_alone() -> None:

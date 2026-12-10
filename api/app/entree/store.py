@@ -82,6 +82,9 @@ class Upload:
     rest_task: asyncio.Task | None = None
     rest_result: Any = None
     rest_billed: bool = False
+    # R11: the first pages the lesson started on, as the text extracted (no model); `rest_task`
+    # then reads the whole part (first pages included). () otherwise
+    raw_start: tuple[int, ...] = ()
 
     @property
     def thumbnail(self) -> bytes:

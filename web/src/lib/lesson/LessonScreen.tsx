@@ -14,6 +14,7 @@ import {
   cameraAt, cameraShots, figureGlides, fixedCamera, figureMoves, inAnnex, placeOf, screenEdges, screenView, tuckedUnderTop, useCamera, VIEW_H, VIEW_W, type Insets,
 } from "@/lib/board/camera";
 import { annexAnim, keptAnnexes, mainViewAt } from "@/lib/lesson/annex";
+import { annexJump } from "@/lib/lesson/annex-hold";
 import { afterDetour, detourFrom, type Detour } from "@/lib/lesson/detour";
 import { DEFAULT_FONT, FONTS } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
@@ -937,6 +938,37 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   useEffect(() => {
     if (cue === "ask") markDelay("tutorEnd");
   }, [cue]);
+  // R11 (feedback 72): the page « Ta question » opens at once and the board waits behind it;
+  // once its mini-step is prepared, the lesson goes to it (never after the student's answer)
+  const annexHeld = useRef(false);
+  const annexJumped = useRef("");
+  useEffect(() => {
+    if (!annexPending) {
+      if (annexHeld.current && !hand) setPlaying(true); // no page after all, or closed
+      annexHeld.current = false;
+      return;
+    }
+    if (hand) return; // the intervention runs: the lesson is paused already
+    const segments = control.current?.segments() ?? [];
+    const to = annexJump(segments, pos.seg);
+    if (typeof to === "number") {
+      if (annexJumped.current === segments[to].step) return; // once: it plays
+      annexJumped.current = segments[to].step;
+      annexHeld.current = false;
+      if (to !== pos.seg || pos.t > 0) control.current?.seekTime(segments[to].start);
+      window.setTimeout(() => setPlaying(true), 0);
+      return;
+    }
+    if (to === "later") {
+      if (annexHeld.current) setPlaying(true);
+      annexHeld.current = false;
+      return;
+    }
+    if (status === "playing") {
+      annexHeld.current = true;
+      setPlaying(false);
+    }
+  }, [annexPending, hand, lesson, status]); // eslint-disable-line react-hooks/exhaustive-deps -- pos read when these change
   // S13m: the start measured (?dev=1): the click on the form → the board, → the first content
   useEffect(() => markDelay("board", "click", "clickToBoard", true), []);
   const contentNow = started && status === "playing" && pos.seg < lesson.length && seg.step >= openingCount(scenario.steps);

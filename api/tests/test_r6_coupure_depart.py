@@ -169,9 +169,13 @@ def test_the_start_of_a_notion_of_a_long_course_waits_only_for_the_reading(
     import time
 
     import app.routes.entree as route
+    from app.config import get_settings
     from tests.test_d1_documents import COURSE
     from tests.test_s09 import _start, _upload, pdf_with_text
     from tests.test_s09b import scripted
+
+    monkeypatch.setenv("LECTURE_TEXTE_BRUT", "false")  # R11: the reading by the model measured
+    get_settings.cache_clear()
     from tests.test_s09c import blocks_answer
 
     blocks = [{"kind": "cours", "title": "Bagging", "start": "Ensemble learning Bagging"}]
