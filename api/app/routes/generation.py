@@ -41,6 +41,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import re
 import time
 import uuid
 from dataclasses import replace
@@ -58,11 +59,10 @@ from app.config import Settings, get_settings
 from app.entree import store as entree_store
 from app.entree.reading import (
     SOURCE_MAX,
-    Reading,
     document_title,
-    exercise_titles,
     lesson_statement,
 )
+from app.entree.scan import exercise_pages, notion_of, notion_pages, outline, said_name
 from app.generation.duo import DuoGenerator
 from app.generation.fil import (
     FilError,
@@ -87,12 +87,14 @@ from app.generation.presented import PresentationState, Shown, present
 from app.generation.progressive import ProgressiveGenerator, ResumeInvalid, check_resume, sse
 from app.generation.prompts import LessonRequest, is_mini
 from app.generation.queue import StudentBusy, StudentSlots
+from app.logs import StartClock
 from app.providers.limits import Priority
 from app.providers.llm import get_llm
 from app.providers.registry import ModelSpec, get_registry
 from app.providers.stt import STTRequest, get_stt
 from app.providers.tts import get_tts
 from app.providers.voices import backup_voice, get_voices
+from app.routes import entree as entree_routes
 from app.routes import temps as temps_routes
 from app.routes.entree import READ_FAILED
 from app.safety import content as safety
@@ -103,6 +105,7 @@ from app.voice.lesson import (
     MemoryTtsJournal,
     VoiceCache,
 )
+from app.voice.lesson import START as START_PART
 from app.voice.tutors import (
     FIGURE_ADDED,
     FIGURE_WITHOUT,
@@ -294,6 +297,9 @@ class FilBody(LessonBody):
     # the exercise chosen when it holds several (None: a `choix` event lists them)
     statement: str = Field(default="", max_length=20000)
     lecture: str | None = Field(default=None, max_length=24)
+    # D1: what the student typed with the document (« c'est quoi le bagging ? »): a notion
+    # named is explained alone, from the course, with no choice of exercise
+    demande: str = Field(default="", max_length=2000)
     exercice: int | None = Field(default=None, ge=0, le=19)
     # S13k2: the statement refers to a figure that is not in the document: None (the lesson
     # stops and asks, event `figure`), "sans" (« Continuer sans ») or "ajoutee" (sent since)
@@ -521,23 +527,42 @@ def _fil(session_id: str) -> tuple[FilSession, FilGenerator]:
 
 
 def _source(
-    session: FilSession, up: entree_store.Upload, index: int, no_exercise: bool = False
+    session: FilSession,
+    up: entree_store.Upload,
+    index: int,
+    no_exercise: bool = False,
+    choice: int | None = None,
 ) -> dict:
-    """S09: what the board shows of the document read (title, thumbnail), never the file."""
+    """S09: what the board shows of the document read (title, thumbnail), never the file.
+    D1: `index` is the exercise of the reading, `choice` the one chosen on the card (the code
+    found the exercises: their list is the document's); the pin shows the exercise's pages."""
     assert up.result is not None
     reading = up.result.reading
     notion = session.request.mode == "notion"
-    title = reading.exercises[index].title if reading.exercises and not notion else ""
+    ex = reading.exercises[index] if reading.exercises and not notion else None
+    title = ex.title if ex is not None else ""
+    if notion and up.notion:
+        title = up.notion[:1].upper() + up.notion[1:]
+    pages = [n for n in (ex.pages if ex is not None else list(up.part)) if n in up.page_images]
+    urls = [f"/api/entree/{up.id}/page/{n}" for n in pages[:4]]
+    thumbnail = urls[0] if urls else (f"/api/entree/{up.id}/vignette" if up.thumbnail else "")
+    if up.found:
+        count = len(up.found)
+        rank = choice if choice is not None else index
+    else:
+        count, rank = len(reading.exercises), index
     return {
         "type": "lecture",
         "lecture": up.id,
-        "exercice": index,
+        "exercice": rank,
+        "numero": ex.number if ex is not None else "",
         "title": title or document_title(reading),
         # S10c: a lesson on the notion of the document (« Une notion », or « Mon exercice »
         # on a document without exercise: `sans_exercice`, said at the start)
         "notion": notion,
         "sans_exercice": no_exercise,
-        "thumbnail": f"/api/entree/{up.id}/vignette" if up.thumbnail else "",
+        "thumbnail": thumbnail,
+        "pages": urls,  # D1: the pages of the exercise, opened in large from the pin
         "doubt": up.result.reading.doubt.flag,
         # S10: what the document is (a video: its title and link) and the time it counted
         "kind": up.doc.kind if up.doc else "",
@@ -546,17 +571,50 @@ def _source(
         "minutes": up.minutes,
         # S13k, a whole TD: how many exercises the document holds and the one after this
         # lesson (the card « On passe à l'exercice N+1 ? »: same reading, nothing read again)
-        "exercices": 0 if notion or no_exercise else len(reading.exercises),
-        "suivant": _next_exercise(reading, index) if not (notion or no_exercise) else None,
+        "exercices": 0 if notion or no_exercise else count,
+        "suivant": _next_exercise(up, rank) if not (notion or no_exercise) else None,
+        # D1: the other notions of the course (the end card « Une autre notion du cours ? »)
+        "notions": list(up.outline) if notion else [],
         "note": up.doc.note if up.doc else "",
     }
 
 
-def _next_exercise(reading: Reading, index: int) -> dict | None:
+def _next_exercise(up: entree_store.Upload, index: int) -> dict | None:
+    """The exercise after `index`, named as in the document (D1)."""
     following = index + 1
-    if following >= len(reading.exercises):
+    if up.found:
+        if following >= len(up.found):
+            return None
+        f = up.found[following]
+        return {"index": following, "title": f.title, "numero": f.number}
+    assert up.result is not None
+    exercises = up.result.reading.exercises
+    if following >= len(exercises):
         return None
-    return {"index": following, "title": exercise_titles(reading)[following]}
+    ex = exercises[following]
+    title = re.sub(r"\s+", " ", ex.title).strip() or "Exercice"
+    return {"index": following, "title": title, "numero": ex.number}
+
+
+def chosen_name(up: entree_store.Upload | None, index: int) -> str:
+    """D1: how the tutor names the exercise chosen on the card: its number in the document
+    (« l'exercice 6 »), never a rank when the document gives one."""
+    if up is not None and up.found and 0 <= index < len(up.found):
+        f = up.found[index]
+        return said_name(f.title, f.number, index)
+    if up is not None and up.result is not None:
+        exercises = up.result.reading.exercises
+        if 0 <= index < len(exercises):
+            ex = exercises[index]
+            return said_name(ex.title, ex.number, index)
+    return said_name("", "", index)
+
+
+NOTION_STATEMENT = (
+    "Explique la notion « {notion} » d'après le cours déposé, et seulement elle : ses "
+    "définitions, notations et exemples tels que le cours les donne, et ce dont elle dépend "
+    "dans le cours. Les autres notions du cours ne sont pas expliquées."
+)
 
 
 def _no_exercise(session: FilSession) -> bool:
@@ -570,38 +628,69 @@ async def _from_reading(
     up: entree_store.Upload,
     index: int | None,
     figure: str | None = None,
+    demande: str = "",
+    clock: StartClock | None = None,
 ) -> dict:
     """S09: wait for the reading, then the statement of the lesson (its exercise, data and
     figures described); several exercises and none chosen: a `choix` event (the lesson stops
-    there, the student picks one and starts again). The reading cost joins the first lesson."""
+    there, the student picks one and starts again). The reading cost joins the first lesson.
+    D1: a request naming a notion (« c'est quoi le bagging ? ») is a lesson on that notion
+    alone, from the course, never a choice; exercises found by the code: only the pages of
+    the chosen one (and the page before) are read, and it is found again by its number."""
+    settings = get_settings()
+    named = notion_of(demande or up.demande) if session.request.mode != "exam" else ""
+    choice: int | None = None
+    number = ""
+    if up.partial and up.doc is not None:
+        if named:
+            if named != up.notion or not up.part:
+                pages = notion_pages(up.doc, named)
+                if pages:
+                    up.notion = named
+                    up.outline = outline(up.doc, named, pages)
+                    entree_routes.read_part(up, settings, pages)
+        elif up.found:
+            if index is None:
+                if clock is not None:
+                    clock.mark("choix", f"{len(up.found)} exercices, rien lu")
+                return {"type": "choix", "lecture": up.id, "exercises": entree_routes.choices(up)}
+            choice = min(index, len(up.found) - 1)
+            found = up.found[choice]
+            number = found.number
+            entree_routes.read_part(up, settings, exercise_pages(found, up.doc))
     try:
         result = await up.wait()
     except Exception:  # noqa: BLE001 - the reading failed: said to the student
         return {"type": "end", "status": "echec", "reason": "lecture", "message": READ_FAILED}
+    if clock is not None:
+        clock.mark("lecture", f"{up.read_s:.1f} s, {len(up.part) or 'toutes les'} page(s)")
     reading = result.reading
     exercises = reading.exercises
+    if named and session.request.mode != "notion":  # D1: a notion named: never a choice
+        session.request = replace(session.request, mode="notion")
     no_exercise = session.request.mode != "notion" and not exercises
     if session.request.mode == "notion" or not exercises:
         # S09b: a course document is not cut into exercises: its whole text is the source;
         # S10c: « Mon exercice » on a document without exercise (a course, a film) too
         source = reading.text or "\n\n".join(ex.statement for ex in exercises)
+        statement = f"Explique la notion du document : {document_title(reading)}"
+        if named:
+            statement = NOTION_STATEMENT.format(notion=named)
         session.request = replace(
-            session.request,
-            mode="notion",
-            statement=f"Explique la notion du document : {document_title(reading)}",
-            source=source[:SOURCE_MAX],
+            session.request, mode="notion", statement=statement, source=source[:SOURCE_MAX]
         )
         index = 0
     elif index is None and len(exercises) > 1:
-        return {
-            "type": "choix",
-            "lecture": up.id,
-            "exercises": [
-                {"index": i, "title": ex.title, "start": ex.statement[:180]}
-                for i, ex in enumerate(exercises)
-            ],
-        }
+        if clock is not None:
+            clock.mark("choix", f"{len(exercises)} exercices")
+        return {"type": "choix", "lecture": up.id, "exercises": entree_routes.choices(up)}
     else:
+        if choice is not None:  # D1: the chosen exercise, found again by its number
+            same = [i for i, ex in enumerate(exercises) if number and ex.number == number]
+            index = same[0] if same else None
+            if index is None:
+                page = up.found[choice].page
+                index = next((i for i, ex in enumerate(exercises) if page in ex.pages), 0)
         index = min(index or 0, len(exercises) - 1)
         ex = exercises[index]
         if ex.figures_manquantes and figure != "sans":
@@ -610,7 +699,7 @@ async def _from_reading(
             return {
                 "type": "figure",
                 "lecture": up.id,
-                "exercice": index,
+                "exercice": choice if choice is not None else index,
                 "figures": ex.figures_manquantes,
                 "message": missing_figure_text(ex.figures_manquantes),
             }
@@ -633,7 +722,7 @@ async def _from_reading(
             record = replace(record, lesson=session.id)
             generator.records.append(record)
             await generator.journal.add(record)
-    session.source = _source(session, up, index, no_exercise)
+    session.source = _source(session, up, index, no_exercise, choice)
     return session.source
 
 
@@ -676,13 +765,21 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
     # S11d: the spoken start while step 1 is written; S11g: « Bonjour … ! »; S11g2: no
     # statement read (step 1 explains it), the texts go to the player (its step `accueil`)
     # S13j: one « Bonjour » per lesson: after the card of the exercises, no second greeting
-    greeting = hello_text(body.prenom) if body.exercice is None else chosen_text(body.exercice)
+    greeting = (
+        hello_text(body.prenom)
+        if body.exercice is None
+        else chosen_text(chosen_name(upload, body.exercice))  # D1: its number, not a rank
+    )
     if upload is not None and body.figure:  # S13k2: after the card of the missing figure
         greeting = FIGURE_ADDED if body.figure == "ajoutee" else FIGURE_WITHOUT
     # S13s: no generic second sentence any more: the hook on the subject (one call without
     # thinking, sent now) is said if the board is late, or one generic sentence, never both
     wait = ""
+    clock = StartClock(session.id, log)  # D1: a line per stage of the start, timed
     voice.start(greeting)
+    said = voice.tasks.get(START_PART)
+    if said is not None:
+        said.add_done_callback(lambda t: t.cancelled() or clock.mark("1re voix", "accueil"))
     if upload is None:  # S13k: checked from the click, in parallel with the plan
         _CHECKS[session.id] = asyncio.create_task(_check(session, generator))
     if upload is None and voice.enabled:
@@ -717,7 +814,15 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
         # S11g: apart from the connection: a stream cut does not stop (nor restart) it
         try:
             if upload is not None:  # S09: the document is read while the tutor says hello
-                found = await _from_reading(session, generator, upload, body.exercice, body.figure)
+                found = await _from_reading(
+                    session,
+                    generator,
+                    upload,
+                    body.exercice,
+                    body.figure,
+                    demande=body.demande,
+                    clock=clock,
+                )
                 if found["type"] == "figure":  # S13k2: the tutor says it, then waits
                     found["voice"] = await _spoken(session.id, "_figure", found["message"])
                 feed.add(found)
@@ -734,6 +839,11 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
             generator.on_beat = lambda say: gate.add(lambda: voice.warm(say))
 
             def shown(event: dict):
+                if event.get("type") == "header":
+                    clock.mark("plan")
+                elif event.get("type") == "step":
+                    clock.mark("1re étape")
+
                 def make() -> dict:
                     out = event
                     if event.get("type") == "header":  # S11d: the plan announced

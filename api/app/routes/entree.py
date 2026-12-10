@@ -18,7 +18,9 @@ pages), 415 (format), 422 (unreadable). The file stays in memory for the time of
 """
 
 import asyncio
+import contextlib
 import logging
+import time
 from collections.abc import Awaitable, Callable
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -28,9 +30,17 @@ from pydantic import BaseModel, Field
 from app.accounts.garde import limit
 from app.config import Settings, get_settings
 from app.entree import links, store, video, web
-from app.entree.files import InputError, load
+from app.entree.files import InputError, load, render_pages
 from app.entree.office import TEXT_MAX, plain
 from app.entree.reading import Reader, ReadingError, ReadResult, read_figure
+from app.entree.scan import (
+    TEXT_KINDS,
+    find_exercises,
+    notion_of,
+    notion_pages,
+    outline,
+    subset,
+)
 from app.providers.llm import LLMProvider, get_llm
 from app.providers.registry import ModelSpec, get_registry
 from app.routes.comptes import account_required
@@ -58,18 +68,47 @@ def reader_for(settings: Settings) -> Reader:
     return Reader(main, backup if backup.name != main.name else None, llm_for)
 
 
+PART_MIN_PAGES = 6  # D1: a longer document with text is read in parts (a notion, an exercise)
+WAIT_MAX_S = 20.0  # D1: GET /entree/{id}?attendre=1 waits at most this long
+
+
+def choices(up: store.Upload) -> list[dict]:
+    """D1: the exercises the student chooses from (the card « J'ai trouvé N exercices »),
+    before any lesson: found by the code (nothing read yet) or by the reading. One: []."""
+    if up.found:
+        return [f.public(i) for i, f in enumerate(up.found)]
+    if up.result is None or len(up.result.reading.exercises) < 2:
+        return []
+    return [
+        {"index": i, "title": ex.title, "start": ex.statement[:180], "number": ex.number}
+        for i, ex in enumerate(up.result.reading.exercises)
+    ]
+
+
 def public(up: store.Upload) -> dict:
-    """What the student's page gets: the exercises (text read), never the file."""
-    out: dict = {"id": up.id, "status": "en_cours"}
+    """What the student's page gets: the exercises (text read), never the file. D1: `apercu`,
+    the exercises found by the code (the student chooses, then only that part is read)."""
+    out: dict = {"id": up.id, "status": "en_cours", "notion": up.notion}
     if up.error:
         return out | {"status": "echec", "detail": up.error}
     result = up.result
+    doc = up.doc
+    if result is None and up.deferred:
+        return out | {
+            "status": "apercu",
+            "exercises": [],
+            "choix": choices(up),
+            "pages": len(doc.pages) if doc else 0,
+            "thumbnail": bool(up.thumbnail),
+            "kind": doc.kind if doc else "",
+            "name": doc.name if doc else "",
+        }
     if result is None:
         return out
-    doc = up.doc
     return out | {
+        "choix": choices(up),
         "status": "lu",
-        "exercises": [ex.model_dump(exclude={"correction"}) for ex in result.reading.exercises],
+        "exercises": [ex.model_dump(exclude={"correction", "rappel"}) for ex in result.reading.exercises],
         "doubt": result.reading.doubt.model_dump(),
         "escalated": result.escalated,
         "pages": len(doc.pages) if doc else 0,
@@ -83,13 +122,33 @@ def public(up: store.Upload) -> dict:
     }
 
 
-async def _read(up: store.Upload, reader: Reader, prepare: Prepare | None = None) -> ReadResult:
+def shown_pages(up: store.Upload, result: ReadResult) -> list[int]:
+    """D1: the pages drawn for the pin « Ton énoncé »: those of each exercise (two at most
+    each), else the first pages of the part read (a notion of a course)."""
+    out: list[int] = []
+    for ex in result.reading.exercises:
+        out += [n for n in ex.pages[:2] if n not in out]
+    if not out:
+        out = list(up.part[:3])
+    return out
+
+
+async def _read(
+    up: store.Upload, reader: Reader, prepare: Prepare | None = None, pages: tuple[int, ...] = ()
+) -> ReadResult:
+    t0 = time.monotonic()
     try:
         if prepare is not None:  # S10: a video is summed up first (Gemini), then read
             await prepare()
         assert up.doc is not None
-        result = await reader.read(up.doc, lesson=f"lecture-{up.id}")
+        doc = subset(up.doc, list(pages)) if pages else up.doc  # D1: a part only
+        result = await reader.read(doc, lesson=f"lecture-{up.id}")
         result.records[:0] = up.pending_records
+        up.pending_records = []
+        if up.doc is not None and up.doc.source:  # D1: the exercise's pages for the pin
+            wanted = [n for n in shown_pages(up, result) if n not in up.page_images]
+            if wanted:
+                up.page_images |= await asyncio.to_thread(render_pages, up.doc, wanted)
     except InputError as err:  # S10: the video could not be watched: its own message
         up.error = str(err)
         log.warning("video %s failed (%s)", up.fingerprint, err.code)
@@ -101,11 +160,14 @@ async def _read(up: store.Upload, reader: Reader, prepare: Prepare | None = None
     except asyncio.CancelledError:
         up.error = READ_FAILED
         raise
+    up.read_s = round(time.monotonic() - t0, 1)
     up.done(result)
     log.info(
-        "reading %s: %d exercise(s), escalated=%s, cost=%.5f",
+        "reading %s: %d exercise(s), %d page(s) read, %.1f s, escalated=%s, cost=%.5f",
         up.fingerprint,
         len(result.reading.exercises),
+        len(pages) or (len(up.doc.pages) if up.doc else 0),
+        up.read_s,
         result.escalated,
         result.cost_usd,
     )
@@ -116,10 +178,58 @@ def _refused(err: InputError) -> HTTPException:
     return HTTPException(err.status, {"code": err.code, "message": str(err)})
 
 
+def read_part(up: store.Upload, settings: Settings, pages: list[int]) -> None:
+    """D1: reads a part of a document kept whole (the pages of an exercise or of a notion);
+    the same part already read or being read is not read again."""
+    key = tuple(pages)
+    if up.part == key and (up.result is not None or (up.task and not up.task.done())):
+        return
+    up.part = key
+    up.result = None
+    up.error = ""
+    up.billed = False  # this part's calls join the next lesson
+    up.task = asyncio.create_task(_read(up, reader_for(settings), None, key))
+    up.task.add_done_callback(lambda t: t.cancelled() or t.exception())
+
+
+def plan_parts(up: store.Upload, demande: str, attendre: bool) -> tuple[int, ...] | None:
+    """D1: how a long document with text is read. A request naming a notion: only the pages
+    about it (the course runs and the page before each); numbered exercises found by the code
+    (and the student does not wait): nothing yet, the choice comes first (`()`); else the
+    whole document (None)."""
+    doc = up.doc
+    up.demande = demande
+    if doc is None or doc.kind not in TEXT_KINDS or len(doc.pages) <= PART_MIN_PAGES:
+        return None
+    notion = notion_of(demande)
+    if notion:
+        pages = notion_pages(doc, notion)
+        if not pages:
+            return None
+        up.notion, up.partial = notion, True
+        up.outline = outline(doc, notion, pages)
+        return tuple(pages)
+    if not attendre:
+        found = find_exercises(doc)
+        if len(found) >= 2:
+            up.found, up.partial = found, True
+            return ()
+    return None
+
+
 async def _start(
-    up: store.Upload, settings: Settings, attendre: bool, prepare: Prepare | None = None
+    up: store.Upload,
+    settings: Settings,
+    attendre: bool,
+    prepare: Prepare | None = None,
+    demande: str = "",
 ) -> dict:
-    up.task = asyncio.create_task(_read(up, reader_for(settings), prepare))
+    part = plan_parts(up, demande, attendre) if prepare is None else None
+    if part == ():  # D1: the choice first, nothing read before it
+        log.info("reading %s: %d exercise(s) found by the code", up.fingerprint, len(up.found))
+        return public(up)
+    up.part = part or ()
+    up.task = asyncio.create_task(_read(up, reader_for(settings), prepare, part or ()))
     up.task.add_done_callback(lambda t: t.cancelled() or t.exception())  # no « never retrieved »
     if attendre:
         try:
@@ -136,8 +246,10 @@ async def read_file(
     texte: str = Form(default="", max_length=TEXT_MAX + 2000),
     pages: str = Form(default="", max_length=60),
     attendre: bool = Form(default=True),
+    demande: str = Form(default="", max_length=2000),  # D1: what the student typed with it
 ) -> dict:
-    """A file, or (S10) a pasted text: a page or a video transcription we could not open."""
+    """A file, or (S10) a pasted text: a page or a video transcription we could not open.
+    D1: `demande` (« c'est quoi le bagging ? ») lets a long course be read in parts."""
     settings = get_settings()
     max_bytes = settings.entree_taille_max_mo * 1024 * 1024
     if fichier is None:
@@ -169,7 +281,7 @@ async def read_file(
     up = store.add(store.Upload(doc, store.fingerprint(data)))
     up.minutes = settings.lien_texte_forfait_min  # S10b: a text counts its flat time (0)
     del data
-    return await _start(up, settings, attendre)
+    return await _start(up, settings, attendre, demande=demande)
 
 
 # --- S10: links (web pages, YouTube) --------------------------------------------------------------
@@ -363,8 +475,25 @@ async def add_figure(
 
 
 @router.get("/{key}")
-async def reading_state(key: str) -> dict:
-    return public(_upload(key))
+async def reading_state(key: str, attendre: bool = False) -> dict:
+    """The state of a reading; D1: `attendre`, waits (WAIT_MAX_S at most) for its end, so the
+    student's page knows the exercises before any lesson starts."""
+    up = _upload(key)
+    if attendre and up.task is not None and not up.task.done():
+        with contextlib.suppress(Exception):
+            await asyncio.wait_for(asyncio.shield(up.task), WAIT_MAX_S)
+    return public(up)
+
+
+@router.get("/{key}/page/{number}")
+async def page_image(key: str, number: int) -> Response:
+    """D1: a page of the exercise (the pin « Ton énoncé », opened in large)."""
+    image = _upload(key).page_images.get(number)
+    if not image:
+        raise HTTPException(404, "Pas d'image de cette page.")
+    return Response(
+        image, media_type="image/jpeg", headers={"cache-control": "private, max-age=3600"}
+    )
 
 
 @router.get("/{key}/vignette")

@@ -42,6 +42,7 @@ from pydantic import AliasChoices, BaseModel, Field, ValidationError, field_vali
 
 from app.entree.files import Document, Page
 from app.entree.latex import convert
+from app.entree.scan import is_poll, number_of, strip_polls
 from app.generation.journal import CallRecord
 from app.providers.llm import LLMMessage, LLMResponse, request_for
 from app.providers.registry import ModelSpec, Usage, cost
@@ -64,6 +65,11 @@ TRANSCRIBE = (
 COVERAGE_MIN = 0.95
 SOURCE_MAX = 40000  # characters of a course document given to a lesson « Une notion »
 CONTEXT_MAX = 1500  # characters before the first exercise added to its statement
+RAPPEL_MAX = 1500  # D1: characters of the notations given just before an exercise
+RAPPEL_HEAD = (
+    "Rappel (notations et formules données dans le document juste avant l'exercice, "
+    "à poser au tableau au début) :"
+)
 
 
 # --- the model's answer --------------------------------------------------------------------------
@@ -143,6 +149,11 @@ class Exercise(BaseModel):
     figures: list[str] = Field(default_factory=list)
     correction: str = ""  # S09b: kept apart, never shown to the student
     figures_manquantes: list[str] = Field(default_factory=list)  # S13k2 (see `Marks`)
+    # D1: the number written in the document (« Exercice 6 » -> "6"), its pages, and the
+    # notations and formulas given just before it (same page or the page before)
+    number: str = ""
+    pages: list[int] = Field(default_factory=list)
+    rappel: str = ""
 
 
 class Reading(BaseModel):
@@ -167,6 +178,8 @@ def lesson_statement(ex: Exercise, context: str = "") -> str:
     """The statement given to the lesson: the text, its data and its figures described (the
     general instructions before the exercises too, when short)."""
     parts = [context.strip()] if context.strip() and len(context) <= CONTEXT_MAX else []
+    if ex.rappel.strip():  # D1: the notations of the page before, posed at the start
+        parts.append(f"{RAPPEL_HEAD}\n{ex.rappel.strip()}\n\nÉnoncé de l'exercice :")
     parts.append(ex.statement.strip())
     if ex.data:
         parts.append("Données : " + " ; ".join(d.strip() for d in ex.data if d.strip()))
@@ -453,6 +466,7 @@ class _Part:
     pieces: list[str]
     last: int  # where its text ends (its own correction included)
     correction: str = ""
+    start: int = 0  # D1: where it starts in the assembled text
 
 
 def cut(doc: Document, answer: Answer, fill: bool = False) -> Reading:
@@ -492,7 +506,7 @@ def cut(doc: Document, answer: Answer, fill: bool = False) -> Reading:
         kept.append((s, e))
         body = text[s:e].strip() or text[s:bound].strip()
         if body:
-            parts.append(_Part(m, [body], max(e, last), own_correction))
+            parts.append(_Part(m, [body], max(e, last), own_correction, s))
     course_extra: list[str] = []
     headers = _header_lines(text, asm.extracted)
     if fill:
@@ -517,9 +531,13 @@ def cut(doc: Document, answer: Answer, fill: bool = False) -> Reading:
     corrections: list[list[str]] = []
     course: list[str] = []
     pending: list[tuple[int | None, str]] = []  # correction blocks: (exercise number, text)
+    taken = [(p.start, p.last) for p in parts if p.marks.kind in ("exercice", "correction")]
     for p in parts:
         m, body = p.marks, "\n\n".join(p.pieces)
+        if m.kind == "exercice" and is_poll(f"{m.title}\n{body}"):
+            continue  # D1: a live poll (Wooclap…) is never an exercise, its text never shown
         if m.kind == "exercice":
+            first = asm.page_at(p.start)
             exercises.append(
                 Exercise(
                     title=m.title,
@@ -527,6 +545,9 @@ def cut(doc: Document, answer: Answer, fill: bool = False) -> Reading:
                     data=m.data,
                     figures=m.figures,
                     figures_manquantes=m.figures_manquantes,
+                    number=number_of(m.title, body),
+                    pages=_pages_of(asm, p.start, p.last),
+                    rappel=_rappel(asm, first, p.start, taken, headers),
                 )
             )
             corrections.append([p.correction] if p.correction else [])
@@ -536,6 +557,7 @@ def cut(doc: Document, answer: Answer, fill: bool = False) -> Reading:
             number = m.exercise if m.exercise is not None else (len(exercises) or None)
             pending.append((number, body))
     course += course_extra
+    course = [strip_polls(c) for c in course if not is_poll(c) or strip_polls(c).strip()]
     for number, body in pending:
         if not exercises:  # S10c: a correction without exercise stays in the course
             course.append(body)
@@ -551,11 +573,43 @@ def cut(doc: Document, answer: Answer, fill: bool = False) -> Reading:
         doubt=answer.doubt,
         context=text[:context_end].strip(),
         course="\n\n".join(course)[:SOURCE_MAX],
-        text=text,
+        text=strip_polls(text),
         coverage=round(coverage(asm, kept), 4),
         fallback="partiel" if fill else "",
         title=next((m.title for _, m in placed if m.kind == "cours"), placed[0][1].title),
     )
+
+
+def _pages_of(asm: Assembled, start: int, end: int) -> list[int]:
+    """D1: the pages a block covers (in the document's numbering)."""
+    out = [n for a, b, n in asm.pages if a < max(end, start + 1) and b + 2 > start]
+    return out or [asm.page_at(start)]
+
+
+def _rappel(
+    asm: Assembled, page: int, start: int, taken: list[tuple[int, int]], headers: set[str]
+) -> str:
+    """D1: the text given just before an exercise, from the start of the page before its own
+    up to it, without the other exercises and corrections (their statements), nor dressing
+    nor live polls: the notations and formulas the exercise relies on (RAPPEL_MAX characters,
+    the closest kept)."""
+    numbers = [n for _, _, n in asm.pages]
+    if page not in numbers:
+        return ""
+    k = numbers.index(page)
+    lo = asm.pages[k - 1][0] if k > 0 else asm.pages[k][0]
+    pieces = []
+    for a, b in _gaps([(x, y) for x, y in taken if y > lo and x < start], lo, start):
+        lines = [
+            line
+            for line in asm.text[a:b].split("\n")
+            if not _skipped(line, headers, titles=False) and not is_poll(line)
+        ]
+        piece = "\n".join(lines).strip()
+        if piece:
+            pieces.append(piece)
+    text = "\n".join(pieces).strip()
+    return text[-RAPPEL_MAX:] if len(text) > RAPPEL_MAX else text
 
 
 def _gaps(kept: list[tuple[int, int]], lo: int, hi: int) -> list[tuple[int, int]]:

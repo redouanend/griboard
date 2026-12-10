@@ -67,7 +67,7 @@ def test_the_next_exercise_starts_without_reading_again(client, monkeypatch):  #
     events = _start(client, lecture=body["id"])
     assert [e["type"] for e in events][1] == "choix"
     first = _start(client, lecture=body["id"], exercice=0)[1]
-    assert first["exercices"] == 3 and first["suivant"] == {"index": 1, "title": "Exercice 2"}
+    assert first["exercices"] == 3 and first["suivant"] == {"index": 1, "title": "Exercice 2", "numero": "2"}
     second = _start(client, lecture=body["id"], exercice=first["suivant"]["index"])
     assert second[1]["suivant"]["index"] == 2 and "header" in [e["type"] for e in second]
     last = _start(client, lecture=body["id"], exercice=2)[1]

@@ -235,10 +235,13 @@ def hello_text(name: str | None) -> str:
     return f"Bonjour {clean} !" if clean else "Bonjour !"
 
 
-def chosen_text(exercise: int) -> str:
+def chosen_text(exercise: int | str) -> str:
     """S13j: the lesson of an exercise picked on the card « J'ai trouvé N exercices »: the
-    student was already greeted (one « Bonjour » per lesson), the tutor goes straight on."""
-    return f"Parfait, on attaque l'exercice {exercise + 1} !"
+    student was already greeted (one « Bonjour » per lesson), the tutor goes straight on.
+    D1: `exercise` is how it is named (« l'exercice 6 », its number in the document); an int
+    (old callers): a rank, said 1-based."""
+    name = exercise if isinstance(exercise, str) else f"l'exercice {exercise + 1}"
+    return f"Parfait, on attaque {name} !"
 
 
 def missing_figure_text(names: list[str]) -> str:

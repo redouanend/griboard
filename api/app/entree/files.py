@@ -85,6 +85,8 @@ class Document:
     unsure_formulas: int = 0  # S10: Word equations kept as linear text
     text_only: list[int] = field(default_factory=list)  # S13k: pages whose image was not sent
     note: str = ""  # S13k: what the student is told about them (French)
+    # D1: the PDF itself, kept until the pages of the exercise are drawn for the pin
+    source: bytes = field(default=b"", repr=False)
 
     @property
     def images(self) -> int:
@@ -298,9 +300,41 @@ def _pdf_pages(data: bytes, chosen: str, max_pages: int, ask_pages: int = PAGES_
                 out = Page(n, text=text)
             doc.pages.append(out)
         doc.note = pages_note(doc.text_only, len(numbers), max_pages)
+        doc.source = data
         return doc
     finally:
         pdf.close()
+
+
+PAGE_EDGE = 1400  # D1: a page of the exercise shown in the pin (and opened in large)
+PAGES_SHOWN = 12
+
+
+def render_pages(doc: Document, numbers: list[int], edge: int = PAGE_EDGE) -> dict[int, bytes]:
+    """D1: the pages `numbers` of a PDF drawn as JPEG (for the pin « Ton énoncé »): {} when
+    the document is not a PDF or its bytes are gone. A page that cannot be drawn is skipped."""
+    if doc.kind != "pdf" or not doc.source:
+        return {}
+    import pypdfium2 as pdfium
+
+    out: dict[int, bytes] = {}
+    try:
+        pdf = pdfium.PdfDocument(doc.source)
+    except pdfium.PdfiumError:
+        return {}
+    try:
+        for n in numbers[:PAGES_SHOWN]:
+            if not 1 <= n <= len(pdf) or n in out:
+                continue
+            try:
+                page = pdf[n - 1]
+                scale = edge / max(1.0, page.get_width(), page.get_height())
+                out[n] = _jpeg(page.render(scale=scale * 1.0).to_pil().convert("RGB"), 80)
+            except Exception:  # noqa: BLE001 - a page that cannot be drawn: the thumbnail stays
+                continue
+    finally:
+        pdf.close()
+    return out
 
 
 def load(

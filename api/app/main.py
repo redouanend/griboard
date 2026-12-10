@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
-from app import erreurs
+from app import erreurs, logs
 from app.accounts import inactifs
 from app.accounts.garde import Refused
 from app.config import get_settings
@@ -31,6 +31,7 @@ from app.routes.voix import router as voix_router
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    logs.install()  # D1: the time (tenths of a second) on every line, the app's INFO lines
     # S11h: a misspelled provider (e.g. TTS_PROVIDER=register) is logged at startup
     report_unknown_providers(get_settings())
     check_production(get_settings())  # B0f: never the simulated sign-in / payment in production
