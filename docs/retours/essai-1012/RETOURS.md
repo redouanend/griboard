@@ -80,3 +80,4 @@ Bon : leçon complète ; changement de sujet en 1,7 s, coupure à la fin de la p
 51. **Question de suivi seulement en pas à pas** (Redouane, 10 h 21) : la question où l'élève répond « Je suis perdu », « Je pense avoir compris »… n'est posée qu'en mode pas à pas, jamais dans les autres modes. Ajouté à R6.
 52. **Leçon qui démarre en 0,75×** (Redouane, 10 h 25) : une leçon doit démarrer à 1×, sauf si l'élève a lui-même choisi une autre vitesse. Ajouté à R6.
 53. **Bouton plein écran** visible directement dans la barre du haut de la leçon, pas dans le menu « … ». Ajouté à R6.
+54. **Pas assez de questions en « Je participe »** (Redouane, 10 h 25) : une seule question pour 5 étapes dans la leçon du boosting. Décision : une question courte par étape, sauf l'introduction et « À retenir », en variant les genres (prédire la suite, petit calcul ou application, QCM rapide, compléter le tableau). Pour R7.
