@@ -14,6 +14,7 @@ from dataclasses import replace
 from app.providers.limits import Priority, call_context
 from app.providers.llm import LLMMessage, LLMProvider, request_for
 from app.providers.registry import ModelSpec
+from app.scenario.greeting import strip_greeting
 
 log = logging.getLogger(__name__)
 
@@ -42,6 +43,7 @@ def hook_message(statement: str, mode: str) -> str:
 def clean_hook(text: str) -> str:
     """Two or three sentences at most, plain spoken text."""
     text = re.sub(r"[*_#`>]+", "", text).strip().strip('"«» ')
+    text = strip_greeting(text)  # R15 (retour 86): the player already said « Bonjour »
     sentences = re.findall(r"[^.!?…]+[.!?…]+", text) or ([text] if text else [])
     return " ".join(s.strip() for s in sentences[:3]).strip()
 

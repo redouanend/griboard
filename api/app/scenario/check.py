@@ -15,6 +15,7 @@ from pydantic import BaseModel, ValidationError
 
 from . import expr as ex
 from .engines import expand_engines, known_pieces
+from .greeting import strip_step_greeting
 from .layout import (
     BOARD,
     FIGURE_FIT_MIN,
@@ -823,6 +824,8 @@ def validate_step(
         raw = copy.deepcopy(raw)
         slips = fix_slips(raw)  # S08p
         sid = raw.get("id") if isinstance(raw.get("id"), str) else ""
+        if index == 0:  # R15 (retour 86): the player already said « Bonjour »
+            slips += strip_step_greeting(raw, sid)
         slips += rename_duplicates(raw, set(ctx.elements), sid)  # G1
         symbols = [s.model_dump(mode="json") for s in header.symbols]
         _expand([raw], symbols, anchors_of(previous), f"steps[{index}]", known_pieces(previous))

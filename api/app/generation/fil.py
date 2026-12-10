@@ -75,6 +75,7 @@ from app.providers.registry import ModelSpec, Usage, cost
 from app.scenario import redraw as figure_redraw
 from app.scenario.check import ScenarioInvalid, mended_header, validate_header
 from app.scenario.drop import Kept, keep_without, with_first_beat, without_ghosts
+from app.scenario.greeting import strip_greeting
 from app.scenario.letters import board_letters, letters_error, unnamed_letters
 from app.scenario.models import Beat, Header, PlanItem, Step
 from app.scenario.prepare import preparation_problems
@@ -318,8 +319,10 @@ class FilGenerator:
             beat = Beat.model_validate(raw)
         except ValueError:
             return  # checked with its step; said then
-        if beat.say.strip():
-            self.on_beat(beat.say)
+        # R15: the greeting of step 1 is removed by the check: its voice is asked without it
+        said = strip_greeting(beat.say)
+        if said.strip():
+            self.on_beat(said)
 
     def __post_init__(self) -> None:
         self.system = self.system or system_prompt()
@@ -747,6 +750,12 @@ class FilGenerator:
         assert session.header is not None
         item = session.header.plan[0]
         kind = "explain" if item.kind == "question" else item.kind
+        if (
+            isinstance(raw, dict)
+            and isinstance(raw.get("say"), str)
+            and not strip_greeting(raw["say"])
+        ):
+            return None  # R15: a first beat that is only « Bonjour ! »: step 1 comes whole
         try:
             report = validate_step(
                 {"id": item.id, "kind": kind, "beats": [raw]}, session.header, []
