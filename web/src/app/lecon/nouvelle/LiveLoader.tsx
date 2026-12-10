@@ -29,6 +29,7 @@ import type { Presented } from "@/lib/lesson/presented";
 import { askedQuestion, readDecision, waitsAfter } from "@/lib/lesson/chat";
 import { readErase } from "@/lib/lesson/wiped";
 import { readActs } from "@/lib/lesson/actions";
+import { missingOnBoard, readJump, revisionOf, Turns } from "@/lib/lesson/versions";
 import { DATABASE_DOWN, EMPTY, lateCheck, refusalOf, RESTING, TOO_MANY, type Refusal } from "@/lib/temps/temps";
 import { MajorDialog } from "@/components/offers/MajorDialog";
 import { AccountDialog } from "@/components/compte/AccountDialog";
@@ -230,6 +231,12 @@ export function LiveLoader() {
   const begun = useRef(new Set<string>());
   const calls = useRef(0);
   const latest = useRef(new Map<string, number>());
+  // C3: the student's turns (an answer to an older turn is ignored), what the student erased
+  // (each change a new board revision) and the steps already thrown away for it
+  const turns = useRef(new Turns());
+  const [wiped, setWiped] = useState<readonly string[]>([]);
+  const rejected = useRef(new Set<string>());
+  const shown = useRef(new Set<string>()); // the steps that started playing once
   // S11c: the voice of the steps (by id), the texts each was asked for, the setting
   const [voices, setVoices] = useState<ReadonlyMap<string, StepVoice | "none">>(new Map());
   // S13m: an annex page opened at once (its title), while its content is written
@@ -371,7 +378,7 @@ export function LiveLoader() {
           events.current = kept.events as FilEvent[];
           const steps = (st.steps ?? []) as { id: string }[];
           for (const step of steps.slice(0, -1)) begun.current.add(step.id); // their next is there
-          dispatch({ type: "restore", id: resumed, mode: st.mode as FilMode, header: st.header as never, steps: steps as never, hidden: kept.hidden, started: !!st.started });
+          dispatch({ type: "restore", id: resumed, mode: st.mode as FilMode, header: st.header as never, steps: steps as never, hidden: kept.hidden, started: !!st.started, revision: revisionOf(st) });
           if (st.started) return;
           since = Number(st.events) || 0;
         }
@@ -478,7 +485,7 @@ export function LiveLoader() {
   useTabTitle(fil.header?.title);
 
   /** The step after `after` (`mode`: the student changed it), or a mini-step for `question`. */
-  const call = useCallback(async (after: string, hold: boolean, extra: { mode?: FilMode; question?: string } = {}) => {
+  const call = useCallback(async (after: string, hold: boolean, extra: { mode?: FilMode; question?: string; absents?: string[] } = {}) => {
     const id = now.current.id;
     if (!id || !after) return;
     dispatch({ type: "ask", at: after, hold });
@@ -487,7 +494,7 @@ export function LiveLoader() {
     const kind = extra.question ? "question" : "suite";
     const body = extra.question
       ? { after, text: extra.question, events: events.current }
-      : { after, events: events.current, voix_active: voiceRef.current, ...(extra.mode ? { mode: extra.mode } : {}) };
+      : { after, events: events.current, voix_active: voiceRef.current, ...(extra.mode ? { mode: extra.mode } : {}), ...(extra.absents ? { absents: extra.absents } : {}) };
     try {
       const send = () => post(`/api/generation/fil/${id}/${kind}`, body);
       // S13z: a passing failure of the next step (500, network) is tried again once, unseen
@@ -501,6 +508,22 @@ export function LiveLoader() {
       dispatch({ type: "failed", reason: (e as Error).message, hold });
     }
   }, []);
+
+  // C3: the step prepared after the one being played relies on an element the student erased
+  // (a new board revision): thrown away before it starts, asked again without it (the API is
+  // told what is gone). A step already played once (a step played again) is never thrown away.
+  useEffect(() => {
+    if (!wiped.length || !fil.id) return;
+    const i = fil.steps.findIndex((st) => st.id === playing.current);
+    const next = i >= 0 ? fil.steps[i + 1] : undefined;
+    if (!next || shown.current.has(next.id) || rejected.current.has(next.id) || /^q\d+t?$/.test(next.id)) return;
+    const gone = missingOnBoard(next, wiped);
+    if (!gone.length) return;
+    rejected.current.add(next.id);
+    console.info(`[griboard] étape ${next.id} jetée : elle utilise ${gone.join(", ")}, effacé(s)`);
+    dispatch({ type: "reject", step: next.id });
+    void call(fil.steps[i].id, true, { absents: gone });
+  }, [wiped, fil.steps, fil.id, call]);
 
   const pendingQuestion = useRef(""); // S11h: asked during the opening, sent when step 1 starts
   /** A mini-step for the question `text` after the step `at`. */
@@ -789,11 +812,14 @@ export function LiveLoader() {
   /** S13v: the intervention asked, its lines recorded (played at the end of the speech). */
   const askTape = (text: string, sentence: string, beat: number | null, board: BoardItem[], signal?: AbortSignal, early = false, shown?: Presented) => {
     const at = playing.current;
+    // C3: the turn this answer is for: an early one takes the turn it will become
+    const tour = early ? turns.current.next : turns.current.current;
     return new Tape<Record<string, unknown>, Record<string, unknown>>((push) => postLines(`/api/generation/fil/${now.current.id}/intervention/flux`, {
       after: at, text, sentence: sentence.slice(0, 400), events: events.current, beat,
       tableau: board.slice(-60), // S13v: what is drawn (data), to show it while answering orally
       early, // S13y: prepared from provisional words (may be thrown away)
       etat: shown, // I1: what was really presented (sentences said, element being written, question awaited)
+      tour, // C3: an answer to an older turn changes nothing on the API either
     }, push, signal));
   };
   /** S13v: the student's provisional words (not an echo, no question « À toi » awaited): the
@@ -816,6 +842,9 @@ export function LiveLoader() {
       pendingQuestion.current = pendingQuestion.current ? `${pendingQuestion.current} ${text}` : text;
       return { text: "", voiceUrl: null, said: true };
     }
+    // C3: a new turn; an answer to it that comes after a later turn began is ignored
+    const turn = turns.current.begin();
+    const ignored: HandReply = { text: "", voiceUrl: null, said: true, ask: false };
     // I2: no cached reaction: the decision first, then its first sentence said as soon as it is
     // written (an informative one); until then the listening sign is not verbal
     let first: Promise<void> = Promise.resolve();
@@ -847,6 +876,13 @@ export function LiveLoader() {
       if (lostAnswer(out)) console.warn(`[griboard] réponse perdue une 2e fois (${lostCause(out)})`);
     }
     await first;
+    // C3: a late answer (the student spoke again meanwhile, or the API says it is of an older
+    // turn): nothing of it is said, done or kept
+    if (out.type === "stale" || turns.current.late(turn)) {
+      console.info(`[griboard] réponse d'un ancien tour ignorée (tour ${turn}, actuel ${turns.current.current})`);
+      setAnnexWait(null);
+      return ignored;
+    }
     if (!(out.type === "intervention" && (out.forme === "tableau" || out.forme === "autrement"))) setAnnexWait(null);
     // I2: the decision validated by the API; anything else (a cut stream, an error) does nothing
     const decision = readDecision(out.type === "intervention" ? out.decision : null);
@@ -871,7 +907,8 @@ export function LiveLoader() {
           setVoices((m) => new Map(m).set(at, parts.head));
         }
       }
-      dispatch({ type: "replan", after: at, plan: replanned.plan as never, ...(title ? { title } : {}), ...(cut ? { cut: cut.step } : {}) });
+      const revision = revisionOf(replanned as Record<string, unknown>); // C3: the new plan revision
+      dispatch({ type: "replan", after: at, plan: replanned.plan as never, ...(title ? { title } : {}), ...(cut ? { cut: cut.step } : {}), ...(revision !== undefined ? { revision } : {}) });
       // B0g: another notion asked: the board keeps its place in « Mes tableaux », new title
       if (title && now.current.id && now.current.header) keepBoard(now.current.id, { ...now.current.header, title });
       void call(at, true);
@@ -942,6 +979,18 @@ export function LiveLoader() {
   /** S13b: a mini-step asked at once (« Autrement », an action on a block): fetched, the step
    * cut at the beat being played (its voice too), dispatched; resolves once it is there. S13m:
    * it is played on an annex page (laid out by the API), no more a line to its block. */
+  /** C3: « annule » after a jump forward: the API gives back the plan after `from` as it was
+   * (a new revision), the step after `from` is asked again; false when it could not. */
+  const planBack = async (from: string, before: string[]): Promise<boolean> => {
+    if (!now.current.id) return false;
+    const out = await post(`/api/generation/fil/${now.current.id}/plan/retour`, { after: from, titres: before }).catch(() => ({ type: "error" }) as Record<string, unknown>);
+    if (out.type !== "plan" || !Array.isArray(out.plan) || !out.plan.length) return false;
+    const revision = revisionOf(out);
+    dispatch({ type: "replan", after: from, plan: out.plan as never, ...(revision !== undefined ? { revision } : {}) });
+    begun.current.add(from);
+    void call(from, true);
+    return true;
+  };
   const miniNow = async (at: string): Promise<boolean> => {
     annexClosed.current = false;
     dispatch({ type: "ask", at, hold: true });
@@ -1155,6 +1204,8 @@ export function LiveLoader() {
           gribouSpeaker.current?.stop();
         },
         onAway: () => audio.current?.pause(), // S13e: a phrase of the tutor stops too
+        onEdits: (ids) => setWiped(ids), // C3: a new board revision
+        onPlanBack: planBack, // C3: « annule » after a jump forward
         onVoice: (on) => {
           voiceRef.current = on;
           setVoiceOn(on);
@@ -1192,6 +1243,7 @@ export function LiveLoader() {
         onStepStart: (stepId) => {
           if (OPENING.has(stepId)) return; // S11g2: nothing is asked during the opening
           playing.current = stepId;
+          shown.current.add(stepId);
           const text = pendingQuestion.current;
           pendingQuestion.current = "";
           if (text) void handUp(text, "").then((r) => (r.voiceUrl ? sayUrl(r.voiceUrl) : undefined));
@@ -1261,10 +1313,12 @@ const urlOf = (v: unknown): string | null => {
 };
 
 /** C2: the board actions of the register (checked by the API), the sentence of one impossible. */
-function boardActs(out: Record<string, unknown>): Pick<HandReply, "stepBack" | "acts" | "impossible"> {
+function boardActs(out: Record<string, unknown>): Pick<HandReply, "stepBack" | "acts" | "impossible" | "jump"> {
   const acts = readActs(out.actions_tableau);
   const no = typeof out.impossible === "string" ? out.impossible.trim().slice(0, 200) : "";
+  const jump = readJump(out.plan); // C3: « annule » brings back where we were
   return {
+    ...(jump ? { jump } : {}),
     ...(typeof out.revenir === "string" && out.revenir ? { stepBack: out.revenir } : {}),
     ...(acts.length ? { acts } : {}),
     ...(no ? { impossible: { text: no, voiceUrl: urlOf(out.impossible_voice) } } : {}),

@@ -361,6 +361,8 @@ class SuiteBody(BaseModel):
     events: list[FilEvent] = Field(default_factory=list, max_length=200)
     mode: Literal["interactif", "expose"] | None = None
     voix_active: bool | None = None  # S11c: the « Voix » setting changed (next steps)
+    # C3: elements the student erased that the step prepared next relies on (written again)
+    absents: list[str] | None = Field(default=None, max_length=60)
 
 
 class QuestionBody(BaseModel):
@@ -410,6 +412,16 @@ class HandBody(BaseModel):
     # I1: what was really presented and that only the browser knows (last sentences said,
     # element being written, question awaited): data, part of the state sent to the model
     etat: Shown | None = None
+    # C3: the student's turn (`turnEpoch`, allocated by the browser at each intervention): an
+    # answer to an older turn changes nothing (no plan rewritten, no mini-step)
+    tour: int | None = Field(default=None, ge=0, le=1_000_000)
+
+
+class PlanBackBody(BaseModel):
+    """C3: « annule » after a jump forward: the plan after `after` as it was (`titres`)."""
+
+    after: str = Field(max_length=40)
+    titres: list[str] = Field(min_length=1, max_length=8)
 
 
 class OtherBody(BaseModel):
@@ -1269,6 +1281,7 @@ async def fil_state(session_id: str) -> dict:
         "mode": session.mode,
         "header": dump_model(session.header) if session.header else None,
         "steps": steps,
+        "revision": session.plan_rev,  # C3: the active plan revision
         "started": bool(feed and feed.over),
         "events": len(feed.events) if feed else 0,
         "voice": hello.get("voice"),
@@ -1321,7 +1334,10 @@ async def fil_next(session_id: str, body: SuiteBody) -> dict:
     if voice is not None and body.voix_active is not None:
         voice.enabled = body.voix_active
     try:
-        return _say(session_id, await generator.next_step(session, body.after, events, body.mode))
+        return _say(
+            session_id,
+            await generator.next_step(session, body.after, events, body.mode, body.absents),
+        )
     except FilRequestError as err:
         raise HTTPException(422, str(err)) from err
     except FilError as err:
@@ -1568,10 +1584,29 @@ async def fil_intervene(session_id: str, body: HandBody) -> dict:
     over = _over(session)
     if over is not None:
         return over
+    if _late(session, body):  # C3: an older turn: no model asked
+        return _stale(session, body)
     settings = get_settings()
     spec, llm = _exchange_model(settings)
     found = await decide(body.text, **_decide_args(session, generator, body, spec, llm))
+    if _late(session, body):  # C3: the student spoke again meanwhile: nothing applied
+        return _stale(session, body)
     return await _answered(session_id, session, generator, body, spec, found)
+
+
+def _late(session: FilSession, body: HandBody) -> bool:
+    """C3: `body` answers an older turn than the latest one seen (the latest is kept)."""
+    if body.tour is None:
+        return False
+    if not body.early:  # an answer prepared from provisional words never takes the turn
+        session.turn = max(session.turn, body.tour)
+    return body.tour < session.turn
+
+
+def _stale(session: FilSession, body: HandBody) -> dict:
+    """C3: the answer of an older turn: ignored by the browser, nothing done here."""
+    log.info("fil %s: answer of turn %s ignored (turn %s)", session.id, body.tour, session.turn)
+    return {"type": "stale", "tour": body.tour, "revision": session.plan_rev}
 
 
 def _known_verdict(session: FilSession, body: HandBody) -> str:
@@ -1641,6 +1676,9 @@ async def fil_intervene_stream(session_id: str, body: HandBody) -> StreamingResp
         if over is not None:
             yield json.dumps(over, ensure_ascii=False) + "\n"
             return
+        if _late(session, body):  # C3: an older turn: no model asked
+            yield json.dumps(_stale(session, body)) + "\n"
+            return
         done = False
         why = "coupée"
         try:
@@ -1702,6 +1740,9 @@ async def fil_intervene_stream(session_id: str, body: HandBody) -> StreamingResp
         finally:
             reading.cancel()
         said_first = spoken_first[0] if spoken_first else ""
+        if _late(session, body):  # C3: the student spoke again meanwhile: nothing applied
+            yield json.dumps(_stale(session, body)) + "\n"
+            return
         session.exchanges += 1  # S13y: counted once the answer is whole
         counted.append(True)
         if not body.early:
@@ -1779,7 +1820,10 @@ async def _answered(
     if ahead:
         # C2: « va à l'étape 5 » past the step played: the steps before it are skipped (struck
         # on the programme), the plan goes on from it, no model asked to plan again
+        before = generator.remaining(session, body.after)
         replanned = await generator.replan(session, body.after, ahead, cut=body.beat, skip=True)
+        if replanned is not None:  # C3: the plan before the jump (« annule » brings it back)
+            replanned["saut"] = {"de": body.after, "avant": before, "apres": ahead}
     elif found.ok and found.resume == "replanifier" and found.plan:
         # S13zb / C1 (I2): the student wanted something else (another notion, another way
         # on): the rest of the plan rewritten whatever the form of the answer (before, only
@@ -1873,6 +1917,8 @@ async def _answered(
         "exchanges": session.exchanges,
         "max": settings.echanges_max,
         "latency_s": round(found.latency_s, 3),
+        "tour": body.tour,  # C3: the turn it answers
+        "revision": session.plan_rev,  # C3: the plan revision after it
     }
 
 
@@ -2074,6 +2120,24 @@ async def fil_block(session_id: str, body: BlockBody) -> dict:
         "max": settings.echanges_max,
         "latency_s": round(latency, 3),
     }
+
+
+@router.post("/fil/{session_id}/plan/retour", dependencies=[limit("intervention")])
+async def fil_plan_back(session_id: str, body: PlanBackBody) -> dict:
+    """C3: « annule » after a jump forward (`saut` of an intervention): the plan after `after`
+    is the one before the jump again (new ids, a new revision; nothing written by a model: the
+    next step is asked by the browser with /suite)."""
+    session, generator = _fil(session_id)
+    if session.header is None:
+        raise HTTPException(422, "lesson not started")
+    titles = [" ".join(t.split())[:80] for t in body.titres if t.strip()]
+    ids = session.ids()
+    if body.after in ids:  # the steps played since the jump are left (the plan goes on after it)
+        del session.steps[ids.index(body.after) + 1 :]
+    replanned = await generator.replan(session, body.after, titles)
+    if replanned is None:
+        raise HTTPException(422, f"{body.after!r} is not in the plan")
+    return {"type": "plan", **replanned}
 
 
 @router.get("/fil/{session_id}/intervention/etape")

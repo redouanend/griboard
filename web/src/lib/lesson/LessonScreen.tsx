@@ -74,7 +74,7 @@ import { isPiece, planPlace } from "./sync";
 import { watchFreeze } from "./freeze";
 import { Pins } from "./Pins";
 import { drawnBoxes, marginFree, PIN_MIN_WIDTH, pinStrip, questionPin, shownPins, wordPins, type PinStatement } from "./pins";
-import { editedBoard, inksOf, keptOnBack, NO_EDITS, NO_HISTORY, run as runActs, sizedView, type BoardAct, type Edits, type History } from "./actions";
+import { editedBoard, inksOf, keptOnBack, NO_EDITS, NO_HISTORY, run as runActs, sizedView, withNav, type BoardAct, type Edits, type History, type Move } from "./actions";
 import { boardItems, pointedBlocks, pointTimes, spokenMs, type BoardItem } from "./pointing";
 import { presentedNow, type Presented } from "./presented";
 import { delayText, reportStop, stopLine, type StopReason } from "./stop";
@@ -187,6 +187,12 @@ export interface LiveHooks {
   onForget?: () => void; // S13y: the intervention is over or cancelled: an answer still prepared is dropped
   onHush?: () => void; // S13u: the student spoke over an answer: what it still had to say is dropped
   onAway?: () => void; // S13e: the student left the lesson (tab hidden, page left): phrases stop
+  /** C3: what the student erased changed (the board revision): a step prepared that relies on
+   * one of these elements is thrown away before it starts. */
+  onEdits?: (wiped: readonly string[]) => void;
+  /** C3: « annule » after a jump forward: the plan after `from` as it was (`before`); true once
+   * the API gave it back (the lesson then goes back to `from`). */
+  onPlanBack?: (from: string, before: string[]) => Promise<boolean>;
 }
 
 export interface HandReply {
@@ -206,6 +212,7 @@ export interface HandReply {
   stepBack?: string; // R10 (feedback 66): the step played again from its start (the board as before it)
   acts?: BoardAct[]; // C2: the board actions of the register, carried out at the end of the sentence said
   impossible?: { text: string; voiceUrl: string | null }; // C2: an action that cannot be done, said after
+  jump?: { from: string; before: string[] }; // C3: a jump forward (« annule » brings back where we were)
 }
 
 export type BlockAction = BlockActionName; // S13b
@@ -877,6 +884,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   useEffect(() => {
     hooks.current = live;
   });
+  // C3: each change of what the student erased (a new board revision) is told to the loader
+  useEffect(() => {
+    hooks.current?.onEdits?.(edits.wiped);
+  }, [edits.wiped]);
   const [asking, setAsking] = useState(false);
   // S13e: the next step asked only when ≈ 15 s are left to play in this one (lib/lesson/ahead.ts)
   const nearEnd = started && !!seg.stepId && askNextNow(leftInStep(lesson, pos.seg, pos.t), testSpeed ?? settings.speed);
@@ -1493,9 +1504,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   };
   /** R10 (feedback 66): back to the step `stepId`, played from its start with the board as it
    * was before it (as the progress bar does); false when the lesson does not hold it. */
-  const goBack = (stepId: string): boolean => {
+  const goBack = (stepId: string, record = true): boolean => {
     const i = scenario.steps.findIndex((s) => s.id === stepId);
     if (i < 0) return false;
+    // C3: the move joins the history: « annule » brings back to the step where we were
+    const from = lesson[pos.seg]?.stepId;
+    if (record && from && from !== stepId) boardHist.current = withNav(boardHist.current, editsNow.current, { kind: "back", from, to: stepId });
     closeHand(false);
     detour.current = null;
     setHaltAt(null);
@@ -1513,8 +1527,23 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
    * the sentence said as one transaction; what was done is shown after it is, an action that
    * could not be done (here, or refused by the API) is said in one sentence. */
   const noteTimer = useRef(0);
-  const doActs = async (r: HandReply, cut: () => boolean) => {
+  /** C3: the moves in the lesson undone or redone by « annule » / « rétablis »; true when the
+   * lesson moved (the step where we were plays again from its start). */
+  const doMoves = async (moves: readonly Move[]): Promise<boolean> => {
+    let moved = false;
+    for (const { nav, dir } of moves) {
+      if (nav.kind === "back") moved = goBack(dir === "undo" ? nav.from : nav.to, false) || moved;
+      else if (dir === "undo" && (await Promise.resolve(hooks.current?.onPlanBack?.(nav.from, nav.before)).catch(() => false))) {
+        moved = goBack(nav.from, false) || moved;
+      }
+    }
+    return moved;
+  };
+  const doActs = async (r: HandReply, cut: () => boolean): Promise<boolean> => {
+    // C3: a jump forward joins the history (« annule » brings back where we were)
+    if (r.jump) boardHist.current = withNav(boardHist.current, editsNow.current, { kind: "ahead", ...r.jump });
     const acts: BoardAct[] = [...(r.erase ?? []).map((id) => ({ nom: "effacer" as const, cible: id })), ...(r.acts ?? [])];
+    let moved = false;
     if (acts.length) {
       const done = runActs(editsNow.current, boardHist.current, acts, state.els);
       boardHist.current = done.history;
@@ -1528,12 +1557,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         noteTimer.current = window.setTimeout(() => setActNote(""), 2500);
       }
       if (done.failed && !r.impossible) r = { ...r, impossible: { text: done.failed, voiceUrl: null } };
+      if (done.moves.length) moved = await doMoves(done.moves);
     }
     const no = r.impossible;
-    if (!no?.text || cut()) return;
+    if (!no?.text || cut()) return moved;
     setHandReply(no.text);
     if (no.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(no.voiceUrl, no.text)).catch(() => undefined);
     else await new Promise((res) => window.setTimeout(res, 1800));
+    return moved;
   };
   /** S13: a voice heard but nothing recognised (or the tutor's own voice): the lesson goes on. */
   const falseAlarm = () => {
@@ -1702,8 +1733,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             else await new Promise((res) => window.setTimeout(res, 1500));
             if (cut()) return;
           }
-          await doActs(r, cut);
-          if (cut()) return;
+          if ((await doActs(r, cut)) || cut()) return; // C3: moved back where we were
           setHandReply("");
           handNow.current = "open";
           if (!r.hold && r.stepBack && goBack(r.stepBack)) return; // R10 (feedback 66)
@@ -1712,8 +1742,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl, r.text)).catch(() => undefined);
         else await new Promise((res) => window.setTimeout(res, board ? 800 : 2500)); // time to read it
         if (cut()) return;
-        await doActs(r, cut); // C2: at the end of the sentence said, then shown as done
-        if (cut()) return;
+        // C2: at the end of the sentence said, then shown as done; C3: moved back where we were
+        if ((await doActs(r, cut)) || cut()) return;
         // S13d: the check: « non » (or another question) → one more short explanation
         if (r.check && !again && handNow.current === "answering" && cutFlow.to(gen, "check")) {
           const answer = await awaitCheck();

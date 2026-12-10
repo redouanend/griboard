@@ -22,10 +22,21 @@ export interface Edits {
 }
 export const NO_EDITS: Edits = { wiped: [], size: 1, marks: [], colors: {} };
 
-/** Each transaction: the edits before it (undo goes back to them) and after it (redo). */
+/** C3: a move in the lesson, undone by « annule » (where we were): back from the step `from`
+ * to the step `to`, or a jump forward from `from` (the plan after it was `before`). */
+export type Nav = { kind: "back"; from: string; to: string } | { kind: "ahead"; from: string; before: string[] };
+/** C3: a move to carry out (undo: where we were; redo: the move again). */
+export interface Move {
+  nav: Nav;
+  dir: "undo" | "redo";
+}
+
+/** Each transaction: the edits before it (undo goes back to them) and after it (redo). C3: or
+ * a move in the lesson (`nav`), the edits unchanged. */
 export interface Tx {
   before: Edits;
   after: Edits;
+  nav?: Nav;
 }
 export interface History {
   past: Tx[];
@@ -75,6 +86,7 @@ export function shownIds(els: readonly El[], wiped: readonly string[]): string[]
 export interface Done {
   edits: Edits;
   history: History;
+  moves: Move[]; // C3: moves in the lesson undone or redone (carried out by the screen)
   notes: string[]; // what was done, shown after it is (never announced before)
   failed: string; // one sentence for an action that could not be done ("" when none)
 }
@@ -88,6 +100,7 @@ export function run(edits: Edits, history: History, acts: readonly BoardAct[], e
   let hist = history;
   let open: Edits | null = null; // the edits before the transaction being made
   const notes: string[] = [];
+  const moves: Move[] = [];
   let failed = "";
   const close = () => {
     if (open && !sameEdits(open, cur)) hist = { past: [...hist.past, { before: open, after: cur }].slice(-HISTORY_MAX), future: [] };
@@ -103,6 +116,17 @@ export function run(edits: Edits, history: History, acts: readonly BoardAct[], e
       const tx = from[from.length - 1];
       if (!tx) {
         fail(a.nom === "annuler" ? "Il n'y a rien à annuler." : "Il n'y a rien à rétablir.");
+        continue;
+      }
+      if (tx.nav) {
+        // C3: a move in the lesson: back where we were (or the move again); a jump forward
+        // undone cannot be redone (its plan was given back to the API)
+        moves.push({ nav: tx.nav, dir: a.nom === "annuler" ? "undo" : "redo" });
+        const redo = tx.nav.kind === "back" ? [tx] : [];
+        hist = a.nom === "annuler"
+          ? { past: hist.past.slice(0, -1), future: [...hist.future, ...redo] }
+          : { past: [...hist.past, tx], future: hist.future.slice(0, -1) };
+        notes.push(a.nom === "annuler" ? "Annulé" : "Rétabli");
         continue;
       }
       if (a.nom === "annuler") {
@@ -160,7 +184,13 @@ export function run(edits: Edits, history: History, acts: readonly BoardAct[], e
     }
   }
   close();
-  return { edits: cur, history: hist, notes, failed };
+  return { edits: cur, history: hist, moves, notes, failed };
+}
+
+/** C3: a move in the lesson joins the history (« annule » brings back where we were); what
+ * could be redone is forgotten, as for any new change. */
+export function withNav(history: History, edits: Edits, nav: Nav): History {
+  return { past: [...history.past, { before: edits, after: edits, nav }].slice(-HISTORY_MAX), future: [] };
 }
 
 /** C2 (corrects R10 (d)): back to a step, what the student erased before that step stays erased;

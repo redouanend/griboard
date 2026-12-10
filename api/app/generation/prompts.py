@@ -696,6 +696,10 @@ def fil_next_message(session, after: str, expect: str) -> str:
         if len(skipped) > 2 and skipped[2]:
             gone = ", ".join(f"`{i}`" for i in skipped[2][:20])
             message += f" Pas au tableau (jamais dessinés) : {gone} ; ne les montre pas."
+    absent = getattr(session, "absent", None)
+    if absent:  # C3: erased by the student: the next step never relies on them
+        gone = ", ".join(f"`{i}`" for i in absent[:20])
+        message += "\n" + FIL_ABSENT.format(ids=gone)
     known = getattr(session, "known", None)
     if known:  # R8 (point 57): what the student said he already knows, every time
         message += "\n" + known_note(known)
@@ -707,6 +711,12 @@ def fil_next_message(session, after: str, expect: str) -> str:
         message += "\n" + FIL_WORD
     return message + "\n" + FIL_DIAGRAM  # R6 (point 49)
 
+
+# C3: elements the student erased (the step prepared before relied on them: written again)
+FIL_ABSENT = (
+    "L'élève a effacé du tableau : {ids}. Ils ne sont plus au tableau : ne les montre pas, ne "
+    "les entoure pas, ne place rien contre eux ; si l'étape en a besoin, réécris-les."
+)
 
 FIL_SKIPPED = (
     "L'élève a dit avoir compris : l'étape `{step}` s'est arrêtée à la fin de la phrase en "
