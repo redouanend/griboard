@@ -137,7 +137,7 @@ export function startOver(s: { debut: boolean; plan: boolean; header: boolean })
 }
 
 /** Plays one phrase; resolves when it ends, fails or is refused (no gesture yet). */
-export function playPhrase(audio: HTMLAudioElement, url: string, onStart?: () => void): Promise<boolean> {
+export function playPhrase(audio: HTMLAudioElement, url: string, onStart?: () => void, opts: { card?: boolean } = {}): Promise<boolean> {
   return new Promise((resolve) => {
     let release = () => {};
     let over = false;
@@ -149,12 +149,14 @@ export function playPhrase(audio: HTMLAudioElement, url: string, onStart?: () =>
       resolve(ok);
     };
     // S13r: one voice at a time: this phrase stops any other, and is stopped by the next
-    release = floor.claim({
+    const holder = {
       stop: () => {
         audio.pause();
         done(false);
       },
-    });
+    };
+    // R15: the preview of the card of the tutors speaks while the lesson is held behind it
+    release = floor.claim(opts.card ? floor.markCard(holder) : holder);
     audio.onplaying = onStart ? () => onStart() : null; // S13i: the delays measured
     audio.onended = () => done(true);
     audio.onerror = () => done(false);
