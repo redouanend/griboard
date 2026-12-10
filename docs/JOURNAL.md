@@ -958,3 +958,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Interprétation : « un plan vide est refusé » appliqué au changement de notion (`titre` sans `plan`) ; un `replanifier` sans `titre` ni `plan` reste permis (le prompt le prévoit : « `plan` si tu sais »).
 - Tests : pytest 1896 (`test_c1_revue_nuit.py` 23), Vitest 832, lint sans erreur, build OK (node_modules copié en liens durs : le lien symbolique sortait de la racine de Turbopack), e2e `s13zc` 3, `entree-photo` 8 (Chrome, `PW_CHANNEL=chrome`).
 
+
+## SEO1 — Référencement et onglets (10/12/2026, branche `seo1-referencement`)
+- Pastille : `scripts/icones/petit.svg` (tête de Gribou lisible en 16 px) et `grand.svg` ; `scripts/images-site.mjs` écrit `icon.svg`, `favicon.ico` (16 + 32), `apple-icon.png` 180, `icon-192/512`, `icon-maskable-512` et `opengraph-image.png` (next/og lancé hors serveur : image fixe, jamais rendue à la demande ; une version `opengraph-image.tsx` était rendue à chaque requête sous `cacheComponents`, abandonnée) ; `app/manifest.ts`.
+- Onglet : `useTabTitle` dans la leçon au fil, les exemples et la relecture.
+- Pages publiques : `lib/seo/site.ts` (`publicPage` : titre, description, canonique, Open Graph et Twitter avec l'image, redonnée par chaque page car un `openGraph` de page remplace celui de la racine) ; `robots.ts`, `sitemap.ts` ; JSON-LD Organization (accueil) et Product/Offer (grille) ; `noindex` sur leçons, tableaux, compte, connexion, admin, dev. Nouvelle page `/offres` (aucune page d'offres n'existait), liée depuis le pied de page.
+- ACTIONS « Après SEO1 » : Search Console (propriété Domaine, TXT chez OVH), Bing (import depuis Google ou CNAME), sitemaps, carte de partage.
+- Tests : Vitest 844 (`seo.test.ts` 12), build OK (node_modules en liens durs), e2e `seo1` 4, `b0e-legal` 7, `s14-accueil` 7 (Chrome, `PW_CHANNEL=chrome`).

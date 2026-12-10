@@ -3,6 +3,8 @@
 // students with sort and search), read only.
 import type { Metadata } from "next";
 
+import { NOINDEX } from "@/lib/seo/site";
+
 import { AdminBoard } from "./AdminBoard";
 import { AdminReports } from "./AdminReports";
 
@@ -10,7 +12,7 @@ import "../home.css";
 import "../connexion/connexion.css";
 import "./admin.css";
 
-export const metadata: Metadata = { title: "Admin · Griboard", robots: { index: false } };
+export const metadata: Metadata = { title: "Admin · Griboard", robots: NOINDEX };
 
 export default function AdminPage() {
   return (

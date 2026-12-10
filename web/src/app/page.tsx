@@ -2,6 +2,8 @@
 // field with the three modes in bubbles, example lessons as a watermark at the top. S14d: the
 // time pill and « Passer à Major » at the top right, Gribou at the bottom left (the choice of
 // the tutor is on the board, once the lesson is asked). S14e: the shelf « Mes tableaux » on the left.
+import type { Metadata } from "next";
+
 import { AccountButton } from "@/components/compte/AccountButton";
 import { HandTitle } from "@/components/home/HandTitle";
 import { HomeForm } from "@/components/home/HomeForm";
@@ -9,14 +11,23 @@ import { Watermark } from "@/components/home/Watermark";
 import { LegalFooter } from "@/components/legal/LegalFooter";
 import { TimePill } from "@/components/offers/TimePill";
 import { Shelf } from "@/components/tableaux/Shelf";
+import { jsonLd, organizationLd, publicPage, SITE_DESCRIPTION, SITE_NAME, TAGLINE } from "@/lib/seo/site";
 import { Visite } from "@/lib/visite/Visite";
 
 import "@/lib/board/fonts.css";
 import "./home.css";
 
+// SEO1: the title and description of the home page, and who publishes the site (Organization)
+export const metadata: Metadata = publicPage({
+  title: `${SITE_NAME} · ${TAGLINE.replace(/\.$/, "")}`,
+  description: SITE_DESCRIPTION,
+  path: "/",
+});
+
 export default function Home() {
   return (
     <div className="home-page">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(organizationLd()) }} />
       <Watermark />
       <header className="home-header">
         <span className="home-logo" data-testid="home-logo">

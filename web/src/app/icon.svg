@@ -1,14 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Provisional favicon (final logo in S14): turquoise rounded square with Gribou, from docs/design/gribou.svg -->
+  <!-- SEO1: the small icon (16 and 32 px, the SVG of the tab): Gribou's head only, eyes and smile thick enough to read at 16 px -->
   <rect width="64" height="64" rx="14" fill="#0E8C96"/>
-  <g transform="translate(8.5 4.5) scale(0.34)">
-    <path d="M70 28 C 98 24, 118 46, 116 76 C 115 106, 96 124, 68 124 C 40 124, 22 104, 24 76 C 26 48, 44 30, 70 28 Z" fill="#CBEFF1" stroke="#064E54" stroke-width="6" stroke-linejoin="round"/>
-    <path d="M58 24 C 60 14, 66 12, 68 22 M74 22 C 78 10, 86 12, 82 26" fill="none" stroke="#CBEFF1" stroke-width="6" stroke-linecap="round"/>
-    <ellipse cx="56" cy="70" rx="11" ry="13" fill="#fff" stroke="#064E54" stroke-width="3"/>
-    <ellipse cx="86" cy="70" rx="11" ry="13" fill="#fff" stroke="#064E54" stroke-width="3"/>
-    <circle cx="58" cy="73" r="6" fill="#1F2A2B"/>
-    <circle cx="88" cy="73" r="6" fill="#1F2A2B"/>
-    <path d="M60 96 Q71 106 82 96" fill="none" stroke="#064E54" stroke-width="5" stroke-linecap="round"/>
-    <path d="M50 124 L46 136 M90 124 L94 136" stroke="#CBEFF1" stroke-width="6" stroke-linecap="round"/>
+  <g transform="translate(-4 -6) scale(0.514)">
+    <path d="M70 28 C 98 24, 118 46, 116 76 C 115 106, 96 124, 68 124 C 40 124, 22 104, 24 76 C 26 48, 44 30, 70 28 Z" fill="#CBEFF1" stroke="#064E54" stroke-width="8" stroke-linejoin="round"/>
   </g>
+  <circle cx="24" cy="31" r="6" fill="#1F2A2B"/>
+  <circle cx="40" cy="31" r="6" fill="#1F2A2B"/>
+  <path d="M23 43 Q32 51 41 43" fill="none" stroke="#064E54" stroke-width="4.5" stroke-linecap="round"/>
 </svg>

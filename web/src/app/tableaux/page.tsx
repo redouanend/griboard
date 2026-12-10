@@ -7,11 +7,12 @@ import { KeepBoards } from "@/components/compte/KeepBoards";
 import { LegalFooter } from "@/components/legal/LegalFooter";
 import { TimePill } from "@/components/offers/TimePill";
 import { BoardList } from "@/components/tableaux/BoardList";
+import { NOINDEX } from "@/lib/seo/site";
 
 import "@/lib/board/fonts.css";
 import "../home.css";
 
-export const metadata: Metadata = { title: "Mes tableaux · Griboard" };
+export const metadata: Metadata = { title: "Mes tableaux · Griboard", robots: NOINDEX };
 
 export default function BoardsPage() {
   return (

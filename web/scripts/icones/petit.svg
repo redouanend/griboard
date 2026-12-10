@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- SEO1: the small icon (16 and 32 px, the SVG of the tab): Gribou's head only, eyes and smile thick enough to read at 16 px -->
+  <rect width="64" height="64" rx="14" fill="#0E8C96"/>
+  <g transform="translate(-4 -6) scale(0.514)">
+    <path d="M70 28 C 98 24, 118 46, 116 76 C 115 106, 96 124, 68 124 C 40 124, 22 104, 24 76 C 26 48, 44 30, 70 28 Z" fill="#CBEFF1" stroke="#064E54" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+  <circle cx="24" cy="31" r="6" fill="#1F2A2B"/>
+  <circle cx="40" cy="31" r="6" fill="#1F2A2B"/>
+  <path d="M23 43 Q32 51 41 43" fill="none" stroke="#064E54" stroke-width="4.5" stroke-linecap="round"/>
+</svg>

@@ -3,6 +3,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { NOINDEX } from "@/lib/seo/site";
+
 import { AccountSection } from "@/components/compte/AccountSection";
 import { LegalFooter } from "@/components/legal/LegalFooter";
 
@@ -10,7 +12,7 @@ import "@/lib/board/fonts.css";
 import "../home.css";
 import "../connexion/connexion.css";
 
-export const metadata: Metadata = { title: "Mon compte · Griboard", robots: { index: false } };
+export const metadata: Metadata = { title: "Mon compte · Griboard", robots: NOINDEX };
 
 export default function AccountPage() {
   return (

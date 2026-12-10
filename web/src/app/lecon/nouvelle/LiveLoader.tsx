@@ -75,6 +75,7 @@ import { boardStore } from "@/lib/compte/boards";
 import { currentMe } from "@/lib/compte/account";
 import { BOARD_GONE, boardOf, type BoardState } from "@/lib/tableaux/store";
 import { keepLesson, loadLesson, type KeptLesson } from "@/lib/lesson/revisit";
+import { useTabTitle } from "@/lib/seo/useTabTitle";
 import { keepVisite, loadTexts, mayPropose, phraseUrl as visiteUrl, PROPOSAL, startVisite } from "@/lib/visite/visite";
 
 import { Reread } from "./Reread";
@@ -451,10 +452,7 @@ export function LiveLoader() {
   useEffect(() => keep(), [fil.hidden, keep]);
   // R2 (test of 10/12, point 35; SEO1): the tab says the title of the board (changed too when
   // another notion is asked in the middle of the lesson)
-  const boardTitle = fil.header?.title?.trim() ?? "";
-  useEffect(() => {
-    if (boardTitle) document.title = `${boardTitle} · Griboard`;
-  }, [boardTitle]);
+  useTabTitle(fil.header?.title);
 
   /** The step after `after` (`mode`: the student changed it), or a mini-step for `question`. */
   const call = useCallback(async (after: string, hold: boolean, extra: { mode?: FilMode; question?: string } = {}) => {
