@@ -319,3 +319,75 @@ def keep_without(
         step = _dump(again.step) if again.step is not None else tried
         errors = list(again.errors)
     return None
+
+
+# --- C5: a gesture toward an element that is not on the board ------------------------------------
+
+_rx = re.compile  # patterns only (no Python evaluation anywhere)
+_GHOST = _rx(
+    r"^steps\[\d+\](?:\{[^}]*\})?\.(?:beats\[(\d+)\]|question\.solution\[(\d+)\])\.do\[(\d+)\]"
+    r"\.id: unknown element '([^']+)'"
+)
+_CONTENT = ("draw", "reveal")  # an action that puts content on the board: never left out
+
+
+def without_ghosts(raw: Any, errors: list[Problem]) -> tuple[dict, list[str]] | None:
+    """C5: the raw step without its gestures (`highlight`, `circle`, `erase`…) toward an
+    element never drawn (an action in excess: nothing said nor written goes); (step, lines
+    for the journal), or None when no error is such a gesture."""
+    if not isinstance(raw, dict):
+        return None
+    found: list[tuple[list, int, str]] = []
+    for e in errors:
+        m = _GHOST.match(e.msg) if e.type == "schema" else None
+        if m is None:
+            continue
+        beat, sol, act, ref = m.group(1), m.group(2), int(m.group(3)), m.group(4)
+        if beat is not None:
+            beats = raw.get("beats")
+            index = int(beat)
+        else:
+            question = raw.get("question")
+            beats = question.get("solution") if isinstance(question, dict) else None
+            index = int(sol)
+        if not isinstance(beats, list) or index >= len(beats) or not isinstance(beats[index], dict):
+            continue
+        actions = beats[index].get("do")
+        if not isinstance(actions, list) or act >= len(actions):
+            continue
+        action = actions[act]
+        if not isinstance(action, dict) or action.get("do") in _CONTENT:
+            continue
+        found.append((actions, act, f"gesture {action.get('do')!r} toward absent {ref!r}"))
+    if not found:
+        return None
+    step = copy.deepcopy(raw)
+    lines: list[str] = []
+    # the same paths in the copy, from the end (indexes stay right)
+    for actions, act, line in sorted(found, key=lambda f: (id(f[0]), -f[1])):
+        path = _path_of(raw, actions)
+        if path is None:
+            continue
+        target = _at(step, path)
+        if isinstance(target, list) and act < len(target):
+            del target[act]
+            lines.append(line)
+    return (step, lines) if lines else None
+
+
+def _path_of(raw: dict, actions: list) -> list | None:
+    for i, beat in enumerate(raw.get("beats") or []):
+        if isinstance(beat, dict) and beat.get("do") is actions:
+            return ["beats", i, "do"]
+    question = raw.get("question")
+    if isinstance(question, dict):
+        for i, beat in enumerate(question.get("solution") or []):
+            if isinstance(beat, dict) and beat.get("do") is actions:
+                return ["question", "solution", i, "do"]
+    return None
+
+
+def _at(node: Any, path: list) -> Any:
+    for key in path:
+        node = node[key]
+    return node

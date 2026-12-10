@@ -394,6 +394,10 @@ FIL_START = (
     "Plan : choisis `length` selon la difficulté, puis **au moins {plan_court} étapes** "
     "(`court`), **{plan_moyen}** (`moyen`) ou **{plan_long}** (`long`), une idée chacune, 3 à 6 "
     "temps par étape ; un plan plus court est refusé.\n"
+    # C5 (feedback 69): the limits of the schema were never told (texts cut or refused)
+    "Longueurs : `title` 120 caractères au plus, chaque titre du plan et chaque objectif 80 "
+    "(un groupe de mots, pas une phrase), chaque `say` 400 (une ou deux phrases) ; chaque "
+    "étape du plan a `id`, `title`, `kind` et `dur`.\n"
     "Mode : {mode}."
 )
 # S13k2: au fil, the question of the « À toi » box is asked by Gribou or by the box, never by
@@ -834,6 +838,45 @@ def fil_block_message(action: str, block: str, expect: str, hint: str = "") -> s
     said = f"Tu viens de lui dire : « {hint.strip()[:300]} »\n" if hint.strip() else ""
     return FIL_BLOCK.format(
         action=label, block=_tag(block.strip()[:1500], "bloc"), hint=said, expect=expect, what=what
+    )
+
+
+# C5 (feedback 69): the start's repairs ask for the faulty part only, never header + step 1
+FIL_HEADER_FIX = (
+    "Le validateur a refusé l'en-tête de ta réponse (l'étape 1 qui suit est gardée, elle sera "
+    "vérifiée avec l'en-tête corrigé).\n\nErreurs (élément, message) :\n{lines}\n\n"
+    'Rends uniquement le JSON {{"header": {{...}}}} corrigé, entier, sans les étapes : même '
+    "plan, mêmes `id`, rien d'autre de changé. Pas de texte autour."
+)
+FIL_PART_FIX = (
+    "Le validateur a refusé l'étape {step}, seulement dans {where}.\n\nErreurs (type, "
+    "étape.temps, éléments, message → suggestion) :\n{lines}\n\nCorrige seulement {what} ; "
+    "le reste de l'étape est gardé tel quel. Rends uniquement le JSON {shape}{extra}, chaque "
+    "partie corrigée entière : mêmes identifiants, mêmes phrases dites sauf si l'erreur les "
+    "touche, seulement des éléments dessinés avant ou dans cette partie. Pas de texte autour."
+)
+
+
+def fil_header_fix_message(errors: list[Problem]) -> str:
+    lines = "\n".join(str(e)[:300] for e in errors[:8])
+    return FIL_HEADER_FIX.format(lines=lines)
+
+
+def fil_part_repair_message(
+    errors: list[Problem], step_id: str, beats: list[int], question: bool
+) -> str:
+    """C5: the repair of the faulty beats (and/or the question) of a step, by their index."""
+    parts = [f"`beats[{i}]`" for i in beats] + (["sa question"] if question else [])
+    where = ("les temps " if beats else "") + ", ".join(parts)
+    keys = ", ".join(f'"{i}": {{"say": …, "do": […]}}' for i in beats)
+    shape = f'{{"beats": {{{keys}}}}}' if beats else '{"question": {...}}'
+    extra = ' (et "question": {...} pour la question)' if beats and question else ""
+    lines = "\n".join(str(e) for e in errors)
+    what = (
+        "ces temps" if beats and not question else ("sa question" if not beats else "ces parties")
+    )
+    return FIL_PART_FIX.format(
+        step=step_id, where=where, lines=lines, what=what, shape=shape, extra=extra
     )
 
 

@@ -27,6 +27,7 @@ the student did.
 
 import asyncio
 import contextlib
+import copy
 import json
 import logging
 import re
@@ -50,9 +51,11 @@ from app.generation.prompts import (
     figure_error,
     fil_ask_message,
     fil_block_message,
+    fil_header_fix_message,
     fil_header_repair_message,
     fil_next_message,
     fil_other_message,
+    fil_part_repair_message,
     fil_repair_message,
     fil_start_message,
     is_mini,
@@ -69,8 +72,8 @@ from app.providers.errors import ProviderError
 from app.providers.limits import Priority, call_context
 from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for
 from app.providers.registry import ModelSpec, Usage, cost
-from app.scenario.check import ScenarioInvalid, validate_header
-from app.scenario.drop import keep_without
+from app.scenario.check import ScenarioInvalid, mended_header, validate_header
+from app.scenario.drop import keep_without, without_ghosts
 from app.scenario.models import Beat, Header, PlanItem, Step
 from app.scenario.prepare import preparation_problems
 from app.scenario.report import Fix, Problem
@@ -209,6 +212,10 @@ class FilSession:
     exam_rank: int | None = None
     # R8 (point 4): the start's times (from the click, from the generation, browser delay)
     start_times: dict = field(default_factory=dict)
+    # C5: each call of the start, its times (s from its sending): first byte, header read,
+    # step 1 read, end; the fixes the code made to the header
+    start_calls: list[dict] = field(default_factory=list)
+    header_fixes: list[str] = field(default_factory=list)
     # C3: the latest turn of the student (`turnEpoch`, allocated by the browser): an answer to an
     # older turn changes nothing; and the elements the student erased that the step prepared
     # next used (`absents` of /suite): it is written again without them
@@ -391,6 +398,26 @@ class FilGenerator:
             return answer, None, repaired
         raise ExtractError("no step in the answer")
 
+    @classmethod
+    def _parse_part(cls, text: str, base: dict) -> tuple[Any, list[dict] | None, list[str]]:
+        """C5: the answer to a repair of some beats (`{"beats": {"2": {...}}}`) and/or of the
+        question (`{"question": {...}}`), put back into `base`; a whole step is read as such."""
+        answer, repaired = extract_json_fixed(text)
+        beats = answer.get("beats")
+        question = answer.get("question")
+        whole = "step" in answer or "steps" in answer or isinstance(beats, list) or "id" in answer
+        if whole or not (isinstance(beats, dict) or isinstance(question, dict)):
+            return cls._parse(text, False)
+        step = copy.deepcopy(base)
+        for key, beat in (beats or {}).items():
+            index = int(key) if str(key).isdigit() else -1
+            if not 0 <= index < len(step.get("beats") or []):
+                raise ExtractError(f"no beat {key!r} in the step")
+            step["beats"][index] = beat
+        if isinstance(question, dict):
+            step["question"] = question
+        return step, answer.get("plan"), repaired
+
     def _with_plan(self, session: FilSession, plan: Any, expect: str) -> tuple[Header, str]:
         """The header with the plan sent back by the model (steps written unchanged)."""
         assert session.header is not None
@@ -434,10 +461,12 @@ class FilGenerator:
         first_repaired: list[str] = (),
         first_spec: ModelSpec | None = None,
         check: Callable[[Step], str] | None = None,
+        partial: bool = False,
     ) -> tuple[Step, Header, str]:
         """The step `expect` (validated), the header to use with it, the answer text.
         `first`: an answer already read (start: from the stream), `first_repaired`: the JSON
-        repairs it needed (S08o)."""
+        repairs it needed (S08o). `partial` (C5, the start): gestures toward an absent element
+        left out, and a repair asks for the faulty beats (or the question) only."""
         last_errors: list[Problem] = []
         first_errors: list[Problem] = []  # errors of the answer already in `messages` (start)
         for spec in [self.spec, self.fallback] if self.fallback else [self.spec]:
@@ -452,8 +481,12 @@ class FilGenerator:
                 errors = first_errors or last_errors
                 convo.append(LLMMessage("user", fil_repair_message(errors, expect)))
             repairs = self.max_repairs if spec is self.spec else self.fallback_repairs
+            last_raw: dict | None = None  # C5: the step the faulty parts are put back into
+            asked: tuple[list[int], bool] | None = None  # C5: the parts asked for
             for attempt in range(repairs + 1):
                 name = label if attempt == 0 else f"{expect}:reprise_{attempt}"
+                if asked is not None:
+                    name += "_partielle"
                 if spec is not self.spec and attempt == 0:
                     name = f"{expect}:escalade"
                 response = None
@@ -464,7 +497,9 @@ class FilGenerator:
                     text = response.text if response else compact({"step": raw})
                 else:
                     try:
-                        response = await llm.complete(self._request(spec, convo, session=session))
+                        response = await llm.complete(
+                            self._request(spec, convo, forced=asked is None, session=session)
+                        )
                     except ProviderError as err:
                         await self._log(
                             session, spec, name, expect, None, "erreur", reason=str(err)
@@ -472,13 +507,17 @@ class FilGenerator:
                         break
                     text = response.text
                     try:
-                        raw, plan, repaired = self._parse(text, spec.forced)
+                        if asked is not None and last_raw is not None:
+                            raw, plan, repaired = self._parse_part(text, last_raw)
+                        else:
+                            raw, plan, repaired = self._parse(text, spec.forced)
                     except (ExtractError, ValueError) as err:
                         why = err if text.strip() else "empty answer"  # S08p
                         last_errors = [Problem("schema", expect, "", (), f"unreadable: {why}")]
                         await self._log(
                             session, spec, name, expect, response, "illisible", last_errors
                         )
+                        asked = None
                         convo += [
                             LLMMessage("assistant", text or "{}"),
                             LLMMessage("user", fil_repair_message(last_errors, expect)),
@@ -497,6 +536,12 @@ class FilGenerator:
                     ]
                 else:
                     report = validate_step(raw, header, session.steps)
+                    ghosts: list[str] = []
+                    if partial and not report.ok:  # C5: a gesture in excess goes
+                        without = without_ghosts(raw, report.errors)
+                        if without is not None:
+                            raw, ghosts = without
+                            report = validate_step(raw, header, session.steps)
                     report.fixes[:0] = _json_fixes(expect, repaired)
                     kept = None
                     if not report.ok:  # R5: a placement error never stops the lesson
@@ -537,7 +582,7 @@ class FilGenerator:
                     if report.ok:
                         for warning in report.warnings:  # R3: a symbol used by image
                             log.warning("lesson %s step %s: %s", session.id, expect, warning)
-                        dropped = kept.lines() if kept is not None else []
+                        dropped = ghosts + (kept.lines() if kept is not None else [])
                         for line in dropped:  # R5: never a silent removal
                             log.warning("lesson %s step %s: dropped %s", session.id, expect, line)
                         await self._log(
@@ -559,10 +604,16 @@ class FilGenerator:
                 await self._log(
                     session, who, name, expect, response, "invalide", errors, fixes=fixed
                 )
-                convo += [
-                    LLMMessage("assistant", text),
-                    LLMMessage("user", fil_repair_message(errors, expect)),
-                ]
+                if isinstance(raw, dict) and raw.get("id") == expect:
+                    last_raw = raw
+                asked = None
+                if partial and spec is self.spec and last_raw is not None:
+                    asked = faulty_parts(errors, last_raw)
+                if asked is not None:  # C5: the faulty part only, the rest kept
+                    message = fil_part_repair_message(errors, expect, *asked)
+                else:
+                    message = fil_repair_message(errors, expect)
+                convo += [LLMMessage("assistant", text), LLMMessage("user", message)]
         first = str(last_errors[0])[:200] if last_errors else ""  # S13zb: the reason, told
         raise FilError(
             f"step {expect}: refused after the repairs ({len(last_errors)} error(s): {first})"
@@ -627,6 +678,13 @@ class FilGenerator:
         parts: asyncio.Queue = asyncio.Queue()
         on_wait = lambda position: parts.put_nowait(("wait", position))  # noqa: E731
 
+        call: dict = {"appel": "debut"}  # C5: the times of the start call (s from its sending)
+        session.start_calls.append(call)
+        sent = time.monotonic()
+
+        def at(key: str) -> None:
+            call.setdefault(key, round(time.monotonic() - sent, 3))
+
         async def produce() -> None:
             # S08o: an almost valid JSON part repaired; S11g2: the beats of step 1 one by one
             splitter = StreamSplitter(repair=True, beats=self.on_beat is not None or alone)
@@ -638,9 +696,15 @@ class FilGenerator:
                     req = replace(req, no_thinking=True)
                 async for item in llm.stream(req):
                     if isinstance(item, LLMResponse):
+                        at("fin_s")
                         await parts.put(("final", item))
                     else:
+                        at("premier_octet_s")
                         for part in splitter.feed(item):
+                            if part[0] == "header" or (part[0] == "bad" and "entete_s" not in call):
+                                at("entete_s")
+                            elif part[0] == "step":
+                                at("etape1_s")
                             await parts.put(part)
             except ProviderError as err:
                 # S08p: how far the stream went, to tell a slow start from a stall
@@ -655,6 +719,11 @@ class FilGenerator:
         reason = ""
         early = False  # S08k2: step 1 read and valid, the rest of the stream read in background
         short: Header | None = None  # S08o: a valid header whose plan is too short
+        # C5: a header refused even once mended by the code: its errors (the stream goes on:
+        # step 1 is kept, only the header is asked again)
+        bad_header: list[Problem] | None = None
+        fixing: asyncio.Task | None = None  # C5: the header asked again, while the stream goes on
+        fixed_sent = False
         repaired: dict[str, list[str]] = {}  # S08o: part kind -> JSON repairs (stream)
         try:
             while True:
@@ -669,11 +738,27 @@ class FilGenerator:
                     reason = f"{self.spec.name}: erreur du fournisseur ({value})"
                 elif kind == "repaired":
                     repaired.setdefault(value[0], value[1])
-                elif kind == "header" and session.header is None and short is None:
-                    try:
-                        header = level_header(validate_header(clip_raw_plan(value)))
-                    except ScenarioInvalid as err:
-                        reason = f"{self.spec.name}: en-tête invalide ({len(err.issues)} erreur(s))"
+                elif (
+                    kind in ("header", "bad")
+                    and session.header is None
+                    and short is None
+                    and bad_header is None
+                    and raw_step is None
+                ):  # the header comes first in the answer (a "bad" part before it is it)
+                    header, problems = self._read_header(
+                        session, value if kind == "header" else None
+                    )
+                    if header is None:
+                        # C5 (feedback 69): logged with its errors (its usage goes with the
+                        # answer's step 1), then the header alone is asked again at once
+                        bad_header = problems
+                        reason = f"{self.spec.name}: en-tête invalide ({len(problems)} erreur(s))"
+                        await self._log(session, self.spec, "debut", "", None, "invalide", problems)
+                        part = compact({"header": value}) if kind == "header" else value
+                        fixing = asyncio.create_task(
+                            self._fix_header(session, user, str(part), problems)
+                        )
+                        fixing.add_done_callback(lambda _t: parts.put_nowait(("fixed", None)))
                         continue
                     fitted = self._fitted(session, header)
                     if fitted is None:
@@ -684,13 +769,19 @@ class FilGenerator:
                     session.kinds = {p.id: p.kind for p in session.header.plan}
                     session.set_mode(session.mode)
                     yield {"type": "header", "header": _dump(session.header)}
+                elif kind == "fixed":
+                    if session.header is not None and not fixed_sent:  # C5: the plan at once
+                        fixed_sent = True
+                        yield {"type": "header", "header": _dump(session.header)}
                 elif kind == "beat":
-                    if raw_step is None and session.header is not None:
+                    if raw_step is None and session.header is not None and not bad_header:
                         self._beat(value)
                         if alone and session.first_beat is None and not session.steps:
                             partial = await self._first_beat(session, value)
                             if partial is not None:  # C4: the board starts on it
                                 yield {"type": "temps", "step": partial}
+                elif kind in ("step", "bad") and raw_step is None and bad_header is not None:
+                    raw_step = value if kind == "step" else {}  # C5: checked with the new header
                 elif kind in ("step", "bad") and raw_step is None and session.header is not None:
                     raw_step = value if kind == "step" else {}
                     if kind == "step" and await self._early(
@@ -704,6 +795,12 @@ class FilGenerator:
             if not early:
                 with contextlib.suppress(asyncio.CancelledError):
                     await producer
+        if fixing is not None:  # C5: the stream ended before the header came back
+            with contextlib.suppress(Exception):
+                await fixing
+            if session.header is not None and not fixed_sent:
+                fixed_sent = True
+                yield {"type": "header", "header": _dump(session.header)}
         if early:
             step = session.steps[0]
             yield {
@@ -728,15 +825,22 @@ class FilGenerator:
                 yield {"type": "end", "status": "echec", "lesson": session.id, "reason": reason}
                 return
         first_spec: ModelSpec | None = None
+        tried_header = bad_header is not None
+        if session.header is None and tried_header:
+            # C5: the header could not be had alone: the answer's usage, then the whole start
+            # asked again (S11c), as before
+            await self._log(session, self.spec, "debut", "", final, "remplace", reason=reason)
+            raw_step, final = None, None
         if session.header is None:
             # S08p: every failed start keeps its message (timeout, network, empty answer)
-            failed = final is None or not final.text.strip()
-            why = reason or ("empty answer" if failed else "no header in the answer")
-            problem = Problem("provider" if failed else "schema", "", "", (), why[:300])
-            outcome = "erreur" if failed else "invalide"
-            await self._log(
-                session, self.spec, "debut", "", final, outcome, [problem], reason=reason
-            )
+            if not tried_header:  # else logged with its errors above
+                failed = final is None or not final.text.strip()
+                why = reason or ("empty answer" if failed else "no header in the answer")
+                problem = Problem("provider" if failed else "schema", "", "", (), why[:300])
+                outcome = "erreur" if failed else "invalide"
+                await self._log(
+                    session, self.spec, "debut", "", final, outcome, [problem], reason=reason
+                )
             # S11c (case 08): the start stopped before its header: a new attempt, then the
             # fallback model
             raw_step, final, label, first_spec = await self._start_again(session, user)
@@ -765,6 +869,7 @@ class FilGenerator:
                 first=(raw_step, None, final),
                 first_repaired=repaired.get("step", []) if label == "debut" else [],
                 first_spec=first_spec,
+                partial=True,
             )
         except FilError as err:
             yield {"type": "end", "status": "echec", "lesson": session.id, "reason": str(err)}
@@ -806,13 +911,18 @@ class FilGenerator:
                 problem = Problem("provider", "", "", (), str(err)[:300])
                 await self._log(session, spec, name, "", None, "erreur", [problem], reason=str(err))
                 continue
+            session.start_calls.append(_call_times(name, response))
             try:
                 data, _ = extract_json_fixed(response.text)
-                header = level_header(validate_header(clip_raw_plan(data["header"])))
-            except (ExtractError, ValueError, KeyError, TypeError, ScenarioInvalid) as err:
+                raw_header = data["header"]
+            except (ExtractError, ValueError, KeyError, TypeError) as err:
                 why = err if response.text.strip() else "empty answer"
                 problem = Problem("schema", "", "", (), f"unreadable header: {why}"[:300])
                 await self._log(session, spec, name, "", response, "invalide", [problem])
+                continue
+            header, problems = self._read_header(session, raw_header)
+            if header is None:
+                await self._log(session, spec, name, "", response, "invalide", problems)
                 continue
             header = self._fitted(session, header) or header  # R8: fitted by the code
             need = self._need(session, header)
@@ -828,6 +938,71 @@ class FilGenerator:
             raw_step = steps[0] if isinstance(steps, list) and steps else {}
             return raw_step, response, name, spec
         return None, None, "debut", None
+
+    def _read_header(self, session: FilSession, raw: Any) -> tuple[Header | None, list[Problem]]:
+        """C5: the header of a start answer, valid or mended by the code (`mended_header`:
+        fixes logged, never sent back); (None, its errors) when it stays refused."""
+        if not isinstance(raw, dict):
+            return None, [Problem("schema", "", "", (), "header: unreadable JSON")]
+        try:
+            return level_header(validate_header(clip_raw_plan(raw))), []
+        except ScenarioInvalid:
+            pass
+        try:
+            header, fixes = mended_header(clip_raw_plan(raw), session.request.mode)
+        except ScenarioInvalid as err:
+            return None, [Problem("schema", "", "", (), str(i)[:300]) for i in err.issues]
+        session.header_fixes = [f[2] for f in fixes]
+        for fix in fixes:
+            log.warning("lesson %s header: %s", session.id, fix[2])
+        return level_header(header), []
+
+    async def _fix_header(
+        self, session: FilSession, user: LLMMessage, answer: str, problems: list[Problem]
+    ) -> bool:
+        """C5 (feedback 69): one short call asks for the header alone (the refused header and
+        its errors in the conversation), sent as soon as it is refused, while the stream goes
+        on; never header + step 1 again. Sets `session.header`."""
+        convo = [
+            user,
+            LLMMessage("assistant", answer or "{}"),
+            LLMMessage("user", fil_header_fix_message(problems)),
+        ]
+        name = "debut:entete"
+        try:
+            with call_context(priority=self.priority):
+                response = await self.llm_for(self.spec).complete(
+                    self._request(
+                        self.spec, convo, forced=False, cap=HEADER_FIX_MAX_TOKENS, session=session
+                    )
+                )
+        except ProviderError as err:
+            problem = Problem("provider", "", "", (), str(err)[:300])
+            await self._log(
+                session, self.spec, name, "", None, "erreur", [problem], reason=str(err)
+            )
+            return False
+        session.start_calls.append(_call_times(name, response))
+        try:
+            data, _ = extract_json_fixed(response.text)
+            raw = data.get("header", data)
+        except (ExtractError, ValueError) as err:
+            problem = Problem("schema", "", "", (), f"unreadable header: {err}"[:300])
+            await self._log(session, self.spec, name, "", response, "invalide", [problem])
+            return False
+        header, problems = self._read_header(session, raw)
+        if header is not None:
+            header = self._fitted(session, header)
+            if header is None:
+                problems = [Problem("length", "", "", (), "plan too short")]
+        if header is None:
+            await self._log(session, self.spec, name, "", response, "invalide", problems)
+            return False
+        await self._log(session, self.spec, name, "", response, "valide")
+        session.header = header
+        session.kinds = {p.id: p.kind for p in header.plan}
+        session.set_mode(session.mode)
+        return True
 
     def _fitted(self, session: FilSession, header: Header) -> Header | None:
         """R8 (point 55): the plan of the start fitted by the code (too short for its length:
@@ -1417,7 +1592,61 @@ class FilGenerator:
             "cost_usd": round(sum(r.cost_usd for r in self.records), 6),
             "calls": len(self.records),
             **generation_counts(self.records),
+            "refusals": refusals(self.records),  # C5
+            "start_calls": list(session.start_calls),  # C5
         }
+
+
+_rx = re.compile  # patterns only (no Python evaluation anywhere)
+_BEAT_OF = _rx(r"^beats\[(\d+)\]")
+_SCHEMA_AT = _rx(r"^steps\[\d+\](?:\{[^}]*\})?\.(?:beats\[(\d+)\]|(question))")
+
+
+def faulty_parts(errors: list[Problem], raw: dict) -> tuple[list[int], bool] | None:
+    """C5: the beats (indexes) and whether the question are at fault, when every error is in
+    one of them and the rest of the step can be kept; None: the whole step is asked again."""
+    beats = raw.get("beats")
+    if not isinstance(beats, list) or not errors:
+        return None
+    found: set[int] = set()
+    question = False
+    for e in errors:
+        m = _BEAT_OF.match(e.beat or "")
+        if m:
+            found.add(int(m.group(1)))
+            continue
+        if (e.beat or "").startswith(("question", "solution")):
+            question = True
+            continue
+        m = _SCHEMA_AT.match(e.msg) if e.type == "schema" and not e.beat else None
+        if m is None:
+            return None  # the step as a whole (its kind, its length, the plan)
+        if m.group(1) is not None:
+            found.add(int(m.group(1)))
+        else:
+            question = True
+    if any(i >= len(beats) for i in found) or (
+        question and not isinstance(raw.get("question"), dict)
+    ):
+        return None
+    if len(found) >= len(beats) or (not found and not question):
+        return None  # everything at fault: the whole step is as short to ask
+    return sorted(found), question
+
+
+def refusals(records: list[CallRecord]) -> list[dict]:
+    """C5: each answer refused, its type(s) and the first 3 errors of the validator (200
+    characters each: messages of the validator, never the student's text)."""
+    return [
+        {
+            "appel": r.attempt,
+            "etape": r.step,
+            "types": r.error_types,
+            "erreurs": [m[:200] for m in r.error_messages[:3]],
+        }
+        for r in records
+        if r.outcome in ("invalide", "illisible")
+    ]
 
 
 def generation_counts(records: list[CallRecord]) -> dict:
@@ -1440,6 +1669,18 @@ def generation_counts(records: list[CallRecord]) -> dict:
         "dropped": sum(len(r.dropped) for r in records),
         "dropped_steps": sorted({r.step for r in records if r.dropped}),
         "dropped_items": [f"{r.step}: {line}" for r in records for line in r.dropped],
+    }
+
+
+HEADER_FIX_MAX_TOKENS = 3000  # C5: the header alone (a plan of 12 steps is ≈ 800 tokens)
+
+
+def _call_times(name: str, response: LLMResponse) -> dict:
+    """C5: the times of a whole (not streamed) call of the start."""
+    return {
+        "appel": name,
+        "premier_octet_s": round(response.ttft_s, 3),
+        "fin_s": round(response.total_s, 3),
     }
 
 

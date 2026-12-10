@@ -252,5 +252,7 @@ def test_replay_of_the_known_placement_and_schema_refusals() -> None:
     refused = sorted(n for n, o in outcome.items() if o == "refuse")
     # a size far from any allowed one on a label of a figure: the label goes
     assert outcome["schema_valeur_loin_de_toute_valeur_permise"] == "garde"
-    # missing `say`, a gesture towards a missing element: not layout, still refused
-    assert refused == ["schema_champ_obligatoire_manquant", "schema_reference_a_un_element_absent"]
+    # a gesture towards a missing element: not layout, still refused here (C5: left out at the
+    # start only, `without_ghosts`); C5: a missing `say` is mended by the code
+    assert outcome["schema_champ_obligatoire_manquant"] == "repare"
+    assert refused == ["schema_reference_a_un_element_absent"]
