@@ -41,6 +41,7 @@ from app.entree.scan import (
     TEXT_KINDS,
     _plain,
     find_exercises,
+    first_pages,
     notion_of,
     outline,
     outline_candidates,
@@ -286,20 +287,66 @@ def _refused(err: InputError) -> HTTPException:
     return HTTPException(err.status, {"code": err.code, "message": str(err)})
 
 
-def read_part(up: store.Upload, settings: Settings, pages: list[int]) -> None:
+def split_notion(up: store.Upload, settings: Settings, pages: list[int]) -> tuple[list, list]:
+    """C4: a notion's pages as (first pages, rest): the lesson starts once the first ones are
+    read, the rest is read at the same time (LECTURE_PREMIERES_PAGES; 0: all at once)."""
+    if up.doc is None or not pages:
+        return list(pages), []
+    names = [up.notion, up.notion_term]
+    first = first_pages(up.doc, names, list(pages), settings.lecture_premieres_pages)
+    return first, [n for n in pages if n not in first]
+
+
+def read_rest(up: store.Upload, settings: Settings, rest: list[int]) -> None:
+    """C4: the rest of a notion's part, read beside its first pages (the start never waits for
+    it); [] drops a rest asked before (another part)."""
+    if up.rest_task is not None and not up.rest_task.done():
+        up.rest_task.cancel()
+    if up.rest_result is not None and not up.rest_billed:  # C1 (M4): no lesson took it
+        journal_unbilled(up, list(up.rest_result.records))
+    up.rest_pages, up.rest_result, up.rest_billed, up.rest_task = tuple(rest), None, False, None
+    if not rest or up.doc is None:
+        return
+    doc = subset(up.doc, rest)  # page copies: kept when the first part lets its images go
+    reader = reader_for(settings)
+
+    async def run() -> ReadResult:
+        t0 = time.monotonic()
+        try:
+            result = await reader.read(doc, lesson=f"lecture-{up.id}")
+        except ReadingError as err:
+            journal_unbilled(up, list(err.records))
+            raise
+        up.rest_result = result
+        log.info(
+            "reading %s: rest of the notion, %d page(s), %.1f s",
+            up.fingerprint,
+            len(rest),
+            time.monotonic() - t0,
+        )
+        return result
+
+    up.rest_task = asyncio.create_task(run())
+    up.rest_task.add_done_callback(lambda t: t.cancelled() or t.exception())
+
+
+def read_part(up: store.Upload, settings: Settings, pages: list[int], notion: bool = False) -> None:
     """D1: reads a part of a document kept whole (the pages of an exercise or of a notion);
-    the same part already read or being read is not read again."""
+    the same part already read or being read is not read again. C4: a notion's part is read
+    in two (`split_notion`): its first pages, then the rest at the same time."""
     key = tuple(pages)
     if up.part == key and (up.result is not None or (up.task and not up.task.done())):
         return
     if up.task is not None and not up.task.done():
         up.task.cancel()  # C1 (I3): the part asked before is no longer wanted
     store.unbilled(up, extra=False)  # C1 (review M4): the part read before, if no lesson took it
+    first, rest = split_notion(up, settings, list(pages)) if notion else (list(pages), [])
+    read_rest(up, settings, rest)
     up.part = key
     up.result = None
     up.error = ""
     up.billed = False  # this part's calls join the next lesson
-    up.task = asyncio.create_task(_read(up, reader_for(settings), None, key))
+    up.task = asyncio.create_task(_read(up, reader_for(settings), None, tuple(first)))
     up.task.add_done_callback(lambda t: t.cancelled() or t.exception())
 
 
@@ -425,7 +472,11 @@ async def _start(
         log.info("reading %s: %d exercise(s) found by the code", up.fingerprint, len(up.found))
         return public(up)
     up.part = part or ()
-    up.task = asyncio.create_task(_read(up, reader_for(settings), prepare, part or ()))
+    first, rest = list(up.part), []
+    if part and up.notion:  # C4: a notion's first pages first, the rest at the same time
+        first, rest = split_notion(up, settings, list(part))
+    read_rest(up, settings, rest)
+    up.task = asyncio.create_task(_read(up, reader_for(settings), prepare, tuple(first)))
     up.task.add_done_callback(lambda t: t.cancelled() or t.exception())  # no « never retrieved »
     if attendre:
         try:

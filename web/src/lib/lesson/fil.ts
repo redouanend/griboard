@@ -44,6 +44,9 @@ export interface FilState {
   // written for: a step of an older revision is never played (asked again)
   lessonRev: number;
   revs: Record<string, number>;
+  // C4: step 1 came by its first beat alone (validated): it is played, the lesson never leaves
+  // it until the whole step 1 (same first beat) replaces it
+  partial?: string | null;
 }
 
 export const FIL_START: FilState = {
@@ -60,6 +63,7 @@ export type FilAction =
   | { type: "wait"; position: number }
   | { type: "header"; header: Header }
   | { type: "step"; step: Step; plan?: PlanItem[] } // the start's step 1
+  | { type: "temps"; step: Step } // C4: step 1 by its first beat alone, the whole step follows
   | { type: "end"; status: "valide" | "echec" | "partiel"; reason?: string }
   | { type: "ask"; at: string; hold: boolean } // a call starts (`hold`: the lesson waits at `at`)
   | ({ type: "next"; after: string; step: Step; plan?: PlanItem[] } & Answer) // the step after `after`
@@ -117,7 +121,14 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
       return { ...state, position: ev.position };
     case "header":
       return { ...state, header: ev.header, first: state.first ?? ev.header.plan, titles: state.titles.length ? state.titles : [ev.header.title], position: null, rev: state.rev + 1 };
+    case "temps":
+      if (state.steps.length) return state;
+      return { ...state, steps: [ev.step], partial: ev.step.id, position: null, rev: state.rev + 1 };
     case "step":
+      // C4: the whole step 1 takes the place of its first beat (played, maybe)
+      if (state.partial && state.steps.length === 1 && state.steps[0].id === ev.step.id) {
+        return { ...state, steps: [ev.step], partial: null, header: withPlan(state.header, ev.plan), position: null, rev: state.rev + 1 };
+      }
       if (state.steps.length) return state;
       return { ...state, steps: [ev.step], header: withPlan(state.header, ev.plan), position: null, rev: state.rev + 1 };
     case "end":
@@ -205,6 +216,7 @@ export function playable(state: FilState, preparedSteps: number, preparedRev: nu
   const old = state.steps.findIndex((st) => (state.revs[st.id] ?? state.lessonRev) < state.lessonRev);
   if (old >= 0) n = Math.min(n, old);
   if (state.hold !== null && (state.holding > 0 || preparedRev < state.holdRev)) n = Math.min(n, state.hold + 1);
+  if (state.partial) n = Math.min(n, 1); // C4: never past step 1 while only its first beat is there
   return n;
 }
 

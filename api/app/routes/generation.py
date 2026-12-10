@@ -115,6 +115,7 @@ from app.voice.lesson import (
     LessonVoice,
     MemoryTtsJournal,
     VoiceCache,
+    says_of,
 )
 from app.voice.lesson import START as START_PART
 from app.voice.tutors import (
@@ -543,7 +544,9 @@ def _forget_old() -> None:
 def _say(session_id: str, answer: dict) -> dict:
     """S11c: the step of an answer starts being said (when the voice is on)."""
     voice = _VOICE.get(session_id)
-    if voice is not None and answer.get("type") == "step":
+    if voice is not None and answer.get("type") == "temps":  # C4: the first beat, said first
+        voice.prepare(answer["step"], priority=Priority.LIVE)
+    elif voice is not None and answer.get("type") == "step":
         voice.prepare(answer["step"], _announce(session_id, answer["step"]))
     return answer
 
@@ -785,7 +788,7 @@ async def _from_reading(
                         entree_routes.set_outline(
                             up, settings, entree_routes.course_notion(named, up.notion_term), pages
                         )
-                    entree_routes.read_part(up, settings, pages)
+                    entree_routes.read_part(up, settings, pages, notion=True)
                 elif exam:  # E1: not found in the course: the whole course is read
                     up.notion = named
                     entree_routes.read_part(up, settings, [])
@@ -815,6 +818,8 @@ async def _from_reading(
             term = f", « {up.notion_term} »" if up.notion_term else ""
             clock.mark("notion", f"{up.notion_path}, {up.notion_s:.2f} s{term}")
         clock.mark("lecture", f"{up.read_s:.1f} s, {len(up.part) or 'toutes les'} page(s)")
+        rest = f", {len(up.rest_pages)} lue(s) ensuite" if up.rest_pages else ""
+        clock.mark("pages lues", f"{len(up.part) - len(up.rest_pages)} page(s){rest}")  # C4
     # R4 (night test, point 42): the notions of the end card are not waited for here (sent
     # later, event `notions`, see `_later_notions`)
     reading = result.reading
@@ -907,6 +912,65 @@ def _later_notions(session: FilSession, up: entree_store.Upload, feed: "_Feed") 
 
 
 _LATER: set[asyncio.Task] = set()
+PLAN_PART = "_plan"  # the voice of the programme (LessonVoice.PLAN)
+
+
+def _voice_ready(voice: LessonVoice, part: str, clock: StartClock, stage: str) -> None:
+    """C4: a stage marked once the voice of `part` is ready."""
+    task = voice.tasks.get(part)
+    if task is not None:
+        task.add_done_callback(lambda t: t.cancelled() or clock.mark(stage))
+
+
+def _first_voice(voice: LessonVoice, step: dict, clock: StartClock) -> None:
+    """C4: « 1re voix prête »: the voice of step 1's first beat (cached or under way: never
+    said twice)."""
+    if "1re voix prête" in clock.seen or not voice.enabled:
+        return
+    _, says, _ = says_of(step)
+    if not says:
+        return
+
+    async def run() -> None:
+        if await voice.beat(str(step.get("id", "")), says[0]) is not None:
+            clock.mark("1re voix prête")
+
+    task = asyncio.create_task(run())
+    _LATER.add(task)
+    task.add_done_callback(_LATER.discard)
+
+
+def _later_pages(session: FilSession, generator: FilGenerator, up: entree_store.Upload) -> None:
+    """C4: the rest of the notion's pages, read beside the start: given to the next steps once
+    read (`session.rest_text`), its calls billed with the lesson once; the start never waits
+    for it, step 2 at most LECTURE_SUITE_ATTENTE_S."""
+    task = up.rest_task
+    if task is None or not up.rest_pages:
+        return
+    session.rest_ready = ready = asyncio.Event()
+    pages = len(up.rest_pages)
+
+    async def run() -> None:
+        try:
+            result = await asyncio.shield(task)
+        except (Exception, asyncio.CancelledError) as err:  # noqa: BLE001 - the lesson goes on
+            log.warning("lesson %s: rest of the pages not read (%s)", session.id, err)
+            return
+        finally:
+            ready.set()
+        session.rest_text = result.reading.text[:SOURCE_MAX]
+        if session.clock is not None:
+            session.clock.mark("reste lu", f"{pages} page(s)")
+        if not up.rest_billed:
+            up.rest_billed = True
+            for record in result.records:
+                record = replace(record, lesson=session.id)
+                generator.records.append(record)
+                await generator.journal.add(record)
+
+    later = asyncio.create_task(run())
+    _LATER.add(later)
+    later.add_done_callback(_LATER.discard)
 
 
 def _first_step(session: FilSession, clock: StartClock, delay_ms: int | None) -> dict:
@@ -1011,7 +1075,9 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
     # the request are counted too (`demande` : when the lesson was asked)
     fresh = upload is not None and body.exercice is None and not upload.billed
     clock = StartClock(session.id, log, upload.received if fresh else None)
+    session.clock = clock  # C4: the browser's stages are marked on it (POST …/depart)
     if fresh:
+        clock.mark("document reçu", at=clock.t0)  # C4: the start is timed from it
         clock.mark("demande")
     voice.start(greeting)
     said = voice.tasks.get(START_PART)
@@ -1069,6 +1135,8 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
                 feed.add(found)
                 if found["type"] == "lecture" and found.get("notion"):
                     _later_notions(session, upload, feed)
+                if found["type"] == "lecture":
+                    _later_pages(session, generator, upload)  # C4
                 if found["type"] != "lecture":
                     if found["type"] in ("choix", "figure"):
                         feed.add({"type": "end", "status": found["type"]})
@@ -1080,12 +1148,23 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
             if checking is None:  # a document: checked once read (its exercise, its course)
                 checking = _CHECKS[session.id] = asyncio.create_task(_check(session, generator))
             gate = _Gate(feed)
-            generator.on_beat = lambda say: gate.add(lambda: voice.warm(say))
+            warmed: list[str] = []
+
+            def on_beat(say: str) -> None:  # C4: the first beat's voice goes first
+                priority = Priority.VOICE if warmed else Priority.LIVE
+                warmed.append(say)
+                gate.add(lambda: voice.warm(say, priority))
+
+            generator.on_beat = on_beat
 
             def shown(event: dict):
                 if event.get("type") == "header":
                     clock.mark("plan")
+                elif event.get("type") == "temps":  # C4: the first beat of step 1, alone
+                    clock.mark("1er temps")
                 elif event.get("type") == "step":
+                    if "1er temps" not in clock.seen:
+                        clock.mark("1er temps", "avec l'étape entière")
                     _first_step(session, clock, body.delai_ms)
 
                 def make() -> dict:
@@ -1099,8 +1178,14 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
                             objectifs=event["header"].get("objectifs") or [],
                         )
                         voice.announce(texts)
+                        _voice_ready(voice, PLAN_PART, clock, "voix du plan prête")
                         out = {**event, "start": texts}
-                    return _say(session.id, out)
+                    out = _say(session.id, out)
+                    if event.get("type") in ("temps", "step"):
+                        _first_voice(voice, event["step"], clock)  # C4
+                    if event.get("type") == "step":  # C4: what step 1 waited for before
+                        _voice_ready(voice, event["step"]["id"], clock, "voix de l'étape 1 prête")
+                    return out
 
                 return make
 
@@ -1361,6 +1446,50 @@ class IncidentBody(BaseModel):
     kind: str = Field(max_length=20)
     reason: str = Field(max_length=500)
     step: str = Field("", max_length=40)
+
+
+# C4: the stages of the start seen by the browser, and the summary of the start (log, /cout)
+SEEN_STAGES = {"mot": "1er mot joué", "etape1": "1er mot de l'étape 1"}
+START_STAGES = (  # (key in /cout, stage of the clock)
+    ("document_s", "document reçu"),
+    ("pages_s", "pages lues"),
+    ("plan_s", "plan"),
+    ("first_beat_s", "1er temps"),
+    ("first_voice_s", "1re voix prête"),
+    ("first_word_s", "1er mot joué"),
+    ("first_step_word_s", "1er mot de l'étape 1"),
+    ("rest_s", "reste lu"),
+)
+
+
+def start_stages(session: FilSession) -> dict:
+    """C4: the times of the start from the click (s), by stage; a stage not reached is left out."""
+    clock = session.clock
+    if clock is None:
+        return {}
+    return {key: clock.seen[stage] for key, stage in START_STAGES if stage in clock.seen}
+
+
+class SeenBody(BaseModel):
+    quoi: Literal["mot", "etape1"]
+    depuis_ms: int = Field(ge=0, le=600_000)  # since the browser sent POST /generation/fil
+
+
+@router.post("/fil/{session_id}/depart", status_code=204)
+async def fil_seen(session_id: str, body: SeenBody) -> None:
+    """C4: the browser played the first word at the board (`mot`: the programme or step 1)
+    or the first word of step 1 (`etape1`): marked on the start's clock, then one line with
+    every time of the start (journal) and `/cout` (`start_times.etapes`)."""
+    session, _ = _fil(session_id)
+    clock = session.clock
+    if clock is None:
+        return
+    stage = SEEN_STAGES[body.quoi]
+    if stage in clock.seen:
+        return
+    clock.mark(stage, "navigateur", at=clock.posted + body.depuis_ms / 1000)
+    times = ", ".join(f"{k} {v:.1f}" for k, v in start_stages(session).items())
+    log.info("start %s times: %s", session.id, times)
 
 
 @router.post("/fil/{session_id}/incident", status_code=204)
@@ -2327,6 +2456,7 @@ async def fil_cost(session_id: str) -> dict:
     out["intervention_calls"] = session.intervention_calls  # S13y
     out["interventions_cancelled"] = session.cancelled
     out["start_times"] = dict(session.start_times)  # R8: first step from click / generation
+    out["start_times"]["etapes"] = start_stages(session)  # C4: every stage of the start
     out["stt_seconds"] = round(session.stt_seconds, 1)
     out["stt_cost_usd"] = round(session.stt_cost_usd, 6)
     out["total_cost_usd"] = round(

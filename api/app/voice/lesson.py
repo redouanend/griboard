@@ -290,20 +290,20 @@ class LessonVoice:
         sentence that follows it while the lesson is written (one beat each)."""
         if not self.enabled:
             return
-        self._part(START, [hello, *(more or [])])
+        self._part(START, [hello, *(more or [])], Priority.LIVE)  # C4: the start goes first
 
     def announce(self, plan: str | list[str]) -> None:
         """The plan announced (`_plan`), once the header is there (S11g2: one text per beat
         of the step `programme`)."""
         texts = [plan] if isinstance(plan, str) else [t for t in plan if t]
         if self.enabled and texts and PLAN not in self.tasks:
-            self._part(PLAN, texts)
+            self._part(PLAN, texts, Priority.LIVE)  # C4: the board's first words go first
         self.planned.set()
 
-    def _part(self, part: str, texts: list[str]) -> None:
+    def _part(self, part: str, texts: list[str], priority: Priority = Priority.VOICE) -> None:
         self.says[part] = (texts, [])
         self.signatures[part] = (tuple(texts), ())
-        with call_context(priority=Priority.VOICE):
+        with call_context(priority=priority):
             self.tasks[part] = asyncio.create_task(self._step(part, texts, []))
 
     def switch(self, spec: VoiceSpec) -> None:
@@ -316,7 +316,9 @@ class LessonVoice:
             with call_context(priority=Priority.VOICE):
                 self.tasks[step_id] = asyncio.create_task(self._step(step_id, beats, solution))
 
-    def prepare(self, step: Step | dict, announce: str = "") -> None:
+    def prepare(
+        self, step: Step | dict, announce: str = "", priority: Priority = Priority.VOICE
+    ) -> None:
         """Starts the synthesis of the beats of `step` (a step or its JSON); nothing when the
         voice is off. A step written again (same id, other texts) is said again. S11f:
         `announce`, the sentence of the passage through the plan before the step (« Étape
@@ -331,17 +333,17 @@ class LessonVoice:
         self.says[step_id] = (beats, solution)
         if announce:
             self.announces[step_id] = announce
-        with call_context(priority=Priority.VOICE):
+        with call_context(priority=priority):  # C4: the first beat of a lesson goes first
             task = asyncio.create_task(self._step(step_id, beats, solution))
         self.tasks[step_id] = task
 
-    def warm(self, say: str) -> None:
+    def warm(self, say: str, priority: Priority = Priority.VOICE) -> None:
         """S11g2: a beat of step 1 read in the stream before its step: its synthesis starts
         now (cache by fingerprint: `prepare` of the step finds it done or under way)."""
         text = spoken_text(say) if self.enabled else ""
         if not text or fingerprint(self.spec, text) in self.cache.inflight:
             return
-        with call_context(priority=Priority.VOICE):
+        with call_context(priority=priority):
             task = asyncio.create_task(self.say(text, "_etape1"))
         self.tasks[f"_tot{len(self.tasks)}"] = task
 

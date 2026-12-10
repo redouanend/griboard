@@ -1048,3 +1048,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Navigateur : `web/src/lib/lesson/versions.ts` (`stepNeeds`, `missingOnBoard`, `Turns`, `readJump`, `revisionOf`, `current`) ; `fil.ts` (`lessonRev`, `revs`, action `reject`, `playable`) ; `actions.ts` (`Nav`, `withNav`, `moves`) ; `LessonScreen.tsx` (`goBack` enregistré, `doMoves`, hooks `onEdits`, `onPlanBack`) ; `LiveLoader.tsx` (tour envoyé, réponses tardives ignorées, étape jetée si elle utilise un élément effacé, `planBack`).
 - Tests : pytest 2146 (`test_c3_versions.py` 11), Vitest 894 (`versions.test.ts` 14), build OK (copie en liens durs), e2e `c2-actions` 2/2, `r10-reprise` 11/11, `reponses` 11/11 (Chrome).
 - Reste : voir « Reste de C3 » dans ETAT.
+
+## C4 — Départ plus rapide (10/12, branche `c4-depart`)
+- DECISIONS 10/12 14 h 30 ; retours 47, 55, 58, 63 ; « Contrôle conversationnel », section 09.
+- API : `StartClock.mark(at=…)`, `posted` ; marques `document reçu`, `pages lues`, `1er temps`, `voix du plan prête`, `1re voix prête`, `voix de l'étape 1 prête`, `reste lu` ; `POST /fil/{id}/depart` (`1er mot joué`, `1er mot de l'étape 1`), `start_stages`, `/cout` → `start_times.etapes`. Lecture : `scan.first_pages`, `entree.split_notion`, `read_rest`, `read_part(notion=True)`, `Upload.rest_*` ; `_later_pages`, `FilSession.rest_*`, `prompts.rest_note` / `REST_TAG`, `_next_when_read`. Départ : `FilGenerator._first_beat`, `_same_first`, événement `temps`, `first_done` (attendu par `next_step`). Voix : priorités (`LessonVoice.prepare/warm/_part`, `Priority.LIVE` pour l'accueil, le programme, le 1er temps).
+- Navigateur : `fil.ts` (action `temps`, `partial`, `playable`), `LiveLoader.tsx` (`wholeVoice`, `reportSeen`, `postedAt`).
+- Réglages : `LECTURE_PREMIERES_PAGES=2`, `LECTURE_SUITE_ATTENTE_S=12`, `PREMIER_TEMPS_SEUL=true`.
+- Banc simulé (avant → après) : notion d'un cours long, 1er mot joué 25,5 → 9,0 s (pages lues 21,0 → 5,5 s) ; sans document, 1er mot joué 4,0 s (inchangé), 1er temps 5,0 → 3,0 s.
+- Tests : pytest 2155 (`test_c4_depart.py` 9), Vitest 897 (`c4.test.ts` 3), build OK (copie en liens durs), e2e `lecon-nouvelle` 20/20 (Chrome).
+- Reste : voir « Reste de C4 » dans ETAT.

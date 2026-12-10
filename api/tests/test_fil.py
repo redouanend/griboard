@@ -71,7 +71,8 @@ async def test_start_ends_as_soon_as_step_1_is_read_and_valid() -> None:
     g = FilGenerator(replace(HAIKU, forced=False), llm_for=lambda spec: slow)
     session = FilSession(CAHIER_REQ)
     events = [e async for e in g.start(session)]  # returns while the stream still runs
-    assert [e["type"] for e in events] == ["header", "step", "end"]
+    # C4: the first beat of step 1 alone, then the whole step
+    assert [e["type"] for e in events] == ["header", "temps", "step", "end"]
     assert events[-1]["status"] == "valide" and session.ids() == ["s1"]
     assert g.records == [] and g.background  # the usage comes with the end of the stream
     slow.release.set()
@@ -84,8 +85,8 @@ async def test_start_ends_as_soon_as_step_1_is_read_and_valid() -> None:
 async def test_start_writes_header_and_step_1_only() -> None:
     g, session, events = await started()
     kinds = [e["type"] for e in events]
-    assert kinds == ["header", "step", "end"]
-    assert events[1]["step"]["id"] == "s1" and events[-1]["status"] == "valide"
+    assert kinds == ["header", "temps", "step", "end"]  # C4: step 1's first beat alone first
+    assert events[2]["step"]["id"] == "s1" and events[-1]["status"] == "valide"
     assert session.ids() == ["s1"] and len(session.header.plan) == len(PLAN)
     assert [r.step for r in g.records] == ["s1"] and g.records[0].attempt == "debut"
 
@@ -406,7 +407,7 @@ def test_routes_start_next_and_question(monkeypatch: pytest.MonkeyPatch) -> None
             assert "no-transform" in res.headers["cache-control"]
             assert res.headers["x-accel-buffering"] == "no"
         events = [json.loads(line[5:]) for line in text.splitlines() if line.startswith("data:")]
-        assert [e["type"] for e in events] == ["session", "header", "step", "end"]
+        assert [e["type"] for e in events] == ["session", "header", "temps", "step", "end"]
         sid = events[0]["id"]
         out = client.post(f"/generation/fil/{sid}/suite", json={"after": "s1", "events": []}).json()
         assert out["type"] == "step" and out["step"]["id"] == "s2"
