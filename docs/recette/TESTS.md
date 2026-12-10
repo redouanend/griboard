@@ -6,10 +6,10 @@ Mesures sur la machine des sessions cloud (Linux, **2 cœurs**, 7 Go ; d'autres 
 
 | | Avant | Après | Cible |
 |---|---|---|---|
-| pytest (nombre) | 2 276 + 3 sautés | 2 320 + 3 sautés (D2 et R16 ajoutent 44 ; T2 en retire 3) | — |
+| pytest (nombre) | 2 276 + 3 sautés | 2 327 + 3 sautés (D2, R16 et R15 en ajoutent 54 ; T2 en retire 3) | — |
 | pytest (durée, `pytest -q`) | **233 s** (3 min 53, un processus) | **63 s** (`-n auto`, 2 processus ici) ; 108 s en un seul processus (`-n 0`) | < 90 s |
-| Vitest | 929 tests, 20 s | 934 tests, **17 s** | < 40 s |
-| e2e (fichiers) | 64 fichiers, ≈ 35 min un par un | 63 fichiers (2 retirés, `d2-saut` ajouté), ≈ 32 min pour `e2e:tout` | — |
+| Vitest | 929 tests, 20 s | 940 tests, **15 à 17 s** | < 40 s |
+| e2e (fichiers) | 64 fichiers, ≈ 35 min un par un | 64 fichiers (2 retirés ; `d2-saut` et `r15-voix-choix` ajoutés), ≈ 32 min pour `e2e:tout` | — |
 | e2e jeu court (`npm run e2e`) | — (aucun e2e en CI) | 8 fichiers, 62 tests, **5 min 50** en série ; en CI : 2 morceaux en parallèle (≈ 3 min chacun) | — |
 | CI (durée totale) | ≈ 4 min 45 (api, web ; aucun e2e) | **4 min 30** avec les e2e : api 2 min 08, web 1 min 13, e2e 4 min 14 et 4 min 26 en parallèle ([run 48665009084](https://github.com/redouanend/griboard/actions/runs/48665009084)) | < 8 min |
 | Couverture de l'API (`pytest-cov`, lignes) | 93,2 % | 93,2 % ; **aucun module en baisse** | baisse ≤ 1 point |
