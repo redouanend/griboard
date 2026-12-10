@@ -45,9 +45,9 @@ describe("how often Gribou peeks", () => {
     expect(mayCircle({ ...w, stepId: "s2", done: new Set(["s1"]) })).toBe(true);
     expect(mayCircle({ ...w, reduced: true, stepId: "s2", done: new Set() })).toBe(false);
   });
-  it("sometimes bigger, three poses while waiting", () => {
+  it("its visit sometimes bigger; G2: while waiting, it scratches its head", () => {
     expect([0, 1, 2, 3, 4].map(isBig)).toEqual([false, true, false, false, true]);
-    expect([0, 1, 2, 3].map(waitPose)).toEqual(["think", "draw", "tap", "think"]);
+    expect([0, 1, 2, 3].map(waitPose)).toEqual(["scratch", "scratch", "scratch", "scratch"]);
   });
 });
 

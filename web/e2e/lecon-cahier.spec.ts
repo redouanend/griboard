@@ -503,8 +503,8 @@ test("S11h: the notebook fills the window, the controls float in pills, a pause 
   await expect(page.getByTestId("more-menu")).toBeHidden();
   await expect(right.locator('[data-action="more"]')).toBeFocused();
   await expect(right.locator('[data-action="end-lesson"]')).toBeVisible();
-  await expect(page.locator(".gribou")).toHaveCount(1); // SG1: there, hidden at rest (it comes by itself)
-  await expect(page.locator('.gribou[data-out="1"]')).toBeHidden();
+  await expect(page.locator(".gribou")).toHaveCount(1); // SG1: there; G2: small at rest in its corner
+  await expect(page.locator('.gribou[data-out="1"][data-size="petit"]')).toBeVisible();
   const play = (await page.locator(".chrome-pill.bottom-right").boundingBox())!;
   expect(play.x + play.width).toBeGreaterThan(1200); // bottom right
   expect(play.y + play.height).toBeGreaterThan(680);

@@ -1067,3 +1067,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Simulé : `SimulatedLLM` répond aux reprises d'en-tête seul et de temps fautifs.
 - Tests : pytest 2166 (`test_c5_depart_reel.py` 11). Web non touché.
 - Reste : voir « Reste de C5 » dans ETAT.
+
+## G2 — Gribou vivant et attentes animées (10/12/2026, branche `g2-gribou-attentes`)
+- Départ : `GribouStart.tsx` (Gribou au centre qui dessine, barre de crans), `gribou-start.ts` (crans, libellés, `readProgress`, `startScreen`), `gribou-g2.css` ; `LiveLoader.tsx` : événement `progression`, `programmeOn` (posé par `onStepStart`), `<GribouStart key="gribou-start">` dans les deux rendus.
+- API : `reading_progress` + `progress=feed.add` dans `_from_reading` (événement `progression`, pages lues en premier) ; aucun autre changement.
+- Leçon : `gribou-size.ts` (petit / moyen / gros, `thinksNow`) ; `gribou-anim.ts` (échelle par acte, `bottomPeekSpot`, pose `scratch`) ; `GribouFigure.tsx` (pose `scratch`) ; `LessonScreen.tsx` (attente pendant « Je t'écoute… », `data-size`).
+- Tests : pytest 2168 (`test_g2_gribou.py` 2), Vitest 908 (`g2.test.ts` 11), build OK, e2e `g2-depart` 2/2 (`fil-fake` : `progress`, `planAfterRead`), `sg1-gribou` 4/4, `lecon-nouvelle` 20/20, `reponses` 11/11, `s13zg` 3/3, `lecon-cahier` 17/17 (Chrome). Captures `docs/retours/G2/`.
+- Reste : voir « Reste de G2 » dans ETAT.

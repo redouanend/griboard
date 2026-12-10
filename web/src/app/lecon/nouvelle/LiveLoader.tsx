@@ -60,7 +60,9 @@ import type { BoardItem } from "@/lib/lesson/pointing";
 import { EarlyAnswer, lostAnswer, lostCause, Tape } from "@/lib/lesson/early";
 import { actionReaction } from "@/lib/lesson/blocks";
 import { endChoices } from "@/lib/lesson/pins";
-import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
+import { ACCUEIL, OPENING, PROGRAMME, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
+import { GribouStart } from "@/lib/lesson/GribouStart";
+import { readProgress, startNotches, startScreen } from "@/lib/lesson/gribou-start";
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
 import { TutorCards } from "@/lib/lesson/TutorCards";
 import { TutorChoice } from "@/lib/lesson/TutorChoice";
@@ -294,6 +296,9 @@ export function LiveLoader() {
   const [source, setSource] = useState<LessonSource | null>(null);
   const [choice, setChoice] = useState<FoundExercise[] | null>(null);
   const [missing, setMissing] = useState<MissingFigure | null>(null); // S13k2: a figure the statement refers to
+  // G2: the start screen: the pages being read (event `progression`), the programme started
+  const [readPages, setReadPages] = useState<number[]>([]);
+  const [programmeOn, setProgrammeOn] = useState(false);
   const startedAt = useRef(0); // C1: when this lesson came on screen (the end card says « N min »)
   const [endMinutes, setEndMinutes] = useState(0);
   const [ended, setEnded] = useState(false); // S13k: the lesson was played to its end
@@ -416,6 +421,12 @@ export function LiveLoader() {
           const type = (ev as { type: string }).type;
           setWatch((w) => watchStart(w, type, !!req.lecture));
           if (type === "attente") continue; // R8: the server still works (the delay restarts)
+          if (type === "progression") {
+            // G2: the pages being read, for the start screen (never a share)
+            const pages = readProgress(ev);
+            if (pages) setReadPages(pages);
+            continue;
+          }
           // S09: the document read; several exercises: the student picks one (the stream ends)
           if (type === "lecture") {
             onSource(ev as Record<string, unknown>);
@@ -1168,6 +1179,21 @@ export function LiveLoader() {
   }
   // S14d: the same card (same key) before and after the board opens: its state is kept
   const tutorCard = cardOpen && !refused ? <TutorChoice key="tutor-choice" setting={cardSetting} onDone={closeCard} /> : null;
+  // G2: Gribou big in the middle and the bar of the real stages, until the programme starts
+  // (same key before and after the board opens: it is not drawn again)
+  const screen = startScreen({
+    resumed: !!resumed,
+    blocked: cardOpen || !!choice || !!missing || !!fil.error || !!prepFailed || fil.status === "echec",
+    programme: programmeOn,
+  });
+  const gribouStart = (
+    <GribouStart key="gribou-start" shown={screen.shown} gone={screen.gone && !resumed}
+      notches={startNotches({
+        document: !!req?.lecture, course: req?.mode === "notion" || !!req?.exam, pages: readPages, read: !!source,
+        plan: !!fil.header, board: !!prepared?.scenario.steps.some((st) => st.id === PROGRAMME),
+        voiceOn, voice: voices.has(PROGRAMME),
+      })} />
+  );
   if (!prepared || (fil.position && !fil.header)) {
     // C2: a short moment (the fonts, the session): already the paper of the board, never a bare
     // waiting screen; the waiting phrase is written on it with the felt pen. While the card of
@@ -1176,6 +1202,7 @@ export function LiveLoader() {
       <>
       <BoardWait text={cardOpen || choice ? "" : fil.position ? `Le tuteur termine d'autres leçons (place ${fil.position})…` : WAIT_TEXT} />
       {tutorCard}
+      {gribouStart}
       {/* D1: the choice of the exercise comes before any lesson (no board yet) */}
       {choice && req && !cardOpen && <ChoiceCard exercises={choice} onPick={(i) => startExercise(req, i)} />}
       </>
@@ -1281,6 +1308,7 @@ export function LiveLoader() {
         onStepStart: (stepId) => {
           // C4: the first word at the board (the programme or step 1), then the first of step 1
           if (stepId !== ACCUEIL) reportSeen("mot");
+          if (stepId !== ACCUEIL) setProgrammeOn(true); // G2: the programme is written: Gribou goes
           if (!OPENING.has(stepId)) reportSeen("etape1");
           if (OPENING.has(stepId)) return; // S11g2: nothing is asked during the opening
           playing.current = stepId;
@@ -1323,6 +1351,7 @@ export function LiveLoader() {
         },
       }} />
     {tutorCard}
+    {gribouStart}
     {reading && <p className="reading-sign" role="status" data-testid="reading-sign">Je lis ton document…</p>}
     {choice && req && <ChoiceCard exercises={choice} onPick={(i) => startExercise(req, i)} />}
     {missing && req?.lecture && <FigureCard missing={missing} lecture={req.lecture} onGo={(figure) => startExercise(req, missing.exercice, figure)} />}
