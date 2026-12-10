@@ -585,3 +585,4 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Pass révision gardé (9,99 €, 280 min, 7 jours) ; offre Étudiant supprimée.
 - Cartes : « Tous les modes » (cours, exercice, examen) au lieu de « Tous les packs », tant qu'Emilie n'a pas donné son accord écrit pour les packs.
 - Gratuit : 30 min à l'inscription, puis **10 min par semaine** (au lieu de 15).
+- 10/12 9 h 31 (Redouane) : **coupure de l'étape en cours dans la même notion**. On coupe à la fin de la phrase en cours quand la demande de l'élève rend l'étape inutile (« j'ai compris, passe », « on avance », « saute ça »). On ne coupe pas quand il demande de ralentir, de refaire ou un exemple : la phrase finit, puis la suite est réécrite. La décision du modèle porte un signe « étape devenue inutile », que le code applique quelle que soit la notion. À faire dans la prochaine session de corrections (après R5).
