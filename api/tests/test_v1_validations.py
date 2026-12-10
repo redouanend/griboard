@@ -267,7 +267,10 @@ def test_a_disposable_address_never_gets_free_minutes(client) -> None:  # noqa: 
     assert run(client, claim) is False
 
 
-def test_three_new_free_accounts_per_ip_address_and_per_day(client) -> None:  # noqa: F811
+def test_three_new_free_accounts_per_ip_address_and_per_day(client, monkeypatch) -> None:  # noqa: F811
+    monkeypatch.setenv("COMPTES_PAR_IP_JOUR", "3")  # D2: 10 by default; the rule is the same
+    _clear()
+
     async def claims(db):
         out = []
         for k in range(4):

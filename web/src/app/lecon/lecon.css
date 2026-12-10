@@ -179,6 +179,17 @@
 }
 
 /* Progress by steps */
+/* D2: « Revenir où j'étais », 5 s after a jump on the progress bar */
+.jump-back {
+  flex: none;
+  animation: jump-back-in 0.2s ease-out;
+}
+@keyframes jump-back-in {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jump-back { animation: none; }
+}
 .progress {
   flex: 1;
   display: flex;
@@ -1429,27 +1440,6 @@
   display: grid;
   justify-items: start;
   gap: 6px;
-}
-/* S13zg: « Je lis ton document… » while a photo or a file is read (the board is already there) */
-.reading-sign {
-  position: fixed;
-  top: 64px;
-  left: 12px;
-  z-index: 40;
-  margin: 0;
-  padding: 6px 12px;
-  border: 1px solid rgba(31, 42, 43, 0.1);
-  border-radius: 999px;
-  background: #fff;
-  color: #1f2a2b;
-  font-size: 14px;
-  animation: reading-sign-pulse 1.6s ease-in-out infinite;
-}
-@keyframes reading-sign-pulse {
-  50% { opacity: 0.55; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .reading-sign { animation: none; }
 }
 .source-toggle {
   padding: 6px 12px;

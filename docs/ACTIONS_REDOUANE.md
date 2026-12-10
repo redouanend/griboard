@@ -881,3 +881,9 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] **Essai** : CM3 « C'est quoi le bagging ? » : le plan arrive sans attendre la lecture ; la liste de l'étape 1 n'est écrite qu'une fois ; pendant « À toi », poser « pourquoi avec remise ? » → la page « Ta question » s'ouvre tout de suite, le tableau est en pause, la réponse ne commence pas par « Non », puis « Revenons à la question. » ; aucun 422 dans le journal.
 - [ ] **Coller le journal** si une figure est encore retirée (lignes `dropped`) : la figure doit partir entière, jamais une flèche vers rien.
 - [ ] **74** : si le passage de l'accueil à la leçon est encore lent, le refaire en build de production (`npm run build` puis `npm run start`) et noter le temps.
+
+## Après D2 — Décisions du 10/12 21 h 50 (0 € ; essai ≈ 0,05 $)
+- [ ] **`.env`** : `COMPTES_PAR_IP_JOUR=10` (remplace 3 ; une classe sort souvent par une seule IP) ; ajouter `ROLE_FIGURE=haiku` (figure abîmée redessinée par un appel court ; vide = retirée comme avant). `.env.example` à jour.
+- [ ] **Essai** : se connecter avec un compte d'avant D2 → la fenêtre « Les CGU ont changé » s'ouvre une fois (lien vers les CGU, « J'accepte ») puis plus jamais ; `/cgu` dit « Version 3 du 10 décembre 2026 » et « Pour commencer, des minutes sont offertes une fois par personne ».
+- [ ] **Essai** : dans une leçon (hors cahier), cliquer une autre étape de la barre de progression → « Revenir où j'étais » 5 s, qui ramène au même endroit.
+- [ ] **Journal** : si une étape perd encore une figure, chercher la ligne `sN:figure` (rôle `figure`) : `valide` = redessinée ; sinon coller la ligne.

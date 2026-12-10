@@ -115,6 +115,9 @@ class Settings(BaseSettings):
     role_scenario: str = "haiku"
     role_escalade: str = "sonnet-bas"  # S08o: low effort, cheaper and sooner
     role_echanges: str = "haiku"
+    # D2: a figure too damaged by the last resort (R11) is drawn again by one short call of
+    # this model (1 500 tokens at most); empty: the figure goes whole (« sans dessin »)
+    role_figure: str = "haiku"
     # S13r: the start of a lesson (header + step 1) without thinking (Haiku): the header came
     # at 16.5 s, after the thinking; off: the model thinks first (adaptive, its effort)
     debut_sans_reflexion: bool = True
@@ -248,7 +251,7 @@ class Settings(BaseSettings):
     # COMPTES_PAR_IP_JOUR new free accounts (offered minutes) per IP address in 24 hours
     liens_par_heure: int = 30
     essais_par_jour: int = 0
-    comptes_par_ip_jour: int = 3
+    comptes_par_ip_jour: int = 10  # D2: a class often goes out through one IP address
     # B0g (DECISIONS 09/12 23 h 35): an account without any visit for this many days is erased,
     # after an e-mail sent INACTIFS_PREAVIS_JOURS before (a daily task of the API; 0: off)
     inactifs_jours: int = 1095

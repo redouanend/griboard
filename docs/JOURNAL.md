@@ -1123,3 +1123,13 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - CI : service Postgres 16 (`TEST_POSTGRES_URL`).
 - Tests : pytest 2276 (+3 Postgres, verts en local), Vitest 929, build OK, e2e `lecon-nouvelle` 21/21, `g2-depart` 2/2 (Chrome, build de production).
 - Reste : voir « Reste de R14 » dans ETAT.
+
+## D2 — Décisions du 10/12 21 h 50 (10/12/2026, branche `d2-decisions`)
+- Textes : `/offres` « dès 6,99 € par mois sans engagement » (`offres/page.tsx`, prix mensuel le plus bas) ; `SITE_DESCRIPTION` (`lib/seo/site.ts`) ; « pour commencer, une fois par personne » (`offres/page.tsx`, `lib/compte/account.ts`, CGU §3 dans `lib/legal/texts.tsx`).
+- CGU version 3 : `api/app/legal.py` (`2026-12-10-v3`), `texts.tsx` (`LEGAL_VERSION`, `LEGAL_NUMBER`, `LEGAL_DATE`), `LegalPage.tsx` ; `api/app/routes/comptes.py` (`cgu_a_accepter`, `POST /compte/cgu`) ; `components/compte/TermsGate.tsx` (nouveau), `AccountButton.tsx`, `FirstNameDialog.tsx`, `HomeForm.tsx`, `lib/compte/account.ts` (`acceptTerms`, `whenNamed`).
+- Réglages : `COMPTES_PAR_IP_JOUR=10` (`config.py`, `.env.example`) ; badge « Je lis ton document… » retiré (`LiveLoader.tsx`, `lecon.css`, e2e `s13zg`).
+- Figure abîmée : `api/app/scenario/redraw.py` (nouveau), `drop.py` (`Gutted`, `Kept.gutted`), `generation/fil.py` (`redraw_spec`, `_redraw`, rôle `figure` au journal), `routes/generation.py`, `config.py` (`ROLE_FIGURE`).
+- Barre de progression : `lib/lesson/jump-back.ts` (nouveau), `LessonScreen.tsx` (`jumpTo`, `backFromJump`), `lecon.css`.
+- Tests : pytest 2289 + 3 sautés (`test_d2_decisions.py` 13), Vitest 934 (`d2.test.ts` 2, `d2-cgu.test.ts` 2), lint et build OK, e2e `d2-saut` 1/1 (nouveau), `s13zg` 3/3 (Chrome, build de production).
+- Reste : voir « Reste de D2 » dans ETAT.
+
