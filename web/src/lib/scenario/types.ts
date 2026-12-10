@@ -619,7 +619,7 @@ export interface Step {
   beats: [Beat, ...Beat[]];
   question?: Question | null;
   /**
-   * @maxItems 20
+   * @maxItems 40
    */
   overlaps?: Overlap[];
   word?: NewWord | null;

@@ -64,9 +64,13 @@ def test_board_zone_only_exists_on_its_board():
 
 @pytest.mark.parametrize("field", ["x", "y", "font"])
 def test_text_with_coordinates_or_font(field):
+    # G1: an unknown field is removed by the code (a fix), never a refusal
     raw = ex()
     beat(raw, 0)["do"][0]["el"][field] = 10
-    assert_issue(raw, f"steps[0]{{s1}}.beats[0].do[0].el{{title}}.{field}", "Extra inputs")
+    fixes: list = []
+    scenario = validate_scenario(raw, fixes=fixes)
+    assert not hasattr(scenario.steps[0].beats[0].do[0].el, field)
+    assert any(f"unknown field `{field}`" in f[2] for f in fixes)
 
 
 def test_question_without_answer():
@@ -217,9 +221,9 @@ def test_overlap_with_unknown_element():
 
 def test_error_message_is_readable():
     raw = ex()
-    beat(raw, 0)["do"][0]["el"]["x"] = 10
+    beat(raw, 0)["do"][0]["el"]["size"] = "enorme"  # G1: far from every size: refused
     with pytest.raises(ScenarioInvalid) as err:
         validate_scenario(raw)
     assert str(err.value) == (
-        "steps[0]{s1}.beats[0].do[0].el{title}.x: Extra inputs are not permitted"
+        "steps[0]{s1}.beats[0].do[0].el{title}.size: Input should be 's', 'm', 'l' or 'xl'"
     )

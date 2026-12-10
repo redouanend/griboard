@@ -339,6 +339,8 @@ class Generator:
         final: LLMResponse | None = None
         # L1: the base system prompt (cached), then the lesson's own lines (its domains)
         request = replace(request_for(spec, self.system, messages), system_extra=extra)
+        if spec is not self.chain[0]:  # G1: an escalation does not write the cache (no re-read)
+            request = replace(request, cache_system=False)
         if self.budget is not None:
             self.budget.check(spec, request)  # raises BudgetExceeded
         async for item in llm.stream(request):

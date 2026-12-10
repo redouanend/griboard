@@ -68,7 +68,18 @@ from .metrics import (
     plain_width,
     the_student_font,
 )
-from .models import TEXT_TYPES, Anchor, Center, Header, InZone, Mark, Question, Scenario, Step
+from .models import (
+    TEXT_TYPES,
+    Anchor,
+    Center,
+    Header,
+    InZone,
+    Mark,
+    Overlap,
+    Question,
+    Scenario,
+    Step,
+)
 from .pace import pace_warnings
 from .report import Fix, Problem
 from .shapes import AxesMap, Ink, box_ink, drawing_ink, intersects
@@ -1424,7 +1435,55 @@ def _geometry(scenario: Scenario, scope: int, fix: bool) -> tuple[list[Fix], lis
         if needs and _grow_figures(last, fixes, needs):
             problems = _Pass(scenario, scope, shared).check()
             problems, budget = _fix_loop(scenario, scope, shared, problems, fixes, budget)
+    for _ in range(DECLARE_ROUNDS if fix else 0):  # G1: a declared pair may uncover the next
+        if not any(p.type == "overlap" for p in problems):
+            break
+        if not _declare_overlaps(_Pass(scenario, scope, shared), problems, fixes):
+            break
+        problems = _Pass(scenario, scope, shared).check()
+        problems, budget = _fix_loop(scenario, scope, shared, problems, fixes, budget)
     return fixes, problems
+
+
+DECLARE_ROUNDS = 4
+
+
+AUTO_OVERLAP_WHY = "dessins d'une même figure qui se touchent (déclaré par le code)"
+MAX_OVERLAPS = 40  # Step.overlaps
+
+
+def _declare_overlaps(p: _Pass, problems: list[Problem], fixes: list[Fix]) -> bool:
+    """G1: two drawings (no text) of one figure that touch are drawn so on purpose (the axes
+    and their curve, a ball on its track, the rim of a cone and its sides): the overlap is
+    declared by the code, in the step of the later one, instead of an error sent back to the
+    model. Never for a text (moved by `_fix_loop`), never for two symbols (`use`: a misplaced
+    piece), never between figures or on the free board."""
+    added = False
+    for problem in problems:
+        if problem.type != "overlap" or len(problem.ids) != 2:
+            continue
+        a, b = (p.drawn.get(i) for i in problem.ids)
+        if a is None or b is None or _Pass._is_text(a) or _Pass._is_text(b):
+            continue
+        fig = p.fig_of.get(a.id)
+        if fig is None or fig != p.fig_of.get(b.id):
+            continue
+        symbols = ("use", "group")  # a `use` is expanded to a group
+        if getattr(a.el, "type", "") in symbols and getattr(b.el, "type", "") in symbols:
+            continue
+        later = max(a.step, b.step)
+        if later < p.scope:
+            continue
+        step = p.s.steps[later]
+        if len(step.overlaps) >= MAX_OVERLAPS:
+            continue
+        ids = tuple(sorted((a.id, b.id)))
+        if any(set(o.ids) == set(ids) for o in step.overlaps):
+            continue
+        step.overlaps.append(Overlap(ids=ids, why=AUTO_OVERLAP_WHY))
+        fixes.append(Fix(step.id, ids[1], f"overlap of {ids[0]!r} and {ids[1]!r} declared"))
+        added = True
+    return added
 
 
 def _fix_loop(
@@ -1549,6 +1608,24 @@ def _drop_annotations(steps: list[Step], errors: list[Problem]) -> list[Fix]:
     return fixes
 
 
+def _drop_marks(scenario: Scenario, scope: int, errors: list[Problem]) -> list[Fix]:
+    """G1: a felt-pen mark (circle, underline, box...) that leaves its figure or its column only
+    adds emphasis: left out by the code (the step is then checked again without it)."""
+    bad = {(p.step, p.beat, p.ids[0]) for p in errors if p.type == "mark" and p.ids}
+    fixes: list[Fix] = []
+    if not bad:
+        return fixes
+    for i, label, actions in beat_labels(scenario):
+        if i < scope:
+            continue
+        sid = scenario.steps[i].id
+        for act in list(actions):
+            if isinstance(act, Mark) and (sid, label, act.id) in bad:
+                actions[:] = [x for x in actions if x is not act]
+                fixes.append(Fix(sid, act.id, f"{act.do}: left out (outside its frame)"))
+    return fixes
+
+
 def _schema_report(err: ScenarioInvalid) -> Report:
     errors = [Problem("schema", "", "", (), str(i)) for i in err.issues]
     return Report(False, [], errors)
@@ -1567,6 +1644,7 @@ def validate_scenario(raw: Any, *, complete: bool = True, fix: bool = True) -> R
         geo_fixes, geo_errors = _geometry(scenario, 0, fix)
         fixes, errors = fixes + geo_fixes, errors + geo_errors
         gone = _drop_annotations(scenario.steps, errors)  # SN3: at most once per annotation
+        gone += _drop_marks(scenario, 0, errors) if fix else []  # G1
         if not gone:
             break
         dropped += gone
@@ -1596,6 +1674,7 @@ def validate_step(
         geo_fixes, geo_errors = _geometry(scenario, scope, fix)
         fixes, errors = fixes + geo_fixes, errors + geo_errors
         gone = _drop_annotations([step], errors)  # SN3: at most once per annotation
+        gone += _drop_marks(scenario, scope, errors) if fix else []  # G1
         if not gone:
             break
         dropped += gone

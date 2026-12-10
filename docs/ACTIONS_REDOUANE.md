@@ -2,6 +2,11 @@
 
 Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers. Chaque ligne dit **avant quelle session** elle doit être faite. Claude rappelle la prochaine action avant de donner le prompt concerné. Cocher quand c'est fait.
 
+## Après G1 — Refaire la leçon « La loi d'Ohm » et relire `llm_calls` (≈ 0,05 $)
+- [ ] Fusionner `g1-refus`, `MAX_REPRISES=3` dans `.env` (ou retirer la ligne : 3 par défaut), redémarrer l'API.
+- [ ] Refaire la leçon « La loi d'Ohm » (mode notion, 3 interventions), puis lire `GET /api/generation/fil/<id>/cout` (`refused`, `fixes`, `escalations`, `escalation_cost_usd`).
+- [ ] Dans la base : `SELECT attempt, outcome, error_types, fixes, error_messages FROM llm_calls WHERE lesson = '<id>' ORDER BY id;` et coller le résultat dans le chat (comparaison avec le 10/12 : 6 étapes sur 10 refusées, 1 escalade à 0,106 $).
+
 ## Réveil du 09/12 — Dans cet ordre (nuit : S13zg, S14, S14d, S14e, S14f, SN1 à SN4 fusionnées, aucun e2e lancé)
 - [ ] `git checkout main; git pull`, puis `cd api; uv sync` et `cd web; npm install`.
 - [ ] **API fermée** (Playwright démarre une API simulée ; 0 $). Dans `web`, **un fichier à la fois**, coller dans le chat la sortie de ceux qui sont rouges :
