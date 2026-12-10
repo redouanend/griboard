@@ -145,7 +145,7 @@ def test_the_prompt_answers_the_failures_of_the_measure_after_i3() -> None:
         "la définition précise déjà dite",  # cours_012
         "ne redis ni les phrases déjà dites ni les explications déjà tentées",  # incompréhension
         "sans t'excuser ni rien effacer",  # objection_002
-        "n'efface que ce qu'il désigne",  # action_011
+        "seulement l'élément désigné",  # action_011 (R10: « efface le tableau » erases it all)
     ):
         assert rule in INTERVENE_SYSTEM, rule
     assert "5 à 15 mots" not in INTERVENE_SYSTEM

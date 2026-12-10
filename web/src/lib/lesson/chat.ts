@@ -59,6 +59,19 @@ export function resumesAlone(d: TutorDecision): boolean {
   return (d.reprise === "auto" || d.reprise === "replanifier") && !d.actions.includes("pause");
 }
 
+/** R10 (feedback 65): why the lesson stays paused after the tutor's answer, or null when it goes
+ * on by itself: « pause » (the student paused it or asked to wait, or the decision is missing or
+ * invalid: I2, never resumes alone), « question » (the answer ends on a question to the
+ * student: the answer box stays open). « attendre » with no question resumes (the API settles
+ * it the same way, `settle.py`). */
+export function waitsAfter(d: TutorDecision, said: string, check = ""): "pause" | "question" | null {
+  if (!d.reponse) return "pause";
+  if (d.reprise === "hold" || d.actions.includes("pause")) return "pause";
+  if (d.reprise === "replanifier") return null;
+  if (d.reponse === "preciser" || check.trim() || /\?\s*[»"]?\s*$/.test(said.trim())) return d.reponse === "taire" ? null : "question";
+  return null;
+}
+
 /** S13r: the lesson's speed one notch lower (« plus lentement »), never below 0.75. */
 export function slower(speed: number, speeds: readonly number[]): number {
   const lower = speeds.filter((s) => s < speed && s >= 0.75);

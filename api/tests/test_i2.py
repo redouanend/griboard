@@ -209,7 +209,7 @@ def test_the_prompt_answers_the_failures_of_the_measure_of_departure() -> None:
         "8 mots au plus",  # lengths
         "confirme sans réserve",  # a right answer confirmed (I3: never « presque »)
         "sans jamais redire ni citer le mot mal reconnu",  # the, paire, saison
-        "jamais pour ce qui est déjà écrit",  # board chosen too often
+        "jamais de toi-même ni pour une réponse courte",  # board chosen too often (R10)
         "ou un simple hors sujet, n'est jamais un refus",
     ):
         assert rule in INTERVENE_SYSTEM

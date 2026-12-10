@@ -82,7 +82,8 @@ describe("E1: the page « Mon examen »", () => {
     expect(lesson).toEqual({ id: "xabc123", rank: "blanc", subject: "Machine learning", notions: RAW.notions });
     expect(examBody(lesson)).toEqual({ examen: "blanc", sujet: "Machine learning", notions: RAW.notions });
     const one = examLessonOf(new URL(boardUrl(page, 0), "http://x").searchParams)!;
-    expect(examBody(one)).toEqual({ examen: "notion", sujet: "Machine learning" });
+    // R10 (feedback 68): a notion's board knows the page's notions too
+    expect(examBody(one)).toEqual({ examen: "notion", sujet: "Machine learning", notions: RAW.notions });
     expect(examLessonOf(new URLSearchParams("examen=x1&rang=99"))).toBeNull();
     expect(examLessonOf(new URLSearchParams("enonce=a"))).toBeNull();
   });

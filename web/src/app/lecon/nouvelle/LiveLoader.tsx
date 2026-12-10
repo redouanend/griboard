@@ -26,7 +26,7 @@
 // then, once the header came, `programme` (« Aujourd'hui, on voit … » and the title, « Au
 // programme … » and the plan in the margin, voice `_plan`); step 1 explains the statement.
 import type { Presented } from "@/lib/lesson/presented";
-import { askedQuestion, readDecision, resumesAlone } from "@/lib/lesson/chat";
+import { askedQuestion, readDecision, waitsAfter } from "@/lib/lesson/chat";
 import { readErase } from "@/lib/lesson/wiped";
 import { DATABASE_DOWN, EMPTY, lateCheck, refusalOf, RESTING, TOO_MANY, type Refusal } from "@/lib/temps/temps";
 import { MajorDialog } from "@/components/offers/MajorDialog";
@@ -77,8 +77,8 @@ import { currentMe } from "@/lib/compte/account";
 import { BOARD_GONE, boardOf, type BoardState } from "@/lib/tableaux/store";
 import { keepLesson, loadLesson, type KeptLesson } from "@/lib/lesson/revisit";
 import { useTabTitle } from "@/lib/seo/useTabTitle";
-import { examBody, examHref, examLessonOf, type ExamLesson } from "@/lib/examen/exam";
-import { markNotion } from "@/lib/examen/keep";
+import { boardUrl, examBody, examHref, examLessonOf, type ExamLesson } from "@/lib/examen/exam";
+import { loadExam, markNotion } from "@/lib/examen/keep";
 import { keepVisite, loadTexts, mayPropose, phraseUrl as visiteUrl, PROPOSAL, startVisite } from "@/lib/visite/visite";
 
 import { Reread } from "./Reread";
@@ -850,7 +850,7 @@ export function LiveLoader() {
     // I2: the decision validated by the API; anything else (a cut stream, an error) does nothing
     const decision = readDecision(out.type === "intervention" ? out.decision : null);
     // R2: `ask` false: the decision says it was no question (never pinned « Ta question »)
-    const acts = { slower: decision.actions.includes("ralentir"), faster: decision.actions.includes("accelerer"), ask: askedQuestion(decision) ?? undefined };
+    const acts = { slower: decision.actions.includes("ralentir"), faster: decision.actions.includes("accelerer"), ask: askedQuestion(decision) ?? undefined, ...boardActs(out) };
     // S13zb: the plan rewritten: the steps received after `at` are thrown away, the new next
     // step (its first beat strikes the useless lines and writes the new ones) asked at once.
     // C1 (I2): whatever the form of the answer (oral, board, another way)
@@ -890,10 +890,20 @@ export function LiveLoader() {
       keep();
       // R6: « on avance » said alone: the step may stop at the end of the sentence being said
       replanFrom(out.plan);
-      return { text: "", voiceUrl: null, said: true, hold: !resumesAlone(decision), ...acts, ask: false };
+      return { text: "", voiceUrl: null, said: true, hold: !!waitsAfter(decision, ""), ...acts, ask: false };
     }
     const voice = out.voice as { url?: unknown } | null | undefined;
     const fault = out.type !== "intervention" && out.type !== "plafond";
+    // R10 (feedback 68, exception): a board of « Mon examen »: another notion of the page asked:
+    // « D'accord, on passe à … », then its own board of the page opens (one board a notion)
+    if (out.type === "intervention" && typeof out.examen_rang === "number" && req?.exam && req.exam.rank !== out.examen_rang) {
+      events.current = [...events.current, { step: at, kind: "intervention", text, reply: String(out.dit ?? "") }];
+      keep();
+      const url = typeof voice?.url === "string" ? voice.url : null;
+      if (url) await sayUrl(url, String(out.dit ?? ""));
+      void openExamNotion(req.exam, out.examen_rang, now.current.id);
+      return { text: url ? "" : String(out.dit ?? ""), voiceUrl: null, said: !!url, hold: true, ask: false };
+    }
     const said = String(out.type === "plafond" ? out.message : out.dit ?? "") || HAND_FAULT;
     const forme = out.forme === "tableau" || out.forme === "recentrer" ? out.forme : "orale";
     if (out.type === "intervention") {
@@ -922,7 +932,9 @@ export function LiveLoader() {
       check: typeof out.verifie === "string" && out.verifie ? out.verifie : undefined,
       back: typeof out.reprise === "string" && out.reprise ? { text: out.reprise, voiceUrl: typeof back?.url === "string" ? back.url : null } : undefined,
       // I2: the decision says whether the lesson resumes; a fault or an invalid decision waits
-      hold: out.type === "plafond" ? false : fault || !resumesAlone(decision),
+      // R10 (feedback 65): it goes on by itself unless paused, asked to wait, or a question asked
+      hold: out.type === "plafond" ? false : fault || !!waitsAfter(decision, said, typeof out.verifie === "string" ? out.verifie : ""),
+      asks: !fault && out.type !== "plafond" && waitsAfter(decision, said, typeof out.verifie === "string" ? out.verifie : "") === "question",
       ...acts,
     };
   };
@@ -1242,6 +1254,25 @@ export function LiveLoader() {
 
 /** S09: the lesson of the exercise `index` of the document (a new start; the reading is kept by
  * the API, nothing is read nor paid again). */
+/** R10 (feedback 66, 67, point 8): the board actions of an answer, carried out by the player. */
+function boardActs(out: Record<string, unknown>): Pick<HandReply, "stepBack" | "eraseAll" | "restore" | "size"> {
+  return {
+    ...(typeof out.revenir === "string" && out.revenir ? { stepBack: out.revenir } : {}),
+    ...(out.effacer_tout === true ? { eraseAll: true } : {}),
+    ...(out.remettre === true ? { restore: true } : {}),
+    ...(out.taille === "plus" || out.taille === "moins" ? { size: out.taille } : {}),
+  };
+}
+
+/** R10 (feedback 68): the board of another notion of the page « Mon examen » opened (this one
+ * stays « En cours » with its lesson). */
+async function openExamNotion(lesson: ExamLesson, rank: number, session: string): Promise<void> {
+  const page = await loadExam(lesson.id).catch(() => null);
+  if (!page || rank < 0 || rank >= page.notions.length) return window.location.assign(examHref(lesson.id));
+  if (session) await markNotion(lesson.id, lesson.rank, "e", session).catch(() => null);
+  window.location.assign(boardUrl(page, rank));
+}
+
 function startExercise(req: LiveRequest, index: number, figure?: "sans" | "ajoutee"): void {
   // a full load: this loader holds the stopped start in its state
   // S13k2: `figure` is the choice for this exercise only; S13zg: `?dev=1` is kept

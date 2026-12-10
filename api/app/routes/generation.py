@@ -96,6 +96,7 @@ from app.generation.presented import PresentationState, Shown, present
 from app.generation.progressive import ProgressiveGenerator, ResumeInvalid, check_resume, sse
 from app.generation.prompts import LessonRequest, is_mini
 from app.generation.queue import StudentBusy, StudentSlots
+from app.generation.settle import exam_target, for_decision, other_notion_asked
 from app.logs import StartClock
 from app.providers.limits import Priority
 from app.providers.llm import get_llm
@@ -962,6 +963,12 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
     if session.mock:  # E2 (feedback 64): the mock exam asks, whatever the mode chosen
         session.mode = "interactif"
     session.id = lesson_id
+    if body.examen == "notion" and body.notions:  # R10 (feedback 68): the page's notions
+        session.exam_notions = list(body.notions)
+        named = exam_notion(body.demande or body.statement).casefold()
+        session.exam_rank = next(
+            (i for i, n in enumerate(body.notions) if exam_notion(n).casefold() == named), None
+        )
     if settings.database_url and not start.deferred:  # C1 (review M1): its owner
         session.owner = owner_key(student_id, device_id)
         if student_id:
@@ -1604,7 +1611,7 @@ def _decide_args(session: FilSession, generator: FilGenerator, body: HandBody, s
     if session.header is not None:
         title = next((p.title for p in session.header.plan if p.id == body.after), "")
     return {
-        "statement": session.request.statement,
+        "statement": for_decision(session.request.statement),  # R10 (feedback 68)
         "plan": plan,
         "step_title": title,
         "sentence": body.sentence,
@@ -1739,6 +1746,28 @@ async def _answered(
     events = [event_of(e.model_dump()) for e in body.events]
     playing = generator.playing(session, body.after)  # S13j: committed if prepared
     replanned: dict | None = None
+    exam_to: int | None = None
+    if (
+        found.ok
+        and session.exam_notions
+        and (found.resume == "replanifier" or other_notion_asked(body.text))
+    ):
+        # R10 (feedback 68, exception): a board of « Mon examen »: another notion of the page
+        # is opened on its own board of the page (the browser goes there), nothing rewritten
+        exam_to = exam_target(found.title, body.text, session.exam_notions, session.exam_rank)
+        if exam_to is not None:
+            name = exam_notion(session.exam_notions[exam_to])
+            found.resume, found.plan, found.title, found.skip, found.suite = (
+                "auto",
+                [],
+                "",
+                False,
+                "garder",
+            )
+            found.forme, found.verifie, found.reprise, found.write = "orale", "", "", ""
+            found.dit = f"D'accord, on passe à {name}."
+            said = found.said()
+            found.known, found.drop = "", []
     known_said = found.known or found.drop
     if found.ok and known_said and playing and (found.resume == "replanifier" or found.skip):
         # R8 (point 57): « je connais déjà les arbres »: the steps covering it left out; R9:
@@ -1824,10 +1853,24 @@ async def _answered(
         "decision": found.public(),  # I2: intents, answer, resume, actions (validated)
         "suite": found.suite,
         "plan": replanned,  # S13zb: {"plan", "struck"}: the plan rewritten, or None
+        # R10 (feedback 66): the step played again from its start (the step cut at once)
+        "revenir": _step_back(session, found),
+        "effacer_tout": found.ok and found.wipe,  # R10 (feedback 67): the whole board
+        "remettre": found.ok and found.restore,  # R10 (point 8): what was just erased, back
+        "taille": found.size if found.ok else "",  # R10 (point 8): the writing bigger, smaller
+        "examen_rang": exam_to,  # R10 (feedback 68): the board of the page to open
         "exchanges": session.exchanges,
         "max": settings.echanges_max,
         "latency_s": round(found.latency_s, 3),
     }
+
+
+def _step_back(session: FilSession, found: Decision) -> str | None:
+    """R10 (feedback 66): the id of the step the student goes back to, or None."""
+    if not found.ok or not found.back_to or session.header is None:
+        return None
+    plan = session.header.plan
+    return plan[found.back_to - 1].id if 0 < found.back_to <= len(plan) else None
 
 
 def _replace_task(session_id: str, coro) -> asyncio.Task:

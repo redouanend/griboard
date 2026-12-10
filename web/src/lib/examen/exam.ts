@@ -163,7 +163,9 @@ export function boardUrl(page: ExamPage, rank: Rank, gone = false): string {
   q.set("examen", page.id);
   q.set("rang", String(rank));
   q.set("sujet", page.title);
-  if (rank === MOCK) for (const n of page.notions) q.append("n", n);
+  // R10 (feedback 68): a notion's board knows the page's notions too (another one asked
+  // during its lesson opens its own board of the page)
+  for (const n of page.notions) q.append("n", n);
   const session = page.sessions[i];
   if (session && page.states[i] !== "-") q.set("session", session);
   return `/lecon/nouvelle?${q.toString()}`;
@@ -198,7 +200,7 @@ export function examBody(lesson: ExamLesson | null): Record<string, unknown> {
   return {
     examen: lesson.rank === MOCK ? "blanc" : "notion",
     sujet: lesson.subject || undefined,
-    ...(lesson.rank === MOCK ? { notions: lesson.notions } : {}),
+    ...(lesson.rank === MOCK || lesson.notions.length ? { notions: lesson.notions } : {}),
   };
 }
 
