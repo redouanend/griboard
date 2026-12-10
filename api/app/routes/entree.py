@@ -32,14 +32,15 @@ from app.accounts.garde import limit
 from app.config import Settings, get_settings
 from app.entree import links, store, video, web
 from app.entree.files import InputError, load, render_pages
+from app.entree.notion_find import find_notion
 from app.entree.notions import name_notions
 from app.entree.office import TEXT_MAX, plain
 from app.entree.reading import Reader, ReadingError, ReadResult, read_figure
 from app.entree.scan import (
     TEXT_KINDS,
+    _plain,
     find_exercises,
     notion_of,
-    notion_pages,
     outline,
     outline_candidates,
     subset,
@@ -312,6 +313,7 @@ def set_outline(up: store.Upload, settings: Settings, notion: str, pages: list[i
     doc = up.doc
     up.outline = outline(doc, notion, pages)
     titles = outline_candidates(doc, notion)
+    asked = up.notion  # R9: `notion` may carry the course's name too
     if up.outline_task is not None and not up.outline_task.done():
         up.outline_task.cancel()
     up.outline_task = None
@@ -323,7 +325,7 @@ def set_outline(up: store.Upload, settings: Settings, notion: str, pages: list[i
             notions_reader(settings), doc, notion, titles, lesson=f"lecture-{up.id}"
         )
         up.extra_records += records
-        if found and up.notion == notion:
+        if found and up.notion in (notion, asked):
             up.outline = found
 
     up.outline_task = asyncio.create_task(run())
@@ -339,7 +341,26 @@ async def outline_ready(up: store.Upload) -> None:
         await asyncio.wait_for(asyncio.shield(task), OUTLINE_WAIT_S)
 
 
-def plan_parts(
+def course_notion(notion: str, term: str) -> str:
+    """R9: the notion with the course's own name for it (« forêts aléatoires (Random forests) »),
+    so the end card and its pages see both names."""
+    if not term or _plain(term) == _plain(notion):
+        return notion
+    return f"{notion} ({term})"
+
+
+async def locate_notion(up: store.Upload, settings: Settings, notion: str) -> list[int]:
+    """R9 (feedback 58): the pages of a notion named by the request, found by the code, the
+    lexicon or a short call to the exchange model on the course's titles (`notion_find`);
+    the call joins the next lesson, the path and its duration are kept for the start log."""
+    assert up.doc is not None
+    found = await find_notion(up.doc, notion, notions_reader(settings), lesson=f"lecture-{up.id}")
+    up.extra_records += found.records
+    up.notion_term, up.notion_path, up.notion_s = found.term, found.path, found.seconds
+    return found.pages
+
+
+async def plan_parts(
     up: store.Upload, demande: str, attendre: bool, settings: Settings | None = None
 ) -> tuple[int, ...] | None:
     """D1: how a long document with text is read. A request naming a notion: only the pages
@@ -352,11 +373,12 @@ def plan_parts(
         return None
     notion = notion_of(demande)
     if notion:
-        pages = notion_pages(doc, notion)
+        settings = settings or get_settings()
+        pages = await locate_notion(up, settings, notion)
         if not pages:
             return None
         up.notion, up.partial = notion, True
-        set_outline(up, settings or get_settings(), notion, pages)
+        set_outline(up, settings, course_notion(notion, up.notion_term), pages)
         return tuple(pages)
     if not attendre:
         found = find_exercises(doc)
@@ -373,7 +395,7 @@ async def _start(
     prepare: Prepare | None = None,
     demande: str = "",
 ) -> dict:
-    part = plan_parts(up, demande, attendre, settings) if prepare is None else None
+    part = await plan_parts(up, demande, attendre, settings) if prepare is None else None
     if part == ():  # D1: the choice first, nothing read before it
         log.info("reading %s: %d exercise(s) found by the code", up.fingerprint, len(up.found))
         return public(up)

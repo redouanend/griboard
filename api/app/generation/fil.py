@@ -40,7 +40,7 @@ from app.config import get_settings
 from app.generation.extract import ExtractError, StreamSplitter, extract_json_fixed
 from app.generation.forced import answer_schema, decode
 from app.generation.journal import CallRecord, Journal, MemoryJournal, error_messages
-from app.generation.known import useful
+from app.generation.known import skipped, useful
 from app.generation.loop import LLMFor, _llm_for_real, compact
 from app.generation.plan_fit import clip_raw_plan, fit_plan
 from app.generation.prompts import (
@@ -1141,8 +1141,14 @@ class FilGenerator:
         notion = "title" in update
         session.header = session.header.model_copy(update=update)
         session.plan_rev += 1
+        start = 1
         if notion:  # R4: the new programme numbered from 1 on the board
             session.numbering = {p.id: k + 1 for k, p in enumerate(new)}
+        elif new:
+            # R9 (feedback 60): same notion: the board goes on with its numbering (« 2. … »
+            # after step 1) and the « Nouveau programme » says the same numbers
+            start = board_number(session, plan[:at], after) + 1
+            session.numbering.update({p.id: start + k for k, p in enumerate(new)})
         session.replanned = {
             "title": session.header.title,
             "notion": "title" in update or bool((session.replanned or {}).get("notion")),
@@ -1175,6 +1181,8 @@ class FilGenerator:
         head = {"type": "text", "id": head_id, "text": "**Nouveau programme**"}
         acts.append({"do": "draw", "el": head | {"aside": True}})
         el = {"type": "list", "id": list_id, "ordered": True, "aside": True}
+        if start > 1:
+            el["start"] = start
         acts.append({"do": "draw", "el": el | {"items": [p.title for p in new]}})
         say = "Je barre ce qui ne sert plus et j'écris la nouvelle suite du programme."
         session.replan = {"before": new[0].id, "beat": {"say": say, "do": acts}}
@@ -1203,19 +1211,25 @@ class FilGenerator:
         return [p.title for p in session.header.plan[ids.index(after) + 1 :] if not is_mini(p.id)]
 
     def without_known(
-        self, session: FilSession, after: str, known: str, titles: list[str]
+        self,
+        session: FilSession,
+        after: str,
+        known: str,
+        titles: list[str],
+        drop: list[str] = (),
     ) -> list[str] | None:
         """R8 (test of 10/12, point 57): the student said what he already knows (« je connais
         déjà les arbres »): it is kept for the next steps (told to the model), and the new plan
         leaves out the steps that cover it, starting at the first useful one. `titles`: the plan
         of the decision, or [] (the rest of the plan as it is). Returns the plan to take, or
-        None when nothing changes."""
-        if not known:
+        None when nothing changes. R9 (DECISIONS 10/12 11 h 55): `drop`, the steps or
+        sub-notions the decision lists as known with it (`sauter`), are left out too."""
+        if not known and not drop:
             return None
-        if known not in session.known:
+        if known and known not in session.known:
             session.known = [*session.known, known][-4:]
         base = list(titles) or self.remaining(session, after)
-        kept = useful(base, session.known)
+        kept = skipped(useful(base, session.known), list(drop))
         if not titles and kept == base:
             return None  # nothing of the rest covers it: the plan stays
         if not kept:  # all of it known: the last step (« À retenir ») stays
@@ -1362,6 +1376,15 @@ def cut_step(step: Step, cut: int | None) -> Step | None:
 
 _rx = re.compile  # patterns only (no Python evaluation anywhere)
 SECTION_NUMBER = _rx(r"^\s*\d+\s*[.)]\s*")
+
+
+def board_number(session: FilSession, kept: list[PlanItem], after: str) -> int:
+    """R9 (feedback 60): the number the board gives the step `after` (its section « N. … »):
+    the number the code gave it, else its rank among the steps of the plan (mini-steps aside)."""
+    if after in session.numbering:
+        return session.numbering[after]
+    steps = [p.id for p in kept if not is_mini(p.id)]
+    return steps.index(after) + 1 if after in steps else len(steps)
 
 
 def renumbered(step: Step, number: int) -> Step:
@@ -1544,6 +1567,68 @@ def result_element(question: Any, el_id: str) -> dict:
     return {"type": "text", "id": el_id, "text": f"**Réponse :** {shown}"[:200]}
 
 
+LETTERS = "ABCDEF"
+
+
+def correct_answer(question: Any) -> tuple[str, str]:
+    """R9 (feedback 59): the right answer of a question, as written on the board and as said
+    (« **Bonne réponse :** C. Un vote », « la C »)."""
+    answer = question.answer
+    if answer.type == "choice":
+        letter = LETTERS[answer.index] if answer.index < len(LETTERS) else str(answer.index + 1)
+        choice = (question.choices or [""])[answer.index]
+        shown = re.sub(r"^\s*[A-Fa-f]\s*[.)]\s*", "", choice).strip() or choice
+        return f"**Bonne réponse :** {letter}. {shown}"[:200], f"la {letter}"
+    if answer.type == "number":
+        value = _number_fr(answer.value)
+        unit = f" {answer.unit}" if answer.unit else ""
+        return f"**Bonne réponse :** {value}{unit}"[:200], f"{value}{unit}"
+    if answer.type == "expr":
+        shown = str(answer.value).replace("**", "^").replace("*", "×")
+        return f"**Bonne réponse :** {shown}"[:200], ""
+    return f"**Bonne réponse :** {answer.criteria[0]}"[:200], ""
+
+
+def _explanation(question: Any) -> str:
+    """R9: one sentence that says why (the solution's first sentence, else the first hint),
+    without board marks."""
+    from app.generation.judge import sentences
+
+    for text in [*(b.say for b in question.solution), *question.hints]:
+        plain = re.sub(r"\$[^$]*\$|\*", "", text or "")
+        plain = re.sub(r"\s+", " ", plain).strip()
+        for sentence in sentences(plain):
+            if len(sentence) >= 12:
+                return sentence[:220]
+    return ""
+
+
+def wrong_answered(session: FilSession, after: str) -> bool:
+    """R9: the last answer the student gave at `after` was wrong (a wrong choice, an answer
+    judged « faux »)."""
+    answers = [e for e in session.events if e.step == after and e.kind == "reponse"]
+    if not answers:
+        return False
+    last = answers[-1]
+    return last.correct is False or (last.correct is None and last.verdict == "faux")
+
+
+def correction_beat(question: Any, after: str) -> dict:
+    """R9 (feedback 59): after a wrong answer, the next step starts by writing the question
+    again (its « À toi » box went away with the step) and the right answer under it, with one
+    sentence of explanation said. Written by the code, no call."""
+    written, said = correct_answer(question)
+    ask = re.sub(r"\s+", " ", question.ask).strip()
+    lines = [
+        {"do": "draw", "el": {"type": "text", "id": f"cq_{after}", "text": ask[:200]}},
+        {"do": "draw", "el": {"type": "text", "id": f"res_{after}", "text": written}},
+    ]
+    first = f"La bonne réponse, c'était {said}." if said else "Voici la bonne réponse."
+    why = _explanation(question)
+    say = f"{first} {why}".strip() if why and why not in first else first
+    return {"say": say[:300], "do": lines}
+
+
 def _with_result(session: FilSession, after: str, step: Step) -> Step:
     """R2 (test of 10/12, point 32): a number found right in the « À toi » box, its solution
     not shown: the next step starts by writing the result under the calculation (a beat
@@ -1552,17 +1637,30 @@ def _with_result(session: FilSession, after: str, step: Step) -> Step:
     asked = session.find_step(after)
     question = asked.question if asked is not None else None
     # R4 (night test, point 40): a choice clicked right too (QCM, question with choices)
-    if question is None or question.answer.type not in ("number", "choice"):
+    if question is None:
+        return step
+    el_id = f"res_{after}"
+    if el_id in json.dumps(_dump(step.beats[0])):
+        return step
+    if wrong_answered(session, after):
+        # R9 (feedback 59): a wrong answer is corrected on the board before going on
+        beat = type(step.beats[0]).model_validate(correction_beat(question, after))
+        return _kept(session, after, step.model_copy(update={"beats": [beat, *step.beats]}))
+    if question.answer.type not in ("number", "choice"):
         return step
     right = any(e.step == after and e.kind == "reponse" and e.correct for e in session.events)
     shown = any(e.step == after and e.kind == "solution" for e in session.events)
-    el_id = f"res_{after}"
-    if not right or shown or el_id in json.dumps(_dump(step.beats[0])):
+    if not right or shown:
         return step
     el = result_element(question, el_id)
     say = RESULT_SAY if question.answer.type == "number" else CHOICE_SAY
     beat = type(step.beats[0]).model_validate({"say": say, "do": [{"do": "draw", "el": el}]})
-    step = step.model_copy(update={"beats": [beat, *step.beats]})
+    return _kept(session, after, step.model_copy(update={"beats": [beat, *step.beats]}))
+
+
+def _kept(session: FilSession, after: str, step: Step) -> Step:
+    """The step with the beat written by the code, kept in the step prepared (its voice and
+    its commit say the same)."""
     written = session.written.get(after)
     if written is not None and written.task.done() and not written.task.cancelled():
         _, header, user, text = written.task.result()

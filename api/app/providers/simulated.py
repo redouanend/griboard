@@ -439,6 +439,10 @@ class SimulatedLLM(_Paced):
 
         if NOTIONS_MARK in system:  # R3: the notions of a course, for the end card
             return simulated_notions()
+        from app.entree.notion_find import FIND_MARK, simulated_find
+
+        if FIND_MARK in system:  # R9: a notion found in the titles of a course
+            return simulated_find()
         if ARCHITECT_MARK in system or EXECUTOR_MARK in system:
             return self._duo(system, first, last, len(request.messages))
         if FIL_MARK in first:

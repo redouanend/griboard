@@ -124,3 +124,16 @@ def useful(titles: list[str], known: list[str]) -> list[str]:
     so the plan starts at the first useful step)."""
     known = [k for k in known if words(k)]
     return [t for t in titles if not any(covers(t, k) for k in known)]
+
+
+def named_step(title: str, item: str) -> bool:
+    """R9: a step the decision says to skip (`sauter`): its title as written (accents and case
+    apart), or a title naming each meaningful word of the sub-notion (« l'impureté »)."""
+    return _plain(title).strip(" .") == _plain(item).strip(" .") or covers(title, item)
+
+
+def skipped(titles: list[str], drop: list[str]) -> list[str]:
+    """R9 (DECISIONS 10/12 11 h 55): the titles without the steps or sub-notions the decision
+    lists in `sauter` (known with what the student says he knows)."""
+    drop = [d for d in drop if words(d)]
+    return [t for t in titles if not any(named_step(t, d) for d in drop)]

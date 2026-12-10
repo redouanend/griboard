@@ -1,0 +1,21 @@
+{
+  "say": "La bonne réponse, c'était la B. Elle diminue : la courbe s'aplatit, car chaque centimètre demande plus d'eau en haut du cône.",
+  "do": [
+    {
+      "do": "draw",
+      "el": {
+        "type": "text",
+        "id": "cq_s3",
+        "text": "Quand le niveau monte, la vitesse de montée de l'eau…"
+      }
+    },
+    {
+      "do": "draw",
+      "el": {
+        "type": "text",
+        "id": "res_s3",
+        "text": "**Bonne réponse :** B. diminue"
+      }
+    }
+  ]
+}

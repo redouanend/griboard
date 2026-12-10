@@ -427,7 +427,7 @@ class _Pass:
         with self.measure(d):
             if el.type == "text":
                 return [(0.0, 0.0, wrap(el.text, px, max_w, live, el.bold))]
-            indent = plain_width(f"{len(el.items)}. " if el.ordered else "• ", px)
+            indent = plain_width(f"{el.start + len(el.items) - 1}. " if el.ordered else "• ", px)
             out, y = [], 0.0
             for item in el.items:
                 lines = wrap(item, px, max_w - indent, live, el.bold)

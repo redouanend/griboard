@@ -1003,3 +1003,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Journal (4) : étape `génération`, ligne `first_step_s` (depuis le clic, depuis la génération, délai du navigateur `delai_ms`), `start_times` dans `/cout`.
 - Point 5 : « Où en es-tu ? » en Pas à pas seulement juste après une réponse fausse (`scaleAfter`, `withWrong`). Point 6 : 1re étape d'une autre notion en `explain` (`FilSession.openers`, `with_questions`, `question_error`).
 - Tests : pytest 2011 (`test_r8_depart_saut.py` 38 ; 4 fichiers adaptés), Vitest 861 (`r8.test.ts` 6), build OK (copie en liens durs), e2e `sn4-eleve` 3, `lecon-nouvelle` 20, `r6` 2, `s13zc` 3 (Chrome).
+
+## R9 — Notion retrouvée dans toutes les langues, correction des réponses fausses (10/12, branche `r9-notion-correction`)
+- Notion retrouvée (58) : `api/app/entree/notion_find.py` (code → lexique → appel court au modèle des échanges sur les titres seuls), branché dans `plan_parts` (async) et `_from_reading` par `entree.locate_notion` ; seules les pages de la notion lues ; terme du cours dans l'énoncé et la carte de fin ; journal `notion … found by …` et étape `notion` du départ. Pluriels en -aux/-eux (`scan._singular`).
+- Correction (59) : `correction_beat` / `wrong_answered` (`fil.py`, dans `_with_result`) : question réécrite, bonne réponse dessous, une phrase dite, au début de l'étape suivante, sans appel.
+- Numérotation (60) : `board_number`, `session.numbering` aussi dans la même notion, champ `start` des listes numérotées (code seulement, hors schéma).
+- Sous-notions (DECISIONS 11 h 55) : champ de décision `sauter`, `known.skipped`, `without_known(..., drop)`.
+- Tests : pytest 2028 (`test_r9_notion_correction.py` 17, `test_r4_retours_nuit` adapté), e2e `r9` 1/1 (Chrome, fixture `r9-correction.json` vérifiée par pytest).

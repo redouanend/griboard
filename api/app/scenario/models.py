@@ -17,6 +17,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from pydantic.json_schema import SkipJsonSchema
 
 from .expr import EXPR_MAX_LEN, EXPR_PATTERN, RESERVED
 from .layout import (
@@ -175,6 +176,9 @@ class ListEl(_Written):
     # cahier (S08i): in the right-hand column; an aside list whose items match the sections
     # (same rank) shows the item in progress highlighted and ticks the finished ones
     aside: bool = False
+    # R9 (feedback 60): the number of the first item of an ordered list, written by the code
+    # only (the « Nouveau programme » goes on with the board's numbering): outside the schema
+    start: SkipJsonSchema[int] = Field(default=1, ge=1, le=99)
 
 
 # --- Drawings (free coordinates) -----------------------------------------------------
