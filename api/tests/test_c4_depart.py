@@ -220,8 +220,14 @@ PAUSE = 0.6  # the player's pause after a sentence (VOICE_PAUSE)
 
 
 def _bench(
-    client, monkeypatch, tmp_path, *, document: bool, after: bool, raw: bool = False
-) -> dict:  # noqa: F811, E501
+    client,  # noqa: F811
+    monkeypatch,
+    tmp_path,
+    *,
+    document: bool,
+    after: bool,
+    raw: bool = False,
+) -> dict:
     import app.routes.entree as route
     import app.routes.generation as gen
     from app.config import get_settings
