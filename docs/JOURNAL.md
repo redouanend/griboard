@@ -1057,3 +1057,13 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Banc simulé (avant → après) : notion d'un cours long, 1er mot joué 25,5 → 9,0 s (pages lues 21,0 → 5,5 s) ; sans document, 1er mot joué 4,0 s (inchangé), 1er temps 5,0 → 3,0 s.
 - Tests : pytest 2155 (`test_c4_depart.py` 9), Vitest 897 (`c4.test.ts` 3), build OK (copie en liens durs), e2e `lecon-nouvelle` 20/20 (Chrome).
 - Reste : voir « Reste de C4 » dans ETAT.
+
+## C5 — Départ réel : plus de premier appel refait en entier (10/12/2026, branche `c5-depart-reel`)
+- Cause (code, retour 69) : un en-tête lu dans le flux mais refusé n'était ni réparé ni gardé ; le départ entier (en-tête + étape 1) était redemandé par un appel complet, plan livré avec l'étape 1.
+- Point 1 : `/cout` → `refusals` (type, 3 erreurs du validateur de 200 caractères) et `start_calls` (1er octet, en-tête lu, étape 1 lue, fin) ; en-tête refusé journalisé avec ses erreurs.
+- Point 2 : `mended_header` (`check.py`) / `mend_header` (`mend.py`) ; sinon `_fix_header` (en-tête seul, lancé dès le refus, pendant le flux) ; l'étape 1 du flux gardée.
+- Point 3 : `mend` (temps sans `say`, `say` trop long coupé, élément sans `id`), `drop.without_ghosts` (gestes vers un absent, départ seulement), reprise des seuls temps fautifs (`faulty_parts`, `fil_part_repair_message`, `_parse_part`) ; `FIL_START` dit les longueurs du schéma.
+- Point 4 : banc `test_c5_depart_reel.py` : étape 1 refusée → 1er mot 4,0 s comme sans refus ; en-tête réparé par le code → 4,0 s ; en-tête redemandé seul → 5,5 s.
+- Simulé : `SimulatedLLM` répond aux reprises d'en-tête seul et de temps fautifs.
+- Tests : pytest 2166 (`test_c5_depart_reel.py` 11). Web non touché.
+- Reste : voir « Reste de C5 » dans ETAT.

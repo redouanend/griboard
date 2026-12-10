@@ -97,6 +97,7 @@ def mend(raw: dict, errors: list[dict], step_id: str) -> list[Fix]:
     when nothing could be repaired safely: the errors then stand)."""
     fixes: list[Fix] = []
     removals: list[tuple[list, int, str]] = []
+    beat_ops: list[tuple[list, int, str]] = []  # C5: beats joined or split, done last
     for e in errors:
         kind, loc, ctx = e.get("type", ""), tuple(e.get("loc", ())), e.get("ctx") or {}
         spot = _walk(raw, loc)
@@ -120,6 +121,20 @@ def mend(raw: dict, errors: list[dict], step_id: str) -> list[Fix]:
             if new is not None:
                 container[key] = new
                 fixes.append((step_id, "", f"{where}: {value!r} read {new!r}"))
+        elif kind == "missing" and key == "say" and len(loc) >= 3 and loc[-3] in _BEAT_LISTS:
+            beats_spot = _walk(raw, loc[:-1])  # C5: a beat without `say` joins its neighbour
+            if beats_spot is not None and isinstance(beats_spot[0], list):
+                beat_ops.append((beats_spot[0], beats_spot[1], "join"))
+        elif kind == "string_too_long" and key == "say" and len(loc) >= 3:
+            beats_spot = _walk(raw, loc[:-1])  # C5: a `say` too long becomes two beats
+            if beats_spot is not None and isinstance(beats_spot[0], list):
+                limit = int(ctx.get("max_length") or 400)
+                beat_ops.append((beats_spot[0], beats_spot[1], f"split:{limit}"))
+        elif kind == "missing" and key == "id" and isinstance(container, dict):
+            if isinstance(container.get("type"), str):  # C5: an element drawn without its id
+                new = _new_id(f"{container['type'][:1]}_auto", _all_ids(raw))
+                container["id"] = new
+                fixes.append((step_id, new, f"{where}: missing id, named {new!r}"))
         elif kind == "union_tag_invalid" and _has(container, key):
             item = container[key]
             field = str(ctx.get("discriminator", "")).strip("'")
@@ -136,7 +151,89 @@ def mend(raw: dict, errors: list[dict], step_id: str) -> list[Fix]:
     for container, index, tag in sorted(removals, key=lambda r: (id(r[0]), -r[1])):
         item = container.pop(index)
         fixes.append((step_id, _el_id(item), f"unknown action {tag!r} left out"))
+    for beats, index, op in sorted(beat_ops, key=lambda r: (id(r[0]), -r[1])):
+        fixes += _beat_op(beats, index, op, step_id)
     return fixes
+
+
+_BEAT_LISTS = ("beats", "solution")
+_rx = re.compile  # patterns only (no Python evaluation anywhere)
+_SENTENCE = _rx(r"(?<=[.!?…;:])\s+")
+
+
+def _all_ids(raw: Any) -> set[str]:
+    out: set[str] = set()
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            if isinstance(node.get("id"), str):
+                out.add(node["id"])
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    walk(raw)
+    return out
+
+
+def _cut(text: str, limit: int) -> list[str]:
+    """`text` in pieces of at most `limit` characters, cut between sentences, else between
+    words (C5: a `say` too long for one beat)."""
+    pieces: list[str] = []
+    current = ""
+    for sentence in _SENTENCE.split(text.strip()):
+        while len(sentence) > limit:  # one sentence too long alone: cut between words
+            cut = sentence.rfind(" ", 0, limit)
+            cut = cut if cut > 0 else limit
+            if current:
+                pieces.append(current)
+                current = ""
+            pieces.append(sentence[:cut].strip())
+            sentence = sentence[cut:].strip()
+        joined = f"{current} {sentence}".strip()
+        if len(joined) <= limit:
+            current = joined
+        else:
+            pieces.append(current)
+            current = sentence
+    if current:
+        pieces.append(current)
+    return [p for p in pieces if p]
+
+
+def _beat_op(beats: list, index: int, op: str, step_id: str) -> list[Fix]:
+    """C5: a beat with no `say` gives its actions to the beat before it (the one after it when
+    it is the first); a `say` too long is cut between sentences into beats of its own (the
+    actions stay with the first piece). Nothing is said nor drawn less."""
+    if index >= len(beats) or not isinstance(beats[index], dict):
+        return []
+    beat = beats[index]
+    if op == "join":
+        other = index - 1 if index > 0 else index + 1
+        if other >= len(beats) or not isinstance(beats[other], dict):
+            return []
+        actions = beat.get("do") if isinstance(beat.get("do"), list) else []
+        target = beats[other].setdefault("do", [])
+        if not isinstance(target, list):
+            return []
+        if other < index:
+            target.extend(actions)
+        else:
+            target[:0] = actions
+        del beats[index]
+        return [(step_id, "", f"beats[{index}] without `say`: its actions joined beats[{other}]")]
+    limit = int(op.split(":", 1)[1])
+    say = beat.get("say")
+    if not isinstance(say, str):
+        return []
+    pieces = _cut(say, limit)
+    if len(pieces) < 2 or any(len(p) > limit for p in pieces):
+        return []
+    beat["say"] = pieces[0]
+    beats[index + 1 : index + 1] = [{"say": p} for p in pieces[1:]]
+    return [(step_id, "", f"beats[{index}]: `say` of {len(say)} characters cut in {len(pieces)}")]
 
 
 def _has(container: Any, key: Any) -> bool:
@@ -228,3 +325,76 @@ def rename_duplicates(raw: dict, used: set[str], step_id: str) -> list[Fix]:
             for later in tail[i + 1 :]:
                 _rename_refs(later, old, new)
     return fixes
+
+
+# --- C5: the header of the start --------------------------------------------------------------
+
+HEADER_DEFAULTS = {"version": 1, "lang": "fr"}
+PLAN_DEFAULTS = {"kind": "explain", "dur": 60}
+_DUR_MAX = 600
+
+
+def _slug(value: Any, taken: set[str]) -> str:
+    """A plan id that passes the pattern (`^[a-z][a-z0-9_]{0,31}$`), unused."""
+    text = unicodedata.normalize("NFKD", str(value)).encode("ascii", "ignore").decode()
+    base = re.sub(r"[^a-z0-9_]+", "_", text.lower()).strip("_")
+    if not base or not base[0].isalpha():
+        base = f"s{base}" if base else "s"
+    base = base[:28]
+    return base if base not in taken else _new_id(base, taken)
+
+
+def _shorter(text: str, limit: int) -> str:
+    """A title cut between words to `limit` characters at most."""
+    if len(text) <= limit:
+        return text
+    cut = text.rfind(" ", 0, limit + 1)
+    return text[: cut if cut > limit // 2 else limit].rstrip(" ,;:-–(")
+
+
+def mend_header(raw: dict, errors: list[dict], mode: str = "") -> list[Fix]:
+    """C5 (feedback 69): the header of the start, refused for its structure, repaired by the
+    code where it changes nothing of the lesson: what `mend` repairs (unknown field, value
+    close to an allowed one, number written as text), plus a missing `version` / `lang` /
+    `mode` (the lesson's), a plan step without `kind` / `dur` / `id`, a title or an objective
+    too long (cut between words), a list too long (cut), a plan id or a `lang` that does not
+    fit its pattern, a duration out of range. Everything else stays an error."""
+    fixes = mend(raw, errors, "header")
+    defaults = {**HEADER_DEFAULTS, **({"mode": mode} if mode else {})}
+    for e in errors:
+        kind, loc, ctx = e.get("type", ""), tuple(e.get("loc", ())), e.get("ctx") or {}
+        spot = _walk(raw, loc)
+        if spot is None:
+            continue
+        container, key = spot
+        where = ".".join(str(s) for s in loc)
+        value = container[key] if _has(container, key) else None
+        new: Any = None
+        if kind == "missing" and len(loc) == 1 and key in defaults:
+            new = defaults[key]
+        elif kind == "missing" and len(loc) == 3 and loc[0] == "plan" and key in PLAN_DEFAULTS:
+            new = PLAN_DEFAULTS[key]
+        elif kind == "missing" and len(loc) == 3 and loc[0] == "plan" and key == "id":
+            new = _slug(f"s{loc[1] + 1}", _plan_ids(raw))
+        elif kind == "string_too_long" and isinstance(value, str):
+            new = _shorter(value, int(ctx.get("max_length") or len(value)))
+        elif kind == "too_long" and isinstance(value, list):
+            limit = int(ctx.get("max_length") or len(value))
+            new = [*value[: limit - 1], value[-1]] if key == "plan" else value[:limit]
+        elif kind == "string_pattern_mismatch" and key == "lang" and isinstance(value, str):
+            letters = re.sub(r"[^a-z]", "", value.lower())[:2]
+            new = letters if len(letters) == 2 else "fr"
+        elif kind == "string_pattern_mismatch" and len(loc) == 3 and loc[0] == "plan":
+            new = _slug(value, _plan_ids(raw) - {value})
+        elif kind in ("greater_than", "less_than_equal") and key == "dur":
+            new = _DUR_MAX if kind == "less_than_equal" else PLAN_DEFAULTS["dur"]
+        if new is not None and new != value and isinstance(container, (dict, list)):
+            container[key] = new
+            shown = repr(value)[:40] if value is not None else "missing"
+            fixes.append(("header", "", f"{where}: {shown} read {repr(new)[:40]}"))
+    return fixes
+
+
+def _plan_ids(raw: dict) -> set[str]:
+    plan = raw.get("plan") if isinstance(raw, dict) else None
+    return {p["id"] for p in plan or [] if isinstance(p, dict) and isinstance(p.get("id"), str)}

@@ -28,7 +28,7 @@ from .layout import (
 )
 from .library import SymbolError, anchors_of, expand
 from .marks import live_piece, loose_piece, piece_error, whole_piece
-from .mend import mend, rename_duplicates
+from .mend import mend, mend_header, rename_duplicates
 from .models import (
     TEXT_TYPES,
     Anchor,
@@ -782,6 +782,33 @@ def validate_header(raw: Any) -> Header:
     if ctx.issues:
         raise ScenarioInvalid(ctx.issues)
     return header
+
+
+def mended_header(raw: Any, mode: str = "") -> tuple[Header, list]:
+    """C5 (feedback 69): the header of the start, repaired by the code where it is safe
+    (`mend_header`, a few rounds), then checked like `validate_header`; (header, fixes).
+    Raises ScenarioInvalid with the errors left."""
+    fixes: list = []
+    raw = copy.deepcopy(raw)
+    if isinstance(raw, dict) and raw.get("layout") == "cahier" and raw.get("zones"):
+        raw.pop("zones")  # the code lays out the blocks of a notebook
+        fixes.append(("header", "", "zones of a cahier layout left out"))
+    for _ in range(MEND_ROUNDS):
+        try:
+            header = Header.model_validate(raw)
+            break
+        except ValidationError as err:
+            got = mend_header(raw, err.errors(include_url=False), mode)
+            if not got or not isinstance(raw, dict):
+                raise ScenarioInvalid(_pydantic_issues(err, raw, "header")) from None
+            fixes += got
+    else:
+        header = _parse(Header, raw, "header")
+    ctx = _Ctx(header)
+    _check_header(ctx)
+    if ctx.issues:
+        raise ScenarioInvalid(ctx.issues)
+    return header, fixes
 
 
 def validate_step(

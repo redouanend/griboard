@@ -471,6 +471,18 @@ class SimulatedLLM(_Paced):
             elif first_step.get("question"):  # R7: the introduction never asks (the code's plan)
                 first_step = _as_explain(first_step)
             return json.dumps({"header": raw["header"], "steps": [first_step]}, ensure_ascii=False)
+        if "refusé l'en-tête de ta réponse" in last:  # C5: the header alone
+            return json.dumps({"header": raw["header"]}, ensure_ascii=False)
+        part = re.search(r"refusé l'étape (\S+), seulement dans ([^\n]*)\.", last)
+        if part:  # C5: the faulty beats only, as written in the example
+            step = next((s for s in raw["steps"] if s["id"] == part.group(1)), raw["steps"][0])
+            step = _pad(copy.deepcopy(step))
+            beats = {
+                i: step["beats"][int(i)]
+                for i in re.findall(r"beats\[(\d+)\]", part.group(2))
+                if int(i) < len(step["beats"])
+            }
+            return json.dumps({"beats": beats}, ensure_ascii=False)
         m = re.search(r"mini-étape\*\* `(q\d+)`", last)
         if m and "**autrement**" in last:  # S13b
             tried = re.search(r"Approches déjà prises[^:]*: ([^.]*)\.", last)

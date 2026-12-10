@@ -28,7 +28,7 @@
      "ops": [["set", ["beats", 1, "do", 2, "el", "size"], "enorme"]]},
     {"name": "schema_reference_a_un_element_absent", "type": "schema", "step": 0, "expect": "refuse", "avant": "refuse",
      "ops": [["append", ["beats", 2, "do"], {"do": "highlight", "id": "fantome"}]]},
-    {"name": "schema_champ_obligatoire_manquant", "type": "schema", "step": 0, "expect": "refuse", "avant": "refuse",
+    {"name": "schema_champ_obligatoire_manquant", "type": "schema", "step": 0, "expect": "repare", "avant": "refuse",
      "ops": [["del", ["beats", 0, "say"]]]},
     {"name": "overlap_deux_symboles_l_un_sur_l_autre", "type": "overlap", "step": 0, "expect": "refuse", "avant": "refuse",
      "ops": [["append", ["beats", 2, "do"], {"do": "draw", "el": {"type": "use", "id": "tap2", "in": "cone", "symbol": "lib:robinet", "x": 262, "y": 70}}]]}
