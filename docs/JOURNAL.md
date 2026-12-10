@@ -958,3 +958,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Interprétation : « un plan vide est refusé » appliqué au changement de notion (`titre` sans `plan`) ; un `replanifier` sans `titre` ni `plan` reste permis (le prompt le prévoit : « `plan` si tu sais »).
 - Tests : pytest 1896 (`test_c1_revue_nuit.py` 23), Vitest 832, lint sans erreur, build OK (node_modules copié en liens durs : le lien symbolique sortait de la racine de Turbopack), e2e `s13zc` 3, `entree-photo` 8 (Chrome, `PW_CHANNEL=chrome`).
 
+
+
+## R4 — Retours de l'essai de nuit (10/12, branche `r4-retours-nuit`)
+- Changement de notion (38, 39, 41) : étape jouée coupée après le temps en cours (API `cut_step`, `plan.coupe` ; navigateur : étape et voix coupées), sections du nouveau programme numérotées à partir de 1 (`renumbered`), compteur « Étape N sur M » du nouveau programme (`g_progN_n`, `restartOf`), carte de fin sans les notions déjà vues (`otherNotions`).
+- Choix juste (40) : résultat écrit (`result_element`).
+- Notation (44, 45) : `scenario/notation.py` (formules `$…$` au tableau, markdown retiré, phrases dites sans `*`), `lib/lesson/notation.tsx` (sous-titres, épingles).
+- Jugement (43) : `indexed()` avant le parseur restreint. Départ (42) : pages de l'épingle dessinées à côté de la leçon, notions de la carte de fin envoyées après coup (`notions`), mesuré en test simulé.
+- Tests : pytest 1927 (`test_r4_retours_nuit.py` 31 ; `test_r2_replan` et `test_s08p` adaptés : `g_prog2_n`, `$R_A$`), Vitest 837 (`r4.test.ts` 5), build OK (copie en liens durs), e2e `s13zc` 3, `s14f` 4, `reponses` 11, `entree-photo` 8 (Chrome).

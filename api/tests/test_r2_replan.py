@@ -71,7 +71,7 @@ def test_never_a_step_of_the_old_plan_after_another_notion(client, old_plan_sent
     strike = next(a for a in beat["do"] if a["do"] == "strike")
     assert strike["ids"] == ["g_prog"] and strike["items"] == list(range(1, len(old)))
     drawn = [a["el"]["id"] for a in beat["do"] if a["do"] == "draw"]
-    assert drawn == ["g_prog2_t", "g_prog2"]
+    assert drawn == ["g_prog2_n", "g_prog2"]  # R4: `_n`, another notion
 
 
 def test_the_model_is_told_the_new_plan_with_every_step(client) -> None:  # noqa: F811

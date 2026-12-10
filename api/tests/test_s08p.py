@@ -142,7 +142,8 @@ def test_a_later_step_may_still_write_the_old_id() -> None:
 def test_texts_are_never_renamed() -> None:
     raw = lesson([text("t_a", "Le point A et f_E.")])
     fix_slips(raw["steps"][0])
-    assert raw["steps"][0]["beats"][0]["do"][0]["el"]["text"] == "Le point A et f_E."
+    # R4: never renamed; the indexed quantity is written as a formula (notation.py)
+    assert raw["steps"][0]["beats"][0]["do"][0]["el"]["text"] == "Le point A et $f_E$."
 
 
 # --- 4. a piece of text found by a loose comparison -------------------------------------------
@@ -173,7 +174,8 @@ def test_typographic_quotes_and_bold_marks_are_ignored() -> None:
 def test_spaces_are_ignored() -> None:
     report = _marked("On trouve R_A =  20 kN et R_B=10 kN.", "R_A = 20 kN et R_B = 10 kN")
     assert report.ok, report.errors
-    assert report.scenario.steps[0].beats[1].do[0].text == "R_A = 20 kN et R_B=10 kN"
+    # R4: the indexed names written as formulas, in the text and in the piece alike
+    assert report.scenario.steps[0].beats[1].do[0].text == "$R_A$ = 20 kN et $R_B$=10 kN"
     assert any("read" in f.msg for f in report.fixes)
 
 

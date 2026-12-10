@@ -31,6 +31,9 @@ def fix_slips(raw: Any) -> list[tuple[str, str, str]]:
     fixes += _anchor_fields(raw, step_id)
     fixes += _normalize_ids(raw, step_id)
     fixes += _annotations(raw, step_id)
+    from .notation import fix_notation  # R4: notation and markdown written for the student
+
+    fixes += fix_notation(raw, step_id)
     return fixes
 
 

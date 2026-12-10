@@ -39,11 +39,13 @@ export interface FilState {
   error: string; // a step could not be written (« Réessayer la suite »)
   rev: number; // each change of what is laid out (steps, plan, hidden solutions)
   first?: PlanItem[]; // S13zb: the plan of the header, as the « Au programme » wrote it
+  titles: string[]; // R4: every title the board took (the first one, then each other notion)
 }
 
 export const FIL_START: FilState = {
   id: "", mode: "interactif", header: null, steps: [], hidden: [], position: null, started: false,
   status: "", reason: "", last: false, busy: 0, hold: null, holding: 0, holdRev: 0, error: "", rev: 0,
+  titles: [],
 };
 
 type Answer = { hold?: boolean };
@@ -67,7 +69,8 @@ export type FilAction =
   | { type: "mode"; mode: FilMode }
   // S13zb: the student wanted something else: the plan after `after` rewritten, the steps
   // received after it thrown away (the next one is asked again)
-  | { type: "replan"; after: string; plan: PlanItem[]; title?: string } // B0g: another notion: new title
+  // B0g: another notion: new title; R4: `cut`: the step `after` stopped after the beat being said
+  | { type: "replan"; after: string; plan: PlanItem[]; title?: string; cut?: Step }
   // S11g: a page loaded again takes up the lesson written so far (GET /generation/fil/{id})
   | { type: "restore"; id: string; mode?: FilMode; header: Header | null; steps: Step[]; hidden?: string[]; started: boolean };
 
@@ -97,7 +100,7 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
     case "wait":
       return { ...state, position: ev.position };
     case "header":
-      return { ...state, header: ev.header, first: state.first ?? ev.header.plan, position: null, rev: state.rev + 1 };
+      return { ...state, header: ev.header, first: state.first ?? ev.header.plan, titles: state.titles.length ? state.titles : [ev.header.title], position: null, rev: state.rev + 1 };
     case "step":
       if (state.steps.length) return state;
       return { ...state, steps: [ev.step], header: withPlan(state.header, ev.plan), position: null, rev: state.rev + 1 };
@@ -141,7 +144,11 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
       const planned = withPlan(state.header, ev.plan);
       // B0g (DECISIONS 10/12): another notion asked in the middle of the lesson: same board, its title updated
       const header = planned && ev.title?.trim() ? { ...planned, title: ev.title.trim() } : planned;
-      return { ...state, first: state.first ?? state.header.plan, header, steps: state.steps.slice(0, i + 1), last: false, rev: state.rev + 1 };
+      const kept = state.steps.slice(0, i + 1);
+      if (ev.cut && ev.cut.id === ev.after) kept[i] = ev.cut;
+      const hidden = ev.cut ? state.hidden.filter((h) => h !== ev.after) : state.hidden;
+      const titles = header && header.title !== state.header.title ? [...new Set([...state.titles, state.header.title, header.title])] : state.titles;
+      return { ...state, first: state.first ?? state.header.plan, header, steps: kept, hidden, titles, last: false, rev: state.rev + 1 };
     }
     case "restore": {
       const ids = new Set(ev.steps.map((st) => st.id));
@@ -149,6 +156,7 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
         ...state, id: ev.id, mode: ev.mode ?? state.mode, header: ev.header, steps: ev.steps,
         hidden: (ev.hidden ?? []).filter((h) => ids.has(h)), position: null,
         started: ev.started, status: ev.started ? "valide" : state.status, rev: state.rev + 1,
+        titles: ev.header ? [...new Set([...state.titles, ev.header.title])] : state.titles,
       };
     }
     default:
@@ -199,6 +207,14 @@ export function splitVoice<V extends { sig: string; beats: unknown[]; solution: 
     head: { ...old, sig: sigs.head, beats: old.beats.slice(0, split.beat + 1), solution: [] },
     tail: { ...old, sig: sigs.tail, beats: old.beats.slice(split.beat + 1), announce: null },
   };
+}
+
+/** R4: the step cut by a change of notion (`coupe` of the intervention), if it is `at`. */
+export function readCut(raw: unknown, at: string): { step: Step; beat: number } | null {
+  const c = raw as { step?: { id?: unknown; beats?: unknown }; beat?: unknown } | null | undefined;
+  if (!c?.step || c.step.id !== at || !Array.isArray(c.step.beats) || !c.step.beats.length) return null;
+  if (typeof c.beat !== "number" || c.beat < 0) return null;
+  return { step: c.step as unknown as Step, beat: c.beat };
 }
 
 /** S13b: the first element a mini-step draws (the line to the block it is about starts there). */

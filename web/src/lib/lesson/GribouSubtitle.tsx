@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 
 import { saidWords, type GribouLine } from "./gribou";
+import { Notation } from "./notation";
 
 export function GribouSubtitle({ line, px }: { line: GribouLine; px: number }) {
   const [t, setT] = useState(0);
@@ -23,7 +24,7 @@ export function GribouSubtitle({ line, px }: { line: GribouLine; px: number }) {
       <span className="pill">
         <span className="who">Gribou</span>{" "}
         {words.map((w, i) => (
-          <span key={i} className={i < said ? "w said" : "w"}>{w}{i < words.length - 1 ? " " : ""}</span>
+          <span key={i} className={i < said ? "w said" : "w"}><Notation text={w} />{i < words.length - 1 ? " " : ""}</span>
         ))}
       </span>
     </div>

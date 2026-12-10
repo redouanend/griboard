@@ -529,3 +529,36 @@ export function notionUrl(req: LiveRequest, notion: string, search: string): str
   const next: LiveRequest = { ...req, mode: "notion", statement: `C'est quoi ${notion} ?`, exercice: undefined, figure: undefined };
   return `/lecon/nouvelle?${liveQuery(next)}${dev}`;
 }
+
+const NOTION_STOP = new Set([
+  "c", "est", "quoi", "qu", "que", "ce", "le", "la", "les", "l", "un", "une", "des", "de", "du", "d",
+  "explique", "expliquer", "moi", "plutot", "the", "what", "is", "a", "an", "of", "et", "and", "en",
+  "idee", "notion", "principe", "dans", "cours", "ce",
+]);
+/** The words of a notion or a request, without accents, plurals nor small words. */
+function notionWords(text: string): string[] {
+  return text
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w && !NOTION_STOP.has(w))
+    .map((w) => (w.length > 3 ? w.replace(/s$/, "") : w));
+}
+
+/** R4 (night test, point 41): the notions of the end card, without those the lesson already
+ * covered: the request of the start and each title the board took (another notion asked
+ * during the lesson). A notion « Forêts aléatoires (random forests) » is looked at under each
+ * of its names; it is taken when all the words of a name are in a subject covered, or the
+ * other way round. */
+export function otherNotions(notions: readonly string[], covered: readonly string[]): string[] {
+  const done = covered.map(notionWords).filter((w) => w.length);
+  const names = (n: string) => [n, ...Array.from(n.matchAll(/\(([^)]+)\)/g), (m) => m[1]), n.replace(/\([^)]*\)/g, "")];
+  const taken = (n: string) =>
+    names(n).some((name) => {
+      const words = notionWords(name);
+      if (!words.length) return false;
+      return done.some((d) => words.every((w) => d.includes(w)) || d.every((w) => words.includes(w)));
+    });
+  return notions.filter((n) => !taken(n));
+}

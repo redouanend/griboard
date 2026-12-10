@@ -559,7 +559,11 @@ def _source(
     title = ex.title if ex is not None else ""
     if notion and up.notion:
         title = up.notion[:1].upper() + up.notion[1:]
-    pages = [n for n in (ex.pages if ex is not None else list(up.part)) if n in up.page_images]
+    pages = [
+        n
+        for n in (ex.pages if ex is not None else list(up.part))
+        if n in up.page_images or n in up.pages_coming
+    ]  # R4: being drawn
     urls = [f"/api/entree/{up.id}/page/{n}" for n in pages[:4]]
     thumbnail = urls[0] if urls else (f"/api/entree/{up.id}/vignette" if up.thumbnail else "")
     if up.found:
@@ -685,7 +689,8 @@ async def _from_reading(
         return {"type": "end", "status": "echec", "reason": "lecture", "message": READ_FAILED}
     if clock is not None:
         clock.mark("lecture", f"{up.read_s:.1f} s, {len(up.part) or 'toutes les'} page(s)")
-    await entree_routes.outline_ready(up)  # R3: the notions named by the model (end card)
+    # R4 (night test, point 42): the notions of the end card are not waited for here (sent
+    # later, event `notions`, see `_later_notions`)
     reading = result.reading
     exercises = reading.exercises
     if named and session.request.mode != "notion":  # D1: a notion named: never a choice
@@ -748,6 +753,27 @@ async def _from_reading(
             await generator.journal.add(record)
     session.source = _source(session, up, index, no_exercise, choice)
     return session.source
+
+
+def _later_notions(session: FilSession, up: entree_store.Upload, feed: "_Feed") -> None:
+    """R4: the notions named by the model for the end card, once there (OUTLINE_WAIT_S at
+    most), sent as an event `notions` when they differ from those already sent; the lesson
+    never waits for them (before, its first step did, up to 4 s)."""
+    sent = list(up.outline)
+
+    async def run() -> None:
+        await entree_routes.outline_ready(up)
+        if list(up.outline) != sent:
+            if isinstance(session.source, dict):
+                session.source = {**session.source, "notions": list(up.outline)}
+            feed.add({"type": "notions", "notions": list(up.outline)})
+
+    task = asyncio.create_task(run())
+    _LATER.add(task)
+    task.add_done_callback(_LATER.discard)
+
+
+_LATER: set[asyncio.Task] = set()
 
 
 @router.post("/fil")
@@ -856,6 +882,8 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
                 if found["type"] == "figure":  # S13k2: the tutor says it, then waits
                     found["voice"] = await _spoken(session.id, "_figure", found["message"])
                 feed.add(found)
+                if found["type"] == "lecture" and found.get("notion"):
+                    _later_notions(session, upload, feed)
                 if found["type"] != "lecture":
                     if found["type"] in ("choix", "figure"):
                         feed.add({"type": "end", "status": found["type"]})
@@ -1547,7 +1575,10 @@ async def _answered(
         # S13zb / C1 (I2): the student wanted something else (another notion, another way
         # on): the rest of the plan rewritten whatever the form of the answer (before, only
         # an oral answer did it: « au tableau » went back to the old plan)
-        replanned = await generator.replan(session, body.after, found.plan, found.title)
+        # R4: another notion: the step being played stops after its beat (the sentence said)
+        replanned = await generator.replan(
+            session, body.after, found.plan, found.title, cut=body.beat if playing else None
+        )
     if found.forme == "autrement" and playing:  # S13b: the step explained another way, at once
         _mini_task(
             session_id,
