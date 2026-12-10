@@ -342,7 +342,12 @@ Rien n'a été déployé par B0d (pas d'accès SSH dans la session) : tout est p
 - [ ] **Coût de `/admin` sous-estimé** (constat du 10/12, leçon `025818175297` : 0,0825 $ sur `/cout`, ≈ 0,046 $ sur `/admin`) : corrigé en B0h (voir ETAT). Pour confirmer la cause sur la machine de l'essai : chercher dans le journal de l'API la ligne « database unreachable (…): set aside for 120 s » ou « database write refused » autour de cette leçon. Les leçons passées ne sont pas rattrapées (leurs lignes manquantes sont perdues).
 - [ ] Les **paiements d'avant B0h** ne sont pas dans `payments` (le chiffre d'affaires de `/admin` commence à la migration `0012`) : en mode test, sans importance.
 
-## Grille révisée du 10/12 (Stripe, mode test)
+## Grille révisée du 10/12 (Stripe, mode test) — remplacée par la grille à trois offres ci-dessous
+
+## Grille à trois offres du 10/12 (Stripe, mode test)
+- [ ] Créer les prix test selon `docs/sessions/T1.md` une fois T1 fusionnée (clés de recherche et métadonnée `minutes` données par T1). Claude peut préparer les formulaires ; Redouane valide.
+
+## Ancienne grille révisée du 10/12
 - [ ] Nouveaux prix test : Mensuel 12,99 €, Trimestriel 35,97 € / 3 mois, Annuel 119,88 € / an, Étudiant 6,99 €, Pass 9,99 € ; déplacer les clés de recherche `griboard_mensuel`, `griboard_trimestriel`, `griboard_annuel`, `griboard_etudiant`, `griboard_pass_revision` vers les nouveaux prix (« Transférer la clé de recherche ») ; métadonnée `minutes` des produits : 320, 320, 320, 180, 280 (`days=7` pour le Pass ; minutes ajustées du 10/12 2 h 55). Claude peut préparer les formulaires dans le Dashboard en mode test ; Redouane valide.
 
 ## Mesure du coût réel (après B0g et B0h, avant la bêta payante)

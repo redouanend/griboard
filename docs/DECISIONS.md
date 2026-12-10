@@ -578,3 +578,10 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
   - **Vendre un carnet ou une mission : interdit**.
   - Conséquence pour les packs Bac (après la bêta payante) : diagnostic, suivi de progression et « on revoit d'abord X » redeviennent possibles, toujours au service des leçons.
   - À trancher : l'« export du tableau » de K1 (image ou PDF téléchargeable du tableau tel qu'écrit) ressemble à un document livré ; le garder à l'écran seulement, ou demander l'accord d'Emilie.
+
+## Grille à trois offres (10/12, 3 h 30)
+- Trois offres : **Essentiel 120 min** (6,99 € par mois ; 5,99 € en trimestriel ; 4,99 € en annuel, prix par mois), **Plus 360 min** (12,99 / 11,49 / 10,49 €, mis en avant), **Intensif 800 min** (24,99 / 22,49 / 19,99 €). Bascule Mensuel / Trimestriel / Annuel au-dessus des cartes, sur le modèle de la maquette de Redouane.
+- Marge au pire (toutes les minutes utilisées à 0,020 €/min, frais Stripe compris) : au moins +2,4 € par mois partout ; la plus faible est Essentiel annuel (+2,5 €), puis Plus annuel (+3,0 €) et Intensif annuel (+3,5 €).
+- Pass révision gardé (9,99 €, 280 min, 7 jours) ; offre Étudiant supprimée.
+- Cartes : « Tous les modes » (cours, exercice, examen) au lieu de « Tous les packs », tant qu'Emilie n'a pas donné son accord écrit pour les packs.
+- Gratuit : 30 min à l'inscription, puis **10 min par semaine** (au lieu de 15).
