@@ -10,6 +10,7 @@ export interface TutorDecision {
   reponse: "repondre" | "preciser" | "taire" | "escalader" | "";
   reprise: Resume;
   actions: Action[];
+  intentions?: string[]; // R2: what the student meant (a pin « Ta question » only for a question)
 }
 
 const RESUMES: readonly Resume[] = ["auto", "attendre", "hold", "replanifier"];
@@ -26,7 +27,31 @@ export function readDecision(raw: unknown): TutorDecision {
   const reprise = RESUMES.find((r) => r === d.reprise);
   if (!reponse || !reprise || !Array.isArray(d.actions)) return none;
   const actions = d.actions.filter((a): a is Action => ACTIONS.includes(a as Action));
-  return { reponse, reprise, actions };
+  const intentions = Array.isArray(d.intentions) ? d.intentions.filter((i): i is string => typeof i === "string") : [];
+  return { reponse, reprise, actions, intentions };
+}
+
+/** R2 (test of 10/12, point 33): intents that make a real question (pinned « Ta question »). */
+const ASKING = ["question_cours", "incomprehension", "objection", "pas_clair", "hors_sujet"];
+
+/** R2: the words of a request of an action (« Attends, je note », « Tu peux aller un peu plus
+ * vite ? », « Répète ») or of a mere reaction: never pinned « Ta question », even with a « ? ». */
+const ACTION_WORDS = /\b(attends?|attendez|je note|j'?\s?[ée]cris|pause|stop|arr[êe]te|continue[sz]?|vas-y|va plus|plus (vite|lentement|doucement|fort)|moins vite|acc[ée]l[èe]re|ralenti[sr]?|r[ée]p[èe]te[sz]?|recommence|reprends|d'accord|ok|merci|c'est bon|j'ai compris|compris)\b/i;
+
+/** R2: an utterance asking for an action, not a question. A question about the lesson that also
+ * holds one of these words (« Attends, pourquoi on divise ? ») stays a question: it asks why,
+ * how, what. */
+export function actionRequest(text: string): boolean {
+  const t = text.trim().toLowerCase();
+  if (!ACTION_WORDS.test(t)) return false;
+  return !/\b(pourquoi|comment|c'est quoi|qu'est-ce|que veut|quel(le)?s?|combien|d'o[uù])\b/.test(t);
+}
+
+/** R2: the decision says the student asked a question (not an action, an answer, a reaction). */
+export function askedQuestion(d: TutorDecision): boolean | null {
+  if (!d.intentions || !d.intentions.length) return null; // unknown: the browser's guess stays
+  if (d.reponse === "taire") return false;
+  return d.intentions.some((i) => ASKING.includes(i)) && !(d.intentions.length === 1 && d.intentions[0] === "demande_action");
 }
 
 /** I2: the lesson goes on by itself after the answer only when the decision says so. */

@@ -258,6 +258,10 @@ def other_step(sid: str, tried: str) -> dict:
 PAD_SAY = "Prenons un instant pour relire ce qui est au tableau et voir d'où vient chaque ligne."
 
 
+# R2: the kind of each step of a rewritten plan, as asked (a repair message does not say it)
+REWRITTEN_KINDS: dict[str, str] = {}
+
+
 def _long_enough(raw: dict) -> dict:
     """S08o: a lesson « au fil » is refused under the shortest plan and a step of the plan under
     3 beats (solution included): the simulated lesson is padded with spoken beats and
@@ -407,7 +411,20 @@ class SimulatedLLM(_Paced):
         sid = m.group(1) if m else raw["steps"][0]["id"]
         if sid.startswith("q"):
             return json.dumps({"step": mini_step(sid)}, ensure_ascii=False)
-        step = next((s for s in raw["steps"] if s["id"] == sid), raw["steps"][-1])
+        step = next((s for s in raw["steps"] if s["id"] == sid), None)
+        if step is None:  # R2: a step of a plan the student rewrote (new ids)
+            kind = re.search(rf"`{re.escape(sid)}` du plan \([^`]*`(\w+)`\)", last)
+            if kind:
+                REWRITTEN_KINDS[sid] = kind.group(1)
+            asked = next((s for s in raw["steps"] if s.get("question")), None)
+            step = {"id": sid, "kind": "explain", "beats": [{"say": PAD_SAY}]}
+            if REWRITTEN_KINDS.get(sid) == "question" and asked is not None:
+                question = copy.deepcopy(asked["question"])
+                for beat in question.get("solution") or []:
+                    beat["do"] = []  # nothing of the copied step is on the board
+                step = step | {"kind": "question", "question": question}
+            if "en dessine une" in last or "too_few_figures" in last:
+                step["beats"] = [{"say": PAD_SAY, "do": [{"do": "draw", "el": PAD_FIGURE}]}]
         if "Mode : exposé" in last and step.get("kind") == "question":
             step = {k: v for k, v in step.items() if k != "question"} | {"kind": "explain"}
         return json.dumps({"step": _pad(step)}, ensure_ascii=False)

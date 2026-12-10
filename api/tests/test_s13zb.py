@@ -40,7 +40,7 @@ def test_route_strikes_the_useless_lines_and_writes_the_new_ones(client) -> None
     assert out["suite"] == "reecrire" and out["plan"] is not None
     plan = [p["id"] for p in out["plan"]["plan"]]
     assert plan[0] == "s1" and len(plan) == 4  # s1, then the 3 new steps
-    assert plan[1:] == old[1:4]  # the ids of the old steps, never played
+    assert not set(plan[1:]) & set(old)  # R2: new ids, never those of the old plan
     struck = out["plan"]["struck"]
     assert struck == [{"id": "g_prog", "items": list(range(1, len(old)))}]
     assert client.get(f"/generation/fil/{sid}/cout").json()["discarded"] == 1

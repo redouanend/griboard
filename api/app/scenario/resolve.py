@@ -421,9 +421,12 @@ class _Resolver:
             queue = iter(drawn)  # one drawn element per draw or section, in action order
             written = [] if actions else list(drawn)  # the "À toi" box of a question
             looked: list[str] = []
+            struck: list[str] = []  # R2: lines of a list struck (the « Au programme »)
             for act in actions:
                 if isinstance(act, Draw | Section):
                     written.append(next(queue, ""))
+                elif isinstance(act, Strike) and act.items is not None:
+                    struck += [x for x in act.ids if x in p.drawn]
                 elif isinstance(act, Strike):
                     written += act.ids
                 elif isinstance(act, Highlight | PointAt) and act.id in p.drawn:
@@ -460,6 +463,11 @@ class _Resolver:
                 far = [b for b in extra if not shows(view, b)]
                 if far and not (prev is not None and all(shows(prev, b) for b in far)):
                     look = self._look(far)
+                # R2 (test of 10/12, point 30): the old « Au programme » struck far above:
+                # the camera shows it being struck first, then comes down to write
+                lists = [b for x in struck for b in [self._block(x, k)] if b is not None]
+                if lists and look is None and not all(shows(view, b) for b in lists):
+                    look = camera_view(_union_all(lists), None)
             else:
                 texts = [
                     b

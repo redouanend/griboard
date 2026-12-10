@@ -133,6 +133,7 @@ class Written:
 
     signature: tuple
     task: asyncio.Task  # -> (Step, list[PlanItem] | None, LLMMessage user, str assistant)
+    rev: int = 0  # R2: the plan revision it was written for (`FilSession.plan_rev`)
 
 
 @dataclass
@@ -173,6 +174,11 @@ class FilSession:
     # lines and writes the new ones, put at the start of the step `before`
     programme: list[tuple[str, list[str]]] = field(default_factory=list)
     replan: dict | None = None
+    # R2: each change of plan asked by the student bumps `plan_rev`; `replanned` keeps the
+    # plan he chose (board title, remaining titles), told to the model for every next step and
+    # never changed by a plan the model sends back
+    plan_rev: int = 0
+    replanned: dict | None = None
     stt_seconds: float = 0.0  # S12: speech sent to the microphone fallback
     stt_cost_usd: float = 0.0
     stt_calls: int = 0  # R1: recordings sent, failed ones included (TRANSCRIPTIONS_MAX)
@@ -334,6 +340,11 @@ class FilGenerator:
         """The header with the plan sent back by the model (steps written unchanged)."""
         assert session.header is not None
         if plan is None:
+            return session.header, ""
+        if session.replanned is not None:
+            # R2 (test of 10/12, point 30): the student chose the rest of the plan; the model
+            # only knows the first plan (in the conversation) and sent it back: the lesson went
+            # back to the old notion. Its plan is ignored, never an error (no repair call).
             return session.header, ""
         try:
             items = [PlanItem.model_validate(p) for p in plan]
@@ -780,7 +791,9 @@ class FilGenerator:
         step, header, user, text = written.task.result()
         if step.id != after:
             raise FilRequestError(f"step {after!r} was not written")
-        session.header = header
+        if written.rev == session.plan_rev:
+            session.header = header
+        # R2: else written before a change of plan: its header (the old plan) is out of date
         session.steps.append(step)
         session.turns += [user, LLMMessage("assistant", text)]
         session.written.pop(last, None)
@@ -851,7 +864,7 @@ class FilGenerator:
         if old is None:
             user = LLMMessage("user", fil_next_message(session, after, nxt.id))
             task = asyncio.create_task(self._next(session, after, user, nxt.id))
-            session.written[after] = Written(signature, task)
+            session.written[after] = Written(signature, task, session.plan_rev)
             old = session.written[after]
         try:
             step, header, _, _ = await asyncio.shield(old.task)
@@ -870,6 +883,7 @@ class FilGenerator:
             # the next call writes the step again instead of failing on the same task
             session.written.pop(after, None)
             raise
+        step = _with_result(session, after, step)
         return {
             "type": "step",
             "step": _dump(step),
@@ -962,6 +976,7 @@ class FilGenerator:
                 raise
             return {"type": "error", "reason": str(err)}
         session.steps[-1] = current
+        step = _without_praise(step)  # R2: never « bonne question » in an answer
         if split is not None and not _fits(split, step, header, session.steps[:-1]):
             # the rest of the step does not go on after the mini-step: no cut
             header = header.model_copy(
@@ -988,7 +1003,9 @@ class FilGenerator:
             session.origin[split[1].id] = target
         last = split[1].id if split is not None else mini
         if kept is not None:  # S13: played after the mini-step, its plan keeps the mini-step
-            session.written[last] = Written(matters(events), _with_minis(kept.task, session))
+            session.written[last] = Written(
+                matters(events), _with_minis(kept.task, session), kept.rev
+            )
         out = {"type": "step", "step": _dump(step), "plan": [_dump(p) for p in header.plan]}
         if split is not None:
             out["split"] = {"head": _dump(split[0]), "tail": _dump(split[1]), "beat": cut}
@@ -1016,23 +1033,33 @@ class FilGenerator:
             at += 1  # a mini-step (or the rest of a cut step) right after stays
         old = [p for p in plan[at:] if not is_mini(p.id)]
         await self.drop_prepared(session, after)
+        # R2: any other step prepared past `after` (an older call) is thrown away too
+        before = set(ids[: ids.index(after)])
+        for key in [k for k in session.written if k not in before]:
+            await self.drop_prepared(session, key)
         used = {int(m.group(1)) for i in ids if (m := re.fullmatch(r"s(\d+)", i))}
+        used |= {int(m.group(1)) for i in session.kinds if (m := re.fullmatch(r"s(\d+)", i))}
         n = max(used, default=0)
         new: list[PlanItem] = []
         for k, title in enumerate(titles[:6]):
-            # the ids of the old steps (never played, their prepared steps thrown away: the
-            # same as a step written again), then new ones
-            if k < len(old):
-                pid, kind = old[k].id, old[k].kind
-            else:
-                n += 1
-                pid, kind = f"s{n}", "explain"
-            new.append(PlanItem(id=pid, title=title[:80], kind=kind, dur=40.0))
+            # R2: new ids, never those of the old plan: a step, a plan or a voice of the old
+            # plan (prepared, sent back by the model, in flight to the browser) can never be
+            # taken for a step of the new one. The kinds of the old steps are kept (rhythm).
+            n += 1
+            kind = old[k].kind if k < len(old) else "explain"
+            new.append(PlanItem(id=f"s{n}", title=title[:80], kind=kind, dur=40.0))
         update: dict = {"plan": [*plan[:at], *new]}
         board_title = " ".join(board_title.split())[:80]
         if board_title and board_title != session.header.title:
             update["title"] = board_title
         session.header = session.header.model_copy(update=update)
+        session.plan_rev += 1
+        session.replanned = {
+            "title": session.header.title,
+            "notion": "title" in update or bool((session.replanned or {}).get("notion")),
+            "plan": [(p.id, p.title) for p in new],
+            "old": [p.title for p in old],
+        }
         if not session.programme:  # the player's list: the plan of the header, minis aside
             first = [i for i in session.kinds if not is_mini(i)][:8]
             session.programme = [("g_prog", first)]
@@ -1049,6 +1076,9 @@ class FilGenerator:
                 session.programme[li] = (list_id, ["" if i in gone else i for i in items])
         list_id = f"g_prog{len(session.programme) + 1}"
         session.programme.append((list_id, [p.id for p in new]))
+        # R2: the new list under its own heading (the camera shows the old one struck first)
+        head = {"type": "text", "id": f"{list_id}_t", "text": "**Nouveau programme**"}
+        acts.append({"do": "draw", "el": head | {"aside": True}})
         el = {"type": "list", "id": list_id, "ordered": True, "aside": True}
         acts.append({"do": "draw", "el": el | {"items": [p.title for p in new]}})
         say = "Je barre ce qui ne sert plus et j'écris la nouvelle suite du programme."
@@ -1210,6 +1240,78 @@ def approach_of(answer: str) -> str:
         return "autre"
     found = str(raw.get("approche", "")) if isinstance(raw, dict) else ""
     return found if found in APPROACHES else "autre"
+
+
+def _without_praise(step: Step) -> Step:
+    """R2 (test of 10/12, point 33): a mini-step answers the student: its sentences never say
+    « bonne question » (forbidden since I3; checked by the code, whatever the model wrote)."""
+    from app.generation.judge import no_praise
+
+    def clean(beats: list) -> list:
+        out = []
+        for beat in beats:
+            said = no_praise(beat.say)
+            out.append(beat.model_copy(update={"say": said}) if said and said != beat.say else beat)
+        return out
+
+    update: dict = {"beats": clean(step.beats)}
+    if step.question is not None:
+        update["question"] = step.question.model_copy(
+            update={"solution": clean(step.question.solution)}
+        )
+    return step.model_copy(update=update)
+
+
+RESULT_SAY = "C'est bien ça : j'écris le résultat."
+
+
+def _number_fr(value: float) -> str:
+    """2.0 -> « 2 », 18000 -> « 18 000 », 25.2 -> « 25,2 » (French writing)."""
+    text = f"{value:,.6f}".rstrip("0").rstrip(".")
+    return text.replace(",", "\u202f").replace(".", ",")
+
+
+def result_line(question: Any) -> str:
+    """R2: the line written under the calculation: the solution's last text that shows the
+    value (« $I = 2\\,A$ »), else « Résultat : 2 A »."""
+    answer = question.answer
+    value = _number_fr(answer.value)
+    digits = re.sub(r"\D", "", value)
+    for beat in reversed(question.solution):
+        for act in reversed(beat.do):
+            el = getattr(act, "el", None)
+            text = getattr(el, "text", None) if getattr(act, "do", "") == "draw" else None
+            numbers = re.findall(r"\d[\d\s\u202f{},.~\\]*", text) if isinstance(text, str) else []
+            if numbers and digits and re.sub(r"\D", "", numbers[-1]) == digits:
+                return text[:200]  # its last number is the value: the result line
+    unit = f" {answer.unit}" if answer.unit else ""
+    return f"**Résultat :** {value}{unit}"
+
+
+def _with_result(session: FilSession, after: str, step: Step) -> Step:
+    """R2 (test of 10/12, point 32): a number found right in the « À toi » box, its solution
+    not shown: the next step starts by writing the result under the calculation (a beat
+    written by the code, no call; the expected value is already known). Kept in the step
+    prepared (its voice and its commit say the same)."""
+    asked = session.find_step(after)
+    question = asked.question if asked is not None else None
+    if question is None or question.answer.type != "number":
+        return step
+    right = any(e.step == after and e.kind == "reponse" and e.correct for e in session.events)
+    shown = any(e.step == after and e.kind == "solution" for e in session.events)
+    el_id = f"res_{after}"
+    if not right or shown or el_id in json.dumps(_dump(step.beats[0])):
+        return step
+    el = {"type": "text", "id": el_id, "text": result_line(question)}
+    beat = type(step.beats[0]).model_validate({"say": RESULT_SAY, "do": [{"do": "draw", "el": el}]})
+    step = step.model_copy(update={"beats": [beat, *step.beats]})
+    written = session.written.get(after)
+    if written is not None and written.task.done() and not written.task.cancelled():
+        _, header, user, text = written.task.result()
+        done = asyncio.get_running_loop().create_future()
+        done.set_result((step, header, user, text))
+        session.written[after] = Written(written.signature, done, written.rev)
+    return step
 
 
 def _with_minis(task: asyncio.Task, session: FilSession) -> asyncio.Task:

@@ -59,6 +59,8 @@ export interface Shot {
  * section, a strike); the beat's end when it writes none. */
 function firstWrite(seg: Segment): number {
   for (const { act, t0 } of seg.acts) {
+    // R2: striking lines of a list (the old « Au programme », far above) is what the look shows
+    if (act.do === "strike" && (act as { items?: number[] | null }).items) continue;
     if (act.do === "section" || act.do === "strike" || act.do === "ask") return t0;
     if (act.do === "draw" && !(act.el as { in?: string | null }).in) return t0;
   }

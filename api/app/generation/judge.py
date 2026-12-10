@@ -404,8 +404,26 @@ def read_judged(text: str) -> _Judged | None:
         return None
 
 
+# R2 (test of 10/12, point 33): « (C'est une) (très) bonne question » is forbidden since I3; the
+# prompt says so, the code makes sure (decisions, relances of the judgement, mini-steps)
+_PRAISE = (
+    r"(?:\b(?:ah|oh|alors|ça|c'est|c’est|voilà)[\s,]+)?(?:(?:vraiment|une|un|très|super|excellente?|"
+    r"trop)\s+)*(?:bonne|excellente|belle|super|chouette|très bonne)\s+question\b"
+    r"(?:\s*,?\s*(?:vraiment|d'ailleurs))?\s*[!.,:;…]*\s*"
+)
+
+
+def no_praise(text: str) -> str:
+    """The text without « bonne question » and its kind; the next word gets its capital back."""
+    out = re.sub(_PRAISE, " ", text, flags=re.IGNORECASE)
+    out = re.sub(r"\s+", " ", out).strip()
+    if out != re.sub(r"\s+", " ", text).strip() and out:
+        out = out[0].upper() + out[1:]
+    return out
+
+
 def _spoken(text: str) -> str:
-    return re.sub(r"\s+", " ", text).strip()[:300]
+    return no_praise(re.sub(r"\s+", " ", text).strip())[:300]
 
 
 async def judge(

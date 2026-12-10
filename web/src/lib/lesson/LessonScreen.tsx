@@ -4,7 +4,7 @@
 // boards, the felt-pen noise, the settings panel and the "Tourne ton téléphone" screen.
 // S11h: a notebook (cahier) fills the whole window, edge to edge: no bars, the controls float
 // over the paper in pills (data-layout="plein"); the lessons in pages keep their 16:9 frame.
-import { faster, slower } from "./chat";
+import { actionRequest, faster, slower } from "./chat";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 
@@ -195,6 +195,7 @@ export interface HandReply {
   hold?: boolean; // I2: the decision waits (« attendre », « hold », « pause ») or failed: the lesson stays paused, never resumes by itself
   show?: string[]; // S13v: the board elements pointed at while it is said (oral first)
   erase?: string[]; // I3: the board elements the decision erases (as it is said)
+  ask?: boolean; // R2: false: the decision says it was no question (never pinned « Ta question »)
 }
 
 export type BlockAction = BlockActionName; // S13b
@@ -1560,8 +1561,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     window.dispatchEvent(new Event(STUDENT_ACTION)); // B0g: a word of the student is an action (time counted)
     // B0g: a question, unless it is the answer to the question of the step (« 5 »), to a check
     // (`again`) or the confidence scale (`verify`): only questions are pinned « Ta question »
-    const ask = !verify && !again && !(p.waiting && !!question && !asking);
-    setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: shown ?? text, ...(ask ? { ask } : {}) }]);
+    // R2 (test of 10/12, point 33): a request of an action (« Attends, je note », « Tu peux
+    // aller plus vite ? ») is never a question, whatever the path (answer box included)
+    const ask = !verify && !again && !(p.waiting && !!question && !asking) && !actionRequest(text);
+    const entry = { seg: pos.seg, who: "eleve" as const, text: shown ?? text, ...(ask ? { ask } : {}) };
+    setLog((l) => [...l, entry]);
     markDelay("sent", "speechEnd", "speechToText", true);
     // I2: the sign of listening is not verbal: the board stays still, « Je t'écoute… » written,
     // Gribou leans an ear (`data-ecoute`); the first thing said is the answer itself
@@ -1572,6 +1576,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       .catch(() => failed)
       .then(async (r) => {
         if (cut()) return;
+        // R2: the tutor's decision says it was not a question (an action, an answer): unpinned
+        if (ask && r.ask === false) setLog((l) => l.map((e) => (e === entry ? { ...e, ask: false } : e)));
         // S13v: an oral answer about what is on the board: shown while it is said
         if (r.show?.length && r.forme !== "tableau" && r.forme !== "autrement") pointAt(r.show, r.text);
         // I3: what the answer says it erases is erased as it starts (the brush passes over it)
@@ -2108,7 +2114,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       setLog((l) => [
         ...l,
         { seg: pos.seg, who: "eleve", text, ask: true },
-        { seg: pos.seg, who: "tuteur", text: "Bonne question : je te réponds au tableau juste après cette étape." },
+        { seg: pos.seg, who: "tuteur", text: "Je te réponds au tableau juste après cette étape." },
       ]);
       if (!question) p.setPlaying(true);
     } else if (question && live?.onJudge) {

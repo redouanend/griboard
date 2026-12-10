@@ -69,6 +69,11 @@ const WORDS: readonly [Subject, readonly string[]][] = [
     "base de donnees", "sql", "reseau de neurones", "reseaux de neurones", "cnn", "architecture", "processeur", "complexite", "graphe",
     "graphes", "arbre binaire", "machine learning", "apprentissage automatique", "javascript", "java", "pointeur", "pointeurs", "binaire",
     "deep learning", "systeme d'exploitation", "structure de donnees", "structures de donnees",
+    // R2 (test of 10/12, point 35): machine learning (a lesson on boosting was « autre »)
+    "boosting", "bagging", "adaboost", "xgboost", "gradient boosting", "arbre de decision", "arbres de decision", "foret aleatoire",
+    "forets aleatoires", "random forest", "apprentissage supervise", "apprentissage non supervise", "classifieur", "classifieurs",
+    "surapprentissage", "overfitting", "perceptron", "neurone artificiel", "neurones artificiels", "reseau de neurones", "k plus proches voisins",
+    "knn", "svm", "k-means", "clustering", "regression logistique", "apprentissage par renforcement", "intelligence artificielle",
   ]],
   ["lettres", [
     "francais", "litterature", "poeme", "poesie", "roman", "figure de style", "figures de style", "metaphore", "dissertation",
@@ -80,7 +85,7 @@ const WORDS: readonly [Subject, readonly string[]][] = [
     "past simple",
   ]],
   ["economie", [
-    "economie", "economique", "ses", "marche", "offre et demande", "inflation", "pib", "chomage", "monnaie", "comptabilite", "bilan",
+    "economie", "economique", "ses", "marche", "offre et demande", "inflation", "pib", "chomage", "monnaie", "comptabilite", "bilan comptable",
     "entreprise", "croissance", "sociologie", "gestion", "marketing", "microeconomie", "macroeconomie",
   ]],
 ];
