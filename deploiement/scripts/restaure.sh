@@ -23,7 +23,7 @@ if [[ "${2:-}" != "--oui" ]]; then
   [[ "$answer" == "oui" ]] || { echo "nothing done"; exit 1; }
 fi
 
-EMPTY="DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+EMPTY="SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
 
 if [[ "${SAUVEGARDE_LOCAL:-0}" == 1 ]]; then
   pg_restore --list "$file" >/dev/null

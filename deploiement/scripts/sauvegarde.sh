@@ -63,12 +63,13 @@ if [[ "$(date -d "$JOUR" +%u)" == 7 ]]; then
   cp -f -- "$out" "$DEST/hebdo/griboard-$JOUR.dump"
   say "weekly copy $DEST/hebdo/griboard-$JOUR.dump"
 fi
-prune "$DEST/quotidien" "$GARDER_JOURS"
-prune "$DEST/hebdo" "$GARDER_SEMAINES"
-prune_old "$DEST/avant-deploiement" "$GARDER_AVANT_JOURS"
-# B0g: the copy out of the VPS (encrypted); an error here makes the whole run fail (alert)
+# B0g: the copy out of the VPS (encrypted); an error here makes the whole run fail (alert);
+# sent before the local copies are pruned
 if [[ -n "${SAUVEGARDE_S3_BUCKET:-}" || -n "${SAUVEGARDE_S3_LOCAL:-}" ]]; then
   "$(dirname "$(readlink -f "$0")")/hors-vps.sh" "$out"
 else
   say "no copy out of the VPS (SAUVEGARDE_S3_BUCKET empty)"
 fi
+prune "$DEST/quotidien" "$GARDER_JOURS"
+prune "$DEST/hebdo" "$GARDER_SEMAINES"
+prune_old "$DEST/avant-deploiement" "$GARDER_AVANT_JOURS"

@@ -109,3 +109,15 @@ describe("« Mes tableaux » (SN4)", () => {
     expect(STATE_LABELS.a_relire).toBe("À relire (sans voix)");
   });
 });
+
+describe("B0g: a finished board opened again", () => {
+  it("is kept as finished: its last segment, whatever its length", () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+    saveResume(storage, "fini", { seg: 0, shown: ["s1"], decided: [], at: 1, step: "s3", ended: true });
+    expect(loadResume(storage, "fini", 9)).toMatchObject({ seg: 8, ended: true, shown: ["s1"] });
+    const segs = [{ stepId: "a" }, { stepId: "b" }, { stepId: "c" }];
+    expect(loadResumeAtStep(storage, "fini", segs)).toMatchObject({ seg: 2, ended: true });
+    expect(loadResume(storage, "fini", 1)).toBeNull(); // nothing to show
+  });
+});

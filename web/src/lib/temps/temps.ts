@@ -6,12 +6,19 @@
 import { apiPath } from "@/lib/api";
 import { writeInit } from "@/lib/compte/account";
 
-export type PieceState = "actif" | "pause" | "cache";
+// B0g (DECISIONS 10/12 01 h 05): « attente » = the step played, the lesson waits (an answer, the
+// next step in step-by-step mode): the API counts 2 minutes of it in a row at most, until a
+// piece marked `action` (a click, a word, a key, the tab shown again) or « actif »
+/** B0g: the event of a word of the student (spoken or typed), an action for the time counted. */
+export const STUDENT_ACTION = "griboard-action";
+
+export type PieceState = "actif" | "attente" | "pause" | "cache";
 
 export interface Piece {
   ms: number;
   vitesse: number;
   etat: PieceState;
+  action?: true;
 }
 
 export interface Bonus {
@@ -126,6 +133,12 @@ export function currentBalance(): Promise<Balance> {
 export class LessonClock {
   private pieces: Piece[] = [];
   private last: number | null = null;
+  private acted = false;
+
+  /** B0g: the student acted (click, word, key, tab shown again): the next piece says so. */
+  act(): void {
+    this.acted = true;
+  }
 
   /** The time since the last call goes to `state` and `speed` (called every second: a change
    * of state is off by one second at most). */
@@ -136,8 +149,9 @@ export class LessonClock {
 
   private add(ms: number, etat: PieceState, vitesse: number): void {
     const end = this.pieces[this.pieces.length - 1];
-    if (end && end.etat === etat && end.vitesse === vitesse) end.ms += ms;
-    else this.pieces.push({ ms, vitesse, etat });
+    if (end && end.etat === etat && end.vitesse === vitesse && !this.acted) end.ms += ms;
+    else this.pieces.push({ ms, vitesse, etat, ...(this.acted ? { action: true as const } : {}) });
+    this.acted = false;
   }
 
   /** The pieces to send (and forgets them). */

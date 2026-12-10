@@ -325,6 +325,36 @@ def served(lesson_id: str, clock: Callable[[], float] = time.monotonic) -> float
     return minutes
 
 
+# B0g (DECISIONS 10/12): the steps shown of each lesson (lesson id -> step ids, their normal
+# seconds at 1x), from the browser's requests of the step after the one it plays (`/suite`)
+_SHOWN: dict[str, tuple[frozenset[str], float]] = {}
+
+
+def step_shown(lesson_id: str, step_id: str, normal_s: float) -> float | None:
+    """A step of the lesson is shown (played, or skipped): it counts at least its normal
+    duration (skipping steps does not save minutes). Debits in the background what the lesson
+    owes beyond what was taken; the normal minutes of the steps shown so far, or None."""
+    ids, seconds = _SHOWN.get(lesson_id, (frozenset(), 0.0))
+    if not step_id or step_id in ids or not normal_s > 0:
+        return None
+    seconds += min(float(normal_s), 600.0)  # PlanItem.dur: 600 s at most
+    _SHOWN[lesson_id] = (ids | {step_id}, seconds)
+    while len(_SHOWN) > SERVED_KEPT:
+        del _SHOWN[next(iter(_SHOWN))]
+    minutes = seconds / 60
+    if not get_settings().database_url:
+        return minutes
+    from app.db import in_background
+
+    async def write() -> None:
+        async with _serve_lock(), get_sessionmaker()() as db:
+            await temps.shown(db, lesson_id, minutes)
+            await db.commit()
+
+    in_background(write)
+    return minutes
+
+
 _LOCKS: "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Lock]" = (
     weakref.WeakKeyDictionary()
 )

@@ -223,7 +223,9 @@ INTERVENE_SYSTEM = (
     "- S'il veut une autre suite que le plan prévu (partir d'un autre point, une autre "
     "méthode, sauter ce qu'il connaît) : `reprise` \"replanifier\", avec `plan` ; s'il a dit "
     "laquelle (« à partir de U_p »), ne la lui redemande pas : `dit` annonce la nouvelle suite, "
-    "sans question.\n"
+    "sans question. S'il demande une autre notion à la place (« explique plutôt le boosting » "
+    'pendant le bagging) : même tableau, `reprise` "replanifier", `plan` pour la nouvelle '
+    "notion et `titre` = le nouveau titre du tableau.\n"
     "DÉCISION (d'abord) :\n"
     "- `intentions` (1 à 3) parmi " + ", ".join(f'"{i}"' for i in INTENTS) + " ;\n"
     '- `reponse`, exactement une de ces quatre valeurs : "repondre" ; "preciser" (`dit` : '
@@ -262,6 +264,8 @@ INTERVENE_SYSTEM = (
     "redire la phrase coupée ; vide sinon ;\n"
     '- `plan` : pour "replanifier", les titres des étapes qui restent (2 à 6, 60 caractères '
     "au plus) ; sinon [] ;\n"
+    '- `titre` : pour "replanifier" vers une autre notion, le nouveau titre du tableau '
+    '(60 caractères au plus) ; sinon "" ;\n'
     "- `geste`, `effacer`, `ecrire` : l'action au tableau que `dit` annonce (voir ACTIONS) ;\n"
     "- `compris` : sa phrase avec le mot mal reconnu remplacé (voir COMPRÉHENSION) ; sinon "
     '"" ;\n'
@@ -272,7 +276,7 @@ INTERVENE_SYSTEM = (
     '{"intentions": ["question_cours"], "reponse": "repondre", "reprise": "auto", '
     '"actions": [], "compris": "", "forme": "orale", "dit": "...", "pedagogie": "directe", '
     '"montrer": [], '
-    '"verifie": "", "transition": "...", "plan": [], "geste": "aucun", "effacer": [], '
+    '"verifie": "", "transition": "...", "plan": [], "titre": "", "geste": "aucun", "effacer": [], '
     '"ecrire": "", "verdict": "", "raison": ""}'
 )
 Forme = Literal["orale", "tableau", "recentrer", "autrement"]
@@ -486,6 +490,9 @@ class _Decided(BaseModel):
     transition: str = Field(default="", max_length=200)  # S13d: back to the lesson
     montrer: list[str] = Field(default_factory=list, max_length=6)  # S13r: board ids shown
     plan: list[str] = Field(default_factory=list, max_length=8)  # S13zb: the new rest of the plan
+    # B0g (DECISIONS 10/12 00 h 55): another notion asked in the middle of the lesson: the new
+    # title of the board (same board, the rest rewritten)
+    titre: str = Field(default="", max_length=120)
     # I3: what `dit` announces doing on the board, and the action that carries it
     geste: Geste = "aucun"
     effacer: list[str] = Field(default_factory=list, max_length=6)  # ids of <tableau> erased
@@ -618,6 +625,7 @@ class Decision:
     reprise: str = ""  # S13d: the transition back to the lesson (said), « auto » only
     montrer: list[str] = field(default_factory=list)  # S13r: the board elements shown
     plan: list[str] = field(default_factory=list)  # S13zb: titles of the new rest of the plan
+    title: str = ""  # B0g: the new title of the board (another notion asked), with `plan`
     # S13k: forbidden content asked: said like a refocus, nothing counted, logged without text
     refused: bool = False
     category: str = ""
@@ -980,6 +988,7 @@ def _decision(
         plan=[t for t in (_spoken(str(x))[:80] for x in out.plan) if t][:6]
         if out.reprise == "replanifier"
         else [],
+        title=_spoken(out.titre)[:80] if out.reprise == "replanifier" else "",
         erase=[str(i)[:40] for i in dict.fromkeys(out.effacer)] if not silent else [],
         write=_spoken(out.ecrire) if out.forme == "tableau" else "",
         **head,
@@ -1220,6 +1229,17 @@ def simulated_decision(message: str) -> str:
             forme="orale",
             dit=f"On part de {start} : je change la suite du programme.",
             plan=[f"La somme à partir de {start}", f"Le calcul à partir de {start}", "Bilan"],
+        )
+    elif other := re.search(r"explique(?:-moi)? plutôt (?:le |la |les |l')?([\w' -]{2,40})", said):
+        # B0g: another notion asked in the middle of the lesson: same board, new title
+        notion = other.group(1).strip(" ,.!?")
+        out = _head(
+            ["demande_action"],
+            reprise="replanifier",
+            forme="orale",
+            dit=f"D'accord, on passe au {notion} sur ce tableau.",
+            plan=[f"Le principe du {notion}", f"Le {notion} pas à pas", "Bilan"],
+            titre=f"Le {notion}",
         )
     elif re.search(r"autrement|pas compris|comprends? pas|suis perdu|c'est flou", said):
         out = _head(

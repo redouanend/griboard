@@ -67,7 +67,7 @@ export type FilAction =
   | { type: "mode"; mode: FilMode }
   // S13zb: the student wanted something else: the plan after `after` rewritten, the steps
   // received after it thrown away (the next one is asked again)
-  | { type: "replan"; after: string; plan: PlanItem[] }
+  | { type: "replan"; after: string; plan: PlanItem[]; title?: string } // B0g: another notion: new title
   // S11g: a page loaded again takes up the lesson written so far (GET /generation/fil/{id})
   | { type: "restore"; id: string; mode?: FilMode; header: Header | null; steps: Step[]; hidden?: string[]; started: boolean };
 
@@ -138,7 +138,10 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
     case "replan": {
       const i = state.steps.findIndex((st) => st.id === ev.after);
       if (i < 0 || !state.header || !ev.plan.length) return state;
-      return { ...state, first: state.first ?? state.header.plan, header: withPlan(state.header, ev.plan), steps: state.steps.slice(0, i + 1), last: false, rev: state.rev + 1 };
+      const planned = withPlan(state.header, ev.plan);
+      // B0g (DECISIONS 10/12): another notion asked in the middle of the lesson: same board, its title updated
+      const header = planned && ev.title?.trim() ? { ...planned, title: ev.title.trim() } : planned;
+      return { ...state, first: state.first ?? state.header.plan, header, steps: state.steps.slice(0, i + 1), last: false, rev: state.rev + 1 };
     }
     case "restore": {
       const ids = new Set(ev.steps.map((st) => st.id));

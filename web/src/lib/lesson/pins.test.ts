@@ -40,7 +40,7 @@ describe("S14f: pins of the right margin", () => {
       [{ id: "a", word: { term: "A", definition: "a" } }, { id: "b", word: { term: "B", definition: "b" } }, { id: "c", word: { term: "C", definition: "c" } }],
       [{ stepId: "a" }, { stepId: "b" }, { stepId: "c" }], 2);
     expect(shownPins(null, null, words).map((p) => p.kind === "word" && p.term)).toEqual(["A", "B", "C"]);
-    const q = questionPin([{ seg: 1, who: "eleve", text: "?!" }]);
+    const q = questionPin([{ seg: 1, who: "eleve", text: "?!", ask: true }]);
     const all = shownPins({ title: "Saut à ski", thumbnail: "/t.png" }, q, words);
     expect(all).toHaveLength(MAX_PINS);
     expect(all.map((p) => p.kind)).toEqual(["statement", "question", "word"]);

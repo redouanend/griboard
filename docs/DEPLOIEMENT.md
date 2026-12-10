@@ -170,7 +170,7 @@ Si `validate` échoue, ne recharge pas : remets la copie (`sudo cp /etc/caddy/Ca
    ```
 2. Copier une fois les fichiers de sauvegarde (le workflow copie ensuite le compose et les scripts à chaque déploiement) :
    ```powershell
-   scp deploiement\systemd\griboard-sauvegarde.service deploiement\systemd\griboard-sauvegarde.timer ubuntu@57.129.171.83:/tmp/
+   scp deploiement\systemd\griboard-sauvegarde.service deploiement\systemd\griboard-sauvegarde.timer deploiement\systemd\griboard-alerte@.service ubuntu@57.129.171.83:/tmp/
    ```
 3. Lancer le déploiement (manuel, jamais automatique) :
    ```powershell
@@ -180,7 +180,7 @@ Si `validate` échoue, ne recharge pas : remets la copie (`sudo cp /etc/caddy/Ca
    ou GitHub → Actions → deploy → Run workflow. Il copie `docker-compose.prod.yml` et `deploiement/scripts/*.sh` dans `/srv/griboard`, puis `deploie.sh` : `docker compose pull`, sauvegarde avant migration (dès le 2e déploiement), `alembic upgrade head`, `up -d`, vérification de `/health` (API) et de `/` (site) ; **si ça échoue, il remet les images précédentes** et le workflow est rouge.
 4. Sauvegarde quotidienne (sur le VPS) :
    ```bash
-   sudo install -m 644 /tmp/griboard-sauvegarde.service /tmp/griboard-sauvegarde.timer /etc/systemd/system/
+   sudo install -m 644 /tmp/griboard-sauvegarde.service /tmp/griboard-sauvegarde.timer /tmp/griboard-alerte@.service /etc/systemd/system/
    sudo systemctl daemon-reload
    sudo systemctl enable --now griboard-sauvegarde.timer
    sudo systemctl start griboard-sauvegarde.service      # une première tout de suite
@@ -212,7 +212,34 @@ Si `validate` échoue, ne recharge pas : remets la copie (`sudo cp /etc/caddy/Ca
 
 **Revenir à une version précédente** : relancer **deploy** avec l'ancienne version `sha-…`. Les migrations ne sont jamais défaites : elles doivent rester **additives** (ajouter des colonnes ou tables, ne jamais en retirer dans la même version que le code qui cesse de s'en servir). En cas de migration ratée : restaurer la sauvegarde `sauvegardes/avant-deploiement/…` (ci-dessous).
 
-**Sauvegardes** (`/srv/griboard/sauvegardes`, format `pg_dump -Fc`, vérifiées par `pg_restore --list`) : `quotidien/` garde les **7 derniers jours**, `hebdo/` les **4 derniers dimanches**, `avant-deploiement/` les 5 dernières. Tous les jours à 3 h 40 (`systemctl status griboard-sauvegarde`). Elles restent **sur le même disque que la base** : en rapatrier une de temps en temps sur ton PC :
+**Sauvegardes** (`/srv/griboard/sauvegardes`, format `pg_dump -Fc`, vérifiées par `pg_restore --list`) : `quotidien/` garde les **7 derniers jours**, `hebdo/` les **4 derniers dimanches**, `avant-deploiement/` les 5 dernières, aucune de plus de 30 jours (B0g). Tous les jours à 3 h 40 (`systemctl status griboard-sauvegarde`).
+
+**Copie hors du VPS** (B0g, décision du 09/12) : chaque nuit, juste après la sauvegarde, `scripts/hors-vps.sh` **chiffre** le fichier du jour sur le VPS (gpg, AES-256, phrase secrète dans un fichier) et l'envoie dans un conteneur **OVH Object Storage** (compatible S3, par l'image officielle `amazon/aws-cli` : rien à installer) ; les copies de plus de `SAUVEGARDE_S3_JOURS` jours (30) y sont effacées. Mise en place, une fois :
+1. Espace client OVH → Public Cloud → Object Storage : créer un conteneur **S3** (ex. `griboard-sauvegardes`, région `GRA` ou `SBG`, **pas** à Londres comme le VPS) et un **utilisateur S3** avec une paire de clés (accès en lecture et écriture à ce conteneur).
+2. Sur le VPS, la phrase secrète (à recopier aussi dans ton gestionnaire de mots de passe : **sans elle les copies sont illisibles**) :
+```bash
+sudo -u griboard-deploy sh -c 'umask 077; head -c 48 /dev/urandom | base64 > /srv/griboard/sauvegarde.cle'
+sudo -u griboard-deploy cat /srv/griboard/sauvegarde.cle
+```
+3. Le fichier `/srv/griboard/sauvegarde.env` (lu seulement par la tâche de sauvegarde, jamais par les conteneurs ; `chmod 600`, propriétaire `griboard-deploy`) :
+```bash
+SAUVEGARDE_S3_BUCKET=griboard-sauvegardes
+SAUVEGARDE_S3_ENDPOINT=https://s3.gra.io.cloud.ovh.net
+SAUVEGARDE_S3_REGION=gra
+AWS_ACCESS_KEY_ID=…
+AWS_SECRET_ACCESS_KEY=…
+SAUVEGARDE_CLE_FICHIER=/srv/griboard/sauvegarde.cle
+SAUVEGARDE_S3_JOURS=30
+```
+4. Recopier les unités (`griboard-sauvegarde.service`, `griboard-alerte@.service`) et les scripts (`hors-vps.sh`, `alerte.sh`) comme en section 7, `sudo systemctl daemon-reload`, puis un essai : `sudo systemctl start griboard-sauvegarde && journalctl -u griboard-sauvegarde -n 20` doit finir par « copy out of the VPS s3://… ».
+
+Sans `SAUVEGARDE_S3_BUCKET`, la sauvegarde se fait comme avant et le journal dit « no copy out of the VPS ».
+
+**Alerte si une sauvegarde échoue** (B0g) : si la sauvegarde ou sa copie hors du VPS échoue, systemd lance `griboard-alerte@…` (`OnFailure=`) : `scripts/alerte.sh` envoie un e-mail par Resend (clé `RESEND_API_KEY` et `EMAIL_FROM` du `.env`) à `ALERTE_EMAIL` (sinon `ADMIN_EMAILS`), avec les 30 dernières lignes du journal de la tâche. Essai : `sudo systemctl start griboard-alerte@essai.service`.
+
+**Restaurer une copie hors du VPS** : la télécharger (`docker run --rm -v /tmp:/w --env-file /srv/griboard/sauvegarde.env amazon/aws-cli:2.22.0 --endpoint-url https://s3.gra.io.cloud.ovh.net s3 cp s3://griboard-sauvegardes/quotidien/griboard-AAAA-MM-JJ.dump.gpg /w/`), puis `restaure.sh` avec le fichier `.gpg` et `SAUVEGARDE_CLE_FICHIER=/srv/griboard/sauvegarde.cle` : il le déchiffre d'abord.
+
+Les sauvegardes locales restent sur le même disque que la base ; tu peux aussi en rapatrier une de temps en temps sur ton PC :
 ```powershell
 scp "ubuntu@57.129.171.83:/srv/griboard/sauvegardes/hebdo/*" $HOME\griboard-sauvegardes\
 ```
@@ -222,7 +249,7 @@ scp "ubuntu@57.129.171.83:/srv/griboard/sauvegardes/hebdo/*" $HOME\griboard-sauv
 ```bash
 sudo -u griboard-deploy /srv/griboard/scripts/restaure.sh /srv/griboard/sauvegardes/quotidien/griboard-AAAA-MM-JJ.dump
 ```
-Elle demande de taper « oui », refuse un fichier abîmé avant de toucher à la base, arrête `api` et `web`, restaure en une transaction et les relance. Testée par `deploiement/check-sauvegarde.sh` (CI et `test-local.sh`).
+Elle demande de taper « oui », refuse un fichier abîmé avant de toucher à la base, arrête `api` et `web`, **vide le schéma** puis restaure, le tout en une transaction (B0g : une table créée après la sauvegarde, par une migration ratée, ne reste pas), et les relance. Testée par `deploiement/check-sauvegarde.sh` (CI et `test-local.sh`).
 
 **Erreurs.** L'API écrit chaque erreur en JSON dans `/data/journal/erreurs.jsonl` (volume `apidata`, 5 Mo × 4 fichiers) et envoie **un e-mail** (Resend) à `ALERTE_EMAIL` (ou `ADMIN_EMAILS`) quand il y en a `ALERTE_SEUIL` en `ALERTE_FENETRE_MIN` minutes, puis plus rien pendant `ALERTE_PAUSE_MIN` minutes. L'e-mail donne les premières lignes ; les traces sont dans le fichier :
 ```bash

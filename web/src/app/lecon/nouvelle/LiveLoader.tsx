@@ -837,9 +837,12 @@ export function LiveLoader() {
       keep();
       // S13zb: the plan rewritten: the steps received after `at` are thrown away, the new next
       // step (its first beat strikes the useless lines and writes the new ones) asked at once
-      const replanned = out.plan as { plan?: unknown } | null | undefined;
+      const replanned = out.plan as { plan?: unknown; titre?: unknown } | null | undefined;
       if (at && Array.isArray(replanned?.plan) && replanned.plan.length) {
-        dispatch({ type: "replan", after: at, plan: replanned.plan as never });
+        const title = typeof replanned.titre === "string" ? replanned.titre.trim() : "";
+        dispatch({ type: "replan", after: at, plan: replanned.plan as never, ...(title ? { title } : {}) });
+        // B0g: another notion asked: the board keeps its place in « Mes tableaux », new title
+        if (title && now.current.id && now.current.header) keepBoard(now.current.id, { ...now.current.header, title });
         void call(at, true);
       }
     }

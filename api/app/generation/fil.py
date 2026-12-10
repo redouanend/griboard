@@ -985,11 +985,15 @@ class FilGenerator:
             out["approche"] = session.approaches[target][-1]
         return out
 
-    async def replan(self, session: FilSession, after: str, titles: list[str]) -> dict | None:
+    async def replan(
+        self, session: FilSession, after: str, titles: list[str], board_title: str = ""
+    ) -> dict | None:
         """S13zb: the student wanted something else: the plan after `after` is replaced by
         `titles` (steps prepared for it thrown away). The next step starts with a beat that
         strikes the lines of the « Au programme » made useless and writes the new ones under
-        them. Returns {"plan", "struck"} or None (nothing to change)."""
+        them. B0g: another notion asked (« explique plutôt le boosting »): `board_title` is the
+        new title of the board (same board), returned as `titre`. Returns {"plan", "struck"} (and
+        `titre`) or None (nothing to change)."""
         if session.header is None or not titles:
             return None
         plan = list(session.header.plan)
@@ -1013,7 +1017,11 @@ class FilGenerator:
                 n += 1
                 pid, kind = f"s{n}", "explain"
             new.append(PlanItem(id=pid, title=title[:80], kind=kind, dur=40.0))
-        session.header = session.header.model_copy(update={"plan": [*plan[:at], *new]})
+        update: dict = {"plan": [*plan[:at], *new]}
+        board_title = " ".join(board_title.split())[:80]
+        if board_title and board_title != session.header.title:
+            update["title"] = board_title
+        session.header = session.header.model_copy(update=update)
         if not session.programme:  # the player's list: the plan of the header, minis aside
             first = [i for i in session.kinds if not is_mini(i)][:8]
             session.programme = [("g_prog", first)]
@@ -1034,7 +1042,10 @@ class FilGenerator:
         acts.append({"do": "draw", "el": el | {"items": [p.title for p in new]}})
         say = "Je barre ce qui ne sert plus et j'écris la nouvelle suite du programme."
         session.replan = {"before": new[0].id, "beat": {"say": say, "do": acts}}
-        return {"plan": [_dump(p) for p in session.header.plan], "struck": struck}
+        out = {"plan": [_dump(p) for p in session.header.plan], "struck": struck}
+        if "title" in update:
+            out["titre"] = session.header.title
+        return out
 
     async def drop_prepared(self, session: FilSession, after: str) -> bool:
         """S13: the intervention changed the game: the step prepared after `after` is thrown

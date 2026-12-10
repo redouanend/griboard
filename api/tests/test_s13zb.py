@@ -56,3 +56,26 @@ def test_route_strikes_the_useless_lines_and_writes_the_new_ones(client) -> None
     # unknown to the API, never refuses the later steps)
     after = client.post(f"/generation/fil/{sid}/suite", json={"after": plan[1]}).json()
     assert after["type"] == "step" and after["step"]["id"] == plan[2], json.dumps(after)[:300]
+
+
+def test_another_notion_rewrites_the_plan_and_the_title_of_the_board(client) -> None:  # noqa: F811
+    """B0g (DECISIONS 10/12 00 h 55): « explique plutôt le boosting » in the middle of a lesson
+    on bagging: same board, the rest rewritten, the title of the board updated (the lesson and
+    « Mes tableaux » read it from `plan.titre` and from the header)."""
+    sid = start(client)
+    client.post(f"/generation/fil/{sid}/suite", json={"after": "s1"})
+    out = client.post(
+        f"/generation/fil/{sid}/intervention",
+        json={"after": "s1", "text": "C'est bon j'ai compris, explique plutôt le boosting"},
+    ).json()
+    assert out["suite"] == "reecrire" and out["plan"]["titre"] == "Le boosting"
+    assert out["decision"]["reprise"] == "replanifier"
+    state = client.get(f"/generation/fil/{sid}").json()
+    assert state["header"]["title"] == "Le boosting"
+    # a wish without another notion keeps the title
+    again = client.post(
+        f"/generation/fil/{sid}/intervention",
+        json={"after": "s1", "text": "Non, je veux à partir de Up"},
+    ).json()
+    assert "titre" not in again["plan"]
+    assert client.get(f"/generation/fil/{sid}").json()["header"]["title"] == "Le boosting"

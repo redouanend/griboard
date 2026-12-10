@@ -183,6 +183,11 @@ class LessonUsage(Base):
     # those taken from the balance: max(the start's minimum, the reports, the server's time)
     served_min: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
     debited: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
+    # B0g (DECISIONS 10/12 00 h 50, migration 0011): the normal minutes (1x) of the steps shown,
+    # skipped or not: skipping steps does not save minutes
+    normal_min: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
+    # B0g (DECISIONS 10/12 01 h 05): the time waiting on a step without any action, in a row
+    idle_ms: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
 class StripeEvent(Base):

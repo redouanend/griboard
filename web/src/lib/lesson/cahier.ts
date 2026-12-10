@@ -33,6 +33,7 @@ export interface Saved {
   decided: string[];
   at: number; // ms since epoch
   step?: string; // SN4: the id of the step being played (the same lesson read again: `loadResumeAtStep`)
+  ended?: true; // B0g (test of 10/12, point 9): the board was finished (« Reprendre »: the whole board)
 }
 
 export const RESUME_PREFIX = "griboard.reprise.";
@@ -42,9 +43,11 @@ export function loadResume(storage: Pick<Storage, "getItem">, name: string, segm
   try {
     const raw = JSON.parse(storage.getItem(RESUME_PREFIX + name) ?? "null");
     if (!raw || typeof raw !== "object") return null;
-    const { seg, shown, decided, at } = raw as Partial<Saved>;
-    if (typeof seg !== "number" || !Number.isInteger(seg) || seg <= 0 || seg >= segments) return null;
+    const { seg, shown, decided, at, ended } = raw as Partial<Saved>;
     const strings = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string") : []);
+    // B0g: a finished board is kept too (its last segment), whatever its length now
+    if (ended === true && segments > 1) return { seg: segments - 1, shown: strings(shown), decided: strings(decided), at: typeof at === "number" ? at : 0, ended: true };
+    if (typeof seg !== "number" || !Number.isInteger(seg) || seg <= 0 || seg >= segments) return null;
     return { seg, shown: strings(shown), decided: strings(decided), at: typeof at === "number" ? at : 0 };
   } catch {
     return null;
@@ -57,9 +60,12 @@ export function loadResumeAtStep(storage: Pick<Storage, "getItem">, name: string
   try {
     const raw = JSON.parse(storage.getItem(RESUME_PREFIX + name) ?? "null") as Partial<Saved> | null;
     if (!raw || typeof raw.step !== "string") return null;
+    const strings = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string") : []);
+    if (raw.ended === true && segments.length > 1) {
+      return { seg: segments.length - 1, shown: strings(raw.shown), decided: strings(raw.decided), at: typeof raw.at === "number" ? raw.at : 0, step: raw.step, ended: true };
+    }
     const seg = segments.findIndex((s) => s.stepId === raw.step);
     if (seg <= 0) return null;
-    const strings = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string") : []);
     return { seg, shown: strings(raw.shown), decided: strings(raw.decided), at: typeof raw.at === "number" ? raw.at : 0, step: raw.step };
   } catch {
     return null;

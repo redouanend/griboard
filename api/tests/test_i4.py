@@ -202,4 +202,4 @@ def test_the_whole_bench_still_runs_simulated_with_another_tutor() -> None:
             budget_usd=50.0,
         )
     )
-    assert len(report.results) == 86 and not report.stopped and report.judge == "sonnet"
+    assert len(report.results) == 87 and not report.stopped and report.judge == "sonnet"
