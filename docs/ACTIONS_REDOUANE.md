@@ -317,7 +317,7 @@ Rien n'a été déployé par B0d (pas d'accès SSH dans la session) : tout est p
 - [ ] **Vérifications** (§8) : site en HTTPS, `www` redirigé, en-têtes de sécurité, `/api/health`, connexion Google, lien par e-mail, `/admin`.
 - [ ] **De temps en temps** : rapatrier une sauvegarde hebdomadaire sur ton PC (elles sont sur le disque du VPS).
 ## Mesure du coût réel (après B0g et B0h, avant la bêta payante)
-- [ ] **4 leçons propres**, sans les laisser ouvertes ni les relancer, chacune jusqu'au bout : une notion tapée, un exercice tapé, un exercice dans un PDF, une notion d'un cours en PDF ; dans chacune, au moins 3 interventions (une question, « je n'ai pas compris », une demande d'action).
+- [ ] **4 leçons propres** (faites par Claude dans Chrome après G1 ; Redouane dépose seulement les deux PDF quand Claude le demande), sans les laisser ouvertes ni les relancer, chacune jusqu'au bout : une notion tapée, un exercice tapé, un exercice dans un PDF, une notion d'un cours en PDF ; dans chacune, au moins 3 interventions (une question, « je n'ai pas compris », une demande d'action).
 - [ ] Puis copier `/admin` (coût, minutes, coût par minute) dans le chat : Claude recalcule le coût par minute et la marge de chaque offre (Mensuel, Trimestriel, Annuel, Étudiant, Pass), et propose une grille ajustée si besoin.
 
 ## Après B0e — Pages légales, signalement, compte dès le 1er clic (0 $)
