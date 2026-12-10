@@ -169,8 +169,10 @@ def test_a_right_choice_is_written_before_the_next_step() -> None:
     )
     out = _with_result(session, "s5", nxt)
     assert out.beats[0].say == CHOICE_SAY and out.beats[0].do[0].el.id == "res_s5"
-    session.events = [SimpleNamespace(step="s5", kind="reponse", correct=False)]
-    assert _with_result(session, "s5", nxt) is nxt
+    # R9 (feedback 59): a wrong choice is corrected instead (its right answer written)
+    session.events = [SimpleNamespace(step="s5", kind="reponse", correct=False, verdict=None)]
+    out = _with_result(session, "s5", nxt)
+    assert out.beats[0].say.startswith("La bonne réponse, c'était la A.")
 
 
 # --- 3. notation and markdown (44, 45) -----------------------------------------------------------

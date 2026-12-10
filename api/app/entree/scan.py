@@ -213,7 +213,19 @@ def _plain(text: str) -> str:
 def _words(notion: str) -> list[str]:
     words = re.findall(r"[a-z0-9]+", _plain(notion))
     out = [w for w in words if len(w) >= 3 and w not in STOP] or words
-    return [w[:-1] if len(w) > 4 and w.endswith("s") else w for w in out]
+    return [_singular(w) for w in out]
+
+
+def _singular(word: str) -> str:
+    """A plural brought back to a prefix of its singular (the match is by prefix): « forêts »
+    -> « foret », R9: « réseaux » -> « reseau », « normaux » -> « norma » (normal), « jeux »."""
+    if len(word) > 4 and word.endswith("s"):
+        return word[:-1]
+    if len(word) > 4 and word.endswith(("eaux", "eux")):
+        return word[:-1]
+    if len(word) > 4 and word.endswith("aux"):
+        return word[:-2]
+    return word
 
 
 def _mentions(text: str, words: list[str]) -> bool:

@@ -226,8 +226,9 @@ INTERVENE_SYSTEM = (
     "méthode, sauter ce qu'il connaît) : `reprise` \"replanifier\", avec `plan` ; s'il a dit "
     "laquelle (« à partir de U_p »), ne la lui redemande pas : `dit` annonce la nouvelle suite, "
     "sans question. S'il dit ce qu'il sait déjà (« je connais déjà les arbres ») : `connu` le "
-    "reprend en quelques mots, et `plan` retire toutes les étapes qui le couvrent (ses "
-    "sous-notions aussi) et commence à la première étape utile. S'il demande une autre notion "
+    "reprend en quelques mots, `sauter` liste les étapes ou sous-notions qu'il connaît donc "
+    "aussi (« Mesurer l'impureté » pour les arbres), et `plan` retire toutes les étapes qui le "
+    "couvrent et commence à la première étape utile. S'il demande une autre notion "
     "à la place (« explique plutôt le boosting » "
     'pendant le bagging) : même tableau, `reprise` "replanifier", `plan` pour la nouvelle '
     "notion et `titre` = le nouveau titre du tableau.\n"
@@ -284,7 +285,8 @@ INTERVENE_SYSTEM = (
     '{"intentions": ["question_cours"], "reponse": "repondre", "reprise": "auto", '
     '"actions": [], "compris": "", "forme": "orale", "dit": "...", "pedagogie": "directe", '
     '"montrer": [], '
-    '"verifie": "", "transition": "...", "plan": [], "titre": "", "connu": "", "inutile": false, '
+    '"verifie": "", "transition": "...", "plan": [], "titre": "", "connu": "", "sauter": [], '
+    '"inutile": false, '
     '"geste": "aucun", "effacer": [], "ecrire": "", "verdict": "", "raison": ""}'
 )
 Forme = Literal["orale", "tableau", "recentrer", "autrement"]
@@ -533,6 +535,9 @@ class _Decided(BaseModel):
     # R8 (point 57): what the student says he already knows (« les arbres »), in his words;
     # the new plan leaves it out, the model writing the next steps is told
     connu: str = Field(default="", max_length=160)
+    # R9 (DECISIONS 10/12 11 h 55): the steps or sub-notions known with it (« Mesurer
+    # l'impureté » for « les arbres »): left out by the code, besides the filter by words
+    sauter: list[str] = Field(default_factory=list, max_length=8)
     # I3: what `dit` announces doing on the board, and the action that carries it
     geste: Geste = "aucun"
     effacer: list[str] = Field(default_factory=list, max_length=6)  # ids of <tableau> erased
@@ -694,6 +699,7 @@ class Decision:
     # R6: the rest of the step being played is cut (the sentence being said ends first)
     skip: bool = False
     known: str = ""  # R8 (point 57): what the student says he already knows
+    drop: list[str] = field(default_factory=list)  # R9: steps / sub-notions known with it
 
     def said(self) -> str:
         """What is said at once: the answer, then the check (oral only); nothing when silent."""
@@ -1045,6 +1051,7 @@ def _decision(
         write=_spoken(out.ecrire) if out.forme == "tableau" else "",
         skip=skips(out),
         known=known_of(out, heard),
+        drop=[t for t in (_spoken(str(x))[:80] for x in out.sauter) if t][:8],
         **head,
     )
 

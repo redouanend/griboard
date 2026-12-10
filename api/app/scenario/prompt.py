@@ -107,10 +107,17 @@ def _type(tp: Any, depth: int) -> str:
     return getattr(tp, "__name__", str(tp))
 
 
+def _code_only(field) -> bool:
+    """A field kept out of the JSON Schema (`SkipJsonSchema`): never shown to the model."""
+    return any(type(m).__name__ == "SkipJsonSchema" for m in field.metadata)
+
+
 def _fields(model: type[BaseModel], depth: int = 0) -> str:
     out = []
     for name, field in model.model_fields.items():
         if name in _HIDDEN or (depth == 0 and (name in _COMMON or name == "id")):
+            continue
+        if _code_only(field):  # R9: written by the code only (a list's `start`)
             continue
         opt = "" if field.is_required() else "?"
         out.append(f"{field.alias or name}{opt}: {_type(field.annotation, depth)}")

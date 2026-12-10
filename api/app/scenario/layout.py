@@ -131,7 +131,7 @@ def content_size(el, max_w: float, live, sizes: dict | None = None) -> tuple[flo
         w, h = tex_box(live(el.tex), SIZES_PX[el.size], True)
     elif kind == "list":
         px = SIZES_PX[el.size]
-        mark = f"{len(el.items)}. " if el.ordered else "• "
+        mark = f"{el.start + len(el.items) - 1}. " if el.ordered else "• "
         indent = plain_width(mark, px)
         boxes = [
             measure_text(live(item), px, inner - indent, getattr(el, "bold", False))

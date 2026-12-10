@@ -62,7 +62,7 @@ from app.entree.reading import (
     document_title,
     lesson_statement,
 )
-from app.entree.scan import exercise_pages, notion_of, notion_pages, said_name
+from app.entree.scan import exercise_pages, notion_of, said_name
 from app.generation.duo import DuoGenerator
 from app.generation.fil import (
     FilError,
@@ -669,10 +669,12 @@ async def _from_reading(
     if up.partial and up.doc is not None:
         if named:
             if named != up.notion or not up.part:
-                pages = notion_pages(up.doc, named)
+                pages = await entree_routes.locate_notion(up, settings, named)
                 if pages:
                     up.notion = named
-                    entree_routes.set_outline(up, settings, named, pages)
+                    entree_routes.set_outline(
+                        up, settings, entree_routes.course_notion(named, up.notion_term), pages
+                    )
                     entree_routes.read_part(up, settings, pages)
         elif up.found:
             if index is None:
@@ -693,6 +695,9 @@ async def _from_reading(
     except Exception:  # noqa: BLE001 - the reading failed: said to the student
         return {"type": "end", "status": "echec", "reason": "lecture", "message": READ_FAILED}
     if clock is not None:
+        if up.notion_path:  # R9: how the notion was found in the course, and how long it took
+            term = f", « {up.notion_term} »" if up.notion_term else ""
+            clock.mark("notion", f"{up.notion_path}, {up.notion_s:.2f} s{term}")
         clock.mark("lecture", f"{up.read_s:.1f} s, {len(up.part) or 'toutes les'} page(s)")
     # R4 (night test, point 42): the notions of the end card are not waited for here (sent
     # later, event `notions`, see `_later_notions`)
@@ -710,6 +715,9 @@ async def _from_reading(
         statement = f"Explique la notion du document : {document_title(reading)}"
         if named:
             statement = NOTION_STATEMENT.format(notion=named)
+            if up.notion_term and up.notion_path in ("lexique", "modèle"):
+                # R9: the course names it in its own words (« Random forests »)
+                statement += f" Le cours l'appelle « {up.notion_term} »."
         session.request = replace(
             session.request, mode="notion", statement=statement, source=source[:SOURCE_MAX]
         )
@@ -1611,9 +1619,11 @@ async def _answered(
     events = [event_of(e.model_dump()) for e in body.events]
     playing = generator.playing(session, body.after)  # S13j: committed if prepared
     replanned: dict | None = None
-    if found.ok and found.known and playing and (found.resume == "replanifier" or found.skip):
-        # R8 (point 57): « je connais déjà les arbres »: the steps covering it left out
-        titles = generator.without_known(session, body.after, found.known, found.plan)
+    known_said = found.known or found.drop
+    if found.ok and known_said and playing and (found.resume == "replanifier" or found.skip):
+        # R8 (point 57): « je connais déjà les arbres »: the steps covering it left out; R9:
+        # and the steps or sub-notions the decision lists with it (`sauter`)
+        titles = generator.without_known(session, body.after, found.known, found.plan, found.drop)
         if titles is not None:
             found.plan, found.resume, found.skip = titles, "replanifier", True
     if found.ok and found.resume == "replanifier" and found.plan:

@@ -607,13 +607,17 @@ class _Resolver:
             w, h = tex_box(live(el.tex), px, True)
             out["tex"] = {"w": round(w, 2), "h": round(h, 2)}
         else:
-            mark = f"{len(el.items)}. " if el.ordered else "• "
+            mark = f"{el.start + len(el.items) - 1}. " if el.ordered else "• "
             indent = plain_width(mark, px)
             items, y = [], 0.0
             for i, item in enumerate(el.items):
                 lines = wrap(item, px, max_w - indent, live, bold)
                 items.append(
-                    {"mark": f"{i + 1}." if el.ordered else "•", "y": round(y, 2), "lines": lines}
+                    {
+                        "mark": f"{el.start + i}." if el.ordered else "•",
+                        "y": round(y, 2),
+                        "lines": lines,
+                    }
                 )
                 y += _lines_h(lines) + LIST_ITEM_GAP * px
             out["indent"] = round(indent, 2)

@@ -49,6 +49,11 @@ class Upload:
     # (choice card shown at once, only the chosen pages read), the pages of each part read
     demande: str = ""
     notion: str = ""
+    # R9 (feedback 58): the course's own name for the notion (« Random forests ») and how it
+    # was found (« code », « lexique », « modèle », « aucun ») with its duration (start log)
+    notion_term: str = ""
+    notion_path: str = ""
+    notion_s: float = 0.0
     outline: list[str] = field(default_factory=list)
     outline_task: asyncio.Task | None = None  # R3: the model naming the notions of the course
     found: list[Found] = field(default_factory=list)
