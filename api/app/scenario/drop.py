@@ -38,11 +38,13 @@ class Kept:
     dropped: list[str] = field(default_factory=list)  # ids left out, in order
     figures: list[str] = field(default_factory=list)  # whole figures left out
     reasons: list[Problem] = field(default_factory=list)  # the errors that made them go
+    said: list[str] = field(default_factory=list)  # V1: sentences cut from what is said
 
     def lines(self) -> list[str]:
         """One line per element left out, for the journal."""
         out = [f"figure {f!r} left out" for f in self.figures]
         out += [f"{i!r} left out" for i in self.dropped if i not in self.figures]
+        out += [f"sentence cut: {t!r}" for t in self.said]
         return out
 
 
@@ -208,11 +210,14 @@ def _closure(defs: dict[str, _Def], ids: set[str]) -> set[str]:
     return gone
 
 
-def leave_out(step: dict, ids: set[str]) -> list[str]:
+def leave_out(step: dict, ids: set[str], said: list[str] | None = None) -> list[str]:
     """Leave `ids` out of the raw step (in place) with what hangs on them; the ids left out.
-    Gestures towards them go too (or lose them, for a list of ids)."""
+    Gestures towards them go too (or lose them, for a list of ids). V1: the sentences said
+    that cite an element left out are cut (`trim_says`; the sentences cut go to `said`)."""
     defs = definitions(step)
     gone = _closure(defs, {i for i in ids if i in defs})
+    touched = _touched_beats(step, gone)
+    removed = {i: defs[i].el for i in gone}
     for el_id in gone:
         d = defs[el_id]
         if d.action is not None:
@@ -256,9 +261,137 @@ def leave_out(step: dict, ids: set[str]) -> list[str]:
         if d.el.get("type") == "group" and not d.el.get("items")
     ]
     order = [i for i in defs if i in gone]
+    cut = trim_says(step, removed, touched)
+    if said is not None:
+        said += cut
     if empty:
-        order += leave_out(step, set(empty))
+        order += leave_out(step, set(empty), said)
     return order
+
+
+# --- V1: a sentence that cites an element left out ---------------------------------------
+
+_pattern = re.compile  # patterns only (no Python evaluation anywhere)
+
+# the words a tutor uses for a drawing of each kind (« regarde la flèche »)
+NOUNS: dict[str, tuple[str, ...]] = {
+    "arrow": ("flèche", "flèches", "vecteur", "vecteurs"),
+    "line": ("droite", "droites", "segment", "segments", "trait", "traits", "ligne"),
+    "circle": ("cercle", "cercles", "disque", "rond"),
+    "ellipse": ("ellipse", "ovale"),
+    "rect": ("rectangle", "rectangles", "boîte"),
+    "polygon": ("triangle", "triangles", "polygone", "losange", "trapèze"),
+    "point": ("point", "points"),
+    "axes": ("axe", "axes", "repère", "graphique"),
+    "curve": ("courbe", "courbes", "graphe"),
+    "path": ("tracé", "chemin", "courbe"),
+    "brace": ("accolade",),
+    "dimension": ("cote",),
+    "arc": ("arc",),
+    "waves": ("onde", "ondes", "vague", "vagues"),
+    "tree": ("arbre",),
+    "flow": ("schéma",),
+    "timeline": ("frise",),
+    "figure": ("figure", "schéma", "dessin"),
+}
+_DET = r"(?:la|le|les|l'|l’|cette|ce|cet|ces|notre|ta|ton|tes|du|des|au|aux)"
+# a sentence that shows something on the board, only in a beat that lost an element
+_DEICTIC = _pattern(r"\b(?:regarde[rz]?|vois|voyez|observe[rz]?|ici|voilà|juste là)\b", re.I)
+_SENTENCE = _pattern(r"(?<=[.!?…])\s+")
+
+
+def _drawn_and_aimed(acts: list) -> set[str]:
+    """The ids a list of actions draws (with the items of its figures) or points at."""
+    out: set[str] = set()
+    for act in acts:
+        if not isinstance(act, dict):
+            continue
+        el = act.get("el")
+        if act.get("do") == "draw" and isinstance(el, dict):
+            if isinstance(el.get("id"), str):
+                out.add(el["id"])
+            nested: dict[str, _Def] = {}
+            _items(el, str(el.get("id", "")), nested)
+            out |= set(nested)
+        else:
+            out |= set(_refs(act))
+            ids = act.get("ids")
+            if isinstance(ids, list):
+                out |= {_base(x) for x in ids if isinstance(x, str)}
+    return out
+
+
+def _beats(step: dict) -> list[dict]:
+    beats = [b for b in step.get("beats") or [] if isinstance(b, dict)]
+    question = step.get("question")
+    if isinstance(question, dict):
+        beats += [b for b in question.get("solution") or [] if isinstance(b, dict)]
+    return beats
+
+
+def _touched_beats(step: dict, gone: set[str]) -> list[int]:
+    """The beats (rank in `_beats`) that draw or point at an element of `gone`."""
+    return [
+        i
+        for i, beat in enumerate(_beats(step))
+        if isinstance(beat.get("do"), list) and _drawn_and_aimed(beat["do"]) & gone
+    ]
+
+
+def _label_text(el: dict) -> str:
+    """The words of a label left out (« vitesse v », « F_1 »), '' when too short or a formula."""
+    text = el.get("text") if isinstance(el.get("text"), str) else ""
+    text = re.sub(r"\*+", "", text).strip()
+    if "\\" in text or "$" in text or len(text) < 3 or not re.search(r"[A-Za-zÀ-ÿ]{3}", text):
+        return ""
+    return text
+
+
+def _cites(sentence: str, nouns: set[str], labels: list[str], deictic: bool) -> bool:
+    low = sentence.casefold()
+    for noun in nouns:
+        # « du point de vue », « à la ligne »: not a drawing
+        if re.search(
+            rf"\b{_DET}\s*(?:\w+\s+)?{re.escape(noun)}\b(?! de vue)", low
+        ) and not re.search(rf"\bà la {re.escape(noun)}\b", low):
+            return True
+    if any(re.search(rf"(?<!\w){re.escape(t.casefold())}(?!\w)", low) for t in labels):
+        return True
+    return deictic and _DEICTIC.search(sentence) is not None
+
+
+def trim_says(step: dict, removed: dict[str, dict], touched: list[int]) -> list[str]:
+    """V1 (DECISIONS 10/12 17 h 50): a sentence said that cites an element left out
+    (« regarde la flèche ») is cut by the code, never a call. A sentence cites it when it
+    names its kind (« la flèche ») while no drawing of that kind stays in the step, or the
+    words of its label; in a beat that drew or pointed at it, a sentence that shows
+    (« regarde », « ici ») too. What is said is never emptied: a beat whose every sentence
+    cites it keeps its first one. The sentences cut, for the journal."""
+    if not removed:
+        return []
+    kept_types = {d.el.get("type") for d in definitions(step).values()}
+    nouns: set[str] = set()
+    for el in removed.values():
+        for noun in NOUNS.get(str(el.get("type")), ()):
+            if not any(noun in NOUNS.get(str(t), ()) for t in kept_types):
+                nouns.add(noun)
+    labels = [
+        t for el in removed.values() if el.get("type") in TEXT_TYPES if (t := _label_text(el))
+    ]
+    cut: list[str] = []
+    for i, beat in enumerate(_beats(step)):
+        say = beat.get("say")
+        if not isinstance(say, str) or not say.strip():
+            continue
+        parts = [p for p in _SENTENCE.split(say.strip()) if p]
+        keep = [p for p in parts if not _cites(p, nouns, labels, i in touched)]
+        if len(keep) == len(parts):
+            continue
+        if not keep:  # never an empty beat: its first sentence stays
+            keep = parts[:1]
+        cut += [p for p in parts if p not in keep]
+        beat["say"] = " ".join(keep)
+    return cut
 
 
 # --- the last resort --------------------------------------------------------------------
@@ -288,6 +421,7 @@ def keep_without(
     dropped: list[str] = []
     whole: list[str] = []
     reasons: list[Problem] = []
+    said: list[str] = []
     errors = list(report.errors)
     for _ in range(ROUNDS):
         aim = targets(step, errors)
@@ -296,7 +430,8 @@ def keep_without(
         reasons += [e for e in errors if e not in reasons]
         defs = definitions(step)
         tried = copy.deepcopy(step)
-        gone = leave_out(tried, set(aim))
+        cut: list[str] = []
+        gone = leave_out(tried, set(aim), cut)
         again = validate_step(tried, header, previous)
         stuck = not again.ok and (
             targets(tried, again.errors) is None or len(dropped) + len(gone) > ELEMENTS_MAX
@@ -306,16 +441,18 @@ def keep_without(
             if not figs or not figures:
                 return None
             tried = copy.deepcopy(step)
-            gone = leave_out(tried, figs)
+            cut = []
+            gone = leave_out(tried, figs, cut)
             again = validate_step(tried, header, previous)
         whole += [i for i in gone if defs[i].el.get("type") == "figure" and i not in whole]
         if not figures and whole:
             return None
         dropped += [i for i in gone if i not in dropped]
+        said += cut
         if max_elements is not None and len(dropped) > max_elements:
             return None
         if again.ok:
-            return Kept(again, dropped, whole, reasons)
+            return Kept(again, dropped, whole, reasons, said)
         step = _dump(again.step) if again.step is not None else tried
         errors = list(again.errors)
     return None

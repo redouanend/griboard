@@ -60,7 +60,7 @@ import type { BoardItem } from "@/lib/lesson/pointing";
 import { EarlyAnswer, lostAnswer, lostCause, Tape } from "@/lib/lesson/early";
 import { actionReaction } from "@/lib/lesson/blocks";
 import { endChoices } from "@/lib/lesson/pins";
-import { ACCUEIL, OPENING, openingCount, openingScenario, type OpeningTexts } from "@/lib/lesson/opening";
+import { ACCUEIL, OPENING, PROGRAMME, isQuietProgramme, openingCount, openingScenario, quietProgramme, type OpeningTexts } from "@/lib/lesson/opening";
 import { cleanName, loadSettings, NAME_MAX, preparerUrl, saveSettings } from "@/lib/lesson/settings";
 import { TutorCards } from "@/lib/lesson/TutorCards";
 import { TutorChoice } from "@/lib/lesson/TutorChoice";
@@ -198,6 +198,11 @@ const BLOCK_TITLES: Record<BlockAction, string> = { expliquer: "Détaille-moi ç
 export function LiveLoader() {
   const [fil, dispatch] = useReducer(filReducer, FIL_START);
   const [prepared, setPrepared] = useState<Ready | null>(null);
+  const preparedRef = useRef<Ready | null>(null);
+  useEffect(() => {
+    preparedRef.current = prepared;
+  }, [prepared]);
+  const [quietPlan, setQuietPlan] = useState<boolean | null>(null); // V1: fixed once the programme began
   const [reread, setReread] = useState<KeptLesson | null>(null); // SN4: expired, read again from the browser
   const [error, setError] = useState("");
   const params = useSearchParams();
@@ -574,7 +579,11 @@ export function LiveLoader() {
 
   // S11c: the voice of each step received (again when the step was written again)
   const mode = req?.mode ?? "exercise";
-  const board = useMemo(() => openingScenario(fil, opening, { mode }), [fil, opening, mode]);
+  // V1: the programme only written (not read) when step 1 is ready; the choice is kept once the
+  // programme has begun (the one being played, never changed under it)
+  const step1Ready = quietProgramme(fil.steps[0], (id) => !voiceOn || voices.has(id));
+  const quiet = quietPlan ?? step1Ready;
+  const board = useMemo(() => openingScenario(fil, opening, { mode }, quiet), [fil, opening, mode, quiet]);
   const sigs = useMemo(() => new Map((board?.steps ?? []).map((st) => [st.id, stepSig(st)])), [board]);
   useEffect(() => {
     if (!voiceOn || !fil.id) return;
@@ -631,7 +640,7 @@ export function LiveLoader() {
         else if (seq === asked.current) setPrepFailed((e as Error).message || "préparation : erreur"); // the lesson may wait for it
       }
     })();
-  }, [fil.rev, font, opening, prepTry]); // eslint-disable-line react-hooks/exhaustive-deps -- the steps of this revision
+  }, [fil.rev, font, opening, prepTry, quiet]); // eslint-disable-line react-hooks/exhaustive-deps -- the steps of this revision
 
   /** S11d: another tutor during the lesson: its voice for the steps not begun yet. */
   const changeTutor = async (id: string) => {
@@ -1294,6 +1303,11 @@ export function LiveLoader() {
         onStepStart: (stepId) => {
           // C4: the first word at the board (the programme or step 1), then the first of step 1
           if (stepId !== ACCUEIL) reportSeen("mot");
+          if (stepId === PROGRAMME) {
+            // the first time only (a callback keeps its first closure: the state is read here)
+            const playedNow = isQuietProgramme(preparedRef.current?.scenario.steps.find((st) => st.id === PROGRAMME));
+            setQuietPlan((q) => q ?? playedNow);
+          }
           if (!OPENING.has(stepId)) reportSeen("etape1");
           if (OPENING.has(stepId)) return; // S11g2: nothing is asked during the opening
           playing.current = stepId;
@@ -1354,7 +1368,7 @@ export function LiveLoader() {
         }} />
     )}
     {source && (source.thumbnail || source.name || source.url) && <SourceCard source={source} />}
-    {req?.exam && <ExamReturn lesson={req.exam} session={fil.id} />}
+    {req?.exam && <ExamReturn lesson={req.exam} session={fil.id} done={ended} />}
     </>
   );
 }
@@ -1460,15 +1474,16 @@ function ChoiceCard({ exercises, onPick }: { exercises: FoundExercise[]; onPick:
  * document (S13k: the reading is kept by the API, nothing is read again), the board again, a
  * new lesson. Quiz and revision sheet come with block K: not shown. Not modal: a question can
  * still be asked. */
-/** E1: back to the page « Mon examen » of this board: the notion is marked seen. */
-async function backToExam(lesson: ExamLesson, session: string | undefined): Promise<void> {
-  await markNotion(lesson.id, lesson.rank, "v", session ?? "");
+/** E1: back to the page « Mon examen » of this board. V1 (DECISIONS 10/12 17 h 50): the notion
+ * is « Vue » only when its board is finished (played to its end), else « En cours ». */
+async function backToExam(lesson: ExamLesson, session: string | undefined, done = false): Promise<void> {
+  await markNotion(lesson.id, lesson.rank, done ? "v" : "e", session ?? "");
   window.location.assign(examHref(lesson.id));
 }
 
-function ExamReturn({ lesson, session }: { lesson: ExamLesson; session?: string }) {
+function ExamReturn({ lesson, session, done = false }: { lesson: ExamLesson; session?: string; done?: boolean }) {
   return (
-    <button type="button" className="exam-return" data-action="exam-return" onClick={() => void backToExam(lesson, session)}>
+    <button type="button" className="exam-return" data-action="exam-return" onClick={() => void backToExam(lesson, session, done)}>
       ← Mon examen
     </button>
   );

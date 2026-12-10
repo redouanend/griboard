@@ -86,6 +86,7 @@ export function ExamView() {
   }
   const open = (rank: Rank) => window.location.assign(boardUrl(page, rank, gone));
   const seen = page.states.filter((s) => s === "v").length;
+  const opened = page.states.some((s) => s !== "-");
   return (
     <>
       <h1>Mon examen</h1>
@@ -101,7 +102,7 @@ export function ExamView() {
             <button type="button" className="exam-notion" data-state={page.states[i]} data-testid="exam-notion" onClick={() => open(i)}>
               <span className="exam-check" aria-hidden="true">{page.states[i] === "v" ? "✓" : ""}</span>
               <span className="exam-name">{n}</span>
-              <span className="exam-state">{STATE_LABELS[page.states[i]]}</span>
+              <span className="exam-state">{STATE_LABELS[page.states[i]]}{page.states[i] === "e" && <Resume />}</span>
             </button>
           </li>
         ))}
@@ -112,13 +113,23 @@ export function ExamView() {
           {MOCK_TITLE} au tableau
           <small>3 à 5 questions type examen sur tout {page.lecture ? "le cours" : "le chapitre"}, corrigées en direct</small>
         </span>
-        <span className="exam-state">{STATE_LABELS[page.states[page.notions.length]]}</span>
+        <span className="exam-state">{STATE_LABELS[page.states[page.notions.length]]}{page.states[page.notions.length] === "e" && <Resume />}</span>
       </button>
       <p className="boards-note" data-testid="exam-count">
-        {seen ? `${seen} sur ${page.notions.length + 1} vus` : "Aucun tableau ouvert pour l'instant"} ·{" "}
+        {seen || opened ? `${seen} sur ${page.notions.length + 1} vus` : "Aucun tableau ouvert pour l'instant"} ·{" "}
         <Link href="/tableaux">Mes tableaux</Link>
       </p>
     </>
+  );
+}
+
+/** V1: a board begun but not finished is taken up where it was (its lesson, never written
+ * again: `boardUrl` keeps its session). */
+function Resume() {
+  return (
+    <span className="exam-resume" data-testid="exam-resume">
+      Reprendre
+    </span>
   );
 }
 

@@ -4,10 +4,12 @@ for an idea by image (a USB stick for a decision tree, a router for the k neares
 `label_warnings` is a light check, never a refusal: a text placed next to a `lib:` symbol
 (`at.near` = the symbol, or one of its anchor points) whose words share nothing with the
 symbol's name and aliases is reported as a warning (`Report.warnings`, logged with the step and
-listed by the comparisons). A label with a number or a formula is data written on the object
-(« 0,5 m³/min », « R = 10 Ω »): never reported. Symbols meant to be named or to stand for an
-idea are never checked: a character (`personnage`, labelled « Louis XVI »), the pictograms, and
-the humanities (a dove for peace, a city labelled « Paris », a flag « France »).
+listed by the comparisons). V1: `validate.free_symbols` then repairs the step by code, never a
+call: the symbol becomes a plain box, else it goes. A label with a number or a formula is data
+written on the object (« 0,5 m³/min », « R = 10 Ω »): never reported. Symbols meant to be
+named or to stand for an idea are never checked: a character (`personnage`, labelled « Louis
+XVI »), the pictograms, and the humanities (a dove for peace, a city labelled « Paris », a flag
+« France »).
 """
 
 import re
@@ -77,9 +79,9 @@ def _is_data(text: str) -> bool:
     return bool(re.search(r"\d|\$|=", text))
 
 
-def label_warnings(step: Any) -> list[str]:
-    """Warnings for the labels of `step` (a dict, or a model: dumped) that name something else
-    than the library symbol they are placed next to."""
+def mislabelled(step: Any) -> list[tuple[str, str, str]]:
+    """(symbol id, symbol name, label) of the labels of `step` (a dict, or a model: dumped)
+    that name something else than the library symbol they are placed next to."""
     if hasattr(step, "model_dump"):
         step = step.model_dump(mode="json", by_alias=True, exclude_none=True, warnings=False)
     symbols: dict[str, str] = {}
@@ -92,7 +94,7 @@ def label_warnings(step: Any) -> list[str]:
         at = el.get("at")
         if el.get("type") == "text" and isinstance(at, dict) and isinstance(at.get("near"), str):
             texts.append((at["near"].split(".")[0], str(el.get("text") or "")))
-    out: list[str] = []
+    out: list[tuple[str, str, str]] = []
     for target, label in texts:
         name = symbols.get(target)
         if not name or _is_data(label):
@@ -103,9 +105,16 @@ def label_warnings(step: Any) -> list[str]:
         known = symbol_words(name)
         if any(_same(w, k) for w in said for k in known):
             continue
-        out.append(
-            f"symbol_label: `lib:{name}` ({target}) is labelled « {label.strip()[:60]} »: a"
-            " `lib:` symbol stands only for the object it shows, never for an idea by image;"
-            " draw simple shapes instead (a small tree, points and their neighbours) or nothing"
-        )
+        out.append((target, name, label))
     return out
+
+
+def label_warnings(step: Any) -> list[str]:
+    """Warnings for the labels of `step` that name something else than the library symbol
+    they are placed next to (`mislabelled`)."""
+    return [
+        f"symbol_label: `lib:{name}` ({target}) is labelled « {label.strip()[:60]} »: a"
+        " `lib:` symbol stands only for the object it shows, never for an idea by image;"
+        " draw simple shapes instead (a small tree, points and their neighbours) or nothing"
+        for target, name, label in mislabelled(step)
+    ]

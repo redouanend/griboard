@@ -3,6 +3,7 @@
 (I4 one trial per person, I5 global cap of magic links, I7 readings need an account). SQLite
 file per test; no call to Google, Resend nor any model."""
 
+import asyncio
 from datetime import timedelta
 
 import pytest
@@ -273,7 +274,15 @@ def test_daily_task_only_with_a_database(monkeypatch) -> None:
     from app.config import Settings
 
     assert inactifs.start(Settings(database_url="")) is None
-    assert inactifs.start(Settings(database_url="sqlite+aiosqlite://", inactifs_jours=0)) is None
+
+    # V1: with the inactive accounts off, the task still runs (the kept courses are purged)
+    async def started() -> bool:
+        task = inactifs.start(Settings(database_url="sqlite+aiosqlite://", inactifs_jours=0))
+        assert task is not None
+        task.cancel()
+        return True
+
+    assert asyncio.run(started())
 
 
 @pytest.mark.parametrize("name", ["Léa", ""])

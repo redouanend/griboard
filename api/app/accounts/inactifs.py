@@ -123,15 +123,18 @@ async def _loop(run: Runner, first: float, every: float) -> None:
 
 
 def start(settings: Settings) -> asyncio.Task | None:
-    """The daily task (None without a database or when off)."""
-    if not settings.database_url or settings.inactifs_jours <= 0:
+    """The daily task (None without a database). V1: it also purges the courses kept past
+    their 30 days (`entree.kept.purge`), even when the inactive accounts are off."""
+    if not settings.database_url:
         return None
 
     async def run() -> None:
         from app.db import get_sessionmaker
+        from app.entree import kept
         from app.routes.comptes import email_sender
 
         async with get_sessionmaker()() as db:
+            await kept.purge(db)
             await sweep(db, email_sender(), settings)
 
     return asyncio.create_task(_loop(run, FIRST_RUN_S, EVERY_S))

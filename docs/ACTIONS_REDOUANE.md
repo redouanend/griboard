@@ -869,3 +869,9 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] Une ligne par cas (`OK` / `ÉCHEC`, temps, « redemandée » si la 1re décision a été refusée par le code, ce qui a été dit, la propriété manquée), puis « N/48 cas tenus, M redemandés, coût ». Envoie la sortie au chat (les ÉCHEC et le nombre de redemandées surtout).
 - [ ] Essai oral (Chrome, micro) : 3 ou 4 questions pendant une étape, une réponse fausse puis « pourquoi c'est faux ? », « efface la courbe », « recommence à l'étape 1 » ; puis `/cout` → `interventions[].temps` (ou les lignes `intervention … times` du journal).
 
+## Après V1 — Validations du 10/12 et comptes gratuits (0 €)
+- [ ] **Migration `0015`** (table `course_texts`) : appliquée par `deploie.sh` au déploiement (`alembic upgrade head`) ; en local : `docker compose exec api uv run alembic upgrade head`.
+- [ ] **`.env`** : remplacer `ESSAIS_PAR_IP_JOUR` par **`COMPTES_PAR_IP_JOUR=3`** (nouveaux comptes gratuits par IP et par jour) ; **`LIENS_PAR_HEURE=30`** (ou retirer la ligne `LIENS_PAR_HEURE=0` : 30 par défaut ; à caler sur le quota Resend) ; vérifier que `ALERTE_EMAIL` (ou `ADMIN_EMAILS`) est rempli : l'alerte à 80 % des liens y part.
+- [ ] **Essai** : déposer CM3 en « Un examen », ouvrir une notion, revenir avant la fin → « En cours » + « Reprendre » ; le lendemain (plus d'une heure après), rouvrir la page depuis Mes tableaux : pas de message « cours plus disponible », la notion part.
+- [ ] **Essai** : une leçon sans document : si l'étape 1 est prête après « Bonjour », le titre est dit et le plan s'écrit sans être lu.
+- [ ] **Relire** `docs/revue/textes-publics.md` et répondre aux 3 questions ; dire s'il faut changer la version des CGU (le §6 parle des 30 jours).

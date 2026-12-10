@@ -52,22 +52,38 @@ function accueil(hello: string, wait = ""): Step {
   return { id: ACCUEIL, kind: "explain", beats } as unknown as Step;
 }
 
-function programme(header: Header, start: string[], first?: readonly PlanItem[]): Step {
+/** V1 (DECISIONS 10/12 17 h 50): the programme is only written, not read, when step 1 is
+ * already ready (its voice there, voice on): one beat, « Aujourd'hui, on voit … » while the
+ * title and the plan are written. Otherwise it is read (no blank while step 1 is coming). */
+export function quietProgramme(step1: { id: string } | undefined, voiced: (stepId: string) => boolean): boolean {
+  return !!step1 && voiced(step1.id);
+}
+
+/** V1: whether a programme step (as prepared) is the quiet one (written, not read). */
+export function isQuietProgramme(step: { id: string; beats?: readonly unknown[] } | undefined): boolean {
+  return !!step && step.id === PROGRAMME && (step.beats?.length ?? 0) === 1;
+}
+
+function programme(header: Header, start: string[], first?: readonly PlanItem[], quiet = false): Step {
   // S13zb: the plan as it was first written: a change of plan strikes lines and writes the new
   // ones under them (a beat of the API at the start of the next step), never rewrites this list
   const items = (first ?? header.plan).filter((p) => !mini(p.id)).map((p) => p.title).slice(0, ITEMS_MAX);
   // S13zf: a long programme is said over several beats (the API cuts it): the plan is written
   // during the first, the next ones are only said
   const [today, plan, ...more] = start;
+  const title = { do: "draw", el: { type: "text", id: "g_titre", text: header.title, bold: true, size: "l" } };
+  const list = [
+    { do: "draw", el: { type: "text", id: "g_prog_t", text: "**Au programme**", aside: true } },
+    { do: "draw", el: { type: "list", id: "g_prog", ordered: true, items, aside: true } },
+  ];
+  if (quiet) {
+    // V1: written without being read: the title said, the plan written in the same beat
+    const beats = [{ say: today || `Aujourd'hui, on voit : ${header.title}.`, do: [title, ...list] }];
+    return { id: PROGRAMME, kind: "explain", beats } as unknown as Step;
+  }
   const beats = [
-    { say: today || `Aujourd'hui, on voit : ${header.title}.`, do: [{ do: "draw", el: { type: "text", id: "g_titre", text: header.title, bold: true, size: "l" } }] },
-    {
-      say: plan || "Au programme.",
-      do: [
-        { do: "draw", el: { type: "text", id: "g_prog_t", text: "**Au programme**", aside: true } },
-        { do: "draw", el: { type: "list", id: "g_prog", ordered: true, items, aside: true } },
-      ],
-    },
+    { say: today || `Aujourd'hui, on voit : ${header.title}.`, do: [title] },
+    { say: plan || "Au programme.", do: list },
     ...more.filter(Boolean).map((say) => ({ say, do: [] })),
   ];
   return { id: PROGRAMME, kind: "explain", beats } as unknown as Step;
@@ -79,6 +95,7 @@ export function openingScenario(
   fil: FilState,
   texts: OpeningTexts,
   base: { mode: Header["mode"]; lang?: string },
+  quiet = false,
 ): (Scenario & { fil: { sans_solution: string[] } }) | null {
   if (!texts.hello) return null;
   const fil_ = { sans_solution: fil.hidden };
@@ -88,6 +105,6 @@ export function openingScenario(
     return { header, steps: [accueil(texts.hello, texts.wait)], fil: fil_ } as unknown as Scenario & { fil: { sans_solution: string[] } };
   }
   const header = { ...fil.header, plan: [item(ACCUEIL, 2), item(PROGRAMME, 10), ...fil.header.plan] } as Header;
-  const steps = [accueil(texts.hello, texts.wait), programme(fil.header, texts.start, fil.first), ...fil.steps];
+  const steps = [accueil(texts.hello, texts.wait), programme(fil.header, texts.start, fil.first, quiet), ...fil.steps];
   return { header, steps, fil: fil_ } as Scenario & { fil: { sans_solution: string[] } };
 }

@@ -1075,3 +1075,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Tests : pytest 2173 (`test_o1_coherence.py` 18), Vitest 901 (`oral.test.ts` 4), build OK, e2e `r10-reprise` 11/11, `s13w` 1/1 (Chrome).
 - Reste : voir « Reste de O1 » dans ETAT.
 
+
+## V1 — Validations du 10/12 et comptes gratuits (10/12/2026, branche `v1-validations`)
+- Lu : DECISIONS 10/12 17 h 50, ETAT « Reste de C4, E1, E2, R3, R5 ».
+- Point 1 : programme écrit sans être lu quand l'étape 1 est prête (`opening.ts` `quietProgramme`, `LiveLoader.tsx` `quietPlan`) ; `drop.trim_says` (phrases qui citent un élément retiré) ; `validate.free_symbols` (symbole mal étiqueté → boîte simple, sinon retiré), `symbol_labels.mislabelled`.
+- Point 2 : « Vue » seulement en fin de tableau, sinon « En cours » + « Reprendre » ; migration `0015` `course_texts`, `app/entree/kept.py` (keep, restore, find, purge), branché dans `routes/examen.py` et `routes/generation.py`, effacé avec le compte, exporté, purgé par la tâche quotidienne (`inactifs.start` tourne aussi quand les comptes inactifs sont coupés) ; CGU §6 et Confidentialité.
+- Point 3 : existant vérifié (I4, C1) ; ajoutés : pas de minutes pour une adresse jetable, `COMPTES_PAR_IP_JOUR=3`, `LIENS_PAR_HEURE=30` + alerte à 80 % (`links_alert_due`, `_links_alert`), +32 domaines jetables.
+- Point 4 : `docs/revue/textes-publics.md`.
+- Tests : pytest 2183 (`test_v1_validations.py` 17 ; `test_r3`, `test_b0g`, `test_c1` adaptés), Vitest 900 (`v1.test.ts` 3), build OK, e2e `e1-examen`, `e2-examen`, `lecon-nouvelle` verts (`S08l` : préparations comptées seulement quand la leçon attend s2).
+- Reste : voir « Reste de V1 » dans ETAT.
