@@ -660,6 +660,11 @@ async def _from_reading(
             entree_routes.read_part(up, settings, exercise_pages(found, up.doc))
     try:
         result = await up.wait()
+    except asyncio.CancelledError:
+        task = asyncio.current_task()
+        if task is not None and task.cancelling():  # this lesson is stopped: never swallowed
+            raise
+        return {"type": "end", "status": "echec", "reason": "lecture", "message": READ_FAILED}
     except Exception:  # noqa: BLE001 - the reading failed: said to the student
         return {"type": "end", "status": "echec", "reason": "lecture", "message": READ_FAILED}
     if clock is not None:
@@ -668,6 +673,8 @@ async def _from_reading(
     exercises = reading.exercises
     if named and session.request.mode != "notion":  # D1: a notion named: never a choice
         session.request = replace(session.request, mode="notion")
+    if named:  # D1: the typed request decides the subject (the title of the board too)
+        up.notion = named
     no_exercise = session.request.mode != "notion" and not exercises
     if session.request.mode == "notion" or not exercises:
         # S09b: a course document is not cut into exercises: its whole text is the source;
