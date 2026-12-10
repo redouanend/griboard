@@ -110,7 +110,7 @@ def test_simulated_doors_closed_on_the_public_site(client, env) -> None:  # noqa
     assert not simulation_allowed(get_settings(), "google")
     google(client)
     answer = client.post(
-        "/paiement/checkout", json={"offre": "mensuel", "cgv": True}, headers=csrf(client)
+        "/paiement/checkout", json={"offre": "plus_mensuel", "cgv": True}, headers=csrf(client)
     )
     session_id = answer.json()["url"].rsplit("/", 1)[1]
     # the same API, now told it is the public site (a .env changed under a running API)
@@ -385,13 +385,13 @@ def checkout(c: TestClient, offer: str):
 
 def test_two_checkouts_open_only_the_last_can_be_paid(client) -> None:  # noqa: F811
     google(client)
-    first = checkout(client, "mensuel").json()["url"].rsplit("/", 1)[1]
-    second = checkout(client, "annuel").json()["url"].rsplit("/", 1)[1]
+    first = checkout(client, "plus_mensuel").json()["url"].rsplit("/", 1)[1]
+    second = checkout(client, "plus_annuel").json()["url"].rsplit("/", 1)[1]
     assert fake().sessions[first].expired and not fake().sessions[second].expired
     client.get(f"/paiement/simule/{first}", follow_redirects=False)  # the old tab: nothing
     assert fake().subscriptions == {}
     client.get(f"/paiement/simule/{second}", follow_redirects=False)
-    assert len(fake().subscriptions) == 1 and me(client).plan == "annuel"
+    assert len(fake().subscriptions) == 1 and me(client).plan == "plus_annuel"
 
 
 def test_checkout_refused_while_stripe_holds_a_subscription(client) -> None:  # noqa: F811
@@ -400,7 +400,7 @@ def test_checkout_refused_while_stripe_holds_a_subscription(client) -> None:  # 
     fake().subscriptions[student.stripe_subscription_id]["status"] = "past_due"
     edit_student(client, plan_ends_at=now() - timedelta(days=3), payment_failed_at=now())
     assert balance(client)["abonne"] is False
-    answer = checkout(client, "mensuel")
+    answer = checkout(client, "plus_mensuel")
     assert answer.status_code == 409 and answer.json()["code"] == "abonne"
     assert checkout(client, "pass").status_code == 409
 
@@ -410,19 +410,19 @@ def test_a_second_subscription_is_canceled_and_refunded(client) -> None:  # noqa
     kept = student.stripe_subscription_id
     plans = client.portal.call(fake().prices)
     at = int(time.time())
-    meta = {"student_id": student.id, "plan": "annuel"}
+    meta = {"student_id": student.id, "plan": "plus_annuel"}
     fake().subscriptions["sub_extra"] = fake_subscription(
-        "sub_extra", student.stripe_customer_id, plans["annuel"], meta, at, at + 365 * 86400
+        "sub_extra", student.stripe_customer_id, plans["plus_annuel"], meta, at, at + 365 * 86400
     )
     invoice = fake_invoice(
-        "sub_extra", student.stripe_customer_id, plans["annuel"], at, at + 365 * 86400
+        "sub_extra", student.stripe_customer_id, plans["plus_annuel"], at, at + 365 * 86400
     )
     answer = post_event(client, event("invoice.paid", invoice, at))
     assert answer.json()["resultat"] == "doublon"
     assert fake().subscriptions["sub_extra"]["status"] == "canceled"
     assert fake().refunds == [invoice["payment_intent"]]
     after = me(client)
-    assert after.stripe_subscription_id == kept and after.plan == "mensuel"
+    assert after.stripe_subscription_id == kept and after.plan == "plus_mensuel"
     # the refund made here comes back as an event: the account's offer is not touched
     charge = {
         "amount": 9999,
@@ -437,7 +437,7 @@ def test_a_second_subscription_is_canceled_and_refunded(client) -> None:  # noqa
 
 
 def test_a_pass_paid_during_an_annual_plan_adds_its_minutes(client) -> None:  # noqa: F811
-    student = subscribed(client, "annuel")
+    student = subscribed(client, "plus_annuel")
     ends = me(client).plan_ends_at
     session = {
         "id": "cs_old",
@@ -449,15 +449,15 @@ def test_a_pass_paid_during_an_annual_plan_adds_its_minutes(client) -> None:  # 
     answer = post_event(client, event("checkout.session.completed", session, int(time.time())))
     assert answer.json()["resultat"] == "pass_ajoute"
     after = me(client)
-    assert after.plan == "annuel" and after.plan_ends_at == ends
-    assert balance(client)["minutes"] == grille()["annuel"].minutes + grille()["pass"].minutes
+    assert after.plan == "plus_annuel" and after.plan_ends_at == ends
+    assert balance(client)["minutes"] == grille()["plus_annuel"].minutes + grille()["pass"].minutes
 
 
 def test_erasing_cancels_every_subscription(client) -> None:  # noqa: F811
     student = subscribed(client)
     plans = client.portal.call(fake().prices)
     fake().subscriptions["sub_extra"] = fake_subscription(
-        "sub_extra", student.stripe_customer_id, plans["mensuel"], {}, 0, 1
+        "sub_extra", student.stripe_customer_id, plans["plus_mensuel"], {}, 0, 1
     )
     erased = client.post("/compte/effacer", json={"confirmer": True}, headers=csrf(client))
     assert erased.status_code == 200
@@ -501,7 +501,7 @@ def test_refund_of_an_older_payment_keeps_the_current_period(client) -> None:  #
 
 def test_grace_period_while_the_renewal_is_paid(client) -> None:  # noqa: F811
     student = subscribed(client)
-    full = grille()["mensuel"].minutes
+    full = grille()["plus_mensuel"].minutes
     edit_student(client, plan_ends_at=now() - timedelta(hours=1), period_used=full - 20.0)
     body = balance(client)
     assert body["abonne"] is True and body["minutes"] == 20  # the period paid goes on
@@ -511,7 +511,7 @@ def test_grace_period_while_the_renewal_is_paid(client) -> None:  # noqa: F811
     invoice = fake_invoice(
         student.stripe_subscription_id,
         student.stripe_customer_id,
-        plans["mensuel"],
+        plans["plus_mensuel"],
         start_ts,
         start_ts + 30 * 86400,
         "subscription_cycle",

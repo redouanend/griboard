@@ -1,9 +1,8 @@
 """B0c: payment (Stripe, test mode until the launch).
 
-- POST /paiement/checkout: a Stripe Checkout for an offer (`offre`: mensuel, trimestriel,
-  annuel, etudiant, pass), for the Stripe customer of the account; back on the site with
-  `?paiement=ok` (or `annule`). Étudiant: « Je certifie être étudiant » is required and kept
-  with its date.
+- POST /paiement/checkout: a Stripe Checkout for an offer (`offre`, T1: `<offre>_<periode>`,
+  e.g. `plus_annuel`, or `pass`), for the Stripe customer of the account; back on the site with
+  `?paiement=ok` (or `annule`). The Étudiant offer is gone (T1).
 - POST /paiement/portail: the Stripe customer portal (cancel, card, bills), back to the site.
 - POST /stripe/webhook: the events of Stripe, signature checked, each handled once
   (app/accounts/paiement.py).
@@ -46,7 +45,7 @@ from app.routes.comptes import Db, Who, _with, check_csrf, need
 router = APIRouter(tags=["paiement"])
 log = logging.getLogger(__name__)
 
-OFFERS = ("mensuel", "trimestriel", "annuel", "etudiant", "pass")
+OFFERS = grille.ORDER  # T1: <offre>_<periode> (app/grille.py) and the pass
 UNAVAILABLE = "Le paiement ne répond pas : réessaie dans un instant."
 MAX_WEBHOOK_BYTES = 256_000
 
@@ -67,8 +66,7 @@ def _back(path: str, **params: str) -> str:
 
 
 class CheckoutIn(BaseModel):
-    offre: str = Field(max_length=16)
-    etudiant: bool = False  # « Je certifie être étudiant »
+    offre: str = Field(max_length=24)
     # B0e: « J'ai 15 ans ou plus, j'accepte les CGV et je demande à commencer tout de suite »
     # (the waiver of the withdrawal right for a service started at once), kept with its date
     cgv: bool = False
@@ -83,8 +81,6 @@ async def checkout(
     student = need(who)
     if body.offre not in OFFERS:
         raise HTTPException(422, "Offre inconnue.")
-    if body.offre == "etudiant" and not body.etudiant:
-        raise HTTPException(400, "Coche « Je certifie être étudiant ».")
     try:
         paiement.check_can_buy(student, body.offre)
     except paiement.CannotBuy as exc:
@@ -99,8 +95,6 @@ async def checkout(
         # B0f: one subscription per account, one Checkout open at a time (Stripe's view)
         await paiement.check_stripe_can_buy(student, pay)
         customer = await paiement.customer_of(db, student, pay)
-        if body.offre == "etudiant":
-            student.student_declared_at = now()
         student.sales_terms_version, student.sales_terms_at = TERMS_VERSION, now()
         await db.commit()
         link = await pay.checkout(
@@ -216,7 +210,7 @@ def _euros(cents: int) -> str:
 
 def _portal_page(fake: FakePayments, portal: FakePortal, student: Student | None) -> str:
     e = html.escape
-    names = {k: v.nom for k, v in grille.grille().items()}
+    names = {k: grille.full_name(k) for k in grille.ORDER}
     sub = fake.live_subscription(portal.customer)
     if sub is not None:
         plan = names.get(paiement._plan_of(sub) or "", "Abonnement")

@@ -50,8 +50,8 @@ class Student(Base):
     offered_min: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
     week_key: Mapped[str] = mapped_column(String(10), default="", server_default="")
     week_used: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
-    # the subscription (written by B0c): "mensuel", "trimestriel", "annuel", "pass", "etudiant"
-    plan: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # the subscription (written by B0c; T1: "<offre>_<periode>" of app/grille.py, or "pass")
+    plan: Mapped[str | None] = mapped_column(String(32), nullable=True)
     plan_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     plan_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     period_key: Mapped[str] = mapped_column(String(32), default="", server_default="")
@@ -240,7 +240,7 @@ class Payment(Base):
     student_id: Mapped[str | None] = mapped_column(
         ForeignKey("students.id", ondelete="SET NULL"), index=True, nullable=True
     )
-    plan: Mapped[str] = mapped_column(String(16), nullable=False)
+    plan: Mapped[str] = mapped_column(String(32), nullable=False)
     kind: Mapped[str] = mapped_column(String(16), nullable=False)  # "paiement", "remboursement"
     amount_cents: Mapped[int] = mapped_column(Integer, nullable=False)
     currency: Mapped[str] = mapped_column(String(8), nullable=False, default="eur")

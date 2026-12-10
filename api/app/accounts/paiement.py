@@ -2,9 +2,9 @@
 
 The rules (session B0c):
 - a paid subscription (`invoice.paid`) gives its plan up to the end of the period paid, with the
-  minutes of its product per month (420, Étudiant 240); a new period paid (creation, renewal)
-  starts a new month of minutes;
-- the pass (`checkout.session.completed`, single payment) gives 360 minutes for 7 days (the
+  minutes of its product per month (T1: Essentiel 120, Plus 360, Intensif 800); a new period
+  paid (creation, renewal) starts a new month of minutes;
+- the pass (`checkout.session.completed`, single payment) gives 280 minutes for 7 days (the
   `minutes` and `days` of its product);
 - a failed payment or a cancellation changes nothing at once: the account goes back to the free
   offer at the end of the period paid (`plan_ends_at` only grows when a payment is received);
@@ -47,7 +47,7 @@ from app.providers.payments import (
 
 log = logging.getLogger(__name__)
 
-SUBSCRIPTIONS = ("mensuel", "trimestriel", "annuel", "etudiant")
+SUBSCRIPTIONS = grille.SUBSCRIPTIONS  # T1: essentiel_mensuel … intensif_annuel
 NEW_PERIOD = ("subscription_create", "subscription_cycle")
 
 

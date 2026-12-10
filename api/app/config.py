@@ -189,7 +189,7 @@ class Settings(BaseSettings):
     # B0e (DECISIONS 09/12 22 h 15): an account from the first click, no lesson without one
     temps_sans_compte_min: float = 0.0  # without an account, per browser
     temps_offert_min: float = 30.0  # free: offered once (the trial)...
-    temps_semaine_min: float = 15.0  # ...then this many per week (Monday 0 h, Europe/Paris)
+    temps_semaine_min: float = 10.0  # ...then this many per week (Monday 0 h, Paris; T1: 10)
     minutes_par_lecon: float = 8.0  # « il te reste environ N leçons »
     # B0f: debited by the server when a lesson starts (the reports, then the time the server
     # served it, take over from there: a lesson without reports is still counted)
@@ -235,10 +235,10 @@ class Settings(BaseSettings):
 
     # B0c, payment (Stripe, test mode until the launch). "fake" (no call to Stripe: tests, e2e;
     # a simulated Checkout on this API) or "stripe". Prices are found by their lookup key
-    # (griboard_<plan>), the minutes in the metadata of their product
+    # (griboard_<offre>_<periode>), the minutes in the metadata of their product
     stripe_provider: str = "fake"
     # B0h: the grid of the offers (prices, minutes), in ONE place (app/grille.py): its default
-    # values, or this JSON over them, e.g. {"mensuel": {"cents": 1499, "minutes": 420}}. The
+    # values, or this JSON over them, e.g. {"plus_mensuel": {"cents": 1499, "minutes": 420}}. The
     # minutes credited stay those of the metadata of the Stripe products
     grille: str = ""
     stripe_secret_key: str = ""

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { DEFAULT_GRID, detailOf } from "../src/lib/offers/offers";
+import { billingOf, DEFAULT_GRID, euros } from "../src/lib/offers/offers";
 
 import { signIn } from "./compte";
 
@@ -25,21 +25,20 @@ test("B0h: the grid of the API in « Passer à Major » and the CGV", async ({ p
   await page.goto("/");
   await page.locator('[data-action="major-open"]').first().click();
   const major = page.getByTestId("major-dialog");
-  await expect(major.locator('[data-offer="mensuel"] .major-price')).toHaveText("12,99 € /mois");
   const offer = (id: string) => DEFAULT_GRID.offres.find((o) => o.id === id)!;
-  await expect(major.locator('[data-offer="mensuel"] .major-detail')).toContainText(detailOf(offer("mensuel")));
-  await expect(major.locator('[data-offer="pass"] .major-detail')).toContainText(detailOf(offer("pass")));
+  await expect(major.locator('[data-offer="plus_mensuel"] .major-price')).toHaveText(`${euros(offer("plus_mensuel").cents)} /mois`);
+  await expect(major.locator('[data-offer="plus_mensuel"] .major-billing')).toHaveText(billingOf(offer("plus_mensuel")));
+  await expect(major.locator('[data-offer="pass"] .major-price')).toHaveText(euros(offer("pass").cents));
   await page.goto("/cgv");
   const body = page.getByTestId("legal-page");
-  await expect(body).toContainText("Mensuel : 12,99 € par mois");
-  await expect(body).toContainText(`${offer("mensuel").minutes} minutes par mois`);
-  await expect(body).toContainText(`${offer("etudiant").minutes} minutes par mois`);
+  await expect(body).toContainText(`Plus : ${offer("plus_mensuel").minutes} minutes par mois`);
+  await expect(body).toContainText(`${offer("essentiel_mensuel").minutes} minutes par mois`);
 });
 
 test("B0h: the simulated portal, then /admin", async ({ page, context }) => {
   await context.clearCookies();
   const email = await signIn(page);
-  await buy(page, "mensuel");
+  await buy(page, "plus_mensuel");
   // « Gérer mon abonnement » opens the simulated portal (feedback 27)
   await page.goto("/compte");
   await expect(page.getByTestId("account-offer")).toContainText("payée jusqu'au", { timeout: 30_000 });
@@ -70,7 +69,7 @@ test("B0h: the simulated portal, then /admin", async ({ page, context }) => {
   await page.getByTestId("admin-search").fill(email);
   const rows = page.getByTestId("admin-students").locator("tbody tr");
   await expect(rows).toHaveCount(1);
-  await expect(rows.first().locator('[data-field="offre"]')).toContainText("Mensuel");
+  await expect(rows.first().locator('[data-field="offre"]')).toContainText("Plus mensuel");
   await expect(rows.first().locator('[data-field="resiliation"]')).toContainText("résiliation prévue");
   await expect(rows.first().locator('[data-field="ca"]')).toHaveText("12,99 €");
   // sort: the click on a column turns the order

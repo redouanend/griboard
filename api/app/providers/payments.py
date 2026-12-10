@@ -1,7 +1,7 @@
 """Payment (B0c): the only module that talks to Stripe. Interface, fake and real implementation.
 
-- Prices are found by their **lookup key** (`griboard_mensuel`, `griboard_trimestriel`,
-  `griboard_annuel`, `griboard_etudiant`, `griboard_pass_revision`), never by an id written in
+- Prices are found by their **lookup key** (T1: `griboard_<offre>_<periode>`, e.g.
+  `griboard_plus_annuel`, and `griboard_pass_revision`), never by an id written in
   the code; the minutes (and the days of the pass) are read in the metadata of their product.
 - `checkout` opens a Stripe Checkout (a subscription, or a single payment for the pass) for a
   Stripe customer attached to the account; `portal` the customer portal (cancel, card, bills).
@@ -25,6 +25,7 @@ from typing import Any, Protocol
 
 import stripe
 
+from app import grille as _grille
 from app.config import Settings
 from app.providers.errors import (
     ProviderConfigError,
@@ -35,14 +36,9 @@ from app.providers.errors import (
 from app.providers.limits import CallLimiter
 
 LOOKUP_PREFIX = "griboard_"
-# the plan of the account (app/accounts/temps.py PLANS) of each lookup key
-LOOKUP_KEYS: dict[str, str] = {
-    "griboard_mensuel": "mensuel",
-    "griboard_trimestriel": "trimestriel",
-    "griboard_annuel": "annuel",
-    "griboard_etudiant": "etudiant",
-    "griboard_pass_revision": "pass",
-}
+# the plan of the account (app/accounts/temps.py PLANS) of each lookup key; T1: the keys follow
+# `griboard_<offre>_<periode>` (app/grille.py), the pass keeps `griboard_pass_revision`
+LOOKUP_KEYS: dict[str, str] = {_grille.lookup_key(plan): plan for plan in _grille.ORDER}
 PLAN_KEYS = {plan: key for key, plan in LOOKUP_KEYS.items()}
 PRICES_TTL_S = 600.0
 TOLERANCE_S = 300
@@ -58,7 +54,7 @@ class PaymentRefused(ProviderError):
 
 @dataclass(frozen=True)
 class Price:
-    plan: str  # "mensuel", "trimestriel", "annuel", "etudiant", "pass"
+    plan: str  # "essentiel_mensuel" … "intensif_annuel", "pass" (app/grille.py ORDER)
     lookup_key: str
     price_id: str
     product_id: str

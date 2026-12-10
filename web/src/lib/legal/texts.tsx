@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 
 import { apiPath } from "@/lib/api";
-import { DEFAULT_GRID, euros, monthMinutesOf, offersOf, studentOfferOf, type Grid } from "@/lib/offers/offers";
+import { billingOf, DEFAULT_GRID, euros, OFFRES, PERIODES, type Grid } from "@/lib/offers/offers";
 import { VAT_LINE } from "@/lib/paiement/paiement";
 
 /** The version kept with each consent (api/app/legal.py says the same date). */
@@ -176,22 +176,28 @@ function cgu(f: Facts, grid: Grid): ReactNode[] {
 
 function cgv(f: Facts, grid: Grid): ReactNode[] {
   // B0h: the prices and minutes of the grid of the API (`GET /offres`, one source)
-  const OFFERS = offersOf(grid);
-  const STUDENT_OFFER = studentOfferOf(grid);
+  // T1: three offers, each in three periods, and the Pass révision
   const pass = grid.offres.find((o) => o.id === "pass");
-  const list = [...OFFERS.map((o) => ({ name: o.name, price: `${euros(o.cents)}${o.monthly ? " par mois" : ""}`, detail: o.detail })),
-    { name: STUDENT_OFFER.name, price: `${euros(STUDENT_OFFER.cents)} par mois`, detail: STUDENT_OFFER.detail }];
+  const list = OFFRES.map((offre) => {
+    const periods = PERIODES.map((p) => grid.offres.find((o) => o.id === `${offre}_${p.id}`)).filter((o) => !!o);
+    const name = periods[0]?.nom ?? offre;
+    const prices = periods.map((o) => `${euros(o.cents)} par mois en ${o.periode} (${billingOf(o).replace("Facturé", "facturé")})`).join(" ; ");
+    return { name, price: `${periods[0]?.minutes ?? 0} minutes par mois`, detail: prices };
+  });
+  if (pass) list.push({ name: pass.nom, price: euros(pass.cents), detail: `${pass.minutes} minutes pendant ${pass.jours} jours, payé une fois` });
+  const subs = OFFRES.map((offre) => grid.offres.find((o) => o.id === `${offre}_mensuel`)).filter((o) => !!o);
+  const minutesLine = `${subs.map((o) => o.nom).join(", ").replace(/, ([^,]*)$/, " et $1")} donnent ${subs.map((o) => o.minutes).join(", ").replace(/, ([^,]*)$/, " et $1")} minutes par mois, quelle que soit la période de facturation (mensuelle, trimestrielle ou annuelle)`;
   return [
     section("vendeur", "1. Le vendeur",
       p("a", <>{publisher(f)}, SIREN {f.siren}, {fact(f.adresse, "adresse")}. Contact : {mail(f)}.</>),
     ),
     section("offres", "2. Les offres, en minutes",
-      <ul key="l">{list.map((o) => <li key={o.name}><b>{o.name}</b> : {o.price} ({o.detail})</li>)}</ul>,
+      <ul key="l">{list.map((o) => <li key={o.name}><b>{o.name}</b> : {o.price} ; {o.detail}</li>)}</ul>,
       p("a", `Prix en euros, toutes taxes comprises. ${VAT_LINE}.`),
-      p("b", `Les minutes sont des minutes de leçon ramenées à la vitesse normale. Mensuel, Trimestriel et Annuel donnent ${monthMinutesOf(grid)} minutes par mois, l'offre Étudiant ${STUDENT_OFFER.minutes} minutes par mois (sur déclaration sur l'honneur d'être étudiant), le Pass révision ${pass?.minutes ?? 0} minutes pendant ${pass?.jours ?? 0} jours. Les minutes d'une période ne sont pas reportées sur la suivante. Une leçon commencée va toujours jusqu'au bout. Une étape affichée compte au moins sa durée normale, même passée ou sautée ; une leçon laissée ouverte sans action compte au plus 2 minutes de plus sur une étape. Pour protéger le service, un plafond de dépense par jour peut faire attendre le lendemain avant une nouvelle leçon, abonné ou non.`),
+      p("b", `Les minutes sont des minutes de leçon ramenées à la vitesse normale. ${minutesLine}, le Pass révision ${pass?.minutes ?? 0} minutes pendant ${pass?.jours ?? 0} jours. Les minutes d'une période ne sont pas reportées sur la suivante. Une leçon commencée va toujours jusqu'au bout. Une étape affichée compte au moins sa durée normale, même passée ou sautée ; une leçon laissée ouverte sans action compte au plus 2 minutes de plus sur une étape. Pour protéger le service, un plafond de dépense par jour peut faire attendre le lendemain avant une nouvelle leçon, abonné ou non.`),
     ),
     section("commande", "3. Commande et paiement",
-      p("a", "Tu choisis une offre dans « Passer à Major », tu coches la case des CGV, puis tu paies par carte sur la page de paiement de Stripe. Si tu as moins de 18 ans, demande l'accord de tes parents avant d'acheter. Les abonnements (Mensuel, Trimestriel, Annuel, Étudiant) sont payés d'avance et renouvelés automatiquement à la fin de chaque période ; le Pass révision est payé une fois, sans renouvellement."),
+      p("a", "Tu choisis une offre dans « Passer à Major », tu coches la case des CGV, puis tu paies par carte sur la page de paiement de Stripe. Si tu as moins de 18 ans, demande l'accord de tes parents avant d'acheter. Les abonnements (Essentiel, Plus et Intensif, facturés chaque mois, tous les 3 mois ou chaque année) sont payés d'avance et renouvelés automatiquement à la fin de chaque période ; le Pass révision est payé une fois, sans renouvellement."),
     ),
     section("resiliation", "4. Résiliation",
       p("a", "Tu résilies à tout moment, sans frais, dans la page Compte → « Gérer mon abonnement ». La résiliation prend effet à la fin de la période déjà payée : tu gardes tes minutes jusque-là, puis tu reviens à l'offre gratuite. Rien n'est remboursé pour une période commencée, sauf erreur de notre part. Si un remboursement est fait (même partiel), l'offre et l'abonnement s'arrêtent tout de suite. Au renouvellement, l'offre reste active 24 heures après la fin de la période le temps que le paiement passe ; un paiement refusé ramène à l'offre gratuite."),

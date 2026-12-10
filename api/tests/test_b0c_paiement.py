@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from app.accounts.models import StripeEvent, Student, aware, now
-from app.grille import grille
+from app.grille import ORDER, grille
 from app.providers import payments as payments_module
 from app.providers.errors import ProviderConfigError, ProviderHTTPError
 from app.providers.payments import (
@@ -100,7 +100,7 @@ def count_events(c: TestClient) -> int:
     return run(c, go)
 
 
-def subscribed(c: TestClient, offer: str = "mensuel") -> Student:
+def subscribed(c: TestClient, offer: str = "plus_mensuel") -> Student:
     google(c)
     buy(c, offer)
     return me(c)
@@ -137,20 +137,15 @@ def test_replayed_event_does_nothing(client) -> None:
 
 
 @pytest.mark.parametrize(
-    ("offer", "period"),
-    [
-        ("mensuel", "mois"),  # B0h: the minutes of the grid (app.grille)
-        ("trimestriel", "mois"),
-        ("annuel", "mois"),
-        ("etudiant", "mois"),
-        ("pass", "pass"),
-    ],
+    "offer",  # T1: every offer and period of the grid (app.grille), and the pass
+    list(ORDER),
 )
-def test_each_plan_credits_its_minutes(client, offer, period) -> None:
+def test_each_plan_credits_its_minutes(client, offer) -> None:
     minutes = grille()[offer].minutes
+    period = "pass" if offer == "pass" else "mois"
     google(client)
     assert balance(client)["abonne"] is False
-    back = buy(client, offer, etudiant=True, suite="/tableaux")
+    back = buy(client, offer, suite="/tableaux")
     assert urlsplit(back).path == "/tableaux" and "paiement=ok" in back
     held = balance(client)
     assert (held["offre"], held["abonne"], held["minutes"], held["periode"]) == (
@@ -171,17 +166,17 @@ def test_each_plan_credits_its_minutes(client, offer, period) -> None:
     assert moi["offre"] == offer and moi["gerer"] is True
 
 
-def test_student_offer_needs_the_certification_kept_with_its_date(client) -> None:
+def test_the_student_offer_is_gone(client) -> None:
+    # T1 (DECISIONS 10/12 3 h 30): no Étudiant offer any more, nor its lookup key
     google(client)
-    refused = client.post("/paiement/checkout", json={"offre": "etudiant"}, headers=csrf(client))
-    assert refused.status_code == 400
+    body = {"offre": "etudiant", "cgv": True, "etudiant": True}
+    assert client.post("/paiement/checkout", json=body, headers=csrf(client)).status_code == 422
+    assert "griboard_etudiant" not in payments_module.LOOKUP_KEYS
     assert me(client).student_declared_at is None
-    buy(client, "etudiant", etudiant=True)
-    assert me(client).student_declared_at is not None
 
 
 def test_checkout_needs_an_account_csrf_and_a_known_offer(client) -> None:
-    body = {"offre": "mensuel"}
+    body = {"offre": "plus_mensuel"}
     assert client.post("/paiement/checkout", json=body, headers=csrf(client)).status_code == 401
     google(client)
     assert client.post("/paiement/checkout", json=body).status_code == 403
@@ -194,9 +189,9 @@ def test_second_subscription_refused_pass_then_subscription_allowed(client) -> N
     buy(client, "pass")
     again = client.post("/paiement/checkout", json={"offre": "pass"}, headers=csrf(client))
     assert again.status_code == 409 and again.json()["code"] == "pass"
-    buy(client, "mensuel")  # a subscription can follow a pass
-    assert balance(client)["offre"] == "mensuel"
-    second = client.post("/paiement/checkout", json={"offre": "annuel"}, headers=csrf(client))
+    buy(client, "plus_mensuel")  # a subscription can follow a pass
+    assert balance(client)["offre"] == "plus_mensuel"
+    second = client.post("/paiement/checkout", json={"offre": "plus_annuel"}, headers=csrf(client))
     assert second.status_code == 409 and second.json()["code"] == "abonne"
 
 
@@ -204,7 +199,7 @@ def test_the_return_stays_on_this_site(client) -> None:
     google(client)
     answer = client.post(
         "/paiement/checkout",
-        json={"offre": "mensuel", "suite": "//evil.example/x", "cgv": True},
+        json={"offre": "plus_mensuel", "suite": "//evil.example/x", "cgv": True},
         headers=csrf(client),
     )
     session = fake().sessions[answer.json()["url"].rsplit("/", 1)[1]]
@@ -218,14 +213,14 @@ def test_the_return_stays_on_this_site(client) -> None:
 def test_renewal_starts_a_new_month(client) -> None:
     student = subscribed(client)
     sub_id = student.stripe_subscription_id
-    full = grille()["mensuel"].minutes
+    full = grille()["plus_mensuel"].minutes
     edit_student(client, period_used=full - 20.0)
     assert balance(client)["minutes"] == 20
     start = int(aware(student.plan_ends_at).timestamp())
     end = start + 30 * 86400
     plans = client.portal.call(fake().prices)
     invoice = fake_invoice(
-        sub_id, student.stripe_customer_id, plans["mensuel"], start, end, "subscription_cycle"
+        sub_id, student.stripe_customer_id, plans["plus_mensuel"], start, end, "subscription_cycle"
     )
     answer = post_event(client, event("invoice.paid", invoice, int(time.time())))
     assert answer.json()["resultat"] == "renouvele"
@@ -266,7 +261,7 @@ def test_events_of_another_application_are_ignored(client) -> None:
         "items": {"data": [{"price": {"lookup_key": "carrieretudes_pro"}}]},
     }
     other = fake_invoice(
-        "sub_other", "cus_other", client.portal.call(fake().prices)["mensuel"], 0, 1
+        "sub_other", "cus_other", client.portal.call(fake().prices)["plus_mensuel"], 0, 1
     )
     assert post_event(client, event("invoice.paid", other, 1)).json()["resultat"] == "ignore"
     charge = {"amount": 100, "amount_refunded": 100, "customer": "cus_other"}
@@ -280,7 +275,7 @@ def test_events_of_another_application_are_ignored(client) -> None:
 def test_portal_needs_a_stripe_customer(client) -> None:
     google(client)
     assert client.post("/paiement/portail", json={}, headers=csrf(client)).status_code == 404
-    buy(client, "mensuel")
+    buy(client, "plus_mensuel")
     answer = client.post("/paiement/portail", json={"suite": "/"}, headers=csrf(client))
     # B0h (feedback 27): the simulated portal, a page of the API (test_b0h.py)
     assert answer.json()["url"].startswith("https://griboard.test/api/paiement/portail-simule/")
@@ -333,7 +328,7 @@ def test_real_adapter_finds_prices_by_lookup_key_and_minutes_in_metadata() -> No
     real = StripePayments(KEY, SECRET, 10)
     stub = _Stub(
         [
-            _stripe_price("griboard_mensuel", "420"),
+            _stripe_price("griboard_plus_mensuel", "420"),
             _stripe_price("griboard_pass_revision", "360", "7"),
             _stripe_price("autre_chose", "1"),
         ]
@@ -342,8 +337,8 @@ def test_real_adapter_finds_prices_by_lookup_key_and_minutes_in_metadata() -> No
     import asyncio
 
     found = asyncio.run(real.prices())
-    assert set(found) == {"mensuel", "pass"}
-    assert found["mensuel"].minutes == 420 and found["mensuel"].recurring
+    assert set(found) == {"plus_mensuel", "pass"}
+    assert found["plus_mensuel"].minutes == 420 and found["plus_mensuel"].recurring
     assert found["pass"].days == 7 and not found["pass"].recurring
     assert stub.calls[0][1]["lookup_keys"] == list(payments_module.LOOKUP_KEYS)
 

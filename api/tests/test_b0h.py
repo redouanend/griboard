@@ -13,7 +13,7 @@ from app import grille
 from app.accounts.models import LessonUsage, Payment, Student, now
 from app.config import Settings, get_settings
 from app.generation.journal import LlmCall
-from app.providers.payments import event, fake_catalogue
+from app.providers.payments import LOOKUP_KEYS, event, fake_catalogue
 from tests.test_b0b_temps import (
     csrf,
     edit_student,
@@ -115,7 +115,8 @@ def test_admin_board_is_reserved(paying) -> None:  # noqa: F811
 
 def test_admin_board_figures(client) -> None:
     google(client)
-    buy(client, "mensuel")  # 12,99 € today, through the webhook
+    buy(client, "plus_mensuel")  # its price today (app.grille), through the webhook
+    paid = grille.grille()["plus_mensuel"].facture_cents / 100
     student = me(client)
     other = _other(client)
     _lesson(client, "L1", student.id, 10.0)
@@ -130,14 +131,14 @@ def test_admin_board_figures(client) -> None:
     body = answer.json()
 
     ca = body["chiffre_affaires"]
-    assert ca["recettes"] == {"jour": 12.99, "mois": 12.99, "total": 22.98}
+    assert ca["recettes"] == {"jour": paid, "mois": paid, "total": pytest.approx(paid + 9.99)}
     assert ca["remboursements"] == {"jour": 0.0, "mois": 0.0, "total": 3.0}
-    assert ca["net"]["total"] == pytest.approx(19.98)
-    assert ca["par_offre"]["mensuel"]["total"] == 12.99
+    assert ca["net"]["total"] == pytest.approx(paid + 6.99)
+    assert ca["par_offre"]["plus_mensuel"]["total"] == paid
     assert ca["par_offre"]["pass"]["total"] == pytest.approx(6.99)
     assert ca["par_offre"]["pass"]["mois"] == 0.0
     assert ca["paiements"] == 2
-    assert body["abonnes"] == {"total": 1, "par_offre": {"mensuel": 1}}
+    assert body["abonnes"] == {"total": 1, "par_offre": {"plus_mensuel": 1}}
 
     cost = body["cout"]
     assert cost["usd"]["total"] == pytest.approx(0.65)
@@ -149,15 +150,15 @@ def test_admin_board_figures(client) -> None:
 
     rows = {r["email"]: r for r in body["eleves"]}
     mine = rows[ADMIN]
-    assert mine["offre"] == "mensuel" and mine["offre_nom"] == "Mensuel"
+    assert mine["offre"] == "plus_mensuel" and mine["offre_nom"] == "Plus mensuel"
     assert mine["fin"] is not None and mine["resiliation"] is False
     assert mine["cout_usd"] == {"jour": 0.2, "mois": 0.2, "total": 0.3}
     assert mine["minutes_total"] == 15.0 and mine["minutes_mois"] == 10.0
-    assert mine["minutes_restantes"] == grille.grille()["mensuel"].minutes
+    assert mine["minutes_restantes"] == grille.grille()["plus_mensuel"].minutes
     assert mine["lecons"] == 2
-    assert mine["ca_eur"] == 12.99
-    fees = 12.99 * 0.015 + 0.25
-    assert mine["marge_eur"] == pytest.approx(12.99 - fees - 12.99 * 0.278 - 0.30 * 0.94, abs=0.01)
+    assert mine["ca_eur"] == paid
+    fees = paid * 0.015 + 0.25
+    assert mine["marge_eur"] == pytest.approx(paid - fees - paid * 0.278 - 0.30 * 0.94, abs=0.01)
     assert mine["visite"] is not None and mine["inscrit"] is not None
     theirs = rows["autre@exemple.fr"]
     assert theirs["offre"] == "gratuit" and theirs["ca_eur"] == pytest.approx(6.99)
@@ -166,12 +167,13 @@ def test_admin_board_figures(client) -> None:
 
 def test_payments_and_refunds_are_written_by_the_webhook(client) -> None:
     google(client)
-    buy(client, "mensuel")
+    buy(client, "plus_mensuel")
     student = me(client)
+    cents = grille.grille()["plus_mensuel"].facture_cents
     intent = fake().invoices[-1]["payment_intent"]
     charge = {
         "id": "ch_1",
-        "amount": 1299,
+        "amount": cents,
         "amount_refunded": 500,
         "customer": student.stripe_customer_id,
         "payment_intent": intent,
@@ -186,8 +188,8 @@ def test_payments_and_refunds_are_written_by_the_webhook(client) -> None:
         return [(p.plan, p.kind, p.amount_cents) for p in await db.scalars(select(Payment))]
 
     assert sorted(run(client, rows)) == [
-        ("mensuel", "paiement", 1299),
-        ("mensuel", "remboursement", -500),
+        ("plus_mensuel", "paiement", cents),
+        ("plus_mensuel", "remboursement", -500),
     ]
     # erased account: the payments stay, without the account
     client.post("/compte/effacer", json={"confirmer": True}, headers=csrf(client))
@@ -219,7 +221,7 @@ def _portal_path(c) -> str:
 
 def test_simulated_portal_cancel_and_reactivate(client) -> None:
     google(client)
-    buy(client, "mensuel")
+    buy(client, "plus_mensuel")
     path = _portal_path(client)
     page = client.get(path)
     assert page.status_code == 200 and "simulé" in page.text
@@ -230,7 +232,7 @@ def test_simulated_portal_cancel_and_reactivate(client) -> None:
     assert me(client).cancel_at_period_end is True
     assert "prend fin le" in client.get(path).text
     row = next(r for r in client.get("/admin/tableau").json()["eleves"] if r["email"] == ADMIN)
-    assert row["resiliation"] is True and row["offre"] == "mensuel"  # the period paid goes on
+    assert row["resiliation"] is True and row["offre"] == "plus_mensuel"  # the period paid goes on
     assert client.get("/temps").json()["abonne"] is True
     client.post(f"{path}/reactiver", follow_redirects=False)
     assert me(client).cancel_at_period_end is False
@@ -242,7 +244,7 @@ def test_simulated_portal_cancel_and_reactivate(client) -> None:
 
 def test_simulated_portal_closed_on_the_public_site(client, env) -> None:  # noqa: F811
     google(client)
-    buy(client, "mensuel")
+    buy(client, "plus_mensuel")
     path = _portal_path(client)
     env.setenv("ENV", "production")
     get_settings.cache_clear()
@@ -256,7 +258,7 @@ def test_simulated_portal_closed_on_the_public_site(client, env) -> None:  # noq
 def test_real_portal_update_event(client) -> None:
     """The real portal's `customer.subscription.updated`, sent by Stripe."""
     google(client)
-    buy(client, "mensuel")
+    buy(client, "plus_mensuel")
     student = me(client)
     sub = dict(fake().subscriptions[student.stripe_subscription_id], cancel_at_period_end=True)
     answer = post_event(client, event("customer.subscription.updated", sub, int(time.time())))
@@ -269,26 +271,41 @@ def test_real_portal_update_event(client) -> None:
 # --- the grid ------------------------------------------------------------------------------------
 
 
-def test_grid_defaults_are_the_revised_grid_of_10_12() -> None:
-    # DECISIONS 10/12 2 h 55 (« Grille de la bêta, minutes ajustées »): the only place where
-    # the decided values are written in a test
+def test_grid_has_three_offers_in_three_periods_and_the_pass() -> None:
+    # T1 (DECISIONS 10/12 3 h 30): the values are read in app.grille, never written here
     g = grille.grille("")
-    assert {k: (v.cents, v.minutes) for k, v in g.items()} == {
-        "mensuel": (1299, 320),
-        "trimestriel": (1199, 320),
-        "annuel": (999, 320),
-        "etudiant": (699, 180),
-        "pass": (999, 280),
+    assert set(g) == {f"{o}_{p}" for o in grille.OFFRES for p in grille.PERIODES} | {"pass"}
+    assert "etudiant" not in g and len(grille.SUBSCRIPTIONS) == 9
+    assert list(grille.ORDER) == [*grille.SUBSCRIPTIONS, "pass"]
+    for offre in grille.OFFRES:
+        periods = [g[f"{offre}_{p}"] for p in grille.PERIODES]
+        assert [o.mois for o in periods] == [1, 3, 12]
+        assert len({o.minutes for o in periods}) == 1  # the minutes per month never change
+        assert all(o.facture_cents == o.cents * o.mois for o in periods)
+        # longer: cheaper per month
+        assert periods[0].cents > periods[1].cents > periods[2].cents
+        assert {o.en_avant for o in periods} == {offre == "plus"}  # Plus is framed
+        assert {o.offre for o in periods} == {offre}
+    minutes = [g[f"{o}_mensuel"].minutes for o in grille.OFFRES]
+    assert minutes == sorted(minutes) and len(set(minutes)) == 3
+    assert g["pass"].mois == 0 and g["pass"].jours > 0 and g["pass"].periode == ""
+    assert grille.full_name("plus_annuel") == f"{g['plus_annuel'].nom} annuel"
+    assert grille.full_name("pass") == g["pass"].nom
+
+
+def test_lookup_keys_follow_offer_and_period() -> None:
+    assert LOOKUP_KEYS == {
+        **{f"griboard_{plan}": plan for plan in grille.SUBSCRIPTIONS},
+        "griboard_pass_revision": "pass",
     }
-    assert g["trimestriel"].facture_cents == 3597 and g["annuel"].facture_cents == 11988
-    assert g["pass"].jours == 7 and g["pass"].mois == 0
+    assert all(len(plan) <= 32 for plan in grille.ORDER)  # students.plan, payments.plan
 
 
 def test_grid_setting_and_a_wrong_one() -> None:
-    changed = grille.grille(json.dumps({"mensuel": {"cents": 1499, "minutes": 420}}))
-    assert changed["mensuel"].cents == 1499 and changed["mensuel"].minutes == 420
-    assert changed["annuel"].cents == 999  # the others unchanged
-    for wrong in ("[1]", '{"gold": {}}', '{"mensuel": {"minutes": -1}}', "{"):
+    changed = grille.grille(json.dumps({"plus_mensuel": {"cents": 1499, "minutes": 420}}))
+    assert changed["plus_mensuel"].cents == 1499 and changed["plus_mensuel"].minutes == 420
+    assert changed["plus_annuel"] == grille.DEFAULT["plus_annuel"]  # the others unchanged
+    for wrong in ("[1]", '{"gold": {}}', '{"plus_mensuel": {"minutes": -1}}', "{"):
         assert grille.grille(wrong) == grille.DEFAULT
     # the fake provider sells the grid
     assert fake_catalogue(json.dumps({"pass": {"facture_cents": 1499}}))["pass"].amount == 1499
@@ -302,12 +319,12 @@ def test_offers_served_to_the_site(client, env) -> None:  # noqa: F811
         "offertes": settings.temps_offert_min,
         "semaine": settings.temps_semaine_min,
     }
-    assert settings.temps_semaine_min == 15.0  # DECISIONS 10/12 2 h 55
+    assert settings.temps_semaine_min == 10.0  # T1: DECISIONS 10/12 3 h 30
     assert body["minutes_par_lecon"] == 8.0
-    env.setenv("GRILLE", '{"etudiant": {"cents": 499}}')
+    env.setenv("GRILLE", '{"essentiel_annuel": {"cents": 399}}')
     get_settings.cache_clear()
-    student = next(o for o in client.get("/offres").json()["offres"] if o["id"] == "etudiant")
-    assert student["cents"] == 499
+    offres = client.get("/offres").json()["offres"]
+    assert next(o for o in offres if o["id"] == "essentiel_annuel")["cents"] == 399
 
 
 def test_web_copy_of_the_grid_is_up_to_date() -> None:
@@ -323,5 +340,6 @@ def test_web_copy_of_the_grid_is_up_to_date() -> None:
 
 def test_subscription_minutes_fall_back_on_the_grid(client) -> None:
     google(client)
-    edit_student(client, plan="etudiant", plan_started_at=now(), plan_ends_at=None)
-    assert client.get("/temps").json()["minutes"] == grille.grille()["etudiant"].minutes
+    edit_student(client, plan="intensif_trimestriel", plan_started_at=now(), plan_ends_at=None)
+    minutes = grille.grille()["intensif_trimestriel"].minutes
+    assert client.get("/temps").json()["minutes"] == minutes

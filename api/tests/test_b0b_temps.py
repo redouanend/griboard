@@ -208,24 +208,24 @@ def test_subscriptions() -> None:
     settings = Settings()
     grid = grille()
     start = datetime(2026, 1, 31, 9, tzinfo=UTC)
-    s = _student(plan="mensuel", plan_started_at=start)
+    s = _student(plan="plus_mensuel", plan_started_at=start)
     feb = datetime(2026, 2, 20, tzinfo=UTC)
     assert temps.period_start(s, feb) == start
     temps.debit(s, 100.0, feb)
-    assert temps.balance(s, settings, feb).minutes == grid["mensuel"].minutes - 100.0
+    assert temps.balance(s, settings, feb).minutes == grid["plus_mensuel"].minutes - 100.0
     # the next month (28 February: the 31st held to the month's end): all again (B0h grid)
     march = datetime(2026, 3, 1, tzinfo=UTC)
     assert temps.period_start(s, march) == datetime(2026, 2, 28, 9, tzinfo=UTC)
-    assert temps.balance(s, settings, march).out(8)["minutes"] == grid["mensuel"].minutes
-    student = _student(plan="etudiant", plan_started_at=start)
-    assert temps.balance(student, settings, feb).minutes == grid["etudiant"].minutes
+    assert temps.balance(s, settings, march).out(8)["minutes"] == grid["plus_mensuel"].minutes
+    student = _student(plan="essentiel_annuel", plan_started_at=start)
+    assert temps.balance(student, settings, feb).minutes == grid["essentiel_annuel"].minutes
     # the pass: its minutes over 7 days, then the free rules
     p = _student(plan="pass", plan_started_at=start)
     assert temps.balance(p, settings, start + timedelta(days=6)).period == "pass"
     after = temps.balance(p, settings, start + timedelta(days=7))
     assert after.offer == "gratuit" and after.minutes == settings.temps_semaine_min
     # ended (B0c writes plan_ends_at)
-    ended = _student(plan="annuel", plan_started_at=start, plan_ends_at=feb)
+    ended = _student(plan="plus_annuel", plan_started_at=start, plan_ends_at=feb)
     assert not temps.balance(ended, settings, march).subscriber
 
 
@@ -286,7 +286,7 @@ def test_start_refused_without_minutes_but_a_started_lesson_goes_on(client) -> N
     assert r.status_code == 402
     assert r.json()["code"] == "solde" and "Major" in r.json()["detail"]
     # a subscriber starts again
-    edit_student(client, plan="mensuel", plan_started_at=now() - timedelta(days=3))
+    edit_student(client, plan="plus_mensuel", plan_started_at=now() - timedelta(days=3))
     assert client.get("/temps").json()["abonne"] is True
 
 
@@ -417,7 +417,7 @@ def test_daily_cap_rests_everyone_subscribers_too(client) -> None:
     # yesterday's spending does not count
     assert run(client, lambda db: garde.spent_today(db, now() + timedelta(days=1))) == 0
     # B0f (review B0, C2): a subscriber rests too (the cap bounds the spending of the day)
-    edit_student(client, plan="annuel", plan_started_at=now() - timedelta(days=1))
+    edit_student(client, plan="plus_annuel", plan_started_at=now() - timedelta(days=1))
     student = me(client)
 
     async def gate(db):

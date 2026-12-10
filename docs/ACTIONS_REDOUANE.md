@@ -345,9 +345,28 @@ Rien n'a été déployé par B0d (pas d'accès SSH dans la session) : tout est p
 ## Grille révisée du 10/12 (Stripe, mode test) — remplacée par la grille à trois offres ci-dessous
 
 ## Grille à trois offres du 10/12 (Stripe, mode test)
-- [ ] Créer les prix test selon `docs/sessions/T1.md` une fois T1 fusionnée (clés de recherche et métadonnée `minutes` données par T1). Claude peut préparer les formulaires ; Redouane valide.
+Remplie par T1 (valeurs de `api/app/grille.py`). Trois **produits** (Essentiel, Plus, Intensif) avec chacun **trois prix récurrents**, plus le produit Pass révision (paiement unique). La métadonnée `minutes` va sur le **produit** (mêmes minutes par mois pour ses trois périodes). Les anciennes clés (`griboard_mensuel`, `griboard_trimestriel`, `griboard_annuel`, `griboard_etudiant`) ne sont plus lues : archiver ces prix (et l'offre Étudiant).
 
-## Ancienne grille révisée du 10/12
+| Offre | Période | Prix facturé | Intervalle Stripe | Clé de recherche | Métadonnées du produit |
+|---|---|---|---|---|---|
+| Essentiel | mensuel | 6,99 € chaque mois (soit 6,99 € par mois) | mois (1) | `griboard_essentiel_mensuel` | `minutes=120` |
+| Essentiel | trimestriel | 17,97 € tous les 3 mois (soit 5,99 € par mois) | mois (3) | `griboard_essentiel_trimestriel` | `minutes=120` |
+| Essentiel | annuel | 59,88 € chaque année (soit 4,99 € par mois) | an (1) | `griboard_essentiel_annuel` | `minutes=120` |
+| Plus | mensuel | 12,99 € chaque mois (soit 12,99 € par mois) | mois (1) | `griboard_plus_mensuel` | `minutes=360` |
+| Plus | trimestriel | 34,47 € tous les 3 mois (soit 11,49 € par mois) | mois (3) | `griboard_plus_trimestriel` | `minutes=360` |
+| Plus | annuel | 125,88 € chaque année (soit 10,49 € par mois) | an (1) | `griboard_plus_annuel` | `minutes=360` |
+| Intensif | mensuel | 24,99 € chaque mois (soit 24,99 € par mois) | mois (1) | `griboard_intensif_mensuel` | `minutes=800` |
+| Intensif | trimestriel | 67,47 € tous les 3 mois (soit 22,49 € par mois) | mois (3) | `griboard_intensif_trimestriel` | `minutes=800` |
+| Intensif | annuel | 239,88 € chaque année (soit 19,99 € par mois) | an (1) | `griboard_intensif_annuel` | `minutes=800` |
+| Pass révision | une fois (7 jours) | 9,99 € | paiement unique | `griboard_pass_revision` | `minutes=280`, `days=7` |
+
+- [ ] Créer dans le Dashboard (mode test) les 3 produits et les 9 prix ci-dessus, chacun avec sa **clé de recherche** ; garder le produit Pass révision (prix 9,99 €, clé `griboard_pass_revision`, métadonnées `minutes=280`, `days=7`). Claude peut préparer les formulaires ; Redouane valide.
+- [ ] Portail client (Paramètres → Billing → Portail client) : si le changement d'offre est activé, n'y mettre que ces 9 prix.
+- [ ] Base : `cd api; uv run alembic upgrade head` (migration `0013` : `students.plan` et `payments.plan` passent à 32 caractères, `essentiel_trimestriel` en fait 21).
+- [ ] `.env` : `TEMPS_SEMAINE_MIN=10` (ou retirer la ligne : 10 par défaut) ; `GRILLE` vide, ou ses clés renommées (`plus_mensuel`…, plus de `mensuel` ni `etudiant`).
+- [ ] Regarder « Passer à Major » (bascule Mensuel / Trimestriel / Annuel, Plus encadrée, Pass à part) et `/cgv`.
+
+## Ancienne grille révisée du 10/12 (remplacée par la grille à trois offres : ne pas faire)
 - [ ] Nouveaux prix test : Mensuel 12,99 €, Trimestriel 35,97 € / 3 mois, Annuel 119,88 € / an, Étudiant 6,99 €, Pass 9,99 € ; déplacer les clés de recherche `griboard_mensuel`, `griboard_trimestriel`, `griboard_annuel`, `griboard_etudiant`, `griboard_pass_revision` vers les nouveaux prix (« Transférer la clé de recherche ») ; métadonnée `minutes` des produits : 320, 320, 320, 180, 280 (`days=7` pour le Pass ; minutes ajustées du 10/12 2 h 55). Claude peut préparer les formulaires dans le Dashboard en mode test ; Redouane valide.
 
 ## Mesure du coût réel (après B0g et B0h, avant la bêta payante)

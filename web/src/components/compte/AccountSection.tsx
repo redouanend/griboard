@@ -5,6 +5,7 @@
 import { useState } from "react";
 
 import { eraseAccount, EXPORT_HREF, refreshMe, signOut } from "@/lib/compte/account";
+import { DEFAULT_GRID } from "@/lib/offers/offers";
 import { portal, withoutPayment } from "@/lib/paiement/paiement";
 import { fetchBalance } from "@/lib/temps/temps";
 import { forgetLocal } from "@/lib/tableaux/store";
@@ -13,13 +14,10 @@ import { AccountDialog } from "./AccountDialog";
 import { useMe } from "./useMe";
 import "./compte.css";
 
-const OFFER_NAMES: Record<string, string> = {
-  mensuel: "Major mensuel",
-  trimestriel: "Major trimestriel",
-  annuel: "Major annuel",
-  etudiant: "Étudiant",
-  pass: "Pass révision",
-};
+// T1: « Plus annuel », « Pass révision » (the grid's names, app/grille.py)
+const OFFER_NAMES: Record<string, string> = Object.fromEntries(
+  DEFAULT_GRID.offres.map((o) => [o.id, `${o.nom}${o.periode ? ` ${o.periode}` : ""}`]),
+);
 
 export function AccountSection() {
   const me = useMe();

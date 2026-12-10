@@ -116,15 +116,40 @@
   font-size: 20px;
   cursor: pointer;
 }
+/* T1: the switch Mensuel / Trimestriel / Annuel, above the cards */
+.major-periods {
+  display: inline-flex;
+  gap: 4px;
+  margin: 20px 0 0;
+  padding: 4px;
+  border: 1px solid #ddd6c4;
+  border-radius: 99px;
+  background: #fff;
+}
+.major-periods button {
+  min-height: 36px;
+  padding: 6px 18px;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  color: #1f2a2a;
+  font: 500 14px Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+.major-periods button[aria-pressed="true"] {
+  background: #0e8c96;
+  color: #fff;
+  font-weight: 600;
+}
 .major-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
-  margin: 22px 0 0;
+  margin: 18px 0 0;
   padding: 0;
   list-style: none;
 }
-.major-grid li {
+.major-grid > li {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -134,25 +159,52 @@
   border-radius: 14px;
   background: #fff;
 }
-.major-grid li.featured {
+/* Plus: framed */
+.major-grid > li.featured {
   padding: 17px;
   border: 2px solid #0e8c96;
   background: #ddf2f3;
 }
-.major-badge {
-  position: absolute;
-  top: -12px;
-  left: 16px;
-  padding: 3px 10px;
-  border-radius: 99px;
-  background: #0e8c96;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
+.major-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #ddf2f3;
+  color: #0e8c96;
+}
+.major-grid > li.featured .major-icon {
+  background: #fff;
 }
 .major-name {
-  font-size: 14px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.major-minutes {
+  font-size: 15px;
   font-weight: 600;
+  color: #0e8c96;
+}
+.major-phrase {
+  font-size: 13px;
+  color: #55524a;
+}
+.major-ticks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.major-ticks li::before {
+  content: "✓";
+  margin-right: 8px;
+  color: #0e8c96;
+  font-weight: 700;
 }
 .major-price {
   font-size: 28px;
@@ -163,18 +215,19 @@
   font-weight: 500;
   color: #55524a;
 }
-.major-detail {
+.major-billing {
   margin-bottom: 8px;
   font-size: 13px;
   color: #55524a;
 }
-.major-grid li.featured .major-detail {
+.major-grid > li.featured .major-billing {
   color: #085041;
 }
-.major-grid button {
+.major-grid button,
+.major-pass button {
   min-height: 44px;
   margin-top: auto;
-  padding: 10px;
+  padding: 10px 18px;
   border: 1px solid #0e8c96;
   border-radius: 99px;
   background: #fff;
@@ -182,40 +235,38 @@
   font: 600 14px Inter, system-ui, sans-serif;
   cursor: pointer;
 }
-.major-grid li.featured button {
+.major-grid > li.featured button {
   border: 0;
   background: #0e8c96;
   color: #fff;
 }
-/* C2: the fifth card (« Étudiant ») after « Je suis étudiant » */
-.major-grid.with-student {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
-}
-.major-grid.with-student li { padding: 16px 14px; }
-.major-grid.with-student li.featured { padding: 15px 13px; }
-.major-certify {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  min-height: 24px;
-  margin: 4px 0 6px;
-  font-size: 13px;
-  color: #1f2a2a;
-  cursor: pointer;
-}
-.major-certify input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  flex-shrink: 0;
-  accent-color: #0e8c96;
-}
-.major-grid button:disabled {
+.major-grid button:disabled,
+.major-pass button:disabled {
   border-color: #ddd6c4;
   color: #8a877e;
   cursor: default;
 }
+/* T1: the Pass révision, apart under the cards */
+.major-pass {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 14px 0 0;
+  padding: 14px 18px;
+  border: 1px solid #ddd6c4;
+  border-radius: 14px;
+  background: #fff;
+}
+.major-pass > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+.major-pass .major-name { font-size: 15px; }
+.major-pass-line { font-size: 13px; color: #55524a; }
+.major-pass .major-price { font-size: 22px; }
+.major-pass button { margin-top: 0; }
 .major-compare {
   display: flex;
   flex-wrap: wrap;
@@ -247,20 +298,6 @@
   margin-top: 18px;
   font-size: 14px;
 }
-.major-student {
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: #0e8c96;
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
-.major-student-line {
-  font-size: 13px;
-  color: #55524a;
-}
 .major-parents {
   min-height: 44px;
   padding: 10px 18px;
@@ -282,14 +319,11 @@
   margin: 0;
 }
 @media (max-width: 860px) {
-  .major-grid.with-student { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .major { padding: 20px; }
   .major h2 { font-size: 38px; }
-  .major-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; }
+  .major-grid { grid-template-columns: minmax(0, 1fr); row-gap: 14px; }
+  .major-pass { flex-wrap: wrap; }
   .major-foot { flex-direction: column; align-items: flex-start; }
-}
-@media (max-width: 460px) {
-  .major-grid { grid-template-columns: minmax(0, 1fr); }
 }
 /* B0b: the rest in lessons, under the minutes */
 .time-pill-left { display: flex; flex-direction: column; line-height: 1.15; }
