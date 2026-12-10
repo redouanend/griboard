@@ -1133,3 +1133,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Tests : pytest 2289 + 3 sautés (`test_d2_decisions.py` 13), Vitest 934 (`d2.test.ts` 2, `d2-cgu.test.ts` 2), lint et build OK, e2e `d2-saut` 1/1 (nouveau), `s13zg` 3/3 (Chrome, build de production).
 - Reste : voir « Reste de D2 » dans ETAT.
 
+
+## R15 — Voix des tuteurs sur la carte, un seul « Bonjour », page de réponse ouverte (10/12/2026, branche `r15-voix-choix`)
+- 85 : la parole réservée à la carte des tuteurs tant qu'elle est ouverte (`lib/lesson/floor.ts` : `cardOpen`, `markCard` ; `TutorChoice.tsx` ; `tutors.ts` `playPhrase` option `card`). Bogue pas reproduit en e2e (build de production, Chrome, API simulée).
+- 86 : salut retiré par le code en tête de l'étape 1 et de l'accroche (`api/app/scenario/greeting.py`, `check.py`, `generation/fil.py`, `generation/hook.py`) ; accueil et programme commencés jamais redemandés après un changement de tuteur (`LiveLoader.tsx`).
+- 87 : parler ne ferme plus la page de réponse en cours d'écriture (`onHush`, `LiveLoader.tsx`).
+- Tests : pytest 2296 + 3 sautés (`test_r15_salut.py` 7), Vitest 940 (`r15-voix-choix.test.ts` 6), e2e `r15-voix-choix` 1/1 (nouveau), `s14d` 8/8, `s13q` 2/2 (Chrome, build de production).
+- Reste : voir « Reste de R15 » dans ETAT (dont le retour 89, non traité).

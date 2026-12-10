@@ -691,9 +691,14 @@ export function LiveLoader() {
       const rhythm = readRhythm((got as { rhythm?: unknown }).rhythm); // SN3
       setVoicePauses((old) => ({ ...old, rhythm }));
     }
-    for (const stepId of [...askedVoice.current.keys()]) if (!begun.current.has(stepId)) askedVoice.current.delete(stepId);
+    // R15 (retour 86): the welcome (and the programme) already begun is never asked again in
+    // the new voice: « Bonjour » is said once, never again before step 1
+    for (const stepId of [...askedVoice.current.keys()]) {
+      if (!begun.current.has(stepId) && !openingSaid.current.has(stepId)) askedVoice.current.delete(stepId);
+    }
     setVoiceGen((g) => g + 1);
   };
+  const openingSaid = useRef(new Set<string>()); // R15: the opening steps begun
   /** S14d: the card of the tutors is over: the choice is kept in the browser; another tutor
    * than the one the lesson started with: its voice says « Bonjour » (the voices already
    * fetched are dropped and asked again), then the lesson starts. */
@@ -1315,9 +1320,9 @@ export function LiveLoader() {
         onHush: () => {
           // S13u: the student spoke over the answer: it stops, nothing more of it is said
           handGen.current++;
-          // S13w: an annex page still empty (the answer cut was to go on the board): closed, its
-          // mini-step cancelled by the API: the board never stays empty behind a cut
-          if (annexWaitNow.current && !annexClosed.current) closeAnnex();
+          // R15 (retour 87, replaces S13w): speaking never closes the page opened for a question,
+          // even while it is written: it stays open, its mini-step still comes and plays there;
+          // it closes on « Reprendre », the cross, or a request the tutor's decision follows
           audio.current?.pause();
           gribouSpeaker.current?.stop();
         },
@@ -1368,7 +1373,10 @@ export function LiveLoader() {
           }
           if (stepId !== ACCUEIL) setProgrammeOn(true); // G2: the programme is written: Gribou goes
           if (!OPENING.has(stepId)) reportSeen("etape1");
-          if (OPENING.has(stepId)) return; // S11g2: nothing is asked during the opening
+          if (OPENING.has(stepId)) {
+            openingSaid.current.add(stepId); // R15: never said again in another voice
+            return; // S11g2: nothing is asked during the opening
+          }
           playing.current = stepId;
           shown.current.add(stepId);
           const text = pendingQuestion.current;

@@ -4,8 +4,9 @@
 // button: a click on a tutor chooses it and plays its voice at once; a click on another one
 // cuts the first voice and plays the second. Later: the tutor kept, 5 s with « Changer », then
 // the lesson starts.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { floor } from "./floor";
 import { fetchTutors, previewTutor } from "./TutorCards";
 import { cardStart, goLabel, KNOWN_MS, portraitUrl, type CardMode } from "./tutor-choice";
 import { phraseUrl, playPhrase, type TutorList } from "./tutors";
@@ -24,10 +25,26 @@ export function TutorChoice({ setting, onDone }: {
   const audio = useRef<HTMLAudioElement | null>(null);
   const done = useRef(false);
   const turn = useRef(0); // the last click on a tutor: only its voice plays
+  // R15 (retour 85): while the card is open, nothing of the lesson speaks (the welcome, Gribou,
+  // the programme): the floor of the voices is the card's until it leaves
+  const held = useRef(false);
+  const release = () => {
+    if (!held.current) return;
+    held.current = false;
+    floor.cardOpen(false);
+  };
+  useLayoutEffect(() => {
+    if (!done.current) {
+      held.current = true;
+      floor.cardOpen(true);
+    }
+    return release;
+  }, []); // once: the card opens, then leaves
   const finish = (id: string, clicked: boolean) => {
     if (done.current) return;
     done.current = true;
     audio.current?.pause();
+    release();
     setLeaving(true);
     void onDone(id, clicked);
   };
@@ -72,7 +89,7 @@ export function TutorChoice({ setting, onDone }: {
           // another tutor clicked meanwhile, or the card left: this voice is never started
           return mine === turn.current && !done.current && typeof body.url === "string" ? body.url : null;
         },
-        play: (url) => playPhrase(el, url),
+        play: (url) => playPhrase(el, url, undefined, { card: true }),
       });
     } catch {
       // no preview (network): the card stays usable
