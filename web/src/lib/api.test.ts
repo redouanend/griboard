@@ -28,3 +28,15 @@ describe("api helpers", () => {
     expect(statusLabel("ok")).toBe("API : ok");
   });
 });
+
+describe("readJson (B0g: an answer that is not JSON)", () => {
+  it("reads JSON, and gives null for a bare error page instead of throwing", async () => {
+    const { readJson, unreachableText } = await import("./api");
+    expect(await readJson(new Response('{"a":1}', { headers: { "content-type": "application/json" } }))).toEqual({ a: 1 });
+    expect(await readJson(new Response("Internal Server Error", { status: 500 }))).toBeNull();
+    expect(await readJson(new Response("<html>502</html>", { status: 502 }))).toBeNull();
+    expect(await readJson(new Response("", { status: 200 }))).toBeNull();
+    expect(unreachableText(500)).toContain("ne répond pas");
+    expect(unreachableText(500)).not.toContain("JSON");
+  });
+});

@@ -22,6 +22,11 @@ then the lesson costs the most of what the browser reported and of what the serv
 (`serve`: the time between two requests of the lesson, each gap counted SERVED_GAP_S at most,
 so a long pause is not): a browser that never reports still pays its lessons. A subscription
 keeps its plan DELAI_GRACE_H after the end of its period while the renewal is paid.
+
+B0g (DECISIONS 10/12 00 h 50): skipping steps does not save minutes. Each step shown, played or
+skipped, counts at least its normal duration at 1x (its voice; else its planned duration):
+a lesson costs max(its real active time, the sum of the normal durations of its steps shown),
+written by the server when the browser asks the step after it (`shown`).
 """
 
 import calendar
@@ -45,10 +50,13 @@ PLANS: dict[str, float] = {
 PASS_DAYS = 7
 MIN_SPEED, MAX_SPEED = 0.5, 2.0  # web/src/lib/board/speeds.ts
 HIDDEN_KEPT_MS = 120_000  # a hidden tab counts for its first 2 minutes in a row
+# B0g (DECISIONS 10/12 01 h 05): a lesson left open on a step (`attente`: the step played, the
+# lesson waits) counts 2 more minutes at most, then nothing until the student acts again
+IDLE_KEPT_MS = 120_000
 SLACK_MS = 5_000  # the network between two reports
 FIRST_REPORT_MS = 30_000  # a lesson the server did not see start (its first report)
 MAX_PIECES = 400
-STATES = ("actif", "pause", "cache")
+STATES = ("actif", "attente", "pause", "cache")
 SERVED_GAP_S = 120.0  # B0f: a gap between two requests of a lesson counts this long at most
 
 
@@ -261,6 +269,17 @@ def counted_ms(
 ) -> tuple[float, int]:
     """(lesson milliseconds at the speed 1x, the hidden streak after them). The real time of the
     pieces never goes beyond `elapsed_ms` (+ a little for the network): the rest is dropped."""
+    total, hidden_ms, _ = counted(pieces, elapsed_ms, hidden_ms, 0)
+    return total, hidden_ms
+
+
+def counted(
+    pieces: list[dict[str, Any]], elapsed_ms: float, hidden_ms: int, idle_ms: int
+) -> tuple[float, int, int]:
+    """`counted_ms` and (B0g) the streak without any action of the student: an `attente` piece
+    (the step played, the lesson waits) counts IDLE_KEPT_MS in a row at most; the streak starts
+    again with an `actif` piece (the lesson plays) or a piece marked `action` (a click, a word,
+    a key, the tab shown again). (ms at 1x, hidden streak, idle streak)."""
     budget = max(0.0, elapsed_ms) + SLACK_MS
     total = 0.0
     for piece in pieces[:MAX_PIECES]:
@@ -277,8 +296,15 @@ def counted_ms(
         budget -= ms
         speed = min(MAX_SPEED, max(MIN_SPEED, speed)) if speed == speed else 1.0
         state = piece.get("etat")
+        if piece.get("action") is True or state == "actif":
+            idle_ms = 0
         if state == "actif":
             total += ms * speed
+            hidden_ms = 0
+        elif state == "attente":
+            kept = min(ms, max(0, IDLE_KEPT_MS - idle_ms))
+            total += kept * speed
+            idle_ms = min(idle_ms + int(ms), 10 * IDLE_KEPT_MS)
             hidden_ms = 0
         elif state == "cache":
             kept = min(ms, max(0, HIDDEN_KEPT_MS - hidden_ms))
@@ -286,7 +312,7 @@ def counted_ms(
             hidden_ms = min(hidden_ms + int(ms), 10 * HIDDEN_KEPT_MS)
         else:  # "pause" or unknown: not counted
             hidden_ms = 0
-    return total, hidden_ms
+    return total, hidden_ms, idle_ms
 
 
 class NotYours(ValueError):
@@ -346,7 +372,9 @@ async def report(
         elapsed = FIRST_REPORT_MS
     else:
         elapsed = (moment - aware(row.last_event_at)).total_seconds() * 1000
-    lesson_ms, row.hidden_ms = counted_ms(pieces, elapsed, row.hidden_ms or 0)
+    lesson_ms, row.hidden_ms, row.idle_ms = counted(
+        pieces, elapsed, row.hidden_ms or 0, row.idle_ms or 0
+    )
     row.last_event_at = moment
     minutes = lesson_ms / 60_000
     row.minutes = (row.minutes or 0.0) + minutes
@@ -369,8 +397,11 @@ def settle(
     row: LessonUsage, student: Student | None, device: Device | None, moment: datetime
 ) -> float:
     """Debits what the lesson owes beyond what was already taken: its cost is the most of the
-    start's minimum, of the minutes reported by the browser and of the time the server served."""
-    owed = max(row.minutes or 0.0, row.served_min or 0.0) - (row.debited or 0.0)
+    start's minimum, of the minutes reported by the browser, of the time the server served and
+    (B0g) of the normal durations of the steps shown."""
+    owed = max(row.minutes or 0.0, row.served_min or 0.0, row.normal_min or 0.0) - (
+        row.debited or 0.0
+    )
     if owed <= 0:
         return 0.0
     _take(student, device, owed, moment)
@@ -424,6 +455,23 @@ async def serve(
     if row is None or served_min <= (row.served_min or 0.0):
         return 0.0
     row.served_min = served_min
+    student = await db.get(Student, row.student_id) if row.student_id else None
+    device = await db.get(Device, row.device_id) if row.device_id and student is None else None
+    taken = settle(row, student, device, moment)
+    await db.flush()
+    return taken
+
+
+async def shown(
+    db: AsyncSession, lesson_id: str, normal_min: float, moment: datetime | None = None
+) -> float:
+    """B0g: the steps shown of the lesson last `normal_min` minutes at 1x (their voice): what it
+    owes beyond is taken from its owner (skipping steps does not save minutes). Taken now."""
+    moment = moment or now()
+    row = await db.get(LessonUsage, lesson_id, with_for_update=True)
+    if row is None or normal_min <= (row.normal_min or 0.0):
+        return 0.0
+    row.normal_min = normal_min
     student = await db.get(Student, row.student_id) if row.student_id else None
     device = await db.get(Device, row.device_id) if row.device_id and student is None else None
     taken = settle(row, student, device, moment)

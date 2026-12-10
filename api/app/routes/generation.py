@@ -945,11 +945,34 @@ async def fil_state(session_id: str) -> dict:
     }
 
 
+def _normal_seconds(session: FilSession, step_id: str) -> float:
+    """B0g: the normal duration at 1x of a step shown: its voice (the beats, when said), else
+    the duration of its plan item; 0 for a step that is not in the lesson."""
+    if not any(s.id == step_id for s in session.steps):
+        return 0.0
+    voice = _VOICE.get(session.id)
+    task = voice.tasks.get(step_id) if voice is not None else None
+    if task is not None and task.done() and not task.cancelled() and task.exception() is None:
+        said = task.result() or {}
+        total = sum(
+            float(b.get("duration") or 0.0) for b in said.get("beats") or [] if isinstance(b, dict)
+        )
+        if total > 0:
+            return total
+    if session.header is not None:
+        for item in session.header.plan:
+            if item.id == step_id:
+                return float(item.dur)
+    return 0.0
+
+
 @router.post("/fil/{session_id}/suite")
 async def fil_next(session_id: str, body: SuiteBody) -> dict:
     session, generator = _fil(session_id)
     events = [event_of(e.model_dump()) for e in body.events]
     voice = _VOICE.get(session_id)
+    # B0g (DECISIONS 10/12): the step played (or skipped) counts at least its normal duration
+    temps_routes.step_shown(session_id, body.after, _normal_seconds(session, body.after))
     if voice is not None and body.voix_active is not None:
         voice.enabled = body.voix_active
     try:
@@ -1412,7 +1435,11 @@ async def _answered(
         voice = None
     else:
         # S13zb: the student wanted something else: the rest of the plan rewritten
-        replanned = await generator.replan(session, body.after, found.plan) if found.plan else None
+        replanned = (
+            await generator.replan(session, body.after, found.plan, found.title)
+            if found.plan
+            else None
+        )
         if replanned is None and found.suite == "reecrire":
             await generator.drop_prepared(session, body.after)
         # S13r: its first sentence already said (streamed): only the rest is voiced.

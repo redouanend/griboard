@@ -1,5 +1,5 @@
 // B0e: « Réglages du compte » (from the « Compte » button): who is signed in, the offer, export,
-// sign out, erase (the section of the lesson settings, components/compte/AccountSection.tsx).
+// sign out, erase (components/compte/AccountSection.tsx; B0g: no more in the lesson settings).
 import type { Metadata } from "next";
 import Link from "next/link";
 

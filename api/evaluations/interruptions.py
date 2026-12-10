@@ -36,11 +36,12 @@ CASES = HERE / "interruptions.jsonl"
 FIXTURES = HERE / "fixtures.json"
 
 # the share of each category (report of 09/12, part 4.1); I3: 6 cases added (action 1,
-# avancement 2, reponse 2, cours 1) for the faults of the measure « apres-i2-bis »
+# avancement 2, reponse 2, cours 1) for the faults of the measure « apres-i2-bis »; B0g: action
+# 1 (another notion asked in the middle of the lesson: same board, new title)
 CATEGORIES = {
     "cours": 13,
     "incomprehension": 10,
-    "action": 11,
+    "action": 12,
     "transcription": 10,
     "reponse": 10,
     "avancement": 8,
@@ -81,6 +82,8 @@ class Expected(_Strict):
     actions: list[str] = Field(default_factory=list)  # actions required (ralentir…)
     suite: Literal["garder", "reecrire"] | None = None
     effacer: list[str] = Field(default_factory=list)  # I3: elements the tutor must erase
+    # B0g: the board gets a new title (another notion): one of these words is in it
+    titre: list[str] = Field(default_factory=list)
     mots_max: int | None = None  # a short answer: at most this many words said
     question: bool = False  # the tutor asks a question back
     a_ne_pas_faire: list[str] = Field(default_factory=list)  # for the judge
@@ -165,6 +168,7 @@ class Observed:
     effacer: list[str] = field(default_factory=list)  # I3: erased on the board
     ecrire: str = ""  # I3: what the mini-step (« tableau ») writes or draws
     verdict: str = ""  # I3: the verdict given on the student's answer
+    titre: str = ""  # B0g: the new title of the board (another notion asked)
 
 
 def observe(found: Decision) -> Observed:
@@ -185,6 +189,7 @@ def observe(found: Decision) -> Observed:
         effacer=list(found.erase) if found.ok else [],
         ecrire=found.write if found.ok else "",
         verdict=found.verdict if found.ok else "",
+        titre=found.title if found.ok else "",
     )
 
 
@@ -239,6 +244,8 @@ def check(expected: Expected, seen: Observed) -> Checked:
     fails += [f"effacement absent : {i}" for i in expected.effacer if i not in seen.effacer]
     if expected.suite and seen.suite != expected.suite:
         fails.append(f"suite {seen.suite} au lieu de {expected.suite}")
+    if expected.titre and not any(says(seen.titre, w) for w in expected.titre):
+        fails.append(f"titre du tableau non changé ({seen.titre!r}, attendu : {expected.titre})")
     if expected.mots_max is not None and words > expected.mots_max:
         fails.append(f"trop long : {words} mots (au plus {expected.mots_max})")
     if expected.question and "?" not in seen.said:
@@ -303,6 +310,7 @@ def judge_message(case: Case, state: PresentationState, seen: Observed) -> str:
         "ecrit_au_tableau_ensuite": seen.ecrire,
         "verdict": seen.verdict,
         "nouveau_plan": seen.plan,
+        "nouveau_titre": seen.titre,
     }
     shown = state.model_dump(exclude_defaults=True)
 

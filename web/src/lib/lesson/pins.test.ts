@@ -5,11 +5,21 @@ import { drawnBoxes, endChoices, marginFree, MAX_PINS, pinStrip, questionPin, sh
 describe("S14f: pins of the right margin", () => {
   it("the question: the last one of the student, struck once the tutor answered", () => {
     expect(questionPin([])).toBeNull();
-    const asked = [{ seg: 3, who: "eleve" as const, text: " pourquoi on néglige l'air ? " }];
+    const asked = [{ seg: 3, who: "eleve" as const, text: " pourquoi on néglige l'air ? ", ask: true }];
     expect(questionPin(asked)).toEqual({ kind: "question", text: "pourquoi on néglige l'air ?", seg: 3, done: false });
     expect(questionPin([...asked, { seg: 3, who: "tuteur" as const, text: "Parce que…" }])?.done).toBe(true);
-    const again = [...asked, { seg: 3, who: "tuteur" as const, text: "…" }, { seg: 7, who: "eleve" as const, text: "et g ?" }];
+    const again = [...asked, { seg: 3, who: "tuteur" as const, text: "…" }, { seg: 7, who: "eleve" as const, text: "et g ?", ask: true }];
     expect(questionPin(again)).toMatchObject({ text: "et g ?", seg: 7, done: false });
+  });
+
+  it("B0g: only real questions are pinned (not « 5 », not the confidence scale)", () => {
+    const scale = { seg: 4, who: "eleve" as const, text: "Je crois avoir compris" };
+    const answer = { seg: 5, who: "eleve" as const, text: "5" };
+    expect(questionPin([scale])).toBeNull();
+    expect(questionPin([answer])).toBeNull();
+    const before = { seg: 2, who: "eleve" as const, text: "et la masse ?", ask: true };
+    const answered = { seg: 2, who: "tuteur" as const, text: "Elle n'intervient pas." };
+    expect(questionPin([before, answered, scale, answer])).toMatchObject({ text: "et la masse ?", done: true });
   });
 
   it("a new word: at the first segment of its step, once, only when its step started", () => {
@@ -30,7 +40,7 @@ describe("S14f: pins of the right margin", () => {
       [{ id: "a", word: { term: "A", definition: "a" } }, { id: "b", word: { term: "B", definition: "b" } }, { id: "c", word: { term: "C", definition: "c" } }],
       [{ stepId: "a" }, { stepId: "b" }, { stepId: "c" }], 2);
     expect(shownPins(null, null, words).map((p) => p.kind === "word" && p.term)).toEqual(["A", "B", "C"]);
-    const q = questionPin([{ seg: 1, who: "eleve", text: "?!" }]);
+    const q = questionPin([{ seg: 1, who: "eleve", text: "?!", ask: true }]);
     const all = shownPins({ title: "Saut à ski", thumbnail: "/t.png" }, q, words);
     expect(all).toHaveLength(MAX_PINS);
     expect(all.map((p) => p.kind)).toEqual(["statement", "question", "word"]);

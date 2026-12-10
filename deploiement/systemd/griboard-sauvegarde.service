@@ -4,9 +4,13 @@
 Description=Sauvegarde Postgres de Griboard
 Wants=docker.service
 After=docker.service
+# B0g: a failed backup (or its copy out of the VPS) sends an e-mail (alerte.sh)
+OnFailure=griboard-alerte@%n.service
 
 [Service]
 Type=oneshot
 User=griboard-deploy
 Environment=GRIBOARD_DIR=/srv/griboard
+# B0g: the copy out of the VPS (bucket, keys, passphrase file): not in .env of the containers
+EnvironmentFile=-/srv/griboard/sauvegarde.env
 ExecStart=/srv/griboard/scripts/sauvegarde.sh

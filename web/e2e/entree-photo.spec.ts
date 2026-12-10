@@ -97,7 +97,7 @@ test("two exercises: a card to choose one, then the lesson of that exercise", as
   await expect(page.getByTestId("source-card")).toBeVisible({ timeout: 60_000 });
   const id = new URL(page.url()).searchParams.get("session");
   expect(id).toBeTruthy();
-  const state = await (await page.request.get(`http://localhost:8000/generation/fil/${id}`)).json();
+  const state = await (await page.request.get(`http://localhost:${process.env.PW_API_PORT ?? 8000}/generation/fil/${id}`)).json();
   expect(state.source.title).toBe("Exercice 2");
   expect(state.statement).toContain("300 km");
 });

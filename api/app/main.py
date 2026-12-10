@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
 from app import erreurs
+from app.accounts import inactifs
 from app.accounts.garde import Refused
 from app.config import get_settings
 from app.providers.check import (
@@ -36,9 +37,12 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     if get_settings().db_create_all:  # B0a: SQLite of the tests / e2e (no migrations there)
         await create_tables()
     journal = erreurs.install(get_settings())  # B0d: journal of the errors, e-mail alert
+    sweeper = inactifs.start(get_settings())  # B0g: inactive accounts (3 years), every day
     try:
         yield
     finally:
+        if sweeper is not None:
+            sweeper.cancel()
         erreurs.uninstall(journal)
 
 

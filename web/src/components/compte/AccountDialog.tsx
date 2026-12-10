@@ -1,19 +1,19 @@
 "use client";
-// B0a: the account window: the age (15 and more), « Continuer avec Google », or a link by
+// B0a: the account window: « Continuer avec Google », or a link by
 // e-mail. B0e: opened from the first click on « Allons au tableau » (no lesson without an
 // account), to keep the boards, to pay; the box « 15 ans et plus, CGU, confidentialité » (kept by
 // the API with the version of the texts); the same form on /connexion opened without a link.
+// B0g (test of 10/12): no age field any more, the box alone says « 15 ans ou plus ».
 import Link from "next/link";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
-import { ageProblem, askMagicLink, googleHref, hereWithout, REASON_LINES, REASON_TITLES, TERMS_MISSING, type AccountReason } from "@/lib/compte/account";
+import { askMagicLink, googleHref, hereWithout, REASON_LINES, REASON_TITLES, TERMS_MISSING, type AccountReason } from "@/lib/compte/account";
 
 import "./compte.css";
 
 /** `next`: where the sign-in comes back (default: this page). */
 export function AccountForm({ note = "", next, first }: { note?: string; next?: string; first?: RefObject<HTMLInputElement | null> }) {
-  const [age, setAge] = useState("");
   const [terms, setTerms] = useState(false);
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState(note);
@@ -21,30 +21,25 @@ export function AccountForm({ note = "", next, first }: { note?: string; next?: 
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const back = () => next ?? hereWithout(window.location);
-  const check = (): number | null => {
-    const problem = ageProblem(age) || (terms ? "" : TERMS_MISSING);
-    if (problem) {
-      setMessage(problem);
-      setBad(true);
-      return null;
-    }
-    return Number(age);
+  const check = (): boolean => {
+    if (terms) return true;
+    setMessage(TERMS_MISSING);
+    setBad(true);
+    return false;
   };
   const google = () => {
-    const years = check();
-    if (years !== null) window.location.assign(googleHref(years, back()));
+    if (check()) window.location.assign(googleHref(back()));
   };
   const link = async (e: React.FormEvent) => {
     e.preventDefault();
-    const years = check();
-    if (years === null) return;
+    if (!check()) return;
     if (!email.trim()) {
       setMessage("Indique ton adresse e-mail.");
       setBad(true);
       return;
     }
     setSending(true);
-    const out = await askMagicLink(email.trim(), years, back());
+    const out = await askMagicLink(email.trim(), back());
     setSending(false);
     setSent(out.ok);
     setBad(!out.ok);
@@ -52,13 +47,8 @@ export function AccountForm({ note = "", next, first }: { note?: string; next?: 
   };
   return (
     <>
-      <label className="compte-age">Ton âge
-        <input ref={first} type="number" inputMode="numeric" min={15} max={120} value={age} data-field="age"
-          onChange={(e) => setAge(e.target.value)} aria-describedby="compte-age-note" />
-      </label>
-      <p className="compte-small" id="compte-age-note">Griboard est réservé aux élèves de 15 ans et plus.</p>
       <label className="compte-terms">
-        <input type="checkbox" data-field="cgu" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
+        <input ref={first} type="checkbox" data-field="cgu" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
         <span>
           J&apos;ai 15 ans ou plus et j&apos;accepte les <Link href="/cgu" target="_blank">conditions d&apos;utilisation</Link> et
           la <Link href="/confidentialite" target="_blank">politique de confidentialité</Link>.

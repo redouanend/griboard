@@ -10,7 +10,7 @@ import { euros, MONTH_MINUTES, OFFERS, STUDENT_OFFER } from "@/lib/offers/offers
 import { VAT_LINE } from "@/lib/paiement/paiement";
 
 /** The version kept with each consent (api/app/legal.py says the same date). */
-export const LEGAL_VERSION = "2026-12-09";
+export const LEGAL_VERSION = "2026-12-10";
 export const LEGAL_DATE = "9 décembre 2026";
 
 export type LegalDoc = "mentions-legales" | "cgu" | "cgv" | "confidentialite";
@@ -146,7 +146,7 @@ function cgu(f: Facts): ReactNode[] {
       p("a", "Griboard est un tuteur en ligne : il explique au tableau, à voix haute, ce que tu lui demandes (un exercice, une notion, ton document), s'arrête pour te faire chercher et répond à tes questions. Ces conditions générales d'utilisation (CGU) disent comment l'utiliser ; les conditions générales de vente (CGV) disent comment acheter des minutes."),
     ),
     section("acces", "2. 15 ans et plus, avec un compte",
-      p("a", "Griboard est réservé aux personnes de 15 ans et plus. Tu indiques ton âge en créant ton compte ; un compte ouvert par une personne plus jeune sera effacé."),
+      p("a", "Griboard est réservé aux personnes de 15 ans et plus. En créant ton compte, tu déclares avoir 15 ans ou plus ; un compte ouvert par une personne plus jeune sera effacé."),
       p("b", "Un compte est demandé dès la première leçon : avec Google, ou avec un lien de connexion reçu par e-mail. Un compte par personne ; garde l'accès à ton e-mail pour toi."),
     ),
     section("gratuit", "3. L'offre gratuite, en minutes",
@@ -163,7 +163,7 @@ function cgu(f: Facts): ReactNode[] {
       p("a", "Les documents que tu déposes servent seulement à ta leçon : ils sont lus puis oubliés au bout d'une heure sans activité. Tes tableaux sont gardés sur ton compte jusqu'à ce que tu les effaces (60 au plus)."),
     ),
     section("fin", "7. Effacer ton compte",
-      p("a", "Tu peux exporter tes données et effacer ton compte à tout moment (Réglages, section Compte). L'effacement est immédiat et résilie un abonnement en cours (sans remboursement de la période commencée, voir les CGV)."),
+      p("a", "Tu peux exporter tes données et effacer ton compte à tout moment (page Compte, bouton « Compte » de l'accueil). L'effacement est immédiat et résilie un abonnement en cours (sans remboursement de la période commencée, voir les CGV)."),
     ),
     section("dispo", "8. Disponibilité, changements",
       p("a", "Griboard est en bêta : il peut être interrompu pour maintenance ou s'arrêter un jour ; tu en seras prévenu par e-mail si tu as une offre payante en cours. Ces CGU peuvent changer : la nouvelle version s'applique à partir de son acceptation (elle est datée en haut de la page)."),
@@ -184,13 +184,13 @@ function cgv(f: Facts): ReactNode[] {
     section("offres", "2. Les offres, en minutes",
       <ul key="l">{list.map((o) => <li key={o.name}><b>{o.name}</b> : {o.price} ({o.detail})</li>)}</ul>,
       p("a", `Prix en euros, toutes taxes comprises. ${VAT_LINE}.`),
-      p("b", `Les minutes sont des minutes de leçon ramenées à la vitesse normale. Mensuel, Trimestriel et Annuel donnent ${MONTH_MINUTES} minutes par mois, l'offre Étudiant 240 minutes par mois (sur déclaration sur l'honneur d'être étudiant), le Pass révision 360 minutes pendant 7 jours. Les minutes d'une période ne sont pas reportées sur la suivante. Une leçon commencée va toujours jusqu'au bout.`),
+      p("b", `Les minutes sont des minutes de leçon ramenées à la vitesse normale. Mensuel, Trimestriel et Annuel donnent ${MONTH_MINUTES} minutes par mois, l'offre Étudiant 240 minutes par mois (sur déclaration sur l'honneur d'être étudiant), le Pass révision 360 minutes pendant 7 jours. Les minutes d'une période ne sont pas reportées sur la suivante. Une leçon commencée va toujours jusqu'au bout. Une étape affichée compte au moins sa durée normale, même passée ou sautée ; une leçon laissée ouverte sans action compte au plus 2 minutes de plus sur une étape. Pour protéger le service, un plafond de dépense par jour peut faire attendre le lendemain avant une nouvelle leçon, abonné ou non.`),
     ),
     section("commande", "3. Commande et paiement",
       p("a", "Tu choisis une offre dans « Passer à Major », tu coches la case des CGV, puis tu paies par carte sur la page de paiement de Stripe. Si tu as moins de 18 ans, demande l'accord de tes parents avant d'acheter. Les abonnements (Mensuel, Trimestriel, Annuel, Étudiant) sont payés d'avance et renouvelés automatiquement à la fin de chaque période ; le Pass révision est payé une fois, sans renouvellement."),
     ),
     section("resiliation", "4. Résiliation",
-      p("a", "Tu résilies à tout moment, sans frais, dans Réglages → Compte → « Gérer mon abonnement ». La résiliation prend effet à la fin de la période déjà payée : tu gardes tes minutes jusque-là, puis tu reviens à l'offre gratuite. Rien n'est remboursé pour une période commencée, sauf erreur de notre part."),
+      p("a", "Tu résilies à tout moment, sans frais, dans la page Compte → « Gérer mon abonnement ». La résiliation prend effet à la fin de la période déjà payée : tu gardes tes minutes jusque-là, puis tu reviens à l'offre gratuite. Rien n'est remboursé pour une période commencée, sauf erreur de notre part. Si un remboursement est fait (même partiel), l'offre et l'abonnement s'arrêtent tout de suite. Au renouvellement, l'offre reste active 24 heures après la fin de la période le temps que le paiement passe ; un paiement refusé ramène à l'offre gratuite."),
     ),
     section("retractation", "5. Droit de rétractation",
       p("a", "Tu as 14 jours après l'achat pour te rétracter, sans donner de raison, en écrivant à l'adresse de contact."),
@@ -213,7 +213,7 @@ function privacy(f: Facts): ReactNode[] {
     ),
     section("donnees", "2. Les données, et pourquoi",
       <ul key="l">
-        <li><b>Ton compte</b> : e-mail, nom donné par Google (s&apos;il y en a un), âge déclaré, dates de création et de connexion, acceptation des CGU et des CGV (version et date). Pour te connecter et te réserver le service (15 ans et plus) ; base : le contrat.</li>
+        <li><b>Ton compte</b> : e-mail, prénom (proposé par Google s&apos;il le donne, modifiable ; le tuteur le dit en début de leçon), déclaration d&apos;avoir 15 ans ou plus, dates de création et de connexion, acceptation des CGU et des CGV (version et date). Pour te connecter et te réserver le service (15 ans et plus) ; base : le contrat.</li>
         <li><b>Tes leçons</b> : ta demande, les documents déposés, tes questions (écrites, ou dites au micro puis transcrites), tes tableaux, le temps de leçon. Pour faire la leçon et compter tes minutes ; base : le contrat.</li>
         <li><b>Le paiement</b> : ton offre, ses dates, ton identifiant client chez Stripe. Ta carte reste chez Stripe. Base : le contrat et nos obligations comptables.</li>
         <li><b>Tes signalements</b> : la catégorie, ton texte, la leçon, son tableau et son étape. Pour corriger les erreurs.</li>
@@ -233,7 +233,8 @@ function privacy(f: Facts): ReactNode[] {
     ),
     section("durees", "5. Combien de temps",
       <ul key="l">
-        <li>Compte, tableaux, signalements : jusqu&apos;à ce que tu effaces ton compte (l&apos;effacement est immédiat).</li>
+        <li>Compte, tableaux, signalements : jusqu&apos;à ce que tu effaces ton compte (l&apos;effacement est immédiat), ou <b>3 ans après ta dernière visite</b> : un compte sans connexion ni visite pendant 3 ans est effacé automatiquement, après un e-mail envoyé un mois avant (te connecter avant la date suffit à le garder). Un abonnement en cours n&apos;est jamais effacé.</li>
+        <li>Sauvegardes de la base (pour réparer une panne) : copies chiffrées, gardées au plus 35 jours ; une donnée effacée en disparaît au plus tard au bout de ce délai.</li>
         <li>Documents déposés et leçon en cours : en mémoire du serveur, une heure après la dernière activité.</li>
         <li>Liens de connexion : 15 minutes, puis effacés un jour après.</li>
         <li>Offre d&apos;essai : une empreinte (non réversible) de ton e-mail et de ton appareil est gardée après l&apos;effacement du compte, pour qu&apos;il n&apos;y ait qu&apos;un essai.</li>
@@ -242,7 +243,7 @@ function privacy(f: Facts): ReactNode[] {
       </ul>,
     ),
     section("droits", "6. Tes droits",
-      p("a", "Tu peux accéder à tes données, les corriger, les exporter (Réglages → Compte → « Exporter mes données », un fichier JSON), les effacer (« Effacer mon compte »), t'opposer à un traitement ou le limiter."),
+      p("a", "Tu peux accéder à tes données, les corriger, les exporter (page Compte → « Exporter mes données », un fichier JSON), les effacer (« Effacer mon compte »), t'opposer à un traitement ou le limiter."),
       p("b", <>Pour tout le reste : {mail(f)}. Si tu n&apos;es pas satisfait de notre réponse, tu peux saisir la CNIL (cnil.fr).</>),
     ),
     section("cookies", "7. Cookies : seulement ceux qui sont nécessaires",

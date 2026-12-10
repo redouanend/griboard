@@ -233,5 +233,40 @@
    "tentatives": [],
    "question": ""
   }
+ },
+ "bagging_2_sur_4": {
+  "enonce": "C'est quoi le bagging ?",
+  "mode": "notion",
+  "plan": [
+   "Le principe du bagging",
+   "Les échantillons bootstrap",
+   "L'agrégation des prédictions",
+   "Limites du bagging"
+  ],
+  "etat": {
+   "etape": 2,
+   "etapes": 4,
+   "titre": "Les échantillons bootstrap",
+   "dites": [
+    "Le bagging entraîne plusieurs modèles sur des échantillons différents.",
+    "Chaque échantillon est tiré avec remise dans les données d'apprentissage."
+   ],
+   "tableau": [
+    {
+     "id": "s1",
+     "type": "texte",
+     "sens": "Bagging = bootstrap aggregating"
+    },
+    {
+     "id": "s2",
+     "type": "texte",
+     "sens": "Échantillon bootstrap : n tirages avec remise"
+    }
+   ],
+   "en_cours": "s2",
+   "echanges": [],
+   "tentatives": [],
+   "question": ""
+  }
  }
 }

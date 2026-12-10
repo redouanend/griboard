@@ -6,8 +6,12 @@ import { apiPath } from "@/lib/api";
 export interface Student {
   id: string;
   email: string;
+  /** The first name the tutor says (B0g: asked once, prefilled by Google). */
   nom: string | null;
-  age: number;
+  /** B0g: no longer typed (the box « J'ai 15 ans ou plus »): null for the new accounts. */
+  age: number | null;
+  /** B0g: the first name is still to ask (the window « Ton prénom », once). */
+  prenom_a_demander?: boolean;
 }
 
 export interface Me {
@@ -58,7 +62,6 @@ export const REASON_LINES: Record<AccountReason, string> = {
   reglages: "Pour retrouver tes tableaux sur tous tes appareils.",
 };
 
-export const MIN_AGE = 15;
 /** B0e: the box of the account window (CGU + privacy policy), kept by the API with its version. */
 export const TERMS_MISSING = "Coche la case des conditions d'utilisation pour continuer.";
 
@@ -92,7 +95,10 @@ export function readMe(raw: unknown): Me {
   const b = (raw ?? {}) as Record<string, unknown>;
   const e = (b.eleve ?? null) as Record<string, unknown> | null;
   const eleve = b.connecte === true && e && typeof e.id === "string" && typeof e.email === "string"
-    ? { id: e.id, email: e.email, nom: typeof e.nom === "string" ? e.nom : null, age: typeof e.age === "number" ? e.age : 0 }
+    ? {
+      id: e.id, email: e.email, nom: typeof e.nom === "string" ? e.nom : null, age: typeof e.age === "number" ? e.age : null,
+      ...(e.prenom_a_demander === true ? { prenom_a_demander: true } : {}),
+    }
     : null;
   return {
     comptes: b.comptes === true,
@@ -134,18 +140,21 @@ export function onMe(listener: (me: Me) => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** The age typed: a whole number of at least 15 (else the message to show). */
-export function ageProblem(raw: string): string {
-  const age = Number(raw.trim());
-  if (!raw.trim() || !Number.isInteger(age)) return "Indique ton âge.";
-  if (age < MIN_AGE) return "Griboard est réservé aux élèves de 15 ans et plus.";
-  if (age > 120) return "Cet âge n'est pas valide.";
-  return "";
+/** B0g: resolves once the first name of the account was asked (the window « Ton prénom »). */
+export function whenNamed(): Promise<Me> {
+  return new Promise((resolve) => {
+    const off = onMe((me) => {
+      if (me.eleve?.prenom_a_demander) return;
+      off();
+      resolve(me);
+    });
+  });
 }
 
-/** The address that starts the sign-in with Google, back to `next` (this page), the CGU ticked. */
-export function googleHref(age: number, next: string): string {
-  return `${apiPath("auth/google")}?${new URLSearchParams({ age: String(age), next, cgu: "1" })}`;
+/** The address that starts the sign-in with Google, back to `next` (this page), the box ticked
+ * (B0g: « J'ai 15 ans ou plus et j'accepte les CGU… », no age typed any more). */
+export function googleHref(next: string): string {
+  return `${apiPath("auth/google")}?${new URLSearchParams({ next, cgu: "1" })}`;
 }
 
 /** The page to come back to: this one, without what the sign-in added. */
@@ -174,10 +183,10 @@ async function answer(res: Response, fallback: string): Promise<Answer> {
 
 const UNREACHABLE = "Griboard ne répond pas : réessaie dans un instant.";
 
-export async function askMagicLink(email: string, age: number, next: string, fetcher: typeof fetch = fetch): Promise<Answer> {
+export async function askMagicLink(email: string, next: string, fetcher: typeof fetch = fetch): Promise<Answer> {
   try {
     await fetchMe(fetcher); // the CSRF cookie, if this browser has none yet (/connexion)
-    const res = await fetcher(apiPath("auth/email"), writeInit("POST", { email, age, next, cgu: true }));
+    const res = await fetcher(apiPath("auth/email"), writeInit("POST", { email, next, cgu: true }));
     return answer(res, UNREACHABLE);
   } catch {
     return { ok: false, message: UNREACHABLE };
@@ -211,6 +220,20 @@ export async function eraseAccount(fetcher: typeof fetch = fetch): Promise<Answe
     return answer(await fetcher(apiPath("compte/effacer"), writeInit("POST", { confirmer: true })), UNREACHABLE);
   } catch {
     return { ok: false, message: UNREACHABLE };
+  }
+}
+
+/** B0g: « Ton prénom » kept on the account (empty: none); the name kept, or the refusal. */
+export async function saveFirstName(name: string, fetcher: typeof fetch = fetch): Promise<Answer & { name: string }> {
+  try {
+    const res = await fetcher(apiPath("compte/prenom"), writeInit("POST", { prenom: name }));
+    const out = await answer(res.clone(), UNREACHABLE);
+    if (!out.ok) return { ...out, name: "" };
+    const body = (await res.json()) as { prenom?: unknown };
+    void refreshMe(); // the pages of this visit see the new name (and the window closes)
+    return { ...out, name: typeof body.prenom === "string" ? body.prenom : "" };
+  } catch {
+    return { ok: false, message: UNREACHABLE, name: "" };
   }
 }
 

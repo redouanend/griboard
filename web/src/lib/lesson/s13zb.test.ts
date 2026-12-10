@@ -29,6 +29,13 @@ describe("a change of plan", () => {
     expect(prog.el.items).toEqual(["Titre s1", "Titre s2", "Titre s3"]);
   });
 
+  it("B0g: another notion asked: same board, its title updated", () => {
+    const out = filReducer(withNext, { type: "replan", after: "s1", plan: plan(["s1", "s4"]) as never, title: "Le boosting" });
+    expect(out.header!.title).toBe("Le boosting");
+    const same = filReducer(withNext, { type: "replan", after: "s1", plan: plan(["s1", "s4"]) as never });
+    expect(same.header!.title).toBe("Suites");
+  });
+
   it("an unknown step changes nothing", () => {
     expect(filReducer(withNext, { type: "replan", after: "zz", plan: plan(["s1"]) as never })).toBe(withNext);
   });

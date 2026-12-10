@@ -64,7 +64,8 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  /* B0g (test of 10/12, point 10): a title of one line starts at the top, as those of two */
+  justify-content: flex-start;
   padding: 4px 8px;
   border-radius: 6px;
   border-left: 6px solid var(--spine);

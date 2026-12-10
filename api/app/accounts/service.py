@@ -83,14 +83,33 @@ def clean_email(raw: str) -> str:
     return email
 
 
-def clean_age(age: int | None) -> int:
+def clean_age(age: int | None) -> int | None:
+    """B0g: the age is no longer typed (the box « J'ai 15 ans ou plus » of the CGU says it);
+    an age still sent (an old page) is checked."""
     if age is None:
-        raise AccountError("age", "Indique ton âge pour créer ton compte.")
+        return None
     if age < MIN_AGE:
         raise AccountError("age", "Griboard est réservé aux élèves de 15 ans et plus.")
     if age > MAX_AGE:
         raise AccountError("age", "Cet âge n'est pas valide.")
     return age
+
+
+def first_name(raw: str | None) -> str | None:
+    """B0g: the first name kept on the account (what the tutor says: « Bonjour Léa ! »): the
+    checks of app/safety/names.py, else None. A full name (Google) keeps its first word."""
+    from app.safety.names import check_name
+
+    name, refused = check_name(raw)
+    return None if refused or not name else name
+
+
+def google_first_name(given: str, full: str) -> str | None:
+    """The first name Google gives (`given_name`), else the first word of its full name."""
+    if given.strip():
+        return first_name(given)
+    words = full.split()
+    return first_name(words[0]) if words else None
 
 
 def safe_next(path: str | None) -> str:
@@ -126,6 +145,19 @@ KEEP_REQUESTS = timedelta(days=1)
 async def purge_requests(db: AsyncSession) -> None:
     """Sign-ins expired for a day leave (the count of links an hour needs one hour only)."""
     await db.execute(delete(LoginRequest).where(LoginRequest.expires_at < now() - KEEP_REQUESTS))
+
+
+async def links_last_hour(db: AsyncSession) -> int:
+    """B0g (review B0, I5): magic links asked in the last hour, all addresses together."""
+    since = now() - timedelta(hours=1)
+    return (
+        await db.scalar(
+            select(func.count())
+            .select_from(LoginRequest)
+            .where(LoginRequest.kind == "email", LoginRequest.created_at >= since)
+        )
+        or 0
+    )
 
 
 async def start_email(
@@ -253,13 +285,15 @@ async def sign_in(
         student = Student(
             id=secrets.token_hex(16),
             email=email,
-            display_name=name.strip()[:80] or None,
+            # B0g: prefilled (Google's first name), confirmed or changed by the student once
+            display_name=first_name(name),
             declared_age=clean_age(age),
         )
         db.add(student)
     if terms_version and terms_version != student.terms_version:
         student.terms_version, student.terms_at = terms_version, now()
     student.last_login_at = now()
+    student.inactive_warned_at = None  # B0g: back before its erasure (app/accounts/inactifs.py)
     await db.flush()
     if device_id:
         device = await db.get(Device, device_id)
@@ -279,6 +313,20 @@ async def sign_in(
     )
     await db.flush()
     return SignedIn(student, session_token, csrf, created)
+
+
+async def set_first_name(db: AsyncSession, student: Student, raw: str) -> str | None:
+    """B0g: the first name typed (empty: none); a refused one raises. Marks it as asked."""
+    clean = first_name(raw)
+    if raw.strip() and clean is None:
+        raise AccountError(
+            "prenom", "Mets ton vrai prénom (des lettres seulement), ou laisse la case vide."
+        )
+    student.display_name = clean
+    student.name_asked_at = now()
+    student.updated_at = now()
+    await db.flush()
+    return clean
 
 
 async def current(
@@ -311,22 +359,64 @@ async def sign_out(db: AsyncSession, session_token: str | None) -> None:
 # --- the trial offer -------------------------------------------------------------------------
 
 
+GMAIL = ("gmail.com", "googlemail.com")
+
+
+def trial_email(email: str) -> str:
+    """B0g (review B0, I4): one person, one trial. The `+tag` of an address is dropped, and for
+    Gmail the dots too (prenom.nom+1@gmail.com is prenomnom@gmail.com)."""
+    local, _, domain = email.strip().lower().rpartition("@")
+    local = local.split("+", 1)[0]
+    if domain in GMAIL:
+        local, domain = local.replace(".", ""), "gmail.com"
+    return f"{local}@{domain}"
+
+
 def trial_keys(student: Student, device_id: str | None) -> list[str]:
-    keys = [f"email:{digest(student.email)}"]
+    """The keys written: the normalized address (B0g), and the device."""
+    keys = [f"email:{digest(trial_email(student.email))}"]
     if device_id:
         keys.append(f"appareil:{device_id}")
     return keys
 
 
+def _keys_seen(student: Student, device_id: str | None) -> list[str]:
+    """The keys looked for: also the raw address (the keys written before B0g)."""
+    return list({*trial_keys(student, device_id), f"email:{digest(student.email)}"})
+
+
 async def trial_available(db: AsyncSession, student: Student, device_id: str | None) -> bool:
-    keys = trial_keys(student, device_id)
+    keys = _keys_seen(student, device_id)
     used = await db.scalar(select(func.count()).select_from(Trial).where(Trial.key.in_(keys)))
     return not used
 
 
-async def claim_trial(db: AsyncSession, student: Student, device_id: str | None) -> bool:
-    """True once per verified e-mail and per device: the trial offer is granted."""
+async def trials_today(db: AsyncSession) -> int:
+    """Trials granted in the last 24 hours (one e-mail key each)."""
+    since = now() - timedelta(days=1)
+    return (
+        await db.scalar(
+            select(func.count())
+            .select_from(Trial)
+            .where(Trial.key.like("email:%"), Trial.created_at >= since)
+        )
+        or 0
+    )
+
+
+async def claim_trial(
+    db: AsyncSession, student: Student, device_id: str | None, per_day: int | None = None
+) -> bool:
+    """True once per person (normalized e-mail) and per device: the trial offer is granted.
+    B0g (I4): beyond `per_day` trials in 24 hours (ESSAIS_PAR_JOUR, 0: no cap) none is granted:
+    a script that creates accounts cannot drain the daily spending cap with free minutes."""
     if not await trial_available(db, student, device_id):
+        return False
+    if per_day is None:
+        from app.config import get_settings
+
+        per_day = get_settings().essais_par_jour
+    if per_day > 0 and await trials_today(db) >= per_day:
         return False
     for key in trial_keys(student, device_id):
         db.add(Trial(key=key, student_id=student.id))
@@ -462,6 +552,7 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
         "compte": {
             "email": student.email,
             "nom": student.display_name,
+            "prenom_demande_le": _iso(student.name_asked_at),  # B0g
             "age_declare": student.declared_age,
             "cree_le": _iso(student.created_at),
             "derniere_connexion": _iso(student.last_login_at),

@@ -37,7 +37,9 @@ class Student(Base):
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     email: Mapped[str] = mapped_column(String(254), unique=True, nullable=False)
     display_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
-    declared_age: Mapped[int] = mapped_column(Integer, nullable=False)
+    # B0g: no longer typed (the box « J'ai 15 ans ou plus » of the CGU says it): None, or the
+    # age typed by an account created before (migration 0010)
+    declared_age: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     last_login_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
@@ -73,6 +75,12 @@ class Student(Base):
     terms_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     sales_terms_version: Mapped[str | None] = mapped_column(String(16), nullable=True)
     sales_terms_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # B0g (migration 0010): when the first name was asked (once, at the first sign-in; None:
+    # still to ask), and the e-mail warning that an inactive account will be erased (3 years)
+    name_asked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    inactive_warned_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class AuthSession(Base):
@@ -175,6 +183,11 @@ class LessonUsage(Base):
     # those taken from the balance: max(the start's minimum, the reports, the server's time)
     served_min: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
     debited: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
+    # B0g (DECISIONS 10/12 00 h 50, migration 0011): the normal minutes (1x) of the steps shown,
+    # skipped or not: skipping steps does not save minutes
+    normal_min: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
+    # B0g (DECISIONS 10/12 01 h 05): the time waiting on a step without any action, in a row
+    idle_ms: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
 class StripeEvent(Base):

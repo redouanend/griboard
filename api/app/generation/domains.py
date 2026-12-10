@@ -79,8 +79,10 @@ SUBJECTS: dict[str, Subject] = {
             "svt; organisme; hormone; mitose; meiose; ecosysteme; evolution des especes"
         ),
     ),
+    # B0g (DECISIONS 09/12 22 h 40): a lesson of medicine gets SVT too (cells, organs, blood:
+    # the symbols of biology), an exception to the cap of 18 000 tokens (≈ 20 700 together)
     "medecine": Subject(
-        ("medecine",),
+        ("medecine", "svt"),
         _words(
             "patient; anatomi; coeur; cardiaque; pathologi; medicament; diagnostic; symptome; "
             "medecin; medical; infirmi; pharmaco; sang; poumon; rein; systeme nerveux; neurone; "

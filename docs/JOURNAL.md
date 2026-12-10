@@ -899,3 +899,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Point 4 : fixtures 15/15 refusées avant (sur `origin/main`), 4/15 après ; ≈ 69 % des refus réels réparables ; coût de texte estimé d'une leçon de 5 étapes 0,137 $ → 0,017 $. pytest 1740.
 - Écarts : les gestes qui visent un élément absent restent refusés (décision SN2), à trancher ; aucune mesure payée.
 - Session interrompue par un redémarrage du serveur avant le commit ; reprise sans perte (travail non commité intact).
+
+## B0g — Retours de l'essai du 10/12 et décisions restantes de B0 (10/12/2026, branche `b0g-retours`)
+- Reprise après une interruption : travail non commité gardé (commit `0e9d80a`), fichier téléchargé `shellcheck_py-*.whl` supprimé, `origin/main` (B0f) fusionnée (conflit `RETOURS.md` : version de `main`) ; migration B0g renumérotée `0011` (B0f a pris `0010`).
+- Retours 1 à 10, 19, 20 : compte sans âge, prénom une fois, épingle « Ta question » réservée aux vraies questions, pilule relue à la déconnexion, JSON lu proprement (`/scenario/preparer` en cause), menu au-dessus des épingles, cadre de la visite, étagère, « Reprendre » / « Revoir depuis le début », section Compte retirée des réglages, flèche « Suivant ».
+- Décisions : médecine + SVT, comptes inactifs (3 ans), copie chiffrée hors VPS + alerte, étapes sautées comptées à leur durée normale, attente sans action plafonnée à 2 min, autre notion en pleine leçon (titre mis à jour, cas `action_012`).
+- Revue B0 : I4, I5, I7, I8 ; textes légaux mis à jour.
+- Tests : pytest 1740, Vitest 805, e2e `b0g-retours` 4, `lecon-cahier` 17, `sn4-eleve` 3, `b0b-temps` 4, `b0e-legal` 7, `b0a-comptes` 1, `sg2-visite` 3, `s14e` 5, `lecon-cone` 4, `lecteur` 25, `exemples-s05c` 4, `lecon-nouvelle` (S11g, plan) 3 ; `check-sauvegarde.sh` vert sur Postgres 16 local ; shellcheck vert.
+

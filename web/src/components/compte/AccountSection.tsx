@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { eraseAccount, EXPORT_HREF, refreshMe, signOut } from "@/lib/compte/account";
 import { portal, withoutPayment } from "@/lib/paiement/paiement";
+import { fetchBalance } from "@/lib/temps/temps";
 import { forgetLocal } from "@/lib/tableaux/store";
 
 import { AccountDialog } from "./AccountDialog";
@@ -42,6 +43,7 @@ export function AccountSection() {
     setConfirm(false);
     setMessage(erase ? "Ton compte et ses données sont effacés." : "Tu es déconnecté.");
     void refreshMe();
+    void fetchBalance(); // B0g: the time pill reads the balance again (« 30 min offertes… »)
   };
   return (
     <section className="compte-section" data-testid="account-section">

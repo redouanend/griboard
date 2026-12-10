@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { AccountDialog } from "@/components/compte/AccountDialog";
-import { currentMe, returnMessage } from "@/lib/compte/account";
+import { currentMe, returnMessage, whenNamed } from "@/lib/compte/account";
 import { keepFile, keepRequest, RESUME_PARAM, takeFile as takeKeptFile, takeRequest } from "@/lib/compte/pending";
 
 import { modeOf, MODES, type Mode } from "@/lib/home/mode";
@@ -129,6 +129,8 @@ export function HomeForm() {
         setError(returnMessage(params.get("compte")) || "Connecte-toi pour aller au tableau.");
         return;
       }
+      // B0g: a new account says its first name first (FirstNameGate): the lesson greets with it
+      if (me.eleve?.prenom_a_demander) await whenNamed();
       const keptUrl = kf ? "" : linkKind(kept.link) ? kept.link.trim() : linkKind(kept.text) ? kept.text.trim() : "";
       const keptMode = modeOf({ text: linkKind(kept.text) ? "" : kept.text, fileName: kf?.name, link: !!keptUrl }, kept.mode);
       await go({ text: kept.text, mode: keptMode, file: kf, url: keptUrl, pages: kept.pages });

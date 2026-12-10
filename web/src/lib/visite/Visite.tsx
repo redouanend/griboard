@@ -50,6 +50,18 @@ export function findTarget(id: string): HTMLElement | null {
   return null;
 }
 
+/** B0g (test of 10/12): the page still moves while the title of the home page is written with
+ * the felt pen (the modes went down under it): measured once it is written (5 s at most). */
+export const STILL_SELECTOR = '[data-testid="home-title"][data-written="0"]';
+export const STILL_MAX_MS = 5000;
+const FOLLOW_MS = 250;
+
+/** The frame around the element (its box, 6 px out). */
+export function ringOf(target: HTMLElement): Rect {
+  const r = target.getBoundingClientRect();
+  return { x: r.left - 6, y: r.top - 6, w: r.width + 12, h: r.height + 12 };
+}
+
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 export function Visite({ page, ended = false }: { page: VisitePage; ended?: boolean }) {
@@ -147,7 +159,7 @@ export function Visite({ page, ended = false }: { page: VisitePage; ended?: bool
       const trip = still ? 0 : Math.max(500, Math.min(1400, Math.hypot(spot.x - from.x, spot.y - from.y) * 1.6));
       const b = bubbleSpot({ x: spot.x, y: spot.y, w: SIZE, h: SIZE }, box, area, BUBBLE_W, BUBBLE_H);
       const bubble: CSSProperties = { left: Math.round(b.x), top: Math.round(b.y) };
-      const ring = { x: box.x - 6, y: box.y - 6, w: box.w + 12, h: box.h + 12 };
+      const ring = ringOf(target);
       // its felt arm is on its right: mirrored when the element is on its left (as in SG1)
       const pointing = { pose: "point" as Pose, flip: spot.side === "droite" };
       el.style.transition = "none";
@@ -193,6 +205,11 @@ export function Visite({ page, ended = false }: { page: VisitePage; ended?: bool
         await wait(OPEN_MS);
         if (dead) return;
       }
+      // B0g: the layout settled (the title of the home page written) before anything is measured
+      for (let t = 0; t < STILL_MAX_MS && document.querySelector(STILL_SELECTOR); t += 100) {
+        await wait(100);
+        if (dead) return;
+      }
       const target = findTarget(step.id);
       if (!target) {
         if (step.opens) openFor(step.opens, false);
@@ -204,6 +221,17 @@ export function Visite({ page, ended = false }: { page: VisitePage; ended?: bool
       }
       await walkTo(target, step.id);
       if (dead) return;
+      // B0g: the frame follows its element if the page moves (a late font, a resize, a scroll)
+      const follow = window.setInterval(() => {
+        const next = ringOf(target);
+        setShown((s) => {
+          const r = s?.ring;
+          if (!s || !r || s.id !== step.id) return s;
+          const same = Math.abs(r.x - next.x) < 1 && Math.abs(r.y - next.y) < 1 && Math.abs(r.w - next.w) < 1 && Math.abs(r.h - next.h) < 1;
+          return same ? s : { ...s, ring: next };
+        });
+      }, FOLLOW_MS);
+      timers.push(follow);
       await say(step.id);
       if (dead) return;
       if (step.opens) openFor(step.opens, false);
@@ -211,7 +239,7 @@ export function Visite({ page, ended = false }: { page: VisitePage; ended?: bool
     })();
     return () => {
       dead = true;
-      timers.forEach((t) => window.clearTimeout(t));
+      timers.forEach((t) => { window.clearTimeout(t); window.clearInterval(t); });
       speaker.current?.stop();
       if (opened) openFor(opened, false);
     };

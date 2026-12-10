@@ -64,3 +64,18 @@ describe("B0e: without an account, the check after a slow start", () => {
     expect(await lateCheck("t1", never, sleep, 3)).toBeNull();
   });
 });
+
+describe("B0g: waiting on a step", () => {
+  it("marks the piece after an action of the student", () => {
+    const c = new LessonClock();
+    c.tick(0, "attente", 1);
+    c.tick(60_000, "attente", 1);
+    c.act();
+    c.tick(90_000, "attente", 1);
+    c.tick(120_000, "attente", 1);
+    expect(c.take()).toEqual([
+      { ms: 60_000, vitesse: 1, etat: "attente" },
+      { ms: 60_000, vitesse: 1, etat: "attente", action: true },
+    ]);
+  });
+});

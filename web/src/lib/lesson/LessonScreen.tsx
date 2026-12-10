@@ -34,8 +34,8 @@ import { OPENING, openingCount, unsaidOpening } from "./opening";
 import { keyAction, panKey } from "./keys";
 import { usePanGestures } from "./pan";
 import { LessonTimer } from "@/components/temps/LessonTimer";
+import { STUDENT_ACTION } from "@/lib/temps/temps";
 import { ReportPanel } from "@/components/signalement/ReportPanel";
-import { AccountSection } from "@/components/compte/AccountSection";
 import { TimePill } from "@/components/offers/TimePill";
 import { portraitUrl } from "./tutor-choice";
 import { cleanName, DEFAULT_SETTINGS, loadSettings, NAME_MAX, saveSettings, type Settings } from "./settings";
@@ -48,6 +48,7 @@ import { floor } from "./floor";
 import { resumeAnswer, RESUME_ASK_S } from "./resume-ask";
 import { readEndTuning, speechEnd } from "./endpoint";
 import { revisitNote } from "./revisit";
+import { currentMe, saveFirstName } from "@/lib/compte/account";
 import { CONFIDENCE_ASK, CONFIDENCE_LABELS, CONFIDENCE_LEVELS, CONFIDENCE_WAIT_S, REDO_TEXT, keySteps, type Confidence } from "./confidence";
 import { gribouAsks, gribouByLevel, gribouCue, mayAskNow, tutorAsked, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
 import { useGribouVisit } from "./gribou-place";
@@ -221,6 +222,7 @@ interface LogEntry {
   seg: number;
   who: "eleve" | "tuteur";
   text: string;
+  ask?: boolean; // B0g: a real question (pinned « Ta question »), not an answer nor a choice
 }
 
 const CHROME_HIDE_MS = 3000; // phone in landscape: bars hidden again after a touch
@@ -619,13 +621,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // « Reprendre »), with a one-sentence recall and the next objective
   useEffect(() => {
     if (!resume) return;
+    if (resume.ended) return p.finish(); // B0g: a finished board shows whole behind the card
     p.restore(resume.seg, resume.shown, resume.decided);
     p.setPlaying(false);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the page opens
   const revisit = useMemo(() => (resume ? revisitNote(scenario, lesson[resume.seg]?.stepId) : null), [resume, scenario, lesson]);
   useEffect(() => {
     if (!resumable || !started) return;
-    if (p.ended) clearResume(window.localStorage, keptName);
+    // B0g (test of 10/12, point 9): a finished board is kept as finished (opened again: « Reprendre »
+    // shows it whole with the end card, or « Revoir depuis le début »)
+    if (p.ended) saveResume(window.localStorage, keptName, { seg: pos.seg, shown: [...p.shown], decided: [...p.decided], at: Date.now(), step: lesson[pos.seg]?.stepId, ended: true });
     else if (pos.seg > 0)
       saveResume(window.localStorage, keptName, { seg: pos.seg, shown: [...p.shown], decided: [...p.decided], at: Date.now(), step: lesson[pos.seg]?.stepId });
   }, [resumable, started, p.ended, pos.seg, p.shown, p.decided, keptName, lesson]);
@@ -1552,7 +1557,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const cut = () => !cutFlow.live(gen); // S13u: the student spoke over this answer
     const mine = { text, replied: false };
     asked.current = mine;
-    setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: shown ?? text }]);
+    window.dispatchEvent(new Event(STUDENT_ACTION)); // B0g: a word of the student is an action (time counted)
+    // B0g: a question, unless it is the answer to the question of the step (« 5 »), to a check
+    // (`again`) or the confidence scale (`verify`): only questions are pinned « Ta question »
+    const ask = !verify && !again && !(p.waiting && !!question && !asking);
+    setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: shown ?? text, ...(ask ? { ask } : {}) }]);
     markDelay("sent", "speechEnd", "speechToText", true);
     // I2: the sign of listening is not verbal: the board stays still, « Je t'écoute… » written,
     // Gribou leans an ear (`data-ecoute`); the first thing said is the answer itself
@@ -2098,7 +2107,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       live.onAsk(text);
       setLog((l) => [
         ...l,
-        { seg: pos.seg, who: "eleve", text },
+        { seg: pos.seg, who: "eleve", text, ask: true },
         { seg: pos.seg, who: "tuteur", text: "Bonne question : je te réponds au tableau juste après cette étape." },
       ]);
       if (!question) p.setPlaying(true);
@@ -2294,6 +2303,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setBarOpen(false);
     p.togglePlay();
   };
+  // B0g (test of 10/12, point 20): step by step, « Suivant » (the arrow, Space, →)
+  const goOn = () => {
+    unlockSound();
+    p.resume();
+  };
   // The lesson always starts by itself (no « Lancer la leçon » button any more), except behind
   // the « Petite pause » card and while the loader holds it (`autoStart: false`: tutor card).
   const autoStart = live?.autoStart ?? true;
@@ -2363,7 +2377,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (!a) return;
     if (a === "toggle" && (e.target as HTMLElement | null)?.tagName === "BUTTON") return; // the button clicks itself
     e.preventDefault();
-    if (a === "toggle") play();
+    // B0g (test of 10/12, point 20): step by step, Space and → go on to what follows
+    if (status === "beat-end" && (a === "toggle" || a === "next")) goOn();
+    else if (a === "toggle") play();
     else if (a === "prev") p.prev();
     else if (a === "next") p.next();
     else if (a === "fullscreen") toggleFullscreen();
@@ -2375,7 +2391,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     keyRef.current = onKey;
     keyUpRef.current = (lost = false) => {
       const held = !!hold.current;
-      if (!holdEnd() && held && !lost) play(); // a short press of Space
+      if (!holdEnd() && held && !lost) {
+        if (status === "beat-end") goOn(); // B0g: step by step, Space goes on
+        else play(); // a short press of Space
+      }
     };
   });
   useEffect(() => {
@@ -2755,24 +2774,35 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             </div>
           )}
           {!started && resume && (
-            <div className="resume-card" role="dialog" aria-label="Petite pause">
-              <p className="resume-title">Petite pause</p>
-              {revisit && <p data-testid="revisit-recall">{revisit.recall}</p>}
-              {revisit?.next && <p data-testid="revisit-next">{revisit.next}</p>}
-              <p>On s&apos;y remet ?</p>
+            <div className="resume-card" role="dialog" aria-label={resume.ended ? "Tableau terminé" : "Petite pause"} data-ended={resume.ended ? "1" : "0"}>
+              <p className="resume-title">{resume.ended ? "Tableau terminé" : "Petite pause"}</p>
+              {!resume.ended && revisit && <p data-testid="revisit-recall">{revisit.recall}</p>}
+              {!resume.ended && revisit?.next && <p data-testid="revisit-next">{revisit.next}</p>}
+              <p>{resume.ended ? "Tu le reprends tel quel ou tu le revois depuis le début ?" : "On s'y remet ?"}</p>
               <div className="resume-actions">
-                <button className="text-btn primary" data-action="resume-lesson" onClick={() => {
+                {/* B0g (test of 10/12, point 9): « Reprendre » (the default), or from the start */}
+                <button className="text-btn primary" data-action="resume-lesson" autoFocus onClick={() => {
                   unlockSound();
                   setStarted(true);
-                  p.restore(resume.seg, resume.shown, resume.decided);
+                  if (resume.ended) p.finish();
+                  else p.restore(resume.seg, resume.shown, resume.decided);
                   setResume(null);
                 }}>Reprendre</button>
-                <button className="text-btn" data-action="finish-lesson" onClick={() => {
+                <button className="text-btn" data-action="restart-lesson" onClick={() => {
+                  unlockSound();
                   clearResume(window.localStorage, keptName);
                   setStarted(true);
-                  p.finish();
                   setResume(null);
-                }}>Terminer la leçon</button>
+                  p.restore(0, [], []);
+                }}>Revoir depuis le début</button>
+                {!resume.ended && (
+                  <button className="text-btn" data-action="finish-lesson" onClick={() => {
+                    clearResume(window.localStorage, keptName);
+                    setStarted(true);
+                    p.finish();
+                    setResume(null);
+                  }}>Terminer la leçon</button>
+                )}
               </div>
             </div>
           )}
@@ -2878,6 +2908,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         </div>
       )}
       {notice && <div className="setting-notice" role="status" data-testid="setting-notice">{notice}</div>}
+      {/* B0g (point 20): step by step, a big arrow « Suivant », always at the same place (bottom
+          right of the board, above the controls: never on the text nor the subtitle) */}
+      {started && status === "beat-end" && (
+        <button type="button" className="step-next" data-action="step-next" onClick={goOn}
+          aria-label="Suivant" title="Suivant (espace ou →)">
+          <span aria-hidden="true">➜</span><span className="step-next-label">Suivant</span>
+        </button>
+      )}
       <footer className="lesson-controls" aria-label="Commandes">
         <div className="chrome-pill bottom-right">
         <button className="icon-btn" onClick={p.prev} aria-label="Temps précédent" title="Temps précédent (←)">⏮</button>
@@ -2973,7 +3011,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       {/* B0a: the account asked past 10 minutes of a live lesson without one */}
       {/* B0b: the minutes of the lesson, counted by the API (active: reading, an answer awaited, an exchange) */}
       {live?.lessonId && (
-        <LessonTimer lessonId={live.lessonId} speed={p.speed}
+        <LessonTimer lessonId={live.lessonId} speed={p.speed} playing={status === "playing" || barOpen || hand !== ""}
           active={started && status !== "ended" && !pauseCard && !touring && (status === "playing" || p.waiting || barOpen || hand !== "")} />
       )}
 
@@ -3017,7 +3055,12 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
             // S13i: a forbidden name is never said nor written
             const checked = checkName(e.target.value);
             setNameRefused(checked.refused);
-            set("name", checked.refused ? "" : cleanName(checked.name));
+            const name = checked.refused ? "" : cleanName(checked.name);
+            set("name", name);
+            // B0g: kept on the account too (signed in): « Bonjour … ! » on every device
+            if (!checked.refused) void currentMe().then((me) => {
+              if (me.connecte && me.eleve?.nom !== (name || null)) void saveFirstName(name);
+            });
           }} />
       </label>
       {nameRefused && <p className="note" role="status" data-testid="name-refused">{NAME_REFUSED}</p>}
@@ -3046,8 +3089,7 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
           <button className="text-btn" data-action="open-report" onClick={() => onPanel("report")}>⚑ Signaler un problème</button>
         </div>
       )}
-      {/* B0a: the account, its data (export, erasure) */}
-      <AccountSection />
+      {/* B0g (test of 10/12, point 19): the account (export, sign out, erase) lives on /compte only */}
     </aside>
   );
 }

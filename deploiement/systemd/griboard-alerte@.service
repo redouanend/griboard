@@ -1,0 +1,10 @@
+# B0g: an e-mail when a job of Griboard fails (OnFailure= of griboard-sauvegarde.service);
+# %i is the name of the failed unit. Installed with the other units (docs/DEPLOIEMENT.md §8).
+[Unit]
+Description=Alerte e-mail de Griboard (%i)
+
+[Service]
+Type=oneshot
+User=griboard-deploy
+Environment=GRIBOARD_DIR=/srv/griboard
+ExecStart=/srv/griboard/scripts/alerte.sh %i

@@ -17,10 +17,10 @@ def _specs():
     return registry.get("haiku"), registry.get("sonnet-bas")
 
 
-def test_the_86_cases_follow_the_share_of_the_report_and_name_their_source() -> None:
+def test_the_87_cases_follow_the_share_of_the_report_and_name_their_source() -> None:
     fixtures, cases = bench.load_fixtures(), bench.load_cases()
     assert bench.problems(cases, fixtures) == []
-    assert Counter(c.categorie for c in cases) == bench.CATEGORIES and len(cases) == 86
+    assert Counter(c.categorie for c in cases) == bench.CATEGORIES and len(cases) == 87
     assert sum(c.essai == "reel" for c in cases) >= 20  # from Redouane's real trials
     for case in cases:
         if case.essai:  # a real trial names the document it comes from
@@ -130,16 +130,16 @@ def test_the_whole_bench_runs_simulated_and_reports_by_category() -> None:
             cases, fixtures, tutor=tutor, tutor_llm=llm, judge=judge, judge_llm=llm, budget_usd=5
         )
     )
-    assert len(report.results) == 86 and not report.stopped
+    assert len(report.results) == 87 and not report.stopped
     table = report.by_category()
-    assert table["total"]["cas"] == 86 and table["cours"]["cas"] == 13
+    assert table["total"]["cas"] == 87 and table["cours"]["cas"] == 13
     assert table["essais_reels"]["cas"] >= 20 and table["total"]["score_juge"] == 80.0
     # I2: the new decision is read: « Attends, je note. » is silent and holds the lesson
     noted = next(r for r in report.results if r.id == "acquiescement_001")
     assert not noted.critical and noted.verdict != "echec"
     slower = next(r for r in report.results if r.id == "action_003")
     assert slower.det_ok and not slower.det_failures  # « ralentir » is in the decision
-    assert "| total | 86 |" in report.to_markdown("essai")
+    assert "| total | 87 |" in report.to_markdown("essai")
 
 
 def test_the_run_stops_cleanly_before_the_budget(tmp_path) -> None:
@@ -153,7 +153,7 @@ def test_the_run_stops_cleanly_before_the_budget(tmp_path) -> None:
             cases, fixtures, tutor=tutor, tutor_llm=llm, judge=judge, judge_llm=llm, budget_usd=0.01
         )
     )
-    assert report.stopped and 0 < len(report.results) < 86
+    assert report.stopped and 0 < len(report.results) < 87
     assert report.spent_usd <= 0.01
 
 

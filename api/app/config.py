@@ -214,6 +214,14 @@ class Settings(BaseSettings):
     limite_lectures_compte: int = 20
     limite_lectures_ip: int = 60
     limite_liens_ip: int = 10  # magic links asked (/auth/email)
+    # B0g (review B0, I4, I5): all addresses together, the magic links an hour (the e-mail
+    # quota is shared with Carrieretudes) and the trials (offered minutes) in 24 hours; 0: none
+    liens_par_heure: int = 30
+    essais_par_jour: int = 200
+    # B0g (DECISIONS 09/12 23 h 35): an account without any visit for this many days is erased,
+    # after an e-mail sent INACTIFS_PREAVIS_JOURS before (a daily task of the API; 0: off)
+    inactifs_jours: int = 1095
+    inactifs_preavis_jours: int = 30
     # Behind a proxy (Caddy): the client's address is the last one of X-Forwarded-For
     ip_depuis_proxy: bool = False
 
