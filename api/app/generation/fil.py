@@ -66,6 +66,7 @@ from app.providers.limits import Priority, call_context
 from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for
 from app.providers.registry import ModelSpec, Usage, cost
 from app.scenario.check import ScenarioInvalid, validate_header
+from app.scenario.drop import keep_without
 from app.scenario.models import Beat, Header, PlanItem, Step
 from app.scenario.prepare import preparation_problems
 from app.scenario.report import Fix, Problem
@@ -274,6 +275,7 @@ class FilGenerator:
         errors: list[Problem] = (),
         fixes: int = 0,
         reason: str = "",
+        dropped: list[str] = (),
     ) -> None:
         usage = response.usage if response else Usage()
         record = CallRecord(
@@ -297,6 +299,7 @@ class FilGenerator:
             error_types=",".join(sorted({e.type for e in errors})),
             error_messages=error_messages(errors),
             escalation_reason=reason,
+            dropped=list(dropped),
         )
         self.records.append(record)
         await self.journal.add(record)
@@ -446,10 +449,26 @@ class FilGenerator:
                 else:
                     report = validate_step(raw, header, session.steps)
                     report.fixes[:0] = _json_fixes(expect, repaired)
+                    kept = None
+                    if not report.ok:  # R5: a placement error never stops the lesson
+                        # the whole figure goes only as a last resort, never an escalation
+                        last = attempt == repairs
+                        kept = await asyncio.to_thread(
+                            keep_without,
+                            raw,
+                            header,
+                            session.steps,
+                            report,
+                            figures=last,
+                            max_elements=None if last else KEEP_AT_ONCE,
+                        )
+                        if kept is not None:
+                            report = kept.report
+                    lost_figure = kept is not None and bool(kept.figures)
                     short = short_step_error(report.step) if report.ok else ""
-                    if report.ok and not short and check is not None:
+                    if report.ok and not short and check is not None and not lost_figure:
                         short = check(report.step)  # S13b: « Autrement » (beats, figure)
-                    if report.ok and not short:  # S13z2: situation schema, 2 figures at least
+                    if report.ok and not short and not lost_figure:  # S13z2: 2 figures at least
                         short = figure_error(header, session.steps, report.step)
                     if short:  # S08o: a step of the plan with fewer than 3 beats is repaired
                         report.errors.append(Problem("length", expect, "", (), short))
@@ -463,8 +482,19 @@ class FilGenerator:
                     if report.ok:
                         for warning in report.warnings:  # R3: a symbol used by image
                             log.warning("lesson %s step %s: %s", session.id, expect, warning)
+                        dropped = kept.lines() if kept is not None else []
+                        for line in dropped:  # R5: never a silent removal
+                            log.warning("lesson %s step %s: dropped %s", session.id, expect, line)
                         await self._log(
-                            session, who, name, expect, response, "valide", fixes=len(report.fixes)
+                            session,
+                            who,
+                            name,
+                            expect,
+                            response,
+                            "valide",
+                            kept.reasons if kept is not None else (),
+                            fixes=len(report.fixes),
+                            dropped=dropped,
                         )
                         return report.step, header, text
                     errors, fixed = report.errors, len(report.fixes)
@@ -1158,7 +1188,16 @@ def generation_counts(records: list[CallRecord]) -> dict:
         "repairs": sum(1 for r in records if "reprise" in r.attempt),
         "escalations": len(escalations),
         "escalation_cost_usd": round(sum(r.cost_usd for r in escalations), 6),
+        # R5: elements (or figures) left out of steps kept for their layout
+        "dropped": sum(len(r.dropped) for r in records),
+        "dropped_steps": sorted({r.step for r in records if r.dropped}),
+        "dropped_items": [f"{r.step}: {line}" for r in records for line in r.dropped],
     }
+
+
+# R5: elements of a figure left out at once (before any new call); more, or a whole figure,
+# only at the last try of a model (instead of a repair call that failed again)
+KEEP_AT_ONCE = 3
 
 
 MINI_TITLES = {

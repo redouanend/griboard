@@ -1372,6 +1372,8 @@ def _candidates(p: _Pass, el_id: str, problem: Problem | None = None):
         return _center_moves(p, el_id, problem)
     if isinstance(at, Anchor):
         tried = []
+        fig = p.fig_of.get(el_id) if problem is not None else None
+        sure = _anchor_box(p, el_id) if fig is not None else None
         for extra in GAP_STEPS:
             for side in (at.side, *[s for s in SIDES if s != at.side]):
                 if extra == 0 and side == at.side:
@@ -1382,9 +1384,15 @@ def _candidates(p: _Pass, el_id: str, problem: Problem | None = None):
                     desc.append(f"at.side: {at.side} -> {side}")
                 if gap != at.gap:
                     desc.append(f"at.gap: {at.gap:g} -> {gap:g}")
+                if sure is not None:  # R5: a label of a figure never tried out of it
+                    near_box, size, frame = sure
+                    if not _inside(place_near(near_box, side, gap, size), frame):
+                        continue
                 tried.append(
                     ("at", Anchor(near=at.near, side=side, gap=gap, box=at.box), ", ".join(desc))
                 )
+        if fig is not None and problem.type in ("out_of_figure", "overlap"):
+            tried += _label_spots(p, el_id, fig, problem)  # R5
         return tried
     zones = p.zones[d.board]
     here = zones[at.zone]
@@ -1398,6 +1406,120 @@ def _candidates(p: _Pass, el_id: str, problem: Problem | None = None):
     others = [zid for zid in others if p.keeps_order(d, at.zone, p.zone_box(d, zid))]
     others.sort(key=lambda z: dist(zones[z]))
     return [("at", InZone(zone=zid), f"at.zone: {at.zone} -> {zid}") for zid in others]
+
+
+def _set(el, name: str | tuple, value):
+    """Set one field (or several: a tuple of names and a tuple of values); the old value(s)."""
+    if isinstance(name, tuple):
+        return tuple(_set(el, n, v) for n, v in zip(name, value, strict=True))
+    old = getattr(el, name)
+    setattr(el, name, value)
+    return old
+
+
+def _inside(box: Rect, frame: Rect) -> bool:
+    return (
+        box.x >= frame.x - 0.5
+        and box.y >= frame.y - 0.5
+        and box.right <= frame.right + 0.5
+        and box.bottom <= frame.bottom + 0.5
+    )
+
+
+def _first_env(p: _Pass, el_id: str):
+    for fr in p.tl.frames:
+        if el_id in fr.visible and fr.envs:
+            return dict(fr.envs[0]), fr.step, fr.beat
+    return None
+
+
+def _anchor_box(p: _Pass, el_id: str) -> tuple[Rect, tuple[float, float], Rect] | None:
+    """(box of what a label is placed near, size of the label, frame of its figure)."""
+    d = p.drawn[el_id]
+    at, size = d.el.at, p.sizes.get(el_id)
+    got = _first_env(p, el_id)
+    if size is None or got is None:
+        return None
+    if at.box is not None:
+        ox, oy = p.origin(at.near)
+        bx, by, bw, bh = at.box
+        near = Rect(bx + ox, by + oy, bw, bh)
+    else:
+        ink = p.ink(at.near, *got)
+        if ink is None or ink.bbox is None:
+            return None
+        near = ink.bbox
+    return near, size, p.frame(el_id)[0]
+
+
+LABEL_PAD = 4  # room kept between a label moved by the code and the edge of its figure
+SPOTS_MAX = 3  # free places tried for a label (R5)
+
+
+def _label_spots(p: _Pass, el_id: str, fig: str, problem: Problem):
+    """R5 (essai du 10/12, point 46): a label of a figure that the moves of its anchor cannot
+    place (too wide for any side, every side taken) is centered by the code on a point of its
+    figure (`at.center`, local frame, `in` the figure): next to its anchor, brought back inside
+    the frame (wrapped narrower if it is wider than the figure), then the free places nearest
+    to it (none of the other drawings of the figure there while it is shown)."""
+    got = _anchor_box(p, el_id)
+    if got is None:
+        return []
+    near, size, frame = got
+    d = p.drawn[el_id]
+    at = d.el.at
+    room = frame.w - 2 * LABEL_PAD
+    wrap = ANCHOR_MAX_W
+    if size[0] > room:  # wider than its figure: wrapped narrower (more lines)
+        wrap = room
+        size = p._size(d, wrap)
+        if size[0] > room + 0.5 or size[1] > frame.h - 2 * LABEL_PAD:
+            return []
+    ox, oy = p.origin(el_id)
+    w, h = size
+
+    def clamp(box: Rect) -> Rect:
+        x = min(max(box.x, frame.x + LABEL_PAD), frame.right - LABEL_PAD - w)
+        y = min(max(box.y, frame.y + LABEL_PAD), frame.bottom - LABEL_PAD - h)
+        return Rect(x, y, w, h)
+
+    def candidate(box: Rect, why: str):
+        cx, cy = round(box.x + w / 2 - ox, 1), round(box.y + h / 2 - oy, 1)
+        place = Center(center=(cx, cy), w=math.ceil(wrap))
+        return (("at", "in_"), (place, fig), f"at: near {at.near} -> center ({cx:g}, {cy:g}) {why}")
+
+    out, seen = [], set()
+    sides = (at.side, *[s for s in SIDES if s != at.side])
+    for side in sides:
+        box = clamp(place_near(near, side, at.gap, size))
+        key = (round(box.x), round(box.y))
+        if key not in seen:
+            seen.add(key)
+            out.append(candidate(box, f"({side} of it, inside the figure)"))
+    obstacles = [
+        band
+        for other, f in p.fig_of.items()
+        if f == fig and other != el_id and other in p.drawn
+        for band in [_band(p, other, el_id)]
+        if band is not None
+    ]
+    start = clamp(place_near(near, at.side, at.gap, size))
+    spots = []
+    step = 12.0
+    xs = int((frame.w - w) // step) + 1
+    ys = int((frame.h - h) // step) + 1
+    for i in range(max(xs, 1)):
+        for j in range(max(ys, 1)):
+            box = Rect(frame.x + LABEL_PAD + i * step, frame.y + LABEL_PAD + j * step, w, h)
+            if not _inside(box, frame):
+                continue
+            grown = Rect(box.x - CLEAR / 2, box.y - CLEAR / 2, w + CLEAR, h + CLEAR)
+            if any(grown.intersects(o) for o in obstacles):
+                continue
+            spots.append((abs(box.x - start.x) + abs(box.y - start.y), box))
+    for _, box in sorted(spots, key=lambda s: s[0])[:SPOTS_MAX]:
+        out.append(candidate(box, "(a free place of the figure)"))
+    return out
 
 
 def _movable(p: _Pass, problem: Problem) -> list[str]:
@@ -1511,10 +1633,9 @@ def _fix_loop(
                     if budget <= 0:
                         break
                     budget -= 1
-                    old = getattr(d.el, name)
-                    setattr(d.el, name, place)
+                    old = _set(d.el, name, place)
                     trial = _Pass(scenario, scope, shared).check()
-                    setattr(d.el, name, old)
+                    _set(d.el, name, old)
                     gone = problem.key not in {t.key for t in trial}
                     if (
                         gone
@@ -1534,7 +1655,7 @@ def _fix_loop(
             break  # nothing improves: stop
         _, problem, el_id, name, place, desc = best
         d = base.drawn[el_id]
-        setattr(d.el, name, place)
+        _set(d.el, name, place)
         after = _Pass(scenario, scope, shared)
         problems = after.check()
         box = after.boxes.get(el_id)

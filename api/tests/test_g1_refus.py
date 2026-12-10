@@ -176,4 +176,7 @@ def test_generation_counts() -> None:
         "repairs": 0,
         "escalations": 1,
         "escalation_cost_usd": 0.1,
+        "dropped": 0,
+        "dropped_items": [],
+        "dropped_steps": [],
     }
