@@ -463,8 +463,12 @@ class SimulatedLLM(_Paced):
         step again."""
         raw = _long_enough(json.loads(self.scenario_text(first, cahier=cahier)))
         if count == 1:
+            from app.generation.questions import FIL_MOCK_PLAN
+
             first_step = raw["steps"][0]
-            if first_step.get("question"):  # R7: the introduction never asks (the code's plan)
+            if FIL_MOCK_PLAN in first:  # E2: the mock exam asks from its first step
+                first_step = _with_short_question(first_step, None)
+            elif first_step.get("question"):  # R7: the introduction never asks (the code's plan)
                 first_step = _as_explain(first_step)
             return json.dumps({"header": raw["header"], "steps": [first_step]}, ensure_ascii=False)
         m = re.search(r"mini-étape\*\* `(q\d+)`", last)

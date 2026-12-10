@@ -6,8 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { apiPath } from "@/lib/api";
-import { boardUrl, createExam, examHref, MOCK, MOCK_TITLE, STATE_LABELS, type ExamPage, type Rank } from "@/lib/examen/exam";
+import { boardUrl, createExam, examHref, MOCK, MOCK_TITLE, prepareExam, STATE_LABELS, type ExamPage, type Rank } from "@/lib/examen/exam";
 import { loadExam, saveExam } from "@/lib/examen/keep";
 import { useTabTitle } from "@/lib/seo/useTabTitle";
 
@@ -61,17 +60,17 @@ export function ExamView() {
     return () => clearTimeout(t);
   }, [id]);
 
-  // the course still on the API? Otherwise the boards are written without it
+  // E2 (feedback 63): the text of each notion prepared on the API as soon as the page opens
+  // (no model); a course no longer there: the boards are written without it
+  const notionsKey = page ? page.notions.join("\n") : "";
   useEffect(() => {
     if (!page?.lecture) return;
     let on = true;
-    void fetch(apiPath(`entree/${encodeURIComponent(page.lecture)}`), { credentials: "same-origin", cache: "no-store" })
-      .then((res) => on && setGone(res.status === 404))
-      .catch(() => undefined);
+    void prepareExam({ lecture: page.lecture, notions: notionsKey.split("\n") }).then((out) => on && setGone(out === "gone"));
     return () => {
       on = false;
     };
-  }, [page?.lecture]);
+  }, [page?.lecture, notionsKey]);
 
   if (!id && !lecture && !demande.trim()) {
     return <Empty text="Dis-moi ton examen sur l'accueil (« mon examen de maths sur les dérivées ») ou dépose ton cours." />;

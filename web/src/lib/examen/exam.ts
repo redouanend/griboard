@@ -222,3 +222,19 @@ export async function createExam(lecture: string, demande: string, fetcher: type
     return { error: CREATE_FAILED };
   }
 }
+
+export type PrepareResult = "ok" | "gone" | "error";
+
+/** E2 (feedback 63): the page opened: the text of each notion's pages is prepared on the API
+ * (no model, nothing billed), so that a board opened starts at once. `gone`: the course is no
+ * longer on the API (the boards follow the curriculum). */
+export async function prepareExam(page: Pick<ExamPage, "lecture" | "notions">, fetcher: typeof fetch = fetch): Promise<PrepareResult> {
+  if (!page.lecture) return "error";
+  try {
+    const res = await fetcher(apiPath("examen/preparer"), writeInit("POST", { lecture: page.lecture, notions: page.notions.slice(0, MAX_NOTIONS) }));
+    if (res.status === 404) return "gone";
+    return res.ok ? "ok" : "error";
+  } catch {
+    return "error";
+  }
+}

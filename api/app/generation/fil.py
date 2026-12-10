@@ -42,7 +42,7 @@ from app.generation.forced import answer_schema, decode
 from app.generation.journal import CallRecord, Journal, MemoryJournal, error_messages
 from app.generation.known import skipped, useful
 from app.generation.loop import LLMFor, _llm_for_real, compact
-from app.generation.plan_fit import clip_raw_plan, fit_plan
+from app.generation.plan_fit import MOCK_MAX, MOCK_MIN, clip_raw_plan, fit_mock, fit_plan
 from app.generation.prompts import (
     BLOCK_ACTIONS,
     LessonRequest,
@@ -227,8 +227,16 @@ class FilSession:
         i = ids.index(after) if after in ids else -1
         return self.header.plan[i + 1] if 0 <= i < len(ids) - 1 else None
 
+    @property
+    def mock(self) -> bool:
+        """E2 (feedback 64): the mock exam of the page « Mon examen »: questions only."""
+        return getattr(self.request, "exam", "") == "blanc"
+
     def set_mode(self, mode: FilMode) -> None:
-        """`expose`: the remaining steps become `explain`; `interactif`: their kind back."""
+        """`expose`: the remaining steps become `explain`; `interactif`: their kind back. E2:
+        the mock exam always asks (a question on every step, whatever the mode)."""
+        if self.mock:
+            mode = "interactif"
         self.mode = mode
         if self.header is None:
             return
@@ -240,7 +248,7 @@ class FilSession:
                 kind = "explain" if mode == "expose" else self.kinds.get(p.id, p.kind)
             plan.append(p.model_copy(update={"kind": kind}))
         if mode == "interactif":  # R7: a question on every step but the intro, « À retenir »
-            plan = with_questions(plan, done, self.openers)
+            plan = with_questions(plan, done, self.openers, every=self.mock)
         self.header = self.header.model_copy(update={"plan": plan})
 
 
@@ -390,7 +398,9 @@ class FilGenerator:
         if session.mode == "expose":
             items = [p if p.id in done else p.model_copy(update={"kind": "explain"}) for p in items]
         else:  # R7: the kinds of the « Je participe » mode, set by the code
-            items = with_questions(items, set(done), session.openers)
+            items = with_questions(items, set(done), session.openers, every=session.mock)
+        if session.mock and plan_count(items) > MOCK_MAX:  # E2: 3 to 5 questions
+            return session.header, f"a mock exam has {MOCK_MAX} questions at most"
         return session.header.model_copy(update={"plan": items}), ""
 
     async def _write(
@@ -490,7 +500,9 @@ class FilGenerator:
                         short = figure_error(header, session.steps, report.step)
                     if report.ok and not short and session.mode == "interactif":  # R7
                         report.step = with_genre(report.step)
-                        short = question_error(header.plan, session.steps, report.step)
+                        short = question_error(
+                            header.plan, session.steps, report.step, every=session.mock
+                        )
                     if short:  # S08o: a step of the plan with fewer than 3 beats is repaired
                         kind = "question" if short.startswith("question_") else "length"
                         report.errors.append(Problem(kind, expect, "", (), short))
@@ -728,8 +740,9 @@ class FilGenerator:
                 await self._log(session, spec, name, "", response, "invalide", [problem])
                 continue
             header = self._fitted(session, header) or header  # R8: fitted by the code
-            if plan_count(header.plan) < plan_need(header):
-                msg = f"plan of {plan_count(header.plan)} steps (at least {plan_need(header)})"
+            need = self._need(session, header)
+            if plan_count(header.plan) < need:
+                msg = f"plan of {plan_count(header.plan)} steps (at least {need})"
                 problem = Problem("length", "", "", (), msg)
                 await self._log(session, spec, name, "", response, "invalide", [problem])
                 continue
@@ -745,11 +758,16 @@ class FilGenerator:
         """R8 (point 55): the plan of the start fitted by the code (too short for its length:
         the length lowered; too long: merged or cut at its end), never asked again; None when
         it is too short even for a `court` lesson (asked again once)."""
-        fitted, note = fit_plan(header)
+        fitted, note = fit_mock(header) if session.mock else fit_plan(header)
         if note:
             log.info("lesson %s: %s", session.id, note)
             session.plan_fit = note
         return fitted
+
+    @staticmethod
+    def _need(session: FilSession, header: Header) -> int:
+        """The shortest plan accepted (E2: a mock exam, MOCK_MIN questions)."""
+        return MOCK_MIN if session.mock else plan_need(header)
 
     async def _repair_header(
         self, session: FilSession, user: LLMMessage, short: Header, final: LLMResponse | None
@@ -784,8 +802,10 @@ class FilGenerator:
             await self._log(session, self.spec, name, "", response, "invalide", [problem])
             return None, None, f"{self.spec.name}: en-tête illisible après la reprise"
         header = self._fitted(session, header) or header  # R8: fitted by the code
-        if plan_count(header.plan) < plan_need(header):
-            msg = f"plan of {plan_count(header.plan)} steps (at least {plan_need(header)})"
+        if plan_count(header.plan) < self._need(session, header):
+            msg = (
+                f"plan of {plan_count(header.plan)} steps (at least {self._need(session, header)})"
+            )
             problem = Problem("length", "", "", (), msg)
             await self._log(session, self.spec, name, "", response, "invalide", [problem])
             return None, None, f"{self.spec.name}: plan trop court après la reprise ({msg})"
