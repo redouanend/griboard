@@ -77,3 +77,4 @@ Bon : leçon complète ; changement de sujet en 1,7 s, coupure à la fin de la p
 48. **« Petite pause, on s'y remet ? »** s'affiche une seconde quand l'élève ouvre la boîte de question, puis disparaît : ne pas l'afficher pour une question en cours.
 49. **Schéma du boosting faux sur le fond** : « Modèle 1 » et « Modèle 2 » pointent tous deux vers « Prédiction finale » (dessin d'un vote en parallèle) ; le boosting est une chaîne Modèle 1 → Modèle 2 → …
 50. **Accueil pas vidé au retour** (Redouane, 10 h 17) : en revenant sur la page d'accueil, le document attaché et le texte de la demande précédente sont encore là. La barre doit être vide et sans document. Ajouté à R6.
+51. **Question de suivi seulement en pas à pas** (Redouane, 10 h 21) : la question où l'élève répond « Je suis perdu », « Je pense avoir compris »… n'est posée qu'en mode pas à pas, jamais dans les autres modes. Ajouté à R6.
