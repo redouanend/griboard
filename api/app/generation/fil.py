@@ -72,8 +72,9 @@ from app.providers.errors import ProviderError
 from app.providers.limits import Priority, call_context
 from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for
 from app.providers.registry import ModelSpec, Usage, cost
+from app.scenario import redraw as figure_redraw
 from app.scenario.check import ScenarioInvalid, mended_header, validate_header
-from app.scenario.drop import keep_without, with_first_beat, without_ghosts
+from app.scenario.drop import Kept, keep_without, with_first_beat, without_ghosts
 from app.scenario.letters import board_letters, letters_error, unnamed_letters
 from app.scenario.models import Beat, Header, PlanItem, Step
 from app.scenario.prepare import preparation_problems
@@ -303,6 +304,9 @@ class FilGenerator:
     # S11g2: each beat of step 1 read in the stream and valid on its own (its `say`), before
     # the step is complete: its voice is asked at once (step 1 starts sooner)
     on_beat: Callable[[str], None] | None = None
+    # D2: the model that draws again a figure too damaged by the last resort (ROLE_FIGURE,
+    # Haiku; None: the figure goes whole, « sans dessin », as in R11)
+    redraw_spec: ModelSpec | None = None
 
     def _beat(self, raw: Any) -> None:
         if self.on_beat is None:
@@ -331,11 +335,12 @@ class FilGenerator:
         fixes: int = 0,
         reason: str = "",
         dropped: list[str] = (),
+        role: str = "",
     ) -> None:
         usage = response.usage if response else Usage()
         record = CallRecord(
             lesson=session.id,
-            role="scenario" if spec is self.spec else "escalade",
+            role=role or ("scenario" if spec is self.spec else "escalade"),
             model=spec.name,
             model_id=spec.id,
             attempt=label,
@@ -583,6 +588,8 @@ class FilGenerator:
                             figures=last,
                             max_elements=None if last else KEEP_AT_ONCE,
                         )
+                        if kept is not None and kept.gutted is not None:  # D2: drawn again
+                            kept = await self._redraw(session, expect, header, kept) or kept
                         if kept is not None:
                             report = kept.report
                     lost_figure = kept is not None and bool(kept.figures)
@@ -659,6 +666,64 @@ class FilGenerator:
         raise FilError(
             f"step {expect}: refused after the repairs ({len(last_errors)} error(s): {first})"
         )
+
+    async def _redraw(
+        self, session: FilSession, expect: str, header: Header, kept: Kept
+    ) -> Kept | None:
+        """D2: the figures too damaged (R11) drawn again by one short call each (ROLE_FIGURE,
+        `REDRAW_MAX_TOKENS` at most, through the adapter), the step validated again; None when
+        a call fails, its answer is unreadable or the step is still refused (the figures go
+        whole as before). Each call is in the journal (role `figure`, its cost)."""
+        spec, gutted = self.redraw_spec, kept.gutted
+        if spec is None or gutted is None:
+            return None
+        llm: LimitedLLM = self.llm_for(spec)
+        step = copy.deepcopy(gutted.step)
+        name = f"{expect}:figure"
+        for fig in gutted.figures:
+            data = figure_redraw.brief(step, fig)
+            if data is None:
+                return None
+            req = request_for(
+                spec, figure_redraw.REDRAW_SYSTEM, [LLMMessage("user", figure_redraw.message(data))]
+            )
+            req = replace(
+                req,
+                max_tokens=min(req.max_tokens, figure_redraw.REDRAW_MAX_TOKENS),
+                no_thinking=True,
+                cache_system=False,
+                json=True,
+            )
+            try:
+                response = await llm.complete(req)
+            except ProviderError as err:
+                await self._log(
+                    session, spec, name, expect, None, "erreur", reason=str(err), role="figure"
+                )
+                return None
+            try:
+                answer, _ = extract_json_fixed(response.text)
+            except (ExtractError, ValueError):
+                answer = None
+            new = figure_redraw.figure_from(answer)
+            again = figure_redraw.put_back(step, fig, new, data["ids_requis"]) if new else None
+            if again is None:
+                problem = Problem("schema", expect, fig, (), "redrawn figure unreadable")
+                await self._log(
+                    session, spec, name, expect, response, "illisible", [problem], role="figure"
+                )
+                return None
+            step = again
+            report = await asyncio.to_thread(validate_step, step, header, session.steps)
+            outcome = "valide" if report.ok else "invalide"
+            await self._log(
+                session, spec, name, expect, response, outcome, report.errors, role="figure"
+            )
+            if not report.ok:
+                return None
+            step = report.step.model_dump(mode="json", by_alias=True, exclude_none=True)
+        log.info("lesson %s step %s: figure(s) %s drawn again", session.id, expect, gutted.figures)
+        return Kept(report, gutted.dropped, gutted.whole, kept.reasons, gutted.said)
 
     # --- start ------------------------------------------------------------------------------
 

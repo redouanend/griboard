@@ -1263,9 +1263,8 @@ export function LiveLoader() {
     );
   }
   const n = prepared.scenario.steps.length;
-  // S13zg: the document is still read (no `lecture`, no card yet): the board and « Bonjour »
-  // are there, a small sign says what is going on
-  const reading = !!req?.lecture && !source && !choice && !missing && !fil.error && fil.status !== "echec";
+  // S13zg: the document is still read: the board and « Bonjour » are there. D2: no sign
+  // « Je lis ton document… » any more (the 1st notch of the start bar says it, G2)
   const cardSay = missing?.voiceUrl ? { url: missing.voiceUrl, text: missing.message } : null;
   const stopped = (!!fil.error || !!prepFailed) && !finished;
   // S13n: which case stopped it, and its exact reason
@@ -1411,7 +1410,6 @@ export function LiveLoader() {
       }} />
     {tutorCard}
     {gribouStart}
-    {reading && <p className="reading-sign" role="status" data-testid="reading-sign">Je lis ton document…</p>}
     {choice && req && <ChoiceCard exercises={choice} onPick={(i) => startExercise(req, i)} />}
     {missing && req?.lecture && <FigureCard missing={missing} lecture={req.lecture} onGo={(figure) => startExercise(req, missing.exercice, figure)} />}
     {ended && !nextShut && (

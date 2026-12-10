@@ -523,12 +523,14 @@ def fil_generator_for(settings: Settings) -> FilGenerator:
     registry = get_registry(settings)
     main = registry.get(settings.role_scenario)
     backup = registry.get(settings.role_escalade)
+    figure = settings.role_figure.strip()
     return FilGenerator(
         main,
         backup if backup.name != main.name else None,
         llm_for=llm_for,
         journal=journal_for(settings),
         max_repairs=settings.max_reprises,
+        redraw_spec=registry.get(figure) if figure else None,  # D2
     )
 
 

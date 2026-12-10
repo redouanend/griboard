@@ -12,6 +12,8 @@ export interface Student {
   age: number | null;
   /** B0g: the first name is still to ask (the window « Ton prénom », once). */
   prenom_a_demander?: boolean;
+  /** D2: the CGU changed since this account accepted them (« Les CGU ont changé », once). */
+  cgu_a_accepter?: boolean;
 }
 
 export interface Me {
@@ -59,7 +61,7 @@ export const REASON_TITLES: Record<AccountReason, string> = {
 };
 
 export const REASON_LINES: Record<AccountReason, string> = {
-  depart: "C'est gratuit, avec 30 minutes offertes. Ta demande est gardée : la leçon part dès que tu es connecté.",
+  depart: "C'est gratuit, avec 30 minutes offertes pour commencer, une fois par personne. Ta demande est gardée : la leçon part dès que tu es connecté.",
   tableaux: "Tes tableaux sont gardés dans ce navigateur seulement. Avec un compte, tu les retrouves partout.",
   payer: "Ton abonnement est rattaché à ton compte.",
   reglages: "Pour retrouver tes tableaux sur tous tes appareils.",
@@ -101,6 +103,7 @@ export function readMe(raw: unknown): Me {
     ? {
       id: e.id, email: e.email, nom: typeof e.nom === "string" ? e.nom : null, age: typeof e.age === "number" ? e.age : null,
       ...(e.prenom_a_demander === true ? { prenom_a_demander: true } : {}),
+      ...(e.cgu_a_accepter === true ? { cgu_a_accepter: true } : {}),
     }
     : null;
   return {
@@ -143,11 +146,12 @@ export function onMe(listener: (me: Me) => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** B0g: resolves once the first name of the account was asked (the window « Ton prénom »). */
+/** B0g: resolves once the first name of the account was asked (the window « Ton prénom »);
+ * D2: and the new CGU accepted (the window « Les CGU ont changé »). */
 export function whenNamed(): Promise<Me> {
   return new Promise((resolve) => {
     const off = onMe((me) => {
-      if (me.eleve?.prenom_a_demander) return;
+      if (me.eleve?.prenom_a_demander || me.eleve?.cgu_a_accepter) return;
       off();
       resolve(me);
     });
@@ -237,6 +241,17 @@ export async function saveFirstName(name: string, fetcher: typeof fetch = fetch)
     return { ...out, name: typeof body.prenom === "string" ? body.prenom : "" };
   } catch {
     return { ok: false, message: UNREACHABLE, name: "" };
+  }
+}
+
+/** D2: « J'accepte » the version of the CGU shown (kept on the account with its date). */
+export async function acceptTerms(version: string, fetcher: typeof fetch = fetch): Promise<Answer> {
+  try {
+    const out = await answer(await fetcher(apiPath("compte/cgu"), writeInit("POST", { version })), UNREACHABLE);
+    if (out.ok) void refreshMe(); // the window closes, a lesson kept during the sign-in goes
+    return out;
+  } catch {
+    return { ok: false, message: UNREACHABLE };
   }
 }
 

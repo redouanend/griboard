@@ -176,7 +176,7 @@ export function HomeForm() {
         return;
       }
       // B0g: a new account says its first name first (FirstNameGate): the lesson greets with it
-      if (me.eleve?.prenom_a_demander) await whenNamed();
+      if (me.eleve?.prenom_a_demander || me.eleve?.cgu_a_accepter) await whenNamed(); // D2: the new CGU too
       const keptUrl = kf ? "" : linkKind(kept.link) ? kept.link.trim() : linkKind(kept.text) ? kept.text.trim() : "";
       const keptMode = modeOf({ text: linkKind(kept.text) ? "" : kept.text, fileName: kf?.name, link: !!keptUrl }, kept.mode);
       await go({ text: kept.text, mode: keptMode, file: kf, url: keptUrl, pages: kept.pages });

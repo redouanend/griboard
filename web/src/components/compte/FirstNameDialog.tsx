@@ -24,7 +24,8 @@ export function keepNameLocally(name: string): void {
 }
 
 /** True while the first name of this account is still to ask. */
-export const nameToAsk = (me: Me | null): boolean => !!(me?.connecte && me.eleve?.prenom_a_demander);
+// D2: after the new CGU (TermsGate), never two windows at once
+export const nameToAsk = (me: Me | null): boolean => !!(me?.connecte && me.eleve?.prenom_a_demander && !me.eleve?.cgu_a_accepter);
 
 export function FirstNameDialog({ initial, onDone }: { initial: string; onDone: (name: string) => void }) {
   const [name, setName] = useState(initial);

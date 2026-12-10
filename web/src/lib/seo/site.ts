@@ -14,7 +14,7 @@ export const BACKGROUND_COLOR = "#FBFAF6";
 /** The promise (docs/MARKETING.md, 1). */
 export const TAGLINE = "Ton prof particulier, à tout moment.";
 export const SITE_DESCRIPTION =
-  "Un tuteur IA qui explique au tableau, à voix haute, étape par étape, et attend tes réponses. Pose ta question ou envoie ton exercice : tu peux le couper à tout moment.";
+  "Un tuteur IA qui t'explique au tableau, à voix haute, étape par étape, et te laisse chercher. Envoie ton exercice ou ton cours, coupe-le quand tu veux.";
 
 /** The public pages, in the sitemap (never a lesson, a board, the account nor /admin). */
 export const PUBLIC_PAGES: readonly { path: string; priority: number; changeFrequency: "weekly" | "monthly" | "yearly" }[] = [
