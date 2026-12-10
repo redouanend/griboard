@@ -76,14 +76,14 @@ import { planAhead, programmeCard, programmeView, TICK, TRANSITION_TAIL, waitsOn
 import { isPiece, planPlace } from "./sync";
 import { watchFreeze } from "./freeze";
 import { Pins } from "./Pins";
-import { drawnBoxes, marginFree, PIN_MIN_WIDTH, pinStrip, questionPin, shownPins, wordPins, type PinStatement } from "./pins";
+import { drawnBoxes, marginFree, PIN_MIN_WIDTH, pinStrip, questionPin, shownPins, wordPins, type PinStatement } from "./pin-list";
 import { editedBoard, inksOf, keptOnBack, NO_EDITS, NO_HISTORY, run as runActs, sizedView, withNav, type BoardAct, type Edits, type History, type Move } from "./actions";
 import { boardItems, pointedBlocks, pointTimes, spokenMs, type BoardItem } from "./pointing";
 import { presentedNow, type Presented } from "./presented";
 import { delayText, reportStop, stopLine, type StopReason } from "./stop";
 import type { Pauses, VoiceMap } from "./voice";
 import { Visite } from "@/lib/visite/Visite";
-import { onOpen as onVisiteOpen, onRunning as onVisiteRunning, startVisite } from "@/lib/visite/visite";
+import { onOpen as onVisiteOpen, onRunning as onVisiteRunning, startVisite } from "@/lib/visite/visite-steps";
 
 // S08l, R8: how long a lesson « au fil » may wait at the missing part before the stop card
 import { LIVE_STALL_MS } from "./startWatch";

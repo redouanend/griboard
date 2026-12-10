@@ -5,7 +5,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 
 import { fillLive, namesOf, type Env } from "@/lib/scenario/expr";
 import type { Axes, Note, Question, Scenario } from "@/lib/scenario/types";
-import { onOpen as onVisiteOpen } from "@/lib/visite/visite";
+import { onOpen as onVisiteOpen } from "@/lib/visite/visite-steps";
 
 import { GLIDE_S, inAnnex, moveOffset, movedBox, type Camera, type FigureMove } from "./camera";
 import { pressMoved } from "@/lib/lesson/blocks";

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   bubbleSpot, keepVisite, LAST, mayPropose, nextPresent, onOpen, onRunning, onStart, openFor, phraseUrl, PROPOSAL, readMs, readTexts, readVisite,
   startVisite, stepsOf, STEPS, tellRunning, VISITE_KEY,
-} from "./visite";
+} from "./visite-steps";
 
 function memory() {
   const data = new Map<string, string>();
