@@ -323,6 +323,13 @@ Rien n'a été déployé par B0d (pas d'accès SSH dans la session) : tout est p
 - [ ] **Stripe** (mode test) : point de terminaison **`https://griboard.fr/api/stripe/webhook`** avec les 5 événements (« Après B0c »), son secret dans `STRIPE_WEBHOOK_SECRET` du `.env` du VPS, « Envoyer un événement test » → 200.
 - [ ] **Vérifications** (§8) : site en HTTPS, `www` redirigé, en-têtes de sécurité, `/api/health`, connexion Google, lien par e-mail, `/admin`.
 - [ ] **De temps en temps** : rapatrier une sauvegarde hebdomadaire sur ton PC (elles sont sur le disque du VPS).
+## Grille révisée du 10/12 (Stripe, mode test)
+- [ ] Nouveaux prix test : Mensuel 12,99 €, Trimestriel 35,97 € / 3 mois, Annuel 119,88 € / an, Étudiant 6,99 €, Pass 9,99 € ; déplacer les clés de recherche `griboard_mensuel`, `griboard_trimestriel`, `griboard_annuel`, `griboard_etudiant`, `griboard_pass_revision` vers les nouveaux prix (« Transférer la clé de recherche ») ; métadonnée `minutes` des produits : 300, 300, 300, 150, 250 (`days=7` pour le Pass). Claude peut préparer les formulaires dans le Dashboard en mode test ; Redouane valide.
+
+## Mesure du coût réel (après B0g et B0h, avant la bêta payante)
+- [ ] **4 leçons propres** (faites par Claude dans Chrome après G1 ; Redouane dépose seulement les deux PDF quand Claude le demande), sans les laisser ouvertes ni les relancer, chacune jusqu'au bout : une notion tapée, un exercice tapé, un exercice dans un PDF, une notion d'un cours en PDF ; dans chacune, au moins 3 interventions (une question, « je n'ai pas compris », une demande d'action).
+- [ ] Puis copier `/admin` (coût, minutes, coût par minute) dans le chat : Claude recalcule le coût par minute et la marge de chaque offre (Mensuel, Trimestriel, Annuel, Étudiant, Pass), et propose une grille ajustée si besoin.
+
 ## Après B0e — Pages légales, signalement, compte dès le 1er clic (0 $)
 - [x] **Base** : `cd api; uv run alembic upgrade head` (migration `0009` : consentements CGU / CGV avec version et date, table `reports` des signalements).
 - [x] **`.env`** (voir `.env.example`, « Legal pages and reports ») : `LEGAL_EDITEUR` (ton nom d'entrepreneur individuel), `LEGAL_ADRESSE` (adresse postale de l'entreprise), `LEGAL_CONTACT` (par défaut `contact@griboard.fr` : à créer sur le Zimbra inclus), **`LEGAL_MEDIATEUR_NOM` et `LEGAL_MEDIATEUR_COORDONNEES`** (le médiateur de Carrieretudes : nom, adresse, site), `LEGAL_HEBERGEMENT` (« Londres (Royaume-Uni) » par défaut, à changer si le VPS change) ; `TEMPS_SANS_COMPTE_MIN=0` (plus de leçon sans compte) ; `ADMIN_EMAILS` reçoit aussi les signalements par e-mail. Tant qu'un champ est vide, la page affiche « [… : à compléter] ». (fait le 09/12 : valeurs reprises de carrieretudes.fr, serveur à Erith.)
