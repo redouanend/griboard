@@ -42,13 +42,17 @@ def exempt(plan: list[PlanItem], step_id: str) -> bool:
     return "retenir" in item.title.casefold()
 
 
-def with_questions(plan: list[PlanItem], done: set[str]) -> list[PlanItem]:
+def with_questions(
+    plan: list[PlanItem], done: set[str], openers: set[str] | frozenset[str] = frozenset()
+) -> list[PlanItem]:
     """The plan of the « Je participe » mode: a question on every step but the exempt ones
-    (steps already written kept as they are)."""
+    (steps already written kept as they are). R8 (point 6): `openers`, the first step of
+    another notion taken during the lesson, is an explanation too (the questions start again
+    at the step after it)."""
     out = []
     for p in plan:
         if p.id not in done and not _mini(p.id):
-            kind = "explain" if exempt(plan, p.id) else "question"
+            kind = "explain" if exempt(plan, p.id) or p.id in openers else "question"
             p = p.model_copy(update={"kind": kind}) if p.kind != kind else p
         out.append(p)
     return out
@@ -97,6 +101,9 @@ def question_error(plan: list[PlanItem], previous: list[Step], step: Step) -> st
     if exempt(plan, step.id):
         return ""
     q = step.question
+    item = next((p for p in plan if p.id == step.id), None)
+    if q is None and item is not None and item.kind == "explain":
+        return ""  # R8 (point 6): the code made it an explanation (another notion's first step)
     if q is None:
         return (
             f"question_missing: step `{step.id}` needs one short question (mode « Je participe »:"

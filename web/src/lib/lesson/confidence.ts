@@ -26,6 +26,18 @@ export function scaleAsked(o: { stepMode: boolean; canAnswer: boolean; mode?: st
   return o.stepMode && o.canAnswer && o.mode !== "expose";
 }
 
+/** R8 (DECISIONS after R7, point 5): the steps after which « Où en es-tu ? » is asked: only
+ * those whose question the student just answered wrong, in the step-by-step mode (`on`, see
+ * `scaleAsked`); never after an explanation step nor a right answer. */
+export function scaleAfter(on: boolean, wrong: Iterable<string>): Set<string> {
+  return new Set(on ? wrong : []);
+}
+
+/** R8: an answer judged: a wrong one (`correct` false) adds its step; anything else, nothing. */
+export function withWrong(wrong: ReadonlySet<string>, stepId: string, correct: boolean | null | undefined): ReadonlySet<string> {
+  return correct === false && !wrong.has(stepId) ? new Set(wrong).add(stepId) : wrong;
+}
+
 type Step = Scenario["steps"][number];
 const opensSection = (step: Step) => step.beats.some((b) => (b.do ?? []).some((a) => (a as { do?: string }).do === "section"));
 

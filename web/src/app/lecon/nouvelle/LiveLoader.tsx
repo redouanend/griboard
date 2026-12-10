@@ -49,6 +49,7 @@ import {
   documentChoice, missingFigure, nextExercise, notionUrl, otherNotions, uploadFigure, type FoundExercise, type LessonSource, type LinkInfo, type LiveRequest, type MissingFigure,
 } from "@/lib/lesson/live";
 import type { Judged } from "@/lib/lesson/answer-flow";
+import { LIVE_STALL_MS, START_WATCH, stallHeld, watchStart, type StartWatch } from "@/lib/lesson/startWatch";
 import { GribouFigure } from "@/lib/lesson/GribouFigure";
 import { askQuestion, GribouPicker, markDelay, gribouUrl, readGribou, readSaid, Speaker, wordsOf, type GribouLine, type Said } from "@/lib/lesson/gribou";
 import type { Verdict } from "@/lib/lesson/answer-flow";
@@ -203,6 +204,8 @@ export function LiveLoader() {
   }, []);
   const wait = Number(params.get("attente")); // tests: the stall delay (ms)
   const stallMs = Number.isFinite(wait) && wait > 0 ? wait : undefined;
+  // R8 (point 55): where the start stands for the browser's delay (reading, generation, end)
+  const [watch, setWatch] = useState<StartWatch>(START_WATCH);
   const started = useRef(false); // one request, even when React runs the effect twice (dev)
   // preparations are numbered: an older answer that comes after a newer one is dropped
   const asked = useRef(0);
@@ -380,12 +383,15 @@ export function LiveLoader() {
         const first = () => fetch("/api/generation/fil", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ ...(req.lecture ? { lecture: req.lecture, exercice: req.exercice, figure: req.figure, demande: req.statement || undefined } : { statement: req.statement }), mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: prenom || undefined }),
+          body: JSON.stringify({ ...(req.lecture ? { lecture: req.lecture, exercice: req.exercice, figure: req.figure, demande: req.statement || undefined } : { statement: req.statement }), mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: prenom || undefined, delai_ms: stallMs ?? LIVE_STALL_MS }),
         });
         // S11g: a cut stream is followed again (GET …/flux), never asked again
         const again = (id: string, n: number) => fetch(`/api/generation/fil/${id}/flux?depuis=${n}`);
+        if (resumed) setWatch((w) => ({ ...w, generating: true }));
         for await (const ev of followStart(first, again, resumed ? { id: resumed, since } : {})) {
           const type = (ev as { type: string }).type;
+          setWatch((w) => watchStart(w, type, !!req.lecture));
+          if (type === "attente") continue; // R8: the server still works (the delay restarts)
           // S09: the document read; several exercises: the student picks one (the stream ends)
           if (type === "lecture") {
             onSource(ev as Record<string, unknown>);
@@ -444,7 +450,7 @@ export function LiveLoader() {
         setError(startErrorText(m, { expired: EXPIRED, [EXPIRED]: EXPIRED, cut: CUT }));
       }
     })();
-  }, [req, resumed]);
+  }, [req, resumed]); // eslint-disable-line react-hooks/exhaustive-deps -- R8: stallMs comes from the URL, fixed
 
   /** S11g: what a page loaded again needs, kept in the browser. */
   const keep = useCallback(() => {
@@ -1132,6 +1138,8 @@ export function LiveLoader() {
           setVoiceOn(on);
         },
         stallMs,
+        stallHeld: stallHeld(watch),
+        stallBeat: watch.beat,
         resumeKey: fil.id ? `fil-${fil.id}` : undefined,
         onRetry: () => {
           // S13n: the case that stopped it is retried: the layout again, or the step again

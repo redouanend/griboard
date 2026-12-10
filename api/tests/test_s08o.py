@@ -352,8 +352,24 @@ def _short_plan(n: int) -> tuple[dict, list[dict]]:
     return header, RAW["steps"]
 
 
-async def test_a_short_plan_is_asked_again_once_then_the_lesson_goes_on() -> None:
+async def test_a_short_plan_is_kept_by_the_code_without_a_new_call_r8() -> None:
+    # R8 (test of 10/12, point 55): before, a plan of 5 steps for a lesson of 7 was asked again
+    # (one more call, ≈ 20 s at the start); now the code keeps it and lowers its length
     short, steps = _short_plan(5)
+    script = ScriptedLLM(replies=[dumps({"header": short, "steps": [steps[0]]})])
+    llm = limited(script)
+    g = FilGenerator(HAIKU, llm_for=lambda s: llm, system="SYSTEM")
+    session = FilSession(REQUEST)
+    events = [e async for e in g.start(session)]
+    assert [e["type"] for e in events] == ["header", "step", "end"]
+    assert events[-1]["status"] == "valide" and len(session.header.plan) == 5
+    assert session.header.length == "moyen" and "length" in session.plan_fit
+    assert len(script.requests) == 1  # never asked again (its usage is logged in background)
+    assert not [r for r in g.records if r.outcome != "valide"]
+
+
+async def test_a_plan_shorter_than_any_lesson_is_asked_again_once() -> None:
+    short, steps = _short_plan(3)  # R8: below a `court` lesson (4 steps): still asked again
     script = ScriptedLLM(
         replies=[
             dumps({"header": short, "steps": [steps[0]]}),
@@ -367,7 +383,7 @@ async def test_a_short_plan_is_asked_again_once_then_the_lesson_goes_on() -> Non
     assert [e["type"] for e in events] == ["header", "step", "end"]
     assert events[-1]["status"] == "valide" and len(session.header.plan) == 7
     repair = script.requests[1].messages[-1].content
-    assert "5 étapes, il en faut au moins 7" in repair and '"header"' in repair
+    assert "3 étapes, il en faut au moins 7" in repair and '"header"' in repair
     assert [(r.attempt, r.outcome) for r in g.records] == [
         ("debut", "invalide"),
         ("debut:entete", "valide"),
@@ -376,7 +392,7 @@ async def test_a_short_plan_is_asked_again_once_then_the_lesson_goes_on() -> Non
 
 
 async def test_a_plan_still_short_after_its_repair_ends_the_lesson() -> None:
-    short, steps = _short_plan(4)
+    short, steps = _short_plan(3)
     reply = dumps({"header": short, "steps": [steps[0]]})
     script = ScriptedLLM(replies=[reply, reply])
     llm = limited(script)

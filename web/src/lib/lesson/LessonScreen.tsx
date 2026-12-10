@@ -50,7 +50,7 @@ import { resumeAnswer, RESUME_ASK_S } from "./resume-ask";
 import { readEndTuning, speechEnd } from "./endpoint";
 import { revisitNote } from "./revisit";
 import { currentMe, saveFirstName } from "@/lib/compte/account";
-import { CONFIDENCE_ASK, CONFIDENCE_LABELS, CONFIDENCE_LEVELS, CONFIDENCE_WAIT_S, REDO_TEXT, keySteps, scaleAsked, type Confidence } from "./confidence";
+import { CONFIDENCE_ASK, CONFIDENCE_LABELS, CONFIDENCE_LEVELS, CONFIDENCE_WAIT_S, REDO_TEXT, scaleAfter, scaleAsked, withWrong, type Confidence } from "./confidence";
 import { gribouAsks, gribouByLevel, gribouCue, mayAskNow, tutorAsked, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
 import { useGribouVisit } from "./gribou-place";
 import { GRIBOU_LEVELS, isBig, useGribouActs, type GribouLevel } from "./gribou-anim";
@@ -82,8 +82,9 @@ import type { Pauses, VoiceMap } from "./voice";
 import { Visite } from "@/lib/visite/Visite";
 import { onOpen as onVisiteOpen, onRunning as onVisiteRunning, startVisite } from "@/lib/visite/visite";
 
-/** S08l: how long a lesson « au fil » may wait at the missing part before the stop card. */
-export const LIVE_STALL_MS = 45_000;
+// S08l, R8: how long a lesson « au fil » may wait at the missing part before the stop card
+import { LIVE_STALL_MS } from "./startWatch";
+export { LIVE_STALL_MS };
 // S13s: at the start (the plan or step 1 late), after ≈ 1 s of silence, ONE sentence at most:
 // the hook on the subject, or a generic waiting sentence when it is late; then silence with a
 // discreet sign (« visualizing »), never a 2nd sentence (S13p said up to 3, Redouane: worse)
@@ -113,6 +114,10 @@ export interface LiveHooks {
   stopWhy?: StopReason; // S13n: which case stopped it, and its exact reason
   lessonId?: string; // S13n: the session, for the API log
   stallMs?: number; // S08l: waiting on « Visualisation… » longer than this shows the stop card
+  // R8 (point 55): at the start, no delay before the generation starts (reading, choice), and
+  // the delay starts again at each event of the server (`stallBeat` changes)
+  stallHeld?: boolean;
+  stallBeat?: number;
   /** S11g: the lesson « au fil » is kept for a page loaded again under this name (its session). */
   resumeKey?: string;
   onRetry?: () => void;
@@ -389,7 +394,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // participe »)
   // R6 (point 51): « Où en es-tu ? » in the step-by-step mode only
   const scaleOn = scaleAsked({ stepMode: settings.stepMode, canAnswer: !!live?.onOther || !!live?.onHand, mode: live?.mode });
-  const keyIds = useMemo(() => new Set(scaleOn ? keySteps(scenario) : []), [scaleOn, scenario]);
+  // R8 (point 5): and only right after a wrong answer to the question of a step
+  const [wrongIds, setWrongIds] = useState<ReadonlySet<string>>(() => new Set());
+  const wrongAnswer = useCallback((stepId: string, correct: boolean | null | undefined) => setWrongIds((w) => withWrong(w, stepId, correct)), []);
+  const keyIds = useMemo(() => scaleAfter(scaleOn, wrongIds), [scaleOn, wrongIds]);
   const confSeenRef = useRef<ReadonlySet<string>>(new Set());
   const [confSeen, setConfSeen] = useState<ReadonlySet<string>>(() => new Set());
   const atStepEnd = useCallback((stepId: string) => atAnnexEnd(stepId) || (keyIds.has(stepId) && !confSeenRef.current.has(stepId)), [atAnnexEnd, keyIds]);
@@ -447,14 +455,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const [devMode] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("dev") === "1");
   const [retries, setRetries] = useState(0);
   const stallMs = live?.stallMs ?? LIVE_STALL_MS;
+  const stallHeld = !!live?.stallHeld;
+  const stallBeat = live?.stallBeat ?? 0;
   useEffect(() => {
-    if (!liveWaiting) return;
+    if (!liveWaiting || stallHeld) return;
     const id = window.setTimeout(() => setStalled(true), stallMs);
     return () => {
       window.clearTimeout(id);
       setStalled(false);
     };
-  }, [liveWaiting, stallMs, retries]);
+  }, [liveWaiting, stallMs, retries, stallHeld, stallBeat]);
   // S13s: at the start, the plan or step 1 late after « Bonjour »: one sentence, the hook on
   // the subject (written at the click) or, late, one generic sentence from the tutor's cache
   const atOpening = liveWaiting && OPENING.has(scenario.steps[seg.step]?.id ?? "");
@@ -974,6 +984,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const q = scenario.steps.find((s) => s.id === seg.stepId)?.question;
     const text = q?.choices?.[chosen.index] ?? String(chosen.index);
     hooks.current?.onEvent?.({ step: seg.stepId, kind: "reponse", text, correct: chosen.correct });
+    const stepId = seg.stepId;
+    void Promise.resolve().then(() => wrongAnswer(stepId, chosen.correct)); // R8: read at the step's end
     if (!settings.stepMode) return afterAnswer({ kind: "qcm", correct: chosen.correct }, seg.stepId);
     const said = situationOf("qcm", chosen.correct);
     if (said) void say(said);
@@ -1006,6 +1018,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         if (plan.message) setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: plan.message }]);
         const verdict = j.type === "verdict" && j.verdict ? j.verdict : undefined;
         hooks.current?.onEvent?.({ step: stepId, kind: "reponse", text, correct: plan.correct, ...(verdict ? { verdict } : {}) });
+        wrongAnswer(stepId, plan.correct);
         if (plan.next === "continue" || plan.next === "solution") setAnswered((a) => ({ ...a, [stepId]: text }));
         void runVerdict(plan, {
           say,

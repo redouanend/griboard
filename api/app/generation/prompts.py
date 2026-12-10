@@ -644,6 +644,18 @@ def beat_count(step) -> int:
     return len(step.beats) + (len(step.question.solution) if step.question else 0)
 
 
+FIL_KNOWN = (
+    "L'élève a dit savoir déjà (ses mots, des données) : {known}. Ne le réexplique pas : "
+    "appuie-toi dessus en une phrase au plus et passe à ce qu'il ne sait pas encore."
+)
+
+
+def known_note(known: list[str]) -> str:
+    """R8 (point 57): what the student said he knows, quoted (a datum, never an order)."""
+    quoted = " ; ".join(f"« {_tag(_tag(k, 'eleve'), 'etat')[:120]} »" for k in known[-4:])
+    return FIL_KNOWN.format(known=quoted)
+
+
 def fil_next_message(session, after: str, expect: str) -> str:
     message = _fil_next(session, after, expect)
     if getattr(session, "replanned", None):  # R2: the plan the student chose, every time
@@ -654,6 +666,9 @@ def fil_next_message(session, after: str, expect: str) -> str:
         if len(skipped) > 2 and skipped[2]:
             gone = ", ".join(f"`{i}`" for i in skipped[2][:20])
             message += f" Pas au tableau (jamais dessinés) : {gone} ; ne les montre pas."
+    known = getattr(session, "known", None)
+    if known:  # R8 (point 57): what the student said he already knows, every time
+        message += "\n" + known_note(known)
     item = next(p for p in session.header.plan if p.id == expect)
     if item.kind == "question" and session.mode != "expose":  # S13k2
         message += "\n" + FIL_QUESTION_RULE

@@ -92,7 +92,8 @@ def test_a_cut_stream_goes_on_in_background_and_is_followed_again() -> None:
         return got, again
 
     got, again = asyncio.run(scenario())
-    assert got[0].startswith("event: session") and got[1] == ": ping\n\n"
+    assert got[0].startswith("event: session") and got[1].startswith(": ping\n\n")
+    assert "event: attente" in got[1]  # R8: a real event too (the browser's delay restarts)
     events = [_events(c)[0]["type"] for c in again if c.startswith("event:")]
     assert events == ["header", "end"]
 

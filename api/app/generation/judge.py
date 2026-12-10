@@ -207,7 +207,9 @@ INTERVENE_SYSTEM = (
     "ACTIONS\n"
     "- Respecte tout de suite les demandes d'attente, de reprise et de vitesse : chacune est "
     'une action de `actions` (trop vite, moins vite, plus lentement : "ralentir"), même au '
-    "milieu d'une question ; une demande de pause n'appelle pas forcément de réponse orale.\n"
+    "milieu d'une question ; une demande de pause n'appelle pas forcément de réponse orale. "
+    "« On avance », « avance », « on continue » veulent dire passer à la suite, jamais "
+    'parler plus vite : "accelerer" et "ralentir" seulement s\'il parle de ta voix.\n'
     "- Ne reprends jamais seul s'il a demandé d'attendre ; le tableau seulement s'il aide à "
     "comprendre ; n'efface que ce qu'il désigne, jamais un autre élément ni de toi-même.\n"
     "- **Ce que `dit` annonce est fait** : toute action annoncée au tableau est portée par la "
@@ -223,7 +225,10 @@ INTERVENE_SYSTEM = (
     "- S'il veut une autre suite que le plan prévu (partir d'un autre point, une autre "
     "méthode, sauter ce qu'il connaît) : `reprise` \"replanifier\", avec `plan` ; s'il a dit "
     "laquelle (« à partir de U_p »), ne la lui redemande pas : `dit` annonce la nouvelle suite, "
-    "sans question. S'il demande une autre notion à la place (« explique plutôt le boosting » "
+    "sans question. S'il dit ce qu'il sait déjà (« je connais déjà les arbres ») : `connu` le "
+    "reprend en quelques mots, et `plan` retire toutes les étapes qui le couvrent (ses "
+    "sous-notions aussi) et commence à la première étape utile. S'il demande une autre notion "
+    "à la place (« explique plutôt le boosting » "
     'pendant le bagging) : même tableau, `reprise` "replanifier", `plan` pour la nouvelle '
     "notion et `titre` = le nouveau titre du tableau.\n"
     "- `inutile` vrai seulement si sa demande rend inutile la fin de l'étape en cours (« j'ai "
@@ -279,7 +284,7 @@ INTERVENE_SYSTEM = (
     '{"intentions": ["question_cours"], "reponse": "repondre", "reprise": "auto", '
     '"actions": [], "compris": "", "forme": "orale", "dit": "...", "pedagogie": "directe", '
     '"montrer": [], '
-    '"verifie": "", "transition": "...", "plan": [], "titre": "", "inutile": false, '
+    '"verifie": "", "transition": "...", "plan": [], "titre": "", "connu": "", "inutile": false, '
     '"geste": "aucun", "effacer": [], "ecrire": "", "verdict": "", "raison": ""}'
 )
 Forme = Literal["orale", "tableau", "recentrer", "autrement"]
@@ -525,6 +530,9 @@ class _Decided(BaseModel):
     # R6 (DECISIONS 10/12 9 h 31): the student's request makes the rest of the step being
     # played useless (« j'ai compris, passe »): it stops after the sentence being said
     inutile: bool = False
+    # R8 (point 57): what the student says he already knows (« les arbres »), in his words;
+    # the new plan leaves it out, the model writing the next steps is told
+    connu: str = Field(default="", max_length=160)
     # I3: what `dit` announces doing on the board, and the action that carries it
     geste: Geste = "aucun"
     effacer: list[str] = Field(default_factory=list, max_length=6)  # ids of <tableau> erased
@@ -685,6 +693,7 @@ class Decision:
     verdict: str = ""
     # R6: the rest of the step being played is cut (the sentence being said ends first)
     skip: bool = False
+    known: str = ""  # R8 (point 57): what the student says he already knows
 
     def said(self) -> str:
         """What is said at once: the answer, then the check (oral only); nothing when silent."""
@@ -982,6 +991,8 @@ def _decision(
     out, why = read_decided_why(text)
     paid = round(cost(spec, usage), 6)
     wrong = why or (contradiction(out, state, heard) if out is not None else "")
+    if out is not None and not wrong:  # R8 (point 56): the speed only when the voice is meant
+        out = voice_speed(out, heard, state)
     if out is None or wrong:
         return Decision(
             "orale",
@@ -1033,8 +1044,62 @@ def _decision(
         erase=[str(i)[:40] for i in dict.fromkeys(out.effacer)] if not silent else [],
         write=_spoken(out.ecrire) if out.forme == "tableau" else "",
         skip=skips(out),
+        known=known_of(out, heard),
         **head,
     )
+
+
+# R8 (test of 10/12, point 56): « on avance » means going on, never speaking faster. The speed
+# of the voice changes only when the student speaks of it: « parle plus vite », « plus
+# lentement », « moins vite », « trop vite », « accélère »... « plus vite » alone is ambiguous:
+# when there is something to skip (a step after this one), it goes on, the speed stays.
+_VOICE = r"(parle[sz]?|parler|voix|d[ée]bit|lis|lire|dis|dire|articule)"
+_FASTER_VOICE = (
+    rf"\b{_VOICE}\b[^.?!]*\b(plus vite|plus rapidement|moins lentement)\b"
+    r"|\b(acc[ée]l[èe]re[sz]?|trop lent(ement)?|parle[sz]? vite)\b"
+)
+_SLOWER_VOICE = r"\b(plus lentement|moins vite|trop vite|ralenti[sr]?|plus doucement|doucement)\b"
+_FASTER_AMBIGUOUS = r"\b(plus vite|plus rapidement|va vite)\b"
+
+
+def speed_asked(said: str, can_skip: bool) -> str:
+    """R8: the speed the student asked for in his words: "accelerer", "ralentir" or ""
+    (none: « on avance », « avance », « allez on continue »; « plus vite » when a step can be
+    skipped)."""
+    t = " ".join(said.casefold().replace("’", "'").split())
+    if re.search(_SLOWER_VOICE, t):
+        return "ralentir"
+    if re.search(_FASTER_VOICE, t):
+        return "accelerer"
+    if re.search(_FASTER_AMBIGUOUS, t) and not can_skip:
+        return "accelerer"
+    return ""
+
+
+def voice_speed(out: _Decided, heard: str, state: PresentationState | None) -> _Decided:
+    """R8 (point 56): the decision's speed actions kept only when the student asked for that
+    speed of the voice (whatever the model understood). « plus vite » with a step left to
+    skip: the rest of the step is skipped instead (`inutile`), the speed stays."""
+    acts = [a for a in out.actions if a in ("accelerer", "ralentir")]
+    if not acts or not heard.strip():
+        return out
+    can_skip = state is None or not state.etapes or state.etape < state.etapes
+    asked = speed_asked(heard, can_skip)
+    kept = [a for a in out.actions if a not in ("accelerer", "ralentir") or a == asked]
+    if kept == list(out.actions):
+        return out
+    update: dict[str, Any] = {"actions": kept}
+    if "accelerer" in acts and not asked and can_skip and out.reponse != "escalader":
+        update["inutile"] = True  # « plus vite », « on avance »: on to what comes next
+    return out.model_copy(update=update)
+
+
+def known_of(out: _Decided, heard: str) -> str:
+    """R8 (point 57): what the student says he already knows: the decision's `connu`, else
+    found in his words (« je connais déjà les arbres »); "" when he says nothing of it."""
+    from app.generation.known import known_said
+
+    return _spoken(out.connu)[:160] or known_said(heard)
 
 
 # R6: what never cuts the step being played, whatever `inutile` says: going back over it
@@ -1278,6 +1343,9 @@ def simulated_decision(message: str) -> str:
         out = _head(["acquiescement"], "taire", "auto", forme="orale", dit="")
     elif slower and len(said.split()) <= 6:
         out = _head(["demande_action"], actions=["ralentir"], forme="orale", dit="Je ralentis.")
+    elif re.search(r"plus vite|acc[ée]l[èe]re", said) and len(said.split()) <= 6:
+        # R8: the simulated model takes any « plus vite » for the voice (the code decides)
+        out = _head(["demande_action"], actions=["accelerer"], forme="orale", dit="J'accélère.")
     elif re.search(r"tu m'entends|tu m'écoutes", said):
         out = _head(["social"], forme="orale", dit="Oui, je t'entends bien.")
     elif re.search(r"quelle étape|on est où|il reste combien", said) and step:

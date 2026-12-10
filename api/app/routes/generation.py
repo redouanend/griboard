@@ -249,6 +249,7 @@ async def lesson(body: LessonBody, http: Request) -> StreamingResponse:
 FIL_TTL_S = 3600.0
 FIL_SESSIONS_MAX = 500
 FIL_HEARTBEAT_S = 15.0  # S11g: a comment while the stream is idle (proxies, browsers)
+WAITING = {"type": "attente"}  # R8: sent with it: the start is still being written
 
 
 # S13e: a proxy that compresses (the rewrites of Next in dev, gzip) held the whole stream
@@ -296,7 +297,9 @@ class _Feed:
             try:
                 await asyncio.wait_for(self.changed.wait(), beat)
             except TimeoutError:
-                yield ": ping\n\n"
+                # R8 (point 55): the server still works: a real event (never kept, never
+                # counted by `depuis`), the browser's delay starts again from it
+                yield ": ping\n\n" + sse(WAITING)
 
 
 class FilBody(LessonBody):
@@ -308,6 +311,8 @@ class FilBody(LessonBody):
     tuteur: str | None = Field(default=None, max_length=24)
     # S11g: the student's first name, said at the start (« Bonjour … ! »), never sent to the model
     prenom: str | None = Field(default=None, max_length=40)
+    # R8 (point 4): the browser's delay before « Gribou n'a pas pu finir ce tableau » (logged)
+    delai_ms: int | None = Field(default=None, ge=0, le=600_000)
     # S09: a photo / PDF read by POST /entree/lire (its id) instead of a typed statement, and
     # the exercise chosen when it holds several (None: a `choix` event lists them)
     statement: str = Field(default="", max_length=20000)
@@ -776,6 +781,31 @@ def _later_notions(session: FilSession, up: entree_store.Upload, feed: "_Feed") 
 _LATER: set[asyncio.Task] = set()
 
 
+def _first_step(session: FilSession, clock: StartClock, delay_ms: int | None) -> dict:
+    """R8 (point 4): step 1 ready: its time from the click and from the real start of the
+    generation (after the reading and the card of choice), with the browser's delay, in the
+    log (one line) and in `/cout` (`start_times`)."""
+    if session.start_times:
+        return session.start_times
+    at = clock.mark("1re étape")
+    gen = clock.seen.get("génération", 0.0)
+    session.start_times = {
+        "first_step_s": at,
+        "first_step_generation_s": round(at - gen, 1),
+        "browser_delay_s": round(delay_ms / 1000, 1) if delay_ms else None,
+        "plan_fit": session.plan_fit,
+    }
+    log.info(
+        "start %s: first_step_s %.1f s from the click, %.1f s from the generation"
+        " (browser delay %s)",
+        session.id,
+        at,
+        at - gen,
+        f"{delay_ms / 1000:.0f} s" if delay_ms else "unknown",
+    )
+    return session.start_times
+
+
 @router.post("/fil")
 async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
     garde.check(http, "demarrage")  # B0b: the limits of starts, before anything else
@@ -875,6 +905,8 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
     async def write() -> None:
         # S11g: apart from the connection: a stream cut does not stop (nor restart) it
         try:
+            if upload is None:  # R8: no reading: the generation starts at once
+                clock.mark("génération")
             if upload is not None:  # S09: the document is read while the tutor says hello
                 found = await _from_reading(
                     session,
@@ -896,6 +928,7 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
                     return
             # S13k: the plan is written while the request is checked; nothing is shown,
             # said nor voiced before the verdict; `refus`: the plan is cancelled
+            clock.mark("génération")  # R8: after the reading and the card of choice
             checking = _CHECKS.get(session.id)
             if checking is None:  # a document: checked once read (its exercise, its course)
                 checking = _CHECKS[session.id] = asyncio.create_task(_check(session, generator))
@@ -906,7 +939,7 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
                 if event.get("type") == "header":
                     clock.mark("plan")
                 elif event.get("type") == "step":
-                    clock.mark("1re étape")
+                    _first_step(session, clock, body.delai_ms)
 
                 def make() -> dict:
                     out = event
@@ -1578,6 +1611,11 @@ async def _answered(
     events = [event_of(e.model_dump()) for e in body.events]
     playing = generator.playing(session, body.after)  # S13j: committed if prepared
     replanned: dict | None = None
+    if found.ok and found.known and playing and (found.resume == "replanifier" or found.skip):
+        # R8 (point 57): « je connais déjà les arbres »: the steps covering it left out
+        titles = generator.without_known(session, body.after, found.known, found.plan)
+        if titles is not None:
+            found.plan, found.resume, found.skip = titles, "replanifier", True
     if found.ok and found.resume == "replanifier" and found.plan:
         # S13zb / C1 (I2): the student wanted something else (another notion, another way
         # on): the rest of the plan rewritten whatever the form of the answer (before, only
@@ -2030,6 +2068,7 @@ async def fil_cost(session_id: str) -> dict:
     out["interventions"] = list(session.interventions)  # S13
     out["intervention_calls"] = session.intervention_calls  # S13y
     out["interventions_cancelled"] = session.cancelled
+    out["start_times"] = dict(session.start_times)  # R8: first step from click / generation
     out["stt_seconds"] = round(session.stt_seconds, 1)
     out["stt_cost_usd"] = round(session.stt_cost_usd, 6)
     out["total_cost_usd"] = round(
