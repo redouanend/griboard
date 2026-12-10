@@ -54,7 +54,9 @@ def _playing_step_of_several_beats(client, sid: str, skip: int = 0) -> str:  # n
         out = client.post(f"/generation/fil/{sid}/suite", json={"after": after}).json()
         assert out["type"] == "step"
         after = out["step"]["id"]
-        if len(out["step"]["beats"]) > 2 and out["step"]["kind"] == "explain":
+        # R7: middle steps ask a question in « Je participe »: a cut drops it (cut_step)
+        last = out["plan"][-1]["id"] if out.get("plan") else None
+        if len(out["step"]["beats"]) > 2 and after != last:
             if skip == 0:
                 return after
             skip -= 1

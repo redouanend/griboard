@@ -262,6 +262,62 @@ PAD_SAY = "Prenons un instant pour relire ce qui est au tableau et voir d'où vi
 REWRITTEN_KINDS: dict[str, str] = {}
 
 
+# R7: the kind of each step asked (and the genre of the question before it), for its repairs
+ASKED: dict[str, tuple[str, str | None]] = {}
+
+
+def _previous_genre(message: str) -> str | None:
+    m = re.search(r"La question précédente était `(\w+)`", message)
+    return m.group(1) if m else None
+
+
+def _as_explain(step: dict) -> dict:
+    """A question step turned into an explanation (its question dropped)."""
+    return {k: v for k, v in step.items() if k != "question"} | {"kind": "explain"}
+
+
+SHORT_QUESTIONS = {
+    "qcm": {
+        "ask": "Laquelle de ces trois idées résume l'étape ?",
+        "answer": {"type": "choice", "index": 0},
+        "choices": ["La première", "La deuxième", "La troisième"],
+    },
+    "calcul": {"ask": "Combien font 3 fois 4 ?", "answer": {"type": "number", "value": 12}},
+    "predire": {
+        "ask": "À ton avis, la valeur va-t-elle monter ou descendre ?",
+        "answer": {"type": "choice", "index": 0},
+        "choices": ["Monter", "Descendre"],
+    },
+    "completer": {
+        "ask": "Complète le mot manquant du tableau.",
+        "answer": {"type": "text", "criteria": ["variance"]},
+    },
+}
+
+
+def _with_short_question(step: dict, before: str | None) -> dict:
+    """R7: a step of « Je participe » with a short question (its own when it fits the rule,
+    else a simulated one of a genre other than `before`)."""
+    from app.generation.questions import question_problems
+    from app.scenario.models import GENRES, Question
+
+    own = step.get("question")
+    if own:
+        try:
+            q = Question.model_validate(own)
+            if not question_problems(q, before):
+                return step | {"kind": "question"}
+        except ValueError:
+            pass
+    genre = next(g for g in GENRES if g != before)
+    question = copy.deepcopy(SHORT_QUESTIONS[genre]) | {
+        "genre": genre,
+        "hints": ["Relis la dernière ligne du tableau."],
+        "solution": [{"say": "C'est la réponse attendue : on la garde pour la suite."}],
+    }
+    return step | {"kind": "question", "question": question}
+
+
 def _long_enough(raw: dict) -> dict:
     """S08o: a lesson « au fil » is refused under the shortest plan and a step of the plan under
     3 beats (solution included): the simulated lesson is padded with spoken beats and
@@ -397,9 +453,10 @@ class SimulatedLLM(_Paced):
         step again."""
         raw = _long_enough(json.loads(self.scenario_text(first, cahier=cahier)))
         if count == 1:
-            return json.dumps(
-                {"header": raw["header"], "steps": raw["steps"][:1]}, ensure_ascii=False
-            )
+            first_step = raw["steps"][0]
+            if first_step.get("question"):  # R7: the introduction never asks (the code's plan)
+                first_step = _as_explain(first_step)
+            return json.dumps({"header": raw["header"], "steps": [first_step]}, ensure_ascii=False)
         m = re.search(r"mini-étape\*\* `(q\d+)`", last)
         if m and "**autrement**" in last:  # S13b
             tried = re.search(r"Approches déjà prises[^:]*: ([^.]*)\.", last)
@@ -429,8 +486,16 @@ class SimulatedLLM(_Paced):
                 step = step | {"kind": "question", "question": question}
             if "en dessine une" in last or "too_few_figures" in last:
                 step["beats"] = [{"say": PAD_SAY, "do": [{"do": "draw", "el": PAD_FIGURE}]}]
+        asked_kind = re.search(rf"`{re.escape(sid)}` du plan \([^`]*`(\w+)`\)", last)
+        if asked_kind:  # R7: the kind the code set in the plan, kept for a repair
+            ASKED[sid] = (asked_kind.group(1), _previous_genre(last))
+        want, before = ASKED.get(sid, (None, None))
         if "Mode : exposé" in last and step.get("kind") == "question":
             step = {k: v for k, v in step.items() if k != "question"} | {"kind": "explain"}
+        elif want == "explain" and step.get("question"):
+            step = _as_explain(step)
+        elif want == "question":
+            step = _with_short_question(step, before)
         return json.dumps({"step": _pad(step)}, ensure_ascii=False)
 
     def _duo(self, system: str, first: str, last: str, count: int) -> str:

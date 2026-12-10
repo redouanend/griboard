@@ -1,0 +1,192 @@
+"""R7 (DECISIONS 10/12 10 h 27, test of 10/12 point 54): one short question per step in the
+« Je participe » mode, the introduction and « À retenir » excepted; none in « J'écoute ».
+
+The code sets the kind of each step of the plan (no call: the plan is fixed, not refused) and
+checks each step written: a step without its question, a genre given twice in a row, a question
+too long or judged only by the model when the code could judge it is refused and repaired, like
+`too_few_figures`. Four genres, varied: predict what comes next, a small calculation or
+application on the example, a quick 3-choice MCQ, complete the board (a missing word or number).
+"""
+
+from __future__ import annotations
+
+import re
+
+from app.scenario.models import GENRES, PlanItem, Question, Step
+
+GENRE_NAMES = {
+    "predire": "prédire la suite",
+    "calcul": "petit calcul ou application",
+    "qcm": "QCM rapide à trois choix",
+    "completer": "compléter le tableau",
+}
+ASK_MAX = 200  # characters: one short sentence, answered in a few seconds
+SOLUTION_MAX = 2  # beats of the solution: short (the step goes on after it)
+QCM_CHOICES = 3
+_MINI = r"q\d+t?"
+
+
+def _mini(step_id: str) -> bool:
+    return re.fullmatch(_MINI, step_id) is not None
+
+
+def exempt(plan: list[PlanItem], step_id: str) -> bool:
+    """The introduction (first step of the plan) and « À retenir » (the last step, or a step
+    titled so) never get a question; mini-steps neither (answers to the student)."""
+    ids = [p.id for p in plan if not _mini(p.id)]
+    if step_id not in ids:
+        return True
+    if step_id in (ids[0], ids[-1]):
+        return True
+    item = next(p for p in plan if p.id == step_id)
+    return "retenir" in item.title.casefold()
+
+
+def with_questions(plan: list[PlanItem], done: set[str]) -> list[PlanItem]:
+    """The plan of the « Je participe » mode: a question on every step but the exempt ones
+    (steps already written kept as they are)."""
+    out = []
+    for p in plan:
+        if p.id not in done and not _mini(p.id):
+            kind = "explain" if exempt(plan, p.id) else "question"
+            p = p.model_copy(update={"kind": kind}) if p.kind != kind else p
+        out.append(p)
+    return out
+
+
+def genre_of(question: Question | None) -> str | None:
+    """The genre written by the model, else the one its answer shows (3 choices: an MCQ, other
+    choices: a prediction, a number or an expression: a calculation, a word: completing)."""
+    if question is None:
+        return None
+    if question.genre:
+        return question.genre
+    kind = question.answer.type
+    if kind == "choice":
+        return "qcm" if len(question.choices or []) == QCM_CHOICES else "predire"
+    if kind in ("number", "expr"):
+        return "calcul"
+    return "completer"
+
+
+def last_genre(steps: list[Step]) -> str | None:
+    """The genre of the last question asked (steps in order)."""
+    for step in reversed(steps):
+        if step.question is not None and not _mini(step.id):
+            return genre_of(step.question)
+    return None
+
+
+def with_genre(step: Step) -> Step:
+    """The step with the genre of its question written (found by the code if missing)."""
+    q = step.question
+    if q is None or q.genre:
+        return step
+    genre = genre_of(q)
+    return step.model_copy(update={"question": q.model_copy(update={"genre": genre})})
+
+
+def _sentences(text: str) -> int:
+    """Sentences of a question (a decimal comma or « 0.5 » is not an end)."""
+    ends = re.findall(r"[.!?…](?=\s+[A-ZÀ-Ý«]|\s*$)", text.strip())
+    return max(1, len(ends))
+
+
+def question_error(plan: list[PlanItem], previous: list[Step], step: Step) -> str:
+    """The error of a step of the « Je participe » mode about its question, '' if none."""
+    if exempt(plan, step.id):
+        return ""
+    q = step.question
+    if q is None:
+        return (
+            f"question_missing: step `{step.id}` needs one short question (mode « Je participe »:"
+            " a question per step, the introduction and « À retenir » excepted): `kind`"
+            " `question` with `question.genre` among " + ", ".join(f"`{g}`" for g in GENRES)
+        )
+    genre = genre_of(q)
+    errors = question_problems(q, last_genre(previous))
+    if not errors:
+        return ""
+    return f"question_rule: step `{step.id}` ({genre}): " + "; ".join(errors)
+
+
+def question_problems(q: Question, before: str | None) -> list[str]:
+    """What breaks the R7 rule in a question, the genre of the last question being `before`."""
+    genre = genre_of(q)
+    errors = []
+    if genre == before:
+        others = ", ".join(f"`{g}`" for g in GENRES if g != before)
+        errors.append(
+            f"the previous question was `{before}` too: never the same genre twice in a row,"
+            f" take {others}"
+        )
+    if genre == "qcm" and (q.answer.type != "choice" or len(q.choices or []) != QCM_CHOICES):
+        errors.append(f"a `qcm` is a `choice` answer with exactly {QCM_CHOICES} short choices")
+    if genre == "calcul" and q.answer.type not in ("number", "expr"):
+        errors.append("a `calcul` expects a `number` or an `expr` answer (judged by the code)")
+    if q.answer.type == "text" and (genre != "completer" or len(q.answer.criteria) > 1):
+        errors.append(
+            "a free-text answer only for `completer`, with the missing word as its one"
+            " criterion; otherwise a `number`, an `expr` or a `choice` (judged by the code)"
+        )
+    if len(q.ask) > ASK_MAX or _sentences(q.ask) > 1:
+        errors.append(f"`ask` is one short sentence ({ASK_MAX} characters at most)")
+    if len(q.solution) > SOLUTION_MAX:
+        errors.append(f"the solution is short: {SOLUTION_MAX} beats at most")
+    return errors
+
+
+FIL_QUESTIONS_PLAN = (
+    "Mode « Je participe » : **une question courte à chaque étape** du plan, sauf la 1re "
+    "(introduction) et la dernière (« À retenir ») ; le code met les `kind` du plan (ta règle "
+    "« 2 ou 3 questions » ne vaut pas ici)."
+)
+FIL_QUESTION_GENRE = (
+    "Question de l'étape (mode « Je participe ») : **courte**, une phrase (200 caractères au "
+    "plus), l'élève répond en quelques secondes ; la solution en 1 ou 2 temps. Écris "
+    "`question.genre` : `predire` (prédire la suite **avant** que le tableau la montre ; "
+    "`choice` à 2 ou 3 choix, ou un nombre), `calcul` (petit calcul ou application sur "
+    "l'exemple ; `number` ou `expr`), `qcm` (QCM rapide : `choice` à **3** choix courts), "
+    "`completer` (compléter le tableau : un mot ou un nombre manquant, écrit « … » au tableau ; "
+    "`number`, ou `text` avec ce seul mot comme critère).{previous}"
+)
+
+
+def genre_note(previous: list[Step]) -> str:
+    """The genre rule told with a question step, the genre of the last question excluded."""
+    before = last_genre(previous)
+    if before is None:
+        return FIL_QUESTION_GENRE.format(previous="")
+    others = ", ".join(f"`{g}`" for g in GENRES if g != before)
+    return FIL_QUESTION_GENRE.format(
+        previous=f" La question précédente était `{before}` : prends {others}."
+    )
+
+
+# --- the code's judgement of a word to complete ------------------------------------------------
+
+_ARTICLES = {"le", "la", "les", "l", "un", "une", "des", "du", "de", "d"}
+
+
+def _words(text: str) -> list[str]:
+    import unicodedata
+
+    flat = unicodedata.normalize("NFKD", text.casefold().replace("’", "'"))
+    flat = "".join(c for c in flat if not unicodedata.combining(c))
+    return [w for w in re.findall(r"[a-z0-9]+", flat) if w not in _ARTICLES]
+
+
+def word_found(question: Question, given: str) -> bool:
+    """R7: a `completer` question whose one criterion is a short word (3 words at most) and an
+    answer that says it (accents, case and articles apart): right, judged by the code. False
+    when the code cannot say (another word: the model, a synonym may be right)."""
+    if question.genre != "completer" or question.answer.type != "text":
+        return False
+    if len(question.answer.criteria) != 1:
+        return False
+    want = _words(question.answer.criteria[0])
+    if not want or len(want) > 3:
+        return False
+    got = _words(given)
+    n = len(want)
+    return any(got[i : i + n] == want for i in range(len(got) - n + 1))

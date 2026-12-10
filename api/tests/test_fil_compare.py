@@ -69,8 +69,9 @@ async def test_compare_fil_plays_the_simulated_student(tmp_path: Path, forced: b
     assert "## Interventions (S13)" in synthesis and "hors sujet | recentrer" in synthesis
     # S12: the two answers judged (a sentence: the code cannot read it, the model judges)
     assert "## Jugements (S12)" in synthesis
-    assert f.judged == 2 and f.judged_model >= 1 and f.judge_cost_usd > 0
-    assert len(f.verdicts) == 2 and f.verdicts[1].startswith("faux")
+    # R7: a question per step (introduction and « À retenir » apart): all judged
+    assert f.judged >= 2 and f.judged_model >= 1 and f.judge_cost_usd > 0
+    assert len(f.verdicts) == f.judged and f.verdicts[1].startswith("faux")
     assert 0 <= f.header_s <= f.step1_s and f.start_said_s > 0
     assert (tmp_path / "journal.jsonl").exists()
     assert f.voice_min > 0  # S08l: length estimated from the voice

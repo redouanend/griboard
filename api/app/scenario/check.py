@@ -706,7 +706,12 @@ def _step(ctx: _Ctx, path: str, step: Step) -> None:
         if step.id != plan[i].id:
             ctx.err(f"{path}.id", f"expected step {plan[i].id!r} here (plan order)")
         if step.kind != plan[i].kind:
-            ctx.err(f"{path}.kind", f"plan says {plan[i].kind!r} for this step")
+            more = (
+                ": give it one short `question` (with its `genre`)"
+                if plan[i].kind == "question"
+                else ""
+            )
+            ctx.err(f"{path}.kind", f"plan says {plan[i].kind!r} for this step{more}")
     if ctx.cahier:
         if step.board is not None:
             ctx.err(f"{path}.board", "no boards in cahier layout: the notebook scrolls")

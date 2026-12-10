@@ -173,7 +173,7 @@ def _generator(wrong: dict, times: int):
 )
 async def test_the_three_steps_pass_without_escalation(name, wrong, calls) -> None:
     g, main, backup = _generator(wrong, 3)
-    session = FilSession(REQUEST)
+    session = FilSession(REQUEST, mode="expose")  # R7: s2 stays an explanation (layout only)
     _ = [e async for e in g.start(session)]
     out = await g.next_step(session, "s1", [])
     assert out["step"]["id"] == "s2", name
@@ -193,7 +193,7 @@ async def test_the_three_steps_pass_without_escalation(name, wrong, calls) -> No
 async def test_a_few_labels_are_left_out_at_once_without_a_new_call() -> None:
     huge = "Un très long texte qui ne tient nulle part " * 6
     g, main, backup = _generator(with_schema(label("lb", huge, "r1")), 3)
-    session = FilSession(REQUEST)
+    session = FilSession(REQUEST, mode="expose")  # R7: s2 stays an explanation (layout only)
     _ = [e async for e in g.start(session)]
     await g.next_step(session, "s1", [])
     s2 = [r for r in g.records if r.step == "s2"]

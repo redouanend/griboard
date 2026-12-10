@@ -16,6 +16,7 @@ TYPES = (
     "answer",  # an expected answer is inconsistent
     "length",  # au fil (S08o): a plan or a step too short
     "annex",  # S13k2: a mini-step (annex page) aims at an element of the notebook
+    "question",  # R7: a step of « Je participe » without its short question, or a genre repeated
     "circuit",  # D1: a dipole not joined to the wire by both terminals, a misplaced arrow
 )
 

@@ -4591,6 +4591,23 @@
           "maxItems": 8,
           "minItems": 1,
           "type": "array"
+        },
+        "genre": {
+          "anyOf": [
+            {
+              "enum": [
+                "predire",
+                "calcul",
+                "qcm",
+                "completer"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
