@@ -117,3 +117,8 @@ Bon : page « Mon examen » affichée en moins de 5 s, sans appel ; tableau « B
 75. **Lecture de 2 pages trop lente** (11,6 à 20,8 s) avant le plan : il faut partir sur le texte brut et faire la lecture par le modèle en arrière-plan.
 76. **Titre de l'accueil coupé à gauche** quand la fenêtre est étroite.
 77. **Préchauffage (warm-up) de l'API** de 19 à 23 s après un redémarrage, qui pèse sur la première leçon.
+
+### Essai de Claude du 10/12 vers 19 h 44 (après R11, G2 et V1 ; CM3 « C'est quoi le boosting ? », PC de Redouane, Next en dev)
+Bon : côté serveur, plan à 2,4 s et étape 1 entière à 3,9 s après la demande (texte brut, aucun refus, rien retiré) ; étape 1 écrite une seule fois ; schéma « F1 → F2 → FM » de l'étape 4 entier ; question tapée pendant la leçon (« pourquoi on dit séquentiel ? ») : tableau en pause tout de suite, réponse juste sans « Non », aucun 422 ; Gribou qui monte du bas pour un coup d'œil.
+78. **Question tapée dans la case « À toi » jugée comme une réponse** : à la question à choix « Un modèle qui réussit 55 % … est-il utile ? », « pourquoi un modèle à 55 % suffit ? » reçoit « Il manque la comparaison au hasard… » comme une réponse fausse. Une phrase qui est une question (« ? » ou mot interrogatif au début) doit recevoir une réponse, puis la question de l'étape revient.
+79. **Navigateur gelé au départ en mode dev** : la page de la leçon n'envoie `POST /generation/fil` que 28,5 s après le clic (compilation de la page par Next dev), puis le 1er mot n'est joué qu'à 87,7 s alors que tout est prêt à 33,7 s : 17 « images longues » de 1 à 7 s (`performWorkUntilDeadline` de React en développement, et onglet en arrière-plan). À mesurer en build de production sur le PC avant toute correction.
