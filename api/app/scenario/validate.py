@@ -83,6 +83,7 @@ from .models import (
 from .pace import pace_warnings
 from .report import Fix, Problem
 from .shapes import AxesMap, Ink, box_ink, drawing_ink, intersects
+from .symbol_labels import label_warnings
 from .timeline import Drawn, Timeline, header_env, played, replay
 
 MAX_TRIALS = 40  # trial passes allowed to the automatic fixes of one validation
@@ -1650,6 +1651,8 @@ def validate_scenario(raw: Any, *, complete: bool = True, fix: bool = True) -> R
         dropped += gone
     fixes = [Fix(*f) for f in early] + dropped + fixes
     warnings = pace_warnings(scenario.header, scenario.steps) if complete else []
+    if not errors:  # R3: a label that names something else than its `lib:` symbol
+        warnings += [w for st in scenario.steps for w in label_warnings(st)]
     return Report(not errors, fixes, errors, scenario=scenario, dark=dark, warnings=warnings)
 
 
@@ -1679,4 +1682,5 @@ def validate_step(
             break
         dropped += gone
     fixes = [Fix(*f) for f in early] + dropped + fixes
-    return Report(not errors, fixes, errors, step=step, dark=dark)
+    warnings = label_warnings(step) if not errors else []  # R3: symbol used by image
+    return Report(not errors, fixes, errors, step=step, dark=dark, warnings=warnings)

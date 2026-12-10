@@ -62,7 +62,7 @@ from app.entree.reading import (
     document_title,
     lesson_statement,
 )
-from app.entree.scan import exercise_pages, notion_of, notion_pages, outline, said_name
+from app.entree.scan import exercise_pages, notion_of, notion_pages, said_name
 from app.generation.duo import DuoGenerator
 from app.generation.fil import (
     FilError,
@@ -650,7 +650,7 @@ async def _from_reading(
                 pages = notion_pages(up.doc, named)
                 if pages:
                     up.notion = named
-                    up.outline = outline(up.doc, named, pages)
+                    entree_routes.set_outline(up, settings, named, pages)
                     entree_routes.read_part(up, settings, pages)
         elif up.found:
             if index is None:
@@ -672,6 +672,7 @@ async def _from_reading(
         return {"type": "end", "status": "echec", "reason": "lecture", "message": READ_FAILED}
     if clock is not None:
         clock.mark("lecture", f"{up.read_s:.1f} s, {len(up.part) or 'toutes les'} page(s)")
+    await entree_routes.outline_ready(up)  # R3: the notions named by the model (end card)
     reading = result.reading
     exercises = reading.exercises
     if named and session.request.mode != "notion":  # D1: a notion named: never a choice

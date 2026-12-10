@@ -224,10 +224,30 @@ def _mentions(text: str, words: list[str]) -> bool:
 PART_MAX_PAGES = 12  # pages read for one notion (the course runs about it, the page before)
 
 
+def notion_variants(notion: str) -> list[str]:
+    """R3: the ways a notion may be named in its course: as written, then the term in
+    parentheses (« Forêts aléatoires (random forests) »: the course's own term), then the
+    words outside them."""
+    out = [notion]
+    m = re.match(r"^(.*?)\s*\(([^()]+)\)\s*$", notion)
+    if m:
+        out += [m.group(2).strip(), m.group(1).strip()]
+    return [v for v in dict.fromkeys(out) if v]
+
+
 def notion_pages(doc: Document, notion: str) -> list[int]:
     """The pages of a course about `notion` (its text names it), with the page before each
     run of such pages (what it depends on), PART_MAX_PAGES at most (the longest runs kept
-    first); [] when no page names it."""
+    first); [] when no page names it. R3: a notion « French (English) » is looked for under
+    each of its names (`notion_variants`)."""
+    for variant in notion_variants(notion):
+        found = _notion_pages(doc, variant)
+        if found:
+            return found
+    return []
+
+
+def _notion_pages(doc: Document, notion: str) -> list[int]:
     words = _words(notion)
     numbers = [p.number for p in doc.pages]
     core = [p.number for p in doc.pages if p.text and _mentions(p.text, words)]
@@ -303,12 +323,10 @@ def _title_lines(text: str) -> list[str]:
     ]
 
 
-def outline(doc: Document, notion: str, near: list[int]) -> list[str]:
-    """Other notions of the course (titles of its pages: those heading two pages or more
-    first, a lone title when there are too few), the closest to the pages `near` first,
-    OUTLINE_MAX at most: offered on the end card of a notion lesson."""
-    words = set(_words(notion))
-    numbers = [p.number for p in doc.pages]
+def _titles(doc: Document, notion: str) -> tuple[dict[str, tuple[int, str]], dict[str, int]]:
+    """The title lines of the pages (generic ones and the notion's own apart): key -> (first
+    page, title as written), and key -> how many pages it heads."""
+    words = {w for v in notion_variants(notion) for w in _words(v)}
     first: dict[str, tuple[int, str]] = {}
     count: dict[str, int] = {}
     for p in doc.pages:
@@ -318,6 +336,29 @@ def outline(doc: Document, notion: str, near: list[int]) -> list[str]:
                 continue
             count[key] = count.get(key, 0) + 1
             first.setdefault(key, (p.number, line.strip(" :")))
+    return first, count
+
+
+CANDIDATES_MAX = 40  # R3: titles given to the model that names the notions of the course
+
+
+def outline_candidates(doc: Document, notion: str) -> list[str]:
+    """R3: every title of the course's pages, in the course's order, with the number of pages
+    it heads when more than one (« Bagging (3 pages) »): the model picks the real notions."""
+    first, count = _titles(doc, notion)
+    ordered = sorted(first.items(), key=lambda kv: kv[1][0])[:CANDIDATES_MAX]
+    return [
+        title + (f" ({count[key]} pages)" if count[key] > 1 else "") for key, (_, title) in ordered
+    ]
+
+
+def outline(doc: Document, notion: str, near: list[int]) -> list[str]:
+    """Other notions of the course (titles of its pages: those heading two pages or more
+    first, a lone title when there are too few), the closest to the pages `near` first,
+    OUTLINE_MAX at most: offered on the end card of a notion lesson (R3: until the model
+    names them, `app.entree.notions`)."""
+    numbers = [p.number for p in doc.pages]
+    first, count = _titles(doc, notion)
     if not first:
         return []
     anchor = [numbers.index(n) for n in near if n in numbers] or [0]

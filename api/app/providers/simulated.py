@@ -379,6 +379,10 @@ class SimulatedLLM(_Paced):
 
         if FIGURE_MARK in system:  # S13k2: a figure sent after the reading
             return json.dumps({"figures": [SIMULATED_FIGURE], "doubt": {"flag": False}})
+        from app.entree.notions import NOTIONS_MARK, simulated_notions
+
+        if NOTIONS_MARK in system:  # R3: the notions of a course, for the end card
+            return simulated_notions()
         if ARCHITECT_MARK in system or EXECUTOR_MARK in system:
             return self._duo(system, first, last, len(request.messages))
         if FIL_MARK in first:
