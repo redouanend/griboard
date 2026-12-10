@@ -914,7 +914,7 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Départ (11, 14) : carte de choix avant toute leçon (un seul `POST /generation/fil`), TD lu seulement autour de l'exercice choisi, heure au dixième et une ligne par étape du départ dans le journal.
 - Circuits (25) : contrôle `circuit` (dipôle relié par ses deux bornes, fil coupé sous un dipôle, flèches) ; test avec le circuit de « La loi d'Ohm ».
 - Cas réel CM3 utilisé localement pour régler `notion_of`, `notion_pages` et `outline` (non commité).
-- Tests : pytest 1791, Vitest 810, e2e `entree-photo` 8, `s13zg` 3, `s13k2` 2, `s13zf` 2, `s14-accueil` 7, `b0e-legal` 7, `s14f` 4.
+- Tests : pytest 1809 et Vitest 814 (après fusion de `origin/main`), e2e `entree-photo` 8, `s13zg` 3, `s13k2` 2, `s13zf` 2, `s14-accueil` 7, `b0e-legal` 7, `s14f` 4.
 ## B0h — `/admin` complète, portail simulé, grille au même endroit (10/12/2026, branche `b0h-admin`)
 - Point 1 : `GET /admin/tableau` et page `/admin` (CA jour/mois/total, par offre, remboursements, abonnés actifs, coût et coût par minute décomptée, marge ; élèves avec tri et recherche) ; table `payments` et colonne `cancel_at_period_end` (migration `0012`), écrites par le webhook (`customer.subscription.updated` ajouté).
 - Point 2 : portail simulé `/api/paiement/portail-simule/{id}` (annuler à la fin de la période, renouveler, factures), mêmes événements signés que le vrai portail, 404 en production ; le Compte affiche « résiliée, prend fin le … ».
