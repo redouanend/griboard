@@ -1,5 +1,5 @@
 "use client";
-// S14d: the time pill at the top right (home page and lesson). A free student: « 18 min cette
+// S14d: the time pill at the top right (home page and lesson). A free student: « 12 min cette
 // semaine » then the turquoise button « Passer à Major »; a subscriber: the minutes left only.
 // B0b: the real balance of the API (GET /temps, then each report of the lesson), the rest shown
 // in lessons (« il te reste environ 2 leçons »). Without accounts (no database): the SIMULATED

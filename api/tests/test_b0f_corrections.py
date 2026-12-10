@@ -21,6 +21,7 @@ from app.accounts import temps
 from app.accounts.models import aware, now
 from app.config import Settings, get_settings, production
 from app.db import GUARD, drain
+from app.grille import grille
 from app.main import app
 from app.providers.check import (
     SimulatedInProduction,
@@ -449,7 +450,7 @@ def test_a_pass_paid_during_an_annual_plan_adds_its_minutes(client) -> None:  # 
     assert answer.json()["resultat"] == "pass_ajoute"
     after = me(client)
     assert after.plan == "annuel" and after.plan_ends_at == ends
-    assert balance(client)["minutes"] == 300 + 250
+    assert balance(client)["minutes"] == grille()["annuel"].minutes + grille()["pass"].minutes
 
 
 def test_erasing_cancels_every_subscription(client) -> None:  # noqa: F811
@@ -500,7 +501,8 @@ def test_refund_of_an_older_payment_keeps_the_current_period(client) -> None:  #
 
 def test_grace_period_while_the_renewal_is_paid(client) -> None:  # noqa: F811
     student = subscribed(client)
-    edit_student(client, plan_ends_at=now() - timedelta(hours=1), period_used=280.0)
+    full = grille()["mensuel"].minutes
+    edit_student(client, plan_ends_at=now() - timedelta(hours=1), period_used=full - 20.0)
     body = balance(client)
     assert body["abonne"] is True and body["minutes"] == 20  # the period paid goes on
     # the renewal arrives: a new month
@@ -515,7 +517,7 @@ def test_grace_period_while_the_renewal_is_paid(client) -> None:  # noqa: F811
         "subscription_cycle",
     )
     post_event(client, event("invoice.paid", invoice, int(time.time())))
-    assert balance(client)["minutes"] == 300
+    assert balance(client)["minutes"] == full
     # more than 24 h without a payment: back to the free offer
     edit_student(client, plan_ends_at=now() - timedelta(hours=25))
     assert balance(client)["abonne"] is False

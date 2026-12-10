@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import DEFAULT_JSON from "./grille.json";
 import { COMPARISON, DEFAULT_GRID, euros, fetchGrid, hourPrice, MONTH_MINUTES, OFFERS, offersOf, PLAN_KEY, readGrid, readPlan, STUDENT_OFFER, studentLine, studentOfferOf, timeLeft } from "./offers";
 
 const store = (start: Record<string, string> = {}) => {
@@ -7,16 +8,20 @@ const store = (start: Record<string, string> = {}) => {
   return { data, getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => void (data[k] = v) };
 };
 
-describe("B0h: the grid of the beta, from the API (DECISIONS, révisée 10/12)", () => {
+// the minutes come from the default copy of the API's grid (api/app/grille.py)
+const minutesOf = (id: string) => DEFAULT_JSON.offres.find((o) => o.id === id)!.minutes;
+
+describe("B0h: the grid of the beta, from the API (DECISIONS, minutes ajustées 10/12)", () => {
   it("holds the four cards with their price and minutes, the monthly one put forward", () => {
     expect(OFFERS.map((o) => [o.id, euros(o.cents), o.minutes, o.monthly])).toEqual([
-      ["pass", "9,99 €", 250, false],
-      ["mensuel", "12,99 €", 300, true],
-      ["trimestriel", "11,99 €", 300, true],
-      ["annuel", "9,99 €", 300, true],
+      ["pass", "9,99 €", minutesOf("pass"), false],
+      ["mensuel", "12,99 €", minutesOf("mensuel"), true],
+      ["trimestriel", "11,99 €", minutesOf("trimestriel"), true],
+      ["annuel", "9,99 €", minutesOf("annuel"), true],
     ]);
     expect(OFFERS.filter((o) => o.featured).map((o) => o.id)).toEqual(["mensuel"]);
-    expect(MONTH_MINUTES).toBe(300);
+    expect(MONTH_MINUTES).toBe(minutesOf("mensuel"));
+    expect(DEFAULT_GRID.gratuit).toEqual({ offertes: 30, semaine: 15 }); // TEMPS_*_MIN of the API
   });
 
   it("says the time in minutes on every card, never in hours", () => {
@@ -24,20 +29,21 @@ describe("B0h: the grid of the beta, from the API (DECISIONS, révisée 10/12)",
       expect(o.detail).toMatch(new RegExp(`${o.minutes} min`));
       expect(o.detail).not.toMatch(/\d\s?h\b|heure/);
     }
-    expect(OFFERS[0].detail).toBe("7 jours · 250 minutes");
+    expect(OFFERS[0].detail).toBe(`7 jours · ${minutesOf("pass")} minutes`);
     expect(OFFERS[2].detail).toContain("35,97 € tous les 3 mois");
     expect(OFFERS[3].detail).toContain("119,88 € par an");
   });
 
   it("keeps the student offer behind its link", () => {
-    expect(STUDENT_OFFER).toMatchObject({ cents: 699, minutes: 150 });
-    expect(studentLine()).toBe("6,99 €/mois · 150 min");
+    expect(STUDENT_OFFER).toMatchObject({ cents: 699, minutes: minutesOf("etudiant") });
+    expect(studentLine()).toBe(`6,99 €/mois · ${minutesOf("etudiant")} min`);
   });
 
   it("compares with a private teacher, Major from the monthly card", () => {
-    expect(COMPARISON).toEqual({ teacher: 30, major: "2,6" });
     const monthly = OFFERS.find((o) => o.id === "mensuel")!;
-    expect(hourPrice(monthly)).toBeCloseTo(2.598, 2);
+    const perHour = 12.99 / (minutesOf("mensuel") / 60);
+    expect(hourPrice(monthly)).toBeCloseTo(perHour, 3);
+    expect(COMPARISON).toEqual({ teacher: 30, major: perHour.toFixed(1).replace(".", ",") });
   });
 
   it("follows the API's grid, and keeps the default copy when it is broken", async () => {
@@ -72,8 +78,8 @@ describe("S14d: the simulated plan and the time pill", () => {
     expect(readPlan("", refused)).toBe("gratuit");
   });
 
-  it("shows « 18 min cette semaine » and the button to a free student", () => {
-    expect(timeLeft("gratuit")).toMatchObject({ label: "18 min cette semaine", upgrade: true });
+  it("shows « 12 min cette semaine » and the button to a free student", () => {
+    expect(timeLeft("gratuit")).toMatchObject({ label: "12 min cette semaine", upgrade: true });
   });
 
   it("shows only the minutes left to a subscriber", () => {

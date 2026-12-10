@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from app import grille
 from app.accounts.models import LessonUsage, Payment, Student, now
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.generation.journal import LlmCall
 from app.providers.payments import event, fake_catalogue
 from tests.test_b0b_temps import (
@@ -153,7 +153,8 @@ def test_admin_board_figures(client) -> None:
     assert mine["fin"] is not None and mine["resiliation"] is False
     assert mine["cout_usd"] == {"jour": 0.2, "mois": 0.2, "total": 0.3}
     assert mine["minutes_total"] == 15.0 and mine["minutes_mois"] == 10.0
-    assert mine["minutes_restantes"] == 300.0 and mine["lecons"] == 2
+    assert mine["minutes_restantes"] == grille.grille()["mensuel"].minutes
+    assert mine["lecons"] == 2
     assert mine["ca_eur"] == 12.99
     fees = 12.99 * 0.015 + 0.25
     assert mine["marge_eur"] == pytest.approx(12.99 - fees - 12.99 * 0.278 - 0.30 * 0.94, abs=0.01)
@@ -269,13 +270,15 @@ def test_real_portal_update_event(client) -> None:
 
 
 def test_grid_defaults_are_the_revised_grid_of_10_12() -> None:
+    # DECISIONS 10/12 2 h 55 (« Grille de la bêta, minutes ajustées »): the only place where
+    # the decided values are written in a test
     g = grille.grille("")
     assert {k: (v.cents, v.minutes) for k, v in g.items()} == {
-        "mensuel": (1299, 300),
-        "trimestriel": (1199, 300),
-        "annuel": (999, 300),
-        "etudiant": (699, 150),
-        "pass": (999, 250),
+        "mensuel": (1299, 320),
+        "trimestriel": (1199, 320),
+        "annuel": (999, 320),
+        "etudiant": (699, 180),
+        "pass": (999, 280),
     }
     assert g["trimestriel"].facture_cents == 3597 and g["annuel"].facture_cents == 11988
     assert g["pass"].jours == 7 and g["pass"].mois == 0
@@ -294,7 +297,12 @@ def test_grid_setting_and_a_wrong_one() -> None:
 def test_offers_served_to_the_site(client, env) -> None:  # noqa: F811
     body = client.get("/offres").json()
     assert [o["id"] for o in body["offres"]] == list(grille.ORDER)
-    assert body["gratuit"] == {"offertes": 30.0, "semaine": 20.0}
+    settings = get_settings()
+    assert body["gratuit"] == {
+        "offertes": settings.temps_offert_min,
+        "semaine": settings.temps_semaine_min,
+    }
+    assert settings.temps_semaine_min == 15.0  # DECISIONS 10/12 2 h 55
     assert body["minutes_par_lecon"] == 8.0
     env.setenv("GRILLE", '{"etudiant": {"cents": 499}}')
     get_settings.cache_clear()
@@ -306,9 +314,14 @@ def test_web_copy_of_the_grid_is_up_to_date() -> None:
     assert grille.WEB_COPY.read_text(encoding="utf-8") == grille.web_copy(), (
         "cd api; uv run python -m app.grille --write"
     )
+    # the free minutes of the site's default copy are those of the settings
+    offers_ts = (grille.WEB_COPY.parent / "offers.ts").read_text(encoding="utf-8")
+    defaults = Settings.model_fields
+    free = (defaults["temps_offert_min"].default, defaults["temps_semaine_min"].default)
+    assert f"gratuit: {{ offertes: {free[0]:g}, semaine: {free[1]:g} }}" in offers_ts
 
 
 def test_subscription_minutes_fall_back_on_the_grid(client) -> None:
     google(client)
     edit_student(client, plan="etudiant", plan_started_at=now(), plan_ends_at=None)
-    assert client.get("/temps").json()["minutes"] == 150.0
+    assert client.get("/temps").json()["minutes"] == grille.grille()["etudiant"].minutes

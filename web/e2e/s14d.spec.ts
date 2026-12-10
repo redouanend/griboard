@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { COMPARISON, DEFAULT_GRID, detailOf } from "../src/lib/offers/offers";
+
 import { signIn } from "./compte";
 import { begin, fakeFil, reservoir } from "./fil-fake";
 import { openMore } from "./more";
@@ -185,12 +187,13 @@ test("S14d: the window « Passer à Major »: four cards in minutes, the monthly
   await expect(dialog(page).getByRole("dialog", { name: "Griboard Major" })).toBeVisible();
   const cards = dialog(page).locator("[data-offer]");
   await expect(cards).toHaveCount(4);
+  // B0h: the grid of the API (GET /offres); its minutes from the default copy (api/app/grille.py)
+  const detail = (id: string) => detailOf(DEFAULT_GRID.offres.find((o) => o.id === id)!);
   const expected: [string, string, string, string][] = [
-    // B0h: the revised grid of 10/12, served by the API (GET /offres)
-    ["pass", "Pass révision", "9,99 €", "7 jours · 250 minutes"],
-    ["mensuel", "Mensuel", "12,99 € /mois", "300 min par mois"],
-    ["trimestriel", "Trimestriel", "11,99 € /mois", "300 min par mois · 35,97 € tous les 3 mois"],
-    ["annuel", "Annuel", "9,99 € /mois", "300 min par mois · 119,88 € par an"],
+    ["pass", "Pass révision", "9,99 €", detail("pass")],
+    ["mensuel", "Mensuel", "12,99 € /mois", detail("mensuel")],
+    ["trimestriel", "Trimestriel", "11,99 € /mois", detail("trimestriel")],
+    ["annuel", "Annuel", "9,99 € /mois", detail("annuel")],
   ];
   for (const [id, name, price, detail] of expected) {
     const one = dialog(page).locator(`[data-offer="${id}"]`);
@@ -203,7 +206,7 @@ test("S14d: the window « Passer à Major »: four cards in minutes, the monthly
   await expect(dialog(page).locator('[data-offer="mensuel"]')).toContainText("Le plus choisi");
   // time in minutes everywhere, never in hours (the comparison line is a price per hour)
   await expect(dialog(page).locator(".major-grid")).not.toContainText(/\d\s?h\b|heure/);
-  await expect(dialog(page).getByTestId("major-compare")).toContainText("Prof particulier ≈ 30 €/h · Major ≈ 2,6 €/h");
+  await expect(dialog(page).getByTestId("major-compare")).toContainText(`Prof particulier ≈ 30 €/h · Major ≈ ${COMPARISON.major} €/h`);
   await expect(dialog(page).locator(".major-asset")).toHaveCount(2);
   // « Je suis étudiant »: a discreet link; C2: a fifth card in the same style behind it
   const student = dialog(page).locator('[data-offer="etudiant"]');
@@ -212,7 +215,7 @@ test("S14d: the window « Passer à Major »: four cards in minutes, the monthly
   await expect(cards).toHaveCount(5);
   await expect(student.locator(".major-name")).toHaveText("Étudiant");
   await expect(student.locator(".major-price")).toHaveText("6,99 € /mois");
-  await expect(student.locator(".major-detail")).toContainText("150 min");
+  await expect(student.locator(".major-detail")).toContainText(detail("etudiant"));
   // same style as the other cards, on the same row
   const [fifth, first] = [await student.boundingBox(), await dialog(page).locator('[data-offer="pass"]').boundingBox()];
   expect(Math.abs(fifth!.y - first!.y)).toBeLessThan(2);

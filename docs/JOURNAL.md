@@ -922,3 +922,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Demande en cours de session (coordinateur) : coût de `/admin` < `/cout` (0,046 $ contre 0,0825 $). Cause trouvée par lecture du code et reproduite en test : un échec d'écriture quelconque mettait la base de côté 2 min et perdait toutes les écritures du journal ; corrigé (`unreachable`, `Ledger` des coûts, vidage avant `/admin`, textes à la taille des colonnes, transcription journalisée). `test_b0h_cout.py`.
 - Tests : pytest 1780 (`test_b0h.py` 12, `test_b0h_cout.py` 5 ; anciennes valeurs de grille adaptées dans `test_b0b_temps`, `test_b0c_paiement`, `test_b0f_corrections`, `test_s13s`), Vitest 809, e2e `b0h-admin` 2, `b0c-stripe` 1, `s14d` 8, `b0e-legal` 7 (ports 3417/8417, Chrome, `next dev --webpack`).
 - Session interrompue par un redémarrage du serveur ; reprise sans perte (commit de travail `e472719`).
+
+## Grille, minutes ajustées (10/12/2026, branche `grille-1012`)
+- Valeurs (commit précédent) : Mensuel / Trimestriel / Annuel 320 min, Étudiant 180, Pass 280 (`api/app/grille.py`, `grille.json` régénéré), `TEMPS_SEMAINE_MIN` 20 → 15.
+- Tests qui écrivaient la grille en dur : ils lisent maintenant `app.grille` / les réglages (`test_b0b_temps`, `test_b0c_paiement`, `test_b0f_corrections`, `test_b0h`), sauf `test_grid_defaults_are_the_revised_grid_of_10_12`, seul gardien des valeurs décidées ; pytest vérifie aussi que le gratuit de `offers.ts` (30, 15) suit les réglages.
+- Site : `DEFAULT_GRID.gratuit.semaine` 15 ; pilule simulée (`?offre=gratuit`) 18 → 12 min ; Vitest (`offers`, `legal/texts`) et e2e (`s14d`, `b0c-stripe`, `b0h-admin`) lisent `grille.json` / `offers.ts` ; comparaison « Major ≈ 2,4 €/h ». Les pages légales lisaient déjà la grille.
+- Docs : ligne « Grille actuelle » en tête de la grille de SPEC, ACTIONS « Grille révisée du 10/12 » (métadonnées 320/320/320/180/280), ETAT.
+- Tests : pytest 1809, Vitest 814, e2e `b0h-admin` 2, `b0c-stripe` 1, `s14d` 8 (le 1er test de `s14d` a échoué une fois au démarrage à froid, repassé seul).

@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { MONTH_MINUTES } from "../src/lib/offers/offers";
+
 // B0c: « Passer à Major » -> the simulated Checkout (STRIPE_PROVIDER=fake: never a call to
 // Stripe; its page sends the signed events of a real payment to the API's webhook) -> back on
 // the site -> the minutes of the offer in the time pill. The account of the fake Google sign-in
@@ -43,8 +45,8 @@ test("B0c: « Passer à Major » -> Checkout simulé -> retour -> minutes visibl
   await expect(page.getByTestId("payment-note")).toHaveText("Merci ! Ton offre Major est active.", { timeout: 30_000 });
   const pill = page.getByTestId("time-pill").first();
   await expect(pill).toHaveAttribute("data-plan", "abonne");
-  await expect(pill).toHaveAttribute("data-minutes", "300"); // B0h: the revised grid
-  await expect(pill).toContainText("300 min restantes");
+  await expect(pill).toHaveAttribute("data-minutes", String(MONTH_MINUTES)); // B0h: the grid
+  await expect(pill).toContainText(`${MONTH_MINUTES} min restantes`);
   await expect(page.locator('[data-action="major-open"]')).toHaveCount(0);
   await page.screenshot({ path: "e2e/captures/b0c-retour.png" });
   // the account says it (settings: « Gérer mon abonnement »)

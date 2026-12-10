@@ -14,6 +14,7 @@ from app.accounts.models import Device, LessonUsage, Student, now
 from app.config import Settings, get_settings
 from app.db import get_engine, get_sessionmaker
 from app.generation.journal import LlmCall
+from app.grille import grille
 from app.main import app
 from app.routes import comptes
 
@@ -193,34 +194,36 @@ def test_free_week_after_the_offered_minutes() -> None:
     }
     temps.debit(s, 35.0, monday)  # a lesson goes beyond the offered minutes
     assert s.offered_min == 0 and s.week_used == 5.0
-    assert temps.balance(s, settings, monday).minutes == 10.0
-    temps.debit(s, 18.0, monday + timedelta(days=2))
+    week = settings.temps_semaine_min
+    assert temps.balance(s, settings, monday).minutes == week - 5.0
+    temps.debit(s, week, monday + timedelta(days=2))
     left = temps.balance(s, settings, monday + timedelta(days=2))
     assert left.minutes == 0 and left.period == "semaine"
-    # next Monday 0 h (Paris): 15 minutes again
+    # next Monday 0 h (Paris): the minutes of the week again
     next_week = datetime(2026, 12, 13, 23, 0, 1, tzinfo=UTC)
-    assert temps.balance(s, settings, next_week).minutes == 15.0
+    assert temps.balance(s, settings, next_week).minutes == week
 
 
 def test_subscriptions() -> None:
     settings = Settings()
+    grid = grille()
     start = datetime(2026, 1, 31, 9, tzinfo=UTC)
     s = _student(plan="mensuel", plan_started_at=start)
     feb = datetime(2026, 2, 20, tzinfo=UTC)
     assert temps.period_start(s, feb) == start
     temps.debit(s, 100.0, feb)
-    assert temps.balance(s, settings, feb).minutes == 200.0
-    # the next month (28 February: the 31st held to the month's end): 300 again (B0h grid)
+    assert temps.balance(s, settings, feb).minutes == grid["mensuel"].minutes - 100.0
+    # the next month (28 February: the 31st held to the month's end): all again (B0h grid)
     march = datetime(2026, 3, 1, tzinfo=UTC)
     assert temps.period_start(s, march) == datetime(2026, 2, 28, 9, tzinfo=UTC)
-    assert temps.balance(s, settings, march).out(8)["minutes"] == 300.0
+    assert temps.balance(s, settings, march).out(8)["minutes"] == grid["mensuel"].minutes
     student = _student(plan="etudiant", plan_started_at=start)
-    assert temps.balance(student, settings, feb).minutes == 150.0
-    # the pass: 250 minutes over 7 days, then the free rules
+    assert temps.balance(student, settings, feb).minutes == grid["etudiant"].minutes
+    # the pass: its minutes over 7 days, then the free rules
     p = _student(plan="pass", plan_started_at=start)
     assert temps.balance(p, settings, start + timedelta(days=6)).period == "pass"
     after = temps.balance(p, settings, start + timedelta(days=7))
-    assert after.offer == "gratuit" and after.minutes == 15.0
+    assert after.offer == "gratuit" and after.minutes == settings.temps_semaine_min
     # ended (B0c writes plan_ends_at)
     ended = _student(plan="annuel", plan_started_at=start, plan_ends_at=feb)
     assert not temps.balance(ended, settings, march).subscriber
@@ -315,9 +318,10 @@ def test_social_bonus_once_when_on(env) -> None:
         assert c.get("/temps").json()["bonus"] is None  # offered minutes left: not yet
         edit_student(c, offered_min=0.0)
         offered = c.get("/temps").json()["bonus"]
-        assert offered["minutes"] == 20 and offered["tiktok"].startswith("https://")
+        bonus = get_settings().bonus_reseaux_min
+        assert offered["minutes"] == bonus and offered["tiktok"].startswith("https://")
         r = c.post("/temps/bonus", headers=csrf(c))
-        assert r.json()["accorde"] is True and r.json()["minutes"] == 20.0
+        assert r.json()["accorde"] is True and r.json()["minutes"] == bonus
         assert c.post("/temps/bonus", headers=csrf(c)).json()["accorde"] is False
         c.portal.call(get_engine().dispose)
     _clear()
