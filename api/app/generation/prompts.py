@@ -814,7 +814,8 @@ def _fil_next(session, after: str, expect: str) -> str:
 
 
 def fil_ask_message(session, after: str, expect: str, text: str, hint: str = "") -> str:
-    said = f"Tu viens de lui dire : « {hint.strip()[:300]} »\n" if hint.strip() else ""
+    # R16: the hint may carry the explanation just given orally (to write it): longer
+    said = f"Tu viens de lui dire : « {hint.strip()[:900]} »\n" if hint.strip() else ""
     question = _tag(text.strip(), "question")
     message = FIL_ASK.format(after=after, expect=expect, text=question, hint=said)
     return message + "\n" + FIL_DIAGRAM  # R6 (point 49): a diagram asked shows the real order

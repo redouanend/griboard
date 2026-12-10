@@ -25,7 +25,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.generation import actions as register
-from app.generation import coherence
+from app.generation import coherence, referent
 from app.generation.actions import MAX_ACTS, Act
 from app.generation.extract import extract_json
 from app.generation.presented import PresentationState, render
@@ -161,6 +161,23 @@ INTERVENE_SYSTEM = (
     "- Ne contredis ni le tableau, ni le verdict, ni une de tes réponses des échanges récents ; "
     "ne redis pas une explication déjà donnée : prends un autre angle.\n"
     "- `transition` ramène à l'étape commencée (ou à celle où tu reviens), jamais à une autre.\n"
+    "RÉFÉRENT (le dernier échange est en tête de <etat>)\n"
+    "- Une demande **sans objet** (« ouvre au tableau », « écris-le », « fais un schéma », "
+    "« montre », « réexplique », « plus lentement ») porte sur **ta dernière réponse** si elle "
+    'date d\'au plus 2 tours (<etat> le dit) : `porte` "reponse", `cible` nomme son objet ; '
+    "sinon sur l'étape en cours : `porte` \"etape\". Une demande qui nomme l'étape (« toute "
+    "l'étape », « depuis le début ») porte sur l'étape.\n"
+    '- « Ouvre au tableau », « écris-le » après une explication orale : forme "tableau", '
+    "`ecrire` reprend **cette explication** (ses mots-clés), écrite au propre ; jamais un retour "
+    "au début de l'étape, jamais l'étape réécrite, jamais un nouveau plan. « Réexplique » : "
+    'ta dernière réponse autrement, à l\'oral ou au tableau (pas la forme "autrement", qui '
+    "réexplique l'étape).\n"
+    "- **Doute** : si elle peut porter sur les deux et que ta dernière réponse ne suffit pas à "
+    "trancher, pose une seule question courte qui nomme les deux choix (« Tu veux que "
+    "j'écrive l'explication sur la vitesse moyenne, ou toute l'étape ? ») : `porte` "
+    '"doute", `reponse` "preciser", forme "orale", `reprise` "attendre", rien '
+    "d'autre (ni écriture, ni action). Sa réponse est une nouvelle intervention. Ne repose "
+    'jamais une question de précision : sans réponse claire, `porte` "reponse".\n'
     "COMPRÉHENSION\n"
     "- Cherche le besoin réel, pas les mots employés. Une intervention peut porter plusieurs "
     "intentions (une question, une demande d'attendre et une de ralentir dans la même phrase) : "
@@ -317,6 +334,8 @@ INTERVENE_SYSTEM = (
     'phrase**, avec ses mots, sans parler d\'autre chose ni rester général ; "" pour une '
     "commande, un acquiescement ou une réponse à une question ;\n"
     '- `verdict` : s\'il répond à une question, "juste", "presque" ou "faux" ; sinon "".\n'
+    '- `porte` : ce sur quoi porte sa demande (voir RÉFÉRENT) : "reponse", "etape", "doute" '
+    'ou "" si cela ne s\'applique pas.\n'
     f"{FORBIDDEN}\n"
     "Rends uniquement ce JSON, dans cet ordre (la décision, puis `dit` dès que possible : "
     "il est dit pendant que tu écris la suite ; `pedagogie` vient juste après) : "
@@ -326,7 +345,8 @@ INTERVENE_SYSTEM = (
     '"montrer": [], '
     '"verifie": "", "transition": "...", "plan": [], "titre": "", "connu": "", "sauter": [], '
     '"inutile": false, '
-    '"geste": "aucun", "effacer": [], "ecrire": "", "tableau": [], "verdict": "", "raison": ""}'
+    '"geste": "aucun", "effacer": [], "ecrire": "", "tableau": [], "verdict": "", "porte": "", '
+    '"raison": ""}'
 )
 Forme = Literal["orale", "tableau", "recentrer", "autrement"]
 Asked = Literal["orale", "tableau", "recentrer", "autrement", "refus"]  # S13k: what the model says
@@ -683,6 +703,9 @@ class _Decided(BaseModel):
     # O1: the student's exact question restated in one short sentence (what he wants to know,
     # with the element or the sentence aimed at); `dit` answers it first (checked by the code)
     cible: str = Field(default="", max_length=200)
+    # R16 (feedback 88): what the request is about: the tutor's last answer, the step, or a
+    # doubt between the two (a short question that names both); "" when it does not apply
+    porte: Literal["", "reponse", "etape", "doute"] = ""
 
 
 def _flat(text: str) -> list[str]:
@@ -859,6 +882,8 @@ class Decision:
     # O1: refused only by a soft check: the decision kept if the second attempt fails
     fallback: "Decision | None" = None
     first_s: float = 0.0  # O1: the first sentence streamed this long after the call began
+    # R16: what the request is about (« reponse », « etape », « doute ») after the code's rule
+    about: str = ""
 
     def said(self) -> str:
         """What is said at once: the answer, then the check (oral only); nothing when silent."""
@@ -1013,6 +1038,8 @@ _NEAR: dict[str, dict[str, str]] = {
     "forme": {"orale": "orale", "oral": "orale", "tableau": "tableau", "recentrer": "recentrer"}
     | {"autrement": "autrement", "refus": "refus"},
     "geste": {"aucun": "aucun", "effacer": "effacer", "ecrire": "ecrire"},
+    "porte": {"reponse": "reponse", "derniere_reponse": "reponse", "explication": "reponse"}
+    | {"etape": "etape", "doute": "doute", "precision": "doute", "aucune": "", "rien": ""},
     "verdict": {"juste": "juste", "presque": "presque", "faux": "faux", "correct": "juste"}
     | {"exact": "juste", "incorrect": "faux"},
 }
@@ -1027,8 +1054,8 @@ def _allowed_values(raw: dict) -> None:
         if isinstance(raw.get(name), str) and raw[name]:
             found = near.get(_key(raw[name]))
             if found is not None:
-                raw[name] = found or _key(raw[name])
-            elif name == "pedagogie":
+                raw[name] = found if name == "porte" else found or _key(raw[name])
+            elif name in ("pedagogie", "porte"):
                 raw.pop(name)
     for name in ("actions", "intentions"):
         if isinstance(raw.get(name), list):
@@ -1201,6 +1228,18 @@ def _decision(
             out = out.model_copy(update={"dit": fixed})
         # O1: what is announced is done, the resume point right, the question answered
         wrong = coherence.check(out, state, heard, back=back, forward=forward, acts=acts, wipe=wipe)
+        # R16: a request without an object refers to the tutor's last answer when it is recent
+        last = state.dernier if state is not None else None
+        about = referent.about(heard, out.porte, last)
+        wrong = wrong or coherence.referent(
+            out,
+            state,
+            about,
+            recent=last is not None and last.tours <= referent.RECENT,
+            back=back,
+            forward=forward,
+            acts=acts,
+        )
         if wrong and coherence.soft(wrong):
             if soft_ok:  # a heuristic: kept at the 2nd attempt
                 if not quiet:
@@ -1270,6 +1309,7 @@ def _decision(
         forward=forward,
         impossible=impossible,
         target=_spoken(out.cible)[:200],
+        about=referent.about(heard, out.porte, state.dernier if state is not None else None),
         **head,
     )
 
@@ -1624,6 +1664,17 @@ def simulated_decision(message: str) -> str:
             forme="autrement",
             dit="Je te le montre autrement.",
         )
+    elif (last := _simulated_last(message)) and referent.objectless(said):
+        # R16: a request without an object, right after an answer: that answer written
+        out = _head(
+            ["demande_action"],
+            forme="tableau",
+            dit="Je te l'écris au tableau.",
+            geste="ecrire",
+            ecrire=last[:300],
+            porte="reponse",
+            cible="ta dernière explication",
+        )
     elif shown:  # « Expliquer ça »: a short block is said, a longer one is shown
         long = len(shown.group(1)) > 80
         out = _head(
@@ -1671,6 +1722,15 @@ def simulated_decision(message: str) -> str:
     if out["reprise"] == "auto" and out["reponse"] != "taire" and out["forme"] != "autrement":
         out["transition"] = back
     return json.dumps(out, ensure_ascii=False)
+
+
+def _simulated_last(message: str) -> str:
+    """R16, the simulated model: the tutor's last answer when <etat> says a request without an
+    object is about it ("" otherwise)."""
+    if "porte sur cette réponse" not in message:
+        return ""
+    found = re.search(r"^- tuteur \([^)]*\) : (.*)$", message, re.M)
+    return found.group(1).strip() if found else ""
 
 
 def _simulated_acts(message: str, said: str) -> list[dict]:
