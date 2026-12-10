@@ -107,3 +107,13 @@ Bon : page « Mon examen » affichée en moins de 5 s, sans appel ; tableau « B
 
 ### Essai de Claude du 10/12 vers 17 h 30 (après C4 ; vrais temps du départ)
 69. **Départ réel bien plus lent que le simulé** : CM3 « C'est quoi le bagging ? » : pages lues 11 s, plan 39,9 s, 1er temps 40 s, 1re voix 41,2 s, 1er mot 41,4 s (génération 29 s, 1 refus `schema`). Sans document, « C'est quoi une dérivée ? » : plan et 1er temps 21,4 s, 1er mot 23,5 s (1 refus `schema`). Le gain simulé de C4 (9 s) ne se voit pas : le premier appel (plan + étape 1) est refusé pour `schema` dans les deux cas et refait en entier, et le plan n'arrive qu'avec l'étape 1 réparée. Avant C4, la génération du départ prenait 4,6 à 5,3 s quand rien n'était refusé.
+
+### Essai de Redouane du 10/12 vers 18 h 28 (après C5 et O1, leçon CM3 « bagging », journal de l'API collé)
+70. **Liste de l'étape 1 écrite deux fois** : le premier temps envoyé seul (C4) est réécrit quand l'étape 1 entière arrive.
+71. **Schéma cassé par un retrait massif** : à l'étape 1, le dernier recours (R5) retire 12 éléments (`fl_tr_b`, `fl_a5`…) ; il reste des flèches qui pointent vers rien et des boîtes manquantes. Au-delà de 3 éléments retirés, ou si une flèche perd une extrémité, retirer toute la figure ou la réparer en un appel court.
+72. **Page « Ta question » bloquée** : elle reste en chargement pendant que la leçon continue derrière ; elle s'ouvre seulement après la réponse de l'élève. `/suite` répond 422 « 's2' is not the step being played » (18:32:01 et 18:38:06).
+73. **« Non, … » en tête de la réponse** à une question de l'élève (« pourquoi avec remise ? ») : on ne dit « non » qu'à une affirmation fausse, jamais à une question.
+74. **Passage de l'accueil à la leçon retardé** : le premier clic vide le champ, la leçon ne s'affiche qu'à 71 s. Il y a eu des gels du navigateur (compilation de Next en dev), « database unreachable set aside 120 s » et deux leçons en même temps : à vérifier en build de production avant de corriger.
+75. **Lecture de 2 pages trop lente** (11,6 à 20,8 s) avant le plan : il faut partir sur le texte brut et faire la lecture par le modèle en arrière-plan.
+76. **Titre de l'accueil coupé à gauche** quand la fenêtre est étroite.
+77. **Préchauffage (warm-up) de l'API** de 19 à 23 s après un redémarrage, qui pèse sur la première leçon.
