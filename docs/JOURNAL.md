@@ -1100,3 +1100,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Accueil : `components/tableaux/Shelf.tsx` (repliée sous 1 100 px) ; e2e `r11-accueil.spec.ts` (titre de 360 à 1 440 px, étagère, un clic → tableau en build de production).
 - Tests : pytest 2215, Vitest 918, build OK, e2e listés dans ETAT.
 - Reste : voir « Reste de R11 » dans ETAT.
+
+## R12 — Question posée dans la case « À toi » (10/12/2026, branche `r12-question-a-toi`)
+- Retour 78 (essai de 19 h 44) : une question tapée dans la case de réponse était jugée.
+- API : `api/app/generation/judge.py` (`typed_question`, `holds_answer`, `_candidates`), `api/app/routes/generation.py` (`/reponse` rend `{"type": "question"}` avant `_over` et le jugement).
+- Site : `lib/lesson/answer-flow.ts` (`Judged` `question`, `planVerdict`), `app/lecon/nouvelle/LiveLoader.tsx` (`judge`), `lib/lesson/LessonScreen.tsx` (`askTyped`, `sendHand(…, typedAsk)`, essai non compté).
+- Tests : pytest 2243 (`test_r12_question_a_toi.py` 28), Vitest 919 (`r12.test.ts`), build OK, e2e `reponses` 12/12 (Chrome).
+- Reste : voir « Reste de R12 » dans ETAT.

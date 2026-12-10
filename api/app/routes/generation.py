@@ -92,6 +92,7 @@ from app.generation.judge import (
     decide_stream,
     judge,
     opening,
+    typed_question,
     unsaid,
 )
 from app.generation.presented import PresentationState, Shown, present
@@ -1723,11 +1724,17 @@ async def fil_answer(session_id: str, body: AnswerBody) -> dict:
     """S12: the answer judged, by the code (choice, number, expression), else by the exchange
     model. {"type": "verdict", "verdict", "by", "missing", "relance", "voice", "exchanges",
     "max"}; verdict null: not judged (the solution is shown); {"type": "plafond"} past
-    ECHANGES_MAX."""
+    ECHANGES_MAX; R12: {"type": "question"} when the text is a question of the student (not
+    judged: the browser sends it as an intervention)."""
     session, generator = _fil(session_id)
     step = session.find_step(body.step)
     if step is None or step.question is None:
         raise HTTPException(422, f"Pas de question à l'étape {body.step!r}.")
+    if typed_question(step.question, body.text):
+        # R12 (point 78): a question of the student, never judged: no exchange, no try
+        # counted; the browser asks it as an intervention (the question of the step awaited)
+        log.info("fil %s: question typed at %s, asked as an intervention", session.id, body.step)
+        return {"type": "question"}
     over = _over(session)
     if over is not None:
         return over

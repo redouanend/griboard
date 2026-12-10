@@ -52,7 +52,9 @@ export type Verdict = "juste" | "presque" | "faux" | "hors_sujet";
 /** What the API said about an answer (`plafond`: ECHANGES_MAX reached, the lesson goes on). */
 export type Judged =
   | { type: "verdict"; verdict: Verdict | null; by?: "code" | "modele"; missing?: string; relance?: string; voice?: { url?: string | null } | null }
-  | { type: "plafond"; message: string };
+  | { type: "plafond"; message: string }
+  // R12 (point 78): the text is a question of the student: never judged, asked as an intervention
+  | { type: "question" };
 
 /** The tries already used at a question: one more after « presque » ; SN4: after « faux », the
  * help grows (a lead, then a reminder, then a part of the solution said with the solution):
@@ -87,6 +89,8 @@ export const WRONG_MAX = 3;
  * new one, or a relance of the model, helps more than the last time). */
 export function planVerdict(j: Judged, tries: Tries = NO_TRIES, hints = 1): VerdictPlan {
   if (j.type === "plafond") return { say: null, voiceUrl: null, message: j.message, ok: null, next: "solution", tries, correct: null };
+  // R12: a question: no verdict, no try used, the question of the step stays awaited
+  if (j.type === "question") return { say: null, voiceUrl: null, message: "", ok: null, next: "retry", tries, correct: null };
   const voiceUrl = j.voice?.url ?? null;
   const told = (j.relance ?? "").trim();
   const missing = (j.missing ?? "").trim();

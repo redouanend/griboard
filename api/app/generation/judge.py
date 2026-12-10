@@ -430,6 +430,85 @@ def by_code(question, given: str) -> Judgement | None:
     return Judgement("faux", "code")
 
 
+# R12 (essai du 10/12 19 h 44, point 78): a question typed in the answer box of « À toi »
+# words that open an answer given with doubt (« parce que … ? », « c'est la variance ? »)
+_ANSWER_OPENING = coherence._rx(
+    r"^(?:parce qu|car |c'est |c est |ca fait |ce serait |je pense|je crois|je dirais|peut-etre"
+    r"|peut etre|oui\b|non\b|il faut |on doit |la reponse )"
+)
+_YES_NO = coherence._rx(r"^(?:est-ce qu'|est-ce que |est ce qu'|est ce que )")
+_NUMBER_IN = coherence._rx(r"[-+−]?\d+(?:[.,]\d+)?")
+# what may stand before the answer itself (« est-ce que c'est 2x ? », « la réponse est B ? »)
+_BEFORE_ANSWER = coherence._rx(r"(?:c'est|c est|ca fait|=|est|serait)\s+", re.I)
+
+
+def _candidates(given: str) -> list[str]:
+    """The pieces of `given` that may be the answer itself: the whole text without its « ? »,
+    and what follows its last « c'est », « = », « est »."""
+    bare = given.strip().rstrip("?").strip()
+    out = [bare]
+    parts = _BEFORE_ANSWER.split(bare)
+    if len(parts) > 1 and parts[-1].strip():
+        out.append(parts[-1].strip())
+    return out
+
+
+def _decided(question, text: str) -> Judgement | None:
+    try:
+        return by_code(question, text)
+    except Exception:  # noqa: BLE001 - an unreadable piece: no verdict from the code
+        return None
+
+
+def holds_answer(question, given: str) -> bool:
+    """R12: `given` holds the expected answer (the right choice, the expected number, an
+    equivalent expression, the missing word): judged, even written as a question."""
+    found = [_decided(question, c) for c in _candidates(given)]
+    if any(d is not None and d.verdict == "juste" for d in found):
+        return True
+    answer = question.answer
+    if answer.type == "number":
+        for match in _NUMBER_IN.finditer(given):
+            value = float(match.group().replace(",", ".").replace("−", "-"))
+            if _within(answer, value, 1.0):
+                return True
+    if answer.type == "choice" and question.choices:
+        right = coherence.flat(question.choices[answer.index]).strip(" .!?…")
+        if len(right.split()) >= 2 and right in coherence.flat(given):
+            return True
+    return False
+
+
+def typed_question(question, given: str) -> bool:
+    """R12: an answer typed (or said) at « À toi » that is a question of the student: it ends
+    on « ? » or opens with an interrogative word (`coherence._question_words`), and holds no
+    answer: neither the expected one, nor, without an interrogative opening, an answer of the
+    expected form (« c'est la A ? », « 55 % ? », « 2x ? ») or a doubtful answer (« parce que …
+    ? »). Such a question is answered like one asked during the lesson, never judged."""
+    text = " ".join(str(given).split())
+    if not text or not coherence._question_words(text):
+        return False
+    if holds_answer(question, text):
+        return False
+    flat = coherence.flat(text)
+    # « est-ce que c'est la A ? » asks if an answer is right: its form is read below
+    yes_no = _YES_NO.match(flat)
+    if coherence._INTERROGATIVE.search(flat) is not None and yes_no is None:
+        return True  # « pourquoi … ? », « c'est quoi … » : a question, whatever its numbers
+    if yes_no is not None:
+        text = text[len(yes_no.group()) :]
+        flat = coherence.flat(text)
+    if _ANSWER_OPENING.match(flat):
+        return False
+    if any(_decided(question, c) is not None for c in _candidates(text)):
+        return False  # an answer of the expected form, with a « ? » of doubt: judged
+    if question.answer.type == "choice" and question.choices:
+        flat_choices = [coherence.flat(c).strip(" .!?…") for c in question.choices]
+        if any(c and c in flat for c in flat_choices):
+            return False  # a choice named in a doubtful sentence
+    return True
+
+
 def judge_message(statement: str, question, given: str, wrong: int = 0) -> str:
     hints = "\n".join(f"- {h}" for h in question.hints)
     # S13zg: the choices with their letters, as the student names them (« la B parce que… »)

@@ -53,6 +53,27 @@ test("interactive: « presque » then one more try, judged right, the lesson goe
   );
 });
 
+test("R12: a question typed at « À toi » is answered, never judged; the question comes back", async ({ page }) => {
+  await atQuestion(page, [{ type: "question" }, { verdict: "juste", by: "code", missing: "", relance: "Bien vu !" }]);
+  await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
+  await expect(frame(page)).toHaveAttribute("data-step", "s3");
+  await answer(page, "pourquoi le cône change la vitesse ?");
+  await expect(page.getByTestId("hand-reply")).toContainText("le cône s'élargit", { timeout: 10_000 });
+  await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "intervention").length).toBe(1);
+  const asked = (await calls(page)).filter((c) => c.kind === "intervention")[0] as unknown as { text: string; etat?: { question?: string } };
+  expect(asked.text).toBe("pourquoi le cône change la vitesse ?");
+  expect(asked.etat?.question ?? "").not.toBe(""); // the question of the step stays awaited (R11)
+  await expect(page.getByTestId("verdict")).toHaveCount(0); // no verdict
+  // the question of the step is back, its choices still there; the next answer is the 1st try
+  await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 15_000 });
+  await expect(frame(page)).toHaveAttribute("data-step", "s3");
+  await expect(bar(page).locator("input")).toBeVisible({ timeout: 10_000 });
+  await answer(page, "b");
+  await expect(page.getByTestId("verdict")).toHaveText("Bien vu !");
+  const judged = (await calls(page)).filter((c) => c.kind === "reponse");
+  expect(judged.map((c) => [c.text, c.attempt])).toEqual([["pourquoi le cône change la vitesse ?", 1], ["b", 1]]);
+});
+
 test("interactive: wrong twice, a hint then the solution; off topic keeps the box", async ({ page }) => {
   await atQuestion(page, [
     { verdict: "hors_sujet", by: "modele", missing: "", relance: "Revenons à la question…" },
