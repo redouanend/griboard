@@ -1,53 +1,123 @@
 {
   "offres": [
     {
+      "id": "essentiel_mensuel",
+      "nom": "Essentiel",
+      "offre": "essentiel",
+      "periode": "mensuel",
+      "cents": 699,
+      "facture_cents": 699,
+      "mois": 1,
+      "minutes": 120.0,
+      "jours": 0,
+      "en_avant": false
+    },
+    {
+      "id": "essentiel_trimestriel",
+      "nom": "Essentiel",
+      "offre": "essentiel",
+      "periode": "trimestriel",
+      "cents": 599,
+      "facture_cents": 1797,
+      "mois": 3,
+      "minutes": 120.0,
+      "jours": 0,
+      "en_avant": false
+    },
+    {
+      "id": "essentiel_annuel",
+      "nom": "Essentiel",
+      "offre": "essentiel",
+      "periode": "annuel",
+      "cents": 499,
+      "facture_cents": 5988,
+      "mois": 12,
+      "minutes": 120.0,
+      "jours": 0,
+      "en_avant": false
+    },
+    {
+      "id": "plus_mensuel",
+      "nom": "Plus",
+      "offre": "plus",
+      "periode": "mensuel",
+      "cents": 1299,
+      "facture_cents": 1299,
+      "mois": 1,
+      "minutes": 360.0,
+      "jours": 0,
+      "en_avant": true
+    },
+    {
+      "id": "plus_trimestriel",
+      "nom": "Plus",
+      "offre": "plus",
+      "periode": "trimestriel",
+      "cents": 1149,
+      "facture_cents": 3447,
+      "mois": 3,
+      "minutes": 360.0,
+      "jours": 0,
+      "en_avant": true
+    },
+    {
+      "id": "plus_annuel",
+      "nom": "Plus",
+      "offre": "plus",
+      "periode": "annuel",
+      "cents": 1049,
+      "facture_cents": 12588,
+      "mois": 12,
+      "minutes": 360.0,
+      "jours": 0,
+      "en_avant": true
+    },
+    {
+      "id": "intensif_mensuel",
+      "nom": "Intensif",
+      "offre": "intensif",
+      "periode": "mensuel",
+      "cents": 2499,
+      "facture_cents": 2499,
+      "mois": 1,
+      "minutes": 800.0,
+      "jours": 0,
+      "en_avant": false
+    },
+    {
+      "id": "intensif_trimestriel",
+      "nom": "Intensif",
+      "offre": "intensif",
+      "periode": "trimestriel",
+      "cents": 2249,
+      "facture_cents": 6747,
+      "mois": 3,
+      "minutes": 800.0,
+      "jours": 0,
+      "en_avant": false
+    },
+    {
+      "id": "intensif_annuel",
+      "nom": "Intensif",
+      "offre": "intensif",
+      "periode": "annuel",
+      "cents": 1999,
+      "facture_cents": 23988,
+      "mois": 12,
+      "minutes": 800.0,
+      "jours": 0,
+      "en_avant": false
+    },
+    {
       "id": "pass",
       "nom": "Pass révision",
+      "offre": "pass",
+      "periode": "",
       "cents": 999,
       "facture_cents": 999,
       "mois": 0,
       "minutes": 280.0,
       "jours": 7,
-      "en_avant": false
-    },
-    {
-      "id": "mensuel",
-      "nom": "Mensuel",
-      "cents": 1299,
-      "facture_cents": 1299,
-      "mois": 1,
-      "minutes": 320.0,
-      "jours": 0,
-      "en_avant": true
-    },
-    {
-      "id": "trimestriel",
-      "nom": "Trimestriel",
-      "cents": 1199,
-      "facture_cents": 3597,
-      "mois": 3,
-      "minutes": 320.0,
-      "jours": 0,
-      "en_avant": false
-    },
-    {
-      "id": "annuel",
-      "nom": "Annuel",
-      "cents": 999,
-      "facture_cents": 11988,
-      "mois": 12,
-      "minutes": 320.0,
-      "jours": 0,
-      "en_avant": false
-    },
-    {
-      "id": "etudiant",
-      "nom": "Étudiant",
-      "cents": 699,
-      "facture_cents": 699,
-      "mois": 1,
-      "minutes": 180.0,
-      "jours": 0,
       "en_avant": false
     }
   ]

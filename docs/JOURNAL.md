@@ -936,3 +936,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Point 4 : matière informatique pour l'apprentissage automatique, titre de l'onglet = titre du tableau ; retour 34 (encadré qui déborde, cercle qui coupe le texte) non fait, noté dans ETAT (cause pas sûre sans le tableau de l'essai).
 - Le simulateur sait écrire les étapes d'un plan réécrit (ids neufs : question ou explication, figure si demandée).
 - Tests : pytest 1822, Vitest 832, e2e `b0g-retours`, `s14f`, `reponses`, `s13zc` (ports 3471/8471, Chrome).
+
+## T1 — Grille à trois offres (10/12/2026, branche `t1-trois-offres`)
+- Grille Essentiel / Plus / Intensif × mensuel / trimestriel / annuel + Pass, plans `<offre>_<periode>`, clés Stripe `griboard_<offre>_<periode>` dérivées de la grille ; offre Étudiant retirée partout (checkout, Stripe, admin, CGV, Compte, tests).
+- Migration `0013` : `plan` à 32 caractères (`essentiel_trimestriel` dépassait 16 sous Postgres).
+- Gratuit 10 min par semaine.
+- Fenêtre « Passer à Major » refaite d'après la maquette décrite dans T1 (bascule, 3 cartes avec icône SVG, coches, Plus encadrée, Pass à part) ; badge « Le plus choisi » retiré (promesse invérifiable, MARKETING §9).
+- Tests réécrits pour lire `app.grille` / `grille.json` (test de structure de la grille au lieu des valeurs en dur).
+- Tests : pytest 1828, Vitest 832, build OK, e2e `s14d` 8/8 (Chrome, `PW_CHANNEL=chrome` ; 1er test rouge une fois au démarrage à froid du serveur de dev, vert relancé seul).

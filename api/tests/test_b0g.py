@@ -244,7 +244,7 @@ def test_signing_in_cancels_the_warning_and_a_subscriber_is_kept(client) -> None
         client,
         "abonne@exemple.fr",
         4 * 365,
-        plan="annuel",
+        plan="plus_annuel",
         plan_started_at=now() - timedelta(days=200),
         plan_ends_at=now() + timedelta(days=90),
     )

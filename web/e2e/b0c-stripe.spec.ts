@@ -28,7 +28,7 @@ test("B0c: « Passer à Major » -> Checkout simulé -> retour -> minutes visibl
   await page.locator('[data-action="major-open"]').first().click();
   const major = page.getByTestId("major-dialog");
   await expect(major.getByTestId("major-vat")).toContainText("TVA non applicable, art. 293 B du CGI");
-  await major.locator('[data-offer="mensuel"] [data-action="major-choose"]').click();
+  await major.locator('[data-offer="plus_mensuel"] [data-action="major-choose"]').click();
   const account = page.getByTestId("account-dialog");
   await expect(account).toHaveAttribute("data-reason", "payer");
   await account.locator('[data-field="cgu"]').check(); // B0e
@@ -41,7 +41,7 @@ test("B0c: « Passer à Major » -> Checkout simulé -> retour -> minutes visibl
   // signed in: « Passer à Major » goes to the Checkout, which comes back to the site
   await page.locator('[data-action="major-open"]').first().click();
   await page.getByTestId("major-dialog").locator('[data-action="major-cgv"]').check(); // B0e: the CGV box
-  await page.getByTestId("major-dialog").locator('[data-offer="mensuel"] [data-action="major-choose"]').click();
+  await page.getByTestId("major-dialog").locator('[data-offer="plus_mensuel"] [data-action="major-choose"]').click();
   await expect(page.getByTestId("payment-note")).toHaveText("Merci ! Ton offre Major est active.", { timeout: 30_000 });
   const pill = page.getByTestId("time-pill").first();
   await expect(pill).toHaveAttribute("data-plan", "abonne");
@@ -51,7 +51,7 @@ test("B0c: « Passer à Major » -> Checkout simulé -> retour -> minutes visibl
   await page.screenshot({ path: "e2e/captures/b0c-retour.png" });
   // the account says it (settings: « Gérer mon abonnement »)
   const me = await page.evaluate(async () => (await (await fetch("/api/auth/moi", { cache: "no-store" })).json()) as { paiement?: { offre: string; gerer: boolean } });
-  expect(me.paiement).toMatchObject({ offre: "mensuel", gerer: true });
+  expect(me.paiement).toMatchObject({ offre: "plus_mensuel", gerer: true });
   // a second subscription is refused (it is changed in the portal)
   const again = await page.evaluate(async (t) => (await fetch("/api/paiement/checkout", { method: "POST", headers: { "X-CSRF-Token": t, "Content-Type": "application/json" }, body: JSON.stringify({ offre: "annuel", cgv: true }) })).status, await csrf(page));
   expect(again).toBe(409);

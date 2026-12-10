@@ -125,11 +125,13 @@ def test_a_magic_link_creates_the_account_only_with_the_cgu(client) -> None:
 
 def test_buying_needs_the_cgv_kept_with_version_and_date(client) -> None:
     google(client)
-    refused = client.post("/paiement/checkout", json={"offre": "mensuel"}, headers=csrf(client))
+    refused = client.post(
+        "/paiement/checkout", json={"offre": "plus_mensuel"}, headers=csrf(client)
+    )
     assert refused.status_code == 400 and "CGV" in refused.json()["detail"]
     assert me(client).sales_terms_at is None
     ok = client.post(
-        "/paiement/checkout", json={"offre": "mensuel", "cgv": True}, headers=csrf(client)
+        "/paiement/checkout", json={"offre": "plus_mensuel", "cgv": True}, headers=csrf(client)
     )
     assert ok.status_code == 200
     student = me(client)

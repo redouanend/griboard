@@ -12,6 +12,6 @@ test("B0a: without an account, « Mes tableaux » and paying ask one", async ({ 
   await expect(page.getByTestId("account-dialog")).toHaveCount(0);
   await page.goto("/");
   await page.locator('[data-action="major-open"]').first().click();
-  await page.getByTestId("major-dialog").locator('[data-offer="mensuel"] button').click();
+  await page.getByTestId("major-dialog").locator('[data-offer="plus_mensuel"] button').click();
   await expect(page.getByTestId("account-dialog")).toHaveAttribute("data-reason", "payer");
 });

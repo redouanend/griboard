@@ -14,7 +14,7 @@ Balances (DECISIONS « Gratuit, version finale », « Grille de la bêta, en min
   0 h, Europe/Paris) once the offered minutes are used up;
 - subscribers (`plan`, written by the Stripe webhooks, app/accounts/paiement.py; minutes of the
   Stripe product in `plan_minutes`, else the grid of app/grille.py): per month from the day of
-  the subscription (mensuel, trimestriel, annuel, etudiant), over its days for the pass.
+  the subscription (T1: <offre>_<periode>, app/grille.py), over its days for the pass.
 A lesson started always ends: a balance only stops the next start.
 
 B0f (review B0, C2): the server debits too. TEMPS_DEPART_MIN when a lesson starts (`start`),

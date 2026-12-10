@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { COMPARISON, DEFAULT_GRID, detailOf } from "../src/lib/offers/offers";
+import { billingOf, COMPARISON, DEFAULT_GRID, euros, INCLUDED, PERIODES, PHRASES, type OffreKey } from "../src/lib/offers/offers";
 
 import { signIn } from "./compte";
 import { begin, fakeFil, reservoir } from "./fil-fake";
@@ -168,7 +168,7 @@ test("S14d: a subscriber (developer setting) sees only the minutes left", async 
   await expect(pill(page)).toHaveAttribute("data-plan", "gratuit");
 });
 
-test("S14d: the window « Passer à Major »: four cards in minutes, the monthly one put forward, no payment", async ({ page }) => {
+test("T1: the window « Passer à Major »: Mensuel / Trimestriel / Annuel, three cards, the Pass apart", async ({ page }) => {
   // B0a: paying asks an account first (e2e/b0a-comptes.spec.ts): here a student signed in
   await page.route("**/api/auth/moi", (r) => r.fulfill({ json: { comptes: true, connecte: true, eleve: { id: "s14d", email: "eleve@exemple.fr", nom: null, age: 17 } } }));
   // B0c: « Choisir » asks the API for a Checkout; here it answers that the offer is not
@@ -185,66 +185,66 @@ test("S14d: the window « Passer à Major »: four cards in minutes, the monthly
   await page.goto("/");
   await page.locator('[data-action="major-open"]').click();
   await expect(dialog(page).getByRole("dialog", { name: "Griboard Major" })).toBeVisible();
-  const cards = dialog(page).locator("[data-offer]");
-  await expect(cards).toHaveCount(4);
-  // B0h: the grid of the API (GET /offres); its minutes from the default copy (api/app/grille.py)
-  const detail = (id: string) => detailOf(DEFAULT_GRID.offres.find((o) => o.id === id)!);
-  const expected: [string, string, string, string][] = [
-    ["pass", "Pass révision", "9,99 €", detail("pass")],
-    ["mensuel", "Mensuel", "12,99 € /mois", detail("mensuel")],
-    ["trimestriel", "Trimestriel", "11,99 € /mois", detail("trimestriel")],
-    ["annuel", "Annuel", "9,99 € /mois", detail("annuel")],
-  ];
-  for (const [id, name, price, detail] of expected) {
-    const one = dialog(page).locator(`[data-offer="${id}"]`);
-    await expect(one.locator(".major-name")).toHaveText(name);
-    await expect(one.locator(".major-price")).toHaveText(price);
-    await expect(one.locator(".major-detail")).toContainText(detail);
+  // T1: the switch, then three cards per period (values of the default copy of api/app/grille.py)
+  const offer = (id: string) => DEFAULT_GRID.offres.find((o) => o.id === id)!;
+  const switches = dialog(page).locator('[data-action="major-period"]');
+  await expect(switches).toHaveText(PERIODES.map((p) => p.label));
+  await expect(switches.first()).toHaveAttribute("aria-pressed", "true");
+  const cards = dialog(page).locator(".major-grid > li");
+  for (const { id: periode, label } of PERIODES) {
+    await dialog(page).getByRole("button", { name: label, exact: true }).click();
+    await expect(dialog(page).locator(`[data-period="${periode}"]`)).toHaveAttribute("aria-pressed", "true");
+    await expect(cards).toHaveCount(3);
+    for (const [i, offre] of (["essentiel", "plus", "intensif"] as OffreKey[]).entries()) {
+      const o = offer(`${offre}_${periode}`);
+      const one = cards.nth(i);
+      await expect(one).toHaveAttribute("data-offer", o.id);
+      await expect(one.locator(".major-icon svg")).toHaveCount(1);
+      await expect(one.locator(".major-name")).toHaveText(o.nom);
+      await expect(one.locator(".major-minutes")).toHaveText(`${o.minutes} minutes par mois`);
+      await expect(one.locator(".major-phrase")).toHaveText(PHRASES[offre]);
+      await expect(one.locator(".major-ticks li")).toHaveText([...INCLUDED]);
+      await expect(one.locator(".major-price")).toHaveText(`${euros(o.cents)} /mois`);
+      await expect(one.locator(".major-billing")).toHaveText(billingOf(o));
+    }
+    // Plus framed, the only one
+    await expect(dialog(page).locator(".major-grid > li.featured")).toHaveCount(1);
+    await expect(cards.nth(1)).toHaveClass(/featured/);
+    await expect(cards.nth(1)).toHaveCSS("border-top-width", "2px");
   }
-  await expect(dialog(page).locator("li.featured")).toHaveCount(1);
-  await expect(dialog(page).locator('[data-offer="mensuel"]')).toHaveClass(/featured/);
-  await expect(dialog(page).locator('[data-offer="mensuel"]')).toContainText("Le plus choisi");
-  // time in minutes everywhere, never in hours (the comparison line is a price per hour)
+  // the three cards on one row
+  const [c1, c3] = [await cards.nth(0).boundingBox(), await cards.nth(2).boundingBox()];
+  expect(Math.abs(c1!.y - c3!.y)).toBeLessThan(2);
+  // the Pass révision apart, under the cards
+  const pass = dialog(page).getByTestId("major-pass");
+  await expect(pass.locator(".major-name")).toHaveText(offer("pass").nom);
+  await expect(pass).toContainText(`${offer("pass").minutes} minutes pendant ${offer("pass").jours} jours`);
+  await expect(pass.locator(".major-price")).toHaveText(euros(offer("pass").cents));
+  expect((await pass.boundingBox())!.y).toBeGreaterThan(c1!.y + c1!.height);
+  // no student offer any more, no « packs », none of the words of the avenant, minutes never in hours
+  await expect(dialog(page).locator('[data-offer="etudiant"], [data-action="major-student"]')).toHaveCount(0);
+  const words = (await dialog(page).innerText()).toLowerCase();
+  for (const w of ["pack", "étudiant", "parcours", "programme", "carnet", "fiche de révision", "dossier de révision"]) expect(words, w).not.toContain(w);
   await expect(dialog(page).locator(".major-grid")).not.toContainText(/\d\s?h\b|heure/);
   await expect(dialog(page).getByTestId("major-compare")).toContainText(`Prof particulier ≈ 30 €/h · Major ≈ ${COMPARISON.major} €/h`);
   await expect(dialog(page).locator(".major-asset")).toHaveCount(2);
-  // « Je suis étudiant »: a discreet link; C2: a fifth card in the same style behind it
-  const student = dialog(page).locator('[data-offer="etudiant"]');
-  await expect(student).toHaveCount(0);
-  await dialog(page).locator('[data-action="major-student"]').click();
-  await expect(cards).toHaveCount(5);
-  await expect(student.locator(".major-name")).toHaveText("Étudiant");
-  await expect(student.locator(".major-price")).toHaveText("6,99 € /mois");
-  await expect(student.locator(".major-detail")).toContainText(detail("etudiant"));
-  // same style as the other cards, on the same row
-  const [fifth, first] = [await student.boundingBox(), await dialog(page).locator('[data-offer="pass"]').boundingBox()];
-  expect(Math.abs(fifth!.y - first!.y)).toBeLessThan(2);
-  expect(Math.abs(fifth!.height - first!.height)).toBeLessThan(2);
-  await expect(student).toHaveCSS("border-radius", "14px");
-  // « Choisir » only once « Je certifie être étudiant » is ticked; the box goes with the Checkout
-  const box = student.getByRole("checkbox", { name: "Je certifie être étudiant" });
-  const choose = student.getByRole("button", { name: "Choisir" });
-  await expect(box).not.toBeChecked();
-  await expect(choose).toBeDisabled();
-  await expect(dialog(page).getByTestId("major-note")).toHaveText("");
-  await box.check();
-  await expect(choose).toBeEnabled();
   // B0e: the CGV box first (nothing asked to the API without it)
+  await dialog(page).getByRole("button", { name: "Annuel", exact: true }).click();
+  const choose = cards.nth(1).getByRole("button", { name: "Choisir" });
+  await expect(dialog(page).getByTestId("major-note")).toHaveText("");
   await choose.click();
   await expect(dialog(page).getByTestId("major-note")).toContainText("CGV");
   expect(asked).toEqual([]);
   await dialog(page).locator('[data-action="major-cgv"]').check();
   await choose.click();
   await expect(dialog(page).getByTestId("major-note")).toContainText("pas disponible");
-  expect(asked[0]).toMatchObject({ offre: "etudiant", etudiant: true, suite: "/", cgv: true });
+  expect(asked[0]).toEqual({ offre: "plus_annuel", suite: "/", cgv: true });
   await expect(dialog(page).getByTestId("major-vat")).toContainText("TVA non applicable, art. 293 B du CGI");
-  await box.uncheck();
-  await expect(choose).toBeDisabled();
-  await page.screenshot({ path: "e2e/captures/s14d-major.png" });
-  // « Envoyer à mes parents » does nothing yet
-  await dialog(page).locator('[data-offer="mensuel"] button').click();
+  await page.screenshot({ path: "e2e/captures/t1-offres.png" });
+  await pass.getByRole("button", { name: "Choisir" }).click();
   await expect.poll(() => asked.length).toBe(2);
-  expect(asked[1]).toMatchObject({ offre: "mensuel", etudiant: false });
+  expect(asked[1]).toMatchObject({ offre: "pass" });
+  // « Envoyer à mes parents » does nothing yet
   await dialog(page).getByRole("button", { name: "Envoyer à mes parents" }).click();
   await expect(page).toHaveURL(/\/$/);
   expect(outside).toEqual([]);

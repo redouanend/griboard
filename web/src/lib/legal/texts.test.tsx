@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import DEFAULT_JSON from "@/lib/offers/grille.json";
+import { DEFAULT_GRID, euros } from "@/lib/offers/offers";
 
 import { FORBIDDEN_WORDS, LEGAL_LINKS, legalBody, NO_FACTS, readFacts, type LegalDoc } from "./texts";
 
@@ -27,10 +28,15 @@ describe("the legal texts (B0e)", () => {
     expect(cgu).toContain("15 ans et plus");
     expect(cgu).toContain("peuvent contenir des erreurs");
     const cgv = text("cgv");
-    for (const s of ["minutes", "Résiliation", "rétractation", "14 jours", "médiateur", "293 B", "9,99 €", "12,99 €", "6,99 €"]) expect(cgv).toContain(s);
+    for (const s of ["minutes", "Résiliation", "rétractation", "14 jours", "médiateur", "293 B"]) expect(cgv).toContain(s);
+    for (const o of DEFAULT_GRID.offres) expect(cgv).toContain(euros(o.cents)); // T1: the grid's prices
     const minutes = (id: string) => DEFAULT_JSON.offres.find((o) => o.id === id)!.minutes;
-    for (const s of [`${minutes("mensuel")} minutes par mois`, `${minutes("etudiant")} minutes par mois`, `${minutes("pass")} minutes pendant 7 jours`]) expect(cgv).toContain(s);
-    expect(text("cgu")).toContain("puis 15 minutes par semaine");
+    for (const id of ["essentiel_mensuel", "plus_mensuel", "intensif_mensuel"]) expect(cgv).toContain(`${minutes(id)} minutes par mois`);
+    expect(cgv).toContain(`${minutes("pass")} minutes pendant 7 jours`);
+    for (const id of ["essentiel_trimestriel", "intensif_annuel"]) expect(cgv).toContain(euros(DEFAULT_GRID.offres.find((o) => o.id === id)!.facture_cents));
+    expect(cgv).not.toMatch(/étudiant/i); // T1: the Étudiant offer is gone
+    expect(text("cgu")).toContain(`puis ${DEFAULT_GRID.gratuit.semaine} minutes par semaine`);
+    expect(DEFAULT_GRID.gratuit.semaine).toBe(10); // T1: 10 min per week (was 15)
     const privacy = text("confidentialite");
     for (const s of ["Anthropic", "Google", "Speechify", "Stripe", "Resend", "OVH", "Mistral AI", "États-Unis", "Exporter mes données", "gb_session", "aucun bandeau", "15 ans"]) {
       expect(privacy).toContain(s);

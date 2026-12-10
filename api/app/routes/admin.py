@@ -129,7 +129,7 @@ async def admin_board(db: Db, who: Who) -> JSONResponse:
     moment = now()
     starts = {"jour": temps.paris_midnight(moment), "mois": paris_month_start(moment)}
     cost_of, cost_all = await _costs(db, starts)
-    names = {k: v.nom for k, v in grille.grille(settings.grille).items()}
+    names = {k: grille.full_name(k, settings.grille) for k in grille.ORDER}
 
     # the lessons: their minutes counted and their cost, per student
     minutes_all = _zero()

@@ -2,17 +2,42 @@
 // B0h: the grid (prices, minutes) is written in ONE place, the API (api/app/grille.py, setting
 // GRILLE), served by `GET /offres`; `grille.json` is its default copy (written by
 // `python -m app.grille --write`, checked by the API tests), shown until the API answers.
+// T1: three offers (Essentiel, Plus, Intensif) in three periods, the Pass révision apart; the
+// Étudiant offer is gone.
 // The developer setting `?offre=abonne` / `?offre=gratuit` still SIMULATES the time pill.
 import { apiPath } from "@/lib/api";
 
 import DEFAULT_JSON from "./grille.json";
 
-export type OfferId = "pass" | "mensuel" | "trimestriel" | "annuel" | "etudiant";
+/** T1 (DECISIONS 10/12 3 h 30): three offers, each billed per month, quarter or year. */
+export type Periode = "mensuel" | "trimestriel" | "annuel";
+export type OffreKey = "essentiel" | "plus" | "intensif";
+/** The id of a plan: `<offre>_<periode>` (Stripe lookup key `griboard_<offre>_<periode>`), or the pass. */
+export type OfferId = `${OffreKey}_${Periode}` | "pass";
+
+export const PERIODES: readonly { id: Periode; label: string }[] = [
+  { id: "mensuel", label: "Mensuel" },
+  { id: "trimestriel", label: "Trimestriel" },
+  { id: "annuel", label: "Annuel" },
+];
+export const OFFRES: readonly OffreKey[] = ["essentiel", "plus", "intensif"];
+/** The line of each card (Redouane's mock-up). */
+export const PHRASES: Record<OffreKey, string> = {
+  essentiel: "Pour apprendre occasionnellement",
+  plus: "Pour progresser régulièrement",
+  intensif: "Pour apprendre quotidiennement",
+};
+/** The three ticks of every card (« Tous les modes »: no « packs » before Emilie's written agreement). */
+export const INCLUDED: readonly string[] = ["Tous les modes", "Tous les tuteurs", "Tous les sujets"];
 
 /** One offer of the grid, as the API serves it. */
 export interface GridOffer {
   id: OfferId;
   nom: string;
+  /** "essentiel", "plus", "intensif" or "pass". */
+  offre: OffreKey | "pass";
+  /** "" for the pass. */
+  periode: Periode | "";
   /** Per month for a subscription, the whole price for the pass (cents). */
   cents: number;
   /** One payment (every `mois` months; the pass: `cents`). */
@@ -30,89 +55,103 @@ export interface Grid {
   minutes_par_lecon: number;
 }
 
-export interface Offer {
-  id: Exclude<OfferId, "etudiant">;
+/** A card of the offers window, for the period chosen. */
+export interface Card {
+  id: OfferId;
+  offre: OffreKey;
   name: string;
-  /** Price shown on the card, in cents. */
+  /** Per month, in cents. */
   cents: number;
-  /** Shown per month (false: a single payment). */
-  monthly: boolean;
+  /** Minutes per month. */
   minutes: number;
-  /** The small line under the price. */
-  detail: string;
-  /** The offer put forward. */
-  featured?: boolean;
+  phrase: string;
+  /** How it is billed (« Facturé 17,97 € tous les 3 mois »). */
+  billing: string;
+  /** Plus: framed. */
+  featured: boolean;
 }
 
-export const DEFAULT_GRID: Grid = { ...(DEFAULT_JSON as { offres: GridOffer[] }), gratuit: { offertes: 30, semaine: 15 }, minutes_par_lecon: 8 };
+export const DEFAULT_GRID: Grid = { ...(DEFAULT_JSON as { offres: GridOffer[] }), gratuit: { offertes: 30, semaine: 10 }, minutes_par_lecon: 8 };
 
 /** 1499 -> « 14,99 € ». */
 export function euros(cents: number): string {
   return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
 }
 
-function every(o: GridOffer): string {
-  if (o.mois === 3) return ` · ${euros(o.facture_cents)} tous les 3 mois`;
-  if (o.mois === 12) return ` · ${euros(o.facture_cents)} par an`;
-  if (o.mois > 1) return ` · ${euros(o.facture_cents)} tous les ${o.mois} mois`;
-  return "";
+/** How an offer is billed: minutes never in hours. */
+export function billingOf(o: GridOffer): string {
+  if (o.mois === 0) return `Payé une fois · valable ${o.jours} jours`;
+  if (o.mois === 1) return "Facturé chaque mois · sans engagement";
+  if (o.mois === 12) return `Facturé ${euros(o.facture_cents)} par an`;
+  return `Facturé ${euros(o.facture_cents)} tous les ${o.mois} mois`;
 }
 
-/** The small line of a card: minutes always, never hours. */
+/** The line of an offer in the CGV: minutes always, never hours. */
 export function detailOf(o: GridOffer): string {
   if (o.mois === 0) return `${o.jours} jours · ${o.minutes} minutes`;
-  if (o.id === "etudiant") return `${o.minutes} min par mois · sur simple déclaration`;
-  return `${o.minutes} min par mois${o.mois === 1 ? " · sans engagement" : every(o)}`;
+  return `${o.minutes} min par mois · ${billingOf(o).replace("Facturé", "facturé")}`;
 }
 
-/** The cards of « Passer à Major » (the student offer apart). */
-export function offersOf(grid: Grid): Offer[] {
-  return grid.offres
-    .filter((o) => o.id !== "etudiant")
+const find = (grid: Grid, id: string) => grid.offres.find((o) => o.id === id);
+
+/** The three cards of a period, in the order Essentiel, Plus, Intensif. */
+export function cardsOf(grid: Grid, periode: Periode): Card[] {
+  return OFFRES.map((offre) => find(grid, `${offre}_${periode}`))
+    .filter((o): o is GridOffer => !!o)
     .map((o) => ({
-      id: o.id as Offer["id"],
+      id: o.id,
+      offre: o.offre as OffreKey,
       name: o.nom,
       cents: o.cents,
-      monthly: o.mois > 0,
       minutes: o.minutes,
-      detail: detailOf(o),
-      ...(o.en_avant ? { featured: true } : {}),
+      phrase: PHRASES[o.offre as OffreKey],
+      billing: billingOf(o),
+      featured: o.en_avant,
     }));
 }
 
-/** Behind « Je suis étudiant » (on declaration). */
-export function studentOfferOf(grid: Grid): { name: string; cents: number; minutes: number; detail: string } {
-  const o = grid.offres.find((x) => x.id === "etudiant")!;
-  return { name: o.nom, cents: o.cents, minutes: o.minutes, detail: detailOf(o) };
+/** The Pass révision, shown apart under the cards. */
+export function passOf(grid: Grid): { id: "pass"; name: string; cents: number; minutes: number; jours: number } {
+  const o = find(grid, "pass")!;
+  return { id: "pass", name: o.nom, cents: o.cents, minutes: o.minutes, jours: o.jours };
 }
 
-/** The minutes of a month of the subscription put forward. */
+/** The subscriptions of the grid, Essentiel to Intensif, monthly first. */
+export function subscriptionsOf(grid: Grid): GridOffer[] {
+  return grid.offres.filter((o) => o.mois > 0);
+}
+
+/** The monthly offer put forward (Plus). */
+function featuredOf(grid: Grid): GridOffer {
+  const subs = subscriptionsOf(grid);
+  return subs.find((o) => o.en_avant && o.mois === 1) ?? subs[0];
+}
+
+/** The minutes of a month of the offer put forward. */
 export function monthMinutesOf(grid: Grid): number {
-  return (grid.offres.find((o) => o.en_avant) ?? grid.offres.find((o) => o.mois > 0))?.minutes ?? 0;
+  return featuredOf(grid)?.minutes ?? 0;
+}
+
+/** The smallest and largest minutes per month of the offers. */
+export function minutesRangeOf(grid: Grid): [number, number] {
+  const all = subscriptionsOf(grid).map((o) => o.minutes);
+  return [Math.min(...all), Math.max(...all)];
 }
 
 /** The default copy (before the API answers, and the tests). */
-export const OFFERS: readonly Offer[] = offersOf(DEFAULT_GRID);
-export const STUDENT_OFFER = studentOfferOf(DEFAULT_GRID);
 export const MONTH_MINUTES = monthMinutesOf(DEFAULT_GRID);
 
 /** The price of an hour of an offer, in euros (the comparison line). */
-export function hourPrice(offer: Pick<Offer, "cents" | "minutes">): number {
+export function hourPrice(offer: Pick<GridOffer, "cents" | "minutes">): number {
   return offer.cents / 100 / (offer.minutes / 60);
 }
 
-/** The comparison with a private teacher, per hour: Major from the card put forward. */
+/** The comparison with a private teacher, per hour: Major from the monthly offer put forward. */
 export function comparisonOf(grid: Grid): { teacher: number; major: string } {
-  const featured = offersOf(grid).find((o) => o.featured) ?? offersOf(grid)[0];
-  return { teacher: 30, major: (Math.round(hourPrice(featured) * 10) / 10).toFixed(1).replace(".", ",").replace(",0", "") };
+  return { teacher: 30, major: (Math.round(hourPrice(featuredOf(grid)) * 10) / 10).toFixed(1).replace(".", ",").replace(",0", "") };
 }
 export const COMPARISON = comparisonOf(DEFAULT_GRID);
 export const ASSETS: readonly string[] = ["24 h/24, même la veille d'un contrôle", "sur tes propres documents"];
-
-export function studentLine(grid: Grid = DEFAULT_GRID): string {
-  const s = studentOfferOf(grid);
-  return `${euros(s.cents)}/mois · ${s.minutes} min`;
-}
 
 const isOffer = (v: unknown): v is GridOffer => {
   const o = v as GridOffer;
@@ -127,7 +166,10 @@ export function readGrid(raw: unknown): Grid {
   if (!DEFAULT_GRID.offres.every((o) => ids.has(o.id))) return DEFAULT_GRID;
   const free = r?.gratuit;
   return {
-    offres: offres.map((o) => ({ ...o, jours: Number(o.jours) || 0, en_avant: !!o.en_avant })),
+    offres: offres.map((o) => {
+      const known = DEFAULT_GRID.offres.find((d) => d.id === o.id);
+      return { ...o, offre: o.offre ?? known?.offre ?? "pass", periode: o.periode ?? known?.periode ?? "", jours: Number(o.jours) || 0, en_avant: !!o.en_avant };
+    }),
     gratuit: free && Number.isFinite(free.offertes) && Number.isFinite(free.semaine) ? { offertes: free.offertes, semaine: free.semaine } : DEFAULT_GRID.gratuit,
     minutes_par_lecon: Number.isFinite(r?.minutes_par_lecon) ? Number(r?.minutes_par_lecon) : DEFAULT_GRID.minutes_par_lecon,
   };

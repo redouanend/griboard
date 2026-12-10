@@ -1,10 +1,10 @@
-"""B0h: the grid of the offers, in ONE place (DECISIONS 10/12 2 h 55, « Grille de la bêta,
-révisée », minutes ajustées).
+"""B0h: the grid of the offers, in ONE place (T1: DECISIONS 10/12 3 h 30, « Grille à trois
+offres »).
 
 The prices and minutes of each offer are written here only; the API serves them to the site
 (`GET /offres`: the window « Passer à Major », the legal pages) and the fake payment provider
 sells them. Setting GRILLE (JSON) changes some values without touching the code, e.g.
-`{"mensuel": {"cents": 1499, "minutes": 420}}`. The minutes CREDITED to a student stay those of
+`{"plus_mensuel": {"cents": 1499, "minutes": 420}}`. The minutes CREDITED to a student stay those of
 the metadata of the Stripe product (`minutes`, `days`): this grid is only their fallback.
 
 The site keeps a copy of the default values (`web/src/lib/offers/grille.json`, written by
@@ -22,12 +22,20 @@ from pydantic import BaseModel, Field, ValidationError
 
 log = logging.getLogger(__name__)
 
-ORDER = ("pass", "mensuel", "trimestriel", "annuel", "etudiant")
-SUBSCRIPTIONS = ("mensuel", "trimestriel", "annuel", "etudiant")
+# T1 (DECISIONS 10/12 3 h 30, « Grille à trois offres »): three offers, each billed per month,
+# per quarter or per year; the id of a plan is `<offre>_<periode>` (its Stripe lookup key:
+# `griboard_<offre>_<periode>`), the pass stays `pass`. The Étudiant offer is gone.
+OFFRES = ("essentiel", "plus", "intensif")
+PERIODES = ("mensuel", "trimestriel", "annuel")
+MONTHS = {"mensuel": 1, "trimestriel": 3, "annuel": 12}
+SUBSCRIPTIONS = tuple(f"{o}_{p}" for o in OFFRES for p in PERIODES)
+ORDER = (*SUBSCRIPTIONS, "pass")
 
 
 class Offre(BaseModel):
-    nom: str = Field(min_length=1, max_length=40)
+    nom: str = Field(min_length=1, max_length=40)  # « Plus » (the period apart)
+    offre: str = Field(default="", max_length=16)  # "essentiel", "plus", "intensif", "pass"
+    periode: str = Field(default="", max_length=16)  # "mensuel", "trimestriel", "annuel", ""
     # the price shown: per month for a subscription, the whole price for the pass (cents)
     cents: int = Field(ge=0)
     # what one payment costs (a subscription billed every `mois` months; the pass: `cents`)
@@ -35,18 +43,54 @@ class Offre(BaseModel):
     mois: int = Field(ge=0, le=12)  # months per payment (0: the pass, paid once)
     minutes: float = Field(gt=0)  # per month, or for the whole pass
     jours: int = Field(default=0, ge=0, le=366)  # the pass: its days
-    en_avant: bool = False  # the card put forward (« Le plus choisi »)
+    en_avant: bool = False  # the card put forward (framed)
+
+
+def _sub(offre: str, nom: str, minutes: float, prices: tuple[int, int, int], top: bool) -> dict:
+    """The three periods of an offer; `prices`: per month, in cents (monthly, quarterly, yearly)."""
+    return {
+        f"{offre}_{periode}": Offre(
+            nom=nom,
+            offre=offre,
+            periode=periode,
+            cents=cents,
+            facture_cents=cents * MONTHS[periode],
+            mois=MONTHS[periode],
+            minutes=minutes,
+            en_avant=top,
+        )
+        for periode, cents in zip(PERIODES, prices, strict=True)
+    }
 
 
 DEFAULT: dict[str, Offre] = {
-    "pass": Offre(nom="Pass révision", cents=999, facture_cents=999, mois=0, minutes=280, jours=7),
-    "mensuel": Offre(
-        nom="Mensuel", cents=1299, facture_cents=1299, mois=1, minutes=320, en_avant=True
+    **_sub("essentiel", "Essentiel", 120, (699, 599, 499), False),
+    **_sub("plus", "Plus", 360, (1299, 1149, 1049), True),
+    **_sub("intensif", "Intensif", 800, (2499, 2249, 1999), False),
+    "pass": Offre(
+        nom="Pass révision",
+        offre="pass",
+        cents=999,
+        facture_cents=999,
+        mois=0,
+        minutes=280,
+        jours=7,
     ),
-    "trimestriel": Offre(nom="Trimestriel", cents=1199, facture_cents=3597, mois=3, minutes=320),
-    "annuel": Offre(nom="Annuel", cents=999, facture_cents=11988, mois=12, minutes=320),
-    "etudiant": Offre(nom="Étudiant", cents=699, facture_cents=699, mois=1, minutes=180),
 }
+
+
+def lookup_key(plan: str) -> str:
+    """The Stripe lookup key of a plan: `griboard_<offre>_<periode>`, `griboard_pass_revision`."""
+    return "griboard_pass_revision" if plan == "pass" else f"griboard_{plan}"
+
+
+def full_name(plan: str, raw: str | None = None) -> str:
+    """« Plus mensuel », « Pass révision » (the admin page, the simulated portal)."""
+    found = grille(raw).get(plan)
+    if found is None:
+        return plan
+    return f"{found.nom} {found.periode}".strip()
+
 
 WEB_COPY = Path(__file__).resolve().parents[2] / "web" / "src" / "lib" / "offers" / "grille.json"
 

@@ -5,31 +5,35 @@
 // C2: « Je suis étudiant » adds a fifth card in the same style (« Étudiant »): a box « Je
 // certifie être étudiant », « Choisir » usable only once it is ticked (still no payment).
 // B0c: « Choisir » / « Passer à Major » open the Stripe Checkout of the offer (an account
-// first); the student box is sent with it (kept with its date). « TVA non applicable ».
+// first). « TVA non applicable ».
 // B0e: the box « 15 ans et plus, CGV, service tout de suite » before any payment (kept by the
 // API with its version and date); links to the CGV and the privacy policy.
 // B0h: prices and minutes from the grid of the API (`GET /offres`, one source).
-import { useEffect, useRef, useState } from "react";
+// T1 (DECISIONS 10/12 3 h 30, Redouane's mock-up): a switch Mensuel / Trimestriel / Annuel, then
+// three cards (Essentiel, Plus framed, Intensif): an icon, the name, the minutes per month, one
+// line, three ticks, the price per month and how it is billed. The Pass révision apart, under
+// the cards. The Étudiant offer is gone.
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { AccountDialog } from "@/components/compte/AccountDialog";
 import { useMe } from "@/components/compte/useMe";
 import { currentBalance, onBalance, takeBonus, type Bonus } from "@/lib/temps/temps";
-import { ASSETS, comparisonOf, euros, monthMinutesOf, offersOf, studentOfferOf } from "@/lib/offers/offers";
+import { ASSETS, cardsOf, comparisonOf, euros, INCLUDED, minutesRangeOf, passOf, PERIODES, type OffreKey, type Periode } from "@/lib/offers/offers";
 import { checkout, VAT_LINE, withoutPayment, type OfferId } from "@/lib/paiement/paiement";
 
 import { useGrid } from "./useGrid";
 
 export function MajorDialog({ onClose }: { onClose: () => void }) {
-  const [student, setStudent] = useState(false);
-  const [certified, setCertified] = useState(false);
+  const [period, setPeriod] = useState<Periode>("mensuel");
   const [terms, setTerms] = useState(false); // B0e: the CGV box
   const [note, setNote] = useState("");
   const [account, setAccount] = useState(false); // B0a: an account to pay
   const me = useMe();
   const grid = useGrid();
-  const OFFERS = offersOf(grid);
-  const STUDENT_OFFER = studentOfferOf(grid);
+  const cards = cardsOf(grid, period);
+  const pass = passOf(grid);
+  const [fewest, most] = minutesRangeOf(grid);
   const COMPARISON = comparisonOf(grid);
   const [bonus, setBonus] = useState<Bonus | null>(null); // B0b: the social bonus (BONUS_RESEAUX)
   useEffect(() => {
@@ -76,7 +80,7 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
     }
     setBusy(true);
     setNote("");
-    const out = await checkout(offer, withoutPayment(window.location), offer === "etudiant" && certified);
+    const out = await checkout(offer, withoutPayment(window.location));
     if (out.ok) {
       window.location.assign(out.url);
       return;
@@ -90,33 +94,41 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
         <div className="major-head">
           <div>
             <h2 id="major-title">Griboard Major</h2>
-            <p>{monthMinutesOf(grid)} minutes de tableau par mois, avec ton tuteur, à toute heure.</p>
+            <p>De {fewest} à {most} minutes de tableau par mois, avec ton tuteur, à toute heure.</p>
           </div>
           <button type="button" className="major-close" ref={close} aria-label="Fermer" data-action="major-close" onClick={onClose}>×</button>
         </div>
-        <ul className={`major-grid${student ? " with-student" : ""}`}>
-          {OFFERS.map((o) => (
-            <li key={o.id} className={o.featured ? "featured" : ""} data-offer={o.id}>
-              {o.featured && <span className="major-badge">Le plus choisi</span>}
+        <div className="major-periods" role="group" aria-label="Facturation" data-testid="major-periods">
+          {PERIODES.map((p) => (
+            <button key={p.id} type="button" data-action="major-period" data-period={p.id} aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <ul className="major-grid">
+          {cards.map((o) => (
+            <li key={o.id} className={o.featured ? "featured" : ""} data-offer={o.id} data-offre={o.offre}>
+              <OfferIcon offre={o.offre} />
               <span className="major-name">{o.name}</span>
-              <span className="major-price">{euros(o.cents)}{o.monthly && <small> /mois</small>}</span>
-              <span className="major-detail">{o.detail}</span>
-              <button type="button" data-action="major-choose" disabled={busy} onClick={() => void choose(o.id)}>{o.featured ? "Passer à Major" : "Choisir"}</button>
+              <span className="major-minutes">{o.minutes} minutes par mois</span>
+              <span className="major-phrase">{o.phrase}</span>
+              <ul className="major-ticks">
+                {INCLUDED.map((t) => <li key={t}>{t}</li>)}
+              </ul>
+              <span className="major-price">{euros(o.cents)}<small> /mois</small></span>
+              <span className="major-billing">{o.billing}</span>
+              <button type="button" data-action="major-choose" disabled={busy} onClick={() => void choose(o.id)}>Choisir</button>
             </li>
           ))}
-          {student && (
-            <li data-offer="etudiant">
-              <span className="major-name">{STUDENT_OFFER.name}</span>
-              <span className="major-price">{euros(STUDENT_OFFER.cents)}<small> /mois</small></span>
-              <span className="major-detail">{STUDENT_OFFER.detail}</span>
-              <label className="major-certify">
-                <input type="checkbox" data-action="major-certify" checked={certified} onChange={(e) => setCertified(e.target.checked)} />
-                <span>Je certifie être étudiant</span>
-              </label>
-              <button type="button" data-action="major-choose" disabled={!certified || busy} onClick={() => void choose("etudiant")}>Choisir</button>
-            </li>
-          )}
         </ul>
+        <div className="major-pass" data-offer="pass" data-testid="major-pass">
+          <div>
+            <span className="major-name">{pass.name}</span>
+            <span className="major-pass-line">{pass.minutes} minutes pendant {pass.jours} jours, payé une fois, sans abonnement</span>
+          </div>
+          <span className="major-price">{euros(pass.cents)}</span>
+          <button type="button" data-action="major-choose" disabled={busy} onClick={() => void choose("pass")}>Choisir</button>
+        </div>
         <p className="major-compare" data-testid="major-compare">
           <span><b>Prof particulier</b> ≈ {COMPARISON.teacher} €/h · <b className="major-t">Major</b> ≈ {COMPARISON.major} €/h</span>
           {ASSETS.map((a) => <span key={a} className="major-asset">· {a}</span>)}
@@ -140,9 +152,6 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
           {VAT_LINE} · <a href="/cgv" target="_blank" data-legal="cgv">CGV</a> · <a href="/confidentialite" target="_blank" data-legal="confidentialite">Confidentialité</a>
         </p>
         <div className="major-foot">
-          <button type="button" className="major-student" data-action="major-student" aria-expanded={student} onClick={() => setStudent(!student)}>
-            Je suis étudiant
-          </button>
           {/* no action yet: the page for the parents comes with the payment (bloc J) */}
           <button type="button" className="major-parents" data-action="major-parents">Envoyer à mes parents</button>
         </div>
@@ -151,5 +160,24 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
       {account && <AccountDialog reason="payer" onClose={() => setAccount(false)} />}
     </div>,
     document.body,
+  );
+}
+
+/** T1: the icon of a card (drawn with the felt pen, one colour). */
+function OfferIcon({ offre }: { offre: OffreKey }) {
+  const paths: Record<OffreKey, ReactNode> = {
+    // a pencil
+    essentiel: <path d="M5 19l1.2-4.4L15.8 5a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L9.4 17.8 5 19zM14 6.8l3.2 3.2" />,
+    // a curve that rises
+    plus: <path d="M4 18l5-5 3.5 3L20 8M15 8h5v5" />,
+    // a rocket
+    intensif: <path d="M12 3c3.5 2 5 5.5 4.5 10l-2.5 2.5h-4L7.5 13C7 8.5 8.5 5 12 3zM12 9.5v.01M9.5 15.5L7 20l3-1.5M14.5 15.5L17 20l-3-1.5" />,
+  };
+  return (
+    <span className="major-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        {paths[offre]}
+      </svg>
+    </span>
   );
 }
