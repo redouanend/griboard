@@ -81,3 +81,9 @@ Bon : leçon complète ; changement de sujet en 1,7 s, coupure à la fin de la p
 52. **Leçon qui démarre en 0,75×** (Redouane, 10 h 25) : une leçon doit démarrer à 1×, sauf si l'élève a lui-même choisi une autre vitesse. Ajouté à R6.
 53. **Bouton plein écran** visible directement dans la barre du haut de la leçon, pas dans le menu « … ». Ajouté à R6.
 54. **Pas assez de questions en « Je participe »** (Redouane, 10 h 25) : une seule question pour 5 étapes dans la leçon du boosting. Décision : une question courte par étape, sauf l'introduction et « À retenir », en variant les genres (prédire la suite, petit calcul ou application, QCM rapide, compléter le tableau). Pour R7.
+
+### Essai de Claude du 10/12 vers 10 h 50 (après R6 ; lecture `127030d9a750`, CM3 « C'est quoi les forêts aléatoires ? », puis « on avance, je connais déjà les arbres » pendant l'étape 1)
+Bon : vitesse 1× au départ, bouton plein écran visible, étape 1 coupée à la fin de la phrase (1,6 s), schéma en chaîne (nœud parent → coupure → deux enfants), 0 escalade.
+55. **Départ en échec apparent** : le plan a été refusé (`length`) puis refait ; la 1re étape est arrivée 29 s après le début de la génération, mais le navigateur a affiché « Gribou n'a pas pu finir ce tableau » vers 70 s après le clic, avant de reprendre tout seul. Le délai du navigateur (45 s) doit compter depuis le début réel de la génération, et un plan trop long doit être raccourci en code plutôt que redemandé.
+56. **« on avance » change la vitesse** : après « on avance, je connais déjà les arbres », la vitesse passe à 1,25×. « On avance » veut dire passer à la suite, pas parler plus vite.
+57. **Le saut ne tient pas compte de ce que l'élève dit savoir** : le nouveau programme commence par « 1. Construire l'arbre pas à pas » et « 2. Mesurer l'impureté » alors que l'élève vient de dire qu'il connaît les arbres ; il fallait passer au bagging et à la forêt aléatoire.
