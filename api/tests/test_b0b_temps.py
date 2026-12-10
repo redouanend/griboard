@@ -193,13 +193,13 @@ def test_free_week_after_the_offered_minutes() -> None:
     }
     temps.debit(s, 35.0, monday)  # a lesson goes beyond the offered minutes
     assert s.offered_min == 0 and s.week_used == 5.0
-    assert temps.balance(s, settings, monday).minutes == 15.0
+    assert temps.balance(s, settings, monday).minutes == 10.0
     temps.debit(s, 18.0, monday + timedelta(days=2))
     left = temps.balance(s, settings, monday + timedelta(days=2))
     assert left.minutes == 0 and left.period == "semaine"
-    # next Monday 0 h (Paris): 20 minutes again
+    # next Monday 0 h (Paris): 15 minutes again
     next_week = datetime(2026, 12, 13, 23, 0, 1, tzinfo=UTC)
-    assert temps.balance(s, settings, next_week).minutes == 20.0
+    assert temps.balance(s, settings, next_week).minutes == 15.0
 
 
 def test_subscriptions() -> None:
@@ -220,7 +220,7 @@ def test_subscriptions() -> None:
     p = _student(plan="pass", plan_started_at=start)
     assert temps.balance(p, settings, start + timedelta(days=6)).period == "pass"
     after = temps.balance(p, settings, start + timedelta(days=7))
-    assert after.offer == "gratuit" and after.minutes == 20.0
+    assert after.offer == "gratuit" and after.minutes == 15.0
     # ended (B0c writes plan_ends_at)
     ended = _student(plan="annuel", plan_started_at=start, plan_ends_at=feb)
     assert not temps.balance(ended, settings, march).subscriber

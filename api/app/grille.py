@@ -1,5 +1,5 @@
-"""B0h: the grid of the offers, in ONE place (DECISIONS 10/12 1 h 30, « Grille de la bêta,
-révisée »).
+"""B0h: the grid of the offers, in ONE place (DECISIONS 10/12 2 h 55, « Grille de la bêta,
+révisée », minutes ajustées).
 
 The prices and minutes of each offer are written here only; the API serves them to the site
 (`GET /offres`: the window « Passer à Major », the legal pages) and the fake payment provider
@@ -39,13 +39,13 @@ class Offre(BaseModel):
 
 
 DEFAULT: dict[str, Offre] = {
-    "pass": Offre(nom="Pass révision", cents=999, facture_cents=999, mois=0, minutes=250, jours=7),
+    "pass": Offre(nom="Pass révision", cents=999, facture_cents=999, mois=0, minutes=280, jours=7),
     "mensuel": Offre(
-        nom="Mensuel", cents=1299, facture_cents=1299, mois=1, minutes=300, en_avant=True
+        nom="Mensuel", cents=1299, facture_cents=1299, mois=1, minutes=320, en_avant=True
     ),
-    "trimestriel": Offre(nom="Trimestriel", cents=1199, facture_cents=3597, mois=3, minutes=300),
-    "annuel": Offre(nom="Annuel", cents=999, facture_cents=11988, mois=12, minutes=300),
-    "etudiant": Offre(nom="Étudiant", cents=699, facture_cents=699, mois=1, minutes=150),
+    "trimestriel": Offre(nom="Trimestriel", cents=1199, facture_cents=3597, mois=3, minutes=320),
+    "annuel": Offre(nom="Annuel", cents=999, facture_cents=11988, mois=12, minutes=320),
+    "etudiant": Offre(nom="Étudiant", cents=699, facture_cents=699, mois=1, minutes=180),
 }
 
 WEB_COPY = Path(__file__).resolve().parents[2] / "web" / "src" / "lib" / "offers" / "grille.json"
