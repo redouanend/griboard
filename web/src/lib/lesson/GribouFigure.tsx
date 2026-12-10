@@ -4,8 +4,10 @@
 // SG1: poses (the movement is CSS on the classes below, cut with reduced motion): walk (legs),
 // point and pen (the felt arm), think (a hand at its chin, three dots), draw (a doodle in the
 // air), tap (a foot), clap (two hands); `look`: its pupils turn to one side (a peek).
+// G2: scratch (a short wait: it scratches its head, eyes up, thinking).
 import type { Mood } from "./gribou";
 import type { Pose } from "./gribou-anim";
+import "./gribou-g2.css";
 
 const INK = "#0E8C96";
 
@@ -13,6 +15,7 @@ export function GribouFigure({ mood, pose = "", look = 0 }: { mood: Mood; pose?:
   const happy = mood === "happy";
   const puzzled = mood === "puzzled";
   const clap = pose === "clap";
+  const scratch = pose === "scratch";
   const arm = { fill: "none", stroke: INK, strokeWidth: 3.5, strokeLinecap: "round" as const };
   return (
     <svg viewBox="0 0 140 150" width={56} height={56} aria-hidden="true" data-mood={mood || "repos"} data-pose={pose || undefined} overflow="visible">
@@ -26,7 +29,7 @@ export function GribouFigure({ mood, pose = "", look = 0 }: { mood: Mood; pose?:
         <g className="eyes">
           <ellipse cx="56" cy="70" rx="11" ry="13" fill="#fff" stroke={INK} strokeWidth={2} />
           <ellipse cx="86" cy="70" rx="11" ry="13" fill="#fff" stroke={INK} strokeWidth={2} />
-          <g className="pupils" transform={`translate(${look * 3.5 - (look ? 2 : 0)} ${pose === "think" ? -6 : look ? -3 : 0})`}>
+          <g className="pupils" transform={`translate(${look * 3.5 - (look ? 2 : 0)} ${pose === "think" || scratch ? -6 : look ? -3 : 0})`}>
             <circle cx="58" cy="73" r="5.5" fill="#1F2A2B" /><circle cx="88" cy="73" r="5.5" fill="#1F2A2B" />
             <circle cx="60" cy="71" r="2" fill="#fff" /><circle cx="90" cy="71" r="2" fill="#fff" />
           </g>
@@ -34,8 +37,9 @@ export function GribouFigure({ mood, pose = "", look = 0 }: { mood: Mood; pose?:
       )}
       {puzzled && <path className="brow" d="M76 50 Q86 44 96 50" fill="none" stroke={INK} strokeWidth={3.5} strokeLinecap="round" />}
       <path className="mouth" fill="none" stroke={INK} strokeWidth={3.5} strokeLinecap="round"
-        d={happy ? "M56 94 Q71 114 86 94" : puzzled ? "M60 100 Q65 95 71 100 Q77 105 82 100" : mood === "ask" ? "M64 98 Q71 106 78 98 Q71 94 64 98" : pose === "think" ? "M62 100 Q70 97 78 100" : "M60 96 Q71 106 82 96"} />
-      {puzzled && <path className="arm-scratch" d="M27 90 Q4 56 38 36" {...arm} />}
+        d={happy ? "M56 94 Q71 114 86 94" : puzzled ? "M60 100 Q65 95 71 100 Q77 105 82 100" : mood === "ask" ? "M64 98 Q71 106 78 98 Q71 94 64 98" : pose === "think" || scratch ? "M62 100 Q70 97 78 100" : "M60 96 Q71 106 82 96"} />
+      {(puzzled || scratch) && <path className="arm-scratch" d="M27 90 Q4 56 38 36" {...arm} />}
+      {scratch && <g className="dots" fill={INK}><circle cx="114" cy="24" r="4" /><circle cx="126" cy="13" r="5" /><circle cx="140" cy="0" r="6" /></g>}
       {pose === "think" && (
         <>
           <path className="arm-think" d="M28 92 Q30 116 56 110" {...arm} />

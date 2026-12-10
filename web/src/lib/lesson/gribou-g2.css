@@ -1,0 +1,214 @@
+/* G2 (DECISIONS 10/12 18 h 10): Gribou alive.
+   1. In the lesson, three sizes by what it does (gribou-size.ts): small at rest in its corner
+      (no longer hidden), medium while it thinks through a short wait (it scratches its head),
+      big for a peek (only the top of its head and its eyes past the bottom edge). The change
+      of size is a short transition of its scale; none with reduced motion.
+   2. The start screen (GribouStart.tsx): Gribou big in the middle, drawing, and the bar of the
+      real stages of the server. */
+
+/* 1. sizes in the lesson (the doubled class wins over lecon.css, whatever their order) */
+.lesson[data-layout="plein"] .gribou.gribou[data-out="1"] {
+  opacity: 1;
+  visibility: visible;
+  transition: transform 0.25s ease-out, opacity 0.25s ease;
+}
+.lesson[data-layout="plein"] .gribou.gribou[data-size="petit"]:not([data-act]):not([data-mood]) {
+  transform: scale(0.72);
+}
+.lesson[data-layout="plein"] .gribou.gribou[data-level="cache"] {
+  display: none;
+}
+/* a peek from the bottom edge: upright, it looks left then right */
+.lesson[data-layout="plein"] .gribou.gribou[data-act="peek"][data-edge="bas"] svg {
+  rotate: 0deg;
+  transform-origin: 50% 100%;
+  animation: g2-peek-bas 1.6s ease-in-out 0.5s 1;
+}
+.gribou[data-act="peek"][data-edge="bas"] .pupils {
+  animation: g2-look 1.8s ease-in-out 0.4s 1;
+}
+@keyframes g2-peek-bas {
+  30% {
+    transform: rotate(-4deg);
+  }
+  65% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes g2-look {
+  30% {
+    translate: -4px 0;
+  }
+  70% {
+    translate: 4px 0;
+  }
+}
+/* thinking: the hand scratches its head, the three dots in turn (lecon.css) */
+.gribou[data-pose="scratch"] .arm-scratch {
+  transform-origin: 100% 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lesson[data-layout="plein"] .gribou.gribou,
+  .lesson[data-layout="plein"] .gribou.gribou[data-out="1"] {
+    transition: none;
+  }
+  .gribou[data-act] svg,
+  .gribou[data-act] svg * {
+    animation: none !important;
+  }
+}
+
+/* 2. the start screen: over the paper, under the cards; never a click */
+.gribou-start {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 0 16px 14vh;
+  pointer-events: none;
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+.gribou-start[data-gone="1"] {
+  opacity: 0;
+  transform: scale(0.92) translateY(8px);
+}
+.gribou-start-scene {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+}
+.gribou-start-figure {
+  display: block;
+  width: clamp(120px, 24vmin, 200px);
+  height: clamp(120px, 24vmin, 200px);
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.15));
+}
+.gribou-start-figure svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.gribou-start-figure [class^="arm-"] {
+  transform-box: fill-box;
+}
+.gribou-start-figure .arm-pen {
+  transform-origin: 0% 100%;
+  animation: g2-scribble 0.4s ease-in-out infinite alternate;
+}
+.gribou-start-figure .doodle {
+  stroke-dasharray: 1 1;
+  animation: g2-draw 2.4s ease-in-out infinite;
+}
+/* what it scribbles on the board, beside it */
+.gribou-start-scribble {
+  width: clamp(70px, 13vmin, 120px);
+  height: clamp(35px, 6.5vmin, 60px);
+  margin-left: -6px;
+  margin-bottom: 18%;
+}
+.gribou-start-scribble path {
+  fill: none;
+  stroke: #0e8c96;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1;
+  animation: g2-draw 3.2s ease-in-out infinite;
+}
+@keyframes g2-scribble {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+@keyframes g2-draw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  75% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+/* the bar: one notch per stage, ticked only when the stage is over */
+.gribou-start-bar {
+  display: flex;
+  gap: 10px;
+  width: min(680px, 94vw);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gribou-start-bar li {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gribou-start-track {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  border: 1.5px solid #0e8c96;
+  background: transparent;
+  transition: background-color 0.3s ease;
+}
+.gribou-start-bar li[data-done="1"] .gribou-start-track {
+  background: #0e8c96;
+}
+.gribou-start-bar li[data-current="1"] .gribou-start-track {
+  background: rgba(14, 140, 150, 0.18);
+}
+.gribou-start-label {
+  font: 700 clamp(15px, 2.2vmin, 21px) / 1.15 "Griboard Caveat", Caveat, cursive;
+  color: #1f2a2b;
+  opacity: 0.55;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.gribou-start-bar li[data-done="1"] .gribou-start-label,
+.gribou-start-bar li[data-current="1"] .gribou-start-label {
+  opacity: 1;
+}
+.gribou-start-tick {
+  color: #0e8c96;
+  margin-right: 3px;
+}
+.gribou-start-tick:empty {
+  display: none;
+}
+.lesson[data-theme="dark"] ~ .gribou-start .gribou-start-label {
+  color: #e6ecee;
+}
+/* while it shows, no second Gribou in the corner of the lesson, no « Je prépare la suite… » */
+body:has(.gribou-start:not([data-gone])) .lesson .gribou,
+body:has(.gribou-start:not([data-gone])) .lesson .visualizing {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gribou-start,
+  .gribou-start-track {
+    transition: none;
+  }
+  .gribou-start *,
+  .gribou-start svg * {
+    animation: none !important;
+  }
+  .gribou-start-scribble path {
+    stroke-dasharray: none;
+  }
+}

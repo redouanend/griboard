@@ -241,11 +241,11 @@ test("S12b: Gribou asks the question (its mark in the subtitle); S13h: it joins 
   await expect(page.locator(".gribou[data-away]")).toHaveCount(0, { timeout: 10_000 });
   await expect(frame(page)).not.toHaveAttribute("data-status", "waiting", { timeout: 15_000 });
   await page.waitForTimeout(900);
-  // SG1: back to its corner, where it is hidden now (no Gribou at rest)
+  // SG1: back to its corner; G2: small there (no longer hidden at rest)
   const home = (await page.locator(".gribou").boundingBox())!;
   expect(home.x).toBeLessThan(40);
   await expect(page.locator(".gribou")).toHaveAttribute("data-out", "1");
-  await expect(page.locator(".gribou")).toBeHidden();
+  await expect(page.locator(".gribou")).toHaveAttribute("data-size", "petit");
   expect(await page.evaluate(() => (window as unknown as { __gribouSaid?: string[] }).__gribouSaid)).toEqual(["entree", "juste"]);
   const sent = (await calls(page)).filter((c) => c.kind === "reponse");
   expect(sent[0].gribou).toBe(true); // the judge is told: no « Bravo » in the relance

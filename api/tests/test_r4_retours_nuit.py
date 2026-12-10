@@ -267,7 +267,7 @@ def test_the_td_start_never_waits_for_the_pages_of_the_pin(client, monkeypatch, 
         # before R4 the reading waited for the pages of the pin (here 1.5 s)
         assert stages["lecture"] < 1.0, stages
         assert stages["1re étape"] < stages["lecture"] + 1.0, stages
-        source = events[1]
+        source = next(e for e in events if e["type"] == "lecture")  # G2: after `progression`
         assert source["pages"] and source["thumbnail"].endswith("/page/4")
         image = client.get(source["thumbnail"].removeprefix("/api"))  # waits for the drawing
         assert image.status_code == 200 and image.headers["content-type"] == "image/jpeg"

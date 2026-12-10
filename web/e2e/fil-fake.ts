@@ -39,6 +39,8 @@ export interface Fake {
   miniHold?: boolean; // S13q: …/intervention/etape waits until DELETE (the page closed): « stale »
   hook?: { text: string; url: string; duration: number }; // S13s: …/accroche (default: none)
   reading?: number; // S13zg: a document is read: the event `lecture` (then the header) comes this many ms after the session
+  progress?: number[]; // G2: with `reading`, the event `progression` (these pages) right after the session
+  planAfterRead?: number; // G2: with `reading`, the header comes this many ms after the event `lecture`
   found?: { index: number; title: string; start: string }[]; // S13zg: the reading finds several exercises: the event `choix` ends the start (unless `exercice` is sent)
   missing?: string; // S13zg: the exercise chosen refers to a figure: the event `figure` (this message) ends the start (unless `figure` is sent)
   replan?: { plan: { id: string; title: string; kind: string; dur: number }[]; steps: Step[]; titre?: string }; // S13zc: the intervention rewrites the plan: these steps follow the one played (SEO1: `titre`, another notion: the new title of the board)
@@ -205,8 +207,13 @@ export async function fakeFil(page: Page, fake: Fake) {
           const stream = new ReadableStream<Uint8Array>({
             async start(c) {
               c.enqueue(enc.encode(sse(evs.slice(0, 1))));
+              if (fake.progress) c.enqueue(enc.encode(sse([{ type: "progression", etape: "lecture", pages: fake.progress }])));
               await new Promise((r) => setTimeout(r, picked ? 0 : fake.reading));
-              c.enqueue(enc.encode(sse(after)));
+              if (fake.planAfterRead) {
+                c.enqueue(enc.encode(sse(after.slice(0, 1))));
+                await new Promise((r) => setTimeout(r, fake.planAfterRead));
+                c.enqueue(enc.encode(sse(after.slice(1))));
+              } else c.enqueue(enc.encode(sse(after)));
               c.close();
             },
           });

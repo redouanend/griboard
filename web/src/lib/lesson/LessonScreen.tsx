@@ -55,6 +55,7 @@ import { CONFIDENCE_ASK, CONFIDENCE_LABELS, CONFIDENCE_LEVELS, CONFIDENCE_WAIT_S
 import { gribouAsks, gribouByLevel, gribouCue, mayAskNow, tutorAsked, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
 import { useGribouVisit } from "./gribou-place";
 import { GRIBOU_LEVELS, isBig, useGribouActs, type GribouLevel } from "./gribou-anim";
+import { gribouSize, thinksNow } from "./gribou-size";
 import { shortAnswer, spoken as spokenLog, studentFilter } from "./spoken";
 import { downloadRecording, startMicRecording, type MicRecorder } from "./micRecord";
 import { RECORD_MS } from "./micReplay";
@@ -2447,10 +2448,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const shownEl = state.els.find((e) => e.hl && e.hl.p < 1 && !seg.acts.some((a) => a.act.do === "draw" && a.act.el.id === e.id))?.id
     ?? (seg.acts.find((a) => a.act.do === "point" && pos.t >= a.t0 && pos.t <= a.t1 + 1)?.act as { id?: string } | undefined)?.id ?? pointed[0] ?? "";
   const tracing = state.marks.find((m) => (m.act.do === "circle" || m.act.do === "box") && m.p > 0 && m.p < 1)?.key ?? "";
-  const gribouBusy = !!visit || mood !== "" || !!gribouLine || !!hand || !!handUp || onAnnex || p.waiting;
+  // G2: while the tutor's model decides how to answer (« Je t'écoute… »), Gribou thinks too
+  const gribouListens = hand === "answering" && handReply === LISTENING;
+  const gribouBusy = !!visit || mood !== "" || !!gribouLine || (!!hand && !gribouListens) || !!handUp || onAnnex || p.waiting;
   const gribouAct = useGribouActs(gribouRef, {
     level: settings.gribouVue, reduced, on: !!cahier && started && status === "playing" && !p.ended, busy: gribouBusy,
-    seg: pos.seg, time: state.time, writesFormula, shown: shownEl, tracing, stepId: step.id, waiting: !!visualizing && started,
+    seg: pos.seg, time: state.time, writesFormula, shown: shownEl, tracing, stepId: step.id,
+    waiting: thinksNow({ preparing: !!visualizing && started, listening: gribouListens }),
   });
   const gribouBig = isBig(scenario.steps.findIndex((st) => st.id === visit));
   const play = () => {
@@ -3065,7 +3069,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           data-ecoute={hand === "answering" && handReply === LISTENING ? "1" : undefined}
           data-away={visit ? "1" : undefined} data-big={visit && gribouBig ? "1" : undefined}
           data-out={!visit && !mood && !gribouAct ? "1" : undefined}
-          data-act={gribouAct?.act} data-pose={gribouAct?.pose || undefined} data-flip={gribouAct?.flip ? "1" : undefined}>
+          data-act={gribouAct?.act} data-pose={gribouAct?.pose || undefined} data-flip={gribouAct?.flip ? "1" : undefined}
+          data-size={gribouSize({ act: gribouAct?.act, away: !!visit })}>
           {mood === "ask" && <span className="gribou-bubble" aria-hidden="true">?</span>}
           <GribouFigure mood={mood} pose={gribouAct?.pose} look={gribouAct?.look} />
         </div>

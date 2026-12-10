@@ -8,6 +8,7 @@
 // place: it does not come). Reduced motion: no peek, walk nor circling; still poses only.
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { EDGE, HARD, gribouSpot, homeOf, overlaps, rectIn, type Rect, type Side } from "./gribou-place";
+import { scaleOfAct } from "./gribou-size";
 
 export type GribouLevel = "anime" | "discret" | "cache";
 export const GRIBOU_LEVELS: { key: GribouLevel; label: string }[] = [
@@ -16,13 +17,14 @@ export const GRIBOU_LEVELS: { key: GribouLevel; label: string }[] = [
   { key: "cache", label: "Caché" },
 ];
 export type Act = "peek" | "walk" | "circle" | "wait";
-export type Pose = "" | "peek" | "walk" | "point" | "pen" | "think" | "draw" | "tap" | "clap";
+export type Pose = "" | "peek" | "walk" | "point" | "pen" | "think" | "draw" | "tap" | "clap" | "scratch";
 
 export const PEEK_FIRST_S: [number, number] = [20, 35]; // the first one, into the lesson
 export const PEEK_EVERY_S: [number, number] = [60, 120]; // then one every 1 to 2 min at most
 export const PEEK_MS = 2600; // in, a look at the board, out
 export const PEEK_IN_MS = 450;
-export const PEEK_SHOWN = 0.72; // share of Gribou past the edge (its head and eyes)
+export const PEEK_SHOWN = 0.72; // share of Gribou past a side edge (its head and eyes)
+export const PEEK_SHOWN_BAS = 0.58; // G2: past the bottom edge: the top of its head and its eyes
 export const WALK_GAP_S = 25; // between two walks
 export const WALK_HOLD_MS = 1500; // it points
 export const WAIT_AFTER_MS = 1200; // a wait shorter than this: it does not come
@@ -63,16 +65,35 @@ export function isBig(n: number): boolean {
   return n % 3 === 1;
 }
 
-const WAITS: Pose[] = ["think", "draw", "tap"];
+/** G2: while it waits (a short wait), it scratches its head, thinking (SG1: three poses). */
 export function waitPose(n: number): Pose {
-  return WAITS[((n % 3) + 3) % 3];
+  void n;
+  return "scratch";
 }
 
 export interface Peek {
   x: number; // of Gribou's square once leant in
   y: number;
-  edge: "gauche" | "droite";
-  from: number; // its x when out of the screen
+  edge: "gauche" | "droite" | "bas";
+  from: number; // its x when out of the screen (« bas »: its y)
+}
+
+/** G2: Gribou, big, rises from the bottom edge: only the top of its head and its eyes show,
+ * at a place along the edge where the part that shows covers nothing (`avoid`: the interface
+ * but the bar of the controls, which spans the whole width, and everything written). Its
+ * corner (bottom left) first, then along the edge; nowhere: null (a side edge). */
+export function bottomPeekSpot(area: Rect, size: number, avoid: Rect[]): Peek | null {
+  const shown = size * PEEK_SHOWN_BAS;
+  const y = area.y + area.h - shown;
+  const xs = [EDGE, 0.12, 0.25, 0.7, 0.82].map((k) => (k < 1 ? area.x + k * area.w : area.x + k));
+  xs.push(area.x + area.w - size - EDGE);
+  for (const x of xs) {
+    if (x < area.x || x + size > area.x + area.w) continue;
+    const seen: Rect = { x, y, w: size, h: shown };
+    if (avoid.some((a) => overlaps(seen, a))) continue;
+    return { edge: "bas", x, y, from: area.y + area.h + 4 };
+  }
+  return null;
 }
 
 /** Where Gribou's head leans in: the left or the right edge (`first`), at a height where the
@@ -146,6 +167,9 @@ function put(el: HTMLElement, key: "transition" | "translate" | "opacity" | "--g
 }
 
 const WRITTEN = ["[data-el]", "[data-mark]", ".visualizing"];
+// G2: along the bottom edge, the interface by what really shows: the subtitles' pills (their
+// rows span the whole width), never the bar of the controls (it does too)
+const BOTTOM_HARD = [...HARD.filter((h) => ![".lesson-controls", ".subtitle", ".gribou-subtitle"].includes(h)), ".subtitle .pill"];
 const INK = ["[data-el] text", "[data-el] svg", "[data-el] foreignObject"];
 
 /** Drives Gribou's own acts on its DOM node (the CSS `translate`, like its visits). */
@@ -179,7 +203,8 @@ export function useGribouActs(gribou: RefObject<HTMLElement | null>, input: Acts
   const begin = (el: HTMLElement, act: Act) => {
     running.current = true;
     kind.current = act;
-    const k = isBig(count.current++) ? SCALE_BIG : SCALE;
+    count.current++;
+    const k = scaleOfAct(act); // G2: big for a peek, medium for a wait, small otherwise
     put(el, "--g-scale", String(k));
     return el.offsetWidth * k;
   };
@@ -206,7 +231,9 @@ export function useGribouActs(gribou: RefObject<HTMLElement | null>, input: Acts
     const origin = parent.getBoundingClientRect();
     const area = { x: 0, y: 0, w: origin.width, h: origin.height };
     const size = begin(el, "peek");
-    const spot = peekSpot(area, size, rects(parent, el, origin, [...HARD, ...WRITTEN]), Math.random() < 0.5 ? "gauche" : "droite");
+    const written = rects(parent, el, origin, WRITTEN);
+    const spot = bottomPeekSpot(area, size, [...rects(parent, el, origin, BOTTOM_HARD), ...written])
+      ?? peekSpot(area, size, [...rects(parent, el, origin, HARD), ...written], Math.random() < 0.5 ? "gauche" : "droite");
     if (!spot) {
       count.current--;
       end(); // eslint-disable-line react-hooks/set-state-in-effect -- no free edge now: at a next sentence
@@ -214,15 +241,16 @@ export function useGribouActs(gribou: RefObject<HTMLElement | null>, input: Acts
     }
     dueAt.current = nextPeekAt(t, Math.random());
     const home = homeOf(el, size);
-    const at = (x: number) => `${Math.round(x - home.x)}px ${Math.round(spot.y - home.y)}px`;
+    const bas = spot.edge === "bas";
+    const at = (v: number) => (bas ? `${Math.round(spot.x - home.x)}px ${Math.round(v - home.y)}px` : `${Math.round(v - home.x)}px ${Math.round(spot.y - home.y)}px`);
     put(el, "transition", "none");
     put(el, "translate", at(spot.from));
     put(el, "data-edge", spot.edge);
-    setNow({ act: "peek", pose: "peek", flip: false, look: spot.edge === "gauche" ? 1 : -1 });
+    setNow({ act: "peek", pose: "peek", flip: false, look: spot.edge === "gauche" ? 1 : spot.edge === "droite" ? -1 : 0 });
     const timers = [
       window.setTimeout(() => {
         put(el, "transition", `translate ${PEEK_IN_MS}ms cubic-bezier(0.3, 1.4, 0.5, 1)`);
-        put(el, "translate", at(spot.x));
+        put(el, "translate", at(bas ? spot.y : spot.x));
       }, 40),
       window.setTimeout(() => {
         put(el, "transition", `translate ${PEEK_IN_MS}ms ease-in`);
@@ -311,9 +339,7 @@ export function useGribouActs(gribou: RefObject<HTMLElement | null>, input: Acts
     const stepId = o.current.stepId;
     if (!mayCircle({ ...state(), stepId, done: circled.current })) return;
     circled.current.add(stepId);
-    begin(el, "circle");
-    put(el, "--g-scale", "1"); // small beside the loop
-    const size = el.offsetWidth;
+    const size = begin(el, "circle"); // G2: small beside the loop
     const home = homeOf(el, size);
     let raf = 0;
     let seen = false;

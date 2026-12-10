@@ -203,7 +203,9 @@ def test_the_td_choice_comes_before_any_lesson_and_exercise_6_is_said(client, mo
     assert client.get(f"/entree/{body['id']}?attendre=1").json()["status"] == "apercu"
     events = _start(client, lecture=body["id"], exercice=1)
     assert events[0]["hello"] == "Parfait, on attaque l'exercice 6 !"
-    source = events[1]
+    # G2: the pages being read come first (the start screen), then the reading
+    assert events[1] == {"type": "progression", "etape": "lecture", "pages": [3, 4]}
+    source = events[2]
     assert source["type"] == "lecture" and source["numero"] == "6"
     assert source["title"] == "Exercise 6" and source["exercices"] == 4
     assert source["suivant"] == {"index": 2, "title": "Exercise 7", "numero": "7"}

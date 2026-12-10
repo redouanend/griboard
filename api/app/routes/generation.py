@@ -44,6 +44,7 @@ import logging
 import re
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
@@ -753,6 +754,16 @@ async def _exam_text(
     entree_routes.text_part(up, pages, text, time.monotonic() - t0, title)
 
 
+def reading_progress(up: entree_store.Upload) -> dict:
+    """G2: the pages being read now (the first pages of a notion; all the document when no
+    part was asked), for the start screen (« Je lis ton cours (page N) »): never a share."""
+    if up.part:
+        pages = [n for n in up.part if n not in up.rest_pages]
+    else:
+        pages = [p.number for p in up.doc.pages] if up.doc is not None else []
+    return {"type": "progression", "etape": "lecture", "pages": sorted(pages)}
+
+
 def _no_exercise(session: FilSession) -> bool:
     """S10c: « Mon exercice » on a document without exercise (said at the start)."""
     return bool(session.source and session.source.get("sans_exercice"))
@@ -768,6 +779,7 @@ async def _from_reading(
     clock: StartClock | None = None,
     exam_subject: str = "",
     exam_notions: list[str] | None = None,
+    progress: Callable[[dict], None] | None = None,
 ) -> dict:
     """S09: wait for the reading, then the statement of the lesson (its exercise, data and
     figures described); several exercises and none chosen: a `choix` event (the lesson stops
@@ -815,6 +827,8 @@ async def _from_reading(
             found = up.found[choice]
             number = found.number
             entree_routes.read_part(up, settings, exercise_pages(found, up.doc))
+    if progress is not None and up.result is None:
+        progress(reading_progress(up))  # G2: the start screen says which pages are read
     try:
         result = await up.wait()
     except asyncio.CancelledError:
@@ -1140,6 +1154,7 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
                     clock=clock,
                     exam_subject=body.sujet,
                     exam_notions=body.notions,
+                    progress=feed.add,
                 )
                 if found["type"] == "figure":  # S13k2: the tutor says it, then waits
                     found["voice"] = await _spoken(session.id, "_figure", found["message"])

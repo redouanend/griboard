@@ -1,4 +1,4 @@
-// SG1: Gribou animated. Hidden at rest in the lesson; it peeks from an edge between two
+// SG1: Gribou animated (G2: small at rest in its corner, big for a peek, medium while waiting). it peeks from an edge between two
 // sentences, walks to an element the tutor points at, jumps for joy on a right answer, takes a
 // pose while the next step is prepared. Never on the text, the subtitle, the bar nor the pills.
 // Simulated lesson (fil-fake.ts), nothing paid. SG1_CAPTURES=1 also saves docs/retours/SG1/*.png.
@@ -36,7 +36,7 @@ async function clear(page: Page, g: Locator, ink: boolean): Promise<string[]> {
   const box = (await g.boundingBox())!;
   return page.evaluate(([box, ink]) => {
     const seen = { l: Math.max(0, box.x), t: Math.max(0, box.y), r: Math.min(innerWidth, box.x + box.width), b: Math.min(innerHeight, box.y + box.height) };
-    const sels = [".chrome-pill", ".subtitle", ".gribou-subtitle", ".answer-bar", ...(ink ? ["[data-el] text", "[data-el] svg"] : [])];
+    const sels = [".chrome-pill", ".subtitle .pill", ".answer-bar", /* G2: the pills of the subtitles (their rows span the width) */ ...(ink ? ["[data-el] text", "[data-el] svg"] : [])];
     return sels.filter((sel) => [...document.querySelectorAll(sel)].some((e) => {
       const r = e.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && seen.l < r.right && r.left < seen.r && seen.t < r.bottom && r.top < seen.b;
@@ -46,26 +46,41 @@ async function clear(page: Page, g: Locator, ink: boolean): Promise<string[]> {
 
 async function capture(page: Page, name: string) {
   if (process.env.SG1_CAPTURES) await page.screenshot({ path: `../docs/retours/SG1/${name}.png` });
+  if (process.env.G2_CAPTURES) await page.screenshot({ path: `../docs/retours/G2/taille-${name}.png` });
 }
 
-test("SG1: hidden at rest; a peek from an edge, a walk to the element shown, a jump for joy", async ({ page }) => {
+/** G2: at rest, small in its corner (bottom left), on nothing. */
+async function small(page: Page) {
+  await expect(gribou(page)).toHaveAttribute("data-out", "1", { timeout: 15_000 });
+  await expect(gribou(page)).toHaveAttribute("data-size", "petit");
+  await expect(gribou(page)).toBeVisible();
+  await page.waitForTimeout(400); // its scale settles
+  const box = (await gribou(page).boundingBox())!;
+  expect(box.width).toBeLessThan(52);
+  expect(box.x).toBeLessThan(40);
+  expect(box.y + box.height).toBeGreaterThan(720 - 40);
+}
+
+test("SG1/G2: small at rest; a big peek from an edge, a walk to the element shown, a jump for joy", async ({ page }) => {
   test.setTimeout(240_000);
   await lesson(page, 3);
-  await expect(gribou(page)).toHaveAttribute("data-out", "1");
-  await expect(gribou(page)).toBeHidden(); // no Gribou in its corner any more
+  await small(page); // G2: small in its corner (SG1: hidden)
+  await capture(page, "0-petit-au-repos");
   // 1. the peek: its head past an edge, the rest out of the screen, on nothing
   const peek = page.locator('.gribou[data-act="peek"]');
   await expect(peek).toBeVisible({ timeout: 90_000 });
   expect((await frame(page).getAttribute("data-status"))).toBe("playing");
   await page.waitForTimeout(800); // leant in
   const box = (await peek.boundingBox())!;
-  const out = Math.max(0 - box.x, box.x + box.width - 1280);
+  // G2: big, rising from the bottom edge (else a side edge): only its head and eyes show
+  await expect(peek).toHaveAttribute("data-size", "gros");
+  expect(box.width).toBeGreaterThan(120);
+  const out = Math.max(0 - box.x, box.x + box.width - 1280, box.y + box.height - 720);
   expect(out).toBeGreaterThan(box.width * 0.15); // a part of it stays out
   expect(out).toBeLessThan(box.width * 0.5); // its head and eyes show
   expect(await clear(page, peek, true)).toEqual([]);
   await capture(page, "1-coup-d-oeil");
-  await expect(gribou(page)).toHaveAttribute("data-out", "1", { timeout: 6_000 }); // then it leaves
-  await expect(gribou(page)).toBeHidden();
+  await small(page); // then it leaves: back small in its corner
   // 2. the tutor points at the curve: Gribou walks to beside it, points, walks away
   const point = page.locator('.gribou[data-pose="point"]');
   await expect(point).toBeVisible({ timeout: 120_000 });
@@ -86,13 +101,16 @@ test("SG1: hidden at rest; a peek from an edge, a walk to the element shown, a j
   await expect(gribou(page)).toHaveAttribute("data-out", "1", { timeout: 15_000 }); // the tutor resumes: it leaves
 });
 
-test("SG1: while the next step is prepared, Gribou takes a pose in its corner, then leaves", async ({ page }) => {
+test("SG1/G2: while the next step is prepared, Gribou, medium, scratches its head in its corner, then is small again", async ({ page }) => {
   await lesson(page, 10, { holdAfter: "s1" });
   await expect(page.getByTestId("visualizing")).toBeVisible({ timeout: 120_000 });
   const wait = page.locator('.gribou[data-act="wait"]');
   await expect(wait).toBeVisible({ timeout: 10_000 });
-  expect(["think", "draw", "tap"]).toContain(await wait.getAttribute("data-pose"));
+  await expect(wait).toHaveAttribute("data-pose", "scratch");
+  await expect(wait).toHaveAttribute("data-size", "moyen");
+  await page.waitForTimeout(400); // its scale settles
   const box = (await wait.boundingBox())!;
+  expect(box.width).toBeGreaterThan(70);
   expect(box.x).toBeLessThan(40); // bottom left
   expect(box.y + box.height).toBeGreaterThan(720 - 40);
   await page.waitForTimeout(400);
@@ -101,6 +119,7 @@ test("SG1: while the next step is prepared, Gribou takes a pose in its corner, t
   await release(page);
   await expect(page.getByTestId("visualizing")).toBeHidden({ timeout: 30_000 });
   await expect(gribou(page)).not.toHaveAttribute("data-act", "wait", { timeout: 10_000 });
+  await small(page);
 });
 
 test("SG1: reduced motion: no peek, no walk, no traced loop; it still comes for its question, without animation", async ({ page }) => {
