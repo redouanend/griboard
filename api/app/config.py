@@ -194,6 +194,9 @@ class Settings(BaseSettings):
     # B0f: debited by the server when a lesson starts (the reports, then the time the server
     # served it, take over from there: a lesson without reports is still counted)
     temps_depart_min: float = 1.0
+    # C1 (review M5): a step shown without its voice counts the duration of its plan item (a
+    # number written by the model), this many seconds at most
+    etape_sans_voix_max_s: float = 120.0
     # Social bonus: 20 min once, on declaration (rules of Meta and TikTok to check: off)
     bonus_reseaux: bool = False
     bonus_reseaux_min: float = 20.0
@@ -223,9 +226,13 @@ class Settings(BaseSettings):
     limite_lectures_ip: int = 60
     limite_liens_ip: int = 10  # magic links asked (/auth/email)
     # B0g (review B0, I4, I5): all addresses together, the magic links an hour (the e-mail
-    # quota is shared with Carrieretudes) and the trials (offered minutes) in 24 hours; 0: none
-    liens_par_heure: int = 30
-    essais_par_jour: int = 200
+    # quota is shared with Carrieretudes) and the trials (offered minutes) in 24 hours; 0: none.
+    # C1 (review of the night, I6): off by default (three addresses blocked everyone): the caps
+    # are per e-mail address (MAGIC_LINKS_PER_HOUR, one trial per address) and per IP address
+    # (LIMITE_LIENS_IP an hour, ESSAIS_PAR_IP_JOUR trials in 24 hours)
+    liens_par_heure: int = 0
+    essais_par_jour: int = 0
+    essais_par_ip_jour: int = 10
     # B0g (DECISIONS 09/12 23 h 35): an account without any visit for this many days is erased,
     # after an e-mail sent INACTIFS_PREAVIS_JOURS before (a daily task of the API; 0: off)
     inactifs_jours: int = 1095

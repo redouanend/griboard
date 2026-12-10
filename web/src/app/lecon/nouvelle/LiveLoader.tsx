@@ -831,10 +831,23 @@ export function LiveLoader() {
     const decision = readDecision(out.type === "intervention" ? out.decision : null);
     // R2: `ask` false: the decision says it was no question (never pinned « Ta question »)
     const acts = { slower: decision.actions.includes("ralentir"), faster: decision.actions.includes("accelerer"), ask: askedQuestion(decision) ?? undefined };
+    // S13zb: the plan rewritten: the steps received after `at` are thrown away, the new next
+    // step (its first beat strikes the useless lines and writes the new ones) asked at once.
+    // C1 (I2): whatever the form of the answer (oral, board, another way)
+    const replanFrom = (plan: unknown) => {
+      const replanned = plan as { plan?: unknown; titre?: unknown } | null | undefined;
+      if (!at || !Array.isArray(replanned?.plan) || !replanned.plan.length) return;
+      const title = typeof replanned.titre === "string" ? replanned.titre.trim() : "";
+      dispatch({ type: "replan", after: at, plan: replanned.plan as never, ...(title ? { title } : {}) });
+      // B0g: another notion asked: the board keeps its place in « Mes tableaux », new title
+      if (title && now.current.id && now.current.header) keepBoard(now.current.id, { ...now.current.header, title });
+      void call(at, true);
+    };
     if (out.type === "intervention" && out.forme === "autrement" && at) {
       // S13b: the model chose to explain another way: the same way as the button, no cached phrase
       events.current = [...events.current, { step: at, kind: "intervention", text, reply: "" }];
       keep();
+      replanFrom(out.plan);
       await miniNow(at);
       return { text: String(out.dit ?? ""), voiceUrl: null, forme: "autrement" };
     }
@@ -852,16 +865,7 @@ export function LiveLoader() {
     if (out.type === "intervention") {
       events.current = [...events.current, { step: at, kind: "intervention", text, reply: said }];
       keep();
-      // S13zb: the plan rewritten: the steps received after `at` are thrown away, the new next
-      // step (its first beat strikes the useless lines and writes the new ones) asked at once
-      const replanned = out.plan as { plan?: unknown; titre?: unknown } | null | undefined;
-      if (at && Array.isArray(replanned?.plan) && replanned.plan.length) {
-        const title = typeof replanned.titre === "string" ? replanned.titre.trim() : "";
-        dispatch({ type: "replan", after: at, plan: replanned.plan as never, ...(title ? { title } : {}) });
-        // B0g: another notion asked: the board keeps its place in « Mes tableaux », new title
-        if (title && now.current.id && now.current.header) keepBoard(now.current.id, { ...now.current.header, title });
-        void call(at, true);
-      }
+      replanFrom(out.plan);
     }
     if (out.type === "intervention" && forme === "tableau" && at) {
       // S13j: answered at once (the step cut after the beat being played), never after the

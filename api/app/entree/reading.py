@@ -663,7 +663,14 @@ class ReadResult:
 
 
 class ReadingError(Exception):
-    """No model gave a usable reading."""
+    """No model gave a usable reading. C1 (review M4): `records`, the calls it made (paid
+    all the same: journaled under the reading)."""
+
+    records: list[CallRecord]
+
+    def __init__(self, *args: object) -> None:
+        super().__init__(*args)
+        self.records = []
 
 
 LLMFor = Callable[[ModelSpec], Any]
@@ -803,7 +810,11 @@ class Reader:
             reason = tries[-1].problem
             tries.append(await self._once(lesson, self.fallback, doc, records, raws=raws))
             escalated = True
-        result = self._best(doc, tries)
+        try:
+            result = self._best(doc, tries)
+        except ReadingError as err:
+            err.records = records  # C1 (review M4): paid, journaled under the reading
+            raise
         return ReadResult(result, records, escalated, reason if escalated else "", retried, raws)
 
     def _best(self, doc: Document, tries: list[_Try]) -> Reading:

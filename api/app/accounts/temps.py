@@ -215,13 +215,13 @@ def debit(student: Student, minutes: float, moment: datetime | None = None) -> N
 
 
 async def grant_trial(
-    db: AsyncSession, student: Student, device_id: str | None, settings: Settings
+    db: AsyncSession, student: Student, device_id: str | None, settings: Settings, ip: str = ""
 ) -> bool:
     """A new account: the offered minutes, once per verified e-mail and per device (the trial
     of B0a), minus the minutes this browser used without an account."""
     from app.accounts.service import claim_trial
 
-    if not await claim_trial(db, student, device_id):
+    if not await claim_trial(db, student, device_id, ip=ip):
         return False
     device = await db.get(Device, device_id) if device_id else None
     used = device.anon_min if device is not None else 0.0

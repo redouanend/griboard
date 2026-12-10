@@ -40,11 +40,19 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         await create_tables()
     journal = erreurs.install(get_settings())  # B0d: journal of the errors, e-mail alert
     sweeper = inactifs.start(get_settings())  # B0g: inactive accounts (3 years), every day
+    prices = None
+    if get_settings().stripe_provider.strip().lower() == "stripe":
+        # C1 (review I1): the Stripe prices compared with the grid (in the background)
+        from app.routes.paiement import check_catalogue
+
+        prices = asyncio.create_task(check_catalogue())
     try:
         yield
     finally:
         if sweeper is not None:
             sweeper.cancel()
+        if prices is not None and not prices.done():
+            prices.cancel()
         erreurs.uninstall(journal)
 
 

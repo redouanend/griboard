@@ -10,6 +10,7 @@ Without a database (DATABASE_URL empty) `/auth/moi` says the accounts are off; t
 """
 
 import hmac
+import time
 from collections.abc import AsyncIterator
 from functools import lru_cache
 from typing import Annotated, Any
@@ -130,6 +131,64 @@ async def account_required(request: Request) -> None:
         raise HTTPException(503, "Griboard ne répond pas : réessaie dans un instant.") from exc
     if who is None:
         raise HTTPException(401, "Connecte-toi d'abord.")
+    remember_owner(raw, who[0].id)
+
+
+# --- C1 (review M1): the owner of a reading or a lesson kept in memory ------------------------
+
+OWNER_TTL_S = 600.0
+OWNERS_MAX = 5000
+_OWNERS: dict[str, tuple[str, float]] = {}  # digest of the session cookie -> (student, when)
+
+
+def remember_owner(session_token: str | None, student_id: str) -> None:
+    """The account of a session cookie, kept OWNER_TTL_S (the routes of a lesson then never
+    read the database to know who asks)."""
+    if not session_token:
+        return
+    if len(_OWNERS) >= OWNERS_MAX:
+        _OWNERS.clear()
+    _OWNERS[digest(session_token)] = (student_id, time.monotonic())
+
+
+def owner_key(student_id: str | None, device_id: str | None) -> str | None:
+    """The owner of a reading or a lesson: its account, else its anonymous device."""
+    if student_id:
+        return f"s:{student_id}"
+    if device_id:
+        return f"d:{device_id}"
+    return None
+
+
+async def owner_of(request: Request) -> str | None:
+    """C1: who asks (`owner_key`); None without database (dev without accounts: all open)."""
+    if not get_settings().database_url:
+        return None
+    raw = request.cookies.get(SESSION)
+    if raw:
+        hit = _OWNERS.get(digest(raw))
+        if hit is not None and time.monotonic() - hit[1] < OWNER_TTL_S:
+            return owner_key(hit[0], None)
+        try:
+            async with get_sessionmaker()() as db:
+                who = await service.current(db, raw)
+                await db.commit()
+        except SQLAlchemyError as exc:
+            raise HTTPException(503, "Griboard ne répond pas : réessaie dans un instant.") from exc
+        if who is not None:
+            remember_owner(raw, who[0].id)
+            return owner_key(who[0].id, None)
+    device = request.cookies.get(DEVICE)
+    return owner_key(None, digest(device) if device else None) or ""
+
+
+async def check_owner(request: Request, owner: str | None, message: str = "Introuvable.") -> None:
+    """C1: a reading or a lesson of another account (or device) is unknown to this one (404,
+    never 403: its id says nothing)."""
+    if owner is None:
+        return
+    if await owner_of(request) != owner:
+        raise HTTPException(404, message)
 
 
 def need(who: tuple[Student, AuthSession] | None) -> Student:
@@ -306,7 +365,13 @@ async def use_link(request: Request, db: Db, who: Who, use: LinkUse) -> JSONResp
             login.terms_version,
         )
         if signed.created:  # B0b: the offered minutes (the trial), once
-            await temps.grant_trial(db, signed.student, device.id, get_settings())
+            await temps.grant_trial(
+                db,
+                signed.student,
+                device.id,
+                get_settings(),
+                garde.client_ip(request, get_settings()),
+            )
     except AccountError as exc:
         return _refused(exc)
     await db.commit()
@@ -391,7 +456,13 @@ async def google_back(
             login.terms_version,
         )
         if signed.created:  # B0b: the offered minutes (the trial), once
-            await temps.grant_trial(db, signed.student, login.device_id, get_settings())
+            await temps.grant_trial(
+                db,
+                signed.student,
+                login.device_id,
+                get_settings(),
+                garde.client_ip(request, get_settings()),
+            )
     except AccountError as exc:
         return _google_fail(back, exc.code)
     await db.commit()
@@ -443,7 +514,8 @@ async def trial(request: Request, db: Db, who: Who) -> JSONResponse:
     check_csrf(request, who)
     student = need(who)
     _, device = await service.device_of(db, request.cookies.get(DEVICE))
-    granted = await service.claim_trial(db, student, device.id)
+    ip = garde.client_ip(request, get_settings())
+    granted = await service.claim_trial(db, student, device.id, ip=ip)
     await db.commit()
     return JSONResponse({"accorde": granted})
 
