@@ -1133,3 +1133,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Tests : pytest 2289 + 3 sautés (`test_d2_decisions.py` 13), Vitest 934 (`d2.test.ts` 2, `d2-cgu.test.ts` 2), lint et build OK, e2e `d2-saut` 1/1 (nouveau), `s13zg` 3/3 (Chrome, build de production).
 - Reste : voir « Reste de D2 » dans ETAT.
 
+## R16 — Une demande se rapporte à l'échange qui vient d'avoir lieu (10/12/2026, branche `r16-suite-de-demande`)
+- Retour 88 : « ouvre au tableau », « écris-le », « fais un schéma » après une explication orale portent sur cette explication, pas sur l'étape.
+- `api/app/generation/referent.py` (nouveau : demande sans objet, dernière réponse, tours, question de précision en attente) ; `presented.py` (`LastExchange`, dernier échange en tête de `<etat>`) ; `judge.py` (champ `porte`, section RÉFÉRENT du prompt, contrôle appelé dans `_decision`, modèle simulé) ; `coherence.py` (`referent` : mots-clés de la dernière réponse, pas de retour à l'étape, précision posée une fois) ; `fil.py` (`FilSession.referent`) ; `routes/generation.py` (comptage, mémoire de la dernière réponse, explication passée à la mini-étape) ; `prompts.py` (`fil_ask_message` : 900 caractères).
+- Banc : 8 enchaînements `ref-` dans `banc_interventions.py` (simulé 68/68).
+- Tests : pytest 2323 + 3 sautés (`test_r16_suite_de_demande.py` 34). Site non touché.
+- Reste : voir « Reste de R16 » dans ETAT.
+

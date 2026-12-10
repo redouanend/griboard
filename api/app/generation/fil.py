@@ -236,6 +236,9 @@ class FilSession:
     first_beat: dict | None = None
     first_done: asyncio.Event | None = None
     clock: Any = None
+    # R16 (feedback 88): the tutor's last answer to an intervention, the clarifying question
+    # pending and the student's turns (`referent.py`)
+    referent: dict = field(default_factory=dict)
 
     def find_step(self, step_id: str) -> Step | None:
         """S12: a step committed, or written in advance (the student may answer before the

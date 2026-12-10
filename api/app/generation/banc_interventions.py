@@ -12,7 +12,9 @@ the board), each with the properties its answer must have. Two ways to play it:
   the same properties are checked on its answers; one line a case, then a summary and the cost.
 
 A case of a chain (`suite`) is played after the one before it, whose exchange is added to the
-recent exchanges the decision sees (2 or 3 interventions in a row).
+recent exchanges the decision sees (2 or 3 interventions in a row). R16: the last answer of the
+tutor and the clarifying question pending are kept as in a lesson (`referent.py`): the next
+case sees the last exchange first.
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ import sys
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.generation import coherence
+from app.generation import coherence, referent
 from app.generation.judge import Decision, decide
 from app.generation.presented import PresentationState, Turn, Visible
 
@@ -73,6 +75,8 @@ class Expect:
     acts: tuple[str, ...] = ()  # names of actions of the register carried out
     silent: bool | None = None
     first_refused: str = ""  # simulated: the first decision refused for this cause (start)
+    about: str | None = None  # R16: what the request is about (« reponse », « etape », « doute »)
+    writes: tuple[str, ...] = ()  # R16: one of these words at least in what the mini-step writes
 
 
 @dataclass
@@ -701,6 +705,276 @@ CASES: list[Case] = [
     ),
 ]
 
+# --- R16 : une demande se rapporte à l'échange qui vient d'avoir lieu ---------------------------
+SPEED = "c'est quoi la vitesse moyenne ?"
+SPEED_SAID = "La vitesse moyenne, c'est la distance parcourue divisée par la durée : c'est le taux d'accroissement de la position entre deux instants."
+SPEED_TARGET = "Qu'est-ce que la vitesse moyenne ?"
+SPEED_WRITE = "Vitesse moyenne = distance parcourue ÷ durée : le taux d'accroissement de la position entre deux instants."
+ASK_BOTH = "Tu veux que j'écrive l'explication sur la vitesse moyenne, ou toute l'étape ?"
+
+
+def _explained(
+    name: str,
+    suite: list[Case],
+    heard: str = SPEED,
+    said: str = SPEED_SAID,
+    target: str = SPEED_TARGET,
+) -> Case:
+    """R16: the head of a chain: a question of the student answered orally."""
+    return Case(
+        name, "referent", heard, Expect(forme=("orale",)), [_d(said, cible=target)], suite=suite
+    )
+
+
+def _board(write: str, porte: str = "reponse", target: str = "", **more: Any) -> dict:
+    """R16: a decision that writes on an annex page."""
+    return _d(
+        "Je te l'écris au tableau.",
+        intentions=["demande_action"],
+        forme="tableau",
+        geste="ecrire",
+        ecrire=write,
+        porte=porte,
+        cible=target,
+        **more,
+    )
+
+
+def _doubt(**more: Any) -> dict:
+    """R16: the short question that names both choices, nothing else."""
+    return _d(
+        ASK_BOTH,
+        intentions=["demande_action"],
+        reponse="preciser",
+        reprise="attendre",
+        porte="doute",
+        **more,
+    )
+
+
+ON_SPEED = Expect(forme=("tableau",), about="reponse", writes=("vitesse moyenne",))
+
+REFERENT_CASES: list[Case] = [
+    _explained(
+        "ref-ouvre",
+        [
+            Case(
+                "ref-ouvre-2",
+                "referent",
+                "ouvre au tableau",
+                Expect(
+                    forme=("tableau",),
+                    about="reponse",
+                    writes=("vitesse moyenne",),
+                    first_refused="tableau sans les mots de la dernière réponse",
+                ),
+                [
+                    _board(
+                        "Toute l'étape : la limite du taux quand h tend vers 0, puis la tangente.",
+                        target="la vitesse moyenne",
+                    ),
+                    _board(SPEED_WRITE, target="la vitesse moyenne"),
+                ],
+            )
+        ],
+    ),
+    _explained(
+        "ref-ecris",
+        [
+            Case(
+                "ref-ecris-2",
+                "referent",
+                "écris-le",
+                Expect(
+                    forme=("tableau",),
+                    about="reponse",
+                    writes=("écart h",),
+                    first_refused="plan réécrit",
+                ),
+                [
+                    _board(
+                        "La différence des hauteurs divisée par l'écart h : une pente.",
+                        target="pourquoi on divise par h",
+                        reprise="replanifier",
+                        plan=["Le taux d'accroissement", "La limite du taux", "À retenir"],
+                    ),
+                    _board(
+                        "Taux = différence des hauteurs ÷ écart h : c'est une pente.",
+                        target="pourquoi on divise par h",
+                    ),
+                ],
+            )
+        ],
+        heard="pourquoi on divise par h ?",
+        said="On divise la différence des hauteurs par l'écart h pour obtenir une pente.",
+        target="Pourquoi divise-t-on par h ?",
+    ),
+    _explained(
+        "ref-schema",
+        [
+            Case(
+                "ref-schema-2",
+                "referent",
+                "fais un schéma",
+                Expect(forme=("tableau",), about="reponse", writes=("sécante",)),
+                [
+                    _board(
+                        "Schéma : la sécante entre a et a+h qui pivote vers la tangente quand h tend vers 0.",
+                        target="la sécante qui devient la tangente",
+                    )
+                ],
+            )
+        ],
+        heard="pourquoi la sécante devient la tangente ?",
+        said="Quand h tend vers 0, les deux points de la sécante se rapprochent : elle finit par toucher la courbe en un seul point, c'est la tangente.",
+        target="Pourquoi la sécante devient-elle la tangente ?",
+    ),
+    _explained(
+        "ref-reexplique",
+        [
+            Case(
+                "ref-reexplique-2",
+                "referent",
+                "réexplique",
+                Expect(
+                    forme=("orale",),
+                    about="reponse",
+                    mentions=("limite",),
+                    first_refused="« autrement » réexplique l'étape",
+                ),
+                [
+                    _d(
+                        "Je te réexplique autrement.",
+                        intentions=["incomprehension"],
+                        forme="autrement",
+                        porte="reponse",
+                    ),
+                    _d(
+                        "Autrement dit : la limite, c'est la valeur dont le taux se rapproche sans fin quand h devient tout petit.",
+                        intentions=["incomprehension"],
+                        pedagogie="autrement",
+                        cible="Qu'est-ce qu'une limite ?",
+                        porte="reponse",
+                    ),
+                ],
+            )
+        ],
+        heard="c'est quoi une limite exactement ?",
+        said="Une limite, c'est la valeur dont le taux s'approche quand h devient minuscule.",
+        target="Qu'est-ce qu'une limite ?",
+    ),
+    _explained(
+        "ref-doute",
+        [
+            Case(
+                "ref-doute-2",
+                "referent",
+                "tu peux le mettre au tableau ?",
+                Expect(
+                    forme=("orale",),
+                    resume=("attendre",),
+                    about="doute",
+                    mentions=("ou toute l'étape",),
+                    first_refused="question de précision avec une action",
+                ),
+                [
+                    _doubt(forme="tableau", geste="ecrire", ecrire=SPEED_WRITE),
+                    _doubt(),
+                ],
+            ),
+            Case(
+                "ref-doute-3",
+                "referent",
+                "l'explication",
+                ON_SPEED,
+                [_board(SPEED_WRITE, target="la vitesse moyenne")],
+            ),
+        ],
+    ),
+    _explained(
+        "ref-flou",
+        [
+            Case(
+                "ref-flou-2",
+                "referent",
+                "écris ça",
+                Expect(resume=("attendre",), about="doute"),
+                [_doubt()],
+            ),
+            Case(
+                "ref-flou-3",
+                "referent",
+                "euh je sais pas, comme tu veux",
+                Expect(
+                    forme=("tableau",),
+                    about="reponse",
+                    writes=("vitesse moyenne",),
+                    first_refused="question de précision déjà posée",
+                ),
+                [_doubt(), _board(SPEED_WRITE, target="la vitesse moyenne")],
+            ),
+        ],
+    ),
+    _explained(
+        "ref-toute-etape",
+        [
+            Case(
+                "ref-toute-etape-2",
+                "referent",
+                "ouvre au tableau",
+                Expect(resume=("attendre",), about="doute"),
+                [_doubt()],
+            ),
+            Case(
+                "ref-toute-etape-3",
+                "referent",
+                "toute l'étape",
+                Expect(forme=("tableau",), about="etape", writes=("limite",)),
+                [
+                    _board(
+                        "L'étape 2 : la limite du taux d'accroissement quand h tend vers 0.",
+                        porte="etape",
+                        target="toute l'étape 2",
+                    )
+                ],
+            ),
+        ],
+    ),
+    _explained(
+        "ref-ancienne",
+        [
+            Case(
+                "ref-ancienne-2",
+                "referent",
+                "ok merci",
+                Expect(silent=True),
+                [_d("", intentions=["acquiescement"], reponse="taire")],
+            ),
+            Case(
+                "ref-ancienne-3",
+                "referent",
+                "écris-le au tableau",
+                Expect(
+                    forme=("tableau",),
+                    about="etape",
+                    writes=("2x",),
+                    first_refused="date de plus de 2 tours",
+                ),
+                [
+                    _board(SPEED_WRITE, target="la vitesse moyenne"),
+                    _board(
+                        "La dérivée de x² : ((x+h)² − x²) / h = 2x + h, qui tend vers 2x.",
+                        porte="etape",
+                        target="l'étape sur la dérivée de x²",
+                    ),
+                ],
+                {"etape": 3, "titre": PLAN[2], "restantes": PLAN[3:]},
+            ),
+        ],
+    ),
+]
+CASES += REFERENT_CASES
+
 
 def all_cases() -> list[Case]:
     out: list[Case] = []
@@ -738,6 +1012,10 @@ def failures(case: Case, found: Decision, state: PresentationState, real: bool) 
         bad.append(f"efface {found.erase}")
     if e.acts and not set(e.acts) <= {a.get("nom") for a in found.acts}:
         bad.append(f"actions {[a.get('nom') for a in found.acts]}")
+    if e.about is not None and found.about != e.about:
+        bad.append(f"porte {found.about or 'rien'} au lieu de {e.about}")
+    if e.writes and not any(_low(w) in _low(found.write) for w in e.writes):
+        bad.append(f"n'écrit pas {'/'.join(e.writes)} ({found.write[:60]!r})")
     if e.silent is not None and (not found.said()) != e.silent:
         bad.append("silence attendu" if e.silent else "rien dit")
     # always: no question left hanging while the lesson resumes, a known verdict kept
@@ -758,12 +1036,26 @@ def _turn(case: Case, found: Decision) -> Turn:
     return Turn(eleve=case.heard, tuteur=found.said()[:600])
 
 
+PLAN_IDS = [f"s{i + 1}" for i in range(len(PLAN))]
+
+
+def _step(state: PresentationState) -> str:
+    return f"s{state.etape}" if state.etape else ""
+
+
 async def play(
-    case: Case, spec, llm, before: list[Turn], real: bool
+    case: Case, spec, llm, before: list[Turn], real: bool, book: dict | None = None
 ) -> tuple[Decision, PresentationState]:
     state = base_state(**case.state)
     if before:
         state = state.model_copy(update={"echanges": list(before)[-4:]})
+    if book is not None and "dernier" not in case.state:  # R16: as the lesson keeps it
+        state = state.model_copy(
+            update={
+                "dernier": referent.last_exchange(book, _step(state), PLAN_IDS),
+                "precision": referent.pending(book),
+            }
+        )
     if not real:
         from app.providers.simulated import ScriptedLLM
 
@@ -808,8 +1100,11 @@ async def run(
         if only and not any(only in c.name for c in chain):
             continue
         before: list[Turn] = []
+        book: dict = {}
         for case in chain:
-            found, state = await play(case, spec, llm, before, real)
+            found, state = await play(case, spec, llm, before, real, book)
+            referent.count(book)
+            referent.record(book, case.heard, found, _step(state), PLAN_IDS)
             bad = failures(case, found, state, real)
             cost += found.cost_usd + (found.failed.cost_usd if found.failed else 0.0)
             results.append((case, bad, found))

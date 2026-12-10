@@ -17,6 +17,10 @@ refused twice and the lesson waits, as for any invalid decision (I2).
    code, `without_no`); « non » stays for a false statement or a wrong answer.
 5. Repetition: an answer already given in the recent exchanges is not said again (unless the
    student asks to repeat).
+6. R16, the referent (`referent`): a request about the tutor's last answer (`porte`
+   « reponse ») writes that answer: a board decision takes up its keywords (SOFT), never goes
+   back to a step nor rewrites the plan; a clarifying question (`porte` « doute ») only asks,
+   names the two choices, is asked once, and only about a recent answer.
 """
 
 from __future__ import annotations
@@ -34,7 +38,12 @@ if TYPE_CHECKING:  # pragma: no cover
     from app.generation.judge import _Decided
 
 # beside the question, an answer said again: a heuristic on words, accepted at the 2nd attempt
-SOFT = ("réponse à côté", "redit une réponse")
+SOFT = (
+    "réponse à côté",
+    "redit une réponse",
+    "tableau sans les mots de la dernière réponse",
+    "« autrement » réexplique l'étape",
+)
 
 # words that carry no subject (questions, verbs of asking, fillers)
 _EMPTY = set(
@@ -313,3 +322,71 @@ def early_ok(first: str, state: PresentationState | None, heard: str = "") -> bo
     if known == "faux" and _YES.search(said):
         return False
     return not (known == "juste" and _NO.search(said))
+
+
+def referent(
+    out: _Decided,
+    state: PresentationState | None,
+    about: str,
+    *,
+    recent: bool,
+    back: int = 0,
+    forward: int = 0,
+    acts: list[dict] | None = None,
+) -> str:
+    """6. R16: what refers to the last answer of the tutor (`about`: « reponse », « etape »,
+    « doute » or "" ; `recent`: that answer is at most 2 tours old)."""
+    if out.forme in ("refus", "recentrer") or out.reponse == "taire":
+        return ""
+    last = state.dernier if state is not None else None
+    if about == "doute":
+        if state is not None and state.precision:
+            return (
+                "question de précision déjà posée : ne la repose pas, sa demande porte sur ta "
+                "dernière réponse (`porte` « reponse »)"
+            )
+        if not recent or last is None:
+            return (
+                "question de précision sans réponse récente : la demande porte sur l'étape "
+                "(`porte` « etape »)"
+            )
+        moved = back or forward or out.reprise == "replanifier" or out.inutile
+        if out.forme != "orale" or acts or moved or out.ecrire.strip() or out.effacer:
+            return "question de précision avec une action : pose seulement la question"
+        said = flat(out.dit)
+        if not said.rstrip().endswith("?") or " ou " not in f" {said} ":
+            return (
+                "question de précision qui ne nomme pas les deux choix (« … l'explication sur "
+                "X, ou toute l'étape ? »)"
+            )
+        if out.reprise not in ("attendre", "hold"):
+            return f"question de précision avec la reprise {out.reprise}"
+        return ""
+    if about != "reponse":
+        return ""
+    if not recent or last is None:
+        return (
+            "la dernière réponse date de plus de 2 tours : la demande sans objet porte sur "
+            "l'étape en cours (`porte` « etape »)"
+        )
+    if back or forward or out.reprise == "replanifier":
+        return (
+            "retour à une étape ou plan réécrit alors que la demande porte sur ta dernière "
+            "réponse : écris cette réponse, sans revenir au début de l'étape"
+        )
+    if out.forme == "autrement":
+        return (
+            "« autrement » réexplique l'étape : ta dernière réponse se réexplique à l'oral "
+            "autrement, ou au tableau (forme « tableau »)"
+        )
+    if out.forme == "tableau":
+        wanted = keywords(" ".join([last.tuteur, last.objet]))
+        have = keywords(" ".join([out.ecrire, out.dit]))
+        need = 2 if len(wanted) >= 4 else 1
+        if wanted and len(wanted & have) < need:
+            what = (last.objet or last.tuteur)[:80]
+            return (
+                "tableau sans les mots de la dernière réponse : `ecrire` reprend l'explication "
+                f"que tu viens de donner (« {what} »), pas l'étape"
+            )
+    return ""

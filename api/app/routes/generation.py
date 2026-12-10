@@ -74,6 +74,7 @@ from app.entree.reading import (
     lesson_statement,
 )
 from app.entree.scan import exercise_pages, notion_of, notion_pages, said_name
+from app.generation import referent
 from app.generation.duo import DuoGenerator
 from app.generation.fil import (
     FilError,
@@ -1754,6 +1755,7 @@ async def fil_answer(session_id: str, body: AnswerBody) -> dict:
     )
     if found.by == "modele":
         await _log_exchange(session, generator, spec, body.step, "jugement", found)
+    referent.count(session.referent)  # R16: an answer judged is one of the student's turns
     # O1: kept for the decision of a later intervention (« pourquoi c'est faux ? »)
     session.answers = [
         *session.answers[-19:],
@@ -1842,9 +1844,16 @@ def _known_verdict(session: FilSession, body: HandBody) -> str:
     return found.verdict if found is not None else ""
 
 
+def _plan_ids(session: FilSession) -> list[str]:
+    return [p.id for p in session.header.plan] if session.header else []
+
+
 def _presented(session: FilSession, body: HandBody) -> PresentationState:
-    """I1: the state really presented when the student spoke (never what is only generated)."""
+    """I1: the state really presented when the student spoke (never what is only generated).
+    R16: the last exchange first, and the clarifying question pending."""
     return present(
+        last=referent.last_exchange(session.referent, body.after, _plan_ids(session)),
+        clarify=referent.pending(session.referent),
         verdict=_known_verdict(session, body),
         plan=[(p.id, p.title) for p in session.header.plan] if session.header else [],
         after=body.after,
@@ -1988,6 +1997,13 @@ async def _answered(
         await _log_exchange(session, generator, spec, body.after, "intervention", found)
     if first := opening(found):  # I2: to vary the next answers' openings
         session.openings.append(first)
+    # R16: what the request refers to (the last answer, kept before this one replaces it)
+    last = referent.last_exchange(session.referent, body.after, _plan_ids(session))
+    if not body.early:
+        referent.count(session.referent, body.tour)
+    referent.record(session.referent, body.text, found, body.after, _plan_ids(session))
+    if found.ok and found.about == "reponse" and found.forme == "tableau":
+        found.suite = "garder"  # the explanation written: never the step written again
     said = found.said() if found.ok else HAND_FAILED
     if found.refused:  # S13k: logged without the text
         safety.log_refusal(session.id, found.category, "intervention")
@@ -2087,8 +2103,14 @@ async def _answered(
                 body.text,
                 events,
                 keep=found.suite == "garder",
-                # I3: what the decision said it writes, carried to the mini-step
-                hint=f"{said} (Au tableau : {found.write})" if found.write else said,
+                # I3: what the decision said it writes, carried to the mini-step; R16: the
+                # explanation just given, when the request is about it
+                hint=" ".join(
+                    [
+                        f"{said} (Au tableau : {found.write})" if found.write else said,
+                        referent.hint(found, last) if found.about == "reponse" else "",
+                    ]
+                ).strip(),
                 cut=body.beat,  # S13j: answered at once, after the beat being played
                 waiting=_awaiting(session, body),  # R11: asked while « À toi » awaits
             ),
