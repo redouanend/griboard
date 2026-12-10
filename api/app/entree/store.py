@@ -75,6 +75,13 @@ class Upload:
     # when the page opens (`exam.Prepared`), and the task preparing them
     prepared: Any = None
     prepare_task: asyncio.Task | None = None
+    # C4: a notion's part read in two: its first pages (the `task`, the lesson starts on them),
+    # the rest (`rest_pages`) read at the same time by `rest_task`, given to the next steps;
+    # its calls join the lesson once (`rest_billed`)
+    rest_pages: tuple[int, ...] = ()
+    rest_task: asyncio.Task | None = None
+    rest_result: Any = None
+    rest_billed: bool = False
 
     @property
     def thumbnail(self) -> bytes:

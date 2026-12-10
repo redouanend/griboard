@@ -55,13 +55,15 @@ class StartClock:
     def __init__(self, lesson: str, log: logging.Logger, t0: float | None = None) -> None:
         self.lesson = lesson
         self.log = log
-        self.t0 = time.monotonic() if t0 is None else t0
+        self.posted = time.monotonic()  # C4: when the lesson was asked (the browser counts from it)
+        self.t0 = self.posted if t0 is None else t0
         self.seen: dict[str, float] = {}
 
-    def mark(self, stage: str, detail: str = "") -> float:
+    def mark(self, stage: str, detail: str = "", at: float | None = None) -> float:
+        """The stage, timed now (C4: or at the monotonic time `at`, a stage the browser saw)."""
         if stage in self.seen:
             return self.seen[stage]
-        elapsed = round(time.monotonic() - self.t0, 1)
+        elapsed = round((time.monotonic() if at is None else at) - self.t0, 1)
         self.seen[stage] = elapsed
         extra = f" ({detail})" if detail else ""
         self.log.info("start %s: %s at %.1f s%s", self.lesson, stage, elapsed, extra)

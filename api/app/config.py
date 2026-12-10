@@ -118,6 +118,13 @@ class Settings(BaseSettings):
     # S13r: the start of a lesson (header + step 1) without thinking (Haiku): the header came
     # at 16.5 s, after the thinking; off: the model thinks first (adaptive, its effort)
     debut_sans_reflexion: bool = True
+    # C4: the start of a lesson. A notion of a long course: the generation starts once its first
+    # pages are read (0: the whole notion first), the rest is read meanwhile and given to the
+    # next steps (waited for at most LECTURE_SUITE_ATTENTE_S by step 2); the first beat of step 1
+    # is validated and sent alone (the board and the voice start on it)
+    lecture_premieres_pages: int = 2
+    lecture_suite_attente_s: float = 12.0
+    premier_temps_seul: bool = True
     # S12: exchanges of a lesson (answers judged, raised hands) before « je continue la leçon »
     echanges_max: int = 30
     # S09: the reading of a photo / PDF (ROLE_ESCALADE reads again on a doubt), and its limits

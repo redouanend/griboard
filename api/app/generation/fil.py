@@ -45,6 +45,7 @@ from app.generation.loop import LLMFor, _llm_for_real, compact
 from app.generation.plan_fit import MOCK_MAX, MOCK_MIN, clip_raw_plan, fit_mock, fit_plan
 from app.generation.prompts import (
     BLOCK_ACTIONS,
+    REST_TAG,
     LessonRequest,
     figure_error,
     fil_ask_message,
@@ -86,6 +87,7 @@ MINI_DUR = 20.0  # plan duration of a mini-step (s)
 # step answer is far shorter, and a long escalation costs and waits less
 STEP_MAX_TOKENS = 8000
 START_MAX_TOKENS = 12000  # header (whole plan) + step 1
+FIRST_WAIT_S = 90.0  # C4: a /suite asked while step 1 is still written waits this long for it
 
 
 def _json_fixes(step: str, repaired: list[str]) -> list[Fix]:
@@ -212,6 +214,17 @@ class FilSession:
     # next used (`absents` of /suite): it is written again without them
     turn: int = 0
     absent: list[str] = field(default_factory=list)
+    # C4: the rest of a notion's pages, read after the start (`rest_ready` set once read or
+    # failed; None: nothing comes), given once to the next step written (`rest_given` once that
+    # step joined the conversation); step 1 sent in two (its first beat alone, `first_beat`),
+    # `first_done` set when the start is over (a /suite asked meanwhile waits for it); the clock
+    # of the start (`clock`, StartClock: a stage seen by the browser is marked on it too)
+    rest_ready: asyncio.Event | None = None
+    rest_text: str = ""
+    rest_given: bool = False
+    first_beat: dict | None = None
+    first_done: asyncio.Event | None = None
+    clock: Any = None
 
     def find_step(self, step_id: str) -> Step | None:
         """S12: a step committed, or written in advance (the student may answer before the
@@ -558,8 +571,57 @@ class FilGenerator:
     # --- start ------------------------------------------------------------------------------
 
     async def start(self, session: FilSession) -> AsyncIterator[dict]:
-        """Header + step 1 (streamed). Events: wait, header, step, end."""
+        """Header + step 1 (streamed). Events: wait, header, temps (C4: step 1 with its first
+        beat alone, validated), step, end. `session.first_done` is set once it is over."""
+        session.first_done = done = asyncio.Event()
+        try:
+            async for event in self._start(session):
+                yield event
+        finally:
+            done.set()
+
+    async def _first_beat(self, session: FilSession, raw: Any) -> dict | None:
+        """C4: the first beat of step 1, read in the stream, as a step of its own (validated
+        like a step, checked by the preparation): the board and the voice start on it while
+        the rest of the step is written. None when it is not valid alone (step 1 comes whole)."""
+        assert session.header is not None
+        item = session.header.plan[0]
+        kind = "explain" if item.kind == "question" else item.kind
+        try:
+            report = validate_step(
+                {"id": item.id, "kind": kind, "beats": [raw]}, session.header, []
+            )
+        except Exception:  # noqa: BLE001 - never a failed start: step 1 comes whole
+            return None
+        if not report.ok:
+            return None
+        if await asyncio.to_thread(_refused, session.header, [report.step]):
+            return None
+        step = _dump(report.step)
+        session.first_beat = step["beats"][0]
+        return step
+
+    def _same_first(self, session: FilSession, step: Step) -> Step:
+        """C4: step 1 keeps the first beat already sent (played, maybe): the same text, the same
+        drawings. A first beat that does not fit the whole step any more is logged, never fatal."""
+        sent = session.first_beat
+        if sent is None or not step.beats or _dump(step)["beats"][0] == sent:
+            return step
+        assert session.header is not None
+        try:
+            beat = type(step.beats[0]).model_validate(sent)
+            raw = _dump(step.model_copy(update={"beats": [beat, *step.beats[1:]]}))
+            report = validate_step(raw, session.header, [])
+        except Exception:  # noqa: BLE001
+            report = None
+        if report is not None and report.ok:
+            return report.step
+        log.warning("lesson %s: step 1 changed its first beat after it was sent", session.id)
+        return step
+
+    async def _start(self, session: FilSession) -> AsyncIterator[dict]:
         t0 = time.monotonic()
+        alone = get_settings().premier_temps_seul  # C4
         user = LLMMessage("user", fil_start_message(session.request, session.mode))
         llm = self.llm_for(self.spec)
         parts: asyncio.Queue = asyncio.Queue()
@@ -567,7 +629,7 @@ class FilGenerator:
 
         async def produce() -> None:
             # S08o: an almost valid JSON part repaired; S11g2: the beats of step 1 one by one
-            splitter = StreamSplitter(repair=True, beats=self.on_beat is not None)
+            splitter = StreamSplitter(repair=True, beats=self.on_beat is not None or alone)
             try:
                 req = self._request(
                     self.spec, [user], forced=False, cap=START_MAX_TOKENS, session=session
@@ -625,6 +687,10 @@ class FilGenerator:
                 elif kind == "beat":
                     if raw_step is None and session.header is not None:
                         self._beat(value)
+                        if alone and session.first_beat is None and not session.steps:
+                            partial = await self._first_beat(session, value)
+                            if partial is not None:  # C4: the board starts on it
+                                yield {"type": "temps", "step": partial}
                 elif kind in ("step", "bad") and raw_step is None and session.header is not None:
                     raw_step = value if kind == "step" else {}
                     if kind == "step" and await self._early(
@@ -704,6 +770,7 @@ class FilGenerator:
             yield {"type": "end", "status": "echec", "lesson": session.id, "reason": str(err)}
             return
         session.header = header
+        step = self._same_first(session, step)
         session.steps.append(step)
         session.turns = [
             user,
@@ -848,7 +915,7 @@ class FilGenerator:
         # S13o: refused by the preparation: read to the end and repaired like any step
         if await asyncio.to_thread(_refused, session.header, [report.step]):
             return False
-        step = report.step
+        step = self._same_first(session, report.step)
         session.steps.append(step)
         session.turns = [
             user,
@@ -900,6 +967,8 @@ class FilGenerator:
         session.steps.append(step)
         session.turns += [user, LLMMessage("assistant", text)]
         session.written.pop(last, None)
+        if REST_TAG in user.content:  # C4: the rest of the pages is now in the conversation
+            session.rest_given = True
 
     def playing(self, session: FilSession, after: str) -> bool:
         """S13j: `after` is the step being played. The browser asks the step after it only
@@ -937,6 +1006,17 @@ class FilGenerator:
             ),
         )
 
+    async def _next_when_read(self, session: FilSession, after: str, expect: str):
+        """C4: the next step, once the rest of the notion's pages is read (waited for at most
+        LECTURE_SUITE_ATTENTE_S: without it, the step is written on the first pages and the
+        rest goes to the step after it)."""
+        ready = session.rest_ready
+        if ready is not None and not ready.is_set() and not session.rest_given:
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(ready.wait(), get_settings().lecture_suite_attente_s)
+        user = LLMMessage("user", fil_next_message(session, after, expect))
+        return await self._next(session, after, user, expect)
+
     async def next_step(
         self,
         session: FilSession,
@@ -948,7 +1028,12 @@ class FilGenerator:
         """The step after `after`: the prepared one, or written now (again when the student's
         events changed the game). `{"type": "end"}` after the last step of the plan."""
         session.last_used = time.monotonic()
-        if session.header is None:
+        done = session.first_done
+        if not session.steps and done is not None and not done.is_set():
+            # C4: step 1 sent by its first beat: the rest of it is still written
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(done.wait(), FIRST_WAIT_S)
+        if session.header is None or not session.steps:
             raise FilRequestError("lesson not started")
         self._commit(session, after)
         if session.steps[-1].id != after:
@@ -977,8 +1062,7 @@ class FilGenerator:
             rewritten = True
             old = None
         if old is None:
-            user = LLMMessage("user", fil_next_message(session, after, nxt.id))
-            task = asyncio.create_task(self._next(session, after, user, nxt.id))
+            task = asyncio.create_task(self._next_when_read(session, after, nxt.id))
             session.written[after] = Written(signature, task, session.plan_rev)
             old = session.written[after]
         try:

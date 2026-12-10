@@ -66,9 +66,9 @@ def test_the_beats_of_step_1_are_said_before_the_step_and_once(client) -> None:
     said: list[str] = []
     real = generation.LessonVoice.warm
 
-    def counted(self, say: str) -> None:
+    def counted(self, say: str, *more) -> None:  # C4: and its priority
         said.append(say)
-        real(self, say)
+        real(self, say, *more)
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(generation.LessonVoice, "warm", counted)

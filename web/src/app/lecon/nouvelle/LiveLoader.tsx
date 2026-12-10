@@ -252,6 +252,9 @@ export function LiveLoader() {
   const [voiceOn, setVoiceOn] = useState(true);
   const voiceRef = useRef(true);
   const askedVoice = useRef(new Map<string, string>());
+  // C4: when POST /generation/fil was sent (the browser's first words are told to the API from it)
+  const postedAt = useRef<number | null>(null);
+  const seenSent = useRef(new Set<string>());
   // S13c: step -> the text of its part after a cut, whose voice is the old voice split (the
   // board may still show the whole step for a render: it is not asked again meanwhile)
   const cutVoice = useRef(new Map<string, string>());
@@ -397,11 +400,15 @@ export function LiveLoader() {
           setChoice(got.choix);
           return;
         }
-        const first = () => fetch("/api/generation/fil", {
+        let partialId = ""; // C4: step 1 came by its first beat alone
+        const first = () => {
+          postedAt.current ??= performance.now();
+          return fetch("/api/generation/fil", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ ...(req.lecture ? { lecture: req.lecture, exercice: req.exercice, figure: req.figure, demande: req.statement || undefined } : { statement: req.statement }), mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: prenom || undefined, delai_ms: stallMs ?? LIVE_STALL_MS, ...examBody(req.exam ?? null) }),
-        });
+          });
+        };
         // S11g: a cut stream is followed again (GET …/flux), never asked again
         const again = (id: string, n: number) => fetch(`/api/generation/fil/${id}/flux?depuis=${n}`);
         if (resumed) setWatch((w) => ({ ...w, generating: true }));
@@ -450,6 +457,13 @@ export function LiveLoader() {
               void lateCheck(id).then((code) => code && setGuard(code));
             }
           }
+          if (type === "temps") partialId = String((ev as { step?: { id?: unknown } }).step?.id ?? "");
+          if (type === "step" && partialId && voiceRef.current && session) {
+            // C4: the whole step 1 replaces its first beat (being played) only with its voice:
+            // the board never holds a step whose voice is not there
+            await wholeVoice(session, (ev as { step: unknown }).step);
+            partialId = "";
+          }
           if (type === "header") {
             const start = (ev as { start?: unknown }).start;
             setOpening((o) => ({ ...o, start: Array.isArray(start) ? (start as string[]) : [] }));
@@ -468,6 +482,30 @@ export function LiveLoader() {
       }
     })();
   }, [req, resumed]); // eslint-disable-line react-hooks/exhaustive-deps -- R8: stallMs comes from the URL, fixed
+
+  /** C4: the voice of the whole step 1, fetched before it replaces its first beat. */
+  const wholeVoice = async (id: string, step: unknown) => {
+    const sig = stepSig(step as Parameters<typeof stepSig>[0]);
+    const stepId = String((step as { id?: unknown }).id ?? "");
+    let got: StepVoice | "none" = "none";
+    askedVoice.current.set(stepId, sig);
+    try {
+      const res = await fetch(`/api/generation/fil/${id}/voix/${encodeURIComponent(stepId)}`);
+      if (res.ok) got = readStepVoice(await res.json(), sig);
+    } catch {
+      // network error: the step plays without sound, the lesson goes on
+    }
+    setVoices((m) => new Map(m).set(stepId, got));
+  };
+
+  /** C4: a stage of the start seen here (once), told to the API (journal, /cout). */
+  const reportSeen = (quoi: "mot" | "etape1") => {
+    const id = now.current.id;
+    const at = postedAt.current;
+    if (!id || at === null || seenSent.current.has(quoi)) return;
+    seenSent.current.add(quoi);
+    void post(`/api/generation/fil/${id}/depart`, { quoi, depuis_ms: Math.round(performance.now() - at) }).catch(() => undefined);
+  };
 
   /** S11g: what a page loaded again needs, kept in the browser. */
   const keep = useCallback(() => {
@@ -1241,6 +1279,9 @@ export function LiveLoader() {
           void call(playing.current, true, { mode });
         },
         onStepStart: (stepId) => {
+          // C4: the first word at the board (the programme or step 1), then the first of step 1
+          if (stepId !== ACCUEIL) reportSeen("mot");
+          if (!OPENING.has(stepId)) reportSeen("etape1");
           if (OPENING.has(stepId)) return; // S11g2: nothing is asked during the opening
           playing.current = stepId;
           shown.current.add(stepId);

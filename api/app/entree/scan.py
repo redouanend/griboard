@@ -283,6 +283,38 @@ def _notion_pages(doc: Document, notion: str) -> list[int]:
     return [n for n in numbers if n in chosen]
 
 
+def first_pages(doc: Document, names: list[str], pages: list[int], n: int) -> list[int]:
+    """C4: the start of a notion's part, read before the rest: its first `n` pages that name
+    the notion (under any of `names`: the request's words, the course's term) and the pages
+    between them; the page before the notion (what it depends on) goes with the rest. All the
+    pages when `n` <= 0 or when at most one page would be left (nothing to gain)."""
+    if n <= 0:
+        return list(pages)
+    by = {p.number: p for p in doc.pages}
+    words = [_words(v) for name in names if name for v in notion_variants(name)]
+    words = [w for w in words if w]
+
+    def names_it(number: int) -> bool:
+        page = by.get(number)
+        return bool(page and page.text and any(_mentions(page.text, w) for w in words))
+
+    out: list[int] = []
+    seen = 0
+    for number in pages:
+        if names_it(number):
+            seen += 1
+        elif not seen:
+            continue  # the page before: read with the rest
+        out.append(number)
+        if seen >= n:
+            break
+    if not seen:  # found by its titles only (another language): the first pages by place
+        out = list(pages[: n + 1])
+    if len(pages) - len(out) <= 1:
+        return list(pages)
+    return out
+
+
 GENERIC = {
     "definition",
     "formal definition",
