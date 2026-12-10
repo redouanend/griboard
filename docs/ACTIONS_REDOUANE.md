@@ -2,6 +2,12 @@
 
 Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers. Chaque ligne dit **avant quelle session** elle doit être faite. Claude rappelle la prochaine action avant de donner le prompt concerné. Cocher quand c'est fait.
 
+## Après D1 — Refaire les deux essais de documents (≈ 0,10 $)
+- [ ] Fusionner `d1-documents`, redémarrer l'API (aucune variable `.env` nouvelle, aucune migration).
+- [ ] **TD, exercice 6** : déposer le TD (ML et Deep Learning) sans rien taper, mode « Un exercice » : la carte « J'ai trouvé N exercices » doit venir **avant** tout tableau, avec les numéros du document ; choisir l'exercice 6 : le tuteur dit « Parfait, on attaque l'exercice 6 ! », l'étape 1 pose le « Rappel : » de la page d'avant ($J(\theta)$, $\varepsilon^{(i)}$), l'épingle « Ton énoncé » montre la page de l'exercice 6 et s'ouvre en grand d'un clic. Dans le journal de l'API : **un seul** `POST /generation/fil`, et les lignes `start <id>: lecture / plan / 1re étape / 1re voix at … s` (heure au dixième).
+- [ ] **Cours CM3, « c'est quoi le bagging ? »** : déposer le CM3 et taper la question dans le même champ (mode « Une notion » ou « Un exercice ») : jamais de carte de choix, le tableau s'appelle « Bagging », il suit les pages 31 à 34 du cours (bootstrap, tirage avec remise, agrégation, variance, limites) ; aucun texte Wooclap ; la carte de fin propose « Une autre notion du cours ? » (Boosting…). Dans le journal : `reading … 10 page(s) read` au lieu de 40.
+- [ ] Coller dans le chat les lignes `start …` des deux essais (mesure du départ).
+
 ## Après G1 — Refaire la leçon « La loi d'Ohm » et relire `llm_calls` (≈ 0,05 $)
 - [ ] Fusionner `g1-refus`, `MAX_REPRISES=3` dans `.env` (ou retirer la ligne : 3 par défaut), redémarrer l'API.
 - [ ] Refaire la leçon « La loi d'Ohm » (mode notion, 3 interventions), puis lire `GET /api/generation/fil/<id>/cout` (`refused`, `fixes`, `escalations`, `escalation_cost_usd`).

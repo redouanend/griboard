@@ -1029,8 +1029,10 @@ export function LiveLoader() {
     // the tutors is open: the paper and the card, nothing else
     return (
       <>
-      <BoardWait text={cardOpen ? "" : fil.position ? `Le tuteur termine d'autres leçons (place ${fil.position})…` : WAIT_TEXT} />
+      <BoardWait text={cardOpen || choice ? "" : fil.position ? `Le tuteur termine d'autres leçons (place ${fil.position})…` : WAIT_TEXT} />
       {tutorCard}
+      {/* D1: the choice of the exercise comes before any lesson (no board yet) */}
+      {choice && req && !cardOpen && <ChoiceCard exercises={choice} onPick={(i) => startExercise(req, i)} />}
       </>
     );
   }

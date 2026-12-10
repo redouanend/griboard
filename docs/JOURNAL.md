@@ -907,3 +907,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Revue B0 : I4, I5, I7, I8 ; textes légaux mis à jour.
 - Tests : pytest 1740, Vitest 805, e2e `b0g-retours` 4, `lecon-cahier` 17, `sn4-eleve` 3, `b0b-temps` 4, `b0e-legal` 7, `b0a-comptes` 1, `sg2-visite` 3, `s14e` 5, `lecon-cone` 4, `lecteur` 25, `exemples-s05c` 4, `lecon-nouvelle` (S11g, plan) 3 ; `check-sauvegarde.sh` vert sur Postgres 16 local ; shellcheck vert.
 
+## D1 — Documents : PDF de cours et de TD (10/12/2026, branche `d1-documents`)
+- Interrompue une fois par un redémarrage du serveur ; reprise sans perte (travail commité au fur et à mesure).
+- Une notion d'un cours (demande tapée avec le document, retours 16, 17, 29) : jamais de choix d'exercice, seulement les pages de la notion lues, autres notions sur la carte de fin ; sondages Wooclap retirés.
+- Le bon exercice (12, 13, 15) : numéro du document dit et retrouvé, rappel de la page d'avant posé au début, pages de l'exercice dans l'épingle, ouvertes en grand.
+- Départ (11, 14) : carte de choix avant toute leçon (un seul `POST /generation/fil`), TD lu seulement autour de l'exercice choisi, heure au dixième et une ligne par étape du départ dans le journal.
+- Circuits (25) : contrôle `circuit` (dipôle relié par ses deux bornes, fil coupé sous un dipôle, flèches) ; test avec le circuit de « La loi d'Ohm ».
+- Cas réel CM3 utilisé localement pour régler `notion_of`, `notion_pages` et `outline` (non commité).
+- Tests : pytest 1791, Vitest 810, e2e `entree-photo` 8, `s13zg` 3, `s13k2` 2, `s13zf` 2, `s14-accueil` 7, `b0e-legal` 7, `s14f` 4.
