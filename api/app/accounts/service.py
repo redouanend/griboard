@@ -405,8 +405,29 @@ async def trials_today(db: AsyncSession) -> int:
     )
 
 
+async def trials_from_ip(db: AsyncSession, ip: str) -> int:
+    """C1 (review I6): trials granted in the last 24 hours to this IP address."""
+    since = now() - timedelta(days=1)
+    return (
+        await db.scalar(
+            select(func.count())
+            .select_from(Trial)
+            .where(Trial.key.like(f"{_ip_prefix(ip)}%"), Trial.created_at >= since)
+        )
+        or 0
+    )
+
+
+def _ip_prefix(ip: str) -> str:
+    return f"ip:{digest(ip)[:24]}:"
+
+
 async def claim_trial(
-    db: AsyncSession, student: Student, device_id: str | None, per_day: int | None = None
+    db: AsyncSession,
+    student: Student,
+    device_id: str | None,
+    per_day: int | None = None,
+    ip: str = "",
 ) -> bool:
     """True once per person (normalized e-mail) and per device: the trial offer is granted.
     B0g (I4): beyond `per_day` trials in 24 hours (ESSAIS_PAR_JOUR, 0: no cap) none is granted:
@@ -419,7 +440,15 @@ async def claim_trial(
         per_day = get_settings().essais_par_jour
     if per_day > 0 and await trials_today(db) >= per_day:
         return False
-    for key in trial_keys(student, device_id):
+    from app.config import get_settings
+
+    per_ip = get_settings().essais_par_ip_jour
+    if ip and per_ip > 0 and await trials_from_ip(db, ip) >= per_ip:
+        return False  # C1 (review I6): the cap is per IP address, no longer for everyone
+    keys = trial_keys(student, device_id)
+    if ip:
+        keys.append((_ip_prefix(ip) + student.id)[:80])
+    for key in keys:
         db.add(Trial(key=key, student_id=student.id))
     await db.flush()
     return True

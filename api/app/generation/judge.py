@@ -406,20 +406,25 @@ def read_judged(text: str) -> _Judged | None:
 
 # R2 (test of 10/12, point 33): « (C'est une) (très) bonne question » is forbidden since I3; the
 # prompt says so, the code makes sure (decisions, relances of the judgement, mini-steps)
-_PRAISE = (
-    r"(?:\b(?:ah|oh|alors|ça|c'est|c’est|voilà)[\s,]+)?(?:(?:vraiment|une|un|très|super|excellente?|"
-    r"trop)\s+)*(?:bonne|excellente|belle|super|chouette|très bonne)\s+question\b"
-    r"(?:\s*,?\s*(?:vraiment|d'ailleurs))?\s*[!.,:;…]*\s*"
+# C1 (I4): only the compliment that opens a sentence and ends at a punctuation (« Bonne
+# question ! », « C'est une très bonne question : ») goes; « la bonne question à se poser »,
+# « pose-toi la bonne question : … » are sentences of the lesson and stay
+_PRAISE_HEAD = (
+    r"(?:^|(?<=[.!?…]))\s*(?:(?:ah|oh|alors|ça|c'est|c’est|voilà)[\s,]+)?"
+    r"(?:(?:vraiment|une|un|très|super|excellente?|trop)\s+)*"
+    r"(?:bonne|excellente|belle|super|chouette)\s+question"
+    r"(?:\s*,?\s*(?:vraiment|d'ailleurs))?\s*(?:[!.,:;…]+\s*|$)"
 )
 
 
 def no_praise(text: str) -> str:
     """The text without « bonne question » and its kind; the next word gets its capital back."""
-    out = re.sub(_PRAISE, " ", text, flags=re.IGNORECASE)
-    out = re.sub(r"\s+", " ", out).strip()
-    if out != re.sub(r"\s+", " ", text).strip() and out:
-        out = out[0].upper() + out[1:]
-    return out
+    flat = re.sub(r"\s+", " ", text).strip()
+    out = re.sub(_PRAISE_HEAD, " \x00", flat, flags=re.IGNORECASE)
+    if out == flat:
+        return flat
+    out = re.sub(r"\x00\s*(\S)", lambda m: m.group(1).upper(), out).replace("\x00", "")
+    return re.sub(r"\s+", " ", out).strip()
 
 
 def _spoken(text: str) -> str:
@@ -606,6 +611,13 @@ def contradiction(out: _Decided, state: PresentationState | None = None, heard: 
         return f"écrire annoncé avec la forme {out.forme}"
     if out.forme == "tableau" and not out.ecrire.strip():
         return "tableau sans ce qu'il faut écrire"
+    if (
+        out.reprise == "replanifier"
+        and _spoken(out.titre)
+        and not any(_spoken(str(x)) for x in out.plan)
+    ):
+        # C1 (I2): another notion without its plan: the lesson would go on with the old one
+        return "replanifier vers une autre notion sans plan"
     if out.forme == "orale" and out.reponse != "taire" and asks(out):
         if out.reprise in ("auto", "replanifier"):
             return f"question posée avec la reprise {out.reprise}"

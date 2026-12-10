@@ -185,6 +185,7 @@ class FilSession:
     stt_seconds: float = 0.0  # S12: speech sent to the microphone fallback
     stt_cost_usd: float = 0.0
     stt_calls: int = 0  # R1: recordings sent, failed ones included (TRANSCRIPTIONS_MAX)
+    owner: str | None = None  # C1 (review M1): its account (`owner_key`); None: open (dev)
 
     def find_step(self, step_id: str) -> Step | None:
         """S12: a step committed, or written in advance (the student may answer before the

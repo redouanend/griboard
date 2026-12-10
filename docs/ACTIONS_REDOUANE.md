@@ -342,6 +342,11 @@ Rien n'a été déployé par B0d (pas d'accès SSH dans la session) : tout est p
 - [ ] **Coût de `/admin` sous-estimé** (constat du 10/12, leçon `025818175297` : 0,0825 $ sur `/cout`, ≈ 0,046 $ sur `/admin`) : corrigé en B0h (voir ETAT). Pour confirmer la cause sur la machine de l'essai : chercher dans le journal de l'API la ligne « database unreachable (…): set aside for 120 s » ou « database write refused » autour de cette leçon. Les leçons passées ne sont pas rattrapées (leurs lignes manquantes sont perdues).
 - [ ] Les **paiements d'avant B0h** ne sont pas dans `payments` (le chiffre d'affaires de `/admin` commence à la migration `0012`) : en mode test, sans importance.
 
+## Après C1 — Corrections de la revue de nuit (0 $)
+- [ ] **Base** : `cd api; uv run alembic upgrade head` (migration `0014` : `debited = minutes` pour les leçons d'avant B0f).
+- [ ] **`.env`** : `LIENS_PAR_HEURE=0` et `ESSAIS_PAR_JOUR=0` (ou retirer les lignes : 0 par défaut), `ESSAIS_PAR_IP_JOUR=10`, `ETAPE_SANS_VOIX_MAX_S=120` (valeurs par défaut, à changer si besoin).
+- [ ] Mode `stripe` : au démarrage de l'API, lire le journal : « Stripe prices agree with the grid » ; sinon une ligne `Stripe price of … differs from the grid` par offre (cette offre est refusée au paiement tant que le prix Stripe ou sa métadonnée `minutes` n'est pas corrigé).
+
 ## Grille révisée du 10/12 (Stripe, mode test) — remplacée par la grille à trois offres ci-dessous
 
 ## Grille à trois offres du 10/12 (Stripe, mode test)

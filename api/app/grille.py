@@ -129,6 +129,26 @@ def minutes(plan: str, raw: str | None = None) -> float:
     return found.minutes if found else 0.0
 
 
+def mismatch(plan: str, price: Any, raw: str | None = None) -> str:
+    """C1 (review I1): how the Stripe price of `plan` differs from the grid ("" when it agrees):
+    the amount of one payment (cents, in euros), the minutes of the product's metadata and, for
+    the pass, its days. A price that differs is never sold (the site shows the grid)."""
+    offre = grille(raw).get(plan)
+    if offre is None:
+        return "offre absente de la grille"
+    wrong: list[str] = []
+    currency = str(getattr(price, "currency", "eur") or "eur").lower()
+    if currency != "eur":
+        wrong.append(f"devise {currency} au lieu de eur")
+    if int(price.amount) != offre.facture_cents:
+        wrong.append(f"montant {price.amount} au lieu de {offre.facture_cents} centimes")
+    if abs(float(price.minutes) - offre.minutes) > 1e-6:
+        wrong.append(f"minutes {price.minutes:g} au lieu de {offre.minutes:g}")
+    if offre.jours and int(getattr(price, "days", 0) or 0) != offre.jours:
+        wrong.append(f"jours {getattr(price, 'days', 0)} au lieu de {offre.jours}")
+    return ", ".join(wrong)
+
+
 def public(raw: str | None = None, extra: dict[str, Any] | None = None) -> dict[str, Any]:
     """What the site reads (`GET /offres`), in the order of the cards."""
     offers = grille(raw)

@@ -23,7 +23,7 @@ import logging
 import time
 from collections.abc import Awaitable, Callable
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
@@ -45,10 +45,35 @@ from app.entree.scan import (
 )
 from app.providers.llm import LLMProvider, get_llm
 from app.providers.registry import ModelSpec, get_registry
-from app.routes.comptes import account_required
+from app.routes.comptes import account_required, check_owner, owner_of
 
 # B0g (review B0, I7): every reading needs a signed-in account (app/routes/comptes.py)
-router = APIRouter(prefix="/entree", tags=["entree"], dependencies=[Depends(account_required)])
+UNKNOWN = "Document inconnu ou expiré."
+
+
+async def owner_required(request: Request) -> None:
+    """C1 (review M1): a reading is read only by the account that sent it (404 otherwise)."""
+    key = request.path_params.get("key")
+    if key is None:
+        return
+    up = store.get(str(key))
+    if up is not None:
+        await check_owner(request, up.owner, UNKNOWN)
+
+
+router = APIRouter(
+    prefix="/entree",
+    tags=["entree"],
+    dependencies=[Depends(account_required), Depends(owner_required)],
+)
+
+
+async def _add(request: Request, up: store.Upload) -> store.Upload:
+    """C1: a new upload, with its owner."""
+    up.owner = await owner_of(request)
+    return store.add(up)
+
+
 log = logging.getLogger(__name__)
 
 READ_FAILED = (
@@ -152,29 +177,45 @@ async def _read(
     up: store.Upload, reader: Reader, prepare: Prepare | None = None, pages: tuple[int, ...] = ()
 ) -> ReadResult:
     t0 = time.monotonic()
+
+    def mine() -> bool:
+        """C1 (I3): this reading is still the one asked (a part asked since replaced it)."""
+        return up.task is None or up.task is asyncio.current_task()
+
     try:
         if prepare is not None:  # S10: a video is summed up first (Gemini), then read
             await prepare()
         assert up.doc is not None
         doc = subset(up.doc, list(pages)) if pages else up.doc  # D1: a part only
         result = await reader.read(doc, lesson=f"lecture-{up.id}")
+        if not mine():
+            raise asyncio.CancelledError
         result.records[:0] = up.pending_records
         up.pending_records = []
         if up.doc is not None and up.doc.source:  # D1: the exercise's pages for the pin
             wanted = [n for n in shown_pages(up, result) if n not in up.page_images]
             if wanted:
-                up.page_images |= await asyncio.to_thread(render_pages, up.doc, wanted)
+                images = await asyncio.to_thread(render_pages, up.doc, wanted)
+                if mine():
+                    up.page_images |= images
     except InputError as err:  # S10: the video could not be watched: its own message
-        up.error = str(err)
+        if mine():
+            up.error = str(err)
         log.warning("video %s failed (%s)", up.fingerprint, err.code)
         raise ReadingError(err.code) from err
     except ReadingError as err:
-        up.error = READ_FAILED
+        if mine():
+            up.error = READ_FAILED
         log.warning("reading %s failed (%s)", up.fingerprint, err)
+        journal_unbilled(up, [*up.pending_records, *err.records])  # C1 (review M4)
+        up.pending_records = []
         raise
     except asyncio.CancelledError:
-        up.error = READ_FAILED
+        if mine():
+            up.error = READ_FAILED
         raise
+    if not mine():  # C1 (I3): an old part finished last: never written over the new one
+        raise asyncio.CancelledError
     up.read_s = round(time.monotonic() - t0, 1)
     up.done(result)
     log.info(
@@ -189,6 +230,38 @@ async def _read(
     return result
 
 
+def journal_unbilled(up: store.Upload, records: list) -> None:
+    """C1 (review M4): calls of a reading that no lesson took (failed, replaced by another
+    part, dropped): journaled under `lecture-<id>`, so /admin and the costs see them."""
+    if not records:
+        return
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    from app.routes.generation import journal_for  # here: generation imports this module
+
+    journal = journal_for(get_settings())
+
+    async def write() -> None:
+        for record in records:
+            await journal.add(record)
+
+    task = loop.create_task(write())
+    _JOURNALING.add(task)
+    task.add_done_callback(_JOURNALING.discard)
+    log.info(
+        "reading %s: %d call(s) without lesson journaled (%.5f $)",
+        up.fingerprint,
+        len(records),
+        sum(getattr(r, "cost_usd", 0.0) for r in records),
+    )
+
+
+_JOURNALING: set[asyncio.Task] = set()
+store.UNBILLED = journal_unbilled
+
+
 def _refused(err: InputError) -> HTTPException:
     return HTTPException(err.status, {"code": err.code, "message": str(err)})
 
@@ -199,6 +272,9 @@ def read_part(up: store.Upload, settings: Settings, pages: list[int]) -> None:
     key = tuple(pages)
     if up.part == key and (up.result is not None or (up.task and not up.task.done())):
         return
+    if up.task is not None and not up.task.done():
+        up.task.cancel()  # C1 (I3): the part asked before is no longer wanted
+    store.unbilled(up, extra=False)  # C1 (review M4): the part read before, if no lesson took it
     up.part = key
     up.result = None
     up.error = ""
@@ -297,6 +373,7 @@ async def _start(
 
 @router.post("/lire", dependencies=[limit("lecture")])
 async def read_file(
+    request: Request,
     fichier: UploadFile | None = File(default=None),  # noqa: B008 - FastAPI form parameter
     texte: str = Form(default="", max_length=TEXT_MAX + 2000),
     pages: str = Form(default="", max_length=60),
@@ -333,7 +410,7 @@ async def read_file(
             )
         except InputError as err:
             raise _refused(err) from err
-    up = store.add(store.Upload(doc, store.fingerprint(data)))
+    up = await _add(request, store.Upload(doc, store.fingerprint(data)))
     up.minutes = settings.lien_texte_forfait_min  # S10b: a text counts its flat time (0)
     del data
     return await _start(up, settings, attendre, demande=demande)
@@ -399,7 +476,7 @@ async def link_info(body: Link) -> dict:
 
 
 @router.post("/lien", dependencies=[limit("lecture")])
-async def read_link(body: Link) -> dict:
+async def read_link(body: Link, request: Request) -> dict:
     """S10: a web page (fetched now: an error is shown in the form) or a YouTube video (summed
     up by Gemini, then read; in the background when `attendre` is false). S10b: any link: a
     document (downloaded now) or a video / audio file (downloaded and read in the background)."""
@@ -414,11 +491,11 @@ async def read_link(body: Link) -> dict:
         except InputError as err:
             raise _refused(err) from err
         if doc is not None:
-            up = store.add(store.Upload(doc, store.fingerprint(opened.data or body.lien)))
+            up = await _add(request, store.Upload(doc, store.fingerprint(opened.data or body.lien)))
             up.minutes = settings.lien_texte_forfait_min
             del opened
             return await _start(up, settings, body.attendre)
-        return await _read_media(opened.target, body, settings)
+        return await _read_media(opened.target, body, settings, request)
     try:
         info, extract = await _video_info(vid, body, settings)
     except InputError as err:
@@ -429,7 +506,7 @@ async def read_link(body: Link) -> dict:
             "choisis un extrait (début et fin)."
         )
         raise HTTPException(413, {"code": "duree_max", "message": message})
-    up = store.add(store.Upload(None, store.fingerprint(vid)))
+    up = await _add(request, store.Upload(None, store.fingerprint(vid)))
     spec, llm = _video_llm(settings)
 
     async def prepare() -> None:
@@ -451,9 +528,9 @@ async def read_link(body: Link) -> dict:
     return await _start(up, settings, body.attendre, prepare)
 
 
-async def _read_media(target: web.Target, body: Link, settings: Settings) -> dict:
+async def _read_media(target: web.Target, body: Link, settings: Settings, request: Request) -> dict:
     """S10b: a video or audio file: downloaded, sent to Gemini, deleted, in the background."""
-    up = store.add(store.Upload(None, store.fingerprint(target.url)))
+    up = await _add(request, store.Upload(None, store.fingerprint(target.url)))
     spec, llm = _video_llm(settings)
 
     async def prepare() -> None:
@@ -476,7 +553,7 @@ async def _read_media(target: web.Target, body: Link, settings: Settings) -> dic
 def _upload(key: str) -> store.Upload:
     up = store.get(key)
     if up is None:
-        raise HTTPException(404, "Document inconnu ou expiré.")
+        raise HTTPException(404, UNKNOWN)
     return up
 
 

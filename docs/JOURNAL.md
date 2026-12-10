@@ -949,3 +949,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Point 2 : `too_few_figures` dit qu'un dessin libre compte ; vérifié que `mend.py` et `repair.py` n'ajoutent aucun symbole (15 refus G1 rejoués).
 - Point 3 (retour 37) : notions de fin choisies et nommées en français (terme anglais entre parenthèses) par un appel court du modèle des échanges (`entree/notions.py`), filtrées par le code (pages du cours, clic possible) ; une notion « Français (anglais) » retrouve ses pages par chacun de ses noms.
 - Tests : pytest 1867 (`test_r3_symboles_notions.py` 45) ; CI verte après une correction (filigrane « histoire » : faux avertissements sur `personnage`).
+
+## C1 — Corrections de la revue de nuit (10/12/2026, branche `c1-revue-nuit`)
+- Bogues : I3 (lecture par parties : l'ancienne annulée, jamais écrite sur la nouvelle ; `wait()` suit la dernière partie), I2 (`replan` quelle que soit la forme ; nouvelle notion sans plan refusée par `contradiction` ; navigateur : plan appliqué aussi pour « autrement »), I4 (compliment retiré seulement en tête de phrase), I5 (images des seules pages utiles, plafond 200 Mo, PDF libéré après 15 min sans usage).
+- Argent : I1 (prix Stripe comparés à la grille au démarrage en mode `stripe` et à chaque checkout : écart journalisé, offre refusée), M2, M3 (ligne de remboursement d'un doublon seulement s'il est remboursé ; remboursement à la main sans fin de l'offre gardée).
+- Données : migration `0014` (`debited = minutes`), propriétaire des lectures et des leçons (404 pour un autre compte).
+- Valeurs par défaut : I6 (plafonds par adresse et par IP, globaux à 0 ; `ESSAIS_PAR_IP_JOUR=10`), M5 (étape sans voix : 2 min au plus), M4 (lectures sans leçon journalisées sous `lecture-<id>`).
+- Interprétation : « un plan vide est refusé » appliqué au changement de notion (`titre` sans `plan`) ; un `replanifier` sans `titre` ni `plan` reste permis (le prompt le prévoit : « `plan` si tu sais »).
+- Tests : pytest 1896 (`test_c1_revue_nuit.py` 23), Vitest 832, lint sans erreur, build OK (node_modules copié en liens durs : le lien symbolique sortait de la racine de Turbopack), e2e `s13zc` 3, `entree-photo` 8 (Chrome, `PW_CHANNEL=chrome`).
+

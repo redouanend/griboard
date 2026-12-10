@@ -82,7 +82,7 @@ class Student(Base):
     terms_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     sales_terms_version: Mapped[str | None] = mapped_column(String(16), nullable=True)
     sales_terms_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    # B0g (migration 0010): when the first name was asked (once, at the first sign-in; None:
+    # B0g (migration 0011): when the first name was asked (once, at the first sign-in; None:
     # still to ask), and the e-mail warning that an inactive account will be erased (3 years)
     name_asked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     inactive_warned_at: Mapped[datetime | None] = mapped_column(

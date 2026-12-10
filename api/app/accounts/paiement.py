@@ -218,6 +218,7 @@ async def _pass_paid(
         return "pass_ajoute"
     days = price.days if price and price.days > 0 else temps.PASS_DAYS
     student.plan = "pass"
+    student.cancel_at_period_end = False  # C1 (review M2): a pass is never « résiliée »
     student.plan_minutes = minutes
     student.plan_started_at = moment
     student.plan_ends_at = moment + timedelta(days=days)
@@ -292,7 +293,8 @@ async def _invoice_paid(
     await _record(
         db, f"in:{invoice.get('id')}", student, plan, paid, invoice.get("currency"), intent, moment
     )
-    if await _duplicate(db, student, sub_id, invoice, payments, moment):
+    duplicate = await _duplicate(db, student, sub_id, invoice, payments, moment)
+    if duplicate == "rembourse":  # C1 (review M3): written only once it really was refunded
         await _record(
             db,
             f"in:{invoice.get('id')}:remb",
@@ -303,6 +305,7 @@ async def _invoice_paid(
             intent,
             moment,
         )
+    if duplicate:
         return "doublon"
     anchor = _ts(subscription.get("billing_cycle_anchor")) or _ts(subscription.get("start_date"))
     same = (
@@ -328,6 +331,7 @@ async def _invoice_paid(
 
 
 REFUND_MARK = "remb:"  # B0f: a refund made here (a duplicate), in stripe_events
+DUPLICATE_MARK = "doublon:"  # C1 (review M3): a duplicate left to refund by hand
 
 
 async def _duplicate(
@@ -337,23 +341,31 @@ async def _duplicate(
     invoice: dict[str, Any],
     payments: LimitedPayments,
     moment: datetime,
-) -> bool:
+) -> str:
     """B0f: a second subscription while the account's one may still charge: canceled and its
-    payment refunded now (the account keeps the first), logged as an error."""
+    payment refunded now (the account keeps the first), logged as an error. Returns "" (not a
+    duplicate), "rembourse" or, C1 (review M3), "a_rembourser" (the refund failed: refunded by
+    hand, its `charge.refunded` then writes the refund line)."""
     kept = student.stripe_subscription_id
     if not kept or kept == sub_id:
-        return False
+        return ""
     try:
         status = (await payments.subscription(kept)).get("status")
     except PaymentRefused:
         status = None  # Stripe no longer knows it
     if status not in LIVE:
-        return False
+        return ""
     await payments.cancel(sub_id)
     invoice_id = str(invoice.get("id") or sub_id)
     refunded = await payments.refund_invoice(invoice, f"griboard-doublon-{invoice_id}")
     if refunded:
         db.add(StripeEvent(id=(REFUND_MARK + refunded)[:80], type="refund", outcome="doublon"))
+    elif intent := payment_intent_of(invoice):
+        # C1 (review M3): its refund by hand will be written by `charge.refunded`, which must
+        # then leave the plan kept alone
+        db.add(
+            StripeEvent(id=(DUPLICATE_MARK + intent)[:80], type="refund", outcome="a_rembourser")
+        )
     log.error(
         "duplicate subscription %s of %s (keeps %s): canceled, %s",
         sub_id,
@@ -361,7 +373,7 @@ async def _duplicate(
         kept,
         f"refunded ({refunded})" if refunded else "NOT refunded: refund it by hand",
     )
-    return True
+    return "rembourse" if refunded else "a_rembourser"
 
 
 def _cancels(subscription: dict[str, Any]) -> bool:
@@ -389,6 +401,7 @@ async def _subscription_deleted(db: AsyncSession, subscription: dict[str, Any]) 
         return "ignore"
     # the period paid stays: back to the free offer at its end (plan_ends_at)
     student.stripe_subscription_id = None
+    student.cancel_at_period_end = False  # C1 (review M2): nothing left to cancel
     if student.plan_ends_at is None:
         student.plan_ends_at = now()
     return "resilie"
@@ -446,6 +459,9 @@ async def _refunded(
     await _record(
         db, row, student, plan, -(refunded - before), charge.get("currency"), intent, moment
     )
+    if intent and await db.get(StripeEvent, (DUPLICATE_MARK + intent)[:80]) is not None:
+        log.info("duplicate of %s refunded by hand: the plan kept stays", student.id)
+        return "doublon"
     paid_at, start = _ts(charge.get("created")), _current_start(student, moment)
     if paid_at is not None and start is not None and paid_at < start - OLD_PAYMENT:
         log.info("refund of an older payment of %s: the current period stays", student.id)

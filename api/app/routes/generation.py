@@ -49,7 +49,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
@@ -96,6 +96,7 @@ from app.providers.tts import get_tts
 from app.providers.voices import backup_voice, get_voices
 from app.routes import entree as entree_routes
 from app.routes import temps as temps_routes
+from app.routes.comptes import SESSION, check_owner, owner_key, remember_owner
 from app.routes.entree import READ_FAILED
 from app.safety import content as safety
 from app.voice.lesson import (
@@ -118,7 +119,19 @@ from app.voice.tutors import (
     start_texts,
 )
 
-router = APIRouter(prefix="/generation", tags=["generation"])
+
+async def fil_owner(request: Request) -> None:
+    """C1 (review M1): a lesson « au fil » is used only by the account that started it (404
+    otherwise, as an unknown lesson)."""
+    key = request.path_params.get("session_id")
+    if key is None:
+        return
+    found = _FIL.get(str(key))
+    if found is not None:
+        await check_owner(request, found[0].owner, "Leçon inconnue ou expirée.")
+
+
+router = APIRouter(prefix="/generation", tags=["generation"], dependencies=[Depends(fil_owner)])
 PLAFOND_TEXT = "On a beaucoup échangé : je continue la leçon."
 # I2: a failed decision is a fault, said as such: nothing is done and the lesson waits
 HAND_FAILED = "Je n'ai pas pu te répondre, un souci technique. Redis-le-moi quand tu veux."
@@ -747,6 +760,8 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
         upload = entree_store.get(body.lecture)
         if upload is None:
             raise HTTPException(404, "Document inconnu ou expiré : envoie-le à nouveau.")
+        # C1 (review M1): the document of another account is unknown here
+        await check_owner(http, upload.owner, "Document inconnu ou expiré : envoie-le à nouveau.")
     elif not body.statement.strip():
         raise HTTPException(422, "Énoncé vide.")
     slots = _slots(settings.generations_per_student)
@@ -765,6 +780,10 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
     generator.tone = tutor.tone()  # S11d
     session = FilSession(request, body.fil_mode)
     session.id = lesson_id
+    if settings.database_url and not start.deferred:  # C1 (review M1): its owner
+        session.owner = owner_key(student_id, device_id)
+        if student_id:
+            remember_owner(http.cookies.get(SESSION), student_id)
     temps_routes.started(session.id, student_id, device_id)  # B0b: reports bounded from here
     temps_routes.serving(session.id)  # B0f: the time the server serves it is counted
     name = body.voix or tutor_voice(settings, tutor)
@@ -1068,7 +1087,8 @@ async def fil_state(session_id: str) -> dict:
 
 def _normal_seconds(session: FilSession, step_id: str) -> float:
     """B0g: the normal duration at 1x of a step shown: its voice (the beats, when said), else
-    the duration of its plan item; 0 for a step that is not in the lesson."""
+    the duration of its plan item (C1: ETAPE_SANS_VOIX_MAX_S at most); 0 for a step that is
+    not in the lesson."""
     if not any(s.id == step_id for s in session.steps):
         return 0.0
     voice = _VOICE.get(session.id)
@@ -1083,7 +1103,8 @@ def _normal_seconds(session: FilSession, step_id: str) -> float:
     if session.header is not None:
         for item in session.header.plan:
             if item.id == step_id:
-                return float(item.dur)
+                # C1 (review M5): written by the model: bounded (2 min by default)
+                return min(float(item.dur), get_settings().etape_sans_voix_max_s)
     return 0.0
 
 
@@ -1522,6 +1543,11 @@ async def _answered(
     events = [event_of(e.model_dump()) for e in body.events]
     playing = generator.playing(session, body.after)  # S13j: committed if prepared
     replanned: dict | None = None
+    if found.ok and found.resume == "replanifier" and found.plan:
+        # S13zb / C1 (I2): the student wanted something else (another notion, another way
+        # on): the rest of the plan rewritten whatever the form of the answer (before, only
+        # an oral answer did it: « au tableau » went back to the old plan)
+        replanned = await generator.replan(session, body.after, found.plan, found.title)
     if found.forme == "autrement" and playing:  # S13b: the step explained another way, at once
         _mini_task(
             session_id,
@@ -1535,7 +1561,6 @@ async def _answered(
         )
         voice = None
     elif found.forme == "autrement":
-        replanned = None
         found.forme = "orale"
         voice = await _spoken(session_id, f"int{session.exchanges}", said)
         found.reprise = ""
@@ -1555,12 +1580,6 @@ async def _answered(
         )
         voice = None
     else:
-        # S13zb: the student wanted something else: the rest of the plan rewritten
-        replanned = (
-            await generator.replan(session, body.after, found.plan, found.title)
-            if found.plan
-            else None
-        )
         if replanned is None and found.suite == "reecrire":
             await generator.drop_prepared(session, body.after)
         # S13r: its first sentence already said (streamed): only the rest is voiced.

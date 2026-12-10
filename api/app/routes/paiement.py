@@ -47,6 +47,7 @@ log = logging.getLogger(__name__)
 
 OFFERS = grille.ORDER  # T1: <offre>_<periode> (app/grille.py) and the pass
 UNAVAILABLE = "Le paiement ne répond pas : réessaie dans un instant."
+NOT_FOR_SALE = "Cette offre n'est pas disponible pour l'instant."
 MAX_WEBHOOK_BYTES = 256_000
 
 
@@ -63,6 +64,31 @@ def _back(path: str, **params: str) -> str:
     if not path.startswith("/") or path.startswith("//") or "\\" in path:
         path = "/"
     return get_settings().public_url.rstrip("/") + _with(path, **params)
+
+
+async def check_catalogue(pay: LimitedPayments | None = None) -> dict[str, str]:
+    """C1 (review I1): at startup (STRIPE_PROVIDER=stripe), each Stripe price compared with the
+    grid: one error line per offer that differs or has no price (its purchase is refused at
+    the checkout). Returns {plan: what differs}; never raises (Stripe out of reach: logged,
+    the checkout checks again)."""
+    settings = get_settings()
+    try:
+        prices = await (pay or payments()).prices()
+    except Exception as exc:  # noqa: BLE001 - checked again at each checkout
+        log.warning("Stripe prices not checked at startup: %s", type(exc).__name__)
+        return {}
+    out: dict[str, str] = {}
+    for plan in OFFERS:
+        price = prices.get(plan)
+        wrong = (
+            "aucun prix Stripe" if price is None else grille.mismatch(plan, price, settings.grille)
+        )
+        if wrong:
+            out[plan] = wrong
+            log.error("Stripe price of %s differs from the grid: %s (not sold)", plan, wrong)
+    if not out:
+        log.info("Stripe prices agree with the grid (%d offers)", len(OFFERS))
+    return out
 
 
 class CheckoutIn(BaseModel):
@@ -91,7 +117,11 @@ async def checkout(
         price = (await pay.prices()).get(body.offre)
         if price is None:
             log.error("no Stripe price for the lookup key of %s", body.offre)
-            raise HTTPException(503, "Cette offre n'est pas disponible pour l'instant.")
+            raise HTTPException(503, NOT_FOR_SALE)
+        # C1 (review I1): never a price or minutes other than those shown (the grid)
+        if wrong := grille.mismatch(body.offre, price, get_settings().grille):
+            log.error("Stripe price of %s differs from the grid: %s", body.offre, wrong)
+            raise HTTPException(503, NOT_FOR_SALE)
         # B0f: one subscription per account, one Checkout open at a time (Stripe's view)
         await paiement.check_stripe_can_buy(student, pay)
         customer = await paiement.customer_of(db, student, pay)
