@@ -218,6 +218,60 @@ def _implicit(text: str, letters: set[str]) -> str:
     return "".join(out)
 
 
+_rx = re.compile  # patterns only (no Python evaluation anywhere)
+GREEK = {
+    "α": "alpha", "β": "beta", "γ": "gamma", "δ": "delta", "ε": "epsilon", "ϵ": "epsilon",
+    "ζ": "zeta", "η": "eta", "θ": "theta", "λ": "lambda_", "μ": "mu", "ν": "nu", "ξ": "xi",
+    "ρ": "rho", "σ": "sigma", "τ": "tau", "φ": "phi", "ϕ": "phi", "χ": "chi", "ψ": "psi",
+    "ω": "omega", "Δ": "Delta", "Σ": "Sigma", "Ω": "Omega", "Φ": "Phi",
+}  # fmt: skip
+_TEX_GREEK = _rx(
+    r"\\(" + "|".join(sorted({v.rstrip("_") for v in GREEK.values()})) + r")(?![A-Za-z])"
+)
+_IDX = r"[A-Za-z0-9]{1,3}"
+_SUB = rf"_(?:\{{\s*({_IDX})\s*\}}|({_IDX}))"
+_SUP = rf"\^(?:\{{\s*\(\s*({_IDX})\s*\)\s*\}}|\(\s*({_IDX})\s*\))"
+
+
+def indexed(text: str) -> str:
+    """R4 (night test, point 43): an indexed quantity written in any usual way is one name for
+    the restricted parser: `x_j^(i)`, `x_{j}^{(i)}`, `x^(i)_j`, `x(i)j` -> `x_ji`; `θ_j` ->
+    `theta_j`; `x_j_i` -> `x_ji` (the expected answer gets the same treatment). A power stays a
+    power: `x^2`, `x^(n)` without an index under it."""
+    t = text
+    for letter, name in GREEK.items():
+        t = t.replace(letter, name)
+    t = _TEX_GREEK.sub(lambda m: m.group(1), t)
+    name = r"([A-Za-z][A-Za-z]*)"
+    # x_j^(i) / x_{j}^{(i)}
+    t = re.sub(
+        name + _SUB + _SUP,
+        lambda m: f"{m[1]}_{m[2] or m[3]}{m[4] or m[5]}",
+        t,
+    )
+    # x^(i)_j
+    t = re.sub(
+        name + _SUP + _SUB,
+        lambda m: f"{m[1]}_{m[4] or m[5]}{m[2] or m[3]}",
+        t,
+    )
+    # x(i)j: a letter in brackets then the subscript glued to it (never a function call)
+    t = re.sub(
+        r"\b([A-Za-z])\(\s*([A-Za-z])\s*\)([A-Za-z0-9])\b",
+        lambda m: f"{m[1]}_{m[3]}{m[2]}",
+        t,
+    )
+    # y^(i): a letter in brackets as an exponent is an index (a power is written y^2, y^n)
+    t = re.sub(r"\b([A-Za-z]+)\^\(\s*([A-Za-z])\s*\)", r"\1_\2", t)
+    t = re.sub(rf"\b([A-Za-z]+)_\{{\s*({_IDX})\s*\}}", r"\1_\2", t)  # x_{j} -> x_j
+    # x_j_i -> x_ji (the indices of one name, in the order written)
+    return re.sub(
+        r"\b([A-Za-z]+)((?:_[A-Za-z0-9]{1,3}){2,})\b",
+        lambda m: m[1] + "_" + "".join(m[2].split("_")),
+        t,
+    )
+
+
 def equivalent(a: sp.Expr, b: sp.Expr) -> bool:
     """Symbolic equivalence (simplify), then 8 random points as a fallback."""
     diff = a - b
@@ -270,10 +324,10 @@ def check_answer(expected, given, choices: list[str] | None = None) -> Verdict:
         ok = abs(value - expected.value) <= tol + 1e-12
         return Verdict(ok, "ok" if ok else "wrong")
     # expression
-    want = symbolic(expected.value)
+    want = symbolic(indexed(expected.value))
     letters = {str(s) for s in want.free_symbols if len(str(s)) == 1}
     try:
-        got = symbolic(_implicit(_clean(str(given)), letters))
+        got = symbolic(_implicit(_clean(indexed(str(given))), letters))
     except (ex.ExprError, TypeError, ValueError):
         return Verdict(False, "unreadable")
     ok = equivalent(want, got)

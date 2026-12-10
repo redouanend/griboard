@@ -7,6 +7,7 @@
 import { useState } from "react";
 
 import type { Pin } from "./pins";
+import { Notation } from "./notation";
 
 export function Pins({ pins, onGo }: { pins: readonly Pin[]; onGo: (seg: number) => void }) {
   const [folded, setFolded] = useState(false);
@@ -31,7 +32,7 @@ export function Pins({ pins, onGo }: { pins: readonly Pin[]; onGo: (seg: number)
                     <img src={pin.thumbnail} alt={`Ton énoncé : ${pin.title}`} />
                   </button>
                 )
-                : <p>{pin.text || pin.title}</p>)}
+                : <p><Notation text={pin.text || pin.title} /></p>)}
             </div>
           );
         }
@@ -40,7 +41,7 @@ export function Pins({ pins, onGo }: { pins: readonly Pin[]; onGo: (seg: number)
             <button key="question" type="button" className="pin pin-question" data-pin="question" data-done={pin.done ? "1" : "0"}
               onClick={() => onGo(pin.seg)} title="Revenir à ce moment de la leçon">
               <span className="pin-head" aria-hidden="true" />
-              Ta question : {pin.done ? <s>{pin.text}</s> : <span>{pin.text}</span>}
+              Ta question : {pin.done ? <s><Notation text={pin.text} /></s> : <span><Notation text={pin.text} /></span>}
             </button>
           );
         }
@@ -48,7 +49,7 @@ export function Pins({ pins, onGo }: { pins: readonly Pin[]; onGo: (seg: number)
           <button key={`word-${pin.term}`} type="button" className="pin pin-word" data-pin="word"
             onClick={() => onGo(pin.seg)} title="Revenir à ce moment de la leçon">
             <span className="pin-head" aria-hidden="true" />
-            <b>{pin.term}</b> : {pin.definition}
+            <b><Notation text={pin.term} /></b> : <Notation text={pin.definition} />
           </button>
         );
       })}

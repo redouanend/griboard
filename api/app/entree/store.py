@@ -55,6 +55,8 @@ class Upload:
     partial: bool = False  # the whole document is kept: other parts may be read
     part: tuple[int, ...] = ()  # the pages of the part being read / read ((): all)
     page_images: dict[int, bytes] = field(default_factory=dict)  # D1: the pin « Ton énoncé »
+    render_task: asyncio.Task | None = None  # R4: the pages of the pin, drawn after the reading
+    pages_coming: set[int] = field(default_factory=set)  # R4: ... and their numbers
     read_s: float = 0.0  # D1: how long the last reading took (the start log)
     last_used: float = field(default_factory=time.monotonic)
     owner: str | None = None  # C1 (review M1): its account (`owner_key`); None: open (dev)

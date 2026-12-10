@@ -42,11 +42,11 @@ import { readJson, unreachableText } from "@/lib/api";
 import { clearWidths, loadFonts } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import {
-  FIL_START, filAnswer, filDone, filReducer, playable, splitVoice, type FilAction, type FilEvent, type FilMode, type Split,
+  FIL_START, filAnswer, filDone, filReducer, playable, readCut, splitVoice, type FilAction, type FilEvent, type FilMode, type Split,
 } from "@/lib/lesson/fil";
 import {
   clockText, failureText, FILE_ACCEPT, followStart, isVideo, linkInfo, linkKind, linkLabel, sendLink, sendText, videoCountText, START_FAILED, startErrorText, exerciseUrl, liveQuery, liveRequest, liveSession, loadKept, saveKept, uploadFile,
-  documentChoice, missingFigure, nextExercise, notionUrl, uploadFigure, type FoundExercise, type LessonSource, type LinkInfo, type LiveRequest, type MissingFigure,
+  documentChoice, missingFigure, nextExercise, notionUrl, otherNotions, uploadFigure, type FoundExercise, type LessonSource, type LinkInfo, type LiveRequest, type MissingFigure,
 } from "@/lib/lesson/live";
 import type { Judged } from "@/lib/lesson/answer-flow";
 import { GribouFigure } from "@/lib/lesson/GribouFigure";
@@ -388,6 +388,12 @@ export function LiveLoader() {
           // S09: the document read; several exercises: the student picks one (the stream ends)
           if (type === "lecture") {
             onSource(ev as Record<string, unknown>);
+            continue;
+          }
+          if (type === "notions") {
+            // R4: the notions of the end card, named after the start (never waited for)
+            const notions = strings((ev as { notions?: unknown }).notions);
+            setSource((s) => (s ? { ...s, notions } : s));
             continue;
           }
           if (type === "choix") {
@@ -833,10 +839,21 @@ export function LiveLoader() {
     // step (its first beat strikes the useless lines and writes the new ones) asked at once.
     // C1 (I2): whatever the form of the answer (oral, board, another way)
     const replanFrom = (plan: unknown) => {
-      const replanned = plan as { plan?: unknown; titre?: unknown } | null | undefined;
+      const replanned = plan as { plan?: unknown; titre?: unknown; coupe?: unknown } | null | undefined;
       if (!at || !Array.isArray(replanned?.plan) || !replanned.plan.length) return;
       const title = typeof replanned.titre === "string" ? replanned.titre.trim() : "";
-      dispatch({ type: "replan", after: at, plan: replanned.plan as never, ...(title ? { title } : {}) });
+      // R4 (night test, point 38): another notion: the step being played stops after the
+      // sentence being said (its voice too), the new plan comes right after it
+      const cut = readCut(replanned.coupe, at);
+      if (cut) {
+        const sig = stepSig(cut.step);
+        const parts = splitVoice(voicesNow.current.get(at), { head: cut.step, tail: cut.step, beat: cut.beat }, { head: sig, tail: "" });
+        if (parts) {
+          cutVoice.current.set(at, sig);
+          setVoices((m) => new Map(m).set(at, parts.head));
+        }
+      }
+      dispatch({ type: "replan", after: at, plan: replanned.plan as never, ...(title ? { title } : {}), ...(cut ? { cut: cut.step } : {}) });
       // B0g: another notion asked: the board keeps its place in « Mes tableaux », new title
       if (title && now.current.id && now.current.header) keepBoard(now.current.id, { ...now.current.header, title });
       void call(at, true);
@@ -1183,7 +1200,7 @@ export function LiveLoader() {
     {missing && req?.lecture && <FigureCard missing={missing} lecture={req.lecture} onGo={(figure) => startExercise(req, missing.exercice, figure)} />}
     {ended && !nextShut && (
       <EndCard title={prepared.scenario.header.title} minutes={endMinutes} next={req?.lecture ? source?.next : undefined} total={source?.exercises ?? 0}
-        notions={req?.lecture ? source?.notions ?? [] : []} onNotion={(n) => req && window.location.assign(notionUrl(req, n, window.location.search))}
+        notions={req?.lecture ? otherNotions(source?.notions ?? [], [req.statement, ...fil.titles, prepared.scenario.header.title]) : []} onNotion={(n) => req && window.location.assign(notionUrl(req, n, window.location.search))}
         onNext={() => req && source?.next && startExercise(req, source.next.index)} onReview={() => setNextShut(true)}
         report={{ lesson: fil.id ?? "", board: prepared.scenario.header.title, step: fil.steps.at(-1)?.id ?? "" }}
         offer={offer} onOffer={(yes) => {

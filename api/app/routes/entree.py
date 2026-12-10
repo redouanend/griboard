@@ -19,6 +19,7 @@ pages), 415 (format), 422 (unreadable). The file stays in memory for the time of
 
 import asyncio
 import contextlib
+import copy
 import logging
 import time
 from collections.abc import Awaitable, Callable
@@ -195,9 +196,10 @@ async def _read(
         if up.doc is not None and up.doc.source:  # D1: the exercise's pages for the pin
             wanted = [n for n in shown_pages(up, result) if n not in up.page_images]
             if wanted:
-                images = await asyncio.to_thread(render_pages, up.doc, wanted)
-                if mine():
-                    up.page_images |= images
+                # R4 (night test, point 42): drawn beside the lesson, never before it (the
+                # pin asks for them later, `page_image` waits for them)
+                up.pages_coming |= set(wanted)
+                up.render_task = draw_pages(up, copy.copy(up.doc), wanted)
     except InputError as err:  # S10: the video could not be watched: its own message
         if mine():
             up.error = str(err)
@@ -228,6 +230,22 @@ async def _read(
         result.cost_usd,
     )
     return result
+
+
+PAGES_WAIT_S = 15.0  # R4: GET /entree/{id}/page/{n} waits at most this long for the drawing
+
+
+def draw_pages(up: store.Upload, doc, wanted: list[int]) -> asyncio.Task:
+    """R4: the pages of the pin drawn in the background (`doc`: a copy that keeps the PDF bytes
+    even once the reading lets them go)."""
+
+    async def run() -> None:
+        images = await asyncio.to_thread(render_pages, doc, wanted)
+        up.page_images |= images
+
+    task = asyncio.create_task(run())
+    task.add_done_callback(lambda t: t.cancelled() or t.exception())
+    return task
 
 
 def journal_unbilled(up: store.Upload, records: list) -> None:
@@ -619,8 +637,14 @@ async def reading_state(key: str, attendre: bool = False) -> dict:
 
 @router.get("/{key}/page/{number}")
 async def page_image(key: str, number: int) -> Response:
-    """D1: a page of the exercise (the pin « Ton énoncé », opened in large)."""
-    image = _upload(key).page_images.get(number)
+    """D1: a page of the exercise (the pin « Ton énoncé », opened in large). R4: drawn after
+    the reading, in the background: waited for here."""
+    up = _upload(key)
+    task = up.render_task
+    if number not in up.page_images and task is not None and not task.done():
+        with contextlib.suppress(Exception):
+            await asyncio.wait_for(asyncio.shield(task), PAGES_WAIT_S)
+    image = up.page_images.get(number)
     if not image:
         raise HTTPException(404, "Pas d'image de cette page.")
     return Response(

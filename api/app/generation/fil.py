@@ -182,6 +182,9 @@ class FilSession:
     # never changed by a plan the model sends back
     plan_rev: int = 0
     replanned: dict | None = None
+    # R4 (night test, point 39): another notion taken: the steps of its programme are numbered
+    # from 1 on the board (« 1. L'idée du boosting »), whatever the model wrote
+    numbering: dict[str, int] = field(default_factory=dict)
     stt_seconds: float = 0.0  # S12: speech sent to the microphone fallback
     stt_cost_usd: float = 0.0
     stt_calls: int = 0  # R1: recordings sent, failed ones included (TRANSCRIPTIONS_MAX)
@@ -824,6 +827,8 @@ class FilGenerator:
             beat = type(step.beats[0]).model_validate(pending["beat"])
             step = step.model_copy(update={"beats": [beat, *step.beats]})
             session.replan = None
+        if expect in session.numbering:  # R4: numbered in the new programme
+            step = renumbered(step, session.numbering[expect])
         return (
             step,
             header,
@@ -1020,14 +1025,21 @@ class FilGenerator:
         return out
 
     async def replan(
-        self, session: FilSession, after: str, titles: list[str], board_title: str = ""
+        self,
+        session: FilSession,
+        after: str,
+        titles: list[str],
+        board_title: str = "",
+        cut: int | None = None,
     ) -> dict | None:
         """S13zb: the student wanted something else: the plan after `after` is replaced by
         `titles` (steps prepared for it thrown away). The next step starts with a beat that
         strikes the lines of the « Au programme » made useless and writes the new ones under
         them. B0g: another notion asked (« explique plutôt le boosting »): `board_title` is the
-        new title of the board (same board), returned as `titre`. Returns {"plan", "struck"} (and
-        `titre`) or None (nothing to change)."""
+        new title of the board (same board), returned as `titre`. R4: then the step `after` stops
+        after its beat `cut` (the sentence being said), returned as `coupe` {"step", "beat"};
+        the new programme is numbered from 1 (its list heading `g_progN_n`). Returns {"plan",
+        "struck"} (and `titre`, `coupe`) or None (nothing to change)."""
         if session.header is None or not titles:
             return None
         plan = list(session.header.plan)
@@ -1058,8 +1070,11 @@ class FilGenerator:
         board_title = " ".join(board_title.split())[:80]
         if board_title and board_title != session.header.title:
             update["title"] = board_title
+        notion = "title" in update
         session.header = session.header.model_copy(update=update)
         session.plan_rev += 1
+        if notion:  # R4: the new programme numbered from 1 on the board
+            session.numbering = {p.id: k + 1 for k, p in enumerate(new)}
         session.replanned = {
             "title": session.header.title,
             "notion": "title" in update or bool((session.replanned or {}).get("notion")),
@@ -1083,7 +1098,9 @@ class FilGenerator:
         list_id = f"g_prog{len(session.programme) + 1}"
         session.programme.append((list_id, [p.id for p in new]))
         # R2: the new list under its own heading (the camera shows the old one struck first)
-        head = {"type": "text", "id": f"{list_id}_t", "text": "**Nouveau programme**"}
+        # R4: `_n`: the programme of another notion (the player counts its steps from 1)
+        head_id = f"{list_id}_n" if notion else f"{list_id}_t"
+        head = {"type": "text", "id": head_id, "text": "**Nouveau programme**"}
         acts.append({"do": "draw", "el": head | {"aside": True}})
         el = {"type": "list", "id": list_id, "ordered": True, "aside": True}
         acts.append({"do": "draw", "el": el | {"items": [p.title for p in new]}})
@@ -1092,6 +1109,14 @@ class FilGenerator:
         out = {"plan": [_dump(p) for p in session.header.plan], "struck": struck}
         if "title" in update:
             out["titre"] = session.header.title
+        current = session.steps[-1] if session.steps else None
+        if notion and current is not None and current.id == after:
+            # R4 (night test, point 38): the step of the old notion stops after the sentence
+            # being said; the new plan starts right after it
+            head = cut_step(current, cut)
+            if head is not None:
+                session.steps[-1] = head
+                out["coupe"] = {"step": _dump(head), "beat": cut}
         return out
 
     async def drop_prepared(self, session: FilSession, after: str) -> bool:
@@ -1162,6 +1187,45 @@ def _split(step: Step, mini: str, cut: int | None) -> tuple[Step, Step] | None:
     rest = {"id": f"{mini}t", "beats": step.beats[cut + 1 :], "board": None, "overlaps": tail_ov}
     tail = step.model_copy(update=rest)
     return head, tail
+
+
+def cut_step(step: Step, cut: int | None) -> Step | None:
+    """R4: the step stopped after its beat `cut` (an `explain` step: its question and solution
+    go too); None when nothing is cut (no beat known, or the step ends there anyway)."""
+    if cut is None or not 0 <= cut < len(step.beats):
+        return None
+    if cut == len(step.beats) - 1 and step.question is None:
+        return None
+    beats = _dump(step)["beats"]
+    later = _drawn_ids(beats[cut + 1 :])
+    if step.question is not None:
+        later.add("question")
+    now = _drawn_ids(beats[: cut + 1])
+    kept = [ov for ov in step.overlaps if not any(_drawn_in(r, now, later) for r in ov.ids)]
+    update = {"beats": step.beats[: cut + 1], "overlaps": kept, "kind": "explain"}
+    return step.model_copy(update=update | {"question": None})
+
+
+_rx = re.compile  # patterns only (no Python evaluation anywhere)
+SECTION_NUMBER = _rx(r"^\s*\d+\s*[.)]\s*")
+
+
+def renumbered(step: Step, number: int) -> Step:
+    """R4 (night test, point 39): the section titles of a step of a new programme carry its
+    rank in that programme (« 1. L'idée du boosting »), not the one the model guessed."""
+    beats = []
+    changed = False
+    for beat in step.beats:
+        acts = []
+        for act in beat.do:
+            if getattr(act, "do", "") == "section":
+                title = f"{number}. {SECTION_NUMBER.sub('', act.title)}"[:80]
+                if title != act.title:
+                    act = act.model_copy(update={"title": title})
+                    changed = True
+            acts.append(act)
+        beats.append(beat.model_copy(update={"do": acts}))
+    return step.model_copy(update={"beats": beats}) if changed else step
 
 
 def _drawn_ids(beats: list[dict]) -> set[str]:
@@ -1294,6 +1358,38 @@ def result_line(question: Any) -> str:
     return f"**Résultat :** {value}{unit}"
 
 
+CHOICE_SAY = "C'est bien ça : j'écris la réponse."
+
+
+def _digits(text: str) -> str:
+    numbers = re.findall(r"\d[\d\s\u202f{},.~\\]*", text)
+    return re.sub(r"\D", "", numbers[-1]) if numbers else ""
+
+
+def result_element(question: Any, el_id: str) -> dict:
+    """R2: the text written under the calculation (`result_line`). R4: a right choice: the
+    solution's last line (text or formula) that ends on the number of the choice
+    (« ŷ = 7 + 0,5 × 3 = 8,5 »), else « Réponse : <the choice> »."""
+    if question.answer.type != "choice":
+        return {"type": "text", "id": el_id, "text": result_line(question)}
+    choice = (question.choices or [""])[question.answer.index]
+    want = _digits(choice)
+    if want:
+        for beat in reversed(question.solution):
+            for act in reversed(beat.do):
+                if getattr(act, "do", "") != "draw":
+                    continue
+                el = getattr(act, "el", None)
+                kind = getattr(el, "type", "")
+                text = getattr(el, "text", None) if kind == "text" else getattr(el, "tex", None)
+                if kind in ("text", "math") and isinstance(text, str) and _digits(text) == want:
+                    if kind == "math":
+                        return {"type": "math", "id": el_id, "tex": text[:400]}
+                    return {"type": "text", "id": el_id, "text": text[:200]}
+    shown = re.sub(r"^\s*[A-Fa-f]\s*[.)]\s*", "", choice).strip() or choice
+    return {"type": "text", "id": el_id, "text": f"**Réponse :** {shown}"[:200]}
+
+
 def _with_result(session: FilSession, after: str, step: Step) -> Step:
     """R2 (test of 10/12, point 32): a number found right in the « À toi » box, its solution
     not shown: the next step starts by writing the result under the calculation (a beat
@@ -1301,15 +1397,17 @@ def _with_result(session: FilSession, after: str, step: Step) -> Step:
     prepared (its voice and its commit say the same)."""
     asked = session.find_step(after)
     question = asked.question if asked is not None else None
-    if question is None or question.answer.type != "number":
+    # R4 (night test, point 40): a choice clicked right too (QCM, question with choices)
+    if question is None or question.answer.type not in ("number", "choice"):
         return step
     right = any(e.step == after and e.kind == "reponse" and e.correct for e in session.events)
     shown = any(e.step == after and e.kind == "solution" for e in session.events)
     el_id = f"res_{after}"
     if not right or shown or el_id in json.dumps(_dump(step.beats[0])):
         return step
-    el = {"type": "text", "id": el_id, "text": result_line(question)}
-    beat = type(step.beats[0]).model_validate({"say": RESULT_SAY, "do": [{"do": "draw", "el": el}]})
+    el = result_element(question, el_id)
+    say = RESULT_SAY if question.answer.type == "number" else CHOICE_SAY
+    beat = type(step.beats[0]).model_validate({"say": say, "do": [{"do": "draw", "el": el}]})
     step = step.model_copy(update={"beats": [beat, *step.beats]})
     written = session.written.get(after)
     if written is not None and written.task.done() and not written.task.cancelled():

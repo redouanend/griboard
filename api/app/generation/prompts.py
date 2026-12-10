@@ -659,6 +659,7 @@ def replanned_note(replanned: dict) -> str:
     plan = " ; ".join(f"`{pid}` « {title} »" for pid, title in replanned.get("plan", []))
     notion = (
         f"La leçon porte maintenant sur « {replanned['title']} » (nouveau titre du tableau). "
+        "Ses sections sont numérotées à partir de 1 (« 1. … »). "
         if replanned.get("notion")
         else ""
     )

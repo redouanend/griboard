@@ -965,3 +965,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Pages publiques : `lib/seo/site.ts` (`publicPage` : titre, description, canonique, Open Graph et Twitter avec l'image, redonnée par chaque page car un `openGraph` de page remplace celui de la racine) ; `robots.ts`, `sitemap.ts` ; JSON-LD Organization (accueil) et Product/Offer (grille) ; `noindex` sur leçons, tableaux, compte, connexion, admin, dev. Nouvelle page `/offres` (aucune page d'offres n'existait), liée depuis le pied de page.
 - ACTIONS « Après SEO1 » : Search Console (propriété Domaine, TXT chez OVH), Bing (import depuis Google ou CNAME), sitemaps, carte de partage.
 - Tests : Vitest 844 (`seo.test.ts` 12), build OK (node_modules en liens durs), e2e `seo1` 4, `b0e-legal` 7, `s14-accueil` 7 (Chrome, `PW_CHANNEL=chrome`).
+
+## R4 — Retours de l'essai de nuit (10/12, branche `r4-retours-nuit`)
+- Changement de notion (38, 39, 41) : étape jouée coupée après le temps en cours (API `cut_step`, `plan.coupe` ; navigateur : étape et voix coupées), sections du nouveau programme numérotées à partir de 1 (`renumbered`), compteur « Étape N sur M » du nouveau programme (`g_progN_n`, `restartOf`), carte de fin sans les notions déjà vues (`otherNotions`).
+- Choix juste (40) : résultat écrit (`result_element`).
+- Notation (44, 45) : `scenario/notation.py` (formules `$…$` au tableau, markdown retiré, phrases dites sans `*`), `lib/lesson/notation.tsx` (sous-titres, épingles).
+- Jugement (43) : `indexed()` avant le parseur restreint. Départ (42) : pages de l'épingle dessinées à côté de la leçon, notions de la carte de fin envoyées après coup (`notions`), mesuré en test simulé.
+- Tests : pytest 1927 (`test_r4_retours_nuit.py` 31 ; `test_r2_replan` et `test_s08p` adaptés : `g_prog2_n`, `$R_A$`), Vitest 837 (`r4.test.ts` 5), build OK (copie en liens durs), e2e `s13zc` 3, `s14f` 4, `reponses` 11, `entree-photo` 8 (Chrome).

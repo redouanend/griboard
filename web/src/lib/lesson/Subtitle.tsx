@@ -9,6 +9,7 @@ import { FONTS, textWidth } from "@/lib/board/fonts";
 import type { Segment } from "@/lib/board/timing";
 
 import { chunkAt, chunkWords, saidCount, speechEnd, wordTimingsOf } from "./words";
+import { Notation } from "./notation";
 
 const LEXEND = FONTS.find((f) => f.key === "Lexend") ?? FONTS[0];
 const FONT_SHARE = 0.0165; // font size / board width (≈ 26 px on the 1600 px board)
@@ -44,7 +45,7 @@ function SubtitleView({ seg, t, frameWidth, lines }: Props) {
       style={{ fontSize: `${px}px` }} data-testid="subtitle" data-said={said} data-words={words.length}>
       <span className="pill">
         {words.slice(from, to).map((w, i) => (
-          <span key={from + i} className={from + i < said ? "w said" : "w"}>{w.word}{from + i < to - 1 ? " " : ""}</span>
+          <span key={from + i} className={from + i < said ? "w said" : "w"}><Notation text={w.word} />{from + i < to - 1 ? " " : ""}</span>
         ))}
       </span>
     </div>
