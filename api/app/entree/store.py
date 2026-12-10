@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 
 from app.entree.files import Document
 from app.entree.reading import ReadResult
+from app.entree.scan import Found
 
 TTL_S = 3600.0
 MAX_UPLOADS = 300
@@ -37,16 +38,34 @@ class Upload:
     pending_records: list = field(default_factory=list)  # S10: the video call, billed too
     # S13k2: the calls of a figure read after the reading, billed with the next lesson
     extra_records: list = field(default_factory=list)
+    # D1: a long document read in parts: the student's request (`demande`), the notion it
+    # names and the other notions of the course (end card), the exercises found by the code
+    # (choice card shown at once, only the chosen pages read), the pages of each part read
+    demande: str = ""
+    notion: str = ""
+    outline: list[str] = field(default_factory=list)
+    found: list[Found] = field(default_factory=list)
+    partial: bool = False  # the whole document is kept: other parts may be read
+    part: tuple[int, ...] = ()  # the pages of the part being read / read ((): all)
+    page_images: dict[int, bytes] = field(default_factory=dict)  # D1: the pin « Ton énoncé »
+    read_s: float = 0.0  # D1: how long the last reading took (the start log)
     last_used: float = field(default_factory=time.monotonic)
 
     @property
     def thumbnail(self) -> bytes:
         return self.doc.thumbnail if self.doc else b""
 
+    @property
+    def deferred(self) -> bool:
+        """D1: exercises found by the code, nothing read yet (the student chooses first)."""
+        return bool(self.found) and self.task is None and self.result is None
+
     def done(self, result: ReadResult) -> None:
-        """The reading is done: the page images go, the thumbnail stays."""
+        """The reading is done: the page images go, the thumbnail stays (D1: a document read
+        in parts keeps its pages until it is dropped)."""
         self.result = result
-        if self.doc is not None:
+        if self.doc is not None and not self.partial:
+            self.doc.source = b""
             for page in self.doc.pages:
                 page.image = None
                 page.text = ""
@@ -77,6 +96,7 @@ def drop(key: str) -> None:
         if up.task is not None and not up.task.done():
             up.task.cancel()
         up.doc = None  # bytes released
+        up.page_images = {}
 
 
 def add(up: Upload) -> Upload:

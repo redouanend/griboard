@@ -601,6 +601,7 @@ export interface Group {
   };
   of?: string | null;
   in?: string | null;
+  sym?: string | null;
 }
 /**
  * A self-contained step: refers only to the header and to previous steps.

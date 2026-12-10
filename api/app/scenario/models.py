@@ -427,6 +427,8 @@ class Group(_Model):
     anchors: dict[str, Point] = Field(default_factory=dict, max_length=12)
     of: Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9]{0,9}$")] | None = None
     in_: Id | None = Field(None, alias="in")
+    # D1: the library symbol a `use` was expanded from (the circuit check knows its dipoles)
+    sym: Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,31}$")] | None = None
 
 
 Shape = Annotated[

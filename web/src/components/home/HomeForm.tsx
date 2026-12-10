@@ -80,7 +80,8 @@ export function HomeForm() {
       return;
     }
     setSending(true);
-    const out = ask.file ? await uploadFile(ask.file, ask.pages) : await sendLink(ask.url);
+    // D1: the typed request goes with the file (a long course is read around its notion)
+    const out = ask.file ? await uploadFile(ask.file, ask.pages, fetch, ask.text) : await sendLink(ask.url);
     if ("error" in out) {
       setSending(false);
       setError(out.error);

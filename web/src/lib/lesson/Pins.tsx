@@ -10,6 +10,7 @@ import type { Pin } from "./pins";
 
 export function Pins({ pins, onGo }: { pins: readonly Pin[]; onGo: (seg: number) => void }) {
   const [folded, setFolded] = useState(false);
+  const [large, setLarge] = useState<string[] | null>(null); // D1: the statement opened in large
   if (!pins.length) return null;
   return (
     <aside className="pins" aria-label="Épingles de Gribou" data-testid="pins">
@@ -23,8 +24,13 @@ export function Pins({ pins, onGo }: { pins: readonly Pin[]; onGo: (seg: number)
                 <b>Ton énoncé</b> <span aria-hidden="true">{folded ? "▸" : "▾"}</span>
               </button>
               {!folded && (pin.thumbnail
-                // eslint-disable-next-line @next/next/no-img-element -- a private thumbnail served by the API
-                ? <img src={pin.thumbnail} alt={`Ton énoncé : ${pin.title}`} />
+                ? (
+                  <button type="button" className="pin-open" data-action="pin-open" title="Ouvrir ton énoncé en grand"
+                    onClick={() => setLarge(pin.pages?.length ? pin.pages : [pin.thumbnail])}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- a private page served by the API */}
+                    <img src={pin.thumbnail} alt={`Ton énoncé : ${pin.title}`} />
+                  </button>
+                )
                 : <p>{pin.text || pin.title}</p>)}
             </div>
           );
@@ -46,6 +52,17 @@ export function Pins({ pins, onGo }: { pins: readonly Pin[]; onGo: (seg: number)
           </button>
         );
       })}
+      {large && (
+        <div className="pin-large" role="dialog" aria-modal="true" aria-label="Ton énoncé" data-testid="pin-large"
+          onClick={(e) => e.target === e.currentTarget && setLarge(null)}
+          onKeyDown={(e) => e.key === "Escape" && setLarge(null)}>
+          <button type="button" className="pin-large-close" data-action="pin-close" aria-label="Fermer" autoFocus onClick={() => setLarge(null)}>×</button>
+          {large.map((src, i) => (
+            // eslint-disable-next-line @next/next/no-img-element -- a private page served by the API
+            <img key={src} src={src} alt={`Ton énoncé, page ${i + 1} sur ${large.length}`} />
+          ))}
+        </div>
+      )}
     </aside>
   );
 }

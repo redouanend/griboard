@@ -318,6 +318,8 @@ def expand_use(use: dict, local: dict[str, dict], path: str) -> dict:
     }
     if "in" in use:  # cahier: the figure it is drawn in
         group["in"] = use["in"]
+    if isinstance(sym.get("name"), str):  # D1: which symbol it is (the circuit check)
+        group["sym"] = sym["name"]
     if isinstance(use.get("of"), str):  # S13o: a piece of an engine (a crowd's person)
         group["of"] = use["of"]
     return group

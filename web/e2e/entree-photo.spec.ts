@@ -85,7 +85,9 @@ test("two exercises: a card to choose one, then the lesson of that exercise", as
   await page.goto("/lecon/nouvelle");
   const pdf = pdfWithText([`Exercice 1\n${LONG}\nCalcule la distance en 2 heures.`, `Exercice 2\n${LONG}\nCalcule le temps pour 300 km.`]);
   await send(page, "td.pdf", "application/pdf", pdf);
-  await begin(page);
+  // D1: the card comes before any lesson (no « Commencer » of a lesson, one POST /generation/fil)
+  const starts: string[] = [];
+  page.on("request", (r) => r.method() === "POST" && r.url().includes("/generation/fil") && !r.url().includes("/fil/") && starts.push(r.url()));
   const choice = page.getByTestId("exercise-choice");
   await expect(choice).toBeVisible({ timeout: 60_000 });
   await expect(choice.locator("li")).toHaveCount(2);
@@ -99,6 +101,8 @@ test("two exercises: a card to choose one, then the lesson of that exercise", as
   expect(id).toBeTruthy();
   const state = await (await page.request.get(`http://localhost:${process.env.PW_API_PORT ?? 8000}/generation/fil/${id}`)).json();
   expect(state.source.title).toBe("Exercice 2");
+  expect(starts).toHaveLength(1); // D1: one lesson, after the choice
+  expect(state.hello).toBe("Parfait, on attaque l'exercice 2 !"); // D1: its number in the document
   expect(state.statement).toContain("300 km");
 });
 

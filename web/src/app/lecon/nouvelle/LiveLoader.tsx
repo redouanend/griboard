@@ -46,7 +46,7 @@ import {
 } from "@/lib/lesson/fil";
 import {
   clockText, failureText, FILE_ACCEPT, followStart, isVideo, linkInfo, linkKind, linkLabel, sendLink, sendText, videoCountText, START_FAILED, startErrorText, exerciseUrl, liveQuery, liveRequest, liveSession, loadKept, saveKept, uploadFile,
-  missingFigure, nextExercise, uploadFigure, type FoundExercise, type LessonSource, type LinkInfo, type LiveRequest, type MissingFigure,
+  documentChoice, missingFigure, nextExercise, notionUrl, uploadFigure, type FoundExercise, type LessonSource, type LinkInfo, type LiveRequest, type MissingFigure,
 } from "@/lib/lesson/live";
 import type { Judged } from "@/lib/lesson/answer-flow";
 import { GribouFigure } from "@/lib/lesson/GribouFigure";
@@ -306,6 +306,7 @@ export function LiveLoader() {
       title: ev.title, thumbnail: str(ev.thumbnail), doubt: !!ev.doubt,
       kind: str(ev.kind), name: str(ev.name), url: str(ev.url), minutes: typeof ev.minutes === "number" ? ev.minutes : 0, // S10
       exercises: typeof ev.exercices === "number" ? ev.exercices : 0, next: nextExercise(ev), note: str(ev.note), // S13k
+      pages: strings(ev.pages), notions: strings(ev.notions), // D1
     });
     setOpening((o) => ({ ...o, title: ev.title as string }));
   };
@@ -363,12 +364,21 @@ export function LiveLoader() {
           await loadFonts().then(clearWidths);
           dispatch({ type: "mode", mode: req.deroule });
         }
+        // D1: a document and no exercise chosen yet: the choice comes before any lesson (one
+        // POST /generation/fil, after it); a notion named by the typed request: no choice
+        if (!resumed && req.lecture && req.exercice === undefined && req.mode !== "notion") {
+          const got = await documentChoice(req.lecture);
+          if (got && !got.notion && got.choix.length > 1) {
+            setChoice(got.choix);
+            return;
+          }
+        }
         // B0g: the first name of the account (asked at the first sign-in) when none is set here
         const prenom = checkName(settings.name).name || (await accountName());
         const first = () => fetch("/api/generation/fil", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ ...(req.lecture ? { lecture: req.lecture, exercice: req.exercice, figure: req.figure } : { statement: req.statement }), mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: prenom || undefined }),
+          body: JSON.stringify({ ...(req.lecture ? { lecture: req.lecture, exercice: req.exercice, figure: req.figure, demande: req.statement || undefined } : { statement: req.statement }), mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: prenom || undefined }),
         });
         // S11g: a cut stream is followed again (GET …/flux), never asked again
         const again = (id: string, n: number) => fetch(`/api/generation/fil/${id}/flux?depuis=${n}`);
@@ -1019,8 +1029,10 @@ export function LiveLoader() {
     // the tutors is open: the paper and the card, nothing else
     return (
       <>
-      <BoardWait text={cardOpen ? "" : fil.position ? `Le tuteur termine d'autres leçons (place ${fil.position})…` : WAIT_TEXT} />
+      <BoardWait text={cardOpen || choice ? "" : fil.position ? `Le tuteur termine d'autres leçons (place ${fil.position})…` : WAIT_TEXT} />
       {tutorCard}
+      {/* D1: the choice of the exercise comes before any lesson (no board yet) */}
+      {choice && req && !cardOpen && <ChoiceCard exercises={choice} onPick={(i) => startExercise(req, i)} />}
       </>
     );
   }
@@ -1110,7 +1122,7 @@ export function LiveLoader() {
         mode: fil.mode,
         // S14f: the statement pinned in the margin (a photo or a file read, not a link or a video)
         statement: source && source.kind !== "video" && source.kind !== "web" && (source.thumbnail || source.name)
-          ? { title: source.title, thumbnail: source.thumbnail, text: source.name } : null,
+          ? { title: source.title, thumbnail: source.thumbnail, text: source.name, pages: source.pages ?? [] } : null,
         onMode: (mode) => {
           dispatch({ type: "mode", mode });
           // during the opening, step 1 asks for its next in the new mode when it starts
@@ -1162,6 +1174,7 @@ export function LiveLoader() {
     {missing && req?.lecture && <FigureCard missing={missing} lecture={req.lecture} onGo={(figure) => startExercise(req, missing.exercice, figure)} />}
     {ended && !nextShut && (
       <EndCard title={prepared.scenario.header.title} minutes={endMinutes} next={req?.lecture ? source?.next : undefined} total={source?.exercises ?? 0}
+        notions={req?.lecture ? source?.notions ?? [] : []} onNotion={(n) => req && window.location.assign(notionUrl(req, n, window.location.search))}
         onNext={() => req && source?.next && startExercise(req, source.next.index)} onReview={() => setNextShut(true)}
         report={{ lesson: fil.id ?? "", board: prepared.scenario.header.title, step: fil.steps.at(-1)?.id ?? "" }}
         offer={offer} onOffer={(yes) => {
@@ -1251,8 +1264,9 @@ function ChoiceCard({ exercises, onPick }: { exercises: FoundExercise[]; onPick:
  * document (S13k: the reading is kept by the API, nothing is read again), the board again, a
  * new lesson. Quiz and revision sheet come with block K: not shown. Not modal: a question can
  * still be asked. */
-function EndCard({ title, minutes, next, total, onNext, onReview, offer = "", onOffer, report }: {
+function EndCard({ title, minutes, next, total, onNext, onReview, offer = "", onOffer, report, notions = [], onNotion }: {
   title: string; minutes: number; next?: { index: number; title: string } | null; total: number; onNext: () => void; onReview: () => void;
+  notions?: string[]; onNotion?: (notion: string) => void; // D1: the other notions of the course
   offer?: string; onOffer?: (yes: boolean) => void; // SG2: Gribou's offer of a guided tour (first board only)
   report: ReportContext; // B0e: « Signaler un problème », the lesson, its board and its last step
 }) {
@@ -1306,6 +1320,16 @@ function EndCard({ title, minutes, next, total, onNext, onReview, offer = "", on
           <button type="button" className="end-choice" data-action="end-review" onClick={onReview}>Revoir le tableau</button>
           <Link className="end-choice" data-action="end-new" href="/">Nouvelle leçon</Link>
         </div>
+        {notions.length > 0 && (
+          <div className="end-card-notions" role="group" aria-label="Une autre notion du cours ?" data-testid="end-notions">
+            <p className="end-card-ask">Une autre notion du cours ?</p>
+            <div className="end-card-actions">
+              {notions.map((n) => (
+                <button key={n} type="button" className="end-choice" data-action="other-notion" onClick={() => onNotion?.(n)}>{n}</button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="end-card-foot">
           <Link className="end-card-boards" data-action="end-boards" href="/tableaux">Mes tableaux</Link>
           <button type="button" className="end-card-boards end-card-report" data-action="end-report" onClick={() => setReporting(true)}>Signaler un problème</button>
@@ -1540,4 +1564,9 @@ function LiveForm() {
       </form>
     </main>
   );
+}
+
+/** D1: the strings of a list field of an event ([] when absent or malformed). */
+function strings(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 }
