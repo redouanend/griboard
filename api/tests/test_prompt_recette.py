@@ -122,7 +122,7 @@ def test_statements_are_read_from_enonces():
 def test_recette_on_valid_broken_and_unreadable_files(tmp_path):
     shutil.copy(TRIAL, tmp_path / "01-equation.json")
     broken = json.loads(TRIAL.read_text(encoding="utf-8"))
-    broken["steps"][0]["beats"][0]["do"][0]["el"]["x"] = 10  # a text has no coordinates
+    broken["steps"][0]["beats"][0]["do"][0]["el"]["size"] = "enorme"  # not a size
     (tmp_path / "03-poutre.json").write_text(json.dumps(broken), encoding="utf-8")
     (tmp_path / "05-chute.json").write_text("{not json", encoding="utf-8")
     (tmp_path / "notes.json").write_text("{}", encoding="utf-8")  # ignored: no NN- prefix
@@ -144,7 +144,7 @@ def test_recette_on_valid_broken_and_unreadable_files(tmp_path):
     assert "| invalide |" in rows["3"]
     assert "| illisible |" in rows["5"]
     assert "| absent |" in rows["16"]
-    assert "Extra inputs are not permitted" in text  # error detail with its path
+    assert "Input should be" in text  # error detail with its path
     assert "Captures manquantes : milieu, fin." in text
 
     rows_ = recette.run(tmp_path, captures)

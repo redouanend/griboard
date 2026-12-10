@@ -1092,7 +1092,8 @@ class Step(_Model):
     board: NewBoard | None = None
     beats: list[Beat] = Field(min_length=1, max_length=20)
     question: Question | None = None
-    overlaps: list[Overlap] = Field(default_factory=list, max_length=20)
+    # 20 asked of the model (prompt); G1: room for the contacts the code declares in a figure
+    overlaps: list[Overlap] = Field(default_factory=list, max_length=40)
     word: NewWord | None = None  # S14f: optional, at most one per step (first appearance)
 
     @field_validator("word", mode="before")

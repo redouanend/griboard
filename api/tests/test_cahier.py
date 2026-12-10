@@ -301,9 +301,12 @@ def test_drawing_too_large_for_any_figure_is_an_error():
 
 def test_overlap_inside_a_figure_is_reported_in_local_coordinates():
     raw = lesson([text("a"), figure("f", [circle("c1"), circle("c2", cx=130)])])
-    report = validate_scenario(raw)
+    report = validate_scenario(raw, fix=False)
     assert [e.type for e in report.errors] == ["overlap"]
     assert report.errors[0].ids == ("c1", "c2")
+    # G1: two drawings of one figure that touch: the overlap is declared by the code
+    report = validate_scenario(raw)
+    assert report.ok and [f.msg for f in report.fixes] == ["overlap of 'c1' and 'c2' declared"]
 
 
 def test_drawings_of_two_figures_never_collide():

@@ -150,7 +150,8 @@ class Settings(BaseSettings):
     role_architecte: str = "sonnet"
     role_executant: str = "haiku"
     duo_strategie: str = "etapes"  # "etapes" or "bloc"
-    max_reprises: int = 2
+    # G1: repairs of the main model (with the precise errors) before the escalation model
+    max_reprises: int = 3
     # Concurrent lesson generations per student
     generations_per_student: int = 1
     # Default budget of `cli comparer`, in dollars

@@ -4933,7 +4933,7 @@
           "items": {
             "$ref": "#/$defs/Overlap"
           },
-          "maxItems": 20,
+          "maxItems": 40,
           "type": "array"
         },
         "word": {

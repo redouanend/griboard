@@ -221,6 +221,9 @@ class FilGenerator:
     llm_for: LLMFor = _llm_for_real
     journal: Journal = field(default_factory=MemoryJournal)
     max_repairs: int = 2
+    # G1: repairs of the fallback model (the escalation), after its first answer: it costs as
+    # much as dozens of calls of the main model
+    fallback_repairs: int = 1
     system: str = ""
     # S11d: the tone of the tutor, sent after the common system prompt (own cache point); it
     # may change during the lesson: the next step written takes it
@@ -303,6 +306,10 @@ class FilGenerator:
                 session.domains = lesson_domains(session.request, title)
             extra = lesson_extra(session.request, tone=self.tone, domains=session.domains)
         req = replace(req, max_tokens=min(req.max_tokens, cap), system_extra=extra)
+        if self.fallback is not None and spec is self.fallback and spec is not self.spec:
+            # G1: an escalation is rare (the cache, 5 min, would not be read again): writing
+            # the prompt in the cache costs 25 % more than reading it plainly
+            req = replace(req, cache_system=False)
         if spec.forced and forced:
             req = replace(req, schema=answer_schema())
         return req
@@ -374,7 +381,8 @@ class FilGenerator:
                 # (a prefill, HTTP 400 on the 5.5 models): the errors close the conversation
                 errors = first_errors or last_errors
                 convo.append(LLMMessage("user", fil_repair_message(errors, expect)))
-            for attempt in range(self.max_repairs + 1):
+            repairs = self.max_repairs if spec is self.spec else self.fallback_repairs
+            for attempt in range(repairs + 1):
                 name = label if attempt == 0 else f"{expect}:reprise_{attempt}"
                 if spec is not self.spec and attempt == 0:
                     name = f"{expect}:escalade"
@@ -410,6 +418,7 @@ class FilGenerator:
                 who = first_spec if reads_first and attempt == 0 and first_spec else spec
                 header, plan_error = self._with_plan(session, plan, expect)
                 errors: list[Problem] = []
+                fixed = 0  # G1: the fixes of a refused answer are logged too
                 if plan_error:
                     errors = [Problem("schema", expect, "", (), plan_error)]
                 elif not isinstance(raw, dict) or raw.get("id") != expect:
@@ -438,11 +447,13 @@ class FilGenerator:
                             session, who, name, expect, response, "valide", fixes=len(report.fixes)
                         )
                         return report.step, header, text
-                    errors = report.errors
+                    errors, fixed = report.errors, len(report.fixes)
                 last_errors = errors
                 if reads_first and attempt == 0:
                     first_errors = errors
-                await self._log(session, who, name, expect, response, "invalide", errors)
+                await self._log(
+                    session, who, name, expect, response, "invalide", errors, fixes=fixed
+                )
                 convo += [
                     LLMMessage("assistant", text),
                     LLMMessage("user", fil_repair_message(errors, expect)),
@@ -1055,7 +1066,27 @@ class FilGenerator:
             "discarded": session.discarded,
             "cost_usd": round(sum(r.cost_usd for r in self.records), 6),
             "calls": len(self.records),
+            **generation_counts(self.records),
         }
+
+
+def generation_counts(records: list[CallRecord]) -> dict:
+    """G1: what the generation of a lesson cost in refusals: answers refused (and their error
+    types), fixes made by the code, escalations to the bigger model and their cost."""
+    refused = [r for r in records if r.outcome in ("invalide", "illisible")]
+    types: dict[str, int] = {}
+    for r in refused:
+        for t in filter(None, r.error_types.split(",")):
+            types[t] = types.get(t, 0) + 1
+    escalations = [r for r in records if r.role == "escalade"]
+    return {
+        "refused": len(refused),
+        "refused_types": dict(sorted(types.items())),
+        "fixes": sum(r.fixes for r in records),
+        "repairs": sum(1 for r in records if "reprise" in r.attempt),
+        "escalations": len(escalations),
+        "escalation_cost_usd": round(sum(r.cost_usd for r in escalations), 6),
+    }
 
 
 MINI_TITLES = {

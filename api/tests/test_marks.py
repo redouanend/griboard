@@ -187,9 +187,12 @@ def test_a_mark_may_go_a_little_beyond_its_target_but_not_out_of_its_figure():
     assert validate_scenario(edge).ok
     # a tick after a drawing at the right edge: 46 px out
     out = lesson([text("a"), figure("f", [circle("c1", cx=360, cy=100, r=38)]), mark("tick", "c1")])
-    report = validate_scenario(out)
+    report = validate_scenario(out, fix=False)
     errors = [e for e in report.errors if e.type == "mark"]
     assert errors and errors[0].ids == ("c1",) and "outside figure 'f'" in errors[0].msg
+    # G1: with the fixes, the mark (emphasis only) is left out instead of a refusal
+    report = validate_scenario(out)
+    assert report.ok and any("tick: left out" in f.msg for f in report.fixes)
 
 
 def test_a_mark_never_counts_as_an_overlap():

@@ -76,8 +76,8 @@ def test_note_corner_is_reserved_on_every_board_and_zones_avoid_it():
 def test_note_has_no_side_any_more():
     raw = ex()
     beat(raw, 0, 2)["do"][0]["el"]["side"] = "left"
-    report = validate_scenario(raw)
-    assert any("side" in e.msg and "Extra inputs" in e.msg for e in errors(report, "schema"))
+    report = validate_scenario(raw)  # G1: the unknown field is removed by the code
+    assert report.ok and any("unknown field `side`" in f.msg for f in report.fixes)
 
 
 def test_header_zone_in_the_note_corner_is_refused():

@@ -28,6 +28,7 @@ from .layout import (
 )
 from .library import SymbolError, anchors_of, expand
 from .marks import live_piece, loose_piece, piece_error, whole_piece
+from .mend import mend, rename_duplicates
 from .models import (
     TEXT_TYPES,
     Anchor,
@@ -109,6 +110,24 @@ def _parse(model: type[BaseModel], raw: Any, prefix: str = "") -> BaseModel:
         return model.model_validate(raw)
     except ValidationError as err:
         raise ScenarioInvalid(_pydantic_issues(err, raw, prefix)) from None
+
+
+def _parse_mended(model: type[BaseModel], raw: Any, prefix: str, fixes: list) -> Any:
+    """G1: a step (or a scenario) whose structure fails is repaired by the code where it is
+    safe (`mend`), then read again (a few rounds: a repair may uncover the next error)."""
+    for _ in range(MEND_ROUNDS):
+        try:
+            return model.model_validate(raw)
+        except ValidationError as err:
+            sid = raw.get("id") if isinstance(raw, dict) and isinstance(raw.get("id"), str) else ""
+            got = mend(raw, err.errors(include_url=False), sid) if isinstance(raw, dict) else []
+            if not got:
+                raise ScenarioInvalid(_pydantic_issues(err, raw, prefix)) from None
+            fixes += got
+    return _parse(model, raw, prefix)
+
+
+MEND_ROUNDS = 4
 
 
 # --- Context walk -----------------------------------------------------------------------
@@ -767,13 +786,15 @@ def validate_step(
     receives the small slips fixed on the way (S08o)."""
     index = len(previous)
     slips: list[tuple[str, str, str]] = []
+    ctx = _replay(header, list(previous))
     if isinstance(raw, dict):
         raw = copy.deepcopy(raw)
         slips = fix_slips(raw)  # S08p
+        sid = raw.get("id") if isinstance(raw.get("id"), str) else ""
+        slips += rename_duplicates(raw, set(ctx.elements), sid)  # G1
         symbols = [s.model_dump(mode="json") for s in header.symbols]
         _expand([raw], symbols, anchors_of(previous), f"steps[{index}]", known_pieces(previous))
-    step = _parse(Step, raw, f"steps[{index}]")
-    ctx = _replay(header, list(previous))
+    step = _parse_mended(Step, raw, f"steps[{index}]", slips)
     ctx.issues.clear()  # previous steps were already accepted
     ctx.fixes.clear()
     _step(ctx, f"steps[{index}]{{{step.id}}}", step)
@@ -794,7 +815,7 @@ def validate_scenario(raw: Any, *, complete: bool = True, fixes: list | None = N
             slips += fix_slips(raw_step)  # S08p
         header = raw.get("header")
         _expand(raw.get("steps"), header.get("symbols") if isinstance(header, dict) else None, None)
-    scenario = _parse(Scenario, raw)
+    scenario = _parse_mended(Scenario, raw, "", slips)  # G1
     ctx = _replay(scenario.header, scenario.steps)
     if complete and len(scenario.steps) < len(scenario.header.plan):
         missing = [p.id for p in scenario.header.plan[len(scenario.steps) :]]
