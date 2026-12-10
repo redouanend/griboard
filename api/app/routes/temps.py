@@ -390,6 +390,7 @@ async def admin_summary(db: Db, who: Who) -> JSONResponse:
     from app.generation.journal import LlmCall
     from app.voice.journal import TtsCall
 
+    await db_module.flush_ledgers()  # B0h: the cost records that wait first
     moment = now()
     since = temps.paris_midnight(moment)
     lessons = (await db.scalars(select(LessonUsage).where(LessonUsage.started_at >= since))).all()

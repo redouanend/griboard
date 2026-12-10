@@ -31,6 +31,7 @@ from app.accounts.models import (
     now,
 )
 from app.config import Settings, get_settings
+from app.db import flush_ledgers
 from app.routes.comptes import Db, Who, need
 from app.routes.temps import admins
 
@@ -124,6 +125,7 @@ async def admin_board(db: Db, who: Who) -> JSONResponse:
     settings = get_settings()
     if student.email.lower() not in admins(settings):
         raise HTTPException(403, "Accès réservé.")
+    await flush_ledgers()  # the cost records that wait (the database was away) first
     moment = now()
     starts = {"jour": temps.paris_midnight(moment), "mois": paris_month_start(moment)}
     cost_of, cost_all = await _costs(db, starts)
