@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 
 import { apiPath } from "@/lib/api";
-import { euros, MONTH_MINUTES, OFFERS, STUDENT_OFFER } from "@/lib/offers/offers";
+import { DEFAULT_GRID, euros, monthMinutesOf, offersOf, studentOfferOf, type Grid } from "@/lib/offers/offers";
 import { VAT_LINE } from "@/lib/paiement/paiement";
 
 /** The version kept with each consent (api/app/legal.py says the same date). */
@@ -140,7 +140,7 @@ function mentions(f: Facts): ReactNode[] {
   ];
 }
 
-function cgu(f: Facts): ReactNode[] {
+function cgu(f: Facts, grid: Grid): ReactNode[] {
   return [
     section("objet", "1. Ce qu'est Griboard",
       p("a", "Griboard est un tuteur en ligne : il explique au tableau, à voix haute, ce que tu lui demandes (un exercice, une notion, ton document), s'arrête pour te faire chercher et répond à tes questions. Ces conditions générales d'utilisation (CGU) disent comment l'utiliser ; les conditions générales de vente (CGV) disent comment acheter des minutes."),
@@ -150,7 +150,7 @@ function cgu(f: Facts): ReactNode[] {
       p("b", "Un compte est demandé dès la première leçon : avec Google, ou avec un lien de connexion reçu par e-mail. Un compte par personne ; garde l'accès à ton e-mail pour toi."),
     ),
     section("gratuit", "3. L'offre gratuite, en minutes",
-      p("a", "Le temps de leçon se compte en minutes de leçon, ramenées à la vitesse normale (une minute en vitesse ×2 compte deux minutes). À la création du compte, des minutes sont offertes une fois (30 minutes), puis 20 minutes par semaine (le lundi à 0 h, heure de Paris). Une offre d'essai par adresse e-mail et par appareil. Une leçon commencée va toujours jusqu'au bout."),
+      p("a", `Le temps de leçon se compte en minutes de leçon, ramenées à la vitesse normale (une minute en vitesse ×2 compte deux minutes). À la création du compte, des minutes sont offertes une fois (${grid.gratuit.offertes} minutes), puis ${grid.gratuit.semaine} minutes par semaine (le lundi à 0 h, heure de Paris). Une offre d'essai par adresse e-mail et par appareil. Une leçon commencée va toujours jusqu'au bout.`),
     ),
     section("ia", "4. Une intelligence artificielle, qui peut se tromper",
       p("a", "Les leçons et les réponses sont générées automatiquement par des modèles d'intelligence artificielle. Elles peuvent contenir des erreurs ou des approximations : vérifie ce qui compte avec ton cours ou ton professeur. Griboard ne donne aucun conseil médical, juridique ou financier."),
@@ -174,7 +174,11 @@ function cgu(f: Facts): ReactNode[] {
   ];
 }
 
-function cgv(f: Facts): ReactNode[] {
+function cgv(f: Facts, grid: Grid): ReactNode[] {
+  // B0h: the prices and minutes of the grid of the API (`GET /offres`, one source)
+  const OFFERS = offersOf(grid);
+  const STUDENT_OFFER = studentOfferOf(grid);
+  const pass = grid.offres.find((o) => o.id === "pass");
   const list = [...OFFERS.map((o) => ({ name: o.name, price: `${euros(o.cents)}${o.monthly ? " par mois" : ""}`, detail: o.detail })),
     { name: STUDENT_OFFER.name, price: `${euros(STUDENT_OFFER.cents)} par mois`, detail: STUDENT_OFFER.detail }];
   return [
@@ -184,7 +188,7 @@ function cgv(f: Facts): ReactNode[] {
     section("offres", "2. Les offres, en minutes",
       <ul key="l">{list.map((o) => <li key={o.name}><b>{o.name}</b> : {o.price} ({o.detail})</li>)}</ul>,
       p("a", `Prix en euros, toutes taxes comprises. ${VAT_LINE}.`),
-      p("b", `Les minutes sont des minutes de leçon ramenées à la vitesse normale. Mensuel, Trimestriel et Annuel donnent ${MONTH_MINUTES} minutes par mois, l'offre Étudiant 240 minutes par mois (sur déclaration sur l'honneur d'être étudiant), le Pass révision 360 minutes pendant 7 jours. Les minutes d'une période ne sont pas reportées sur la suivante. Une leçon commencée va toujours jusqu'au bout. Une étape affichée compte au moins sa durée normale, même passée ou sautée ; une leçon laissée ouverte sans action compte au plus 2 minutes de plus sur une étape. Pour protéger le service, un plafond de dépense par jour peut faire attendre le lendemain avant une nouvelle leçon, abonné ou non.`),
+      p("b", `Les minutes sont des minutes de leçon ramenées à la vitesse normale. Mensuel, Trimestriel et Annuel donnent ${monthMinutesOf(grid)} minutes par mois, l'offre Étudiant ${STUDENT_OFFER.minutes} minutes par mois (sur déclaration sur l'honneur d'être étudiant), le Pass révision ${pass?.minutes ?? 0} minutes pendant ${pass?.jours ?? 0} jours. Les minutes d'une période ne sont pas reportées sur la suivante. Une leçon commencée va toujours jusqu'au bout. Une étape affichée compte au moins sa durée normale, même passée ou sautée ; une leçon laissée ouverte sans action compte au plus 2 minutes de plus sur une étape. Pour protéger le service, un plafond de dépense par jour peut faire attendre le lendemain avant une nouvelle leçon, abonné ou non.`),
     ),
     section("commande", "3. Commande et paiement",
       p("a", "Tu choisis une offre dans « Passer à Major », tu coches la case des CGV, puis tu paies par carte sur la page de paiement de Stripe. Si tu as moins de 18 ans, demande l'accord de tes parents avant d'acheter. Les abonnements (Mensuel, Trimestriel, Annuel, Étudiant) sont payés d'avance et renouvelés automatiquement à la fin de chaque période ; le Pass révision est payé une fois, sans renouvellement."),
@@ -264,14 +268,14 @@ export const LEGAL_TITLES: Record<LegalDoc, string> = {
   confidentialite: "Politique de confidentialité",
 };
 
-export function legalBody(doc: LegalDoc, facts: Facts): ReactNode[] {
+export function legalBody(doc: LegalDoc, facts: Facts, grid: Grid = DEFAULT_GRID): ReactNode[] {
   switch (doc) {
     case "mentions-legales":
       return mentions(facts);
     case "cgu":
-      return cgu(facts);
+      return cgu(facts, grid);
     case "cgv":
-      return cgv(facts);
+      return cgv(facts, grid);
     case "confidentialite":
       return privacy(facts);
   }

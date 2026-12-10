@@ -24,6 +24,7 @@ from app.accounts.models import (
     Device,
     LessonUsage,
     LoginRequest,
+    Payment,
     Report,
     Student,
     Trial,
@@ -623,6 +624,10 @@ async def erase(db: AsyncSession, student: Student) -> None:
     # B0b: the minutes of its lessons stay (the cost of the day), without the account
     await db.execute(
         update(LessonUsage).where(LessonUsage.student_id == student.id).values(student_id=None)
+    )
+    # B0h: the payments stay (accounting, the revenue of /admin), without the account
+    await db.execute(
+        update(Payment).where(Payment.student_id == student.id).values(student_id=None)
     )
     await db.delete(student)
     await db.flush()

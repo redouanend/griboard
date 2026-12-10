@@ -7,12 +7,15 @@ import { useEffect, useState } from "react";
 
 import { fetchFacts, LEGAL_DATE, LEGAL_TITLES, legalBody, NO_FACTS, type Facts, type LegalDoc } from "@/lib/legal/texts";
 
+import { useGrid } from "@/components/offers/useGrid";
+
 import { LegalFooter } from "./LegalFooter";
 import "./legal.css";
 
 export function LegalPage({ doc }: { doc: LegalDoc }) {
   const [facts, setFacts] = useState<Facts>(NO_FACTS);
   const [dev, setDev] = useState(false);
+  const grid = useGrid(); // B0h: the prices and minutes of the API
   useEffect(() => {
     let on = true;
     void fetchFacts().then((f) => on && setFacts(f));
@@ -35,7 +38,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
         {dev && <p className="legal-draft" role="note" data-testid="legal-draft">Brouillon à faire relire (juriste) : texte non définitif.</p>}
         <h1>{LEGAL_TITLES[doc]}</h1>
         <p className="legal-version" data-testid="legal-version">Version du {LEGAL_DATE}</p>
-        {legalBody(doc, facts)}
+        {legalBody(doc, facts, grid)}
       </main>
       <LegalFooter />
     </div>

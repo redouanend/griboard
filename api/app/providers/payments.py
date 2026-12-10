@@ -193,14 +193,28 @@ def price_of(raw: dict[str, Any]) -> Price | None:
 
 # --- fake ----------------------------------------------------------------------------------
 
-# the catalogue of ACTIONS_REDOUANE (« Stripe », 09/12), as the fake's prices
-FAKE_CATALOGUE: tuple[tuple[str, int, bool, float, int], ...] = (
-    ("griboard_mensuel", 1499, True, 420, 0),
-    ("griboard_trimestriel", 3897, True, 420, 0),
-    ("griboard_annuel", 11988, True, 420, 0),
-    ("griboard_etudiant", 999, True, 240, 0),
-    ("griboard_pass_revision", 999, False, 360, 7),
-)
+
+def fake_catalogue(grid: str = "") -> dict[str, Price]:
+    """B0h: the fake sells the grid of app/grille.py (GRILLE included), like the Stripe
+    products should (ACTIONS « Après B0h »)."""
+    from app.grille import grille
+
+    out = {}
+    for plan, offer in grille(grid).items():
+        key = PLAN_KEYS[plan]
+        recurring = offer.mois > 0
+        out[plan] = Price(
+            plan,
+            key,
+            f"price_{plan}",
+            f"prod_{plan}",
+            recurring,
+            offer.minutes,
+            0 if recurring else offer.jours,
+            offer.facture_cents,
+            "eur",
+        )
+    return out
 
 
 @dataclass
@@ -216,6 +230,15 @@ class FakeSession:
 
 
 @dataclass
+class FakePortal:
+    """B0h: a session of the simulated customer portal (as Stripe's: its address is its key)."""
+
+    id: str
+    customer: str
+    return_url: str
+
+
+@dataclass
 class FakePayments:
     """No call to Stripe. Its Checkout is `{public_url}/api/paiement/simule/{id}` (served by this
     API only with STRIPE_PROVIDER=fake), which sends the signed events of a real payment."""
@@ -227,15 +250,12 @@ class FakePayments:
     sessions: dict[str, FakeSession] = field(default_factory=dict)
     subscriptions: dict[str, dict[str, Any]] = field(default_factory=dict)
     refunds: list[str] = field(default_factory=list)  # B0f: the PaymentIntents refunded
+    grid: str = ""  # B0h: GRILLE (the prices sold)
+    portals: dict[str, FakePortal] = field(default_factory=dict)  # B0h
+    invoices: list[dict[str, Any]] = field(default_factory=list)  # B0h: the bills shown
 
     async def prices(self) -> dict[str, Price]:
-        out = {}
-        for key, cents, recurring, minutes, days in FAKE_CATALOGUE:
-            plan = LOOKUP_KEYS[key]
-            out[plan] = Price(
-                plan, key, f"price_{plan}", f"prod_{plan}", recurring, minutes, days, cents, "eur"
-            )
-        return out
+        return fake_catalogue(self.grid)
 
     async def create_customer(self, email: str, student_id: str) -> str:
         for cid, c in self.customers.items():
@@ -259,7 +279,10 @@ class FakePayments:
         return CheckoutLink(sid, f"{self.public_url.rstrip('/')}/api/paiement/simule/{sid}")
 
     async def portal(self, customer: str, return_url: str) -> str:
-        return return_url
+        """B0h (feedback 27): the simulated portal, a page of this API (never in production)."""
+        pid = "bps_fake" + secrets.token_hex(12)
+        self.portals[pid] = FakePortal(pid, customer, return_url)
+        return f"{self.public_url.rstrip('/')}/api/paiement/portail-simule/{pid}"
 
     async def subscription(self, subscription_id: str) -> dict[str, Any]:
         found = self.subscriptions.get(subscription_id)
@@ -329,13 +352,49 @@ class FakePayments:
                 sub_id, session.customer, price, meta, at, end
             )
             events.append(event("checkout.session.completed", completed, at))
-            events.append(
-                event("invoice.paid", fake_invoice(sub_id, session.customer, price, at, end), at)
-            )
+            invoice = fake_invoice(sub_id, session.customer, price, at, end)
+            self.invoices.append(invoice | {"created": at, "plan": price.plan})
+            events.append(event("invoice.paid", invoice, at))
         else:
             completed["payment_intent"] = "pi_fake" + secrets.token_hex(6)
+            completed["amount_total"] = price.amount
+            completed["currency"] = price.currency
+            self.invoices.append(
+                {
+                    "id": "in_fake" + secrets.token_hex(6),
+                    "customer": session.customer,
+                    "amount_paid": price.amount,
+                    "created": at,
+                    "plan": price.plan,
+                    "status": "paid",
+                }
+            )
             events.append(event("checkout.session.completed", completed, at))
         return events
+
+    # the simulated portal (B0h) ----------------------------------------------------------
+
+    def bills_of(self, customer: str) -> list[dict[str, Any]]:
+        return [x for x in self.invoices if x.get("customer") == customer]
+
+    def live_subscription(self, customer: str) -> dict[str, Any] | None:
+        for sub in self.subscriptions.values():
+            if sub.get("customer") == customer and sub.get("status") in LIVE:
+                return sub
+        return None
+
+    def set_cancel(self, customer: str, cancel: bool, at: int | None = None) -> list[dict]:
+        """« Annuler l'abonnement » (at the end of the period) or « Renouveler »: the event
+        Stripe sends (`customer.subscription.updated`), or nothing when nothing changes."""
+        sub = self.live_subscription(customer)
+        if sub is None or bool(sub.get("cancel_at_period_end")) == cancel:
+            return []
+        at = int(time.time()) if at is None else at
+        sub["cancel_at_period_end"] = cancel
+        end = sub["items"]["data"][0]["current_period_end"]
+        sub["cancel_at"] = end if cancel else None
+        previous = {"cancel_at_period_end": not cancel}
+        return [event("customer.subscription.updated", dict(sub), at, previous)]
 
     def signed(self, evt: dict[str, Any]) -> tuple[bytes, str]:
         payload = json.dumps(evt).encode()
@@ -363,6 +422,8 @@ def fake_subscription(
         "object": "subscription",
         "customer": customer,
         "status": "active",
+        "cancel_at_period_end": False,
+        "cancel_at": None,
         "metadata": meta,
         "start_date": start,
         "billing_cycle_anchor": start,
@@ -393,6 +454,7 @@ def fake_invoice(
         "billing_reason": reason,
         "status": "paid",
         "amount_paid": price.amount,
+        "currency": price.currency,
         "payment_intent": "pi_fake" + secrets.token_hex(6),
         "parent": {
             "type": "subscription_details",
@@ -635,9 +697,9 @@ class LimitedPayments:
 
 _FACTORIES: dict[str, Callable[[Settings], PaymentsProvider]] = {
     "fake": lambda settings: (
-        FakePayments(settings.public_url, settings.stripe_webhook_secret)
+        FakePayments(settings.public_url, settings.stripe_webhook_secret, grid=settings.grille)
         if settings.stripe_webhook_secret
-        else FakePayments(settings.public_url)
+        else FakePayments(settings.public_url, grid=settings.grille)
     ),
     "stripe": lambda settings: StripePayments(
         settings.stripe_secret_key, settings.stripe_webhook_secret, settings.provider_timeout_s

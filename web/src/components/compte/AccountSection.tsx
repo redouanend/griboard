@@ -54,7 +54,7 @@ export function AccountSection() {
           {paid?.offre && (
             <span data-testid="account-offer">
               Offre : {OFFER_NAMES[paid.offre] ?? paid.offre}
-              {paid.fin && ` · payée jusqu'au ${new Date(paid.fin).toLocaleDateString("fr-FR")}`}
+              {paid.fin && (paid.resiliation ? ` · résiliée, prend fin le ${new Date(paid.fin).toLocaleDateString("fr-FR")}` : ` · payée jusqu'au ${new Date(paid.fin).toLocaleDateString("fr-FR")}`)}
             </span>
           )}
           {paid?.gerer && (

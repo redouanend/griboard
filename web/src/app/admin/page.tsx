@@ -1,20 +1,22 @@
-// B0b: the minimal admin page (the e-mails of ADMIN_EMAILS only, checked by the API): the cost
-// of the day, the cost per student, the minutes used. B0e: the reports.
+// B0b: the minimal admin page (the e-mails of ADMIN_EMAILS only, checked by the API). B0e: the
+// reports. B0h: the full page (revenue, subscribers, cost per minute counted, margin, the
+// students with sort and search), read only.
 import type { Metadata } from "next";
 
+import { AdminBoard } from "./AdminBoard";
 import { AdminReports } from "./AdminReports";
-import { AdminSummary } from "./AdminSummary";
 
 import "../home.css";
 import "../connexion/connexion.css";
+import "./admin.css";
 
 export const metadata: Metadata = { title: "Admin · Griboard", robots: { index: false } };
 
 export default function AdminPage() {
   return (
     <div className="home-page">
-      <main className="connexion-main">
-        <AdminSummary />
+      <main className="connexion-main admin-main">
+        <AdminBoard />
         {/* B0e: « Signaler un problème » */}
         <AdminReports />
       </main>

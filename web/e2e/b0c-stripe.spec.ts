@@ -43,8 +43,8 @@ test("B0c: « Passer à Major » -> Checkout simulé -> retour -> minutes visibl
   await expect(page.getByTestId("payment-note")).toHaveText("Merci ! Ton offre Major est active.", { timeout: 30_000 });
   const pill = page.getByTestId("time-pill").first();
   await expect(pill).toHaveAttribute("data-plan", "abonne");
-  await expect(pill).toHaveAttribute("data-minutes", "420");
-  await expect(pill).toContainText("420 min restantes");
+  await expect(pill).toHaveAttribute("data-minutes", "300"); // B0h: the revised grid
+  await expect(pill).toContainText("300 min restantes");
   await expect(page.locator('[data-action="major-open"]')).toHaveCount(0);
   await page.screenshot({ path: "e2e/captures/b0c-retour.png" });
   // the account says it (settings: « Gérer mon abonnement »)

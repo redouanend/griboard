@@ -164,6 +164,8 @@ def _payment(student: Student) -> dict[str, Any]:
         "fin": aware(end).isoformat() if end else None,
         "abonnement": running and bool(student.stripe_subscription_id),
         "gerer": bool(student.stripe_customer_id),
+        # B0h: canceled in the portal, the offer ends at `fin` (not renewed)
+        "resiliation": running and bool(student.cancel_at_period_end),
     }
 
 

@@ -103,6 +103,11 @@ class TtsDbJournal:
         values = asdict(record)
         values["created_at"] = datetime.fromisoformat(values["created_at"])
         values["error"] = values["error"][:300]
+        # B0h: every text fits its column (Postgres refuses a longer one; SQLite does not)
+        for column in TtsCall.__table__.columns:
+            size = getattr(column.type, "length", None)
+            if size and isinstance(values.get(column.name), str):
+                values[column.name] = values[column.name][:size]
         async with self.sessionmaker() as session:
             session.add(TtsCall(**values))
             await session.commit()
