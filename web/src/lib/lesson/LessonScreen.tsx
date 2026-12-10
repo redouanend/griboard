@@ -45,7 +45,7 @@ import { clearResume, loadResume, loadResumeAtStep, planStates, saveResume, type
 import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
 import { Subtitle, subtitlePx } from "./Subtitle";
-import { NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type Verdict, type VerdictPlan } from "./answer-flow";
+import { afterHand, NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type Verdict, type VerdictPlan } from "./answer-flow";
 import { floor } from "./floor";
 import { resumeAnswer, RESUME_ASK_S } from "./resume-ask";
 import { readEndTuning, speechEnd } from "./endpoint";
@@ -1056,6 +1056,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const [verdicts, setVerdicts] = useState<Record<string, VerdictPlan>>({});
   // R12 (point 78): a question typed in the answer box goes the way of any intervention
   const askTyped = useRef<(text: string) => boolean>(() => false);
+  const questionOpen = useRef(false); // R13: see `answerAwaited`
   const judgeAnswer = (stepId: string, text: string, entry?: object) => {
     const id = ++flow.current;
     const attempt = (attempts.current[stepId] ?? 0) + 1;
@@ -1319,9 +1320,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S13zd: an answer to « À toi » is awaited (not in Exposé: the answer follows): the
   // recognition listens on, and the first word is the answer
   const answerAwaited = started && p.waiting && !!question && !exposeQuestion && !hand && !asking;
+  // R13 (point 80): the question of the step open (« À toi » shown, not judged yet), whatever
+  // the hand: an intervention that ends gives the bar back to « Ta réponse »
+  const openNow = started && p.waiting && !!question && !exposeQuestion && answered[step.id] === undefined;
   const answerWait = useRef(false);
   useEffect(() => {
     answerWait.current = answerAwaited;
+    questionOpen.current = openNow;
     settingsRef.current = settings;
     interruptRef.current = interrupt;
     saidRef.current = lesson[pos.seg]?.say ?? "";
@@ -1796,15 +1801,18 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         if (cut()) return;
         // C2: at the end of the sentence said, then shown as done; C3: moved back where we were
         if ((await doActs(r, cut)) || cut()) return;
+        // R13 (point 80): the question of the step still open (« À toi »): no check awaited, no
+        // box kept for the tutor's question: the bar is « Ta réponse » again (see below)
+        const next = afterHand(questionOpen.current, { hold: r.hold, asks: r.asks, check: !!r.check });
         // S13d: the check: « non » (or another question) → one more short explanation
-        if (r.check && !again && handNow.current === "answering" && cutFlow.to(gen, "check")) {
+        if (next === "check" && !again && handNow.current === "answering" && cutFlow.to(gen, "check")) {
           const answer = await awaitCheck();
           if ((handNow.current as string) !== "checking") return; // closed meanwhile
           if (answer) {
             // I2: the answer to the check goes to the model, with the question it replies to
             // (the question awaited of the state presented): it decides, never a keyword
             setHandReply("");
-            checkAsked.current = r.check;
+            checkAsked.current = r.check ?? "";
             return sendHand(answer, true, answer, verify, r.back);
           }
           if (answer) setLog((l) => [...l, { seg: pos.seg, who: "eleve", text: answer }]);
@@ -1816,8 +1824,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           // I2: the decision asks to wait (or failed): the answer said, the lesson stays paused
           setHandReply("");
           handNow.current = "open";
-          if (r.asks) return awaitReply(); // R10 (feedback 65): a question asked: the box stays open
-          return closeHand(false);
+          if (next === "await") return awaitReply(); // R10 (feedback 65): a question asked: the box stays open
+          return closeHand(false); // R13: « Ta réponse » again when the question of the step is open
         }
         // R10 (feedback 66): « recommence à l'étape 1 »: that step again from its start, the
         // board as it was before it (the step cut is not finished, its question not asked)
@@ -2290,6 +2298,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setVoiced("");
     stopMic();
     if (hand === "checking" && checkDone.current) return checkDone.current(text); // S13d
+    // R13 (point 80): the box kept open after an answer that asked something, while the question
+    // of the step is still open: the text is an answer (or a question, R12), sent to `/reponse`
+    if (hand === "open" && awaiting.current && questionOpen.current && live?.onJudge) {
+      closeHand(false);
+      const entry = { seg: pos.seg, who: "eleve" as const, text };
+      setLog((l) => [...l, entry]);
+      return judgeAnswer(step.id, text, entry);
+    }
     if ((hand === "open" || hand === "waiting") && live?.onHand) return sendHand(text);
     if (asking && live?.onHand && started) {
       // S13b: « J'ai une question » goes the way of any intervention (oral, board, refocus)

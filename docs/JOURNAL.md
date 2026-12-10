@@ -1107,3 +1107,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Site : `lib/lesson/answer-flow.ts` (`Judged` `question`, `planVerdict`), `app/lecon/nouvelle/LiveLoader.tsx` (`judge`), `lib/lesson/LessonScreen.tsx` (`askTyped`, `sendHand(…, typedAsk)`, essai non compté).
 - Tests : pytest 2243 (`test_r12_question_a_toi.py` 28), Vitest 919 (`r12.test.ts`), build OK, e2e `reponses` 12/12 (Chrome).
 - Reste : voir « Reste de R12 » dans ETAT.
+
+## R13 — Après la réponse à une question, la case redevient « Ta réponse » (10/12/2026, branche `r13-reponse-apres-question`)
+- Retours 80 et 81 (essai de 20 h 25, « C'est quoi une dérivée ? »).
+- 80 : `web/src/lib/lesson/answer-flow.ts` (`afterHand`), `web/src/lib/lesson/LessonScreen.tsx` (`questionOpen`, `sendHand` : ni vérification ni boîte gardée quand la question de l'étape est ouverte ; `send` : texte d'une boîte gardée vers `/reponse`).
+- 81 : `api/app/scenario/letters.py` (nouveau : `board_letters`, `without_letters`, `unnamed_letters`, `letters_error`), `api/app/generation/fil.py` (`_named` dans `_write`, reprise partielle de la question pour `question_letters`).
+- Tests : pytest 2265 (`test_r13_lettres.py` 22), Vitest 921 (`r13.test.ts` 2), build OK, e2e `reponses` 13/13 (Chrome).
+- Reste : voir « Reste de R13 » dans ETAT.

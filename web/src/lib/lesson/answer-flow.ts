@@ -152,3 +152,20 @@ export async function runVerdict(plan: VerdictPlan, h: VerdictHooks, stepMode = 
   h.go(plan.next === "solution");
   return plan.next;
 }
+
+// --- R13 (point 80): after an intervention, the question of the step still open ------------
+
+/** What follows an intervention once its answer was said: `answer` when the question of the
+ * step is still open (« À toi » shown, not judged yet): the bar is « Ta réponse » again, the
+ * microphone of the intervention stopped, a typed text goes to `/reponse` (never to the
+ * intervention); otherwise as before: the check « C'est plus clair ? » awaited (`check`), the
+ * answer box kept open for the question the tutor asked (`await`), the lesson paused (`pause`)
+ * or resumed (`resume`). */
+export type AfterHand = "answer" | "check" | "await" | "pause" | "resume";
+
+export function afterHand(questionOpen: boolean, r: { hold?: boolean; asks?: boolean; check?: boolean }): AfterHand {
+  if (questionOpen) return "answer";
+  if (r.check) return "check";
+  if (r.hold) return r.asks ? "await" : "pause";
+  return "resume";
+}
