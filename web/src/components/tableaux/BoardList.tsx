@@ -13,6 +13,8 @@ import { Notebook } from "./Notebook";
 import "./tableaux.css";
 
 const ALL_MODES = "Tous les modes";
+// E1: the filter of the pages « Mon examen » says « Examens »
+const FILTER_LABELS: Partial<Record<Mode, string>> = { exam: "Examens" };
 
 export function BoardList() {
   const boards = useBoards();
@@ -69,11 +71,11 @@ export function BoardList() {
         <div className="boards-mode" ref={modeBox}>
           <button type="button" className="boards-chip" data-action="mode-filter" aria-haspopup="menu" aria-expanded={modeOpen}
             aria-pressed={mode !== ""} onClick={() => setModeOpen((o) => !o)}>
-            {MODES.find((m) => m.value === mode)?.label ?? ALL_MODES}
+            {(mode && FILTER_LABELS[mode]) || MODES.find((m) => m.value === mode)?.label || ALL_MODES}
           </button>
           {modeOpen && (
             <div className="boards-mode-menu" role="menu" aria-label="Mode">
-              {[{ value: "" as const, label: ALL_MODES }, ...MODES].map((m) => (
+              {[{ value: "" as const, label: ALL_MODES }, ...MODES.map((m) => ({ ...m, label: FILTER_LABELS[m.value] ?? m.label }))].map((m) => (
                 <button key={m.value} type="button" role="menuitemradio" aria-checked={mode === m.value} data-mode-filter={m.value}
                   onClick={() => {
                     setMode(m.value);

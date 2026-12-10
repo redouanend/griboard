@@ -77,6 +77,8 @@ import { currentMe } from "@/lib/compte/account";
 import { BOARD_GONE, boardOf, type BoardState } from "@/lib/tableaux/store";
 import { keepLesson, loadLesson, type KeptLesson } from "@/lib/lesson/revisit";
 import { useTabTitle } from "@/lib/seo/useTabTitle";
+import { examBody, examHref, examLessonOf, type ExamLesson } from "@/lib/examen/exam";
+import { markNotion } from "@/lib/examen/keep";
 import { keepVisite, loadTexts, mayPropose, phraseUrl as visiteUrl, PROPOSAL, startVisite } from "@/lib/visite/visite";
 
 import { Reread } from "./Reread";
@@ -104,6 +106,13 @@ function keepInUrl(id: string): void {
  * on the server once signed in, and in the browser): title, mode, subject guessed, date, session, state. Never stops a lesson. */
 function keepBoard(id: string, header: unknown): void {
   try {
+    // E1: a board of a page « Mon examen » is kept in its page (in progress, its lesson), not
+    // as a board of its own
+    const exam = examLessonOf(new URLSearchParams(window.location.search));
+    if (exam) {
+      if (id) void markNotion(exam.id, exam.rank, "e", id);
+      return;
+    }
     const board = boardOf(id, header as Record<string, unknown> | null, new URLSearchParams(window.location.search));
     if (board) void boardStore().then((store) => store.save(board));
   } catch {
@@ -112,7 +121,7 @@ function keepBoard(id: string, header: unknown): void {
 }
 
 function keepBoardState(id: string, state: BoardState): void {
-  if (!id) return;
+  if (!id || examLessonOf(new URLSearchParams(window.location.search))) return; // E1: not a board
   try {
     void boardStore().then((store) => store.setState(id, state));
   } catch {
@@ -383,7 +392,7 @@ export function LiveLoader() {
         const first = () => fetch("/api/generation/fil", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ ...(req.lecture ? { lecture: req.lecture, exercice: req.exercice, figure: req.figure, demande: req.statement || undefined } : { statement: req.statement }), mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: prenom || undefined, delai_ms: stallMs ?? LIVE_STALL_MS }),
+          body: JSON.stringify({ ...(req.lecture ? { lecture: req.lecture, exercice: req.exercice, figure: req.figure, demande: req.statement || undefined } : { statement: req.statement }), mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: prenom || undefined, delai_ms: stallMs ?? LIVE_STALL_MS, ...examBody(req.exam ?? null) }),
         });
         // S11g: a cut stream is followed again (GET …/flux), never asked again
         const again = (id: string, n: number) => fetch(`/api/generation/fil/${id}/flux?depuis=${n}`);
@@ -1156,6 +1165,7 @@ export function LiveLoader() {
           setEndMinutes(Math.round((Date.now() - startedAt.current) / 60_000)); // C1: the real time spent
           setEnded(true);
           keepBoardState(fil.id, "terminee"); // S14e
+          if (req?.exam) void markNotion(req.exam.id, req.exam.rank, "v", fil.id); // E1: seen
         },
         mode: fil.mode,
         // S14f: the statement pinned in the margin (a photo or a file read, not a link or a video)
@@ -1212,7 +1222,8 @@ export function LiveLoader() {
     {missing && req?.lecture && <FigureCard missing={missing} lecture={req.lecture} onGo={(figure) => startExercise(req, missing.exercice, figure)} />}
     {ended && !nextShut && (
       <EndCard title={prepared.scenario.header.title} minutes={endMinutes} next={req?.lecture ? source?.next : undefined} total={source?.exercises ?? 0}
-        notions={req?.lecture ? otherNotions(source?.notions ?? [], [req.statement, ...fil.titles, prepared.scenario.header.title]) : []} onNotion={(n) => req && window.location.assign(notionUrl(req, n, window.location.search))}
+        exam={req?.exam ? req.exam.id : undefined}
+        notions={req?.lecture && !req.exam ? otherNotions(source?.notions ?? [], [req.statement, ...fil.titles, prepared.scenario.header.title]) : []} onNotion={(n) => req && window.location.assign(notionUrl(req, n, window.location.search))}
         onNext={() => req && source?.next && startExercise(req, source.next.index)} onReview={() => setNextShut(true)}
         report={{ lesson: fil.id ?? "", board: prepared.scenario.header.title, step: fil.steps.at(-1)?.id ?? "" }}
         offer={offer} onOffer={(yes) => {
@@ -1224,6 +1235,7 @@ export function LiveLoader() {
         }} />
     )}
     {source && (source.thumbnail || source.name || source.url) && <SourceCard source={source} />}
+    {req?.exam && <ExamReturn lesson={req.exam} session={fil.id} />}
     </>
   );
 }
@@ -1302,7 +1314,22 @@ function ChoiceCard({ exercises, onPick }: { exercises: FoundExercise[]; onPick:
  * document (S13k: the reading is kept by the API, nothing is read again), the board again, a
  * new lesson. Quiz and revision sheet come with block K: not shown. Not modal: a question can
  * still be asked. */
-function EndCard({ title, minutes, next, total, onNext, onReview, offer = "", onOffer, report, notions = [], onNotion }: {
+/** E1: back to the page « Mon examen » of this board: the notion is marked seen. */
+async function backToExam(lesson: ExamLesson, session: string | undefined): Promise<void> {
+  await markNotion(lesson.id, lesson.rank, "v", session ?? "");
+  window.location.assign(examHref(lesson.id));
+}
+
+function ExamReturn({ lesson, session }: { lesson: ExamLesson; session?: string }) {
+  return (
+    <button type="button" className="exam-return" data-action="exam-return" onClick={() => void backToExam(lesson, session)}>
+      ← Mon examen
+    </button>
+  );
+}
+
+function EndCard({ title, minutes, next, total, onNext, onReview, offer = "", onOffer, report, notions = [], onNotion, exam }: {
+  exam?: string; // E1: the page « Mon examen » of this board: « Retour à mon examen » first
   title: string; minutes: number; next?: { index: number; title: string } | null; total: number; onNext: () => void; onReview: () => void;
   notions?: string[]; onNotion?: (notion: string) => void; // D1: the other notions of the course
   offer?: string; onOffer?: (yes: boolean) => void; // SG2: Gribou's offer of a guided tour (first board only)
@@ -1353,6 +1380,11 @@ function EndCard({ title, minutes, next, total, onNext, onReview, offer = "", on
           {choices.includes("next") && next && (
             <button type="button" className="end-choice primary" data-action="next-exercise" data-testid="next-exercise" onClick={onNext}>
               Exercice suivant <span>{next.title}{total > 1 ? ` (${next.index + 1} sur ${total})` : ""}</span>
+            </button>
+          )}
+          {exam && (
+            <button type="button" className="end-choice primary" data-action="end-exam" onClick={() => window.location.assign(examHref(exam))}>
+              Retour à mon examen
             </button>
           )}
           <button type="button" className="end-choice" data-action="end-review" onClick={onReview}>Revoir le tableau</button>

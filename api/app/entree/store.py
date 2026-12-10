@@ -68,6 +68,8 @@ class Upload:
     # without a choice times its start from here
     received: float = field(default_factory=time.monotonic)
     owner: str | None = None  # C1 (review M1): its account (`owner_key`); None: open (dev)
+    # E1: the course of a page « Mon examen »: any notion may be opened later, every page stays
+    exam: bool = False
 
     @property
     def thumbnail(self) -> bytes:
@@ -104,6 +106,8 @@ class Upload:
         doc = self.doc
         if doc is None:
             return set()
+        if self.exam:  # E1: every notion of the page may be opened
+            return {p.number for p in doc.pages}
         out: set[int] = set()
         for found in self.found:
             out.update(exercise_pages(found, doc))

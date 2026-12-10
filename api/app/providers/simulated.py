@@ -439,6 +439,12 @@ class SimulatedLLM(_Paced):
 
         if NOTIONS_MARK in system:  # R3: the notions of a course, for the end card
             return simulated_notions()
+        from app.entree.exam import CHAPTER_MARK, EXAM_MARK, simulated_chapter, simulated_course
+
+        if EXAM_MARK in system:  # E1: the notions of a course for the page « Mon examen »
+            return simulated_course()
+        if CHAPTER_MARK in system:  # E1: the notions of a chapter, without a course
+            return simulated_chapter()
         from app.entree.notion_find import FIND_MARK, simulated_find
 
         if FIND_MARK in system:  # R9: a notion found in the titles of a course

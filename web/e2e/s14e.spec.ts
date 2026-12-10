@@ -151,7 +151,7 @@ test("S14e: the big page: by date, filters by subject and by mode, search in the
   const [chipBox, subjectBox] = [await modeChip.boundingBox(), await page.locator('[data-subject-filter=""]').boundingBox()];
   expect(Math.abs(chipBox!.y - subjectBox!.y)).toBeLessThan(4);
   await modeChip.click();
-  await expect(page.locator("[data-mode-filter]")).toHaveText(["Tous les modes", "Une notion", "Un exercice", "Un examen"]);
+  await expect(page.locator("[data-mode-filter]")).toHaveText(["Tous les modes", "Une notion", "Un exercice", "Examens"]);
   await page.locator('[data-mode-filter="notion"]').click();
   await expect(modeChip).toHaveText("Une notion");
   await expect(modeChip).toHaveAttribute("aria-pressed", "true");

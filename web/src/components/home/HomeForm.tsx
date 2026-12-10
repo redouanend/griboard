@@ -98,6 +98,7 @@ export function HomeForm() {
   const go = async (ask: Ask) => {
     markDelay("click"); // the start is measured from here (?dev=1)
     const req: LiveRequest = { statement: ask.text, mode: ask.mode, level: "", stops: "guide", deroule: "interactif" };
+    if (ask.mode === "exam") return goExam(ask); // E1: the page « Mon examen » first
     if (!ask.file && !ask.url) {
       router.push(`/lecon/nouvelle?${liveQuery(req)}${CARD_TAIL}${devTail()}`);
       clear();
@@ -113,6 +114,25 @@ export function HomeForm() {
       return;
     }
     router.push(`/lecon/nouvelle?${liveQuery({ ...req, lecture: out.id })}${CARD_TAIL}${devTail()}`);
+    clear();
+  };
+
+  /** E1: « Un examen »: the page of the notions, at once (the course sent, nothing read). */
+  const goExam = async (ask: Ask) => {
+    const q = new URLSearchParams();
+    if (ask.file || ask.url) {
+      setSending(true);
+      const out = ask.file ? await uploadFile(ask.file, ask.pages, fetch, ask.text, true) : await sendLink(ask.url);
+      if ("error" in out) {
+        setSending(false);
+        setError(out.error);
+        if (ask.file && PAGES_CODES.has(out.code)) setAskPages(true);
+        return;
+      }
+      q.set("lecture", out.id);
+    }
+    if (ask.text.trim()) q.set("demande", ask.text.trim().slice(0, 2000));
+    router.push(`/examen?${q.toString()}`);
     clear();
   };
 
