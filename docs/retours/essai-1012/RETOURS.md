@@ -70,3 +70,9 @@ Bon : départ en 25 s environ (achat Plus simulé compris), carte des offres con
 
 ### Essai de Claude du 10/12 vers 5 h 40 (après R4 ; leçon `aeea03e969b7`, même demande sur le CM3)
 46. **Leçon arrêtée dès l'étape 1 par une erreur de mise en page** : « Gribou n'a pas pu finir ce tableau » après 45 s. L'étape 1 (un schéma dessiné à main libre) a été refusée 7 fois (`overlap` 3, `schema` 3, `out_of_figure` 1), avec 4 réparations et 2 escalades vers Sonnet (0,22 $), puis abandonnée. Dernière erreur : l'étiquette `tr_t` déborde de 234 px de la figure `f_schema` (560 × 320). Coût perdu : 0,26 $, 0 étape montrée. Une erreur de placement ne doit jamais arrêter une leçon.
+
+### Essai de Claude du 10/12 vers 10 h 10 (après R5 ; leçon `efe0033e08ed`, CM3 bagging puis boosting)
+Bon : leçon complète ; changement de sujet en 1,7 s, coupure à la fin de la phrase, nouveau programme numéroté 1 à 4, ancien post-it barré, carte de fin sans bagging ni boosting ; 5 refus réparés, 0 escalade, 0 retrait ; 0,089 $ pour 5 min.
+47. **Départ lent** : environ 65 s avant le premier mot au tableau (25 s cette nuit). Première leçon après le redémarrage de l'API : à remesurer, puis réduire.
+48. **« Petite pause, on s'y remet ? »** s'affiche une seconde quand l'élève ouvre la boîte de question, puis disparaît : ne pas l'afficher pour une question en cours.
+49. **Schéma du boosting faux sur le fond** : « Modèle 1 » et « Modèle 2 » pointent tous deux vers « Prédiction finale » (dessin d'un vote en parallèle) ; le boosting est une chaîne Modèle 1 → Modèle 2 → …
