@@ -225,5 +225,10 @@ def test_route_rewrites_the_prepared_step_when_asked(client) -> None:  # noqa: F
     ).json()
     assert out["forme"] == "orale" and out["suite"] == "reecrire"
     assert client.get(f"/generation/fil/{sid}/cout").json()["discarded"] == 1
+    # R8 (point 57): the steps about the derivative, known, are left out of the new plan
+    plan = [p["id"] for p in out["plan"]["plan"]]
+    assert plan[0] == "s1" and "s2" not in plan
+    titles = [p["title"] for p in out["plan"]["plan"]]
+    assert not any("dérivée" in t.casefold() for t in titles[1:])
     nxt = client.post(f"/generation/fil/{sid}/suite", json={"after": "s1"}).json()
-    assert nxt["type"] == "step" and nxt["step"]["id"] == "s2"
+    assert nxt["type"] == "step" and nxt["step"]["id"] == plan[1]

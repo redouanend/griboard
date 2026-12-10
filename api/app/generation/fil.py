@@ -40,7 +40,9 @@ from app.config import get_settings
 from app.generation.extract import ExtractError, StreamSplitter, extract_json_fixed
 from app.generation.forced import answer_schema, decode
 from app.generation.journal import CallRecord, Journal, MemoryJournal, error_messages
+from app.generation.known import useful
 from app.generation.loop import LLMFor, _llm_for_real, compact
+from app.generation.plan_fit import clip_raw_plan, fit_plan
 from app.generation.prompts import (
     BLOCK_ACTIONS,
     LessonRequest,
@@ -194,6 +196,14 @@ class FilSession:
     stt_cost_usd: float = 0.0
     stt_calls: int = 0  # R1: recordings sent, failed ones included (TRANSCRIPTIONS_MAX)
     owner: str | None = None  # C1 (review M1): its account (`owner_key`); None: open (dev)
+    # R8 (point 6): the first step of each notion taken during the lesson: an explanation
+    openers: set[str] = field(default_factory=set)
+    plan_fit: str = ""  # R8 (point 55): what the code did to a plan of the wrong length
+    # R8 (point 57): what the student said he already knows (« les arbres »), told to the
+    # model writing the next steps
+    known: list[str] = field(default_factory=list)
+    # R8 (point 4): the start's times (from the click, from the generation, browser delay)
+    start_times: dict = field(default_factory=dict)
 
     def find_step(self, step_id: str) -> Step | None:
         """S12: a step committed, or written in advance (the student may answer before the
@@ -230,7 +240,7 @@ class FilSession:
                 kind = "explain" if mode == "expose" else self.kinds.get(p.id, p.kind)
             plan.append(p.model_copy(update={"kind": kind}))
         if mode == "interactif":  # R7: a question on every step but the intro, « À retenir »
-            plan = with_questions(plan, done)
+            plan = with_questions(plan, done, self.openers)
         self.header = self.header.model_copy(update={"plan": plan})
 
 
@@ -380,7 +390,7 @@ class FilGenerator:
         if session.mode == "expose":
             items = [p if p.id in done else p.model_copy(update={"kind": "explain"}) for p in items]
         else:  # R7: the kinds of the « Je participe » mode, set by the code
-            items = with_questions(items, set(done))
+            items = with_questions(items, set(done), session.openers)
         return session.header.model_copy(update={"plan": items}), ""
 
     async def _write(
@@ -579,13 +589,15 @@ class FilGenerator:
                     repaired.setdefault(value[0], value[1])
                 elif kind == "header" and session.header is None and short is None:
                     try:
-                        header = level_header(validate_header(value))
+                        header = level_header(validate_header(clip_raw_plan(value)))
                     except ScenarioInvalid as err:
                         reason = f"{self.spec.name}: en-tête invalide ({len(err.issues)} erreur(s))"
                         continue
-                    if plan_count(header.plan) < plan_need(header):
+                    fitted = self._fitted(session, header)
+                    if fitted is None:
                         short = header  # the stream is read to its end, then one repair
                         continue
+                    header = fitted
                     session.header = header
                     session.kinds = {p.id: p.kind for p in session.header.plan}
                     session.set_mode(session.mode)
@@ -709,12 +721,13 @@ class FilGenerator:
                 continue
             try:
                 data, _ = extract_json_fixed(response.text)
-                header = level_header(validate_header(data["header"]))
+                header = level_header(validate_header(clip_raw_plan(data["header"])))
             except (ExtractError, ValueError, KeyError, TypeError, ScenarioInvalid) as err:
                 why = err if response.text.strip() else "empty answer"
                 problem = Problem("schema", "", "", (), f"unreadable header: {why}"[:300])
                 await self._log(session, spec, name, "", response, "invalide", [problem])
                 continue
+            header = self._fitted(session, header) or header  # R8: fitted by the code
             if plan_count(header.plan) < plan_need(header):
                 msg = f"plan of {plan_count(header.plan)} steps (at least {plan_need(header)})"
                 problem = Problem("length", "", "", (), msg)
@@ -727,6 +740,16 @@ class FilGenerator:
             raw_step = steps[0] if isinstance(steps, list) and steps else {}
             return raw_step, response, name, spec
         return None, None, "debut", None
+
+    def _fitted(self, session: FilSession, header: Header) -> Header | None:
+        """R8 (point 55): the plan of the start fitted by the code (too short for its length:
+        the length lowered; too long: merged or cut at its end), never asked again; None when
+        it is too short even for a `court` lesson (asked again once)."""
+        fitted, note = fit_plan(header)
+        if note:
+            log.info("lesson %s: %s", session.id, note)
+            session.plan_fit = note
+        return fitted
 
     async def _repair_header(
         self, session: FilSession, user: LLMMessage, short: Header, final: LLMResponse | None
@@ -755,11 +778,12 @@ class FilGenerator:
             return None, None, f"{self.spec.name}: erreur du fournisseur ({err})"
         try:
             data, _ = extract_json_fixed(response.text)
-            header = level_header(validate_header(data["header"]))
+            header = level_header(validate_header(clip_raw_plan(data["header"])))
         except (ExtractError, ValueError, KeyError, TypeError, ScenarioInvalid) as err:
             problem = Problem("schema", "", "", (), f"unreadable header: {err}"[:300])
             await self._log(session, self.spec, name, "", response, "invalide", [problem])
             return None, None, f"{self.spec.name}: en-tête illisible après la reprise"
+        header = self._fitted(session, header) or header  # R8: fitted by the code
         if plan_count(header.plan) < plan_need(header):
             msg = f"plan of {plan_count(header.plan)} steps (at least {plan_need(header)})"
             problem = Problem("length", "", "", (), msg)
@@ -1103,7 +1127,7 @@ class FilGenerator:
         used |= {int(m.group(1)) for i in session.kinds if (m := re.fullmatch(r"s(\d+)", i))}
         n = max(used, default=0)
         new: list[PlanItem] = []
-        for k, title in enumerate(titles[:6]):
+        for k, title in enumerate(titles[:8]):  # R8: up to 8 (the rest of a plan kept)
             # R2: new ids, never those of the old plan: a step, a plan or a voice of the old
             # plan (prepared, sent back by the model, in flight to the browser) can never be
             # taken for a step of the new one. The kinds of the old steps are kept (rhythm).
@@ -1129,6 +1153,9 @@ class FilGenerator:
             first = [i for i in session.kinds if not is_mini(i)][:8]
             session.programme = [("g_prog", first)]
         session.kinds.update({p.id: p.kind for p in new})
+        if notion and new:  # R8 (point 6): another notion starts with an explanation
+            session.openers.add(new[0].id)
+            session.kinds[new[0].id] = "explain"
         session.set_mode(session.mode)  # R7: the kinds of the mode on the new plan
         gone = {p.id for p in old}
         acts: list[dict] = []
@@ -1165,6 +1192,41 @@ class FilGenerator:
                 out["plan"] = [_dump(p) for p in session.header.plan]
                 out["coupe"] = {"step": _dump(head), "beat": cut}
         return out
+
+    def remaining(self, session: FilSession, after: str) -> list[str]:
+        """R8: the titles of the steps of the plan after `after` (mini-steps aside)."""
+        if session.header is None:
+            return []
+        ids = [p.id for p in session.header.plan]
+        if after not in ids:
+            return []
+        return [p.title for p in session.header.plan[ids.index(after) + 1 :] if not is_mini(p.id)]
+
+    def without_known(
+        self, session: FilSession, after: str, known: str, titles: list[str]
+    ) -> list[str] | None:
+        """R8 (test of 10/12, point 57): the student said what he already knows (« je connais
+        déjà les arbres »): it is kept for the next steps (told to the model), and the new plan
+        leaves out the steps that cover it, starting at the first useful one. `titles`: the plan
+        of the decision, or [] (the rest of the plan as it is). Returns the plan to take, or
+        None when nothing changes."""
+        if not known:
+            return None
+        if known not in session.known:
+            session.known = [*session.known, known][-4:]
+        base = list(titles) or self.remaining(session, after)
+        kept = useful(base, session.known)
+        if not titles and kept == base:
+            return None  # nothing of the rest covers it: the plan stays
+        if not kept:  # all of it known: the last step (« À retenir ») stays
+            kept = base[-1:]
+        if kept != base:
+            log.info(
+                "lesson %s: %d step(s) known by the student left out of the plan",
+                session.id,
+                len(base) - len(kept),
+            )
+        return kept
 
     async def skip_rest(self, session: FilSession, after: str, cut: int | None) -> dict | None:
         """R6 (DECISIONS 10/12 9 h 31): the student made the rest of the step `after` useless

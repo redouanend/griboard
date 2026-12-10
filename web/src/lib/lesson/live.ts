@@ -219,7 +219,8 @@ export async function* followStart(
     if (res?.ok && res.body) {
       try {
         for await (const ev of readEvents(res.body)) {
-          seen += 1;
+          // R8: `attente` (the server still works) is never kept by the API: not counted
+          if ((ev as { type: string }).type !== "attente") seen += 1;
           failed = 0;
           if ((ev as { type: string }).type === "session") id = String((ev as { id?: unknown }).id ?? id);
           yield ev;

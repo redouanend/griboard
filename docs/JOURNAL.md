@@ -994,3 +994,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Mesure simulée (réservoir conique) : questions 2 → 5, appels de génération 10 → 10, 0 appel de jugement, +6 668 jetons d'entrée et +439 de sortie par leçon (≈ 0,0009 $ avec Haiku).
 - Simulateur : suit le `kind` demandé et écrit une question courte d'un autre genre ; banc `comparer --fil` : juste à toutes les questions sauf la 2e.
 - Tests : pytest 1972 (`test_r7_questions.py` 16 ; 4 fichiers adaptés), Vitest 855, build OK (copie en liens durs), pas d'e2e (aucune page touchée).
+
+## R8 — Départ fiable et saut intelligent (10/12, branche `r8-depart-saut`)
+- Retours 55 à 57 de l'essai du 10/12 (10 h 50) et deux règles décidées après R7 (points 5 et 6).
+- Départ (55) : délai du navigateur tenu pendant la lecture et la carte de choix, relancé à chaque événement ; événement `attente` du serveur toutes les 15 s (`_Feed.follow`, jamais compté par `?depuis=`) ; `web/src/lib/lesson/startWatch.ts`. Plan d'une mauvaise longueur ajusté par le code (`api/app/generation/plan_fit.py`) : trop court → `length` abaissée, trop long → étapes fusionnées ou retirées en fin de plan, plus de 48 → coupé avant validation ; redemandé seulement sous 4 étapes.
+- « On avance » (56) : `speed_asked` / `voice_speed` (`judge.py`) : la vitesse ne change que sur une demande sur la voix ; « plus vite » ambigu → saut de la fin de l'étape s'il reste une étape.
+- Saut intelligent (57) : champ `connu` de la décision, `known.py` (`known_said`, `covers`, `useful`), `FilGenerator.without_known` ; étapes couvertes retirées du nouveau plan, ce que l'élève sait dit au modèle à chaque étape (`FIL_KNOWN`).
+- Journal (4) : étape `génération`, ligne `first_step_s` (depuis le clic, depuis la génération, délai du navigateur `delai_ms`), `start_times` dans `/cout`.
+- Point 5 : « Où en es-tu ? » en Pas à pas seulement juste après une réponse fausse (`scaleAfter`, `withWrong`). Point 6 : 1re étape d'une autre notion en `explain` (`FilSession.openers`, `with_questions`, `question_error`).
+- Tests : pytest 2011 (`test_r8_depart_saut.py` 38 ; 4 fichiers adaptés), Vitest 861 (`r8.test.ts` 6), build OK (copie en liens durs), e2e `sn4-eleve` 3, `lecon-nouvelle` 20, `r6` 2, `s13zc` 3 (Chrome).
