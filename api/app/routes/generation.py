@@ -47,7 +47,7 @@ import uuid
 from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
@@ -57,12 +57,13 @@ from app.accounts import garde
 from app.accounts.garde import limit
 from app.config import Settings, get_settings
 from app.entree import store as entree_store
+from app.entree.exam import EXAM_MAX, NOTION_CHARS
 from app.entree.reading import (
     SOURCE_MAX,
     document_title,
     lesson_statement,
 )
-from app.entree.scan import exercise_pages, notion_of, said_name
+from app.entree.scan import exercise_pages, notion_of, notion_pages, said_name
 from app.generation.duo import DuoGenerator
 from app.generation.fil import (
     FilError,
@@ -324,6 +325,13 @@ class FilBody(LessonBody):
     # S13k2: the statement refers to a figure that is not in the document: None (the lesson
     # stops and asks, event `figure`), "sans" (« Continuer sans ») or "ajoutee" (sent since)
     figure: Literal["sans", "ajoutee"] | None = None
+    # E1: a board of the page « Mon examen »: one notion (`statement` or `demande`: its name)
+    # or the mock exam; the subject of the page and its notions (the mock exam's questions)
+    examen: Literal["notion", "blanc"] | None = None
+    sujet: str = Field(default="", max_length=200)
+    notions: list[Annotated[str, Field(max_length=NOTION_CHARS)]] = Field(
+        default_factory=list, max_length=EXAM_MAX
+    )
 
 
 class TutorBody(BaseModel):
@@ -635,6 +643,46 @@ def chosen_name(up: entree_store.Upload | None, index: int) -> str:
     return said_name("", "", index)
 
 
+def exam_notion(text: str) -> str:
+    """E1: the notion's name sent by the page (a title of the course or of the chapter)."""
+    return re.sub(r"\s+", " ", text or "").strip(" .;:«»\"'?")[:NOTION_CHARS]
+
+
+def _quoted(names: list[str]) -> str:
+    return ", ".join(f"« {exam_notion(n)} »" for n in names if exam_notion(n))
+
+
+def exam_statement(
+    kind: str, notion: str, subject: str, notions: list[str] | None, course: bool
+) -> str:
+    """E1: the statement of a board of the page « Mon examen » (its directions are recalled by
+    `EXAM_REMINDERS` next to it)."""
+    subject = exam_notion(subject)
+    of = f" (examen : {subject})" if subject else ""
+    if kind == "notion":
+        if course:
+            return (
+                f"Révise la notion « {notion} » pour l'examen{of}, d'après le cours déposé, et "
+                "seulement elle : définitions, notations et exemples tels que le cours les donne."
+            )
+        return f"Révise la notion « {notion} » pour l'examen{of}, selon le programme officiel."
+    listed = _quoted(list(notions or []))
+    where = "le cours déposé" if course else f"« {subject or notion} »"
+    return f"Examen blanc sur {where}" + (f" : notions {listed}." if listed else ".")
+
+
+def mock_pages(doc, notions: list[str] | None) -> list[int]:
+    """E1: the pages the mock exam reads: those of the notions of the page (MOCK_PAGES at
+    most, in the course's order), else none (the whole course)."""
+    pages: set[int] = set()
+    for name in notions or []:
+        pages.update(notion_pages(doc, exam_notion(name)))
+    return sorted(pages)[:MOCK_PAGES]
+
+
+MOCK_PAGES = 30
+
+
 NOTION_STATEMENT = (
     "Explique la notion « {notion} » d'après le cours déposé, et seulement elle : ses "
     "définitions, notations et exemples tels que le cours les donne, et ce dont elle dépend "
@@ -655,6 +703,8 @@ async def _from_reading(
     figure: str | None = None,
     demande: str = "",
     clock: StartClock | None = None,
+    exam_subject: str = "",
+    exam_notions: list[str] | None = None,
 ) -> dict:
     """S09: wait for the reading, then the statement of the lesson (its exercise, data and
     figures described); several exercises and none chosen: a `choix` event (the lesson stops
@@ -663,7 +713,13 @@ async def _from_reading(
     alone, from the course, never a choice; exercises found by the code: only the pages of
     the chosen one (and the page before) are read, and it is found again by its number."""
     settings = get_settings()
-    named = notion_of(demande or up.demande) if session.request.mode != "exam" else ""
+    exam = session.request.exam  # E1: a board of the page « Mon examen »
+    if exam == "notion":
+        named = notion_of(demande) or exam_notion(demande)
+    elif exam:
+        named = ""
+    else:
+        named = notion_of(demande or up.demande) if session.request.mode != "exam" else ""
     choice: int | None = None
     number = ""
     if up.partial and up.doc is not None:
@@ -672,10 +728,17 @@ async def _from_reading(
                 pages = await entree_routes.locate_notion(up, settings, named)
                 if pages:
                     up.notion = named
-                    entree_routes.set_outline(
-                        up, settings, entree_routes.course_notion(named, up.notion_term), pages
-                    )
+                    if not exam:  # E1: the page lists the notions (no end card, no call)
+                        entree_routes.set_outline(
+                            up, settings, entree_routes.course_notion(named, up.notion_term), pages
+                        )
                     entree_routes.read_part(up, settings, pages)
+                elif exam:  # E1: not found in the course: the whole course is read
+                    up.notion = named
+                    entree_routes.read_part(up, settings, [])
+        elif exam == "blanc":  # E1: the pages of the notions of the page, else the whole course
+            up.notion = ""
+            entree_routes.read_part(up, settings, mock_pages(up.doc, exam_notions))
         elif up.found:
             if index is None:
                 if clock is not None:
@@ -703,6 +766,8 @@ async def _from_reading(
     # later, event `notions`, see `_later_notions`)
     reading = result.reading
     exercises = reading.exercises
+    if exam:  # E1: always a lesson on the course (a notion, or the mock exam)
+        session.request = replace(session.request, mode="notion")
     if named and session.request.mode != "notion":  # D1: a notion named: never a choice
         session.request = replace(session.request, mode="notion")
     if named:  # D1: the typed request decides the subject (the title of the board too)
@@ -713,7 +778,9 @@ async def _from_reading(
         # S10c: « Mon exercice » on a document without exercise (a course, a film) too
         source = reading.text or "\n\n".join(ex.statement for ex in exercises)
         statement = f"Explique la notion du document : {document_title(reading)}"
-        if named:
+        if exam:
+            statement = exam_statement(exam, named, exam_subject, exam_notions, course=True)
+        elif named:
             statement = NOTION_STATEMENT.format(notion=named)
             if up.notion_term and up.notion_path in ("lexique", "modèle"):
                 # R9: the course names it in its own words (« Random forests »)
@@ -838,7 +905,16 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
     student_id, device_id = start.student_id, start.device_id
     # S09: while a document is read, a placeholder statement (replaced before any writing)
     statement = body.statement if upload is None else "(lecture du document en cours)"
-    request = LessonRequest(statement, body.mode, body.level, body.stops, body.lang)
+    mode = body.mode
+    if body.examen:  # E1: a board of the page « Mon examen », always a lesson on a notion
+        mode = "notion"
+        if upload is None:
+            statement = exam_statement(
+                body.examen, exam_notion(body.statement), body.sujet, body.notions, course=False
+            )
+    request = LessonRequest(
+        statement, mode, body.level, body.stops, body.lang, exam=body.examen or ""
+    )
     tutor = tutor_for(settings, body.tuteur)
     generator = fil_generator_for(settings)
     generator.tone = tutor.tone()  # S11d
@@ -924,6 +1000,8 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
                     body.figure,
                     demande=body.demande,
                     clock=clock,
+                    exam_subject=body.sujet,
+                    exam_notions=body.notions,
                 )
                 if found["type"] == "figure":  # S13k2: the tutor says it, then waits
                     found["voice"] = await _spoken(session.id, "_figure", found["message"])

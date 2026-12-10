@@ -48,6 +48,9 @@ class LessonRequest:
     source: str = ""
     # S13k2: figures the statement refers to that the student did not send (« Continuer sans »)
     missing_figures: tuple[str, ...] = ()
+    # E1: a board of the page « Mon examen »: "notion" (one notion, for the exam) or "blanc"
+    # (the mock exam on the board); "" otherwise
+    exam: str = ""
 
     def __post_init__(self) -> None:
         if self.mode not in MODES:
@@ -163,6 +166,23 @@ MODE_REMINDERS = {
 }
 
 
+# E1: the boards of the page « Mon examen » (recalled next to the statement, mode `notion`)
+EXAM_REMINDERS = {
+    "notion": (
+        "Révision pour un examen : une leçon courte (`length` court) sur cette seule notion. "
+        "D'abord l'essentiel : la définition, la formule ou la propriété clé, un schéma, le "
+        "piège classique ou l'erreur fréquente ; puis une question **type examen** (comme le "
+        "professeur la poserait), que l'élève cherche avant la correction ; enfin « À retenir »."
+    ),
+    "blanc": (
+        "Examen blanc au tableau : 3 à 5 questions **type examen** sur tout le cours (une par "
+        "étape, les notions listées dans l'énoncé, les plus importantes d'abord), posées puis "
+        "corrigées en direct après la réponse de l'élève. Une courte introduction, puis les "
+        "questions, puis « À retenir » (les points à revoir) ; aucune note, aucun barème."
+    ),
+}
+
+
 def missing_figures_note(names: tuple[str, ...]) -> str:
     """S13k2: the statement refers to a figure the student does not have (« Continuer sans »)."""
     quoted = ", ".join(f"« {_escape(n)} »" for n in names)
@@ -190,6 +210,8 @@ def lesson_message(req: LessonRequest) -> str:
     lines.append(f"langue : {req.lang}")
     if req.mode in MODE_REMINDERS:
         lines.append(MODE_REMINDERS[req.mode])
+    if req.exam in EXAM_REMINDERS:  # E1
+        lines.append(EXAM_REMINDERS[req.exam])
     if RAPPEL_START in req.statement:
         lines.append(RAPPEL_NOTE)
     if req.source.strip():

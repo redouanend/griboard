@@ -31,6 +31,7 @@ from pydantic import BaseModel, Field
 from app.accounts.garde import limit
 from app.config import Settings, get_settings
 from app.entree import links, store, video, web
+from app.entree.exam import has_text
 from app.entree.files import InputError, load, render_pages
 from app.entree.notion_find import find_notion
 from app.entree.notions import name_notions
@@ -419,6 +420,7 @@ async def read_file(
     pages: str = Form(default="", max_length=60),
     attendre: bool = Form(default=True),
     demande: str = Form(default="", max_length=2000),  # D1: what the student typed with it
+    examen: bool = Form(default=False),  # E1: the course of a page « Mon examen »
 ) -> dict:
     """A file, or (S10) a pasted text: a page or a video transcription we could not open.
     D1: `demande` (« c'est quoi le bagging ? ») lets a long course be read in parts."""
@@ -453,7 +455,20 @@ async def read_file(
     up = await _add(request, store.Upload(doc, store.fingerprint(data)))
     up.minutes = settings.lien_texte_forfait_min  # S10b: a text counts its flat time (0)
     del data
+    if examen:
+        return await exam_upload(up, settings, attendre)
     return await _start(up, settings, attendre, demande=demande)
+
+
+async def exam_upload(up: store.Upload, settings: Settings, attendre: bool) -> dict:
+    """E1: the course of a page « Mon examen ». With text: nothing is read now (each notion's
+    pages are read when its board is opened); a photo or a scan: read whole, as before."""
+    up.exam = True
+    if has_text(up.doc):
+        up.partial = True
+        log.info("exam course %s: %d page(s), nothing read yet", up.fingerprint, len(up.doc.pages))
+        return public(up)
+    return await _start(up, settings, attendre)
 
 
 # --- S10: links (web pages, YouTube) --------------------------------------------------------------

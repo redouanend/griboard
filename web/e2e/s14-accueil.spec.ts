@@ -92,9 +92,9 @@ test("S14: the Enter key starts too, with the mode chosen by a click", async ({ 
   await signIn(page); // B0e: an account from the first click
   await page.goto("/");
   await field(page).fill("les suites géométriques");
-  await bubble(page, "exam").click();
+  await bubble(page, "exercise").click(); // E1: « Un examen » opens the page « Mon examen » now
   await field(page).press("Enter");
-  await expect(page).toHaveURL(/mode=exam/);
+  await expect(page).toHaveURL(/mode=exercise/);
   await page.locator('[data-action="tutor-go"]').click(); // S14d: the card of the tutors
   await begin(page);
   await expect(page.locator(".lesson-frame")).toBeVisible({ timeout: 60_000 });

@@ -40,6 +40,8 @@ export const MAX_TITLE = 120;
 /** The statement typed is only kept shortened (the lesson is on the API, not here). */
 export const MAX_STATEMENT = 300;
 export const MAX_QUERY = 1200;
+/** E1: the query of a page « Mon examen » starts with this (lib/examen/exam.ts). */
+export const EXAM_QUERY = "examen=1";
 
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
 const MODES: readonly Mode[] = ["exercise", "notion", "exam"];
@@ -230,6 +232,8 @@ export function boardOf(id: string, header: (SubjectSource & { mode?: unknown })
 
 /** The address that opens the lesson again (S11g: the session in the address). */
 export function boardHref(board: SavedBoard): string {
+  // E1: a page « Mon examen » opens the page, never a lesson
+  if (board.query === EXAM_QUERY || board.query.startsWith(`${EXAM_QUERY}&`)) return `/examen?id=${encodeURIComponent(board.id)}`;
   return `/lecon/nouvelle?${board.query}${board.query ? "&" : ""}session=${encodeURIComponent(board.id)}`;
 }
 

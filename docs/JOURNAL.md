@@ -1010,3 +1010,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Numérotation (60) : `board_number`, `session.numbering` aussi dans la même notion, champ `start` des listes numérotées (code seulement, hors schéma).
 - Sous-notions (DECISIONS 11 h 55) : champ de décision `sauter`, `known.skipped`, `without_known(..., drop)`.
 - Tests : pytest 2028 (`test_r9_notion_correction.py` 17, `test_r4_retours_nuit` adapté), e2e `r9` 1/1 (Chrome, fixture `r9-correction.json` vérifiée par pytest).
+
+## E1 — Page « Mon examen » (10/12, branche `e1-mon-examen`)
+- Page `/examen` (`web/src/components/examen/ExamView.tsx`) : notions du cours trouvées par le code (`api/app/entree/exam.py`), appel court seulement si moins de 3 ; sans cours, un appel court (4 à 8 notions du programme) ; route `POST /examen` (`api/app/routes/examen.py`) ; cours envoyé avec `examen=true`, rien lu à l'ouverture.
+- La page est un tableau de Mes tableaux (mode `exam`, filtre « Examens ») ; état de chaque notion et leçon de chacune dans la `query` du tableau (`web/src/lib/examen/exam.ts`, `keep.ts`), sans migration.
+- Un tableau par notion à la demande (`POST /generation/fil` avec `examen`, `sujet`, `notions` ; `LessonRequest.exam`, `EXAM_REMINDERS`), pages de la notion seules ; « ← Mon examen » coche la notion ; examen blanc (pages des notions, 3 à 5 questions corrigées en direct).
+- Tests : pytest 2048 (`test_e1_mon_examen.py` 20), Vitest 868 (`exam.test.ts` 7), build OK, e2e `e1-examen` 2/2, `s14e` 5/5, `s14-accueil` 8/8, `r9` 1/1, `lecon-nouvelle` 20/20 (Chrome).

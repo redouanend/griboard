@@ -2,6 +2,7 @@
 // /generation/lecon (app/generation/progressive.py) and plays the steps as they come.
 // Events: `wait` (place in the queue), `header`, `step` (a validated step), `plan` (a step
 // removed after its last repair), `end` (valide | partiel | echec).
+import { examLessonOf, type ExamLesson } from "@/lib/examen/exam";
 import type { Scenario } from "@/lib/scenario/types";
 
 type Header = Scenario["header"];
@@ -99,6 +100,7 @@ export interface LiveRequest {
   lecture?: string; // S09: a photo / PDF read by the API (POST /entree/lire), instead of `statement`
   exercice?: number; // S09: the exercise chosen in it (several found)
   figure?: "sans" | "ajoutee"; // S13k2: a figure the statement refers to: « Continuer sans », or sent since
+  exam?: ExamLesson; // E1: a board of the page « Mon examen » (a notion, or the mock exam)
 }
 
 /** The query of `/lecon/nouvelle` for a request (the form, S08j). */
@@ -111,6 +113,12 @@ export function liveQuery(req: LiveRequest): string {
   if (req.lecture && req.figure) q.set("figure", req.figure);
   if (req.mode === "exercise") q.set("arrets", req.stops);
   if (req.deroule === "expose") q.set("deroule", "expose");
+  if (req.exam) {
+    q.set("examen", req.exam.id);
+    q.set("rang", String(req.exam.rank));
+    if (req.exam.subject) q.set("sujet", req.exam.subject);
+    for (const n of req.exam.notions) q.append("n", n);
+  }
   return q.toString();
 }
 
@@ -133,7 +141,9 @@ export function liveRequest(params: URLSearchParams): LiveRequest | null {
   if (!statement && !reading) return null;
   const mode = params.get("mode") ?? "exercise";
   const ex = Number(params.get("exercice") ?? "");
+  const exam = examLessonOf(params); // E1
   return {
+    ...(exam ? { exam } : {}),
     ...(reading ? { lecture } : {}),
     ...(reading && params.get("exercice") !== null && Number.isInteger(ex) && ex >= 0 && ex < 20 ? { exercice: ex } : {}),
     ...(reading && (params.get("figure") === "sans" || params.get("figure") === "ajoutee") ? { figure: params.get("figure") as "sans" | "ajoutee" } : {}),
@@ -436,7 +446,7 @@ export async function sendText(text: string, fetcher: typeof fetch = fetch): Pro
 
 /** Sends a photo / PDF to read; the reading goes on while the lesson opens (`attendre=false`).
  * The errors (size, pages, format) come back at once, in French. */
-export async function uploadFile(file: File, pages = "", fetcher: typeof fetch = fetch, demande = ""): Promise<UploadResult> {
+export async function uploadFile(file: File, pages = "", fetcher: typeof fetch = fetch, demande = "", exam = false): Promise<UploadResult> {
   if (file.size > FILE_MAX_MB * 1024 * 1024) {
     return { error: `Ce fichier dépasse ${FILE_MAX_MB} Mo. Choisis les pages de ton exercice.`, code: "taille" };
   }
@@ -444,7 +454,8 @@ export async function uploadFile(file: File, pages = "", fetcher: typeof fetch =
   form.append("fichier", file, file.name || "document");
   form.append("attendre", "false");
   if (pages.trim()) form.append("pages", pages.trim());
-  if (demande.trim()) form.append("demande", demande.trim().slice(0, 2000)); // D1: a long course read in parts
+  if (exam) form.append("examen", "true"); // E1: the course of a page « Mon examen »: nothing read yet
+  else if (demande.trim()) form.append("demande", demande.trim().slice(0, 2000)); // D1: a long course read in parts
   try {
     return await answer(await fetcher("/api/entree/lire", { method: "POST", body: form }));
   } catch {
