@@ -1,0 +1,88 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { signIn } from "./compte";
+
+// B0h: the grid read from the API (« Passer à Major », the CGV), the simulated customer portal
+// (STRIPE_PROVIDER=fake: cancel at the end of the period, reactivate, the bills; never a call
+// to Stripe) and the full /admin page (reserved to ADMIN_EMAILS, sort and search).
+
+test.use({ viewport: { width: 1280, height: 800 } });
+
+const csrf = async (page: Page) => (await page.context().cookies()).find((c) => c.name === "gb_csrf")?.value ?? "";
+
+/** Buys `offer` through the simulated Checkout (the signed events of a real payment). */
+async function buy(page: Page, offer: string): Promise<void> {
+  const res = await page.request.post("/api/paiement/checkout", { data: { offre: offer, cgv: true, suite: "/compte" }, headers: { "X-CSRF-Token": await csrf(page) } });
+  expect(res.ok()).toBe(true);
+  const url = new URL(((await res.json()) as { url: string }).url);
+  const paid = await page.request.get(url.pathname, { maxRedirects: 0 });
+  expect(paid.status()).toBe(303);
+}
+
+test("B0h: the grid of the API in « Passer à Major » and the CGV", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('[data-action="major-open"]').first().click();
+  const major = page.getByTestId("major-dialog");
+  await expect(major.locator('[data-offer="mensuel"] .major-price')).toHaveText("12,99 € /mois");
+  await expect(major.locator('[data-offer="mensuel"] .major-detail')).toContainText("300 min par mois");
+  await expect(major.locator('[data-offer="pass"] .major-detail')).toContainText("7 jours · 250 minutes");
+  await page.goto("/cgv");
+  const body = page.getByTestId("legal-page");
+  await expect(body).toContainText("Mensuel : 12,99 € par mois");
+  await expect(body).toContainText("300 minutes par mois");
+  await expect(body).toContainText("150 minutes par mois");
+});
+
+test("B0h: the simulated portal, then /admin", async ({ page, context }) => {
+  await context.clearCookies();
+  const email = await signIn(page);
+  await buy(page, "mensuel");
+  // « Gérer mon abonnement » opens the simulated portal (feedback 27)
+  await page.goto("/compte");
+  await expect(page.getByTestId("account-offer")).toContainText("payée jusqu'au", { timeout: 30_000 });
+  await page.locator('[data-action="account-portal"]').click();
+  await page.waitForURL(/\/api\/paiement\/portail-simule\//, { timeout: 30_000 });
+  const state = page.getByTestId("portail-etat");
+  await expect(state).toContainText("se renouvelle le");
+  await expect(page.getByTestId("portail-factures")).toContainText("12,99 €");
+  await page.locator('[data-action="portail-resilier"]').click();
+  await expect(state).toContainText("prend fin le");
+  await page.screenshot({ path: "e2e/captures/b0h-portail.png" });
+  await page.locator('[data-action="portail-retour"]').click();
+  await page.waitForURL(/\/compte/);
+  await expect(page.getByTestId("account-offer")).toContainText("résiliée, prend fin le", { timeout: 30_000 });
+
+  // a student never sees /admin
+  await page.goto("/admin");
+  await expect(page.getByTestId("admin-refused")).toHaveText("Page réservée.");
+
+  // the admin: the student, its offer, its cancellation, the revenue
+  await context.clearCookies();
+  await signIn(page, "admin-e2e@exemple.fr");
+  await page.goto("/admin");
+  const board = page.getByTestId("admin-board");
+  await expect(board).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("admin-revenue")).toContainText("12,99 €");
+  await expect(page.getByTestId("admin-per-minute")).toContainText("Coût par minute décomptée");
+  await page.getByTestId("admin-search").fill(email);
+  const rows = page.getByTestId("admin-students").locator("tbody tr");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first().locator('[data-field="offre"]')).toContainText("Mensuel");
+  await expect(rows.first().locator('[data-field="resiliation"]')).toContainText("résiliation prévue");
+  await expect(rows.first().locator('[data-field="ca"]')).toHaveText("12,99 €");
+  // sort: the click on a column turns the order
+  await page.getByTestId("admin-search").fill("");
+  await page.locator('[data-sort="email"]').click();
+  await expect(page.locator('th[aria-sort="ascending"] [data-sort="email"]')).toHaveCount(1);
+  await page.screenshot({ path: "e2e/captures/b0h-admin.png", fullPage: true });
+  // the portal again: reactivated, the admin sees it
+  await context.clearCookies();
+  await signIn(page, email, false);
+  const portal = await page.request.post("/api/paiement/portail", { data: { suite: "/compte" }, headers: { "X-CSRF-Token": await csrf(page) } });
+  await page.goto(new URL(((await portal.json()) as { url: string }).url).pathname);
+  await page.locator('[data-action="portail-reactiver"]').click();
+  await expect(page.getByTestId("portail-etat")).toContainText("se renouvelle le");
+  // the test account erased (the SQLite file of the e2e is kept between runs)
+  const erased = await page.request.post("/api/compte/effacer", { data: { confirmer: true }, headers: { "X-CSRF-Token": await csrf(page) } });
+  expect(erased.ok()).toBe(true);
+});

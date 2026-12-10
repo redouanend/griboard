@@ -209,14 +209,14 @@ def test_subscriptions() -> None:
     feb = datetime(2026, 2, 20, tzinfo=UTC)
     assert temps.period_start(s, feb) == start
     temps.debit(s, 100.0, feb)
-    assert temps.balance(s, settings, feb).minutes == 320.0
-    # the next month (28 February: the 31st held to the month's end): 420 again
+    assert temps.balance(s, settings, feb).minutes == 200.0
+    # the next month (28 February: the 31st held to the month's end): 300 again (B0h grid)
     march = datetime(2026, 3, 1, tzinfo=UTC)
     assert temps.period_start(s, march) == datetime(2026, 2, 28, 9, tzinfo=UTC)
-    assert temps.balance(s, settings, march).out(8)["minutes"] == 420.0
+    assert temps.balance(s, settings, march).out(8)["minutes"] == 300.0
     student = _student(plan="etudiant", plan_started_at=start)
-    assert temps.balance(student, settings, feb).minutes == 240.0
-    # the pass: 360 minutes over 7 days, then the free rules
+    assert temps.balance(student, settings, feb).minutes == 150.0
+    # the pass: 250 minutes over 7 days, then the free rules
     p = _student(plan="pass", plan_started_at=start)
     assert temps.balance(p, settings, start + timedelta(days=6)).period == "pass"
     after = temps.balance(p, settings, start + timedelta(days=7))

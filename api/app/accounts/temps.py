@@ -13,8 +13,8 @@ Balances (DECISIONS « Gratuit, version finale », « Grille de la bêta, en min
   minus what the browser used without an account), then TEMPS_SEMAINE_MIN per week (Monday
   0 h, Europe/Paris) once the offered minutes are used up;
 - subscribers (`plan`, written by the Stripe webhooks, app/accounts/paiement.py; minutes of the
-  Stripe product in `plan_minutes`): 420 min per month (mensuel, trimestriel, annuel, from
-  the day of the subscription), Pass 360 min over 7 days, Étudiant 240 min per month.
+  Stripe product in `plan_minutes`, else the grid of app/grille.py): per month from the day of
+  the subscription (mensuel, trimestriel, annuel, etudiant), over its days for the pass.
 A lesson started always ends: a balance only stops the next start.
 
 B0f (review B0, C2): the server debits too. TEMPS_DEPART_MIN when a lesson starts (`start`),
@@ -37,16 +37,13 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import grille
 from app.accounts.models import Device, LessonUsage, Student, Trial, aware, now
 from app.config import Settings
 
-PLANS: dict[str, float] = {
-    "mensuel": 420.0,
-    "trimestriel": 420.0,
-    "annuel": 420.0,
-    "etudiant": 240.0,
-    "pass": 360.0,
-}
+# B0h: the plans and their minutes come from the grid (app/grille.py, ONE place); the minutes
+# credited are those of the Stripe product (`plan_minutes`), the grid is their fallback
+PLANS: tuple[str, ...] = grille.ORDER
 PASS_DAYS = 7
 MIN_SPEED, MAX_SPEED = 0.5, 2.0  # web/src/lib/board/speeds.ts
 HIDDEN_KEPT_MS = 120_000  # a hidden tab counts for its first 2 minutes in a row
@@ -136,7 +133,7 @@ def plan_minutes(student: Student) -> float:
     """The minutes of a period of the plan: those of its Stripe product (B0c), else the grid."""
     if student.plan_minutes is not None and student.plan_minutes > 0:
         return float(student.plan_minutes)
-    return PLANS.get(student.plan or "", 0.0)
+    return grille.minutes(student.plan or "")
 
 
 def period_start(student: Student, moment: datetime) -> datetime:

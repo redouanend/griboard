@@ -8,14 +8,17 @@
 // first); the student box is sent with it (kept with its date). « TVA non applicable ».
 // B0e: the box « 15 ans et plus, CGV, service tout de suite » before any payment (kept by the
 // API with its version and date); links to the CGV and the privacy policy.
+// B0h: prices and minutes from the grid of the API (`GET /offres`, one source).
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { AccountDialog } from "@/components/compte/AccountDialog";
 import { useMe } from "@/components/compte/useMe";
 import { currentBalance, onBalance, takeBonus, type Bonus } from "@/lib/temps/temps";
-import { ASSETS, COMPARISON, euros, MONTH_MINUTES, OFFERS, STUDENT_OFFER } from "@/lib/offers/offers";
+import { ASSETS, comparisonOf, euros, monthMinutesOf, offersOf, studentOfferOf } from "@/lib/offers/offers";
 import { checkout, VAT_LINE, withoutPayment, type OfferId } from "@/lib/paiement/paiement";
+
+import { useGrid } from "./useGrid";
 
 export function MajorDialog({ onClose }: { onClose: () => void }) {
   const [student, setStudent] = useState(false);
@@ -24,6 +27,10 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
   const [note, setNote] = useState("");
   const [account, setAccount] = useState(false); // B0a: an account to pay
   const me = useMe();
+  const grid = useGrid();
+  const OFFERS = offersOf(grid);
+  const STUDENT_OFFER = studentOfferOf(grid);
+  const COMPARISON = comparisonOf(grid);
   const [bonus, setBonus] = useState<Bonus | null>(null); // B0b: the social bonus (BONUS_RESEAUX)
   useEffect(() => {
     let on = true;
@@ -83,7 +90,7 @@ export function MajorDialog({ onClose }: { onClose: () => void }) {
         <div className="major-head">
           <div>
             <h2 id="major-title">Griboard Major</h2>
-            <p>{MONTH_MINUTES} minutes de tableau par mois, avec ton tuteur, à toute heure.</p>
+            <p>{monthMinutesOf(grid)} minutes de tableau par mois, avec ton tuteur, à toute heure.</p>
           </div>
           <button type="button" className="major-close" ref={close} aria-label="Fermer" data-action="major-close" onClick={onClose}>×</button>
         </div>

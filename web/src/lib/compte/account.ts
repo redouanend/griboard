@@ -30,6 +30,8 @@ export interface PaymentState {
   fin: string | null;
   abonnement: boolean;
   gerer: boolean;
+  /** B0h: canceled in the portal: the offer ends at `fin`. */
+  resiliation: boolean;
 }
 
 export function readPayment(raw: unknown): PaymentState | undefined {
@@ -40,6 +42,7 @@ export function readPayment(raw: unknown): PaymentState | undefined {
     fin: typeof p.fin === "string" ? p.fin : null,
     abonnement: p.abonnement === true,
     gerer: p.gerer === true,
+    resiliation: p.resiliation === true,
   };
 }
 

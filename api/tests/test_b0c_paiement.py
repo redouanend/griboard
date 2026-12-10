@@ -138,11 +138,11 @@ def test_replayed_event_does_nothing(client) -> None:
 @pytest.mark.parametrize(
     ("offer", "minutes", "period"),
     [
-        ("mensuel", 420, "mois"),
-        ("trimestriel", 420, "mois"),
-        ("annuel", 420, "mois"),
-        ("etudiant", 240, "mois"),
-        ("pass", 360, "pass"),
+        ("mensuel", 300, "mois"),  # B0h: the revised grid of 10/12
+        ("trimestriel", 300, "mois"),
+        ("annuel", 300, "mois"),
+        ("etudiant", 150, "mois"),
+        ("pass", 250, "pass"),
     ],
 )
 def test_each_plan_credits_its_minutes(client, offer, minutes, period) -> None:
@@ -216,7 +216,7 @@ def test_the_return_stays_on_this_site(client) -> None:
 def test_renewal_starts_a_new_month(client) -> None:
     student = subscribed(client)
     sub_id = student.stripe_subscription_id
-    edit_student(client, period_used=400.0)
+    edit_student(client, period_used=280.0)
     assert balance(client)["minutes"] == 20
     start = int(aware(student.plan_ends_at).timestamp())
     end = start + 30 * 86400
@@ -226,7 +226,7 @@ def test_renewal_starts_a_new_month(client) -> None:
     )
     answer = post_event(client, event("invoice.paid", invoice, int(time.time())))
     assert answer.json()["resultat"] == "renouvele"
-    assert balance(client)["minutes"] == 420
+    assert balance(client)["minutes"] == 300
     assert int(aware(me(client).plan_ends_at).timestamp()) == end
 
 
@@ -279,7 +279,8 @@ def test_portal_needs_a_stripe_customer(client) -> None:
     assert client.post("/paiement/portail", json={}, headers=csrf(client)).status_code == 404
     buy(client, "mensuel")
     answer = client.post("/paiement/portail", json={"suite": "/"}, headers=csrf(client))
-    assert answer.json()["url"] == "https://griboard.test/"
+    # B0h (feedback 27): the simulated portal, a page of the API (test_b0h.py)
+    assert answer.json()["url"].startswith("https://griboard.test/api/paiement/portail-simule/")
 
 
 def test_erasing_the_account_cancels_its_subscription(client) -> None:

@@ -9,24 +9,38 @@
   (app/accounts/paiement.py).
 - GET /paiement/simule/{id}: the Checkout of the fake provider only (STRIPE_PROVIDER=fake): it
   sends the signed events a real payment would send, then goes back to the site.
+- B0h (feedback 27): GET /paiement/portail-simule/{id}, the customer portal of the fake provider
+  only: cancel at the end of the period, reactivate (the signed events of the real portal,
+  through the webhook's own path), the simulated bills, back to the site. Never in production.
+- B0h: GET /offres, the grid of the offers (app/grille.py), read by the site.
 """
 
+import html
 import logging
+from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 
-from app.accounts import paiement
-from app.accounts.models import now
+from app import grille
+from app.accounts import paiement, temps
+from app.accounts.models import Student, aware, now
 from app.config import get_settings
 from app.db import get_sessionmaker
 from app.legal import TERMS_VERSION
 from app.providers.check import simulation_allowed
 from app.providers.errors import ProviderError
-from app.providers.payments import FakePayments, LimitedPayments, SignatureError, build_payments
+from app.providers.payments import (
+    FakePayments,
+    FakePortal,
+    LimitedPayments,
+    SignatureError,
+    build_payments,
+)
 from app.routes.comptes import Db, Who, _with, check_csrf, need
 
 router = APIRouter(tags=["paiement"])
@@ -158,3 +172,124 @@ async def simulated_checkout(session_id: str, pay: Payments) -> RedirectResponse
             payload, signature = fake.signed(evt)
             await paiement.handle(db, pay.verify(payload, signature), pay)
     return RedirectResponse(session.success_url, status_code=303)
+
+
+# --- B0h: the grid ----------------------------------------------------------------------------
+
+
+@router.get("/offres")
+async def offers() -> JSONResponse:
+    """The prices and minutes of the offers (one source, app/grille.py), and the free offer."""
+    settings = get_settings()
+    extra = {
+        "gratuit": {"offertes": settings.temps_offert_min, "semaine": settings.temps_semaine_min},
+        "minutes_par_lecon": settings.minutes_par_lecon,
+    }
+    return JSONResponse(grille.public(settings.grille, extra))
+
+
+# --- B0h: the simulated customer portal (STRIPE_PROVIDER=fake, never in production) -----------
+
+PORTAL_ACTIONS = {"resilier": True, "reactiver": False}
+
+
+def _fake_portal(pay: LimitedPayments, portal_id: str) -> tuple[FakePayments, FakePortal]:
+    fake = pay.inner
+    if not isinstance(fake, FakePayments) or not simulation_allowed(get_settings(), pay.name):
+        raise HTTPException(404, "Not found.")
+    found = fake.portals.get(portal_id)
+    if found is None:
+        raise HTTPException(404, "Not found.")
+    return fake, found
+
+
+def _day(value: datetime | int | None) -> str:
+    if value is None:
+        return "?"
+    moment = datetime.fromtimestamp(value, UTC) if isinstance(value, int) else aware(value)
+    return temps.paris_day(moment).strftime("%d/%m/%Y")
+
+
+def _euros(cents: int) -> str:
+    return f"{cents / 100:.2f}".replace(".", ",") + " €"
+
+
+def _portal_page(fake: FakePayments, portal: FakePortal, student: Student | None) -> str:
+    e = html.escape
+    names = {k: v.nom for k, v in grille.grille().items()}
+    sub = fake.live_subscription(portal.customer)
+    if sub is not None:
+        plan = names.get(paiement._plan_of(sub) or "", "Abonnement")
+        end = sub["items"]["data"][0]["current_period_end"]
+        if sub.get("cancel_at_period_end"):
+            state = f"Résilié : ton offre {e(plan)} prend fin le {_day(end)}."
+            button = ("reactiver", "Renouveler mon abonnement")
+        else:
+            state = f"Ton offre {e(plan)} se renouvelle le {_day(end)}."
+            button = ("resilier", "Annuler mon abonnement")
+        action = (
+            f'<form method="post" action="{e(portal.id)}/{button[0]}">'
+            f'<button type="submit" data-action="portail-{button[0]}">{button[1]}</button></form>'
+        )
+    else:
+        plan_now = student.plan if student is not None else None
+        ends = student.plan_ends_at if student is not None else None
+        state = (
+            f"Pas d'abonnement en cours ({e(names.get(plan_now or '', 'offre gratuite'))}"
+            + (f", jusqu'au {_day(ends)}" if plan_now and ends else "")
+            + ")."
+        )
+        action = ""
+    rows = "".join(
+        f"<tr><td>{_day(int(x.get('created') or 0))}</td>"
+        f"<td>{e(names.get(str(x.get('plan')), str(x.get('plan'))))}</td>"
+        f"<td>{_euros(int(x.get('amount_paid') or 0))}</td><td>Payée</td></tr>"
+        for x in reversed(fake.bills_of(portal.customer))
+    )
+    bills = (
+        f"<table data-testid='portail-factures'><tr><th>Date</th><th>Offre</th><th>Montant</th>"
+        f"<th>État</th></tr>{rows}</table>"
+        if rows
+        else "<p>Aucune facture.</p>"
+    )
+    return f"""<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Portail simulé · Griboard</title>
+<meta name="robots" content="noindex">
+<style>body{{font-family:system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;
+color:#1d2a33}}.simu{{background:#fff4d6;padding:8px 12px;border-radius:8px}}
+table{{border-collapse:collapse;width:100%}}td,th{{text-align:left;padding:6px;
+border-top:1px solid #e5ddd0}}button{{font:inherit;padding:8px 14px;border-radius:8px;
+border:1px solid #0E8C96;background:#fff;color:#0E8C96;cursor:pointer}}</style></head>
+<body data-testid="portail-simule">
+<p class="simu">Portail de paiement <b>simulé</b> (STRIPE_PROVIDER=fake) : rien n'est débité.</p>
+<h1>Gérer mon abonnement</h1>
+<p data-testid="portail-etat">{state}</p>
+{action}
+<h2>Factures</h2>
+{bills}
+<p><a href="{e(portal.return_url)}" data-action="portail-retour">Retour à Griboard</a></p>
+</body></html>"""
+
+
+@router.get("/paiement/portail-simule/{portal_id}")
+async def simulated_portal(portal_id: str, pay: Payments) -> HTMLResponse:
+    fake, portal = _fake_portal(pay, portal_id)
+    async with get_sessionmaker()() as db:
+        student = await db.scalar(
+            select(Student).where(Student.stripe_customer_id == portal.customer)
+        )
+    return HTMLResponse(_portal_page(fake, portal, student), headers={"Cache-Control": "no-store"})
+
+
+@router.post("/paiement/portail-simule/{portal_id}/{action}")
+async def simulated_portal_action(portal_id: str, action: str, pay: Payments) -> RedirectResponse:
+    """« Annuler » (at the end of the period) or « Renouveler »: the events of the real portal,
+    signed, through the webhook's own path."""
+    fake, portal = _fake_portal(pay, portal_id)
+    if action not in PORTAL_ACTIONS:
+        raise HTTPException(404, "Not found.")
+    async with get_sessionmaker()() as db:
+        for evt in fake.set_cancel(portal.customer, PORTAL_ACTIONS[action]):
+            payload, signature = fake.signed(evt)
+            await paiement.handle(db, pay.verify(payload, signature), pay)
+    return RedirectResponse(f"../{portal.id}", status_code=303)

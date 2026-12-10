@@ -7,6 +7,7 @@ database lets nobody sign in. Times are UTC.
 from datetime import UTC, datetime
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     Float,
@@ -15,6 +16,7 @@ from sqlalchemy import (
     String,
 )
 from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.sql.expression import false as sa_false
 
 from app.db import Base
 
@@ -65,6 +67,11 @@ class Student(Base):
     # B0f (migration 0010): the last renewal failed (no grace period after it)
     payment_failed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+    # B0h (migration 0012): the subscription is canceled at the end of its period (the portal:
+    # `customer.subscription.updated`, `cancel_at_period_end`); reactivated: False again
+    cancel_at_period_end: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=sa_false()
     )
     student_declared_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -219,4 +226,23 @@ class Report(Base):
     board: Mapped[str] = mapped_column(String(120), nullable=False, default="")
     step: Mapped[str] = mapped_column(String(40), nullable=False, default="")
     page: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+
+
+class Payment(Base):
+    """B0h: the money received and given back (the revenue of /admin), one row per payment or
+    refund, written by the Stripe webhooks (app/accounts/paiement.py). A refund is a negative
+    amount. Kept after an account is erased (accounting), without its link to the student."""
+
+    __tablename__ = "payments"
+
+    id: Mapped[str] = mapped_column(String(96), primary_key=True)  # invoice, Checkout, refund
+    student_id: Mapped[str | None] = mapped_column(
+        ForeignKey("students.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    plan: Mapped[str] = mapped_column(String(16), nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)  # "paiement", "remboursement"
+    amount_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    currency: Mapped[str] = mapped_column(String(8), nullable=False, default="eur")
+    payment_intent: Mapped[str | None] = mapped_column(String(80), index=True, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
