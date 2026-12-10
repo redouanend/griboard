@@ -165,10 +165,12 @@ def chain_for(settings: Settings) -> list[ModelSpec]:
 
 def journal_for(settings: Settings) -> Journal:
     if settings.database_url:
-        from app.db import Deferred, get_sessionmaker
+        from app.db import get_sessionmaker, shared_ledger
         from app.generation.journal import DbJournal
 
-        return Deferred(SafeJournal(DbJournal(get_sessionmaker())))
+        # B0h: a cost record is never dropped (the cost of /admin is the cost of /cout)
+        maker = get_sessionmaker()
+        return shared_ledger("llm_calls", maker, lambda: DbJournal(maker))
     return MemoryJournal()
 
 
@@ -420,10 +422,11 @@ def lesson_voice(
     override = settings.tts_provider.strip().lower()
     tts = get_tts(provider=spec.provider if override == "registre" else override)
     if settings.database_url:
-        from app.db import Deferred, get_sessionmaker
+        from app.db import get_sessionmaker, shared_ledger
         from app.voice.journal import TtsDbJournal
 
-        journal = Deferred(TtsDbJournal(get_sessionmaker()))
+        maker = get_sessionmaker()  # B0h: never dropped, as the text's records
+        journal = shared_ledger("tts_calls", maker, lambda: TtsDbJournal(maker))
     else:
         journal = MemoryTtsJournal()
     student = "" if student == "anonyme" else student
@@ -1847,7 +1850,7 @@ async def fil_transcribe(
     """S12, fallback of the microphone (the browser has no speech recognition): a short
     recording (MICRO_MAX_S) sent to STT_PROVIDER through the adaptation module. The audio is
     read in memory, sent once, never kept nor logged. {"text", "seconds", "cost_usd"}."""
-    session, _ = _fil(session_id)
+    session, generator = _fil(session_id)
     if session.stt_calls >= TRANSCRIPTIONS_MAX:  # R1: a paid route never without a ceiling
         raise HTTPException(429, "Trop d'enregistrements pour cette leçon : écris ta réponse.")
     mime = (audio.content_type or "").split(";")[0].strip().lower()
@@ -1868,6 +1871,19 @@ async def fil_transcribe(
         del data
     session.stt_seconds += found.seconds
     session.stt_cost_usd += found.cost_usd
+    if found.cost_usd > 0:  # B0h: in the journal too (the cost of /admin is the cost of /cout)
+        stt = get_settings().stt_provider.strip().lower()[:48]
+        await generator.journal.add(
+            CallRecord(
+                lesson=session.id,
+                role="stt",
+                model=stt,
+                model_id=stt,
+                attempt="transcription",
+                cost_usd=found.cost_usd,
+                outcome="stt",
+            )
+        )
     return {"text": found.text, "seconds": found.seconds, "cost_usd": found.cost_usd}
 
 

@@ -1,0 +1,16 @@
+/* B0h: the full admin page (read only). */
+.admin-main { align-items: stretch; }
+.admin-board, .admin-main .admin-card { width: min(1240px, 100%) !important; max-width: none; text-align: left; }
+.admin-hint { color: #6b6457; font-size: 13px; margin: 0 0 12px; }
+.admin-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.admin-tiles > div { border: 1px solid #eee7da; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; background: #fffdf8; }
+.admin-tiles span { font-size: 13px; color: #6b6457; }
+.admin-tiles b { font-size: 16px; }
+.admin-tiles small { font-size: 12px; color: #6b6457; }
+.admin-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.admin-table th, .admin-table td { padding: 5px 6px; border-top: 1px solid #eee7da; vertical-align: top; }
+.admin-table th button { font: inherit; font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; white-space: nowrap; }
+.admin-scroll { overflow-x: auto; }
+.admin-search { width: min(420px, 100%); padding: 6px 10px; border: 1px solid #d9d0bf; border-radius: 8px; font: inherit; margin-bottom: 8px; }
+.admin-cancel { color: #b4441f; display: block; }
+.admin-loss { color: #b4441f; }

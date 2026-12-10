@@ -1,0 +1,54 @@
+{
+  "offres": [
+    {
+      "id": "pass",
+      "nom": "Pass révision",
+      "cents": 999,
+      "facture_cents": 999,
+      "mois": 0,
+      "minutes": 250.0,
+      "jours": 7,
+      "en_avant": false
+    },
+    {
+      "id": "mensuel",
+      "nom": "Mensuel",
+      "cents": 1299,
+      "facture_cents": 1299,
+      "mois": 1,
+      "minutes": 300.0,
+      "jours": 0,
+      "en_avant": true
+    },
+    {
+      "id": "trimestriel",
+      "nom": "Trimestriel",
+      "cents": 1199,
+      "facture_cents": 3597,
+      "mois": 3,
+      "minutes": 300.0,
+      "jours": 0,
+      "en_avant": false
+    },
+    {
+      "id": "annuel",
+      "nom": "Annuel",
+      "cents": 999,
+      "facture_cents": 11988,
+      "mois": 12,
+      "minutes": 300.0,
+      "jours": 0,
+      "en_avant": false
+    },
+    {
+      "id": "etudiant",
+      "nom": "Étudiant",
+      "cents": 699,
+      "facture_cents": 699,
+      "mois": 1,
+      "minutes": 150.0,
+      "jours": 0,
+      "en_avant": false
+    }
+  ]
+}

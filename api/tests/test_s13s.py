@@ -118,7 +118,7 @@ def test_voice_and_journal_never_wait_for_the_database(monkeypatch, tmp_path: Pa
                 task.cancel()
             return took
 
-        assert isinstance(generation.journal_for(settings), db.Deferred)
+        assert isinstance(generation.journal_for(settings), db.Ledger)  # B0h: never dropped
         assert asyncio.run(run()) < 1.0  # each database write would hang 3 s
     finally:
         get_settings.cache_clear()

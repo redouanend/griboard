@@ -17,6 +17,9 @@ The rules (session B0c):
   error; a pass paid during a plan adds its minutes, never replaces it;
 - B0f: a subscription keeps its plan DELAI_GRACE_H after its period while it is renewed
   (`temps.grace`), not after a failed payment (`payment_failed_at`).
+- B0h: each payment and refund is written in `payments` (the revenue of /admin); the portal's
+  « cancel at the end of the period » (`customer.subscription.updated`) is kept on the account
+  (`cancel_at_period_end`), and so is its reactivation.
 Each event is handled once (`stripe_events`, its id): a replayed event does nothing. The
 account is found by its Stripe customer, else by the `student_id` put in the metadata of the
 Checkout; an event of another application of the same Stripe account is ignored.
@@ -30,9 +33,17 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import grille
 from app.accounts import temps
-from app.accounts.models import StripeEvent, Student, aware, now
-from app.providers.payments import LIVE, LOOKUP_KEYS, LimitedPayments, PaymentRefused, Price
+from app.accounts.models import Payment, StripeEvent, Student, aware, now
+from app.providers.payments import (
+    LIVE,
+    LOOKUP_KEYS,
+    LimitedPayments,
+    PaymentRefused,
+    Price,
+    payment_intent_of,
+)
 
 log = logging.getLogger(__name__)
 
@@ -136,6 +147,34 @@ async def _student_by(
     return None
 
 
+async def _record(
+    db: AsyncSession,
+    row_id: str,
+    student: Student | None,
+    plan: str,
+    cents: int,
+    currency: Any,
+    intent: str | None,
+    moment: datetime,
+) -> None:
+    """B0h: a payment (cents > 0) or a refund (cents < 0), once per id."""
+    row_id = row_id[:96]
+    if not cents or await db.get(Payment, row_id) is not None:
+        return
+    db.add(
+        Payment(
+            id=row_id,
+            student_id=student.id if student is not None else None,
+            plan=plan[:16],
+            kind="paiement" if cents > 0 else "remboursement",
+            amount_cents=cents,
+            currency=str(currency or "eur")[:8],
+            payment_intent=intent[:80] if intent else None,
+            created_at=moment,
+        )
+    )
+
+
 def _new_month(student: Student, moment: datetime) -> None:
     student.period_key = temps.period_start(student, moment).isoformat()
     student.period_used = 0.0
@@ -155,7 +194,19 @@ async def _pass_paid(
     if student is None:
         return "inconnu"
     price = await _price(payments, "pass")
-    minutes = price.minutes if price else temps.PLANS["pass"]
+    minutes = price.minutes if price else grille.minutes("pass")
+    paid = int(session.get("amount_total") or (price.amount if price else 0))
+    intent = _id(session.get("payment_intent"))
+    await _record(
+        db,
+        f"cs:{session.get('id')}",
+        student,
+        "pass",
+        paid,
+        session.get("currency"),
+        intent,
+        moment,
+    )
     if temps.plan_active(student, moment):
         # B0f: never replaces the plan running (a Checkout opened before it): its minutes added
         # to the current period
@@ -236,7 +287,22 @@ async def _invoice_paid(
     _, end = _period(invoice)
     if end is None:
         return "ignore"
+    paid = int(invoice.get("amount_paid") or 0)
+    intent = payment_intent_of(invoice)
+    await _record(
+        db, f"in:{invoice.get('id')}", student, plan, paid, invoice.get("currency"), intent, moment
+    )
     if await _duplicate(db, student, sub_id, invoice, payments, moment):
+        await _record(
+            db,
+            f"in:{invoice.get('id')}:remb",
+            student,
+            plan,
+            -paid,
+            invoice.get("currency"),
+            intent,
+            moment,
+        )
         return "doublon"
     anchor = _ts(subscription.get("billing_cycle_anchor")) or _ts(subscription.get("start_date"))
     same = (
@@ -246,10 +312,13 @@ async def _invoice_paid(
     )
     price = await _price(payments, plan)
     student.plan = plan
-    student.plan_minutes = price.minutes if price else temps.PLANS[plan]
+    student.plan_minutes = price.minutes if price else grille.minutes(plan)
     student.stripe_subscription_id = sub_id
     if not same:
         student.plan_started_at = anchor or moment
+        student.cancel_at_period_end = False
+    if _cancels(subscription):
+        student.cancel_at_period_end = True
     previous = aware(student.plan_ends_at) if same and student.plan_ends_at else None
     student.plan_ends_at = max(end, previous) if previous else end
     student.payment_failed_at = None
@@ -293,6 +362,25 @@ async def _duplicate(
         f"refunded ({refunded})" if refunded else "NOT refunded: refund it by hand",
     )
     return True
+
+
+def _cancels(subscription: dict[str, Any]) -> bool:
+    """Canceled at the end of the period (the portal sets `cancel_at_period_end`; a date in
+    `cancel_at` says the same)."""
+    return bool(subscription.get("cancel_at_period_end")) or bool(subscription.get("cancel_at"))
+
+
+async def _subscription_updated(db: AsyncSession, subscription: dict[str, Any]) -> str:
+    """B0h: the portal's « Annuler l'abonnement » (at the end of the period) or its
+    « Renouveler » (reactivated): nothing changes for the minutes, the account says it."""
+    student = await _student_by(db, _id(subscription.get("customer")))
+    if student is None or student.stripe_subscription_id != subscription.get("id"):
+        return "ignore"
+    planned = _cancels(subscription)
+    if planned == bool(student.cancel_at_period_end):
+        return "inchange"
+    student.cancel_at_period_end = planned
+    return "resiliation_prevue" if planned else "reactive"
 
 
 async def _subscription_deleted(db: AsyncSession, subscription: dict[str, Any]) -> str:
@@ -349,6 +437,15 @@ async def _refunded(
     intent = _id(charge.get("payment_intent"))
     if intent and await db.get(StripeEvent, (REFUND_MARK + intent)[:80]) is not None:
         return "doublon"
+    # B0h: every refund is written (an older payment's too), with the plan of its payment
+    paid = None
+    if intent:
+        paid = await db.scalar(select(Payment).where(Payment.payment_intent == intent).limit(1))
+    plan = paid.plan if paid is not None else (student.plan or "inconnu")
+    row = f"re:{charge.get('id') or intent}:{refunded}"
+    await _record(
+        db, row, student, plan, -(refunded - before), charge.get("currency"), intent, moment
+    )
     paid_at, start = _ts(charge.get("created")), _current_start(student, moment)
     if paid_at is not None and start is not None and paid_at < start - OLD_PAYMENT:
         log.info("refund of an older payment of %s: the current period stays", student.id)
@@ -375,6 +472,8 @@ async def _apply(
         return await _invoice_paid(db, obj, payments, moment)
     if kind == "invoice.payment_failed":
         return await _payment_failed(db, obj, moment)
+    if kind == "customer.subscription.updated":
+        return await _subscription_updated(db, obj)
     if kind == "customer.subscription.deleted":
         return await _subscription_deleted(db, obj)
     if kind == "charge.refunded":

@@ -17,6 +17,7 @@ from app.providers.check import (
     report_unknown_providers,
     simulated,
 )
+from app.routes.admin import router as admin_router
 from app.routes.comptes import router as comptes_router
 from app.routes.entree import router as entree_router
 from app.routes.generation import router as generation_router
@@ -67,6 +68,7 @@ app.include_router(comptes_router)
 app.include_router(temps_router)  # B0b
 app.include_router(paiement_router)  # B0c
 app.include_router(legal_router)  # B0e
+app.include_router(admin_router)  # B0h
 app.add_exception_handler(Refused, refused_response)
 if get_settings().live_enabled:  # S13u: Gemini Live kept but off (LIVE_ENABLED=false)
     app.include_router(live_router)

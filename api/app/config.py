@@ -204,6 +204,14 @@ class Settings(BaseSettings):
     plafond_jour_usd: float = 20.0
     # Comma-separated e-mails that may open /admin
     admin_emails: str = ""
+    # B0h, /admin: the margin per student. Revenue (euros) minus the refunds, the Stripe fees
+    # (a European card: ADMIN_STRIPE_POURCENT % + ADMIN_STRIPE_FIXE_CENTS per payment), the
+    # social contributions (micro-entreprise, share of the revenue) and the cost of the models
+    # and voices (US dollars, turned into euros at ADMIN_EUR_PAR_USD)
+    admin_eur_par_usd: float = 0.94
+    admin_cotisations: float = 0.278
+    admin_stripe_pourcent: float = 1.5
+    admin_stripe_fixe_cents: int = 25
     # Limits per hour, per account (its session) and per IP address
     limite_demarrages_compte: int = 12
     limite_demarrages_ip: int = 30
@@ -229,6 +237,10 @@ class Settings(BaseSettings):
     # a simulated Checkout on this API) or "stripe". Prices are found by their lookup key
     # (griboard_<plan>), the minutes in the metadata of their product
     stripe_provider: str = "fake"
+    # B0h: the grid of the offers (prices, minutes), in ONE place (app/grille.py): its default
+    # values, or this JSON over them, e.g. {"mensuel": {"cents": 1499, "minutes": 420}}. The
+    # minutes credited stay those of the metadata of the Stripe products
+    grille: str = ""
     stripe_secret_key: str = ""
     stripe_publishable_key: str = ""  # not used by the hosted Checkout; kept for the launch
     stripe_webhook_secret: str = ""
