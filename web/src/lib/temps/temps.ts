@@ -5,6 +5,7 @@
 // « Passer à Major ». Without a database (`comptes: false`) nothing is counted here.
 import { apiPath } from "@/lib/api";
 import { writeInit } from "@/lib/compte/account";
+import { fetchAgain } from "@/lib/lesson/retry";
 
 // B0g (DECISIONS 10/12 01 h 05): « attente » = the step played, the lesson waits (an answer, the
 // next step in step-by-step mode): the API counts 2 minutes of it in a row at most, until a
@@ -166,7 +167,8 @@ export class LessonClock {
 export async function reportTime(lessonId: string, pieces: Piece[], fetcher: typeof fetch = fetch): Promise<Balance | null> {
   if (!lessonId || !pieces.length) return null;
   try {
-    const res = await fetcher(apiPath(`temps/lecon/${encodeURIComponent(lessonId)}`), { ...writeInit("POST", { morceaux: pieces }), keepalive: true });
+    // R14: a 5xx or a network cut tried again twice (the API bounds the minutes by the real time)
+    const res = await fetchAgain(() => fetcher(apiPath(`temps/lecon/${encodeURIComponent(lessonId)}`), { ...writeInit("POST", { morceaux: pieces }), keepalive: true }));
     if (!res.ok) return null;
     const b = readBalance(await res.json());
     if (b.comptes) setBalance(b);

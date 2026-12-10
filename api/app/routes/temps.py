@@ -21,6 +21,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi import Path as PathParam
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+from sqlalchemy import exc as sa_exc
 from sqlalchemy import func, select
 
 from app import db as db_module
@@ -152,7 +153,7 @@ async def _who_may_start(
 # B0f (review B0, I1): the start has its own circuit breaker, apart from the journal's (a write
 # of the costs that fails no longer opens the starts), and a database out of reach refuses the
 # start: never a lesson without a verified account, a balance and the daily cap.
-START_GUARD = db_module.DbGuard()
+START_GUARD = db_module.DbGuard(name="départ")
 DATABASE_DOWN = "Gribou n'arrive pas à ouvrir ta fiche : réessaie dans un instant."
 
 
@@ -180,14 +181,14 @@ async def start_check(
         raise _down()
     cookies = dict(request.cookies)
     try:
-        return await asyncio.wait_for(_who_may_start(cookies, settings, lesson_id), START_DB_WAIT_S)
+        return await asyncio.wait_for(_may_start(cookies, settings, lesson_id), START_DB_WAIT_S)
     except garde.Refused:
         raise
     except TimeoutError:  # slow, not down: checked just after the start (check_late)
         log.warning("lesson start: database slower than %.1f s, checked after", START_DB_WAIT_S)
         return Start(deferred=True)
     except Exception as exc:  # noqa: BLE001 - down: refused (B0f), one log line per outage
-        START_GUARD.failed(exc)
+        _start_failed(exc)
         raise _down() from None
 
 
@@ -217,14 +218,12 @@ def check_late(
 
     async def run() -> None:
         try:
-            start = await asyncio.wait_for(
-                _who_may_start(cookies, settings, lesson_id), LATE_TIMEOUT_S
-            )
+            start = await asyncio.wait_for(_may_start(cookies, settings, lesson_id), LATE_TIMEOUT_S)
         except garde.Refused as refused:
             _stop_late(lesson_id, refused, on_refused)
             return
         except Exception as exc:  # noqa: BLE001 - B0f: down, the lesson stops (never unchecked)
-            START_GUARD.failed(exc)
+            _start_failed(exc)
             _stop_late(lesson_id, _down(), on_refused)
             return
         _LATE[lesson_id] = ""
@@ -232,6 +231,36 @@ def check_late(
             await _own(lesson_id, start)
 
     return asyncio.create_task(run())
+
+
+async def _may_start(
+    cookies: dict[str, str], settings: Settings, lesson_id: str | None = None
+) -> Start:
+    """R14: `_who_may_start`, tried again while the pool is full (its caller bounds the time)
+    and once after a row of the lesson written meanwhile (`started`, in the background, and the
+    check inserted the same lesson at once: a duplicate key on Postgres, which set the starts'
+    database aside and stopped the lesson)."""
+    collided = False
+    while True:
+        try:
+            return await _who_may_start(cookies, settings, lesson_id)
+        except sa_exc.TimeoutError:
+            log.warning("lesson %s: database pool full, check tried again", lesson_id)
+            await asyncio.sleep(0.2)
+        except sa_exc.IntegrityError:
+            if collided:
+                raise
+            collided = True
+            log.info("lesson %s: written meanwhile, check tried again", lesson_id)
+
+
+def _start_failed(exc: Exception) -> None:
+    """R14: only a database out of reach (or too slow) sets the starts aside; another error
+    (a bug, a refused write) is logged with its type and refuses this start only."""
+    if db_module.unreachable(exc) or db_module.slow(exc):
+        START_GUARD.failed(exc)
+    else:
+        log.error("lesson start: check failed (%s)", db_module.described(exc))
 
 
 def _stop_late(
@@ -280,7 +309,10 @@ def started(lesson_id: str, student_id: str | None, device_id: str | None) -> No
                         hidden_ms=0,
                     )
                 )
-                await db.commit()
+                try:
+                    await db.commit()
+                except sa_exc.IntegrityError:  # R14: the check of the start wrote it meanwhile
+                    await db.rollback()
 
     in_background(write)
 

@@ -254,6 +254,8 @@ def test_the_warm_up_gives_way_to_a_starting_lesson(monkeypatch) -> None:
     done: list[str] = []
     monkeypatch.setattr(warm, "pieces", lambda: [(n, lambda n=n: done.append(n)) for n in "abc"])
     monkeypatch.setattr(warm, "_POLL_S", 0.01)
+    monkeypatch.setattr(warm, "QUIET_S", 0.05)  # R14: and a short quiet time after it
+    monkeypatch.setattr(warm, "_last_active", float("-inf"))
 
     async def run() -> None:
         with warm.starting():

@@ -365,6 +365,29 @@ test("S08l: a preparation that fails while the lesson waits shows the card", asy
   await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 60_000 });
 });
 
+test("R14: a 500 on the welcome voice, then on the layouts: tried again, the lesson goes on", async ({ page }) => {
+  const raw = await reservoir(page);
+  // the welcome's voice fails three times (the call and its two new tries): said without voice
+  await fakeFil(page, { raw, voice: 1, voiceFails: { _debut: 3 } });
+  let failing = 4; // the first layout and its two new tries, then the next one: a bare 500
+  let layouts = 0;
+  await page.route("**/api/scenario/preparer**", async (route) => {
+    layouts += 1;
+    if (failing-- > 0) return route.fulfill({ status: 500, body: "Internal Server Error" });
+    return route.continue();
+  });
+  await page.goto("/lecon/nouvelle?enonce=x&vitesse=10");
+  await expect(frame(page)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("live-error")).toHaveCount(0);
+  await begin(page);
+  await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 60_000 });
+  await expect(page.getByTestId("live-error")).toHaveCount(0);
+  await expect(page.getByTestId("live-stop")).toHaveCount(0);
+  const voiced = await page.evaluate(() => (window as unknown as { __voix?: string[] }).__voix ?? []);
+  expect(voiced.filter((v) => v === "_debut").length).toBe(3);
+  expect(layouts).toBeGreaterThan(4);
+});
+
 // S11c: the voice. The fake server says each beat with 1 s of silence (a real WAV).
 const segments = (page: Page) =>
   page.evaluate(() => (window as unknown as { __player: { segments: () => { step: string; kind: string; dur: number }[] } }).__player.segments());

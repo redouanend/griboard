@@ -1,6 +1,8 @@
 // S13n: why a lesson « au fil » stopped (« Gribou n'a pas pu finir ce tableau »): one of three
 // cases, with its exact reason, shown on the card, written in the console and in the API log.
 
+import { sendSoft } from "./retry";
+
 export type StopKind = "echec" | "preparation" | "delai";
 
 export interface StopReason {
@@ -36,20 +38,13 @@ export function stopLine(r: StopReason, full = false): string {
 export function reportStop(lessonId: string | undefined, r: StopReason, post: typeof fetch = fetch): void {
   console.warn(`[griboard] leçon arrêtée (${r.kind})${r.step ? ` après ${r.step}` : ""} : ${r.reason}`);
   if (!lessonId) return;
-  void post(`/api/generation/fil/${encodeURIComponent(lessonId)}/incident`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ kind: r.kind, reason: r.reason.slice(0, 500), step: (r.step ?? "").slice(0, 40) }),
-  }).catch(() => undefined);
+  // R14: tried again twice on a 5xx or a network cut (sendSoft never throws)
+  void sendSoft(`/api/generation/fil/${encodeURIComponent(lessonId)}/incident`, { kind: r.kind, reason: r.reason.slice(0, 500), step: (r.step ?? "").slice(0, 40) }, post);
 }
 
 /** S13z: a passing failure of the next step, tried again unseen: kept in the console and the
  * API log (kind `relance`), never shown. */
 export function reportRetry(lessonId: string, reason: string, step: string, post: typeof fetch = fetch): void {
   console.warn(`[griboard] étape après ${step} : nouvel essai (${reason})`);
-  void post(`/api/generation/fil/${encodeURIComponent(lessonId)}/incident`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ kind: "relance", reason: reason.slice(0, 500), step: step.slice(0, 40) }),
-  }).catch(() => undefined);
+  void sendSoft(`/api/generation/fil/${encodeURIComponent(lessonId)}/incident`, { kind: "relance", reason: reason.slice(0, 500), step: step.slice(0, 40) }, post);
 }

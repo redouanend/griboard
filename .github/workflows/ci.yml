@@ -16,6 +16,20 @@ jobs:
     defaults:
       run:
         working-directory: api
+    # R14: a real Postgres for the tests of the pool (tests/test_r14_depart_robuste.py)
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: griboard
+          POSTGRES_PASSWORD: griboard
+          POSTGRES_DB: griboard_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U griboard" --health-interval 2s --health-timeout 5s
+          --health-retries 20
+    env:
+      TEST_POSTGRES_URL: postgresql+psycopg://griboard:griboard@127.0.0.1:5432/griboard_test
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
