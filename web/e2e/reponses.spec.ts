@@ -74,6 +74,31 @@ test("R12: a question typed at « À toi » is answered, never judged; the quest
   expect(judged.map((c) => [c.text, c.attempt])).toEqual([["pourquoi le cône change la vitesse ?", 1], ["b", 1]]);
 });
 
+test("R13: the answer to a question ends on a question: the bar is « Ta réponse » again, judged", async ({ page }) => {
+  // the test of 10/12 20 h 25: the answer to « c'est quoi une sécante ? » ended on the question
+  // of the step; « 3 » typed then went to the intervention and was never judged
+  await atQuestion(page, [{ type: "question" }, { verdict: "juste", by: "code", missing: "", relance: "Bien vu !" }], {
+    hand: "Le cône s'élargit vers le haut. Revenons à la question : que devient la vitesse ?",
+  });
+  await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
+  await answer(page, "pourquoi le cône change la vitesse ?");
+  await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "intervention").length).toBe(1);
+  // the intervention over: « Ta réponse » with its buttons, the microphone stopped
+  const input = bar(page).locator("input");
+  await expect(input).toHaveAttribute("aria-label", "Ta réponse", { timeout: 15_000 });
+  await expect(page.getByTestId("hand-reply")).toHaveCount(0);
+  await expect(bar(page).locator('[data-action="solution"]')).toBeVisible();
+  await expect(bar(page).locator('[data-action="continue"]')).toBeVisible();
+  await expect(bar(page).getByRole("button", { name: "Indice" })).toBeVisible();
+  await expect(input).not.toHaveAttribute("placeholder", "Je t'écoute…");
+  await expect(frame(page)).toHaveAttribute("data-step", "s3");
+  await answer(page, "b");
+  await expect(page.getByTestId("verdict")).toHaveText("Bien vu !");
+  const judged = (await calls(page)).filter((c) => c.kind === "reponse");
+  expect(judged.map((c) => [c.text, c.attempt])).toEqual([["pourquoi le cône change la vitesse ?", 1], ["b", 1]]);
+  expect((await calls(page)).filter((c) => c.kind === "intervention").length).toBe(1); // never an intervention
+});
+
 test("interactive: wrong twice, a hint then the solution; off topic keeps the box", async ({ page }) => {
   await atQuestion(page, [
     { verdict: "hors_sujet", by: "modele", missing: "", relance: "Revenons à la question…" },

@@ -74,6 +74,7 @@ from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for
 from app.providers.registry import ModelSpec, Usage, cost
 from app.scenario.check import ScenarioInvalid, mended_header, validate_header
 from app.scenario.drop import keep_without, with_first_beat, without_ghosts
+from app.scenario.letters import board_letters, letters_error, unnamed_letters
 from app.scenario.models import Beat, Header, PlanItem, Step
 from app.scenario.prepare import preparation_problems
 from app.scenario.report import Fix, Problem
@@ -420,6 +421,23 @@ class FilGenerator:
             step["question"] = question
         return step, answer.get("plan"), repaired
 
+    @staticmethod
+    def _named(session: FilSession, expect: str, step: Step) -> tuple[Step, list[str]]:
+        """R13 (point 81): the question of `step` without the names of points, lines or figures
+        that no element of the board writes (taken out by the code after a noun: « la sécante
+        AB » → « la sécante »); the names the code could not take out (a short repair)."""
+        assert step.question is not None
+        board = board_letters([*session.steps, step])
+        question, lines, left = unnamed_letters(step.question, board)
+        for line in lines:
+            log.warning("lesson %s step %s: %s", session.id, expect, line)
+        if left:
+            log.warning("lesson %s step %s: question names %s, not on the board", session.id,
+                        expect, ", ".join(left))  # fmt: skip
+        if question is not step.question:
+            step = step.model_copy(update={"question": question})
+        return step, left
+
     def _with_plan(self, session: FilSession, plan: Any, expect: str) -> tuple[Header, str]:
         """The header with the plan sent back by the model (steps written unchanged)."""
         assert session.header is not None
@@ -582,6 +600,14 @@ class FilGenerator:
                         kind = "question" if short.startswith("question_") else "length"
                         report.errors.append(Problem(kind, expect, "", (), short))
                         report.ok = False
+                    if report.ok and report.step.question is not None:
+                        # R13 (point 81): never a letter that the board does not show
+                        report.step, left = self._named(session, expect, report.step)
+                        if left and attempt < repairs:  # the question alone is asked again
+                            report.errors.append(
+                                Problem("question", expect, "question", (), letters_error(left))
+                            )
+                            report.ok = False
                     if report.ok:  # S13o: what /scenario/preparer will do with it, the same
                         refused = await asyncio.to_thread(
                             _refused, header, [*session.steps, report.step]
@@ -616,7 +642,11 @@ class FilGenerator:
                 if isinstance(raw, dict) and raw.get("id") == expect:
                     last_raw = raw
                 asked = None
-                if partial and spec is self.spec and last_raw is not None:
+                # R13: a question that names letters not on the board: that question only
+                lettered = bool(errors) and all(
+                    e.msg.startswith("question_letters") for e in errors
+                )
+                if (partial or lettered) and spec is self.spec and last_raw is not None:
                     asked = faulty_parts(errors, last_raw)
                 if asked is not None:  # C5: the faulty part only, the rest kept
                     message = fil_part_repair_message(errors, expect, *asked)
