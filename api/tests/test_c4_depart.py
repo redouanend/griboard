@@ -262,7 +262,20 @@ def _bench(
         assert events[-1]["status"] == "valide", events[-1]
         sid = events[0]["id"]
         session, _ = gen._FIL[sid]
-        time.sleep(20 * TTS_S * K)  # the voices said in background
+        # T2: the voices said in background, waited for until they are there (never a fixed
+        # sleep: the bench took 8 s more each time)
+        needed = {"1re voix", "voix du plan prête", "1er temps", "1re voix prête"}
+        if not after:
+            needed |= {"1re étape", "voix de l'étape 1 prête"}
+        deadline = time.monotonic() + 20 * TTS_S * K
+        while time.monotonic() < deadline:
+            voice = gen._VOICE.get(sid)
+            parts = voice.tasks if voice is not None else {}
+            if needed <= set(session.clock.seen) and all(
+                p in parts and parts[p].done() for p in ("_debut", "_plan")
+            ):
+                break
+            time.sleep(0.02)
         seen = {k: round(v / K, 1) for k, v in session.clock.seen.items()}
         voice = gen._VOICE[sid]
         said = {
@@ -307,3 +320,11 @@ def test_the_simulated_start_before_and_after(client, monkeypatch, tmp_path, doc
     if document:
         assert after["pages lues"] < before["pages lues"] - 10, (before, after)
         assert after["1er mot joué"] < before["1er mot joué"] - 10, (before, after)
+        # R11 (merged here in T2, it ran the same C4 bench again): the start on the raw text
+        raw = _bench(client, monkeypatch, tmp_path, document=True, after=True, raw=True)
+        print("R11 notion d'un cours long : C4, puis départ sur le texte brut")
+        for key in after:
+            print(f"  {key:22} C4 {after[key]!s:>6}   R11 {raw[key]!s:>6}")
+        assert raw["pages lues"] < 1.0, raw
+        assert raw["plan"] < after["plan"] - 3, (after, raw)
+        assert raw["1er mot joué"] <= after["1er mot joué"], (after, raw)

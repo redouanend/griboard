@@ -61,7 +61,7 @@ test("S13p: an answer on the annex page draws visible strokes there while it is 
 
 test("S13s: the plan late at the start: ONE waiting sentence (the hook, or one generic), then silence", async ({ page }) => {
   const raw = await reservoir(page);
-  const ines = await (await page.request.get("http://localhost:8000/voix/tuteurs")).json().catch(() => null);
+  const ines = await (await page.request.get(`http://localhost:${process.env.PW_API_PORT ?? 8000}/voix/tuteurs`)).json().catch(() => null);
   const tutor = (ines?.tutors ?? ines ?? []).find?.((t: { id: string }) => t.id === "ines") ?? { id: "ines", name: "Inès", gender: "f", color: "#7a4", relances: { accueil: 4 } };
   await fakeFil(page, { raw, planDelay: 9000, voice: 1, tutor });
   const asked: string[] = [];

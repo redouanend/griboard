@@ -37,6 +37,8 @@ dev = [
     "httpx>=0.27",
     "ruff>=0.8",
     "aiosqlite>=0.22.1",
+    "pytest-xdist>=3.8.0",
+    "pytest-cov>=7.1.0",
 ]
 
 [tool.uv]
@@ -46,6 +48,9 @@ package = false
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+# T2: the files spread over up to 4 processes (pytest-xdist), one file always in one process
+# (its fixtures, its benches, the Postgres of R14); `-n 0` for one process (a debugger)
+addopts = "-n auto --maxprocesses=4 --dist loadfile"
 
 [tool.ruff]
 line-length = 100

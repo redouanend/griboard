@@ -304,15 +304,4 @@ def test_a_notion_with_text_starts_on_its_raw_text(client, monkeypatch) -> None:
         assert "part 5" in session.rest_text
 
 
-# the simulated bench (C4's), with the start on the raw text
-def test_the_simulated_start_on_the_raw_text(client, monkeypatch, tmp_path) -> None:  # noqa: F811
-    from tests.test_c4_depart import _bench
-
-    before = _bench(client, monkeypatch, tmp_path, document=True, after=True)
-    after = _bench(client, monkeypatch, tmp_path, document=True, after=True, raw=True)
-    print("\nR11 notion d'un cours long : C4, puis départ sur le texte brut")
-    for key in before:
-        print(f"  {key:22} C4 {before[key]!s:>6}   R11 {after[key]!s:>6}")
-    assert after["pages lues"] < 1.0, after
-    assert after["plan"] < before["plan"] - 3, (before, after)
-    assert after["1er mot joué"] <= before["1er mot joué"], (before, after)
+# T2: the simulated bench of the raw-text start runs in test_c4_depart (same bench, once)

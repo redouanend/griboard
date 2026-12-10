@@ -48,16 +48,34 @@ test("cone.json plays at the test speed, one capture per step, no issue", async 
   expect(await issues(page)).toEqual([]);
 });
 
+// T2: each font once per example, the two themes in turn (was every font × every theme: 24
+// plays for the same check; the theme changes colours, not the boxes measured)
 for (const example of EXAMPLES) {
-  for (const font of FONTS) {
-    for (const theme of THEMES) {
-      test(`${example} · ${font} · ${theme}`, async ({ page }) => {
-        await page.goto(`/dev/lecteur?exemple=${example}&vitesse=25&police=${font}&theme=${theme}`);
-        await expect(page.locator(".player")).toBeVisible({ timeout: 60_000 });
-        await playToEnd(page);
-        await page.locator(".player svg.board").screenshot({ path: `e2e/captures/${example}-${font}-${theme}.png` });
-        expect(await issues(page)).toEqual([]);
+  FONTS.forEach((font, i) => {
+    const theme = THEMES[(i + EXAMPLES.indexOf(example)) % THEMES.length];
+    test(`${example} · ${font} · ${theme}`, async ({ page }) => {
+      await page.goto(`/dev/lecteur?exemple=${example}&vitesse=25&police=${font}&theme=${theme}`);
+      await expect(page.locator(".player")).toBeVisible({ timeout: 60_000 });
+      await playToEnd(page);
+      await page.locator(".player svg.board").screenshot({ path: `e2e/captures/${example}-${font}-${theme}.png` });
+      expect(await issues(page)).toEqual([]);
+    });
+  });
+}
+
+// The two S05c examples (probas, histoire), light and dark, one capture per step (T2: merged
+// here from exemples-s05c.spec.ts, the same play and the same check)
+for (const example of ["probas", "histoire"]) {
+  for (const theme of THEMES) {
+    test(`${example} · ${theme}`, async ({ page }) => {
+      await page.goto(`/dev/lecteur?exemple=${example}&vitesse=10&pause=1&theme=${theme}`);
+      await expect(page.locator(".player")).toBeVisible({ timeout: 60_000 });
+      const board = page.locator(".player svg.board");
+      await playToEnd(page, async (step) => {
+        await board.screenshot({ path: `e2e/captures/${example}-${theme}-${step}.png` });
       });
-    }
+      await board.screenshot({ path: `e2e/captures/${example}-${theme}-fin.png` });
+      expect(await issues(page)).toEqual([]);
+    });
   }
 }

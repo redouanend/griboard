@@ -221,17 +221,16 @@ def test_a_long_say_is_cut_between_sentences() -> None:
 # --- 4: the bench --------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("spoil", ["step", "mendable", "header"])
 def test_the_first_word_comes_as_soon_with_a_refused_first_answer(
     client,  # noqa: F811
     monkeypatch,
     tmp_path,
-    spoil,
 ) -> None:
+    """T2: the bench without refusal runs once for the three refusals (it ran 3 times)."""
     import tests.test_c4_depart as c4
 
     times = {}
-    for name in ("", spoil):
+    for name in ("", "step", "mendable", "header"):
 
         @dataclass
         class Bench(Spoiling):
@@ -241,17 +240,18 @@ def test_the_first_word_comes_as_soon_with_a_refused_first_answer(
         times[name or "sans refus"] = c4._bench(
             client, monkeypatch, tmp_path / (name or "ok"), document=False, after=True
         )
-    print(f"\nC5 1re réponse refusée ({spoil})")
-    for key in times["sans refus"]:
-        ok_s, refused_s = times["sans refus"][key], times[spoil][key]
-        print(f"  {key:22} sans refus {ok_s!s:>6}   refus {refused_s!s:>6}")
-    ok, refused = times["sans refus"], times[spoil]
-    if spoil == "header":
-        # a header the code cannot mend: one short call (the header alone), asked as soon as it
-        # is refused, while the stream goes on (before C5: the whole start again, ≈ 20 s)
-        assert refused["plan"] <= ok["plan"] + 2.5, (ok, refused)
-        assert refused["1er mot joué"] <= ok["1er mot joué"] + 3.0, (ok, refused)
-        return
-    # the programme is the first word: the same time (± the jitter of a loaded machine)
-    assert refused["plan"] <= ok["plan"] + 1.0, (ok, refused)
-    assert refused["1er mot joué"] <= ok["1er mot joué"] + 1.5, (ok, refused)
+    ok = times["sans refus"]
+    for spoil in ("step", "mendable", "header"):
+        refused = times[spoil]
+        print(f"\nC5 1re réponse refusée ({spoil})")
+        for key in ok:
+            print(f"  {key:22} sans refus {ok[key]!s:>6}   refus {refused[key]!s:>6}")
+        if spoil == "header":
+            # a header the code cannot mend: one short call (the header alone), asked as soon as
+            # it is refused, while the stream goes on (before C5: the whole start again, ≈ 20 s)
+            assert refused["plan"] <= ok["plan"] + 2.5, (spoil, ok, refused)
+            assert refused["1er mot joué"] <= ok["1er mot joué"] + 3.0, (spoil, ok, refused)
+            continue
+        # the programme is the first word: the same time (± the jitter of a loaded machine)
+        assert refused["plan"] <= ok["plan"] + 1.0, (spoil, ok, refused)
+        assert refused["1er mot joué"] <= ok["1er mot joué"] + 1.5, (spoil, ok, refused)

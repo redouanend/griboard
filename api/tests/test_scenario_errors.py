@@ -32,12 +32,6 @@ def assert_issue(raw: dict, path: str, msg: str) -> None:
     assert hits, "\n".join(str(i) for i in issues)
 
 
-def test_duplicate_id():
-    raw = ex()
-    beat(raw, 1)["do"][2]["el"]["id"] = "title"
-    assert_issue(raw, "steps[1]{s2}.beats[0].do[2].el{title}", "duplicate element id 'title'")
-
-
 def test_reference_to_a_future_element():
     raw = ex()
     beat(raw, 0)["do"].append({"do": "highlight", "id": "h_curve"})
@@ -116,23 +110,11 @@ def test_first_board_may_use_the_corner():
     validate_scenario(raw)
 
 
-def test_drawing_in_subtitle_band():
-    raw = ex()
-    beat(raw, 0)["do"][2]["el"]["y2"] = 860
-    assert_issue(raw, "steps[0]{s1}.beats[0].do[2].el{cone_l}", "is in the subtitle band")
-
-
 def test_drawing_in_thumbnail_corner_of_a_later_board():
     raw = ex("pont")
     dot = {"type": "point", "id": "stray", "x": 100, "y": 100}
     beat(raw, 4)["do"].append({"do": "draw", "el": dot})
     assert_issue(raw, "steps[4]{s5}.beats[0].do[6].el{stray}", "is in the thumbnail corner")
-
-
-def test_drawing_outside_the_board():
-    raw = ex()
-    beat(raw, 0)["do"][1]["el"]["cx"] = 1590
-    assert_issue(raw, "steps[0]{s1}.beats[0].do[1].el{rim}", "outside the board")
 
 
 def test_reference_to_an_element_of_a_previous_board():
@@ -159,22 +141,10 @@ def test_unknown_variable_in_binding():
     assert_issue(raw, "steps[1]{s2}.beats[0].do[0].el{water}.points[1][1]", "unknown name 'depth'")
 
 
-def test_unknown_function_in_binding():
-    raw = ex()
-    beat(raw, 1)["do"][1]["el"]["cy"] = "eval(h)"
-    assert_issue(raw, "steps[1]{s2}.beats[0].do[1].el{surface}.cy", "unknown function 'eval'")
-
-
 def test_forbidden_characters_in_expression():
     raw = ex()
     raw["header"]["defs"][0]["expr"] = "__import__('os')"
     assert_issue(raw, "header.defs[0].expr", "String should match pattern")
-
-
-def test_unknown_variable_in_text_placeholder():
-    raw = ex()
-    beat(raw, 1)["do"][2]["el"]["text"] = "h = {{height:1}} ft"
-    assert_issue(raw, "steps[1]{s2}.beats[0].do[2].el{h_val}.text", "unknown name 'height'")
 
 
 def test_animate_out_of_bounds_and_unknown_variable():
@@ -227,3 +197,55 @@ def test_error_message_is_readable():
     assert str(err.value) == (
         "steps[0]{s1}.beats[0].do[0].el{title}.size: Input should be 's', 'm', 'l' or 'xl'"
     )
+
+
+# T2: one table for the refusals of a single field of a drawn element (were 5 tests)
+@pytest.mark.parametrize(
+    ("step", "do", "field", "value", "path", "msg"),
+    [
+        (
+            1,
+            2,
+            "id",
+            "title",
+            "steps[1]{s2}.beats[0].do[2].el{title}",
+            "duplicate element id 'title'",
+        ),  # duplicate_id
+        (
+            0,
+            2,
+            "y2",
+            860,
+            "steps[0]{s1}.beats[0].do[2].el{cone_l}",
+            "is in the subtitle band",
+        ),  # drawing_in_subtitle_band
+        (
+            0,
+            1,
+            "cx",
+            1590,
+            "steps[0]{s1}.beats[0].do[1].el{rim}",
+            "outside the board",
+        ),  # drawing_outside_the_board
+        (
+            1,
+            1,
+            "cy",
+            "eval(h)",
+            "steps[1]{s2}.beats[0].do[1].el{surface}.cy",
+            "unknown function 'eval'",
+        ),  # unknown_function_in_binding
+        (
+            1,
+            2,
+            "text",
+            "h = {{height:1}} ft",
+            "steps[1]{s2}.beats[0].do[2].el{h_val}.text",
+            "unknown name 'height'",
+        ),  # unknown_variable_in_text_placeholder
+    ],
+)
+def test_a_wrong_field_of_an_element_is_refused(step, do, field, value, path, msg):
+    raw = ex()
+    beat(raw, step)["do"][do]["el"][field] = value
+    assert_issue(raw, path, msg)

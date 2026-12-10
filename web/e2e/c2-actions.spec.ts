@@ -23,7 +23,7 @@ async function ask(page: Page, text: string) {
 async function open(page: Page, extras: Ev[]) {
   const raw = await reservoir(page);
   await fakeFil(page, { raw, hand: "D'accord.", extras });
-  await page.goto("/lecon/nouvelle?enonce=x&vitesse=1&deroule=expose");
+  await page.goto("/lecon/nouvelle?enonce=x&vitesse=4&deroule=expose"); // T2: 4× (was 1×: 2 min 15)
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   await begin(page);
   await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 120_000 });

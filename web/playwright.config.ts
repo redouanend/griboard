@@ -1,4 +1,6 @@
-// End-to-end tests of the player, run locally only (`npm run e2e`), not in the light CI.
+// End-to-end tests. T2: `npm run e2e` runs the short set (the essential paths, also run by the
+// CI), `npm run e2e:tout` every file (by hand or at night); see CLAUDE.md for which file a page
+// needs.
 // Starts the API (uv) and the web dev server unless they already run.
 import { defineConfig } from "@playwright/test";
 
@@ -44,7 +46,9 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: WEB === 3000 ? "npm run dev" : `npx next dev -p ${WEB}`,
+      // T2: PW_PROD=1 serves the production build (`npm run build` first): what the CI does,
+      // quicker and steadier than the dev server (no compilation during the tests)
+      command: process.env.PW_PROD === "1" ? `npx next start -p ${WEB}` : WEB === 3000 ? "npm run dev" : `npx next dev -p ${WEB}`,
       env: { API_INTERNAL_URL: `http://localhost:${API}` },
       url: `http://localhost:${WEB}`,
       reuseExistingServer: true,

@@ -71,3 +71,43 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  # T2: the short set of the e2e (the essential paths, `npm run e2e`) on the production build,
+  # simulated API and providers (never a paid call); the rest by hand or at night (`e2e:tout`)
+  # Two shards side by side (each its own API and base): ≈ 3 min of tests each instead of 6
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["1/2", "2/2"]
+    env:
+      PW_CHANNEL: chrome
+      PW_PROD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: api/uv.lock
+      - run: uv sync --frozen
+        working-directory: api
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+      - run: npm run e2e -- --shard=${{ matrix.shard }}
+        working-directory: web
+      - name: Traces of the failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results-${{ strategy.job-index }}
+          path: web/e2e/.results
+          retention-days: 7

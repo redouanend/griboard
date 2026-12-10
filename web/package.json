@@ -11,7 +11,8 @@
     "gen:types": "node scripts/gen-types.mjs",
     "measure:math": "node scripts/measure-math.mjs",
     "micro:rejeu": "node scripts/micro-rejeu.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test e2e/s14-accueil.spec.ts e2e/lecon-nouvelle.spec.ts e2e/reponses.spec.ts e2e/entree-photo.spec.ts e2e/e1-examen.spec.ts e2e/e2-examen.spec.ts e2e/b0e-legal.spec.ts e2e/b0c-stripe.spec.ts",
+    "e2e:tout": "playwright test"
   },
   "dependencies": {
     "@mathjax/mathjax-fira-font": "^4.1.3",

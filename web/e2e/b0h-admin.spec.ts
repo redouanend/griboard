@@ -64,7 +64,8 @@ test("B0h: the simulated portal, then /admin", async ({ page, context }) => {
   await page.goto("/admin");
   const board = page.getByTestId("admin-board");
   await expect(board).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("admin-revenue")).toContainText("12,99 €");
+  // T2: the e2e base keeps the payments of other runs and files (b0c): a revenue, never 0
+  await expect(page.getByTestId("admin-revenue")).toHaveText(/net(?!0,00)\d+,\d\d €/);
   await expect(page.getByTestId("admin-per-minute")).toContainText("Coût par minute décomptée");
   await page.getByTestId("admin-search").fill(email);
   const rows = page.getByTestId("admin-students").locator("tbody tr");
