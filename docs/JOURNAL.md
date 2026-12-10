@@ -979,3 +979,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Journal : `CallRecord.dropped` (base : dans `error_messages`, sans migration), `/cout` : `dropped`, `dropped_steps`, `dropped_items`.
 - Rejeu : fixtures G1 13/15 passent (11 réparés + 2 gardés), les 3 cas du prompt sans escalade.
 - Tests : pytest 1940 (`test_r5_mise_en_page.py` 13).
+
+## R6 — Coupure dans la même notion, départ, retours 47 à 53 (10/12, branche `r6-coupure-depart`)
+- Coupure (DECISIONS 9 h 31) : signe `inutile` de la décision, appliqué par le code (`skips`, `skip_rest`, `replan(skip=True)`), jamais pour refaire, ralentir, un exemple ; étape suivante réécrite avec la note `FIL_SKIPPED`.
+- Départ (47) : polices chargées au démarrage (`app/warm.py`), plus d'attente de la lecture pour une notion nommée (`GET /entree/{id}?attendre=1`), attentes du navigateur en parallèle ; journal depuis le clic (`demande`, `vérification`). Simulé : 4,5 s → 1,9 s.
+- Pause (48), schémas (49, `FIL_DIAGRAM` hors prompt de base), accueil vidé au retour (50), « Où en es-tu ? » en Pas à pas seulement (51), vitesse dite à voix haute non enregistrée et `speedChosen` (52), plein écran dans la barre (53).
+- Tests : pytest 1956 (`test_r6_coupure_depart.py` 16), Vitest 855 (`r6.test.ts` 6), build OK, e2e `r6` 2, `s14-accueil` 8, `sn4-eleve` 3, `s13zc` 3, `entree-photo` 8 (Chrome).

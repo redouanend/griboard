@@ -146,3 +146,31 @@ test("S14: a phone held upright: everything fits in the width, the field and the
   }
   await page.screenshot({ path: "e2e/captures/s14-telephone.png" });
 });
+
+test("R6 (point 50): back on the home page, the bar is empty and no document stays attached", async ({ page }) => {
+  await fakeFil(page, { raw: await reservoir(page) });
+  await signIn(page);
+  // the document is « read » by a fake API (nothing paid)
+  await page.route("**/api/entree/lire", (route) => route.fulfill({ json: { id: "lecturefaus1", status: "en_cours", notion: "bagging" } }));
+  await page.route("**/api/entree/lecturefaus1**", (route) => route.fulfill({ json: { id: "lecturefaus1", status: "en_cours", notion: "bagging" } }));
+  await page.goto("/");
+  await page.locator('[data-action="file-pick"]').setInputFiles({ name: "CM3.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") });
+  await field(page).fill("C'est quoi le bagging ?");
+  await expect(page.getByTestId("home-file")).toContainText("CM3.pdf");
+  await page.locator('[data-action="home-start"]').click();
+  await expect(page).toHaveURL(/\/lecon\/nouvelle\?.*lecture=lecturefaus1/);
+  // the browser's back button
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$|\/\?/);
+  await expect(field(page)).toHaveValue("");
+  await expect(page.getByTestId("home-file")).toHaveCount(0);
+  await expect(page.locator('[data-action="home-start"]')).toBeDisabled();
+  // the same through a link of the site (client navigation): still empty
+  await field(page).fill("les suites géométriques");
+  await page.locator('[data-action="home-start"]').click();
+  await expect(page).toHaveURL(/\/lecon\/nouvelle/);
+  await page.goto("/");
+  await expect(field(page)).toHaveValue("");
+  await expect(page.getByTestId("home-file")).toHaveCount(0);
+  expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => /demande|request|enonce/i.test(k)))).toEqual([]);
+});

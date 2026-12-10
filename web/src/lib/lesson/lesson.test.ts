@@ -182,7 +182,7 @@ describe("settings", () => {
 
   it("round-trips through the storage", () => {
     const st = store();
-    const s = { ...DEFAULT_SETTINGS, font: "Kalam", speed: 1.5, stepMode: true, felt: 0, rough: 0.5, theme: "dark" as const };
+    const s = { ...DEFAULT_SETTINGS, font: "Kalam", speed: 1.5, speedChosen: true, stepMode: true, felt: 0, rough: 0.5, theme: "dark" as const };
     saveSettings(st, s);
     expect(loadSettings(st)).toEqual(s);
   });

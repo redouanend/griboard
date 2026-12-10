@@ -186,6 +186,9 @@ class FilSession:
     # R4 (night test, point 39): another notion taken: the steps of its programme are numbered
     # from 1 on the board (« 1. L'idée du boosting »), whatever the model wrote
     numbering: dict[str, int] = field(default_factory=dict)
+    # R6: a step cut in the same notion (« j'ai compris, passe »): its id, the last beat
+    # said and the elements never drawn, told to the model writing the step after it
+    skipped: tuple[str, int, list[str]] | None = None
     stt_seconds: float = 0.0  # S12: speech sent to the microphone fallback
     stt_cost_usd: float = 0.0
     stt_calls: int = 0  # R1: recordings sent, failed ones included (TRANSCRIPTIONS_MAX)
@@ -1061,6 +1064,7 @@ class FilGenerator:
         titles: list[str],
         board_title: str = "",
         cut: int | None = None,
+        skip: bool = False,
     ) -> dict | None:
         """S13zb: the student wanted something else: the plan after `after` is replaced by
         `titles` (steps prepared for it thrown away). The next step starts with a beat that
@@ -1069,7 +1073,8 @@ class FilGenerator:
         new title of the board (same board), returned as `titre`. R4: then the step `after` stops
         after its beat `cut` (the sentence being said), returned as `coupe` {"step", "beat"};
         the new programme is numbered from 1 (its list heading `g_progN_n`). Returns {"plan",
-        "struck"} (and `titre`, `coupe`) or None (nothing to change)."""
+        "struck"} (and `titre`, `coupe`) or None (nothing to change). R6: `skip` (the decision
+        says the step became useless): cut the same way in the same notion."""
         if session.header is None or not titles:
             return None
         plan = list(session.header.plan)
@@ -1140,14 +1145,38 @@ class FilGenerator:
         if "title" in update:
             out["titre"] = session.header.title
         current = session.steps[-1] if session.steps else None
-        if notion and current is not None and current.id == after:
+        if (notion or skip) and current is not None and current.id == after:
             # R4 (night test, point 38): the step of the old notion stops after the sentence
-            # being said; the new plan starts right after it
+            # being said; the new plan starts right after it. R6: same notion, step useless
             head = cut_step(current, cut)
             if head is not None:
                 session.steps[-1] = head
                 out["coupe"] = {"step": _dump(head), "beat": cut}
         return out
+
+    async def skip_rest(self, session: FilSession, after: str, cut: int | None) -> dict | None:
+        """R6 (DECISIONS 10/12 9 h 31): the student made the rest of the step `after` useless
+        (« j'ai compris, passe », « on avance », « saute ça ») without changing the plan: the
+        step stops after its beat `cut` (the sentence being said) and the step after it is
+        written again (the one prepared saw the whole step on the board). Returns, like
+        `replan`, {"plan" (unchanged), "struck": [], "coupe"}, or None (nothing cut)."""
+        if session.header is None or not session.steps:
+            return None
+        current = session.steps[-1]
+        if current.id != after:
+            return None
+        head = cut_step(current, cut)
+        if head is None:
+            return None
+        await self.drop_prepared(session, after)
+        session.steps[-1] = head
+        gone = _drawn_ids(_dump(current)["beats"]) - _drawn_ids(_dump(head)["beats"])
+        session.skipped = (after, int(cut or 0), sorted(gone))
+        return {
+            "plan": [_dump(p) for p in session.header.plan],
+            "struck": [],
+            "coupe": {"step": _dump(head), "beat": cut},
+        }
 
     async def drop_prepared(self, session: FilSession, after: str) -> bool:
         """S13: the intervention changed the game: the step prepared after `after` is thrown

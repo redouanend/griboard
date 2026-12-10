@@ -59,6 +59,9 @@ class Upload:
     pages_coming: set[int] = field(default_factory=set)  # R4: ... and their numbers
     read_s: float = 0.0  # D1: how long the last reading took (the start log)
     last_used: float = field(default_factory=time.monotonic)
+    # R6 (point 47): when the file was received (the student's click): a lesson started on it
+    # without a choice times its start from here
+    received: float = field(default_factory=time.monotonic)
     owner: str | None = None  # C1 (review M1): its account (`owner_key`); None: open (dev)
 
     @property

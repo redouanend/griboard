@@ -19,6 +19,13 @@ export const KEY_STEPS_MAX = 3;
 /** What is sent to the tutor for « Je saurais le refaire » (the existing intervention). */
 export const REDO_TEXT = "Je saurais le refaire.";
 
+/** R6 (test of 10/12, point 51): the scale is asked in the step-by-step mode only (« Pas à
+ * pas », each sentence waits for « Suivant »), with a tutor who can answer; never in the other
+ * modes (the lesson goes on by itself there). */
+export function scaleAsked(o: { stepMode: boolean; canAnswer: boolean; mode?: string }): boolean {
+  return o.stepMode && o.canAnswer && o.mode !== "expose";
+}
+
 type Step = Scenario["steps"][number];
 const opensSection = (step: Step) => step.beats.some((b) => (b.do ?? []).some((a) => (a as { do?: string }).do === "section"));
 

@@ -9,6 +9,10 @@ export type ThemeSetting = "auto" | "light" | "dark";
 export interface Settings {
   font: string; // key of FONTS
   speed: number; // one of SPEEDS
+  // R6 (test of 10/12, point 52): true once the student chose a speed himself (the menu or the
+  // speed button); a speed kept without it (before R6, « ralentir » asked aloud was saved) is
+  // not taken: a lesson starts at 1×
+  speedChosen: boolean;
   subtitles: boolean;
   stepMode: boolean; // each beat waits for "Suivant"
   felt: number; // S11g2: volume of the felt-pen noise while drawing, 0..1 (0 = off)
@@ -31,6 +35,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   font: DEFAULT_FONT.key,
   speed: 1,
+  speedChosen: false,
   subtitles: true,
   stepMode: false,
   felt: FELT_DEFAULT_LEVEL,
@@ -73,7 +78,10 @@ export function sanitizeSettings(raw: unknown): Settings {
   if (typeof r.font === "string" && FONTS.some((f) => f.key === r.font)) out.font = r.font;
   // S08g: Caveat became the default; a font kept from before (the old default) follows it
   if (r.v !== SETTINGS_VERSION && r.font === OLD_DEFAULT_FONT) out.font = DEFAULT_FONT.key;
-  if (typeof r.speed === "number" && SPEEDS.includes(r.speed)) out.speed = r.speed;
+  if (r.speedChosen === true && typeof r.speed === "number" && SPEEDS.includes(r.speed)) {
+    out.speed = r.speed;
+    out.speedChosen = true;
+  }
   for (const k of ["subtitles", "stepMode", "thumbnails", "darkBoard", "voice", "micAuto", "gribou", "listen", "gribouChoisi"] as const) {
     if (typeof r[k] === "boolean") out[k] = r[k] as boolean;
   }

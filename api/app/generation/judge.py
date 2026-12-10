@@ -226,6 +226,9 @@ INTERVENE_SYSTEM = (
     "sans question. S'il demande une autre notion à la place (« explique plutôt le boosting » "
     'pendant le bagging) : même tableau, `reprise` "replanifier", `plan` pour la nouvelle '
     "notion et `titre` = le nouveau titre du tableau.\n"
+    "- `inutile` vrai seulement si sa demande rend inutile la fin de l'étape en cours (« j'ai "
+    "compris, passe », « on avance », « saute ça ») : elle s'arrête à la fin de la phrase "
+    "dite. Faux pour refaire, ralentir, un exemple ou une question.\n"
     "DÉCISION (d'abord) :\n"
     "- `intentions` (1 à 3) parmi " + ", ".join(f'"{i}"' for i in INTENTS) + " ;\n"
     '- `reponse`, exactement une de ces quatre valeurs : "repondre" ; "preciser" (`dit` : '
@@ -276,8 +279,8 @@ INTERVENE_SYSTEM = (
     '{"intentions": ["question_cours"], "reponse": "repondre", "reprise": "auto", '
     '"actions": [], "compris": "", "forme": "orale", "dit": "...", "pedagogie": "directe", '
     '"montrer": [], '
-    '"verifie": "", "transition": "...", "plan": [], "titre": "", "geste": "aucun", "effacer": [], '
-    '"ecrire": "", "verdict": "", "raison": ""}'
+    '"verifie": "", "transition": "...", "plan": [], "titre": "", "inutile": false, '
+    '"geste": "aucun", "effacer": [], "ecrire": "", "verdict": "", "raison": ""}'
 )
 Forme = Literal["orale", "tableau", "recentrer", "autrement"]
 Asked = Literal["orale", "tableau", "recentrer", "autrement", "refus"]  # S13k: what the model says
@@ -516,6 +519,9 @@ class _Decided(BaseModel):
     # B0g (DECISIONS 10/12 00 h 55): another notion asked in the middle of the lesson: the new
     # title of the board (same board, the rest rewritten)
     titre: str = Field(default="", max_length=120)
+    # R6 (DECISIONS 10/12 9 h 31): the student's request makes the rest of the step being
+    # played useless (« j'ai compris, passe »): it stops after the sentence being said
+    inutile: bool = False
     # I3: what `dit` announces doing on the board, and the action that carries it
     geste: Geste = "aucun"
     effacer: list[str] = Field(default_factory=list, max_length=6)  # ids of <tableau> erased
@@ -674,6 +680,8 @@ class Decision:
     erase: list[str] = field(default_factory=list)
     write: str = ""
     verdict: str = ""
+    # R6: the rest of the step being played is cut (the sentence being said ends first)
+    skip: bool = False
 
     def said(self) -> str:
         """What is said at once: the answer, then the check (oral only); nothing when silent."""
@@ -1021,8 +1029,26 @@ def _decision(
         title=_spoken(out.titre)[:80] if out.reprise == "replanifier" else "",
         erase=[str(i)[:40] for i in dict.fromkeys(out.effacer)] if not silent else [],
         write=_spoken(out.ecrire) if out.forme == "tableau" else "",
+        skip=skips(out),
         **head,
     )
+
+
+# R6: what never cuts the step being played, whatever `inutile` says: going back over it
+# (« refais », « plus lentement »), an example or another way on the board, a pause
+_NO_SKIP_ACTIONS = {"ralentir", "repeter", "pause"}
+
+
+def skips(out: _Decided) -> bool:
+    """R6 (DECISIONS 10/12 9 h 31): the decision says the rest of the step being played is
+    useless (« j'ai compris, passe », « on avance », « saute ça »): the code cuts it after the
+    sentence being said, whatever the notion. Never for « refais », « plus lentement », « un
+    exemple » (a mini-step on the board or another way), nor with a pause or a wait."""
+    if not out.inutile or out.reponse == "escalader":
+        return False
+    if out.forme in ("tableau", "autrement", "refus") or set(out.actions) & _NO_SKIP_ACTIONS:
+        return False
+    return out.reprise in ("auto", "replanifier")
 
 
 # S13m: a string field of the JSON being streamed, read once whole
@@ -1236,6 +1262,15 @@ def simulated_decision(message: str) -> str:
     elif re.match(r"(attends?|une (seconde|minute)|pause)\b", said) and not re.search(r"\?", said):
         acts = ["pause", "ralentir"] if slower else ["pause"]
         out = _head(["demande_action"], "taire", "hold", actions=acts, forme="orale", dit="")
+    elif re.search(r"\bpasse\b|on avance|\bsaute", said) and "plutôt" not in said:
+        # R6: the rest of the step became useless: cut at the end of the sentence said
+        out = _head(
+            ["demande_action"],
+            actions=["continuer"],
+            forme="orale",
+            dit="D'accord, on passe à la suite.",
+            inutile=True,
+        )
     elif re.fullmatch(r"(ok|oui|d'accord|merci|non|c'est bon|ça va|ah oui)[ ,.!a-zç']*", said):
         out = _head(["acquiescement"], "taire", "auto", forme="orale", dit="")
     elif slower and len(said.split()) <= 6:
