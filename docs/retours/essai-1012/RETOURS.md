@@ -67,3 +67,6 @@ Bon : départ en 25 s environ (achat Plus simulé compris), carte des offres con
 43. **`x_j^(i)` jugé faux** alors que la réponse de l'élève est juste (TD exercice 6).
 44. **Formules affichées brutes** hors du tableau : « θ_j », « ε^(i) » dans la boîte de question, les sous-titres et l'axe du graphique.
 45. **Astérisques markdown affichés** : « *bootstrap aggregating* » écrit avec ses astérisques.
+
+### Essai de Claude du 10/12 vers 5 h 40 (après R4 ; leçon `aeea03e969b7`, même demande sur le CM3)
+46. **Leçon arrêtée dès l'étape 1 par une erreur de mise en page** : « Gribou n'a pas pu finir ce tableau » après 45 s. L'étape 1 (un schéma dessiné à main libre) a été refusée 7 fois (`overlap` 3, `schema` 3, `out_of_figure` 1), avec 4 réparations et 2 escalades vers Sonnet (0,22 $), puis abandonnée. Dernière erreur : l'étiquette `tr_t` déborde de 234 px de la figure `f_schema` (560 × 320). Coût perdu : 0,26 $, 0 étape montrée. Une erreur de placement ne doit jamais arrêter une leçon.
