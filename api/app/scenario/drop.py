@@ -31,6 +31,18 @@ _PATH_ID = r"\{([a-z][a-z0-9_]{0,31})\}"
 
 
 @dataclass
+class Gutted:
+    """D2: the step as it was before R11 took its damaged figures out whole (validated, the
+    figures half drawn), with what was left out until then: the figures may be drawn again."""
+
+    step: dict
+    figures: list[str]
+    dropped: list[str]
+    whole: list[str]
+    said: list[str]
+
+
+@dataclass
 class Kept:
     """A step kept without some of its elements."""
 
@@ -39,6 +51,7 @@ class Kept:
     figures: list[str] = field(default_factory=list)  # whole figures left out
     reasons: list[Problem] = field(default_factory=list)  # the errors that made them go
     said: list[str] = field(default_factory=list)  # V1: sentences cut from what is said
+    gutted: Gutted | None = None  # D2: before the damaged figures went whole
 
     def lines(self) -> list[str]:
         """One line per element left out, for the journal."""
@@ -466,6 +479,12 @@ def keep_without(
                 if figs and not figures:
                     return None
                 tried = _dump(again.step)
+                gutted = None
+                if figs:  # D2: the figures may be drawn again (the lone arrows still go)
+                    g_step, g_said = copy.deepcopy(tried), list(said)
+                    g_gone = leave_out(g_step, {b for b in broken if b not in figs}, g_said)
+                    g_dropped = dropped + [i for i in g_gone if i not in dropped]
+                    gutted = Gutted(g_step, figs, g_dropped, list(whole), g_said)
                 cut = []
                 gone = leave_out(tried, set(broken), cut)
                 again = validate_step(tried, header, previous)
@@ -476,6 +495,7 @@ def keep_without(
                 said += cut
                 if max_elements is not None and not figs and len(dropped) > max_elements:
                     return None
+                return Kept(again, dropped, whole, reasons, said, gutted)
             return Kept(again, dropped, whole, reasons, said)
         step = _dump(again.step) if again.step is not None else tried
         errors = list(again.errors)

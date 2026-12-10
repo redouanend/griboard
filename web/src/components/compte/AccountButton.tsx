@@ -11,6 +11,7 @@ import { forgetLocal } from "@/lib/tableaux/store";
 
 import { AccountDialog } from "./AccountDialog";
 import { FirstNameGate } from "./FirstNameDialog";
+import { TermsGate } from "./TermsGate";
 import { useMe } from "./useMe";
 import "./compte.css";
 
@@ -66,6 +67,7 @@ export function AccountButton() {
         </div>
       )}
       {asking && <AccountDialog reason="reglages" onClose={() => setAsking(false)} />}
+      <TermsGate />
       <FirstNameGate />
     </div>
   );

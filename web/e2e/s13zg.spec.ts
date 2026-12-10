@@ -3,30 +3,30 @@ import { expect, test, type Page } from "@playwright/test";
 import { begin, fakeFil, reservoir } from "./fil-fake";
 
 // S13zg (trial of 08/12, evening), fake fil (no API, nothing paid). While a document is read,
-// the board and « Bonjour » are there at once, with the sign « Je lis ton document… »; `?dev=1`
+// the board and « Bonjour » are there at once (D2: without the sign « Je lis ton document… »,
+// the 1st notch of the start bar says it); `?dev=1`
 // is kept after the card of the exercises found and the card of a missing figure; the window
 // of an annex page opens on its paper and the real page takes it over (never a window without
 // paper, never a second opening).
 const frame = (page: Page) => page.locator(".lesson-frame");
 const LOADING = "Le tuteur prépare ta leçon";
 
-test("S13zg: a document being read: the board and « Bonjour » at once, the sign « Je lis ton document… » until it is read", async ({ page }) => {
+test("S13zg: a document being read: the board and « Bonjour » at once, never the sign « Je lis ton document… » (D2)", async ({ page }) => {
   const raw = await reservoir(page);
   await fakeFil(page, { raw, reading: 12_000 });
   await page.goto("/lecon/nouvelle?lecture=abc123&mode=exercise&arrets=guide&vitesse=1");
   // the board long before the reading ends (12 s): never the bare waiting line meanwhile
   await expect(frame(page)).toBeVisible({ timeout: 4_000 });
   const sign = page.getByTestId("reading-sign");
-  await expect(sign).toHaveText("Je lis ton document…");
+  await expect(sign).toHaveCount(0); // D2: the start bar says it (its 1st notch)
   await expect(page.getByText(LOADING)).toHaveCount(0);
   await begin(page);
   // « Bonjour » is the opening step `accueil` (its subtitle is not text of the frame)
   await expect(frame(page)).toHaveAttribute("data-step", "accueil", { timeout: 6_000 });
-  await expect(sign).toBeVisible(); // still read while the tutor says hello
+  await expect(sign).toHaveCount(0); // still read while the tutor says hello, without the sign
   await page.screenshot({ path: "e2e/captures/s13zg-lecture.png" });
-  // read: the sign goes, the title of the document and the lesson come
+  // read: the title of the document and the lesson come
   // (the fake reading sends no thumbnail nor name: no card « Ton document » here)
-  await expect(sign).toHaveCount(0, { timeout: 30_000 });
   await expect(frame(page)).toHaveAttribute("data-step", "s1", { timeout: 60_000 });
 });
 

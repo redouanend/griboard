@@ -9,9 +9,11 @@ import { apiPath } from "@/lib/api";
 import { billingOf, DEFAULT_GRID, euros, OFFRES, PERIODES, type Grid } from "@/lib/offers/offers";
 import { VAT_LINE } from "@/lib/paiement/paiement";
 
-/** The version kept with each consent (api/app/legal.py says the same date). */
-export const LEGAL_VERSION = "2026-12-10";
-export const LEGAL_DATE = "9 décembre 2026";
+/** The version kept with each consent (api/app/legal.py says the same version). D2: version 3,
+ * accepted once more by each account that accepted an older one (TermsGate). */
+export const LEGAL_VERSION = "2026-12-10-v3";
+export const LEGAL_NUMBER = 3;
+export const LEGAL_DATE = "10 décembre 2026";
 
 export type LegalDoc = "mentions-legales" | "cgu" | "cgv" | "confidentialite";
 
@@ -150,7 +152,7 @@ function cgu(f: Facts, grid: Grid): ReactNode[] {
       p("b", "Un compte est demandé dès la première leçon : avec Google, ou avec un lien de connexion reçu par e-mail. Un compte par personne ; garde l'accès à ton e-mail pour toi."),
     ),
     section("gratuit", "3. L'offre gratuite, en minutes",
-      p("a", `Le temps de leçon se compte en minutes de leçon, ramenées à la vitesse normale (une minute en vitesse ×2 compte deux minutes). À la création du compte, des minutes sont offertes une fois (${grid.gratuit.offertes} minutes), puis ${grid.gratuit.semaine} minutes par semaine (le lundi à 0 h, heure de Paris). Une offre d'essai par adresse e-mail et par appareil. Une leçon commencée va toujours jusqu'au bout.`),
+      p("a", `Le temps de leçon se compte en minutes de leçon, ramenées à la vitesse normale (une minute en vitesse ×2 compte deux minutes). Pour commencer, des minutes sont offertes une fois par personne (${grid.gratuit.offertes} minutes), puis ${grid.gratuit.semaine} minutes par semaine (le lundi à 0 h, heure de Paris). Une offre d'essai par adresse e-mail et par appareil. Une leçon commencée va toujours jusqu'au bout.`),
     ),
     section("ia", "4. Une intelligence artificielle, qui peut se tromper",
       p("a", "Les leçons et les réponses sont générées automatiquement par des modèles d'intelligence artificielle. Elles peuvent contenir des erreurs ou des approximations : vérifie ce qui compte avec ton cours ou ton professeur. Griboard ne donne aucun conseil médical, juridique ou financier."),

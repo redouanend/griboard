@@ -16,7 +16,7 @@ import { loadSettings } from "@/lib/lesson/settings";
 import {
   AFTER_MS, bubbleSpot, LAST, keepVisite, loadTexts, nextPresent, onStart, openFor, phraseUrl, readMs, stepsOf, SUITE_KEY, tellRunning,
   type VisitePage, type VisiteStep, type VisiteTexts,
-} from "./visite";
+} from "./visite-steps";
 import "./visite.css";
 
 const SIZE = 64; // Gribou's square on screen

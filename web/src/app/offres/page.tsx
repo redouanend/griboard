@@ -19,11 +19,12 @@ import "./offres.css";
 
 const grid = DEFAULT_GRID;
 const [fewest, most] = minutesRangeOf(grid);
-const lowest = Math.min(...grid.offres.filter((o) => o.mois > 0).map((o) => o.cents));
+// D2: the lowest monthly price without commitment (never the annual price brought down to a month).
+const lowest = Math.min(...grid.offres.filter((o) => o.mois === 1).map((o) => o.cents));
 
 export const metadata: Metadata = publicPage({
   title: "Offres et prix · Griboard",
-  description: `Essentiel, Plus ou Intensif : de ${fewest} à ${most} minutes de leçon au tableau par mois, à partir de ${euros(lowest)} par mois. ${grid.gratuit.offertes} minutes offertes à la création du compte.`,
+  description: `Essentiel, Plus ou Intensif : de ${fewest} à ${most} minutes de leçon au tableau par mois, dès ${euros(lowest)} par mois sans engagement. ${grid.gratuit.offertes} minutes offertes pour commencer, une fois par personne.`,
   path: "/offres",
 });
 
@@ -47,7 +48,7 @@ export default function OffersPage() {
       <main className="offres-main">
         <h1>Les offres</h1>
         <p className="offres-free" data-testid="offres-free">
-          {grid.gratuit.offertes} minutes offertes à la création du compte, puis {grid.gratuit.semaine} minutes par semaine, sans payer.
+          {grid.gratuit.offertes} minutes offertes pour commencer, une fois par personne, puis {grid.gratuit.semaine} minutes par semaine, sans payer.
         </p>
         <ul className="offres-grid">
           {OFFRES.map((offre) => {

@@ -59,7 +59,7 @@ import { HAND_FAULT, type BlockAction, type HandReply } from "@/lib/lesson/Lesso
 import type { BoardItem } from "@/lib/lesson/pointing";
 import { EarlyAnswer, lostAnswer, lostCause, Tape } from "@/lib/lesson/early";
 import { actionReaction } from "@/lib/lesson/blocks";
-import { endChoices } from "@/lib/lesson/pins";
+import { endChoices } from "@/lib/lesson/pin-list";
 import { ACCUEIL, OPENING, PROGRAMME, isQuietProgramme, openingCount, openingScenario, quietProgramme, type OpeningTexts } from "@/lib/lesson/opening";
 import { GribouStart } from "@/lib/lesson/GribouStart";
 import { readProgress, startNotches, startScreen } from "@/lib/lesson/gribou-start";
@@ -83,7 +83,7 @@ import { keepLesson, loadLesson, type KeptLesson } from "@/lib/lesson/revisit";
 import { useTabTitle } from "@/lib/seo/useTabTitle";
 import { boardUrl, examBody, examHref, examLessonOf, type ExamLesson } from "@/lib/examen/exam";
 import { loadExam, markNotion } from "@/lib/examen/keep";
-import { keepVisite, loadTexts, mayPropose, phraseUrl as visiteUrl, PROPOSAL, startVisite } from "@/lib/visite/visite";
+import { keepVisite, loadTexts, mayPropose, phraseUrl as visiteUrl, PROPOSAL, startVisite } from "@/lib/visite/visite-steps";
 
 import { oralTimes, postOralTimes } from "@/lib/lesson/oral";
 import { Reread } from "./Reread";
@@ -1263,9 +1263,8 @@ export function LiveLoader() {
     );
   }
   const n = prepared.scenario.steps.length;
-  // S13zg: the document is still read (no `lecture`, no card yet): the board and « Bonjour »
-  // are there, a small sign says what is going on
-  const reading = !!req?.lecture && !source && !choice && !missing && !fil.error && fil.status !== "echec";
+  // S13zg: the document is still read: the board and « Bonjour » are there. D2: no sign
+  // « Je lis ton document… » any more (the 1st notch of the start bar says it, G2)
   const cardSay = missing?.voiceUrl ? { url: missing.voiceUrl, text: missing.message } : null;
   const stopped = (!!fil.error || !!prepFailed) && !finished;
   // S13n: which case stopped it, and its exact reason
@@ -1411,7 +1410,6 @@ export function LiveLoader() {
       }} />
     {tutorCard}
     {gribouStart}
-    {reading && <p className="reading-sign" role="status" data-testid="reading-sign">Je lis ton document…</p>}
     {choice && req && <ChoiceCard exercises={choice} onPick={(i) => startExercise(req, i)} />}
     {missing && req?.lecture && <FigureCard missing={missing} lecture={req.lecture} onGo={(figure) => startExercise(req, missing.exercice, figure)} />}
     {ended && !nextShut && (

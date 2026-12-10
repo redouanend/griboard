@@ -213,6 +213,8 @@ def _student(student: Student) -> dict[str, Any]:
         "age": student.declared_age,
         # B0g: the first name is asked once (prefilled by Google), then used by the tutor
         "prenom_a_demander": student.name_asked_at is None,
+        # D2: the CGU changed since this account accepted them: « Les CGU ont changé », once
+        "cgu_a_accepter": student.terms_version != TERMS_VERSION,
     }
 
 
@@ -553,6 +555,25 @@ async def set_first_name(request: Request, db: Db, who: Who, body: FirstName) ->
         return _refused(exc)
     await db.commit()
     return JSONResponse({"prenom": name})
+
+
+class TermsAccepted(BaseModel):
+    version: str = Field(default="", max_length=16)
+
+
+@router.post("/compte/cgu")
+async def accept_terms(request: Request, db: Db, who: Who, body: TermsAccepted) -> JSONResponse:
+    """D2: « Les CGU ont changé » → « J'accepte »: the version read is kept with its date. A
+    page older than the texts (another version) is refused: it reloads and shows the new one."""
+    check_csrf(request, who)
+    student = need(who)
+    if body.version != TERMS_VERSION:
+        again = "Les CGU ont encore changé : recharge la page pour lire la dernière version."
+        return JSONResponse({"detail": again, "code": "version"}, status_code=409)
+    if student.terms_version != TERMS_VERSION:
+        student.terms_version, student.terms_at = TERMS_VERSION, now()
+    await db.commit()
+    return JSONResponse({"version": TERMS_VERSION})
 
 
 @router.post("/compte/essai")

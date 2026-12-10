@@ -76,17 +76,18 @@ import { planAhead, programmeCard, programmeView, TICK, TRANSITION_TAIL, waitsOn
 import { isPiece, planPlace } from "./sync";
 import { watchFreeze } from "./freeze";
 import { Pins } from "./Pins";
-import { drawnBoxes, marginFree, PIN_MIN_WIDTH, pinStrip, questionPin, shownPins, wordPins, type PinStatement } from "./pins";
+import { drawnBoxes, marginFree, PIN_MIN_WIDTH, pinStrip, questionPin, shownPins, wordPins, type PinStatement } from "./pin-list";
 import { editedBoard, inksOf, keptOnBack, NO_EDITS, NO_HISTORY, run as runActs, sizedView, withNav, type BoardAct, type Edits, type History, type Move } from "./actions";
 import { boardItems, pointedBlocks, pointTimes, spokenMs, type BoardItem } from "./pointing";
 import { presentedNow, type Presented } from "./presented";
 import { delayText, reportStop, stopLine, type StopReason } from "./stop";
 import type { Pauses, VoiceMap } from "./voice";
 import { Visite } from "@/lib/visite/Visite";
-import { onOpen as onVisiteOpen, onRunning as onVisiteRunning, startVisite } from "@/lib/visite/visite";
+import { onOpen as onVisiteOpen, onRunning as onVisiteRunning, startVisite } from "@/lib/visite/visite-steps";
 
 // S08l, R8: how long a lesson « au fil » may wait at the missing part before the stop card
 import { LIVE_STALL_MS } from "./startWatch";
+import { JUMP_BACK_LABEL, jumpFrom, jumpLeft, jumpOffered, type JumpBack } from "./jump-back";
 export { LIVE_STALL_MS };
 // S13s: at the start (the plan or step 1 late), after ≈ 1 s of silence, ONE sentence at most:
 // the hook on the subject, or a generic waiting sentence when it is late; then silence with a
@@ -2639,6 +2640,28 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     };
   }, []);
 
+  // D2: after a jump by a click on the progress bar, « Revenir où j'étais » for 5 s brings back
+  // the step and the time of before (the lesson holds them: nothing is asked again)
+  const [jumpBack, setJumpBack] = useState<JumpBack | null>(null);
+  useEffect(() => {
+    if (!jumpBack) return;
+    const timer = window.setTimeout(() => setJumpBack(null), jumpLeft(jumpBack));
+    return () => window.clearTimeout(timer);
+  }, [jumpBack]);
+  const jumpTo = (i: number) => {
+    const to = scenario.steps[i]?.id ?? "";
+    const segments = control.current?.segments() ?? [];
+    setJumpBack(jumpFrom(segments, pos.seg, pos.t, to, status === "playing"));
+    p.goToStep(i);
+  };
+  const backFromJump = () => {
+    const jump = jumpBack;
+    setJumpBack(null);
+    if (!jumpOffered(jump)) return;
+    control.current?.seekTime(jump.at);
+    if (jump.playing) window.setTimeout(() => p.setPlaying(true), 0);
+  };
+
   // Progress by steps (weight: duration of the beats of each step, solutions left out).
   const progress = useMemo(() => {
     const total = scenario.steps.map(() => 0);
@@ -3172,10 +3195,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         )}
         {/* S13e: no row of dots in the notebook (the steps written ahead do not show): the
             progress is in « Au programme » */}
+        {!cahier && jumpBack && (
+          <button type="button" className="text-btn jump-back" data-action="jump-back" data-testid="jump-back" onClick={backFromJump}>
+            ↩<span className="label"> {JUMP_BACK_LABEL}</span>
+          </button>
+        )}
         {!cahier && <nav className="progress" aria-label="Étapes">
           {scenario.steps.map((s, i) => OPENING.has(s.id) || isPiece(s.id) ? null : (
             <button key={s.id} className="progress-step" data-state={i < inPlan.owner ? "done" : i === inPlan.owner ? "current" : "todo"}
-              style={{ flexGrow: Math.max(1, progress[i]) }} onClick={() => { setStarted(true); p.goToStep(i); }}
+              style={{ flexGrow: Math.max(1, progress[i]) }} onClick={() => { setStarted(true); jumpTo(i); }}
               aria-label={`Étape ${planPlace(scenario.steps, i, lead).n} : ${planOf(s.id)?.title ?? s.id}`} title={planOf(s.id)?.title ?? s.id}
               aria-current={i === inPlan.owner ? "step" : undefined}>
               <span className="track"><span className="fill" style={{ width: `${i < inPlan.owner ? 100 : i === seg.step ? stepShare * 100 : i === inPlan.owner ? 100 : 0}%` }} /></span>
