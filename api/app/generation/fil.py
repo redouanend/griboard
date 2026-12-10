@@ -207,6 +207,11 @@ class FilSession:
     exam_rank: int | None = None
     # R8 (point 4): the start's times (from the click, from the generation, browser delay)
     start_times: dict = field(default_factory=dict)
+    # C3: the latest turn of the student (`turnEpoch`, allocated by the browser): an answer to an
+    # older turn changes nothing; and the elements the student erased that the step prepared
+    # next used (`absents` of /suite): it is written again without them
+    turn: int = 0
+    absent: list[str] = field(default_factory=list)
 
     def find_step(self, step_id: str) -> Step | None:
         """S12: a step committed, or written in advance (the student may answer before the
@@ -933,7 +938,12 @@ class FilGenerator:
         )
 
     async def next_step(
-        self, session: FilSession, after: str, events: list[Event], mode: FilMode | None = None
+        self,
+        session: FilSession,
+        after: str,
+        events: list[Event],
+        mode: FilMode | None = None,
+        absent: list[str] | None = None,
     ) -> dict:
         """The step after `after`: the prepared one, or written now (again when the student's
         events changed the game). `{"type": "end"}` after the last step of the plan."""
@@ -948,12 +958,17 @@ class FilGenerator:
             session.set_mode(mode)
         nxt = session.plan_after(after)
         if nxt is None:
-            return {"type": "end"}
+            return {"type": "end", "revision": session.plan_rev}
         # S13: a mode change applies at once in the player; the prepared step keeps its text
-        signature = matters(events)
+        # C3: the elements the student erased that the step prepared next relied on: it is
+        # written again without them (the board does not hold them any more)
+        if absent is not None:
+            session.absent = sorted({a[:60] for a in absent if a})[:40]
+        signature = (*matters(events), *(f"absent:{a}" for a in session.absent))
         old = session.written.get(after)
         rewritten = False
-        if old is not None and old.signature != signature:
+        # C3: written for an older plan revision: never played, written again for this one
+        if old is not None and (old.signature != signature or old.rev != session.plan_rev):
             old.task.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await old.task
@@ -990,6 +1005,7 @@ class FilGenerator:
             "plan": [_dump(p) for p in header.plan],
             "rewritten": rewritten,
             "discarded": session.discarded,
+            "revision": session.plan_rev,  # C3: the plan revision it was written for
         }
 
     # --- the student's question: a mini-step -----------------------------------------------
@@ -1111,6 +1127,7 @@ class FilGenerator:
             out["split"] = {"head": _dump(split[0]), "tail": _dump(split[1]), "beat": cut}
         if purpose == "autrement":
             out["approche"] = session.approaches[target][-1]
+        out["revision"] = session.plan_rev  # C3
         return out
 
     async def replan(
@@ -1209,7 +1226,12 @@ class FilGenerator:
         acts.append({"do": "draw", "el": el | {"items": [p.title for p in new]}})
         say = "Je barre ce qui ne sert plus et j'écris la nouvelle suite du programme."
         session.replan = {"before": new[0].id, "beat": {"say": say, "do": acts}}
-        out = {"plan": [_dump(p) for p in session.header.plan], "struck": struck}
+        # C3: the new plan revision (`lessonRevision`): the browser plays nothing older
+        out = {
+            "plan": [_dump(p) for p in session.header.plan],
+            "struck": struck,
+            "revision": session.plan_rev,
+        }
         if "title" in update:
             out["titre"] = session.header.title
         current = session.steps[-1] if session.steps else None
@@ -1288,6 +1310,7 @@ class FilGenerator:
             "plan": [_dump(p) for p in session.header.plan],
             "struck": [],
             "coupe": {"step": _dump(head), "beat": cut},
+            "revision": session.plan_rev,  # C3: same plan, same revision
         }
 
     async def drop_prepared(self, session: FilSession, after: str) -> bool:

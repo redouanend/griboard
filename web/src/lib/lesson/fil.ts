@@ -40,15 +40,19 @@ export interface FilState {
   rev: number; // each change of what is laid out (steps, plan, hidden solutions)
   first?: PlanItem[]; // S13zb: the plan of the header, as the « Au programme » wrote it
   titles: string[]; // R4: every title the board took (the first one, then each other notion)
+  // C3: the active plan revision (allocated by the API) and the revision each step was
+  // written for: a step of an older revision is never played (asked again)
+  lessonRev: number;
+  revs: Record<string, number>;
 }
 
 export const FIL_START: FilState = {
   id: "", mode: "interactif", header: null, steps: [], hidden: [], position: null, started: false,
   status: "", reason: "", last: false, busy: 0, hold: null, holding: 0, holdRev: 0, error: "", rev: 0,
-  titles: [],
+  titles: [], lessonRev: 0, revs: {},
 };
 
-type Answer = { hold?: boolean };
+type Answer = { hold?: boolean; revision?: number };
 /** S13b: a step cut by a mini-step asked at once (« Autrement », an action on a block). */
 export interface Split { head: Step; tail: Step; beat: number }
 export type FilAction =
@@ -70,9 +74,12 @@ export type FilAction =
   // S13zb: the student wanted something else: the plan after `after` rewritten, the steps
   // received after it thrown away (the next one is asked again)
   // B0g: another notion: new title; R4: `cut`: the step `after` stopped after the beat being said
-  | { type: "replan"; after: string; plan: PlanItem[]; title?: string; cut?: Step }
+  | { type: "replan"; after: string; plan: PlanItem[]; title?: string; cut?: Step; revision?: number }
+  // C3: the step `step` relies on elements the student erased: it and what follows are thrown
+  // away before they start (the step is asked again, without them)
+  | { type: "reject"; step: string }
   // S11g: a page loaded again takes up the lesson written so far (GET /generation/fil/{id})
-  | { type: "restore"; id: string; mode?: FilMode; header: Header | null; steps: Step[]; hidden?: string[]; started: boolean };
+  | { type: "restore"; id: string; mode?: FilMode; header: Header | null; steps: Step[]; hidden?: string[]; started: boolean; revision?: number };
 
 const withPlan = (header: Header | null, plan?: PlanItem[]): Header | null =>
   header && plan && plan.length ? { ...header, plan: plan as Header["plan"] } : header;
@@ -91,6 +98,15 @@ function answered(state: FilState, ev: Answer, rev: number): FilState {
     out.holdRev = Math.max(state.holdRev, rev);
   }
   return out;
+}
+
+/** C3: an answer written for an older plan revision than the active one. */
+const older = (state: FilState, ev: Answer): boolean => ev.revision !== undefined && ev.revision < state.lessonRev;
+
+/** C3: the revision the step `id` was written for, and the active one (never lower). */
+function stamped(state: FilState, id: string, revision: number | undefined): Pick<FilState, "lessonRev" | "revs"> {
+  if (revision === undefined) return { lessonRev: state.lessonRev, revs: state.revs };
+  return { lessonRev: Math.max(state.lessonRev, revision), revs: { ...state.revs, [id]: revision } };
 }
 
 export function filReducer(state: FilState, ev: FilAction): FilState {
@@ -114,16 +130,19 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
     }
     case "mini": {
       if (!ev.split) return filReducer(state, { ...ev, type: "next" });
-      const next = answered(state, ev, state.rev + 1);
+      if (older(state, ev)) return answered(state, ev, state.rev); // C3: an older plan
+      const next = { ...answered(state, ev, state.rev + 1), ...stamped(state, ev.step.id, ev.revision) };
       const i = state.steps.findIndex((s) => s.id === ev.after);
       const steps = i < 0 ? state.steps : [...state.steps.slice(0, i), ev.split.head, ev.step, ev.split.tail];
       return { ...next, steps, header: withPlan(state.header, ev.plan), last: false };
     }
     case "next": {
-      const next = answered(state, ev, state.rev + 1);
+      if (older(state, ev)) return answered(state, ev, state.rev); // C3: an older plan
+      const next = { ...answered(state, ev, state.rev + 1), ...stamped(state, ev.step.id, ev.revision) };
       return { ...next, steps: after(state.steps, ev.after, ev.step), header: withPlan(state.header, ev.plan), last: false };
     }
     case "last": {
+      if (older(state, ev)) return answered(state, ev, state.rev); // C3: the end of an older plan
       const i = state.steps.findIndex((s) => s.id === ev.after);
       const next = answered(state, ev, state.rev + 1);
       return { ...next, steps: i < 0 ? state.steps : state.steps.slice(0, i + 1), last: true };
@@ -148,7 +167,14 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
       if (ev.cut && ev.cut.id === ev.after) kept[i] = ev.cut;
       const hidden = ev.cut ? state.hidden.filter((h) => h !== ev.after) : state.hidden;
       const titles = header && header.title !== state.header.title ? [...new Set([...state.titles, state.header.title, header.title])] : state.titles;
-      return { ...state, first: state.first ?? state.header.plan, header, steps: kept, hidden, titles, last: false, rev: state.rev + 1 };
+      const lessonRev = ev.revision === undefined ? state.lessonRev : Math.max(state.lessonRev, ev.revision);
+      return { ...state, first: state.first ?? state.header.plan, header, steps: kept, hidden, titles, last: false, rev: state.rev + 1, lessonRev };
+    }
+    case "reject": {
+      const i = state.steps.findIndex((st) => st.id === ev.step);
+      if (i <= 0) return state; // never the first step (nothing to ask it after)
+      const gone = new Set(state.steps.slice(i).map((st) => st.id));
+      return { ...state, steps: state.steps.slice(0, i), hidden: state.hidden.filter((h) => !gone.has(h)), last: false, rev: state.rev + 1 };
     }
     case "restore": {
       const ids = new Set(ev.steps.map((st) => st.id));
@@ -156,6 +182,7 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
         ...state, id: ev.id, mode: ev.mode ?? state.mode, header: ev.header, steps: ev.steps,
         hidden: (ev.hidden ?? []).filter((h) => ids.has(h)), position: null,
         started: ev.started, status: ev.started ? "valide" : state.status, rev: state.rev + 1,
+        lessonRev: ev.revision ?? state.lessonRev,
         titles: ev.header ? [...new Set([...state.titles, ev.header.title])] : state.titles,
       };
     }
@@ -174,6 +201,9 @@ export function filScenario(state: FilState): (Scenario & { fil: { sans_solution
  * call or a preparation may still change what follows it (answer, question, mode). */
 export function playable(state: FilState, preparedSteps: number, preparedRev: number): number {
   let n = Math.min(state.steps.length, preparedSteps);
+  // C3: never past a step written for an older plan revision (it is asked again)
+  const old = state.steps.findIndex((st) => (state.revs[st.id] ?? state.lessonRev) < state.lessonRev);
+  if (old >= 0) n = Math.min(n, old);
   if (state.hold !== null && (state.holding > 0 || preparedRev < state.holdRev)) n = Math.min(n, state.hold + 1);
   return n;
 }
@@ -186,13 +216,17 @@ export function filDone(state: FilState, preparedSteps: number, preparedRev: num
 /** The answer of /suite or /question as an action. */
 export function filAnswer(kind: "suite" | "question", at: string, body: Record<string, unknown>, hold = false, stale = false): FilAction {
   if (stale || body.type === "stale") return { type: "dropped", hold };
-  if (body.type === "end") return { type: "last", after: at, hold };
+  // C3: the plan revision the answer was written for (an older one is dropped by the reducer)
+  const r = body.revision;
+  const revision = typeof r === "number" && Number.isInteger(r) && r >= 0 ? r : undefined;
+  const rv = revision === undefined ? {} : { revision };
+  if (body.type === "end") return { type: "last", after: at, hold, ...rv };
   if (body.type === "step" && body.step) {
     const step = body.step as Step;
     const plan = body.plan as PlanItem[] | undefined;
     const split = body.split as Split | undefined;
-    if (kind === "question") return { type: "mini", after: at, step, plan, hold, ...(split?.head && split.tail ? { split } : {}) };
-    return { type: "next", after: at, step, plan, hold };
+    if (kind === "question") return { type: "mini", after: at, step, plan, hold, ...rv, ...(split?.head && split.tail ? { split } : {}) };
+    return { type: "next", after: at, step, plan, hold, ...rv };
   }
   return { type: "failed", reason: String(body.reason ?? body.detail ?? "erreur"), hold };
 }

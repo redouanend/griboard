@@ -111,7 +111,7 @@ async def test_lesson_ends_after_the_last_step() -> None:
         out = await g.next_step(session, after, [])
         assert out["step"]["id"] == nxt
         after = nxt
-    assert await g.next_step(session, after, []) == {"type": "end"}
+    assert await g.next_step(session, after, []) == {"type": "end", "revision": 0}
     assert session.ids() == PLAN
 
 
