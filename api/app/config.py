@@ -237,9 +237,13 @@ class Settings(BaseSettings):
     # C1 (review of the night, I6): off by default (three addresses blocked everyone): the caps
     # are per e-mail address (MAGIC_LINKS_PER_HOUR, one trial per address) and per IP address
     # (LIMITE_LIENS_IP an hour, ESSAIS_PAR_IP_JOUR trials in 24 hours)
-    liens_par_heure: int = 0
+    # V1 (DECISIONS 10/12 17 h 50, « pas de comptes gratuits à l'infini »): the magic links of
+    # all addresses together capped again (the Resend quota shared with Carrieretudes; an
+    # e-mail to ALERTE_EMAIL / ADMIN_EMAILS at 80 %, once an hour), and at most
+    # COMPTES_PAR_IP_JOUR new free accounts (offered minutes) per IP address in 24 hours
+    liens_par_heure: int = 30
     essais_par_jour: int = 0
-    essais_par_ip_jour: int = 10
+    comptes_par_ip_jour: int = 3
     # B0g (DECISIONS 09/12 23 h 35): an account without any visit for this many days is erased,
     # after an e-mail sent INACTIFS_PREAVIS_JOURS before (a daily task of the API; 0: off)
     inactifs_jours: int = 1095

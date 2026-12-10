@@ -861,3 +861,10 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
   3. **Sitemaps** → `https://griboard.fr/sitemap.xml` → « Envoyer ». Bing alimente aussi DuckDuckGo et Ecosia.
 - [ ] **Carte de partage** : coller `https://griboard.fr` dans une conversation WhatsApp, Discord ou LinkedIn : l'image (Gribou, « Griboard », « Ton prof particulier, à tout moment. ») et la description s'affichent. Si une ancienne image reste, l'outil d'inspection de LinkedIn (Post Inspector) ou de Facebook (Débogueur de partage) la relit.
 - [ ] **Relire les textes** des descriptions (accueil, offres, pages légales : `web/src/lib/seo/site.ts` et chaque `page.tsx`) et la page `/offres` : ce sont des textes publics écrits par Claude, à valider ou corriger.
+
+## Après V1 — Validations du 10/12 et comptes gratuits (0 €)
+- [ ] **Migration `0015`** (table `course_texts`) : appliquée par `deploie.sh` au déploiement (`alembic upgrade head`) ; en local : `docker compose exec api uv run alembic upgrade head`.
+- [ ] **`.env`** : remplacer `ESSAIS_PAR_IP_JOUR` par **`COMPTES_PAR_IP_JOUR=3`** (nouveaux comptes gratuits par IP et par jour) ; **`LIENS_PAR_HEURE=30`** (ou retirer la ligne `LIENS_PAR_HEURE=0` : 30 par défaut ; à caler sur le quota Resend) ; vérifier que `ALERTE_EMAIL` (ou `ADMIN_EMAILS`) est rempli : l'alerte à 80 % des liens y part.
+- [ ] **Essai** : déposer CM3 en « Un examen », ouvrir une notion, revenir avant la fin → « En cours » + « Reprendre » ; le lendemain (plus d'une heure après), rouvrir la page depuis Mes tableaux : pas de message « cours plus disponible », la notion part.
+- [ ] **Essai** : une leçon sans document : si l'étape 1 est prête après « Bonjour », le titre est dit et le plan s'écrit sans être lu.
+- [ ] **Relire** `docs/revue/textes-publics.md` et répondre aux 3 questions ; dire s'il faut changer la version des CGU (le §6 parle des 30 jours).

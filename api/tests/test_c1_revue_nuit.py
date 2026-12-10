@@ -411,7 +411,8 @@ def _link(c: TestClient, email: str):
 
 def test_i6_no_global_cap_of_magic_links_by_default(client) -> None:  # noqa: F811
     settings = get_settings()
-    assert settings.liens_par_heure == 0 and settings.essais_par_jour == 0
+    # V1: a global cap again (30 an hour, the Resend quota), far above one address's own cap
+    assert settings.liens_par_heure == 30 and settings.essais_par_jour == 0
     # one address: its own cap (MAGIC_LINKS_PER_HOUR)
     answers = [_link(client, "a@exemple.fr").status_code for _ in range(6)]
     assert answers == [200] * 5 + [429]
@@ -423,7 +424,7 @@ def test_i6_trials_capped_per_ip_address(client, monkeypatch) -> None:  # noqa: 
     from app.accounts import service
     from app.accounts.models import Student
 
-    monkeypatch.setenv("ESSAIS_PAR_IP_JOUR", "2")
+    monkeypatch.setenv("COMPTES_PAR_IP_JOUR", "2")
     _clear()
 
     async def claims(db):

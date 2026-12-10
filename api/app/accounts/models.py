@@ -14,6 +14,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     String,
+    Text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql.expression import false as sa_false
@@ -246,3 +247,25 @@ class Payment(Base):
     currency: Mapped[str] = mapped_column(String(8), nullable=False, default="eur")
     payment_intent: Mapped[str | None] = mapped_column(String(80), index=True, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+
+
+class CourseText(Base):
+    """V1 (DECISIONS 10/12 17 h 50): the text extracted from a course sent (never the file: no
+    PDF, no image), kept COURSE_DAYS days on the account for « Mon examen » and « Une autre
+    notion du cours » once the document has left the memory (1 hour). Erased with the account,
+    purged after its days by the daily task (app/entree/kept.py)."""
+
+    __tablename__ = "course_texts"
+
+    id: Mapped[str] = mapped_column(String(24), primary_key=True)  # the reading (`lecture`)
+    student_id: Mapped[str] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)  # "pdf", "docx", "texte"...
+    name: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    title: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    total_pages: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    pages: Mapped[str] = mapped_column(Text, nullable=False)  # JSON [[number, text], ...]
+    exam: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

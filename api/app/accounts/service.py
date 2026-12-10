@@ -6,6 +6,7 @@ SHA-256 is stored, compared by lookup.
 """
 
 import hashlib
+import json
 import re
 import secrets
 from dataclasses import dataclass
@@ -21,6 +22,7 @@ from app.accounts.models import (
     MIN_AGE,
     AuthSession,
     Board,
+    CourseText,
     Device,
     LessonUsage,
     LoginRequest,
@@ -442,9 +444,11 @@ async def claim_trial(
         return False
     from app.config import get_settings
 
-    per_ip = get_settings().essais_par_ip_jour
+    if is_disposable(trial_email(student.email)):
+        return False  # V1: a disposable address (signed in by Google too) never gets minutes
+    per_ip = get_settings().comptes_par_ip_jour
     if ip and per_ip > 0 and await trials_from_ip(db, ip) >= per_ip:
-        return False  # C1 (review I6): the cap is per IP address, no longer for everyone
+        return False  # C1 (I6), V1: COMPTES_PAR_IP_JOUR new free accounts per IP address
     keys = trial_keys(student, device_id)
     if ip:
         keys.append((_ip_prefix(ip) + student.id)[:80])
@@ -576,6 +580,9 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
         await db.scalars(select(LessonUsage).where(LessonUsage.student_id == student.id))
     ).all()
     reports = (await db.scalars(select(Report).where(Report.student_id == student.id))).all()
+    courses = (  # V1: the text of the courses kept 30 days
+        await db.scalars(select(CourseText).where(CourseText.student_id == student.id))
+    ).all()
     return {
         "format": "griboard-export-1",
         "exporte_le": _iso(now()),
@@ -622,6 +629,15 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
             }
             for r in reports
         ],
+        "cours_gardes": [  # V1: the text extracted (never the file), kept 30 days
+            {
+                "nom": c.name or c.title,
+                "depose_le": _iso(c.created_at),
+                "efface_le": _iso(c.expires_at),
+                "pages": [{"numero": n, "texte": t} for n, t in json.loads(c.pages)],
+            }
+            for c in courses
+        ],
         "temps": {  # B0b
             "minutes_offertes_restantes": round(student.offered_min or 0.0, 2),
             "semaine": student.week_key or None,
@@ -641,6 +657,7 @@ async def erase(db: AsyncSession, student: Student) -> None:
     account), so that erasing never gives a second trial."""
     await db.execute(delete(Board).where(Board.student_id == student.id))
     await db.execute(delete(Report).where(Report.student_id == student.id))  # B0e
+    await db.execute(delete(CourseText).where(CourseText.student_id == student.id))  # V1
     await db.execute(delete(AuthSession).where(AuthSession.student_id == student.id))
     devices = select(Device.id).where(Device.student_id == student.id)
     await db.execute(

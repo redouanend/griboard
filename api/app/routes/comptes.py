@@ -10,6 +10,8 @@ Without a database (DATABASE_URL empty) `/auth/moi` says the accounts are off; t
 """
 
 import hmac
+import logging
+import math
 import time
 from collections.abc import AsyncIterator
 from functools import lru_cache
@@ -295,6 +297,47 @@ def magic_message(to: str, link: str, minutes: int, request_id: str) -> EmailMes
     )
 
 
+log = logging.getLogger(__name__)
+LINKS_ALERT = 0.8  # V1: share of LIENS_PAR_HEURE at which the admin is told (once an hour)
+ALERT_EVERY_S = 3600.0
+_LINKS_ALERTED: list[float] = []  # when the last alert went (monotonic)
+
+
+def links_alert_due(count: int, cap: int, clock: float | None = None) -> bool:
+    """V1: `count` magic links this hour reach LINKS_ALERT of the cap; once an hour."""
+    if cap <= 0 or count < math.ceil(cap * LINKS_ALERT):
+        return False
+    clock = time.monotonic() if clock is None else clock
+    if _LINKS_ALERTED and clock - _LINKS_ALERTED[-1] < ALERT_EVERY_S:
+        return False
+    _LINKS_ALERTED[:] = [clock]
+    return True
+
+
+async def _links_alert(count: int, cap: int, sender: LimitedEmail) -> None:
+    """V1 (DECISIONS 10/12 17 h 50): the magic links near the global cap (the Resend quota is
+    shared with Carrieretudes): a warning in the journal and an e-mail to the admin."""
+    log.warning("magic links: %d of %d this hour (alert at %d %%)", count, cap, LINKS_ALERT * 100)
+    from app.erreurs import recipients
+
+    for i, to in enumerate(recipients(get_settings())):
+        message = EmailMessage(
+            to=to,
+            subject=f"[Griboard] {count} liens de connexion sur {cap} cette heure",
+            text=(
+                f"{count} liens de connexion demandés dans la dernière heure, pour un plafond de "
+                f"{cap} (LIENS_PAR_HEURE). Au plafond, les nouveaux liens sont refusés (Google "
+                "reste possible). Le quota d'e-mails Resend est partagé avec Carrieretudes.\n"
+                "Prochaine alerte au plus tôt dans une heure."
+            ),
+            idempotency_key=f"griboard-liens-{int(time.time())}-{i}",
+        )
+        try:
+            await sender.send(message)
+        except Exception:  # noqa: BLE001 - the link itself still goes
+            log.warning("magic links alert not sent")
+
+
 @router.post("/auth/email")
 async def ask_link(
     request: Request,
@@ -306,7 +349,8 @@ async def ask_link(
     check_csrf(request, who)
     garde.check(request, "lien")  # B0b: per IP address too (the e-mail has its own limit)
     settings = get_settings()
-    if await service.links_last_hour(db) >= settings.liens_par_heure > 0:
+    count = await service.links_last_hour(db)
+    if count >= settings.liens_par_heure > 0:
         # B0g (review B0, I5): the e-mail quota is shared with Carrieretudes
         return JSONResponse(
             {
@@ -332,6 +376,8 @@ async def ask_link(
     except AccountError as exc:
         return _refused(exc, 429 if exc.code == "trop" else 400)
     await db.commit()
+    if links_alert_due(count + 1, settings.liens_par_heure):  # V1: 80 % of the global cap
+        await _links_alert(count + 1, settings.liens_par_heure, sender)
     link = settings.public_url.rstrip("/") + "/connexion?" + urlencode({"jeton": raw})
     try:
         await sender.send(magic_message(email, link, settings.magic_link_minutes, digest(raw)))

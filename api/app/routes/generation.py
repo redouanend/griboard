@@ -56,6 +56,7 @@ from pydantic import BaseModel, Field, field_validator
 from app.accounts import garde
 from app.accounts.garde import limit
 from app.config import Settings, get_settings
+from app.entree import kept
 from app.entree import store as entree_store
 from app.entree.exam import (
     EXAM_MAX,
@@ -1005,7 +1006,7 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
     settings = get_settings()
     upload = None
     if body.lecture:
-        upload = entree_store.get(body.lecture)
+        upload = await kept.find(body.lecture, http)  # V1: a course kept 30 days
         if upload is None:
             raise HTTPException(404, "Document inconnu ou expiré : envoie-le à nouveau.")
         # C1 (review M1): the document of another account is unknown here
@@ -1135,6 +1136,7 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
                 feed.add(found)
                 if found["type"] == "lecture" and found.get("notion"):
                     _later_notions(session, upload, feed)
+                    kept.keep_later(upload)  # V1: a course: its text kept 30 days
                 if found["type"] == "lecture":
                     _later_pages(session, generator, upload)  # C4
                 if found["type"] != "lecture":

@@ -21,6 +21,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from pydantic import BaseModel
+
 from . import expr as ex
 from .check import ScenarioInvalid
 from .check import validate_scenario as check_scenario
@@ -83,7 +85,7 @@ from .models import (
 from .pace import pace_warnings
 from .report import Fix, Problem
 from .shapes import AxesMap, Ink, box_ink, drawing_ink, intersects
-from .symbol_labels import label_warnings
+from .symbol_labels import label_warnings, mislabelled
 from .timeline import Drawn, Timeline, header_env, played, replay
 
 MAX_TRIALS = 40  # trial passes allowed to the automatic fixes of one validation
@@ -1777,8 +1779,141 @@ def validate_scenario(raw: Any, *, complete: bool = True, fix: bool = True) -> R
     return Report(not errors, fixes, errors, scenario=scenario, dark=dark, warnings=warnings)
 
 
+def _static(v: object) -> float:
+    """A Num of a library drawing (a number; an expression counts 0)."""
+    return float(v) if isinstance(v, int | float) else 0.0
+
+
+def _no_axes(name: str) -> AxesMap:
+    raise KeyError(name)
+
+
+def _plain_box(group: dict, model: Any) -> dict | None:
+    """V1: the group of a library symbol as one plain box (a rounded rectangle on the box of
+    its drawings, in its own coordinates): same id, place, anchors and figure; None when its
+    drawings have no ink."""
+    xs: list[float] = []
+    ys: list[float] = []
+    for child in getattr(model, "items", []) or []:
+        try:
+            ink = drawing_ink(child, _static, _no_axes)
+        except Exception:  # noqa: BLE001 - an item the code cannot measure: no box
+            return None
+        for x1, y1, x2, y2, _ in ink.segs:
+            xs += [x1, x2]
+            ys += [y1, y2]
+        for poly in ink.fills:
+            xs += [p[0] for p in poly]
+            ys += [p[1] for p in poly]
+    if not xs or max(xs) - min(xs) < 1 or max(ys) - min(ys) < 1:
+        return None
+    w, h = max(xs) - min(xs), max(ys) - min(ys)
+    box = {
+        "type": "rect",
+        "id": f"{group['id'][:24]}__1",
+        "x": round(min(xs), 2),
+        "y": round(min(ys), 2),
+        "w": round(w, 2),
+        "h": round(h, 2),
+        "rx": round(min(12.0, w / 6, h / 6), 2),
+    }
+    out = {k: v for k, v in group.items() if k not in ("items", "sym")}
+    out["items"] = [box]
+    return out
+
+
+def _find_els(node: Any, ids: set[str]):
+    if isinstance(node, dict):
+        if node.get("id") in ids and node.get("type") == "group":
+            yield node
+        for v in node.values():
+            yield from _find_els(v, ids)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _find_els(v, ids)
+
+
+def free_symbols(report: Report, header: Header, previous: list[Step]) -> Report:
+    """V1 (DECISIONS 10/12 17 h 50; R3 left it a warning): a library symbol whose label names
+    something else (`symbol_label`: a USB stick labelled « arbre de décision ») is repaired
+    by the code, never a call: drawn as a plain box (its label kept next to it), else left out
+    with what hangs on it (`drop.leave_out`, the sentences that cite it cut). The step is
+    validated again; when the repair does not hold, the step stays as it was (warning)."""
+    from .drop import definitions, figure_of, leave_out  # drop imports this module
+
+    if not report.ok or report.step is None:
+        return report
+    wrong = mislabelled(report.step)
+    if not wrong:
+        return report
+    step = report.step
+    sid = step.id
+    ids = {target for target, _, _ in wrong}
+    models = {}
+    for el in _walk_models(step):
+        if getattr(el, "id", None) in ids and getattr(el, "type", "") == "group":
+            models[el.id] = el
+    raw = step.model_dump(mode="json", by_alias=True, exclude_none=True)
+    boxed = copy.deepcopy(raw)
+    done = True
+    for el in _find_els(boxed, ids):
+        plain = _plain_box(el, models.get(el["id"]))
+        if plain is None:
+            done = False
+            break
+        el.clear()
+        el.update(plain)
+    names = ", ".join(f"{t} (lib:{n}, « {lab.strip()[:40]} »)" for t, n, lab in wrong)
+    if done:
+        again = validate_step(boxed, header, previous, repair_labels=False)
+        if again.ok:
+            box = Fix(sid, ",".join(sorted(ids)), f"symbol_label: drawn as a box: {names}")
+            again.fixes = [*report.fixes, *again.fixes, box]
+            return again
+    again = None
+    for aim in (ids, None):  # the symbols, else their figures too (a figure left empty)
+        if aim is None:
+            defs = definitions(raw)
+            aim = ids | {f for i in ids if (f := figure_of(defs, i)) is not None}
+            if aim == ids:
+                break
+        gone_raw = copy.deepcopy(raw)
+        said: list[str] = []
+        gone = leave_out(gone_raw, aim, said)
+        again = validate_step(gone_raw, header, previous, repair_labels=False)
+        if again.ok:
+            break
+    if again is not None and again.ok:
+        cut = f"; sentence(s) cut: {len(said)}" if said else ""
+        out = Fix(sid, ",".join(gone), f"symbol_label: left out: {names}{cut}")
+        again.fixes = [*report.fixes, *again.fixes, out]
+        return again
+    return report
+
+
+def _walk_models(node: Any):
+    """Every element model of a step (beats, solution, figure and group items)."""
+    if isinstance(node, list):
+        for v in node:
+            yield from _walk_models(v)
+        return
+    if not isinstance(node, BaseModel):
+        return
+    if isinstance(getattr(node, "type", None), str) and getattr(node, "id", None):
+        yield node
+    for name in type(node).model_fields:
+        value = getattr(node, name, None)
+        if isinstance(value, list | BaseModel):
+            yield from _walk_models(value)
+
+
 def validate_step(
-    raw: Any, header: Header, previous: list[Step] = (), *, fix: bool = True
+    raw: Any,
+    header: Header,
+    previous: list[Step] = (),
+    *,
+    fix: bool = True,
+    repair_labels: bool = True,
 ) -> Report:
     """One step given the header and the accepted previous steps (progressive generation).
 
@@ -1804,4 +1939,7 @@ def validate_step(
         dropped += gone
     fixes = [Fix(*f) for f in early] + dropped + fixes
     warnings = label_warnings(step) if not errors else []  # R3: symbol used by image
-    return Report(not errors, fixes, errors, step=step, dark=dark, warnings=warnings)
+    report = Report(not errors, fixes, errors, step=step, dark=dark, warnings=warnings)
+    if warnings and fix and repair_labels:  # V1: repaired by the code, no call
+        return free_symbols(report, header, list(previous))
+    return report

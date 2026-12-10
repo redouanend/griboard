@@ -343,17 +343,19 @@ test("S08l: a step that does not come in time stops the lesson with the same car
 test("S08l: a preparation that fails while the lesson waits shows the card", async ({ page }) => {
   const raw = await reservoir(page);
   await fakeFil(page, { raw, holdAfter: "s1" });
-  let preparations = 0;
+  // V1: the opening may be prepared again before s2 (the programme written without being read
+  // once step 1 is ready): only the preparations asked once the lesson waits for s2 fail
+  let armed = false;
   let broken = true;
   await page.route("**/api/scenario/preparer**", async (route) => {
-    preparations += 1;
-    if (preparations > 1 && broken) return route.fulfill({ status: 500, json: { detail: "panne" } });
+    if (armed && broken) return route.fulfill({ status: 500, json: { detail: "panne" } });
     return route.continue();
   });
   await page.goto("/lecon/nouvelle?enonce=x&vitesse=10");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   await begin(page);
   await expect(frame(page)).toHaveAttribute("data-status", "loading", { timeout: 60_000 });
+  armed = true;
   await release(page); // s2 comes, its preparation fails
   const card = page.getByTestId("live-stop");
   await expect(card).toBeVisible({ timeout: 60_000 });

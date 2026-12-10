@@ -1,7 +1,8 @@
 // E1: the page « Mon examen ». Without a course: one call to POST /examen (simulated model)
 // shows the notions of the chapter and the mock exam; the page is a board of « Mes tableaux »
 // (filter « Examens »); a notion opened starts its board (POST /generation/fil with
-// `examen`), « ← Mon examen » goes back: the notion is ticked. Fake fil: no model, no voice.
+// `examen`), « ← Mon examen » goes back: the notion is « En cours » (V1: « Vue » once its board
+// is finished). Fake fil: no model, no voice.
 import { expect, test } from "@playwright/test";
 
 import { signIn } from "./compte";
@@ -9,7 +10,7 @@ import { begin, fakeFil, reservoir } from "./fil-fake";
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
-test("E1: the page of the notions, a notion opened then back: ticked", async ({ page }) => {
+test("E1: the page of the notions, a notion opened then back: in progress", async ({ page }) => {
   await signIn(page);
   const raw = await reservoir(page);
   await fakeFil(page, { raw });
@@ -50,12 +51,14 @@ test("E1: the page of the notions, a notion opened then back: ticked", async ({ 
   await back.click();
   await expect(page).toHaveURL(examUrl);
   const second = page.getByTestId("exam-notion").nth(1);
-  await expect(second).toHaveAttribute("data-state", "v");
-  await expect(second).toContainText("Vue");
+  // V1: back before the end of its board: « En cours », with « Reprendre » (« Vue » once finished)
+  await expect(second).toHaveAttribute("data-state", "e");
+  await expect(second).toContainText("En cours");
+  await expect(second.getByTestId("exam-resume")).toHaveText("Reprendre");
   await expect(page.getByTestId("exam-notion").first()).toHaveAttribute("data-state", "-");
-  await expect(page.getByTestId("exam-count")).toContainText("1 sur 6 vus");
+  await expect(page.getByTestId("exam-count")).toContainText("0 sur 6 vus");
   expect(made).toHaveLength(1);
-  await page.screenshot({ path: "e2e/captures/e1-notion-vue.png" });
+  await page.screenshot({ path: "e2e/captures/e1-notion-en-cours.png" });
 });
 
 test("E1: « Un examen » with a course: the page of its notions, nothing read", async ({ page }) => {

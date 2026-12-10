@@ -77,6 +77,12 @@
   font-size: 14px;
   color: var(--mut, #55524a);
 }
+.exam-resume {
+  display: block;
+  margin-top: 2px;
+  font-weight: 600;
+  color: var(--t, #0e8c96);
+}
 .exam-mock {
   background: #f4fbfb;
   border-style: dashed;

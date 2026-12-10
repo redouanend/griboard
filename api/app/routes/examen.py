@@ -10,6 +10,9 @@ is generated before a notion's board is opened (POST /generation/fil with `exame
 E2 (feedback 63): the text of each notion's pages is prepared by the code in the background
 as soon as the notions are known, and again by POST /examen/preparer when a page kept in
 « Mes tableaux » is opened again (no model): a board opened starts without a reading.
+
+V1: the course's text is kept 30 days on the account (`entree/kept.py`): after the hour in
+memory, the page and its boards take it again from there (404 only past those days).
 """
 
 import asyncio
@@ -22,7 +25,7 @@ from pydantic import BaseModel, Field
 
 from app.accounts.garde import limit
 from app.config import get_settings
-from app.entree import store
+from app.entree import kept, store
 from app.entree.exam import (
     EXAM_MAX,
     NOTION_CHARS,
@@ -115,7 +118,7 @@ async def exam_page(body: ExamBody, request: Request) -> dict:
     page_id = "x" + uuid.uuid4().hex[:11]
     up = None
     if body.lecture:
-        up = store.get(body.lecture)
+        up = await kept.find(body.lecture, request)  # V1: its kept text after the hour
         if up is None:
             raise HTTPException(404, UNKNOWN)
         await check_owner(request, up.owner, UNKNOWN)
@@ -126,6 +129,7 @@ async def exam_page(body: ExamBody, request: Request) -> dict:
         up.extra_records += found.records  # billed with the first board opened
         title = exam_title(demande, up.doc, found.title)
         start_preparing(up, found.notions)
+        kept.keep_later(up)  # V1: its text kept 30 days on the account
     else:
         if up is not None:  # E1: a photo or a scan, read whole: its title names the chapter
             demande = f"{demande} {await _read_title(up)}".strip()
@@ -153,7 +157,7 @@ async def prepare_page(body: PrepareBody, request: Request) -> dict:
     """E2 (feedback 63): a page kept in « Mes tableaux » opened again: the text of its notions
     prepared in the background (no model, nothing billed); 404 when the course is no longer
     on the API (the page says so, its boards follow the curriculum)."""
-    up = store.get(body.lecture)
+    up = await kept.find(body.lecture, request)  # V1: its kept text after the hour
     if up is None:
         raise HTTPException(404, UNKNOWN)
     await check_owner(request, up.owner, UNKNOWN)

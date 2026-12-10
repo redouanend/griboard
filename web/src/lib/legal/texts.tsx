@@ -160,7 +160,7 @@ function cgu(f: Facts, grid: Grid): ReactNode[] {
       p("a", "Demander un contenu illicite, haineux, sexuel, violent, ou des instructions dangereuses ; déposer un document que tu n'as pas le droit d'utiliser ; contourner les limites (comptes multiples, robots) ; essayer de faire dire au tuteur autre chose que la leçon. Une demande interdite est refusée poliment, sans décompter de minutes. En cas d'abus, le compte peut être suspendu."),
     ),
     section("documents", "6. Tes documents et tes tableaux",
-      p("a", "Les documents que tu déposes servent seulement à ta leçon : ils sont lus puis oubliés au bout d'une heure sans activité. Tes tableaux sont gardés sur ton compte jusqu'à ce que tu les effaces (60 au plus)."),
+      p("a", "Les documents que tu déposes servent seulement à tes leçons : ils sont lus puis oubliés au bout d'une heure sans activité. Pour un cours, le texte qui en est extrait (jamais le fichier) est gardé 30 jours sur ton compte, pour ta page « Mon examen » et les autres notions du cours, puis effacé ; il part aussi avec ton compte. Tes tableaux sont gardés sur ton compte jusqu'à ce que tu les effaces (60 au plus)."),
     ),
     section("fin", "7. Effacer ton compte",
       p("a", "Tu peux exporter tes données et effacer ton compte à tout moment (page Compte, bouton « Compte » de l'accueil). L'effacement est immédiat et résilie un abonnement en cours (sans remboursement de la période commencée, voir les CGV)."),
@@ -245,7 +245,7 @@ function privacy(f: Facts): ReactNode[] {
       <ul key="l">
         <li>Compte, tableaux, signalements : jusqu&apos;à ce que tu effaces ton compte (l&apos;effacement est immédiat), ou <b>3 ans après ta dernière visite</b> : un compte sans connexion ni visite pendant 3 ans est effacé automatiquement, après un e-mail envoyé un mois avant (te connecter avant la date suffit à le garder). Un abonnement en cours n&apos;est jamais effacé.</li>
         <li>Sauvegardes de la base (pour réparer une panne) : copies chiffrées, gardées au plus 35 jours ; une donnée effacée en disparaît au plus tard au bout de ce délai.</li>
-        <li>Documents déposés et leçon en cours : en mémoire du serveur, une heure après la dernière activité.</li>
+        <li>Documents déposés et leçon en cours : en mémoire du serveur, une heure après la dernière activité. Texte extrait d&apos;un cours (jamais le fichier) : 30 jours sur ton compte, effacé avec lui.</li>
         <li>Liens de connexion : 15 minutes, puis effacés un jour après.</li>
         <li>Offre d&apos;essai : une empreinte (non réversible) de ton e-mail et de ton appareil est gardée après l&apos;effacement du compte, pour qu&apos;il n&apos;y ait qu&apos;un essai.</li>
         <li>Temps et coût des leçons : gardés sans lien avec ton compte après son effacement (statistiques).</li>

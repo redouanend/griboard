@@ -116,12 +116,16 @@ def test_the_validator_warns_and_never_refuses():
     assert not any("symbol_label" in w for w in validate_scenario(_lesson("Clé USB")).warnings)
 
 
-def test_a_step_validated_carries_the_warning():
+def test_a_step_validated_is_repaired_v1():
+    # V1 (DECISIONS 10/12 17 h 50): no longer a warning only: the symbol becomes a plain box
     raw = _lesson("K plus proches voisins")
     header = validate_header(raw["header"])
     report = validate_step(raw["steps"][0], header, [])
     assert report.ok, report.errors
-    assert [w for w in report.warnings if "lib:cle_usb" in w]
+    assert not [w for w in report.warnings if "lib:cle_usb" in w]
+    assert [f for f in report.fixes if "symbol_label" in f.msg]
+    unrepaired = validate_step(raw["steps"][0], header, [], repair_labels=False)
+    assert [w for w in unrepaired.warnings if "lib:cle_usb" in w]
 
 
 # --- 2. the minimum of figures never forces a symbol -------------------------------------------
