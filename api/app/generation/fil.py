@@ -28,6 +28,7 @@ the student did.
 import asyncio
 import contextlib
 import json
+import logging
 import re
 import time
 import uuid
@@ -69,6 +70,8 @@ from app.scenario.models import Beat, Header, PlanItem, Step
 from app.scenario.prepare import preparation_problems
 from app.scenario.report import Fix, Problem
 from app.scenario.validate import validate_step
+
+log = logging.getLogger(__name__)
 
 FilMode = Literal["interactif", "expose"]
 # S13: "intervention": what the student said during the lesson and the tutor's spoken answer
@@ -454,6 +457,8 @@ class FilGenerator:
                         report.errors += refused
                         report.ok = not refused
                     if report.ok:
+                        for warning in report.warnings:  # R3: a symbol used by image
+                            log.warning("lesson %s step %s: %s", session.id, expect, warning)
                         await self._log(
                             session, who, name, expect, response, "valide", fixes=len(report.fixes)
                         )

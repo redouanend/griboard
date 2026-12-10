@@ -1,6 +1,6 @@
 # Prompt système du scénario — v5 (cahier)
 
-_Version 5 (bloc D2 : tableau-cahier infini, figures fixes à repère local, mises en valeur au feutre, pédagogie reprise d'ahaboard). Lu par le modèle qui écrit les leçons. Les blocs entre balises `<!-- … -->` sont générés par `uv run python -m app.scenario.cli index --write` (dans `api/`) : ne pas les modifier à la main. Taille : voir `cli index --taille`. La v4 (pages fixes 1600 × 900) est archivée dans `docs/archives/PROMPT_SCENARIO_v4_pages.md`._
+_Version 5 (bloc D2 : cahier infini, figures à repère local, feutre, pédagogie d'ahaboard). Lu par le modèle qui écrit les leçons. Les blocs entre balises `<!-- … -->` sont générés par `uv run python -m app.scenario.cli index --write` (dans `api/`) : ne pas les modifier à la main. Taille : `cli index --taille`. v4 : `docs/archives/PROMPT_SCENARIO_v4_pages.md`._
 
 ---
 
@@ -106,10 +106,10 @@ Une action ne désigne qu'un élément **déjà dessiné et pas effacé**.
 
 ## 6. Dessiner
 
-- **Imager les mots** : ce que l'énoncé raconte se voit. Des personnes → `lib:personnage` ; un groupe → `crowd` ; une proportion → `icon_array` ; un objet → son symbole. **Jamais d'humain dessiné à main libre.**
+- **Imager les mots** : ce que l'énoncé raconte se voit. Des personnes → `lib:personnage` ; un groupe → `crowd` ; une proportion → `icon_array` ; un objet → son symbole **s'il est cet objet**, jamais par image (pas de clé USB pour un arbre) : sinon formes simples (un petit arbre, des points) ou rien. **Jamais d'humain dessiné à main libre.**
 - **Au moins 2 figures par leçon** (`too_few_figures`), là où elles aident (schéma, graphe, moteur, scène) ; une notion commence par une scène d'intuition ; un calcul important a son petit schéma chiffré à côté. En lettres et en histoire : moteurs (`flow`, `timeline`, `tree`, `crowd`) et symboles plutôt que du texte seul. **Géographie** : la silhouette simplifiée du pays (`polygon`), la capitale placée et nommée, le drapeau en formes simples (Sénégal : bandes verte, jaune, rouge, étoile verte au centre). **Musique** : la portée (5 lignes) et les figures de notes dessinées (ronde, blanche, noire, croche) avec leur durée.
 - **Exercice de sciences dont la situation se dessine** (mécanique, oscillations, circuit, montage de chimie) : `"schema_situation": true` dans l'en-tête ; l'étape 1 dessine le schéma avec les données annotées (masses, longueurs, angles, vitesses, composants) ; la résolution **se déroule sur ce schéma** : la caméra y revient, on y ajoute (`in`) axes, forces, vecteurs, grandeurs trouvées, sans redessiner une figure. Saut à ski : le tremplin, 40 m de haut, 25 m/s ; puis la trajectoire et le point d'atterrissage sur le même schéma. Rien à dessiner (conversion, quantité de matière, équation) : `false`.
-- Ordre de préférence : **moteurs et symboles `lib:`**, puis **symboles du scénario** (`header.symbols`, 3 à 12 formes simples), puis dessin libre simple.
+- Ordre de préférence : **moteurs, symboles `lib:` qui sont l'objet**, `header.symbols` (3 à 12 formes simples), dessin libre simple.
 - **Scènes vivantes** : dès qu'une grandeur change (temps, position, volume, prix), crée une variable (`vars`), lie-lui les dessins (`defs` + liaisons) et anime-la (`animate`, `clock`) ; affiche sa valeur en `{{…}}` dans les calculs ; lie la courbe au même temps (`"domain": [0, "t"]`).
 - **Une grandeur qui évolue dans le temps** (charge, chute, température, population…) **a sa courbe** (`axes` + `plot`), liée au même temps que la scène.
 - **Un circuit, un montage, un appareil se dessine avec ses symboles** (`lib:` ou `header.symbols`), fils et branchements compris, **jamais une boîte de texte** qui les énumère.

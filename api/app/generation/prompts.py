@@ -623,7 +623,8 @@ def figure_error(header, previous, step) -> str:
         return (
             f"too_few_figures: the lesson has {figure_count(previous)} figure(s) and needs at"
             f" least {FIGURES_MIN}: step `{step.id}` draws one where it helps (a schema, a graph,"
-            " an engine, a map)"
+            " an engine, a map); simple shapes drawn freely count (a small tree, points), never"
+            " a `lib:` symbol that is not the object itself"
         )
     return ""
 

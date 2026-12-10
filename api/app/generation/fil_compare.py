@@ -40,6 +40,7 @@ from app.scenario import recette
 from app.scenario.pace import WORDS_PER_S, lesson_min, lesson_words, pace_warnings, target_label
 from app.scenario.pace import target as pace_target
 from app.scenario.pace import target_words as pace_words
+from app.scenario.symbol_labels import label_warnings
 from app.voice.journal import TtsJsonlJournal
 from app.voice.lesson import LessonVoice
 from app.voice.tutors import get_tutors, hello_text, start_texts, wait_text
@@ -327,6 +328,7 @@ async def play_lesson(
     wps = voice.spec.words_per_s if voice else WORDS_PER_S  # S11f: the speed of the voice
     estimate = lesson_min(header, session.steps, wps, programme=True) if header else 0.0
     warnings = pace_warnings(header, session.steps, wps) if header and status == "valide" else []
+    warnings += [w for st in session.steps for w in label_warnings(st)]  # R3
     return FilFigures(
         num=0,
         file="",

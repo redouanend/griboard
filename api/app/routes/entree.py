@@ -31,6 +31,7 @@ from app.accounts.garde import limit
 from app.config import Settings, get_settings
 from app.entree import links, store, video, web
 from app.entree.files import InputError, load, render_pages
+from app.entree.notions import name_notions
 from app.entree.office import TEXT_MAX, plain
 from app.entree.reading import Reader, ReadingError, ReadResult, read_figure
 from app.entree.scan import (
@@ -39,6 +40,7 @@ from app.entree.scan import (
     notion_of,
     notion_pages,
     outline,
+    outline_candidates,
     subset,
 )
 from app.providers.llm import LLMProvider, get_llm
@@ -66,6 +68,17 @@ def reader_for(settings: Settings) -> Reader:
     main = registry.get(settings.role_lecture)
     backup = registry.get(settings.role_escalade)
     return Reader(main, backup if backup.name != main.name else None, llm_for)
+
+
+def notions_reader(settings: Settings) -> Reader:
+    """R3: the model that names the notions of a course: the exchange model (ROLE_ECHANGES,
+    a short call), through the same adaptation module as the reading."""
+    override = settings.llm_provider.strip().lower()
+
+    def llm_for(spec: ModelSpec):
+        return get_llm(provider=spec.provider if override == "registre" else override)
+
+    return Reader(get_registry(settings).get(settings.role_echanges), None, llm_for)
 
 
 PART_MIN_PAGES = 6  # D1: a longer document with text is read in parts (a notion, an exercise)
@@ -194,7 +207,47 @@ def read_part(up: store.Upload, settings: Settings, pages: list[int]) -> None:
     up.task.add_done_callback(lambda t: t.cancelled() or t.exception())
 
 
-def plan_parts(up: store.Upload, demande: str, attendre: bool) -> tuple[int, ...] | None:
+OUTLINE_WAIT_S = 4.0  # R3: the naming of the notions, waited for at most after the reading
+
+
+def set_outline(up: store.Upload, settings: Settings, notion: str, pages: list[int]) -> None:
+    """D1 / R3: the other notions of the course: the code's titles at once, then the exchange
+    model picks the real notions among them and names them in French (`notions.py`), while
+    the part is read. Its call joins the next lesson."""
+    assert up.doc is not None
+    doc = up.doc
+    up.outline = outline(doc, notion, pages)
+    titles = outline_candidates(doc, notion)
+    if up.outline_task is not None and not up.outline_task.done():
+        up.outline_task.cancel()
+    up.outline_task = None
+    if not titles:
+        return
+
+    async def run() -> None:
+        found, records = await name_notions(
+            notions_reader(settings), doc, notion, titles, lesson=f"lecture-{up.id}"
+        )
+        up.extra_records += records
+        if found and up.notion == notion:
+            up.outline = found
+
+    up.outline_task = asyncio.create_task(run())
+    up.outline_task.add_done_callback(lambda t: t.cancelled() or t.exception())
+
+
+async def outline_ready(up: store.Upload) -> None:
+    """R3: the notions named, waited for OUTLINE_WAIT_S at most (the code's titles otherwise)."""
+    task = up.outline_task
+    if task is None or task.done():
+        return
+    with contextlib.suppress(Exception):
+        await asyncio.wait_for(asyncio.shield(task), OUTLINE_WAIT_S)
+
+
+def plan_parts(
+    up: store.Upload, demande: str, attendre: bool, settings: Settings | None = None
+) -> tuple[int, ...] | None:
     """D1: how a long document with text is read. A request naming a notion: only the pages
     about it (the course runs and the page before each); numbered exercises found by the code
     (and the student does not wait): nothing yet, the choice comes first (`()`); else the
@@ -209,7 +262,7 @@ def plan_parts(up: store.Upload, demande: str, attendre: bool) -> tuple[int, ...
         if not pages:
             return None
         up.notion, up.partial = notion, True
-        up.outline = outline(doc, notion, pages)
+        set_outline(up, settings or get_settings(), notion, pages)
         return tuple(pages)
     if not attendre:
         found = find_exercises(doc)
@@ -226,7 +279,7 @@ async def _start(
     prepare: Prepare | None = None,
     demande: str = "",
 ) -> dict:
-    part = plan_parts(up, demande, attendre) if prepare is None else None
+    part = plan_parts(up, demande, attendre, settings) if prepare is None else None
     if part == ():  # D1: the choice first, nothing read before it
         log.info("reading %s: %d exercise(s) found by the code", up.fingerprint, len(up.found))
         return public(up)

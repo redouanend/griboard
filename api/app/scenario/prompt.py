@@ -269,7 +269,10 @@ def domain_index(domains: tuple[str, ...] | list[str]) -> str:
         return ""
     head = (
         "## Symboles du domaine de cette leçon\n\nEn plus de l'index ci-dessus, ces symboles "
-        "`lib:` (même format) conviennent à la matière de cette leçon."
+        "`lib:` (même format) conviennent à la matière de cette leçon, **seulement pour "
+        "l'objet qu'ils représentent** (un routeur pour un routeur) : jamais par image (pas de "
+        "clé USB pour un arbre de décision, ni de pile pour une fleur) ; sinon des formes "
+        "simples dessinées (un petit arbre, des points et leurs voisins) ou rien."
     )
     return "\n\n".join([head, *blocks]) + "\n"
 

@@ -944,3 +944,8 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Fenêtre « Passer à Major » refaite d'après la maquette décrite dans T1 (bascule, 3 cartes avec icône SVG, coches, Plus encadrée, Pass à part) ; badge « Le plus choisi » retiré (promesse invérifiable, MARKETING §9).
 - Tests réécrits pour lire `app.grille` / `grille.json` (test de structure de la grille au lieu des valeurs en dur).
 - Tests : pytest 1828, Vitest 832, build OK, e2e `s14d` 8/8 (Chrome, `PW_CHANNEL=chrome` ; 1er test rouge une fois au démarrage à froid du serveur de dev, vert relancé seul).
+## R3 — Symboles justes et notions proposées (10/12/2026, branche `r3-symboles-notions`)
+- Point 1 (retours 31, 36) : symbole `lib:` seulement pour l'objet lui-même, jamais par image (`PROMPT_SCENARIO.md` « Imager les mots » et « Ordre de préférence », tête de la liste du domaine) ; avertissement `symbol_label` du validateur quand l'étiquette d'un symbole ne correspond ni à son nom ni à ses alias (`scenario/symbol_labels.py`), journalisé, jamais un refus (personnages, pictogrammes et humanités exclus : un nom propre ou une idée y est normal). Prompt de base 11 994 jetons estimés.
+- Point 2 : `too_few_figures` dit qu'un dessin libre compte ; vérifié que `mend.py` et `repair.py` n'ajoutent aucun symbole (15 refus G1 rejoués).
+- Point 3 (retour 37) : notions de fin choisies et nommées en français (terme anglais entre parenthèses) par un appel court du modèle des échanges (`entree/notions.py`), filtrées par le code (pages du cours, clic possible) ; une notion « Français (anglais) » retrouve ses pages par chacun de ses noms.
+- Tests : pytest 1867 (`test_r3_symboles_notions.py` 45) ; CI verte après une correction (filigrane « histoire » : faux avertissements sur `personnage`).

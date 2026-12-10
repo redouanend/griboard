@@ -834,3 +834,8 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] Leçon sur l'Iris (ou le bagging), puis « C'est bon j'ai compris, explique plutôt le boosting » : l'ancien « Au programme » est barré sous tes yeux, « Nouveau programme » écrit dans la marge, **plus aucune étape de l'ancien plan** ; onglet et Mes tableaux : « Le boosting », matière Informatique.
 - [ ] « La loi d'Ohm » : répondre juste (« 2 ») dans la boîte « À toi » : le résultat s'écrit sous le calcul avant la suite. Dire « Attends, je note » et « Tu peux aller un peu plus vite ? » : aucune épingle « Ta question » ; jamais « bonne question ».
 - [ ] Si un encadré rouge déborde encore (retour 34) : noter l'id de la leçon ou faire une capture (non corrigé en R2).
+
+## Après R3 — Symboles et notions de fin (vrais modèles)
+- [ ] CM3 + « C'est quoi le bagging ? » : aucun symbole pris par image (pas de clé USB, de routeur, de pile pour une idée) ; à la place des formes simples ou rien. Carte de fin : 3 à 5 vraies notions du cours, en français avec le terme anglais entre parenthèses ; cliquer sur l'une lance bien la leçon sur ses pages.
+- [ ] Leçon sur l'Iris : les fleurs ne sont plus dessinées en piles.
+- [ ] Relire les lignes `symbol_label` du journal de l'API (avertissements, jamais des refus) : si elles sont justes, on pourra en faire une erreur réparée.

@@ -44,6 +44,7 @@ class Upload:
     demande: str = ""
     notion: str = ""
     outline: list[str] = field(default_factory=list)
+    outline_task: asyncio.Task | None = None  # R3: the model naming the notions of the course
     found: list[Found] = field(default_factory=list)
     partial: bool = False  # the whole document is kept: other parts may be read
     part: tuple[int, ...] = ()  # the pages of the part being read / read ((): all)
