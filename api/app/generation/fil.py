@@ -171,6 +171,8 @@ class FilSession:
     exchanges: int = 0  # S12: answers judged and raised hands (ECHANGES_MAX)
     # S13: each intervention: form chosen, next step kept or not, latency, cost (comparer)
     interventions: list[dict] = field(default_factory=list)
+    # O1: the answers to the questions of the steps and their verdicts (the decision sees them)
+    answers: list[dict] = field(default_factory=list)
     # S13y: every intervention call started (cap of its own), those cancelled (aborted by the
     # browser, or prepared then thrown away: never counted in `exchanges`), and the run of
     # cancelled calls since the last answer asked for good

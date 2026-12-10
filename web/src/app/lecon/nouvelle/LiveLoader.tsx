@@ -83,6 +83,7 @@ import { boardUrl, examBody, examHref, examLessonOf, type ExamLesson } from "@/l
 import { loadExam, markNotion } from "@/lib/examen/keep";
 import { keepVisite, loadTexts, mayPropose, phraseUrl as visiteUrl, PROPOSAL, startVisite } from "@/lib/visite/visite";
 
+import { oralTimes, postOralTimes } from "@/lib/lesson/oral";
 import { Reread } from "./Reread";
 
 import "@/lib/board/fonts.css";
@@ -848,6 +849,15 @@ export function LiveLoader() {
       if (tape.done) void fetch(`/api/generation/fil/${now.current.id}/intervention/jetee`, { method: "POST" }).catch(() => undefined);
     }));
   /** S13v: the intervention asked, its lines recorded (played at the end of the speech). */
+  // O1: the times of each oral intervention go to the API of this lesson
+  useEffect(() => {
+    oralTimes.sink = (r) => {
+      if (now.current.id) postOralTimes(now.current.id, r);
+    };
+    return () => {
+      oralTimes.sink = null;
+    };
+  }, []);
   const askTape = (text: string, sentence: string, beat: number | null, board: BoardItem[], signal?: AbortSignal, early = false, shown?: Presented) => {
     const at = playing.current;
     // C3: the turn this answer is for: an early one takes the turn it will become
@@ -882,6 +892,7 @@ export function LiveLoader() {
     }
     // C3: a new turn; an answer to it that comes after a later turn began is ignored
     const turn = turns.current.begin();
+    oralTimes.attach(turn); // O1: an oral intervention: its times join this turn on the API
     const ignored: HandReply = { text: "", voiceUrl: null, said: true, ask: false };
     // I2: no cached reaction: the decision first, then its first sentence said as soon as it is
     // written (an informative one); until then the listening sign is not verbal
@@ -899,11 +910,13 @@ export function LiveLoader() {
         const url = (line.voice as { url?: unknown } | null | undefined)?.url;
         first = first.then(async () => {
           markDelay("firstAnswer", "speechEnd", "speechToFirstAnswer", true);
+          oralTimes.mark("premiere_phrase"); // O1: the first sentence, before the decision is whole
           if (typeof url === "string") await sayUrl(url, said);
         });
       }
     };
     let out = await tape.play(onLine);
+    oralTimes.mark("decision"); // O1: the decision received whole
     // S13y: too many answers thrown away for this question: asked now, with the final words
     if (out.type === "refus") out = await askTape(text, sentence, beat, board, undefined, false, shown).play(onLine);
     // S13ze: the answer was lost on its way (stream cut, error of the API): its cause is logged

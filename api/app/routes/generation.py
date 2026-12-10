@@ -418,6 +418,16 @@ class HandBody(BaseModel):
     tour: int | None = Field(default=None, ge=0, le=1_000_000)
 
 
+class OralTimesBody(BaseModel):
+    """O1: the times of an oral intervention in the browser, in ms after the end of the speech."""
+
+    tour: int | None = Field(default=None, ge=0, le=1_000_000)
+    texte_final: int | None = Field(default=None, ge=0, le=600_000)
+    decision: int | None = Field(default=None, ge=0, le=600_000)
+    premiere_phrase: int | None = Field(default=None, ge=0, le=600_000)
+    reprise: int | None = Field(default=None, ge=0, le=600_000)
+
+
 class PlanBackBody(BaseModel):
     """C3: « annule » after a jump forward: the plan after `after` as it was (`titres`)."""
 
@@ -1492,6 +1502,30 @@ async def fil_seen(session_id: str, body: SeenBody) -> None:
     log.info("start %s times: %s", session.id, times)
 
 
+@router.post("/fil/{session_id}/intervention/temps", status_code=204)
+async def fil_intervention_times(session_id: str, body: OralTimesBody) -> None:
+    """O1: the times of an oral intervention seen by the browser, from the end of the speech
+    (last words heard): final text sent, decision received, first sentence played, lesson
+    resumed (None: not reached). Kept on the intervention of that turn (`/cout` →
+    `interventions[].temps`) and one line in the journal."""
+    session, _ = _fil(session_id)
+    times = body.model_dump(exclude={"tour"})
+    entry = next(
+        (
+            e
+            for e in reversed(session.interventions)
+            if body.tour is not None and e.get("tour") == body.tour
+        ),
+        None,  # no turn (an answer to the step's question): logged only
+    )
+    if entry is not None:
+        entry["temps"] = times
+    shown = ", ".join(
+        f"{k} {v / 1000:.2f} s" for k, v in times.items() if isinstance(v, int | float)
+    )
+    log.info("intervention %s times (tour %s): %s", session.id, body.tour, shown or "-")
+
+
 @router.post("/fil/{session_id}/incident", status_code=204)
 async def fil_incident(session_id: str, body: IncidentBody) -> None:
     """S13n: the browser reports a stop (`echec`, `preparation`, `delai`); logged, nothing else.
@@ -1686,6 +1720,15 @@ async def fil_answer(session_id: str, body: AnswerBody) -> dict:
     )
     if found.by == "modele":
         await _log_exchange(session, generator, spec, body.step, "jugement", found)
+    # O1: kept for the decision of a later intervention (« pourquoi c'est faux ? »)
+    session.answers = [
+        *session.answers[-19:],
+        {
+            "step": body.step,
+            "text": body.text[:200],
+            "verdict": found.public().get("verdict") or "",
+        },
+    ]
     voice = None
     if found.relance:
         voice = await _spoken(session_id, f"{body.step}-r{body.attempt}", found.relance)
@@ -1766,6 +1809,7 @@ def _presented(session: FilSession, body: HandBody) -> PresentationState:
         events=[e.model_dump() for e in body.events],
         attempts=session.interventions,
         sentence=body.sentence,
+        answers=session.answers,
     )
 
 
@@ -1911,6 +1955,9 @@ async def _answered(
             "ok": found.ok,
             "latency_s": round(found.latency_s, 3),
             "cost_usd": found.cost_usd,
+            "tour": body.tour,  # O1: the browser's times of this turn come later (…/temps)
+            "debut_s": found.first_s,  # O1: the first sentence of `dit` streamed (0: none)
+            "repris": bool(found.failed),  # O1: asked a second time (refused by the contract)
         }
     )
     events = [event_of(e.model_dump()) for e in body.events]

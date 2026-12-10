@@ -861,3 +861,11 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
   3. **Sitemaps** → `https://griboard.fr/sitemap.xml` → « Envoyer ». Bing alimente aussi DuckDuckGo et Ecosia.
 - [ ] **Carte de partage** : coller `https://griboard.fr` dans une conversation WhatsApp, Discord ou LinkedIn : l'image (Gribou, « Griboard », « Ton prof particulier, à tout moment. ») et la description s'affichent. Si une ancienne image reste, l'outil d'inspection de LinkedIn (Post Inspector) ou de Facebook (Débogueur de partage) la relit.
 - [ ] **Relire les textes** des descriptions (accueil, offres, pages légales : `web/src/lib/seo/site.ts` et chaque `page.tsx`) et la page `/offres` : ce sont des textes publics écrits par Claude, à valider ou corriger.
+
+## Après O1 — Banc des interventions avec le vrai modèle (≈ 0,05 à 0,10 $ avec Haiku)
+- [ ] Dans PowerShell, depuis `api` (clé Anthropic dans `.env`, `LLM_PROVIDER=registre` ou `anthropic`) :
+  `uv run python -m app.generation.banc_interventions --reel`
+  (un seul cas ou une famille : `--cas a-cote`, `--cas annonce`, `--cas chaine`). Sans `--reel` : la version simulée, gratuite.
+- [ ] Une ligne par cas (`OK` / `ÉCHEC`, temps, « redemandée » si la 1re décision a été refusée par le code, ce qui a été dit, la propriété manquée), puis « N/48 cas tenus, M redemandés, coût ». Envoie la sortie au chat (les ÉCHEC et le nombre de redemandées surtout).
+- [ ] Essai oral (Chrome, micro) : 3 ou 4 questions pendant une étape, une réponse fausse puis « pourquoi c'est faux ? », « efface la courbe », « recommence à l'étape 1 » ; puis `/cout` → `interventions[].temps` (ou les lignes `intervention … times` du journal).
+

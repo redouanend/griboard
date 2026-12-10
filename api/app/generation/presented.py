@@ -81,6 +81,8 @@ class PresentationState(BaseModel):
     question: str = Field(default="", max_length=400)  # question awaiting the student's answer
     annulable: bool = False  # C2: something to undo on the board (the browser's history)
     retablissable: bool = False  # C2: something to redo
+    # O1: his answers to the question of this step and their verdicts (« 12 » : faux), oldest first
+    reponses: list[str] = Field(default_factory=list)
 
     def board(self) -> list[tuple[str, str, str]]:
         """The board as `intervene_message` lists it between <tableau> tags."""
@@ -105,6 +107,7 @@ def present(
     attempts: list[dict],
     sentence: str = "",
     verdict: str = "",
+    answers: list[dict] | None = None,
 ) -> PresentationState:
     """The state presented, from what the browser says it played (`after`: the step begun,
     `shown`, `board`, `events`: the exchanges it kept) and what the session knows (`plan`: (id,
@@ -135,6 +138,11 @@ def present(
         question=shown.question if shown else "",
         annulable=bool(shown and shown.annulable),
         retablissable=bool(shown and shown.retablissable),
+        reponses=[
+            f"« {_clip(a.get('text'), 200)} » : {a.get('verdict') or 'non jugée'}"
+            for a in (answers or [])
+            if a.get("step") == after and after
+        ][-4:],
     )
 
 
@@ -169,6 +177,9 @@ def render(state: PresentationState) -> str:
     if state.dites:
         lines.append("Dernières phrases réellement dites (la dernière a été coupée) :")
         lines += [f"- {_data(s)}" for s in state.dites]
+    if state.etape and not state.tableau:
+        # O1: nothing to refer to (« comme c'est écrit au tableau » would be false)
+        lines.append("Tableau : rien n'y est écrit pour l'instant")
     if state.en_cours:
         lines.append(f"Élément en cours d'écriture au tableau : {_named(state, state.en_cours)}")
     if state.fini and state.fini != state.en_cours:
@@ -184,6 +195,11 @@ def render(state: PresentationState) -> str:
         lines.append(f"Explications déjà tentées sur cette étape : {tried}")
     if state.question:
         lines.append(f"Question en attente d'une réponse de l'élève : {_data(state.question)}")
+    if state.reponses:
+        lines.append(
+            "Ses réponses à cette question (verdict du système) : "
+            + " ; ".join(_data(r) for r in state.reponses)
+        )
     if state.verdict:
         lines.append(
             f"Verdict de sa réponse, déjà établi par le code : {state.verdict} "
