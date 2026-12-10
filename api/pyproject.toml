@@ -58,3 +58,9 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "ASYNC"]
+
+# T2: coverage follows the code of SQLAlchemy's async sessions (greenlets) and the test client's
+# threads; without it the lines after an `await db…` were counted by chance
+[tool.coverage.run]
+concurrency = ["thread", "greenlet"]
+source = ["app"]
