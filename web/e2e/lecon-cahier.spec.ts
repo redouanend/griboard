@@ -256,9 +256,14 @@ test("a lesson in progress is kept: « Petite pause — On s'y remet ? »", asyn
   await open(page);
   await page.locator('[data-action="finish-lesson"]').click();
   await expect(frame(page)).toHaveAttribute("data-status", "ended");
+  // B0g (test of 10/12, point 9): a finished board opened again offers « Reprendre » (the
+  // whole board) or « Revoir depuis le début » (before: it started again by itself)
   await open(page);
-  await expect(card).toHaveCount(0); // nothing kept any more: it starts by itself
+  const ended = page.getByRole("dialog", { name: "Tableau terminé" });
+  await expect(ended).toBeVisible();
+  await ended.locator('[data-action="restart-lesson"]').click();
   await expect(frame(page)).toHaveAttribute("data-started", "1");
+  expect(await segOf(page)).toBeLessThan(seg);
 });
 
 test("a beat generated late: « Visualisation… », then the lesson goes on", async ({ page }) => {

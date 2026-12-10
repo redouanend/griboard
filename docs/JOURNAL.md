@@ -891,3 +891,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - I2 / I3 : un abonnement par compte (Checkout refusé si Stripe en porte un vivant, Checkout ouverts fermés, doublon résilié et remboursé), Pass ajouté à une offre en cours, remboursement = fin de l'offre (résiliation immédiate), ancien paiement sans effet, grâce de 24 h (pas après un échec), effacement qui résilie tous les abonnements.
 - Tests : pytest 1717 (21 nouveaux dans `test_b0f_corrections.py`, dont `deploie.sh` avec docker et curl simulés) ; `test_b0b` (plafond), `test_b0c` (remboursement au prorata retiré), `test_health`, `test_s13s` adaptés ; Vitest temps 6 ; e2e `b0b-temps` 4, `b0c-stripe` 1, `b0e-legal` 7.
 - Écart : un 2e Checkout **ferme** le premier au lieu d'être refusé (sinon l'élève qui revient en arrière serait bloqué jusqu'à 24 h) ; refus seulement si l'ancien ne peut plus être fermé.
+
+
+## B0g — Retours de l'essai du 10/12 et décisions restantes de B0 (10/12/2026, branche `b0g-retours`)
+- Reprise après une interruption : travail non commité gardé (commit `0e9d80a`), fichier téléchargé `shellcheck_py-*.whl` supprimé, `origin/main` (B0f) fusionnée (conflit `RETOURS.md` : version de `main`) ; migration B0g renumérotée `0011` (B0f a pris `0010`).
+- Retours 1 à 10, 19, 20 : compte sans âge, prénom une fois, épingle « Ta question » réservée aux vraies questions, pilule relue à la déconnexion, JSON lu proprement (`/scenario/preparer` en cause), menu au-dessus des épingles, cadre de la visite, étagère, « Reprendre » / « Revoir depuis le début », section Compte retirée des réglages, flèche « Suivant ».
+- Décisions : médecine + SVT, comptes inactifs (3 ans), copie chiffrée hors VPS + alerte, étapes sautées comptées à leur durée normale, attente sans action plafonnée à 2 min, autre notion en pleine leçon (titre mis à jour, cas `action_012`).
+- Revue B0 : I4, I5, I7, I8 ; textes légaux mis à jour.
+- Tests : pytest 1740, Vitest 805, e2e `b0g-retours` 4, `lecon-cahier` 17, `sn4-eleve` 3, `b0b-temps` 4, `b0e-legal` 7, `b0a-comptes` 1, `sg2-visite` 3, `s14e` 5, `lecon-cone` 4, `lecteur` 25, `exemples-s05c` 4, `lecon-nouvelle` (S11g, plan) 3 ; `check-sauvegarde.sh` vert sur Postgres 16 local ; shellcheck vert.
+
