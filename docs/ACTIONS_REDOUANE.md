@@ -844,3 +844,20 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] CM3 + « C'est quoi le bagging ? » : aucun symbole pris par image (pas de clé USB, de routeur, de pile pour une idée) ; à la place des formes simples ou rien. Carte de fin : 3 à 5 vraies notions du cours, en français avec le terme anglais entre parenthèses ; cliquer sur l'une lance bien la leçon sur ses pages.
 - [ ] Leçon sur l'Iris : les fleurs ne sont plus dessinées en piles.
 - [ ] Relire les lignes `symbol_label` du journal de l'API (avertissements, jamais des refus) : si elles sont justes, on pourra en faire une erreur réparée.
+
+## Après SEO1 — Référencement : Google et Bing (0 €, une fois le site en ligne sur griboard.fr)
+À faire **après la mise en ligne** de la version qui contient SEO1 (sinon Google lit l'ancien site).
+- [ ] **Vérifier en ligne** (2 min) : `https://griboard.fr/robots.txt` (lignes `Disallow: /api/`, `/admin`, `/dev/` et `Sitemap:`), `https://griboard.fr/sitemap.xml` (6 adresses : accueil, offres, 4 pages légales), `https://griboard.fr/offres` ; la pastille de l'onglet (Gribou sur fond turquoise, lisible) ; sur le téléphone, « Ajouter à l'écran d'accueil » montre Gribou et le nom « Griboard ».
+- [ ] **Google Search Console** (https://search.google.com/search-console, compte Google de Griboard) :
+  1. « Ajouter une propriété » → type **Domaine** → `griboard.fr` (couvre `www` et `https`).
+  2. Google donne un enregistrement **TXT** (`google-site-verification=…`). Chez **OVH** : Web Cloud → Noms de domaine → `griboard.fr` → **Zone DNS** → « Ajouter une entrée » → **TXT**, sous-domaine **vide**, valeur = le texte donné par Google, TTL par défaut. Ne supprime pas les autres TXT (SPF de Resend, etc.).
+  3. Attendre 5 à 30 min (propagation), puis « Valider » dans la Search Console.
+  4. Menu **Sitemaps** → ajouter `sitemap.xml` → « Envoyer » (état attendu : « Opération effectuée », 6 URL découvertes).
+  5. **Inspection de l'URL** → `https://griboard.fr/` puis `https://griboard.fr/offres` → « Demander l'indexation ».
+  6. Dans 2 à 7 jours : rapport **Pages** (les leçons et `/tableaux` apparaissent en « Exclue par la balise noindex » : c'est voulu) et **Résultats enrichis** / test des résultats enrichis (https://search.google.com/test/rich-results) sur `/offres` : un **Produit** avec ses offres, sans erreur.
+- [ ] **Bing Webmaster Tools** (https://www.bing.com/webmasters, avec le même compte Google ou un compte Microsoft) :
+  1. Le plus simple : « **Importer depuis Google Search Console** » (reprend le site validé et le sitemap).
+  2. Sinon « Ajouter un site » → `https://griboard.fr/` → vérification **par DNS** : Bing donne un **CNAME** (un sous-domaine du type `1234abcd…` vers `verify.bing.com`) ; chez OVH, Zone DNS → « Ajouter une entrée » → **CNAME** avec ce sous-domaine et cette cible → « Vérifier » après quelques minutes.
+  3. **Sitemaps** → `https://griboard.fr/sitemap.xml` → « Envoyer ». Bing alimente aussi DuckDuckGo et Ecosia.
+- [ ] **Carte de partage** : coller `https://griboard.fr` dans une conversation WhatsApp, Discord ou LinkedIn : l'image (Gribou, « Griboard », « Ton prof particulier, à tout moment. ») et la description s'affichent. Si une ancienne image reste, l'outil d'inspection de LinkedIn (Post Inspector) ou de Facebook (Débogueur de partage) la relit.
+- [ ] **Relire les textes** des descriptions (accueil, offres, pages légales : `web/src/lib/seo/site.ts` et chaque `page.tsx`) et la page `/offres` : ce sont des textes publics écrits par Claude, à valider ou corriger.

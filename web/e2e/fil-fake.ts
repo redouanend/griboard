@@ -41,7 +41,7 @@ export interface Fake {
   reading?: number; // S13zg: a document is read: the event `lecture` (then the header) comes this many ms after the session
   found?: { index: number; title: string; start: string }[]; // S13zg: the reading finds several exercises: the event `choix` ends the start (unless `exercice` is sent)
   missing?: string; // S13zg: the exercise chosen refers to a figure: the event `figure` (this message) ends the start (unless `figure` is sent)
-  replan?: { plan: { id: string; title: string; kind: string; dur: number }[]; steps: Step[] }; // S13zc: the intervention rewrites the plan: these steps follow the one played
+  replan?: { plan: { id: string; title: string; kind: string; dur: number }[]; steps: Step[]; titre?: string }; // S13zc: the intervention rewrites the plan: these steps follow the one played (SEO1: `titre`, another notion: the new title of the board)
   // I2: the decision of the interventions in turn (then `decision`, then « answer and resume »);
   // a silence (`reponse: "taire"`) says nothing; `null`: no decision at all (an old or cut answer)
   decisions?: (FakeDecision | null)[];
@@ -154,7 +154,7 @@ export async function fakeFil(page: Page, fake: Fake) {
           all = [...all.slice(0, at), ...fake.replan.steps];
           ids = all.map((s) => s.id);
           plan = [...plan.slice(0, plan.findIndex((p) => p.id === body.after) + 1), ...fake.replan.plan];
-          replanned = { plan, struck: [] };
+          replanned = { plan, struck: [], ...(fake.replan.titre ? { titre: fake.replan.titre } : {}) };
         }
         // I2: the decision first (validated by the API), then the answer; no restated question
         const asked = fake.decisions?.length ? fake.decisions.shift() : fake.decision;

@@ -12,6 +12,7 @@ import { parseDelay } from "@/lib/lesson/cahier";
 import { lessonSource } from "@/lib/lesson/examples";
 import { loadSettings, preparerUrl } from "@/lib/lesson/settings";
 import type { Scenario } from "@/lib/scenario/types";
+import { useTabTitle } from "@/lib/seo/useTabTitle";
 
 import "@/lib/board/fonts.css";
 
@@ -38,6 +39,7 @@ export function LessonLoader({ name }: { name: string }) {
   const [params, setParams] = useState<URLSearchParams | null>(null);
   const source = useRef<unknown>(null); // the scenario as written, prepared again for a new font
   const font = useRef("");
+  useTabTitle(prepared?.scenario.header.title); // SEO1: the tab says the title of the board
   useEffect(() => {
     let live = true;
     (async () => {

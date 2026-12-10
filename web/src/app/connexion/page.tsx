@@ -4,13 +4,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { NOINDEX } from "@/lib/seo/site";
+
 import { MagicLink } from "./MagicLink";
 
 import "@/lib/board/fonts.css";
 import "../home.css";
 import "./connexion.css";
 
-export const metadata: Metadata = { title: "Connexion · Griboard", robots: { index: false } };
+export const metadata: Metadata = { title: "Connexion · Griboard", robots: NOINDEX };
 
 export default function ConnexionPage() {
   return (

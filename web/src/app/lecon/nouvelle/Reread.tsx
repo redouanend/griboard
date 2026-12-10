@@ -12,6 +12,7 @@ import type { Prepared } from "@/lib/board/prepared";
 import { REREAD_NOTE, type KeptLesson } from "@/lib/lesson/revisit";
 import { loadSettings, preparerUrl } from "@/lib/lesson/settings";
 import type { Scenario } from "@/lib/scenario/types";
+import { useTabTitle } from "@/lib/seo/useTabTitle";
 
 const LessonScreen = dynamic(() => import("@/lib/lesson/LessonScreen").then((m) => m.LessonScreen), { ssr: false });
 
@@ -31,6 +32,7 @@ async function prepare(lesson: KeptLesson, font: string): Promise<Ready> {
 
 export function Reread({ id, lesson }: { id: string; lesson: KeptLesson }) {
   const [prepared, setPrepared] = useState<Ready | null>(null);
+  useTabTitle(lesson.header?.title); // SEO1: the tab says the title of the board
   const [error, setError] = useState("");
   const [noteOpen, setNoteOpen] = useState(true);
   const font = useRef("");
