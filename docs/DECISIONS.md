@@ -610,3 +610,6 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Départ sur le texte brut du PDF : gardé.
 - Barre de progression : après un saut par clic, bouton « Revenir où j'étais » pendant 5 s.
 - Essais de Claude sur le PC de Redouane : site lancé en build de production.
+
+## 10/12 23 h 10 — Pas à pas visible
+- Un bouton « Pas à pas » dans la barre du haut, à côté de « Je participe / J'écoute », enfoncé quand le mode est actif (la case des réglages reste et suit le bouton). Rien d'autre pour l'instant : pas de gros « Suivant » ajouté, pas d'option sur l'accueil, pas de troisième mode exclusif.
