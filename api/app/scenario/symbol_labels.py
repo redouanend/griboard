@@ -5,17 +5,27 @@ for an idea by image (a USB stick for a decision tree, a router for the k neares
 (`at.near` = the symbol, or one of its anchor points) whose words share nothing with the
 symbol's name and aliases is reported as a warning (`Report.warnings`, logged with the step and
 listed by the comparisons). A label with a number or a formula is data written on the object
-(« 0,5 m³/min », « R = 10 Ω »): never reported.
+(« 0,5 m³/min », « R = 10 Ω »): never reported. Symbols meant to be named or to stand for an
+idea are never checked: a character (`personnage`, labelled « Louis XVI »), the pictograms, and
+the humanities (a dove for peace, a city labelled « Paris », a flag « France »).
 """
 
 import re
 import unicodedata
 from typing import Any
 
-from app.scenario.library import library
+from app.scenario.library import PICTO_DOMAIN, library
 
 MIN_WORD = 3  # shorter words are ignored (« de », « la », « a »)
 STEM = 5  # two words match when one starts with the first STEM letters of the other
+FREE_DOMAINS = {"humanites", PICTO_DOMAIN}  # symbols that may stand for an idea, or a place
+FREE_SYMBOLS = {"personnage"}  # a character carries a person's name
+
+
+def checked(name: str) -> bool:
+    """A symbol whose labels are checked: an object of a technical domain."""
+    sym = library().get(name)
+    return bool(sym) and name not in FREE_SYMBOLS and sym["domain"] not in FREE_DOMAINS
 
 
 def _plain(text: str) -> str:
@@ -77,7 +87,7 @@ def label_warnings(step: Any) -> list[str]:
     for el in _walk(step):
         el_id = el.get("id")
         name = _symbol_of(el)
-        if isinstance(el_id, str) and name and name in library():
+        if isinstance(el_id, str) and name and checked(name):
             symbols[el_id] = name
         at = el.get("at")
         if el.get("type") == "text" and isinstance(at, dict) and isinstance(at.get("near"), str):

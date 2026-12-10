@@ -83,6 +83,10 @@ def test_a_label_naming_something_else_is_reported(symbol, label):
         ("pile_elec", "E = 4,5 V"),  # data on the object: never reported
         ("routeur", "R1"),
         ("pile_elec", "ici"),  # no word of 4 letters
+        ("personnage", "Louis XVI"),  # a character carries a name
+        ("colombe", "La paix"),  # humanities: a symbol of an idea
+        ("ville", "Paris"),
+        ("arbre", "Forêt de Brocéliande"),  # a pictogram
     ],
 )
 def test_a_right_label_or_data_is_not_reported(symbol, label):
