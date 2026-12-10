@@ -336,7 +336,10 @@ def by_code(question, given: str) -> Judgement | None:
     """The code's verdict, None when it cannot decide (free text, unreadable answer)."""
     answer = question.answer
     if answer.type == "text":
-        return None
+        # R7: the missing word of a « compléter » question, said: right without a call
+        from app.generation.questions import word_found
+
+        return Judgement("juste", "code") if word_found(question, given) else None
     if answer.type == "choice" and pick_choice(given, question.choices) is None:
         return None  # a sentence (« je pense que ça diminue »): the model
     found = check_answer(answer, given.strip(), question.choices)

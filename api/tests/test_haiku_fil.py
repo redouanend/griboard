@@ -200,13 +200,14 @@ async def test_compare_fil_default_follows_the_config_and_keeps_hidden_solutions
     assert slug == "haiku-fil-sans-format" and f.forced is False
     lesson = json.loads((tmp_path / slug / f.file).read_text(encoding="utf-8"))
     questions = [s["id"] for s in lesson["steps"] if s.get("question")]
-    # the simulated student: right at the 1st question (no solution), solution at the others
-    assert f.sans_solution == questions[:1]
+    # the simulated student: right at every question (no solution) but the 2nd (R7)
+    hidden = [q for k, q in enumerate(questions) if k != 1]
+    assert f.sans_solution == hidden
     state = json.loads((tmp_path / slug / "fil.json").read_text(encoding="utf-8"))
-    assert state["1"]["sans_solution"] == questions[:1]
+    assert state["1"]["sans_solution"] == hidden
     # the acceptance run serves the lesson with the player's layout
     served = with_fil(lesson, tmp_path / slug, 1)
-    assert served["fil"] == {"sans_solution": questions[:1]}
+    assert served["fil"] == {"sans_solution": hidden}
 
 
 def test_hidden_solutions_rule() -> None:

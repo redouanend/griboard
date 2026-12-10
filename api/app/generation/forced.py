@@ -49,6 +49,11 @@ _DROP = {
 }
 
 
+# R7: fields optional for the scenario (old lessons) but always written in a forced answer: the
+# genre of a question (the limit of 24 optional parameters is reached)
+_REQUIRED = {"Question": ("genre",)}
+
+
 class FilAnswer(BaseModel):
     """One answer of the lesson « au fil »: the next step, and the plan when it changes."""
 
@@ -220,6 +225,9 @@ def _build() -> tuple[dict, tuple[str, ...]]:
     within the API limits; the others are collapsed (JSON strings)."""
     raw = _clean(FilAnswer.model_json_schema(ref_template="#/$defs/{model}"))
     defs: dict[str, Any] = raw.pop("$defs", {})
+    for name, fields in _REQUIRED.items():  # R7: always written, never an optional parameter
+        if name in defs:
+            defs[name]["required"] = sorted({*defs[name].get("required", []), *fields})
     recursive = _recursive(defs)
     kept: set[str] = set()
     for name in _order(raw, defs):

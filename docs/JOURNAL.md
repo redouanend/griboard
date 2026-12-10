@@ -985,3 +985,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Départ (47) : polices chargées au démarrage (`app/warm.py`), plus d'attente de la lecture pour une notion nommée (`GET /entree/{id}?attendre=1`), attentes du navigateur en parallèle ; journal depuis le clic (`demande`, `vérification`). Simulé : 4,5 s → 1,9 s.
 - Pause (48), schémas (49, `FIL_DIAGRAM` hors prompt de base), accueil vidé au retour (50), « Où en es-tu ? » en Pas à pas seulement (51), vitesse dite à voix haute non enregistrée et `speedChosen` (52), plein écran dans la barre (53).
 - Tests : pytest 1956 (`test_r6_coupure_depart.py` 16), Vitest 855 (`r6.test.ts` 6), build OK, e2e `r6` 2, `s14-accueil` 8, `sn4-eleve` 3, `s13zc` 3, `entree-photo` 8 (Chrome).
+
+## R7 — Une question par étape en « Je participe » (10/12, branche `r7-questions`)
+- Décision 10/12 10 h 27, retour 54 : une question courte par étape sauf l'introduction et « À retenir », aucune en « J'écoute ».
+- Code : `api/app/generation/questions.py` (`with_questions` : le code met les `kind` du plan ; `question_error` : étape refusée et réparée si la question manque, répète le genre précédent, est trop longue ou ouverte sans raison ; `genre_of`, `genre_note`, `word_found`) ; branché dans `fil.py` (`set_mode`, `_with_plan`, `replan`, `_write`, `_explained` pour une étape coupée avant sa question), `prompts.py` (messages du départ et des étapes), `judge.py` (mot manquant jugé par le code), `check.py` (message « plan says 'question' »), `report.py` (type `question`).
+- Schéma : `Question.genre` facultatif (`predire`, `calcul`, `qcm`, `completer`), obligatoire dans le format forcé (`forced._REQUIRED`, limite de 24 paramètres facultatifs déjà atteinte) ; `scenario.schema.json` et `types.ts` régénérés ; `docs/SCENARIO.md`.
+- Prompt de base : règle `notions_cles` retirée (11 994 → 11 919 jetons) ; consignes R7 dans les messages du fil seulement.
+- Mesure simulée (réservoir conique) : questions 2 → 5, appels de génération 10 → 10, 0 appel de jugement, +6 668 jetons d'entrée et +439 de sortie par leçon (≈ 0,0009 $ avec Haiku).
+- Simulateur : suit le `kind` demandé et écrit une question courte d'un autre genre ; banc `comparer --fil` : juste à toutes les questions sauf la 2e.
+- Tests : pytest 1972 (`test_r7_questions.py` 16 ; 4 fichiers adaptés), Vitest 855, build OK (copie en liens durs), pas d'e2e (aucune page touchée).

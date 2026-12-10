@@ -1025,6 +1025,21 @@ Answer = Annotated[
 ]
 
 
+GENRES = ("predire", "calcul", "qcm", "completer")
+Genre = Literal["predire", "calcul", "qcm", "completer"]
+GENRE_ALIASES = {
+    "prediction": "predire",
+    "predire la suite": "predire",
+    "calculer": "calcul",
+    "application": "calcul",
+    "choix": "qcm",
+    "quiz": "qcm",
+    "completer le tableau": "completer",
+    "completion": "completer",
+    "complete": "completer",
+}
+
+
 class Question(_Model):
     ask: _text(300)
     at: Place | None = None  # none: next block of the text column (cahier)
@@ -1032,6 +1047,20 @@ class Question(_Model):
     choices: list[_text(120)] | None = Field(None, min_length=2, max_length=6)
     hints: list[_text(300)] = Field(min_length=1, max_length=2)
     solution: list[Beat] = Field(min_length=1, max_length=8)
+    # R7: the kind of a short question of the « Je participe » mode (predict what comes next,
+    # a small calculation, a quick 3-choice MCQ, complete the board); absent: found by the code
+    genre: Genre | None = None
+
+    @field_validator("genre", mode="before")
+    @classmethod
+    def _genre_never_fails(cls, value):
+        """A genre written otherwise (« QCM », « prédire ») is read; unknown: dropped (the code
+        finds it from the answer), never a refused step."""
+        if value is None:
+            return None
+        key = str(value).casefold().strip().replace("é", "e").replace("è", "e")
+        key = GENRE_ALIASES.get(key, key)
+        return key if key in GENRES else None
 
     @model_validator(mode="after")
     def _choices(self):

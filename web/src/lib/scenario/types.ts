@@ -1489,6 +1489,7 @@ export interface Question {
    * @maxItems 8
    */
   solution: [Beat, ...Beat[]];
+  genre?: ("predire" | "calcul" | "qcm" | "completer") | null;
 }
 /**
  * Number; tol is absolute (none: 1 % relative); expr: how it is computed (checked).

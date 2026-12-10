@@ -228,6 +228,7 @@ Exemples :
   - `choice` : `index` (à partir de 0) dans `choices` (2 à 6, **QCM**, uniquement avec ce type) ;
   - `text` : `criteria` (1 à 5 critères de correction).
 - `hints` : 1 ou 2 indices, donnés après une erreur.
+- `genre` (facultatif, R7) : `predire`, `calcul`, `qcm` ou `completer` ; en mode « Je participe » au fil, une question par étape (sauf l'introduction et « À retenir »), jamais deux fois le même genre d'affilée ; absent, le code le déduit de la réponse.
 - `solution` : des temps joués si l'élève passe ou échoue deux fois. Les éléments dessinés dans la solution n'existent que si elle a été montrée : les étapes suivantes ne peuvent pas les désigner.
 
 ## Variables, définitions et liaisons

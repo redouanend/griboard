@@ -61,6 +61,7 @@ from app.generation.prompts import (
     short_step_error,
     system_prompt,
 )
+from app.generation.questions import question_error, with_genre, with_questions
 from app.providers.errors import ProviderError
 from app.providers.limits import Priority, call_context
 from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for
@@ -228,6 +229,8 @@ class FilSession:
             if p.id not in done:
                 kind = "explain" if mode == "expose" else self.kinds.get(p.id, p.kind)
             plan.append(p.model_copy(update={"kind": kind}))
+        if mode == "interactif":  # R7: a question on every step but the intro, « À retenir »
+            plan = with_questions(plan, done)
         self.header = self.header.model_copy(update={"plan": plan})
 
 
@@ -376,6 +379,8 @@ class FilGenerator:
             )
         if session.mode == "expose":
             items = [p if p.id in done else p.model_copy(update={"kind": "explain"}) for p in items]
+        else:  # R7: the kinds of the « Je participe » mode, set by the code
+            items = with_questions(items, set(done))
         return session.header.model_copy(update={"plan": items}), ""
 
     async def _write(
@@ -473,8 +478,12 @@ class FilGenerator:
                         short = check(report.step)  # S13b: « Autrement » (beats, figure)
                     if report.ok and not short and not lost_figure:  # S13z2: 2 figures at least
                         short = figure_error(header, session.steps, report.step)
+                    if report.ok and not short and session.mode == "interactif":  # R7
+                        report.step = with_genre(report.step)
+                        short = question_error(header.plan, session.steps, report.step)
                     if short:  # S08o: a step of the plan with fewer than 3 beats is repaired
-                        report.errors.append(Problem("length", expect, "", (), short))
+                        kind = "question" if short.startswith("question_") else "length"
+                        report.errors.append(Problem(kind, expect, "", (), short))
                         report.ok = False
                     if report.ok:  # S13o: what /scenario/preparer will do with it, the same
                         refused = await asyncio.to_thread(
@@ -1120,6 +1129,7 @@ class FilGenerator:
             first = [i for i in session.kinds if not is_mini(i)][:8]
             session.programme = [("g_prog", first)]
         session.kinds.update({p.id: p.kind for p in new})
+        session.set_mode(session.mode)  # R7: the kinds of the mode on the new plan
         gone = {p.id for p in old}
         acts: list[dict] = []
         struck: list[dict] = []
@@ -1151,6 +1161,8 @@ class FilGenerator:
             head = cut_step(current, cut)
             if head is not None:
                 session.steps[-1] = head
+                _explained(session, head.id)
+                out["plan"] = [_dump(p) for p in session.header.plan]
                 out["coupe"] = {"step": _dump(head), "beat": cut}
         return out
 
@@ -1170,6 +1182,7 @@ class FilGenerator:
             return None
         await self.drop_prepared(session, after)
         session.steps[-1] = head
+        _explained(session, head.id)
         gone = _drawn_ids(_dump(current)["beats"]) - _drawn_ids(_dump(head)["beats"])
         session.skipped = (after, int(cut or 0), sorted(gone))
         return {
@@ -1255,6 +1268,17 @@ def _split(step: Step, mini: str, cut: int | None) -> tuple[Step, Step] | None:
     rest = {"id": f"{mini}t", "beats": step.beats[cut + 1 :], "board": None, "overlaps": tail_ov}
     tail = step.model_copy(update=rest)
     return head, tail
+
+
+def _explained(session: FilSession, step_id: str) -> None:
+    """A question step cut before its question (R4, R6) is an explanation in the plan too
+    (R7: the plan of « Je participe » says `question`; the next steps are checked against it)."""
+    assert session.header is not None
+    plan = [
+        p.model_copy(update={"kind": "explain"}) if p.id == step_id else p
+        for p in session.header.plan
+    ]
+    session.header = session.header.model_copy(update={"plan": plan})
 
 
 def cut_step(step: Step, cut: int | None) -> Step | None:

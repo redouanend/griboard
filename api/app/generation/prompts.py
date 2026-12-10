@@ -20,6 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from app.generation.domains import choose_domains
+from app.generation.questions import FIL_QUESTIONS_PLAN, genre_note
 from app.scenario.pace import step_words, step_words_aimed, target_words
 from app.scenario.prompt import PROMPT_FILE, REPO, domain_files, domain_index
 from app.scenario.report import Problem
@@ -396,7 +397,7 @@ FIL_DIAGRAM = (
     "est vraie, aucune ne contredit ce qui est dit."
 )
 FIL_MODES = {
-    "interactif": "interactif (arrêts et questions comme d'habitude)",
+    "interactif": "interactif (« Je participe » : une question courte par étape)",
     "expose": (
         "exposé (aucune étape `question` : l'élève écoute sans s'arrêter ; tout le plan en "
         "`explain` ; les questions deviennent rhétoriques, tu y réponds toi-même)"
@@ -525,7 +526,7 @@ def fil_start_message(req: LessonRequest, mode: str) -> str:
         plan_long=MIN_PLAN_LENGTH["long"],
     )
     if mode == "interactif":  # S13k2 (no `question` step in the « exposé » mode)
-        start += "\n" + FIL_QUESTION_RULE
+        start += "\n" + FIL_QUESTIONS_PLAN + "\n" + FIL_QUESTION_RULE  # R7: one per step
     start += "\n" + FIL_WORD + "\n" + FIL_DIAGRAM
     return lesson_message(req) + "\n\n" + start
 
@@ -656,6 +657,7 @@ def fil_next_message(session, after: str, expect: str) -> str:
     item = next(p for p in session.header.plan if p.id == expect)
     if item.kind == "question" and session.mode != "expose":  # S13k2
         message += "\n" + FIL_QUESTION_RULE
+        message += "\n" + genre_note(session.steps)  # R7: short, a genre other than the last
     if not is_mini(expect):  # S14f: no pin for a mini-step (an annex page)
         message += "\n" + FIL_WORD
     return message + "\n" + FIL_DIAGRAM  # R6 (point 49)
