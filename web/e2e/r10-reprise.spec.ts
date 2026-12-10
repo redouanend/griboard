@@ -133,7 +133,7 @@ test("R10 (66): « recommence à l'étape 1 » during step 2: back to step 1 at 
 });
 
 test("R10 (67): « efface le tableau »: everything shown erased, the programme kept, the lesson goes on", async ({ page }) => {
-  await open(page, "ecoute", { hand: "J'efface tout le tableau.", extra: { effacer_tout: true } });
+  await open(page, "ecoute", { hand: "J'efface tout le tableau.", extra: { actions_tableau: [{ nom: "effacer_tout" }] } });
   await expect(frame(page)).toHaveAttribute("data-step", "s2", { timeout: 120_000 });
   const before = await page.locator("[data-el]:not([data-el^='g_prog'])").count();
   expect(before).toBeGreaterThan(0);

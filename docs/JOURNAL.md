@@ -1033,3 +1033,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Route (`_answered`) : `revenir`, `effacer_tout`, `remettre`, `taille`, `examen_rang` ; `FilSession.exam_notions`/`exam_rank` ; l'énoncé vu par la décision sans la règle D1.
 - Navigateur : `waitsAfter` (`chat.ts`), `awaitReply` (boîte ouverte après une question), `goBack` (`goToStep`), `wipeAllIds` (`wiped.ts`), « remets-le », zoom ; `openExamNotion` (`LiveLoader.tsx`) ; `boardUrl`/`examBody` envoient les notions de la page pour un tableau de notion.
 - Tests : pytest 2111 (`test_r10_reprise.py` 45), Vitest 874 (`r10.test.ts`), build OK, e2e `r10-reprise` 11/11 (nouveau, `fil-fake` : option `extra`), `s13zc`, `s13ze`, `reponses`, `e1-examen`, `e2-examen` (Chrome).
+
+## C2 — Actions exécutées par le code et annuler / rétablir (10/12, branche `c2-actions`)
+- DECISIONS 10/12 13 h 57, 14 h, 14 h 30 ; document « Contrôle conversationnel » (sections 01, 02, 03, 10, 12).
+- Registre `api/app/generation/actions.py` (`REGISTER`, `available`, `block`, `check`, `legacy`, `moves_of`) ; bloc `<actions>` dans le message de décision (seulement les actions possibles) ; champ de décision `tableau` ; prompt : renvoi à `<actions>`, `dit` n'annonce pas l'action ; `back_decision` dit « D'accord. ».
+- Route (`_answered`) : `actions_tableau`, `impossible`, `impossible_voice` ; étape en avant par `_step_ahead` → `replan` sans appel au modèle ; `etat.annulable` / `retablissable` (historique du navigateur).
+- Navigateur : `web/src/lib/lesson/actions.ts` (exécuteur pur, transactions, annuler / rétablir sur plusieurs niveaux, `keptOnBack`, `sizedView`, `editedBoard`, `inksOf`) ; `LessonScreen.tsx` (`doActs` à la fin de la phrase dite, pastille `act-note`, taille d'écriture gardée, retour à une étape sans faire réapparaître ce qui a été effacé avant) ; `Board.tsx` (`inks`, `zoom`, `pagesView`) ; `LiveLoader.tsx` (`boardActs`).
+- Tests : pytest 2135 (`test_c2_actions.py` 24), Vitest 880 (`actions.test.ts` 6), build OK (copie en liens durs), e2e `c2-actions` 2/2 (nouveau : effacer, annuler, rétablir, annuler ; écris plus gros), `r10-reprise` 11/11, `reponses` 11/11 (Chrome ; `fil-fake` : option `extras`).
+- Reste : `agrandir` un élément, schéma ajouté / redessiné dans le tableau principal, déplacements dans l'historique (voir « Reste de C2 »).

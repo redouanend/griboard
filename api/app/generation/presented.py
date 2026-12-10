@@ -27,6 +27,9 @@ class Shown(BaseModel):
     en_cours: str = ""  # id of the element being written (I3: "" if none; before: the last)
     fini: str = ""  # I3: id of the last element fully written
     question: str = ""  # the question the student is expected to answer, if any
+    # C2: the board's history of the student's actions has something to undo / to redo
+    annulable: bool = False
+    retablissable: bool = False
 
     @field_validator("dites", mode="before")
     @classmethod
@@ -76,6 +79,8 @@ class PresentationState(BaseModel):
     echanges: list[Turn] = Field(default_factory=list)  # recent exchanges, oldest first
     tentatives: list[str] = Field(default_factory=list)  # explanations already tried (step)
     question: str = Field(default="", max_length=400)  # question awaiting the student's answer
+    annulable: bool = False  # C2: something to undo on the board (the browser's history)
+    retablissable: bool = False  # C2: something to redo
 
     def board(self) -> list[tuple[str, str, str]]:
         """The board as `intervene_message` lists it between <tableau> tags."""
@@ -128,6 +133,8 @@ def present(
         echanges=turns[-TURNS_MAX:],
         tentatives=[f for f in dict.fromkeys(tried) if f in ATTEMPT_WORDS],
         question=shown.question if shown else "",
+        annulable=bool(shown and shown.annulable),
+        retablissable=bool(shown and shown.retablissable),
     )
 
 

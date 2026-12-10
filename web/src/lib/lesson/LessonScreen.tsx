@@ -74,7 +74,7 @@ import { isPiece, planPlace } from "./sync";
 import { watchFreeze } from "./freeze";
 import { Pins } from "./Pins";
 import { drawnBoxes, marginFree, PIN_MIN_WIDTH, pinStrip, questionPin, shownPins, wordPins, type PinStatement } from "./pins";
-import { wipeAllIds, wipedBoard } from "./wiped";
+import { editedBoard, inksOf, keptOnBack, NO_EDITS, NO_HISTORY, run as runActs, sizedView, type BoardAct, type Edits, type History } from "./actions";
 import { boardItems, pointedBlocks, pointTimes, spokenMs, type BoardItem } from "./pointing";
 import { presentedNow, type Presented } from "./presented";
 import { delayText, reportStop, stopLine, type StopReason } from "./stop";
@@ -204,9 +204,8 @@ export interface HandReply {
   ask?: boolean; // R2: false: the decision says it was no question (never pinned « Ta question »)
   asks?: boolean; // R10 (feedback 65): the answer ends on a question: the lesson waits, the answer box stays open
   stepBack?: string; // R10 (feedback 66): the step played again from its start (the board as before it)
-  eraseAll?: boolean; // R10 (feedback 67): « efface le tableau »: everything visible (the programme kept)
-  restore?: boolean; // R10 (point 8): « remets-le »: what was just erased comes back
-  size?: "plus" | "moins"; // R10 (point 8): « écris plus gros »: the notebook zoomed (display only)
+  acts?: BoardAct[]; // C2: the board actions of the register, carried out at the end of the sentence said
+  impossible?: { text: string; voiceUrl: string | null }; // C2: an action that cannot be done, said after
 }
 
 export type BlockAction = BlockActionName; // S13b
@@ -559,7 +558,15 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const mainView = useMemo(() => (cahier ? mainViewAt(shots, pos.seg, inAnnex) : null), [cahier, shots, pos.seg]);
   const liveView = planWait && planView ? planView : cahier ? cameraAt(lesson, shots, pos.seg, pos.t) : ([0, 0, VIEW_W, VIEW_H] as const);
   const beatView = closedAnnex.has(seg?.stepId ?? "") && mainView ? mainView : liveView;
-  const [bx, by, bw, bh] = beatView;
+  // C2: what the student's actions changed on the board (erased, highlighted, coloured, the
+  // writing size) and its undo / redo history (one transaction per request)
+  const [edits, setEdits] = useState<Edits>(NO_EDITS);
+  const editsNow = useRef<Edits>(NO_EDITS);
+  const boardHist = useRef<History>(NO_HISTORY);
+  const [actNote, setActNote] = useState("");
+  // C2: the writing bigger for the rest of the lesson: the view followed is narrower (the camera
+  // keeps following the lesson; before, a zoom of the notebook that left the live view)
+  const [bx, by, bw, bh] = cahier ? sizedView(beatView as [number, number, number, number], edits.size, VIEW_W) : beatView;
   // a new box only when a number changes (the camera starts a move on a new target)
   const camTarget = useMemo(
     () => (cahier ? screenView([bx, by, bw, bh], screen, insets) : ([bx, by, bw, bh] as [number, number, number, number])),
@@ -753,14 +760,13 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   };
 
   // I3: the elements the tutor erased at the student's request (the decision's `effacer`)
-  const [wiped, setWiped] = useState<string[]>([]);
-  const lastWiped = useRef<string[]>([]); // R10 (point 8): the last erasing, put back by « remets-le »
   // Reduced motion: strokes and texts are traced faster (same lesson timing).
   const shownState = useMemo<BoardState>(() => {
     const st = ahead ? planAhead(state) : state;
-    if (!reduced) return wipedBoard(st, wiped);
-    return wipedBoard({ ...st, els: st.els.map((e) => (e.draw > 0 && e.draw < 1 && !e.isAsk ? { ...e, draw: Math.min(1, e.draw * 2.5) } : e)) }, wiped);
-  }, [state, reduced, ahead, wiped]);
+    if (!reduced) return editedBoard(st, edits);
+    return editedBoard({ ...st, els: st.els.map((e) => (e.draw > 0 && e.draw < 1 && !e.isAsk ? { ...e, draw: Math.min(1, e.draw * 2.5) } : e)) }, edits);
+  }, [state, reduced, ahead, edits]);
+  const inks = useMemo(() => inksOf(edits), [edits]);
   // SN3: the student's voice is heard: the writing freezes and « Je t'écoute… » shows at once,
   // before any word is recognised (ear.ts); the lesson shows again as it is when it is over
   const [held, setHeld] = useState<BoardState | null>(null);
@@ -1493,12 +1499,41 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     closeHand(false);
     detour.current = null;
     setHaltAt(null);
-    lastWiped.current = [];
-    setWiped([]);
+    // C2 (corrects R10 (d)): what the student erased before that step stays erased
+    const first = lesson.findIndex((sg) => sg.stepId === stepId);
+    const kept = keptOnBack(editsNow.current, state.els, first < 0 ? 0 : first);
+    editsNow.current = kept;
+    setEdits(kept);
     pointStop.current();
     p.goToStep(i);
     window.setTimeout(() => p.setPlaying(true), 0);
     return true;
+  };
+  /** C2: the board actions of an answer (and the elements it erases), carried out at the end of
+   * the sentence said as one transaction; what was done is shown after it is, an action that
+   * could not be done (here, or refused by the API) is said in one sentence. */
+  const noteTimer = useRef(0);
+  const doActs = async (r: HandReply, cut: () => boolean) => {
+    const acts: BoardAct[] = [...(r.erase ?? []).map((id) => ({ nom: "effacer" as const, cible: id })), ...(r.acts ?? [])];
+    if (acts.length) {
+      const done = runActs(editsNow.current, boardHist.current, acts, state.els);
+      boardHist.current = done.history;
+      if (done.edits !== editsNow.current) {
+        editsNow.current = done.edits;
+        setEdits(done.edits);
+      }
+      if (done.notes.length) {
+        window.clearTimeout(noteTimer.current);
+        setActNote(done.notes.join(" · "));
+        noteTimer.current = window.setTimeout(() => setActNote(""), 2500);
+      }
+      if (done.failed && !r.impossible) r = { ...r, impossible: { text: done.failed, voiceUrl: null } };
+    }
+    const no = r.impossible;
+    if (!no?.text || cut()) return;
+    setHandReply(no.text);
+    if (no.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(no.voiceUrl, no.text)).catch(() => undefined);
+    else await new Promise((res) => window.setTimeout(res, 1800));
   };
   /** S13: a voice heard but nothing recognised (or the tutor's own voice): the lesson goes on. */
   const falseAlarm = () => {
@@ -1595,7 +1630,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // question awaited: « À toi », or the check « C'est plus clair ? » being answered)
   const checkAsked = useRef("");
   const presentedAt = (at: number): Presented =>
-    presentedNow(lesson.slice(0, at + 1).map((sg) => sg.say), at, elsNow.current, checkAsked.current || (p.waiting ? step.question?.ask ?? "" : ""));
+    ({
+      ...presentedNow(lesson.slice(0, at + 1).map((sg) => sg.say), at, elsNow.current, checkAsked.current || (p.waiting ? step.question?.ask ?? "" : "")),
+      // C2: the history of the board says what can be undone / redone (the actions offered)
+      annulable: boardHist.current.past.length > 0,
+      retablissable: boardHist.current.future.length > 0,
+    });
   // I2: `back`, the transition of the answer whose check this replies to: said when the model
   // decides a silence that resumes (« oui » to « C'est plus clair ? »)
   const sendHand = (heard: string, again = false, shown?: string, verify = false, back?: HandReply["back"]) => {
@@ -1641,25 +1681,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         if (ask && r.ask === false) setLog((l) => l.map((e) => (e === entry ? { ...e, ask: false } : e)));
         // S13v: an oral answer about what is on the board: shown while it is said
         if (r.show?.length && r.forme !== "tableau" && r.forme !== "autrement") pointAt(r.show, r.text);
-        // I3: what the answer says it erases is erased as it starts (the brush passes over it)
-        if (r.erase?.length || r.eraseAll) {
-          // R10 (feedback 67): « efface le tableau »: every element shown (the programme kept)
-          const gone = r.eraseAll ? wipeAllIds(elsNow.current) : r.erase!;
-          setWiped((w) => {
-            lastWiped.current = gone.filter((id) => !w.includes(id));
-            return [...new Set([...w, ...gone])];
-          });
-        }
-        if (r.restore && lastWiped.current.length) {
-          const back = new Set(lastWiped.current); // R10 (point 8): « remets-le », « annule »
-          lastWiped.current = [];
-          setWiped((w) => w.filter((id) => !back.has(id)));
-        }
-        if (r.size && cahier) {
-          // R10 (point 8): « écris plus gros »: the notebook zoomed where it is (display only)
-          const v = camera.view();
-          camera.zoomAt(r.size === "plus" ? 0.8 : 1.25, v[0] + v[2] / 2, v[1] + v[3] / 2, true);
-        }
         mine.replied = true;
         cutFlow.to(gen, "answer");
         setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: r.text }]);
@@ -1681,6 +1702,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             else await new Promise((res) => window.setTimeout(res, 1500));
             if (cut()) return;
           }
+          await doActs(r, cut);
+          if (cut()) return;
           setHandReply("");
           handNow.current = "open";
           if (!r.hold && r.stepBack && goBack(r.stepBack)) return; // R10 (feedback 66)
@@ -1688,6 +1711,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         }
         if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl, r.text)).catch(() => undefined);
         else await new Promise((res) => window.setTimeout(res, board ? 800 : 2500)); // time to read it
+        if (cut()) return;
+        await doActs(r, cut); // C2: at the end of the sentence said, then shown as done
         if (cut()) return;
         // S13d: the check: « non » (or another question) → one more short explanation
         if (r.check && !again && handNow.current === "answering" && cutFlow.to(gen, "check")) {
@@ -2723,7 +2748,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             openNotes={p.openNotes} onToggleNote={p.toggleNote} onChoice={p.onChoice} choices={p.choices}
             shifts={p.shifts} onShift={p.onShift} probe={p.probe} camera={cahier ? camera : undefined}
             pendingFigures={pendingFigures} figureMoves={cahier ? moves : undefined} reduced={reduced}
-            onBlockAction={blockActions} links={live?.links} pointed={pointed} wiped={wiped.length} />
+            onBlockAction={blockActions} links={live?.links} pointed={pointed} wiped={edits.wiped.length}
+            inks={inks} zoom={cahier ? 1 : edits.size} />
+          {actNote && <span className="act-note" role="status" data-testid="act-note">{actNote}</span>}
 
           {confAsk && (
               <div className="resume-ask confidence" role="group" aria-label={CONFIDENCE_ASK} data-testid="confidence">

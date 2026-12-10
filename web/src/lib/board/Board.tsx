@@ -70,6 +70,11 @@ export interface BoardProps {
   /** I3: how many elements the tutor erased at the student's request: when it grows, the
    * brush passes over the zone that was there (as when the lesson goes back). */
   wiped?: number;
+  /** C2: colours set by the student (element → ink); a drawing of a figure takes its figure's. */
+  inks?: Readonly<Record<string, string>>;
+  /** C2: the writing size for the rest of the lesson in the « pages » layout (1: as laid out):
+   * the view narrows round what is being written (the notebook has its camera). */
+  zoom?: number;
 }
 
 interface Ctx {
@@ -81,6 +86,7 @@ interface Ctx {
   byId: Map<string, Element>;
   metrics: Prepared["metrics"];
   rough: number;
+  inks?: Readonly<Record<string, string>>;
 }
 
 /** Every element by id, with group items and note sketches. */
@@ -102,6 +108,9 @@ export function indexElements(scenario: Scenario): Map<string, Element> {
 
 function colorOf(c: Ctx, id: string, field: "color" | "fill" | "fill2"): string {
   const el = c.byId.get(id) as { color?: string | null; fill?: string | null; fill2?: string | null } | undefined;
+  const within = (el as { in?: string | null } | undefined)?.in;
+  const ink = field === "fill2" ? undefined : (c.inks?.[id] ?? (within ? c.inks?.[within] : undefined));
+  if (ink) return ink; // C2: the colour the student asked for
   const own = field === "fill2" ? el?.fill2 : field === "fill" ? (el?.fill ?? el?.color) : el?.color;
   if (c.theme === "dark") {
     const d = c.dark[id] as Record<string, string> | undefined;
@@ -109,6 +118,20 @@ function colorOf(c: Ctx, id: string, field: "color" | "fill" | "fill2"): string 
     return dk ?? own ?? INK.dark;
   }
   return own ?? INK.light;
+}
+
+/** C2: the « pages » view with the writing `zoom` times bigger, round the element being
+ * written (else the centre), kept inside the board. */
+export function pagesView(zoom: number, lay: unknown): string {
+  if (!(zoom > 0) || zoom === 1) return "0 0 1600 900";
+  const w = 1600 / zoom;
+  const h = 900 / zoom;
+  const box = (lay as { box?: number[] } | undefined)?.box;
+  const cx = box && box.length >= 4 ? box[0] + box[2] / 2 : 800;
+  const cy = box && box.length >= 4 ? box[1] + box[3] / 2 : 450;
+  const x = zoom > 1 ? Math.max(0, Math.min(1600 - w, cx - w / 2)) : 800 - w / 2;
+  const y = zoom > 1 ? Math.max(0, Math.min(900 - h, cy - h / 2)) : 450 - h / 2;
+  return [x, y, w, h].map((v) => Math.round(v * 10) / 10).join(" ");
 }
 
 const pid = (part: Part, i: number) => `${part.fill ?? part.stroke}-${i}-${Math.round(part.len)}`;
@@ -1073,8 +1096,8 @@ export function Board(props: BoardProps) {
   const baseEnvs = useMemo(() => (scenario ? new Map<string, Env>() : new Map<string, Env>()), [scenario]);
   const lang = scenario.header.lang;
   const c = useMemo<Ctx>(
-    () => ({ theme, font, env: {}, lang, dark: prepared.dark, byId, metrics: prepared.metrics, rough }),
-    [theme, font, lang, prepared.dark, byId, prepared.metrics, rough],
+    () => ({ theme, font, env: {}, lang, dark: prepared.dark, byId, metrics: prepared.metrics, rough, inks: props.inks }),
+    [theme, font, lang, prepared.dark, byId, prepared.metrics, rough, props.inks],
   );
   const axesOf = useCallback((id: string) => byId.get(id) as Axes | undefined, [byId]);
   useEffect(() => prewarm(formulasOf(scenario, byId), font.key), [scenario, byId, font.key]);
@@ -1402,7 +1425,7 @@ export function Board(props: BoardProps) {
   // S08j: zoomed out or pulled past an edge, the student sees where the notebook ends
   // the whole notebook without a camera (full-height capture); the camera sets its own view
   const paperH = cahier ? Math.max(900, cahier.height, ...cahier.camera.filter((k) => !inAnnex(k.view)).map((k) => k.view[1] + k.view[3])) + 900 : 900;
-  const viewBox = cahier && !cam ? `0 0 1600 ${Math.max(900, cahier.height)}` : "0 0 1600 900";
+  const viewBox = cahier && !cam ? `0 0 1600 ${Math.max(900, cahier.height)}` : pagesView(props.zoom ?? 1, active ? layout.els[active.id] : undefined);
   return (
     <svg ref={setSvg} viewBox={viewBox} preserveAspectRatio="xMidYMid meet" className="board" role="img"
       aria-label={cahier ? "Cahier" : "Tableau"} data-layout={cahier ? "cahier" : "pages"}

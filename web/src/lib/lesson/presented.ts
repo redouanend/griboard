@@ -11,6 +11,8 @@ export interface Presented {
   en_cours: string; // I3: the element being written ("" when none is)
   fini: string; // I3: the last element fully written
   question: string;
+  annulable?: boolean; // C2: the board's history has something to undo
+  retablissable?: boolean; // C2: ... to redo
 }
 
 export const SAID_MAX = 4;

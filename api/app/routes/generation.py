@@ -1775,7 +1775,12 @@ async def _answered(
         titles = generator.without_known(session, body.after, found.known, found.plan, found.drop)
         if titles is not None:
             found.plan, found.resume, found.skip = titles, "replanifier", True
-    if found.ok and found.resume == "replanifier" and found.plan:
+    ahead = _step_ahead(session, found) if playing else None
+    if ahead:
+        # C2: « va à l'étape 5 » past the step played: the steps before it are skipped (struck
+        # on the programme), the plan goes on from it, no model asked to plan again
+        replanned = await generator.replan(session, body.after, ahead, cut=body.beat, skip=True)
+    elif found.ok and found.resume == "replanifier" and found.plan:
         # S13zb / C1 (I2): the student wanted something else (another notion, another way
         # on): the rest of the plan rewritten whatever the form of the answer (before, only
         # an oral answer did it: « au tableau » went back to the old plan)
@@ -1834,6 +1839,9 @@ async def _answered(
         voice = await _spoken(session_id, f"int{session.exchanges}", rest) if rest else None
     # S13d: the transition back to the lesson, said before the sentence cut
     reprise = found.reprise if found.forme != "autrement" and found.resume == "auto" else ""
+    impossible_voice = None
+    if found.ok and found.impossible:
+        impossible_voice = await _spoken(session_id, f"int{session.exchanges}x", found.impossible)
     back = await _spoken(session_id, f"int{session.exchanges}r", reprise) if reprise else None
     silent = found.ok and found.reponse == "taire"  # I2: « ok », « attends, je note »
     if (found.refused or silent) and session.exchanges > 0:
@@ -1855,14 +1863,27 @@ async def _answered(
         "plan": replanned,  # S13zb: {"plan", "struck"}: the plan rewritten, or None
         # R10 (feedback 66): the step played again from its start (the step cut at once)
         "revenir": _step_back(session, found),
-        "effacer_tout": found.ok and found.wipe,  # R10 (feedback 67): the whole board
-        "remettre": found.ok and found.restore,  # R10 (point 8): what was just erased, back
-        "taille": found.size if found.ok else "",  # R10 (point 8): the writing bigger, smaller
+        # C2: the board actions of the register, checked, carried out by the browser at the
+        # end of the sentence said (each one a transaction of its undo / redo history); the
+        # sentence of an action impossible (said after the answer, never announced as done)
+        "actions_tableau": found.acts if found.ok else [],
+        "impossible": found.impossible if found.ok else "",
+        "impossible_voice": impossible_voice,
         "examen_rang": exam_to,  # R10 (feedback 68): the board of the page to open
         "exchanges": session.exchanges,
         "max": settings.echanges_max,
         "latency_s": round(found.latency_s, 3),
     }
+
+
+def _step_ahead(session: FilSession, found: Decision) -> list[str] | None:
+    """C2: the titles of the plan from the step the student goes forward to, or None."""
+    if not found.ok or not found.forward or session.header is None:
+        return None
+    plan = session.header.plan
+    if not 0 < found.forward <= len(plan):
+        return None
+    return [p.title for p in plan[found.forward - 1 :] if not is_mini(p.id)] or None
 
 
 def _step_back(session: FilSession, found: Decision) -> str | None:

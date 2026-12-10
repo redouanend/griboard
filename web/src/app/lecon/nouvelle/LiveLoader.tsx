@@ -28,6 +28,7 @@
 import type { Presented } from "@/lib/lesson/presented";
 import { askedQuestion, readDecision, waitsAfter } from "@/lib/lesson/chat";
 import { readErase } from "@/lib/lesson/wiped";
+import { readActs } from "@/lib/lesson/actions";
 import { DATABASE_DOWN, EMPTY, lateCheck, refusalOf, RESTING, TOO_MANY, type Refusal } from "@/lib/temps/temps";
 import { MajorDialog } from "@/components/offers/MajorDialog";
 import { AccountDialog } from "@/components/compte/AccountDialog";
@@ -1254,13 +1255,19 @@ export function LiveLoader() {
 
 /** S09: the lesson of the exercise `index` of the document (a new start; the reading is kept by
  * the API, nothing is read nor paid again). */
-/** R10 (feedback 66, 67, point 8): the board actions of an answer, carried out by the player. */
-function boardActs(out: Record<string, unknown>): Pick<HandReply, "stepBack" | "eraseAll" | "restore" | "size"> {
+const urlOf = (v: unknown): string | null => {
+  const url = v && typeof v === "object" ? (v as { url?: unknown }).url : null;
+  return typeof url === "string" ? url : null;
+};
+
+/** C2: the board actions of the register (checked by the API), the sentence of one impossible. */
+function boardActs(out: Record<string, unknown>): Pick<HandReply, "stepBack" | "acts" | "impossible"> {
+  const acts = readActs(out.actions_tableau);
+  const no = typeof out.impossible === "string" ? out.impossible.trim().slice(0, 200) : "";
   return {
     ...(typeof out.revenir === "string" && out.revenir ? { stepBack: out.revenir } : {}),
-    ...(out.effacer_tout === true ? { eraseAll: true } : {}),
-    ...(out.remettre === true ? { restore: true } : {}),
-    ...(out.taille === "plus" || out.taille === "moins" ? { size: out.taille } : {}),
+    ...(acts.length ? { acts } : {}),
+    ...(no ? { impossible: { text: no, voiceUrl: urlOf(out.impossible_voice) } } : {}),
   };
 }
 

@@ -171,11 +171,8 @@ def back_decision(out: _Decided, step: int) -> _Decided:
 
     said = _spoken(out.dit) if out.reponse != "taire" else ""
     if not said or said.rstrip().endswith("?"):
-        said = (
-            "D'accord, on reprend au début."
-            if step == 1
-            else f"D'accord, on reprend l'étape {step}."
-        )
+        # C2 (point 3): never announced as done before it is (the browser shows the step)
+        said = "D'accord."
     update: dict[str, Any] = {
         "reponse": "repondre",
         "reprise": "auto",
