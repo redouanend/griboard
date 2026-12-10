@@ -131,6 +131,7 @@ from app.voice.tutors import (
     next_text,
     start_texts,
 )
+from app.warm import starting as warming_paused
 
 
 async def fil_owner(request: Request) -> None:
@@ -560,6 +561,9 @@ def _say(session_id: str, answer: dict) -> dict:
         voice.prepare(answer["step"], priority=Priority.LIVE)
     elif voice is not None and answer.get("type") == "step":
         voice.prepare(answer["step"], _announce(session_id, answer["step"]))
+        tail = (answer.get("split") or {}).get("tail")
+        if isinstance(tail, dict) and (answer["split"] or {}).get("relance"):
+            voice.prepare(tail)  # R11: « Revenons à la question. » has no voice yet
     return answer
 
 
@@ -757,7 +761,9 @@ async def _exam_text(
 def reading_progress(up: entree_store.Upload) -> dict:
     """G2: the pages being read now (the first pages of a notion; all the document when no
     part was asked), for the start screen (« Je lis ton cours (page N) »): never a share."""
-    if up.part:
+    if getattr(up, "raw_start", ()):  # R11: the start on the text of the first pages
+        pages = list(up.raw_start)
+    elif up.part:
         pages = [n for n in up.part if n not in up.rest_pages]
     else:
         pages = [p.number for p in up.doc.pages] if up.doc is not None else []
@@ -1217,9 +1223,11 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
                 return make
 
             async def produce() -> None:
-                async with slots.hold(body.student):
-                    async for event in generator.start(session):
-                        gate.add(shown(event))
+                # R11 (feedback 77): the warm-up of the API gives way while this lesson starts
+                with warming_paused():
+                    async with slots.hold(body.student):
+                        async for event in generator.start(session):
+                            gate.add(shown(event))
 
             writing = asyncio.create_task(produce())
             try:
@@ -1798,6 +1806,16 @@ def _stale(session: FilSession, body: HandBody) -> dict:
     return {"type": "stale", "tour": body.tour, "revision": session.plan_rev}
 
 
+def _awaiting(session: FilSession, body: HandBody) -> bool:
+    """R11: the question of the step `body.after` awaits the student's answer (what the
+    browser says it presented)."""
+    asked = " ".join((body.etat.question if body.etat else "").split())
+    step = session.find_step(body.after) if asked else None
+    if step is None or step.question is None:
+        return False
+    return asked == " ".join(step.question.ask.split())[:400]
+
+
 def _known_verdict(session: FilSession, body: HandBody) -> str:
     """I3: the student speaks while the question of the step awaits his answer: the code's
     judgement of his words when it can decide (a number, an expression, a choice), the
@@ -2063,6 +2081,7 @@ async def _answered(
                 # I3: what the decision said it writes, carried to the mini-step
                 hint=f"{said} (Au tableau : {found.write})" if found.write else said,
                 cut=body.beat,  # S13j: answered at once, after the beat being played
+                waiting=_awaiting(session, body),  # R11: asked while « À toi » awaits
             ),
         )
         voice = None

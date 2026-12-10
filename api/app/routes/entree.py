@@ -31,7 +31,7 @@ from pydantic import BaseModel, Field
 from app.accounts.garde import limit
 from app.config import Settings, get_settings
 from app.entree import links, store, video, web
-from app.entree.exam import has_text
+from app.entree.exam import has_text, part_text
 from app.entree.files import InputError, load, render_pages
 from app.entree.notion_find import find_notion
 from app.entree.notions import name_notions
@@ -341,6 +341,20 @@ def read_part(up: store.Upload, settings: Settings, pages: list[int], notion: bo
         up.task.cancel()  # C1 (I3): the part asked before is no longer wanted
     store.unbilled(up, extra=False)  # C1 (review M4): the part read before, if no lesson took it
     first, rest = split_notion(up, settings, list(pages)) if notion else (list(pages), [])
+    raw = raw_start(up, settings, first) if notion else ""
+    if raw:  # R11 (feedback 75): the lesson starts on the text, the model reads all beside it
+        read_rest(up, settings, list(pages))
+        up.part = key
+        up.raw_start = tuple(first)
+        _raw_result(up, raw)
+        log.info(
+            "reading %s: start on the text of %d page(s), the model reads %d page(s) beside",
+            up.fingerprint,
+            len(first),
+            len(pages),
+        )
+        return
+    up.raw_start = ()
     read_rest(up, settings, rest)
     up.part = key
     up.result = None
@@ -348,6 +362,33 @@ def read_part(up: store.Upload, settings: Settings, pages: list[int], notion: bo
     up.billed = False  # this part's calls join the next lesson
     up.task = asyncio.create_task(_read(up, reader_for(settings), None, tuple(first)))
     up.task.add_done_callback(lambda t: t.cancelled() or t.exception())
+
+
+def raw_start(up: store.Upload, settings: Settings, first: list[int]) -> str:
+    """R11: the text the code extracted from the first pages of a notion, when it is enough to
+    start on (a text layer, `LECTURE_TEXTE_BRUT_MIN` characters at least); "" otherwise (a
+    scanned document, a photo: the model reads first, as before)."""
+    if not settings.lecture_texte_brut or not first or not has_text(up.doc):
+        return ""
+    assert up.doc is not None
+    text = part_text(up.doc, first)
+    return text if len(text.strip()) >= settings.lecture_texte_brut_min else ""
+
+
+def _raw_result(up: store.Upload, text: str) -> None:
+    """R11: the part given as the text extracted (no model, no wait); its pages drawn for the
+    pin beside the lesson, as after a reading."""
+    up.task = None
+    up.error = ""
+    up.billed = False
+    up.read_s = 0.0
+    result = ReadResult(Reading(text=text, title=up.notion), [])
+    if up.doc is not None and up.doc.source:
+        wanted = [n for n in list(up.part)[:3] if n not in up.page_images]
+        if wanted:
+            up.pages_coming |= set(wanted)
+            up.render_task = draw_pages(up, copy.copy(up.doc), wanted)
+    up.done(result)
 
 
 def text_part(
@@ -361,6 +402,7 @@ def text_part(
     store.unbilled(up, extra=False)  # the part read before, if no lesson took it
     up.task = None
     up.part = tuple(pages)
+    up.raw_start = ()
     up.error = ""
     up.billed = False
     up.read_s = round(seconds, 1)
@@ -475,6 +517,14 @@ async def _start(
     first, rest = list(up.part), []
     if part and up.notion:  # C4: a notion's first pages first, the rest at the same time
         first, rest = split_notion(up, settings, list(part))
+        raw = raw_start(up, settings, first) if prepare is None else ""
+        if raw:  # R11 (feedback 75): the start on the text, the model reads all beside it
+            read_rest(up, settings, list(part))
+            up.raw_start = tuple(first)
+            _raw_result(up, raw)
+            log.info("reading %s: start on the text of %d page(s)", up.fingerprint, len(first))
+            return public(up)
+    up.raw_start = ()
     read_rest(up, settings, rest)
     up.task = asyncio.create_task(_read(up, reader_for(settings), prepare, tuple(first)))
     up.task.add_done_callback(lambda t: t.cancelled() or t.exception())  # no « never retrieved »

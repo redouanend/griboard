@@ -73,7 +73,7 @@ from app.providers.limits import Priority, call_context
 from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for
 from app.providers.registry import ModelSpec, Usage, cost
 from app.scenario.check import ScenarioInvalid, mended_header, validate_header
-from app.scenario.drop import keep_without, without_ghosts
+from app.scenario.drop import keep_without, with_first_beat, without_ghosts
 from app.scenario.models import Beat, Header, PlanItem, Step
 from app.scenario.prepare import preparation_problems
 from app.scenario.report import Fix, Problem
@@ -464,11 +464,13 @@ class FilGenerator:
         first_spec: ModelSpec | None = None,
         check: Callable[[Step], str] | None = None,
         partial: bool = False,
+        first_beat: dict | None = None,
     ) -> tuple[Step, Header, str]:
         """The step `expect` (validated), the header to use with it, the answer text.
         `first`: an answer already read (start: from the stream), `first_repaired`: the JSON
         repairs it needed (S08o). `partial` (C5, the start): gestures toward an absent element
-        left out, and a repair asks for the faulty beats (or the question) only."""
+        left out, and a repair asks for the faulty beats (or the question) only. `first_beat`
+        (R11): the first beat already sent alone: every answer starts with it, word for word."""
         last_errors: list[Problem] = []
         first_errors: list[Problem] = []  # errors of the answer already in `messages` (start)
         for spec in [self.spec, self.fallback] if self.fallback else [self.spec]:
@@ -525,6 +527,11 @@ class FilGenerator:
                             LLMMessage("user", fil_repair_message(last_errors, expect)),
                         ]
                         continue
+                kept_first: list[str] = []
+                if first_beat is not None:  # R11: the beat sent is never written again
+                    raw, kept_first = with_first_beat(raw, first_beat)
+                    for line in kept_first:
+                        log.info("lesson %s step %s: %s", session.id, expect, line)
                 # S11c: the start answer may come from the fallback model (logged as such)
                 who = first_spec if reads_first and attempt == 0 and first_spec else spec
                 header, plan_error = self._with_plan(session, plan, expect)
@@ -615,6 +622,8 @@ class FilGenerator:
                     message = fil_part_repair_message(errors, expect, *asked)
                 else:
                     message = fil_repair_message(errors, expect)
+                if first_beat is not None:  # R11: what is played is never written again
+                    message += "\n\n" + FIL_FIRST_KEPT
                 convo += [LLMMessage("assistant", text), LLMMessage("user", message)]
         first = str(last_errors[0])[:200] if last_errors else ""  # S13zb: the reason, told
         raise FilError(
@@ -872,6 +881,7 @@ class FilGenerator:
                 first_repaired=repaired.get("step", []) if label == "debut" else [],
                 first_spec=first_spec,
                 partial=True,
+                first_beat=session.first_beat,
             )
         except FilError as err:
             yield {"type": "end", "status": "echec", "lesson": session.id, "reason": str(err)}
@@ -1213,6 +1223,8 @@ class FilGenerator:
         if session.header is None or not session.steps:
             raise FilRequestError("lesson not started")
         self._commit(session, after)
+        asked = after
+        after = chained(session, after)  # R11: a question answered meanwhile
         if session.steps[-1].id != after:
             raise FilRequestError(f"{after!r} is not the step being played")
         session.events = list(events)
@@ -1220,7 +1232,7 @@ class FilGenerator:
             session.set_mode(mode)
         nxt = session.plan_after(after)
         if nxt is None:
-            return {"type": "end", "revision": session.plan_rev}
+            return {"type": "end", "revision": session.plan_rev, **_after(asked, after)}
         # S13: a mode change applies at once in the player; the prepared step keeps its text
         # C3: the elements the student erased that the step prepared next relied on: it is
         # written again without them (the board does not hold them any more)
@@ -1267,6 +1279,7 @@ class FilGenerator:
             "rewritten": rewritten,
             "discarded": session.discarded,
             "revision": session.plan_rev,  # C3: the plan revision it was written for
+            **_after(asked, after),
         }
 
     # --- the student's question: a mini-step -----------------------------------------------
@@ -1282,6 +1295,7 @@ class FilGenerator:
         purpose: str = "question",
         block: str = "",
         cut: int | None = None,
+        waiting: bool = False,
     ) -> dict:
         """A mini-step answering the student on the board, inserted after `after`. S13: `keep`:
         the step prepared after `after` is kept (played after the mini-step); `hint`: the
@@ -1289,11 +1303,17 @@ class FilGenerator:
         step `after` explained with another approach than those already taken) or an action on
         a block (`expliquer`, `simple`, `exemple`; `block`: its content, data); `cut`: the beat
         of `after` being played: an `explain` step is cut after it (the mini-step plays at once,
-        the rest of the step `{mini}t` after it), else the mini-step comes after the step."""
+        the rest of the step `{mini}t` after it), else the mini-step comes after the step. R11:
+        a question step is cut too (its question goes after the mini-step); `waiting`: its
+        question awaits the answer (cut after its last beat)."""
         session.last_used = time.monotonic()
         if session.header is None:
             raise FilRequestError("lesson not started")
         self._commit(session, after)
+        asked = after
+        after = chained(session, after)  # R11: a question answered meanwhile
+        if after != asked:
+            cut, waiting = None, False  # the step cut is not the one played any more
         if session.steps[-1].id != after:
             raise FilRequestError(f"{after!r} is not the step being played")
         session.events = [*events, Event(after, "question", text)]
@@ -1315,13 +1335,17 @@ class FilGenerator:
             mini = f"q{session.minis}"
         current = session.steps[-1]
         item = next(p for p in session.header.plan if p.id == after)
-        split = _split(current, mini, cut)
+        split = _split(current, mini, cut, waiting)
         plan = list(session.header.plan)
         at = [p.id for p in plan].index(after) + 1
         title = MINI_TITLES.get(purpose, "Ta question")
         plan.insert(at, PlanItem(id=mini, title=title, kind="explain", dur=MINI_DUR))
         if split is not None:
-            plan.insert(at + 1, PlanItem(id=split[1].id, title=item.title, kind="explain", dur=10))
+            plan.insert(
+                at + 1, PlanItem(id=split[1].id, title=item.title, kind=split[1].kind, dur=10)
+            )
+            if split[0].kind != current.kind:  # R11: the head of a question step explains
+                plan[at - 1] = plan[at - 1].model_copy(update={"kind": "explain"})
         before = session.header
         session.header = before.model_copy(update={"plan": plan})
         target = session.origin.get(after, after)  # « Autrement » again: the same step
@@ -1386,9 +1410,13 @@ class FilGenerator:
         out = {"type": "step", "step": _dump(step), "plan": [_dump(p) for p in header.plan]}
         if split is not None:
             out["split"] = {"head": _dump(split[0]), "tail": _dump(split[1]), "beat": cut}
+            if len(split[0].beats) + len(split[1].beats) > len(current.beats):
+                out["split"]["relance"] = True  # R11: a beat said only by the rest
+                out["split"]["beat"] = len(split[0].beats) - 1
         if purpose == "autrement":
             out["approche"] = session.approaches[target][-1]
         out["revision"] = session.plan_rev  # C3
+        out.update(_after(asked, after))
         return out
 
     async def replan(
@@ -1689,6 +1717,12 @@ def _call_times(name: str, response: LLMResponse) -> dict:
 # R5: elements of a figure left out at once (before any new call); more, or a whole figure,
 # only at the last try of a model (instead of a repair call that failed again)
 KEEP_AT_ONCE = 3
+# R11: told with each repair of step 1 once its first beat was sent alone (and played)
+FIL_FIRST_KEPT = (
+    "Le premier temps de cette étape (`beats[0]`) est déjà au tableau et déjà dit : il reste "
+    "tel quel. Ne le réécris pas et n'écris plus ce qu'il écrit ; les temps suivants "
+    "continuent après lui."
+)
 
 
 MINI_TITLES = {
@@ -1701,13 +1735,26 @@ MINI_TITLES = {
 APPROACHES = ("analogie", "schema", "exemple_chiffre", "petites_etapes")
 
 
-def _split(step: Step, mini: str, cut: int | None) -> tuple[Step, Step] | None:
+def _split(
+    step: Step, mini: str, cut: int | None, waiting: bool = False
+) -> tuple[Step, Step] | None:
     """S13b: an `explain` step cut after its beat `cut` (the mini-step goes between): the head
-    (same id) and the rest (`{mini}t`); None when there is no rest or the step asks a question."""
-    if cut is None or step.kind != "explain" or not 0 <= cut < len(step.beats) - 1:
+    (same id) and the rest (`{mini}t`); None when there is no rest. R11 (essai du 10/12 18 h 28,
+    point 72): a question step too, so that the answer is played at once (before, it came after
+    the student's answer): the head is an explanation (its beats up to `cut`), the rest keeps
+    the question; cut after its last beat, or while its question awaits the answer
+    (`waiting`), the rest is « Revenons à la question. » and the question."""
+    if step.question is not None:
+        if waiting:
+            cut = len(step.beats) - 1
+        if cut is None or not 0 <= cut < len(step.beats):
+            return None
+    elif cut is None or step.kind != "explain" or not 0 <= cut < len(step.beats) - 1:
         return None
     beats = _dump(step)["beats"]
     now, later = _drawn_ids(beats[: cut + 1]), _drawn_ids(beats[cut + 1 :])
+    if step.question is not None:
+        later.add("question")
     # S13c: a declared overlap goes with the part that draws its last element (the beats only
     # refer to what is drawn already, so the overlaps are the only forward references)
     head_ov, tail_ov = [], []
@@ -1715,8 +1762,35 @@ def _split(step: Step, mini: str, cut: int | None) -> tuple[Step, Step] | None:
         (tail_ov if any(_drawn_in(ref, now, later) for ref in ov.ids) else head_ov).append(ov)
     head = step.model_copy(update={"beats": step.beats[: cut + 1], "overlaps": head_ov})
     rest = {"id": f"{mini}t", "beats": step.beats[cut + 1 :], "board": None, "overlaps": tail_ov}
+    if step.question is not None:  # R11: the question goes with the rest
+        head = head.model_copy(update={"kind": "explain", "question": None})
+        if not rest["beats"]:
+            rest["beats"] = [Beat(say=BACK_TO_QUESTION)]
     tail = step.model_copy(update=rest)
     return head, tail
+
+
+BACK_TO_QUESTION = "Revenons à la question."
+
+
+_MINI = _rx(r"^q\d+t?$")
+
+
+def chained(session: FilSession, after: str) -> str:
+    """R11 (essai du 10/12 18 h 28, point 72): `/suite` or a question about the step `after`
+    while a mini-step (and the rest of the step it cut) was inserted after it meanwhile (the
+    browser asked before the answer came): the last of them is the step being played. `after`
+    itself otherwise (the usual check refuses any other step)."""
+    ids = session.ids()
+    if after not in ids or ids[-1] == after:
+        return after
+    later = ids[ids.index(after) + 1 :]
+    return ids[-1] if all(_MINI.match(i) for i in later) else after
+
+
+def _after(asked: str, after: str) -> dict:
+    """R11: the step the answer comes after, told when it is not the one asked about."""
+    return {"apres": after} if after != asked else {}
 
 
 def _explained(session: FilSession, step_id: str) -> None:

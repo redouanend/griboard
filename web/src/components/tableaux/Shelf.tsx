@@ -19,7 +19,16 @@ const WIDE = "(min-width: 1100px)";
 export function Shelf() {
   const boards = useBoards();
   const [open, setOpen] = useState<boolean | null>(null);
+  // R11 (feedback 76): a narrow window never shows the shelf open by itself (it covered the left
+  // of the title), even when it was left open on a large screen; a click opens it there anyway
+  const [wide, setWide] = useState(true);
+  const [narrowOpen, setNarrowOpen] = useState(false);
   useEffect(() => {
+    const media = window.matchMedia(WIDE);
+    const seen = () => {
+      setWide(media.matches);
+      if (!media.matches) setNarrowOpen(false);
+    };
     void Promise.resolve().then(() => {
       let kept: string | null = null;
       try {
@@ -27,10 +36,14 @@ export function Shelf() {
       } catch {
         // storage refused: the default
       }
-      setOpen(kept === "1" ? true : kept === "0" ? false : window.matchMedia(WIDE).matches);
+      seen();
+      setOpen(kept === "1" ? true : kept === "0" ? false : media.matches);
     });
+    media.addEventListener("change", seen);
+    return () => media.removeEventListener("change", seen);
   }, []);
   const fold = (next: boolean) => {
+    if (!wide) return setNarrowOpen(next); // the choice of a large screen stays as it was
     setOpen(next);
     try {
       window.localStorage.setItem(SHELF_KEY, next ? "1" : "0");
@@ -39,7 +52,7 @@ export function Shelf() {
     }
   };
   if (!boards?.length || open === null) return null;
-  if (!open) {
+  if (wide ? !open : !narrowOpen) {
     return (
       <button type="button" className="shelf-icon" data-testid="shelf-icon" data-visite="tableaux" data-action="shelf-open" aria-label="Ouvrir Mes tableaux" aria-expanded="false" title="Mes tableaux" onClick={() => fold(true)}>
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

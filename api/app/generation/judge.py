@@ -1114,6 +1114,12 @@ def _decision(
                 out = out.model_copy(update={"inutile": True})
         acts = register.board_acts(kept)
         wipe = wipe or any(a["nom"] == "effacer_tout" for a in acts)
+        # R11: « Non » never opens the answer to a question (taken out by the code)
+        known = state.verdict if state is not None else ""
+        if (fixed := coherence.without_no(out, heard, known)) is not None:
+            if not quiet:
+                log.info("intervention: leading « Non » taken out of an answer to a question")
+            out = out.model_copy(update={"dit": fixed})
         # O1: what is announced is done, the resume point right, the question answered
         wrong = coherence.check(out, state, heard, back=back, forward=forward, acts=acts, wipe=wipe)
         if wrong and coherence.soft(wrong):
@@ -1346,7 +1352,7 @@ async def decide_stream(
                     if (
                         first
                         and not repeats_misheard(first, text, understood, lesson)
-                        and coherence.early_ok(first, state)  # O1: never refused afterwards
+                        and coherence.early_ok(first, state, text)  # O1, R11
                     ):
                         sent.add("debut")
                         first_s = time.monotonic() - t0

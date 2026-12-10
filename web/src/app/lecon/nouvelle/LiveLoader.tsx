@@ -1072,7 +1072,12 @@ export function LiveLoader() {
     if (body.type === "step" && split?.head && split.tail) {
       const sigs = { head: stepSig(split.head), tail: stepSig(split.tail) };
       const parts = splitVoice(voicesNow.current.get(at), split, sigs);
-      if (parts) {
+      if (parts && body.split && (body.split as { relance?: unknown }).relance) {
+        // R11: the rest of a question step begins with « Revenons à la question. »: its own
+        // voice is asked to the API (prepared there), the head keeps the voice already said
+        cutVoice.current.set(at, sigs.head);
+        setVoices((m) => new Map(m).set(at, parts.head));
+      } else if (parts) {
         cutVoice.current.set(at, sigs.head).set(split.tail.id, sigs.tail);
         setVoices((m) => new Map(m).set(at, parts.head).set(split.tail.id, parts.tail));
       } // else: no voice yet: both parts are asked with their own text

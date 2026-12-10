@@ -111,7 +111,10 @@ def test_a_notion_starts_on_its_first_pages_and_the_rest_joins_the_next_step(
 ) -> None:
     import app.routes.entree as route
     import app.routes.generation as gen
+    from app.config import get_settings
 
+    monkeypatch.setenv("LECTURE_TEXTE_BRUT", "false")  # R11: C4's reading of the first pages
+    get_settings.cache_clear()
     reader = PagedReader(per_page=0.05)
     monkeypatch.setattr(route, "reader_for", lambda *a, **k: reader, raising=False)
     with client:
@@ -216,7 +219,15 @@ REAL_SYNTHESIZE = FakeTTS.synthesize  # patched by each bench: never chained
 PAUSE = 0.6  # the player's pause after a sentence (VOICE_PAUSE)
 
 
-def _bench(client, monkeypatch, tmp_path, *, document: bool, after: bool) -> dict:  # noqa: F811
+def _bench(
+    client,  # noqa: F811
+    monkeypatch,
+    tmp_path,
+    *,
+    document: bool,
+    after: bool,
+    raw: bool = False,
+) -> dict:
     import app.routes.entree as route
     import app.routes.generation as gen
     from app.config import get_settings
@@ -224,6 +235,7 @@ def _bench(client, monkeypatch, tmp_path, *, document: bool, after: bool) -> dic
 
     monkeypatch.setenv("LECTURE_PREMIERES_PAGES", "2" if after else "0")
     monkeypatch.setenv("PREMIER_TEMPS_SEUL", "true" if after else "false")
+    monkeypatch.setenv("LECTURE_TEXTE_BRUT", "true" if raw else "false")  # R11
     monkeypatch.setenv("VOIX_CACHE_DIR", str(tmp_path / ("apres" if after else "avant")))
     get_settings.cache_clear()
     gen._CACHES.clear()

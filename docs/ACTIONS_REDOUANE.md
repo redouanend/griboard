@@ -875,3 +875,9 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] **Essai** : déposer CM3 en « Un examen », ouvrir une notion, revenir avant la fin → « En cours » + « Reprendre » ; le lendemain (plus d'une heure après), rouvrir la page depuis Mes tableaux : pas de message « cours plus disponible », la notion part.
 - [ ] **Essai** : une leçon sans document : si l'étape 1 est prête après « Bonjour », le titre est dit et le plan s'écrit sans être lu.
 - [ ] **Relire** `docs/revue/textes-publics.md` et répondre aux 3 questions ; dire s'il faut changer la version des CGU (le §6 parle des 30 jours).
+
+## Après R11 — Corrections de l'essai de 18 h 28 (0 € ; essai ≈ 0,10 $)
+- [ ] **`.env`** (facultatif, valeurs par défaut ; `.env.example` à jour) : `LECTURE_TEXTE_BRUT=true` (départ d'une notion sur le texte des pages, la lecture par le modèle suit) et `LECTURE_TEXTE_BRUT_MIN=300` ; `false` pour revenir au départ de C4 si les formules du début sont mal lues.
+- [ ] **Essai** : CM3 « C'est quoi le bagging ? » : le plan arrive sans attendre la lecture ; la liste de l'étape 1 n'est écrite qu'une fois ; pendant « À toi », poser « pourquoi avec remise ? » → la page « Ta question » s'ouvre tout de suite, le tableau est en pause, la réponse ne commence pas par « Non », puis « Revenons à la question. » ; aucun 422 dans le journal.
+- [ ] **Coller le journal** si une figure est encore retirée (lignes `dropped`) : la figure doit partir entière, jamais une flèche vers rien.
+- [ ] **74** : si le passage de l'accueil à la leçon est encore lent, le refaire en build de production (`npm run build` puis `npm run start`) et noter le temps.

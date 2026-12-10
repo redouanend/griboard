@@ -13,6 +13,8 @@ refused twice and the lesson waits, as for any invalid decision (I2).
 3. Resume point: the transition names the step resumed (the one begun, or the one gone back
    to), never another; no step absent from the plan; no element of the board that is not there.
 4. Verdict: the words of the answer agree with the verdict (the code's, else the model's).
+   R11: an answer to a question of the student never opens with « Non » (taken out by the
+   code, `without_no`); « non » stays for a false statement or a wrong answer.
 5. Repetition: an answer already given in the recent exchanges is not said again (unless the
    student asks to repeat).
 """
@@ -219,6 +221,39 @@ def verdict_words(out: _Decided, known: str) -> str:
     return ""
 
 
+# R11 (essai du 10/12 18 h 28, point 73): « Non » opens only the answer to a false statement
+_LEADING_NO = _rx(r"^\s*non(?!\s+seulement)\b\s*[,.!:;…–—-]*\s*", re.I)
+_INTERROGATIVE = _rx(
+    r"^(?:pourquoi|comment|combien|quand|quel|quelle|quels|quelles|qu'est|c'est quoi|ca veut"
+    r"|est-ce|est ce|a quoi|d'ou|ou |que |qui |quoi|explique|tu peux|peux-tu|on peut)"
+)
+
+
+def asks(out: _Decided, heard: str) -> bool:
+    """The student asked a question (not an answer judged, nor an objection)."""
+    if "objection" in out.intentions or "reponse_eleve" in out.intentions:
+        return False
+    return "question_cours" in out.intentions or _question_words(heard)
+
+
+def _question_words(heard: str) -> bool:
+    """The words heard read as a question (a « ? », or an interrogative opening)."""
+    return heard.rstrip().endswith("?") or _INTERROGATIVE.search(flat(heard)) is not None
+
+
+def without_no(out: _Decided, heard: str, known: str = "") -> str | None:
+    """R11: `dit` without its leading « Non » when it answers a question of the student (a
+    question is never answered « non » : « non » is kept for a false statement or a wrong
+    answer); None when nothing changes."""
+    if (known or out.verdict) == "faux" or not asks(out, heard):
+        return None
+    m = _LEADING_NO.match(out.dit or "")
+    if m is None:
+        return None
+    rest = out.dit[m.end() :]
+    return rest[:1].upper() + rest[1:] if rest else None
+
+
 def overlap(a: set[str], b: set[str]) -> float:
     return len(a & b) / max(1, min(len(a), len(b)))
 
@@ -265,10 +300,13 @@ def soft(cause: str) -> bool:
     return any(cause.startswith(s) for s in SOFT)
 
 
-def early_ok(first: str, state: PresentationState | None) -> bool:
+def early_ok(first: str, state: PresentationState | None, heard: str = "") -> bool:
     """The first sentence may be said before the decision is whole: nothing in it the checks
-    could refuse later (an announcement, a step, a verdict word against the code's)."""
+    could refuse later (an announcement, a step, a verdict word against the code's). R11: never
+    a « Non » said early to a question (the code takes it out of the decision)."""
     said = flat(first)
+    if heard and _LEADING_NO.match(first) and _question_words(heard):
+        return False
     if any(p.search(said) for p in (_WRITE, _ERASE, _SHOW, _BACK, _STEP, _BOARD_REF)):
         return False
     known = state.verdict if state is not None else ""

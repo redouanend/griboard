@@ -296,8 +296,10 @@ NOUNS: dict[str, tuple[str, ...]] = {
 }
 _DET = r"(?:la|le|les|l'|l’|cette|ce|cet|ces|notre|ta|ton|tes|du|des|au|aux)"
 # a sentence that shows something on the board, only in a beat that lost an element
-_DEICTIC = _pattern(r"\b(?:regarde[rz]?|vois|voyez|observe[rz]?|ici|voilà|juste là)\b", re.I)
+_DEICTIC = _pattern(r"\b(?:regarde[rz]?|vois|voyez|observe[rz]?|ici|voilà|voici|juste là)\b", re.I)
 _SENTENCE = _pattern(r"(?<=[.!?…])\s+")
+# R11: what a beat says when every sentence of it was about a figure left out whole
+WITHOUT_FIGURE = "Je te l'explique simplement, sans dessin."
 
 
 def _drawn_and_aimed(acts: list) -> set[str]:
@@ -369,6 +371,7 @@ def trim_says(step: dict, removed: dict[str, dict], touched: list[int]) -> list[
     cites it keeps its first one. The sentences cut, for the journal."""
     if not removed:
         return []
+    figure = any(el.get("type") == "figure" for el in removed.values())
     kept_types = {d.el.get("type") for d in definitions(step).values()}
     nouns: set[str] = set()
     for el in removed.values():
@@ -386,6 +389,10 @@ def trim_says(step: dict, removed: dict[str, dict], touched: list[int]) -> list[
         parts = [p for p in _SENTENCE.split(say.strip()) if p]
         keep = [p for p in parts if not _cites(p, nouns, labels, i in touched)]
         if len(keep) == len(parts):
+            continue
+        if not keep and figure:  # R11: a figure gone whole: the beat tells it simply
+            cut += parts
+            beat["say"] = WITHOUT_FIGURE
             continue
         if not keep:  # never an empty beat: its first sentence stays
             keep = parts[:1]
@@ -423,6 +430,7 @@ def keep_without(
     reasons: list[Problem] = []
     said: list[str] = []
     errors = list(report.errors)
+    first = definitions(step)  # R11: the elements as they were, before any removal
     for _ in range(ROUNDS):
         aim = targets(step, errors)
         if not aim:
@@ -452,10 +460,135 @@ def keep_without(
         if max_elements is not None and len(dropped) > max_elements:
             return None
         if again.ok:
+            broken = broken_figures(first, dropped, _dump(again.step))
+            if broken:  # R11: never a figure gutted, never an arrow toward nothing
+                figs = [f for f in broken if f in first and first[f].el.get("type") == "figure"]
+                if figs and not figures:
+                    return None
+                tried = _dump(again.step)
+                cut = []
+                gone = leave_out(tried, set(broken), cut)
+                again = validate_step(tried, header, previous)
+                if not again.ok:
+                    return None
+                whole += [f for f in figs if f not in whole]
+                dropped += [i for i in gone if i not in dropped]
+                said += cut
+                if max_elements is not None and not figs and len(dropped) > max_elements:
+                    return None
             return Kept(again, dropped, whole, reasons, said)
         step = _dump(again.step) if again.step is not None else tried
         errors = list(again.errors)
     return None
+
+
+# --- R11: a figure gutted or an arrow left toward nothing ----------------------------------
+
+FIGURE_KEEP_MAX = 3  # more elements of one figure left out: the whole figure goes
+_TOUCH = 14.0  # how close an end of an arrow lies to the drawing it links (figure units)
+_LINKS = ("arrow", "line")
+
+
+def _num(v: Any) -> float | None:
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def _box(el: dict) -> tuple[float, float, float, float] | None:
+    """The box (x0, y0, x1, y1) of a drawing given by its numbers, None when it has none
+    (a label placed by the code, an animated value)."""
+    g = {k: _num(el.get(k)) for k in ("x", "y", "w", "h", "cx", "cy", "r", "rx", "ry")}
+    if None not in (g["x"], g["y"], g["w"], g["h"]):
+        return g["x"], g["y"], g["x"] + g["w"], g["y"] + g["h"]
+    if None not in (g["cx"], g["cy"]):
+        rx = g["r"] if g["r"] is not None else g["rx"]
+        ry = g["r"] if g["r"] is not None else g["ry"]
+        if rx is not None and ry is not None:
+            return g["cx"] - rx, g["cy"] - ry, g["cx"] + rx, g["cy"] + ry
+    if None not in (g["x"], g["y"]):  # a point, a symbol placed
+        return g["x"], g["y"], g["x"], g["y"]
+    at = el.get("at")
+    if isinstance(at, dict) and None not in (_num(at.get("x")), _num(at.get("y"))):
+        x, y = float(at["x"]), float(at["y"])
+        return x, y, x, y
+    pts = el.get("points")
+    if isinstance(pts, list) and pts:
+        xy = [(p[0], p[1]) for p in pts if isinstance(p, list) and len(p) == 2]
+        xy = [(float(a), float(b)) for a, b in xy if _num(a) is not None and _num(b) is not None]
+        if xy:
+            return (
+                min(a for a, _ in xy), min(b for _, b in xy),
+                max(a for a, _ in xy), max(b for _, b in xy),
+            )  # fmt: skip
+    return None
+
+
+def _near(p: tuple[float, float], box: tuple[float, float, float, float]) -> bool:
+    x, y = p
+    return box[0] - _TOUCH <= x <= box[2] + _TOUCH and box[1] - _TOUCH <= y <= box[3] + _TOUCH
+
+
+def _ends(el: dict) -> list[tuple[float, float]]:
+    """The ends of an arrow or a line given by numbers (an end `from` / `to` an anchor
+    goes with its symbol, already)."""
+    out = []
+    for x, y, ref in (("x1", "y1", "from"), ("x2", "y2", "to")):
+        if el.get(ref) is None and _num(el.get(x)) is not None and _num(el.get(y)) is not None:
+            out.append((float(el[x]), float(el[y])))
+    return out
+
+
+def dangling(before: dict[str, _Def], gone: list[str], step: dict) -> dict[str, list[str]]:
+    """Figure -> the arrows and lines still in `step` with an end on a drawing left out
+    (`gone`, as in `before`) and on no drawing kept of the same figure."""
+    now = definitions(step)
+    out: dict[str, list[str]] = {}
+    for el_id, d in now.items():
+        if d.el.get("type") not in _LINKS:
+            continue
+        fig = figure_of(now, el_id)
+        lost = [
+            b
+            for g in gone
+            if g in before
+            and before[g].el.get("type") not in _LINKS + ("figure",)
+            and figure_of(before, g) == fig
+            and (b := _box(before[g].el)) is not None
+        ]
+        if not lost:
+            continue
+        kept = [
+            b
+            for k, e in now.items()
+            if k != el_id
+            and e.el.get("type") not in _LINKS + ("figure",)
+            and figure_of(now, k) == fig
+            and (b := _box(e.el)) is not None
+        ]
+        for end in _ends(d.el):
+            if any(_near(end, b) for b in lost) and not any(_near(end, b) for b in kept):
+                out.setdefault(fig or "", []).append(el_id)
+                break
+    return out
+
+
+def broken_figures(before: dict[str, _Def], gone: list[str], step: dict) -> list[str]:
+    """R11 (essai du 10/12 18 h 28, point 71): the figures of `step` that lost more than
+    `FIGURE_KEEP_MAX` elements, or keep an arrow (a line) whose end was on a drawing left out:
+    they go whole (a figure half drawn, an arrow toward nothing, never). Such an arrow outside
+    any figure goes alone (its id in the list)."""
+    present = definitions(step)
+    count: dict[str, int] = {}
+    for g in gone:
+        fig = figure_of(before, g)
+        if fig is not None and fig != g and fig in present:
+            count[fig] = count.get(fig, 0) + 1
+    out = [f for f, n in count.items() if n > FIGURE_KEEP_MAX]
+    for fig, links in dangling(before, gone, step).items():
+        if not fig:  # an arrow outside any figure: it goes alone
+            out += [a for a in links if a not in out]
+        elif fig in present and fig not in out:
+            out.append(fig)
+    return out
 
 
 # --- C5: a gesture toward an element that is not on the board ------------------------------------
@@ -528,3 +661,95 @@ def _at(node: Any, path: list) -> Any:
     for key in path:
         node = node[key]
     return node
+
+
+# --- R11: step 1 keeps the first beat already sent ------------------------------------------
+
+
+def _content(el: dict) -> str:
+    """What an element writes (its type and words), to tell an element written twice."""
+    keep = {k: v for k, v in el.items() if k in ("type", "text", "tex", "items", "rows", "title")}
+    return repr(sorted(keep.items())) if len(keep) > 1 else ""
+
+
+def _rename(node: Any, old: str, new: str) -> None:
+    """References to `old` (`old` or `old.anchor`) become references to `new`, in place."""
+    if isinstance(node, dict):
+        for key, v in node.items():
+            if key == "id" and isinstance(node.get("type"), str):
+                continue
+            if key in REF_KEYS and isinstance(v, str) and _base(v) == old:
+                node[key] = new + v[len(old) :]
+            elif key in REF_KEYS and isinstance(v, list):
+                node[key] = [
+                    new + x[len(old) :] if isinstance(x, str) and _base(x) == old else x for x in v
+                ]
+            elif key == "at" and isinstance(v, dict) and _base(v.get("near")) == old:
+                v["near"] = new + v["near"][len(old) :]
+            else:
+                _rename(v, old, new)
+    elif isinstance(node, list):
+        for v in node:
+            _rename(v, old, new)
+
+
+def with_first_beat(raw: Any, sent: dict) -> tuple[Any, list[str]]:
+    """R11 (essai du 10/12 18 h 28, point 70): step 1 as written whole, with the first beat
+    already sent (played, maybe) in place of its own, word for word: never written again. What
+    its own first beat drew that the sent one does not goes at the start of the next beat; an
+    element of a later beat that writes again what the sent beat wrote (same id, or same type
+    and words) is left out, its references going to the sent one. (step, lines for the
+    journal); the step unchanged when it already starts with the sent beat."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("beats"), list) or not raw["beats"]:
+        return raw, []
+    if raw["beats"][0] == sent:
+        return raw, []
+    step = copy.deepcopy(raw)
+    own = step["beats"][0] if isinstance(step["beats"][0], dict) else {}
+    first = copy.deepcopy(sent)
+    lines = ["first beat put back as sent"]
+    written = {}  # id -> content, of the sent beat
+    for act in first.get("do") or []:
+        el = act.get("el") if isinstance(act, dict) else None
+        if isinstance(el, dict) and isinstance(el.get("id"), str):
+            written[el["id"]] = _content(el)
+    by_content = {c: i for i, c in written.items() if c}
+    # its own drawings the sent beat lacks: kept, at the start of the next beat
+    moved = []
+    for act in own.get("do") or []:
+        el = act.get("el") if isinstance(act, dict) else None
+        if not (isinstance(act, dict) and act.get("do") == "draw" and isinstance(el, dict)):
+            continue
+        el_id = el.get("id")
+        twin = el_id if el_id in written else by_content.get(_content(el))
+        if twin is not None:
+            if twin != el_id and isinstance(el_id, str):
+                _rename(step, el_id, twin)
+            continue
+        moved.append(act)
+    step["beats"][0] = first
+    if moved:
+        if len(step["beats"]) > 1 and isinstance(step["beats"][1], dict):
+            nxt = step["beats"][1]
+            nxt["do"] = moved + list(nxt.get("do") or [])
+        else:
+            step["beats"].append({"say": own.get("say") or "", "do": moved})
+        lines.append(f"{len(moved)} drawing(s) of its own first beat moved to the next beat")
+    # a later beat that writes again what the first beat wrote
+    for beat in _beats(step):
+        if beat is first or not isinstance(beat.get("do"), list):
+            continue
+        keep = []
+        for act in beat["do"]:
+            el = act.get("el") if isinstance(act, dict) else None
+            if isinstance(act, dict) and act.get("do") == "draw" and isinstance(el, dict):
+                el_id = el.get("id")
+                twin = el_id if el_id in written else by_content.get(_content(el))
+                if twin is not None:
+                    if twin != el_id and isinstance(el_id, str):
+                        _rename(step, el_id, twin)
+                    lines.append(f"{el_id!r} written again after the first beat: left out")
+                    continue
+            keep.append(act)
+        beat["do"] = keep
+    return step, lines
