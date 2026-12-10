@@ -319,7 +319,7 @@ Speechify n'a pas de voix « enfant » en français (ni âge ni étiquette dans 
 ## Après B0d — Mise en ligne sur le VPS (0 $ ; pas à pas : `docs/DEPLOIEMENT.md`)
 Rien n'a été déployé par B0d (pas d'accès SSH dans la session) : tout est prêt et testé (CI « images » : pile de production, Caddy, sauvegarde, retour arrière). Dans l'ordre :
 - [ ] **Accès SSH** au VPS depuis ton PC (`ssh ubuntu@57.129.171.83`), puis utilisateur `griboard-deploy`, dossier `/srv/griboard`, clé SSH dédiée (DEPLOIEMENT §3).
-- [ ] **DNS** (zone OVH de griboard.fr) : A `griboard.fr` et `www` → `57.129.171.83` ; AAAA seulement si l'IPv6 du VPS est configurée ; ne pas toucher aux enregistrements Resend ni aux MX (§2).
+- [x] **DNS** (fait par Claude le 10/12) : A `griboard.fr` et `www` → `57.129.171.83` ; AAAA seulement si l'IPv6 du VPS est configurée ; ne pas toucher aux enregistrements Resend ni aux MX (§2).
 - [ ] **`.env` de production** dans `/srv/griboard/.env` (droits 600), d'après ton `.env` local + la liste du §4 (`POSTGRES_PASSWORD`, `PUBLIC_URL=https://griboard.fr`, fournisseurs réels, `ADMIN_EMAILS`, `ALERTE_*`).
 - [ ] **Secrets GitHub** de l'environnement `production` : `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` (empreinte vérifiée) (§5).
 - [ ] **Caddy** : ajouter le bloc `griboard.caddy` au Caddy de Carrieretudes (`import`, `caddy validate`, `systemctl reload caddy`), vérifier que Carrieretudes répond toujours (§6 ; cas D = autre serveur web : s'arrêter et le dire).
