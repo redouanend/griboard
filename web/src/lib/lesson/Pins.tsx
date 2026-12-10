@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 
-import type { Pin } from "./pins";
+import type { Pin } from "./pin-list";
 import { Notation } from "./notation";
 
 export function Pins({ pins, onGo }: { pins: readonly Pin[]; onGo: (seg: number) => void }) {

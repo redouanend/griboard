@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { drawnBoxes, endChoices, marginFree, MAX_PINS, pinStrip, questionPin, shownPins, wordPins } from "./pins";
+import { drawnBoxes, endChoices, marginFree, MAX_PINS, pinStrip, questionPin, shownPins, wordPins } from "./pin-list";
 
 describe("S14f: pins of the right margin", () => {
   it("the question: the last one of the student, struck once the tutor answered", () => {

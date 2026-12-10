@@ -59,7 +59,7 @@ import { HAND_FAULT, type BlockAction, type HandReply } from "@/lib/lesson/Lesso
 import type { BoardItem } from "@/lib/lesson/pointing";
 import { EarlyAnswer, lostAnswer, lostCause, Tape } from "@/lib/lesson/early";
 import { actionReaction } from "@/lib/lesson/blocks";
-import { endChoices } from "@/lib/lesson/pins";
+import { endChoices } from "@/lib/lesson/pin-list";
 import { ACCUEIL, OPENING, PROGRAMME, isQuietProgramme, openingCount, openingScenario, quietProgramme, type OpeningTexts } from "@/lib/lesson/opening";
 import { GribouStart } from "@/lib/lesson/GribouStart";
 import { readProgress, startNotches, startScreen } from "@/lib/lesson/gribou-start";
@@ -83,7 +83,7 @@ import { keepLesson, loadLesson, type KeptLesson } from "@/lib/lesson/revisit";
 import { useTabTitle } from "@/lib/seo/useTabTitle";
 import { boardUrl, examBody, examHref, examLessonOf, type ExamLesson } from "@/lib/examen/exam";
 import { loadExam, markNotion } from "@/lib/examen/keep";
-import { keepVisite, loadTexts, mayPropose, phraseUrl as visiteUrl, PROPOSAL, startVisite } from "@/lib/visite/visite";
+import { keepVisite, loadTexts, mayPropose, phraseUrl as visiteUrl, PROPOSAL, startVisite } from "@/lib/visite/visite-steps";
 
 import { oralTimes, postOralTimes } from "@/lib/lesson/oral";
 import { Reread } from "./Reread";
