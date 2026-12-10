@@ -887,3 +887,10 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] **Essai** : se connecter avec un compte d'avant D2 → la fenêtre « Les CGU ont changé » s'ouvre une fois (lien vers les CGU, « J'accepte ») puis plus jamais ; `/cgu` dit « Version 3 du 10 décembre 2026 » et « Pour commencer, des minutes sont offertes une fois par personne ».
 - [ ] **Essai** : dans une leçon (hors cahier), cliquer une autre étape de la barre de progression → « Revenir où j'étais » 5 s, qui ramène au même endroit.
 - [ ] **Journal** : si une étape perd encore une figure, chercher la ligne `sN:figure` (rôle `figure`) : `valide` = redessinée ; sinon coller la ligne.
+
+## Avant la mise en ligne — `.env` du VPS (vérifié le 10/12 22 h 45)
+- [ ] `ENV=production`
+- [ ] **`IP_DEPUIS_PROXY=true`** : derrière Caddy, sans cette ligne, l'API voit tous les élèves avec la même IP ; la limite de comptes gratuits par IP (`COMPTES_PAR_IP_JOUR=10`) et les limites `LIMITE_*_IP` vaudraient alors pour tout le site.
+- [ ] `STRIPE_PROVIDER=stripe` et `STRIPE_WEBHOOK_SECRET` (quand le vrai paiement ouvre), `GRILLE` si besoin.
+- [ ] `ADMIN_EMAILS` (ou `ALERTE_EMAIL`) rempli : alertes d'erreurs et des liens de connexion.
+- [ ] `COMPTES_PAR_IP_JOUR=10`, `ROLE_FIGURE=haiku` (déjà dans le `.env` local).
