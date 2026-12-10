@@ -41,6 +41,8 @@ class CallRecord:
     escalation_reason: str = ""
     # S08m: the validation messages (5 at most, 300 characters each), to correct the prompt
     error_messages: list[str] = field(default_factory=list)
+    # R5: elements (or whole figures) of the step left out for their layout (never silent)
+    dropped: list[str] = field(default_factory=list)
     created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
     def __post_init__(self) -> None:
@@ -135,6 +137,12 @@ class DbJournal:
         values["created_at"] = datetime.fromisoformat(values["created_at"])
         values["error_types"] = values["error_types"][:200]
         values["escalation_reason"] = values["escalation_reason"][:300]
+        # R5: no column of its own (no migration): the elements left out join the messages
+        dropped = values.pop("dropped", [])
+        if dropped:
+            values["error_messages"] = list(values["error_messages"]) + [
+                f"dropped: {line}"[:MAX_MESSAGE_CHARS] for line in dropped
+            ]
         async with self.sessionmaker() as session:
             session.add(LlmCall(**values))
             await session.commit()

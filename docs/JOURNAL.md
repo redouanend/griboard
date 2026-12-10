@@ -972,3 +972,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Notation (44, 45) : `scenario/notation.py` (formules `$…$` au tableau, markdown retiré, phrases dites sans `*`), `lib/lesson/notation.tsx` (sous-titres, épingles).
 - Jugement (43) : `indexed()` avant le parseur restreint. Départ (42) : pages de l'épingle dessinées à côté de la leçon, notions de la carte de fin envoyées après coup (`notions`), mesuré en test simulé.
 - Tests : pytest 1927 (`test_r4_retours_nuit.py` 31 ; `test_r2_replan` et `test_s08p` adaptés : `g_prog2_n`, `$R_A$`), Vitest 837 (`r4.test.ts` 5), build OK (copie en liens durs), e2e `s13zc` 3, `s14f` 4, `reponses` 11, `entree-photo` 8 (Chrome).
+
+## R5 — Une erreur de mise en page n'arrête jamais une leçon (10/12, branche `r5-mise-en-page`)
+- Retour 46 : étape 1 refusée 7 fois pour sa mise en page puis leçon arrêtée (0,26 $ perdus).
+- Code : étiquette de figure centrée dans sa figure ou posée à une place libre (`validate.py`, `_label_spots`) ; dernier recours `scenario/drop.py` (`keep_without`) : étape gardée sans les éléments fautifs ou sans la figure, jamais d'escalade ni d'échec pour une erreur de placement (ou `schema` d'un élément de figure) ; au plus 3 éléments retirés sans nouvel appel, la figure entière au dernier essai.
+- Journal : `CallRecord.dropped` (base : dans `error_messages`, sans migration), `/cout` : `dropped`, `dropped_steps`, `dropped_items`.
+- Rejeu : fixtures G1 13/15 passent (11 réparés + 2 gardés), les 3 cas du prompt sans escalade.
+- Tests : pytest 1940 (`test_r5_mise_en_page.py` 13).
