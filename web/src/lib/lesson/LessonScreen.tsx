@@ -4,6 +4,7 @@
 // boards, the felt-pen noise, the settings panel and the "Tourne ton téléphone" screen.
 // S11h: a notebook (cahier) fills the whole window, edge to edge: no bars, the controls float
 // over the paper in pills (data-layout="plein"); the lessons in pages keep their 16:9 frame.
+import { pauseCardShown } from "./pause";
 import { actionRequest, faster, slower } from "./chat";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
@@ -49,7 +50,7 @@ import { resumeAnswer, RESUME_ASK_S } from "./resume-ask";
 import { readEndTuning, speechEnd } from "./endpoint";
 import { revisitNote } from "./revisit";
 import { currentMe, saveFirstName } from "@/lib/compte/account";
-import { CONFIDENCE_ASK, CONFIDENCE_LABELS, CONFIDENCE_LEVELS, CONFIDENCE_WAIT_S, REDO_TEXT, keySteps, type Confidence } from "./confidence";
+import { CONFIDENCE_ASK, CONFIDENCE_LABELS, CONFIDENCE_LEVELS, CONFIDENCE_WAIT_S, REDO_TEXT, keySteps, scaleAsked, type Confidence } from "./confidence";
 import { gribouAsks, gribouByLevel, gribouCue, mayAskNow, tutorAsked, gribouDelays, markDelay, moodOf, withGribou, type GribouLine, type Mood } from "./gribou";
 import { useGribouVisit } from "./gribou-place";
 import { GRIBOU_LEVELS, isBig, useGribouActs, type GribouLevel } from "./gribou-anim";
@@ -386,7 +387,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // SN4: the confidence scale after a key notion (lib/lesson/confidence.ts): the lesson stops at
   // the end of these steps, once each; only where the tutor can answer (a live lesson, « Je
   // participe »)
-  const scaleOn = (!!live?.onOther || !!live?.onHand) && live?.mode !== "expose";
+  // R6 (point 51): « Où en es-tu ? » in the step-by-step mode only
+  const scaleOn = scaleAsked({ stepMode: settings.stepMode, canAnswer: !!live?.onOther || !!live?.onHand, mode: live?.mode });
   const keyIds = useMemo(() => new Set(scaleOn ? keySteps(scenario) : []), [scaleOn, scenario]);
   const confSeenRef = useRef<ReadonlySet<string>>(new Set());
   const [confSeen, setConfSeen] = useState<ReadonlySet<string>>(() => new Set());
@@ -399,6 +401,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     transitions: following,
   });
   const { seg, pos, state, status, lesson, setSpeed, setPlaying } = p;
+  const speedNow = useRef(p.speed); // R6: the real speed, for a change asked aloud
+  useEffect(() => {
+    speedNow.current = p.speed;
+  }, [p.speed]);
   useEffect(() => {
     if (loaded) setSpeed(testSpeed ?? settings.speed);
   }, [loaded, testSpeed, settings.speed, setSpeed]);
@@ -1590,8 +1596,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         const board = r.forme === "tableau" || r.forme === "autrement";
         markDelay("answer", "speechEnd", "speechToAnswer", true);
         setHandReply(board ? r.text || "Je te le montre au tableau." : r.text);
-        if (r.slower) set("speed", slower(settingsRef.current.speed, SPEEDS));
-        if (r.faster) set("speed", faster(settingsRef.current.speed, SPEEDS));
+        // R6 (point 52): asked aloud, the speed changes for this lesson only (never saved:
+        // before, « ralentir » made every next lesson start at 0,75×)
+        if (r.slower) setSpeed(slower(speedNow.current, SPEEDS));
+        if (r.faster) setSpeed(faster(speedNow.current, SPEEDS));
         if (r.said) {
           if (r.text) await new Promise((res) => window.setTimeout(res, 300));
           if (cut()) return;
@@ -2472,7 +2480,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
 
   // S11h: the same controls sit in the top-right pill of a notebook, in the bottom bar of pages
   const speedSelect = (
-    <select className="speed" value={p.speed} onChange={(e) => { const v = Number(e.target.value); setSpeed(v); if (SPEEDS.includes(v)) set("speed", v); }}
+    <select className="speed" value={p.speed} onChange={(e) => { const v = Number(e.target.value); setSpeed(v); if (SPEEDS.includes(v)) { set("speed", v); set("speedChosen", true); } }}
       aria-label="Vitesse" title="Vitesse">
       {[...new Set([...SPEEDS, p.speed])].sort((a, b) => a - b).map((s) => <option key={s} value={s}>{speedLabel(s)}</option>)}
     </select>
@@ -2487,7 +2495,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   );
   // S11h: a pause asked by the student (not a question, not a panel): a card in the middle
   // it steps aside while the student explores the notebook (« Suivez-moi » brings it back)
-  const pauseCard = !!cahier && started && status === "paused" && camera.follow && !barOpen && !panel && !p.waiting && !liveStop && !fullNotebook && !touring; // SG2: not over Gribou's tour
+  // SG2: not over Gribou's tour; R6 (point 48): never while a question is opened or said
+  const pauseCard = pauseCardShown({
+    cahier: !!cahier, started, paused: status === "paused", follow: camera.follow, barOpen, panel: !!panel,
+    waiting: !!p.waiting, stopped: !!liveStop, fullNotebook: !!fullNotebook, touring: !!touring, hand, asking, pending,
+  });
 
   // S11h: the subtitle is sized as in a 16:9 frame; C1: smaller on a wide notebook (mock-up)
   const subW = cahier && screen[1] > 0 ? Math.min(frameW, (screen[1] * 16) / 9) * (compact ? 1 : SUBTITLE_SHARE) : frameW;
@@ -2555,7 +2567,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           <>
             {/* C1: a plain « 1× » (each click: the next speed), no browser list */}
             <button className="text-btn speed-btn" data-action="speed" aria-label={`Vitesse ${speedLabel(p.speed)}`} title="Vitesse (clic : vitesse suivante)"
-              onClick={() => { const v = SPEEDS[(SPEEDS.indexOf(p.speed) + 1) % SPEEDS.length]; setSpeed(v); set("speed", v); }}>{speedLabel(p.speed)}</button>
+              onClick={() => { const v = SPEEDS[(SPEEDS.indexOf(p.speed) + 1) % SPEEDS.length]; setSpeed(v); set("speed", v); set("speedChosen", true); }}>{speedLabel(p.speed)}</button>
             <TutorChip setting={settings.tutor} onClick={() => setPanel(panel === "settings" ? "" : "settings")} />
             {/* SG2: also on the finished board (to read it again, and for the guided tour) */}
             {started && (
@@ -2565,6 +2577,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             )}
             {started && !p.ended && (
               <button className="text-btn finish" data-action="end-lesson" onClick={finishLesson}>Terminer<span className="label">&nbsp;la leçon</span></button>
+            )}
+            {/* R6 (test of 10/12, point 53): full screen in the top bar, never hidden in « … » */}
+            {fsOk && (
+              <button className="icon-btn fullscreen-btn" data-action="fullscreen" onClick={toggleFullscreen} aria-label={fs ? "Quitter le plein écran" : "Plein écran"}
+                title={fs ? "Quitter le plein écran (F)" : "Plein écran (F)"} aria-pressed={fs}><span aria-hidden="true">{fs ? "⤡" : "⤢"}</span></button>
             )}
             <div className="more" ref={moreRef} data-open={moreOpen ? "1" : "0"}>
               <button className="icon-btn more-toggle" data-action="more" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen}
@@ -2580,10 +2597,6 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                   aria-expanded={panel === "history"}>Historique</button>
                 <button className="more-item" data-close onClick={() => setPanel(panel === "report" ? "" : "report")} aria-label="Signaler un problème"
                   data-action="more-report" aria-expanded={panel === "report"}>Signaler un problème</button>
-                {fsOk && (
-                  <button className="more-item" data-close onClick={toggleFullscreen} aria-label={fs ? "Quitter le plein écran" : "Plein écran"}
-                    title="Plein écran (F)" aria-pressed={fs}>{fs ? "Quitter le plein écran" : "Plein écran"}</button>
-                )}
                 <button className="more-item" data-close onClick={() => setPanel(panel === "settings" ? "" : "settings")} aria-label="Réglages"
                   aria-expanded={panel === "settings"}>Réglages</button>
                 {canOther && (
@@ -2990,7 +3003,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         {!cahier && settingsButton}
       </footer>
 
-      {panel === "settings" && <SettingsPanel settings={settings} set={setSetting} gribouDefault={gribouByLevel(scenario.header.niveau)} onClose={() => setPanel("")} onPreview={() => setPlaying(false)}
+      {panel === "settings" && <SettingsPanel settings={settings} set={setSetting} speed={p.speed} onSpeed={(v) => { setSpeed(v); setSetting("speed", v); setSetting("speedChosen", true); }} gribouDefault={gribouByLevel(scenario.header.niveau)} onClose={() => setPanel("")} onPreview={() => setPlaying(false)}
         voiceNote={voiceNote} onTutorChange={() => started && live?.onTutor && setVoiceNote(true)}
         onPanel={cahier && compact ? setPanel : undefined} />}
       {panel === "report" && <ReportPanel context={{ lesson: lessonId ?? name, board: scenario.header.title, step: step.id }} onClose={() => setPanel("")} />}
@@ -3032,8 +3045,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   );
 }
 
-function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, onTutorChange, gribouDefault = true }: {
+function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, onTutorChange, gribouDefault = true, speed, onSpeed }: {
   gribouDefault?: boolean; // S13u: who asks by level until the student chooses
+  speed?: number; // R6 (point 52): the real speed of the lesson (shown), and the student's choice
+  onSpeed?: (v: number) => void;
   voiceNote?: boolean; // S13: « Nouvelle voix à la prochaine étape. »
   onTutorChange?: () => void;
   settings: Settings; set: <K extends keyof Settings>(k: K, v: Settings[K]) => void; onClose: () => void; onPreview?: () => void;
@@ -3049,7 +3064,7 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
         </select>
       </label>
       <label>Vitesse
-        <select value={settings.speed} onChange={(e) => set("speed", Number(e.target.value))}>
+        <select value={speed ?? settings.speed} onChange={(e) => { const v = Number(e.target.value); if (onSpeed) onSpeed(v); else { set("speed", v); set("speedChosen", true); } }}>
           {SPEEDS.map((s) => <option key={s} value={s}>{speedLabel(s)}</option>)}
         </select>
       </label>

@@ -361,21 +361,22 @@ export function LiveLoader() {
           dispatch({ type: "restore", id: resumed, mode: st.mode as FilMode, header: st.header as never, steps: steps as never, hidden: kept.hidden, started: !!st.started });
           if (st.started) return;
           since = Number(st.events) || 0;
-        } else {
-          await loadFonts().then(clearWidths);
-          dispatch({ type: "mode", mode: req.deroule });
         }
+        // R6 (point 47): the fonts, the choice of the document and the first name of the
+        // account are waited for together (before, one after the other)
+        const fonts = resumed ? Promise.resolve() : loadFonts().then(clearWidths);
+        // B0g: the first name of the account (asked at the first sign-in) when none is set here
+        const named = checkName(settings.name).name;
+        const account = named ? Promise.resolve(named) : accountName();
         // D1: a document and no exercise chosen yet: the choice comes before any lesson (one
         // POST /generation/fil, after it); a notion named by the typed request: no choice
-        if (!resumed && req.lecture && req.exercice === undefined && req.mode !== "notion") {
-          const got = await documentChoice(req.lecture);
-          if (got && !got.notion && got.choix.length > 1) {
-            setChoice(got.choix);
-            return;
-          }
+        const choosing = !resumed && req.lecture && req.exercice === undefined && req.mode !== "notion" ? documentChoice(req.lecture) : Promise.resolve(null);
+        const [, got, prenom] = await Promise.all([fonts, choosing, account]);
+        if (!resumed) dispatch({ type: "mode", mode: req.deroule });
+        if (got && !got.notion && got.choix.length > 1) {
+          setChoice(got.choix);
+          return;
         }
-        // B0g: the first name of the account (asked at the first sign-in) when none is set here
-        const prenom = checkName(settings.name).name || (await accountName());
         const first = () => fetch("/api/generation/fil", {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -843,7 +844,8 @@ export function LiveLoader() {
       if (!at || !Array.isArray(replanned?.plan) || !replanned.plan.length) return;
       const title = typeof replanned.titre === "string" ? replanned.titre.trim() : "";
       // R4 (night test, point 38): another notion: the step being played stops after the
-      // sentence being said (its voice too), the new plan comes right after it
+      // sentence being said (its voice too), the new plan comes right after it. R6: the same
+      // for a step made useless in the same notion (the plan sent back unchanged)
       const cut = readCut(replanned.coupe, at);
       if (cut) {
         const sig = stepSig(cut.step);
@@ -871,6 +873,8 @@ export function LiveLoader() {
       // only when the decision says so (a pause stays a pause)
       events.current = [...events.current, { step: at, kind: "intervention", text, reply: "" }];
       keep();
+      // R6: « on avance » said alone: the step may stop at the end of the sentence being said
+      replanFrom(out.plan);
       return { text: "", voiceUrl: null, said: true, hold: !resumesAlone(decision), ...acts, ask: false };
     }
     const voice = out.voice as { url?: unknown } | null | undefined;

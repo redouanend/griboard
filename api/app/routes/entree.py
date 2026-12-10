@@ -629,7 +629,9 @@ async def reading_state(key: str, attendre: bool = False) -> dict:
     """The state of a reading; D1: `attendre`, waits (WAIT_MAX_S at most) for its end, so the
     student's page knows the exercises before any lesson starts."""
     up = _upload(key)
-    if attendre and up.task is not None and not up.task.done():
+    # R6 (point 47): a notion named by the typed request is never a choice: the page starts
+    # the lesson at once (the tutor says hello while the pages of the notion are read)
+    if attendre and not up.notion and up.task is not None and not up.task.done():
         with contextlib.suppress(Exception):
             await asyncio.wait_for(asyncio.shield(up.task), WAIT_MAX_S)
     return public(up)

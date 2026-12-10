@@ -512,7 +512,8 @@ export async function documentChoice(lecture: string, fetcher: typeof fetch = fe
       return null;
     }
     if (!body || body.status === "echec") return null;
-    if (body.status === "en_cours") continue;
+    // R6 (point 47): a notion named by the typed request: never a choice, no wait for the reading
+    if (body.status === "en_cours" && !(typeof body.notion === "string" && body.notion)) continue;
     const raw = Array.isArray(body.choix) ? (body.choix as Record<string, unknown>[]) : [];
     const choix = raw
       .filter((c) => typeof c.index === "number" && typeof c.title === "string")

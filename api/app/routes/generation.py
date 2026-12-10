@@ -831,7 +831,13 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
     # S13s: no generic second sentence any more: the hook on the subject (one call without
     # thinking, sent now) is said if the board is late, or one generic sentence, never both
     wait = ""
-    clock = StartClock(session.id, log)  # D1: a line per stage of the start, timed
+    # D1: a line per stage of the start, timed. R6 (point 47): from the click when a document
+    # was sent for this lesson (no card of choice in between): the upload, the page's waits and
+    # the request are counted too (`demande` : when the lesson was asked)
+    fresh = upload is not None and body.exercice is None and not upload.billed
+    clock = StartClock(session.id, log, upload.received if fresh else None)
+    if fresh:
+        clock.mark("demande")
     voice.start(greeting)
     said = voice.tasks.get(START_PART)
     if said is not None:
@@ -926,6 +932,7 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
             writing = asyncio.create_task(produce())
             try:
                 verdict = await asyncio.shield(checking)
+                clock.mark("vérification")  # R6: the plan waits for it before being shown
                 if verdict.level == "refus":
                     writing.cancel()
                     with contextlib.suppress(asyncio.CancelledError, Exception):
@@ -1577,8 +1584,18 @@ async def _answered(
         # an oral answer did it: « au tableau » went back to the old plan)
         # R4: another notion: the step being played stops after its beat (the sentence said)
         replanned = await generator.replan(
-            session, body.after, found.plan, found.title, cut=body.beat if playing else None
+            session,
+            body.after,
+            found.plan,
+            found.title,
+            cut=body.beat if playing else None,
+            skip=found.skip,  # R6: same notion, the step useless: cut too
         )
+    elif found.ok and found.skip and playing and found.forme == "orale":
+        # R6 (DECISIONS 10/12 9 h 31): « j'ai compris, passe », « on avance »: the step being
+        # played stops at the end of the sentence said, the plan stays (sent like a change of
+        # plan: the browser cuts the voice and asks the next step at once)
+        replanned = await generator.skip_rest(session, body.after, body.beat)
     if found.forme == "autrement" and playing:  # S13b: the step explained another way, at once
         _mini_task(
             session_id,

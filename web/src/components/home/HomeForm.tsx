@@ -65,6 +65,29 @@ export function HomeForm() {
     }
   };
 
+  // R6 (test of 10/12, point 50): back on the home page (back button, « Nouvelle leçon », the
+  // Griboard link, the browser), the bar is empty and no document stays attached: nothing of
+  // the request before is kept (React state kept by the router, the browser's back cache)
+  const clear = () => {
+    setText("");
+    setChosen(null);
+    setFile(null);
+    setPages("");
+    setAskPages(false);
+    setLink("");
+    setLinkOpen(false);
+    setError("");
+    setSending(false);
+    setDragging(false);
+  };
+  useEffect(() => {
+    const shown = (e: PageTransitionEvent) => {
+      if (e.persisted) clear();
+    };
+    window.addEventListener("pageshow", shown);
+    return () => window.removeEventListener("pageshow", shown);
+  }, []);
+
   interface Ask {
     text: string;
     mode: Mode;
@@ -77,6 +100,7 @@ export function HomeForm() {
     const req: LiveRequest = { statement: ask.text, mode: ask.mode, level: "", stops: "guide", deroule: "interactif" };
     if (!ask.file && !ask.url) {
       router.push(`/lecon/nouvelle?${liveQuery(req)}${CARD_TAIL}${devTail()}`);
+      clear();
       return;
     }
     setSending(true);
@@ -89,6 +113,7 @@ export function HomeForm() {
       return;
     }
     router.push(`/lecon/nouvelle?${liveQuery({ ...req, lecture: out.id })}${CARD_TAIL}${devTail()}`);
+    clear();
   };
 
   const start = async (e: FormEvent) => {
@@ -154,7 +179,7 @@ export function HomeForm() {
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => { e.preventDefault(); setDragging(false); takeFile(e.dataTransfer.files?.[0]); }}>
         <label htmlFor="home-ask" className="sr-only">Ta demande</label>
-        <textarea id="home-ask" name="enonce" rows={3} maxLength={20000} value={text}
+        <textarea id="home-ask" name="enonce" rows={3} maxLength={20000} value={text} autoComplete="off"
           placeholder="Un exercice, une notion, une photo de ton cours…"
           onChange={(e) => takeText(e.target.value)}
           onKeyDown={(e) => {
@@ -188,7 +213,7 @@ export function HomeForm() {
           <div className="home-sources">
             <label className="home-pill" data-visite="fichier">
               Fichier
-              <input type="file" name="fichier" accept={FILE_ACCEPT} data-action="file-pick" hidden
+              <input type="file" name="fichier" accept={FILE_ACCEPT} data-action="file-pick" hidden autoComplete="off"
                 onChange={(e) => { takeFile(e.target.files?.[0]); e.target.value = ""; }} />
             </label>
             <button type="button" className="home-pill" data-action="link-open" data-visite="lien" aria-expanded={linkOpen}

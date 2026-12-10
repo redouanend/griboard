@@ -386,6 +386,15 @@ FIL_WORD = (
     "le terme tel qu'il est dit, et sa définition en une ligne (15 mots au plus, mots simples, "
     "sans formule). Un seul par étape, jamais un mot déjà donné ; sinon, pas de champ."
 )
+# R6 (test of 10/12, point 49): the boosting drawn as a vote (two models pointing to the final
+# prediction). Told with each step asked, never in the base prompt (kept under its limit)
+FIL_DIAGRAM = (
+    "Schéma : il montre l'ordre réel de ce qu'il décrit : une chaîne (A → B → C) pour un "
+    "enchaînement où chaque élément part du précédent (boosting, étapes d'un calcul), des "
+    "branches parallèles qui se rejoignent pour un vote ou une moyenne (bagging, forêt "
+    "aléatoire). Le texte de l'étape et le schéma disent la même chose : chaque flèche dessinée "
+    "est vraie, aucune ne contredit ce qui est dit."
+)
 FIL_MODES = {
     "interactif": "interactif (arrêts et questions comme d'habitude)",
     "expose": (
@@ -517,7 +526,7 @@ def fil_start_message(req: LessonRequest, mode: str) -> str:
     )
     if mode == "interactif":  # S13k2 (no `question` step in the « exposé » mode)
         start += "\n" + FIL_QUESTION_RULE
-    start += "\n" + FIL_WORD
+    start += "\n" + FIL_WORD + "\n" + FIL_DIAGRAM
     return lesson_message(req) + "\n\n" + start
 
 
@@ -638,12 +647,24 @@ def fil_next_message(session, after: str, expect: str) -> str:
     message = _fil_next(session, after, expect)
     if getattr(session, "replanned", None):  # R2: the plan the student chose, every time
         message += "\n" + replanned_note(session.replanned)
+    skipped = getattr(session, "skipped", None)
+    if skipped and skipped[0] == after:  # R6: the step cut, the student understood
+        message += "\n" + FIL_SKIPPED.format(step=after)
+        if len(skipped) > 2 and skipped[2]:
+            gone = ", ".join(f"`{i}`" for i in skipped[2][:20])
+            message += f" Pas au tableau (jamais dessinés) : {gone} ; ne les montre pas."
     item = next(p for p in session.header.plan if p.id == expect)
     if item.kind == "question" and session.mode != "expose":  # S13k2
         message += "\n" + FIL_QUESTION_RULE
     if not is_mini(expect):  # S14f: no pin for a mini-step (an annex page)
         message += "\n" + FIL_WORD
-    return message
+    return message + "\n" + FIL_DIAGRAM  # R6 (point 49)
+
+
+FIL_SKIPPED = (
+    "L'élève a dit avoir compris : l'étape `{step}` s'est arrêtée à la fin de la phrase en "
+    "cours (ce qui venait après n'a été ni dit ni écrit). Ne la refais pas : passe à la suite."
+)
 
 
 FIL_REPLANNED = (
@@ -715,7 +736,8 @@ def _fil_next(session, after: str, expect: str) -> str:
 def fil_ask_message(session, after: str, expect: str, text: str, hint: str = "") -> str:
     said = f"Tu viens de lui dire : « {hint.strip()[:300]} »\n" if hint.strip() else ""
     question = _tag(text.strip(), "question")
-    return FIL_ASK.format(after=after, expect=expect, text=question, hint=said)
+    message = FIL_ASK.format(after=after, expect=expect, text=question, hint=said)
+    return message + "\n" + FIL_DIAGRAM  # R6 (point 49): a diagram asked shows the real order
 
 
 def fil_other_message(
