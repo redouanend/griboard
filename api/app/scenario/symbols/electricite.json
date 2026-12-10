@@ -3,7 +3,7 @@
   "symbols": [
     {
       "name": "fil_elec",
-      "doc": "Fil de liaison horizontal de longueur L ; origine = extrémité gauche (a). Tourner avec rotate.",
+      "doc": "Fil horizontal de longueur L, origine = a ; rotate. Un dipôle coupe le fil : le fil s'arrête à ses bornes a et b (from/to), jamais dessous.",
       "alias": {"fr": ["fil", "conducteur", "liaison"], "en": ["wire", "conductor"]},
       "source": "Griboard, d'après CEI 60617",
       "licence": "Griboard (dessin original)",

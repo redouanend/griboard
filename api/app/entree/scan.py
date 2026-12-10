@@ -50,9 +50,7 @@ NUMBER = (
     r"(?i)\b(?:exercices?|exercises?|exos?|ex\.|probl[eè]mes?|problems?)\s*"
     r"(?:n\s*[°ºo]\.?\s*)?(\d{1,3}[a-z]?)\b"
 )
-HEADING = (
-    r"(?i)^\s*(?:exercice|exercise|exo|probl[eè]me|problem)\s*(?:n\s*[°ºo]\.?\s*)?(\d{1,3})\b"
-)
+HEADING = r"(?i)^\s*(?:exercice|exercise|exo|probl[eè]me|problem)\s*(?:n\s*[°ºo]\.?\s*)?(\d{1,3})\b"
 
 
 def number_of(title: str, statement: str = "") -> str:

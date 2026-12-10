@@ -7,6 +7,8 @@ problems left and the table of dark versions of the colors (element id -> {"colo
 
 import re
 
+from app.scenario.circuit import circuit_problems
+
 from . import colors as co
 from .answers import answers_in
 from .checks import check_problems
@@ -162,6 +164,9 @@ def content(scenario, timeline: Timeline, scope: int, fix: bool):
     problems += check_problems(scenario, timeline, scope)
     problems += answers_in(scenario, timeline, scope)
     problems += annex_problems(scenario, timeline, scope)
+    circuit_fixes, circuit_errors = circuit_problems(scenario, scope, fix)  # D1
+    fixes += circuit_fixes
+    problems += circuit_errors
     return fixes, problems, dark
 
 

@@ -108,7 +108,9 @@ def public(up: store.Upload) -> dict:
     return out | {
         "choix": choices(up),
         "status": "lu",
-        "exercises": [ex.model_dump(exclude={"correction", "rappel"}) for ex in result.reading.exercises],
+        "exercises": [
+            ex.model_dump(exclude={"correction", "rappel"}) for ex in result.reading.exercises
+        ],
         "doubt": result.reading.doubt.model_dump(),
         "escalated": result.escalated,
         "pages": len(doc.pages) if doc else 0,
