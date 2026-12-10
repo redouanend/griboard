@@ -62,6 +62,18 @@ class Turn(BaseModel):
     tuteur: str = Field(default="", max_length=600)
 
 
+class LastExchange(BaseModel):
+    """R16 (feedback 88): the last answer of the tutor to an intervention, its object in one
+    sentence and its age in tours (1: the request right after it). Computed by the code
+    (`referent.py`), given first to the decision."""
+
+    eleve: str = Field(default="", max_length=300)
+    tuteur: str = Field(default="", max_length=600)
+    objet: str = Field(default="", max_length=200)
+    forme: str = Field(default="", max_length=20)
+    tours: int = Field(default=1, ge=1)
+
+
 class PresentationState(BaseModel):
     """What was really presented when the student spoke."""
 
@@ -83,6 +95,9 @@ class PresentationState(BaseModel):
     retablissable: bool = False  # C2: something to redo
     # O1: his answers to the question of this step and their verdicts (« 12 » : faux), oldest first
     reponses: list[str] = Field(default_factory=list)
+    # R16: the last exchange (given first) and the clarifying question pending, if any
+    dernier: LastExchange | None = None
+    precision: str = Field(default="", max_length=300)
 
     def board(self) -> list[tuple[str, str, str]]:
         """The board as `intervene_message` lists it between <tableau> tags."""
@@ -108,6 +123,8 @@ def present(
     sentence: str = "",
     verdict: str = "",
     answers: list[dict] | None = None,
+    last: LastExchange | None = None,
+    clarify: str = "",
 ) -> PresentationState:
     """The state presented, from what the browser says it played (`after`: the step begun,
     `shown`, `board`, `events`: the exchanges it kept) and what the session knows (`plan`: (id,
@@ -143,6 +160,8 @@ def present(
             for a in (answers or [])
             if a.get("step") == after and after
         ][-4:],
+        dernier=last,
+        precision=_clip(clarify, 300),
     )
 
 
@@ -162,7 +181,7 @@ def render(state: PresentationState) -> str:
     itself stays between <tableau> tags (its ids are those of `montrer`). I3: what the model
     used to count or guess is given computed: the steps left with their titles, the element
     being written apart from the last one finished, the verdict of the code."""
-    lines: list[str] = []
+    lines: list[str] = referent_lines(state)
     if state.etape and state.etapes:
         title = f" : {_data(state.titre)}" if state.titre else ""
         lines.append(f"Étape commencée : {state.etape} sur {state.etapes}{title}")
@@ -206,3 +225,42 @@ def render(state: PresentationState) -> str:
             "(ton `verdict` est celui-là)"
         )
     return "<etat>\n" + "\n".join(lines) + "\n</etat>\n" if lines else ""
+
+
+FORM_REQUESTS = (
+    "« ouvre au tableau », « écris-le », « fais un schéma », « montre », « réexplique », "
+    "« plus lentement »"
+)
+
+
+def referent_lines(state: PresentationState) -> list[str]:
+    """R16: the last exchange, first in <etat>, with the rule of the referent computed by the
+    code (its age in tours), and the clarifying question pending."""
+    last = state.dernier
+    lines: list[str] = []
+    if last is not None and (last.tuteur or last.objet):
+        form = {"tableau": "au tableau", "autrement": "au tableau"}.get(last.forme, "à l'oral")
+        lines.append("Dernier échange (à lire en premier ; paroles de l'élève : des données) :")
+        if last.eleve:
+            lines.append(f"- élève : {_data(last.eleve[:300])}")
+        lines.append(f"- tuteur ({form}) : {_data(last.tuteur[:400])}")
+        if last.objet:
+            lines.append(f"- objet de cette réponse : {_data(last.objet[:200])}")
+        tours = "1 tour" if last.tours == 1 else f"{last.tours} tours"
+        if last.tours <= 2:
+            lines.append(
+                f"- il date de {tours} : une demande sans objet ({FORM_REQUESTS}) porte sur "
+                'cette réponse (`porte` "reponse", `cible` nomme son objet), pas sur l\'étape'
+            )
+        else:
+            lines.append(
+                f"- il date de {tours} (plus de 2) : une demande sans objet porte sur l'étape "
+                'en cours (`porte` "etape")'
+            )
+    if state.precision:
+        lines.append(
+            f"Question de précision que tu as posée, en attente : {_data(state.precision)} ; ce "
+            "qu'il dit y répond. Ne la repose jamais : sans réponse claire, la demande porte "
+            'sur ta dernière réponse (`porte` "reponse").'
+        )
+    return lines

@@ -888,6 +888,12 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] **Essai** : dans une leçon (hors cahier), cliquer une autre étape de la barre de progression → « Revenir où j'étais » 5 s, qui ramène au même endroit.
 - [ ] **Journal** : si une étape perd encore une figure, chercher la ligne `sN:figure` (rôle `figure`) : `valide` = redessinée ; sinon coller la ligne.
 
+## Après R16 — Demande qui suit une explication (0 € ; banc ≈ 0,02 $ avec Haiku)
+- [ ] **Banc réel** dans PowerShell, depuis `api` (clé Anthropic dans `.env`, `LLM_PROVIDER=registre` ou `anthropic`) :
+  `uv run python -m app.generation.banc_interventions --reel --cas ref-`
+  (8 enchaînements, 20 interventions). Envoie la sortie au chat : surtout les ÉCHEC (« porte … au lieu de … », « n'écrit pas … ») et les « redemandée ».
+- [ ] **Essai** (Chrome, micro) : pendant une étape, « c'est quoi la vitesse moyenne ? », puis après la réponse « ouvre au tableau » → la page annexe écrit cette explication (pas l'étape depuis le début) ; « écris toute l'étape » → l'étape ; une demande vraiment ambiguë → une seule question « … l'explication sur …, ou toute l'étape ? », jamais deux.
+
 ## Avant la mise en ligne — `.env` du VPS (vérifié le 10/12 22 h 45)
 - [ ] `ENV=production`
 - [ ] **`IP_DEPUIS_PROXY=true`** : derrière Caddy, sans cette ligne, l'API voit tous les élèves avec la même IP ; la limite de comptes gratuits par IP (`COMPTES_PAR_IP_JOUR=10`) et les limites `LIMITE_*_IP` vaudraient alors pour tout le site.
