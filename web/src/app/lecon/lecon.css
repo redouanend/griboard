@@ -2025,6 +2025,50 @@ button.pin {
   object-fit: cover;
   object-position: top;
 }
+/* D1: a click on the statement opens its pages in large */
+.pin-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.pin-large {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 48px 16px;
+  overflow-y: auto;
+  background: rgba(30, 28, 24, 0.72);
+}
+.pin-large img {
+  display: block;
+  width: min(900px, 100%);
+  height: auto;
+  background: #fff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+.pin-large-close {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: #fffdf6;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+.end-card-notions .end-card-actions {
+  flex-wrap: wrap;
+}
 .pin-statement p {
   margin: 6px 0 0;
   color: #55524a;

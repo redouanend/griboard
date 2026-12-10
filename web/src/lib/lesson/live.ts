@@ -104,6 +104,7 @@ export interface LiveRequest {
 /** The query of `/lecon/nouvelle` for a request (the form, S08j). */
 export function liveQuery(req: LiveRequest): string {
   const q = new URLSearchParams(req.lecture ? { lecture: req.lecture } : { enonce: req.statement.trim() });
+  if (req.lecture && req.statement.trim()) q.set("demande", req.statement.trim().slice(0, 2000)); // D1: typed with the document
   q.set("mode", req.mode);
   if (req.level.trim()) q.set("niveau", req.level.trim()); // S13i: none: found by the model
   if (req.lecture && req.exercice !== undefined) q.set("exercice", String(req.exercice));
@@ -125,7 +126,8 @@ const MODES = ["exercise", "notion", "exam"] as const;
 
 /** `/lecon/nouvelle?enonce=…&mode=notion&niveau=L1&arrets=guide` -> the request (or null). */
 export function liveRequest(params: URLSearchParams): LiveRequest | null {
-  const statement = (params.get("enonce") ?? "").trim();
+  // D1: with a document, what the student typed with it (« c'est quoi le bagging ? »)
+  const statement = (params.get("enonce") ?? params.get("demande") ?? "").trim();
   const lecture = (params.get("lecture") ?? "").trim();
   const reading = /^[A-Za-z0-9]{1,24}$/.test(lecture);
   if (!statement && !reading) return null;
@@ -284,6 +286,7 @@ export interface FoundExercise {
   index: number;
   title: string;
   start: string; // the beginning of its statement
+  number?: string; // D1: its number in the document (« 6 » of « Exercice 6 »)
 }
 
 /** The document read, shown during the lesson (event `lecture`). */
@@ -298,6 +301,8 @@ export interface LessonSource {
   exercises?: number; // S13k: exercises found in the document (0: a lesson on its notion)
   next?: { index: number; title: string } | null; // S13k: the exercise after this lesson
   note?: string; // S13k: a long PDF: pages read as text only
+  pages?: string[]; // D1: the pages of the exercise (the pin opens them in large)
+  notions?: string[]; // D1: the other notions of the course (end card of a notion lesson)
 }
 
 /** S13k: the exercise after this lesson in the document read (event `lecture`), or null. */
@@ -430,7 +435,7 @@ export async function sendText(text: string, fetcher: typeof fetch = fetch): Pro
 
 /** Sends a photo / PDF to read; the reading goes on while the lesson opens (`attendre=false`).
  * The errors (size, pages, format) come back at once, in French. */
-export async function uploadFile(file: File, pages = "", fetcher: typeof fetch = fetch): Promise<UploadResult> {
+export async function uploadFile(file: File, pages = "", fetcher: typeof fetch = fetch, demande = ""): Promise<UploadResult> {
   if (file.size > FILE_MAX_MB * 1024 * 1024) {
     return { error: `Ce fichier dépasse ${FILE_MAX_MB} Mo. Choisis les pages de ton exercice.`, code: "taille" };
   }
@@ -438,6 +443,7 @@ export async function uploadFile(file: File, pages = "", fetcher: typeof fetch =
   form.append("fichier", file, file.name || "document");
   form.append("attendre", "false");
   if (pages.trim()) form.append("pages", pages.trim());
+  if (demande.trim()) form.append("demande", demande.trim().slice(0, 2000)); // D1: a long course read in parts
   try {
     return await answer(await fetcher("/api/entree/lire", { method: "POST", body: form }));
   } catch {
@@ -485,4 +491,41 @@ export function lessonKey(params: URLSearchParams): string {
   q.delete("session");
   q.sort();
   return q.toString();
+}
+
+/** D1: what a document holds before any lesson starts: the exercises to choose from (found by
+ * the code at once, or once read) and the notion the typed request names. Waits for the
+ * reading (GET /entree/{id}?attendre=1, a few times); null when it cannot be known. */
+export interface DocumentChoice {
+  choix: FoundExercise[];
+  notion: string;
+}
+
+export async function documentChoice(lecture: string, fetcher: typeof fetch = fetch, tries = 9): Promise<DocumentChoice | null> {
+  for (let i = 0; i < tries; i++) {
+    let body: Record<string, unknown> | null;
+    try {
+      const res = await fetcher(`/api/entree/${encodeURIComponent(lecture)}?attendre=1`);
+      if (!res.ok) return null;
+      body = (await res.json()) as Record<string, unknown>;
+    } catch {
+      return null;
+    }
+    if (!body || body.status === "echec") return null;
+    if (body.status === "en_cours") continue;
+    const raw = Array.isArray(body.choix) ? (body.choix as Record<string, unknown>[]) : [];
+    const choix = raw
+      .filter((c) => typeof c.index === "number" && typeof c.title === "string")
+      .map((c) => ({ index: c.index as number, title: c.title as string, start: typeof c.start === "string" ? c.start : "", number: typeof c.number === "string" ? c.number : "" }));
+    return { choix, notion: typeof body.notion === "string" ? body.notion : "" };
+  }
+  return null;
+}
+
+/** D1: the lesson on another notion of the same course (end card « Une autre notion du
+ * cours ? »): same document, the notion asked as the student would type it. */
+export function notionUrl(req: LiveRequest, notion: string, search: string): string {
+  const dev = new URLSearchParams(search).get("dev") === "1" ? "&dev=1" : "";
+  const next: LiveRequest = { ...req, mode: "notion", statement: `C'est quoi ${notion} ?`, exercice: undefined, figure: undefined };
+  return `/lecon/nouvelle?${liveQuery(next)}${dev}`;
 }

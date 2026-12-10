@@ -14,6 +14,7 @@ export interface PinStatement {
   title: string;
   thumbnail: string; // "" : none (the name or the first words are shown)
   text?: string;
+  pages?: string[]; // D1: the pages of the exercise, opened in large by a click
 }
 export type Pin =
   | ({ kind: "statement" } & PinStatement)
