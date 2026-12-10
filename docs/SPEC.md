@@ -69,6 +69,8 @@ FR et EN dès le lancement ; changement possible en cours de leçon. En françai
 
 ## Coûts et crédits
 
+> **Grille actuelle : `api/app/grille.py`** (DECISIONS 10/12 2 h 55, « Grille de la bêta, minutes ajustées » : Mensuel 12,99 €, Trimestriel 11,99 €/mois, Annuel 9,99 €/mois, tous à 320 min par mois ; Étudiant 6,99 €, 180 min ; Pass révision 9,99 €, 7 jours, 280 min ; gratuit : 30 min une fois, puis 15 min par semaine). Le paragraphe suivant est l'ancienne grille.
+
 > **Grille retenue (05/12/2026, Redouane ; remplace toutes les grilles précédentes).** Mêmes heures sur tous les abonnements, comptées **par mois** ; le prix par mois baisse avec l'engagement. Gratuit : 30 min une fois, puis 20 min par semaine. **Étudiant** 9,99 €/mois, 4 h par mois (bouton « Je suis étudiant », sur déclaration). **Pass révision** 9,99 € pour 7 jours, 6 h dans la semaine. **Mensuel** 24,99 €, **Trimestriel** 59,99 € (20 €/mois), **Annuel** 149,99 € (12,50 €/mois), tous à **15 h par mois**. Une leçon commencée se termine toujours. Hypothèse de coût : ≈ 0,015 $ par minute active (Haiku + Speechify) ; avec la voix Gemini en 2027, ≈ +25 % (passer alors à ≈ 12 h par mois ou monter l'Annuel). Détail des marges : `docs/DECISIONS.md` (05/12/2026). La suite de cette section est l'ancienne proposition (29/11/2026).
 
 **À mesurer en S15.** Leviers : Haiku pour les échanges, voix du navigateur pour les relances, réutilisation d'une leçon déjà faite (surtout Une notion ; Mon exercice si énoncé identique ; jamais Mon examen).

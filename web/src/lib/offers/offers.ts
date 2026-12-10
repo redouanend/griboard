@@ -44,7 +44,7 @@ export interface Offer {
   featured?: boolean;
 }
 
-export const DEFAULT_GRID: Grid = { ...(DEFAULT_JSON as { offres: GridOffer[] }), gratuit: { offertes: 30, semaine: 20 }, minutes_par_lecon: 8 };
+export const DEFAULT_GRID: Grid = { ...(DEFAULT_JSON as { offres: GridOffer[] }), gratuit: { offertes: 30, semaine: 15 }, minutes_par_lecon: 8 };
 
 /** 1499 -> « 14,99 € ». */
 export function euros(cents: number): string {
@@ -154,7 +154,7 @@ export const PLAN_KEY = "griboard-offre-simulee";
 export const PLAN_PARAM = "offre";
 
 /** SIMULATED values (no account, no quota before B0). */
-export const SIMULATED = { gratuit: { minutes: 18 }, abonne: { minutes: 312 } } as const;
+export const SIMULATED = { gratuit: { minutes: 12 }, abonne: { minutes: 312 } } as const;
 
 const isPlan = (v: unknown): v is Plan => v === "gratuit" || v === "abonne";
 

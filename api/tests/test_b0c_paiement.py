@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from app.accounts.models import StripeEvent, Student, aware, now
+from app.grille import grille
 from app.providers import payments as payments_module
 from app.providers.errors import ProviderConfigError, ProviderHTTPError
 from app.providers.payments import (
@@ -136,16 +137,17 @@ def test_replayed_event_does_nothing(client) -> None:
 
 
 @pytest.mark.parametrize(
-    ("offer", "minutes", "period"),
+    ("offer", "period"),
     [
-        ("mensuel", 300, "mois"),  # B0h: the revised grid of 10/12
-        ("trimestriel", 300, "mois"),
-        ("annuel", 300, "mois"),
-        ("etudiant", 150, "mois"),
-        ("pass", 250, "pass"),
+        ("mensuel", "mois"),  # B0h: the minutes of the grid (app.grille)
+        ("trimestriel", "mois"),
+        ("annuel", "mois"),
+        ("etudiant", "mois"),
+        ("pass", "pass"),
     ],
 )
-def test_each_plan_credits_its_minutes(client, offer, minutes, period) -> None:
+def test_each_plan_credits_its_minutes(client, offer, period) -> None:
+    minutes = grille()[offer].minutes
     google(client)
     assert balance(client)["abonne"] is False
     back = buy(client, offer, etudiant=True, suite="/tableaux")
@@ -216,7 +218,8 @@ def test_the_return_stays_on_this_site(client) -> None:
 def test_renewal_starts_a_new_month(client) -> None:
     student = subscribed(client)
     sub_id = student.stripe_subscription_id
-    edit_student(client, period_used=280.0)
+    full = grille()["mensuel"].minutes
+    edit_student(client, period_used=full - 20.0)
     assert balance(client)["minutes"] == 20
     start = int(aware(student.plan_ends_at).timestamp())
     end = start + 30 * 86400
@@ -226,7 +229,7 @@ def test_renewal_starts_a_new_month(client) -> None:
     )
     answer = post_event(client, event("invoice.paid", invoice, int(time.time())))
     assert answer.json()["resultat"] == "renouvele"
-    assert balance(client)["minutes"] == 300
+    assert balance(client)["minutes"] == full
     assert int(aware(me(client).plan_ends_at).timestamp()) == end
 
 

@@ -189,7 +189,7 @@ class Settings(BaseSettings):
     # B0e (DECISIONS 09/12 22 h 15): an account from the first click, no lesson without one
     temps_sans_compte_min: float = 0.0  # without an account, per browser
     temps_offert_min: float = 30.0  # free: offered once (the trial)...
-    temps_semaine_min: float = 20.0  # ...then this many per week (Monday 0 h, Europe/Paris)
+    temps_semaine_min: float = 15.0  # ...then this many per week (Monday 0 h, Europe/Paris)
     minutes_par_lecon: float = 8.0  # « il te reste environ N leçons »
     # B0f: debited by the server when a lesson starts (the reports, then the time the server
     # served it, take over from there: a lesson without reports is still counted)

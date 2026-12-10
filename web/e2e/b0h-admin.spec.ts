@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { DEFAULT_GRID, detailOf } from "../src/lib/offers/offers";
+
 import { signIn } from "./compte";
 
 // B0h: the grid read from the API (« Passer à Major », the CGV), the simulated customer portal
@@ -24,13 +26,14 @@ test("B0h: the grid of the API in « Passer à Major » and the CGV", async ({ p
   await page.locator('[data-action="major-open"]').first().click();
   const major = page.getByTestId("major-dialog");
   await expect(major.locator('[data-offer="mensuel"] .major-price')).toHaveText("12,99 € /mois");
-  await expect(major.locator('[data-offer="mensuel"] .major-detail')).toContainText("300 min par mois");
-  await expect(major.locator('[data-offer="pass"] .major-detail')).toContainText("7 jours · 250 minutes");
+  const offer = (id: string) => DEFAULT_GRID.offres.find((o) => o.id === id)!;
+  await expect(major.locator('[data-offer="mensuel"] .major-detail')).toContainText(detailOf(offer("mensuel")));
+  await expect(major.locator('[data-offer="pass"] .major-detail')).toContainText(detailOf(offer("pass")));
   await page.goto("/cgv");
   const body = page.getByTestId("legal-page");
   await expect(body).toContainText("Mensuel : 12,99 € par mois");
-  await expect(body).toContainText("300 minutes par mois");
-  await expect(body).toContainText("150 minutes par mois");
+  await expect(body).toContainText(`${offer("mensuel").minutes} minutes par mois`);
+  await expect(body).toContainText(`${offer("etudiant").minutes} minutes par mois`);
 });
 
 test("B0h: the simulated portal, then /admin", async ({ page, context }) => {
