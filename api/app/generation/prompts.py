@@ -635,12 +635,35 @@ def beat_count(step) -> int:
 
 def fil_next_message(session, after: str, expect: str) -> str:
     message = _fil_next(session, after, expect)
+    if getattr(session, "replanned", None):  # R2: the plan the student chose, every time
+        message += "\n" + replanned_note(session.replanned)
     item = next(p for p in session.header.plan if p.id == expect)
     if item.kind == "question" and session.mode != "expose":  # S13k2
         message += "\n" + FIL_QUESTION_RULE
     if not is_mini(expect):  # S14f: no pin for a mini-step (an annex page)
         message += "\n" + FIL_WORD
     return message
+
+
+FIL_REPLANNED = (
+    "Changement de plan demandé par l'élève : le plan écrit au début ne vaut plus. "
+    "{notion}Plan à suivre maintenant (le seul valable) : {plan}.{old} N'y reviens jamais "
+    "et ne rends pas de `plan` : rends seulement l'étape demandée, sur ce nouveau plan."
+)
+
+
+def replanned_note(replanned: dict) -> str:
+    """R2 (test of 10/12, point 30): the model only knows the first plan (in the conversation):
+    the plan chosen by the student is told with every next step."""
+    plan = " ; ".join(f"`{pid}` « {title} »" for pid, title in replanned.get("plan", []))
+    notion = (
+        f"La leçon porte maintenant sur « {replanned['title']} » (nouveau titre du tableau). "
+        if replanned.get("notion")
+        else ""
+    )
+    old = replanned.get("old") or []
+    dropped = f" Abandonné : {' ; '.join(f'« {t} »' for t in old[:6])}." if old else ""
+    return FIL_REPLANNED.format(notion=notion, plan=plan, old=dropped)
 
 
 def _fil_next(session, after: str, expect: str) -> str:

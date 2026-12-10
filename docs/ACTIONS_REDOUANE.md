@@ -805,3 +805,8 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] `cd api; uv run python -m app.scenario.cli eval interruptions --budget 0.40 --etiquette apres-i4`
 - [ ] `cd api; uv run python -m app.scenario.cli eval interruptions --tuteur sonnet --budget 1.50 --etiquette apres-i4-sonnet` (si « arrêté avant la fin » : `--budget 1.80` ; si beaucoup de « décision illisible (format…) » : sortie coupée, relancer avec `--tuteur sonnet-bas`).
 - [ ] Envoyer `docs/retours/I1/mesure-apres-i4.md` et `mesure-apres-i4-sonnet.md` à Claude dans le chat (ou les pousser).
+
+## Après R2 — Refaire les deux leçons du 10/12 (vrais modèles)
+- [ ] Leçon sur l'Iris (ou le bagging), puis « C'est bon j'ai compris, explique plutôt le boosting » : l'ancien « Au programme » est barré sous tes yeux, « Nouveau programme » écrit dans la marge, **plus aucune étape de l'ancien plan** ; onglet et Mes tableaux : « Le boosting », matière Informatique.
+- [ ] « La loi d'Ohm » : répondre juste (« 2 ») dans la boîte « À toi » : le résultat s'écrit sous le calcul avant la suite. Dire « Attends, je note » et « Tu peux aller un peu plus vite ? » : aucune épingle « Ta question » ; jamais « bonne question ».
+- [ ] Si un encadré rouge déborde encore (retour 34) : noter l'id de la leçon ou faire une capture (non corrigé en R2).

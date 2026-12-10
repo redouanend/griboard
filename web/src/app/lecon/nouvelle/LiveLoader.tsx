@@ -26,7 +26,7 @@
 // then, once the header came, `programme` (« Aujourd'hui, on voit … » and the title, « Au
 // programme … » and the plan in the margin, voice `_plan`); step 1 explains the statement.
 import type { Presented } from "@/lib/lesson/presented";
-import { readDecision, resumesAlone } from "@/lib/lesson/chat";
+import { askedQuestion, readDecision, resumesAlone } from "@/lib/lesson/chat";
 import { readErase } from "@/lib/lesson/wiped";
 import { DATABASE_DOWN, EMPTY, lateCheck, refusalOf, RESTING, TOO_MANY, type Refusal } from "@/lib/temps/temps";
 import { MajorDialog } from "@/components/offers/MajorDialog";
@@ -449,6 +449,12 @@ export function LiveLoader() {
     if (fil.id && fil.header && fil.steps.length) keepLesson(window.localStorage, fil.id, { header: fil.header, steps: fil.steps });
   }, [fil.id, fil.header, fil.steps]);
   useEffect(() => keep(), [fil.hidden, keep]);
+  // R2 (test of 10/12, point 35; SEO1): the tab says the title of the board (changed too when
+  // another notion is asked in the middle of the lesson)
+  const boardTitle = fil.header?.title?.trim() ?? "";
+  useEffect(() => {
+    if (boardTitle) document.title = `${boardTitle} · Griboard`;
+  }, [boardTitle]);
 
   /** The step after `after` (`mode`: the student changed it), or a mini-step for `question`. */
   const call = useCallback(async (after: string, hold: boolean, extra: { mode?: FilMode; question?: string } = {}) => {
@@ -823,7 +829,8 @@ export function LiveLoader() {
     if (!(out.type === "intervention" && (out.forme === "tableau" || out.forme === "autrement"))) setAnnexWait(null);
     // I2: the decision validated by the API; anything else (a cut stream, an error) does nothing
     const decision = readDecision(out.type === "intervention" ? out.decision : null);
-    const acts = { slower: decision.actions.includes("ralentir"), faster: decision.actions.includes("accelerer") };
+    // R2: `ask` false: the decision says it was no question (never pinned « Ta question »)
+    const acts = { slower: decision.actions.includes("ralentir"), faster: decision.actions.includes("accelerer"), ask: askedQuestion(decision) ?? undefined };
     if (out.type === "intervention" && out.forme === "autrement" && at) {
       // S13b: the model chose to explain another way: the same way as the button, no cached phrase
       events.current = [...events.current, { step: at, kind: "intervention", text, reply: "" }];
@@ -836,7 +843,7 @@ export function LiveLoader() {
       // only when the decision says so (a pause stays a pause)
       events.current = [...events.current, { step: at, kind: "intervention", text, reply: "" }];
       keep();
-      return { text: "", voiceUrl: null, said: true, hold: !resumesAlone(decision), ...acts };
+      return { text: "", voiceUrl: null, said: true, hold: !resumesAlone(decision), ...acts, ask: false };
     }
     const voice = out.voice as { url?: unknown } | null | undefined;
     const fault = out.type !== "intervention" && out.type !== "plafond";

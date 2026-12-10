@@ -5,7 +5,7 @@ import { faster, readDecision, resumesAlone, slower } from "./chat";
 describe("I2: the decision read in the browser", () => {
   it("reads a valid decision", () => {
     const d = readDecision({ reponse: "taire", reprise: "hold", actions: ["pause", "danser"] });
-    expect(d).toEqual({ reponse: "taire", reprise: "hold", actions: ["pause"] });
+    expect(d).toEqual({ reponse: "taire", reprise: "hold", actions: ["pause"], intentions: [] });
     expect(resumesAlone(d)).toBe(false);
     expect(resumesAlone(readDecision({ reponse: "repondre", reprise: "auto", actions: ["ralentir"] }))).toBe(true);
   });
