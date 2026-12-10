@@ -360,7 +360,7 @@ Remplie par T1 (valeurs de `api/app/grille.py`). Trois **produits** (Essentiel, 
 | Intensif | annuel | 239,88 € chaque année (soit 19,99 € par mois) | an (1) | `griboard_intensif_annuel` | `minutes=800` |
 | Pass révision | une fois (7 jours) | 9,99 € | paiement unique | `griboard_pass_revision` | `minutes=280`, `days=7` |
 
-- [ ] Créer dans le Dashboard (mode test) les 3 produits et les 9 prix ci-dessus, chacun avec sa **clé de recherche** ; garder le produit Pass révision (prix 9,99 €, clé `griboard_pass_revision`, métadonnées `minutes=280`, `days=7`). Claude peut préparer les formulaires ; Redouane valide.
+- [x] **Fait par Claude le 10/12 vers 4 h** (mode test, compte Carrieretudes) : produits « Griboard Essentiel » (`minutes=120`), « Griboard Plus » (`minutes=360`), « Griboard Intensif » (`minutes=800`), 9 prix vérifiés un par un (montant, période, clé de recherche) ; Pass révision : métadonnée `minutes` passée de 360 à 280 (prix 9,99 € et clé inchangés). Les anciens produits (Mensuel, Trimestriel, Annuel, Étudiant) restent actifs mais ne sont plus lus : les archiver quand tu veux.
 - [ ] Portail client (Paramètres → Billing → Portail client) : si le changement d'offre est activé, n'y mettre que ces 9 prix.
 - [ ] Base : `cd api; uv run alembic upgrade head` (migration `0013` : `students.plan` et `payments.plan` passent à 32 caractères, `essentiel_trimestriel` en fait 21).
 - [ ] `.env` : `TEMPS_SEMAINE_MIN=10` (ou retirer la ligne : 10 par défaut) ; `GRILLE` vide, ou ses clés renommées (`plus_mensuel`…, plus de `mensuel` ni `etudiant`).
