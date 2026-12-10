@@ -46,7 +46,8 @@ export interface Fake {
   // a silence (`reponse: "taire"`) says nothing; `null`: no decision at all (an old or cut answer)
   decisions?: (FakeDecision | null)[];
   decision?: FakeDecision | null;
-  extra?: Ev; // R10: more fields of the answer (`revenir`, `effacer_tout`, `examen_rang`…)
+  extra?: Ev; // R10: more fields of the answer (`revenir`, `actions_tableau`, `examen_rang`…)
+  extras?: Ev[]; // C2: the fields of each answer in turn (then `extra`)
 }
 export type FakeDecision = { reponse?: string; reprise?: string; actions?: string[]; intentions?: string[] };
 
@@ -164,7 +165,7 @@ export async function fakeFil(page: Page, fake: Fake) {
         const resumes = decision?.reprise === "auto" || decision?.reprise === "replanifier";
         const lines = [
           { type: "forme", forme },
-          { type: "intervention", forme, dit: silent ? "" : dit, voice: null, suite: replanned ? "reecrire" : "garder", exchanges: 1, max: 30, montrer: shown, verifie: silent ? "" : fake.check, reprise: silent || !resumes ? "" : fake.back, plan: replanned, decision, ...(fake.extra ?? {}) },
+          { type: "intervention", forme, dit: silent ? "" : dit, voice: null, suite: replanned ? "reecrire" : "garder", exchanges: 1, max: 30, montrer: shown, verifie: silent ? "" : fake.check, reprise: silent || !resumes ? "" : fake.back, plan: replanned, decision, ...(fake.extras?.length ? fake.extras.shift() : (fake.extra ?? {})) },
         ];
         return new Response(lines.map((l) => JSON.stringify(l)).join("\n") + "\n", { status: 200, headers: { "content-type": "application/x-ndjson" } });
       }

@@ -21,11 +21,13 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
+from app.generation import actions as register
+from app.generation.actions import MAX_ACTS, Act
 from app.generation.extract import extract_json
 from app.generation.presented import PresentationState, render
-from app.generation.settle import other_notion_asked, settle
+from app.generation.settle import back_decision, other_notion_asked, settle
 from app.providers.limits import Priority, call_context
 from app.providers.llm import LLMMessage, LLMRequest, request_for
 from app.providers.registry import ModelSpec, Usage, cost
@@ -211,12 +213,12 @@ INTERVENE_SYSTEM = (
     "- **L'élève gère le tableau** : effacer, changer de notion, reprendre une étape, revenir "
     "en arrière, ajouter ou refaire un schéma, écrire plus gros, ralentir, avancer… tu le fais "
     "tout de suite (à la fin de la phrase dite), sans finir ton étape ni refuser ; tu ne "
-    "refuses que le hors sujet scolaire et le contenu interdit. « Recommence à l'étape 2 » : "
-    "`revenir` = N (le tableau est remis comme avant l'étape N, puis elle est rejouée), "
-    "`dit` l'annonce en quelques mots ; « efface le tableau » : `effacer_tout` vrai (tout le "
-    "visible, le programme gardé) ; « remets-le », « annule » après un effacement : "
-    '`remettre` vrai ; « écris plus gros » / « plus petit » : `taille` "plus" / "moins" '
-    "(un réglage d'affichage, rien n'est réécrit).\n"
+    "refuses que le hors sujet scolaire et le contenu interdit. Ce que le système sait faire "
+    "est listé entre <actions> (seulement ce qui est possible maintenant) : mets dans "
+    "`tableau` celles qu'il demande, dans l'ordre (aucune s'il n'en demande pas, aucune hors "
+    "de <actions>). Le système les fait à la fin de ta phrase et montre lui-même ce qui est "
+    "fait : `dit` ne dit jamais qu'une action est faite ni ne la décrit, il acquiesce en "
+    "quelques mots ou répond au reste de sa phrase.\n"
     "- Respecte tout de suite les demandes d'attente, de reprise et de vitesse : chacune est "
     'une action de `actions` (trop vite, moins vite, plus lentement : "ralentir"), même au '
     "milieu d'une question ; une demande de pause n'appelle pas forcément de réponse orale. "
@@ -224,7 +226,7 @@ INTERVENE_SYSTEM = (
     'parler plus vite : "accelerer" et "ralentir" seulement s\'il parle de ta voix.\n'
     "- Ne reprends jamais seul s'il a demandé d'attendre ; le tableau seulement s'il aide à "
     "comprendre ; « efface ça », « efface le schéma » : seulement l'élément désigné ; "
-    "« efface le tableau » : tout (`effacer_tout`) ; n'efface jamais rien de toi-même.\n"
+    "« efface le tableau » : tout (action effacer_tout) ; n'efface jamais rien de toi-même.\n"
     "- **Ce que `dit` annonce est fait** : toute action annoncée au tableau est portée par la "
     "décision (`geste`), sinon ne l'annonce pas (le système refuse une décision qui annonce "
     'une action sans la porter). Effacer : `geste` "effacer", `effacer` les id de <tableau> '
@@ -293,8 +295,8 @@ INTERVENE_SYSTEM = (
     '- `titre` : pour "replanifier" vers une autre notion, le nouveau titre du tableau '
     '(60 caractères au plus) ; sinon "" ;\n'
     "- `geste`, `effacer`, `ecrire` : l'action au tableau que `dit` annonce (voir ACTIONS) ;\n"
-    '- `revenir`, `effacer_tout`, `remettre`, `taille` : voir ACTIONS (0, false, false, "" '
-    "sinon) ;\n"
+    '- `tableau` : les actions choisies dans <actions> ([] sinon), chacune {"nom"} avec, '
+    'selon elle, "etape" (un nombre), "cible" (un id de <tableau>) ou "valeur" ;\n'
     "- `compris` : sa phrase avec le mot mal reconnu remplacé (voir COMPRÉHENSION) ; sinon "
     '"" ;\n'
     '- `verdict` : s\'il répond à une question, "juste", "presque" ou "faux" ; sinon "".\n'
@@ -306,8 +308,7 @@ INTERVENE_SYSTEM = (
     '"montrer": [], '
     '"verifie": "", "transition": "...", "plan": [], "titre": "", "connu": "", "sauter": [], '
     '"inutile": false, '
-    '"geste": "aucun", "effacer": [], "ecrire": "", "revenir": 0, "effacer_tout": false, '
-    '"remettre": false, "taille": "", "verdict": "", "raison": ""}'
+    '"geste": "aucun", "effacer": [], "ecrire": "", "tableau": [], "verdict": "", "raison": ""}'
 )
 Forme = Literal["orale", "tableau", "recentrer", "autrement"]
 Asked = Literal["orale", "tableau", "recentrer", "autrement", "refus"]  # S13k: what the model says
@@ -567,6 +568,15 @@ class _Decided(BaseModel):
     effacer_tout: bool = False
     remettre: bool = False
     taille: Literal["", "plus", "moins"] = ""
+    # C2: the actions of the register chosen (`actions.py`), checked by the code before anything
+    tableau: list[Act] = Field(default_factory=list)
+
+    @field_validator("tableau", mode="before")
+    @classmethod
+    def _acts(cls, value: Any) -> list:
+        items = value if isinstance(value, list) else []
+        return [a for a in items if isinstance(a, dict)][:MAX_ACTS]
+
     ecrire: str = Field(default="", max_length=300)  # « tableau »: what the mini-step writes
     verdict: AnswerVerdict = ""  # I3: the student answered: juste, presque or faux
     # I4: the student's sentence as understood, a misheard word replaced by the lesson's word
@@ -646,7 +656,13 @@ def contradiction(out: _Decided, state: PresentationState | None = None, heard: 
             return f"taire avec le geste {out.geste}"
     elif not _spoken(out.dit) and out.forme != "autrement":  # autrement: the mini-step speaks
         return "dit vide"
-    if out.geste == "effacer" and not out.effacer and not out.effacer_tout and not out.remettre:
+    if (
+        out.geste == "effacer"
+        and not out.effacer
+        and not out.effacer_tout
+        and not out.remettre
+        and not out.tableau
+    ):
         return "effacer annoncé sans élément"
     if out.effacer and out.geste != "effacer":
         return f"éléments à effacer avec le geste {out.geste}"
@@ -734,6 +750,11 @@ class Decision:
     wipe: bool = False  # R10 (feedback 67): « efface le tableau »: the whole board erased
     restore: bool = False  # R10 (point 8): « remets-le »: what was just erased put back
     size: str = ""  # R10 (point 8): « écris plus gros »: "plus" or "moins" (display only)
+    # C2: the board actions of the register, checked (carried out by the browser at the end of
+    # the sentence said), the step to go forward to, the sentence of an action impossible
+    acts: list[dict] = field(default_factory=list)
+    forward: int = 0
+    impossible: str = ""
 
     def said(self) -> str:
         """What is said at once: the answer, then the check (oral only); nothing when silent."""
@@ -785,6 +806,7 @@ def intervene_message(
     )
     shown += f"<tableau>\n{items}\n</tableau>\n" if items else ""
     shown += render(state) if state is not None else ""
+    shown += register.block(register.context_of(state)) if state is not None else ""
     return shown + (
         f"{MODE_WORDS.get(mode, '')}"
         f"Énoncé de la leçon (extrait) :\n{statement[:1500]}\n"
@@ -1036,6 +1058,28 @@ def _decision(
         out = voice_speed(out, heard, state)
         # R10 (feedback 65 to 67): the code's rules on the resume, a going back, a whole board
         out, back, wipe = settle(out, heard, state)
+    acts, forward, impossible = [], 0, ""
+    if out is not None and not wrong:
+        # C2: the actions chosen (and R10's own fields, and what the code's rules found) checked
+        # against the register and the state; the moves of the lesson taken apart
+        ctx = register.context_of(state)
+        asked = [*out.tableau, *register.legacy(out)]
+        if back:
+            asked = [a for a in asked if a.nom not in ("etape", "precedente", "suivante")]
+        if wipe:
+            asked = [a for a in asked if a.nom != "effacer_tout"] + [Act(nom="effacer_tout")]
+        kept, impossible = register.check(asked, ctx)
+        if not back:
+            to, forward, skip_to = register.moves_of(kept, ctx)
+            if to:
+                back = to
+                out = back_decision(out, to)
+            elif forward:  # said at once, the lesson goes on from that step by itself
+                out = back_decision(out, forward)
+            elif skip_to and not out.inutile:
+                out = out.model_copy(update={"inutile": True})
+        acts = register.board_acts(kept)
+        wipe = wipe or any(a["nom"] == "effacer_tout" for a in acts)
     if out is None or wrong:
         return Decision(
             "orale",
@@ -1093,6 +1137,9 @@ def _decision(
         wipe=wipe,
         restore=out.remettre,
         size=out.taille,
+        acts=acts,
+        forward=forward,
+        impossible=impossible,
         **head,
     )
 
@@ -1362,6 +1409,9 @@ def simulated_decision(message: str) -> str:
             dit=word.get(known.group(1), "Non, ce n'est pas ça : reprends le calcul du signe."),
             verdict=known.group(1),
         )
+    elif acts := _simulated_acts(message, said):  # C2: the actions of <actions> asked
+        speed = ["ralentir"] if slower else []
+        out = _head(["demande_action"], actions=speed, forme="orale", dit="D'accord.", tableau=acts)
     elif re.search(r"\befface", said):  # I3: the element named, else the last one written
         target = _erased(message, said)
         out = (
@@ -1483,6 +1533,40 @@ def simulated_decision(message: str) -> str:
     if out["reprise"] == "auto" and out["reponse"] != "taire" and out["forme"] != "autrement":
         out["transition"] = back
     return json.dumps(out, ensure_ascii=False)
+
+
+def _simulated_acts(message: str, said: str) -> list[dict]:
+    """C2, the simulated model: the actions of the register it finds by keywords (the real
+    model understands); all returned, the code checks them against <actions>."""
+    acts: list[dict] = []
+    number = r"(\d+|une|deux|trois|quatre|cinq|six)"
+    words = {"une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6}
+    if go := re.search(
+        rf"(?:va|passe|aller|saute|direct)\w*\b.*?\b(?:étape|partie) {number}", said
+    ):
+        n = go.group(1)
+        acts.append({"nom": "etape", "etape": int(n) if n.isdigit() else words[n]})
+    elif to := re.search(rf"(?:reviens|retourne|revenir)\w*\b.*?\b(?:à la|la) {number}\b", said):
+        n = to.group(1)
+        acts.append({"nom": "etape", "etape": int(n) if n.isdigit() else words[n]})
+    elif re.search(r"étape d'avant|reviens en arrière|retourne en arrière", said):
+        acts.append({"nom": "precedente"})
+    if re.search(r"\bannule|remets[- ]le|reviens comme avant|remets ce que", said):
+        acts.append({"nom": "annuler"})
+    if re.search(r"rétablis|refais ce que j'ai annulé|laisse comme", said):
+        acts.append({"nom": "retablir"})
+    if re.search(r"(écris|écriture|écrit)\b.*\bplus (gros|grand)", said):
+        acts.append({"nom": "ecriture", "valeur": "plus"})
+    if re.search(r"(écris|écriture|écrit)\b.*\bplus petit", said):
+        acts.append({"nom": "ecriture", "valeur": "moins"})
+    color = re.search(r"en (rouge|bleu|vert|orange|violet|noir)\b", said)
+    if color or re.search(r"surligne|entoure|mets en évidence", said):
+        target = _erased(message, said)
+        if target and color:
+            acts.append({"nom": "couleur", "cible": target, "valeur": color.group(1)})
+        elif target:
+            acts.append({"nom": "surligner", "cible": target})
+    return acts
 
 
 def _erased(message: str, said: str) -> str:

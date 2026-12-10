@@ -2994,3 +2994,23 @@ button.pin {
   cursor: pointer;
 }
 .exam-return:hover { background: #eef8f8; }
+
+/* C2: an action of the student carried out on the board, shown once done (never announced before) */
+.act-note {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(20, 24, 32, 0.82);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: none;
+  animation: ear-chip-in 0.12s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .act-note { animation: none; }
+}
