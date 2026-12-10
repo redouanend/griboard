@@ -69,12 +69,15 @@ def test_no_check_on_the_board_and_no_transition_when_the_lesson_waits() -> None
     wait, _ = _decide(
         {
             "forme": "orale",
-            "dit": "Prends ton temps.",
+            "dit": "Prends ton temps : tu veux que je le redise ?",
             "reprise": "attendre",
             "transition": "Je reprends.",
         }
     )
     assert wait.ok and wait.resume == "attendre" and wait.reprise == ""
+    # R10 (feedback 65): « attendre » with no question to the student: the lesson goes on
+    went, _ = _decide({"forme": "orale", "dit": "Prends ton temps.", "reprise": "attendre"})
+    assert went.ok and went.resume == "auto"
 
 
 def test_the_last_openings_are_kept_in_the_message() -> None:

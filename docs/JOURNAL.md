@@ -1025,3 +1025,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Examen blanc (64) : `plan_fit.fit_mock` (3 à 5 questions, « Question N : … », étapes sans question retirées), `with_questions` / `question_error` avec `every`, mode toujours « Je participe » (`FilSession.mock`), `EXAM_REMINDERS["blanc"]` et `FIL_MOCK_PLAN` ; simulateur : question dès la 1re étape.
 - Web : `prepareExam` (`web/src/lib/examen/exam.ts`) appelé à l'ouverture de la page (`ExamView.tsx`), 404 = cours expiré.
 - Tests : pytest 2066 (`test_e2_examen_retours.py` 18 ; `test_e1_mon_examen`, `test_r7_questions` adaptés), Vitest 869, build OK (copie en liens durs), e2e `e2-examen` 2/2 et `e1-examen` 2/2 (Chrome).
+
+## R10 — Le tableau suit l'élève : reprise, retour à une étape, tout effacer, autre notion (10/12, branche `r10-reprise`)
+- Retours 65 à 68, principe du 10/12 13 h 57 (point 7) et relecture de `INTERVENE_SYSTEM` (point 8).
+- Module `api/app/generation/settle.py` (règles du code après la décision : `settle_resume`, `step_asked`/`back_decision`, `wipe_all_asked`/`wipe_decision`, `other_notion_asked`, `exam_target`, `for_decision`), appelé par `judge._decision` ; contrat : autre notion sans `replanifier` redemandée.
+- Décision : champs `revenir`, `effacer_tout`, `remettre`, `taille` ; plan de `replanifier` jusqu'à 8 ; prompt : « L'élève gère le tableau », effacer, forme « tableau » qui redessine sur demande, `recentrer` seulement non scolaire. `FIL_ASK` et `FIL_REPLANNED` ajustés.
+- Route (`_answered`) : `revenir`, `effacer_tout`, `remettre`, `taille`, `examen_rang` ; `FilSession.exam_notions`/`exam_rank` ; l'énoncé vu par la décision sans la règle D1.
+- Navigateur : `waitsAfter` (`chat.ts`), `awaitReply` (boîte ouverte après une question), `goBack` (`goToStep`), `wipeAllIds` (`wiped.ts`), « remets-le », zoom ; `openExamNotion` (`LiveLoader.tsx`) ; `boardUrl`/`examBody` envoient les notions de la page pour un tableau de notion.
+- Tests : pytest 2111 (`test_r10_reprise.py` 45), Vitest 874 (`r10.test.ts`), build OK, e2e `r10-reprise` 11/11 (nouveau, `fil-fake` : option `extra`), `s13zc`, `s13ze`, `reponses`, `e1-examen`, `e2-examen` (Chrome).

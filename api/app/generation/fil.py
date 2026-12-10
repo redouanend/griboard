@@ -202,6 +202,9 @@ class FilSession:
     # R8 (point 57): what the student said he already knows (« les arbres »), told to the
     # model writing the next steps
     known: list[str] = field(default_factory=list)
+    # R10 (feedback 68): a board of « Mon examen »: the notions of its page and this board's
+    exam_notions: list[str] = field(default_factory=list)
+    exam_rank: int | None = None
     # R8 (point 4): the start's times (from the click, from the generation, browser delay)
     start_times: dict = field(default_factory=dict)
 
