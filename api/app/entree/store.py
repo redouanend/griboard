@@ -12,6 +12,7 @@ import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Any
 
 from app.entree.files import Document
 from app.entree.reading import ReadResult
@@ -70,6 +71,10 @@ class Upload:
     owner: str | None = None  # C1 (review M1): its account (`owner_key`); None: open (dev)
     # E1: the course of a page « Mon examen »: any notion may be opened later, every page stays
     exam: bool = False
+    # E2 (feedback 63): the pages and text of each notion of the page, prepared by the code
+    # when the page opens (`exam.Prepared`), and the task preparing them
+    prepared: Any = None
+    prepare_task: asyncio.Task | None = None
 
     @property
     def thumbnail(self) -> bytes:

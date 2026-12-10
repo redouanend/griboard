@@ -87,6 +87,7 @@ class Document:
     note: str = ""  # S13k: what the student is told about them (French)
     # D1: the PDF itself, kept until the pages of the exercise are drawn for the pin
     source: bytes = field(default=b"", repr=False)
+    title: str = ""  # E2: the title written in the PDF's metadata ("" when none or generic)
 
     @property
     def images(self) -> int:
@@ -301,9 +302,33 @@ def _pdf_pages(data: bytes, chosen: str, max_pages: int, ask_pages: int = PAGES_
             doc.pages.append(out)
         doc.note = pages_note(doc.text_only, len(numbers), max_pages)
         doc.source = data
+        doc.title = pdf_title(pdf)
         return doc
     finally:
         pdf.close()
+
+
+# E2: a title the PDF's metadata often carries that names no course (the tool, the file)
+_rx = re.compile  # patterns only (no Python evaluation anywhere)
+_GENERIC_TITLE = _rx(
+    r"(?i)(\.(?:pdf|docx?|pptx?|odt|odp|tex|key)\b|^microsoft\b|powerpoint|untitled|sans titre|"
+    r"^diapositive\b|^slide\b|^presentation\d*$|^présentation\d*$|^document\d*$|^cm\d*$)"
+)
+
+
+def pdf_title(pdf) -> str:
+    """E2 (feedback 62): the course's name written in the PDF's metadata, "" when it has none
+    or only a file or tool name."""
+    try:
+        raw = str((pdf.get_metadata_dict() or {}).get("Title") or "")
+    except Exception:  # noqa: BLE001 - a damaged metadata block: no title
+        return ""
+    title = re.sub(r"\s+", " ", raw).strip(" .-_")
+    if not 4 <= len(title) <= 120 or _GENERIC_TITLE.search(title):
+        return ""
+    if not re.search(r"[A-Za-zÀ-ÿ]{3}", title):
+        return ""
+    return title
 
 
 PAGE_EDGE = 1400  # D1: a page of the exercise shown in the pin (and opened in large)

@@ -57,7 +57,15 @@ from app.accounts import garde
 from app.accounts.garde import limit
 from app.config import Settings, get_settings
 from app.entree import store as entree_store
-from app.entree.exam import EXAM_MAX, NOTION_CHARS
+from app.entree.exam import (
+    EXAM_MAX,
+    MOCK_KEY,
+    NOTION_CHARS,
+    has_text,
+    mock_pages,
+    notion_key,
+    part_text,
+)
 from app.entree.reading import (
     SOURCE_MAX,
     document_title,
@@ -671,23 +679,51 @@ def exam_statement(
     return f"Examen blanc sur {where}" + (f" : notions {listed}." if listed else ".")
 
 
-def mock_pages(doc, notions: list[str] | None) -> list[int]:
-    """E1: the pages the mock exam reads: those of the notions of the page (MOCK_PAGES at
-    most, in the course's order), else none (the whole course)."""
-    pages: set[int] = set()
-    for name in notions or []:
-        pages.update(notion_pages(doc, exam_notion(name)))
-    return sorted(pages)[:MOCK_PAGES]
-
-
-MOCK_PAGES = 30
-
-
 NOTION_STATEMENT = (
     "Explique la notion « {notion} » d'après le cours déposé, et seulement elle : ses "
     "définitions, notations et exemples tels que le cours les donne, et ce dont elle dépend "
     "dans le cours. Les autres notions du cours ne sont pas expliquées."
 )
+
+
+MOCK_TITLE = "Examen blanc"
+PREPARED_WAIT_S = 2.0  # E2: a preparation under way is waited for at most this long
+
+
+async def _exam_text(
+    up: entree_store.Upload,
+    settings,
+    exam: str,
+    named: str,
+    notions: list[str] | None,
+) -> None:
+    """E2 (feedback 63, 64): a board of the page « Mon examen » takes the text of its pages as
+    the code extracted it (prepared when the page opened, `exam.prepare`; done here when it
+    was not), never a reading by a model. A notion the code cannot place is looked for as R9
+    does (lexicon, then a short call on the titles); not found: the whole course's text."""
+    assert up.doc is not None
+    t0 = time.monotonic()
+    task = up.prepare_task
+    if task is not None and not task.done():
+        with contextlib.suppress(Exception):
+            await asyncio.wait_for(asyncio.shield(task), PREPARED_WAIT_S)
+    known = up.prepared
+    key = MOCK_KEY if exam == "blanc" else notion_key(named)
+    if known is not None and known.texts.get(key):
+        pages, text = known.pages[key], known.texts[key]
+    else:
+        if exam == "blanc":
+            pages = mock_pages(up.doc, notions)
+        else:
+            pages = notion_pages(up.doc, named)
+            if not pages:  # R9: the lexicon, then a short call on the titles
+                pages = await entree_routes.locate_notion(up, settings, named)
+        text = part_text(up.doc, pages)
+    if not text.strip():  # nothing in those pages: the whole course
+        pages, text = [], part_text(up.doc, [])
+    up.notion = named
+    title = MOCK_TITLE if exam == "blanc" else ""
+    entree_routes.text_part(up, pages, text, time.monotonic() - t0, title)
 
 
 def _no_exercise(session: FilSession) -> bool:
@@ -722,7 +758,11 @@ async def _from_reading(
         named = notion_of(demande or up.demande) if session.request.mode != "exam" else ""
     choice: int | None = None
     number = ""
-    if up.partial and up.doc is not None:
+    if exam and up.exam and up.partial and up.doc is not None and has_text(up.doc):
+        # E2 (feedback 63, 64): the text of the notion's pages (or the mock exam's), prepared
+        # by the code when the page opened: no reading, the generation starts at once
+        await _exam_text(up, settings, exam, named, exam_notions)
+    elif up.partial and up.doc is not None:
         if named:
             if named != up.notion or not up.part:
                 pages = await entree_routes.locate_notion(up, settings, named)
@@ -919,6 +959,8 @@ async def fil_start(body: FilBody, http: Request) -> StreamingResponse:
     generator = fil_generator_for(settings)
     generator.tone = tutor.tone()  # S11d
     session = FilSession(request, body.fil_mode)
+    if session.mock:  # E2 (feedback 64): the mock exam asks, whatever the mode chosen
+        session.mode = "interactif"
     session.id = lesson_id
     if settings.database_url and not start.deferred:  # C1 (review M1): its owner
         session.owner = owner_key(student_id, device_id)

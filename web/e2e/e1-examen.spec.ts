@@ -67,7 +67,8 @@ test("E1: « Un examen » with a course: the page of its notions, nothing read",
   await expect(page.locator('.home-bubble[data-mode="exam"]')).toHaveAttribute("aria-pressed", "true");
   await page.locator('[data-action="home-start"]').click();
   await expect(page).toHaveURL(/\/examen\?id=x/, { timeout: 30_000 });
-  await expect(page.getByTestId("exam-title")).toHaveText("Machine learning");
-  await expect(page.getByTestId("exam-notion")).toHaveText([/Bagging/, /Random forests/, /Boosting/]);
+  // E2: the course's name and its notions in French, named by the (simulated) short call
+  await expect(page.getByTestId("exam-title")).toHaveText("Arbres de décision et méthodes d'ensemble");
+  await expect(page.getByTestId("exam-notion")).toHaveText([/Bagging/, /Forêts aléatoires \(random forests\)/, /Boosting/]);
   await expect(page.getByTestId("exam-gone")).toHaveCount(0); // the course is still there
 });

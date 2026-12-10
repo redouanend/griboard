@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { boardHref, localBoards, MAX_QUERY, parseBoards } from "@/lib/tableaux/store";
 
-import { boardUrl, examBoard, examBody, examLessonOf, examOf, examQuery, newExam, withNotion, MOCK } from "./exam";
+import { boardUrl, examBoard, examBody, examLessonOf, examOf, examQuery, newExam, prepareExam, withNotion, MOCK } from "./exam";
 import { markNotion } from "./keep";
 
 const RAW = { id: "xabc123", titre: "Machine learning", notions: ["Decision trees", "Bagging", "Random forests"], lecture: "k1" };
@@ -95,5 +95,24 @@ describe("E1: the page « Mon examen »", () => {
     expect(after!.states[0]).toBe("v");
     expect(after!.sessions[0]).toBe("sess0");
     expect(await markNotion("unknown", 0, "v", "", store)).toBeNull();
+  });
+});
+
+describe("E2: the notions prepared when the page opens", () => {
+  it("posts the course and its notions; a 404 says the course is gone", async () => {
+    const calls: { url: string; body: unknown }[] = [];
+    const fake = (status: number) =>
+      (async (url: RequestInfo | URL, init?: RequestInit) => {
+        calls.push({ url: String(url), body: JSON.parse(String(init?.body ?? "{}")) });
+        return new Response("{}", { status });
+      }) as typeof fetch;
+    const page = newExam(RAW)!;
+    expect(await prepareExam(page, fake(200))).toBe("ok");
+    expect(calls[0].url).toMatch(/examen\/preparer$/);
+    expect(calls[0].body).toEqual({ lecture: "k1", notions: ["Decision trees", "Bagging", "Random forests"] });
+    expect(await prepareExam(page, fake(404))).toBe("gone");
+    expect(await prepareExam(page, fake(500))).toBe("error");
+    expect(await prepareExam({ notions: ["a"] }, fake(200))).toBe("error");
+    expect(calls).toHaveLength(3);
   });
 });

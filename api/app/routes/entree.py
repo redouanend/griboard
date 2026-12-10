@@ -36,7 +36,7 @@ from app.entree.files import InputError, load, render_pages
 from app.entree.notion_find import find_notion
 from app.entree.notions import name_notions
 from app.entree.office import TEXT_MAX, plain
-from app.entree.reading import Reader, ReadingError, ReadResult, read_figure
+from app.entree.reading import Reader, Reading, ReadingError, ReadResult, read_figure
 from app.entree.scan import (
     TEXT_KINDS,
     _plain,
@@ -301,6 +301,30 @@ def read_part(up: store.Upload, settings: Settings, pages: list[int]) -> None:
     up.billed = False  # this part's calls join the next lesson
     up.task = asyncio.create_task(_read(up, reader_for(settings), None, key))
     up.task.add_done_callback(lambda t: t.cancelled() or t.exception())
+
+
+def text_part(
+    up: store.Upload, pages: list[int], text: str, seconds: float = 0.0, title: str = ""
+) -> None:
+    """E2 (feedback 63): a part of a course « Mon examen » taken from the text the code
+    extracted (prepared when the page opened): no model, no wait; the pages of the pin are
+    drawn beside the lesson as after a reading."""
+    if up.task is not None and not up.task.done():
+        up.task.cancel()
+    store.unbilled(up, extra=False)  # the part read before, if no lesson took it
+    up.task = None
+    up.part = tuple(pages)
+    up.error = ""
+    up.billed = False
+    up.read_s = round(seconds, 1)
+    result = ReadResult(Reading(text=text, title=title or up.notion), [])
+    if up.doc is not None and up.doc.source:
+        wanted = [n for n in list(up.part)[:3] if n not in up.page_images]
+        if wanted:
+            up.pages_coming |= set(wanted)
+            up.render_task = draw_pages(up, copy.copy(up.doc), wanted)
+    up.done(result)
+    log.info("exam course %s: %d page(s) taken as text, no reading", up.fingerprint, len(pages))
 
 
 OUTLINE_WAIT_S = 4.0  # R3: the naming of the notions, waited for at most after the reading

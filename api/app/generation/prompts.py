@@ -20,7 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from app.generation.domains import choose_domains
-from app.generation.questions import FIL_QUESTIONS_PLAN, genre_note
+from app.generation.questions import FIL_MOCK_PLAN, FIL_QUESTIONS_PLAN, genre_note
 from app.scenario.pace import step_words, step_words_aimed, target_words
 from app.scenario.prompt import PROMPT_FILE, REPO, domain_files, domain_index
 from app.scenario.report import Problem
@@ -175,10 +175,15 @@ EXAM_REMINDERS = {
         "professeur la poserait), que l'élève cherche avant la correction ; enfin « À retenir »."
     ),
     "blanc": (
-        "Examen blanc au tableau : 3 à 5 questions **type examen** sur tout le cours (une par "
-        "étape, les notions listées dans l'énoncé, les plus importantes d'abord), posées puis "
-        "corrigées en direct après la réponse de l'élève. Une courte introduction, puis les "
-        "questions, puis « À retenir » (les points à revoir) ; aucune note, aucun barème."
+        "Examen blanc au tableau, **ce n'est pas une leçon** : 3 à 5 étapes (`length` court), "
+        "**chacune une seule question type examen** (comme le professeur la poserait) sur tout "
+        "le cours (les notions listées dans l'énoncé, les plus importantes d'abord), de genres "
+        "variés. Aucune présentation, aucun rappel ni explication de cours, pas d'étape « À "
+        "retenir ». Étape 1 : **une courte phrase d'accueil** (« On fait un examen blanc : 4 "
+        "questions, je corrige chacune après ta réponse. ») puis aussitôt la 1re question. "
+        "Chaque étape : l'énoncé de la question écrit au tableau, la question posée, l'élève "
+        "cherche ; la correction après sa réponse (solution courte). Titres du plan : « Question "
+        "1 : … ». Aucune note, aucun barème."
     ),
 }
 
@@ -208,7 +213,7 @@ def lesson_message(req: LessonRequest) -> str:
     if req.mode == "exercise":
         lines.append(f"arrêts : {req.stops}")
     lines.append(f"langue : {req.lang}")
-    if req.mode in MODE_REMINDERS:
+    if req.mode in MODE_REMINDERS and req.exam != "blanc":  # E2: the mock exam is no lesson
         lines.append(MODE_REMINDERS[req.mode])
     if req.exam in EXAM_REMINDERS:  # E1
         lines.append(EXAM_REMINDERS[req.exam])
@@ -547,7 +552,9 @@ def fil_start_message(req: LessonRequest, mode: str) -> str:
         plan_moyen=MIN_PLAN_LENGTH["moyen"],
         plan_long=MIN_PLAN_LENGTH["long"],
     )
-    if mode == "interactif":  # S13k2 (no `question` step in the « exposé » mode)
+    if req.exam == "blanc":  # E2 (feedback 64): questions only, whatever the mode
+        start += "\n" + FIL_MOCK_PLAN + "\n" + FIL_QUESTION_RULE
+    elif mode == "interactif":  # S13k2 (no `question` step in the « exposé » mode)
         start += "\n" + FIL_QUESTIONS_PLAN + "\n" + FIL_QUESTION_RULE  # R7: one per step
     start += "\n" + FIL_WORD + "\n" + FIL_DIAGRAM
     return lesson_message(req) + "\n\n" + start

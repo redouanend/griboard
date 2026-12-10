@@ -30,12 +30,15 @@ def _mini(step_id: str) -> bool:
     return re.fullmatch(_MINI, step_id) is not None
 
 
-def exempt(plan: list[PlanItem], step_id: str) -> bool:
+def exempt(plan: list[PlanItem], step_id: str, every: bool = False) -> bool:
     """The introduction (first step of the plan) and « À retenir » (the last step, or a step
-    titled so) never get a question; mini-steps neither (answers to the student)."""
+    titled so) never get a question; mini-steps neither (answers to the student). E2: `every`
+    (the mock exam): a question on every step of the plan."""
     ids = [p.id for p in plan if not _mini(p.id)]
     if step_id not in ids:
         return True
+    if every:
+        return False
     if step_id in (ids[0], ids[-1]):
         return True
     item = next(p for p in plan if p.id == step_id)
@@ -43,7 +46,10 @@ def exempt(plan: list[PlanItem], step_id: str) -> bool:
 
 
 def with_questions(
-    plan: list[PlanItem], done: set[str], openers: set[str] | frozenset[str] = frozenset()
+    plan: list[PlanItem],
+    done: set[str],
+    openers: set[str] | frozenset[str] = frozenset(),
+    every: bool = False,
 ) -> list[PlanItem]:
     """The plan of the « Je participe » mode: a question on every step but the exempt ones
     (steps already written kept as they are). R8 (point 6): `openers`, the first step of
@@ -52,7 +58,8 @@ def with_questions(
     out = []
     for p in plan:
         if p.id not in done and not _mini(p.id):
-            kind = "explain" if exempt(plan, p.id) or p.id in openers else "question"
+            explain = exempt(plan, p.id, every) or (p.id in openers and not every)
+            kind = "explain" if explain else "question"
             p = p.model_copy(update={"kind": kind}) if p.kind != kind else p
         out.append(p)
     return out
@@ -96,13 +103,16 @@ def _sentences(text: str) -> int:
     return max(1, len(ends))
 
 
-def question_error(plan: list[PlanItem], previous: list[Step], step: Step) -> str:
-    """The error of a step of the « Je participe » mode about its question, '' if none."""
-    if exempt(plan, step.id):
+def question_error(
+    plan: list[PlanItem], previous: list[Step], step: Step, every: bool = False
+) -> str:
+    """The error of a step of the « Je participe » mode about its question, '' if none (E2:
+    `every`, the mock exam: every step of the plan asks one)."""
+    if exempt(plan, step.id, every):
         return ""
     q = step.question
     item = next((p for p in plan if p.id == step.id), None)
-    if q is None and item is not None and item.kind == "explain":
+    if q is None and item is not None and item.kind == "explain" and not every:
         return ""  # R8 (point 6): the code made it an explanation (another notion's first step)
     if q is None:
         return (
@@ -147,6 +157,11 @@ FIL_QUESTIONS_PLAN = (
     "Mode « Je participe » : **une question courte à chaque étape** du plan, sauf la 1re "
     "(introduction) et la dernière (« À retenir ») ; le code met les `kind` du plan (ta règle "
     "« 2 ou 3 questions » ne vaut pas ici)."
+)
+FIL_MOCK_PLAN = (
+    "Examen blanc : **chaque étape du plan est une question type examen** (`kind` `question`, "
+    "toutes) ; ni présentation, ni rappel de cours, ni « À retenir » ; le code met les `kind` "
+    "du plan."
 )
 FIL_QUESTION_GENRE = (
     "Question de l'étape (mode « Je participe ») : **courte**, une phrase (200 caractères au "

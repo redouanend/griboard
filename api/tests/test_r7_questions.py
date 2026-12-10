@@ -173,8 +173,8 @@ def test_the_rules_are_told_outside_the_base_prompt() -> None:
 
 async def _lesson(monkeypatch=None, off: bool = False):
     if off:  # the lesson as before R7: the kinds of the model, no rule told
-        monkeypatch.setattr(fil_module, "with_questions", lambda plan, done, *_: plan)
-        monkeypatch.setattr(fil_module, "question_error", lambda *a: "")
+        monkeypatch.setattr(fil_module, "with_questions", lambda plan, done, *_, **__: plan)
+        monkeypatch.setattr(fil_module, "question_error", lambda *a, **k: "")
         monkeypatch.setattr(prompts_module, "genre_note", lambda steps: "")
         monkeypatch.setattr(prompts_module, "FIL_QUESTIONS_PLAN", "")
     sim = limited(SimulatedLLM())

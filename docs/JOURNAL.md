@@ -1016,3 +1016,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - La page est un tableau de Mes tableaux (mode `exam`, filtre « Examens ») ; état de chaque notion et leçon de chacune dans la `query` du tableau (`web/src/lib/examen/exam.ts`, `keep.ts`), sans migration.
 - Un tableau par notion à la demande (`POST /generation/fil` avec `examen`, `sujet`, `notions` ; `LessonRequest.exam`, `EXAM_REMINDERS`), pages de la notion seules ; « ← Mon examen » coche la notion ; examen blanc (pages des notions, 3 à 5 questions corrigées en direct).
 - Tests : pytest 2048 (`test_e1_mon_examen.py` 20), Vitest 868 (`exam.test.ts` 7), build OK, e2e `e1-examen` 2/2, `s14e` 5/5, `s14-accueil` 8/8, `r9` 1/1, `lecon-nouvelle` 20/20 (Chrome).
+
+## E2 — Corrections de la page « Mon examen » (10/12, branche `e2-examen-retours`)
+- Retours 61 à 64 de l'essai du 10/12 (13 h 15).
+- Notions (61) : un appel court sur les titres seuls (`api/app/entree/exam.py`, `EXAM_SYSTEM` réécrit comme R3 : vraies notions en français, terme anglais entre parenthèses, plus `titre`), repli sur les titres du code (échec, trop peu, plus de 12 s).
+- Sous-titre (62) : nom du cours donné par l'appel, sinon titre du PDF (`files.pdf_title`, `Document.title`), sinon 1re ligne de la 1re page (`course_title`).
+- Départ (63) : texte des pages de chaque notion et de l'examen blanc préparé par le code à l'ouverture de la page (`exam.prepare`, `Upload.prepared`, `POST /examen/preparer`) ; au clic, `_exam_text` + `entree.text_part` : aucune lecture par un modèle. Mesuré en simulé : 1re étape 0,1 s.
+- Examen blanc (64) : `plan_fit.fit_mock` (3 à 5 questions, « Question N : … », étapes sans question retirées), `with_questions` / `question_error` avec `every`, mode toujours « Je participe » (`FilSession.mock`), `EXAM_REMINDERS["blanc"]` et `FIL_MOCK_PLAN` ; simulateur : question dès la 1re étape.
+- Web : `prepareExam` (`web/src/lib/examen/exam.ts`) appelé à l'ouverture de la page (`ExamView.tsx`), 404 = cours expiré.
+- Tests : pytest 2066 (`test_e2_examen_retours.py` 18 ; `test_e1_mon_examen`, `test_r7_questions` adaptés), Vitest 869, build OK (copie en liens durs), e2e `e2-examen` 2/2 et `e1-examen` 2/2 (Chrome).
