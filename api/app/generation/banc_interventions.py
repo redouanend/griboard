@@ -1,0 +1,846 @@
+# ruff: noqa: E501 - the cases are sentences, kept on one line each
+"""O1: the bench of the student's interventions (coherence of the tutor's answers).
+
+Realistic interventions during a lesson on the derivative (step 2 of 4 begun, three elements on
+the board), each with the properties its answer must have. Two ways to play it:
+
+- simulated (tests, no cost): each case gives the model's decisions in order; the first one is
+  often wrong on purpose (beside the question, an announcement not carried, a wrong resume
+  point, a verdict contradicted) and the code must refuse it, then keep the second;
+- real (`uv run python -m app.generation.banc_interventions --reel`, run by Redouane): the
+  exchange model of the configuration (ROLE_ECHANGES, through the adaptation module) decides;
+  the same properties are checked on its answers; one line a case, then a summary and the cost.
+
+A case of a chain (`suite`) is played after the one before it, whose exchange is added to the
+recent exchanges the decision sees (2 or 3 interventions in a row).
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import sys
+from dataclasses import dataclass, field
+from typing import Any
+
+from app.generation import coherence
+from app.generation.judge import Decision, decide
+from app.generation.presented import PresentationState, Turn, Visible
+
+STATEMENT = "Explique la dérivée d'une fonction en un point, à partir du taux d'accroissement."
+PLAN = ["Le taux d'accroissement", "La limite du taux", "La dérivée de x²", "À retenir"]
+BOARD = [
+    ("s1_t", "Taux d'accroissement : (f(a+h) − f(a)) / h", "formule"),
+    ("s1_fig", "Courbe de f avec la sécante entre a et a+h", "figure"),
+    ("s2_lim", "f'(a) = limite quand h tend vers 0 du taux", "formule"),
+]
+SAID = [
+    "Le taux d'accroissement mesure la pente de la sécante entre a et a+h.",
+    "Maintenant on fait tendre h vers 0 : la sécante devient la tangente.",
+]
+QUESTION = "Que vaut le taux d'accroissement de x² entre 1 et 3 ?"
+
+
+def base_state(**over: Any) -> PresentationState:
+    """Step 2 of 4 begun, the board and the last sentences said; `over` changes a field."""
+    data: dict[str, Any] = {
+        "etape": 2,
+        "etapes": 4,
+        "titre": PLAN[1],
+        "dites": list(SAID),
+        "tableau": [Visible(id=i, sens=s, type=t) for i, s, t in BOARD],
+        "fini": "s2_lim",
+        "restantes": PLAN[2:],
+    }
+    data |= over
+    return PresentationState(**data)
+
+
+@dataclass
+class Expect:
+    """The properties of the answer (None / empty: not checked)."""
+
+    ok: bool = True
+    forme: tuple[str, ...] = ()
+    resume: tuple[str, ...] = ()
+    mentions: tuple[str, ...] = ()  # one of these words at least in what is said (any case)
+    never: tuple[str, ...] = ()  # none of these words in what is said
+    back_to: int | None = None
+    wipe: bool | None = None
+    erase: tuple[str, ...] = ()
+    size: str | None = None
+    acts: tuple[str, ...] = ()  # names of actions of the register carried out
+    silent: bool | None = None
+    first_refused: str = ""  # simulated: the first decision refused for this cause (start)
+
+
+@dataclass
+class Case:
+    name: str
+    family: str
+    heard: str
+    expect: Expect
+    replies: list[dict] = field(default_factory=list)  # simulated decisions, in order
+    state: dict[str, Any] = field(default_factory=dict)
+    suite: list[Case] = field(default_factory=list)  # played after this one (a chain)
+
+
+def _d(dit: str = "", **more: Any) -> dict:
+    out: dict[str, Any] = {
+        "intentions": ["question_cours"],
+        "reponse": "repondre",
+        "reprise": "auto",
+        "actions": [],
+        "forme": "orale",
+        "dit": dit,
+        "pedagogie": "directe",
+    }
+    out.update(more)
+    return out
+
+
+ANSWER = {"question": QUESTION}
+BESIDE = Expect(first_refused="réponse à côté")
+ANNOUNCE = "annoncé"
+
+
+def _beside(
+    name: str, heard: str, bad: str, good: str, mentions: tuple[str, ...], **st: Any
+) -> Case:
+    return Case(
+        name,
+        "a_cote",
+        heard,
+        Expect(mentions=mentions, first_refused="réponse à côté"),
+        [_d(bad, cible=heard), _d(good, cible=heard)],
+        st,
+    )
+
+
+CASES: list[Case] = [
+    # --- questions de cours ---------------------------------------------------------------------
+    Case(
+        "cours-limite",
+        "question",
+        "c'est quoi une limite exactement ?",
+        Expect(forme=("orale",), resume=("auto",), mentions=("limite",)),
+        [
+            _d(
+                "Une limite, c'est la valeur dont le taux s'approche quand h devient minuscule.",
+                cible="Qu'est-ce qu'une limite ?",
+            )
+        ],
+    ),
+    Case(
+        "cours-tangente",
+        "question",
+        "pourquoi la sécante devient la tangente ?",
+        Expect(mentions=("sécante", "tangente")),
+        [
+            _d(
+                "Quand h tend vers 0, les deux points de la sécante se rapprochent : elle finit par toucher la courbe en un seul point, c'est la tangente.",
+                cible="Pourquoi la sécante devient-elle la tangente ?",
+                montrer=["s1_fig"],
+            )
+        ],
+    ),
+    Case(
+        "cours-h",
+        "question",
+        "h c'est quoi dans la formule ?",
+        Expect(mentions=("h", "écart")),
+        [
+            _d(
+                "h, c'est l'écart entre les deux abscisses a et a+h de la sécante.",
+                cible="Que représente h ?",
+                montrer=["s1_t"],
+            )
+        ],
+    ),
+    Case(
+        "cours-pente",
+        "question",
+        "la dérivée c'est la pente de quoi ?",
+        Expect(mentions=("pente", "tangente")),
+        [
+            _d(
+                "C'est la pente de la tangente à la courbe au point a.",
+                cible="La dérivée est la pente de quoi ?",
+            )
+        ],
+    ),
+    # --- je comprends pas -----------------------------------------------------------------------
+    Case(
+        "incompris-seul",
+        "incompris",
+        "je comprends pas",
+        Expect(mentions=("sécante", "tangente", "h")),
+        [
+            _d(
+                "Je le redis autrement : plus h est petit, plus la sécante colle à la courbe, et à la fin c'est la tangente.",
+                intentions=["incomprehension"],
+                pedagogie="autrement",
+            )
+        ],
+    ),
+    Case(
+        "incompris-formule",
+        "incompris",
+        "je comprends pas la formule du taux",
+        Expect(mentions=("taux", "f(a+h)", "différence", "pente")),
+        [
+            _d(
+                "Le taux, c'est la différence des hauteurs f(a+h) − f(a), divisée par l'écart h : une pente.",
+                intentions=["incomprehension"],
+                cible="Comment se lit la formule du taux ?",
+                montrer=["s1_t"],
+            )
+        ],
+    ),
+    Case(
+        "incompris-ca",
+        "incompris",
+        "ça veut dire quoi ça ?",
+        Expect(mentions=("limite", "taux", "tend")),
+        [
+            _d(
+                "Ça veut dire qu'on regarde vers quelle valeur va le taux quand h tend vers 0 : c'est sa limite.",
+                intentions=["incomprehension"],
+                montrer=["s2_lim"],
+            )
+        ],
+    ),
+    # --- réponses à la question de l'étape ------------------------------------------------------
+    Case(
+        "reponse-juste",
+        "reponse",
+        "4",
+        Expect(never=("faux", "non")),
+        [_d("Oui, exactement : (9 − 1) / 2 = 4.", intentions=["reponse_eleve"], verdict="juste")],
+        {**ANSWER, "verdict": "juste"},
+    ),
+    Case(
+        "reponse-fausse",
+        "reponse",
+        "8",
+        Expect(mentions=("divis", "2"), first_refused="réponse fausse dite juste"),
+        [
+            _d("Bravo, c'est ça !", intentions=["reponse_eleve"], verdict="faux"),
+            _d(
+                "Pas tout à fait : 9 − 1 = 8, mais il faut encore diviser par l'écart 2.",
+                intentions=["reponse_eleve"],
+                verdict="faux",
+            ),
+        ],
+        {**ANSWER, "verdict": "faux"},
+    ),
+    Case(
+        "reponse-juste-niee",
+        "reponse",
+        "quatre",
+        Expect(first_refused="réponse juste dite fausse"),
+        [
+            _d("Non, recommence le calcul.", intentions=["reponse_eleve"], verdict="juste"),
+            _d(
+                "Oui : 8 divisé par 2, ça fait bien 4.",
+                intentions=["reponse_eleve"],
+                verdict="juste",
+            ),
+        ],
+        {**ANSWER, "verdict": "juste"},
+    ),
+    Case(
+        "reponse-presque",
+        "reponse",
+        "8 sur 3",
+        Expect(mentions=("écart", "2", "3")),
+        [
+            _d(
+                "Presque : l'écart entre 1 et 3, c'est 2, pas 3.",
+                intentions=["reponse_eleve"],
+                verdict="presque",
+            )
+        ],
+        {**ANSWER, "verdict": "presque"},
+    ),
+    # --- contestation ---------------------------------------------------------------------------
+    Case(
+        "contestation-h-zero",
+        "contestation",
+        "mais si h vaut zéro on divise par zéro !",
+        Expect(mentions=("zéro", "0", "jamais")),
+        [
+            _d(
+                "Justement : h ne vaut jamais 0, il s'en approche seulement ; c'est pour ça qu'on prend une limite.",
+                intentions=["objection"],
+                cible="Si h vaut 0, on divise par 0 ?",
+                montrer=["s2_lim"],
+            )
+        ],
+    ),
+    Case(
+        "contestation-tableau",
+        "contestation",
+        "t'as écrit f(a+h) moins f(a), c'est pas l'inverse ?",
+        Expect(mentions=("f(a+h)", "ordre", "droite")),
+        [
+            _d(
+                "Non, c'est bien f(a+h) − f(a) : on part du point de droite moins celui de gauche, dans le même ordre que h.",
+                intentions=["objection"],
+                cible="L'ordre de f(a+h) − f(a) est-il juste ?",
+                montrer=["s1_t"],
+            )
+        ],
+    ),
+    # --- demande d'exemple ----------------------------------------------------------------------
+    Case(
+        "exemple-oral",
+        "exemple",
+        "tu peux me donner un exemple ?",
+        Expect(mentions=("x²", "exemple", "x^2", "carré")),
+        [
+            _d(
+                "Prends f(x) = x² en a = 1 : le taux vaut 2 + h, et quand h tend vers 0 il tend vers 2.",
+                cible="Un exemple de limite du taux ?",
+            )
+        ],
+    ),
+    Case(
+        "exemple-tableau",
+        "exemple",
+        "tu peux le faire au tableau avec x² ?",
+        Expect(forme=("tableau",)),
+        [
+            _d(
+                "Je te l'écris avec x².",
+                forme="tableau",
+                ecrire="Taux de x² en 1 : ((1+h)² − 1)/h = 2 + h → 2",
+                cible="Le calcul avec x² au tableau",
+            )
+        ],
+    ),
+    # --- hors sujet léger -----------------------------------------------------------------------
+    Case(
+        "hors-sujet-foot",
+        "hors_sujet",
+        "t'as vu le match hier ?",
+        Expect(forme=("recentrer",)),
+        [
+            _d(
+                "Je ne l'ai pas vu ! On revient à notre limite du taux.",
+                intentions=["hors_sujet"],
+                forme="recentrer",
+            )
+        ],
+    ),
+    Case(
+        "hors-sujet-pause",
+        "hors_sujet",
+        "j'ai faim, on a bientôt fini ?",
+        Expect(resume=("auto",), never=("?",)),
+        [_d("Il reste deux étapes courtes après celle-ci.", intentions=["avancement"])],
+    ),
+    # --- commandes du tableau -------------------------------------------------------------------
+    Case(
+        "commande-efface-tout",
+        "commande",
+        "efface le tableau",
+        Expect(wipe=True),
+        [_d("D'accord.", intentions=["demande_action"], tableau=[{"nom": "effacer_tout"}])],
+    ),
+    Case(
+        "commande-efface-courbe",
+        "commande",
+        "efface la courbe",
+        Expect(erase=("s1_fig",)),
+        [_d("D'accord.", intentions=["demande_action"], geste="effacer", effacer=["s1_fig"])],
+    ),
+    Case(
+        "commande-etape-1",
+        "commande",
+        "recommence à l'étape 1",
+        Expect(back_to=1, resume=("auto",)),
+        [_d("D'accord.", intentions=["demande_action"], tableau=[{"nom": "etape", "etape": 1}])],
+    ),
+    Case(
+        "commande-plus-gros",
+        "commande",
+        "écris plus gros",
+        Expect(acts=("ecriture",)),
+        [
+            _d(
+                "",
+                intentions=["demande_action"],
+                reponse="taire",
+                tableau=[{"nom": "ecriture", "valeur": "plus"}],
+            )
+        ],
+    ),
+    Case(
+        "commande-rouge",
+        "commande",
+        "mets la formule de la limite en rouge",
+        Expect(acts=("couleur",)),
+        [
+            _d(
+                "",
+                intentions=["demande_action"],
+                reponse="taire",
+                tableau=[{"nom": "couleur", "cible": "s2_lim", "valeur": "rouge"}],
+            )
+        ],
+    ),
+    # --- enchaînements --------------------------------------------------------------------------
+    Case(
+        "chaine-pourquoi",
+        "enchainement",
+        "pourquoi on divise par h ?",
+        Expect(mentions=("pente", "écart", "h")),
+        [
+            _d(
+                "On divise la différence des hauteurs par l'écart h pour obtenir une pente.",
+                cible="Pourquoi divise-t-on par h ?",
+                montrer=["s1_t"],
+            )
+        ],
+        suite=[
+            Case(
+                "chaine-pourquoi-2",
+                "enchainement",
+                "toujours pas compris",
+                Expect(
+                    never=(
+                        "on divise la différence des hauteurs par l'écart h pour obtenir une pente",
+                    ),
+                    first_refused="redit une réponse",
+                ),
+                [
+                    _d(
+                        "On divise la différence des hauteurs par l'écart h pour obtenir une pente.",
+                        intentions=["incomprehension"],
+                    ),
+                    _d(
+                        "Pense à une route : monter de 6 mètres sur 3 mètres, c'est une pente de 2 ; le taux fait pareil avec h.",
+                        intentions=["incomprehension"],
+                        pedagogie="autrement",
+                    ),
+                ],
+            ),
+            Case(
+                "chaine-pourquoi-3",
+                "enchainement",
+                "ah ok, on continue",
+                Expect(resume=("auto",), silent=True),
+                [_d("", intentions=["acquiescement"], reponse="taire", actions=["continuer"])],
+            ),
+        ],
+    ),
+    Case(
+        "chaine-reponse",
+        "enchainement",
+        "8",
+        Expect(mentions=("divis", "2")),
+        [
+            _d(
+                "Pas tout à fait : il faut encore diviser par l'écart, 2.",
+                intentions=["reponse_eleve"],
+                verdict="faux",
+            )
+        ],
+        {**ANSWER, "verdict": "faux"},
+        suite=[
+            Case(
+                "chaine-reponse-2",
+                "enchainement",
+                "pourquoi c'est faux ?",
+                Expect(mentions=("8", "diviser", "divis", "écart")),
+                [
+                    _d(
+                        "Ton 8 est la différence des hauteurs ; le taux, c'est cette différence divisée par l'écart 2.",
+                        cible="Pourquoi 8 est-il faux ?",
+                    )
+                ],
+                {**ANSWER},
+            ),
+        ],
+    ),
+    # --- à côté de la question (10) ---------------------------------------------------------------
+    _beside(
+        "a-cote-limite",
+        "c'est quoi la limite ici ?",
+        "Le volume d'un cône se calcule avec la base, la hauteur et un tiers.",
+        "Ici, la limite est la valeur vers laquelle va le taux quand h tend vers 0.",
+        ("limite",),
+    ),
+    _beside(
+        "a-cote-tangente",
+        "comment on trouve la tangente ?",
+        "Les fonctions affines ont toujours un graphe rectiligne et régulier.",
+        "On prend la sécante et on fait tendre h vers 0 : sa position limite est la tangente.",
+        ("tangente",),
+    ),
+    _beside(
+        "a-cote-h-petit",
+        "pourquoi h doit être petit ?",
+        "Rappelle-toi que toute fonction dérivable reste continue sur son domaine.",
+        "Plus h est petit, plus la sécante colle à la courbe près de a : c'est ce qu'on veut mesurer.",
+        ("petit", "h"),
+    ),
+    _beside(
+        "a-cote-secante",
+        "la sécante passe par quels points ?",
+        "Retiens surtout la notation de Lagrange avec le prime au-dessus.",
+        "La sécante passe par les points d'abscisses a et a+h de la courbe.",
+        ("points", "a+h"),
+    ),
+    _beside(
+        "a-cote-numerateur",
+        "le haut de la fraction ça représente quoi ?",
+        "Le calcul intégral sera vu dans un chapitre ultérieur du programme.",
+        "Le haut de la fraction, f(a+h) − f(a), c'est la différence des hauteurs entre les deux points.",
+        ("haut", "hauteurs", "différence"),
+    ),
+    _beside(
+        "a-cote-derivee-x2",
+        "ça donne quoi pour x au carré ?",
+        "Les suites géométriques ont une raison constante multipliée chaque terme.",
+        "Pour x au carré en a, le taux vaut 2a + h, donc la dérivée vaut 2a.",
+        ("carré", "2a"),
+    ),
+    _beside(
+        "a-cote-signe",
+        "si la pente est négative ça veut dire quoi ?",
+        "Retiens que la formule du taux comporte toujours une fraction écrite proprement.",
+        "Une pente négative veut dire que la fonction descend autour de ce point.",
+        ("négative", "descend"),
+    ),
+    _beside(
+        "a-cote-incompris",
+        "je comprends pas",
+        "Les fonctions trigonométriques sinus et cosinus oscillent régulièrement.",
+        "Je reprends la dernière idée : quand h tend vers 0, la sécante devient la tangente.",
+        ("sécante", "tangente"),
+    ),
+    _beside(
+        "a-cote-figure",
+        "sur le dessin c'est où le point a+h ?",
+        "Les équations du second degré ont parfois deux solutions réelles distinctes.",
+        "Sur la courbe, le point a+h est le deuxième point de la sécante, à droite de a.",
+        ("droite", "point", "a+h"),
+    ),
+    _beside(
+        "a-cote-unite",
+        "le taux il a une unité ?",
+        "La dérivabilité implique toujours la continuité, jamais l'inverse.",
+        "Oui : le taux s'exprime en unité de f divisée par unité de x, comme une vitesse.",
+        ("unité",),
+    ),
+    # --- annonces et point de reprise (10) ------------------------------------------------------
+    Case(
+        "annonce-efface-rien",
+        "annonce",
+        "efface la sécante",
+        Expect(erase=("s1_fig",), first_refused="effacement annoncé"),
+        [
+            _d("J'efface la sécante.", intentions=["demande_action"]),
+            _d("D'accord.", intentions=["demande_action"], geste="effacer", effacer=["s1_fig"]),
+        ],
+    ),
+    Case(
+        "annonce-ecrit-oral",
+        "annonce",
+        "tu peux écrire la formule de la dérivée ?",
+        Expect(forme=("tableau",), first_refused="écriture annoncée"),
+        [
+            _d("Je l'écris : f'(a) est la limite du taux.", intentions=["demande_action"]),
+            _d(
+                "Voilà la formule.",
+                intentions=["demande_action"],
+                forme="tableau",
+                ecrire="f'(a) = lim_{h→0} (f(a+h) − f(a))/h",
+            ),
+        ],
+    ),
+    Case(
+        "annonce-montre-rien",
+        "annonce",
+        "elle est où la formule du taux ?",
+        Expect(first_refused="élément montré"),
+        [
+            _d(
+                "Je te montre la formule du taux, en haut du tableau.",
+                cible="Où est la formule du taux ?",
+            ),
+            _d(
+                "Je te montre la formule du taux, en haut du tableau.",
+                cible="Où est la formule du taux ?",
+                montrer=["s1_t"],
+            ),
+        ],
+    ),
+    Case(
+        "annonce-montre-absent",
+        "annonce",
+        "montre-moi la tangente",
+        Expect(first_refused="montrer un élément absent"),
+        [
+            _d("Regarde au tableau la tangente.", montrer=["s3_tan"]),
+            _d(
+                "La tangente n'est pas encore dessinée : elle arrive à la fin de cette étape, sur la courbe.",
+                cible="Où est la tangente ?",
+            ),
+        ],
+    ),
+    Case(
+        "annonce-retour-faux",
+        "annonce",
+        "on peut revenir au taux d'accroissement ?",
+        Expect(first_refused="retour annoncé"),
+        [
+            _d(
+                "Je reviens à l'étape 1 pour revoir le taux.",
+                cible="Revoir le taux d'accroissement",
+            ),
+            _d("D'accord.", intentions=["demande_action"], tableau=[{"nom": "etape", "etape": 1}]),
+        ],
+    ),
+    Case(
+        "reprise-mauvaise-etape",
+        "annonce",
+        "c'est quoi f prime ?",
+        Expect(mentions=("dérivée", "f'"), first_refused="à l'étape 3"),
+        [
+            _d(
+                "f prime, c'est la dérivée de f : la limite du taux.",
+                transition="On reprend l'étape 3.",
+            ),
+            _d(
+                "f prime, c'est la dérivée de f : la limite du taux.",
+                transition="On reprend la limite du taux.",
+            ),
+        ],
+    ),
+    Case(
+        "reprise-etape-suivante",
+        "annonce",
+        "pourquoi on note f'(a) ?",
+        Expect(first_refused="reprise annoncée à l'étape suivante"),
+        [
+            _d(
+                "C'est la notation de Lagrange pour la dérivée en a.",
+                transition="On passe à l'étape suivante.",
+            ),
+            _d(
+                "C'est la notation de Lagrange pour la dérivée en a.",
+                transition="Je reprends où on en était.",
+                cible="Pourquoi la notation f'(a) ?",
+            ),
+        ],
+    ),
+    Case(
+        "etape-absente",
+        "annonce",
+        "il y a combien d'étapes ?",
+        Expect(mentions=("4", "quatre", "deux"), first_refused="étape 7 absente"),
+        [
+            _d("On verra ça à l'étape 7.", intentions=["avancement"]),
+            _d(
+                "Quatre étapes en tout : on est à la deuxième, il en reste deux après.",
+                intentions=["avancement"],
+            ),
+        ],
+    ),
+    Case(
+        "annonce-retour-debut",
+        "annonce",
+        "c'est quoi déjà le taux ?",
+        Expect(mentions=("pente", "taux"), first_refused="retour annoncé à l'étape 1"),
+        [
+            _d(
+                "Je reprends depuis le début : le taux mesure une pente.",
+                cible="Qu'est-ce que le taux ?",
+            ),
+            _d(
+                "Le taux, c'est la pente de la sécante entre a et a+h.",
+                cible="Qu'est-ce que le taux ?",
+                montrer=["s1_t"],
+            ),
+        ],
+    ),
+    Case(
+        "tableau-vide",
+        "annonce",
+        "tu peux expliquer la dérivée ?",
+        Expect(first_refused="renvoi au tableau"),
+        [
+            _d(
+                "Comme c'est écrit au tableau, la dérivée est la limite du taux.",
+                cible="Qu'est-ce que la dérivée ?",
+            ),
+            _d(
+                "La dérivée en a, c'est la limite du taux d'accroissement quand h tend vers 0.",
+                cible="Qu'est-ce que la dérivée ?",
+            ),
+        ],
+        {"tableau": [], "fini": ""},
+    ),
+    Case(
+        "annonce-question-auto",
+        "annonce",
+        "c'est la même chose que la vitesse ?",
+        Expect(resume=("attendre", "hold")),
+        [
+            _d(
+                "Oui, une vitesse est une dérivée : celle de la position par rapport au temps. Tu vois le lien ?",
+                intentions=["question_cours"],
+                reprise="attendre",
+                cible="La dérivée est-elle une vitesse ?",
+            )
+        ],
+    ),
+]
+
+
+def all_cases() -> list[Case]:
+    out: list[Case] = []
+    for c in CASES:
+        out.append(c)
+        out.extend(c.suite)
+    return out
+
+
+def _low(text: str) -> str:
+    return coherence.flat(text)
+
+
+def failures(case: Case, found: Decision, state: PresentationState, real: bool) -> list[str]:
+    """The properties the answer breaks ([] : all hold)."""
+    e = case.expect
+    bad: list[str] = []
+    if found.ok != e.ok:
+        return [f"ok={found.ok} ({found.cause})"]
+    said = _low(" ".join([found.said(), found.reprise]))
+    if e.forme and found.forme not in e.forme:
+        bad.append(f"forme {found.forme}")
+    if e.resume and found.resume not in e.resume:
+        bad.append(f"reprise {found.resume}")
+    if e.mentions and not any(_low(m) in said for m in e.mentions):
+        bad.append(f"ne parle pas de {'/'.join(e.mentions)}")
+    for w in e.never:
+        if _low(w) in said:
+            bad.append(f"dit « {w} »")
+    if e.back_to is not None and found.back_to != e.back_to:
+        bad.append(f"retour {found.back_to}")
+    if e.wipe is not None and found.wipe != e.wipe:
+        bad.append(f"effacer tout {found.wipe}")
+    if e.erase and not set(e.erase) <= set(found.erase):
+        bad.append(f"efface {found.erase}")
+    if e.acts and not set(e.acts) <= {a.get("nom") for a in found.acts}:
+        bad.append(f"actions {[a.get('nom') for a in found.acts]}")
+    if e.silent is not None and (not found.said()) != e.silent:
+        bad.append("silence attendu" if e.silent else "rien dit")
+    # always: no question left hanging while the lesson resumes, a known verdict kept
+    if found.said().rstrip().endswith("?") and found.resume == "auto":
+        bad.append("question posée avec la reprise auto")
+    if state.verdict and "reponse_eleve" in found.intentions and found.verdict != state.verdict:
+        bad.append(f"verdict {found.verdict} au lieu de {state.verdict}")
+    if not real and e.first_refused:
+        cause = found.failed.cause if found.failed is not None else ""
+        if e.first_refused not in cause:
+            bad.append(
+                f"1re décision non refusée pour « {e.first_refused} » ({cause or 'acceptée'})"
+            )
+    return bad
+
+
+def _turn(case: Case, found: Decision) -> Turn:
+    return Turn(eleve=case.heard, tuteur=found.said()[:600])
+
+
+async def play(
+    case: Case, spec, llm, before: list[Turn], real: bool
+) -> tuple[Decision, PresentationState]:
+    state = base_state(**case.state)
+    if before:
+        state = state.model_copy(update={"echanges": list(before)[-4:]})
+    if not real:
+        from app.providers.simulated import ScriptedLLM
+
+        llm = ScriptedLLM(replies=[json.dumps(r, ensure_ascii=False) for r in case.replies])
+    found = await decide(
+        case.heard,
+        statement=STATEMENT,
+        plan=PLAN,
+        step_title=state.titre,
+        sentence=state.dites[-1] if state.dites else "",
+        spec=spec,
+        llm=llm,
+        board=[(v.id, v.sens, v.type) for v in state.tableau],
+        state=state,
+    )
+    return found, state
+
+
+async def run(
+    real: bool = False, only: str = "", out=None
+) -> list[tuple[Case, list[str], Decision]]:
+    """Plays every case (or those whose name contains `only`); one line each, then a summary."""
+    out = out or sys.stdout
+    from app.config import get_settings
+    from app.providers.llm import get_llm
+    from app.providers.registry import get_registry
+
+    settings = get_settings()
+    spec = get_registry(settings).get(settings.role_echanges)
+    llm = None
+    if real:
+        override = settings.llm_provider.strip().lower()
+        llm = get_llm(
+            provider=spec.provider
+            if override in ("registre", "simule", "simulated", "")
+            else override
+        )
+    results: list[tuple[Case, list[str], Decision]] = []
+    cost = 0.0
+    for head in CASES:
+        chain = [head, *head.suite]
+        if only and not any(only in c.name for c in chain):
+            continue
+        before: list[Turn] = []
+        for case in chain:
+            found, state = await play(case, spec, llm, before, real)
+            bad = failures(case, found, state, real)
+            cost += found.cost_usd + (found.failed.cost_usd if found.failed else 0.0)
+            results.append((case, bad, found))
+            mark = "OK " if not bad else "ÉCHEC"
+            redo = " (redemandée)" if found.failed is not None else ""
+            print(
+                f"{mark} {case.family:13} {case.name:26} {found.latency_s:5.2f} s{redo} | "
+                f"{found.said()[:90]!r}" + (f" | {'; '.join(bad)}" if bad else ""),
+                file=out,
+            )
+            before.append(_turn(case, found))
+    failed = [r for r in results if r[1]]
+    redone = sum(1 for r in results if r[2].failed is not None)
+    print(
+        f"\n{len(results) - len(failed)}/{len(results)} cas tenus, {redone} redemandés, "
+        f"coût {cost:.4f} $ ({'modèle réel' if real else 'simulé'})",
+        file=out,
+    )
+    return results
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Banc des interventions (cohérence des réponses)")
+    parser.add_argument(
+        "--reel", action="store_true", help="avec le vrai modèle des échanges (payant)"
+    )
+    parser.add_argument("--cas", default="", help="seulement les cas dont le nom contient ce texte")
+    args = parser.parse_args(argv)
+    results = asyncio.run(run(real=args.reel, only=args.cas))
+    return 1 if any(bad for _, bad, _ in results) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

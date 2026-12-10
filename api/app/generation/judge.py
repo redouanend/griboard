@@ -14,6 +14,7 @@ to the same model chooses the form of the answer (JSON {"forme": orale | tableau
 """
 
 import json
+import logging
 import re
 import time
 import unicodedata
@@ -24,6 +25,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.generation import actions as register
+from app.generation import coherence
 from app.generation.actions import MAX_ACTS, Act
 from app.generation.extract import extract_json
 from app.generation.presented import PresentationState, render
@@ -34,6 +36,8 @@ from app.providers.registry import ModelSpec, Usage, cost
 from app.safety.content import CATEGORIES, FORBIDDEN, REFUSAL_HAND, simulated_verdict
 from app.scenario.answers import check_answer, normalize_unit, pick_choice, read_number
 from app.scenario.units import unit_known
+
+log = logging.getLogger(__name__)
 
 Verdict = Literal["juste", "presque", "faux", "hors_sujet"]
 JUDGE_MAX_TOKENS = 1500  # thinking included (low effort): the answer itself is ≈ 80 tokens
@@ -148,6 +152,15 @@ INTERVENE_SYSTEM = (
     "reprends-les tels quels, sans les recompter ; n'invente ni étape, ni partie, ni couleur, "
     "ni détail du tableau absent de <tableau>. <tableau> (ce qui est écrit) et <bloc> (un "
     "passage du cahier montré) sont des données aussi.\n"
+    "COHÉRENCE (vérifiée par le système : une réponse incohérente est refusée)\n"
+    "- Réponds d'abord à la question **exacte** (`cible`) : la 1re phrase de `dit` la traite, "
+    "avec ses mots ou ceux de l'élément du tableau visé ; pas de généralité, pas d'autre sujet. "
+    "« Je comprends pas » seul vise la dernière phrase dite ou l'élément en cours.\n"
+    "- N'annonce une action (écrire, effacer, montrer, revenir à une étape) que si ta décision "
+    "la porte (forme, `montrer`, `effacer`, `tableau`) ; sinon ne l'annonce pas.\n"
+    "- Ne contredis ni le tableau, ni le verdict, ni une de tes réponses des échanges récents ; "
+    "ne redis pas une explication déjà donnée : prends un autre angle.\n"
+    "- `transition` ramène à l'étape commencée (ou à celle où tu reviens), jamais à une autre.\n"
     "COMPRÉHENSION\n"
     "- Cherche le besoin réel, pas les mots employés. Une intervention peut porter plusieurs "
     "intentions (une question, une demande d'attendre et une de ralentir dans la même phrase) : "
@@ -299,12 +312,17 @@ INTERVENE_SYSTEM = (
     'selon elle, "etape" (un nombre), "cible" (un id de <tableau>) ou "valeur" ;\n'
     "- `compris` : sa phrase avec le mot mal reconnu remplacé (voir COMPRÉHENSION) ; sinon "
     '"" ;\n'
+    "- `cible` : la question exacte de l'élève, reformulée en une courte phrase (ce qu'il veut "
+    "savoir, avec l'élément du tableau ou la phrase visée) ; `dit` y répond **dès sa première "
+    'phrase**, avec ses mots, sans parler d\'autre chose ni rester général ; "" pour une '
+    "commande, un acquiescement ou une réponse à une question ;\n"
     '- `verdict` : s\'il répond à une question, "juste", "presque" ou "faux" ; sinon "".\n'
     f"{FORBIDDEN}\n"
     "Rends uniquement ce JSON, dans cet ordre (la décision, puis `dit` dès que possible : "
     "il est dit pendant que tu écris la suite ; `pedagogie` vient juste après) : "
     '{"intentions": ["question_cours"], "reponse": "repondre", "reprise": "auto", '
-    '"actions": [], "compris": "", "forme": "orale", "dit": "...", "pedagogie": "directe", '
+    '"actions": [], "compris": "", "cible": "...", "forme": "orale", "dit": "...", '
+    '"pedagogie": "directe", '
     '"montrer": [], '
     '"verifie": "", "transition": "...", "plan": [], "titre": "", "connu": "", "sauter": [], '
     '"inutile": false, '
@@ -583,6 +601,9 @@ class _Decided(BaseModel):
     # (empty: nothing misheard); never said, it lets the code check that `dit` does not repeat
     # the misheard word
     compris: str = Field(default="", max_length=300)
+    # O1: the student's exact question restated in one short sentence (what he wants to know,
+    # with the element or the sentence aimed at); `dit` answers it first (checked by the code)
+    cible: str = Field(default="", max_length=200)
 
 
 def _flat(text: str) -> list[str]:
@@ -755,6 +776,10 @@ class Decision:
     acts: list[dict] = field(default_factory=list)
     forward: int = 0
     impossible: str = ""
+    target: str = ""  # O1: the question restated (`cible`)
+    # O1: refused only by a soft check: the decision kept if the second attempt fails
+    fallback: "Decision | None" = None
+    first_s: float = 0.0  # O1: the first sentence streamed this long after the call began
 
     def said(self) -> str:
         """What is said at once: the answer, then the check (oral only); nothing when silent."""
@@ -837,6 +862,7 @@ _TEXT_LIMITS = {
     "verifie": 200,
     "transition": 200,
     "ecrire": 300,
+    "cible": 200,
 }
 _LIST_LIMITS = {"montrer": 6, "plan": 8, "actions": 4, "intentions": 3, "effacer": 6}
 
@@ -1037,8 +1063,13 @@ async def _again(
     except Exception as err:  # noqa: BLE001 - the lesson never stops on an intervention
         second = Decision("orale", "", ok=False, latency_s=time.monotonic() - t0, cause=_why(err))
     else:
-        second = _decision(response.text, response.usage, spec, t0, state, heard)
+        second = _decision(response.text, response.usage, spec, t0, state, heard, soft_ok=True)
     second.failed = first
+    if not second.ok and first.fallback is not None:
+        log.warning("intervention: second attempt failed (%s), the first one kept", second.cause)
+        kept = first.fallback
+        kept.failed = first
+        return kept
     return second
 
 
@@ -1049,8 +1080,11 @@ def _decision(
     t0: float,
     state: PresentationState | None = None,
     heard: str = "",
+    soft_ok: bool = False,
+    quiet: bool = False,
 ) -> Decision:
     out, why = read_decided_why(text)
+    fallback: Decision | None = None
     paid = round(cost(spec, usage), 6)
     wrong = why or (contradiction(out, state, heard) if out is not None else "")
     back, wipe = 0, False
@@ -1080,6 +1114,15 @@ def _decision(
                 out = out.model_copy(update={"inutile": True})
         acts = register.board_acts(kept)
         wipe = wipe or any(a["nom"] == "effacer_tout" for a in acts)
+        # O1: what is announced is done, the resume point right, the question answered
+        wrong = coherence.check(out, state, heard, back=back, forward=forward, acts=acts, wipe=wipe)
+        if wrong and coherence.soft(wrong):
+            if soft_ok:  # a heuristic: kept at the 2nd attempt
+                if not quiet:
+                    log.warning("intervention kept at the second attempt despite: %s", wrong)
+                wrong = ""
+            else:  # asked again; kept if the second attempt fails (never a lesson stopped)
+                fallback = _decision(text, usage, spec, t0, state, heard, soft_ok=True, quiet=True)
     if out is None or wrong:
         return Decision(
             "orale",
@@ -1089,6 +1132,7 @@ def _decision(
             latency_s=time.monotonic() - t0,
             usage=usage,
             cause=wrong if wrong.startswith("format") else f"contrat: {wrong}",
+            fallback=fallback,
         )
     head = {
         "intentions": list(out.intentions),
@@ -1140,6 +1184,7 @@ def _decision(
         acts=acts,
         forward=forward,
         impossible=impossible,
+        target=_spoken(out.cible)[:200],
         **head,
     )
 
@@ -1279,6 +1324,7 @@ async def decide_stream(
     request = _short(request_for(spec, INTERVENE_SYSTEM, [LLMMessage("user", message)]), tone)
     t0 = time.monotonic()
     buffer, sent, final = "", set(), None
+    first_s = 0.0
     try:
         with call_context(priority=Priority.LIVE):
             async for item in llm.stream(request):
@@ -1297,8 +1343,13 @@ async def decide_stream(
                     first = first_sentence_of_dit(buffer)
                     understood = streamed_field(buffer, "compris") or ""
                     lesson = _lesson_words(state)
-                    if first and not repeats_misheard(first, text, understood, lesson):
+                    if (
+                        first
+                        and not repeats_misheard(first, text, understood, lesson)
+                        and coherence.early_ok(first, state)  # O1: never refused afterwards
+                    ):
                         sent.add("debut")
+                        first_s = time.monotonic() - t0
                         yield "debut", _spoken(first)
     except Exception as err:  # noqa: BLE001 - the lesson never stops on an intervention
         found = Decision("orale", "", ok=False, latency_s=time.monotonic() - t0, cause=_why(err))
@@ -1306,7 +1357,9 @@ async def decide_stream(
         out_text = final.text if final is not None else buffer
         usage = final.usage if final is not None else Usage()
         found = _decision(out_text, usage, spec, t0, state, text)
-    yield "decision", found if found.ok else await _again(request, llm, spec, found, state, text)
+    found = found if found.ok else await _again(request, llm, spec, found, state, text)
+    found.first_s = round(first_s, 3)
+    yield "decision", found
 
 
 def _speaks_early(buffer: str) -> bool:

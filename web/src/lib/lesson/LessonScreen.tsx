@@ -48,6 +48,7 @@ import { NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type 
 import { floor } from "./floor";
 import { resumeAnswer, RESUME_ASK_S } from "./resume-ask";
 import { readEndTuning, speechEnd } from "./endpoint";
+import { oralTimes } from "./oral";
 import { revisitNote } from "./revisit";
 import { currentMe, saveFirstName } from "@/lib/compte/account";
 import { CONFIDENCE_ASK, CONFIDENCE_LABELS, CONFIDENCE_LEVELS, CONFIDENCE_WAIT_S, REDO_TEXT, scaleAfter, scaleAsked, withWrong, type Confidence } from "./confidence";
@@ -1303,9 +1304,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     );
     const n = ++recN.current;
     let over = false;
+    let lastWords = 0; // O1: the end of the speech: the last words of the student heard
     const onText = (t: string) => {
       tape.current?.heard(t, n);
       const words = fresh(t);
+      if (words.trim()) lastWords = performance.now();
       if (!probing.current) {
         if (!words) return;
         markDelay("speechEnd");
@@ -1371,6 +1374,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             bargeLog("answer late", words); // S13zd: the answer, never a question
             sentinelFails.current = 0;
             setVoiced(words);
+            oralTimes.begin(lastWords || performance.now()); // O1: measured from here
             return sendRef.current(words);
           }
           if (meaningful(words).length) {
@@ -1379,6 +1383,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             if (answering || interruptRef.current("voice", "", false)) {
               bargeLog("cut late", words);
               sentinelFails.current = 0;
+              oralTimes.begin(lastWords || performance.now()); // O1
               return sendHandRef.current(words);
             }
             bargeLog("refused", `hand=${handNow.current} waiting=${latest.current.waiting} ${words}`);
@@ -1387,6 +1392,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         }
         setVoiced(words);
         if (!words.trim()) return answerWait.current ? undefined : heardNothing.current();
+        oralTimes.begin(lastWords || performance.now()); // O1: the end of the speech, then sent
         sendRef.current(words); // S13w: sent, never left in the bar
       },
       onError: () => {
@@ -1447,6 +1453,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (hand === "waiting" && h?.plan && (pos.seg !== h.seg || pos.t >= h.plan.at)) openHand();
   }, [pos.seg, pos.t, hand]); // eslint-disable-line react-hooks/exhaustive-deps -- the sentence ended
   const closeHand = (resume = true, whereCut = false, toBoard = false) => {
+    oralTimes.finish(resume); // O1: the lesson resumes now (or waits): the times of the turn
     window.clearTimeout(handTimer.current);
     stopMic();
     hooks.current?.onForget?.(); // S13y: prepared from provisional words, never asked for: cancelled
@@ -1490,6 +1497,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     awaiting.current = false;
   };
   const awaitReply = () => {
+    oralTimes.finish(false); // O1: a question asked: the lesson waits
     window.clearTimeout(handTimer.current);
     hooks.current?.onForget?.();
     cutFlow.end();
@@ -1507,6 +1515,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const goBack = (stepId: string, record = true): boolean => {
     const i = scenario.steps.findIndex((s) => s.id === stepId);
     if (i < 0) return false;
+    oralTimes.finish(true); // O1: the lesson resumes at that step
     // C3: the move joins the history: « annule » brings back to the step where we were
     const from = lesson[pos.seg]?.stepId;
     if (record && from && from !== stepId) boardHist.current = withNav(boardHist.current, editsNow.current, { kind: "back", from, to: stepId });
@@ -1739,6 +1748,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           if (!r.hold && r.stepBack && goBack(r.stepBack)) return; // R10 (feedback 66)
           return closeHand(!r.hold, !r.text); // S13r: nothing said (an echo during the opening): where it was
         }
+        oralTimes.mark("premiere_phrase"); // O1: the answer (its first sentence if not said yet)
         if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl, r.text)).catch(() => undefined);
         else await new Promise((res) => window.setTimeout(res, board ? 800 : 2500)); // time to read it
         if (cut()) return;

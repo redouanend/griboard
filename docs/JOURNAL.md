@@ -1057,3 +1057,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Banc simulé (avant → après) : notion d'un cours long, 1er mot joué 25,5 → 9,0 s (pages lues 21,0 → 5,5 s) ; sans document, 1er mot joué 4,0 s (inchangé), 1er temps 5,0 → 3,0 s.
 - Tests : pytest 2155 (`test_c4_depart.py` 9), Vitest 897 (`c4.test.ts` 3), build OK (copie en liens durs), e2e `lecon-nouvelle` 20/20 (Chrome).
 - Reste : voir « Reste de C4 » dans ETAT.
+
+## O1 — Cohérence des réponses aux interventions, mesures de l'oral (10/12, branche `o1-oral`)
+- Prompt `docs/sessions/O1.md` ; priorité changée en cours de session par Redouane (coordinateur) : cohérence d'abord (réponse à côté, annonce sans faire, reprise au mauvais endroit) ; coupure et fin de parole laissées telles quelles ; mesures gardées.
+- API : `generation/coherence.py` (contrôles), `judge.py` (champ `cible`, section COHÉRENCE du prompt, contrôle dans `_decision`, `soft_ok` / `fallback` dans `_again`, `early_ok` avant la 1re phrase en flux, `Decision.target` / `first_s`), `presented.py` (`reponses`, tableau vide), `FilSession.answers`, `POST /fil/{id}/intervention/temps`, entrées d'intervention avec `tour`, `debut_s`, `repris`, `temps`.
+- Banc : `generation/banc_interventions.py` (48 cas, simulé et `--reel`).
+- Navigateur : `lib/lesson/oral.ts` (`OralTimes`, `postOralTimes`), marques dans `LessonScreen.tsx` (fin de parole, reprise) et `LiveLoader.tsx` (tour, décision, 1re phrase).
+- Tests : pytest 2173 (`test_o1_coherence.py` 18), Vitest 901 (`oral.test.ts` 4), build OK, e2e `r10-reprise` 11/11, `s13w` 1/1 (Chrome).
+- Reste : voir « Reste de O1 » dans ETAT.
+
