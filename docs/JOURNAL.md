@@ -1140,3 +1140,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Tests : pytest 2323 + 3 sautés (`test_r16_suite_de_demande.py` 34). Site non touché.
 - Reste : voir « Reste de R16 » dans ETAT.
 
+## T2 — Trier les tests (10/12/2026, branche `t2-tri-tests`)
+- Mesures avant/après, couverture par paquet, durée de chaque e2e et fichiers supprimés : `docs/recette/TESTS.md` (nouveau).
+- pytest 233 s → 63 s (bancs de C4, C5, R11 sans attentes fixes ni mesures refaites ; R14 raccourci ; `pytest-xdist`, `pytest-cov`) ; couverture 93,2 % sans baisse ; Vitest 20 → 17 s.
+- e2e : jeu court de 8 fichiers (`npm run e2e`) en CI (job `e2e`, 2 morceaux) ; `npm run e2e:tout` pour le reste ; `comparaison` supprimé, `exemples-s05c` fusionné, `lecteur` et `lecon-exemples` allégés, `c2-actions` et `r10-reprise` plus rapides ; `b0c-stripe`, `b0h-admin`, `s13p` réparés.
+- `CLAUDE.md` : consigne Playwright avec le jeu court et les fichiers par page.
+- Tests : pytest 2320 + 3 sautés, Vitest 934, e2e jeu court 62/62.
+- Reste : voir « Reste de T2 » dans ETAT.
