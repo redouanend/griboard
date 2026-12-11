@@ -38,3 +38,4 @@
 6. D'accord pour mélanger des personnages Open Peeps (CC0) avec des images générées ?
 7. Génération en direct : plus tard ?
 8. Animer des parties des images (aiguille, bille) dès la première version ?
+- `test_r14_depart_robuste::test_a_start_right_after_a_restart_does_not_meet_the_warm_up[sqlite]` a aussi échoué une fois sous charge (vert seul) : même traitement que le test R6 ?
