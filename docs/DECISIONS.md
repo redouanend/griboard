@@ -613,3 +613,7 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 
 ## 10/12 23 h 10 — Pas à pas visible
 - Un bouton « Pas à pas » dans la barre du haut, à côté de « Je participe / J'écoute », enfoncé quand le mode est actif (la case des réglages reste et suit le bouton). Rien d'autre pour l'instant : pas de gros « Suivant » ajouté, pas d'option sur l'accueil, pas de troisième mode exclusif.
+
+## 10/12 23 h 15 — Page de réponse (suites de R15)
+- Une nouvelle question posée pendant qu'une page de réponse est ouverte : la réponse s'écrit **sur la même page**, comme sur un brouillon, à la suite ou décalée, sans ouvrir une nouvelle page. Exception : un changement de sujet du tableau principal, qui suit les règles déjà décidées (même tableau, suite réécrite).
+- « On reprend ? » : la phrase de l'élève passe par la décision du tuteur (un appel court), plus par des mots-clés.
