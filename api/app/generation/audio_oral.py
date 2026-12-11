@@ -31,7 +31,8 @@ from app.generation import orders as direct
 from app.generation.traces import flat_words, word_error_rate
 
 FRAME_S = 0.02
-_VOWELS = re.compile(r"[aeiouy]+")  # a pattern of ours (syllables, roughly)
+_rx = re.compile  # a regular expression (never Python evaluation)
+_VOWELS = _rx(r"[aeiouy]+")  # a pattern of ours (syllables, roughly)
 
 
 def syllables(text: str) -> int:

@@ -2,16 +2,27 @@
 // was heard (final, provisional), the board before and after, what the tutor said, the times.
 // Then /dev/traces lists them with their stages. Lesson « au fil » simulated (`fil-fake`), the
 // recognition simulated (`mic-fake`): nothing paid. Run alone: `npx playwright test e2e/q1-traces.spec.ts`.
+import path from "node:path";
+
 import { expect, test, type Page } from "@playwright/test";
 
-import { begin, calls, fakeFil, reservoir } from "./fil-fake";
+import { begin, fakeFil, reservoir } from "./fil-fake";
 import { fakeMic, speak } from "./mic-fake";
 
 const frame = (page: Page) => page.locator(".lesson-frame");
 type Trace = { tour?: number; transcription?: string; provisoire?: string; ordre?: string; annonce?: string; avant?: { ids: string[]; etape: string }; apres?: { ids: string[] }; temps?: Record<string, number> };
-const traces = async (page: Page) => (await calls(page)).filter((c) => (c as { url?: string }).url?.endsWith("/intervention/trace")) as unknown as Trace[];
+// the calls logged by the fake server, with their url (`calls` keeps only the body)
+const traces = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __fil: { url: string; body: unknown }[] }).__fil.filter((c) => c.url.endsWith("/intervention/trace")).map((c) => c.body)) as Promise<Trace[]>;
 
-test.use({ viewport: { width: 1280, height: 720 } });
+// the microphone allowed (fake device), as in s13u: the lesson's voice watch listens
+test.use({
+  viewport: { width: 1280, height: 720 },
+  permissions: ["microphone"],
+  launchOptions: {
+    args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${path.resolve(__dirname, "fixtures", "voix-simulee.wav")}`],
+  },
+});
 
 test("Q1: an order said leaves a trace with the board before and after", async ({ page }) => {
   await fakeMic(page);

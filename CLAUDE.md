@@ -26,7 +26,7 @@ Autres docs, à lire **seulement si le prompt le demande** :
   - Mon examen : `e1-examen`, `e2-examen` ;
   - compte, temps, paiement, admin, textes légaux : `b0e-legal`, `b0c-stripe`, `b0a-comptes`, `b0b-temps`, `b0h-admin`, `s14d`, `d3-cgu` (CGU à accepter avant une leçon ou « Mon examen ») ;
   - tableau et rendu (lecteur, exemples, figures, polices) : `lecteur`, `lecon-cone`, `lecon-pont`, `lecon-cahier`, `lecon-exemples`, `animation`, `entourage`, `chiffres`, `origine`, `zones`, `moteurs`, `symboles`, `recette` ;
-  - pages de dev : `voix` (`/dev/voix`), `s13t` (`/dev/live`), `micro` (`/dev/micro`).
+  - pages de dev : `voix` (`/dev/voix`), `s13t` (`/dev/live`), `micro` (`/dev/micro`), `q1-traces` (`/dev/traces` et traces des interventions), `oral-audio` (enregistrements réels par le faux micro, Chrome visible, à la main : `docs/recette/audio/LISEZMOI.md`).
   - Plus rapide et plus stable : `npm run build` puis `$env:PW_PROD="1"` (le serveur de production au lieu de `next dev`).
 - Si la session dépasse son périmètre, arrête-toi, note le reste dans `docs/ETAT.md` et dis-le dans le résumé.
 
