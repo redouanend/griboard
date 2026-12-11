@@ -1,5 +1,7 @@
 """`cli voix …` commands (S11), registered by app/scenario/cli.py:
 
+- `voix normaliser [--dossier D] [--sonie -16]` (P2), also `uv run python -m app.voice.cli
+  normaliser`: every sentence of the voice cache brought to VOIX_SONIE_LUFS (ffmpeg, no call).
 - `voix lister [--fournisseur gemini|google|speechify|inworld|tous]`: the French voices of
   each provider (free calls), to check the ids of `config/voix.toml` before a run.
 - `voix echantillons [--voix a,b | tous] [--budget 2] [--sortie D] [--simule]`: the six
@@ -37,6 +39,7 @@ from app.voice import samples
 def add_parser(sub: argparse._SubParsersAction) -> None:
     voix = sub.add_parser("voix", help="voices (S11): list them, generate samples")
     vsub = voix.add_subparsers(dest="voix_command", required=True)
+    _normaliser_parser(vsub)
     lst = vsub.add_parser("lister", help="French voices of each provider (free)")
     real = [p for p in PROVIDERS if p != "fake"]
     lst.add_argument("--fournisseur", default="tous", choices=[*real, "tous"])
@@ -86,7 +89,36 @@ def tutor_voices(settings) -> list[str]:
     return list(dict.fromkeys(t["voix"] for t in tutors.values() if t.get("voix")))
 
 
+def _normaliser_parser(sub: argparse._SubParsersAction) -> None:
+    norm = sub.add_parser("normaliser", help="the voice cache at VOIX_SONIE_LUFS (no call)")
+    norm.add_argument("--dossier", type=Path, default=None, help="cache folder (default: .env)")
+    norm.add_argument("--sonie", type=float, default=None, help="LUFS (default: .env)")
+
+
+def normaliser(args: argparse.Namespace) -> int:
+    """P2: every sentence of the cache brought to VOIX_SONIE_LUFS, without the provider."""
+    from app.voice import loudness
+    from app.voice.lesson import DEFAULT_CACHE_DIR
+
+    settings = get_settings()
+    target = settings.voix_sonie_lufs if args.sonie is None else args.sonie
+    if target >= 0:
+        print("VOIX_SONIE_LUFS vaut 0 ou plus : pas de normalisation")
+        return 0
+    if not loudness.available():
+        print("ffmpeg introuvable : installe-le (winget install Gyan.FFmpeg) puis relance")
+        return 2
+    folder = args.dossier or Path(settings.voix_cache_dir or DEFAULT_CACHE_DIR)
+    if not folder.is_dir():
+        print(f"dossier introuvable : {folder}")
+        return 2
+    _, _, failed = asyncio.run(loudness.normalize_cache(folder, target))
+    return 1 if failed else 0
+
+
 def run(args: argparse.Namespace) -> int:
+    if args.voix_command == "normaliser":
+        return normaliser(args)
     if args.voix_command == "lister":
         return _lister(args)
     if args.voix_command == "relances":
@@ -276,3 +308,16 @@ def _warm(sample_run: samples.SampleRun, tts_for) -> None:
     for provider in sorted({v.provider for v in sample_run.voices if v.local}):
         print(f"Chargement du modèle {provider} (le premier lancement le télécharge)…")
         asyncio.run(tts_for(provider).warm())
+
+
+def main(argv: list[str] | None = None) -> int:
+    """`uv run python -m app.voice.cli normaliser [--dossier D] [--sonie -16]` (P2); the other
+    commands go through `app.scenario.cli voix …`."""
+    parser = argparse.ArgumentParser(prog="app.voice.cli")
+    sub = parser.add_subparsers(dest="voix_command", required=True)
+    _normaliser_parser(sub)
+    return normaliser(parser.parse_args(argv))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -32,7 +32,7 @@ temps:
    anime: variable de … à … en … s, ce qui bouge avec (positions liées, valeurs vivantes {{…}})
    efface: … | surligne: …
 2. …
-question (si kind question): « texte » ; type nombre | expression | choix | texte ; réponse attendue (avec `expr` et unité, ou bonne réponse et leurres) ; indices: 1. … 2. … ; solution: ce qui s'écrit et se dessine
+question (si kind question): « texte » ; type nombre | expression | choix | texte ; réponse attendue (avec `expr` et unité, ou bonne réponse et leurres) ; indices: 1. … 2. … ; piège: l'erreur la plus tentante et pourquoi (la solution commence par « On pourrait penser à … parce que … » et l'entoure en rouge) ; solution: ce qui s'écrit et se dessine
 calculs écrits à vérifier: « texte exact » = expression avec les noms des données   [chaque nombre calculé écrit au tableau]
 
 # ÉTAPE 2 — …
@@ -46,7 +46,8 @@ pour chaque tableau : ce qui reste visible à la fin (la scène clé et les rés
 
 - **Une idée visible par étape** : le temps « dessin » montre ce que la phrase dit. Une notion abstraite a une scène (la bille sur la courbe de coût, les flèches du gradient sur les liaisons, la carte des camps, la balance) ; une opération se fait **sur** la scène.
 - **Des animations liées** : nomme la variable, ses bornes cohérentes avec la scène (le camion reste sur le pont), et tout ce qui bouge avec elle ; une valeur vivante pour chaque grandeur qui change.
-- **Des questions qui font chercher**, aux moments clés, avec une réponse précise et des indices qui font avancer ; pour un QCM, des leurres plausibles et la bonne réponse pas toujours en première position.
+- **Des questions qui font chercher**, aux moments clés, avec une réponse précise et des indices qui font avancer ; pour un QCM, des leurres plausibles et la bonne réponse pas toujours en première position. Une **prédiction** dès l'étape 1 ou 2 ; un calcul court est fait par l'élève ; chaque question a son **piège** écrit.
+- **Du concret d'abord** : une notion nouvelle part d'une situation de la vie courante, puis la définition qui la nomme ; une phrase de manuel obscure est traduite (« Autrement dit : … »).
 - **Exactitude** : refais chaque calcul ; écris les formules avec les noms des données, pas les nombres recopiés ; une citation est exacte ou n'est pas une citation.
 - **Place** : annonce les grandes masses (scène à gauche sur 55 %, calculs à droite, question en bas) et qui s'efface quand ; ouvre un nouveau tableau plutôt que de serrer. Pas de coordonnées au pixel près : l'exécutant les calcule.
 - **Le dernier tableau** est une synthèse visuelle (section 6).

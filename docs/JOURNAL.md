@@ -1183,3 +1183,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - API : `POST /generation/fil/{id}/ordre` (`OrderBody`, `_main_step`), `FilSession.orders`, `/cout` (mesures R19) ; `config/tuteurs.toml` et `voice/tutors.py` (8 situations de confirmation).
 - Tests : pytest 2422 + 3 sautés (`test_r19_ordres.py`), Vitest 1049 (`r19.test.ts`), e2e `r19-ordres` 1/1 (nouveau), `c2-actions` 2/2 (adapté), `r10-reprise` 11/11, `reponses` 13/13, `lecon-nouvelle` 21/21.
 - Reste : voir « Reste de R19 » dans ETAT.
+## P2 — Leçons plus pédagogiques, voix au même niveau (11/12/2026, branche `p2-pedagogie-voix`)
+- Prompts : `docs/PROMPT_SCENARIO.md` § 3 (situation concrète, prédiction tôt, erreur tentante entourée, « Autrement dit », calcul par l'élève ; Mon exercice façon « Devoirs » d'ahaboard : grandes étapes cochées, méthode demandée avant chaque pas, vérification par l'élève), place reprise ailleurs (11 952 jetons < 12 000) ; `docs/PROMPT_PLAN.md` (`piège:`) ; `api/app/generation/questions.py` (`FIRST_GENRE`, `METHOD_NOTE`, `METHOD_AGAIN`, `first_question_note`, piège dans `FIL_QUESTION_GENRE`), `prompts.py` (envoi avec chaque étape à question).
+- Banc : `api/app/generation/banc_pedagogie.py` (`--fichiers`, simulé, `--reel`, `--budget`, `--enonces`, `--sortie`) ; avant : 0/16 leçons avec les trois essentiels, méthode d'abord 0/10 ; simulé : consignes 16/16.
+- Voix : `api/app/voice/loudness.py` (ffmpeg loudnorm deux passes, −16 LUFS, −1,5 dBTP), `VoiceCache.put` (`lesson.py`), `VOIX_SONIE_LUFS` (`config.py`, `.env.example`), `app.voice.cli normaliser` ; ffmpeg dans `api/Dockerfile`, `Dockerfile.dev`, CI.
+- Tests : pytest 2458 + 3 sautés (`test_p2_pedagogie_voix.py` 22).
+- Reste : voir « Reste de P2 » dans ETAT.

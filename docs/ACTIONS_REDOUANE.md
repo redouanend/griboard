@@ -2,6 +2,13 @@
 
 Tout ce que Claude Code ne peut pas faire seul : comptes, clés, achats, papiers. Chaque ligne dit **avant quelle session** elle doit être faite. Claude rappelle la prochaine action avant de donner le prompt concerné. Cocher quand c'est fait.
 
+## Après P2 — Banc de pédagogie réel et voix au même niveau (≈ 0,65 $ de texte avec Haiku)
+- [ ] Après la fusion, reconstruire les images (`docker compose build api`) : ffmpeg y est maintenant. Sur le PC sans Docker : `winget install Gyan.FFmpeg`, puis rouvrir PowerShell (`ffmpeg -version` doit répondre).
+- [ ] `.env` (PC et VPS) : `VOIX_SONIE_LUFS=-16` (valeur par défaut ; `0` pour garder les voix telles quelles).
+- [ ] Renormaliser le cache existant, sans aucun appel payant : dans `api/`, `uv run python -m app.voice.cli normaliser` (sur le VPS : `docker compose exec api python -m app.voice.cli normaliser`). Relancer ne refait rien.
+- [ ] Écouter une leçon : tuteur, Gribou et phrases en cache au même niveau, plus fort qu'avant ; le dire au chat.
+- [ ] Banc réel (payant, coût estimé affiché avant, plafond 1,50 $ par défaut) : dans `api/`, `uv run python -m app.generation.banc_pedagogie --reel` (16 leçons ≈ 0,65 $ avec Haiku ; `--enonces 1,9,13 --budget 0.2` pour un essai). Résultats et leçons dans `docs/retours/P2/` (`RESULTATS.md` : avant / après). Coller la dernière ligne au chat ; lire 2 ou 3 leçons (un exercice, une notion) pour juger la méthode demandée avant chaque pas et l'erreur entourée.
+
 ## Après P1 — Micro, coûts suivis, décisions strictes (0 $)
 - [ ] Relire le paragraphe « Ta voix, quand tu parles au micro » de `/confidentialite` (version 4 du 11/12) ; la phrase sous le micro n'apparaît qu'à la 1re leçon (clé locale `HEARD_KEY` : à vider dans le navigateur pour la revoir).
 - [ ] Après quelques leçons réelles : `/admin` → « Coûts suivis » (étapes passées à Sonnet, part du cache des voix, coût d'une minute de leçon, champs hors contrat). Une alerte rouge s'affiche au-dessus de 12 % d'escalade.
