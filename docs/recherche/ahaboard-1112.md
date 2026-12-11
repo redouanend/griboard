@@ -82,3 +82,17 @@ J'ai lancé une leçon « Pourquoi le ciel est bleu ? » et posé une question t
 2. **Voix** : réveiller le fournisseur avant chaque tour, et commencer la voix sur la 1re phrase validée. Mesurer notre délai réel jusqu'au 1er son (Q1). Un serveur de voix à nous est à étudier plus tard (coût, qualité en français).
 3. **Reconnaissance en flux** (Soniox, Deepgram, Gladia, ou Voxtral en temps réel) : à étudier pour la qualité et les navigateurs sans reconnaissance (Firefox, Brave). Le coût est à la minute.
 4. **Le navigateur ne doit jamais geler** : c'est A2 qui s'en charge, avec la mesure des gels.
+
+## Prix et derniers essais (11/12 3 h 20)
+
+- **Prix** (fenêtre « Continuez avec Plus ») :
+  - **gratuit** : 2 leçons par jour de 10 min, documents jusqu'à 20 pages, questions « limitées » ;
+  - **Plus** : leçons illimitées et sans limite de durée, 2 000 pages, tableau téléchargeable ; **12,99 € par semaine**, **68,99 € par trimestre** (5,31 € par semaine) ou **145,99 € par an** (2,80 € par semaine).
+
+  Il y a aussi un bouton « Montrer à mes parents » et jusqu'à −30 % chacun en groupe. Un tableau compare avec un « prof particulier » (à la séance, sur rendez-vous, sans quiz). Chez nous : 6,99 / 12,99 / 24,99 € par mois avec des minutes. Leur annuel revient à environ 12,20 € par mois, sans limite.
+- **Devoirs** (« Résous 3x − 7 = 11 ») : le tuteur entoure le −7, écrit les étapes (isoler, trouver, vérifier) et pose une question à choix (« quelle opération des deux côtés ? »). Il ne donne pas la réponse.
+- **Deux blocages vus chez eux** :
+  - « Pourquoi le ciel est bleu ? » : seul le titre était au tableau après 30 s, et rien de plus ;
+  - dans Devoirs, une réponse tapée (« on ajoute 7 donc 3x = 18 ») n'a reçu **aucune réaction en 17 s**.
+
+  Les deux fois, le micro était ouvert et sa barre bougeait. Le compte n'avait plus que 4 minutes gratuites, ce qui a pu jouer. Leur fluidité n'est donc pas parfaite non plus.
