@@ -622,3 +622,12 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - Voix : chaque personnage garde toujours la même voix, quel que soit le chemin technique (règle à ne jamais casser) ; les 4 tuteurs + Gribou restent.
 - **Ordres directs** : les ordres simples sont exécutés par le code, sans le modèle, **sur le texte définitif** de la reconnaissance (jamais sur un texte provisoire). La phrase entière doit être un ordre (6 mots au plus après nettoyage : minuscules, sans accents ni ponctuation, mots de politesse et d'hésitation retirés) ; sinon elle part vers Haiku comme avant. Confirmation par une phrase du cache (« C'est effacé. ») ; toute action directe s'annule par « remets ». Mesures : part des ordres traités sans le modèle, temps de réponse, `remettre` juste après un ordre direct (faux positifs).
 - **Transcription** : la phrase dite disparaît de la barre 1,5 s après l'action ; elle reste 6 s quand rien n'a été fait ou quand elle a été mal comprise ; une question reste épinglée comme avant.
+
+## 11/12 02 h 15 — Points en attente
+- Tous les e2e (`npm run e2e:tout`) : **une fois par semaine** (job CI planifié), pas chaque nuit.
+- Question de Gribou sans son : la bulle reste **jusqu'à la réponse** de l'élève.
+- Page de réponse pleine : elle **défile** (gardé).
+- CGU v3 : une leçon ouverte par un lien direct est **bloquée** jusqu'à l'acceptation (fenêtre là aussi ; l'API refuse de démarrer une leçon avant). CGV : pas de réacceptation (texte inchangé).
+- e2e rouges `s13p` et `s13y` : réparés (petite session).
+- Réparation partielle (seule la partie fautive redemandée) : **étendue à toutes les étapes**.
+- R16 : le début d'une nouvelle étape compte comme un échange (gardé).
