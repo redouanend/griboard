@@ -646,3 +646,10 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - **B3** : « Mon examen » devient un espace de cours : plan en chapitres et notions modifiable, progression, reprise là où on s'était arrêté.
 - **B4** : bibliothèque de cours et d'annales, d'abord une **étude** (sources libres de droits, licences, ce qu'on peut montrer et faire lire au modèle), puis une décision de Redouane avant tout code.
 - Ordre : B4 (étude) tout de suite ; B1 après A3 ; B2 après A2 et A3 ; B3 après A1.
+
+## 11/12 03 h 35 — Réponses avant la nuit
+- **Bibliothèque** : pas maintenant (pas de budget). Quand on la fera : le moins cher si c'est efficace ; relecture d'une leçon sur 5 + bouton « signaler une erreur ».
+- « Plein écran » dit au micro : le tuteur dit « Clique ici » et le bouton plein écran clignote 3 s.
+- Leçon arrêtée pour CGU non acceptées (base lente) : ouvrir aussi la fenêtre des CGU, puis la leçon repart.
+- Seuil d'alerte des escalades réglable dans `.env` (`ALERTE_ESCALADE_POURCENT=12`).
+- `test_r6_coupure_depart` : seuil élargi à 1,5 s.
