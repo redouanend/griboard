@@ -37,6 +37,19 @@ export interface Tx {
   before: Edits;
   after: Edits;
   nav?: Nav;
+  ui?: UiChange; // R19: a setting changed by a direct order (speed, subtitles, full screen)
+}
+/** R19: a setting of the lesson changed by a direct order, undone by « remets ». */
+export type UiName = "vitesse" | "sous_titres" | "plein_ecran";
+export interface UiChange {
+  name: UiName;
+  before: number | boolean;
+  after: number | boolean;
+}
+/** R19: a setting to put back (undo) or again (redo). */
+export interface UiSet {
+  name: UiName;
+  value: number | boolean;
 }
 export interface History {
   past: Tx[];
@@ -87,6 +100,7 @@ export interface Done {
   edits: Edits;
   history: History;
   moves: Move[]; // C3: moves in the lesson undone or redone (carried out by the screen)
+  ui: UiSet[]; // R19: settings undone or redone (carried out by the screen)
   notes: string[]; // what was done, shown after it is (never announced before)
   failed: string; // one sentence for an action that could not be done ("" when none)
 }
@@ -101,6 +115,7 @@ export function run(edits: Edits, history: History, acts: readonly BoardAct[], e
   let open: Edits | null = null; // the edits before the transaction being made
   const notes: string[] = [];
   const moves: Move[] = [];
+  const ui: UiSet[] = [];
   let failed = "";
   const close = () => {
     if (open && !sameEdits(open, cur)) hist = { past: [...hist.past, { before: open, after: cur }].slice(-HISTORY_MAX), future: [] };
@@ -116,6 +131,15 @@ export function run(edits: Edits, history: History, acts: readonly BoardAct[], e
       const tx = from[from.length - 1];
       if (!tx) {
         fail(a.nom === "annuler" ? "Il n'y a rien à annuler." : "Il n'y a rien à rétablir.");
+        continue;
+      }
+      if (tx.ui) {
+        // R19: a setting changed by a direct order: back as it was (or changed again)
+        ui.push({ name: tx.ui.name, value: a.nom === "annuler" ? tx.ui.before : tx.ui.after });
+        hist = a.nom === "annuler"
+          ? { past: hist.past.slice(0, -1), future: [...hist.future, tx] }
+          : { past: [...hist.past, tx], future: hist.future.slice(0, -1) };
+        notes.push(a.nom === "annuler" ? "Annulé" : "Rétabli");
         continue;
       }
       if (tx.nav) {
@@ -184,13 +208,19 @@ export function run(edits: Edits, history: History, acts: readonly BoardAct[], e
     }
   }
   close();
-  return { edits: cur, history: hist, moves, notes, failed };
+  return { edits: cur, history: hist, moves, ui, notes, failed };
 }
 
 /** C3: a move in the lesson joins the history (« annule » brings back where we were); what
  * could be redone is forgotten, as for any new change. */
 export function withNav(history: History, edits: Edits, nav: Nav): History {
   return { past: [...history.past, { before: edits, after: edits, nav }].slice(-HISTORY_MAX), future: [] };
+}
+
+/** R19: a setting changed by a direct order joins the history (« remets » puts it back). */
+export function withUi(history: History, edits: Edits, ui: UiChange): History {
+  if (ui.before === ui.after) return history;
+  return { past: [...history.past, { before: edits, after: edits, ui }].slice(-HISTORY_MAX), future: [] };
 }
 
 /** C2 (corrects R10 (d)): back to a step, what the student erased before that step stays erased;

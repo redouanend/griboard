@@ -8,6 +8,8 @@ export const SITUATIONS = [
   "bonne", "presque", "erreur", "ne_sais_pas", "indice", "solution", "prends_ton_temps", "reprendre", "voyons", "accueil", "tableau", "autrement", "question", "ecoute",
   // S13r: small talk answered without the model, and the reaction to a question
   "entendu", "attends", "repete", "lentement", "merci", "bonne_question",
+  // R19: the confirmation of a direct order (carried out by the code, without the model)
+  "efface", "remets", "accelere", "pause", "continue", "retour", "suivante", "fait",
 ] as const;
 export type Situation = (typeof SITUATIONS)[number];
 

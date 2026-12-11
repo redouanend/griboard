@@ -3004,6 +3004,27 @@ button.pin {
 @media (prefers-reduced-motion: reduce) {
   .act-note { animation: none; }
 }
+/* R19: the sentence the student said (final words), gone 1.5 s after the action (6 s when
+   nothing was done or the tutor did not understand) */
+.heard-line {
+  position: absolute;
+  bottom: 54px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  max-width: min(80%, 560px);
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #2a3140;
+  font-size: 14px;
+  font-style: italic;
+  pointer-events: none;
+  box-shadow: 0 1px 4px rgba(20, 24, 32, 0.18);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* R17 (feedback 90): « Pas à pas », pressed while the mode is on (as the mode's buttons) */
 .step-toggle {
   flex: 0 0 auto;

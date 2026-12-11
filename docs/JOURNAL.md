@@ -1169,3 +1169,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Site : `fil.ts` (`pages`, « mini » avec `page`, `filScenario`), `opening.ts`, `annex.ts` (`pageSteps`, `pageOfSteps`), `camera.ts`, `resume-ask.ts` (`RESUME_QUESTION`, `resumeOfDecision`, `resumeChoice`, `inTime`), `LessonScreen.tsx` (page entière, `pageWait`, « On reprend ? » par `sendHand`, secours en 4 s), `LiveLoader.tsx` (`resume`).
 - Tests : pytest 2335 + 3 sautés (`test_r18_page_brouillon.py` 8), Vitest 960 (`r18.test.ts` 7), e2e `r18-brouillon` 1/1 (nouveau ; `fil-fake.ts` : option `pages`), `s13zc`, `s13u`, `s13q`, `s13ze`, `lecon-nouvelle`, `reponses`, `r10-reprise` verts.
 - Reste : voir « Reste de R18 » dans ETAT.
+
+## R19 — Ordres directs et transcription (11/12/2026, branche `r19-ordres-directs`)
+- Ordres : `web/src/lib/lesson/orders.ts` (`matchOrder`, `cleanOrder`, `CONFIRM`, `schemaId`, `heardFor`) et `api/app/generation/orders.py` (`match`, `clean`, `summary`), table commune `api/tests/fixtures/ordres.json` (83 cas).
+- Site : `LessonScreen.tsx` (`runOrder`, `applyActs`, `applyUi`, ligne `heard`, `sendHand(…, direct)`), `LiveLoader.tsx` (`orderTold`, `orderDone`, `confirmPhrase`, `applyReplan` sorti de `handUp`, `unclear`), `actions.ts` (`Tx.ui`, `withUi`, `Done.ui`), `oral.ts` (`elapsed`), `tutors.ts` (8 situations), `lecon.css` (`.heard-line`).
+- API : `POST /generation/fil/{id}/ordre` (`OrderBody`, `_main_step`), `FilSession.orders`, `/cout` (mesures R19) ; `config/tuteurs.toml` et `voice/tutors.py` (8 situations de confirmation).
+- Tests : pytest 2422 + 3 sautés (`test_r19_ordres.py`), Vitest 1049 (`r19.test.ts`), e2e `r19-ordres` 1/1 (nouveau), `c2-actions` 2/2 (adapté), `r10-reprise` 11/11, `reponses` 13/13, `lecon-nouvelle` 21/21.
+- Reste : voir « Reste de R19 » dans ETAT.

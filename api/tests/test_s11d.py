@@ -49,7 +49,9 @@ def test_the_registry_has_the_four_tutors() -> None:
     assert TUTORS.default == "samuel" and TUTORS.get(None).id == "samuel"
     for t in TUTORS.tutors.values():
         relances = sum(len(v) for v in t.relances.values())
-        assert 25 <= relances <= 70, (  # S13r: + small talk (cached once)
+        assert (
+            25 <= relances <= 100
+        ), (  # S13r: + small talk; R19: + order confirmations (cached once)
             t.id,
             relances,
         )  # S13: + 3 « tableau », S13b: + 3 « autrement », S13d: + 3 « question »
