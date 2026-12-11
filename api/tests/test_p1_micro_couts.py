@@ -210,7 +210,7 @@ def test_admin_follows_tokens_escalations_cache_and_minute(client) -> None:  # n
     )
     body = client.get("/admin/tableau").json()["suivi"]
     day, week = body["jour"], body["semaine"]
-    assert body["seuil_escalade"] == admin_route.ESCALATION_ALERT == 0.12
+    assert body["seuil_escalade"] == admin_route.escalation_alert() == 0.12
     assert day["jetons_par_role"]["scenario"]["total"] == 300
     assert day["jetons_par_role"]["escalade"]["cout_usd"] == pytest.approx(0.3)
     assert week["jetons_par_role"]["scenario"]["total"] == 450  # L3 is older than 7 days

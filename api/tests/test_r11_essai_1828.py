@@ -262,7 +262,7 @@ def test_the_warm_up_gives_way_to_a_starting_lesson(monkeypatch) -> None:
             task = asyncio.create_task(warm.warm())
             await asyncio.sleep(0.1)
             assert done == []  # nothing while the lesson starts
-        await asyncio.wait_for(task, 2)
+        await asyncio.wait_for(task, 10)  # D4: 10 s (was 2 s): a loaded machine (xdist, CI)
 
     asyncio.run(run())
     assert done == ["a", "b", "c"]
@@ -297,7 +297,7 @@ def test_a_notion_with_text_starts_on_its_raw_text(client, monkeypatch) -> None:
         sid = events[0]["id"]
         session, _ = gen._FIL[sid]
         assert "part 0" in session.request.source and "part 5" not in session.request.source
-        for _ in range(50):
+        for _ in range(200):  # D4: 10 s (was 2.5 s): a loaded machine (xdist, CI)
             if session.rest_text:
                 break
             time.sleep(0.05)

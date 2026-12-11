@@ -235,6 +235,8 @@ class Settings(BaseSettings):
     admin_cotisations: float = 0.278
     admin_stripe_pourcent: float = 1.5
     admin_stripe_fixe_cents: int = 25
+    # P1/D4: the share of the steps escalated (percent) above which /admin warns
+    alerte_escalade_pourcent: float = 12
     # Limits per hour, per account (its session) and per IP address
     limite_demarrages_compte: int = 12
     limite_demarrages_ip: int = 30

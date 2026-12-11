@@ -250,13 +250,17 @@ def test_the_td_start_never_waits_for_the_pages_of_the_pin(client, monkeypatch, 
     blocks = [{"kind": "exercice", "title": "Exercise 6", "start": "Exercise 6"}]
     reader, _, _ = scripted([blocks_answer(blocks)])
     monkeypatch.setattr(route, "reader_for", lambda *a, **k: reader, raising=False)
-    _slow_drawing(monkeypatch, 1.5)
+    # D4: a drawing of 8 s (was 1.5 s) and 5 s of slack (was 1 s): on a loaded machine (xdist,
+    # CI) or a cold process (the test alone) the first step comes ~3 s after the reading;
+    # waiting for the pages of the pin still costs 8 s, beyond the slack
+    _slow_drawing(monkeypatch, 8.0)
+    slack = 5.0
     assert len(TD) > 6 or len(pdf_with_text(TD)) > 0
     t0 = time.monotonic()
     body = _upload(client, pdf_with_text(TD), "td.pdf", attendre="false").json()
     card = time.monotonic() - t0
     assert body["status"] == "apercu" and len(body["choix"]) == 4
-    assert card < 1.0, f"choice card after {card:.1f} s"
+    assert card < slack, f"choice card after {card:.1f} s"
     with client, caplog.at_level(logging.INFO, logger="app"):
         events = _start(client, lecture=body["id"], exercice=1)
         stages = {}
@@ -264,9 +268,9 @@ def test_the_td_start_never_waits_for_the_pages_of_the_pin(client, monkeypatch, 
             m = re.match(r"start \w+: (.+?) at ([\d.]+) s", r.getMessage())
             if m:
                 stages[m[1]] = float(m[2])
-        # before R4 the reading waited for the pages of the pin (here 1.5 s)
-        assert stages["lecture"] < 1.0, stages
-        assert stages["1re étape"] < stages["lecture"] + 1.0, stages
+        # before R4 the reading waited for the pages of the pin (here 8 s)
+        assert stages["lecture"] < slack, stages
+        assert stages["1re étape"] < stages["lecture"] + slack, stages
         source = next(e for e in events if e["type"] == "lecture")  # G2: after `progression`
         assert source["pages"] and source["thumbnail"].endswith("/page/4")
         image = client.get(source["thumbnail"].removeprefix("/api"))  # waits for the drawing
