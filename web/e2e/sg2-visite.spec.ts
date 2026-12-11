@@ -38,11 +38,21 @@ test("the first board offers the tour; « Vas-y », three steps, « Arrêter »;
   const seen: string[] = [];
   for (let n = 0; n < 3; n++) {
     await expect(bubble).toBeVisible({ timeout: 15_000 });
-    const id = (await tour.getAttribute("data-etape")) ?? "";
-    expect(id).not.toBe("");
-    // Gribou stands by the element it shows, the element is found by its attribute
-    const target = page.locator(`[data-visite="${id}"]:visible`).first();
-    await expect(target).toBeVisible();
+    // Gribou stands by the element it shows, the element is found by its attribute. R21: the
+    // step and its element read together (the tour goes on by itself once its phrase is said:
+    // read apart, the step could be over, its element closed, when the element is looked at)
+    let id = "";
+    await expect.poll(async () => {
+      id = await page.evaluate(() => {
+        const at = document.querySelector('[data-testid="visite"]')?.getAttribute("data-etape") ?? "";
+        const shown = [...document.querySelectorAll<HTMLElement>(`[data-visite="${CSS.escape(at)}"]`)].some((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
+        });
+        return at && shown ? at : "";
+      });
+      return id;
+    }, { timeout: 5_000 }).not.toBe("");
     await expect(page.getByTestId("visite-gribou")).toHaveAttribute("data-placed", "1");
     if (!seen.includes(id)) seen.push(id);
     if (n < 2) {

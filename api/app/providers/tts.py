@@ -8,14 +8,53 @@ provider, model, voice and price of each voice; every call goes through `Limited
 """
 
 import importlib.util
+import logging
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Protocol
 
 from app.config import Settings, get_settings
 from app.providers.audio import silent_wav
-from app.providers.errors import UnknownProviderError
+from app.providers.errors import ProviderCreditError, UnknownProviderError
 from app.providers.limits import CallLimiter
+
+log = logging.getLogger("griboard.tts")
+
+# R21: a provider out of credit is not called again for this long (each sentence of a lesson
+# used to try, and fail, one after the other); then one call tries again
+CREDIT_PAUSE_S = 600.0
+_CREDIT_OUT: dict[str, float] = {}  # provider -> time.monotonic() until which it is not called
+
+
+def credit_exhausted(provider: str, now: float | None = None) -> bool:
+    """R21: True while `provider` is known to have no credit left (no call is made)."""
+    until = _CREDIT_OUT.get(provider.strip().lower())
+    return until is not None and (time.monotonic() if now is None else now) < until
+
+
+def mark_credit_out(provider: str, err: Exception, pause_s: float = CREDIT_PAUSE_S) -> None:
+    """R21: the provider said its credit is gone: one alert line (not one per sentence), and
+    no call to it for `pause_s` seconds."""
+    key = provider.strip().lower()
+    first = not credit_exhausted(key)
+    _CREDIT_OUT[key] = time.monotonic() + pause_s
+    if first:
+        log.error(
+            "ALERTE crédit épuisé chez %s : voix coupée %d min (phrases sans voix, ou voix de "
+            "secours) : %s",
+            key,
+            round(pause_s / 60),
+            str(err)[:200],
+        )
+
+
+def reset_credit(provider: str | None = None) -> None:
+    """Forget the providers out of credit (tests; a credit topped up, the server restarted)."""
+    if provider is None:
+        _CREDIT_OUT.clear()
+    else:
+        _CREDIT_OUT.pop(provider.strip().lower(), None)
 
 
 @dataclass(frozen=True)
@@ -106,7 +145,16 @@ class LimitedTTS:
         self.name = inner.name
 
     async def synthesize(self, request: TTSRequest) -> TTSResult:
-        return await self.limiter.call(lambda: self.inner.synthesize(request))
+        # R21: out of credit: no call (and no new attempt) until the pause is over
+        if credit_exhausted(self.name):
+            raise ProviderCreditError(
+                402, f"{self.name}: crédit épuisé (pas d'appel)", skipped=True
+            )
+        try:
+            return await self.limiter.call(lambda: self.inner.synthesize(request))
+        except ProviderCreditError as err:
+            mark_credit_out(self.name, err)
+            raise
 
     async def voices(self, language: str = "fr-FR") -> list[VoiceInfo]:
         return await self.limiter.call(lambda: self.inner.voices(language))
