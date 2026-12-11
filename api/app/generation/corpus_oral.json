@@ -178,5 +178,11 @@
   {"id": "c177", "famille": "demande", "texte": "Ouvre au tableau.", "attendu": {"action": "aucune", "forme": "tableau"}, "audio": "36"},
   {"id": "c178", "famille": "demande", "texte": "Écris-le.", "attendu": {"action": "aucune", "forme": "tableau"}, "audio": "37"},
   {"id": "c179", "famille": "demande", "texte": "Fais un schéma.", "attendu": {"action": "aucune", "forme": "tableau"}, "audio": "38"},
-  {"id": "c180", "famille": "demande", "texte": "Montre-moi le calcul au tableau.", "attendu": {"action": "aucune", "forme": "tableau"}}
+  {"id": "c180", "famille": "demande", "texte": "Montre-moi le calcul au tableau.", "attendu": {"action": "aucune", "forme": "tableau"}},
+  {"id": "c181", "famille": "ordre", "texte": "Recommence la vallée.", "attendu": {"action": "redessiner", "arg": "vallee"}},
+  {"id": "c182", "famille": "ordre", "texte": "Refais le schéma s'il te plaît.", "attendu": {"action": "redessiner", "arg": "schema"}},
+  {"id": "c183", "famille": "ordre", "texte": "Réécris-moi la formule.", "attendu": {"action": "redessiner", "arg": "formule"}},
+  {"id": "c184", "famille": "piege", "texte": "Pourquoi on recommence ?", "attendu": {"action": "aucune"}},
+  {"id": "c185", "famille": "piege", "texte": "Pourquoi tu as refait la vallée ?", "attendu": {"action": "aucune"}},
+  {"id": "c186", "famille": "piege", "texte": "Refais la vallée avec un autre exemple.", "attendu": {"action": "aucune"}}
 ]

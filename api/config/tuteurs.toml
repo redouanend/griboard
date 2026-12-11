@@ -75,6 +75,8 @@ retour = ["On y retourne.", "D'accord, je reprends cette étape.", "Je reviens e
 suivante = ["On passe à la suite.", "D'accord, étape suivante.", "Allons à la suite."]
 fait = ["C'est fait.", "Voilà.", "D'accord, c'est fait."]
 plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en plein écran.", "Clique sur ce bouton pour le plein écran."]
+# R25: « recommence la vallée » (the element named, played again in place)
+recommence = ["D'accord, je te le réécris.", "Je le reprends tranquillement.", "Pas de souci, je le refais."]
 
 [tuteur.hugo]
 nom = "Hugo"
@@ -120,6 +122,8 @@ retour = ["On y retourne !", "Retour en arrière !", "OK, je reprends cette éta
 suivante = ["Allez, la suite !", "On passe à la suite !", "Étape suivante !"]
 fait = ["C'est fait !", "Et voilà !", "Hop, c'est fait !"]
 plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en plein écran.", "Clique sur ce bouton pour le plein écran."]
+# R25: « recommence la vallée » (the element named, played again in place)
+recommence = ["C'est reparti, je le refais !", "Hop, je te le réécris !", "Allez, on le refait !"]
 
 [tuteur.ines]
 nom = "Inès"
@@ -165,6 +169,8 @@ retour = ["On y retourne.", "Je reprends cette étape.", "Retour en arrière."]
 suivante = ["On passe à la suite.", "Étape suivante.", "La suite."]
 fait = ["C'est fait.", "Voilà.", "Fait."]
 plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en plein écran.", "Clique sur ce bouton pour le plein écran."]
+# R25: « recommence la vallée » (the element named, played again in place)
+recommence = ["Je le réécris.", "Je le refais.", "D'accord, je le reprends."]
 
 [tuteur.samuel]
 nom = "Samuel"
@@ -210,6 +216,8 @@ retour = ["On y retourne.", "Reprenons cette étape.", "Je reviens en arrière."
 suivante = ["On passe à la suite.", "Passons à l'étape suivante.", "Voyons la suite."]
 fait = ["C'est fait.", "Voilà.", "D'accord, c'est fait."]
 plein_ecran = ["Clique ici pour le plein écran.", "Clique ici pour passer en plein écran.", "Clique sur ce bouton pour le plein écran."]
+# R25: « recommence la vallée » (the element named, played again in place)
+recommence = ["Je le réécris.", "Reprenons-le.", "D'accord, je le refais."]
 
 # S12b: Gribou, the mascot, asks the questions in Interactif (setting « Gribou pose les
 # questions », on by default). Another character, never a tutor: the same voice whatever the

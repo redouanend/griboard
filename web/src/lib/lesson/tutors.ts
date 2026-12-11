@@ -12,6 +12,8 @@ export const SITUATIONS = [
   "efface", "remets", "accelere", "pause", "continue", "retour", "suivante", "fait",
   // D4: « plein écran » said at the microphone (the browser needs a click)
   "plein_ecran",
+  // R25: « recommence la vallée »: the element named played again in place
+  "recommence",
 ] as const;
 export type Situation = (typeof SITUATIONS)[number];
 

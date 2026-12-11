@@ -82,6 +82,18 @@
     {"texte": "Recommence l'étape 2 mais avec un autre exemple", "ordre": null},
     {"texte": "Le plein écran ne marche pas", "ordre": null},
     {"texte": "5", "ordre": null},
-    {"texte": "Elle diminue", "ordre": null}
+    {"texte": "Elle diminue", "ordre": null},
+    {"texte": "Recommence la vallée", "ordre": "redessiner", "cible": "vallee"},
+    {"texte": "Recommence la vallée.", "ordre": "redessiner", "cible": "vallee"},
+    {"texte": "Refais le schéma", "ordre": "redessiner", "cible": "schema"},
+    {"texte": "Réécris-moi la formule s'il te plaît", "ordre": "redessiner", "cible": "formule"},
+    {"texte": "Redessine la courbe", "ordre": "redessiner", "cible": "courbe"},
+    {"texte": "Léa, refais le tableau de valeurs", "ordre": "redessiner", "cible": "tableau de valeurs"},
+    {"texte": "Pourquoi on recommence ?", "ordre": null},
+    {"texte": "Pourquoi tu as refait la vallée ?", "ordre": null},
+    {"texte": "Refais-le autrement", "ordre": null},
+    {"texte": "Refais la vallée avec un autre exemple", "ordre": null},
+    {"texte": "Refais un exemple", "ordre": null},
+    {"texte": "Ne recommence pas la vallée", "ordre": null}
   ]
 }

@@ -1305,3 +1305,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Vérifié fichiers de l'école sortis : pytest 2608 + 3 sautés (Postgres) ; aucun e2e ni script ne les lit. Fichiers remis, pas supprimés.
 - À regarder avant le public : export ChatGPT `.txt` dans `docs/recherche/`, `comparaison/journal.jsonl` suivi, mentions personnelles dans les docs.
 - CI GitHub bloquée par la facturation : vérifications locales seulement.
+
+## R25 — « Recommence la vallée » et la page « Ta question » (11/12/2026, branche `r25-recommence`)
+- Ordre direct `redessiner` (« recommence / refais / réécris / redessine » + élément) : l'élément nommé rejoué sur place avec sa voix puis retour où on était ; rien de nommé : l'étape en cours (API `revenir`). Situation `recommence` (3 variantes par tuteur), corpus Q1 186 phrases.
+- Zone de réponse (`qN`) en T4 : apartés sans texte du `fil` → `fil`, post-it → `visuel` ; vrai aparté gardé.
+- Cause du texte qui sortait des post-it : `"zone": "aparte"` coupé à 624 px au lieu de 288 (`text_width`) ; filet `fit.ts` dans le lecteur.
+- « Bon sport ! » venait du modèle : phrase d'adieu seule retirée des phrases dites et des textes de mini-étape.
+- « Petite pause » ne s'ouvre plus pendant l'attente d'une réponse de `/bloc` ou d'une zone (`busy`).
+- Tests : pytest 2646 + 3 sautés, Vitest 1180, e2e `r25-recommence` 5/5 et fichiers touchés verts. CI bloquée par la facturation.

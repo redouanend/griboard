@@ -12,6 +12,7 @@ interface Case {
   ordre: OrderName | null;
   etape?: number;
   valeur?: "oui" | "non";
+  cible?: string; // R25
 }
 const cases: Case[] = JSON.parse(readFileSync(join(__dirname, "../../../../api/tests/fixtures/ordres.json"), "utf8")).cas;
 
@@ -23,7 +24,7 @@ describe("R19: the table of cases (shared with pytest)", () => {
   it.each(cases.map((c) => [c.texte, c] as const))("%s", (_, c) => {
     const got = matchOrder(c.texte);
     if (c.ordre === null) return expect(got).toBeNull();
-    expect(got).toEqual({ ordre: c.ordre, ...(c.etape !== undefined ? { etape: c.etape } : {}), ...(c.valeur ? { valeur: c.valeur } : {}) });
+    expect(got).toEqual({ ordre: c.ordre, ...(c.etape !== undefined ? { etape: c.etape } : {}), ...(c.valeur ? { valeur: c.valeur } : {}), ...(c.cible ? { cible: c.cible } : {}) });
   });
 });
 
