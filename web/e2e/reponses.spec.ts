@@ -323,7 +323,10 @@ test("S13i: the microphone hears Gribou's question back: never taken for the stu
   await atQuestion(page, [{ verdict: "juste", by: "code", missing: "", relance: "" }]);
   await expect(frame(page)).toHaveAttribute("data-status", "waiting", { timeout: 120_000 });
   await expect(page.getByTestId("gribou-subtitle")).toContainText("vitesse de montée", { timeout: 10_000 });
-  await expect(page.getByTestId("gribou-subtitle")).toHaveCount(0, { timeout: 10_000 }); // said
+  // D3: written (no sound here), the question stays in the bubble until the answer: the time
+  // it is read (≤ 4 s), then the microphone
+  await page.waitForTimeout(4500);
+  await expect(page.getByTestId("gribou-subtitle")).toContainText("vitesse de montée");
   await bar(page).locator('[data-action="mic"]').click();
   await page.waitForTimeout(2500);
   expect((await calls(page)).filter((c) => c.kind === "reponse")).toHaveLength(0);

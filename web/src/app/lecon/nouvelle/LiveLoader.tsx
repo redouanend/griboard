@@ -80,6 +80,7 @@ import { prepErrorText, reportRetry, type StopReason } from "@/lib/lesson/stop";
 import type { Scenario } from "@/lib/scenario/types";
 import { boardStore } from "@/lib/compte/boards";
 import { currentMe } from "@/lib/compte/account";
+import { withTerms } from "@/lib/compte/terms";
 import { BOARD_GONE, boardOf, type BoardState } from "@/lib/tableaux/store";
 import { keepLesson, loadLesson, type KeptLesson } from "@/lib/lesson/revisit";
 import { useTabTitle } from "@/lib/seo/useTabTitle";
@@ -422,11 +423,12 @@ export function LiveLoader() {
         let partialId = ""; // C4: step 1 came by its first beat alone
         const first = () => {
           postedAt.current ??= performance.now();
-          return fetch("/api/generation/fil", {
+          // D3: CGU of this version not accepted (409 `cgu`): « Les CGU ont changé », then again
+          return withTerms(() => fetch("/api/generation/fil", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ ...(req.lecture ? { lecture: req.lecture, exercice: req.exercice, figure: req.figure, demande: req.statement || undefined } : { statement: req.statement }), mode: req.mode, level: req.level, stops: req.stops, fil_mode: req.deroule, voix_active: voiceRef.current, tuteur: tutorRef.current || undefined, prenom: prenom || undefined, delai_ms: stallMs ?? LIVE_STALL_MS, ...examBody(req.exam ?? null) }),
-          });
+          }));
         };
         // S11g: a cut stream is followed again (GET …/flux), never asked again
         const again = (id: string, n: number) => fetch(`/api/generation/fil/${id}/flux?depuis=${n}`);

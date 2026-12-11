@@ -70,6 +70,8 @@ Avant : 929 tests, 107 fichiers, 20 s. Les plus lents : `scenario/types.test.ts`
 
 Le reste : `npm run e2e:tout` (tout), ou un fichier à la fois (`CLAUDE.md` dit lequel pour quelle page).
 
+**D3** : `npm run e2e:tout` est lancé **une fois par semaine** par la CI (workflow `.github/workflows/e2e-semaine.yml`, le dimanche à 3 h, heure de Paris ; aussi à la main : Actions > e2e-semaine > Run workflow), en build de production, en 4 morceaux (`--shard=1/4` à `4/4`). Un échec garde les traces (artefact `e2e-semaine-N`, 14 jours) et la page du run est en rouge (GitHub prévient par e-mail).
+
 ### Fichiers supprimés, fusionnés ou accélérés
 
 | Fichier | Changement | Pourquoi |
