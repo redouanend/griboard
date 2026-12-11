@@ -34,6 +34,20 @@ class ProviderHTTPError(ProviderError):
         return self.status == 429 or 500 <= self.status <= 599
 
 
+class ProviderCreditError(ProviderHTTPError):
+    """R21: the account at the provider has no credit left (HTTP 402 `payment_required` of
+    Speechify, or a 4xx that says so). Never retried: every next call would fail the same way.
+    `skipped`: raised by `LimitedTTS` without any call, the provider being known out of credit."""
+
+    def __init__(self, status: int, message: str = "", skipped: bool = False) -> None:
+        super().__init__(status, message)
+        self.skipped = skipped
+
+    @property
+    def retryable(self) -> bool:
+        return False
+
+
 class ProviderTimeoutError(ProviderError):
     """A call took longer than PROVIDER_TIMEOUT_S."""
 

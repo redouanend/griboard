@@ -237,6 +237,7 @@ export interface HandReply {
   resume?: ResumeChoice; // R18: the tutor's reading of the answer to « On reprend ? »
   unclear?: boolean; // R19: the tutor did not understand (« preciser ») or failed: the sentence stays 6 s
   quick?: string[]; // A1: the decision's short answers to its question (buttons, 2 at most)
+  kept?: boolean; // R21: said during the opening (nothing presented yet): asked again when step 1 starts
 }
 
 export type BlockAction = BlockActionName; // S13b
@@ -1362,6 +1363,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // at the next sentence, or at the start of the sentence cut. S13d: a voice heard stops the
   // tutor at once (fade); the raised hand no longer interrupts (see `handUp`).
   const handNow = useRef<typeof hand>("");
+
+  // R21: a question said during the opening is asked once the lesson is in its steps
+  const keptAsk = useRef("");
+  const keptSend = useRef<(text: string) => void>(() => undefined);
+  useEffect(() => {
+    if (!contentNow || !keptAsk.current || handNow.current) return;
+    const text = keptAsk.current;
+    keptAsk.current = "";
+    keptSend.current(text);
+  }, [contentNow, hand]); // the steps begun, the hand free
   const handTimer = useRef(0);
   const draftNow = useRef("");
   useEffect(() => {
@@ -2060,6 +2071,16 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         // done or the tutor did not understand
         heardGone(!r.unclear && r.text !== HAND_FAULT && !!(r.text || r.acts?.length || r.erase?.length || r.slower || r.faster || r.stepBack || r.jump || r.hold || r.resume));
         if (cut()) return;
+        if (r.kept) {
+          // R21: said during the opening: kept, then asked the usual way when step 1 starts (a
+          // pause, the answer shown and said, then the lesson goes on); before, its answer was
+          // dropped (only a voice said over the lesson)
+          keptAsk.current = keptAsk.current ? `${keptAsk.current} ${text}` : text;
+          if (ask) setLog((l) => l.filter((e) => e !== entry)); // pinned again when it is asked
+          setHandReply("");
+          handNow.current = "open";
+          return closeHand(true, true);
+        }
         if (resuming && (r.resume === "go" || r.resume === "hold")) {
           // R18: « oui » closes the page and the lesson goes on; « non » keeps it open, quiet
           if (ask) setLog((l) => l.map((e) => (e === entry ? { ...e, ask: false } : e)));
@@ -2676,6 +2697,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     sendHand(text, false, undefined, false, undefined, false, false); // never a direct order
   };
   useEffect(() => {
+    keptSend.current = handSend; // R21
     sendRef.current = send;
     // R12: the question asked while the question of the step stays awaited (R11: the board
     // paused, a short answer, then the question of the step again, its choices still there)

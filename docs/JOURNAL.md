@@ -1276,3 +1276,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Seuils de temps élargis : `test_r6_coupure_depart`, `test_r4_retours_nuit` (épingle), `test_r11_essai_1828`, `test_r14_depart_robuste` (préchauffage).
 - Tests : pytest 2525 + 3 sautés (`test_d4_reglages.py` 6), Vitest 1133 (`d4.test.ts` 7), e2e `r19-ordres`, `d3-cgu`, `lecon-nouvelle`, `s14f` verts.
 - Reste : voir « Reste de D4 » dans ETAT.
+
+## R21 — Jeu complet e2e réparé, crédit épuisé d'une voix (11/12/2026, branche `r21-e2e-credit`)
+- `lecon-cahier` (zoom minimal 0,3 d'A2) et `lecon-cone` (case renommée par A1) : tests périmés, mis à jour.
+- `micro` : vrai bogue : la réponse à une question dite pendant l'ouverture n'était jamais montrée ; la question est gardée et posée par le chemin habituel au début de l'étape 1 (`kept`, `LiveLoader.tsx`, `LessonScreen.tsx`).
+- `sg2-visite` : non reproduit ; étape et élément lus ensemble ; artefacts e2e enfin envoyés (`include-hidden-files`).
+- Voix : `ProviderCreditError` (402 / `payment_required`), une alerte au journal, plus d'appel au fournisseur pendant 10 min, leçon sans voix ou voix de secours ; 429/5xx inchangés.
+- Tests : pytest 2592 + 3 sautés (`test_r21_credit_voix.py` 14), Vitest 1145, e2e touchés verts.

@@ -1030,11 +1030,11 @@ export function LiveLoader() {
     const gen = handGen.current;
     const sayUrl = (url: string, said = "") => (gen === handGen.current ? sayTutor(url, said) : Promise.resolve());
     if (!at) {
-      // S11h: said during the opening (no step begun yet): sent with step 1, nothing said now
-      // (I2: no cached phrase; the listening sign shows it was heard). Technical: nothing has
-      // been presented that the model could answer from.
-      pendingQuestion.current = pendingQuestion.current ? `${pendingQuestion.current} ${text}` : text;
-      return { text: "", voiceUrl: null, said: true };
+      // S11h: said during the opening (no step begun yet): nothing said now (I2: no cached
+      // phrase; the listening sign shows it was heard). Technical: nothing has been presented
+      // that the model could answer from. R21: kept by the lesson screen, which asks it again
+      // the usual way when step 1 starts (before: sent here, its answer never shown)
+      return { text: "", voiceUrl: null, said: true, kept: true };
     }
     // C3: a new turn; an answer to it that comes after a later turn began is ignored
     const turn = turns.current.begin();

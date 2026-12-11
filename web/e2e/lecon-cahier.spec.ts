@@ -5,6 +5,8 @@
 // late. Captures in e2e/captures/cahier-*.png (ignored by git).
 import { expect, test, type Page } from "@playwright/test";
 
+import { ZOOM_MIN } from "../src/lib/board/camera";
+
 import { begin, fakeFil, reservoir } from "./fil-fake";
 import { openMore } from "./more";
 
@@ -123,13 +125,14 @@ test("the student moves the notebook like a map (drag, wheel, zoom), then « Sui
   await page.mouse.wheel(0, 200);
   await page.keyboard.up("Shift");
   await expect.poll(async () => (await viewBox(page))[0]).toBeGreaterThan(zoomed[0] + 50);
-  // never wider than ×0.5: a big zoom out stops there, centred on the notebook
+  // never wider than ZOOM_MIN (A2: ×0.3, the whole board with its answer zones): a big zoom out
+  // stops there, centred on the notebook
   await page.keyboard.down("Control");
   for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 300);
   await page.keyboard.up("Control");
   const wide = await viewBox(page);
-  expect(wide[2]).toBeCloseTo(3200, 0);
-  expect(wide[0]).toBeCloseTo(-800, 0);
+  expect(wide[2]).toBeCloseTo(1600 / ZOOM_MIN, 0);
+  expect(wide[0] + wide[2] / 2).toBeCloseTo(800, 0);
   await page.screenshot({ path: "e2e/captures/navigation-large.png" });
   // a drag that starts on « Suivez-moi » does not click it
   const btn = (await page.locator('[data-action="follow"]').boundingBox())!;
