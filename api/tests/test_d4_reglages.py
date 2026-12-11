@@ -50,3 +50,76 @@ def test_the_env_example_names_the_setting() -> None:
 
     example = Path(__file__).resolve().parents[2] / ".env.example"
     assert "ALERTE_ESCALADE_POURCENT=12" in example.read_text(encoding="utf-8").splitlines()
+
+
+# --- `voix relances`: the provider's credit spent (HTTP 402) ----------------------------------
+
+
+class _NoCreditTTS:
+    """A simulated provider whose credit is spent after `ok` phrases (or another failure)."""
+
+    def __init__(self, error: Exception, ok: int = 0) -> None:
+        from tests.test_s11d import CountingTTS
+
+        self.inner, self.error, self.ok = CountingTTS(), error, ok
+        self.calls = 0
+
+    def wrapped(self):
+        from tests.test_s11d import limited
+
+        outer = self
+
+        class Failing(type(self.inner)):
+            async def synthesize(self, request):
+                outer.calls += 1
+                if outer.calls > outer.ok:
+                    raise outer.error
+                return await super().synthesize(request)
+
+        return limited(Failing())
+
+
+async def test_relances_stop_at_once_when_the_credit_is_spent(tmp_path, capsys) -> None:
+    import argparse
+
+    from app.providers.errors import ProviderHTTPError
+    from app.voice.cli import OUT_OF_CREDIT, relances
+
+    error = ProviderHTTPError(402, 'speechify: {"type":"payment_required"}')
+    tts = _NoCreditTTS(error, ok=2)
+    one = tts.wrapped()  # one provider for every voice
+    args = argparse.Namespace(tuteur="", budget=10.0, sortie=tmp_path, simule=True)
+    assert await relances(args, tts_for=lambda spec: one) == OUT_OF_CREDIT == 4
+    assert tts.calls == 3  # two phrases said, the third refused: never the remaining ones
+    out = capsys.readouterr().out
+    assert "Crédit épuisé chez" in out and ": arrêt" in out
+
+
+async def test_relances_see_payment_required_without_402(tmp_path) -> None:
+    import argparse
+
+    from app.providers.errors import ProviderHTTPError
+    from app.voice.cli import OUT_OF_CREDIT, out_of_credit, relances
+
+    assert out_of_credit(ProviderHTTPError(400, "speechify: payment_required"))
+    assert not out_of_credit(ProviderHTTPError(500, "speechify: oops"))
+    assert not out_of_credit(None)
+    tts = _NoCreditTTS(ProviderHTTPError(403, 'speechify: {"type":"payment_required"}'))
+    args = argparse.Namespace(tuteur="lea", budget=10.0, sortie=tmp_path, simule=True)
+    one = tts.wrapped()
+    assert await relances(args, tts_for=lambda spec: one) == OUT_OF_CREDIT
+    assert tts.calls == 1
+
+
+async def test_relances_go_on_after_another_error(tmp_path) -> None:
+    import argparse
+
+    from app.providers.errors import ProviderHTTPError
+    from app.voice.cli import relances
+    from app.voice.tutors import get_tutors
+
+    tts = _NoCreditTTS(ProviderHTTPError(400, "speechify: bad request"))
+    args = argparse.Namespace(tuteur="lea", budget=10.0, sortie=tmp_path, simule=True)
+    one = tts.wrapped()
+    assert await relances(args, tts_for=lambda spec: one) == 1  # as before
+    assert tts.calls == len(get_tutors().tutors["lea"].keys())  # every phrase tried

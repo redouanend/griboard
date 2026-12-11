@@ -8,8 +8,10 @@
   test phrases × each voice; `--lecon reservoir --voix a,b`: a whole lesson.
 - `voix relances [--tuteur x] [--budget 0.10] [--simule]` (S11d): the preview and the short
   phrases of each tutor said in advance into the lesson cache (≈ 0.05 $ for the four); a
-  phrase already cached is skipped; stops before going over the budget. S12b: Gribou's opening
-  phrases and reactions too (S13h: reactions back), in its own voice (`--tuteur gribou`: only them).
+  phrase already cached is skipped; stops before going over the budget. D4: stops at once
+  when the provider says its credit is spent (HTTP 402 / `payment_required`), exit code 4.
+  S12b: Gribou's opening phrases and reactions too (S13h: reactions back), in its own voice
+  (`--tuteur gribou`: only them).
 - `voix gribou [--serie gribou|gribou2] [--voix a,b | candidates] [--budget 0.05] [--sortie D]
   [--simule]` (S12b): Gribou's candidate voices (the `<serie>-*` of config/voix.toml) on four
   of its phrases, in the samples folder, series « gribou » or « gribou2 » (S13f: other
@@ -30,7 +32,7 @@ import asyncio
 from pathlib import Path
 
 from app.config import get_settings
-from app.providers.errors import ProviderError
+from app.providers.errors import ProviderError, ProviderHTTPError
 from app.providers.tts import PROVIDERS, build_tts, get_tts
 from app.providers.voices import get_voices
 from app.voice import samples
@@ -150,6 +152,17 @@ def run(args: argparse.Namespace) -> int:
 SIMULATED_CACHE = Path(__file__).resolve().parents[2] / "voix-cache-simule"
 
 
+# D4: the exit code of `voix relances` when the provider's credit is spent
+OUT_OF_CREDIT = 4
+
+
+def out_of_credit(err: BaseException | None) -> bool:
+    """D4: a synthesis refused for lack of credit (HTTP 402, Speechify's `payment_required`)."""
+    if not isinstance(err, ProviderHTTPError):
+        return False
+    return err.status == 402 or "payment_required" in str(err)
+
+
 async def relances(args: argparse.Namespace, tts_for=None) -> int:
     """Says the phrases of the tutors into the cache, under the budget (see the docstring)."""
     from app.providers.limits import Priority
@@ -197,7 +210,11 @@ async def relances(args: argparse.Namespace, tts_for=None) -> int:
                 print(f"Arrêt : plafond de {args.budget:.2f} $ atteint ({spent:.4f} $ dépensés)")
                 return 3
             before = voice.cost_usd
+            voice.last_error = None
             if await voice.say(text, f"{tid}:{key}") is None:
+                if out_of_credit(voice.last_error):  # D4: the next phrases would fail too
+                    print(f"Crédit épuisé chez {spec.provider} : arrêt ({spent:.4f} $ dépensés)")
+                    return OUT_OF_CREDIT
                 code = 1
                 print(f"  {name} {key} : ERREUR")
                 continue
