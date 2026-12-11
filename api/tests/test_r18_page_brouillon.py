@@ -12,7 +12,7 @@ import pytest
 from app.generation.fil import FilSession
 from app.generation.presented import RESUME_QUESTION
 from app.providers.simulated import SimulatedLLM
-from app.scenario.layout import ANNEX_Y0, annex_root, on_pages
+from app.scenario.layout import ANNEX_X0, annex_root, on_pages
 from app.scenario.prepare import prepare_scenario
 from tests.test_generation import limited
 from tests.test_judge import start
@@ -129,7 +129,9 @@ def test_three_questions_in_a_row_on_the_same_page() -> None:
     pages = laid["cahier"]["annexes"]
     assert len(pages) == 1 and pages[0]["steps"] == ["q1", "q2", "q3"]
     tops = [min(b[1] for b in _blocks_of(laid, _drawn(s))) for s in raw["steps"][1:]]
-    assert tops == sorted(tops) and tops[0] > ANNEX_Y0 / 2  # in order, on the page
+    assert tops == sorted(tops)  # in order, in the zone
+    lefts = [min(b[0] for b in _blocks_of(laid, _drawn(s))) for s in raw["steps"][1:]]
+    assert all(x >= ANNEX_X0 for x in lefts)  # A2: right of the notebook
     with on_pages(session.pages):
         assert annex_root("q3") == "q1"
 

@@ -19,17 +19,36 @@ export const LOOK_LEAD = 1.5; // s at 1x: a far figure is shown first at the end
 const PX_PER_S = 1400; // move speed between the two (virtual px per second)
 const BAND = 450; // drawn region steps (virtual px): the rendered range changes rarely
 
-// S13m: the annex boards. A mini-step of an intervention is laid out by the API on a page of
-// its own far below the notebook (ANNEX_Y0, as api/app/scenario/layout.py): the camera jumps
-// there (no long move), stays inside the page, and comes back where it was.
+// S13m: the annex boards of old layouts: a page of its own far below the notebook (ANNEX_Y0):
+// the camera jumped there, stayed inside the page, and came back where it was.
 export const ANNEX_Y0 = 100_000;
+// A2 (« tableau sans fin »): an answer is written on the lesson's board, in a zone right of
+// the notebook (from ANNEX_X0, as api/app/scenario/layout.py): the camera glides there (ZONE_GLIDE)
+// and back; the student moves and zooms over the whole board.
+export const ANNEX_X0 = VIEW_W + 160;
+export const ZONE_GLIDE = 0.6; // s: the glide to an answer zone and back
 
-/** A view on an annex page (not on the notebook). */
-export const inAnnex = (v: Box): boolean => v[1] + v[3] / 2 >= ANNEX_Y0 / 2;
+/** S13m: a view on an annex page of an old layout (far below the notebook). */
+export const onOldPage = (v: Box): boolean => v[1] + v[3] / 2 >= ANNEX_Y0 / 2;
+/** A2: a view on an answer zone (right of the notebook). */
+export const inZone = (v: Box): boolean => v[0] + v[2] / 2 >= ANNEX_X0;
+/** A view on an answer (a zone, or an annex page of an old layout), not on the notebook. */
+export const inAnnex = (v: Box): boolean => onOldPage(v) || inZone(v);
 
-/** The annex page (its box) a view is on, if any: the last one starting above its middle. */
-export function pageOf(v: Box, pages: readonly Box[]): Box | null {
-  if (!inAnnex(v)) return null;
+/** A2: the board's width: the notebook and its answer zones. */
+export function boardWidth(pages: readonly Box[]): number {
+  return Math.max(VIEW_W, ...pages.filter((p) => !onOldPage(p)).map((p) => p[0] + p[2]));
+}
+/** A2: the board's height: the notebook and its answer zones (old pages apart). */
+export function boardHeight(height: number, pages: readonly Box[]): number {
+  return Math.max(height, ...pages.filter((p) => !onOldPage(p)).map((p) => p[1] + p[3]));
+}
+
+/** The annex page (its box) of an old layout a view is on, if any: the last one starting
+ * above its middle. A2: an answer zone is on the board itself (none). */
+export function pageOf(v: Box, allPages: readonly Box[]): Box | null {
+  if (!onOldPage(v)) return null;
+  const pages = allPages.filter(onOldPage);
   const mid = v[1] + v[3] / 2;
   const above = pages.filter((p) => p[1] - VIEW_H <= mid);
   if (above.length) return above.reduce((a, b) => (b[1] > a[1] ? b : a)); // the last one above
@@ -193,7 +212,7 @@ export function moveOffset(box: Box, m?: FigureMove): [number, number, number] {
 
 // Free moves of the student (S08j): the notebook is moved like a map (drag, wheel, pinch, keys),
 // zoomed between ZOOM_MIN and ZOOM_MAX, with an elastic edge and a short coast after a flick.
-export const ZOOM_MIN = 0.5; // wide view of the notebook
+export const ZOOM_MIN = 0.3; // wide view of the board (A2: « − » goes down to 40 % of the lesson's view)
 export const ZOOM_MAX = 2;
 const RUBBER = 0.55; // resistance past an edge (the closer to 0, the stiffer)
 export const COAST_TAU = 0.325; // s: time constant of the coast after a flick
@@ -217,16 +236,16 @@ export type Edges = readonly [top: number, bottom: number];
 export const NO_EDGES: Edges = [0, 0];
 
 /** Bounds of the view's corner (x, y) in a notebook of this height. */
-export function viewBounds(v: Box, height: number, edges: Edges = NO_EDGES): { x: [number, number]; y: [number, number] } {
+export function viewBounds(v: Box, height: number, edges: Edges = NO_EDGES, width = VIEW_W): { x: [number, number]; y: [number, number] } {
   const [lo, hi] = axisRange(v[3], Math.max(VIEW_H, height), false);
-  return { x: axisRange(v[2], VIEW_W, true), y: [lo - edges[0] * v[3], Math.max(lo, hi) + edges[1] * v[3]] };
+  return { x: axisRange(v[2], Math.max(VIEW_W, width), true), y: [lo - edges[0] * v[3], Math.max(lo, hi) + edges[1] * v[3]] };
 }
 
 const clamp = (p: number, [lo, hi]: [number, number]) => Math.min(hi, Math.max(lo, p));
 
 /** The view kept inside the notebook. */
-export function clampView(v: Box, height: number, edges: Edges = NO_EDGES): Box {
-  const b = viewBounds(v, height, edges);
+export function clampView(v: Box, height: number, edges: Edges = NO_EDGES, width = VIEW_W): Box {
+  const b = viewBounds(v, height, edges, width);
   return [clamp(v[0], b.x), clamp(v[1], b.y), v[2], v[3]];
 }
 
@@ -242,15 +261,15 @@ function elasticAxis(p: number, [lo, hi]: [number, number], dim: number): number
 }
 
 /** The view shown for a dragged view that may be past the edges: it resists (elastic edge). */
-export function elasticView(v: Box, height: number, edges: Edges = NO_EDGES): Box {
-  const b = viewBounds(v, height, edges);
+export function elasticView(v: Box, height: number, edges: Edges = NO_EDGES, width = VIEW_W): Box {
+  const b = viewBounds(v, height, edges, width);
   return [elasticAxis(v[0], b.x, v[2]), elasticAxis(v[1], b.y, v[3]), v[2], v[3]];
 }
 
 /** S13m: the same in the notebook or, on an annex page, inside that page. */
-function paged(f: (v: Box, height: number, edges: Edges) => Box, v: Box, height: number, edges: Edges, pages: readonly Box[]): Box {
+function paged(f: (v: Box, height: number, edges: Edges, width?: number) => Box, v: Box, height: number, edges: Edges, pages: readonly Box[]): Box {
   const pg = pageOf(v, pages);
-  if (!pg) return f(v, height, edges);
+  if (!pg) return f(v, boardHeight(height, pages), edges, boardWidth(pages)); // A2: zones included
   const local = f([v[0], v[1] - pg[1], v[2], v[3]], pg[3], edges);
   return [local[0], local[1] + pg[1], local[2], local[3]];
 }
@@ -358,7 +377,8 @@ export function mixView(a: Box, b: Box, p: number): Box {
 
 /** Duration of a camera move (seconds): longer for a longer way, never a jump. */
 export function moveDuration(a: Box, b: Box): number {
-  if (inAnnex(a) !== inAnnex(b)) return 0; // S13m: an annex page opens or closes: a cut
+  if (onOldPage(a) !== onOldPage(b)) return 0; // S13m: an annex page of an old layout: a cut
+  if (inZone(a) !== inZone(b)) return ZONE_GLIDE; // A2: a glide to the answer zone, and back
   const d = Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
   if (d < 0.5) return 0;
   return Math.min(MAX_MOVE, Math.max(MIN_MOVE, d / PX_PER_S));
@@ -382,6 +402,8 @@ export interface Camera {
   backToLive: () => void;
   range: [number, number]; // vertical range of the notebook to render
   view: () => Box; // current view
+  /** A2: the view it goes to (the student's last zoom or move), else the current one. */
+  aim: () => Box;
   /** Move the view by (dx, dy) virtual px (wheel): leaves the live view; kept inside. */
   panBy: (dx: number, dy: number) => void;
   /** Same, with a short soft move (keys). */
@@ -553,6 +575,8 @@ export function useCamera(target: Box, height: number, reduced = false, edges: E
   );
 
   const view = useCallback(() => cur.current, []);
+  // A2: where the view is going (the student's last zoom or move), else where it is
+  const aim = useCallback(() => free.current ?? cur.current, []);
   const toBoard = useCallback((cx: number, cy: number): [number, number] => {
     const m = svgRef.current?.getScreenCTM();
     if (!m) return [cur.current[0] + cur.current[2] / 2, cur.current[1] + cur.current[3] / 2];
@@ -564,8 +588,8 @@ export function useCamera(target: Box, height: number, reduced = false, edges: E
     return m && m.a > 0 ? 1 / m.a : cur.current[2] / Math.max(1, svgRef.current?.clientWidth ?? VIEW_W);
   }, []);
   return useMemo(
-    () => ({ attach, follow, backToLive, range, view, panBy, stepBy, drag, release, zoomAt, toBoard, scale, look }),
-    [attach, follow, backToLive, range, view, panBy, stepBy, drag, release, zoomAt, toBoard, scale, look],
+    () => ({ attach, follow, backToLive, range, view, aim, panBy, stepBy, drag, release, zoomAt, toBoard, scale, look }),
+    [attach, follow, backToLive, range, view, aim, panBy, stepBy, drag, release, zoomAt, toBoard, scale, look],
   );
 }
 
@@ -578,6 +602,7 @@ export function fixedCamera(v: Box): Camera {
     backToLive: noop,
     range: [v[1] - v[3], v[1] + 2 * v[3]],
     view: () => v,
+    aim: () => v,
     panBy: noop,
     stepBy: noop,
     drag: noop,

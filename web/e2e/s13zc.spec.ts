@@ -1,6 +1,6 @@
 // S13zc: the plan follows the student (S13zb, point 1): a correction rewrites the rest of the
-// plan; the annex page (size, no black screen, a question at its end, « On reprend ? » stopped
-// by typing); a question after the end of the lesson.
+// plan; the answer on the board (A2: on the lesson's board, never dimmed, « C'est plus clair ? »
+// at its end); a question after the end of the lesson.
 import { expect, test, type Page } from "@playwright/test";
 
 import { begin, calls, fakeFil, reservoir, type Raw, type Step } from "./fil-fake";
@@ -66,8 +66,8 @@ test("S13zc: « non, à partir de U_p » strikes the useless lines, writes the n
   await expect(frame(page)).toHaveAttribute("data-step", "s3", { timeout: 120_000 });
 });
 
-/** Watches each frame: an annex page (being written, or there) never shown without the dimmed
- * notebook, nor the dimming without the page; the window never faded. */
+/** A2: watches each frame: while an answer is written (or being prepared), the board is never
+ * dimmed nor faded (no window over it any more). */
 async function watchOpening(page: Page) {
   await page.evaluate(() => {
     const w = window as unknown as { __bad: string[]; __seen: number };
@@ -78,7 +78,7 @@ async function watchOpening(page: Page) {
       const page = !!document.querySelector('[data-testid="annex-pending"]') || frame?.getAttribute("data-annex") === "1";
       const dim = !!document.querySelector('[data-testid="annex-dim"], [data-testid="annex-backdrop"]');
       if (page) w.__seen++;
-      if (page !== dim) w.__bad.push(`page ${page} dim ${dim}`);
+      if (dim) w.__bad.push("dimmed");
       const board = frame?.querySelector(":scope > svg.board");
       if (page && board && Number(getComputedStyle(board).opacity) < 0.99) w.__bad.push(`opacity ${getComputedStyle(board).opacity}`);
       requestAnimationFrame(tick);
@@ -87,9 +87,9 @@ async function watchOpening(page: Page) {
   });
 }
 
-test("S13zc: the annex page opens with the dimming, at ≈ 85 %; a key typed cancels « On reprend ? », a question there is answered", async ({ page }) => {
+test("S13zc (A2): the answer on the board, never dimmed; « C'est plus clair ? » at its end; a question there is answered", async ({ page }) => {
   const raw = await reservoir(page);
-  await fakeFil(page, { raw, formes: ["tableau", "orale"], hand: "Parce que la pente change.", voice: 1, miniHold: false });
+  await fakeFil(page, { raw, formes: ["tableau", "orale"], hand: "Parce que la pente change.", voice: 1, miniHold: false, miniCheck: "C'est plus clair ?" });
   await page.goto("/lecon/nouvelle?enonce=x&vitesse=1&deroule=expose");
   await expect(frame(page)).toBeVisible({ timeout: 60_000 });
   await begin(page);
@@ -97,36 +97,28 @@ test("S13zc: the annex page opens with the dimming, at ≈ 85 %; a key typed can
   await watchOpening(page);
   await ask(page, "Pourquoi un cône ?");
   await expect(frame(page)).toHaveAttribute("data-annex", "1", { timeout: 60_000 });
-  const win = await frame(page).locator(":scope > svg.board").boundingBox();
+  const board = await frame(page).locator(":scope > svg.board").boundingBox();
   const all = await frame(page).boundingBox();
-  expect(win!.width / all!.width).toBeGreaterThan(0.8);
-  expect(win!.width / all!.width).toBeLessThan(0.9);
+  expect(board!.width / all!.width).toBeGreaterThan(0.98); // the whole board, no window
   await page.screenshot({ path: "e2e/captures/s13zc-annexe.png" });
+  // the end of the answer: « C'est plus clair ? » (no countdown); the student's question there
+  await expect(page.getByTestId("hand-check")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("resume-ask")).toHaveCount(0);
   const watched = await page.evaluate(() => {
     const w = window as unknown as { __bad: string[]; __seen: number };
     return { __bad: [...new Set(w.__bad)], __seen: w.__seen };
   });
   expect(watched.__seen).toBeGreaterThan(0);
   expect(watched.__bad).toEqual([]);
-  // the end of the page: « On reprend ? »; a key typed in the bar cancels the countdown
-  const resume = page.getByTestId("resume-ask");
-  await expect(resume).toBeVisible({ timeout: 60_000 });
-  const input = page.getByTestId("answer-bar").getByLabel("Ta question");
-  await expect(resume).toContainText(/\d s/);
-  await input.click();
-  await page.keyboard.press("P");
-  await expect(resume).not.toContainText(/\d s/);
-  await page.waitForTimeout(6_500);
-  await expect(frame(page)).toHaveAttribute("data-annex", "1");
-  await expect(resume).toBeVisible();
   // the question there goes through the intervention, as anywhere else
+  const input = page.getByTestId("answer-bar").getByLabel("Ta question");
   await input.fill("Pourquoi la pente change ?");
   await input.press("Enter");
   await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "intervention").length, { timeout: 15_000 }).toBe(2);
   await expect(page.getByTestId("hand-reply")).toContainText("la pente change", { timeout: 15_000 });
 });
 
-test("S13zc: after the end of the lesson, a question is still answered: aloud, then on an annex page", async ({ page }) => {
+test("S13zc: after the end of the lesson, a question is still answered: aloud, then on the board", async ({ page }) => {
   const raw = await reservoir(page);
   raw.steps = raw.steps.slice(0, 1);
   raw.header.plan = raw.header.plan.slice(0, 1);
@@ -141,13 +133,12 @@ test("S13zc: after the end of the lesson, a question is still answered: aloud, t
   await expect.poll(async () => (await calls(page)).filter((c) => c.kind === "intervention").length, { timeout: 15_000 }).toBe(1);
   await expect(page.getByTestId("hand-reply")).toContainText("s'élargit", { timeout: 15_000 });
   await expect(frame(page)).toHaveAttribute("data-status", "ended", { timeout: 60_000 });
-  // again: answered on an annex page, then the end again
+  // again: answered on the board (A2: a zone beside the notebook), then the end again
   await ask(page, "Et si le réservoir était un cylindre ?");
   await expect(frame(page)).toHaveAttribute("data-annex", "1", { timeout: 60_000 });
   await expect(frame(page)).toHaveAttribute("data-step", "q1");
   await page.screenshot({ path: "e2e/captures/s13zc-fin-annexe.png" });
-  // « On reprend ? » at its end, then the end of the lesson again
-  await page.getByRole("button", { name: "On reprend", exact: true }).click({ timeout: 60_000 });
+  // A2: no « On reprend ? »: the end of the lesson again by itself
   await expect(frame(page)).toHaveAttribute("data-status", "ended", { timeout: 60_000 });
   await expect(frame(page)).toHaveAttribute("data-annex", "0");
 });

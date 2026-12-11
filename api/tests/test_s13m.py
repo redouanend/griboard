@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from app.generation.fil import _split
-from app.scenario.layout import ANNEX_Y0, is_annex
+from app.scenario.layout import ANNEX_X0, CAHIER_W, is_annex
 from app.scenario.models import Step
 from tests.test_judge import client  # noqa: F401 - fixture
 
@@ -50,19 +50,25 @@ def test_only_a_mini_step_is_an_annex() -> None:
 
 
 def test_a_mini_step_is_laid_out_on_an_annex_page(client) -> None:  # noqa: F811
+    """A2: an answer zone right of the notebook, level with the step being played."""
     out = client.post("/scenario/preparer?partiel=1", json=_cut_lesson()).json()
     assert out["errors"] == [], out["errors"]
     cahier = out["layout"]["cahier"]
     [page] = cahier["annexes"]
     assert page["step"] == "q1" and page["title"] == "Ta question"
     x, y, w, h = page["box"]
-    assert y == ANNEX_Y0 and h >= 900 and x == 0
+    assert x == ANNEX_X0 > CAHIER_W and w == CAHIER_W and h >= 900 and 0 <= y < 900
+    assert cahier["width"] == ANNEX_X0 + CAHIER_W
     els = out["layout"]["els"]
-    for el in ("q1_t", "q1_u"):  # on the page, under its title
-        assert y + 100 < els[el]["box"][1] < y + h
-    # the notebook does not reach the page and goes on as if it were not there
-    assert cahier["height"] < ANNEX_Y0
-    assert all(b["box"][1] < ANNEX_Y0 for b in cahier["blocks"] if not b["id"].startswith("q1_"))
+    for el in ("q1_t", "q1_u"):  # in the zone, under its title
+        bx, by = els[el]["box"][:2]
+        assert y + 100 < by < y + h and bx >= ANNEX_X0
+    # the notebook is never covered and goes on as if the zone were not there
+    assert all(
+        b["box"][0] + b["box"][2] <= CAHIER_W
+        for b in cahier["blocks"]
+        if not b["id"].startswith("q1_")
+    )
 
 
 def test_the_camera_goes_to_the_page_then_back_where_it_was(client) -> None:  # noqa: F811
@@ -70,10 +76,11 @@ def test_the_camera_goes_to_the_page_then_back_where_it_was(client) -> None:  # 
     cam = out["layout"]["cahier"]["camera"]
     before = [c for c in cam if c["step"] == "s1"][-1]
     mini = [c for c in cam if c["step"] == "q1"]
-    assert mini and all(c["view"][1] >= ANNEX_Y0 for c in mini)
-    assert mini[0]["view"][1] == ANNEX_Y0  # the top of the page first
+    top = out["layout"]["cahier"]["annexes"][0]["box"][1]
+    assert mini and all(c["view"][0] >= ANNEX_X0 for c in mini)
+    assert mini[0]["view"][:2] == [ANNEX_X0, top]  # the top of the zone first
     after = [c for c in cam if c["step"] == "q1t"]
-    assert after and after[0]["view"][1] < ANNEX_Y0
+    assert after and after[0]["view"][0] + after[0]["view"][2] <= CAHIER_W + 1
     # nothing new below what the view showed: the camera stays exactly where it was
     assert abs(after[0]["view"][1] - before["view"][1]) < 900
 

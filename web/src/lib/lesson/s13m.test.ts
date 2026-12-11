@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ANNEX_Y0, cameraShots, clampPaged, inAnnex, moveDuration, pageOf } from "@/lib/board/camera";
 import type { Box, Cahier } from "@/lib/board/prepared";
 import type { Segment } from "@/lib/board/timing";
-import { annexAnim, keptAnnexes } from "./annex";
+import { keptAnnexes } from "./annex";
 
 const seg = (stepId: string, index = 0): Segment =>
   ({ stepId, step: 0, kind: "beat", index, start: 0, dur: 2, acts: [] }) as unknown as Segment;
@@ -50,16 +50,6 @@ describe("S13m annex board", () => {
     const down = clampPaged([0, ANNEX_Y0 + 5000, 1600, 900], 2000, [0, 0], pages);
     expect(down[1]).toBe(ANNEX_Y0 + 1200 - 900);
     expect(clampPaged([0, 5000, 1600, 900], 2000, [0, 0], pages)[1]).toBe(2000 - 900);
-  });
-
-  it("opens, then closes, with a short animation", () => {
-    expect(annexAnim(false, true)).toBe("open");
-    expect(annexAnim(true, false)).toBe("close");
-    expect(annexAnim(true, true)).toBe("none");
-    // S13zg: the window was already open (the page being written): taken over, not opened again
-    expect(annexAnim(false, true, true)).toBe("over");
-    expect(annexAnim(true, false, true)).toBe("close");
-    expect(annexAnim(false, false, true)).toBe("none");
   });
 
   it("keeps the pages played in « Tes questions »", () => {

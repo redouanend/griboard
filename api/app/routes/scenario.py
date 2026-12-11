@@ -105,6 +105,11 @@ def _played(raw: dict[str, Any]) -> Played | None:
         raise _BadRequest(422, "'fil.pages' maps a mini-step to the page it is written on")
     if pages:
         raw["__pages"] = dict(list(pages.items())[:200])
+    anchors = fil.get("ancres")  # A2: answer zone -> the element of the notebook it explains
+    if anchors is not None and not isinstance(anchors, dict):
+        raise _BadRequest(422, "'fil.ancres' maps an answer zone to the element it explains")
+    if anchors:
+        raw["__anchors"] = dict(list(anchors.items())[:200])
     hidden = fil.get("sans_solution") or []
     if not isinstance(hidden, list):
         raise _BadRequest(422, "'fil.sans_solution' is a list of step ids")
@@ -118,7 +123,8 @@ def _prepare(
         raise _BadRequest(422, f"'police' is one of {', '.join(FONT_KEYS)}")
     played = _played(raw)
     pages = raw.pop("__pages", None) if isinstance(raw, dict) else None
-    with on_pages(pages):  # R18: mini-steps written on the page still open
+    anchors = raw.pop("__anchors", None) if isinstance(raw, dict) else None
+    with on_pages(pages, anchors):  # R18: same zone; A2: level with what it explains
         return prepare_scenario(raw, partial, font, played)  # S13o: also run by the fil
 
 

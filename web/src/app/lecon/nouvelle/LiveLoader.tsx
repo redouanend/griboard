@@ -401,7 +401,7 @@ export function LiveLoader() {
           events.current = kept.events as FilEvent[];
           const steps = (st.steps ?? []) as { id: string }[];
           for (const step of steps.slice(0, -1)) begun.current.add(step.id); // their next is there
-          dispatch({ type: "restore", id: resumed, mode: st.mode as FilMode, header: st.header as never, steps: steps as never, hidden: kept.hidden, started: !!st.started, revision: revisionOf(st), ...(st.pages && typeof st.pages === "object" ? { pages: st.pages as Record<string, string> } : {}) });
+          dispatch({ type: "restore", id: resumed, mode: st.mode as FilMode, header: st.header as never, steps: steps as never, hidden: kept.hidden, started: !!st.started, revision: revisionOf(st), ...(st.pages && typeof st.pages === "object" ? { pages: st.pages as Record<string, string> } : {}), ...(st.ancres && typeof st.ancres === "object" ? { ancres: st.ancres as Record<string, string> } : {}) });
           if (st.started) return;
           since = Number(st.events) || 0;
         }

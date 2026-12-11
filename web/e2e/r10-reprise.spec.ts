@@ -73,22 +73,23 @@ test("R10 (65): an oral answer « auto »: the lesson goes on", async ({ page })
   await goesOn(page);
 });
 
-test("R10 (65): on the board (annex page): « On reprend ? », 5 s, then the lesson goes on", async ({ page }) => {
+test("R10 (65), A2: on the board (a zone beside the notebook): the lesson goes on by itself after it", async ({ page }) => {
   await open(page, "participe", { forme: "tableau", cutForBoard: true, hand: "Je te montre le calcul au tableau." });
   await ask(page, "montre-moi le calcul au tableau");
   await expect(frame(page)).toHaveAttribute("data-annex", "1", { timeout: 30_000 });
-  await expect(page.getByTestId("resume-ask")).toBeVisible({ timeout: 60_000 });
-  await expect(frame(page)).toHaveAttribute("data-annex", "0", { timeout: 15_000 });
+  // A2: no « On reprend ? » any more: the answer does not end on a question, straight back
+  await expect(frame(page)).toHaveAttribute("data-annex", "0", { timeout: 60_000 });
+  await expect(page.getByTestId("resume-ask")).toHaveCount(0);
   const t0 = await clock(page);
   await expect.poll(() => clock(page), { timeout: 20_000 }).toBeGreaterThan(t0 + 0.3);
 });
 
-test("R10 (65): « autrement » (annex page): « On reprend ? », then the lesson goes on", async ({ page }) => {
+test("R10 (65), A2: « autrement » (a zone beside the notebook): the lesson goes on after it", async ({ page }) => {
   await open(page, "participe", { forme: "autrement", cutForBoard: true, hand: "Je te le montre autrement." });
   await ask(page, "je comprends pas");
   await expect(frame(page)).toHaveAttribute("data-annex", "1", { timeout: 30_000 });
-  await expect(page.getByTestId("resume-ask")).toBeVisible({ timeout: 60_000 });
-  await expect(frame(page)).toHaveAttribute("data-annex", "0", { timeout: 15_000 });
+  await expect(frame(page)).toHaveAttribute("data-annex", "0", { timeout: 60_000 });
+  await expect(page.getByTestId("resume-ask")).toHaveCount(0);
   const t0 = await clock(page);
   await expect.poll(() => clock(page), { timeout: 20_000 }).toBeGreaterThan(t0 + 0.3);
 });

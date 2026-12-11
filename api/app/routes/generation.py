@@ -1421,6 +1421,7 @@ async def fil_state(session_id: str) -> dict:
         "steps": steps,
         "revision": session.plan_rev,  # C3: the active plan revision
         "pages": dict(session.pages),  # R18: mini-steps written on the page of another one
+        "ancres": dict(session.anchors),  # A2: each answer zone level with this element
         "started": bool(feed and feed.over),
         "events": len(feed.events) if feed else 0,
         "voice": hello.get("voice"),

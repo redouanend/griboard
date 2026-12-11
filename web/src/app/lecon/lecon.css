@@ -1496,104 +1496,38 @@
 }
 .block-bar button:hover, .block-bar button:focus-visible { background: #2A9D8F; color: #fff; outline: none; }
 
-/* S13m: an annex page opens over the notebook, then closes back on it */
-@keyframes annex-close {
-  from { opacity: 0.2; transform: scale(1.03); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes annex-write {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
-}
-/* S13zc: the window opens without fading in (over the dimmed notebook, a fade showed a dark
-   screen first): only a small growth */
-@keyframes annex-pop {
-  from { transform: scale(0.97); }
-  to { transform: none; }
-}
-.lesson-frame[data-annex-move="open"] > .board { animation: annex-pop 0.3s ease-out; }
-.lesson-frame[data-annex-move="close"] > .board { animation: annex-close 0.4s ease-out; }
+/* A2 (« tableau sans fin »): an answer is written in a zone of the board right of the notebook;
+   the camera glides there and back (no page over the notebook any more). The zone's title is
+   written in ink. */
 @keyframes annex-ink {
   from { opacity: 0; transform: translateX(-12px); }
 }
 .lesson-frame[data-annex="1"] .annex-title { animation: annex-ink 0.6s ease-out 0.2s both; }
-/* S13zg: the page takes over the window already open on its paper (title, thinking dots): no
-   second opening, the title is not written again */
-.lesson-frame[data-annex-move="over"] .annex-title { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  .lesson-frame[data-annex-move] .board, .lesson-frame .annex-title { animation: none; }
+  .lesson-frame .annex-title { animation: none; }
 }
-.annex-stack {
-  position: absolute;
-  left: 1.6%;
-  top: 2%;
-  z-index: 4;
-  font-size: 0.9rem;
-}
-.lesson[data-layout="plein"] .annex-stack { top: calc(76px + env(safe-area-inset-top)); }
-.annex-stack-btn {
-  padding: 6px 14px;
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  background: var(--pill);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-.annex-stack ul {
-  list-style: none;
-  margin: 6px 0 0;
-  padding: 6px;
-  border-radius: 10px;
-  background: var(--pill);
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
-}
-.annex-stack li button {
-  display: block;
-  width: 100%;
-  padding: 6px 10px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-/* S13m: the annex page opened at once, its title written, while its content is written */
+/* the answer is being written: a small note at the top, the board stays visible */
 .annex-pending {
   position: absolute;
-  inset: 7.5%;
-  z-index: 3;
-  border-radius: 14px;
+  left: 50%;
+  top: 2%;
+  transform: translateX(-50%);
+  z-index: 4;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 3% 4%;
-  background: #fbf8f1;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
-  animation: annex-pop 0.3s ease-out;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--pill);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
   pointer-events: none;
 }
-/* S13zc: the notebook dimmed under the page being written, as under the page itself */
-.annex-dim {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background: rgba(16, 18, 20, 0.55);
-  cursor: pointer;
-}
-.lesson[data-theme="dark"] .annex-pending { background: #1e232a; }
-.annex-pending-title {
-  color: var(--accent);
-  font-size: clamp(1.6rem, 3.2vw, 2.6rem);
-  border-bottom: 3px solid color-mix(in srgb, var(--accent) 60%, transparent);
-  animation: annex-write 0.8s ease-out 0.2s both;
-}
-.annex-thinking { display: flex; gap: 8px; margin-top: 4%; }
+.lesson[data-layout="plein"] .annex-pending { top: calc(76px + env(safe-area-inset-top)); }
+.annex-pending-title { color: var(--accent); font-size: 1.1rem; }
+.annex-thinking { display: flex; gap: 6px; }
 .annex-thinking i {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--accent);
   opacity: 0.3;
@@ -1601,53 +1535,60 @@
 }
 .annex-thinking i:nth-child(2) { animation-delay: 0.2s; }
 .annex-thinking i:nth-child(3) { animation-delay: 0.4s; }
-@keyframes annex-dot { 50% { opacity: 1; transform: translateY(-4px); } }
+@keyframes annex-dot { 50% { opacity: 1; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) {
-  .annex-pending, .annex-pending-title, .annex-thinking i { animation: none; }
+  .annex-thinking i { animation: none; }
 }
-
-/* S13q: the annex page is a window (≈ 85 % since S13zc) over the notebook, dimmed behind it; full screen on
-   a phone held upright. The cross, Escape or a click outside closes it. */
-.lesson-frame[data-annex="1"] > svg.board {
-  position: relative;
-  z-index: 2;
-  scale: 0.85;
-  border-radius: 14px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
-}
-.annex-backdrop {
+/* A2: zoom − / + (40 to 100 %) and « Vue d'ensemble » */
+.zoom-ctl {
   position: absolute;
-  inset: 0;
-  z-index: 1;
+  left: 1.6%;
+  bottom: 11%;
+  z-index: 4;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--pill);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+.zoom-ctl button {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
   cursor: pointer;
-  overflow: hidden;
 }
-.annex-backdrop > svg.board { filter: brightness(0.45) saturate(0.7); }
-.annex-close {
-  position: absolute;
-  z-index: 5;
-  top: calc(7.5% + 10px);
-  right: calc(7.5% + 10px);
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 1.5px solid var(--accent, #2A9D8F);
+.zoom-ctl button[data-action="zoom-out"], .zoom-ctl button[data-action="zoom-in"] { font-size: 1.2rem; font-weight: 600; color: #2A9D8F; }
+/* Griboard's own look (identite-et-limites, A2): a scrap of cream paper with a teal ink edge
+   drawn by hand (uneven corners), the label in the board's handwriting */
+.zoom-ctl {
+  border: 1.5px solid color-mix(in srgb, #2A9D8F 55%, transparent);
+  border-radius: 18px 22px 16px 24px / 22px 16px 24px 18px;
   background: #fffdf7;
-  color: #1f2a2c;
-  font-size: 1.6rem;
-  line-height: 1;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
-.annex-close:hover, .annex-close:focus-visible { background: #2A9D8F; color: #fff; outline: none; }
-@media (orientation: portrait) and (max-width: 640px) {
-  .lesson-frame[data-annex="1"] > svg.board { scale: 1; border-radius: 0; }
-  .annex-backdrop, .annex-dim { display: none; }
-  .annex-pending { inset: 0; border-radius: 0; }
-  .annex-close { top: 12px; right: 12px; }
+.lesson[data-theme="dark"] .zoom-ctl { background: var(--pill); }
+.zoom-ctl button[data-action="overview"] {
+  font-family: "Griboard Caveat", Caveat, cursive;
+  font-size: 1.15rem;
+  border-radius: 14px 18px 12px 16px;
 }
+.follow-btn[data-action="follow"] {
+  font-family: "Griboard Caveat", Caveat, cursive;
+  font-size: 1.2rem;
+  border-radius: 20px 26px 18px 24px / 24px 18px 26px 20px;
+}
+.zoom-ctl button:hover, .zoom-ctl button:focus-visible { background: #2A9D8F; color: #fff; outline: none; }
+.lesson[data-layout="plein"] .zoom-ctl { bottom: calc(118px + env(safe-area-inset-bottom)); }
+.lesson[data-layout="plein"][data-compact="1"] .zoom-ctl { bottom: calc(96px + env(safe-area-inset-bottom)); }
 
-/* S13u: « On reprend ? » at the end of an annex page (5 s countdown, « Attends ») */
+/* SN4: the bar of the confidence scale (S13u's « On reprend ? » is gone since A2) */
 .resume-ask {
   position: absolute;
   left: 50%;
