@@ -55,3 +55,6 @@ docs/recette/entrees-locales/
 
 # S13y: tuning recordings of the microphone (real voices): never pushed
 docs/recette/micro-locales/
+
+# Q1: voice recordings (never committed)
+docs/recette/audio/*.wav
