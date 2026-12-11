@@ -5,6 +5,7 @@
 // once signed in, the browser otherwise). Nothing of a lesson's content is kept here.
 import { apiPath } from "@/lib/api";
 import { writeInit } from "@/lib/compte/account";
+import { withTerms } from "@/lib/compte/terms";
 import { EXAM_QUERY, MAX_QUERY, MAX_TITLE, type SavedBoard } from "@/lib/tableaux/store";
 import { guessSubject } from "@/lib/tableaux/subject";
 
@@ -211,7 +212,7 @@ export const CREATE_FAILED = "Je n'ai pas pu préparer ta page d'examen. Réessa
 /** POST /examen: the page, at once (0 or 1 short call on the API). */
 export async function createExam(lecture: string, demande: string, fetcher: typeof fetch = fetch): Promise<CreateResult> {
   try {
-    const res = await fetcher(apiPath("examen"), writeInit("POST", { lecture: lecture || undefined, demande: demande.slice(0, 2000) }));
+    const res = await withTerms(() => fetcher(apiPath("examen"), writeInit("POST", { lecture: lecture || undefined, demande: demande.slice(0, 2000) }))); // D3
     const body = (await res.json().catch(() => ({}))) as { detail?: { message?: unknown } | string };
     if (!res.ok) {
       const d = body.detail;
@@ -233,7 +234,7 @@ export type PrepareResult = "ok" | "gone" | "error";
 export async function prepareExam(page: Pick<ExamPage, "lecture" | "notions">, fetcher: typeof fetch = fetch): Promise<PrepareResult> {
   if (!page.lecture) return "error";
   try {
-    const res = await fetcher(apiPath("examen/preparer"), writeInit("POST", { lecture: page.lecture, notions: page.notions.slice(0, MAX_NOTIONS) }));
+    const res = await withTerms(() => fetcher(apiPath("examen/preparer"), writeInit("POST", { lecture: page.lecture, notions: page.notions.slice(0, MAX_NOTIONS) }))); // D3
     if (res.status === 404) return "gone";
     return res.ok ? "ok" : "error";
   } catch {

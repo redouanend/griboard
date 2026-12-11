@@ -58,3 +58,10 @@ export function atQuestion(
   if (!stepId || s.segStep !== stepId || s.decided || s.answered || s.busy) return false;
   return s.waiting || s.segKind === "ask" || s.cueAsk;
 }
+
+/** D3: Gribou's question shown written (no sound) stays in its bubble while the lesson is
+ * still at that question (`still`, see `atQuestion`) and no answer is being judged; before, it
+ * went away after about 4 s. A question said aloud goes away once said, as before. */
+export function keepsWritten(how: GribouAsked | void | undefined, still: boolean, judging: boolean): boolean {
+  return how === "ecrit" && still && !judging;
+}
