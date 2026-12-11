@@ -2966,23 +2966,74 @@ button.pin {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* R17 (feedback 90): « Pas à pas », pressed while the mode is on (as the mode's buttons) */
-.step-toggle {
-  flex: 0 0 auto;
-  border: 1px solid var(--line, #ccc);
-  border-radius: 999px;
-  font-size: 13px;
+/* A1: the menu of the element clicked, in Griboard's look (identite-et-limites): a scrap of
+   cream paper with a teal ink edge drawn by hand, the labels in the board's handwriting */
+.block-bar {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1.5px solid color-mix(in srgb, #2A9D8F 60%, transparent);
+  border-radius: 18px 24px 16px 22px / 22px 16px 24px 18px;
+  background: #fffdf7;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+  font: 600 22px/1 "Griboard Caveat", Caveat, cursive;
 }
-.step-toggle[aria-pressed="true"] {
-  background: var(--accent-soft, rgba(0, 0, 0, 0.08));
-  font-weight: 600;
-}
-.lesson[data-layout="plein"] .step-toggle {
+.block-bar button {
+  height: 38px;
+  padding: 0 14px;
   border: 0;
-  color: var(--muted);
+  border-radius: 14px 18px 12px 16px;
+  background: none;
+  color: #1f5f63;
+  font: inherit;
+  box-shadow: none;
 }
-.lesson[data-layout="plein"] .step-toggle[aria-pressed="true"] {
-  background: #ddf0f1;
-  color: #1f2a2a;
-  font-weight: 700;
+.block-bar button:hover,
+.block-bar button:focus-visible { background: #2A9D8F; color: #fff; outline: none; }
+.lesson[data-theme="dark"] .block-bar { background: #26343a; }
+.lesson[data-theme="dark"] .block-bar button { color: #cfeeea; }
+.block-key { outline: none; }
+.block-key:focus-visible { stroke: #2A9D8F; stroke-width: 2.5; stroke-dasharray: 3 7; }
+
+/* A1: quick answers under a question of the tutor, and the sends of the raised hand */
+.quick-answers { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+.quick-answers button {
+  padding: 6px 14px;
+  border: 1.5px solid color-mix(in srgb, #2A9D8F 55%, transparent);
+  border-radius: 16px 20px 14px 18px / 18px 14px 20px 16px;
+  background: #fffdf7;
+  color: #1f5f63;
+  font: 600 1.15rem/1.1 "Griboard Caveat", Caveat, cursive;
+  cursor: pointer;
 }
+.quick-answers button:hover, .quick-answers button:focus-visible { background: #2A9D8F; color: #fff; outline: none; }
+.quick-answers button[data-quick="ne-sais-pas"] { color: #5b6b6e; }
+.hand-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border: 1.5px solid color-mix(in srgb, #2A9D8F 60%, transparent);
+  border-radius: 18px 24px 16px 22px / 22px 16px 24px 18px;
+  background: #fffdf7;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+}
+.hand-menu button {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 14px 18px 12px 16px;
+  background: none;
+  color: #1f5f63;
+  font: 600 1.2rem/1.1 "Griboard Caveat", Caveat, cursive;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hand-menu button:hover, .hand-menu button:focus-visible { background: #2A9D8F; color: #fff; outline: none; }
+.hand-menu button[data-hand-send="lever"] { font-family: inherit; font-size: 0.85rem; color: #5b6b6e; }
+.lesson[data-theme="dark"] .hand-menu { background: #26343a; }
+.hand-wrap { position: relative; display: inline-flex; }

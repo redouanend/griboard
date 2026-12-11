@@ -50,7 +50,9 @@ import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackRe
 import { Subtitle, subtitlePx } from "./Subtitle";
 import { afterHand, holdsAfterCheck, NO_TRIES, planVerdict, runAfterAnswer, runVerdict, type Answered, type Judged, type Tries, type Verdict, type VerdictPlan } from "./answer-flow";
 import { floor } from "./floor";
-import { stepToggleShown } from "./step-toggle";
+import { MODE_HINTS, MODE_NAMES } from "./modes";
+import { Notation, plainNotation } from "./notation";
+import { HAND_SENDS, quickButtons } from "./quick";
 import { ASK_AGAIN_MS, askAgain, atQuestion, keepsWritten, type GribouAsked, type GribouTurn } from "./gribou-turn";
 import { inTime, resumeAnswer, RESUME_QUESTION, type ResumeChoice } from "./resume-ask";
 import { readEndTuning, speechEnd } from "./endpoint";
@@ -71,7 +73,7 @@ import { GribouFigure } from "./GribouFigure";
 import { GribouSubtitle } from "./GribouSubtitle";
 import { MicPrivacy } from "./mic-privacy";
 import { listen, micKind, type Listening } from "./speech";
-import { blockBarOn } from "./blocks";
+import { blockBarOn, elementText } from "./blocks";
 import { cutsTutor, meaningful, FADE_MS, HALF_VOLUME, isEcho, LISTEN_SENTENCE, SPEECH_END_MS, speechEndMs, startVoiceWatch, stopPoint, type MicReading, type StopPlan, type VoiceWatch } from "./interrupt";
 import { wordTimingsOf } from "./words";
 import { useVoiceClock } from "./useVoiceAudio";
@@ -183,7 +185,7 @@ export interface LiveHooks {
    * once the mini-step « Autrement » is there (played at once). */
   onOther?: (beat: number | null) => Promise<HandReply>;
   /** S13b: an action on a block of the notebook (its element id). */
-  onBlock?: (block: string, action: BlockAction, beat: number | null) => Promise<HandReply>;
+  onBlock?: (block: string, action: BlockAction, beat: number | null, text?: string) => Promise<HandReply>; // A1: `text`: the element's
   links?: Readonly<Record<string, string>>; // S13b: first element of a mini-step → its block
   annexWait?: { title: string; n: number } | null; // S13m: an annex page opened while it is written
   closeAnnex?: () => void; // S13q: the student closed the annex page: its mini-step is cancelled
@@ -234,6 +236,7 @@ export interface HandReply {
   jump?: { from: string; before: string[] }; // C3: a jump forward (« annule » brings back where we were)
   resume?: ResumeChoice; // R18: the tutor's reading of the answer to « On reprend ? »
   unclear?: boolean; // R19: the tutor did not understand (« preciser ») or failed: the sentence stays 6 s
+  quick?: string[]; // A1: the decision's short answers to its question (buttons, 2 at most)
 }
 
 export type BlockAction = BlockActionName; // S13b
@@ -451,7 +454,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // SN4: the confidence scale after a key notion (lib/lesson/confidence.ts): the lesson stops at
   // the end of these steps, once each; only where the tutor can answer (a live lesson, « Je
   // participe »)
-  // R6 (point 51): « Où en es-tu ? » in the step-by-step mode only
+  // R6 (point 51): « Où en es-tu ? » in the step-by-step mode only; A1: and in « Je participe »
   const scaleOn = scaleAsked({ stepMode: settings.stepMode, canAnswer: !!live?.onOther || !!live?.onHand, mode: live?.mode });
   // R8 (point 5): and only right after a wrong answer to the question of a step
   const [wrongIds, setWrongIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -1551,6 +1554,33 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     unlockSound();
     setHandUp(seg.stepId);
   };
+  // A1: a click on the raised hand: three sends in one click (« J'ai pas compris », « Va plus
+  // loin », « Un exemple ? »), each an intervention about what was just said (R16), or lower it
+  const [handMenu, setHandMenu] = useState(false);
+  const handWrap = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!handMenu) return;
+    const down = (e: PointerEvent) => {
+      if (!handWrap.current?.contains(e.target as Node)) setHandMenu(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setHandMenu(false);
+      handWrap.current?.querySelector<HTMLElement>('[data-action="hand"]')?.focus();
+    };
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("keydown", key, true);
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("keydown", key, true);
+    };
+  }, [handMenu]);
+  const handClick = () => {
+    if (handUp !== null) return setHandMenu((m) => !m);
+    setHandMenu(false); // the menu of a hand raised before
+    raiseHand();
+  };
   const askRaised = () => {
     setHandUp(null);
     p.setPlaying(false);
@@ -1579,6 +1609,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (hand === "waiting" && h?.plan && (pos.seg !== h.seg || pos.t >= h.plan.at)) openHand();
   }, [pos.seg, pos.t, hand]); // eslint-disable-line react-hooks/exhaustive-deps -- the sentence ended
   const closeHand = (resume = true, whereCut = false, toBoard = false) => {
+    setQuickHand(null);
     oralTimes.finish(resume); // O1: the lesson resumes now (or waits): the times of the turn
     window.clearTimeout(handTimer.current);
     stopMic();
@@ -1626,6 +1657,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   /** R10 (feedback 65): the answer ended on a question: the lesson stays paused, the answer
    * box open (never closed by the idle delay), listening when the microphone is on. */
   const awaiting = useRef(false);
+  // A1: the short answers proposed under the tutor's question (null: no question of the tutor)
+  const [quickHand, setQuickHand] = useState<string[] | null>(null);
   const stopAwaiting = () => {
     awaiting.current = false;
   };
@@ -2040,6 +2073,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         const next = afterHand(questionOpen.current, { hold: r.hold, asks: r.asks, check: !!r.check });
         // S13d: the check: « non » (or another question) → one more short explanation
         if (next === "check" && !again && handNow.current === "answering" && cutFlow.to(gen, "check")) {
+          setQuickHand(r.quick ?? []); // A1: quick answers under the check
           const answer = await awaitCheck();
           if ((handNow.current as string) !== "checking") return; // closed meanwhile
           if (answer) {
@@ -2058,7 +2092,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           // I2: the decision asks to wait (or failed): the answer said, the lesson stays paused
           setHandReply("");
           handNow.current = "open";
-          if (next === "await") return awaitReply(); // R10 (feedback 65): a question asked: the box stays open
+          if (next === "await") {
+            setQuickHand(r.quick ?? []); // A1: quick answers under the tutor's question
+            return awaitReply(); // R10 (feedback 65): a question asked: the box stays open
+          }
           return closeHand(false); // R13: « Ta réponse » again when the question of the step is open
         }
         // R10 (feedback 66): « recommence à l'étape 1 »: that step again from its start, the
@@ -2164,7 +2201,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const canOther = !!live?.onOther;
   const explainOther = () => cutIn((beat) => hooks.current?.onOther?.(beat) ?? Promise.reject(new Error("off")), "autrement");
   const blockAction = (block: string, action: BlockAction) =>
-    cutIn((beat) => hooks.current?.onBlock?.(block, action, beat) ?? Promise.reject(new Error("off")), action);
+    cutIn((beat) => hooks.current?.onBlock?.(block, action, beat, elementText(scenario.steps, block)) ?? Promise.reject(new Error("off")), action);
   // S13b: no help on an answer awaited (« À toi » open), nor during an intervention
   const blockActions = blockBarOn({ live: !!live?.onBlock, started, waiting: p.waiting, hand, cutting: !!cutNote }) ? blockAction : undefined;
 
@@ -2519,6 +2556,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     }
     setDraft("");
     setVoiced("");
+    setQuickHand(null);
     stopMic();
     if (hand === "checking" && checkDone.current) return checkDone.current(text); // S13d
     // R13 (point 80): the box kept open after an answer that asked something, while the question
@@ -2580,6 +2618,19 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: `Indice : ${question.hints[k]}` }]);
     live?.onEvent?.({ step: step.id, kind: "indice" });
     if (!quiet) live?.onRelance?.("indice");
+  };
+  const handSend = (text: string) => {
+    setHandMenu(false);
+    setHandUp(null);
+    if (!canHand || !started || handNow.current) return;
+    unlockSound();
+    cutFlow.cut(); // S13w: silence first
+    p.setPlaying(false);
+    handPlan.current = { seg: pos.seg, plan: null, trigger: "hand" };
+    setHand("open");
+    handNow.current = "open";
+    setBarOpen(true);
+    sendHand(text, false, undefined, false, undefined, false, false); // never a direct order
   };
   useEffect(() => {
     sendRef.current = send;
@@ -2958,6 +3009,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // S11h: the subtitle is sized as in a 16:9 frame; C1: smaller on a wide notebook (mock-up)
   const subW = cahier && screen[1] > 0 ? Math.min(frameW, (screen[1] * 16) / 9) * (compact ? 1 : SUBTITLE_SHARE) : frameW;
 
+  // A1: the quick answers shown: those of the tutor's own question (a check, a question asked
+  // in an answer), else those of the question of the step still open
+  const quickHandOn = !!quickHand && (hand === "checking" || hand === "open");
+  const quickRow = quickHandOn
+    ? quickButtons({ proposed: quickHand })
+    : answerAwaited && answered[step.id] === undefined && !result && question
+      ? quickButtons({ choices: question.choices })
+      : null;
   return (
     <div ref={rootRef} className="lesson" data-theme={theme} data-compact={compact ? "1" : "0"}
       data-bare={live?.bare ? "1" : undefined}
@@ -3013,15 +3072,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                   if (live.mode === m) return;
                   live.onMode?.(m);
                   if (started) showNotice(settingNotice("mode", m));
-                }}>{m === "interactif" ? "Je participe" : "J'écoute"}</button>
+                }} title={MODE_HINTS[m]}>{MODE_NAMES[m]}</button>
             ))}
           </div>
         )}
-        {/* R17 (feedback 90): « Pas à pas » beside the mode, the same value as the settings' box */}
-        {stepToggleShown({ cahier: !!cahier, modeBar: !!(live?.onMode && live.mode) }) && (
-          <button className="text-btn step-toggle" data-action="step-mode" aria-pressed={settings.stepMode}
-            title="Pas à pas : chaque phrase attend « Suivant »" onClick={() => setSetting("stepMode", !settings.stepMode)}>Pas à pas</button>
-        )}
+        {/* A1 (DECISIONS 11/12 03 h 05): no « Pas à pas » button any more: « Je participe » stops at
+            each question; « chaque phrase attend Suivant » is in the settings only */}
         {cahier ? (
           <>
             {/* C1: a plain « 1× » (each click: the next speed), no browser list */}
@@ -3311,12 +3367,23 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
               </>
             )}
             {micError && <span className="ko" role="alert" data-testid="mic-error">{micError}</span>}
+            {/* A1: quick answers: a click is worth a typed answer */}
+            {quickRow && (
+              <div className="quick-answers" role="group" aria-label="Réponses rapides" data-testid="quick-answers">
+                {quickRow.map((b) => (
+                  <button key={`${b.kind}${b.index ?? b.text}`} type="button" data-quick={b.kind} data-quick-choice={b.index}
+                    data-action={b.kind === "ne-sais-pas" && !quickHandOn ? "dont-know" : undefined} disabled={judging}
+                    onClick={() => {
+                      if (b.kind === "choix" && b.index !== undefined) p.onChoice(step.id, b.index);
+                      else if (b.kind === "ne-sais-pas" && !quickHandOn) dontKnow();
+                      else send(b.text);
+                    }}>{b.kind === "choix" ? <Notation text={plainNotation(b.text)} /> : b.text}</button>
+                ))}
+              </div>
+            )}
             {question && (
               <>
                 <button className="text-btn" onClick={() => hint()} disabled={(hints[step.id] ?? 0) >= question.hints.length}>Indice</button>
-                {question.choices && question.choices.length > 0 && (
-                  <button className="text-btn" data-action="dont-know" onClick={dontKnow}>Je ne sais pas</button>
-                )}
                 <button className="text-btn" data-action="solution" onClick={() => decide(true)}>Voir la solution</button>
                 {/* S11e: after an answer the lesson goes on by itself (step-by-step: a click) */}
                 {(settings.stepMode || (!result && answered[step.id] === undefined)) && (
@@ -3436,10 +3503,20 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         {listenNote && <span className="note listen-note" role="status" data-testid="listen-note">{LISTEN_SENTENCE}<MicPrivacy /></span>}
         {/* S13e: one button for the raised hand (« J'ai une question » was a duplicate) */}
         {canHand ? (
-          <button className="text-btn" data-action="hand" data-visite="main" onClick={raiseHand} aria-pressed={handUp !== null} data-up={handUp !== null ? "1" : "0"}
-            disabled={!started || (!!hand && handUp === null)}
-            aria-label={handUp !== null ? "Baisser la main" : HAND_LABEL} title={handUp !== null ? "Main levée : je te donne la parole à la fin de l'étape (H pour la baisser)" : `${HAND_LABEL} (H)`}>
+          <span className="hand-wrap" ref={handWrap}>
+          <button className="text-btn" data-action="hand" data-visite="main" onClick={handClick} aria-pressed={handUp !== null} data-up={handUp !== null ? "1" : "0"}
+            disabled={!started || (!!hand && handUp === null)} aria-haspopup={handUp !== null ? "menu" : undefined} aria-expanded={handUp !== null ? handMenu : undefined}
+            aria-label={handUp !== null ? "Main levée : que veux-tu ?" : HAND_LABEL} title={handUp !== null ? "Main levée : je te donne la parole à la fin de l'étape (clic : envoyer tout de suite, H pour la baisser)" : `${HAND_LABEL} (H)`}>
             {cahier ? <HandIcon /> : "✋"}<span className="label"> {handUp !== null ? "Main levée" : "J'ai une question"}</span></button>
+          {handMenu && handUp !== null && (
+            <span className="hand-menu" role="menu" aria-label="Envoyer tout de suite" data-testid="hand-menu">
+              {HAND_SENDS.map((text, i) => (
+                <button key={text} type="button" role="menuitem" data-hand-send={i} autoFocus={i === 0} onClick={() => handSend(text)}>{text}</button>
+              ))}
+              <button type="button" role="menuitem" data-hand-send="lever" onClick={() => setHandUp(null)}>Baisser la main</button>
+            </span>
+          )}
+          </span>
         ) : (
           <span className="soon" title="Bientôt">
             <button className="text-btn" disabled aria-label={`${HAND_LABEL} (bientôt)`}>{cahier ? <HandIcon /> : "✋"}<span className="label"> J&apos;ai une question</span></button>
@@ -3547,7 +3624,7 @@ function SettingsPanel({ settings, set, onWriting, onClose, onPreview, onPanel, 
       <TutorCards compact value={settings.tutor} onChange={(id) => { set("tutor", id); onTutorChange?.(); }} onPreview={onPreview} />
       {voiceNote && <p className="note" role="status" data-testid="voice-note">Nouvelle voix à la prochaine étape.</p>}
       <label className="check"><input type="checkbox" checked={settings.subtitles} onChange={(e) => set("subtitles", e.target.checked)} /> Sous-titres</label>
-      <label className="check"><input type="checkbox" checked={settings.stepMode} onChange={(e) => set("stepMode", e.target.checked)} /> Pas à pas (chaque phrase attend « Suivant »)</label>
+      <label className="check"><input type="checkbox" checked={settings.stepMode} onChange={(e) => set("stepMode", e.target.checked)} /> Chaque phrase attend « Suivant »</label>
       <label className="check"><input type="checkbox" data-setting="gribou" checked={settings.gribouChoisi ? settings.gribou : gribouDefault} onChange={(e) => set("gribou", e.target.checked)} /> Gribou pose les questions (« Je participe »)</label>
       <label>Gribou
         <select data-setting="gribouVue" value={settings.gribouVue} onChange={(e) => set("gribouVue", e.target.value as GribouLevel)}>

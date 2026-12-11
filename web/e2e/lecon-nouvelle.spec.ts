@@ -153,8 +153,8 @@ test("« Explique-moi autrement »: the step is cut after the beat being played,
   expect(plan.find((p) => p.id === "q1")?.title).toBe("Autrement");
 });
 
-// S13b/S13c: the actions on a block of the notebook (hover → bar → « Exemple »)
-test("hover a block: its bar, « Exemple » gives a mini-step in an answer zone", async ({ page }) => {
+// S13b/S13c, A1: the actions on a block of the notebook (click → menu → « Montre un exemple »)
+test("click a block: its menu, « Montre un exemple » gives a mini-step in an answer zone", async ({ page }) => {
   const raw = await reservoir(page);
   await fakeFil(page, { raw, holdAfter: "q1" });
   await page.goto("/lecon/nouvelle?enonce=x&vitesse=10");
@@ -170,7 +170,7 @@ test("hover a block: its bar, « Exemple » gives a mini-step in an answer zone"
   await page.mouse.wheel(0, -3000);
   await expect.poll(async () => (await text.boundingBox())!.y).toBeGreaterThan(f.y + 60);
   const b = (await text.boundingBox())!;
-  await page.mouse.move(b.x + b.width / 3, b.y + b.height / 2);
+  await page.mouse.click(b.x + b.width / 3, b.y + b.height / 2); // A1: a click opens the menu
   const bar = page.locator("[data-block-bar='t_enonce']");
   await expect(bar.locator("[data-block-action]")).toHaveCount(3);
   await page.screenshot({ path: "e2e/captures/fil-barre-bloc.png" });

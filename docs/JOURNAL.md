@@ -1236,6 +1236,14 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Vidéo : étude MediaRecorder (mesures dans ETAT « Reste de B2 »), non livrée.
 - Tests : pytest 2498 + 3 sautés après fusion de R20 (`test_b2_replay.py` ; `test_r6_coupure_depart` et `test_r11_essai_1828` rouges une fois en suite complète, verts seuls : délais connus), Vitest 1115 (`lib/replay/b2.test.ts`), e2e `b2-replay` 2/2 (nouveau), `a3-fin`, `b1-export`, `s14e`, `seo1`, `sn4-eleve` verts.
 - Reste : voir « Reste de B2 » dans ETAT.
+## A1 — Deux modes, clic sur le tableau, réponses rapides (11/12/2026, branche `a1-modes-clic`)
+- Modes « Je participe » / « J'écoute » (nos noms) ; « Je participe » reprend le pas à pas des questions (« Où en es-tu ? » après une réponse fausse) ; bouton « Pas à pas » retiré, réglage « Chaque phrase attend « Suivant » » ; anciennes valeurs et nos noms lus partout (`modes.ts`, `mode_value`).
+- Clic sur un élément : pointillés + menu « Explique-moi ça / Encore plus simple / Montre un exemple » (papier crème, Caveat), clavier (Tab, Entrée/Espace, Échap) ; `…/bloc` reçoit `cible` {id, texte} ; l'élément cliqué est l'ancre de la zone de réponse (A2).
+- Réponses rapides : choix + « Je ne sais pas » sous la question d'une étape ; 2 réponses de la décision (`reponses_rapides`, nouveau champ facultatif) + « Je ne sais pas » sous une question du tuteur.
+- Main levée : menu « J'ai pas compris / Va plus loin / Un exemple ? » envoyé tout de suite, sur ce qui vient d'être dit (référent R16).
+- Tests : pytest `test_a1_modes_clic.py` (21), Vitest `a1.test.ts` (13), e2e `a1-clic` (6, nouveau) ; `lecon-nouvelle`, `reponses`, `r10-reprise`, `r17-pas-a-pas` (réécrit) verts.
+- Reste : voir « Reste de A1 » dans ETAT.
+
 ## R20 — Une leçon survit à un redémarrage de l'API (11/12/2026, branche `r20-lecon-durable`)
 - Retour 91 : l'état utile d'une leçon au fil est gardé en base (`lesson_states`, migration `0018`, `api/app/generation/durable.py`), écrit en tâche de fond après chaque étape envoyée et chaque intervention décidée ; effacé avec le compte, purgé 24 h après la dernière activité.
 - Une requête sur une leçon inconnue en mémoire la recharge (`revive`, dans la dépendance `fil_owner` et le récap A3), puis continue : étapes envoyées jamais réécrites, étape pas encore envoyée réécrite.

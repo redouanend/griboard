@@ -7,32 +7,20 @@ import { floor } from "./floor";
 import { askQuestion, Speaker, type Said } from "./gribou";
 import { askAgain, ASK_TRIES, atQuestion, waitTurn } from "./gribou-turn";
 import { settingNotice } from "./intervene";
-import { stepToggleShown } from "./step-toggle";
 
 const Q: Said = { text: "Que vaut la pente ?", url: "/q.wav", duration: 2, words: null };
 const at = { segStep: "s3", segKind: "ask", waiting: true, cueAsk: false, decided: false, answered: false, busy: false };
 
-describe("R17 (feedback 90): the « Pas à pas » button", () => {
-  it("shown in the top bar; in a notebook, only with the bar of the mode", () => {
-    expect(stepToggleShown({ cahier: false, modeBar: false })).toBe(true);
-    expect(stepToggleShown({ cahier: false, modeBar: true })).toBe(true);
-    expect(stepToggleShown({ cahier: true, modeBar: true })).toBe(true);
-    expect(stepToggleShown({ cahier: true, modeBar: false })).toBe(false);
-  });
-
-  it("the same notice as the box of the settings", () => {
-    expect(settingNotice("stepMode", true)).toBe("Pas à pas : dès le prochain temps");
+describe("R17 (feedback 90), A1: no « Pas à pas » button any more", () => {
+  it("the notice of the setting « Chaque phrase attend Suivant »", () => {
+    expect(settingNotice("stepMode", true)).toBe("Chaque phrase attend « Suivant » : dès le prochain temps");
     expect(settingNotice("stepMode", false)).toBe("Lecture continue : dès maintenant");
   });
 
-  it("pressed with `stepMode`, and changed through the settings' own setter (the box follows)", () => {
+  it("the button is gone from the top bar; the box of the settings stays", () => {
     const src = readFileSync(path.join(__dirname, "LessonScreen.tsx"), "utf8");
-    const button = src.slice(src.indexOf('data-action="step-mode"') - 200, src.indexOf('data-action="step-mode"') + 400);
-    expect(button).toContain("aria-pressed={settings.stepMode}");
-    expect(button).toContain('setSetting("stepMode", !settings.stepMode)');
-    expect(button).toContain(">Pas à pas</button>");
-    // the box of the settings reads the same value
-    expect(src).toMatch(/checked=\{settings\.stepMode\} onChange=\{\(e\) => set\("stepMode", e\.target\.checked\)\}/);
+    expect(src).not.toContain('data-action="step-mode"');
+    expect(src).toMatch(/checked=\{settings\.stepMode\} onChange=\{\(e\) => set\("stepMode", e\.target\.checked\)\} \/> Chaque phrase attend « Suivant »/);
   });
 });
 

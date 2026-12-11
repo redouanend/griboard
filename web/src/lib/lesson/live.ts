@@ -2,6 +2,7 @@
 // /generation/lecon (app/generation/progressive.py) and plays the steps as they come.
 // Events: `wait` (place in the queue), `header`, `step` (a validated step), `plan` (a step
 // removed after its last repair), `end` (valide | partiel | echec).
+import { filModeOf } from "./modes";
 import { examLessonOf, type ExamLesson } from "@/lib/examen/exam";
 import type { Scenario } from "@/lib/scenario/types";
 
@@ -151,7 +152,7 @@ export function liveRequest(params: URLSearchParams): LiveRequest | null {
     mode: (MODES as readonly string[]).includes(mode) ? (mode as LiveRequest["mode"]) : "exercise",
     level: (params.get("niveau") ?? "").slice(0, 40), // S13i: empty: found by the model
     stops: params.get("arrets") === "guide" ? "guide" : "explique",
-    deroule: params.get("deroule") === "expose" ? "expose" : "interactif",
+    deroule: filModeOf(params.get("deroule")), // A1: « ecoute » too (our name)
   };
 }
 

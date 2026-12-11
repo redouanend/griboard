@@ -339,6 +339,8 @@ INTERVENE_SYSTEM = (
     '- `verdict` : s\'il répond à une question, "juste", "presque" ou "faux" ; sinon "".\n'
     '- `porte` : ce sur quoi porte sa demande (voir RÉFÉRENT) : "reponse", "etape", "doute" '
     'ou "" si cela ne s\'applique pas.\n'
+    "- `reponses_rapides` : tu finis sur une question ouverte : 2 réponses de l'élève "
+    "(30 car. au plus) ; sinon [].\n"
     f"{FORBIDDEN}\n"
     "Rends uniquement ce JSON, dans cet ordre (la décision, puis `dit` dès que possible : "
     "il est dit pendant que tu écris la suite ; `pedagogie` vient juste après) : "
@@ -349,6 +351,7 @@ INTERVENE_SYSTEM = (
     '"verifie": "", "transition": "...", "plan": [], "titre": "", "connu": "", "sauter": [], '
     '"inutile": false, '
     '"geste": "aucun", "effacer": [], "ecrire": "", "tableau": [], "verdict": "", "porte": "", '
+    '"reponses_rapides": [], '
     '"raison": ""}'
 )
 Forme = Literal["orale", "tableau", "recentrer", "autrement"]
@@ -695,6 +698,24 @@ Intent = Literal[
 ]
 
 
+QUICK_MAX = 2  # A1: short answers proposed under an open question, at most
+QUICK_LEN = 30  # characters each, at most
+
+
+def quick_answers(values: list[str], asked: str) -> list[str]:
+    """A1: the short answers proposed under the tutor's question: only when what is said ends
+    on a question; each on one line, 30 characters at most (a longer one is left out, never
+    cut), no repeat, 2 at most."""
+    if not asked.rstrip().endswith("?"):
+        return []
+    out: list[str] = []
+    for value in values:
+        text = " ".join(str(value).split()).strip()
+        if text and len(text) <= QUICK_LEN and text.casefold() not in (o.casefold() for o in out):
+            out.append(text)
+    return out[:QUICK_MAX]
+
+
 class _Decided(BaseModel):
     """I2: the contract of an intervention: the decision first (intents, answer, pedagogy,
     resume, actions), then the answer (form, what is said, shown, checked, transition)."""
@@ -753,6 +774,9 @@ class _Decided(BaseModel):
     # R16 (feedback 88): what the request is about: the tutor's last answer, the step, or a
     # doubt between the two (a short question that names both); "" when it does not apply
     porte: Literal["", "reponse", "etape", "doute"] = ""
+    # A1 (DECISIONS 11/12 03 h 05): the answer ends on an open question: two short answers
+    # the student may give in one click (buttons under the question); checked by the code
+    reponses_rapides: list[str] = Field(default_factory=list, max_length=QUICK_MAX)
 
 
 def _flat(text: str) -> list[str]:
@@ -926,6 +950,7 @@ class Decision:
     forward: int = 0
     impossible: str = ""
     target: str = ""  # O1: the question restated (`cible`)
+    quick: list[str] = field(default_factory=list)  # A1: `reponses_rapides`, checked
     # O1: refused only by a soft check: the decision kept if the second attempt fails
     fallback: "Decision | None" = None
     first_s: float = 0.0  # O1: the first sentence streamed this long after the call began
@@ -1017,7 +1042,14 @@ _TEXT_LIMITS = {
     "ecrire": 300,
     "cible": 200,
 }
-_LIST_LIMITS = {"montrer": 6, "plan": 8, "actions": 4, "intentions": 3, "effacer": 6}
+_LIST_LIMITS = {
+    "montrer": 6,
+    "plan": 8,
+    "actions": 4,
+    "intentions": 3,
+    "effacer": 6,
+    "reponses_rapides": QUICK_MAX,
+}
 
 
 def _clip(text: str, limit: int) -> str:
@@ -1425,6 +1457,9 @@ def _decision(
         target=_spoken(out.cible)[:200],
         about=referent.about(heard, out.porte, state.dernier if state is not None else None),
         notes=notes,
+        quick=[]
+        if silent or out.forme != "orale"
+        else quick_answers(out.reponses_rapides, out.verifie or out.dit),
         **head,
     )
 

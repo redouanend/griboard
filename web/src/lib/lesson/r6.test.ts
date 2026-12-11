@@ -26,7 +26,8 @@ describe("R6 (point 51): « Où en es-tu ? » in the step-by-step mode only", ()
     expect(scaleAsked({ stepMode: true, canAnswer: true, mode: "interactif" })).toBe(true);
   });
   it("is never asked in the other modes", () => {
-    expect(scaleAsked({ stepMode: false, canAnswer: true, mode: "interactif" })).toBe(false);
+    // A1: « Je participe » took it over (asked there without the step-by-step setting)
+    expect(scaleAsked({ stepMode: false, canAnswer: true, mode: "interactif" })).toBe(true);
     expect(scaleAsked({ stepMode: false, canAnswer: true, mode: "expose" })).toBe(false);
     expect(scaleAsked({ stepMode: true, canAnswer: true, mode: "expose" })).toBe(false);
     expect(scaleAsked({ stepMode: true, canAnswer: false })).toBe(false); // an example: nobody answers

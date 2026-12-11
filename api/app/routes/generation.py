@@ -326,8 +326,28 @@ class _Feed:
                 yield ": ping\n\n" + sse(WAITING)
 
 
+# A1: the two modes keep our names (« Je participe », « J'écoute ») over the same values; a
+# value written with their names (an old link, a test) is read as the same mode
+_MODE_NAMES = {"participe": "interactif", "je_participe": "interactif", "ecoute": "expose"}
+_MODE_NAMES |= {"j_ecoute": "expose", "jecoute": "expose"}
+
+
+def mode_value(value: object) -> object:
+    """A1: « participe » / « ecoute » read as « interactif » / « expose »; others unchanged."""
+    if not isinstance(value, str):
+        return value
+    flat = re.sub(r"\W+", "_", value.strip().casefold().replace("é", "e")).strip("_")
+    return _MODE_NAMES.get(flat, value)
+
+
 class FilBody(LessonBody):
     fil_mode: Literal["interactif", "expose"] = "interactif"
+
+    @field_validator("fil_mode", mode="before")
+    @classmethod
+    def _mode_names(cls, value: object) -> object:
+        return mode_value(value)
+
     # S11c: the voice of the lesson (registry name; None: VOIX_LECON) and the « Voix » setting
     voix: str | None = Field(default=None, max_length=48)
     voix_active: bool = True
@@ -375,6 +395,12 @@ class SuiteBody(BaseModel):
     events: list[FilEvent] = Field(default_factory=list, max_length=200)
     mode: Literal["interactif", "expose"] | None = None
     voix_active: bool | None = None  # S11c: the « Voix » setting changed (next steps)
+
+    @field_validator("mode", mode="before")
+    @classmethod
+    def _mode_names(cls, value: object) -> object:
+        return mode_value(value)
+
     # C3: elements the student erased that the step prepared next relies on (written again)
     absents: list[str] | None = Field(default=None, max_length=60)
 
@@ -475,6 +501,9 @@ class BlockBody(OtherBody):
 
     action: Literal["expliquer", "simple", "exemple"]
     block: str = Field(min_length=1, max_length=40)
+    # A1: the element clicked on the board (its id and its text, data): the target of the
+    # intervention; the answer zone is written level with it
+    cible: BoardItem | None = None
 
 
 _FIL: dict[str, tuple[FilSession, FilGenerator]] = {}
@@ -2313,6 +2342,8 @@ async def _answered(
         "montrer": found.montrer,  # S13r: the board elements shown while it is said
         "effacer": found.erase if found.ok else [],  # I3: erased on the board as it is said
         "verifie": found.verifie,
+        # A1: two short answers under the tutor's open question (buttons), checked by the code
+        "reponses_rapides": found.quick if found.ok else [],
         "reprise": reprise,
         "reprise_voice": back,
         "decision": found.public(),  # I2: intents, answer, resume, actions (validated)
@@ -2387,6 +2418,7 @@ def _mini_task(
     block: str = "",
     beat: int | None = None,
     hint: str = "",
+    near: str = "",
 ) -> None:
     """S13b: a mini-step asked by the student (« Autrement », an action on a block): written in
     background, the prepared step kept (the lesson goes on where it was), the step cut at the
@@ -2403,6 +2435,7 @@ def _mini_task(
             purpose=purpose,
             block=block,
             cut=beat,
+            near=near,
         ),
     )
 
@@ -2487,8 +2520,15 @@ async def fil_block(session_id: str, body: BlockBody) -> dict:
         return over
     settings = get_settings()
     events = [event_of(e.model_dump()) for e in body.events]
-    label = {"expliquer": "Explique-moi ça.", "simple": "Plus simple.", "exemple": "Un exemple."}
+    # A1: our wordings (the menu of the click), the element named when the browser sent it
+    label = {
+        "expliquer": "Explique-moi ça.",
+        "simple": "Encore plus simple.",
+        "exemple": "Montre un exemple.",
+    }
     text = label[body.action]
+    if body.cible is not None and body.cible.id == body.block and body.cible.texte.strip():
+        text = f"{text[:-1]} : « {' '.join(body.cible.texte.split())[:200]} »"
     forme, said, voice, latency, paid = "tableau", "", None, 0.0, 0.0
     if body.action == "expliquer":
         spec, llm = _exchange_model(settings)
@@ -2508,6 +2548,9 @@ async def fil_block(session_id: str, body: BlockBody) -> dict:
             mode=session.request.mode,
         )
         await _log_exchange(session, generator, spec, body.after, "bloc", found)
+        # A1: an intervention like any other: one turn, its answer the referent of the next one
+        referent.count(session.referent)
+        referent.record(session.referent, text, found, body.after, _plan_ids(session))
         forme = "tableau" if found.forme in ("tableau", "autrement") else "orale"
         if first := opening(found):
             session.openings.append(first)
@@ -2527,6 +2570,7 @@ async def fil_block(session_id: str, body: BlockBody) -> dict:
             block=content,
             beat=body.beat,
             hint=said,
+            near=body.block,
         )
     session.interventions.append(
         {

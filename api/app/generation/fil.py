@@ -75,7 +75,7 @@ from app.generation.prompts import (
     system_prompt,
 )
 from app.generation.questions import question_error, with_genre, with_questions
-from app.generation.zones import zone_anchor
+from app.generation.zones import board_elements, zone_anchor
 from app.providers.errors import ProviderError
 from app.providers.limits import Priority, call_context
 from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for
@@ -1427,8 +1427,10 @@ class FilGenerator:
         cut: int | None = None,
         waiting: bool = False,
         page: str | None = None,
+        near: str = "",
     ) -> dict:
-        """A mini-step answering the student on the board, inserted after `after`. R18:
+        """A mini-step answering the student on the board, inserted after `after`. A1: `near`:
+        the element of the board the student clicked: the answer zone is level with it. R18:
         `page`: the annex page open in the browser: the answer is written on it (see
         `_ask_on_page`), never on a second page. S13: `keep`:
         the step prepared after `after` is kept (played after the mini-step); `hint`: the
@@ -1498,11 +1500,16 @@ class FilGenerator:
             check = board_error
         user = LLMMessage("user", message)
         # A2: the zone of the answer is written level with what it explains
-        anchor = zone_anchor(
-            [_dump(st) for st in session.steps],
-            f"{text} {hint}",
-            block if purpose in BLOCK_ACTIONS else "",
-            target if purpose == "autrement" else "",
+        dumped = [_dump(st) for st in session.steps]
+        anchor = (
+            near  # A1: the element clicked is the anchor, whatever its words
+            if near and any(eid == near for _, eid, _ in board_elements(dumped))
+            else zone_anchor(
+                dumped,
+                f"{text} {hint}",
+                block if purpose in BLOCK_ACTIONS else "",
+                target if purpose == "autrement" else "",
+            )
         )
         if anchor:
             session.anchors[mini] = anchor
@@ -1976,8 +1983,9 @@ FIL_FIRST_KEPT = (
 MINI_TITLES = {
     "question": "Ta question",
     "autrement": "Autrement",
-    "expliquer": "Détaille-moi ça",
-    "simple": "Plus simplement",
+    # A1: our wordings of the menu shown at a click on an element (identite-et-limites.md)
+    "expliquer": "Explique-moi ça",
+    "simple": "Encore plus simple",
     "exemple": "Montre un exemple",
 }
 APPROACHES = ("analogie", "schema", "exemple_chiffre", "petites_etapes")

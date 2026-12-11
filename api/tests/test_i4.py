@@ -169,7 +169,8 @@ def test_the_estimate_follows_the_tutor() -> None:
     fixtures, cases = bench.load_fixtures(), bench.load_cases()
     cheap = bench.estimate(cases, fixtures, haiku, judge)
     dear = bench.estimate(cases, fixtures, sonnet, judge)
-    assert 0.2 < cheap < 0.4 and 1.0 < dear < 1.5 and dear > 3 * cheap
+    # A1: the contract grew by one field (`reponses_rapides`): the Sonnet estimate is ≈ 1.50 $
+    assert 0.2 < cheap < 0.4 and 1.0 < dear < 1.6 and dear > 3 * cheap
     # the judge counted apart even when it is the tutor's model
     same = bench.estimate(cases, fixtures, judge, judge)
     assert same == pytest.approx(dear, rel=0.01)

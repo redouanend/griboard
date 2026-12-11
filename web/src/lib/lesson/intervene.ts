@@ -33,7 +33,7 @@ export function settingNotice(key: string, value: unknown, opts: { gribouAsks?: 
     case "subtitles":
       return value ? "Sous-titres affichés" : "Sous-titres masqués";
     case "stepMode":
-      return value ? "Pas à pas : dès le prochain temps" : "Lecture continue : dès maintenant";
+      return value ? "Chaque phrase attend « Suivant » : dès le prochain temps" : "Lecture continue : dès maintenant";
     default:
       return null;
   }
