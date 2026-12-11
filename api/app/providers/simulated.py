@@ -449,6 +449,10 @@ class SimulatedLLM(_Paced):
 
         if FIND_MARK in system:  # R9: a notion found in the titles of a course
             return simulated_find()
+        from app.generation.recap import RECAP_MARK, simulated_recap
+
+        if RECAP_MARK in system:  # A3: the recap of a finished lesson
+            return simulated_recap()
         if ARCHITECT_MARK in system or EXECUTOR_MARK in system:
             return self._duo(system, first, last, len(request.messages))
         if FIL_MARK in first:
