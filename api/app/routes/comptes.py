@@ -29,7 +29,7 @@ from app.accounts.models import AuthSession, Student, aware, now
 from app.accounts.service import AccountError, digest
 from app.config import get_settings
 from app.db import get_sessionmaker
-from app.legal import TERMS_VERSION
+from app.legal import TERMS_TO_ACCEPT, TERMS_VERSION, terms_accepted
 from app.providers.check import simulation_allowed
 from app.providers.email import EmailMessage, LimitedEmail, build_email
 from app.providers.errors import ProviderError
@@ -141,6 +141,24 @@ async def account_required(request: Request) -> None:
 OWNER_TTL_S = 600.0
 OWNERS_MAX = 5000
 _OWNERS: dict[str, tuple[str, float]] = {}  # digest of the session cookie -> (student, when)
+
+
+async def terms_required(request: Request) -> None:
+    """D3: the page « Mon examen » (POST /examen…) also needs the CGU of this version accepted
+    (409 `cgu`: the site opens « Les CGU ont changé », then tries again). After
+    `account_required`; without a database, open as the rest of the accounts."""
+    if not get_settings().database_url:
+        return
+    try:
+        async with get_sessionmaker()() as db:
+            who = await service.current(db, request.cookies.get(SESSION))
+            await db.commit()
+    except SQLAlchemyError as exc:
+        raise HTTPException(503, "Griboard ne répond pas : réessaie dans un instant.") from exc
+    if who is None:
+        raise HTTPException(401, "Connecte-toi d'abord.")
+    if not terms_accepted(who[0].terms_version):
+        raise garde.Refused(409, "cgu", TERMS_TO_ACCEPT)
 
 
 def remember_owner(session_token: str | None, student_id: str) -> None:

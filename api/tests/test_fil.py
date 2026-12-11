@@ -285,13 +285,13 @@ async def test_repairs_then_fallback_model_for_one_step() -> None:
     labels = [(r.model, r.attempt, r.outcome) for r in g.records]
     assert labels[1:] == [
         ("haiku", "suite", "invalide"),
-        ("haiku", "s2:reprise_1", "invalide"),
-        ("haiku", "s2:reprise_2", "invalide"),
+        ("haiku", "s2:reprise_1_partielle", "invalide"),  # D3: the faulty part only
+        ("haiku", "s2:reprise_2_partielle", "invalide"),
         ("sonnet", "s2:escalade", "valide"),
     ]
     assert all(r.step == "s2" for r in g.records[1:])
     assert "refusé l'étape s2" in main.requests[2].messages[-1].content
-    assert '{"step"' in main.requests[2].messages[-1].content
+    assert '"beats": {"0"' in main.requests[2].messages[-1].content  # D3: that beat only
 
 
 async def test_next_step_errors() -> None:

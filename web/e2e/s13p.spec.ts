@@ -16,12 +16,17 @@ async function watchAnnex(page: Page) {
     setInterval(() => {
       const f = document.querySelector(".lesson-frame");
       if (f?.getAttribute("data-step") !== "q1") return;
-      const el = document.querySelector('[data-el="q1_t"]');
-      const r = el?.getBoundingClientRect();
+      // D3: the annex page is drawn twice (far below in the notebook, and in the window over the
+      // dimmed notebook, S13q): the copy the student sees is the one in view
+      const els = [...document.querySelectorAll('[data-el="q1_t"]')];
+      const inViewOf = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
+      };
+      const el = els.find(inViewOf) ?? els[0];
       // the ink of the text: its strokes drawn (a path with a length shown)
       const ink = el ? [...el.querySelectorAll("path, text, use")].filter((p) => (p as SVGGraphicsElement).getBBox?.().width > 0).length : 0;
-      const inView = !!r && r.width > 0 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
-      seen.push({ annex: f.getAttribute("data-annex"), ink, inView });
+      seen.push({ annex: f.getAttribute("data-annex"), ink, inView: !!el && inViewOf(el) });
     }, 20);
   });
 }
