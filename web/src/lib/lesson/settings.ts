@@ -7,7 +7,8 @@ import { FELT_DEFAULT_LEVEL } from "./felt";
 export type ThemeSetting = "auto" | "light" | "dark";
 
 export interface Settings {
-  font: string; // key of FONTS
+  font: string; // key of FONTS (B1: PRINTED_FONT = « Imprimée », any other = « Manuscrite »)
+  handFont: string; // B1: the handwriting font taken back by « Manuscrite » (never PRINTED_FONT)
   speed: number; // one of SPEEDS
   // R6 (test of 10/12, point 52): true once the student chose a speed himself (the menu or the
   // speed button); a speed kept without it (before R6, « ralentir » asked aloud was saved) is
@@ -34,6 +35,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   font: DEFAULT_FONT.key,
+  handFont: DEFAULT_FONT.key,
   speed: 1,
   speedChosen: false,
   subtitles: true,
@@ -78,6 +80,8 @@ export function sanitizeSettings(raw: unknown): Settings {
   if (typeof r.font === "string" && FONTS.some((f) => f.key === r.font)) out.font = r.font;
   // S08g: Caveat became the default; a font kept from before (the old default) follows it
   if (r.v !== SETTINGS_VERSION && r.font === OLD_DEFAULT_FONT) out.font = DEFAULT_FONT.key;
+  if (typeof r.handFont === "string" && r.handFont !== PRINTED_FONT && FONTS.some((f) => f.key === r.handFont)) out.handFont = r.handFont;
+  else if (out.font !== PRINTED_FONT) out.handFont = out.font;
   if (r.speedChosen === true && typeof r.speed === "number" && SPEEDS.includes(r.speed)) {
     out.speed = r.speed;
     out.speedChosen = true;
@@ -96,6 +100,36 @@ export function sanitizeSettings(raw: unknown): Settings {
   if (r.gribouVue === "anime" || r.gribouVue === "discret" || r.gribouVue === "cache") out.gribouVue = r.gribouVue;
   if (r.theme === "auto" || r.theme === "light" || r.theme === "dark") out.theme = r.theme;
   return out;
+}
+
+// --- B1: « Écriture du tableau » ------------------------------------------------------------
+
+export type Writing = "manuscrite" | "imprimee";
+/** « Imprimée »: the readable font, already on the board (texts and labels; formulas stay MathJax). */
+export const PRINTED_FONT = "Lexend";
+export const WRITINGS: { key: Writing; label: string }[] = [
+  { key: "manuscrite", label: "Manuscrite" },
+  { key: "imprimee", label: "Imprimée" },
+];
+/** The handwriting fonts offered under « Manuscrite ». */
+export const HAND_FONTS = FONTS.filter((f) => f.key !== PRINTED_FONT);
+
+export function writingOf(s: Pick<Settings, "font">): Writing {
+  return s.font === PRINTED_FONT ? "imprimee" : "manuscrite";
+}
+
+export function isWriting(v: unknown): v is Writing {
+  return v === "manuscrite" || v === "imprimee";
+}
+
+/** The settings with this writing: « Imprimée » takes the printed font, « Manuscrite » the
+ * handwriting font chosen before (Caveat by default). The layout is redone with the new font
+ * (`/scenario/preparer?police=…`), without asking the model again. */
+export function withWriting(s: Settings, w: Writing): Settings {
+  if (w === writingOf(s)) return s;
+  if (w === "imprimee") return { ...s, font: PRINTED_FONT, handFont: s.font };
+  const hand = s.handFont !== PRINTED_FONT && FONTS.some((f) => f.key === s.handFont) ? s.handFont : DEFAULT_FONT.key;
+  return { ...s, font: hand, handFont: hand };
 }
 
 type Store = Pick<Storage, "getItem" | "setItem">;

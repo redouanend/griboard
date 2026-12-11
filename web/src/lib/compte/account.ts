@@ -12,6 +12,7 @@ export interface Student {
   age: number | null;
   /** B0g: the first name is still to ask (the window « Ton prénom », once). */
   prenom_a_demander?: boolean;
+  ecriture?: "manuscrite" | "imprimee"; // B1: the writing of the board chosen on the account
   /** D2: the CGU changed since this account accepted them (« Les CGU ont changé », once). */
   cgu_a_accepter?: boolean;
 }
@@ -104,6 +105,7 @@ export function readMe(raw: unknown): Me {
       id: e.id, email: e.email, nom: typeof e.nom === "string" ? e.nom : null, age: typeof e.age === "number" ? e.age : null,
       ...(e.prenom_a_demander === true ? { prenom_a_demander: true } : {}),
       ...(e.cgu_a_accepter === true ? { cgu_a_accepter: true } : {}),
+      ...(e.ecriture === "manuscrite" || e.ecriture === "imprimee" ? { ecriture: e.ecriture as "manuscrite" | "imprimee" } : {}),
     }
     : null;
   return {
@@ -241,6 +243,17 @@ export async function saveFirstName(name: string, fetcher: typeof fetch = fetch)
     return { ...out, name: typeof body.prenom === "string" ? body.prenom : "" };
   } catch {
     return { ok: false, message: UNREACHABLE, name: "" };
+  }
+}
+
+/** B1: « Écriture du tableau » kept on the account (every device shows the same board). */
+export async function saveBoardWriting(writing: "manuscrite" | "imprimee", fetcher: typeof fetch = fetch): Promise<Answer> {
+  try {
+    const out = await answer(await fetcher(apiPath("compte/ecriture"), writeInit("POST", { ecriture: writing })), UNREACHABLE);
+    if (out.ok) void refreshMe();
+    return out;
+  } catch {
+    return { ok: false, message: UNREACHABLE };
   }
 }
 

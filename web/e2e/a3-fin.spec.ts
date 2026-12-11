@@ -83,7 +83,8 @@ test("the end: confirmation, the board whole, the big buttons, the stars once, �
   const band = (await end.boundingBox())!;
   expect(band.y + band.height).toBeGreaterThan(700); // at the bottom
   const big = end.getByTestId("end-big");
-  await expect(big.locator("[data-action]")).toHaveCount(4);
+  await expect(big.locator("[data-action]")).toHaveCount(5); // B1: « Télécharger » too
+  await expect(big.locator('[data-action="download"]')).toHaveText(/Télécharger/);
   await expect(big.locator('[data-action="end-continue"]')).toHaveClass(/primary/);
   await expect(big.locator('[data-action="end-recap"]')).toHaveText(/Ton récap/);
   await expect(big.locator('[data-action="end-replay"]')).toHaveText(/Revoir le tableau/);

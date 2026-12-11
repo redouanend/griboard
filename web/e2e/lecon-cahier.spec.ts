@@ -474,7 +474,7 @@ test("the notebook is laid out with the student's font, again when it changes (S
   await openMore(page); // C1: the settings sit in the menu « ⋯ »
   await page.getByRole("button", { name: "Réglages" }).click();
   const relaid = page.waitForResponse((r) => r.url().includes("police=Lexend"));
-  await page.locator(".panel.settings select").first().selectOption("Lexend");
+  await page.locator('input[data-writing="imprimee"]').check(); // B1: « Imprimée » is Lexend
   await relaid;
   await expect.poll(lines).toBeGreaterThanOrEqual(before); // Lexend is wider: as many lines or more
   expect([...new Set(asked)]).toEqual(["Caveat", "Lexend"]);

@@ -89,6 +89,9 @@ class Student(Base):
     inactive_warned_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # B1 (migration 0017): the writing of the board, « manuscrite » or « imprimee » (None: not
+    # chosen on this account; the browser keeps its own)
+    board_writing: Mapped[str | None] = mapped_column(String(16), nullable=True)
 
 
 class AuthSession(Base):

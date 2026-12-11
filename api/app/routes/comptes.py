@@ -233,6 +233,8 @@ def _student(student: Student) -> dict[str, Any]:
         "prenom_a_demander": student.name_asked_at is None,
         # D2: the CGU changed since this account accepted them: « Les CGU ont changé », once
         "cgu_a_accepter": student.terms_version != TERMS_VERSION,
+        # B1: the writing of the board chosen on this account (None: the browser's own)
+        "ecriture": student.board_writing,
     }
 
 
@@ -573,6 +575,23 @@ async def set_first_name(request: Request, db: Db, who: Who, body: FirstName) ->
         return _refused(exc)
     await db.commit()
     return JSONResponse({"prenom": name})
+
+
+class BoardWriting(BaseModel):
+    ecriture: str = Field(default="", max_length=16)
+
+
+@router.post("/compte/ecriture")
+async def set_board_writing(request: Request, db: Db, who: Who, body: BoardWriting) -> JSONResponse:
+    """B1: « Écriture du tableau » (« Manuscrite » / « Imprimée ») in the settings of the lesson."""
+    check_csrf(request, who)
+    student = need(who)
+    try:
+        writing = await service.set_board_writing(db, student, body.ecriture)
+    except AccountError as exc:
+        return _refused(exc)
+    await db.commit()
+    return JSONResponse({"ecriture": writing})
 
 
 class TermsAccepted(BaseModel):

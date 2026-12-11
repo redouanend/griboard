@@ -7,7 +7,7 @@
 import { pauseCardShown } from "./pause";
 import { actionRequest, faster, slower } from "./chat";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactElement } from "react";
 
 import { Board, type BlockActionName, type Theme } from "@/lib/board/Board";
 import {
@@ -16,7 +16,7 @@ import {
 import { annexAnim, keptAnnexes, mainViewAt, pageOfSteps } from "@/lib/lesson/annex";
 import { annexJump, miniRank, newestMini } from "@/lib/lesson/annex-hold";
 import { afterDetour, detourFrom, type Detour } from "@/lib/lesson/detour";
-import { DEFAULT_FONT, FONTS } from "@/lib/board/fonts";
+import { BOARD_BG, DEFAULT_FONT, FONTS } from "@/lib/board/fonts";
 import type { Prepared } from "@/lib/board/prepared";
 import { SPEEDS, speedLabel } from "@/lib/board/speeds";
 import { stateAt, type BoardState } from "@/lib/board/state";
@@ -42,7 +42,10 @@ import { FinishConfirm } from "@/components/fin/FinishConfirm";
 import { useEndOverview } from "@/lib/fin/overview";
 import { TimePill } from "@/components/offers/TimePill";
 import { portraitUrl } from "./tutor-choice";
-import { cleanName, DEFAULT_SETTINGS, loadSettings, NAME_MAX, saveSettings, type Settings } from "./settings";
+import { cleanName, DEFAULT_SETTINGS, HAND_FONTS, loadSettings, NAME_MAX, saveSettings, WRITINGS, writingOf, type Settings, type Writing } from "./settings";
+import { useBoardWriting } from "./writing";
+import { BoardDownload } from "@/components/export/BoardDownload";
+import { setBoardSource } from "@/lib/export/source";
 import { clearResume, loadResume, loadResumeAtStep, planStates, saveResume, type Delay, type Saved } from "./cahier";
 import type { FilEvent, FilMode } from "./fil";
 import { boardOfSegments, initialStack, lastSegmentOfBoard, stackBoards, stackReducer } from "./stack";
@@ -344,6 +347,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       return out;
     });
   }, []);
+  const chooseWriting = useBoardWriting(loaded, settings, set); // B1: also on the account
 
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const compact = useMedia("(max-height: 500px)"); // phone in landscape
@@ -3123,6 +3127,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
                   aria-label="Sous-titres" title="Sous-titres (S)">Sous-titres<span className="more-state">{settings.subtitles ? "affichés" : "cachés"}</span></button>
                 <button className="more-item" data-close onClick={() => setPanel(panel === "history" ? "" : "history")} aria-label="Historique"
                   aria-expanded={panel === "history"}>Historique</button>
+                {/* B1: the board as an image or a PDF, made in the browser */}
+                <BoardDownload className="more-item" testid="more-download" onOpen={() => setMoreOpen(false)} />
                 <button className="more-item" data-close onClick={() => setPanel(panel === "report" ? "" : "report")} aria-label="Signaler un problème"
                   data-action="more-report" aria-expanded={panel === "report"}>Signaler un problème</button>
                 <button className="more-item" data-close onClick={() => setPanel(panel === "settings" ? "" : "settings")} aria-label="Réglages"
@@ -3546,7 +3552,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         {!cahier && settingsButton}
       </footer>
 
-      {panel === "settings" && <SettingsPanel settings={settings} set={setSetting} speed={p.speed} onSpeed={(v) => { setSpeed(v); setSetting("speed", v); setSetting("speedChosen", true); }} gribouDefault={gribouByLevel(scenario.header.niveau)} onClose={() => setPanel("")} onPreview={() => setPlaying(false)}
+      {panel === "settings" && <SettingsPanel settings={settings} set={setSetting} onWriting={chooseWriting} speed={p.speed} onSpeed={(v) => { setSpeed(v); setSetting("speed", v); setSetting("speedChosen", true); }} gribouDefault={gribouByLevel(scenario.header.niveau)} onClose={() => setPanel("")} onPreview={() => setPlaying(false)}
         voiceNote={voiceNote} onTutorChange={() => started && live?.onTutor && setVoiceNote(true)}
         onPanel={cahier && compact ? setPanel : undefined} />}
       {panel === "report" && <ReportPanel context={{ lesson: lessonId ?? name, board: scenario.header.title, step: step.id }} onClose={() => setPanel("")} />}
@@ -3559,6 +3565,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
         </aside>
       )}
 
+      <ExportSource title={scenario.header.title} cahier={!!cahier} blocks={cahier?.blocks}
+        render={() => <Board prepared={prepared} state={shownState} theme="light" font={font} rough={settings.rough} openNotes={NO_NOTES} shifts={p.shifts} inks={inks} />} />
       {fullNotebook && cahier && (
         <div className="cahier-full" data-testid="cahier-full">
           <Board prepared={prepared} state={shownState} theme={boardTheme} font={font} rough={settings.rough}
@@ -3588,7 +3596,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   );
 }
 
-function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, onTutorChange, gribouDefault = true, speed, onSpeed }: {
+function SettingsPanel({ settings, set, onWriting, onClose, onPreview, onPanel, voiceNote, onTutorChange, gribouDefault = true, speed, onSpeed }: {
   gribouDefault?: boolean; // S13u: who asks by level until the student chooses
   speed?: number; // R6 (point 52): the real speed of the lesson (shown), and the student's choice
   onSpeed?: (v: number) => void;
@@ -3596,16 +3604,27 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
   onTutorChange?: () => void;
   settings: Settings; set: <K extends keyof Settings>(k: K, v: Settings[K]) => void; onClose: () => void; onPreview?: () => void;
   onPanel?: (panel: "history" | "report") => void; // S11h: the secondary commands, on a phone
+  onWriting?: (w: Writing) => void; // B1: « Manuscrite » / « Imprimée » (kept on the account too)
 }) {
   const [nameRefused, setNameRefused] = useState(false); // S13i
   return (
     <aside className="panel settings" aria-label="Réglages">
       <div className="panel-head"><h2>Réglages</h2><button className="icon-btn" onClick={onClose} aria-label="Fermer">×</button></div>
-      <label>Police du tableau
-        <select value={settings.font} onChange={(e) => set("font", e.target.value)}>
-          {FONTS.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
-        </select>
-      </label>
+      {/* B1: the writing of the board; « Manuscrite » keeps the choice of the handwriting */}
+      <fieldset className="writing-choice" data-setting="writing">
+        <legend>Écriture du tableau</legend>
+        {WRITINGS.map((w) => (
+          <label key={w.key} className="check"><input type="radio" name="board-writing" value={w.key} data-writing={w.key}
+            checked={writingOf(settings) === w.key} onChange={() => (onWriting ? onWriting(w.key) : undefined)} /> {w.label}</label>
+        ))}
+      </fieldset>
+      {writingOf(settings) === "manuscrite" && (
+        <label>Écriture à la main
+          <select value={settings.font} onChange={(e) => { set("font", e.target.value); set("handFont", e.target.value); }}>
+            {HAND_FONTS.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
+          </select>
+        </label>
+      )}
       <label>Vitesse
         <select value={speed ?? settings.speed} onChange={(e) => { const v = Number(e.target.value); if (onSpeed) onSpeed(v); else { set("speed", v); set("speedChosen", true); } }}>
           {SPEEDS.map((s) => <option key={s} value={s}>{speedLabel(s)}</option>)}
@@ -3658,3 +3677,14 @@ function SettingsPanel({ settings, set, onClose, onPreview, onPanel, voiceNote, 
   );
 }
 
+
+/** B1: tells « Télécharger » how to draw the board whole (light paper, no camera). */
+function ExportSource({ title, cahier, blocks, render }: {
+  title: string; cahier: boolean; blocks?: { box: readonly number[] }[]; render: () => ReactElement;
+}) {
+  useEffect(() => {
+    setBoardSource({ title, render, paper: BOARD_BG.light, blocks: cahier ? (blocks ?? []).map((b) => [b.box[1], b.box[1] + b.box[3]]) : [] });
+  });
+  useEffect(() => () => setBoardSource(null), []);
+  return null;
+}
