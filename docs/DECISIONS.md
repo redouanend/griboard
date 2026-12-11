@@ -617,3 +617,8 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 ## 10/12 23 h 15 — Page de réponse (suites de R15)
 - Une nouvelle question posée pendant qu'une page de réponse est ouverte : la réponse s'écrit **sur la même page**, comme sur un brouillon, à la suite ou décalée, sans ouvrir une nouvelle page. Exception : un changement de sujet du tableau principal, qui suit les règles déjà décidées (même tableau, suite réécrite).
 - « On reprend ? » : la phrase de l'élève passe par la décision du tuteur (un appel court), plus par des mots-clés.
+
+## 11/12 02 h 10 — Ordres directs et transcription (après l'avis de ChatGPT)
+- Voix : chaque personnage garde toujours la même voix, quel que soit le chemin technique (règle à ne jamais casser) ; les 4 tuteurs + Gribou restent.
+- **Ordres directs** : les ordres simples sont exécutés par le code, sans le modèle, **sur le texte définitif** de la reconnaissance (jamais sur un texte provisoire). La phrase entière doit être un ordre (6 mots au plus après nettoyage : minuscules, sans accents ni ponctuation, mots de politesse et d'hésitation retirés) ; sinon elle part vers Haiku comme avant. Confirmation par une phrase du cache (« C'est effacé. ») ; toute action directe s'annule par « remets ». Mesures : part des ordres traités sans le modèle, temps de réponse, `remettre` juste après un ordre direct (faux positifs).
+- **Transcription** : la phrase dite disparaît de la barre 1,5 s après l'action ; elle reste 6 s quand rien n'a été fait ou quand elle a été mal comprise ; une question reste épinglée comme avant.
