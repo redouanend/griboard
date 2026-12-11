@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { creditLines, percent, rolesOf, tokens, type Follow } from "./admin";
+import { creditLines, percent, rolesOf, startsLine, tokens, type Follow } from "./admin";
 
 const follow = (roles: Record<string, number>): Follow => ({
   depuis: "2026-12-11T00:00:00+01:00",
@@ -43,5 +43,14 @@ describe("R22: credit out tile", () => {
   it("names the provider and the time of the refusal (Paris)", () => {
     expect(creditLines([{ fournisseur: "gemini", refus: "2026-12-11T13:32:05+00:00" }])).toEqual(["Crédit épuisé chez gemini · refus à 14:32"]);
     expect(creditLines([{ fournisseur: "speechify", refus: "??" }])).toEqual(["Crédit épuisé chez speechify"]);
+  });
+});
+
+describe("F2: the starts refused on /admin", () => {
+  it("writes the share and the time lost in French", () => {
+    expect(startsLine(follow({}))).toBe("—");
+    expect(startsLine({ ...follow({}), departs: 3, departs_refuses: 0, part_departs_refuses: 0 })).toBe("0/3 (0 %)");
+    const refused = { ...follow({}), departs: 4, departs_refuses: 1, part_departs_refuses: 0.25, temps_perdu_departs_s: 13, temps_perdu_par_refus_s: 13 };
+    expect(startsLine(refused)).toBe("1/4 (25 %) · 13,0 s perdues (13,0 s par refus)");
   });
 });

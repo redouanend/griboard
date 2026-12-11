@@ -81,10 +81,13 @@ def _tokenize(expr: str) -> list[tuple[str, str]]:
 
 
 class _Parser:
-    def __init__(self, expr: str):
+    def __init__(self, expr: str, user_functions: frozenset[str] = frozenset()):
         self.expr = expr
         self.tokens = _tokenize(expr)
         self.i = 0
+        # F2: names of the header's defs read as one-argument functions (`f(2 + h)`), only
+        # by `parse_calls` (the header mending); never evaluated as such
+        self.user = user_functions
 
     def peek(self) -> tuple[str, str] | None:
         return self.tokens[self.i] if self.i < len(self.tokens) else None
@@ -161,7 +164,7 @@ class _Parser:
         raise ExprError(f"unexpected {value!r} in {self.expr!r}")
 
     def call(self, name: str):
-        if name not in FUNCTIONS:
+        if name not in FUNCTIONS and name not in self.user:
             raise ExprError(f"unknown function {name!r} in {self.expr!r}")
         self.take("(")
         args = [self.cond()]
@@ -169,6 +172,10 @@ class _Parser:
             self.take()
             args.append(self.cond())
         self.take(")")
+        if name in self.user:
+            if len(args) != 1:
+                raise ExprError(f"{name}() takes 1 argument(s) in {self.expr!r}")
+            return ("call", name, tuple(args))
         lo, hi, *_ = _MATH.get(name) or _LOGIC[name]
         if len(args) < lo or (hi is not None and len(args) > hi):
             want = f"{lo}" if lo == hi else f"at least {lo}"
@@ -184,6 +191,66 @@ def parse(expr: str):
     if not re.match(EXPR_PATTERN, expr):
         raise ExprError(f"expression {expr!r} contains forbidden characters")
     return _Parser(expr).parse()
+
+
+def parse_calls(expr: str, user_functions: frozenset[str]):
+    """F2: like `parse`, where the names of `user_functions` may also be called with one
+    argument (`f(2 + h)`): the tree keeps them as ("call", name, (arg,)) nodes, to be expanded
+    by the caller. Never cached, never evaluated. Raises ExprError."""
+    if len(expr) > EXPR_MAX_LEN:
+        raise ExprError(f"expression longer than {EXPR_MAX_LEN} characters")
+    if not re.match(EXPR_PATTERN, expr):
+        raise ExprError(f"expression {expr!r} contains forbidden characters")
+    return _Parser(expr, frozenset(user_functions)).parse()
+
+
+_LEVEL = {"<": 0, "<=": 0, ">": 0, ">=": 0, "==": 0, "!=": 0, "+": 1, "-": 1, "*": 2, "/": 2}
+
+
+def _num_text(value: float) -> str:
+    if float(value).is_integer() and abs(value) < 1e15:
+        return str(int(value))
+    return repr(float(value)).replace("e+", "e")
+
+
+def unparse(tree) -> str:
+    """F2: the text of a parser tree in the expression grammar (parentheses where the
+    priorities need them); `parse(unparse(t))` gives `t` back for every tree of `parse`."""
+    kind = tree[0]
+    if kind == "num":
+        return _num_text(tree[1])
+    if kind == "name":
+        return tree[1]
+    if kind == "neg":
+        inner = tree[1]
+        text = unparse(inner)
+        return f"-({text})" if inner[0] in ("bin", "neg") or text.startswith("-") else f"-{text}"
+    if kind == "call":
+        return f"{tree[1]}({', '.join(unparse(a) for a in tree[2])})"
+    op, a, b = tree[1], tree[2], tree[3]
+    if op == "^":  # right associative, above unary minus: both sides in parentheses if needed
+        left = unparse(a)
+        left = left if a[0] in ("num", "name", "call") and not left.startswith("-") else f"({left})"
+        right = unparse(b)
+        right = (
+            right
+            if b[0] in ("num", "name", "call") and not right.startswith("-")
+            else (f"({right})")
+        )
+        return f"{left}^{right}"
+    level = _LEVEL[op]
+
+    def side(node, right: bool) -> str:
+        text = unparse(node)
+        if node[0] == "bin" and node[1] != "^":
+            inner = _LEVEL[node[1]]
+            if inner < level or (right and inner == level) or (level == 0 and inner == 0):
+                return f"({text})"
+        if node[0] == "neg" or (node[0] == "num" and text.startswith("-")):
+            return f"({text})"
+        return text
+
+    return f"{side(a, False)} {op} {side(b, True)}"
 
 
 def names(tree) -> set[str]:

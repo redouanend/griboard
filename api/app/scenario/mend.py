@@ -388,10 +388,47 @@ def mend_header(raw: dict, errors: list[dict], mode: str = "") -> list[Fix]:
             new = _slug(value, _plan_ids(raw) - {value})
         elif kind in ("greater_than", "less_than_equal") and key == "dur":
             new = _DUR_MAX if kind == "less_than_equal" else PLAN_DEFAULTS["dur"]
+        elif (
+            kind == "string_too_short"
+            and key == "unit"
+            and isinstance(container, dict)
+            and isinstance(value, str)
+            and not value.strip()
+        ):  # F2: an empty unit says nothing: left out
+            container.pop(key)
+            fixes.append(("header", "", f"{where}: empty unit left out"))
+            continue
+        elif kind == "value_error" and len(loc) == 2 and loc[0] == "vars":
+            fixes += _var_bounds(raw, loc[1])  # F2
+            continue
         if new is not None and new != value and isinstance(container, (dict, list)):
             container[key] = new
             shown = repr(value)[:40] if value is not None else "missing"
             fixes.append(("header", "", f"{where}: {shown} read {repr(new)[:40]}"))
+    return fixes
+
+
+def _var_bounds(raw: dict, index: Any) -> list[Fix]:
+    """F2: a variable with `min` above `max` (swapped), or an `init` outside them (the range
+    widened to it: the value the lesson starts from is kept)."""
+    items = raw.get("vars") if isinstance(raw, dict) else None
+    if not isinstance(items, list) or not isinstance(index, int) or index >= len(items):
+        return []
+    var = items[index]
+    if not isinstance(var, dict):
+        return []
+    lo, hi, init = var.get("min"), var.get("max"), var.get("init")
+    nums = (int, float)
+    if not all(isinstance(v, nums) and not isinstance(v, bool) for v in (lo, hi, init)):
+        return []
+    fixes: list[Fix] = []
+    name = str(var.get("name", ""))
+    if lo > hi:
+        var["min"], var["max"] = lo, hi = hi, lo
+        fixes.append(("header", name, f"vars.{index}: min and max swapped"))
+    if not lo <= init <= hi:
+        var["min"], var["max"] = min(lo, init), max(hi, init)
+        fixes.append(("header", name, f"vars.{index}: range widened to init {init!r}"))
     return fixes
 
 

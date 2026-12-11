@@ -16,6 +16,7 @@ from pydantic import BaseModel, ValidationError
 from . import expr as ex
 from .engines import expand_engines, known_pieces
 from .greeting import strip_step_greeting
+from .header_defs import mend_defs
 from .layout import (
     BOARD,
     FIGURE_FIT_MIN,
@@ -799,6 +800,7 @@ def mended_header(raw: Any, mode: str = "") -> tuple[Header, list]:
     if isinstance(raw, dict) and raw.get("layout") == "cahier" and raw.get("zones"):
         raw.pop("zones")  # the code lays out the blocks of a notebook
         fixes.append(("header", "", "zones of a cahier layout left out"))
+    fixes += mend_defs(raw)  # F2: a def that calls another def, defs out of order
     for _ in range(MEND_ROUNDS):
         try:
             header = Header.model_validate(raw)

@@ -237,6 +237,8 @@ class FilSession:
     # step 1 read, end; the fixes the code made to the header
     start_calls: list[dict] = field(default_factory=list)
     header_fixes: list[str] = field(default_factory=list)
+    # F2: when step 1 was ready (s from the start call's sending)
+    start_s: float | None = None
     # C3: the latest turn of the student (`turnEpoch`, allocated by the browser): an answer to an
     # older turn changes nothing; and the elements the student erased that the step prepared
     # next used (`absents` of /suite): it is written again without them
@@ -1095,6 +1097,7 @@ class FilGenerator:
                 yield {"type": "header", "header": _dump(session.header)}
         if early:
             step = session.steps[0]
+            session.start_s = round(time.monotonic() - t0, 3)  # F2
             yield {
                 "type": "step",
                 "step": _dump(step),
@@ -1175,6 +1178,7 @@ class FilGenerator:
             LLMMessage("assistant", compact({"header": _dump(header), "steps": [_dump(step)]})),
         ]
         _ = text
+        session.start_s = round(time.monotonic() - t0, 3)  # F2
         yield {"type": "step", "step": _dump(step), "plan": [_dump(p) for p in header.plan]}
         yield {
             "type": "end",
@@ -2119,6 +2123,7 @@ class FilGenerator:
             "refusals": refusals(self.records),  # C5
             "start_calls": list(session.start_calls),  # C5
             "unknown_fields": unknown_count(self.records),  # P1
+            "depart": start_refusals(self.records, session),  # F2
         }
 
 
@@ -2157,6 +2162,33 @@ def faulty_parts(errors: list[Problem], raw: dict) -> tuple[list[int], bool] | N
     if len(found) >= len(beats) or (not found and not question):
         return None  # everything at fault: the whole step is as short to ask
     return sorted(found), question
+
+
+REFUSED = ("invalide", "illisible")
+
+
+def start_refused(attempt: str, outcome: str) -> bool:
+    """F2: a call of the start (header and step 1) whose answer the code refused."""
+    return (attempt or "").split(":")[0] == "debut" and outcome in REFUSED
+
+
+def start_refusals(records: list[CallRecord], session: FilSession) -> dict:
+    """F2: whether the start was refused (header or step 1 answer refused by the code), how
+    many times, the header fixes made by the code instead, and the time lost: step 1 ready
+    (`start_s`) minus the moment the first answer had written it (`etape1_s`, else its end)."""
+    refused = [r for r in records if start_refused(r.attempt, r.outcome)]
+    first = session.start_calls[0] if session.start_calls else {}
+    written = first.get("etape1_s") or first.get("fin_s")
+    lost = None
+    if session.start_s is not None:
+        lost = round(max(0.0, session.start_s - written), 3) if refused and written else 0.0
+    return {
+        "refuse": bool(refused),
+        "refus": len(refused),
+        "reparations_code": list(session.header_fixes),
+        "pret_s": session.start_s,
+        "temps_perdu_s": lost,
+    }
 
 
 def refusals(records: list[CallRecord]) -> list[dict]:

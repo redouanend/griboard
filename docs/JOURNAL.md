@@ -1335,3 +1335,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - « Bon sport ! » venait du modèle : phrase d'adieu seule retirée des phrases dites et des textes de mini-étape.
 - « Petite pause » ne s'ouvre plus pendant l'attente d'une réponse de `/bloc` ou d'une zone (`busy`).
 - Tests : pytest 2646 + 3 sautés, Vitest 1180, e2e `r25-recommence` 5/5 et fichiers touchés verts. CI bloquée par la facturation.
+
+## F2 — Un départ qui n'est plus refusé pour une broutille (11/12/2026, branche `f2-depart`)
+- Cas de l'essai 23 h 10 (leçon `1f6b878c3a59`) : unité vide et `ta = (f(2 + h) - f(2)) / h` réparés par le code, sans appel (`header_defs.py`, `mend_header`).
+- Développement d'un appel de def sur l'arbre du parseur restreint (`parse_calls`, `unparse`), égalité vérifiée par SymPy ; defs remises dans l'ordre ; bornes des variables ; def fautive inutilisée retirée.
+- Mesure : `/cout` → `depart` (refus, réparations, temps perdu) ; `/admin` → départs refusés et temps perdu (jour, 7 jours).
+- Gain estimé sur ce cas : ≈ 15 à 16 s (étape 1 prête vers 5,3 s au lieu d'≈ 21 s).
+- Tests : pytest 2719 + 3 sautés, Vitest 1199, e2e `b0h-admin` 2/2, `lecon-nouvelle` 21/21.

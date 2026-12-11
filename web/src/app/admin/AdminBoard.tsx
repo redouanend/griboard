@@ -3,7 +3,7 @@
 // and cost per minute counted, margin, then the students (sort by a column, search).
 import { useEffect, useMemo, useState } from "react";
 
-import { COLUMNS, creditLines, day, eur, fetchBoard, FOLLOW_WINDOWS, percent, rolesOf, searchRows, sortRows, tokens, usd, type Board, type SortKey, type Windows } from "@/lib/admin/admin";
+import { COLUMNS, creditLines, day, eur, fetchBoard, FOLLOW_WINDOWS, percent, rolesOf, startsLine, searchRows, sortRows, tokens, usd, type Board, type SortKey, type Windows } from "@/lib/admin/admin";
 
 const three = (w: Windows, show: (v: number) => string) => `${show(w.jour)} · ${show(w.mois)} · ${show(w.total)}`;
 const perMinute = (v: number | null) => (v === null ? "—" : usd(v, 4));
@@ -147,6 +147,10 @@ function FollowedCosts({ follow }: { follow: NonNullable<Board["suivi"]> }) {
           <tr data-row="minute">
             <td>Coût moyen d&apos;une minute de leçon</td>
             {windows.map((w) => <td key={w.key} align="right">{w.f.cout_minute_usd === null ? "—" : usd(w.f.cout_minute_usd, 4)} <small>({w.f.lecons} leçons, {w.f.minutes_lecon.toFixed(1)} min)</small></td>)}
+          </tr>
+          <tr data-row="departs">
+            <td>Départs refusés (temps perdu)</td>
+            {windows.map((w) => <td key={w.key} align="right">{startsLine(w.f)}</td>)}
           </tr>
           <tr data-row="hors-contrat">
             <td>Champs hors contrat (décisions, jugements)</td>
