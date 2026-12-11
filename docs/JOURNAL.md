@@ -1230,6 +1230,12 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Tests : pytest 2479 + 3 sautés, Vitest 1086, e2e `a2-sans-fin` (nouveau, plus longue image pendant un glissement 100 ms), `s13p`, `s13q`, `s13v`, `s13zc`, `s13ze`, `s13zg`, `r10-reprise`, `r18-brouillon`, `lecon-nouvelle`, `reponses`, `a3-fin` verts.
 - Reste : voir « Reste de A2 » dans ETAT.
 
+## B2 — Partager le replay avec la voix (11/12/2026, branche `b2-replay`)
+- API : `app/replay.py` (instantané : validation, prénom retiré, voix trouvées dans le cache seulement, groupes SN1, questions si cochées), `app/routes/replay.py`, table `replays` (`accounts/models.py`, migration `0019` après `0018` de R20), effacement et export du compte.
+- Site : `lib/replay/replay.ts`, `components/replay/ShareReplay.tsx` et `replay.css`, page `app/replay/[token]/` (métadonnées Open Graph, carte de départ, « Essayer Griboard », post-it des questions), bouton « Partager » de la fin (A3), boutons de « Mes tableaux », copie de la leçon avec ses zones (`revisit.ts`, `LiveLoader.tsx`), `robots.txt`.
+- Vidéo : étude MediaRecorder (mesures dans ETAT « Reste de B2 »), non livrée.
+- Tests : pytest 2498 + 3 sautés après fusion de R20 (`test_b2_replay.py` ; `test_r6_coupure_depart` et `test_r11_essai_1828` rouges une fois en suite complète, verts seuls : délais connus), Vitest 1115 (`lib/replay/b2.test.ts`), e2e `b2-replay` 2/2 (nouveau), `a3-fin`, `b1-export`, `s14e`, `seo1`, `sn4-eleve` verts.
+- Reste : voir « Reste de B2 » dans ETAT.
 ## R20 — Une leçon survit à un redémarrage de l'API (11/12/2026, branche `r20-lecon-durable`)
 - Retour 91 : l'état utile d'une leçon au fil est gardé en base (`lesson_states`, migration `0018`, `api/app/generation/durable.py`), écrit en tâche de fond après chaque étape envoyée et chaque intervention décidée ; effacé avec le compte, purgé 24 h après la dernière activité.
 - Une requête sur une leçon inconnue en mémoire la recharge (`revive`, dans la dépendance `fil_owner` et le récap A3), puis continue : étapes envoyées jamais réécrites, étape pas encore envoyée réécrite.

@@ -39,6 +39,8 @@ type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 export interface KeptLesson {
   header: Scenario["header"];
   steps: Scenario["steps"][number][];
+  // B2: where the answer zones are written (A2 `ancres`, R18 `pages`), for a replay laid out as played
+  fil?: { ancres?: Record<string, string>; pages?: Record<string, string> };
 }
 
 function index(storage: Pick<Storage, "getItem">): string[] {
@@ -62,7 +64,8 @@ export function keepLesson(storage: Store, id: string, lesson: KeptLesson | null
       ids = ids.slice(n);
     };
     if (ids.length > MAX_KEPT_LESSONS) drop(ids.length - MAX_KEPT_LESSONS);
-    const text = JSON.stringify({ v: 1, header: lesson.header, steps: lesson.steps });
+    const fil = lesson.fil && (lesson.fil.ancres || lesson.fil.pages) ? { fil: lesson.fil } : {};
+    const text = JSON.stringify({ v: 1, header: lesson.header, steps: lesson.steps, ...fil });
     try {
       storage.setItem(LESSON_KEPT_PREFIX + id, text);
     } catch {
@@ -81,7 +84,8 @@ export function loadLesson(storage: Pick<Storage, "getItem">, id: string): KeptL
     const raw = JSON.parse(storage.getItem(LESSON_KEPT_PREFIX + id) ?? "null") as Partial<KeptLesson> | null;
     if (!raw?.header || typeof raw.header !== "object" || !Array.isArray(raw.steps) || !raw.steps.length) return null;
     if (!Array.isArray((raw.header as { plan?: unknown }).plan)) return null;
-    return { header: raw.header as Scenario["header"], steps: raw.steps };
+    const fil = raw.fil && typeof raw.fil === "object" ? { fil: raw.fil } : {};
+    return { header: raw.header as Scenario["header"], steps: raw.steps, ...fil };
   } catch {
     return null;
   }

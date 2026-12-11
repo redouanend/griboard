@@ -1,0 +1,86 @@
+/* B2: the replay of a board: the window « Partager ton replay » (on B1's cream card), the row
+ * of « Mes tableaux », the public page (paper, teal ink, a yellow post-it for a question). */
+.replay-check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+  margin: 4px 0 10px;
+  padding: 8px 12px;
+  border: 2px solid rgba(14, 140, 150, 0.3);
+  border-radius: 12px 9px 13px 10px;
+  background: #fffdf7;
+  cursor: pointer;
+  font-weight: 700;
+  color: #0b5f66;
+}
+.replay-check input { margin-top: 3px; accent-color: #0e8c96; }
+.replay-check small { display: block; font-weight: 400; color: #1f2a2a; opacity: 0.75; }
+.replay-link input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1.5px dashed #0e8c96;
+  border-radius: 10px;
+  background: #fffdf7;
+  color: #0b5f66;
+  font: 14px/1.3 ui-monospace, monospace;
+}
+
+/* « Mes tableaux »: the row under a notebook */
+.boards-item { display: grid; gap: 6px; }
+.boards-share { display: flex; flex-wrap: wrap; gap: 6px; }
+.boards-share button {
+  padding: 3px 10px;
+  border: 1.5px solid rgba(14, 140, 150, 0.45);
+  border-radius: 10px 8px 11px 9px;
+  background: #fffdf7;
+  color: #0b5f66;
+  font: 700 17px/1.2 "Griboard Caveat", Caveat, cursive;
+  cursor: pointer;
+}
+.boards-share button:hover { border-color: #0e8c96; background: #eef8f8; }
+
+/* the public page */
+.replay-top {
+  position: fixed;
+  z-index: 60;
+  top: 10px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.replay-badge {
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: rgba(251, 246, 233, 0.92);
+  color: #0b5f66;
+  font: 700 18px/1.2 "Griboard Caveat", Caveat, cursive;
+}
+.replay-try {
+  padding: 6px 14px;
+  border: 2px solid #0e8c96;
+  border-radius: 14px 10px 15px 11px;
+  background: #0e8c96;
+  color: #fff;
+  font: 700 20px/1.1 "Griboard Caveat", Caveat, cursive;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(14, 140, 150, 0.25);
+}
+.replay-try:hover { background: #0b6f77; }
+.replay-question {
+  position: fixed;
+  z-index: 55;
+  top: 64px;
+  right: 16px;
+  max-width: min(320px, 80vw);
+  padding: 12px 14px 14px;
+  background: #ffe97a;
+  color: #2a2a1f;
+  box-shadow: 0 6px 16px rgba(60, 50, 0, 0.22);
+  transform: rotate(1.5deg);
+  font: 400 20px/1.25 "Griboard Caveat", Caveat, cursive;
+}
+.replay-question b { display: block; font-size: 16px; color: #6b5a00; }
+.replay-error { max-width: 520px; margin: 18vh auto 0; padding: 20px; text-align: center; }
+.replay-gribou { display: inline-block; width: 96px; }

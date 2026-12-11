@@ -2,7 +2,8 @@
 // A3 (DECISIONS 11/12 03 h 05, replaces the end card of S14f / C1): the end of a lesson. The
 // board zooms out to show itself whole (LessonScreen, `live.overview`) above a band at the
 // bottom, on our cream paper: Gribou who congratulates, the big buttons in teal ink (« On
-// continue » first, « Ton récap », « Revoir le tableau », « Partager » when there is a link,
+// continue » first, « Ton récap », « Revoir le tableau », « Partager » (B2: the replay of the
+// board by a link, for a signed-in student),
 // « Quitter » ; B1: « Télécharger »), the stars on a yellow post-it (« Il t'a plu, ce tableau ? », once per lesson),
 // then the rest of the old card (next exercise, my exam, the other notions, new lesson, my
 // boards, report). Our labels and our drawing (docs/recherche/identite-et-limites.md).
@@ -11,7 +12,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { BoardDownload } from "@/components/export/BoardDownload";
+import { ShareReplayDialog } from "@/components/replay/ShareReplay";
 import { ReportPanel } from "@/components/signalement/ReportPanel";
+import { currentMe, onMe } from "@/lib/compte/account";
 import { examHref } from "@/lib/examen/exam";
 import { endButtons, recapHref } from "@/lib/fin/fin";
 import { GribouFigure } from "@/lib/lesson/GribouFigure";
@@ -30,7 +33,6 @@ export interface EndScreenProps {
   total: number;
   exam?: string; // E1: the page « Mon examen » of this board
   notions?: string[]; // D1: the other notions of the course
-  shareUrl?: string; // « Partager »: shown only with a link
   offer?: string; // SG2: Gribou's offer of a guided tour (first board only)
   onOffer?: (yes: boolean) => void;
   report: ReportContext; // B0e
@@ -43,13 +45,23 @@ export interface EndScreenProps {
 }
 
 export function EndScreen({
-  lesson, title, minutes, next, total, exam, notions = [], shareUrl = "", offer = "", onOffer, report,
+  lesson, title, minutes, next, total, exam, notions = [], offer = "", onOffer, report,
   onContinue, onReplay, onClose, onNext, onNotion, onHeight,
 }: EndScreenProps) {
   const [reporting, setReporting] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [signed, setSigned] = useState(false); // B2: a replay is shared from an account
+  useEffect(() => {
+    let on = true;
+    void currentMe().then((me) => on && setSigned(me.connecte));
+    const off = onMe((me) => setSigned(me.connecte));
+    return () => {
+      on = false;
+      off();
+    };
+  }, []);
   const choices = endChoices(!!next);
-  const buttons = endButtons({ recap: !!lesson, share: !!shareUrl, download: true }); // B1: « Télécharger »
+  const buttons = endButtons({ recap: !!lesson, share: !!lesson && signed, download: true }); // B1: « Télécharger »
   const summary = [title, minutes >= 1 ? `${minutes} min` : ""].filter(Boolean).join(" · ");
   const close = useRef(onClose);
   useEffect(() => {
@@ -57,7 +69,7 @@ export function EndScreen({
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector(".end-report")) close.current();
+      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector(".end-report, [data-testid='replay-dialog']")) close.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -81,18 +93,6 @@ export function EndScreen({
       height.current?.(0);
     };
   }, []);
-  const share = async () => {
-    const data = { title: `Griboard · ${title}`, url: shareUrl };
-    try {
-      if (navigator.share) await navigator.share(data);
-      else {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopied(true);
-      }
-    } catch {
-      // cancelled by the student: nothing to say
-    }
-  };
   return (
     <>
       <div ref={band} className="end-screen" role="region" aria-labelledby="end-card-title" data-testid="end-card">
@@ -127,7 +127,7 @@ export function EndScreen({
               case "telecharger":
                 return <BoardDownload key={b} className="end-big-btn" icon="⤓" testid="end-download" />;
               case "partager":
-                return <button key={b} type="button" className="end-big-btn" data-action="end-share" onClick={() => void share()}><span aria-hidden="true">✉</span>{copied ? "Lien copié" : "Partager"}</button>;
+                return <button key={b} type="button" className="end-big-btn" data-action="end-share" onClick={() => setSharing(true)}><span aria-hidden="true">✉</span>Partager</button>;
               case "quitter":
                 return <Link key={b} className="end-big-btn" data-action="end-quit" href="/"><span aria-hidden="true">✕</span>Quitter</Link>;
             }
@@ -166,6 +166,7 @@ export function EndScreen({
           </div>
         </div>
       </div>
+      {sharing && lesson && <ShareReplayDialog boardId={lesson} onClose={() => setSharing(false)} />}
       {reporting && (
         <div className="end-report" onClick={(e) => e.target === e.currentTarget && setReporting(false)}>
           <ReportPanel className="report-card" context={report} onClose={() => setReporting(false)} />
