@@ -130,12 +130,13 @@ def start(settings: Settings) -> asyncio.Task | None:
 
     async def run() -> None:
         from app.db import get_sessionmaker
-        from app.entree import kept
+        from app.entree import espace, kept
         from app.generation import durable
         from app.routes.comptes import email_sender
 
         async with get_sessionmaker()() as db:
             await kept.purge(db)
+            await espace.purge(db)  # B3: the courses unused for 30 days
             await durable.purge(db)  # R20: lesson states idle for 24 h (also by the writes)
             await sweep(db, email_sender(), settings)
 

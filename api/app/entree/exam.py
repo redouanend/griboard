@@ -26,6 +26,7 @@ import logging
 import re
 import time
 from dataclasses import dataclass, field, replace
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -43,7 +44,7 @@ CHAPTER_MIN, CHAPTER_MAX = 4, 8  # without a course
 NOTION_CHARS = 80  # a notion's title (the lesson's request, the board's query)
 TITLE_CHARS = 60
 RUNNING_SHARE = 0.6  # a title on more pages than this share is a running header, not a notion
-EXAM_MAX_TOKENS = 400  # E2: French names with the English term, and the course's name
+EXAM_MAX_TOKENS = 700  # E2: French names with the English term, the course's name; B3: chapters
 STARTS_CHARS = 160  # without titles: the first words of each page sent
 STARTS_MAX = 40
 
@@ -66,7 +67,11 @@ EXAM_SYSTEM = (
     "traduction française usuelle reste tel quel (« Bagging », « Boosting »).\n"
     "- `titre` : le nom du cours, en français, en quelques mots (« Arbres de décision et "
     "méthodes d'ensemble »), d'après la 1re page et les titres ; jamais un nom de fichier.\n"
-    'Rends uniquement ce JSON, sans texte autour : {"titre": "...", "notions": ["...", "..."]}'
+    "- `chapitres` : les grandes parties du cours, dans l'ordre (une seule pour un cours court, "
+    "6 au plus), chacune avec un `titre` court en français et ses `notions` : les noms exacts "
+    "de `notions`, chacun dans une seule partie.\n"
+    'Rends uniquement ce JSON, sans texte autour : {"titre": "...", "chapitres": [{"titre": '
+    '"...", "notions": ["..."]}], "notions": ["...", "..."]}'
 )
 EXAM_CALL_S = 12.0  # the call waited for at most (the code's titles otherwise)
 FIRST_CHARS = 90  # a title line of page 1 sent (the course's name)
@@ -90,6 +95,8 @@ CHAPTER_SYSTEM = (
 class ExamAnswer(BaseModel):
     titre: str = Field(default="", max_length=200)
     notions: list[str] = Field(default_factory=list, max_length=20)
+    # B3: the parts of the course, read leniently (`espace.chapters_of`): a bad one is left out
+    chapitres: list[Any] = Field(default_factory=list, max_length=20)
 
 
 @dataclass
@@ -102,6 +109,7 @@ class ExamNotions:
     title: str = ""
     records: list[CallRecord] = field(default_factory=list)
     seconds: float = 0.0
+    chapters: list[Any] = field(default_factory=list)  # B3: `chapitres` of the call, as given
 
 
 def _clean(name: object, limit: int = NOTION_CHARS) -> str:
@@ -233,6 +241,7 @@ async def course_notions(doc: Document, reader: Reader | None, lesson: str = "")
         kept = _kept(doc, answer.notions if answer else [])
         if kept and len(kept) >= min(EXAM_MIN, len(found) or EXAM_MIN):
             out.notions, out.path = kept, "modèle"
+            out.chapters = list(answer.chapitres) if answer else []
         elif record is not None and record.outcome == "valide":
             record.outcome = "invalide"
         if answer is not None:
@@ -386,6 +395,10 @@ SIMULATED_COURSE = [
     "Boosting",
 ]
 SIMULATED_TITLE = "Arbres de décision et méthodes d'ensemble"
+SIMULATED_CHAPTERS = [  # B3
+    {"titre": "Moyenner des modèles", "notions": SIMULATED_COURSE[:2]},
+    {"titre": "Corriger pas à pas", "notions": SIMULATED_COURSE[2:]},
+]
 SIMULATED_CHAPTER = {
     "titre": "Les dérivées",
     "notions": [
@@ -399,7 +412,10 @@ SIMULATED_CHAPTER = {
 
 
 def simulated_course() -> str:
-    return json.dumps({"titre": SIMULATED_TITLE, "notions": SIMULATED_COURSE}, ensure_ascii=False)
+    return json.dumps(
+        {"titre": SIMULATED_TITLE, "chapitres": SIMULATED_CHAPTERS, "notions": SIMULATED_COURSE},
+        ensure_ascii=False,
+    )
 
 
 def simulated_chapter() -> str:

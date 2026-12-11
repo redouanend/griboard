@@ -8,7 +8,7 @@ import { ShareReplayDialog } from "@/components/replay/ShareReplay";
 import { currentMe, onMe } from "@/lib/compte/account";
 import { MODES, type Mode } from "@/lib/home/mode";
 import { myReplays, replayUrl, stopReplay, type ReplayLink } from "@/lib/replay/replay";
-import { BOARD_GONE, dateLabel, filterBoards } from "@/lib/tableaux/store";
+import { BOARD_GONE, coursesFirst, dateLabel, filterBoards } from "@/lib/tableaux/store";
 import { SUBJECTS, subjectLook, type Subject } from "@/lib/tableaux/subject";
 import { useBoards } from "@/lib/tableaux/useBoards";
 
@@ -17,8 +17,8 @@ import "./tableaux.css";
 import "../replay/replay.css";
 
 const ALL_MODES = "Tous les modes";
-// E1: the filter of the pages « Mon examen » says « Examens »
-const FILTER_LABELS: Partial<Record<Mode, string>> = { exam: "Examens" };
+// E1: the filter of the pages « Mon examen »; B3: they are courses (« Cours »)
+const FILTER_LABELS: Partial<Record<Mode, string>> = { exam: "Cours" };
 
 const without = <T,>(all: Record<string, T>, id: string): Record<string, T> => Object.fromEntries(Object.entries(all).filter(([k]) => k !== id));
 
@@ -73,7 +73,8 @@ export function BoardList() {
   const stopLink = async (id: string) => {
     if (await stopReplay(id)) setReplays((all) => without(all, id));
   };
-  const shown = useMemo(() => filterBoards(boards ?? [], { subject, mode, search }), [boards, subject, mode, search]);
+  // B3: the courses first (the most recent first), then the boards
+  const shown = useMemo(() => coursesFirst(filterBoards(boards ?? [], { subject, mode, search })), [boards, subject, mode, search]);
   if (!boards) return <p className="boards-note" aria-busy="true" />;
   if (!boards.length) {
     return (
@@ -126,7 +127,7 @@ export function BoardList() {
         </div>
       </div>
       <p className="boards-note" aria-live="polite" data-testid="boards-count">
-        {shown.length ? "Les plus récents d'abord" : "Aucun tableau ne correspond."}
+        {shown.length ? (shown[0].mode === "exam" && mode !== "exam" ? "Tes cours d'abord, puis les plus récents" : "Les plus récents d'abord") : "Aucun tableau ne correspond."}
       </p>
       <div className="boards-grid" data-testid="boards-grid">
         {shown.map((b) => (

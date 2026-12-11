@@ -1251,3 +1251,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Route d'essai `POST /generation/essai/redemarrage` (`ESSAI_REDEMARRAGE`, e2e seulement).
 - Tests : pytest 2491 + 3 sautés (`test_r20_lecon_durable.py` 11), Vitest 1108 (`r20.test.ts` 4), e2e `r20-redemarrage` 2/2 (nouveau), `sn4-eleve`, `a3-fin`, `lecon-nouvelle` verts.
 - Reste : voir « Reste de R20 » dans ETAT.
+
+## B3 — « Mon examen » devient un cours (11/12/2026, branche `b3-espace-cours`)
+- Plan en chapitres et notions (`api/app/entree/espace.py`, table `course_spaces`, migration `0020`) : chapitres rendus par l'appel court d'E2, sinon un seul ; modifiable sans modèle (renommer, déplacer, retirer, ajouter une notion par une phrase, nouveau chapitre).
+- Gardé avec le compte autant que le texte du cours (30 jours), les deux prolongés à chaque usage ; export, effacement, purge ; pages d'avant B3 reprises depuis « Mes tableaux ».
+- Progression « À voir / En cours (Reprendre) / Vue », barre du cours et des chapitres, notion suivante sur le post-it, petit exercice = 1re question du quiz du récap d'A3, proposé une fois.
+- Accueil : « Un cours » avec « Reprendre un cours » ; « Mes tableaux » : les cours d'abord, filtre « Cours ».
+- Tests : pytest `test_b3_espace_cours.py` (24), Vitest `exam.test.ts` (13, réécrit), e2e `b3-espace` (2, nouveau), `e1-examen`, `e2-examen` adaptés.
+- Reste : voir « Reste de B3 » dans ETAT.

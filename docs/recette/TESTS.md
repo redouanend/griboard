@@ -66,7 +66,7 @@ Avant : 929 tests, 107 fichiers, 20 s. Les plus lents : `scenario/types.test.ts`
 
 ### Jeu court (`npm run e2e`, lancé par la CI)
 
-`s14-accueil` (accueil → leçon), `lecon-nouvelle` (leçon au fil, question tapée pendant la leçon, erreurs, voix), `reponses` (réponses, indices, main levée, micro), `entree-photo` (documents : photo, PDF, fichier, lien), `e1-examen` et `e2-examen` (Mon examen), `b0e-legal` (compte avant la leçon, textes légaux, signalement), `b0c-stripe` (connexion et paiement simulé). En CI : job `e2e`, build de production, Chrome, en 2 morceaux (`--shard=1/2`, `2/2`), chacun avec sa propre API simulée et sa base.
+`s14-accueil` (accueil → leçon), `lecon-nouvelle` (leçon au fil, question tapée pendant la leçon, erreurs, voix), `reponses` (réponses, indices, main levée, micro), `entree-photo` (documents : photo, PDF, fichier, lien), `e1-examen` et `e2-examen` (Mon cours, ex Mon examen), `b0e-legal` (compte avant la leçon, textes légaux, signalement), `b0c-stripe` (connexion et paiement simulé). En CI : job `e2e`, build de production, Chrome, en 2 morceaux (`--shard=1/2`, `2/2`), chacun avec sa propre API simulée et sa base.
 
 Le reste : `npm run e2e:tout` (tout), ou un fichier à la fois (`CLAUDE.md` dit lequel pour quelle page).
 

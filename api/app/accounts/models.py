@@ -350,3 +350,24 @@ class LessonState(Base):
     owner: Mapped[str] = mapped_column(String(80), nullable=False, default="")
     content: Mapped[str] = mapped_column(Text, nullable=False)  # JSON (generation/durable.py)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+
+
+class CourseSpace(Base):
+    """B3 (DECISIONS 11/12 03 h 10): « Mon examen » becomes a course: the plan of a course sent
+    (chapters and notions, changed by the student: renamed, moved, removed, added) and the
+    progress of each notion (« À voir », « En cours », « Vue »). Kept with the account as long
+    as the text of its course (30 days), both prolonged while the course is used. Erased with
+    the account, purged after its days by the daily task (app/entree/espace.py)."""
+
+    __tablename__ = "course_spaces"
+
+    id: Mapped[str] = mapped_column(String(24), primary_key=True)  # the page (`x…`)
+    student_id: Mapped[str] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    lecture: Mapped[str | None] = mapped_column(String(24), nullable=True)  # the course sent
+    title: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    plan: Mapped[str] = mapped_column(Text, nullable=False)  # JSON (app/entree/espace.py)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

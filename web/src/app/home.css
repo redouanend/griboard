@@ -332,3 +332,17 @@
     zoom: 1.2;
   }
 }
+/* B3: « Un cours »: the courses already sent, to take up */
+.home-courses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--mut);
+}
+.home-courses a {
+  color: var(--t, #0e8c96);
+  font-weight: 600;
+}
