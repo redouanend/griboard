@@ -37,6 +37,8 @@ jobs:
           enable-cache: true
           cache-dependency-glob: api/uv.lock
       - run: uv sync --frozen
+      # P2: the voice loudness (ffmpeg loudnorm) is tested for real
+      - run: which ffmpeg || (sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg)
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest -q
