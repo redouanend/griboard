@@ -12,6 +12,7 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Protocol
 
 from app.config import Settings, get_settings
@@ -25,6 +26,7 @@ log = logging.getLogger("griboard.tts")
 # used to try, and fail, one after the other); then one call tries again
 CREDIT_PAUSE_S = 600.0
 _CREDIT_OUT: dict[str, float] = {}  # provider -> time.monotonic() until which it is not called
+_CREDIT_AT: dict[str, datetime] = {}  # provider -> when it last refused for credit (UTC)
 
 
 def credit_exhausted(provider: str, now: float | None = None) -> bool:
@@ -39,6 +41,7 @@ def mark_credit_out(provider: str, err: Exception, pause_s: float = CREDIT_PAUSE
     key = provider.strip().lower()
     first = not credit_exhausted(key)
     _CREDIT_OUT[key] = time.monotonic() + pause_s
+    _CREDIT_AT[key] = datetime.now(UTC)
     if first:
         log.error(
             "ALERTE crédit épuisé chez %s : voix coupée %d min (phrases sans voix, ou voix de "
@@ -49,12 +52,24 @@ def mark_credit_out(provider: str, err: Exception, pause_s: float = CREDIT_PAUSE
         )
 
 
+def credit_alerts(now: float | None = None) -> list[dict[str, str]]:
+    """R22 (`/admin` tile): the providers out of credit while their pause runs, with the time
+    of the refusal (UTC, ISO); empty when all is well. Per process, like the pause."""
+    return [
+        {"fournisseur": key, "refus": _CREDIT_AT[key].isoformat()}
+        for key in sorted(_CREDIT_OUT)
+        if key in _CREDIT_AT and credit_exhausted(key, now)
+    ]
+
+
 def reset_credit(provider: str | None = None) -> None:
     """Forget the providers out of credit (tests; a credit topped up, the server restarted)."""
     if provider is None:
         _CREDIT_OUT.clear()
+        _CREDIT_AT.clear()
     else:
         _CREDIT_OUT.pop(provider.strip().lower(), None)
+        _CREDIT_AT.pop(provider.strip().lower(), None)
 
 
 @dataclass(frozen=True)

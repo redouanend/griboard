@@ -10,13 +10,14 @@ import { billingOf, DEFAULT_GRID, euros, OFFRES, PERIODES, type Grid } from "@/l
 import { VAT_LINE } from "@/lib/paiement/paiement";
 
 /** The version kept with each consent (api/app/legal.py says the same version). D2: version 3,
- * accepted once more by each account that accepted an older one (TermsGate). */
-export const LEGAL_VERSION = "2026-12-10-v3";
-export const LEGAL_NUMBER = 3;
-export const LEGAL_DATE = "10 décembre 2026";
+ * accepted once more by each account that accepted an older one (TermsGate). R22: version 4
+ * (§6, « Un cours »: its text and plan kept 30 days after its last use). */
+export const LEGAL_VERSION = "2026-12-11-v4";
+export const LEGAL_NUMBER = 4;
+export const LEGAL_DATE = "11 décembre 2026";
 /** P1: the privacy policy has its own version (the microphone said plainly): information, not
  * a contract, so nothing is accepted again (the CGU keep LEGAL_VERSION). */
-export const PRIVACY_NUMBER = 4;
+export const PRIVACY_NUMBER = 5; // R22: « Un cours » kept 30 days after its last use
 export const PRIVACY_DATE = "11 décembre 2026";
 /** P1: the paragraph of the policy on the microphone (linked from the lesson, once). */
 export const MIC_ANCHOR = "micro";
@@ -174,7 +175,7 @@ function cgu(f: Facts, grid: Grid): ReactNode[] {
       p("a", "Demander un contenu illicite, haineux, sexuel, violent, ou des instructions dangereuses ; déposer un document que tu n'as pas le droit d'utiliser ; contourner les limites (comptes multiples, robots) ; essayer de faire dire au tuteur autre chose que la leçon. Une demande interdite est refusée poliment, sans décompter de minutes. En cas d'abus, le compte peut être suspendu."),
     ),
     section("documents", "6. Tes documents et tes tableaux",
-      p("a", "Les documents que tu déposes servent seulement à tes leçons : ils sont lus puis oubliés au bout d'une heure sans activité. Pour un cours, le texte qui en est extrait (jamais le fichier) est gardé 30 jours sur ton compte, pour ta page « Mon examen » et les autres notions du cours, puis effacé ; il part aussi avec ton compte. Tes tableaux sont gardés sur ton compte jusqu'à ce que tu les effaces (60 au plus)."),
+      p("a", "Les documents que tu déposes servent seulement à tes leçons : ils sont lus puis oubliés au bout d'une heure sans activité. Quand tu choisis « Un cours », le texte extrait de ton cours (jamais le fichier) et le plan de ce cours sont gardés avec ton compte, pour que tu le retrouves et voies ses autres notions. Ils sont effacés 30 jours après la dernière fois que tu utilises ce cours, et aussi quand tu effaces ton compte. Tes tableaux sont gardés sur ton compte jusqu'à ce que tu les effaces (60 au plus)."),
     ),
     section("fin", "7. Effacer ton compte",
       p("a", "Tu peux exporter tes données et effacer ton compte à tout moment (page Compte, bouton « Compte » de l'accueil). L'effacement est immédiat et résilie un abonnement en cours (sans remboursement de la période commencée, voir les CGV)."),
@@ -271,7 +272,7 @@ function privacy(f: Facts): ReactNode[] {
       <ul key="l">
         <li>Compte, tableaux, signalements : jusqu&apos;à ce que tu effaces ton compte (l&apos;effacement est immédiat), ou <b>3 ans après ta dernière visite</b> : un compte sans connexion ni visite pendant 3 ans est effacé automatiquement, après un e-mail envoyé un mois avant (te connecter avant la date suffit à le garder). Un abonnement en cours n&apos;est jamais effacé.</li>
         <li>Sauvegardes de la base (pour réparer une panne) : copies chiffrées, gardées au plus 35 jours ; une donnée effacée en disparaît au plus tard au bout de ce délai.</li>
-        <li>Documents déposés et leçon en cours : en mémoire du serveur, une heure après la dernière activité. Texte extrait d&apos;un cours (jamais le fichier) : 30 jours sur ton compte, effacé avec lui.</li>
+        <li>Documents déposés et leçon en cours : en mémoire du serveur, une heure après la dernière activité. « Un cours » (le texte extrait, jamais le fichier, et son plan) : sur ton compte, effacé 30 jours après ta dernière utilisation de ce cours, et avec ton compte.</li>
         <li>Liens de connexion : 15 minutes, puis effacés un jour après.</li>
         <li>Offre d&apos;essai : une empreinte (non réversible) de ton e-mail et de ton appareil est gardée après l&apos;effacement du compte, pour qu&apos;il n&apos;y ait qu&apos;un essai.</li>
         <li>Temps et coût des leçons : gardés sans lien avec ton compte après son effacement (statistiques).</li>

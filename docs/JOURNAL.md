@@ -1291,3 +1291,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - `sg2-visite` : non reproduit ; étape et élément lus ensemble ; artefacts e2e enfin envoyés (`include-hidden-files`).
 - Voix : `ProviderCreditError` (402 / `payment_required`), une alerte au journal, plus d'appel au fournisseur pendant 10 min, leçon sans voix ou voix de secours ; 429/5xx inchangés.
 - Tests : pytest 2592 + 3 sautés (`test_r21_credit_voix.py` 14), Vitest 1145, e2e touchés verts.
+
+## R22 — Suivis de T4, R21 et B3 (11/12/2026, branche `r22-suivis`)
+- T4 : `duplicate` et `axes` redemandés une fois, puis retirés par le code (2e occurrence, repère nu), journalisés « (duplicate) » / « (axes) » (`drop.py`, `fil.py`).
+- R21 : `credit_epuise` dans `GET /admin/tableau`, tuile « Crédit épuisé chez … · refus à HH:MM » sur `/admin` pendant la pause.
+- B3 : CGU version 4 (`2026-12-11-v4`, section 6 « Un cours », réacceptation D3), confidentialité version 5 ; nom de cours + plusieurs pages (diaporama, PDF ≥ 4 pages comptées dans le navigateur) → « Un cours ».
+- Tests : pytest 2608 + 3 sautés (`test_r22_suivis.py` 7), Vitest 1158, e2e `s14-accueil`, `b0h-admin`, `d3-cgu`, `b0e-legal` verts.

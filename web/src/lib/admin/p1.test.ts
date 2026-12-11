@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { percent, rolesOf, tokens, type Follow } from "./admin";
+import { creditLines, percent, rolesOf, tokens, type Follow } from "./admin";
 
 const follow = (roles: Record<string, number>): Follow => ({
   depuis: "2026-12-11T00:00:00+01:00",
@@ -32,5 +32,16 @@ describe("P1: the costs followed on /admin", () => {
     const week = follow({ scenario: 1, echanges: 0.2, escalade: 3 });
     const day = follow({ figure: 0.01 });
     expect(rolesOf({ jour: day, semaine: week })).toEqual(["escalade", "scenario", "echanges", "figure"]);
+  });
+});
+
+describe("R22: credit out tile", () => {
+  it("is empty when all is well", () => {
+    expect(creditLines(undefined)).toEqual([]);
+    expect(creditLines([])).toEqual([]);
+  });
+  it("names the provider and the time of the refusal (Paris)", () => {
+    expect(creditLines([{ fournisseur: "gemini", refus: "2026-12-11T13:32:05+00:00" }])).toEqual(["Crédit épuisé chez gemini · refus à 14:32"]);
+    expect(creditLines([{ fournisseur: "speechify", refus: "??" }])).toEqual(["Crédit épuisé chez speechify"]);
   });
 });

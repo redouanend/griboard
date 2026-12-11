@@ -155,9 +155,9 @@ def test_ten_new_free_accounts_per_ip_address_by_default() -> None:
 
 
 def test_the_new_version_has_a_date_and_a_number() -> None:
-    assert TERMS_VERSION == "2026-12-10-v3" and len(TERMS_VERSION) <= 16
+    assert TERMS_VERSION == "2026-12-11-v4" and len(TERMS_VERSION) <= 16
     texts = (ROOT / "web/src/lib/legal/texts.tsx").read_text(encoding="utf-8")
-    assert "LEGAL_NUMBER = 3" in texts
+    assert "LEGAL_NUMBER = 4" in texts
 
 
 def test_an_account_of_an_older_version_accepts_the_new_one_once(client) -> None:  # noqa: F811

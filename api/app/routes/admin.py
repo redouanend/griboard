@@ -36,6 +36,7 @@ from app.accounts.models import (
 )
 from app.config import Settings, get_settings
 from app.db import flush_ledgers
+from app.providers.tts import credit_alerts
 from app.routes.comptes import Db, Who, need
 from app.routes.temps import admins
 
@@ -357,6 +358,8 @@ async def admin_board(db: Db, who: Who) -> JSONResponse:
                 margin_eur(revenue["net"]["total"], fees_all, cost_all["total"], settings), 2
             ),
             "suivi": {**await _follow(db, moment), "seuil_escalade": escalation_alert(settings)},
+            # R22: a voice provider out of credit, while its pause runs (empty: all is well)
+            "credit_epuise": credit_alerts(),
             "reglages": {
                 "eur_par_usd": settings.admin_eur_par_usd,
                 "cotisations": settings.admin_cotisations,

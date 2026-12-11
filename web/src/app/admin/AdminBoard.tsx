@@ -3,7 +3,7 @@
 // and cost per minute counted, margin, then the students (sort by a column, search).
 import { useEffect, useMemo, useState } from "react";
 
-import { COLUMNS, day, eur, fetchBoard, FOLLOW_WINDOWS, percent, rolesOf, searchRows, sortRows, tokens, usd, type Board, type SortKey, type Windows } from "@/lib/admin/admin";
+import { COLUMNS, creditLines, day, eur, fetchBoard, FOLLOW_WINDOWS, percent, rolesOf, searchRows, sortRows, tokens, usd, type Board, type SortKey, type Windows } from "@/lib/admin/admin";
 
 const three = (w: Windows, show: (v: number) => string) => `${show(w.jour)} · ${show(w.mois)} · ${show(w.total)}`;
 const perMinute = (v: number | null) => (v === null ? "—" : usd(v, 4));
@@ -34,6 +34,15 @@ export function AdminBoard() {
       <h1>Admin · {new Date(board.jour).toLocaleDateString("fr-FR")}</h1>
       <p className="admin-hint">Jour et mois de Paris. Chaque case : jour · mois · total.</p>
       <div className="admin-tiles">
+        {creditLines(board.credit_epuise).length > 0 && (
+          <div data-testid="admin-credit" role="alert">
+            <span>Fournisseur de voix</span>
+            {creditLines(board.credit_epuise).map((line) => (
+              <b key={line} className="admin-alert">{line}</b>
+            ))}
+            <small>voix coupée 10 min après le refus, puis un nouvel essai</small>
+          </div>
+        )}
         <div data-testid="admin-revenue">
           <span>Chiffre d&apos;affaires net</span>
           <b>{three(ca.net, eur)}</b>
