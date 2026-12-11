@@ -152,6 +152,18 @@ export async function fakeFil(page: Page, fake: Fake) {
         // S13b: an action on a block: a mini-step on the board, linked to the block
         return json({ type: "intervention", forme: "tableau", dit: "", near: body.block, voice: null, suite: "garder", exchanges: 1, max: 30 });
       }
+      if (url.endsWith("/ordre")) {
+        // R19: a direct order told to the API (no model): the step N of the plan, the step
+        // before it; a step not begun or « étape suivante »: the tutor decides (`modele`)
+        const t = String(body.texte ?? "");
+        const main = plan.map((p) => p.id).filter((id) => !/^q\d+t?$/.test(id));
+        const here = main.indexOf(String(body.after ?? ""));
+        const n = t.match(/(\d+)/);
+        if (/pr[ée]c[ée]dente|d'avant/i.test(t)) return json(here > 0 ? { type: "ordre", ordre: "precedente", revenir: main[here - 1] } : { type: "ordre", ordre: "precedente", impossible: "On est déjà à la première étape." });
+        if (/[ée]tape/i.test(t) && n) return json(Number(n[1]) - 1 <= here ? { type: "ordre", ordre: "etape", revenir: main[Number(n[1]) - 1] } : { type: "modele" });
+        if (/suivante|suite/i.test(t)) return json({ type: "modele" });
+        return json({ type: "ordre", ordre: "autre" });
+      }
       if (url.endsWith("/intervention/flux")) {
         // S13m: the decision streamed: the question restated, then the answer (one JSON a line)
         const dit = fake.hand ?? "Parce que le cône s'élargit vers le haut.";
@@ -327,7 +339,7 @@ export async function fakeFil(page: Page, fake: Fake) {
 export const calls = async (page: Page) =>
   (await page.evaluate(() => (window as unknown as { __fil: { url: string; body: Ev; signal?: AbortSignal }[] }).__fil.map((c) => ({ url: c.url, body: c.body, aborted: !!c.signal?.aborted })))).map((c) => ({
     aborted: c.aborted, // S13v: a call prepared from the provisional words, then dropped
-    kind: c.body.cancel ? "annuler" : c.url.endsWith("/intervention/flux") ? "intervention" : (["question", "suite", "reponse", "main", "intervention", "etape", "transcrire", "autrement", "bloc"].find((k) => c.url.endsWith(`/${k}`)) ?? "start"),
+    kind: c.body.cancel ? "annuler" : c.url.endsWith("/intervention/flux") ? "intervention" : (["question", "suite", "reponse", "main", "intervention", "etape", "transcrire", "autrement", "bloc", "ordre"].find((k) => c.url.endsWith(`/${k}`)) ?? "start"),
     ...c.body,
   })) as (Ev & { kind: string; after?: string; events?: Ev[] })[];
 export const release = (page: Page) => page.evaluate(() => (window as unknown as { __filRelease: () => void }).__filRelease());

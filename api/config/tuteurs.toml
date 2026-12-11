@@ -65,6 +65,15 @@ repete = ["Je répète.", "D'accord, je le redis.", "Bien sûr, je répète."]
 lentement = ["D'accord, je vais plus doucement.", "Pas de souci, je ralentis.", "D'accord, plus lentement."]
 merci = ["Avec plaisir !", "Je t'en prie !", "De rien, on continue."]
 bonne_question = ["Bonne question…", "Ah, bonne question…", "Je regarde ça…"]
+# R19: the confirmation of a direct order (said after the code carried it out)
+efface = ["C'est effacé.", "Voilà, c'est effacé.", "D'accord, j'efface."]
+remets = ["Je remets.", "Voilà, je remets comme avant.", "D'accord, je le remets."]
+accelere = ["J'accélère.", "D'accord, un peu plus vite.", "Pas de souci, j'accélère."]
+pause = ["D'accord, je fais une pause.", "Je m'arrête, prends ton temps.", "Pause. Je t'attends."]
+continue = ["Je reprends.", "D'accord, on continue.", "C'est reparti."]
+retour = ["On y retourne.", "D'accord, je reprends cette étape.", "Je reviens en arrière."]
+suivante = ["On passe à la suite.", "D'accord, étape suivante.", "Allons à la suite."]
+fait = ["C'est fait.", "Voilà.", "D'accord, c'est fait."]
 
 [tuteur.hugo]
 nom = "Hugo"
@@ -100,6 +109,15 @@ repete = ["Je répète.", "D'accord, je le redis.", "Bien sûr, je répète."]
 lentement = ["D'accord, je vais plus doucement.", "Pas de souci, je ralentis.", "D'accord, plus lentement."]
 merci = ["Avec plaisir !", "Je t'en prie !", "De rien, on continue."]
 bonne_question = ["Bonne question…", "Ah, bonne question…", "Je regarde ça…"]
+# R19: the confirmation of a direct order (said after the code carried it out)
+efface = ["Hop, c'est effacé !", "Tableau tout propre !", "C'est effacé !"]
+remets = ["Hop, je remets !", "Je remets tout comme avant !", "Et voilà, c'est revenu !"]
+accelere = ["J'accélère !", "On passe la vitesse au-dessus !", "OK, plus vite !"]
+pause = ["Pause ! Je t'attends.", "OK, on souffle un peu.", "Je m'arrête, prends ton temps !"]
+continue = ["C'est reparti !", "On repart !", "Allez, je reprends !"]
+retour = ["On y retourne !", "Retour en arrière !", "OK, je reprends cette étape !"]
+suivante = ["Allez, la suite !", "On passe à la suite !", "Étape suivante !"]
+fait = ["C'est fait !", "Et voilà !", "Hop, c'est fait !"]
 
 [tuteur.ines]
 nom = "Inès"
@@ -135,6 +153,15 @@ repete = ["Je répète.", "D'accord, je le redis.", "Bien sûr, je répète."]
 lentement = ["D'accord, je vais plus doucement.", "Pas de souci, je ralentis.", "D'accord, plus lentement."]
 merci = ["Avec plaisir !", "Je t'en prie !", "De rien, on continue."]
 bonne_question = ["Bonne question…", "Ah, bonne question…", "Je regarde ça…"]
+# R19: the confirmation of a direct order (said after the code carried it out)
+efface = ["C'est effacé.", "J'efface.", "Voilà, c'est effacé."]
+remets = ["Je remets.", "Je remets comme avant.", "C'est remis."]
+accelere = ["J'accélère.", "Un peu plus vite.", "D'accord, j'accélère."]
+pause = ["Je fais une pause.", "Pause.", "Je m'arrête."]
+continue = ["Je reprends.", "On continue.", "Je continue."]
+retour = ["On y retourne.", "Je reprends cette étape.", "Retour en arrière."]
+suivante = ["On passe à la suite.", "Étape suivante.", "La suite."]
+fait = ["C'est fait.", "Voilà.", "Fait."]
 
 [tuteur.samuel]
 nom = "Samuel"
@@ -170,6 +197,15 @@ repete = ["Je répète.", "D'accord, je le redis.", "Bien sûr, je répète."]
 lentement = ["D'accord, je vais plus doucement.", "Pas de souci, je ralentis.", "D'accord, plus lentement."]
 merci = ["Avec plaisir !", "Je t'en prie !", "De rien, on continue."]
 bonne_question = ["Bonne question…", "Ah, bonne question…", "Je regarde ça…"]
+# R19: the confirmation of a direct order (said after the code carried it out)
+efface = ["C'est effacé.", "J'efface le tableau.", "Voilà, c'est effacé."]
+remets = ["Je remets.", "Je remets comme c'était.", "Voilà, c'est remis."]
+accelere = ["J'accélère.", "D'accord, un peu plus vite.", "J'accélère un peu."]
+pause = ["D'accord, je fais une pause.", "Je m'arrête. Prends ton temps.", "Pause. Je t'attends."]
+continue = ["Je reprends.", "Reprenons.", "On continue."]
+retour = ["On y retourne.", "Reprenons cette étape.", "Je reviens en arrière."]
+suivante = ["On passe à la suite.", "Passons à l'étape suivante.", "Voyons la suite."]
+fait = ["C'est fait.", "Voilà.", "D'accord, c'est fait."]
 
 # S12b: Gribou, the mascot, asks the questions in Interactif (setting « Gribou pose les
 # questions », on by default). Another character, never a tutor: the same voice whatever the

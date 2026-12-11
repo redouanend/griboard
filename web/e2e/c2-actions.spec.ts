@@ -38,14 +38,15 @@ test("C2: erase the board, undo, redo, undo again: the board each time as it was
   const before = await ids();
   expect(before.length).toBeGreaterThan(0);
   const back = async () => (await ids()).filter((i) => before.includes(i)).length;
-  await ask(page, "efface le tableau");
+  // R19: phrased so that the tutor's decision is asked (a simple order is carried out without it)
+  await ask(page, "tu peux effacer tout ce qui est au tableau pour qu'on y voie clair");
   await expect(page.getByTestId("act-note")).toHaveText("Tableau effacé");
   expect(await back()).toBe(0);
-  await ask(page, "non annule"); // T12: exact restoration
+  await ask(page, "non annule ce que tu viens de faire au tableau"); // T12: exact restoration
   await expect.poll(back, { timeout: 10_000 }).toBe(before.length);
   await ask(page, "finalement rétablis");
   await expect.poll(back, { timeout: 10_000 }).toBe(0);
-  await ask(page, "annule");
+  await ask(page, "annule encore ce que tu viens de faire au tableau");
   await expect.poll(back, { timeout: 10_000 }).toBe(before.length);
   // the history is told to the API with each request (the actions offered to the tutor)
   const sent = (await calls(page)).filter((c) => c.kind === "intervention").map((c) => c.etat as Ev);

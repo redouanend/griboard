@@ -80,7 +80,8 @@ import { isPiece, planPlace } from "./sync";
 import { watchFreeze } from "./freeze";
 import { Pins } from "./Pins";
 import { drawnBoxes, marginFree, PIN_MIN_WIDTH, pinStrip, questionPin, shownPins, wordPins, type PinStatement } from "./pin-list";
-import { editedBoard, inksOf, keptOnBack, NO_EDITS, NO_HISTORY, run as runActs, sizedView, withNav, type BoardAct, type Edits, type History, type Move } from "./actions";
+import { editedBoard, inksOf, keptOnBack, NO_EDITS, NO_HISTORY, run as runActs, sizedView, withNav, withUi, type BoardAct, type Edits, type History, type Move, type UiSet } from "./actions";
+import { CONFIRM, CONFIRM_TEXT, heardFor, matchOrder, needsApi, orderClock, schemaId, UNDO_WINDOW_MS, type Order } from "./orders";
 import { boardItems, pointedBlocks, pointTimes, spokenMs, type BoardItem } from "./pointing";
 import { presentedNow, type Presented } from "./presented";
 import { delayText, reportStop, stopLine, type StopReason } from "./stop";
@@ -181,6 +182,11 @@ export interface LiveHooks {
   annexWait?: { title: string; n: number } | null; // S13m: an annex page opened while it is written
   closeAnnex?: () => void; // S13q: the student closed the annex page: its mini-step is cancelled
   onTranscribe?: (audio: Blob) => Promise<string>; // S12: the microphone fallback
+  /** R19: a direct order told to the API (no model): its answer (the step to go back to, the
+   * plan cut, or `modele`: the tutor's decision is asked instead). */
+  onOrder?: (text: string, beat: number | null, delai: number | null, undone: boolean) => Promise<OrderAnswer>;
+  onOrderDone?: (text: string, said: string) => void; // R19: the order joins the events
+  onConfirm?: (situation: Situation) => Promise<{ text: string; url: string | null } | null>; // R19: its cached phrase
   onSayUrl?: (url: string, text?: string) => Promise<void> | void; // S12: a sentence of the model, said
   /** S12b: Gribou says an opening phrase then the question of `stepId` (its own voice);
    * `show` puts its line in the subtitle (null: done). Resolves once said (or failed). */
@@ -221,9 +227,17 @@ export interface HandReply {
   impossible?: { text: string; voiceUrl: string | null }; // C2: an action that cannot be done, said after
   jump?: { from: string; before: string[] }; // C3: a jump forward (« annule » brings back where we were)
   resume?: ResumeChoice; // R18: the tutor's reading of the answer to « On reprend ? »
+  unclear?: boolean; // R19: the tutor did not understand (« preciser ») or failed: the sentence stays 6 s
 }
 
 export type BlockAction = BlockActionName; // S13b
+
+/** R19: what the API says of a direct order. */
+export interface OrderAnswer {
+  type: "ordre" | "modele" | "stale" | "error";
+  revenir?: string; // the step to go back to (« recommence l'étape N », « étape précédente »)
+  impossible?: string; // said instead of the confirmation
+}
 
 /** S13: what made the student interrupt. S13d: « raised »: the step of a raised hand is over
  * (« Tu as une question ? »); « hand »: « J'ai une question ». */
@@ -595,6 +609,19 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const editsNow = useRef<Edits>(NO_EDITS);
   const boardHist = useRef<History>(NO_HISTORY);
   const [actNote, setActNote] = useState("");
+  // R19: the sentence said (final words) shown above the bar, gone 1.5 s after the action
+  const [heardLine, setHeardLine] = useState("");
+  const heardTimer = useRef(0);
+  const showHeard = (text: string) => {
+    window.clearTimeout(heardTimer.current);
+    setHeardLine(text);
+  };
+  const heardGone = (done: boolean) => {
+    window.clearTimeout(heardTimer.current);
+    heardTimer.current = window.setTimeout(() => setHeardLine(""), heardFor(done));
+  };
+  useEffect(() => () => window.clearTimeout(heardTimer.current), []);
+  const lastOrder = useRef(0); // R19: when the last direct order was carried out
   // C2: the writing bigger for the rest of the lesson: the view followed is narrower (the camera
   // keeps following the lesson; before, a zoom of the notebook that left the live view)
   const [bx, by, bw, bh] = cahier ? sizedView(beatView as [number, number, number, number], edits.size, VIEW_W) : beatView;
@@ -1654,25 +1681,32 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     }
     return moved;
   };
+  /** C2: the actions carried out as one transaction (R19: a direct order too); what was done
+   * shown after it is; the sentence of one that could not be done, and whether the lesson moved. */
+  const applyActs = async (acts: BoardAct[]): Promise<{ failed: string; moved: boolean }> => {
+    const done = runActs(editsNow.current, boardHist.current, acts, state.els);
+    boardHist.current = done.history;
+    if (done.edits !== editsNow.current) {
+      editsNow.current = done.edits;
+      setEdits(done.edits);
+    }
+    if (done.notes.length) {
+      window.clearTimeout(noteTimer.current);
+      setActNote(done.notes.join(" · "));
+      noteTimer.current = window.setTimeout(() => setActNote(""), 2500);
+    }
+    done.ui.forEach(applyUi); // R19: a setting changed by a direct order, put back
+    return { failed: done.failed, moved: done.moves.length ? await doMoves(done.moves) : false };
+  };
   const doActs = async (r: HandReply, cut: () => boolean): Promise<boolean> => {
     // C3: a jump forward joins the history (« annule » brings back where we were)
     if (r.jump) boardHist.current = withNav(boardHist.current, editsNow.current, { kind: "ahead", ...r.jump });
     const acts: BoardAct[] = [...(r.erase ?? []).map((id) => ({ nom: "effacer" as const, cible: id })), ...(r.acts ?? [])];
     let moved = false;
     if (acts.length) {
-      const done = runActs(editsNow.current, boardHist.current, acts, state.els);
-      boardHist.current = done.history;
-      if (done.edits !== editsNow.current) {
-        editsNow.current = done.edits;
-        setEdits(done.edits);
-      }
-      if (done.notes.length) {
-        window.clearTimeout(noteTimer.current);
-        setActNote(done.notes.join(" · "));
-        noteTimer.current = window.setTimeout(() => setActNote(""), 2500);
-      }
+      const done = await applyActs(acts);
       if (done.failed && !r.impossible) r = { ...r, impossible: { text: done.failed, voiceUrl: null } };
-      if (done.moves.length) moved = await doMoves(done.moves);
+      moved = done.moved;
     }
     const no = r.impossible;
     if (!no?.text || cut()) return moved;
@@ -1680,6 +1714,117 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (no.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(no.voiceUrl, no.text)).catch(() => undefined);
     else await new Promise((res) => window.setTimeout(res, 1800));
     return moved;
+  };
+  /** R19: a setting put back (or again) by « remets » / « rétablis ». */
+  const applyUi = (u: UiSet) => {
+    if (u.name === "vitesse" && typeof u.value === "number") setSpeed(u.value);
+    else if (u.name === "sous_titres") set("subtitles", !!u.value);
+    else if (u.name === "plein_ecran" && !!u.value !== !!document.fullscreenElement) toggleFullscreen();
+  };
+  /** R19 (DECISIONS 11/12 02 h 10): a simple order carried out by the code, without the model,
+   * on the final words (or the text typed): the action first, then its confirmation in the
+   * tutor's voice (a cached phrase); the API is told (no model); the action joins the history
+   * (« remets » undoes it). The API cannot do it (a step not begun…): the tutor decides. */
+  const runOrder = async (o: Order, text: string) => {
+    const h = handPlan.current;
+    const t0 = orderClock();
+    const delai = () => oralTimes.elapsed() ?? Math.round(orderClock() - t0);
+    const beat = beatAt(h?.seg ?? pos.seg);
+    hooks.current?.onForget?.(); // an answer prepared from provisional words: cancelled
+    if (handNow.current === "waiting") {
+      window.clearTimeout(handTimer.current);
+      p.setPlaying(false);
+    }
+    setHand("answering");
+    handNow.current = "answering";
+    const gen = cutFlow.begin();
+    cutFlow.to(gen, "reaction");
+    const cut = () => !cutFlow.live(gen);
+    window.dispatchEvent(new Event(STUDENT_ACTION)); // B0g: a word of the student is an action
+    showHeard(text);
+    setHandReply("");
+    let answer: OrderAnswer | null = null;
+    if (needsApi(o)) {
+      answer = (await Promise.resolve(hooks.current?.onOrder?.(text, beat, delai(), false)).catch(() => null)) ?? { type: "error" };
+      if (cut()) return;
+      if (answer.type === "modele" || answer.type === "error") {
+        // not for the code (a step not begun, a plan it does not hold): the tutor decides
+        handNow.current = "open";
+        return sendHand(text, false, undefined, false, undefined, false, false);
+      }
+    }
+    setLog((l) => [...l, { seg: pos.seg, who: "eleve", text }]);
+    const undone = o.ordre === "remettre" && lastOrder.current > 0 && orderClock() - lastOrder.current < UNDO_WINDOW_MS;
+    // the action, now
+    let impossible = answer?.impossible ?? "";
+    let acts: BoardAct[] = [];
+    let hold = false;
+    let repeat = false;
+    const back = answer?.revenir;
+    const speedTo = (to: number, none: string) => {
+      const from = speedNow.current;
+      if (to === from) return void (impossible = none);
+      setSpeed(to);
+      boardHist.current = withUi(boardHist.current, editsNow.current, { name: "vitesse", before: from, after: to });
+    };
+    if (o.ordre === "effacer_tableau") acts = [{ nom: "effacer_tout" }];
+    else if (o.ordre === "effacer_schema") {
+      const id = schemaId(state.els, editsNow.current.wiped);
+      if (id) acts = [{ nom: "effacer", cible: id }];
+      else impossible = "Je ne vois pas de schéma au tableau.";
+    } else if (o.ordre === "remettre") acts = [{ nom: "annuler" }];
+    else if (o.ordre === "ralentir") speedTo(slower(speedNow.current, SPEEDS), "Je vais déjà au plus lent.");
+    else if (o.ordre === "accelerer") speedTo(faster(speedNow.current, SPEEDS), "Je vais déjà au plus vite.");
+    else if (o.ordre === "pause") hold = true;
+    else if (o.ordre === "repeter") repeat = true;
+    else if (o.ordre === "sous_titres") {
+      const want = o.valeur !== "non";
+      if (settings.subtitles !== want) {
+        set("subtitles", want);
+        boardHist.current = withUi(boardHist.current, editsNow.current, { name: "sous_titres", before: settings.subtitles, after: want });
+      }
+    } else if (o.ordre === "plein_ecran") {
+      const want = o.valeur !== "non";
+      const isOn = !!document.fullscreenElement;
+      if (!fsOk) impossible = "Le plein écran n'est pas disponible ici.";
+      else if (want !== isOn) {
+        toggleFullscreen();
+        boardHist.current = withUi(boardHist.current, editsNow.current, { name: "plein_ecran", before: isOn, after: want });
+      }
+    }
+    let moved = false;
+    if (acts.length) {
+      const res = await applyActs(acts);
+      moved = res.moved;
+      impossible = impossible || res.failed;
+    }
+    if (!needsApi(o)) void Promise.resolve(hooks.current?.onOrder?.(text, beat, delai(), undone)).catch(() => undefined);
+    if (!impossible) lastOrder.current = orderClock();
+    heardGone(!impossible);
+    if (cut()) return;
+    // the confirmation, in the tutor's voice (cached), or the sentence of what could not be done
+    const phrase = impossible ? null : await Promise.resolve(hooks.current?.onConfirm?.(CONFIRM[o.ordre])).catch(() => null);
+    if (cut()) return;
+    const said = impossible || phrase?.text || CONFIRM_TEXT[o.ordre];
+    hooks.current?.onOrderDone?.(text, said);
+    setHandReply(said);
+    setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: said }]);
+    if (phrase?.url) await Promise.resolve(hooks.current?.onSayUrl?.(phrase.url, said)).catch(() => undefined);
+    else await new Promise((res) => window.setTimeout(res, impossible ? 1800 : 900));
+    if (cut()) return;
+    setHandReply("");
+    handNow.current = "open";
+    if (moved) return; // « remets » brought back where we were
+    if (back && !impossible && goBack(back)) return;
+    if (repeat && h) {
+      // « répète »: the sentence being said, from its start
+      closeHand(false);
+      const start = control.current?.segments()[h.seg]?.start;
+      if (start !== undefined) control.current?.seekTime(start);
+      window.setTimeout(() => p.setPlaying(true), 0);
+      return;
+    }
+    closeHand(!hold);
   };
   /** S13: a voice heard but nothing recognised (or the tutor's own voice): the lesson goes on. */
   const falseAlarm = () => {
@@ -1787,9 +1932,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   // I2: `back`, the transition of the answer whose check this replies to: said when the model
   // decides a silence that resumes (« oui » to « C'est plus clair ? »)
   // R12: `typedAsk`: a question typed in the answer box of « À toi » (pinned « Ta question »)
-  const sendHand = (heard: string, again = false, shown?: string, verify = false, back?: HandReply["back"], typedAsk = false) => {
+  // R19: `direct` false: never taken as a direct order (the API could not carry it out)
+  const sendHand = (heard: string, again = false, shown?: string, verify = false, back?: HandReply["back"], typedAsk = false, direct = true) => {
     const h = handPlan.current;
     const resuming = checkAsked.current === RESUME_QUESTION; // R18: the answer to « On reprend ? »
+    const checking = !!checkAsked.current; // a check, « On reprend ? », the scale: an answer
     const presented = presentedAt(h?.seg ?? pos.seg);
     checkAsked.current = "";
     const text = composed(heard);
@@ -1798,6 +1945,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const said = lesson[h?.seg ?? pos.seg]?.say ?? "";
     // S13i: the tutor's own voice, or Gribou's, or a relance said in the last 3 s
     if (h?.trigger === "voice" && (isEcho(text, said) || spokenLog.isEcho(text, said))) return falseAlarm();
+    // R19: a simple order (the whole sentence), never the answer to a question or a check
+    const order = direct && !checking && !again && !verify && !typedAsk && !(p.waiting && !!question && !asking) && live?.onOrder ? matchOrder(text) : null;
+    if (order) return void runOrder(order, text);
+    showHeard(text);
     if (handNow.current === "waiting") {
       window.clearTimeout(handTimer.current);
       p.setPlaying(false);
@@ -1834,6 +1985,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     });
     void decided
       .then(async (r) => {
+        // R19: the sentence said leaves the bar 1.5 s after the action, 6 s when nothing was
+        // done or the tutor did not understand
+        heardGone(!r.unclear && r.text !== HAND_FAULT && !!(r.text || r.acts?.length || r.erase?.length || r.slower || r.faster || r.stepBack || r.jump || r.hold || r.resume));
         if (cut()) return;
         if (resuming && (r.resume === "go" || r.resume === "hold")) {
           // R18: « oui » closes the page and the lesson goes on; « non » keeps it open, quiet
@@ -1942,6 +2096,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   useEffect(() => {
     heardRef.current = (words: string) => {
       if (p.waiting || handNow.current === "checking") return;
+      // R19: a simple order is carried out on the final words, never prepared by the model
+      if (live?.onOrder && matchOrder(composed(words))) return;
       const h = handPlan.current;
       hooks.current?.onHeard?.(composed(words), lesson[h?.seg ?? pos.seg]?.say ?? "", beatAt(h?.seg ?? pos.seg), boardItems(elsNow.current), presentedAt(h?.seg ?? pos.seg));
     };
@@ -2994,6 +3150,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             onBlockAction={blockActions} links={live?.links} pointed={pointed} wiped={edits.wiped.length}
             inks={inks} zoom={cahier ? 1 : edits.size} />
           {actNote && <span className="act-note" role="status" data-testid="act-note">{actNote}</span>}
+          {heardLine && <span className="heard-line" data-testid="heard">« {heardLine} »</span>}
 
           {confAsk && (
               <div className="resume-ask confidence" role="group" aria-label={CONFIDENCE_ASK} data-testid="confidence">

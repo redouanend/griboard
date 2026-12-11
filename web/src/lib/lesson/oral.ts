@@ -26,6 +26,11 @@ export class OralTimes {
     this.mark("texte_final");
   }
 
+  /** R19: ms since the end of the speech (null: no speech measured, a sentence typed). */
+  elapsed(): number | null {
+    return this.t0 === null ? null : Math.max(0, Math.round(this.now() - this.t0));
+  }
+
   get active(): boolean {
     return this.t0 !== null;
   }

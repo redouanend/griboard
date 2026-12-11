@@ -57,7 +57,7 @@ import { floor } from "@/lib/lesson/floor";
 import { waitTurn, type GribouAsked, type GribouTurn } from "@/lib/lesson/gribou-turn";
 import { askQuestion, GribouPicker, markDelay, gribouUrl, readGribou, readSaid, Speaker, wordsOf, type GribouLine, type Said } from "@/lib/lesson/gribou";
 import type { Verdict } from "@/lib/lesson/answer-flow";
-import { HAND_FAULT, type BlockAction, type HandReply } from "@/lib/lesson/LessonScreen";
+import { HAND_FAULT, type BlockAction, type HandReply, type OrderAnswer } from "@/lib/lesson/LessonScreen";
 import type { BoardItem } from "@/lib/lesson/pointing";
 import { EarlyAnswer, lostAnswer, lostCause, Tape } from "@/lib/lesson/early";
 import { actionReaction } from "@/lib/lesson/blocks";
@@ -142,6 +142,7 @@ function keepBoardState(id: string, state: BoardState): void {
 const PREP_ROUNDS = 2;
 const PREP_AGAIN_MS = 1500;
 const RELANCE_WAIT_MS = 3000; // S11e: longest wait for a relance (the lesson waits for it)
+const ORDER_WAIT_MS = 4000; // R19: longest wait for the API told of a direct order (a move in the plan)
 const GRIBOU_QUESTION_WAIT_MS = 20000; // S13h: the question, made when its step arrives (Gemini ≈ 5 s)
 
 const LessonScreen = dynamic(() => import("@/lib/lesson/LessonScreen").then((m) => m.LessonScreen), { ssr: false });
@@ -941,6 +942,69 @@ export function LiveLoader() {
     earlyCtx.current = { sentence, beat, board, shown };
     earlyAnswer().heard(text);
   };
+  /** S13zb (moved out of `handUp` for R19): the plan rewritten after the step `at`. */
+  const applyReplan = (at: string, plan: unknown) => {
+    const replanned = plan as { plan?: unknown; titre?: unknown; coupe?: unknown } | null | undefined;
+    if (!at || !Array.isArray(replanned?.plan) || !replanned.plan.length) return;
+    const title = typeof replanned.titre === "string" ? replanned.titre.trim() : "";
+    // R4 (night test, point 38): another notion: the step being played stops after the
+    // sentence being said (its voice too), the new plan comes right after it. R6: the same
+    // for a step made useless in the same notion (the plan sent back unchanged)
+    const cut = readCut(replanned.coupe, at);
+    if (cut) {
+      const sig = stepSig(cut.step);
+      const parts = splitVoice(voicesNow.current.get(at), { head: cut.step, tail: cut.step, beat: cut.beat }, { head: sig, tail: "" });
+      if (parts) {
+        cutVoice.current.set(at, sig);
+        setVoices((m) => new Map(m).set(at, parts.head));
+      }
+    }
+    const revision = revisionOf(replanned as Record<string, unknown>); // C3: the new plan revision
+    dispatch({ type: "replan", after: at, plan: replanned.plan as never, ...(title ? { title } : {}), ...(cut ? { cut: cut.step } : {}), ...(revision !== undefined ? { revision } : {}) });
+    // B0g: another notion asked: the board keeps its place in « Mes tableaux », new title
+    if (title && now.current.id && now.current.header) keepBoard(now.current.id, { ...now.current.header, title });
+    void call(at, true);
+  };
+  /** R19: a direct order carried out by the code: the API told (its turn, its state; the step
+   * of « recommence l'étape N », the plan cut for « étape suivante »), never the model. A
+   * sentence the API reads as no order (422), or that it cannot carry out: `modele`. */
+  const orderTold = async (text: string, beat: number | null, delai: number | null, undone: boolean): Promise<OrderAnswer> => {
+    const at = playing.current;
+    if (!now.current.id) return { type: "error" };
+    const tour = turns.current.begin(); // C3: an answer of an older turn is ignored after it
+    const out = await fetch(`/api/generation/fil/${now.current.id}/ordre`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ texte: text, after: at ?? "", beat, tour, delai_ms: delai, remis_apres_ordre: undone }),
+      signal: AbortSignal.timeout(ORDER_WAIT_MS),
+    })
+      .then((r) => (r.ok ? r.json() : r.status === 422 ? { type: "modele" } : null))
+      .catch(() => null) as Record<string, unknown> | null;
+    if (!out || (out.type !== "ordre" && out.type !== "modele" && out.type !== "stale")) return { type: "error" };
+    if (out.type !== "ordre") return { type: out.type };
+    if (out.plan) applyReplan(at, out.plan); // « étape suivante »: the step stops after its sentence
+    return {
+      type: "ordre",
+      ...(typeof out.revenir === "string" && out.revenir ? { revenir: out.revenir } : {}),
+      ...(typeof out.impossible === "string" && out.impossible ? { impossible: out.impossible } : {}),
+    };
+  };
+  /** R19: the order joins the events (the tutor's decisions see it), with its confirmation. */
+  const orderDone = (text: string, said: string) => {
+    const at = playing.current;
+    if (!at) return;
+    events.current = [...events.current, { step: at, kind: "intervention", text, reply: said }];
+    keep();
+  };
+  /** R19: the confirmation phrase of an order, in the tutor's voice (cached), not played. */
+  const confirmPhrase = async (situation: Situation): Promise<{ text: string; url: string | null } | null> => {
+    if (!voiceRef.current || !tutor) return null;
+    const key = picker.current.key(tutor, situation);
+    if (!key) return null;
+    const body = (await fetchPhrase(tutor.id, key)) as { url?: unknown; text?: unknown } | null;
+    if (typeof body?.text !== "string" || !body.text) return null;
+    return { text: body.text, url: typeof body.url === "string" ? body.url : null };
+  };
   const handUp = async (text: string, sentence: string, beat: number | null = null, board: BoardItem[] = [], shown?: Presented): Promise<HandReply> => {
     const at = playing.current;
     // S13u: the student spoke over this answer (onHush): its sentences still to come are dropped
@@ -1008,32 +1072,15 @@ export function LiveLoader() {
     // I2: the decision validated by the API; anything else (a cut stream, an error) does nothing
     const decision = readDecision(out.type === "intervention" ? out.decision : null);
     // R2: `ask` false: the decision says it was no question (never pinned « Ta question »)
-    const acts = { slower: decision.actions.includes("ralentir"), faster: decision.actions.includes("accelerer"), ask: askedQuestion(decision) ?? undefined, ...boardActs(out) };
+    const acts = {
+      slower: decision.actions.includes("ralentir"), faster: decision.actions.includes("accelerer"), ask: askedQuestion(decision) ?? undefined, ...boardActs(out),
+      // R19: not understood (a clarification asked) or failed: the sentence said stays 6 s
+      ...(decision.reponse === "preciser" || out.type !== "intervention" ? { unclear: true } : {}),
+    };
     // S13zb: the plan rewritten: the steps received after `at` are thrown away, the new next
     // step (its first beat strikes the useless lines and writes the new ones) asked at once.
     // C1 (I2): whatever the form of the answer (oral, board, another way)
-    const replanFrom = (plan: unknown) => {
-      const replanned = plan as { plan?: unknown; titre?: unknown; coupe?: unknown } | null | undefined;
-      if (!at || !Array.isArray(replanned?.plan) || !replanned.plan.length) return;
-      const title = typeof replanned.titre === "string" ? replanned.titre.trim() : "";
-      // R4 (night test, point 38): another notion: the step being played stops after the
-      // sentence being said (its voice too), the new plan comes right after it. R6: the same
-      // for a step made useless in the same notion (the plan sent back unchanged)
-      const cut = readCut(replanned.coupe, at);
-      if (cut) {
-        const sig = stepSig(cut.step);
-        const parts = splitVoice(voicesNow.current.get(at), { head: cut.step, tail: cut.step, beat: cut.beat }, { head: sig, tail: "" });
-        if (parts) {
-          cutVoice.current.set(at, sig);
-          setVoices((m) => new Map(m).set(at, parts.head));
-        }
-      }
-      const revision = revisionOf(replanned as Record<string, unknown>); // C3: the new plan revision
-      dispatch({ type: "replan", after: at, plan: replanned.plan as never, ...(title ? { title } : {}), ...(cut ? { cut: cut.step } : {}), ...(revision !== undefined ? { revision } : {}) });
-      // B0g: another notion asked: the board keeps its place in « Mes tableaux », new title
-      if (title && now.current.id && now.current.header) keepBoard(now.current.id, { ...now.current.header, title });
-      void call(at, true);
-    };
+    const replanFrom = (plan: unknown) => applyReplan(at, plan);
     if (out.type === "intervention" && out.forme === "autrement" && at) {
       // S13b: the model chose to explain another way: the same way as the button, no cached phrase
       events.current = [...events.current, { step: at, kind: "intervention", text, reply: "" }];
@@ -1329,6 +1376,9 @@ export function LiveLoader() {
         onOther: other,
         onBlock,
         onTranscribe: transcribe,
+        onOrder: orderTold, // R19
+        onOrderDone: orderDone,
+        onConfirm: confirmPhrase,
         onSayUrl: sayUrl,
         onGribouAsk: gribouAsk,
         onGribouPrepare: (stepId) => void gribouPrepare(stepId),

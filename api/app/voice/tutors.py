@@ -41,6 +41,15 @@ SITUATIONS = (
     "lentement",
     "merci",
     "bonne_question",
+    # R19: the confirmation of a direct order (carried out by the code, without the model)
+    "efface",
+    "remets",
+    "accelere",
+    "pause",
+    "continue",
+    "retour",
+    "suivante",
+    "fait",
 )
 # Before the lines of the tutor, after the common prompt: what the tone may change
 TONE_HEAD = (

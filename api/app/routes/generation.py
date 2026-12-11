@@ -74,6 +74,7 @@ from app.entree.reading import (
     lesson_statement,
 )
 from app.entree.scan import exercise_pages, notion_of, notion_pages, said_name
+from app.generation import orders as direct
 from app.generation import referent
 from app.generation.duo import DuoGenerator
 from app.generation.fil import (
@@ -432,6 +433,18 @@ class OralTimesBody(BaseModel):
     decision: int | None = Field(default=None, ge=0, le=600_000)
     premiere_phrase: int | None = Field(default=None, ge=0, le=600_000)
     reprise: int | None = Field(default=None, ge=0, le=600_000)
+
+
+class OrderBody(BaseModel):
+    """R19: a direct order carried out (or about to be) by the browser, without the model."""
+
+    texte: str = Field(min_length=1, max_length=200)  # read again here: the order is ours
+    after: str = Field(default="", max_length=40)  # the step being played
+    beat: int | None = Field(default=None, ge=0, le=40)  # its beat (« étape suivante »: cut)
+    tour: int | None = Field(default=None, ge=0, le=1_000_000)  # C3: the turn of this order
+    delai_ms: int | None = Field(default=None, ge=0, le=600_000)  # end of speech → action
+    # « remets » within 10 s of a direct order (a false positive, maybe)
+    remis_apres_ordre: bool = False
 
 
 class PlanBackBody(BaseModel):
@@ -2401,6 +2414,89 @@ async def fil_block(session_id: str, body: BlockBody) -> dict:
     }
 
 
+@router.post("/fil/{session_id}/ordre", dependencies=[limit("intervention")])
+async def fil_order(session_id: str, body: OrderBody) -> dict:
+    """R19 (DECISIONS 11/12 02 h 10): a simple order carried out by the code, no model asked.
+    The API keeps its state up to date (the turn, the referent's turns, the plan for « étape
+    suivante ») and gives what only it knows: the step of « recommence l'étape N » or « étape
+    précédente ». {"type": "ordre", "ordre", "revenir"?, "plan"?, "impossible"?}, or
+    {"type": "modele"} when the code cannot do it (the browser asks the tutor's decision), or
+    {"type": "stale"} for an older turn. 422: the sentence is no order."""
+    session, generator = _fil(session_id)
+    found = direct.match(body.texte)
+    if found is None:
+        raise HTTPException(422, "Ce n'est pas un ordre.")
+    if body.tour is not None:  # C3: an older turn changes nothing
+        if body.tour < session.turn:
+            return {"type": "stale", "tour": body.tour, "revision": session.plan_rev}
+        session.turn = body.tour
+    name = found["ordre"]
+    out: dict[str, Any] = {"type": "ordre", "ordre": name}
+    main = [p.id for p in session.header.plan if not is_mini(p.id)] if session.header else []
+    here = _main_step(session, body.after, main)
+    if name == "etape":
+        n = int(found.get("etape") or 0)
+        if n == 0:
+            if here < 0:
+                return {"type": "modele"}
+            out["revenir"] = main[here]
+        elif n > len(main):
+            out["impossible"] = f"Il n'y a pas d'étape {n} dans cette leçon."
+        elif here < 0 or n - 1 > here:  # a step not begun: a jump forward, the tutor decides
+            return {"type": "modele"}
+        else:
+            out["revenir"] = main[n - 1]
+    elif name == "precedente":
+        if here < 0:
+            return {"type": "modele"}
+        if here == 0:
+            out["impossible"] = "On est déjà à la première étape."
+        else:
+            out["revenir"] = main[here - 1]
+    elif name == "suivante":
+        if here >= 0 and here == len(main) - 1:
+            out["impossible"] = "C'est déjà la dernière étape."
+        else:
+            replanned = await generator.skip_rest(session, body.after, body.beat)
+            if replanned is None:
+                return {"type": "modele"}
+            out["plan"] = replanned
+    referent.count(session.referent, body.tour)
+    session.orders.append(
+        {
+            "ordre": name,
+            "step": body.after,
+            "tour": body.tour,
+            "delai_ms": body.delai_ms,
+            "remis_apres_ordre": body.remis_apres_ordre,
+            **({"impossible": True} if "impossible" in out else {}),
+        }
+    )
+    log.info(
+        "fil %s: direct order %s (step %s, %s ms after the speech%s)",
+        session.id,
+        name,
+        body.after or "-",
+        body.delai_ms if body.delai_ms is not None else "?",
+        ", « remets » within 10 s of a direct order" if body.remis_apres_ordre else "",
+    )
+    return out
+
+
+def _main_step(session: FilSession, after: str, main: list[str]) -> int:
+    """R19: the rank of the step being played among the steps of the plan (a mini-step: the
+    step it follows), -1 when unknown."""
+    if after in main:
+        return main.index(after)
+    plan = [p.id for p in session.header.plan] if session.header else []
+    if after not in plan:
+        return -1
+    for step in reversed(plan[: plan.index(after)]):
+        if step in main:
+            return main.index(step)
+    return -1
+
+
 @router.post("/fil/{session_id}/plan/retour", dependencies=[limit("intervention")])
 async def fil_plan_back(session_id: str, body: PlanBackBody) -> dict:
     """C3: « annule » after a jump forward (`saut` of an intervention): the plan after `after`
@@ -2605,6 +2701,9 @@ async def fil_cost(session_id: str) -> dict:
     out["interventions"] = list(session.interventions)  # S13
     out["intervention_calls"] = session.intervention_calls  # S13y
     out["interventions_cancelled"] = session.cancelled
+    # R19: the direct orders (no model), the interventions sent to the model, the times
+    out |= direct.summary(session.orders, len(session.interventions))
+    out["ordres"] = list(session.orders)
     out["start_times"] = dict(session.start_times)  # R8: first step from click / generation
     out["start_times"]["etapes"] = start_stages(session)  # C4: every stage of the start
     out["stt_seconds"] = round(session.stt_seconds, 1)

@@ -899,6 +899,10 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
   (8 enchaînements, 20 interventions). Envoie la sortie au chat : surtout les ÉCHEC (« porte … au lieu de … », « n'écrit pas … ») et les « redemandée ».
 - [ ] **Essai** (Chrome, micro) : pendant une étape, « c'est quoi la vitesse moyenne ? », puis après la réponse « ouvre au tableau » → la page annexe écrit cette explication (pas l'étape depuis le début) ; « écris toute l'étape » → l'étape ; une demande vraiment ambiguë → une seule question « … l'explication sur …, ou toute l'étape ? », jamais deux.
 
+## Après R19 — Ordres directs (≈ 0,01 $ de voix)
+- [ ] **Phrases de confirmation** dans PowerShell, depuis `api` : `uv run python -m app.scenario.cli voix relances --budget 0.05` (met en cache les 24 nouvelles phrases de chaque tuteur ; relire les textes dans `config/tuteurs.toml`, commentaire « R19 »).
+- [ ] **Essai** (Chrome, micro) : pendant une étape, « efface le tableau » → effacé tout de suite, « C'est effacé. » dans la voix du tuteur, la phrase dite disparaît 1,5 s après ; « remets » → le tableau revient ; « plus lentement », « pause », « reprends », « étape précédente », « répète ». Puis « pourquoi tu as effacé le tableau ? » → réponse du tuteur comme avant. Ouvrir `/api/generation/fil/<id>/cout` : `ordres_directs`, `interventions_modele`, `ordre_delai_ms`, `remis_apres_ordre`.
+
 ## Avant la mise en ligne — `.env` du VPS (vérifié le 10/12 22 h 45)
 - [ ] `ENV=production`
 - [ ] **`IP_DEPUIS_PROXY=true`** : derrière Caddy, sans cette ligne, l'API voit tous les élèves avec la même IP ; la limite de comptes gratuits par IP (`COMPTES_PAR_IP_JOUR=10`) et les limites `LIMITE_*_IP` vaudraient alors pour tout le site.
