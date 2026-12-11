@@ -666,3 +666,4 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - A1 : pas de réponses toutes faites sous la question ouverte d'une étape pour l'instant (« Je ne sais pas » suffit).
 - B2 : vidéo du replay en attente ; le lien suffit.
 - Illustrations, si on les fait (question « en a-t-on besoin ? » posée par Redouane, en cours) : trait + aplats pâles ; FLUX.2 klein dans le quota gratuit de Cloudflare (compte créé par Redouane) ; 0 € seulement ; Claude trie, Redouane valide les douteuses ; Open Peeps (CC0) oui ; génération en direct plus tard ; animation de quelques scènes clés.
+- 11 h 14 : illustrations reportées (priorité à F1, T4, B3 puis essai côte à côte ; essai sur 10 scènes avec nos symboles seulement si les accroches restent sèches). Phrases de confirmation R19 validées telles quelles ; Redouane lance le cache.
