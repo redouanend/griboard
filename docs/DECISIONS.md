@@ -631,3 +631,11 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 - e2e rouges `s13p` et `s13y` : réparés (petite session).
 - Réparation partielle (seule la partie fautive redemandée) : **étendue à toutes les étapes**.
 - R16 : le début d'une nouvelle étape compte comme un échange (gardé).
+
+## 11/12 03 h 05 — Reprendre ce qu'ahaboard fait mieux (`docs/recherche/ahaboard-1112.md`)
+- **Deux modes** : « Interactif » (s'arrête à chaque question et attend ; reprend ce que faisaient « Je participe » et le pas à pas, dont « Où en es-tu ? » après une réponse fausse) et « Exposé » (déroule, ancien « J'écoute »). Le bouton « Pas à pas » de R17 disparaît ; « chaque phrase attend Suivant » reste seulement dans les réglages.
+- **Plus de page par-dessus** : tableau sans fin ; une réponse à une question s'écrit sur le tableau, à côté de ce qu'elle explique (ou dans une zone libre), la caméra y glisse puis revient ; zoom −/+ et vue d'ensemble comme eux. Remplace la page annexe et le brouillon de R18.
+- **Clic sur un élément du tableau** → menu « Explique ça / Plus simple / Un exemple ».
+- **Réponses rapides en boutons** sous chaque question du tuteur (choix, « Je ne sais pas », et deux réponses proposées pour une question ouverte).
+- **Fin de leçon** : note en étoiles du tableau (visible dans l'admin) ; gros boutons en bas sur le tableau dézoomé (Quitter, Revoir la leçon, Récap, Partager) et « Continuer la leçon » en bouton principal ; **récap** : l'essentiel en 4 points, quiz de 3 questions corrigées, cartes mémoire, en 10 s environ.
+- Fluidité : viser leurs temps de réaction (2 à 3 s pour une intervention, tableau qui ne gèle jamais).
