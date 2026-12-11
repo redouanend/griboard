@@ -65,7 +65,7 @@ describe("R8 (point 5): « Où en es-tu ? » only after a wrong answer, step by 
     const wrong = new Set(["s4"]);
     const on = (stepMode: boolean, mode: string) => scaleAfter(scaleAsked({ stepMode, canAnswer: true, mode }), wrong).size > 0;
     expect(on(true, "interactif")).toBe(true);
-    expect(on(false, "interactif")).toBe(false);
+    expect(on(false, "interactif")).toBe(true); // A1: « Je participe » took it over
     expect(on(true, "expose")).toBe(false);
     expect(scaleAfter(scaleAsked({ stepMode: true, canAnswer: false }), wrong).size).toBe(0);
   });

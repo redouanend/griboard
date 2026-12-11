@@ -1229,3 +1229,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Supprimés : fenêtre annexe, croix, « On reprend ? » à compte à rebours, « Tes questions ». Fin de zone : reprise directe ou « C'est plus clair ? » par la décision.
 - Tests : pytest 2479 + 3 sautés, Vitest 1086, e2e `a2-sans-fin` (nouveau, plus longue image pendant un glissement 100 ms), `s13p`, `s13q`, `s13v`, `s13zc`, `s13ze`, `s13zg`, `r10-reprise`, `r18-brouillon`, `lecon-nouvelle`, `reponses`, `a3-fin` verts.
 - Reste : voir « Reste de A2 » dans ETAT.
+
+## A1 — Deux modes, clic sur le tableau, réponses rapides (11/12/2026, branche `a1-modes-clic`)
+- Modes « Je participe » / « J'écoute » (nos noms) ; « Je participe » reprend le pas à pas des questions (« Où en es-tu ? » après une réponse fausse) ; bouton « Pas à pas » retiré, réglage « Chaque phrase attend « Suivant » » ; anciennes valeurs et nos noms lus partout (`modes.ts`, `mode_value`).
+- Clic sur un élément : pointillés + menu « Explique-moi ça / Encore plus simple / Montre un exemple » (papier crème, Caveat), clavier (Tab, Entrée/Espace, Échap) ; `…/bloc` reçoit `cible` {id, texte} ; l'élément cliqué est l'ancre de la zone de réponse (A2).
+- Réponses rapides : choix + « Je ne sais pas » sous la question d'une étape ; 2 réponses de la décision (`reponses_rapides`, nouveau champ facultatif) + « Je ne sais pas » sous une question du tuteur.
+- Main levée : menu « J'ai pas compris / Va plus loin / Un exemple ? » envoyé tout de suite, sur ce qui vient d'être dit (référent R16).
+- Tests : pytest `test_a1_modes_clic.py` (21), Vitest `a1.test.ts` (13), e2e `a1-clic` (6, nouveau) ; `lecon-nouvelle`, `reponses`, `r10-reprise`, `r17-pas-a-pas` (réécrit) verts.
+- Reste : voir « Reste de A1 » dans ETAT.

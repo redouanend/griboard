@@ -59,6 +59,8 @@ import { HAND_FAULT, type BlockAction, type HandReply, type OrderAnswer } from "
 import type { BoardItem } from "@/lib/lesson/pointing";
 import { EarlyAnswer, lostAnswer, lostCause, Tape } from "@/lib/lesson/early";
 import { actionReaction } from "@/lib/lesson/blocks";
+import { filModeOf } from "@/lib/lesson/modes";
+import { quickOf } from "@/lib/lesson/quick";
 import { ACCUEIL, OPENING, PROGRAMME, isQuietProgramme, openingCount, openingScenario, quietProgramme, type OpeningTexts } from "@/lib/lesson/opening";
 import { GribouStart } from "@/lib/lesson/GribouStart";
 import { readProgress, startNotches, startScreen } from "@/lib/lesson/gribou-start";
@@ -201,7 +203,8 @@ async function accountName(): Promise<string> {
 const devTail = () => (new URLSearchParams(window.location.search).get("dev") === "1" ? "&dev=1" : "");
 
 /** S13m: the title of the annex page of an action on a block (as MINI_TITLES, fil.py). */
-const BLOCK_TITLES: Record<BlockAction, string> = { expliquer: "Détaille-moi ça", simple: "Plus simplement", exemple: "Montre un exemple" };
+// A1: our wordings (identite-et-limites), the same as the menu and the API's zone titles
+const BLOCK_TITLES: Record<BlockAction, string> = { expliquer: "Explique-moi ça", simple: "Encore plus simple", exemple: "Montre un exemple" };
 
 export function LiveLoader() {
   const [fil, dispatch] = useReducer(filReducer, FIL_START);
@@ -401,7 +404,7 @@ export function LiveLoader() {
           events.current = kept.events as FilEvent[];
           const steps = (st.steps ?? []) as { id: string }[];
           for (const step of steps.slice(0, -1)) begun.current.add(step.id); // their next is there
-          dispatch({ type: "restore", id: resumed, mode: st.mode as FilMode, header: st.header as never, steps: steps as never, hidden: kept.hidden, started: !!st.started, revision: revisionOf(st), ...(st.pages && typeof st.pages === "object" ? { pages: st.pages as Record<string, string> } : {}), ...(st.ancres && typeof st.ancres === "object" ? { ancres: st.ancres as Record<string, string> } : {}) });
+          dispatch({ type: "restore", id: resumed, mode: filModeOf(st.mode), header: st.header as never, steps: steps as never, hidden: kept.hidden, started: !!st.started, revision: revisionOf(st), ...(st.pages && typeof st.pages === "object" ? { pages: st.pages as Record<string, string> } : {}), ...(st.ancres && typeof st.ancres === "object" ? { ancres: st.ancres as Record<string, string> } : {}) });
           if (st.started) return;
           since = Number(st.events) || 0;
         }
@@ -1142,6 +1145,7 @@ export function LiveLoader() {
       // R10 (feedback 65): it goes on by itself unless paused, asked to wait, or a question asked
       hold: out.type === "plafond" ? false : fault || !!waitsAfter(decision, said, typeof out.verifie === "string" ? out.verifie : ""),
       asks: !fault && out.type !== "plafond" && waitsAfter(decision, said, typeof out.verifie === "string" ? out.verifie : "") === "question",
+      quick: quickOf(out.reponses_rapides), // A1: two short answers under the tutor's question
       ...acts,
     };
   };
@@ -1216,10 +1220,12 @@ export function LiveLoader() {
     await Promise.all([reactedOr("autrement"), miniNow(at)]);
     return { text: "", voiceUrl: null, forme: "autrement" };
   };
-  /** S13b: an action on a block of the notebook (« Expliquer ça », « Plus simple », « Exemple »). */
-  const onBlock = async (block: string, action: BlockAction, beat: number | null): Promise<HandReply> => {
+  /** S13b, A1: an action on an element of the board (« Explique-moi ça », « Encore plus simple », « Montre un exemple »). */
+  const onBlock = async (block: string, action: BlockAction, beat: number | null, text = ""): Promise<HandReply> => {
     const at = playing.current;
-    const out = await post(`/api/generation/fil/${now.current.id}/bloc`, { after: at, block, action, beat, events: events.current });
+    // A1: the element clicked is the target of the intervention (its id and its text, data)
+    const cible = { id: block, texte: text.slice(0, 400) };
+    const out = await post(`/api/generation/fil/${now.current.id}/bloc`, { after: at, block, action, beat, cible, events: events.current });
     if (out.type === "plafond") return { text: String(out.message ?? ""), voiceUrl: null };
     if (out.type !== "intervention") return { text: "Je n'ai pas pu préparer ça, on continue.", voiceUrl: null };
     const said = String(out.dit ?? "");

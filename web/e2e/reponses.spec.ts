@@ -185,7 +185,8 @@ test("S13d, the raised hand: « non » → the model decides a silence, the less
   const hand = page.locator('[data-action="hand"]');
   await hand.click();
   await expect(hand).toHaveAttribute("data-up", "1");
-  await hand.click(); // lowered
+  await hand.click(); // A1: the raised hand's menu
+  await page.getByTestId("hand-menu").getByRole("menuitem", { name: "Baisser la main" }).click(); // lowered
   await expect(hand).toHaveAttribute("data-up", "0");
   await page.keyboard.press("h");
   await expect(page.getByTestId("hand-ask")).toBeVisible({ timeout: 60_000 });
