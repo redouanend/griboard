@@ -691,3 +691,8 @@ Une section par bloc, remplie avec Redouane dans le chat Claude **avant** le pre
 
 - Le départ refusé pour des broutilles de schéma (unité vide, `f(…)` dans `defs`) est réparé par le code : session F2. Carte « Tu travailles avec … » gardée à 5 s.
 - P3 vérifié en réel : réponse dite avant la question refusée et réécrite (étape 2, leçon dérivée).
+
+## 12/12, 0 h — STT1 et suivis
+
+- STT1 (reconnaissance en flux) : **mesurer d'abord**. Pendant un essai réel, 3 ou 4 questions orales ; lire dans `/cout` la réaction (fin de phrase → premier mot) et la part de la reconnaissance. STT1 seulement si elle freine. Si oui : Soniox et Voxtral Realtime, parole seulement (pas de micro ouvert en continu), banc réel < 0,10 $.
+- R26 lancée : figure à côté du post-it, menu fermé au déplacement, temps perdu exact des départs sur `/admin`.
