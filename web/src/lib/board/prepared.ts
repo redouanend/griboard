@@ -127,6 +127,7 @@ export interface Annex {
 
 export interface Cahier {
   height: number;
+  width?: number; // A2: the board's width, its answer zones right of the notebook included
   // S08n: three zones (`text` = calculs, `figures`, `marge`); `wide` = figures + marge
   columns: { text: [number, number]; figures: [number, number]; marge?: [number, number]; wide?: [number, number]; full: [number, number] };
   camera: CameraBeat[];

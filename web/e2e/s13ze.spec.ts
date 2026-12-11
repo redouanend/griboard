@@ -60,7 +60,7 @@ async function fakeMic(page: Page) {
 
 const steps = (page: Page) => page.evaluate(() => (window as unknown as W).__steps.filter((s) => s !== "accueil" && s !== "programme"));
 
-test("an answer on the board: the annex page at once, the sentence cut after it, then the rest", async ({ page }) => {
+test("an answer on the board: its zone at once, the sentence cut after it, then the rest", async ({ page }) => {
   await fakeMic(page);
   const raw = await reservoir(page);
   await fakeFil(page, { raw, forme: "tableau", voice: 3, cutForBoard: true });
@@ -84,8 +84,7 @@ test("an answer on the board: the annex page at once, the sentence cut after it,
   await expect(frame(page)).toHaveAttribute("data-step", "q1", { timeout: 30_000 });
   await expect(frame(page)).toHaveAttribute("data-annex", "1");
   expect(await steps(page)).toEqual(["s1", "q1"]);
-  // « On reprend ? » at the end of the page, then the sentence cut (s1 again), then what follows
-  await expect(page.getByTestId("resume-ask")).toBeVisible({ timeout: 60_000 });
+  // A2: at the end of the answer (no « On reprend ? »), the sentence cut (s1 again), then what follows
   await expect.poll(() => steps(page), { timeout: 60_000 }).toEqual(["s1", "q1", "s1"]);
   await expect(frame(page)).toHaveAttribute("data-annex", "0");
   await expect.poll(async () => (await steps(page)).slice(0, 4), { timeout: 60_000 }).toEqual(["s1", "q1", "s1", "q1t"]);

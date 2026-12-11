@@ -7,7 +7,7 @@ import { fillLive, namesOf, type Env } from "@/lib/scenario/expr";
 import type { Axes, Note, Question, Scenario } from "@/lib/scenario/types";
 import { onOpen as onVisiteOpen } from "@/lib/visite/visite-steps";
 
-import { GLIDE_S, inAnnex, moveOffset, movedBox, type Camera, type FigureMove } from "./camera";
+import { boardWidth, GLIDE_S, moveOffset, movedBox, onOldPage, type Camera, type FigureMove } from "./camera";
 import { pressMoved } from "@/lib/lesson/blocks";
 
 import { checkBoxes, type BoxIssue } from "./check";
@@ -1424,7 +1424,9 @@ export function Board(props: BoardProps) {
   const bg = BOARD_BG[theme];
   // S08j: zoomed out or pulled past an edge, the student sees where the notebook ends
   // the whole notebook without a camera (full-height capture); the camera sets its own view
-  const paperH = cahier ? Math.max(900, cahier.height, ...cahier.camera.filter((k) => !inAnnex(k.view)).map((k) => k.view[1] + k.view[3])) + 900 : 900;
+  const paperH = cahier ? Math.max(900, cahier.height, ...cahier.camera.filter((k) => !onOldPage(k.view)).map((k) => k.view[1] + k.view[3])) + 900 : 900;
+  // A2: the board goes on to the right of the notebook where answers are written (their zones)
+  const paperW = cahier ? boardWidth((cahier.annexes ?? []).map((a) => a.box)) : 1600;
   const viewBox = cahier && !cam ? `0 0 1600 ${Math.max(900, cahier.height)}` : pagesView(props.zoom ?? 1, active ? layout.els[active.id] : undefined);
   return (
     <svg ref={setSvg} viewBox={viewBox} preserveAspectRatio="xMidYMid meet" className="board" role="img"
@@ -1455,7 +1457,7 @@ export function Board(props: BoardProps) {
       } : undefined}>
       <g ref={rootRef}>
         {/* S11h: in full screen the paper goes on at the sides (a wide screen, zoomed out) */}
-        <rect x={cam ? -PAPER_SIDE : 0} y={cam ? -PAPER_TOP : 0} width={cam ? 1600 + 2 * PAPER_SIDE : 1600} height={paperH + (cam ? PAPER_TOP : 0)} fill={bg} />
+        <rect x={cam ? -PAPER_SIDE : 0} y={cam ? -PAPER_TOP : 0} width={cam ? paperW + 2 * PAPER_SIDE : 1600} height={paperH + (cam ? PAPER_TOP : 0)} fill={bg} />
         {cam && cahier?.annexes?.map((a) => (
           <AnnexPage key={a.step} annex={a} font={c.font.family} theme={theme} side={PAPER_SIDE} />
         ))}
@@ -1502,7 +1504,21 @@ export function Board(props: BoardProps) {
 /** S13m: an annex page: fresh paper over the notebook's background, its title written with the
  * felt pen at its top (« Ta question », « Autrement »…), underlined. */
 function AnnexPage({ annex, font, theme, side }: { annex: Annex; font: string; theme: Theme; side: number }) {
-  const [, y, , h] = annex.box;
+  const [x, y, w, h] = annex.box;
+  if (!onOldPage(annex.box)) {
+    // A2: an answer zone on the board itself, right of the notebook: a light frame, its title
+    return (
+      <g data-annex={annex.step} data-zone="1" pointerEvents="none">
+        <rect x={x - 8} y={y + 8} width={w} height={h - 16} rx={18} fill="none" stroke={BRAND} strokeOpacity={0.22} strokeWidth={3} strokeDasharray="14 12" />
+        <g className="annex-title">
+          <text x={x + 36} y={y + 72} fontFamily={`"${font}"`} fontSize={52} fill={BRAND} data-annex-title={annex.title}>
+            {annex.title}
+          </text>
+          <path d={`M${x + 34} ${y + 90} q 180 -8 ${Math.max(200, annex.title.length * 26)} -2`} stroke={BRAND} strokeWidth={4} strokeLinecap="round" fill="none" opacity={0.6} />
+        </g>
+      </g>
+    );
+  }
   return (
     <g data-annex={annex.step} pointerEvents="none">
       <rect x={-side} y={y - 900} width={1600 + 2 * side} height={h + 1800} fill={OUTSIDE_BG[theme]} />

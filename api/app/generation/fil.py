@@ -75,6 +75,7 @@ from app.generation.prompts import (
     system_prompt,
 )
 from app.generation.questions import question_error, with_genre, with_questions
+from app.generation.zones import zone_anchor
 from app.providers.errors import ProviderError
 from app.providers.limits import Priority, call_context
 from app.providers.llm import LimitedLLM, LLMMessage, LLMResponse, request_for
@@ -253,6 +254,9 @@ class FilSession:
     # R18 (DECISIONS 10/12 23 h 15): a mini-step written on the annex page still open when it
     # was asked: mini-step -> the first step of that page (the layout writes it there)
     pages: dict[str, str] = field(default_factory=dict)
+    # A2: the first step of an answer zone -> the element of the notebook it explains (the
+    # zone is written level with it, right of the notebook; `zones.zone_anchor`)
+    anchors: dict[str, str] = field(default_factory=dict)
 
     def find_step(self, step_id: str) -> Step | None:
         """S12: a step committed, or written in advance (the student may answer before the
@@ -497,7 +501,7 @@ class FilGenerator:
 
     async def _write(self, session: FilSession, *args, **kwargs) -> tuple[Step, Header, str]:
         """R18: every step is validated with the mini-steps written on the page still open."""
-        with on_pages(session.pages):
+        with on_pages(session.pages, session.anchors):
             return await self._write_step(session, *args, **kwargs)
 
     async def _write_step(
@@ -1493,6 +1497,15 @@ class FilGenerator:
             message = fil_ask_message(session, after, mini, text, hint)
             check = board_error
         user = LLMMessage("user", message)
+        # A2: the zone of the answer is written level with what it explains
+        anchor = zone_anchor(
+            [_dump(st) for st in session.steps],
+            f"{text} {hint}",
+            block if purpose in BLOCK_ACTIONS else "",
+            target if purpose == "autrement" else "",
+        )
+        if anchor:
+            session.anchors[mini] = anchor
         if split is not None:
             session.steps[-1] = split[0]  # validated against what is on the board at the cut
         try:
@@ -1502,6 +1515,7 @@ class FilGenerator:
         except (FilError, asyncio.CancelledError) as err:
             # S13q: cancelled too (the student closed the annex page): the plan as before
             session.header = before
+            session.anchors.pop(mini, None)
             session.steps[-1] = current
             if kept is not None:
                 session.written[after] = kept
@@ -1519,6 +1533,7 @@ class FilGenerator:
             ok = ok and not _refused(header, [*session.steps, step])  # S13o
             if not ok:
                 session.header = before
+                session.anchors.pop(mini, None)
                 if kept is not None:
                     session.written[after] = kept
                 return {"type": "error", "reason": f"step {mini}: does not fit after {after}"}
@@ -1547,6 +1562,8 @@ class FilGenerator:
                 out["split"]["beat"] = len(split[0].beats) - 1
         if purpose == "autrement":
             out["approche"] = session.approaches[target][-1]
+        if mini in session.anchors:
+            out["ancre"] = session.anchors[mini]  # A2: the zone level with this element
         out["revision"] = session.plan_rev  # C3
         out.update(_after(asked, after))
         return out

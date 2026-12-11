@@ -55,7 +55,7 @@ describe("zoom of the student", () => {
   it("stays between the bounds", () => {
     expect(zoomOf(zoomView([0, 0, 1600, 900], 10, 800, 450))).toBe(ZOOM_MAX);
     expect(zoomOf(zoomView([0, 0, 1600, 900], 0.01, 800, 450))).toBe(ZOOM_MIN);
-    expect(ZOOM_MIN).toBe(0.5);
+    expect(ZOOM_MIN).toBe(0.3); // A2: « − » goes down to 40 % of the lesson's view (a wide screen shows more)
     expect(ZOOM_MAX).toBe(2);
   });
 

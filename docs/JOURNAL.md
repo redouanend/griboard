@@ -1222,3 +1222,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Export : `lib/export/board-export.ts` (nom du fichier, coupes des pages, polices intégrées, PDF écrit à la main, PNG), `lib/export/source.ts`, `components/export/BoardDownload.tsx` et `export.css` ; menu « ⋯ » et fin de leçon (`EndScreen.tsx`, `endButtons`).
 - Tests : pytest 2453 + 3 sautés (`test_b1_ecriture.py`), Vitest 1099 (`lib/export/b1.test.ts`), e2e `b1-export` 2/2 (nouveau), `a3-fin`, `lecon-cahier` (S08n) adaptés, `lecon-nouvelle`, `s14f`, `c3-theme`, `r6`, `b0g-retours` verts.
 - Reste : voir « Reste de B1 » dans ETAT.
+
+## A2 — Tableau sans fin (11/12/2026, branche `a2-tableau-sans-fin`)
+- Reprise d'une session arrêtée par erreur (changements non commités relus, gardés, terminés).
+- Réponses au tableau dans une zone à droite du cahier, à hauteur de ce qu'elles expliquent (`zones.py`, `layout.py`, `validate._zone_top`, `resolve.py`), 2e question dans la même zone ; caméra qui glisse en 0,6 s et revient ; − / + (40 à 100 %), « Vue d'ensemble », « Revenir à la leçon », glisser pour déplacer (style Griboard).
+- Supprimés : fenêtre annexe, croix, « On reprend ? » à compte à rebours, « Tes questions ». Fin de zone : reprise directe ou « C'est plus clair ? » par la décision.
+- Tests : pytest 2479 + 3 sautés, Vitest 1086, e2e `a2-sans-fin` (nouveau, plus longue image pendant un glissement 100 ms), `s13p`, `s13q`, `s13v`, `s13zc`, `s13ze`, `s13zg`, `r10-reprise`, `r18-brouillon`, `lecon-nouvelle`, `reponses`, `a3-fin` verts.
+- Reste : voir « Reste de A2 » dans ETAT.
