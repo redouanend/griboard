@@ -160,7 +160,10 @@ def announced(
     """2 and 3. Each announcement carried by what the code executes; the resume point right."""
     names = {a.get("nom") for a in acts or []}
     said = flat(out.dit)
-    if _WRITE.search(said) and out.forme not in ("tableau", "autrement") and not out.ecrire.strip():
+    # Q1: « j'écris plus gros » is the size of the writing (`ecriture`), nothing to write
+    resized = "ecriture" in names or bool(out.taille)
+    written = out.forme in ("tableau", "autrement") or out.ecrire.strip() or resized
+    if _WRITE.search(said) and not written:
         return (
             "écriture annoncée sans rien d'écrit : forme « tableau » avec `ecrire`, "
             "ou ne l'annonce pas"

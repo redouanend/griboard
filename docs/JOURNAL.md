@@ -1251,3 +1251,13 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Route d'essai `POST /generation/essai/redemarrage` (`ESSAI_REDEMARRAGE`, e2e seulement).
 - Tests : pytest 2491 + 3 sautés (`test_r20_lecon_durable.py` 11), Vitest 1108 (`r20.test.ts` 4), e2e `r20-redemarrage` 2/2 (nouveau), `sn4-eleve`, `a3-fin`, `lecon-nouvelle` verts.
 - Reste : voir « Reste de R20 » dans ETAT.
+
+## Q1 — Savoir où ça rate à l'oral : traces, corpus, critères (11/12/2026, branche `q1-qualite-oral`)
+- Traces : une par intervention orale (`POST …/intervention/trace`, `api/app/generation/traces.py`, `web/src/lib/lesson/oral.ts`) : transcriptions définitive et provisoire, texte nettoyé, écho, ordre, annonce, tableau avant / après, temps ; l'API y joint chemin, décision et contrôles. `/cout` → `interventions[].trace`, `traces` ; journal sans les mots de l'élève (`traces.redacted` sur les causes) ; page `/dev/traces` (404 en production) qui range chaque raté en entendre / comprendre / exécuter / annoncer et compte les signaux de bêta.
+- Corpus : `corpus_oral.json` (180 phrases dont 55 pièges) et `app.generation.corpus_oral [--reel] [--fois 3]` ; simulé dans pytest. Corrections trouvées par lui dans `settle.py` (une question ou une phrase reprise ne déclenche plus retour d'étape ni effacement ; « attends, j'ai pas compris » n'est plus une pause) et `coherence.py` (« j'écris plus gros »).
+- Exécution : cas limites des actions (`test_q1_execution.py`, `q1-execution.test.ts`).
+- Entendre : `e2e/oral-audio.spec.ts` (faux micro de Chrome : sa reconnaissance ne marche pas dans ce mode, `audio-capture` ; enregistrement + Voxtral simulé) sur les 40 enregistrements de Redouane : 12/12 ordres survivent, 0 à tort ; `app.generation.audio_oral` (alignement sans réseau, `--reel` Voxtral) ; `docs/recette/audio/LISEZMOI.md`.
+- Critères : `docs/recette/CRITERES_ORAL.md` (4 critères, grille de bêta).
+- Reprise après interruption : fusion de main (R20, B2, A1 ; conflit d'import dans `routes/generation.py`), `audio_oral.py` réécrit sans `re.compile(` littéral (test des règles permanentes), `q1-traces.spec.ts` réparé (micro autorisé comme `s13u`, traces lues avec leur URL).
+- Tests : pytest 2544 + 3 sautés, Vitest 1133, e2e `q1-traces` 2/2, `oral-audio` 2/2, `r19-ordres`, `reponses`, `lecon-nouvelle`, `s13u`, `s13y` verts ; `micro` 1/2 (rouge connu).
+- Reste : voir « Reste de Q1 » dans ETAT.

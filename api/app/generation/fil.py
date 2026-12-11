@@ -185,6 +185,8 @@ class FilSession:
     interventions: list[dict] = field(default_factory=list)
     # R19: the direct orders carried out by the browser without the model (`/cout`)
     orders: list[dict] = field(default_factory=list)
+    # Q1: one trace per oral intervention (sent by the browser at its end), in order
+    traces: list[dict] = field(default_factory=list)
     # O1: the answers to the questions of the steps and their verdicts (the decision sees them)
     answers: list[dict] = field(default_factory=list)
     # S13y: every intervention call started (cap of its own), those cancelled (aborted by the

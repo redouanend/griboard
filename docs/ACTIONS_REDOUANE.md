@@ -929,6 +929,12 @@ Même juge ; le banc a maintenant **86 cas** (6 ajoutés pour les défauts de `a
 - [ ] **Essai** (Chrome, vrai modèle) : finir une leçon (ou « Terminer » → « Terminer ») : le tableau se montre en entier, la bande en bas ; noter 4 étoiles avec un commentaire ; « Ton récap » → écran d'attente puis l'essentiel, le quiz (rater une question : reposée à la fin), les cartes ; recharger la page : affichage immédiat, sans nouvel appel ; `/admin` → « Notes des leçons ». « On continue » → le tuteur va plus loin.
 - [ ] **Relire les libellés** (« On continue », « Ton récap », « Revoir le tableau », « Il t'a plu, ce tableau ? », bulle de Gribou).
 
+## Après Q1 — Savoir où ça rate à l'oral (≈ 0,20 $ de modèle + 0,01 $ de transcription)
+- [ ] **Corpus réel** dans PowerShell, depuis `api` : `uv run python -m app.generation.corpus_oral --reel --fois 3` (180 phrases × 3 décisions Haiku ≈ 540 appels ≈ 0,15 à 0,20 $ ; `--fois 1` ≈ 0,06 $ pour un premier essai). Rapport dans `api/var/corpus_oral_reel.md` : coller au chat le haut (bon ordre, bons arguments, actions à tort sur les pièges, p50/p95) et le tableau « Ratés ». Cibles : `docs/recette/CRITERES_ORAL.md`.
+- [ ] **Transcription réelle** de tes 40 enregistrements (`STT_PROVIDER=mistral`, `MISTRAL_API_KEY`) : `uv run python -m app.generation.audio_oral ..\docs\recette\audio\redouane-pc --reel` (≈ 0,01 $). Coller la dernière ligne (TEM moyen, ordres qui survivent, ordres à tort). Ensuite, si tu veux, rejouer dans Chrome avec ces transcriptions : `docs/recette/audio/LISEZMOI.md`.
+- [ ] **Autres séries** (facultatif) : réenregistrer les 40 phrases au casque, au téléphone et avec du bruit (`redouane-casque/`, `redouane-tel/`, `redouane-bruit/`), même commande.
+- [ ] **Essai avec traces** (local, vrai modèle, Chrome) : une leçon, 5 interventions orales (un ordre, une question, un piège « pourquoi tu as effacé ? », un « remets » juste après un ordre), puis ouvrir `http://localhost:3000/dev/traces` : chaque intervention, son chemin, le tableau avant / après, et les ratés rangés par étape.
+
 ## Avant la mise en ligne — `.env` du VPS (vérifié le 10/12 22 h 45)
 - [ ] `ENV=production`
 - [ ] **`IP_DEPUIS_PROXY=true`** : derrière Caddy, sans cette ligne, l'API voit tous les élèves avec la même IP ; la limite de comptes gratuits par IP (`COMPTES_PAR_IP_JOUR=10`) et les limites `LIMITE_*_IP` vaudraient alors pour tout le site.

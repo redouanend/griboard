@@ -56,7 +56,7 @@ import { HAND_SENDS, quickButtons } from "./quick";
 import { ASK_AGAIN_MS, askAgain, atQuestion, keepsWritten, type GribouAsked, type GribouTurn } from "./gribou-turn";
 import { inTime, resumeAnswer, RESUME_QUESTION, type ResumeChoice } from "./resume-ask";
 import { readEndTuning, speechEnd } from "./endpoint";
-import { oralTimes } from "./oral";
+import { oralBoard, oralTimes } from "./oral";
 import { revisitNote } from "./revisit";
 import { currentMe, saveFirstName } from "@/lib/compte/account";
 import { CONFIDENCE_ASK, CONFIDENCE_LABELS, CONFIDENCE_LEVELS, CONFIDENCE_WAIT_S, REDO_TEXT, scaleAfter, scaleAsked, withWrong, type Confidence } from "./confidence";
@@ -844,6 +844,14 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   useEffect(() => {
     elsNow.current = shownState.els;
   }, [shownState.els]);
+  // Q1: the board of the traces (ids visible, step played, time in it), read at the end of the
+  // student's speech and once the answer is over
+  useEffect(() => {
+    oralTimes.board = () => oralBoard(elsNow.current, editsNow.current.wiped, lesson[pos.seg]?.stepId ?? "", pos.t);
+    return () => {
+      oralTimes.board = null;
+    };
+  });
   const [pointed, setPointed] = useState<string[]>([]);
   const pointRun = useRef(0);
   const pointStop = useRef<() => void>(() => undefined);
@@ -1301,10 +1309,11 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const n = ++recN.current;
     let over = false;
     const heard = listen({
-      onText: (raw) => {
+      onText: (raw, provisional) => {
         tape.current?.heard(raw, n);
         const t = mine(raw);
         if (!t) return;
+        if (provisional) oralTimes.heard(t); // Q1: the last provisional words (trace)
         markDelay("speechEnd"); // S13j: the last words heard ≈ the end of the speech
         studentTalks(t);
         setVoiced(t);
@@ -1434,9 +1443,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const n = ++recN.current;
     let over = false;
     let lastWords = 0; // O1: the end of the speech: the last words of the student heard
-    const onText = (t: string) => {
+    const onText = (t: string, provisional?: boolean) => {
       tape.current?.heard(t, n);
       const words = fresh(t);
+      if (provisional && words.trim()) oralTimes.heard(words); // Q1: the last provisional words
       if (words.trim()) lastWords = performance.now();
       if (!probing.current) {
         if (!words) return;
@@ -1839,6 +1849,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const phrase = impossible ? null : await Promise.resolve(hooks.current?.onConfirm?.(CONFIRM[o.ordre])).catch(() => null);
     if (cut()) return;
     const said = impossible || phrase?.text || CONFIRM_TEXT[o.ordre];
+    oralTimes.note({ annonce: said }); // Q1: what the tutor said
     hooks.current?.onOrderDone?.(text, said);
     setHandReply(said);
     setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: said }]);
@@ -1976,11 +1987,18 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     draftPrefix.current = "";
     stopAwaiting();
     const said = lesson[h?.seg ?? pos.seg]?.say ?? "";
+    oralTimes.note({ transcription: heard, nettoye: text }); // Q1: the trace (oral only)
     // S13i: the tutor's own voice, or Gribou's, or a relance said in the last 3 s
-    if (h?.trigger === "voice" && (isEcho(text, said) || spokenLog.isEcho(text, said))) return falseAlarm();
+    if (h?.trigger === "voice" && (isEcho(text, said) || spokenLog.isEcho(text, said))) {
+      oralTimes.note({ echo: true });
+      return falseAlarm();
+    }
     // R19: a simple order (the whole sentence), never the answer to a question or a check
     const order = direct && !checking && !again && !verify && !typedAsk && !(p.waiting && !!question && !asking) && live?.onOrder ? matchOrder(text) : null;
-    if (order) return void runOrder(order, text);
+    if (order) {
+      oralTimes.note({ ordre: order.ordre }); // Q1
+      return void runOrder(order, text);
+    }
     showHeard(text);
     if (handNow.current === "waiting") {
       window.clearTimeout(handTimer.current);
@@ -2063,6 +2081,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
           return closeHand(!r.hold, !r.text); // S13r: nothing said (an echo during the opening): where it was
         }
         oralTimes.mark("premiere_phrase"); // O1: the answer (its first sentence if not said yet)
+        oralTimes.note({ annonce: r.text }); // Q1: what the tutor said
         if (r.voiceUrl) await Promise.resolve(hooks.current?.onSayUrl?.(r.voiceUrl, r.text)).catch(() => undefined);
         else await new Promise((res) => window.setTimeout(res, board ? 800 : 2500)); // time to read it
         if (cut()) return;

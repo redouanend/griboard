@@ -88,7 +88,7 @@ import { boardUrl, examBody, examHref, examLessonOf, type ExamLesson } from "@/l
 import { loadExam, markNotion } from "@/lib/examen/keep";
 import { keepVisite, loadTexts, mayPropose, phraseUrl as visiteUrl, PROPOSAL, startVisite } from "@/lib/visite/visite-steps";
 
-import { oralTimes, postOralTimes } from "@/lib/lesson/oral";
+import { LAST_TRACED, oralTimes, postOralTrace } from "@/lib/lesson/oral";
 import { resumeOfDecision } from "@/lib/lesson/resume-ask";
 import { Reread } from "./Reread";
 
@@ -922,8 +922,15 @@ export function LiveLoader() {
   /** S13v: the intervention asked, its lines recorded (played at the end of the speech). */
   // O1: the times of each oral intervention go to the API of this lesson
   useEffect(() => {
+    // Q1: with the trace of the intervention (one request: the API keeps the times too)
     oralTimes.sink = (r) => {
-      if (now.current.id) postOralTimes(now.current.id, r);
+      if (!now.current.id) return;
+      postOralTrace(now.current.id, r, () => oralTimes.board?.());
+      try {
+        localStorage.setItem(LAST_TRACED, now.current.id); // the lesson /dev/traces opens
+      } catch {
+        // storage refused: /dev/traces asks for the id
+      }
     };
     return () => {
       oralTimes.sink = null;
@@ -979,6 +986,7 @@ export function LiveLoader() {
     const at = playing.current;
     if (!now.current.id) return { type: "error" };
     const tour = turns.current.begin(); // C3: an answer of an older turn is ignored after it
+    oralTimes.attach(tour); // Q1: the trace of this order joins it on the API
     const out = await fetch(`/api/generation/fil/${now.current.id}/ordre`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
