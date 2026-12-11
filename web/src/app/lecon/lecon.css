@@ -2458,6 +2458,11 @@ button.pin {
 .lesson[data-layout="plein"] .gribou-subtitle .who {
   color: #8fd8dd;
 }
+/* R23: while the camera glides (the bar opens, a new view), Gribou's bubble waits: it never
+   shows over the « À toi » box or the bar on the way */
+.lesson-stage:has(svg.board[data-gliding="1"]) .gribou-subtitle {
+  visibility: hidden;
+}
 .lesson[data-layout="plein"] .follow-btn,
 .lesson[data-layout="plein"] .visualizing {
   bottom: calc(140px + env(safe-area-inset-bottom));

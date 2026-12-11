@@ -105,6 +105,8 @@ export function EndScreen({
             <p className="end-screen-bubble" data-testid="end-bubble">Tu as tenu jusqu&apos;au bout, bien joué.</p>
             {summary && <p className="end-card-lesson" data-testid="end-card-summary">{summary}</p>}
           </div>
+          {/* R23: the stars' post-it beside the title, so the whole card fits the screen */}
+          {lesson && <Stars lesson={lesson} />}
         </div>
         {offer && (
           <div className="end-card-visite" data-testid="visite-offer" role="group" aria-label="Visite guidée">
@@ -133,7 +135,6 @@ export function EndScreen({
             }
           })}
         </div>
-        {lesson && <Stars lesson={lesson} />}
         <div className="end-more">
           {(choices.includes("next") && next) || exam ? (
             <div className="end-card-actions">

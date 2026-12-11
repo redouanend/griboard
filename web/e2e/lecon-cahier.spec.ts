@@ -169,7 +169,12 @@ test("a QCM choice is still clicked; the keys move and zoom the notebook (S08j)"
   await page.keyboard.press("+");
   await expect.poll(async () => (await viewBox(page))[2]).toBeLessThan(v0[2] * 0.9);
   // S11h: the full-screen view is wider than the notebook at zoom 1: once more to move across
-  await page.keyboard.press("+");
+  // (R23: twice more while a question waits: the room of Gribou's bubble above the bar)
+  for (let i = 0; i < 2 && (await viewBox(page))[2] >= 1500; i++) {
+    const w = (await viewBox(page))[2];
+    await page.keyboard.press("+");
+    await expect.poll(async () => (await viewBox(page))[2]).toBeLessThan(w * 0.9);
+  }
   await expect.poll(async () => (await viewBox(page))[2]).toBeLessThan(1500);
   await expect(frame(page)).toHaveAttribute("data-follow", "0");
   const v1 = await viewBox(page);

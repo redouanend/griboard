@@ -809,6 +809,8 @@ class _Pass:
             box, owner = flow.aside(size, d.id)
             self.boxes[d.id] = box
             self.aside_cards[owner] = flow.placed[owner]
+            if d.id.startswith(PROGRAMME_ID) and getattr(self.header, "quatre_zones", False):
+                flow.programme_y = flow.side_y  # R23: the reserved post-it ends here
         elif zone == "visuel":
             box = self.boxes[d.id] = flow.visual_text(size)
         else:

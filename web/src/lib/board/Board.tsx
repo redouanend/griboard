@@ -12,6 +12,7 @@ import { pressMoved } from "@/lib/lesson/blocks";
 
 import { checkBoxes, type BoxIssue } from "./check";
 import { prewarm, texToSvg } from "./math";
+import { MENU_GAP, menuPlace, revealShift } from "./menu-place";
 import { dist, eraserMs, penAt, PEN_REST_MS, travelMs, wipedZone, type Pt } from "./gestures";
 import { ANNOTATE_GAP, FLUO, MARK_INK, MARK_WIDTH, annotationArrow, boxPath, crossPath, ellipsePath, fitLoops, fluoBand, loopStart, seedOf as markSeed, shares, tickPath, underlinePath, unionBox } from "./marks";
 import type { Annex, AskLayout, AxesLayout, Block, Box, ElLayout, FigureLayout, Layout, Line, ListLayout, MarkLayout, MathLayout, NoteLayout, Prepared, TextLayout } from "./prepared";
@@ -854,14 +855,16 @@ function PendingFigure({ id, box, dark }: { id: string; box: Box; dark: boolean 
 const BAR_W = 520; // C1: room for the three dark pills at 13 px on screen
 const BAR_H = 48;
 
-function BlockFrame({ block, onAction, selected, focusFirst }: { block: Block; onAction?: (block: string, action: BlockActionName) => void; selected?: boolean; focusFirst?: boolean }) {
+function BlockFrame({ block, onAction, selected, focusFirst, at }: { block: Block; onAction?: (block: string, action: BlockActionName) => void; selected?: boolean; focusFirst?: boolean; at?: readonly [number, number] }) {
   const [x, y, w, h] = block.box;
   const pad = 8;
+  // R23: the menu's place (menuSpot), else above the element as before
+  const [mx, my] = at ?? [x - pad, y - pad - BAR_H - 6];
   return (
     <g data-block-frame={block.id} data-block-kind={block.kind} data-selected={selected ? "1" : undefined} pointerEvents="none">
       {onAction ? (
         // S13b, A1: the menu of the element clicked, over its frame
-        <foreignObject data-block-bar={block.id} x={x - pad} y={y - pad - BAR_H - 6} width={BAR_W} height={BAR_H} pointerEvents="auto">
+        <foreignObject data-block-bar={block.id} x={mx} y={my} width={BAR_W} height={BAR_H} pointerEvents="auto">
           <div className="block-bar" role="menu" aria-label="Que veux-tu sur ce passage ?">
             {BLOCK_ACTIONS.map((a, i) => (
               <button key={a.action} type="button" role="menuitem" data-block-action={a.action} data-visite={a.action === "expliquer" ? "detail" : undefined}
@@ -1296,6 +1299,12 @@ export function Board(props: BoardProps) {
   };
   const drawnIds = useMemo(() => new Set(state.els.filter((e) => e.draw > 0).map((e) => e.id)), [state.els]);
   const menuRef = useRef<string | null>(null);
+  // R23: where the menu of the element clicked goes (never over it nor over another element)
+  const [menuAt, setMenuAt] = useState<{ id: string; x: number; y: number; w: number } | null>(null);
+  const menuAtRef = useRef(menuAt);
+  useEffect(() => {
+    menuAtRef.current = menuAt;
+  });
   const blockAt = (ev: { clientX: number; clientY: number }): string | null => {
     const svg = svgRef.current;
     const m = svg?.getScreenCTM();
@@ -1306,7 +1315,9 @@ export function Board(props: BoardProps) {
     const shown = open ? cahier.blocks.find((b) => b.id === open) : undefined;
     if (shown && props.onBlockAction) {
       const [bx, by] = shown.kind === "figure" ? shifted(shown.id, shown.box) : shown.box;
-      if (pt.x >= bx - pad && pt.x <= bx - pad + BAR_W && pt.y >= by - pad - BAR_H - 6 && pt.y <= by - pad) return shown.id;
+      const spot = menuAtRef.current;
+      const [mx, my] = spot && spot.id === shown.id ? [spot.x, spot.y] : [bx - pad, by - pad - BAR_H - 6];
+      if (pt.x >= mx && pt.x <= mx + (spot?.w ?? BAR_W) && pt.y >= my && pt.y <= my + BAR_H) return shown.id;
     }
     for (let i = cahier.blocks.length - 1; i >= 0; i--) {
       const b = cahier.blocks[i];
@@ -1349,6 +1360,67 @@ export function Board(props: BoardProps) {
   useEffect(() => {
     menuRef.current = menuBlock && onBlockAction ? menuBlock.id : null;
   });
+  // R23: the element clicked seen whole (the view moves when it lies under a control or past
+  // the screen), then its menu where it covers nothing (above, below, at a side)
+  const menuKey = menuBlock && onBlockAction ? `${menuBlock.id}:${menuBlock.box.join(",")}` : "";
+  useLayoutEffect(() => {
+    const svg = svgRef.current;
+    if (!menuKey || !svg || !menuBlock) {
+      if (!menuKey) setMenuAt(null); // eslint-disable-line react-hooks/set-state-in-effect -- measured from the DOM
+      return;
+    }
+    const m = svg.getScreenCTM();
+    if (!m) return;
+    const inv = m.inverse();
+    const toBoard = (r: { left: number; top: number; right: number; bottom: number }): Box => {
+      const a = new DOMPoint(r.left, r.top).matrixTransform(inv);
+      const b = new DOMPoint(r.right, r.bottom).matrixTransform(inv);
+      return [a.x, a.y, b.x - a.x, b.y - a.y];
+    };
+    const sr = svg.getBoundingClientRect();
+    const screenBox = toBoard({
+      left: Math.max(0, sr.left), top: Math.max(0, sr.top),
+      right: Math.min(window.innerWidth, sr.right), bottom: Math.min(window.innerHeight, sr.bottom),
+    });
+    const covers = [...document.querySelectorAll<HTMLElement>("[data-cover]")]
+      .filter((el) => !el.closest("[hidden]"))
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0)
+      .map(toBoard);
+    const pad = 8;
+    const [x, y, w, h] = menuBlock.box;
+    const frame: Box = [x - pad, y - pad, w + 2 * pad, h + 2 * pad];
+    const bar = svg.querySelector<HTMLElement>(`[data-block-bar="${CSS.escape(menuBlock.id)}"] .block-bar`);
+    const last = bar?.lastElementChild as HTMLElement | null;
+    const bw = last ? Math.min(BAR_W, last.offsetLeft + last.offsetWidth + 2) : BAR_W;
+    // this render's values (the effect runs again only for another element: its key)
+    const blocks = cahier ? cahier.blocks.filter((b) => drawnIds.has(b.id)).map(placed) : [];
+    const camNow = cam;
+    const chosen = picked;
+    const others = blocks.filter((b) => b.id !== menuBlock.id).map((b) => [b.box[0] - 4, b.box[1] - 4, b.box[2] + 8, b.box[3] + 8] as Box);
+    const moved = (b: Box, d: readonly [number, number]): Box => [b[0] + d[0], b[1] + d[1], b[2], b[3]];
+    const place = (d: readonly [number, number]) =>
+      menuPlace(frame, [bw, BAR_H], [...others, ...covers.map((c) => moved(c, d))], moved(screenBox, d));
+    let d: [number, number] = [0, 0];
+    if (camNow && chosen === menuBlock.id) {
+      // the element whole first; then, when its menu finds no free place, the menu below it too
+      d = revealShift(frame, screenBox, covers);
+      if (!place(d).free) {
+        const withMenu: Box = [frame[0], frame[1], frame[2], frame[3] + MENU_GAP + BAR_H];
+        const d2 = revealShift(withMenu, screenBox, covers);
+        if (place(d2).free) d = d2;
+      }
+      if (d[0] || d[1]) {
+        // `look`, not `stepBy`: at the start of a lesson the notebook is short and a view kept
+        // inside it cannot go down far enough (the student's next move brings it back inside)
+        const v = camNow.aim();
+        camNow.look([v[0] + d[0], v[1] + d[1], v[2], v[3]]);
+      }
+    }
+    const { at } = place(d);
+    setMenuAt({ id: menuBlock.id, x: at[0], y: at[1], w: bw });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per element shown (its key)
+  }, [menuKey]);
   const found = cahier && hovered && hovered !== menuId && drawnIds.has(hovered) ? cahier.blocks.find((b) => b.id === hovered) : undefined;
   const hoverBlock = found ? placed(found) : undefined;
   const act = onBlockAction ? (block: string, action: BlockActionName) => {
@@ -1562,7 +1634,8 @@ export function Board(props: BoardProps) {
         {body.filter((b) => b.note).map((b) => b.node)}
         {cahier && props.links && <BlockLinks links={props.links} blocks={cahier.blocks} drawn={drawnIds} at={(b) => (b.kind === "figure" ? shifted(b.id, b.box) : b.box)} />}
         {hoverBlock && <BlockFrame block={hoverBlock} />}
-        {menuBlock && <BlockFrame block={menuBlock} onAction={act} selected={!!picked} focusFirst={selected?.keyboard} />}
+        {menuBlock && <BlockFrame block={menuBlock} onAction={act} selected={!!picked} focusFirst={selected?.keyboard}
+          at={menuAt && menuAt.id === menuBlock.id ? [menuAt.x, menuAt.y] : undefined} />}
         {/* A1: each element of the notebook reached with Tab; Enter or Space opens its menu */}
         {cahier && act && cahier.blocks.filter((b) => selectableBlock(b.kind) && drawnIds.has(b.id)).map((b) => {
           const [x, y, w, h] = placed(b).box;

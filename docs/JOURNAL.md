@@ -1297,3 +1297,10 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - R21 : `credit_epuise` dans `GET /admin/tableau`, tuile « Crédit épuisé chez … · refus à HH:MM » sur `/admin` pendant la pause.
 - B3 : CGU version 4 (`2026-12-11-v4`, section 6 « Un cours », réacceptation D3), confidentialité version 5 ; nom de cours + plusieurs pages (diaporama, PDF ≥ 4 pages comptées dans le navigateur) → « Un cours ».
 - Tests : pytest 2608 + 3 sautés (`test_r22_suivis.py` 7), Vitest 1158, e2e `s14-accueil`, `b0h-admin`, `d3-cgu`, `b0e-legal` verts.
+
+## R23 — Défauts d'affichage des captures du 11/12 (11/12/2026, branche `r23-affichage`)
+- Menu du clic : jamais sur l'élément cliqué ni sur un autre élément écrit ni sous une commande quand une place libre existe (au-dessus, en dessous, à droite, à gauche ; `menu-place.ts`) ; l'élément cliqué est ramené en entier hors des commandes (`revealShift`, `camera.look`) ; commandes marquées `data-cover`.
+- « À toi » : la bulle de Gribou ne chevauche plus la boîte ni la barre (place de la bulle gardée pendant une question, `bar-room.ts` ; bulle cachée pendant un glissement de caméra, `data-gliding`).
+- Carte de fin : post-it des étoiles à droite du titre, cinq boutons sur une ligne, offre de visite sur une ligne : tout tient en 1280 × 720 et 1280 × 800.
+- Grand vide au début : le post-it « Au programme » poussait le titre de l'étape 1 sous lui (règle S08n de la figure pleine largeur) ; réservé sur un tableau en quatre zones (`CahierFlow.programme_y`) ; anciennes leçons inchangées.
+- Tests : pytest 2610 + 3 sautés (`test_r23_affichage.py` 2), Vitest 1167 (`r23.test.ts` 9), e2e touchés verts ; CI bloquée par la facturation GitHub.
