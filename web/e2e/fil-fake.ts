@@ -51,6 +51,7 @@ export interface Fake {
   decision?: FakeDecision | null;
   extra?: Ev; // R10: more fields of the answer (`revenir`, `actions_tableau`, `examen_rang`…)
   extras?: Ev[]; // C2: the fields of each answer in turn (then `extra`)
+  pages?: boolean; // R18: an answer on the board while a page is open (`etat.page`) is written on it (q2, q3…)
 }
 export type FakeDecision = { reponse?: string; reprise?: string; actions?: string[]; intentions?: string[] };
 
@@ -66,6 +67,7 @@ export async function fakeFil(page: Page, fake: Fake) {
     let ids = all.map((s) => s.id);
     let plan = fake.raw.header.plan;
     const before: Record<string, string> = {}; // mini-step -> the step it follows
+    const onPage: Record<string, string> = {}; // R18: mini-step -> the first step of its page
     let failed = 0;
     const orig = window.fetch.bind(window);
     const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
@@ -254,6 +256,20 @@ export async function fakeFil(page: Page, fake: Fake) {
       if (url.endsWith("/intervention/etape") && fake.miniHold) {
         await new Promise<void>((r) => (w.__miniCancel = r));
         return json({ type: "stale" });
+      }
+      const open = (intervened?.body.etat as Ev | undefined)?.page;
+      if (url.endsWith("/intervention/etape") && fake.pages && typeof open === "string" && open) {
+        // R18: as `FilGenerator._ask_on_page`: on the page open, right after its last mini-step
+        const root = onPage[open] ?? open;
+        const id = `q${Object.keys(onPage).length + 2}`;
+        const mates = plan.filter((p) => p.id === root || onPage[p.id] === root).map((p) => p.id);
+        const last = mates[mates.length - 1] ?? root;
+        const at = plan.findIndex((p) => p.id === last) + 1;
+        plan = [...plan.slice(0, at), { id, title: "Ta question", kind: "explain", dur: 20 } as never, ...plan.slice(at)];
+        onPage[id] = root;
+        before[id] = before[root] ?? root;
+        const step = { id, kind: "explain", beats: [{ say: "Sur la même page, je continue.", do: [{ do: "draw", el: { type: "text", id: `${id}_t`, text: `Encore : la réponse ${id}.` } }] }] };
+        return json({ type: "step", step, plan, page: root, ...(last !== after ? { apres: last } : {}) });
       }
       if (url.endsWith("/question") || url.endsWith("/intervention/etape")) {
         const id = "q1";

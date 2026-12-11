@@ -14,14 +14,25 @@ export function annexAnim(was: boolean, now: boolean, pending = false): "none" |
   return pending ? "over" : "open";
 }
 
-/** The annex pages already played (their step is over at segment `seg`), in order. */
+/** R18: the mini-steps written on the page `a` (a question asked while it was open is
+ * written on it, like on a rough sheet). */
+export const pageSteps = (a: Annex): string[] => (a.steps?.length ? a.steps : [a.step]);
+
+/** R18: each mini-step -> the first step of the page it is written on. */
+export function pageOfSteps(annexes: Cahier["annexes"]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const a of annexes ?? []) for (const s of pageSteps(a)) out.set(s, a.step);
+  return out;
+}
+
+/** The annex pages already played (their last step is over at segment `seg`), in order. */
 export function keptAnnexes(annexes: Cahier["annexes"], lesson: Segment[], seg: number): Annex[] {
   if (!annexes?.length) return [];
   const last = new Map<string, number>();
   lesson.forEach((s, i) => last.set(s.stepId, i));
   return annexes.filter((a) => {
-    const end = last.get(a.step);
-    return end !== undefined && end < seg;
+    const ends = pageSteps(a).map((s) => last.get(s)).filter((e): e is number => e !== undefined);
+    return ends.length > 0 && Math.max(...ends) < seg;
   });
 }
 

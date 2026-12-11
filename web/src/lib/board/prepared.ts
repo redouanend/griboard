@@ -122,6 +122,7 @@ export interface Annex {
   step: string;
   title: string;
   box: Box;
+  steps?: string[]; // R18: every mini-step written on this page (the first one included)
 }
 
 export interface Cahier {

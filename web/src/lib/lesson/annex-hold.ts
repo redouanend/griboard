@@ -31,3 +31,9 @@ export function annexJump(segments: readonly TimedSegment[], at: number): number
   }
   return first;
 }
+
+/** R18: the number of a mini-step (`q3` → 3), 0 for any other step. */
+export function miniRank(step: string): number {
+  const m = /^q(\d+)$/.exec(step);
+  return m ? Number(m[1]) : 0;
+}

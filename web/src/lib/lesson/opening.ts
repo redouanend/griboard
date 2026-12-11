@@ -11,7 +11,7 @@
 // the ones said). Their plan entries are hidden from the progress bar and the plan.
 import type { Scenario } from "@/lib/scenario/types";
 
-import type { FilState } from "./fil";
+import { filScenario, type FilState } from "./fil";
 
 type Header = Scenario["header"];
 type Step = Scenario["steps"][number];
@@ -98,7 +98,9 @@ export function openingScenario(
   quiet = false,
 ): (Scenario & { fil: { sans_solution: string[] } }) | null {
   if (!texts.hello) return null;
-  const fil_ = { sans_solution: fil.hidden };
+  // R18: the mini-steps written on the page of another one, sent to the layout
+  const pages = filScenario(fil)?.fil.pages;
+  const fil_ = pages ? { sans_solution: fil.hidden, pages } : { sans_solution: fil.hidden };
   if (!fil.header) {
     // the header is not there yet: the greeting alone, under a provisional header
     const header = { version: 1, lang: base.lang ?? "fr", layout: "cahier", title: texts.title?.slice(0, TITLE_MAX).trim() || "Leçon", mode: base.mode, plan: [item(ACCUEIL, 2)] };

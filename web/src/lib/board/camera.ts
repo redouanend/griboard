@@ -71,7 +71,7 @@ function firstWrite(seg: Segment): number {
  * nothing keeps the view); the first view before anything is written is the top. */
 export function cameraShots(lesson: Segment[], cahier: Cahier, plan?: { view: Box | null; back: number }): Shot[] {
   const by = new Map(cahier.camera.map((c) => [`${c.step}|${c.beat}`, c]));
-  const annex = new Set((cahier.annexes ?? []).map((a) => a.step));
+  const annex = new Set((cahier.annexes ?? []).flatMap((a) => (a.steps?.length ? a.steps : [a.step]))); // R18
   let cur: Box = [0, 0, VIEW_W, VIEW_H];
   let main: Box = cur; // S13m: the notebook's view while an annex page is shown
   return lesson.map((seg, i) => {

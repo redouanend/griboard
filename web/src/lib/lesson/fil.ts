@@ -47,6 +47,9 @@ export interface FilState {
   // C4: step 1 came by its first beat alone (validated): it is played, the lesson never leaves
   // it until the whole step 1 (same first beat) replaces it
   partial?: string | null;
+  // R18: a mini-step written on the answer page still open when it was asked: mini-step -> the
+  // first step of that page (the layout writes it there, under what is already written)
+  pages?: Record<string, string>;
 }
 
 export const FIL_START: FilState = {
@@ -69,7 +72,7 @@ export type FilAction =
   | ({ type: "next"; after: string; step: Step; plan?: PlanItem[] } & Answer) // the step after `after`
   // a mini-step after `after`; S13b: `split`: the step `after` cut after a beat (head, the
   // mini-step, then the rest of the step `tail`)
-  | ({ type: "mini"; after: string; step: Step; plan?: PlanItem[]; split?: Split } & Answer)
+  | ({ type: "mini"; after: string; step: Step; plan?: PlanItem[]; split?: Split; page?: string } & Answer)
   | ({ type: "last"; after: string } & Answer) // nothing after `after`
   | ({ type: "failed"; reason: string } & Answer)
   | ({ type: "dropped" } & Answer) // out of date: a later call gives the step
@@ -83,7 +86,7 @@ export type FilAction =
   // away before they start (the step is asked again, without them)
   | { type: "reject"; step: string }
   // S11g: a page loaded again takes up the lesson written so far (GET /generation/fil/{id})
-  | { type: "restore"; id: string; mode?: FilMode; header: Header | null; steps: Step[]; hidden?: string[]; started: boolean; revision?: number };
+  | { type: "restore"; id: string; mode?: FilMode; header: Header | null; steps: Step[]; hidden?: string[]; started: boolean; revision?: number; pages?: Record<string, string> };
 
 const withPlan = (header: Header | null, plan?: PlanItem[]): Header | null =>
   header && plan && plan.length ? { ...header, plan: plan as Header["plan"] } : header;
@@ -140,6 +143,15 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
       return { ...out, holding: state.holding + 1, hold: i >= 0 ? i : state.hold };
     }
     case "mini": {
+      if (ev.page) {
+        // R18: written on the page still open, right after its last mini-step: what comes after
+        // it (the rest of a step cut, the step prepared) stays, played after the page
+        if (older(state, ev)) return answered(state, ev, state.rev);
+        const next = { ...answered(state, ev, state.rev + 1), ...stamped(state, ev.step.id, ev.revision) };
+        const i = state.steps.findIndex((s) => s.id === ev.after);
+        const steps = i < 0 ? [...state.steps, ev.step] : [...state.steps.slice(0, i + 1), ev.step, ...state.steps.slice(i + 1).filter((s) => s.id !== ev.step.id)];
+        return { ...next, steps, header: withPlan(state.header, ev.plan), pages: { ...state.pages, [ev.step.id]: ev.page } };
+      }
       if (!ev.split) return filReducer(state, { ...ev, type: "next" });
       if (older(state, ev)) return answered(state, ev, state.rev); // C3: an older plan
       const next = { ...answered(state, ev, state.rev + 1), ...stamped(state, ev.step.id, ev.revision) };
@@ -194,6 +206,7 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
         hidden: (ev.hidden ?? []).filter((h) => ids.has(h)), position: null,
         started: ev.started, status: ev.started ? "valide" : state.status, rev: state.rev + 1,
         lessonRev: ev.revision ?? state.lessonRev,
+        ...(ev.pages ? { pages: ev.pages } : {}),
         titles: ev.header ? [...new Set([...state.titles, ev.header.title])] : state.titles,
       };
     }
@@ -203,9 +216,13 @@ export function filReducer(state: FilState, ev: FilAction): FilState {
 }
 
 /** The lesson received so far, for /scenario/preparer?partiel=1 (with what was played). */
-export function filScenario(state: FilState): (Scenario & { fil: { sans_solution: string[] } }) | null {
+export function filScenario(state: FilState): (Scenario & { fil: { sans_solution: string[]; pages?: Record<string, string> } }) | null {
   if (!state.header || !state.steps.length) return null;
-  return { header: state.header, steps: state.steps, fil: { sans_solution: state.hidden } } as Scenario & { fil: { sans_solution: string[] } };
+  // R18: the mini-steps written on the page of another one (only those still in the lesson)
+  const ids = new Set(state.steps.map((s) => s.id));
+  const pages = Object.fromEntries(Object.entries(state.pages ?? {}).filter(([k, v]) => ids.has(k) && ids.has(v)));
+  const fil = Object.keys(pages).length ? { sans_solution: state.hidden, pages } : { sans_solution: state.hidden };
+  return { header: state.header, steps: state.steps, fil } as Scenario & { fil: { sans_solution: string[]; pages?: Record<string, string> } };
 }
 
 /** How many steps the player may play: those prepared, but not past a step held while a
@@ -240,6 +257,8 @@ export function filAnswer(kind: "suite" | "question", at: string, body: Record<s
     const step = body.step as Step;
     const plan = body.plan as PlanItem[] | undefined;
     const split = body.split as Split | undefined;
+    const page = typeof body.page === "string" && body.page ? body.page : undefined; // R18
+    if (kind === "question" && page) return { type: "mini", after: at, step, plan, hold, ...rv, page };
     if (kind === "question") return { type: "mini", after: at, step, plan, hold, ...rv, ...(split?.head && split.tail ? { split } : {}) };
     return { type: "next", after: at, step, plan, hold, ...rv };
   }

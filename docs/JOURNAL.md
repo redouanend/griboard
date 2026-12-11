@@ -1161,3 +1161,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - 89 : une question de Gribou est posée en entier ou pas du tout (`lib/lesson/gribou-turn.ts` : `atQuestion`, `waitTurn`, `askAgain` ; `askQuestion` rend `gribou`/`ecrit`/`coupee`/`rien` ; `Speaker.cut` ; `gribouAsk` de `LiveLoader.tsx` ; effet de la question de `LessonScreen.tsx`). En retard : attend la fin de la voix qui joue ; question quittée : jamais dite ni montrée ; coupée alors qu'elle attend : reposée.
 - Tests : Vitest 953 (`r17.test.ts` 14), build OK, e2e `r17-pas-a-pas` 1/1, `r17-gribou` 2/2 (nouveaux, le 1er rouge sur l'ancien code), `s13zd`, `lecon-nouvelle`, `s14f`, `sg1-gribou`, `s13u`, `s13zf`, `reponses` verts (Chrome, build de production).
 - Reste : voir « Reste de R17 » dans ETAT.
+
+## R18 — La page de réponse est un brouillon ; « On reprend ? » par la décision (11/12/2026, branche `r18-page-brouillon`)
+- Même page : `etat.page` envoyé par le navigateur ; `FilGenerator.open_page` / `_ask_on_page`, `FilSession.pages`, `FIL_PAGE_NOTE` (`fil.py`, `prompts.py`) ; `routes/generation.py` (`_answered` : page mode sauf changement de sujet, `page` dans les réponses, `pages` dans `GET /fil/{id}`, `QuestionBody.page`).
+- Mise en page : `layout.on_pages` / `annex_root`, `validate._place_cahier` (le flux de la page repris, page qui s'allonge), `resolve` (`annexes[].steps`, caméra sur la page), `content.annex_problems` (éléments de la même page permis), `routes/scenario.py` (`fil.pages`).
+- « On reprend ? » : `presented.Shown.page`, ligne « Page de réponse ouverte » dans `<etat>`, section courte du prompt de décision, `settle` garde « non », `resume_choice` → `reprendre` ; modèle simulé.
+- Site : `fil.ts` (`pages`, « mini » avec `page`, `filScenario`), `opening.ts`, `annex.ts` (`pageSteps`, `pageOfSteps`), `camera.ts`, `resume-ask.ts` (`RESUME_QUESTION`, `resumeOfDecision`, `resumeChoice`, `inTime`), `LessonScreen.tsx` (page entière, `pageWait`, « On reprend ? » par `sendHand`, secours en 4 s), `LiveLoader.tsx` (`resume`).
+- Tests : pytest 2335 + 3 sautés (`test_r18_page_brouillon.py` 8), Vitest 960 (`r18.test.ts` 7), e2e `r18-brouillon` 1/1 (nouveau ; `fil-fake.ts` : option `pages`), `s13zc`, `s13u`, `s13q`, `s13ze`, `lecon-nouvelle`, `reponses`, `r10-reprise` verts.
+- Reste : voir « Reste de R18 » dans ETAT.
