@@ -79,7 +79,7 @@ import { prepErrorText, reportRetry, type StopReason } from "@/lib/lesson/stop";
 import type { Scenario } from "@/lib/scenario/types";
 import { boardStore } from "@/lib/compte/boards";
 import { currentMe } from "@/lib/compte/account";
-import { withTerms } from "@/lib/compte/terms";
+import { lateTerms, lessonAgainUrl, withTerms } from "@/lib/compte/terms";
 import { BOARD_GONE, boardOf, type BoardState } from "@/lib/tableaux/store";
 import { goneChoices } from "@/lib/lesson/gone";
 import { keepLesson, loadLesson, type KeptLesson } from "@/lib/lesson/revisit";
@@ -485,7 +485,11 @@ export function LiveLoader() {
             // B0e: a slow database at the start: the balance is checked just after it; no
             // minutes left: the lesson stops with the usual card
             if ((ev as { controle?: unknown }).controle === "differe" && id) {
-              void lateCheck(id).then((code) => code && setGuard(code));
+              // D4: stopped for the CGU: their window, then the lesson asked anew
+              void lateCheck(id).then(async (code) => {
+                if (code !== "cgu") return code && setGuard(code);
+                if (!(await lateTerms(() => window.location.assign(lessonAgainUrl(window.location.href))))) setError(START_FAILED);
+              });
             }
           }
           if (type === "temps") partialId = String((ev as { step?: { id?: unknown } }).step?.id ?? "");

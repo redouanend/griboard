@@ -121,6 +121,16 @@ export const CONFIRM_TEXT: Record<OrderName, string> = {
   sous_titres: "C'est fait.",
 };
 
+/** D4 (DECISIONS 11/12 03 h 35): the browser refuses the full screen without a gesture. Said
+ * at the microphone, « plein écran » no longer tries it: the tutor says this cached phrase and
+ * the full-screen button blinks FULLSCREEN_BLINK_MS. Typed then sent by Entrée (a gesture), the
+ * order works as before. Leaving the full screen needs no gesture: always carried out. */
+export const FULLSCREEN_CLICK: { key: Situation; text: string } = { key: "plein_ecran", text: "Clique ici pour le plein écran." };
+export const FULLSCREEN_BLINK_MS = 3000;
+
+/** D4: the order « plein écran » must ask for a click (said, to enter the full screen). */
+export const fullscreenNeedsClick = (want: boolean, isOn: boolean, typed: boolean): boolean => want && !isOn && !typed;
+
 /** The id of the last drawing shown (a figure first, else a drawing outside a figure), not
  * erased: « efface le schéma ». */
 export function schemaId(els: readonly { id: string; draw: number; erase: number; isAsk?: boolean; el: unknown }[], wiped: readonly string[]): string | null {

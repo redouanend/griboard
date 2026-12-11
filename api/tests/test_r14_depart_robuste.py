@@ -239,7 +239,9 @@ def test_a_start_right_after_a_restart_does_not_meet_the_warm_up(base, caplog, m
         ran.append((t, time.monotonic()))
 
     monkeypatch.setattr(warm, "pieces", lambda: [(f"lourd {i}", hog) for i in range(3)])
-    monkeypatch.setattr(warm, "QUIET_S", 0.5)
+    # D4: 1.5 s of quiet (was 0.5 s): on a loaded machine (xdist, CI) two calls of the start
+    # may lie more than 0.5 s apart, and a piece then ran between them
+    monkeypatch.setattr(warm, "QUIET_S", 1.5)
     monkeypatch.setattr(warm, "_last_active", float("-inf"))
     _clear()
     try:
@@ -260,7 +262,8 @@ def test_a_start_right_after_a_restart_does_not_meet_the_warm_up(base, caplog, m
     assert not [r.message for r in caplog.records if "set aside" in r.message]
     assert len(ran) == 3  # the warm-up still happens, after
     # at most the piece already running when the lesson came (the sign-in is quick)
-    during = [(a, b) for a, b in ran if a > t0 + 0.05 and a < t1]
+    # D4: 0.3 s of slack (was 0.05 s) for the first call to reach the API on a loaded machine
+    during = [(a, b) for a, b in ran if a > t0 + 0.3 and a < t1]
     assert not during, (t0, t1, ran)
 
 

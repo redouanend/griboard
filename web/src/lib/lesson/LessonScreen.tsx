@@ -86,7 +86,7 @@ import { watchFreeze } from "./freeze";
 import { Pins } from "./Pins";
 import { drawnBoxes, marginFree, PIN_MIN_WIDTH, pinStrip, questionPin, shownPins, wordPins, type PinStatement } from "./pin-list";
 import { editedBoard, inksOf, keptOnBack, NO_EDITS, NO_HISTORY, run as runActs, sizedView, withNav, withUi, type BoardAct, type Edits, type History, type Move, type UiSet } from "./actions";
-import { CONFIRM, CONFIRM_TEXT, heardFor, matchOrder, needsApi, orderClock, schemaId, UNDO_WINDOW_MS, type Order } from "./orders";
+import { CONFIRM, CONFIRM_TEXT, FULLSCREEN_BLINK_MS, FULLSCREEN_CLICK, fullscreenNeedsClick, heardFor, matchOrder, needsApi, orderClock, schemaId, UNDO_WINDOW_MS, type Order } from "./orders";
 import { boardItems, pointedBlocks, pointTimes, spokenMs, type BoardItem } from "./pointing";
 import { presentedNow, type Presented } from "./presented";
 import { delayText, reportStop, stopLine, type StopReason } from "./stop";
@@ -874,6 +874,17 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     if (document.fullscreenElement) void document.exitFullscreen();
     else void rootRef.current?.requestFullscreen?.().catch(() => undefined);
   }, []);
+  // D4: « plein écran » said at the microphone: the button blinks FULLSCREEN_BLINK_MS (a click
+  // is needed); `typedOrder`: the order comes from the text typed then sent (Entrée, a gesture)
+  const [fsBlink, setFsBlink] = useState(false);
+  const fsBlinkTimer = useRef(0);
+  const typedOrder = useRef(false);
+  const blinkFullscreen = () => {
+    window.clearTimeout(fsBlinkTimer.current);
+    setFsBlink(true);
+    fsBlinkTimer.current = window.setTimeout(() => setFsBlink(false), FULLSCREEN_BLINK_MS);
+  };
+  useEffect(() => () => window.clearTimeout(fsBlinkTimer.current), []);
 
   // Panels and answer bar.
   const [panel, setPanel] = useState<"" | "settings" | "report" | "history">("");
@@ -1759,6 +1770,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
    * tutor's voice (a cached phrase); the API is told (no model); the action joins the history
    * (« remets » undoes it). The API cannot do it (a step not begun…): the tutor decides. */
   const runOrder = async (o: Order, text: string) => {
+    const typed = typedOrder.current; // D4
+    typedOrder.current = false;
     const h = handPlan.current;
     const t0 = orderClock();
     const delai = () => oralTimes.elapsed() ?? Math.round(orderClock() - t0);
@@ -1790,6 +1803,8 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     const undone = o.ordre === "remettre" && lastOrder.current > 0 && orderClock() - lastOrder.current < UNDO_WINDOW_MS;
     // the action, now
     let impossible = answer?.impossible ?? "";
+    let confirmKey = CONFIRM[o.ordre];
+    let confirmText = CONFIRM_TEXT[o.ordre];
     let acts: BoardAct[] = [];
     let hold = false;
     let repeat = false;
@@ -1820,7 +1835,12 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       const want = o.valeur !== "non";
       const isOn = !!document.fullscreenElement;
       if (!fsOk) impossible = "Le plein écran n'est pas disponible ici.";
-      else if (want !== isOn) {
+      else if (fullscreenNeedsClick(want, isOn, typed)) {
+        // D4: refused by the browser without a gesture: « Clique ici » and the button blinks
+        confirmKey = FULLSCREEN_CLICK.key;
+        confirmText = FULLSCREEN_CLICK.text;
+        blinkFullscreen();
+      } else if (want !== isOn) {
         toggleFullscreen();
         boardHist.current = withUi(boardHist.current, editsNow.current, { name: "plein_ecran", before: isOn, after: want });
       }
@@ -1836,9 +1856,9 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
     heardGone(!impossible);
     if (cut()) return;
     // the confirmation, in the tutor's voice (cached), or the sentence of what could not be done
-    const phrase = impossible ? null : await Promise.resolve(hooks.current?.onConfirm?.(CONFIRM[o.ordre])).catch(() => null);
+    const phrase = impossible ? null : await Promise.resolve(hooks.current?.onConfirm?.(confirmKey)).catch(() => null);
     if (cut()) return;
-    const said = impossible || phrase?.text || CONFIRM_TEXT[o.ordre];
+    const said = impossible || phrase?.text || confirmText;
     hooks.current?.onOrderDone?.(text, said);
     setHandReply(said);
     setLog((l) => [...l, { seg: pos.seg, who: "tuteur", text: said }]);
@@ -2116,7 +2136,10 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
       });
   };
   useEffect(() => {
-    sendHandRef.current = (heard) => sendHand(heard);
+    sendHandRef.current = (heard) => {
+      typedOrder.current = false; // D4: said at the microphone
+      return sendHand(heard);
+    };
   });
 
   // S13b: « Explique-moi autrement » and the actions on a block: the tutor ends its sentence
@@ -2540,6 +2563,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
   const send = (spoken?: string, open = false) => {
     const text = (spoken ?? draft).trim();
     if (!text) return;
+    typedOrder.current = spoken === undefined; // D4: typed then sent (a gesture), or said
     // I2: said aloud (or typed) to the scale « Où en es-tu ? »: no keyword reading any more;
     // it goes to the model with the scale's question awaited (state presented)
     if (confAsk || (confOpen && hand === "open")) checkAsked.current = CONFIDENCE_ASK;
@@ -3095,7 +3119,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             )}
             {/* R6 (test of 10/12, point 53): full screen in the top bar, never hidden in « … » */}
             {fsOk && (
-              <button className="icon-btn fullscreen-btn" data-action="fullscreen" onClick={toggleFullscreen} aria-label={fs ? "Quitter le plein écran" : "Plein écran"}
+              <button className="icon-btn fullscreen-btn" data-action="fullscreen" data-blink={fsBlink ? "1" : undefined} onClick={toggleFullscreen} aria-label={fs ? "Quitter le plein écran" : "Plein écran"}
                 title={fs ? "Quitter le plein écran (F)" : "Plein écran (F)"} aria-pressed={fs}><span aria-hidden="true">{fs ? "⤡" : "⤢"}</span></button>
             )}
             <div className="more" ref={moreRef} data-open={moreOpen ? "1" : "0"}>
@@ -3134,7 +3158,7 @@ export function LessonScreen({ name, prepared, testSpeed, showFps, delay, live, 
             <button className="text-btn secondary" onClick={() => setPanel(panel === "report" ? "" : "report")} aria-label="Signaler un problème"
               aria-expanded={panel === "report"} title="Signaler un problème">⚑<span className="label"> Signaler un problème</span></button>
             {fsOk && (
-              <button className="icon-btn" onClick={toggleFullscreen} aria-label={fs ? "Quitter le plein écran" : "Plein écran"}
+              <button className="icon-btn" data-blink={fsBlink ? "1" : undefined} onClick={toggleFullscreen} aria-label={fs ? "Quitter le plein écran" : "Plein écran"}
                 title="Plein écran (F)" aria-pressed={fs}>⛶</button>
             )}
           </>

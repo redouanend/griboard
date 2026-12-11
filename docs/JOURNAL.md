@@ -1251,3 +1251,11 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Route d'essai `POST /generation/essai/redemarrage` (`ESSAI_REDEMARRAGE`, e2e seulement).
 - Tests : pytest 2491 + 3 sautés (`test_r20_lecon_durable.py` 11), Vitest 1108 (`r20.test.ts` 4), e2e `r20-redemarrage` 2/2 (nouveau), `sn4-eleve`, `a3-fin`, `lecon-nouvelle` verts.
 - Reste : voir « Reste de R20 » dans ETAT.
+
+## D4 — Petits réglages (11/12/2026, branche `d4-petits-reglages`)
+- « Plein écran » dit au micro : phrase en cache « Clique ici pour le plein écran. » (situation `plein_ecran`) et bouton qui clignote 3 s ; tapé puis Entrée : comme avant.
+- Leçon arrêtée pour les CGU après un départ lent : fenêtre « Les CGU ont changé », puis la leçon est redemandée après « J'accepte ».
+- `ALERTE_ESCALADE_POURCENT=12` (réglage) remplace `ESCALATION_ALERT`.
+- Seuils de temps élargis : `test_r6_coupure_depart`, `test_r4_retours_nuit` (épingle), `test_r11_essai_1828`, `test_r14_depart_robuste` (préchauffage).
+- Tests : pytest 2522 + 3 sautés (`test_d4_reglages.py` 3), Vitest 1133 (`d4.test.ts` 7), e2e `r19-ordres`, `d3-cgu`, `lecon-nouvelle`, `s14f` verts.
+- Reste : voir « Reste de D4 » dans ETAT.
