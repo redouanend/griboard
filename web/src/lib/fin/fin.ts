@@ -190,13 +190,13 @@ export function shuffled(order: readonly number[], random: () => number = Math.r
 
 // --- the end screen -----------------------------------------------------------------------
 
-export type EndButton = "continuer" | "recap" | "revoir" | "partager" | "quitter";
+export type EndButton = "continuer" | "recap" | "revoir" | "telecharger" | "partager" | "quitter";
 
 /** The big buttons of the end, in order: « Partager » only with a link to share, « Récap »
  * only for a lesson the API keeps (a lesson « au fil »). */
-export function endButtons(opts: { recap: boolean; share: boolean }): EndButton[] {
-  return (["continuer", "recap", "revoir", "partager", "quitter"] as EndButton[]).filter(
-    (b) => (b !== "recap" || opts.recap) && (b !== "partager" || opts.share),
+export function endButtons(opts: { recap: boolean; share: boolean; download?: boolean }): EndButton[] {
+  return (["continuer", "recap", "revoir", "telecharger", "partager", "quitter"] as EndButton[]).filter(
+    (b) => (b !== "recap" || opts.recap) && (b !== "partager" || opts.share) && (b !== "telecharger" || !!opts.download),
   );
 }
 

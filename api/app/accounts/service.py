@@ -334,6 +334,19 @@ async def set_first_name(db: AsyncSession, student: Student, raw: str) -> str | 
     return clean
 
 
+BOARD_WRITINGS = ("manuscrite", "imprimee")  # B1
+
+
+async def set_board_writing(db: AsyncSession, student: Student, writing: str) -> str:
+    """B1: « Manuscrite » or « Imprimée », kept on the account (every device shows it)."""
+    if writing not in BOARD_WRITINGS:
+        raise AccountError("ecriture", "Choisis « Manuscrite » ou « Imprimée ».")
+    student.board_writing = writing
+    student.updated_at = now()
+    await db.flush()
+    return writing
+
+
 async def current(
     db: AsyncSession, session_token: str | None
 ) -> tuple[Student, AuthSession] | None:
@@ -598,6 +611,7 @@ async def export(db: AsyncSession, student: Student) -> dict[str, Any]:
             "email": student.email,
             "nom": student.display_name,
             "prenom_demande_le": _iso(student.name_asked_at),  # B0g
+            "ecriture_du_tableau": student.board_writing,  # B1
             "age_declare": student.declared_age,
             "cree_le": _iso(student.created_at),
             "derniere_connexion": _iso(student.last_login_at),

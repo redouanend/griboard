@@ -3,13 +3,14 @@
 // board zooms out to show itself whole (LessonScreen, `live.overview`) above a band at the
 // bottom, on our cream paper: Gribou who congratulates, the big buttons in teal ink (« On
 // continue » first, « Ton récap », « Revoir le tableau », « Partager » when there is a link,
-// « Quitter »), the stars on a yellow post-it (« Il t'a plu, ce tableau ? », once per lesson),
+// « Quitter » ; B1: « Télécharger »), the stars on a yellow post-it (« Il t'a plu, ce tableau ? », once per lesson),
 // then the rest of the old card (next exercise, my exam, the other notions, new lesson, my
 // boards, report). Our labels and our drawing (docs/recherche/identite-et-limites.md).
 // Not modal: a question can still be asked; « × » or Escape leaves the final board.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { BoardDownload } from "@/components/export/BoardDownload";
 import { ReportPanel } from "@/components/signalement/ReportPanel";
 import { examHref } from "@/lib/examen/exam";
 import { endButtons, recapHref } from "@/lib/fin/fin";
@@ -48,7 +49,7 @@ export function EndScreen({
   const [reporting, setReporting] = useState(false);
   const [copied, setCopied] = useState(false);
   const choices = endChoices(!!next);
-  const buttons = endButtons({ recap: !!lesson, share: !!shareUrl });
+  const buttons = endButtons({ recap: !!lesson, share: !!shareUrl, download: true }); // B1: « Télécharger »
   const summary = [title, minutes >= 1 ? `${minutes} min` : ""].filter(Boolean).join(" · ");
   const close = useRef(onClose);
   useEffect(() => {
@@ -123,6 +124,8 @@ export function EndScreen({
                 return <Link key={b} className="end-big-btn" data-action="end-recap" href={recapHref(lesson)} prefetch={false}><span aria-hidden="true">✎</span>Ton récap</Link>;
               case "revoir":
                 return <button key={b} type="button" className="end-big-btn" data-action="end-replay" onClick={onReplay}><span aria-hidden="true">↺</span>Revoir le tableau</button>;
+              case "telecharger":
+                return <BoardDownload key={b} className="end-big-btn" icon="⤓" testid="end-download" />;
               case "partager":
                 return <button key={b} type="button" className="end-big-btn" data-action="end-share" onClick={() => void share()}><span aria-hidden="true">✉</span>{copied ? "Lien copié" : "Partager"}</button>;
               case "quitter":

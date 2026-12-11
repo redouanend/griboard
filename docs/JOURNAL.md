@@ -1216,3 +1216,9 @@ Une entrée par session, ajoutée à la fin. Ne pas relire en entier.
 - Voix : `api/app/voice/loudness.py` (ffmpeg loudnorm deux passes, −16 LUFS, −1,5 dBTP), `VoiceCache.put` (`lesson.py`), `VOIX_SONIE_LUFS` (`config.py`, `.env.example`), `app.voice.cli normaliser` ; ffmpeg dans `api/Dockerfile`, `Dockerfile.dev`, CI. Tests : `VOIX_SONIE_LUFS=0` par défaut (`tests/conftest.py`), plus rapides et sans test temporel rouge en CI.
 - Tests : pytest 2466 + 3 sautés (après fusion de main), Vitest 1070 (`test_p2_pedagogie_voix.py` 22).
 - Reste : voir « Reste de P2 » dans ETAT.
+
+## B1 — Écriture du tableau au choix, tableau téléchargeable (11/12/2026, branche `b1-ecriture-export`)
+- Écriture : `lib/lesson/settings.ts` (`WRITINGS`, `PRINTED_FONT`, `withWriting`, `handFont`), `lib/lesson/writing.ts` (compte), réglages de `LessonScreen.tsx` ; API : `students.board_writing` (migration `0017`), `POST /compte/ecriture`, `ecriture` dans `/auth/moi` et l'export ; `lib/compte/account.ts` (`saveBoardWriting`).
+- Export : `lib/export/board-export.ts` (nom du fichier, coupes des pages, polices intégrées, PDF écrit à la main, PNG), `lib/export/source.ts`, `components/export/BoardDownload.tsx` et `export.css` ; menu « ⋯ » et fin de leçon (`EndScreen.tsx`, `endButtons`).
+- Tests : pytest 2453 + 3 sautés (`test_b1_ecriture.py`), Vitest 1099 (`lib/export/b1.test.ts`), e2e `b1-export` 2/2 (nouveau), `a3-fin`, `lecon-cahier` (S08n) adaptés, `lecon-nouvelle`, `s14f`, `c3-theme`, `r6`, `b0g-retours` verts.
+- Reste : voir « Reste de B1 » dans ETAT.
