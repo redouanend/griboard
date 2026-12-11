@@ -66,3 +66,19 @@ Ils publient une nouveauté par semaine.
 | Bibliothèque de cours (13 cours complets, puis des dizaines), exercices de manuel, annales par région, petit exercice après chaque leçon | Rien | Stratégie de contenu, à décider (coût, droits des manuels) |
 | 6 tuteurs avec leur style et leur voix, changeables en pleine leçon | 4 tuteurs + Gribou ; changement possible dans les réglages | — |
 | Corrections : la voix ne grésille plus quand le micro est actif (iPhone) ; boutons du bas qui ne se chevauchent plus sur téléphone | À vérifier sur téléphone | Ajouter au prochain essai sur téléphone |
+
+## Comment ils obtiennent leur fluidité (observé dans le navigateur, 11/12 3 h 15)
+
+J'ai lancé une leçon « Pourquoi le ciel est bleu ? » et posé une question tapée (« pourquoi pas violet alors ? »). Les mesures viennent des requêtes réseau vues par la page (Resource Timing), plus une écoute des envois WebSocket. Ce qui suit est **déduit** de ces requêtes, pas lu dans leur code.
+
+1. **Le tour en flux** : chaque avancée de la leçon est un `POST /api/turn` en HTTP/2. Son **premier octet arrive en 150 à 230 ms**, puis la réponse coule pendant 1 à 18 s. Le tableau et le texte s'affichent donc au fil de la génération, morceau par morceau, et non après la réponse entière. La leçon avance par **petits tours** enchaînés (un `/api/turn` d'environ 1 s, puis le suivant), pas par grosses étapes. Chaque tour envoie une trace (`/api/turn/trace`), comme nos traces de Q1.
+2. **Leur propre serveur de voix** : `tts.ahaboard.ai/v1/speak`. Juste avant chaque tour, la page appelle `tts.ahaboard.ai/v1/warm` pour réveiller le serveur. Pour une question tapée, la voix a démarré **environ 2,9 s** après l'envoi : la décision part en flux et la voix commence sur la première phrase. Les phrases de leçon déjà dites sont gardées sur un stockage Cloudflare R2 (`voice-audio`) et resservies.
+3. **Reconnaissance vocale en flux chez Soniox** : la page récupère un jeton (`/api/stt-token`), puis ouvre `wss://stt-rt.soniox.com` directement depuis le navigateur. C'est un service payant en temps réel, et non la reconnaissance du navigateur : la qualité est la même sur tous les navigateurs, et le texte provisoire arrive tout de suite. Le micro reste ouvert pendant toute la leçon.
+4. **Peu d'appels, tous courts** : `events` (lu toutes les 2 à 3 s), `heartbeat`, `presence`, `live`. Hors tours, aucune requête ne dépasse 300 ms. Le site est servi depuis un CDN (`static.ahaboard.ai`) et KaTeX est chargé d'avance.
+5. **Le temps de réaction se cache** : une phrase immédiate (« Ça marche », « Pas de souci », « Très bonne question ») arrive en 2 à 3 s, puis le contenu suit. C'est la même idée que notre première phrase envoyée tôt (S13r), mais avec une voix et un tour plus rapides.
+
+**Pour Griboard, dans l'ordre :**
+1. **Tours plus petits et en flux jusqu'au tableau** : chaque temps d'une étape s'affiche et se dit dès qu'il est validé (C4 le fait déjà pour le 1er temps de l'étape 1 seulement), sans attendre l'étape entière. Une réponse à une question part aussi en flux, temps par temps.
+2. **Voix** : réveiller le fournisseur avant chaque tour, et commencer la voix sur la 1re phrase validée. Mesurer notre délai réel jusqu'au 1er son (Q1). Un serveur de voix à nous est à étudier plus tard (coût, qualité en français).
+3. **Reconnaissance en flux** (Soniox, Deepgram, Gladia, ou Voxtral en temps réel) : à étudier pour la qualité et les navigateurs sans reconnaissance (Firefox, Brave). Le coût est à la minute.
+4. **Le navigateur ne doit jamais geler** : c'est A2 qui s'en charge, avec la mesure des gels.
